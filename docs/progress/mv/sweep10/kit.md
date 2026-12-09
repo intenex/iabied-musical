@@ -4,23 +4,23 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 
 ## RESUME HERE
 
-- **Round 7 (2026-12-09) is done: three items, each gated, committed and pushed on `mv9-kit`.** (1) `wholeByFirst` waits for an older line carried into the new place, 7c8ee4939: No. 15 changes at three moments. (2) `holdToCut` leaves a rise that runs through a cut in place, 7f9d7556d: no frame changes in any film. (3) No. 08's pale pad under "Fifteen-nineteen." turned down (`I2_SCRIM` 0.3, the kit's `scrim`), 961f2937f: No. 08 changes at 7.70-9.47.
+- **Round 7 (2026-12-09) is done: four items, each gated, committed and pushed on `mv9-kit`.** (1) `wholeByFirst` waits for an older line carried into the new place, 7c8ee4939: No. 15 changes at three moments. (2) `holdToCut` leaves a rise that runs through a cut in place, 7f9d7556d: no frame changes in any film. (3) No. 08's pale pad under "Fifteen-nineteen." turned down (`I2_SCRIM` 0.3, the kit's `scrim`), 961f2937f: No. 08 changes at 7.70-9.47. (4) No. 15 in 9:16: the scroll moves to the top once "...twenty percent?!" has been sung, not on the cut inside its last word, a522357ad: 9:16 changes at 165.13-165.30 (the range item 1 listed as 165.20-165.30), 16:9 does not.
 - **For the lander:** the `Gated head:` line and the per-film `changed:` lines are just below. No. 08's change is a lyric-look change (`scrim` on one shot's look): treat its looks as for any look change (the site's live lyrics read the exported looks).
 - **Verified:** see each item's lines in "Round 7 log". **Not verified:** a release render of the changed ranges; flashmeter on them; an independent gater; textfit (not run: no line's wrap, place or word timing changes; the dumps' ink boxes are the same outside the listed frames).
-- **Evidence kept** in `out/review/mv10/kit/r7/` (5 MB): the strips, the md5 lists, and the dumps gzipped (`dump/base`: the round's start, cb53d8a79; `dump/i2`: after items 1 and 2; `dump/i2flag`: No. 13 with `&holdtocut=1`; `dump/s08`). To compare two again: `gunzip dump/base/*.gz dump/i2/*.gz`, then `bash tools/mvqa/kitdiff.sh diff <dir> <dir>`. The frames (PNG) and item 1's own dumps (identical to `i2`, 0 frames differ) were removed.
+- **Evidence kept** in `out/review/mv10/kit/r7/` (5 MB): the strips, the md5 lists, and the dumps gzipped (`dump/base`: the round's start, cb53d8a79; `dump/i2`: after items 1 and 2; `dump/i4`: No. 15 after item 4, the one to compare No. 15 with; `dump/i2flag`: No. 13 with `&holdtocut=1`; `dump/s08`). To compare two again: `gunzip dump/base/*.gz dump/i2/*.gz`, then `bash tools/mvqa/kitdiff.sh diff <dir> <dir>`. The frames (PNG) and item 1's own dumps (identical to `i2`, 0 frames differ) were removed.
 - **Exact next command** (after any kit edit, from this worktree; start the dev server first with `bash tools/dev/filmtree.sh mv9-kit 5520`; 2 to 4 minutes a dump while the release lanes run): `bash tools/mvqa/kitdiff.sh dump 5520 out/review/mv10/kit/r7/dump/<name> gold-3d try-3d ladder-3d && bash tools/mvqa/kitdiff.sh diff out/review/mv10/kit/r7/dump/i2 out/review/mv10/kit/r7/dump/<name>`
 - **Next, ranked:** "Not done, and what is left, ranked" at the end (round 7's four come first).
 
 ## Round 7: gated head and changed ranges
 
-Gated head: 961f2937f (items 1, 2 and 3). Gates, after each kit item: `npx tsc --noEmit -p .` clean; the lyric layer of Nos. 13, 15 and 17 dumped in en, ja and zh-Hans and both aspects (18 dumps) and of Nos. 14 and 19 in en (4 dumps), old kit against new; five 1920x1080 frames of Nos. 14 and 19 md5-identical to the round's start. Item 3: `tsc` clean; frame md5 before and after at the range's two ends, both aspects. No independent gater has run; no textfit run.
+Gated head: a522357ad (items 1, 2, 3 and 4). Gates, after each kit item: `npx tsc --noEmit -p .` clean; the lyric layer of Nos. 13, 15 and 17 dumped in en, ja and zh-Hans and both aspects (18 dumps) and of Nos. 14 and 19 in en (4 dumps), old kit against new; five 1920x1080 frames of Nos. 14 and 19 md5-identical to the round's start. Item 3: `tsc` clean; frame md5 before and after at the range's two ends, both aspects. No independent gater has run; no textfit run. Item 4: `tsc` clean; No. 15 dumped again in en, ja and zh-Hans and both aspects, against item 2's dumps and against the round's start; three 16:9 frames md5-identical before and after.
 
 ### No. 08 (`stick-3d`), from `I2_SCRIM` (item 3; a film edit, no kit change)
 changed: 16:9 and 9:16, en, ja and zh-Hans (the same frames in each): 7.70-9.47
 
-### No. 15 (`gold-3d`), from `wholeByFirst` in `BOOK`
+### No. 15 (`gold-3d`), from `wholeByFirst` in `BOOK` (item 1) and the 9:16 scroll edit in `rocket.ts` (item 4); measured against the round's start, cb53d8a79
 changed: 16:9, en, ja and zh-Hans (the same frames in each): 31.67-31.93
-changed: 9:16, en, ja and zh-Hans (the same frames in each): 31.67-31.93, 77.63-77.77, 165.20-165.30
+changed: 9:16, en, ja and zh-Hans (the same frames in each): 31.67-31.93, 77.63-77.77, 165.13-165.30
 
 ### No. 13 (`try-3d`)
 changed: none, measured after item 1 and again after item 2 (en, ja, zh-Hans; both aspects; 5400 frames each, 0 differ)
@@ -28,7 +28,7 @@ changed: none, measured after item 1 and again after item 2 (en, ja, zh-Hans; bo
 ### No. 17 (`ladder-3d`)
 changed: none, measured after item 1 and again after item 2 (en, ja, zh-Hans; both aspects; 6217 frames each, 0 differ)
 
-(No. 15's ranges above are item 1's; item 2 adds none to it: 0 of 6829 frames differ in each of its six dumps.)
+(Item 2 adds no frame to No. 15: 0 of 6829 differ in each of its six dumps. Item 4 widens 9:16's last range from 165.20-165.30 to 165.13-165.30 and changes no 16:9 frame.)
 
 ## Opt-in lines for film files (not applied here)
 
@@ -55,7 +55,7 @@ Strips and frames: `out/review/mv10/kit/r7/` (each strip is eight frames, left t
 - **After, looked at:** `g15-77-after.jpg`: the black scroll holds, fades with its words at 77.70-77.77, the red scroll is whole at 77.80 (now the same as 16:9). `g15-165-after-top.jpg`: "Ten or twenty percent?!" alone at the top, fading 165.20-165.30, "Only crazy people say it's more!" whole at 165.33. `g15-31-after-169.jpg` and `g15-31-after-916.jpg`: the red scroll fades alone 31.67-31.73, nothing at 31.77, "And if you fail?" fades in on its own scroll at 31.80-31.93 and is whole by "And" (31.94). Each is clearly better than its before.
 - **Every language and aspect, by the dump:** the frames that differ are the same in en, ja and zh-Hans (the three share line times; only the words differ). A count of frames in which two lines' ink boxes overlap with both over 0.25 strong (`over.py` in the session's scratchpad: a few lines of Python over the dump): before, 9:16 9 frames (31.70-31.73, 77.63-77.73, 165.20-165.27) and 16:9 2 frames (31.70-31.73) in each language; after, none in any of the six.
 - **Films without the option:** Nos. 13 and 17 dumped in three languages and both aspects, Nos. 14 and 19 (both `clearFirst` films, No. 19 with the same kind of hand-off between two looks' panels) in en and both aspects: 0 frames differ in all 22 dumps. md5 of the 1920x1080 PNG before and after: No. 14 `pc-3d` 92.900, 116.900; No. 19 `life-3d` 160.800, 162.867, 194.633: all five identical (`id-before.md5`, `id-after1.md5`).
-- **Left as it is, the film's own choice:** at 165.20-165.30 in 9:16 the older line still jumps from the foot to the top for its last four frames (as it did before round 6: the cut to the note shot falls 0.03 s before "percent?!" ends). The film can keep it at the foot: in `src/cinema/songs/gold/sections/rocket.ts`, `lyrics()`, the 9:16 note-shot line, `t >= T.crazy - RCUT.crazy` becomes `t >= Math.max(T.crazy - RCUT.crazy, T.percent2End + AFTER_LINE)`. Then the older line fades at the foot through the cut (one frame of it, about 30 % strong, on the note shot) and the newer one is whole at the top at 165.23, three frames sooner. Not tried.
+- **Left as it is, the film's own choice:** at 165.20-165.30 in 9:16 the older line still jumps from the foot to the top for its last four frames (as it did before round 6: the cut to the note shot falls 0.03 s before "percent?!" ends). The film can keep it at the foot: in `src/cinema/songs/gold/sections/rocket.ts`, `lyrics()`, the 9:16 note-shot line, `t >= T.crazy - RCUT.crazy` becomes `t >= Math.max(T.crazy - RCUT.crazy, T.percent2End + AFTER_LINE)`. Then the older line fades at the foot through the cut (one frame of it, about 30 % strong, on the note shot) and the newer one is whole at the top at 165.23, three frames sooner. Done as item 4 (a522357ad); the newer line still arrives at 165.33, not sooner (it comes 0.12 s before its first word).
 
 ### 2. `holdToCut` leaves a rise that runs through a cut in place, 7f9d7556d
 
@@ -76,6 +76,14 @@ Strips and frames: `out/review/mv10/kit/r7/` (each strip is eight frames, left t
 - **The edit:** `src/cinema/songs/stick/sections/intro.ts`: `I2_SCRIM = 0.3` among the tweakables, `scrim: I2_SCRIM` on the `I2` look; its row in `EDIT.md` ("intro I2"). No kit change.
 - **Measured:** the paper ground under that line is drawn 7.700-9.467 (54 frames) in en, ja and zh-Hans and both aspects (the dump, `dump/s08`). Frame md5 before against after (540x960 and 960x540, `s08-frames.md5`): 7.667 and 9.500 identical, 7.700, 8.600 and 9.467 differ, in both aspects; the edited 8.600 is md5-identical to the `&lyricscrim=0.3` frame that was looked at.
 - **Not looked at:** ja and zh-Hans as pictures (the same look and times; only the words differ).
+
+### 4. No. 15, 9:16: the scroll moves once "...twenty percent?!" has been sung, a522357ad
+
+- **In the picture first** (9:16, en, 165.133-165.367, a frame apart: `g15-165b-before-a.jpg`, `-before-b.jpg`, `g15-165b-after-a.jpg`, `-after-b.jpg`). Before: the line is whole at the foot to 165.167; on the fool's-cap cut (165.200) it stands at the top, whole, and fades there over four frames (1.00, 0.77, 0.43, 0.10); the next line is whole at the top at 165.333. A finished line showing up in a new place for four frames. After: it fades where it was sung (0.96 at 165.133, 0.63, then 0.30 at the foot on the cut's first frame, a faint band over the table's third row for that one frame), nothing for three frames, and the next line whole at the top at 165.333 as before. One fade in one place through the cut; nothing is drawn in two places. Clearly better.
+- **The edit** (the one line named in item 1): `src/cinema/songs/gold/sections/rocket.ts`, `lyrics()`, the 9:16 note shots: the place changes at `Math.max(T.crazy - RCUT.crazy, T.percent2End + AFTER_LINE)`, the film's own rule for a scroll that moves when a line ends (`look.ts`, `AFTER_LINE`). The cut falls 0.03 s before the line's last word ends. Its recipe row is in the film's `EDIT.md`.
+- **Why two frames before the cut change:** the kit lets a line go by its look's change (`PLACE_HOLD`), with its 0.1 s fade ending there, as at this film's other place changes. So the fade now starts at 165.13.
+- **Measured** (the dump, 6829 frames each): against item 2's dumps, 9:16 differs at 165.13-165.30 (6 frames) in en, ja and zh-Hans alike; 16:9 differs nowhere in any of the three. Against the round's start: 9:16 31.67-31.93, 77.63-77.77, 165.13-165.30; 16:9 31.67-31.93. Frame md5 (`g15-165b-frames.md5`): 16:9 at 165.200, 165.233, 165.267 identical before and after; 9:16 differs at 165.133-165.300 and is identical at 165.333 and 165.367.
+- **Not looked at:** ja and zh-Hans as pictures (measured only).
 
 ## Round 6 log (2026-12-09)
 
@@ -138,9 +146,9 @@ One kit state gave both versions, No. 02 sets none of the new options, and with 
 
 From round 7 (the older list follows, numbered as it was):
 
-- **A. No. 15, 9:16, 165.20-165.30:** the older line still jumps from the foot to the top for its last four frames (the cut falls 0.03 s before its last word ends). A film edit, one line, given in round 7's item 1 ("Left as it is"); 9:16 only, about 165.1-165.4. Not tried.
+- **A. No. 15, 9:16, 165.20-165.30: DONE** as round 7's item 4 (a522357ad).
 - **B. A stacked hand-over across a cut that keeps the place** (No. 17, 9:16, 68.57-68.63) stays held. Looked at both ways (`s17-68-916-held.jpg`, `s17-68-916-free.jpg`); the held one was kept as the calmer. The director's call: one test to drop in `sameAcrossCut`.
-- **C. A rise for a line that is not coming yet** (No. 13, 23.10-23.37, both aspects, as before round 6): the verse slip lifts and grows an empty row for the next section's line, which waits for the slip to go and then arrives at the foot. The call that draws the older line does not know the other call's `clearFirst` wait. With `look.at(t, section)` it could: no rise when the newer line's look makes it wait until the older one has gone. It would change frames in every `clearFirst` film, so it wants a full re-render.
+- **C. A rise for a line that is not coming yet** (No. 13, 23.10-23.37, both aspects, as before round 6): the verse slip lifts and grows an empty row for the next section's line, which waits for the slip to go and then arrives at the foot. The call that draws the older line does not know the other call's `clearFirst` wait. With `look.at(t, section)` it could: no rise when the newer line's look makes it wait until the older one has gone. It would change frames in every `clearFirst` film, so it wants a full re-render. Looked at again at the round's end and left: it is not a small edit. Two calls draw the two lines (one per section), and both must change together: the older line's call must not rise and must leave as in a one-section `clearFirst` hand-off (lyrics.ts, the `only(arr[i]) && only(n)` test in the window code), and the newer line's call must stop waiting `CLEAR_FIRST` for a rise that no longer happens. Every film whose sections hand over between `clearFirst` panels would change, so all 19 want measuring in the three languages.
 - **D. `wholeByFirst` for a held line in a stacked hand-over** (the older line rises instead of leaving in place): whole on arrival, it could stand over the older line for a frame or two while that one starts to rise. No film has the case (No. 15's dumps show no overprinted frame in any language or aspect); not built.
 
 1. **Nos. 04 and 09, a line handed across a section change** (04: 147.62-147.89, the outgoing line stays its last word's end + 0.25 s and `goneBy` cannot shorten it; 09 D11: the next line's read-ahead across a rail, 26.2, 80.1, 157.3). Both want the same thing: a look option for how long a handed line stays (`handed()`: today `end + 0.25`, at least). Not started.
