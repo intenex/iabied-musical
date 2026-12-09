@@ -24,3 +24,6 @@ The three aims and the steps are round 4's (`round4.md`, "Three aims" and "The b
 
 ## After round 6: retire the Dropbox copy (the user, 2026-12-09: "Yes, after round 6")
 Once the release queue and the after-queue script have finished and nothing is running: move what `~/code/iabied-musical` still borrows from `~/Dropbox/code/iabied-musical` into the checkout (`out/films-site`, `.env.local`, `ref/book`, `assets/models`, `ref/styles`, No. 01's stems, and the archives `out/films-archive`, `out/lang-archive`, `out/clean-archive`), replace the symlinks, repoint the paths in `tools/mvqa/filmroom.py`, `tools/mvqa/repack.sh`, `tools/trailer/build.py`, the trailer queue scripts and `tools/align/onset-audit.py`, copy the app's memory notes to the `~/code` project, check a films deploy dry run, then tell the user the folder can be deleted. The deletion itself is the user's step.
+
+## The cap (the user, 2026-12-09): stop at 95% of the week's usage
+"okay actually go up to 95% weekly usage limit then you can stop". Launch nothing whose cost would carry all models past 95%; a Fable builder run measured about 1.23% this round. The lander and the handoff come out of the same 95%.
