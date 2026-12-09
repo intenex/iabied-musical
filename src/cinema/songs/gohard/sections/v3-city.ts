@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CityGraph, rng } from './v3-graph.ts';
-import { PAL, floorSheet, cutSheet, discPts, rectPts, paperType, type CutOpts } from './v3-paper.ts';
+import { PAL, floorSheet, cutSheet, discPts, rectPts, paperType, paperMats, type CutOpts } from './v3-paper.ts';
 import type { BlockFont } from '../../../heroes/blocktype.ts';
 
 /**
@@ -19,9 +19,29 @@ import type { BlockFont } from '../../../heroes/blocktype.ts';
  * Words (PARK, THEATER, GAS): passed in by the caller from copy.ts.
  */
 
+/** every block's thickness: `min` plus up to `span` more, picked per block (world units; the streets are 0.24 wide).
+ *  Sweep 10 round 6: the day city's blocks were card 0.03-0.08 thick, and from the crane they read as flat colour patches
+ *  between black roads (127.4-133.6). The day look's blocks are now thick board, so every block shows its pale cut edge
+ *  and throws a shadow into its street under the low key. `&ghcity=0` shows the before */
+export const BLOCK_H = { min: 0.03, span: 0.05 };
+export const BLOCK_H_DAY = /[?&]ghcity=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? BLOCK_H : { min: 0.05, span: 0.07 };
+
+/** sweep 10 round 6: low card buildings on every ordinary block of the day city (never the park, the theater or the gas
+ *  station's block): a jittered grid `step` apart along the block's long side, footprints `size` (fractions of the step),
+ *  heights `h` above the block (kept low: the streets, the routes in them and the pawn stay in view from the crane and
+ *  from the low start of it), `inset` from the block's cut edge, `alley` clear of an alley's slit, `empty` of the lots
+ *  left as yards, `bar` of them long houses that take the next lot too, each a shade `tone` lighter or darker than its
+ *  block; the step differs from block to block by up to `stepVary`. Fixed per block by the city's seed.
+ *  `&ghcity=0` shows the before (no lots, thin card) */
+export const LOTS = { step: 0.2, stepVary: 0.3, size: [0.5, 0.88] as const, h: [0.02, 0.1] as const, inset: 0.045, alley: 0.15, empty: 0.16, bar: 0.3, tone: 0.16 };
+
 export interface CityLook {
   /** block colours with weights */
   blocks: [string, number][];
+  /** the blocks' thickness (default BLOCK_H) */
+  blockH?: { min: number; span: number };
+  /** low card buildings on the blocks (LOTS) */
+  lots?: boolean;
   ground: string;
   line: string;
   park: string;
@@ -47,6 +67,8 @@ export const DAY: CityLook = {
   park: '#2F7A4E',
   theater: PAL.red,
   skyline: [],
+  blockH: BLOCK_H_DAY,
+  lots: BLOCK_H_DAY !== BLOCK_H,
 };
 
 export const NIGHT: CityLook = {
@@ -383,12 +405,14 @@ export function buildCity(G: CityGraph, o: CityBuildOpts): CityScene {
   const groupLook = new Map<number, { color: string; h: number }>();
   const blockTop = new Map<string, number>();
   const alleys = G.edges.filter((e) => e.weird);
+  const bh = o.look.blockH ?? BLOCK_H;
+  const lotBlocks: { poly: P2[]; top: number; color: string; seed: number; alley?: [P2, P2] }[] = [];
 
   for (let j = 0; j < G.nz; j++)
     for (let i = 0; i < G.nx; i++) {
       const root = find(cid(i, j));
       let L = groupLook.get(root);
-      if (!L) groupLook.set(root, (L = { color: pick(), h: 0.03 + r() * 0.05 }));
+      if (!L) groupLook.set(root, (L = { color: pick(), h: bh.min + r() * bh.span }));
       let color = L.color;
       let h = L.h;
       if (isPark(i, j)) {
@@ -429,8 +453,93 @@ export function buildCity(G: CityGraph, o: CityBuildOpts): CityScene {
         const m = floorSheet(ccw, h, color, { seed: o.seed * 100 + cid(i, j), ragAmp: 0.006, ragStep: 0.05 });
         m.position.y = h;
         group.add(m);
+        const gas = !!o.gasCell && o.gasCell[0] === i && o.gasCell[1] === j;
+        if (o.look.lots && !isPark(i, j) && !isTheater(i, j) && !gas) {
+          lotBlocks.push({ poly: ccw, top: h, color, seed: o.seed * 977 + cid(i, j) * 7 + pieces.indexOf(pc), alley: al ? [toShape(G.nodes[al.a].x, G.nodes[al.a].z), toShape(G.nodes[al.b].x, G.nodes[al.b].z)] : undefined });
+        }
       }
     }
+
+  // ---- lots: low card buildings on the blocks (LOTS), one instanced mesh
+  if (lotBlocks.length) {
+    const mats: THREE.Matrix4[] = [];
+    const cols: THREE.Color[] = [];
+    const segDist = (p: P2, a: P2, b: P2) => {
+      const ab = b.clone().sub(a);
+      const u = Math.min(1, Math.max(0, p.clone().sub(a).dot(ab) / Math.max(1e-9, ab.lengthSq())));
+      return p.distanceTo(a.clone().addScaledVector(ab, u));
+    };
+    // inside a counter-clockwise convex polygon, at least `d` from every edge
+    const clear = (p: P2, poly: P2[], d: number) => {
+      for (let k = 0; k < poly.length; k++) {
+        const a = poly[k];
+        const b = poly[(k + 1) % poly.length];
+        const e = b.clone().sub(a);
+        const len = e.length();
+        if (len < 1e-6) continue;
+        if ((e.x * (p.y - a.y) - e.y * (p.x - a.x)) / len < d) return false;
+      }
+      return true;
+    };
+    for (const b of lotBlocks) {
+      const rr = rng(b.seed);
+      // the grid runs along the block's longest side
+      let ax = V(1, 0);
+      let best = 0;
+      b.poly.forEach((p, k) => {
+        const e = b.poly[(k + 1) % b.poly.length].clone().sub(p);
+        if (e.length() > best) {
+          best = e.length();
+          ax = e.normalize();
+        }
+      });
+      const ay = V(-ax.y, ax.x);
+      const us = b.poly.map((p) => p.dot(ax));
+      const vs = b.poly.map((p) => p.dot(ay));
+      const base = new THREE.Color(b.color);
+      const step = LOTS.step * (1 - LOTS.stepVary / 2 + rr() * LOTS.stepVary);
+      const off = rr() * step * 0.5;
+      for (let v = Math.min(...vs) + step / 2; v < Math.max(...vs); v += step) {
+        let taken = false;
+        for (let u = Math.min(...us) + step / 2 + off; u < Math.max(...us); u += step) {
+          // (every lot draws the same count of numbers, kept or not)
+          const bar = rr() < LOTS.bar;
+          const sv = step * (LOTS.size[0] + rr() * (LOTS.size[1] - LOTS.size[0]));
+          const su0 = step * (LOTS.size[0] + rr() * (LOTS.size[1] - LOTS.size[0]));
+          const hh = LOTS.h[0] + rr() * rr() * (LOTS.h[1] - LOTS.h[0]);
+          const tone = (rr() - 0.5) * 2 * LOTS.tone;
+          const yard = rr() < LOTS.empty;
+          if (taken) {
+            taken = false;
+            continue;
+          }
+          // a long house takes this lot and the next along the row
+          const su = bar ? su0 + step : su0;
+          const c = ax.clone().multiplyScalar(u + (bar ? step / 2 : 0)).addScaledVector(ay, v);
+          const corners = [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ].map(([x, y]) => c.clone().addScaledVector(ax, (x * su) / 2).addScaledVector(ay, (y * sv) / 2));
+          if (yard || !corners.every((q) => clear(q, b.poly, LOTS.inset))) continue;
+          if (b.alley && Math.min(segDist(c, b.alley[0], b.alley[1]), ...corners.map((q) => segDist(q, b.alley![0], b.alley![1]))) < LOTS.alley) continue;
+          taken = bar;
+          // shape space (x, y) is world (x, -z); the box's local x lies along `ax`
+          mats.push(new THREE.Matrix4().compose(new THREE.Vector3(c.x, b.top + hh / 2, -c.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(ax.y, ax.x)), new THREE.Vector3(su, hh, sv)));
+          cols.push(tone > 0 ? base.clone().lerp(new THREE.Color('#FFF6E0'), tone) : base.clone().lerp(new THREE.Color('#14100C'), -tone));
+        }
+      }
+    }
+    const lots = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), paperMats('#FFFFFF', { seed: o.seed + 7, tile: 3 })[0], mats.length);
+    mats.forEach((m, k) => {
+      lots.setMatrixAt(k, m);
+      lots.setColorAt(k, cols[k]);
+    });
+    lots.castShadow = true;
+    lots.receiveShadow = true;
+    group.add(lots);
+  }
 
   // dashed centre lines on every ordinary street
   {
