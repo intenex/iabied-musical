@@ -1,0 +1,88 @@
+[
+ {
+  "file": "out/seedance/06/takes/w01-a-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 168,
+  "what": "June at the open window, the star; Felix walks in with his glass: An AI that smart would figure out what's right. Smarter means wiser. Wiser means kinder. June turns to him, sad."
+ },
+ {
+  "file": "out/seedance/06/takes/w02-a-t01.mp4",
+  "in_frame": 4,
+  "out_frame": 34,
+  "what": "June holds up the sheet: Ada's homework."
+ },
+ {
+  "file": "out/seedance/06/takes/w02-b-t01.mp4",
+  "in_frame": 58,
+  "out_frame": 91,
+  "audio_file": "out/seedance/06/takes/w02-a-t01.mp4",
+  "audio_in_frame": 45,
+  "what": "Felix looks down at his daughter's sheet, proud; June's voice from w02-a (0.45 s of its 1.1 s pause cut): Primes."
+ },
+ {
+  "file": "out/seedance/06/takes/w02-d-t01.mp4",
+  "in_frame": 36,
+  "out_frame": 91,
+  "audio_file": "out/seedance/06/takes/w02-a-t01.mp4",
+  "audio_in_frame": 78,
+  "what": "insert, the sheet: PRIME NUMBERS over rows of dots; June's voice from w02-a: numbers that won't make neat rows."
+ },
+ {
+  "file": "out/seedance/06/takes/w02-a-t01.mp4",
+  "in_frame": 133,
+  "out_frame": 222,
+  "what": "June, tapping the sheet: Six makes two rows of three. Seven won't."
+ },
+ {
+  "file": "out/seedance/06/takes/w03-a-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 228,
+  "what": "two-shot, pushing in through the window: Is ninety-one prime? / (Felix thinks) ...Yes. / Seven rows of thirteen. / (Felix realises, winces) Okay. Ow."
+ },
+ {
+  "file": "out/seedance/06/takes/w04-a-t01.mp4",
+  "in_frame": 3,
+  "out_frame": 61,
+  "what": "June: Now you know. Do you care?"
+ },
+ {
+  "file": "out/seedance/06/takes/w02-b-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 14,
+  "audio_file": "out/seedance/06/takes/w04-a-t01.mp4",
+  "audio_in_frame": 61,
+  "what": "Felix, caught, eyes wide at her, then down; no one speaks (w04-a's room tone). Hides 1.5 s of w04-a's 2.0 s pause."
+ },
+ {
+  "file": "out/seedance/06/takes/w04-a-t01.mp4",
+  "in_frame": 97,
+  "out_frame": 190,
+  "what": "June: Do you want to build your house out of a prime number of bricks? / Felix, off-screen, while June winces: Why would I want that?"
+ },
+ {
+  "file": "out/seedance/06/takes/w05-a-t01.mp4",
+  "in_frame": 7,
+  "out_frame": 178,
+  "what": "June, Felix's glass in front: Exactly. Knowing isn't caring. (the learn-values side question sits here) A mind that smart will know exactly what we call right. (the door behind her opens by itself at 4.5 s: w05-b should cover it)"
+ },
+ {
+  "file": "out/seedance/06/takes/w06-a-t01.mp4",
+  "in_frame": 0,
+  "out_frame": 125,
+  "what": "two-shot from outside the window: June: And care about it the way you care about ninety-one. / Felix: Nobody cares about prime numbers. He lifts his glass."
+ },
+ {
+  "file": "out/seedance/06/takes/w07-a-t01.mp4",
+  "in_frame": 57,
+  "out_frame": 90,
+  "what": "June in profile, looking up at the star: Somebody might."
+ },
+ {
+  "file": "out/seedance/06/takes/w07-d-t01.mp4",
+  "in_frame": 150,
+  "out_frame": 241,
+  "audio_file": "out/seedance/06/takes/w07-a-t01.mp4",
+  "audio_in_frame": 116,
+  "what": "her view: through the open window to the one star, Felix's glass on the sill; June's voice from w07-a: Somewhere. Held into Correct Nest ('Once, around a faraway star...')."
+ }
+]

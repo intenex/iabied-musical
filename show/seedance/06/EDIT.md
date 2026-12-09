@@ -82,3 +82,63 @@ The facts were checked against the book, ch. 5:
 Write `show/seedance/06/edit.json` as for book-01: an ordered JSON array of `{"file": "out/seedance/06/takes/<take>.mp4", "in_frame": N, "out_frame": M, "what": "..."}`, half-open ranges on a 24 fps timeline. Cut each line once; cut inserts and alternate angles into their window in the pauses. A cutaway can carry another take's sound with `"audio_file"` and `"audio_in_frame"`, so a sentence keeps one voice. Find speech with the take's `.hear.json` and `ffmpeg -i <take> -af silencedetect=noise=-38dB:d=0.3 -f null -`; find the model's own camera cuts with `ffmpeg -i <take> -vf scdet=threshold=12 -f null -`.
 
 Run `python3 tools/seedance/stitch.py show/seedance/06/edit.json out/seedance/06/ninety-one-test.mp4` (1280x720, 24 fps).
+
+## Test cut 1 (2026-12-09)
+
+**Takes.** 11 of the 16 shots are in: pass 1 (w01-a to w07-d) plus w01-b and w02-b. All are Seedance 2 at 1256x720, 24 fps, filed and judged in `takes.jsonl`.
+- No take cuts inside itself (`scdet`).
+- None shows or dissolves into the Prologue's doorway frame, since no kitchen still was used.
+- The props held. The homework is in every June shot except w04-a, where it's out of frame. The ice cube is in every glass, and the vest is on the box wherever the box shows.
+- Two shots break the blocking:
+  - w01-a looks in from inside the kitchen rather than from outside the window.
+  - w05-a puts June by the table, with Felix's hand and glass in front. Halfway through, the front door behind her opens by itself onto the night city and a star.
+- The two inserts are silent. Whisper's words for them are made up. w07-d's hum after 5 s is replaced in the cut.
+- On w02-d's sheet, the circled numbers include a 4, which isn't prime. That's small on screen, and the insert plays for 2.3 s.
+
+**The cut.** `edit.json`: 13 cuts, 49.5 s, every line once and in order (checked with `hear.py` on the render). The joins are in `out/seedance/06/review/joins.jpg`.
+
+| cut time | shot | what plays |
+|---|---|---|
+| 0.00 | w01-a | June at the window, the star; Felix walks in with his line (it starts off-screen at 0.3 s, and he's in frame by 1.9 s) |
+| 7.00 | w02-a | "Ada's homework." |
+| 8.25 | w02-b, sound from w02-a | Felix looks down, proud: "Primes." |
+| 9.62 | w02-d, sound from w02-a | the sheet: "numbers that won't make neat rows." |
+| 11.92 | w02-a | June taps the sheet: "Six makes two rows of three. Seven won't." |
+| 15.62 | w03-a | the whole window: 91, "...Yes.", "Seven rows of thirteen.", "Okay. Ow." |
+| 25.12 | w04-a | "Now you know. Do you care?" |
+| 27.54 | w02-b (0-0.6 s), w04-a's room tone | Felix, caught. Hides 1.5 s of an unscripted 2.0 s pause |
+| 28.12 | w04-a | the bricks; Felix, off-screen: "Why would I want that?" |
+| 32.00 | w05-a | "Exactly. Knowing isn't caring." / "A mind that smart..." |
+| 39.12 | w06-a | "...the way you care about ninety-one." / "Nobody cares about prime numbers." |
+| 44.33 | w07-a | June looks up: "Somebody might." |
+| 45.71 | w07-d, sound from w07-a | her view through the window to the star: "Somewhere."; the star holds 2.9 s into Correct Nest |
+
+- **The side question** `learn-values` belongs at about 35.3 s. That's the 0.86 s pause in w05-a between "Knowing isn't caring." and "A mind that smart...".
+- **Gaps** are 0.6 s or less, except:
+  - w03-a's three beats: 1.7 s before "...Yes." (Felix thinking), 1.1 s before "Seven rows", and 2.2 s before "Okay. Ow." (he realises, then winces). The script asks for the first and third, but they're long.
+  - Inside w04-a: 0.94 s before "Do you care?", then 1.05 s after it (Felix's reaction shot).
+  - About 0.86 s at three places: where the side question sits, and before and after Felix's "Nobody cares about prime numbers." (the second is June turning to the star).
+- **Not cut in a take:** w01-b, which has June looking into the room, away from the star.
+
+**Lines to listen to** (`voices.py 06`):
+- **Flagged: Felix's "Why would I want that?" (30.5 s).** It sounds like neither of them. Pitch puts it at 220-300 Hz; Felix's other lines are 90-150 Hz and June's are 150-210 Hz. It was voiced inside June's single (w04-a), and no other take has the line yet. w04-b, Felix's single, is the fix: his face, and his own "Why would I want that?" in place of w04-a's sound. Check its voice with `voices.py`.
+- **Weak, not flagged:**
+  - June's "And care about it..." (39.2 s) is lower than her other lines (148 Hz).
+  - In the cut, Whisper hears it as "You don't care about it...": w06-a starts in the middle of "and".
+  - June's "Somebody might. Somewhere." scores nearer to neither voice than her other lines.
+- **Felix's laugh in "Okay. Ow." (23.7 s)** was asked for as "a small laugh". Listen for whether it sounds natural.
+
+**Pass 2 still to come** (`06-12` to `06-16`), and what each adds:
+- **w03-b (Felix: "...Yes." / "Okay. Ow.")**: cutting between it and the two-shot can shorten w03's 1.7 s and 2.2 s beats, and puts his wince close.
+- **w04-b (Felix: "Why would I want that?")**: the fix for the flagged voice, with the speaker on screen. It's also a better reaction to "Do you care?" than w02-b's first second.
+- **w05-b (Felix: it lands)**: carries "A mind that smart..." with June's sound, so the door that opens by itself in w05-a is never seen. It also bridges June at the window (w04-a) to June by the table (w05-a).
+- **w06-b (June: "And care about it...")**: her line from its start, possibly in a voice closer to her others.
+- **w07-b (Felix looks up too)**: his face between "Somebody might." and the star.
+
+**Retakes worth making,** in order, once pass 2 is in, and only for what it leaves broken:
+1. **w04-b,** if its Felix voice doesn't match his other lines. The change: "Felix, baffled, in his usual low, easy voice", with no pause before the line.
+2. **w05-a,** if w05-b can't carry the second sentence. The change: June standing at the open window, framed like w04-a, with the front door shut and out of shot.
+3. **w02-d.** The change: on the sheet, only crayon dots and no numbers or circles (six dots in two rows of three, seven dots in one row).
+4. **w07-a,** optional. The change: "Somewhere." right after "Somebody might.", for an ending where it stays on June's face instead of playing over the star.
+
+Render: `python3 tools/seedance/stitch.py show/seedance/06/edit.json out/seedance/06/ninety-one-test.mp4`. Phone copy: `out/seedance/06/ninety-one-test-phone.mp4` (8 MB).
