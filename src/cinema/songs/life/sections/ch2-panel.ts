@@ -2,6 +2,8 @@ import { WL } from '../palette.ts';
 import { SHARED, C_CH2 } from '../copy.ts';
 import { citizen, figure, house, place, poleBanner, shadeWool, ROLES, type Figure } from '../../../heroes/wl-figures.ts';
 import type { Ch2Times } from './c-time.ts';
+import type { StitchWork } from '../../../heroes/wl-stitch.ts';
+import { stitchFigure, type FigureFlow } from './stitch-order.ts';
 import { cutHoles, h1, houseHoles, lerp, merge, spline, textHole, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
 
 /**
@@ -179,6 +181,18 @@ export function panel6(): StitchPlan {
   return plan;
 }
 
+/**
+ * THE WALKERS ARRIVE AS PEOPLE (sweep 10 round 6; critic 4 #10: "a leg, a slab, then the figure", in 9:16 a headless
+ * body in close-up at 168.0). Each walker's outline is stitched first, feet to head, then the wool climbs it
+ * (stitch-order `stitchFigure`; the shares of the walker's window are explained there). `dur` = the window in walker
+ * spacings (it was 1.4: about ten frames for 41 parts; 1.9 gives the wool fourteen). The people stepping out of the
+ * houses (163.2-165.8) take the same order in their own 0.6 s. `on: false` (or `&wlflow=0`) = plan order, as before.
+ */
+export const WALK_FLOW: FigureFlow & { on: boolean; dur: number } = { on: true, dur: 1.9, outSpan: 0.2, outLen: 0.16, fillAt: 0.2, fillSpan: 0.45, fillLen: 0.35 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlflow') === '0') WALK_FLOW.on = false;
+/** a walker's window as it was (walker spacings): the groups' names stay keyed to it */
+const WALK_DUR0 = 1.4;
+
 /** the needle's walk along the procession: walker i is worked from needleT(i) (song s) */
 export function needleTimes(T: Ch2Times) {
   const W = walkers();
@@ -197,8 +211,9 @@ export function panel6Sched(T: Ch2Times): Sched {
   // the procession worked walker by walker from "breath" to "lift": the needle walking east
   const W = walkers();
   const nt = needleTimes(T);
-  const dur = (nt[1] - nt[0]) * 1.4;
-  W.list.forEach((w, i) => s.push([`p6.walk.${w.i}.`, nt[i], nt[i] + dur]));
+  const dur = (nt[1] - nt[0]) * WALK_DUR0;
+  const walk = (nt[1] - nt[0]) * (WALK_FLOW.on ? WALK_FLOW.dur : WALK_DUR0);
+  W.list.forEach((w, i) => s.push([`p6.walk.${w.i}.`, nt[i], nt[i] + walk]));
   // each group's name as its last walker is done
   W.spans.forEach((sp, g) => {
     if (!sp.name) return;
@@ -216,4 +231,16 @@ export function panel6Sched(T: Ch2Times): Sched {
   // the walker beyond the head stitched over its ink on "It's not over, it's not done"
   s.push(['p6.next.0.', T.its + 0.15, T.done + 0.3]);
   return s;
+}
+
+/** after `panel6Sched` is applied: each person's parts re-timed inside their window (WALK_FLOW) */
+export function panel6Flow(work: StitchWork, T: Ch2Times) {
+  if (!WALK_FLOW.on) return;
+  for (let i = 0; i < P6.houses.n; i++) {
+    const a = lerp(T.where1, T.hope1, i / P6.houses.n);
+    stitchFigure(work, `p6.out.${i}.`, a, a + 0.6, WALK_FLOW);
+  }
+  const nt = needleTimes(T);
+  const walk = (nt[1] - nt[0]) * WALK_FLOW.dur;
+  walkers().list.forEach((w, i) => stitchFigure(work, `p6.walk.${w.i}.`, nt[i], nt[i] + walk, WALK_FLOW));
 }
