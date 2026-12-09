@@ -2,7 +2,7 @@
  "lang": "ja",
  "song": "ladder-in-the-dark",
  "strings": {
-  "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG {n})": "{1}段目より上も ×{2} （こちらの計算。原作は{3}段目まで）",
+  "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC)": "{1}段目より上も ×{2} （こちらの計算）",
   "MORE THAN THE WHOLE WORLD EARNS IN A YEAR": "全世界の年収より多い",
   "DANGER": "危険",
   "THE TOP RUNG: AN AI SMARTER THAN ALL OF US.": "てっぺんの段：人類の誰よりも賢いAI。",
