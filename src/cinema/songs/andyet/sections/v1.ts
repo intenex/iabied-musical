@@ -87,6 +87,19 @@ const GROW_DUR = 0.34;
  */
 const MIST = { amount: 2.6, side: 0.32, clear: [0.7, 0.46] as const, clearTall: [0.7, 0.46] as const, height: 4.2, heightTall: 8, tiger: 1.3, tigerSide: 0.22, tigerHeight: 6.5, tigerHeightTall: 9 };
 const TIGER_MIST_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tmist') !== '0';
+
+/**
+ * ROW CLEARANCE (sweep 10 round 6, critic4 defect 4). In the god shots the gold piece stood at the read-along row's own
+ * height (0.86 of the frame; two rows from 0.80 in 9:16), so the row lay across the piece and its podium. The podium's
+ * foot now sits above the row and the row lies on the bare lacquer under it. `?rowclear=0` shows the before.
+ *  - `wide`, `wideP`: the foot's height in the god wides, 0 top .. 1 bottom (were 0.86, 0.82)
+ *  - `tree`, `treeP`: the redwood's foot (were 0.9, 0.88)
+ *  - `drop`, `dropP`: how much lower the closes aim, in metres (the piece rises in the frame; 0 = the old closes)
+ */
+const ROW_CLEAR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rowclear') !== '0';
+const ROW_CLEAR = ROW_CLEAR_ON
+  ? { wide: 0.79, wideP: 0.775, tree: 0.79, treeP: 0.775, drop: 0.06, dropP: 0.085 }
+  : { wide: 0.86, wideP: 0.82, tree: 0.9, treeP: 0.88, drop: 0, dropP: 0 };
 /** shot B: the close frame slides this far (m) toward the scorpion's head so the chelae are in */
 const SCORPION_SHIFT = 0.06;
 /** the scorpion coils this long before "poison" and snaps on it */
@@ -274,8 +287,8 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   let roll = 0;
   if (s === 'A') {
     // tiger: wide under the mask → push to the paws by "claws"; cut to the redwood; rise with its growth
-    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : TIGER_MASK_Y);
-    const tc = underMask('tiger', P, 0.6, 0.05, 0.55, P ? 46 : 32);
+    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? ROW_CLEAR.wideP : ROW_CLEAR.wide, P ? 0.24 : TIGER_MASK_Y);
+    const tc = underMask('tiger', P, 0.6, 0.05 - (P ? ROW_CLEAR.dropP : ROW_CLEAR.drop), 0.55, P ? 46 : 32);
     // the redwood: the whole tree from the centre side, its candles small at its foot; it grows
     // into the empty frame above it and the camera rises and pulls back to land the silhouette
     // the frame follows the tree's own growth (the same spring), so its top never leaves the frame
@@ -288,12 +301,12 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
       const creep = easeInOutCubic(seg(t, whip, T.height));
       const gc = Math.min(1, gE);
       const d = lerp(RW_D0, RW_D0 - 0.1, creep) + (RW_D1 - RW_D0 + 0.1) * gc;
-      cam = treeFrame(gE, d, lerp(0.14, 0.18, gc), RW_SWING, P ? 0.88 : 0.9, lerp(P ? 0.44 : 0.42, P ? 0.08 : 0.07, gc));
+      cam = treeFrame(gE, d, lerp(0.14, 0.18, gc), RW_SWING, P ? ROW_CLEAR.treeP : ROW_CLEAR.tree, lerp(P ? 0.44 : 0.42, P ? 0.08 : 0.07, gc));
       kick = hit(t, T.height, 0.15) * 0.6;
     }
   } else if (s === 'B') {
-    const w = godFrame('scorpion', P ? 1.1 : 0.95, 0.16, -0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
-    const c = underMask('scorpion', P, 0.62, 0.07, -0.6, P ? 46 : 32, SCORPION_SHIFT);
+    const w = godFrame('scorpion', P ? 1.1 : 0.95, 0.16, -0.1, P ? ROW_CLEAR.wideP : ROW_CLEAR.wide, P ? 0.24 : 0.2);
+    const c = underMask('scorpion', P, 0.62, 0.07 - (P ? ROW_CLEAR.dropP : ROW_CLEAR.drop), -0.6, P ? 46 : 32, SCORPION_SHIFT);
     cam = mixCam(w, c, easeInOutCubic(seg(t, T.scorpion + 0.15, T.poison - STRIKE_LEAD)));
     cam.pos.add(V(0, 0, 0).addScaledVector(sideOf('scorpion'), -0.12 * seg(t, T.poison, T.fight + 0.3)));
     kick = hit(t, T.poison, 0.12) + 0.7 * hit(t, T.fight, 0.1);
@@ -357,7 +370,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     const flat = m.fwd.clone().setY(0).normalize();
     const mk = { pos: m.pos.clone().addScaledVector(flat, P ? 3.4 : 2.9).setY(m.pos.y - 0.7), tgt: m.pos.clone().add(V(0, -0.1, 0)), fov: P ? 40 : 30, ap: 0.02 };
     const mk2 = { ...mk, pos: mk.pos.clone().lerp(mk.tgt, 0.12) };
-    const c = godFrame('smallpox', P ? 0.95 : 0.8, 0.15, -0.06, P ? 0.82 : 0.86, P ? 0.3 : 0.26);
+    const c = godFrame('smallpox', P ? 0.95 : 0.8, 0.15, -0.06, P ? ROW_CLEAR.wideP : ROW_CLEAR.wide, P ? 0.3 : 0.26);
     const tilt = minJerk(seg(t, T.infect - G_TILT_LEAD, T.infect + G_TILT_LAND));
     // the slow creep toward the mask carries on under the tilt, so the tilt starts from where the creep is
     cam = mixCam(mixCam(mk, mk2, seg(t, T.line[6] - CUT_LEAD, T.infect)), c, tilt);
