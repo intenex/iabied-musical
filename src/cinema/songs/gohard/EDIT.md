@@ -96,6 +96,23 @@ Each lift has a switch on the URL that shows the before (`&name=0`), and named c
 
 Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, the receipts chip (`SHARED` in `copy.ts`).
 
+## Sweep 10 round 6 (2026-12-08): the model city, the last shot, four small fixes
+
+Each has a named constant at the top of its file and a URL flag that shows the before (`&<flag>=0`).
+
+| time (s) | aspect | what | where | flag |
+|---|---|---|---|---|
+| 127.4-133.6 | both | The practice city is a card model: thicker blocks (`BLOCK_H_DAY`) with low card buildings on them (`LOTS`: `step` between lots, `size`, `h` heights, `inset` from the block's edge, `alley` clear of the alley, `empty` yards, `bar` long houses, `tone`). Only the day look has them (`DAY.blockH`, `DAY.lots`); the night city (136.5-139) does not. | `sections/v3-city.ts` | `ghcity` |
+| 127.4-133.6 | 16:9 | The read-along's ground under the city's two lines (`CITY_GROUND_L`: strength `a`, `top`). | `sections/v3.ts` | `ghcity` |
+| 128.4-130.3 | 9:16 | The THEATER pin waits until the crane has lifted the map clear of the slate and the TASK chip (`PIN_IN_LEAD_THEATER_P`, seconds after the practice line's first word). If `B_CAM.crane` changes, check this again. | `sections/v3.ts` | `ghpin` |
+| 150.9-153.4 | 9:16 | The wide of the three minds: its distance and push (`WIDE_P`). The left table's placard must stay whole to the end of the push. | `sections/bridge-minds.ts` | `ghminds` |
+| 182.6-184.4 | 16:9 | Ch3's ground under LOCKED INSIDE A TEST (`LOCKED_GROUND_L`: `a`, `top`, `out` = when it fades after "test"). | `sections/chorus.ts` | `ghlocked` |
+| 99.1-101.6 | 16:9 | The message board's close looks lower, so the pawns' row clears the read-along (`BOARD_TGT_DROP_L`, world units). | `sections/v2.ts` | `ghcork` |
+| 207.66-211.2 | both | The last shot: "Aight." leaves with the cut (`AIGHT_GONE`: the lyric's `goneBy` at `aight + AIGHT_HOLD`), the card lands `CARD_AFTER` after the curtain, its small line fades in over `CARD_SUB`, the frame fades over `FADE`. | `sections/outro.ts` | `ghend` |
+
+- **To make the city's buildings taller or sparser:** `LOTS.h` and `LOTS.empty`. Keep `h` low: the streets, the routes in them and the pawn must stay in view from the crane's low start (127.5-128.5) and in shot C's three-quarter view. Look at 127.7, 129.6, 131.5 in 16:9 and 129.8, 132.8 in 9:16.
+- **To give GO HARD more time at the end:** `CARD_AFTER` (down to 0) and `FADE`; the curtain's own timing is `FALL_AFTER` / `FALL_DUR`.
+
 ## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
 
 Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).
