@@ -360,6 +360,49 @@ function tube(pts: THREE.Vector3[], r: number, mat: THREE.Material, seg = 64, ra
   const curve = new THREE.CatmullRomCurve3(pts, closed, 'centripetal');
   return new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, radial, closed), mat);
 }
+// ---------------------------------------------------------------- contact shadows
+
+/**
+ * CONTACT SHADOWS (sweep 10 round 6; critic 4 AAA 3: "the bowl, spool and pincushion have no contact shadow", and
+ * the trestles and the stands stood on the floor the same way): a soft dark pool on the surface under each thing that
+ * rests on one, so it sits there and does not float. No light casts it (the hall's sun is analytic, with no shadow
+ * maps): it is the shade any object keeps under itself, the same from every side and at every time.
+ *   `k`     how dark at the heart (0..1);  `core` where the pool starts to fall off (0 its centre … 1 its rim)
+ *   `tools` a pool's size as a multiple of the tool's own footprint;  `feet` the same for the feet on the floor
+ * `on: false` (or `&wlcontact=0`) = none, as before.
+ */
+export const CONTACT = { on: true, k: 0.5, core: 0.28, tools: 1.5, feet: 1.9 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlcontact') === '0') CONTACT.on = false;
+
+const CONTACT_FRAG = /* glsl */ `
+uniform float uK; uniform float uCore; varying vec2 vUv;
+void main(){
+  float r = length(vUv * 2.0 - 1.0);
+  float a = uK * pow(1.0 - smoothstep(uCore, 1.0, r), 1.6);
+  gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+}`;
+/** a pool lying on a level surface at local (x, y, z): half sizes `rx` x `rz` (m), turned `yaw` about the vertical */
+function contact(x: number, z: number, rx: number, rz: number, y = 0.0008, yaw = 0, k = 1) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(2 * rx, 2 * rz),
+    new THREE.ShaderMaterial({
+      uniforms: { uK: { value: CONTACT.k * k }, uCore: { value: CONTACT.core } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: CONTACT_FRAG,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  m.rotation.set(-Math.PI / 2, 0, yaw);
+  m.position.set(x, y, z);
+  m.renderOrder = 2;
+  m.visible = CONTACT.on;
+  return m;
+}
+
 // ---------------------------------------------------------------- tools on the shelf
 
 function tools(mats: Record<string, THREE.Material>) {
@@ -472,6 +515,13 @@ function tools(mats: Record<string, THREE.Material>) {
   });
   basket.position.set(0.52, 0, -0.01);
   g.add(basket);
+  // each tool's contact shadow on the shelf (CONTACT): the cushion, the thimble, the scissors, the spool, the basket
+  const T = CONTACT.tools;
+  g.add(contact(0.12, -0.02, 0.045 * T, 0.045 * T));
+  g.add(contact(-0.02, 0.03, 0.0095 * T * 1.2, 0.0095 * T * 1.2));
+  g.add(contact(-0.158, 0.012, 0.05 * T * 0.9, 0.014 * T, 0.0008, 0.5, 0.7));
+  g.add(contact(0.3, 0, 0.016 * T * 1.15, 0.016 * T * 1.15));
+  g.add(contact(0.52, -0.01, 0.075 * T, 0.075 * T, 0.0008, 0, 1.15));
   return g;
 }
 
@@ -597,6 +647,7 @@ export class WlFrame {
     const z0 = this.shelfAt.z + this.shelfAt.d / 2 + o.ahead;
     const g = new THREE.Group();
     g.add(box(S.foot[0], S.foot[1], S.foot[2], oak, o.x, S.foot[1] / 2, z0 - 0.02));
+    g.add(contact(o.x, z0 - 0.02, (S.foot[0] / 2) * CONTACT.feet, (S.foot[2] / 2) * CONTACT.feet, 0.002));
     const board = new THREE.Group();
     board.position.set(o.x, o.y, z0);
     board.rotation.x = -o.lean;
@@ -766,6 +817,8 @@ export class WlFrame {
           leg.position.copy(top).add(foot).multiplyScalar(0.5);
           leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize());
           tr.add(leg);
+          // the foot's contact shadow on the floor (CONTACT)
+          tr.add(contact(foot.x, foot.z, 0.045 * CONTACT.feet, 0.045 * CONTACT.feet, 0.002));
         }
         tr.add(box(0.22, 0.035, 0.03, mats.oak, 0, 0.26, beamZ + ez * (beamLen / 2 - 0.02)));
       }
@@ -791,6 +844,7 @@ export class WlFrame {
     const post = box(0.05, LS.h - 0.03, 0.05, mats.oak, LS.x, (LS.h - 0.03) / 2, LS.z);
     this.placed.add(post);
     this.placed.add(box(0.26, 0.03, 0.26, mats.oak, LS.x, 0.015, LS.z));
+    this.placed.add(contact(LS.x, LS.z, 0.13 * CONTACT.feet, 0.13 * CONTACT.feet, 0.002));
     const top = box(0.36, 0.018, 0.26, mats.oak);
     top.position.set(LS.x, LS.h, LS.z);
     top.rotation.x = LS.tilt;
