@@ -472,11 +472,33 @@ export interface SurfaceOpts {
  * and runs, and a lit plate lights a real can. Planar axes come from the face's own normal (flat box faces).
  */
 export const SHEET = { panel: 0.92, rivet: 0.16, runs: 0.55, mottle: 0.35, seed: 0 };
+/**
+ * THE CANS' RAIN FILM (sweep 10 round 6): a dark can beside a lit one. A lit board's tubes and bulbs lie in the plane
+ * of the board above it, so by n.L the dark board took nothing from them and stayed a flat black slab with its seams,
+ * rivets and runs unseen (hook 1, hook 2, the loop, hook 3). But a wet sheet is not a plane: its film of rain, its
+ * beads and its runs are domes of water, and a dome takes a light from any side. So every SHEET surface takes its lit
+ * neighbours' light without n.L, through the sheet's own pattern: brighter down the rain runs and on the rivets'
+ * domes, dark in the seams, uneven with the paint, and as single beads once a bead is a few px (close shots only, as
+ * the POOL's beads). It falls off with the square of the distance, so it is a soft skirt of the neighbour's colour
+ * on the nearest half metre or so of a dark can, and nothing a few metres off. `?canfilm=0` = the cans as they were.
+ *   gain   the film's brightness against a neighbour's irradiance (the dial: 0 = none)
+ *   knee   the most the film adds (linear): a lit can's own face, right under its tubes, saturates here and keeps
+ *          its contrast with its numerals
+ *   runs   x the film down a rain run
+ *   rivet  x the film on a rivet's dome
+ *   mottle 0..1 how uneven the film is with the paint
+ *   bead   0..1 single beads' glints (fades out before a bead is under about 4 px)
+ *   graze  0..1 how much of the film is the glancing mirror (it brightens toward a grazing view, as wet paint does)
+ *   soft   m^2 added to the squared distance (no hot line where a tube nearly touches the sheet)
+ */
+export const CAN_FILM = { gain: 0.003, knee: 0.014, runs: 1.6, rivet: 2.0, mottle: 0.55, bead: 0.8, graze: 0.5, soft: 0.15 };
+export const canFilmOn = () => !(typeof location !== 'undefined' && location.search.includes('canfilm=0'));
 export function ldSurface(o: SurfaceOpts = {}) {
   const sh = o.sheet ? { ...SHEET, ...o.sheet } : null;
   const defines: Record<string, string> = {};
   if (o.map) defines.USE_LDMAP = '';
   if (sh) defines.LD_SHEET = '';
+  if (sh && canFilmOn() && CAN_FILM.gain > 0) defines.LD_FILM = '';
   return new THREE.ShaderMaterial({
     uniforms: {
       ...LD_U,
@@ -491,6 +513,8 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uMap: { value: o.map ?? null },
       uSheet: { value: new THREE.Vector4(sh?.panel ?? 1, sh?.rivet ?? 1, sh?.runs ?? 0, sh?.mottle ?? 0) },
       uSheetSeed: { value: sh?.seed ?? 0 },
+      uFilm: { value: new THREE.Vector4(CAN_FILM.gain, CAN_FILM.knee, CAN_FILM.runs, CAN_FILM.rivet) },
+      uFilm2: { value: new THREE.Vector4(CAN_FILM.mottle, CAN_FILM.bead, CAN_FILM.graze, CAN_FILM.soft) },
     },
     defines,
     vertexColors: !!o.vertexColors,
@@ -534,6 +558,7 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uniform vec3 uColor, uEmissive; uniform float uRough, uF0, uWet, uMetal, uEnvK, uGrit;
       uniform sampler2D uMap;
       uniform vec4 uSheet; uniform float uSheetSeed;
+      uniform vec4 uFilm, uFilm2;
       varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
       #ifdef LD_SHEET
         varying vec2 vSP; varying vec3 vTa; varying vec3 vTb;
@@ -543,6 +568,8 @@ export function ldSurface(o: SurfaceOpts = {}) {
         if(!gl_FrontFacing) N = -N;
         float sheetAlb = 1.0;
         float sheetWet = 0.0;
+        vec3 N0 = N;
+        float shRun = 0.0, shMot = 0.5, shGroove = 0.0, shRivet = 0.0;
         #ifdef LD_SHEET
         {
           vec2 p = vSP;
@@ -567,6 +594,7 @@ export function ldSurface(o: SurfaceOpts = {}) {
           N = normalize(N + tilt - N * dot(tilt, N));
           sheetAlb = (1.0 - 0.6 * groove) * (1.0 - uSheet.w * 0.5 + uSheet.w * mot) * (1.0 + 0.6 * run * uSheet.z) * (1.0 + 0.8 * rivet);
           sheetWet = run * uSheet.z;
+          shRun = run; shMot = mot; shGroove = groove; shRivet = rivet;
         }
         #endif
         if(uGrit > 0.0){
@@ -594,6 +622,46 @@ export function ldSurface(o: SurfaceOpts = {}) {
         vec3 F = F0 + (1.0 - F0) * pow(max(1.0 - nv, 0.0), 5.0) * (1.0 - rough);
         vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * wet);
         col += uEmissive;
+        #ifdef LD_FILM
+        {
+          // THE RAIN FILM (CAN_FILM): the sheet's water takes a lit neighbour's light from any side
+          vec3 nb = vec3(0.0);
+          for(int i = 0; i < LDN; i++){
+            if(i >= ldN) break;
+            vec3 a0 = ldL0[i], a1 = ldL1[i];
+            vec3 q = ldSeg(a0, a1, vW); vec3 d = q - vW;
+            float d2 = dot(d, d) + uFilm2.w;
+            // not through the sheet: a light behind the face gives nothing, one in its plane nearly all
+            nb += ldLC[i] * smoothstep(-0.3, 0.1, dot(N0, d) * inversesqrt(d2)) / d2;
+          }
+          float pat = (1.0 - 0.7 * shGroove) * (1.0 - uFilm2.x * 0.5 + uFilm2.x * shMot)
+                    * (1.0 + uFilm.z * shRun) * (1.0 + uFilm.w * shRivet);
+          #ifdef LD_SHEET
+          {
+            // single beads (the POOL's own: 85 a metre, gone before one is a few px, so nothing crawls)
+            vec2 bq = vSP * 85.0;
+            float fw = max(fwidth(bq.x), fwidth(bq.y));
+            float bk = uFilm2.y * (1.0 - smoothstep(0.1, 0.24, fw));
+            if(bk > 0.0){
+              vec2 ci = floor(bq); vec2 cf = fract(bq) - 0.5;
+              #define LDFH(x) fract(sin(dot(x, vec2(127.1, 311.7))) * 43758.5453)
+              float r1 = LDFH(ci + 3.1 + uSheetSeed), r2 = LDFH(ci + 17.3), r3 = LDFH(ci + 41.7);
+              if(r1 < 0.34){
+                vec2 c = (vec2(r2, r3) - 0.5) * 0.44;
+                float br = 0.1 + 0.16 * r2;
+                float body = 1.0 - smoothstep(0.75, 1.0, length((cf - c) * vec2(1.0, 0.8)) / br);
+                float glint = 1.0 - smoothstep(0.1, 0.42, length(cf - c - vec2(0.0, 0.3 * br)) / br);
+                pat *= mix(1.0, 0.55 + 3.2 * glint, body * bk);
+              }
+            }
+          }
+          #endif
+          float gz = (1.0 - uFilm2.z) + uFilm2.z * 2.5 * pow(1.0 - nv, 1.5);
+          vec3 fx = nb * (uFilm.x * pat * gz);
+          float fl = max(max(fx.r, fx.g), fx.b);
+          col += fx * (uFilm.y * (1.0 - exp(-fl / uFilm.y)) / max(fl, 1e-6));
+        }
+        #endif
         gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
       }`,
   });
