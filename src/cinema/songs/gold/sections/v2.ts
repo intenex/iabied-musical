@@ -102,6 +102,15 @@ const FOLD_DOWN = 0.42;
  * frame's lower third, which on "every" stood bare for the shot's first 0.4 s (74.74-75.14)
  */
 const ROW_NOTE_FROM = { l: 'every', p: 'stop' } as const;
+/**
+ * 9:16's scales shot (sweep 10 round 6, critic 4 #7): the tall frame held the brother's arm at its left edge and half
+ * the sister at its right through "And think of the cost if you're wrong!" (80.3-83.5), and she is the one singing.
+ * The portrait lens aims `dx` cm further right on her page and stands `back` times as far off: the balance and the
+ * sister are whole, the brother is out of frame (at dx 1.8, back 1.1 his hand still showed at the left edge for the
+ * shot's first half second; further right the cost's pan meets the left edge). `?scalesp=0` shows the before
+ */
+const SCALES_P = { dx: 2.3, back: 1.13 };
+const SCALES_P_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scalesp') === '0';
 /** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
 const HEADS_CREEP = 0.05;
 const SCALES_SETTLE = 1.6;
@@ -455,14 +464,15 @@ const section: CinemaSection = {
         // (the town's pan is aimed at where it hangs after the slam, a fixed point: never its live swing)
         const kIn = u(shot.t0, shot.t0 + SCALES_SETTLE);
         const kTown = u(T.wThink - 0.2, shot.t1 - 0.05);
-        const wide = over(R2, -4.5, -16, P ? 19 : 15, P ? 25 : 20);
-        const mid = over(R2, -2.0, -16, P ? 16 : 12.5, P ? 21 : 17);
+        const sp = P && !SCALES_P_OFF ? SCALES_P : { dx: 0, back: 1 };
+        const wide = over(R2, -4.5 + sp.dx, -16, (P ? 19 : 15) * sp.back, (P ? 25 : 20) * sp.back);
+        const mid = over(R2, -2.0 + sp.dx, -16, (P ? 16 : 12.5) * sp.back, (P ? 21 : 17) * sp.back);
         balance.update(T.wThink);
         const town = balance.world('town', new THREE.Vector3());
         balance.update(t);
         const close = town.clone().add(V(-3.0, P ? 3.0 : 2.6, P ? 15 : 12.5));
         pos = wide.lerp(mid, kIn).lerp(close, kTown * 0.85);
-        tgt = over(R2, -1.0, 0.5, 6.4).lerp(town.clone().add(V(0, 0.8, 0)), kTown);
+        tgt = over(R2, -1.0 + sp.dx, 0.5, 6.4).lerp(town.clone().add(V(0, 0.8, 0)), kTown);
         focus = tgt;
         fov = P ? 58 : 40;
         break;
