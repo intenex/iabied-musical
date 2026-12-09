@@ -3,7 +3,7 @@
 The user, 2026-12-09 about 19:15 UTC: "you can go up to the 100% weekly usage cap now for whatever you need including more fixes I'm going to reset once you hit it". This lifts round 6's 95% cap. Usage at the start: all models 95%, Fable 58%. A Fable builder run costs about 1.23% of all models, so this round is three builder runs; the session may stop at 100% in the middle of anything.
 
 ## Where things stand
-- Round 6 is on main (`3a7450d64`) and its releases are rendering: queue lines 461-488, 17 of 28 jobs done at 19:13 UTC, none failed. The after-queue script (`out/queue/queue16-after.sh`, trailer r12, hero, tiles, review kit) waits until no job is pending or running.
+- Round 6 is on main (`3a7450d64`) and its releases are rendering: queue lines 461-488, 17 of 42 jobs done at 19:13 UTC (28 queue lines; ja and zh-Hans share a line), none failed. The after-queue script (`out/queue/queue16-after.sh`, trailer r12, hero, tiles, review kit) waits until no job is pending or running.
 - The machine is loaded (two render lanes, three workers each) for many more hours.
 
 ## The builders (Fable)
@@ -21,3 +21,11 @@ Round 4's steps (`round4.md`, "Three aims" and "The builder") with round 6's cha
 - When the builders have reported (or after a reset, from each record's `Gated head:`): an Opus lander, `out/queue/merge.sh` per branch (the kit first), ranges from the `changed:` lines, queue lines appended after 488 (English, then ja and zh-Hans). The after-queue script waits for these too, so trailer r12 is cut once, from round 7's films.
 - Then, when nothing is pending or running and the after-queue script has ended: the Dropbox move ("After round 6: retire the Dropbox copy" in `round6.md`).
 - Next round's first job: the shared render determinism fix (open item 1 of the round 6 lander's entry in `README.md`), then a full render of every film.
+
+## The user's word after the reset (2026-12-09 about 20:50 UTC)
+The user, after resetting usage: "Don't go crazy just finish round 7 and anything that still needs polish to put it in a good state after that but no need to use up all usage just what needs to be used to put things in a great state".
+
+What follows from it:
+- **No round 8.** Round 7 lands and releases (the lander's entry in `README.md`), and that is the last builder round of this pass.
+- **After the queue:** read `out/queue/rolling.log` from job 461 on and fix any failed job; trailer r12, hero and tiles (the after-queue script cuts them once, from round 7's films); then `bash tools/dev/retire-dropbox.sh` (a dry run) and `bash tools/dev/retire-dropbox.sh --go` when nothing is pending or running.
+- **The shared render determinism item stays open** (the glyph atlas's load order, the GPU 2D canvas per page load, the browser relaunch on a retry): a viewer does not see it, and fixing it would need a full render of every film. The "next round's first job" above no longer stands.
