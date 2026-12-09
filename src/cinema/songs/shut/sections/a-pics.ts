@@ -1,6 +1,6 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
-import { blockTextAvoid, lineGlyphs, placeLetters, typeScript, type GapKind, type Spacing } from './a-font.ts';
+import { blockTextAvoid, lineGlyphs, placeLetters, typeScript, typeStep, TYPE_WEIGHT, type GapKind, type Spacing } from './a-font.ts';
 import { BLOCK_GLYPHS, BLOCK_ROWS, BLOCK_W, blockLine, drawBlockGlyph } from '../../../heroes/sd-block-alphabet.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
@@ -112,6 +112,9 @@ function ap(p: Picture, ink: Ink, fn: (c: Ctx) => void, thr = 0.42) {
 const bandH = (L: Layout, b: number) => L.band[b][1] - L.band[b][0];
 const bandMid = (L: Layout, b: number) => (L.band[b][0] + L.band[b][1]) / 2;
 
+/** lines lettered a band each (the thesis) as a-font › typeGroup wants them, so the bands keep one weight: `band(i)`
+ *  the i-th line's band */
+export const bandLines = (L: Layout, parts: string[], band: (i: number) => number, inset = 1) => parts.map((text, i) => ({ text, rows: bandH(L, band(i)) / L.aspect - 2 * inset, across: L.aspect * TYPE_WEIGHT.wide }));
 /** one line of capitals filling one band (inset a row top and bottom); `letters`: set letter by letter round the
  *  aisles (stuntLine) on a wide picture, else (or if that can't fit) aisleSafeText */
 export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: Ink, id: string, o: { x0?: number; x1?: number; inset?: number; lines?: number; letters?: boolean } = {}) {
@@ -208,9 +211,13 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   if (rows < 4 || !gl.length) return null;
   measurer ??= document.createElement('canvas').getContext('2d')!;
   const REF = 100;
-  const font = (px: number) => `${S.weight} ${px}px "Big Shoulders Display"`;
-  measurer.font = font(REF);
+  // a Japanese or Chinese line takes the weight its rows can carry (a-font › TYPE_WEIGHT); the caps' size is measured
+  // at the stunt's own weight either way
+  const tw = typeStep(text, rows, p.aspect * TYPE_WEIGHT.wide);
+  const font = (px: number, weight = tw?.weight ?? S.weight) => `${weight} ${px}px "Big Shoulders Display"`;
+  measurer.font = font(REF, S.weight);
   const cap = measurer.measureText('H').actualBoundingBoxAscent / REF;
+  measurer.font = font(REF);
   // a Japanese or Chinese line (round 5): its glyphs stand taller than a capital and hang under the baseline, so at
   // the caps' size they inked past the picture's top and bottom in 16:9 ("が", "造" of the thesis). Such a line keeps
   // the caps' size and baseline while its ink stays inside the picture (a quarter row clear); otherwise it moves up or
@@ -334,7 +341,7 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
         c.setTransform(1, 0, 0, 1, 0, 0);
       },
       ink,
-      S.threshold,
+      tw?.threshold ?? S.threshold,
     );
   // the aisle's width inside each gap (0 before the first glyph)
   const f = xs.map((x, i) => (i ? gapOf(xs[i - 1] + best!.w[i - 1], x).f : 0));

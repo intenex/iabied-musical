@@ -11,8 +11,8 @@ import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
-import { layoutOf, labs, ramp, horse, bandWords, wallWind, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
-import { seatWords, seatLine, bandSeatWords, markSplits } from './a-font.ts';
+import { layoutOf, labs, ramp, horse, bandWords, bandLines, wallWind, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
+import { seatWords, seatLine, bandSeatWords, markSplits, typeGroup, TYPE_SEATS } from './a-font.ts';
 import { boardArc } from './b-cam.ts';
 
 /**
@@ -177,19 +177,24 @@ function stunt(portrait: boolean): Stunt {
   const parts = (s: string) => s.split(/(?<=,) |(?<=[，、])/).filter((w) => w.trim());
   const ifParts = parts(A_V1.thesisIf).map(phrase);
   const thenParts = parts(A_V1.thesisThen).map(phrase);
-  const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`, { letters: THESIS_LETTERS })));
-  const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`, { letters: THESIS_LETTERS })));
+  // a Japanese or Chinese thesis keeps one weight through its three bands (a-font › TYPE_WEIGHT, typeGroup)
+  const farLines = bandLines(lay, ifParts, (i) => 2 - i);
+  const nearLines = bandLines(layNear, thenParts, (i) => 2 - i);
+  const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => typeGroup(farLines, () => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`, { letters: THESIS_LETTERS }))));
+  const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => typeGroup(nearLines, () => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`, { letters: THESIS_LETTERS }))));
   // 9:16: the thesis lettered in seat space (one card per stroke in every row, the aisles between letters: a-font ›
   // seatLine spaced round the aisles, or seatWords as before), the trailing comma dropped
-  const seatThesis = (R: Region, parts: string[]) =>
-    parts.map((w, i) => {
-      const b = 2 - i;
-      const seats = Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === b);
-      const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
-      const plain = w.replace(/[,.，、]$/, '');
-      const m = THESIS_LETTERS ? seatLine(seats, plain, INK.black, acc) : seatWords(seats, plain.replace(/\|/g, ''), INK.black, acc);
+  const seatThesis = (R: Region, parts: string[]) => {
+    const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
+    const bandSeats = parts.map((_, i) => Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === 2 - i));
+    const plain = parts.map((w) => w.replace(/[,.，、]$/, ''));
+    // one weight through the three bands (as a-font › typeSeats measures a line: its ink 0.8 of the band's rows less two)
+    const lines = plain.map((text, i) => ({ text, rows: (new Set(bandSeats[i].map(acc.rowOf)).size - 2) * 0.8, across: (TYPE_SEATS.row * 0.9) / 0.8 }));
+    return parts.map((_, i) => {
+      const m = typeGroup(lines, () => (THESIS_LETTERS ? seatLine(bandSeats[i], plain[i], INK.black, acc) : seatWords(bandSeats[i], plain[i].replace(/\|/g, ''), INK.black, acc)));
       return (x: number) => m.get(x) ?? CLEAR;
     });
+  };
   const thesisFarFn = portrait ? seatThesis(FAR, ifParts) : null;
   const thesisNearFn = portrait ? seatThesis(NEAR, thenParts) : null;
   const word = (R: Region, pics: Picture[], fns: ((x: number) => number)[] | null, k: number, t0: number): Layer =>
