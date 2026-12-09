@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make room under Cloudflare's per-project cap before a films deploy: move superseded music-video revs to the Dropbox
+"""Make room under Cloudflare's per-project cap before a films deploy: move superseded music-video revs to the
 archive (move, never delete; docs/13-handoff.md, "How to continue", steps 3 and 4). Book films and the trailer are never touched.
   python3 tools/mvqa/filmroom.py [--need N] [--cap 19900] [--lang ja] [--site DIR] [--keep id/rN ...] [--flipped revs.tsv] [--dry]
 
@@ -12,7 +12,7 @@ later batches. The last line says "<count> files"; exit 1 if the site can't fit 
 import argparse, json, os, pathlib, re, shutil, subprocess, sys
 
 R = '/Users/intenex/code/iabied-musical'
-DROP = pathlib.Path('/Users/intenex/Dropbox/code/iabied-musical/out')
+DROP = pathlib.Path(R, 'out')  # the main checkout's out/: films-archive and lang-archive live there
 ap = argparse.ArgumentParser()
 ap.add_argument('--need', type=int, default=0)
 ap.add_argument('--cap', type=int, default=19900)

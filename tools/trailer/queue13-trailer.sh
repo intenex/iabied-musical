@@ -38,7 +38,7 @@ R=/Users/intenex/code/iabied-musical; cd $R || exit 1
 export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
 export PLATE_FRAME_TIMEOUT=1200
 PY=$HOME/.venvs/iabied-align/bin/python
-DROPOUT=/Users/intenex/Dropbox/code/iabied-musical/out
+DROPOUT=$R/out  # the main checkout's out/ (films-archive)
 Q=$R/out/queue; ST=$Q/rolling.state
 TEST=${TEST:-0}
 if [ "$TEST" = 1 ]; then

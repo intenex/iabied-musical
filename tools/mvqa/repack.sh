@@ -35,7 +35,7 @@ STATE=${STATE:-$R/out/release/mv/repack-$(date -u +%Y%m%d)${LANG_CUT:+-$LANG_CUT
 mkdir -p "$STATE/logs" "$STATE/fallback"
 if [ -n "$DRY" ]; then SITE=${SITE:-$STATE/site}; elif [ -n "$LANG_CUT" ]; then SITE=${SITE:-$R/out/i18n/sites/$LANG_CUT}; else SITE=${SITE:-$R/out/films-site}; fi
 mkdir -p "$SITE"
-ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/films-archive; [ -n "$LANG_CUT" ] && ARCH=/Users/intenex/Dropbox/code/iabied-musical/out/lang-archive/$LANG_CUT
+ARCH=$R/out/films-archive; [ -n "$LANG_CUT" ] && ARCH=$R/out/lang-archive/$LANG_CUT
 REAL_SITE=$R/out/films-site; [ -n "$LANG_CUT" ] && REAL_SITE=$R/out/i18n/sites/$LANG_CUT
 CAP=${CAP:-19900}
 HLS_SH=${HLS_SH:-$HERE/render/hls.sh}  # the ladder (a test can pin another)

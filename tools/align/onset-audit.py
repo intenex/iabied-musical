@@ -36,7 +36,7 @@ word's tail or a later syllable, a hiss shared with the word before.
 
 Output: one row per flagged word, then the flagged lines, ranked; `--json` writes
 the same. The stem is `songs/<dir>/work/stems/*/vocals.wav` of this checkout, the
-main checkout or the Dropbox one; failing that it is separated with separate.py
+main checkout; failing that it is separated with separate.py
 into the gitignored `out/onset-audit/stems`. Features are cached in
 `out/onset-audit/features` (gitignored).
 """
@@ -154,7 +154,7 @@ def phoneme_class(word: str) -> str:
 def find_stem(sd: Path, explicit: str | None, audio: str | None) -> Path:
     if explicit:
         return Path(explicit)
-    roots = [ROOT, Path.home() / 'code/iabied-musical', Path.home() / 'Dropbox/code/iabied-musical']
+    roots = [ROOT, Path.home() / 'code/iabied-musical']  # this checkout, then the main one (its songs/*/work/stems)
     for r in roots:
         stems = sorted((r / 'songs' / sd.name / 'work' / 'stems').glob('*/vocals.wav'), key=lambda p: p.stat().st_mtime)
         if stems:
