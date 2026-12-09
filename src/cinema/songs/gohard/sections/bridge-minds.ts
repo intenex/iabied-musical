@@ -469,6 +469,11 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
 /** the cut to the wide on "Three" lands this long before the word; the wide then pushes in this far (m) */
 export const WIDE_CUT_LEAD = 0.08;
 export const WIDE_PUSH = 0.45;
+/** 9:16 (sweep 10 round 6): the wide's distance and its push. At 7.4 pushing 0.45 the left table's placard ran off the
+ *  frame's left edge (CHESS COMPUTER's small line read "earches millions of moves a second", 150.9-153.4): the three
+ *  tables are as wide as the tall frame, so the wide stands back until the placards have a margin, and pushes less.
+ *  `&ghminds=0` shows the before */
+const WIDE_P = /[?&]ghminds=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? { z: 7.4, push: WIDE_PUSH } : { z: 8.05, push: 0.25 };
 /** the cameras: which mind (or the wide) is picked by the output frame's time `ft` (a cut never splits a frame's
  *  sub-frames); the push inside each runs on `t` */
 export function cameraMinds(T: BridgeTimes, t: number, portrait: boolean, ft = t) {
@@ -485,7 +490,7 @@ export function cameraMinds(T: BridgeTimes, t: number, portrait: boolean, ft = t
   // (looking a little low, so the placard sits above the lyric line; sweep 8: in 9:16 at 1.0 the read-along lay on its last row)
   const nearLook = new THREE.Vector3(pan, portrait ? 0.86 : 0.86, -0.2);
   const wp = smooth(seg(t, w.three - WIDE_CUT_LEAD, T.L[2]));
-  const wide = portrait ? new THREE.Vector3(0, 2.3, 7.4 - WIDE_PUSH * wp) : new THREE.Vector3(0, 1.75, 7.0 - WIDE_PUSH * wp);
+  const wide = portrait ? new THREE.Vector3(0, 2.3, WIDE_P.z - WIDE_P.push * wp) : new THREE.Vector3(0, 1.75, 7.0 - WIDE_PUSH * wp);
   const wideLook = new THREE.Vector3(0, portrait ? 1.6 : 1.55, -0.4);
   const pos = near.clone().lerp(wide, wideU);
   const look = nearLook.clone().lerp(wideLook, wideU);

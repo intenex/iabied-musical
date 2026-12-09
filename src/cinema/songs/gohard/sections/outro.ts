@@ -64,9 +64,17 @@ const X_AFTER = 0.04;
 /** the curtain falls this long after "Aight." and takes FALL_DUR */
 const FALL_AFTER = 1.25;
 const FALL_DUR = 0.55;
-/** the end card slams in this long after the curtain lands; the frame fades over the last FADE seconds */
-const CARD_AFTER = 0.25;
-const FADE = 1.2;
+/** the end card slams in this long after the curtain lands; the frame fades over the last FADE seconds; the card's
+ *  small line fades in over CARD_SUB (s after the card).
+ *  Sweep 10 round 6: the title had 1.3 s at full and "Aight." stayed up under it on the fallen curtain. Now "Aight."
+ *  has gone by the cut back to the house (AIGHT_GONE: the lyric's `goneBy`), the card lands with the curtain (0.05,
+ *  was 0.25), the fade is 0.95 s (was 1.2) and the small line is up 0.25 s sooner: GO HARD has 1.7 s at full.
+ *  `&ghend=0` shows the before */
+const END_ON = !/[?&]ghend=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+const CARD_AFTER = END_ON ? 0.05 : 0.25;
+const FADE = END_ON ? 0.95 : 1.2;
+const CARD_SUB = END_ON ? ([0.2, 0.55] as const) : ([0.35, 0.8] as const);
+const AIGHT_GONE = END_ON;
 /** where the Professor stands to peer into the jar (world) */
 const PEER_AT = new THREE.Vector3(0.36, 0, -0.18);
 /** O1's lyric band: its top (fraction of frame height, 16:9 / 9:16) and its strength in 16:9 */
@@ -672,7 +680,7 @@ const section: CinemaSection = {
         ls(cc, 0);
         cc.restore();
       }
-      const sa = smooth(seg(t, T.card + 0.35, T.card + 0.8)) * fadeOut;
+      const sa = smooth(seg(t, T.card + CARD_SUB[0], T.card + CARD_SUB[1])) * fadeOut;
       c.save();
       c.globalAlpha = sa;
       c.textAlign = 'center';
@@ -696,7 +704,8 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    if (T && t >= T.aight - 0.6) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'night', scale: 1.15 };
+    // "Aight." leaves with the cut from his close back to the house (the curtain and the title follow)
+    if (T && t >= T.aight - 0.6) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'night', scale: 1.15, ...(AIGHT_GONE ? { goneBy: T.aight + AIGHT_HOLD } : {}) };
     return { font: 'serif', place: P ? 0.86 : 0.88, theme: 'night', scale: 1.05, width: P ? 0.88 : 0.8 };
   },
 };

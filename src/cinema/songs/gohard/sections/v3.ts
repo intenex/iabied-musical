@@ -72,6 +72,10 @@ const H_PLACE = 0.36;
  *  the practice city's pale tiles (B, C), on the paper stack (D, "billions") and, worst, on the white squares and the
  *  white king of the fact board (H, "Winners guard the queen..."). A is the pawn's pale floor. `&ghground=0` shows the
  *  before */
+/** 16:9 (sweep 10 round 6): the same ground under the practice city's two lines (shots B and C), from `top` of the
+ *  frame's height: the unsung words lay grey on the cream blocks, and the blocks now carry buildings (v3-city.ts LOTS).
+ *  It goes with the city's flag: `&ghcity=0` shows the before */
+const CITY_GROUND_L = { a: /[?&]ghcity=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.6, top: 0.6 };
 const GROUND_P: Record<'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H', number> = { A: 0.4, B: 0.6, C: 0.6, D: 0.85, E: 0, F: 0, G: 0, H: 0.94 };
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
@@ -153,6 +157,10 @@ const READOUT_Y_LEFT = 128;
 const OWN_MAP_P = { foot: 150, left: 40, up: 275 };
 /** the city pins' fade-in starts this long after the practice line's first word (9:16: once the crane has passed the slate) */
 const PIN_IN_LEAD = 1.05;
+/** 9:16 (sweep 10 round 6): the THEATER pin waits this long instead. Sweep 8 timed PIN_IN_LEAD for a 2.4 s crane; the
+ *  crane is 3.0 s since round 3 (B_CAM.crane), so the pin came in while it was still under the HUD: its chip lay on the
+ *  slate's second line and then touched the TASK chip (128.45-129.4). `&ghpin=0` shows the before */
+const PIN_IN_LEAD_THEATER_P = /[?&]ghpin=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? PIN_IN_LEAD : 1.9;
 
 /** the slate (top left) at the HUD's phone size (hud-type.ts) */
 function slate(ctx: SectionCtx) {
@@ -269,7 +277,8 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
     // slate on its way up, 127.6-128.3)
     const inA = seg(t, T.L[1] + PIN_IN_LEAD, T.L[1] + PIN_IN_LEAD + 0.3);
     pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5), '#7FD39A');
-    pin(ctx, R.city.theaterAt.clone().setY(0.45), V3.city.theater, inA, GOLD);
+    const thLead = ctx.cin.portrait ? PIN_IN_LEAD_THEATER_P : PIN_IN_LEAD;
+    pin(ctx, R.city.theaterAt.clone().setY(0.45), V3.city.theater, seg(t, T.L[1] + thLead, T.L[1] + thLead + 0.3), GOLD);
     // the reward, on "rewarded"
     const mid = R.goldB.at(R.goldB.len * 0.86);
     const q = ctx.cin.project(new THREE.Vector3(mid.x, 0.02, mid.z));
@@ -533,6 +542,7 @@ const section: CinemaSection = {
     const s = shotAt(W.T, t);
     // 9:16: the read-along's ground, under every other HUD mark
     if (ctx.cin.portrait) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, GROUND_P[s]);
+    else if (s === 'B' || s === 'C') lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, CITY_GROUND_L.a, CITY_GROUND_L.top);
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
     slate(ctx);
     if (s === 'B' || s === 'C') hudCity(ctx, t, s);

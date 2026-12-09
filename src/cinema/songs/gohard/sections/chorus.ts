@@ -163,6 +163,11 @@ const GROUND_P: Record<Span['shot'], [number, number, number]> = {
   vault: [0.3, 0.45, 0.7],
 };
 const GROUND_TOP_P = 0.74;
+/** 16:9, ch3 (sweep 10 round 6): the vault shot opens high over the board with the agents' crowd on its near rows, and
+ *  LOCKED INSIDE A TEST, IT WENT HARD lay on the crowd: the unsung words were lost in the pawns (182.6-184.3). The same
+ *  ground as 9:16's, at strength `a` from `top` of the frame's height, from the cut until the camera comes down behind
+ *  the pawn: it fades over `out` (s after "test"), where the frame's foot is dark by itself. `&ghlocked=0` shows the before */
+const LOCKED_GROUND_L = { a: /[?&]ghlocked=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.74, top: 0.62, out: [0.1, 0.8] as const };
 /** sweep 10 round 4, both aspects: the captions keep the score's brackets round the echo ("CALL IT WHAT YOU WANT (IT WANTS)",
  *  "IT WENT HARD (HARD), IT WENT HARD (HARD)"): as plain words it read as a typing mistake. The lyric kit's opt-in
  *  `parens`; ja and zh-Hans carry full-width brackets in public/lyrics/<lang>/go-hard.json. false = the before */
@@ -947,6 +952,7 @@ const section: CinemaSection = {
     const c = cin.hud;
     // 9:16: the read-along's ground, under every other HUD mark
     if (cin.portrait) lyricGround(c, cin.W, cin.H, GROUND_P[sp.shot][T.v], GROUND_TOP_P);
+    else if (T.v === 2 && sp.shot === 'vault') lyricGround(c, cin.W, cin.H, LOCKED_GROUND_L.a * (1 - smooth(seg(t, T.test + LOCKED_GROUND_L.out[0], T.test + LOCKED_GROUND_L.out[1]))), LOCKED_GROUND_L.top);
     frameMarks(c, cin.W, cin.H, 0.45);
     // the slate at the HUD's phone size (hud-type.ts; was 11 px, faint)
     mono(c, HUD_TYPE.fine, 500);
