@@ -149,6 +149,8 @@ Verse 3's plate (118.2-150.1) hung on a flat blue-black field wherever the frame
 
 - **The doubling chart's plate and its words come up together** (`CHART_IN` in `heroes/wd-chorus.ts`: the sheet, the key and the colour as shares of the 0.7 s print-on). The key started after the sheet, so an empty cream plate stood over the print for two or three frames (94.57, plainest in 9:16; the same in chorus 2).
 
+- **The end card's heading reads VIEWS OF THE SAME WIRE · THE LAST PRINT** (`E_OUTRO.colophon` in `copy.ts`; ja 最後の一枚 and zh-Hans 最后一幅 in `public/i18n/films/`). It read END OF THE SERIES directly above "continued in No. 13": the series that ends is the prints, not the musical.
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).
