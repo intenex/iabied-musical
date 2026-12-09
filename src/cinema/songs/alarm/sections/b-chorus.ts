@@ -27,6 +27,57 @@ export const SLIDE_STAGE = new THREE.Vector3(0, -3000, 0);
 /** the tiny-type card's stage */
 export const CARD_STAGE = new THREE.Vector3(80, -3000, 0);
 
+// ---------------------------------------------------------------- the lantern slides on a phone (sweep 10, round 7)
+/** `?alhung=0` (or `--q '&alhung=0'`): the slides in 9:16 as before round 7 (no pole, no hem, the old camera) */
+export const AL_HUNG = typeof location === 'undefined' || !/[?&]alhung=0(&|$)/.test(location.search);
+/**
+ * THE SLIDES IN 9:16 (ch1 48.1-57.4, ch2 98.2-103.6): the picture and its read-along as one block on the hung sheet.
+ * The read-along keeps its one place through the chorus (each section's `lyrics()`), so the block is composed by the
+ * camera alone: `fill` = the slide's width against the frame's (the picture's window is 0.83 of the slide, so 1.04 is a
+ * picture 0.86 of the phone's width), `lift` = how far the picture's centre sits above the frame's (frame heights;
+ * negative = lower, toward the read-along); `hotspot` = the projector lamp's hot spot on these shots (at 1 its falloff,
+ * sized by the narrow frame's width, left the top and the foot of the tall frame black: no pole, no hem, no room).
+ * `before` is the frame until round 7 (`?alhung=0`). 16:9 never reads this.
+ */
+export const SLIDES_TALL = { fill: 1.04, lift: -0.03, hotspot: 0.4, before: { fill: 0.94, lift: 0.06, hotspot: 1 } };
+/**
+ * THE SHEET AS A HUNG THING (what the phone's taller frame sees above and below the picture; `lanternCloth` draws it
+ * as one more layer over the linen, in 9:16 only, so no 16:9 frame can change). Metres, from the picture's centre:
+ *   pole    the wooden pole the sheet is tied to (`y` its centre, `r` its radius)
+ *   ties    the cotton tapes that tie the sheet to it (`gap` between them, `w` a tape's width, `drop` how far under
+ *           the pole the sheet's top edge hangs at a tie, `sag` how much further it sags midway between two)
+ *   cords   the picture cord: from one brass hook on the picture rail down to the pole at `foot` either side (`r` the
+ *           cord's radius)
+ *   rail    the room's picture rail (`y` its centre, `h` its height); the striped paper above and below it
+ *   hem     the sheet's bottom hem (`y` its edge, `h` the doubled band over it); the dark wainscot under it
+ *   room    the room's own light, added to the lantern's stray light in the tall frame. On the linen: `top` at the
+ *           rail, `bottom` at the hem (the picture's white is about 1.4; the stray light at the picture's edge is
+ *           SCREEN_CLOTH.spill). `wall`: a lamp turned low on the wall over the sheet, on the paper, the rail, the cord
+ *           and the pole (strongest just over the pole, `reach` m to 1/e up the wall). `foot`: on the wainscot. The
+ *           film's grade drops anything under about 0.012 to black, so these are what keeps the room in the picture
+ *   tones   paper, wood (rail and wainscot), pole, brass, cord (linear RGB before the film's grade; kept near the
+ *           linen's own hue: this deep in the grade's toe a strong hue goes to pure red)
+ * Every 16:9 frame ends inside the sheet: ch1 and ch2 see 0.51 over the picture's centre and 0.68 under it, v1's ETHYL
+ * 0.57 over and 0.86 under (v1 hangs its sheet lower and higher: `v1.ts` SLIDE_SHEET). No time term: nothing moves.
+ */
+export const HUNG = {
+  pole: { y: 0.62, r: 0.016 },
+  ties: { gap: 0.24, w: 0.014, drop: 0.012, sag: 0.014 },
+  cords: { foot: 0.46, r: 0.0028 },
+  rail: { y: 0.97, h: 0.05 },
+  hem: { y: -0.84, h: 0.035 },
+  room: { top: 0.012, bottom: 0.008, wall: 0.11, reach: 0.7, foot: 0.14 },
+  tones: {
+    paper: [0.36, 0.33, 0.29] as [number, number, number],
+    wood: [0.25, 0.225, 0.195] as [number, number, number],
+    pole: [0.48, 0.4, 0.31] as [number, number, number],
+    brass: [1.0, 0.8, 0.5] as [number, number, number],
+    cord: [0.9, 0.82, 0.68] as [number, number, number],
+  },
+};
+/** where one sheet hangs, if not at HUNG's heights (v1's ETHYL: its 16:9 frame sees further up and down) */
+export type HungAt = { pole?: number; rail?: number; hem?: number; wall?: number; foot?: number };
+
 // ---------------------------------------------------------------- the crooner's spot and reach
 /** the crooner's resting yaw (0 = square to the camera's side) */
 export const CROONER_YAW = 0.0;
@@ -399,13 +450,160 @@ const CLOTH_FS = /* glsl */ `
     float light = uSpill * exp(-max(d, 0.0) / uReach) * smoothstep(-0.004, 0.02, d) + uRoom;
     gl_FragColor = vec4(uTone * tone * light, 1.0);
   }`;
-/** the linen sheet's two layers in front of a projected picture at `at` (see SCREEN_CLOTH); nothing when `?alscreen=0` */
-export function lanternCloth(parent: THREE.Object3D, at: THREE.Vector3) {
+/** the hung sheet's layer (HUNG): drawn only by a camera taller than wide (`uTall`), so 16:9 never runs it */
+const HUNG_VS = /* glsl */ `uniform float uTall; varying vec2 vP;
+  void main(){ vP = position.xy; gl_Position = uTall > 0.5 ? projectionMatrix * modelViewMatrix * vec4(position, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`;
+const HUNG_FS = /* glsl */ `
+  precision highp float;
+  varying vec2 vP;                       // metres from the picture's centre
+  uniform vec2 uWin; uniform float uRad; // the picture's window (as the cloth's)
+  uniform float uSpill, uReach, uRoom, uPitch, uWeave, uFolds, uFoldDepth, uMottle;
+  uniform vec3 uTone, uPaper, uWood, uPoleTone, uBrass, uCordTone;
+  uniform float uPoleY, uPoleR, uRailY, uRailH, uHemY, uHemH, uTieGap, uTieW, uSag, uDrop, uFoot, uCordR;
+  uniform vec2 uWash;                    // the room's own light on the linen at the rail and at the hem
+  uniform vec3 uLamp;                    // the wall lamp's light, its reach (m), the light on the wainscot
+  float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+  void main(){
+    float px = max(fwidth(vP.x), fwidth(vP.y)) + 1e-6;      // metres a pixel: every edge is one pixel soft
+    #define COV(d) clamp(0.5 - (d) / px, 0.0, 1.0)
+    #define OVER(c, k) { float k_ = (k); col = col * (1.0 - k_) + (c) * k_; a = a * (1.0 - k_) + k_; }
+    // the light in the sheet's plane: the lantern's stray light (as on the cloth) and the room's own
+    float dW = sdRound(vP, uWin, uRad);
+    float wash = mix(uWash.y, uWash.x, smoothstep(uHemY, uRailY, vP.y));
+    float L = uSpill * exp(-max(dW, 0.0) / uReach) + uRoom + wash;
+    float Lw = L + uLamp.x * exp(-max(vP.y - uPoleY - 0.1, 0.0) / uLamp.y);  // on the wall, the rail, the cord, the pole
+    float Lf = L + uLamp.z;                                                  // on the wainscot
+    // the linen (the cloth's own weave, folds and uneven tone)
+    vec2 w = vP / uPitch;
+    float fine = 1.0 - smoothstep(0.2, 0.42, max(fwidth(w.x), fwidth(w.y)));
+    float bump = abs(sin(w.x * 3.14159265) * sin(w.y * 3.14159265)) * (0.5 + h21(floor(w)));
+    float thread = (vn(vec2(vP.x * 130.0, vP.y * 1.7)) + vn(vec2(vP.x * 1.7 + 11.0, vP.y * 130.0))) - 1.0;
+    float wv = 1.0 + uWeave * (bump / 0.405 - 1.0 + thread) * fine;
+    float fold = vn(vec2(vP.x * uFolds / 6.0 + 3.0 + 0.25 * vn(vec2(vP.y * 0.8, 5.0)), vP.y * 0.22)) - 0.5;
+    vec3 linen = uTone * wv * (1.0 + 2.0 * uFoldDepth * fold) * (1.0 + uMottle * (vn(vP * 1.3 + 9.0) - 0.5));
+    // the sheet's edges: its top hangs from a tie every uTieGap and sags between two; its hem wanders a little
+    float k = vP.x / uTieGap - 0.5;
+    float kc = floor(k + 0.5);
+    float tieX = (kc + 0.5) * uTieGap;
+    float sagU = 0.5 - 0.5 * cos(6.2831853 * k);
+    float topEdge = uPoleY - uPoleR - uDrop - uSag * sagU * (0.7 + 0.6 * h21(vec2(floor(k), 3.0)));
+    float hemEdge = uHemY + 0.02 * (vn(vec2(vP.x * 2.6, 2.0)) - 0.5) + 0.008 * (vn(vec2(vP.x * 7.0, 6.0)) - 0.5);
+    vec3 col = vec3(0.0); float a = 0.0;
+    // ---- on the sheet (nothing inside the picture's window)
+    float onSheet = smoothstep(-0.004, 0.02, dW);
+    col += linen * wash * onSheet;                                               // the room's light on the linen
+    float below = max(topEdge - vP.y, 0.0);
+    float rx = (vP.x - tieX) / (0.01 + 0.16 * below);
+    float ridge = exp(-rx * rx) * exp(-below / 0.22);
+    col += linen * L * 0.22 * ridge * onSheet;                                   // pulled taut under each tie
+    OVER(vec3(0.0), 0.2 * sagU * exp(-below / 0.14) * onSheet)                   // slack between two
+    float topBand = topEdge - 0.6 * uHemH, hemBand = hemEdge + uHemH;
+    col += linen * L * (0.3 * COV(topBand - vP.y) + 0.6 * COV(vP.y - hemBand));  // the hems: the linen doubled
+    float dash = step(fract(vP.x / 0.007), 0.62) * (1.0 - smoothstep(0.0015, 0.0035, px));
+    OVER(vec3(0.0), 0.4 * dash * max(COV(abs(vP.y - topBand - 0.003) - 0.0008), COV(abs(vP.y - hemBand + 0.004) - 0.0012)))
+    OVER(vec3(0.0), 0.3 * COV(abs(vP.y - hemBand - 0.0015) - 0.0015) * onSheet)   // the fold's own shadow line
+    // ---- the wall over the sheet: striped paper, the picture rail; lit from the lantern, so shadows lie upward
+    vec2 hook = vec2(0.0, uRailY - 0.5 * uRailH - 0.05);                         // the hook's ring
+    vec2 c0 = hook - vec2(0.0, 0.011), fa = vec2(-uFoot, uPoleY + 0.6 * uPoleR), fb = vec2(uFoot, uPoleY + 0.6 * uPoleR);
+    float dCord = min(sdSeg(vP, c0, fa), sdSeg(vP, c0, fb)) - uCordR;
+    vec2 sh = vP - vec2(0.0, 0.016);
+    float dCordSh = min(sdSeg(sh, c0, fa), sdSeg(sh, c0, fb)) - uCordR;
+    float s = abs(fract(vP.x / 0.13 + 0.5) - 0.5) * 2.0;
+    float stripe = mix(1.0, 0.68, smoothstep(0.56, 0.6, s)) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.025, abs(s - 0.47))));
+    float ao = 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.035, vP.y - topEdge));      // the sheet's shadow
+    float py = (vP.y - uPoleY - 0.02) / 0.03;
+    ao *= 1.0 - 0.5 * exp(-py * py);             // the pole's
+    ao *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.06, vP.y - uRailY - 0.5 * uRailH)) * step(uRailY, vP.y);  // the rail's
+    ao *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.01, dCordSh));                    // the cords'
+    vec3 wall = uPaper * stripe * (0.93 + 0.14 * vn(vP * 11.0)) * Lw * 0.85 * ao;
+    float rn = (vP.y - uRailY) / (0.5 * uRailH);                                 // the rail's profile: fillet, cove, bead
+    float bn = (rn - 0.55) / 0.45;
+    float bead = sqrt(max(1.0 - bn * bn, 0.0));
+    float prof = rn > 0.1 ? 0.25 + 0.75 * bead * (0.75 - 0.25 * bn) : rn > -0.6 ? 0.3 + 0.5 * smoothstep(0.1, -0.55, rn) : 0.85;
+    prof *= (1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.08, abs(rn - 0.1)))) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.06, abs(rn + 0.6))));
+    vec3 rail = uWood * (0.8 + 0.4 * vn(vec2(vP.x * 5.0, vP.y * 260.0))) * Lw * prof * 2.6;
+    wall = mix(wall, rail, COV(abs(vP.y - uRailY) - 0.5 * uRailH));
+    OVER(wall, COV(topEdge - vP.y))
+    // ---- the wainscot under the hem: dark boards, the hem's shadow on them (the room's light comes from above)
+    float bx = fract(vP.x / 0.115 + 0.5);
+    float groove = 1.0 - 0.7 * (1.0 - smoothstep(0.0008, 0.0035, min(bx, 1.0 - bx) * 0.115));
+    vec3 boards = uWood * 1.5 * (0.9 + 0.2 * vn(vec2(vP.x * 70.0, vP.y * 2.5))) * (0.92 + 0.16 * h21(vec2(floor(vP.x / 0.115 + 0.5), 4.0))) * groove * Lf * (1.0 - 0.7 * (1.0 - smoothstep(0.0, 0.07, hemEdge - vP.y)));
+    OVER(boards, COV(vP.y - hemEdge))
+    // ---- the brass hook over the rail, its ring, the cord down to the pole either side
+    float hx = (vP.x + 0.002) / 0.003;
+    vec3 brass = uBrass * Lw * (0.55 + 0.9 * exp(-hx * hx));
+    OVER(brass, max(COV(sdRound(vP - vec2(0.0, uRailY - 0.012), vec2(0.007, 0.5 * uRailH + 0.02), 0.004)), COV(abs(length(vP - hook) - 0.011) - 0.0026)))
+    float cr = clamp(dCord / uCordR + 1.0, 0.0, 1.0);
+    float twist = 1.0 + 0.2 * sin(vP.y * 1800.0) * (1.0 - smoothstep(0.0006, 0.0012, px));
+    OVER(uCordTone * Lw * twist * (0.55 + 0.45 * (1.0 - cr * cr)), COV(dCord))
+    // ---- the pole (a round of stained wood), the cord's turns round it, the tapes over it
+    float pn = (vP.y - uPoleY) / uPoleR;
+    float cyl = sqrt(max(1.0 - pn * pn, 0.0));
+    float ph = (pn - 0.42) / 0.16;
+    vec3 pole = uPoleTone * (0.8 + 0.4 * vn(vec2(vP.x * 9.0, vP.y * 300.0))) * Lw * (0.18 + 0.82 * cyl * (0.8 + 0.2 * pn) + 0.6 * exp(-ph * ph));
+    OVER(pole, COV(abs(vP.y - uPoleY) - uPoleR))
+    float on = (vP.y - uPoleY) / (uPoleR + 0.002);                               // (what lies on the pole stands 2 mm proud)
+    float ocyl = sqrt(max(1.0 - on * on, 0.0));
+    float turns = 0.5 + 0.3 * abs(sin(vP.x * 3.14159265 / 0.0056));
+    OVER(uCordTone * Lw * turns * (0.25 + 0.75 * ocyl), COV(abs(abs(vP.x) - uFoot) - 0.0084) * COV(abs(vP.y - uPoleY) - uPoleR - 0.002))
+    float tx = abs(vP.x - tieX);
+    float tieTop = uPoleY + uPoleR + 0.002, tieBot = uPoleY - uPoleR - uDrop - 0.03;
+    float tsh = vP.y > uPoleY - uPoleR ? 0.25 + 0.75 * ocyl * (0.85 + 0.15 * on) : 0.7 + 0.3 * smoothstep(0.0, 0.02, uPoleY - uPoleR - vP.y);
+    vec3 tape = uTone * wv * (L * 1.3 + uSpill * exp(-max(dW, 0.0) / uReach) + uRoom) * tsh * (0.82 + 0.18 * smoothstep(0.5 * uTieW, 0.5 * uTieW - 0.002, tx));
+    OVER(tape, COV(tx - 0.5 * uTieW) * COV(vP.y - tieTop) * COV(tieBot - vP.y))
+    gl_FragColor = vec4(col, a);
+  }`;
+/**
+ * the linen sheet's layers in front of a projected picture at `at` (see SCREEN_CLOTH), and the sheet as a hung thing
+ * for the tall frame (see HUNG; `hung` moves its pole, rail and hem for this sheet); nothing when `?alscreen=0`
+ */
+export function lanternCloth(parent: THREE.Object3D, at: THREE.Vector3, hung: HungAt = {}) {
   if (!AL_SCREEN) return null;
   const C = SCREEN_CLOTH;
   const g = new THREE.Group();
   g.name = 'al-lantern-cloth';
   const geo = new THREE.PlaneGeometry(C.size, C.size);
+  if (AL_HUNG) {
+    const H = HUNG;
+    const v3 = (c: [number, number, number]) => ({ value: new THREE.Vector3(...c) });
+    const m = new THREE.ShaderMaterial({
+      vertexShader: HUNG_VS,
+      fragmentShader: HUNG_FS,
+      uniforms: {
+        uTall: { value: 0 },
+        uWin: { value: new THREE.Vector2(SLIDE.aspect * 0.415, 0.4) }, uRad: { value: 0.09 },
+        uSpill: { value: C.spill }, uReach: { value: C.reach }, uRoom: { value: C.room }, uPitch: { value: C.weave.pitch },
+        uWeave: { value: C.weave.depth }, uFolds: { value: C.folds.across }, uFoldDepth: { value: C.folds.depth }, uMottle: { value: C.mottle },
+        uTone: v3(C.tone), uPaper: v3(H.tones.paper), uWood: v3(H.tones.wood), uPoleTone: v3(H.tones.pole), uBrass: v3(H.tones.brass), uCordTone: v3(H.tones.cord),
+        uPoleY: { value: hung.pole ?? H.pole.y }, uPoleR: { value: H.pole.r }, uRailY: { value: hung.rail ?? H.rail.y }, uRailH: { value: H.rail.h },
+        uHemY: { value: hung.hem ?? H.hem.y }, uHemH: { value: H.hem.h }, uTieGap: { value: H.ties.gap }, uTieW: { value: H.ties.w },
+        uSag: { value: H.ties.sag }, uDrop: { value: H.ties.drop }, uFoot: { value: H.cords.foot }, uCordR: { value: H.cords.r },
+        uWash: { value: new THREE.Vector2(H.room.top, H.room.bottom) },
+        uLamp: { value: new THREE.Vector3(hung.wall ?? H.room.wall, H.room.reach, hung.foot ?? H.room.foot) },
+      },
+      transparent: true,
+      depthWrite: false,
+      // what covers the linen (wall, pole, cord) goes over it; the light on the linen adds (alpha 0)
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.name = 'al-hung-sheet';
+    mesh.renderOrder = 22;
+    mesh.position.z = 0.001;
+    // drawn by a tall camera only: a pure function of the frame's shape, so every 16:9 frame is as it was
+    mesh.onBeforeRender = (_r, _s, cam) => {
+      m.uniforms.uTall.value = (cam as THREE.PerspectiveCamera).aspect < 1 ? 1 : 0;
+      m.uniformsNeedUpdate = true;
+    };
+    g.add(mesh);
+  }
   const mk = (mul: boolean) => {
     const m = new THREE.ShaderMaterial({
       vertexShader: CLOTH_VS,
@@ -436,19 +634,21 @@ export function lanternCloth(parent: THREE.Object3D, at: THREE.Vector3) {
 }
 
 /**
- * Shoot the projected slides: the camera square on the lantern's screen, the slide filling `fill` of the
- * frame height (16:9) or width (9:16) and lifted by `lift` (frame fractions) so the sing-along sits clear below.
+ * Shoot the projected slides: the camera square on the lantern's screen. 16:9: the slide fills `fill` of the frame's
+ * height and is lifted by `lift` (frame fractions) so the sing-along sits clear below. 9:16: SLIDES_TALL (the slide
+ * against the frame's width, the picture low enough to make one block with its read-along; `?alhung=0` = its `before`).
  */
 export function shootSlides(cin: Cinema, o: { fill?: number; lift?: number; push?: number } = {}) {
   const fov = 30;
   const tanH = Math.tan(((fov * Math.PI) / 180) / 2);
   const aspect = cin.W / cin.H;
+  const tall = cin.portrait ? (AL_HUNG ? SLIDES_TALL : SLIDES_TALL.before) : null;
   // the distance at which the slide (SLIDE.aspect × 1) fills `fill` of the frame
-  const fill = o.fill ?? (cin.portrait ? 0.94 : 0.8);
+  const fill = tall ? tall.fill : o.fill ?? 0.8;
   const dH = 1 / (2 * tanH * fill);
   const dW = SLIDE.aspect / (2 * tanH * aspect * fill);
   const d = (cin.portrait ? dW : dH) * (1 - 0.04 * (o.push ?? 0));
-  const lift = (o.lift ?? (cin.portrait ? 0.06 : 0.07)) * 2 * tanH * d;
+  const lift = (tall ? tall.lift : o.lift ?? 0.07) * 2 * tanH * d;
   const p = SLIDE_STAGE.clone();
   cin.shot(new THREE.Vector3(p.x, p.y - lift, p.z + d), new THREE.Vector3(p.x, p.y - lift, p.z), { fov, aperture: 0, focus: d });
 }

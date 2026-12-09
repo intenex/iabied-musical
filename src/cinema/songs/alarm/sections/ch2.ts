@@ -8,7 +8,7 @@ import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk, hold, curve } from '../../../kit/motion.ts';
 import { AlFire } from '../../../heroes/al-fire.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
-import { buildChorus, shootSlides, type Chorus } from './b-chorus.ts';
+import { buildChorus, shootSlides, AL_HUNG, SLIDES_TALL, type Chorus } from './b-chorus.ts';
 import { CROONER, BAROMETER, ARCH, ROOM, WINDOW } from './b-parlour.ts';
 import { contactCheck, boxOf } from '../../../kit/contact.ts';
 
@@ -116,7 +116,7 @@ const CROONER_NOD = 0.04;
 const HAZE = [0.8, 0.9, 1.0];
 /** the haze's grey: lit smoke reads light against the dark hall */
 const HAZE_GREY = '#A29E96';
-/** the quartet's spacing; the lantern's gain; the slide fill (16:9) and carrier push (s) */
+/** the quartet's spacing; the lantern's gain; the slide fill (16:9; the 9:16 frame is b-chorus.ts SLIDES_TALL) and carrier push (s) */
 const QUARTET_SPREAD = 0.3;
 const GAIN = 1.0;
 const SLIDE_FILL = 0.84;
@@ -321,7 +321,7 @@ const section: CinemaSection = {
           S.board.projected.visible = true;
           S.board.project({ gain: GAIN, push: 0, next: null, flicker: 0.025 });
         }
-        shootSlides(cin, { push: seg(t, shot.t0, shot.t1), fill: cin.portrait ? 0.94 : SLIDE_FILL });
+        shootSlides(cin, { push: seg(t, shot.t0, shot.t1), fill: SLIDE_FILL });
         break;
       }
       case 'gauge': {
@@ -371,6 +371,8 @@ const section: CinemaSection = {
       // the sound short opens with an iris on him (the period's transition back from the newsreel)
       iris: irisAt(t),
       halation,
+      // (round 7) the slides in 9:16: the lamp's hot spot down, so the tall frame keeps its pole and its hem
+      hotspot: shot.id === 'slides' && cin.portrait ? (AL_HUNG ? SLIDES_TALL : SLIDES_TALL.before).hotspot : undefined,
     });
   },
 

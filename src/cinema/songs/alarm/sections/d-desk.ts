@@ -134,6 +134,16 @@ const WALL = { tone: 0.3, wood: 0.2, dado: 1.02, stile: 0.52, ...(WALL_POOL ? { 
  *    stands and `at` where it lands on the wall (desk axes, m), `angle` its cone (it must not reach him or the desk),
  *    `cols` x `rows` panes, `bar` the glazing bars' width (of a pane), `soft` the panes' blur (px of a 512 px mask) */
 const AL_OFFICE = typeof location === 'undefined' || !/[?&]aloffice=0(&|$)/.test(location.search);
+/**
+ * (sweep 10, round 7) HIS GLANCE AT THE GAUGE. He looked at the report all shot, so the needle pinned OFF THE SCALE on
+ * "radiation" and he never saw it. Now he looks across at the dial and then stamps the report anyway: his head starts
+ * to turn `after` s after the needle pins, takes `turn` s to get there, and is back on the report `settle` s before the
+ * stamp lands (the way back takes `back` s; what is left between is the hold). `amt` = how far the head follows while
+ * he looks (0..1; 0.4 on the report). Keyed to the two words ("radiation", "emotional") through the shot's times.
+ * `?alglance=0` on the studio URL (or `--q '&alglance=0'` on a render) is the shot before: eyes on the report throughout
+ */
+const GLANCE = { after: 0.18, turn: 0.34, back: 0.34, settle: 0.1, amt: 0.6 };
+const AL_GLANCE = typeof location === 'undefined' || !/[?&]alglance=0(&|$)/.test(location.search);
 const OFFICE = {
   shade: 0.46,
   lamp: { decay: 0.8, i: 9.1 },
@@ -454,6 +464,9 @@ export class Desk {
       // along the desk it lay through the report's edge (collide 123.1-123.5)
       ik.poleL = REST.pole.clone().normalize().lerp(SWEEP.pole.clone().normalize(), reach * (1 - rise)).normalize();
     }
+    // his glance at the pinned gauge, back on the report before the stamp lands (GLANCE)
+    const gOut = T.pinAt + GLANCE.after, gBack = T.stampAt - GLANCE.settle - GLANCE.back;
+    const glance = AL_GLANCE && gBack > gOut ? minJerk(clamp01(seg(t, gOut, Math.min(gOut + GLANCE.turn, gBack)))) * (1 - minJerk(clamp01(seg(t, gBack, gBack + GLANCE.back)))) : 0;
     const offPos = new THREE.Vector3(REPORT_AT.x + OFF_DX, 0, OFFICIAL.z);
     this.chair.position.copy(offPos);
     this.chair.rotation.y = OFFICIAL.yaw;
@@ -462,7 +475,7 @@ export class Desk {
       lean: OFFICIAL.lean + SWEEP.lean * sweepW, twist: SWEEP.twist * sweepW, arms: 'rest', ik: ik as never,
       // the stamp's knob in a closed hand (r3's open palm sat on it with the fingers spread: glued on), the sweep flat
       hands: { R: 'grip', L: 'flat' },
-      look: W(REPORT_AT), lookAmt: 0.4,
+      look: W(REPORT_AT).lerp(W(this.gauge.group.position), glance), lookAmt: 0.4 + (GLANCE.amt - 0.4) * glance,
     });
     // ---- the bounce: from just above where the report lies (the ORDER under it is white too), up at his chest
     this.bounce.position.set(REPORT_AT.x, REPORT_AT.y + BOUNCE.up, REPORT_AT.z);

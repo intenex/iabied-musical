@@ -17,7 +17,7 @@ import { v1Times, type V1Times } from './a-time.ts';
 import { Lab, LAB, Smoke } from './v1-lab.ts';
 import { pressCamera, posePressCamera, checkPressCamera } from './press-cam.ts';
 import { ethylInk, ethylDye, stuntPhoto } from './v1-art.ts';
-import { lanternCloth } from './b-chorus.ts';
+import { lanternCloth, AL_HUNG } from './b-chorus.ts';
 
 /**
  * V1 (19.95 → 41.69; builder A): TEENY-TONE NEWS · REEL 1 · 1921 · A LITTLE LEAD IN GASOLINE. Sepia toning
@@ -58,6 +58,19 @@ const SLIDE_LEAD = 0.68;
 /** S4: the slide's height as a fraction of the 16:9 frame, and how far above centre it sits (fraction of frame height) */
 const SLIDE_FILL = 0.7;
 const SLIDE_UP = 0.1;
+/**
+ * S4 in 9:16 (sweep 10, round 7): the ETHYL slide and its read-along as one block on the hung sheet. `fill` = the
+ * slide's width against the frame's, `y` = the camera's height against the slide's centre (m; higher = the picture
+ * lower in the frame, toward the read-along, which keeps its place: the line is already up when the slide cuts in).
+ * `before` is the camera until round 7 (`?alhung=0`).
+ */
+const SLIDE_TALL = { fill: 0.94, y: -0.04, before: { fill: 0.92, y: -0.12 } };
+/**
+ * where this slide's sheet hangs (m from the slide's centre; b-chorus.ts HUNG): its pole, the picture rail and its hem
+ * all lie outside the 16:9 frame, which sees 0.57 over the slide's centre and 0.86 under it. `wall`, `foot`: the room's
+ * light on the wall over the sheet and on the wainscot (this shot's grade is softer than the chorus's, so less of it)
+ */
+const SLIDE_SHEET = { pole: 0.68, rail: 1.01, hem: -0.94, wall: 0.045, foot: 0.03 };
 /** S5: the gauge shot starts this long before "poison"; the knob turns over [proven − KNOB.lead, proven] */
 const GAUGE_LEAD = 0.3;
 /** (sweep 9) S5: the red needle's swing to POISON starts `lead` s before "poison" and lands `land` s after its onset */
@@ -91,6 +104,13 @@ const OFFICIAL = { x: 0.68, z: 0.24, yaw: -2.15, lean: 0.12 };
  *  card before. 9:16 never moved it; the SAFE shot keeps the old place (a longer line: at x 0.7 it ran off the frame) */
 const GAUGE_CARD = { x: 0.7, place: 0.9 };
 const AL_GCARD = typeof location === 'undefined' || !/[?&]algcard=0(&|$)/.test(location.search);
+/** (sweep 10, round 7) the SAFE shot's read-along in 16:9 ("So he washed his hands in gasoline for all the press,
+ *  "It's safe as can be!"", up for the shot's first second): low and right of centre like the GAUGE shot's, under his
+ *  sleeve and clear of his fist on the knob. `width` (of the frame's width) keeps it to two lines that end inside the
+ *  frame: at the kit's own width the first line ran off the right edge. It sat at mid height (place 0.6, x 0.775, three
+ *  short lines) across his forearm. `?alscard=0` (or `--q '&alscard=0'`) is the card before. 9:16 never moved it */
+const SAFE_CARD = { x: 0.69, place: 0.9, width: 0.5 };
+const AL_SCARD = typeof location === 'undefined' || !/[?&]alscard=0(&|$)/.test(location.search);
 const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09, side: [-0.16, 0.08] as [number, number] };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands"). (sweep 9)
  *  0.45 -> 0.25 and BASIN_AFTER 0.22 -> 0.5: the film's one hard fact about the harm had 2.0 s for 12 words; now 2.55 s */
@@ -236,7 +256,7 @@ const section: CinemaSection = {
     slide.projected.position.copy(SLIDE_AT);
     ctx.group.add(slide.projected);
     // (sweep 10, round 4) the linen sheet the slide is thrown on (b-chorus.ts SCREEN_CLOTH; `?alscreen=0` = on black)
-    slideCloth = lanternCloth(ctx.group, SLIDE_AT);
+    slideCloth = lanternCloth(ctx.group, SLIDE_AT, SLIDE_SHEET);
     page = await Newspaper.create(cin, { id: 'alarm/v1/page', date: A_V1.page.date, headline: A_V1.page.headline, deck: A_V1.page.deck, caption: A_V1.page.caption, photo: stuntPhoto, seed: 3 }, { mode: 'film' });
     page.group.position.copy(PAGE_AT);
     ctx.group.add(page.group);
@@ -298,9 +318,10 @@ const section: CinemaSection = {
       const tv = Math.tan((fov * Math.PI) / 360);
       // 16:9: the slide fills ~70% of the height in the upper part of the frame (clear of the lyric card);
       // 9:16: its width fills the frame
-      const fit = portrait ? (SLIDE.aspect / 2) / (tv * cin.aspect) / 0.92 : 0.5 / tv / SLIDE_FILL;
+      const tall = AL_HUNG ? SLIDE_TALL : SLIDE_TALL.before;
+      const fit = portrait ? (SLIDE.aspect / 2) / (tv * cin.aspect) / tall.fill : 0.5 / tv / SLIDE_FILL;
       const d = fit * (1 - 0.035 * minJerk(u));
-      const dy = portrait ? -0.12 : -(2 * tv * d) * SLIDE_UP;
+      const dy = portrait ? tall.y : -(2 * tv * d) * SLIDE_UP;
       cin.shot(new THREE.Vector3(SLIDE_AT.x, SLIDE_AT.y + dy, SLIDE_AT.z + d), new THREE.Vector3(SLIDE_AT.x, SLIDE_AT.y + dy, SLIDE_AT.z), { fov, aperture: 0, focus: d });
       film.look(cin, sub, { tint: 'none', cut: shot.t0, grain: 0.35, wear: 0.15, weave: 0.3, flicker: 0.5, gate: 1, hotspot: 0.4, splices: false });
       cin.grade.contrast = 1.1;
@@ -566,8 +587,9 @@ const section: CinemaSection = {
     if (!T) return { ...REEL };
     const s = shotAt(t).id;
     // the gauge shots in 16:9: the card clear of the gauge's needles and its knob. GAUGE (GAUGE_CARD): low, under his
-    // sleeve. SAFE: still to the right of the gauge at mid height (its first line is too long to sit beside his hand)
+    // sleeve. SAFE (SAFE_CARD): low too, held to two lines by its width
     if (s === 'gauge' && !ctx.cin.portrait && AL_GCARD) return { ...REEL, x: GAUGE_CARD.x, place: GAUGE_CARD.place };
+    if (s === 'safe' && !ctx.cin.portrait && AL_SCARD) return { ...REEL, x: SAFE_CARD.x, place: SAFE_CARD.place, width: SAFE_CARD.width };
     if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.775, width: 0.39 };
     return { ...REEL };
   },

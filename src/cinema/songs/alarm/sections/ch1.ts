@@ -7,7 +7,7 @@ import { SHARED } from '../copy.ts';
 import { clamp01, seg, smooth } from '../../../kit/anim.ts';
 import { minJerk, hold, curve } from '../../../kit/motion.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
-import { buildChorus, shootSlides, type Chorus } from './b-chorus.ts';
+import { buildChorus, shootSlides, AL_HUNG, SLIDES_TALL, type Chorus } from './b-chorus.ts';
 import { CROONER, BAROMETER, ARCH, ROOM, WINDOW } from './b-parlour.ts';
 import { GAUGE_LAB, labSetup, labUpdate } from './b-lab.ts';
 import { contactCheck, boxOf } from '../../../kit/contact.ts';
@@ -142,7 +142,7 @@ const MEGA_UP = 0.55;
 const QUARTET_SPREAD = 0.3;
 /** the lantern's brightness on the screen */
 const GAIN = 1.0;
-/** how much of the frame's height the projected slide fills (16:9) */
+/** how much of the frame's height the projected slide fills (16:9; the 9:16 frame is b-chorus.ts SLIDES_TALL) */
 const SLIDE_FILL = 0.84;
 /** the slide carrier's push (s) */
 const PUSH = 0.32;
@@ -333,7 +333,7 @@ const section: CinemaSection = {
           setAdd(S.estimates.projected, false);
           S.estimates.project({ gain: GAIN, push: 0, next: null, flicker: 0.02 });
         }
-        shootSlides(cin, { push: seg(t, shot.t0, shot.t1), fill: cin.portrait ? 0.94 : SLIDE_FILL });
+        shootSlides(cin, { push: seg(t, shot.t0, shot.t1), fill: SLIDE_FILL });
         break;
       }
       case 'mcu': {
@@ -396,6 +396,8 @@ const section: CinemaSection = {
       hair: shot.id === 'gauge' ? 0.4 : 0,
       // the lantern's slides want little bloom; his close-ups the period's soft diffusion
       halation: shot.id === 'slides' ? 0.25 : shot.id === 'mcu' ? MCU_HALATION : shot.id === 'whisper' ? HALATION_CLOSE : undefined,
+      // (round 7) the slides in 9:16: the lamp's hot spot down, so the tall frame keeps its pole and its hem
+      hotspot: shot.id === 'slides' && cin.portrait ? (AL_HUNG ? SLIDES_TALL : SLIDES_TALL.before).hotspot : undefined,
     });
   },
 
