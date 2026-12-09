@@ -25,7 +25,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 `copy.ts` › `SHARED`: the slate, the book's title page and its second chapter's heading, the King's decree (prize, rule, the stakes note), the crucible's two readouts (HOW GOLD IT LOOKS and its stops, the AI twin HOW SAFE IT LOOKS, the dial's back; PROTONS 82 / 79 and its notes), the town (who hangs; "Today the town is everyone"), the rocket's real numbers and the engineer's claim, the closing (the atom smasher's cost, the errata slip) and the end card.
 
 ## Lyric looks (director)
-`look.ts` › `BOOK`: the storyteller's spoken lines in an upright roman on a pasted slip of laid paper (`roman` / `print`), the brother in vermilion ink on a banderole (`bandRed`), the sister in black ink (`bandInk`), both together in gold ink (`bandGold`). The banderole and print grounds are drawn by `kit/lyrics.ts` (`banderole()`, `printSlip()`).
+`look.ts` › `BOOK`: the storyteller's spoken lines in an upright roman on a pasted slip of laid paper (`roman` / `print`), the brother in vermilion ink on a banderole (`bandRed`), the sister in black ink (`bandInk`), both together in gold ink (`bandGold`). The banderole and print grounds are drawn by `kit/lyrics.ts` (`banderole()`, `printSlip()`). `wholeByFirst: true` (sweep 10 round 6): a scroll that arrives late, straight after the other voice's line or a cut, is whole by its first word instead of fading in see-through under it; delete the line to go back.
 
 ## Look (sweep 10): the pop-up sits on the page
 One control for the whole film, at the top of `src/cinema/heroes/gd-book.ts` beside `LIGHT`: **`GROUND_LOOK`** (`GdBook.create` lays it on every shot through `cin.filmLook`; every section builds the book).

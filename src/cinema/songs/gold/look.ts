@@ -20,6 +20,11 @@ export const BOOK: LyricLook = {
    * line's size, the newer words come in. Stacked, the older rows rose through the newer line's ghost and off the
    * scroll's edge (33.7 "I won't fail!", 48.8 "Somebody worse", 158.8 "Show me how you know!"; sweep 8) */
   clearFirst: true,
+  /** a line that arrives late (it waited for the other voice's scroll to go, or for a cut) is whole by its first word:
+   * it fades in over the time it has left, or stands whole on its first frame, instead of fading in see-through for
+   * 0.25 s while its first word is sung (33.2, 34.1, 77.8, 155.1, 159.0, 165.3, 190.0 ...; the kit's opt-in, sweep 10
+   * round 6; before: delete the line, or see it on any tree with `&wholebyfirst=1`) */
+  wholeByFirst: true,
   voices: {
     spoken: { font: 'roman', theme: 'print' },
     lead: { font: 'serif', theme: 'bandRed' },
