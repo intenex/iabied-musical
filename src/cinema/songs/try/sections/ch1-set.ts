@@ -443,6 +443,7 @@ export class ChorusSet {
     S.portrait = cin.portrait;
     if (BACK_WALL.on && (cin.portrait || BACK_WALL.wide)) {
       S.wall = backWall(cin, () => S.lamp.intensity);
+      S.wall.visible = cin.portrait; // (updateHeroes sets it each frame; this is for a frame posed before the first one)
       R.add(S.wall);
     }
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
