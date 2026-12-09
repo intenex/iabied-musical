@@ -164,6 +164,12 @@ For later (the user: no change needed now; do it when a scene is next retaken or
 - **Hard names get mispronounced** ("Abraham Lincoln" in 02). Swap such names for ones the model says reliably.
 - **Show whoever is talking.** A cut to the listener during a line can look like a mistake. Prefer the speaker; when the listener is on screen, they should visibly react (a look, a smile, a lowered sandwich) so it reads as meant.
 
+**2026-12-09, fresh sessions (not forks).**
+- **book-05:** test cut 1 is `out/seedance/05/freezer-test.mp4`, 71.2 s; w08-a and w08-b are in the retake set.
+- **book-06:** test cut 1 is `out/seedance/06/ninety-one-test.mp4`, 49.5 s, cut from the takes that had arrived; the pass-2 clips are still to come.
+- **book-07 to book-19:** each has script v2, `shots.json`, an edit map and a built batch in `~/Downloads/seedance/book-NN/` (09b is two silent shots). Every script v2 waits for the user's OK. Book-10's Okafor shots wait until his reference still exists. Book-17 to 19 bring the bible's `kitchen-grey` and `kitchen-dawn` sets with their own light (`set_style`).
+- Each scene's own `show/seedance/NN/EDIT.md` has the details.
+
 **book-04 (Going Hard), 2026-12-08:** all 17 takes filed and judged (`show/seedance/04/takes.jsonl`). Test cut 1 is `out/seedance/04/going-hard-test.mp4`: 65.4 s, every line once, in order, with Felix's reverses cut from pass 2 and four listener cutaways that keep the speaker's sound (`show/seedance/04/edit.json`). The Prologue's doorway frame hit w04-a and w06-b and shows behind the insert; the cut avoids all three. Next: the user's verdict on the cut and on script v2, then a w01-d retake (macro, no reference; see the edit map's Test cut 1 section).
 
 **book-03 (The Greenhouse), 2026-12-06:** script v2 for the user's review (`show/seedance/03/SCRIPT.md`): Felix's sandwich becomes the training example ("peanut butter and…": the untrained first guess is "giraffe", and a program nudges every number toward "jelly", from Ch. 2's recipe), and June turns her succulent toward him on "You build the greenhouse. Nobody builds the plant." The button ("Once upon a…" / "Time." / "You're a chatbot.") is unchanged. 17 shots over 7 windows (`show/seedance/03/shots.json`, edit map `show/seedance/03/EDIT.md`); batch in `~/Downloads/seedance/book-03/`, run sheet `out/seedance/03/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.
