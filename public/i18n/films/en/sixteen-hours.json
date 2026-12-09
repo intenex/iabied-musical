@@ -4238,6 +4238,11 @@
    "drawn": false
   },
   {
+   "s": "= PROVED",
+   "copy": "CHORUS_KIT.line.gloss",
+   "drawn": false
+  },
+  {
    "s": "capability",
    "copy": "CHORUS_KIT.tile",
    "drawn": false
