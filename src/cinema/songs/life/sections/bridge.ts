@@ -8,7 +8,7 @@ import { seg } from '../../../kit/anim.ts';
 import { ease, glide, steady, cutAt } from './cam.ts';
 import { WL } from '../palette.ts';
 import { panel7, type Vignette } from './bridge-panel.ts';
-import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
+import { flowFigures, stitchInOrder, type FigureFlow, type StitchGroup } from './stitch-order.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
@@ -75,6 +75,14 @@ const WELL_CAP = { lead: 0.15, end: 0.3 };
  */
 const WELL_BAND = { on: true, lay: 0.002 };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlbands') === '0') WELL_BAND.on = false;
+/**
+ * THE BRIDGE'S PEOPLE ARRIVE AS PEOPLE (sweep 10 round 6; critic 4 #10: at 202.07-202.13 the second singer went leg,
+ * torso, whole). Every figure of Panel 7 keeps the window its vignette gives it; inside it the outline is stitched
+ * first, feet to head, then the wool climbs it (stitch-order `stitchFigure` explains the shares). `on: false` (or
+ * `&wlflow=0`) = plan order, as before.
+ */
+const FIG_FLOW: FigureFlow & { on: boolean } = { on: true, outSpan: 0.2, outLen: 0.16, fillAt: 0.2, fillSpan: 0.45, fillLen: 0.35 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlflow') === '0') FIG_FLOW.on = false;
 /** sweep 7, the contact lens (stitch-order.ts): what holds a figure up is stitched before the figure. The bath: the
  *  father kneeling, the tub, the children in it, the jug in his hand (shares of the bath's window around "Bathe") */
 const BATHE_ORDER: StitchGroup[] = [['life.bathe.dad', 1], ['life.bathe.tub', 0.7], ['life.bathe.child', 1], ['life.bathe.jug', 0.3]];
@@ -242,6 +250,8 @@ const section: CinemaSection = {
     work.schedule('life.finds.human.cap', T.human - 0.25, T.human + CAP_DUR);
     // IT (only ever ink) draws itself beside the old man and his cat on "what comes" (bridge-panel FINDS_IT)
     work.schedule('life.it', T[IT_INK.word], T[IT_INK.word] + IT_INK.dur);
+    // last, after every schedule above: inside each person, the outline first, then the wool from the feet up
+    if (FIG_FLOW.on) flowFigures(work, 'life.', FIG_FLOW);
     needle = new Needle({ thread: WL.walnut, len: 0.042 });
     group.add(needle.group);
     labelShot = await LabelShot.create(cin, group);

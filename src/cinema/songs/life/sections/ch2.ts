@@ -8,7 +8,7 @@ import { SHARED } from '../copy.ts';
 import { WL } from '../palette.ts';
 import { LIFE } from '../look.ts';
 import { ch2Times, type Ch2Times } from './c-time.ts';
-import { panel6, panel6Sched } from './ch2-panel.ts';
+import { panel6, panel6Flow, panel6Sched } from './ch2-panel.ts';
 import { CStage, frameRect, lerpPose, needleFollow, panelFrame, type Pose } from './c-stage.ts';
 import type { Sched } from './c-plan.ts';
 import { addOtherPanels } from './c-hanging.ts';
@@ -77,6 +77,12 @@ const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.28, dx: -0.138 };
  * shots (ids of `shots`); `&wlcard9=0` shows it everywhere, as before.
  */
 const CARD_OUT9: string[] = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlcard9') === '0' ? [] : ['forms'];
+/**
+ * 16:9 (sweep 10 round 6): the same card's top edge showed at the foot of the walkers' wide frame too, a bright sliver
+ * cut by the frame's bottom edge at the left under the read-along (166.6-170.2). Hidden in these shots in 16:9;
+ * `&wlcard16=0` shows it, as before.
+ */
+const CARD_OUT16: string[] = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlcard16') === '0' ? [] : ['forms'];
 /** `dx` (window 13): in its own 9:16 read the card (and so the frame centred on it) hangs this far along the panel from
  * LABEL_X (m, west), about one bar-pitch of the lower border: the tall frame then holds one whole cell centred, the dog
  * between its two bars (the next cells' plants ~2 cm off each edge), instead of the plant's cell with the dog's snout cut at the left edge and a bird halved at the right (178.0).
@@ -206,6 +212,8 @@ const section: CinemaSection = {
     stage = new CStage(ctx);
     SCHED = panel6Sched(T);
     work = stage.addPanel('p6', panel6(), SCHED, { inkUnder: true });
+    // each person's outline first, then the wool from the feet up (ch2-panel WALK_FLOW)
+    panel6Flow(work, T);
     // the hall wide sees the rest of the hanging
     await addOtherPanels(ctx, stage, ['p6']);
     // the needle's wool: the walnut of the walkers' outlines
@@ -226,7 +234,7 @@ const section: CinemaSection = {
     const own9 = ctx.cin.portrait && LABEL_HEM9.on && sh.id === 'label';
     stage.hall.hangLabel(label, 'p6', LABEL_X + (own9 ? LABEL_HEM9.dx : 0), hemSillIf(ctx.cin.portrait, sh.id === 'label', LABEL_HEM9.on));
     // 9:16: the card is out of the close shots whose foot it poked into under the read-along (CARD_OUT9)
-    label.group.visible = !(ctx.cin.portrait && CARD_OUT9.includes(sh.id));
+    label.group.visible = !(ctx.cin.portrait ? CARD_OUT9 : CARD_OUT16).includes(sh.id);
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp

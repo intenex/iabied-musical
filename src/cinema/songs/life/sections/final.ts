@@ -164,6 +164,13 @@ const ST = new WeakMap<SectionCtx, St>();
 type Shot = 'hall' | 'chron' | 'if' | 'holes' | 'ink' | 'voices' | 'lived' | 'thesis' | 'rise' | 'win';
 /** 9:16 shots whose read-along sits high (on the upper border): the IF-alone framings, where low lay on the race */
 const HIGH9: Shot[] = ['if', 'rise'];
+/**
+ * 9:16, "And win!" (sweep 10 round 6; critic 4 #13): high, the banderole lay across the brow of the inked face of IT
+ * (272.4-276.2). In the tall frame it sits this far down the frame instead (0 top … 1 bottom): on the stretcher's
+ * lower bar and its lacing, under THE REST IS NOT STITCHED YET as it is worked and over the basket of wool, with
+ * nothing drawn or stitched under it. 16:9 keeps `high` (bare linen there). `&wlwin9=0` = high, as before.
+ */
+const WIN_PLACE9: number | 'high' = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlwin9') === '0' ? 'high' : 0.7;
 function shotAt(T: ETimes, ft: number): Shot {
   if (ft < T.where1 - CUT.chron) return 'hall';
   if (ft < T.where2 - CUT.if) return 'chron';
@@ -415,7 +422,7 @@ const section: CinemaSection = {
     // high, it sits on the upper border's callbacks, the IF and its people clear under it
     const high = (shot === 'voices' && !ctx.cin.portrait) || shot === 'win' || (ctx.cin.portrait && HIGH9.includes(shot));
     // the last sung word is the biggest on the screen: the choir's banderole grows for "And win!" (WIN_SCALE)
-    if (shot === 'win') return { ...LIFE, voices: { ...LIFE.voices, choir: { ...LIFE.voices?.choir, font: LIFE.voices?.choir?.font ?? 'serif', theme: LIFE.voices?.choir?.theme ?? 'bandGold', scale: WIN_SCALE } }, place: 'high' };
+    if (shot === 'win') return { ...LIFE, voices: { ...LIFE.voices, choir: { ...LIFE.voices?.choir, font: LIFE.voices?.choir?.font ?? 'serif', theme: LIFE.voices?.choir?.theme ?? 'bandGold', scale: WIN_SCALE } }, place: ctx.cin.portrait ? WIN_PLACE9 : 'high' };
     return { ...LIFE, place: high ? 'high' : 'low' };
   },
 };

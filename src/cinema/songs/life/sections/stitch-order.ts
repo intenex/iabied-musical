@@ -24,3 +24,60 @@ export function stitchInOrder(work: StitchWork, t0: number, t1: number, groups: 
     for (const q of Array.isArray(p) ? p : [p]) work.schedule(q, a, b);
   }
 }
+
+/**
+ * A PERSON ARRIVES AS A PERSON (sweep 10 round 6; critic 4 #10). In plan order a figure is worked part by part (the
+ * far leg, the far arm, the near leg, the tunic, the head, the near arm), and at the procession's pace that is a part
+ * a frame: a leg, a slab, a headless body, then the walker. `stitchFigure` keeps the plan (so the layering) and
+ * re-times each part inside the figure's window [t0, t1]:
+ *   - the OUTLINES (ids ending '.line': the walnut stem stitch round every part) first, feet to head, so the whole
+ *     person is on the linen as a drawn outline within the first frames;
+ *   - then everything else (fills, shades, folds, the face, the fingers) rising from the feet to the head, each part
+ *     overlapping the next, so the wool climbs the outline instead of arriving in blocks.
+ * All shares of the window: `outSpan` the outlines' start from the feet (0) to the head, `outLen` how long each takes;
+ * `fillAt` when the wool starts at the feet, `fillSpan` how much later at the head, `fillLen` how long each part takes
+ * (fillAt + fillSpan + fillLen = 1 ends on t1). A part's height is its lowest point between the figure's feet and top.
+ */
+export interface FigureFlow {
+  outSpan: number;
+  outLen: number;
+  fillAt: number;
+  fillSpan: number;
+  fillLen: number;
+}
+
+export function stitchFigure(work: StitchWork, prefix: string, t0: number, t1: number, flow: FigureFlow) {
+  const S = work.strokes(prefix);
+  if (!S.length) return;
+  const lo = Math.min(...S.map((s) => s.y0));
+  const H = Math.max(1e-6, Math.max(...S.map((s) => s.y1)) - lo);
+  // one window per id (the hair's strands and the fingers share theirs); shorter ids first, so an id that begins
+  // another keeps its own window
+  const byId = new Map<string, number>();
+  for (const s of S) byId.set(s.id, Math.min(byId.get(s.id) ?? Infinity, s.y0));
+  const D = t1 - t0;
+  for (const [id, y] of [...byId].sort((a, b) => a[0].length - b[0].length)) {
+    const u = (y - lo) / H;
+    const line = id.endsWith('.line');
+    const a = t0 + D * (line ? flow.outSpan * u : flow.fillAt + flow.fillSpan * u);
+    work.schedule(id, a, a + D * (line ? flow.outLen : flow.fillLen));
+  }
+}
+
+/**
+ * Every figure under `prefix` (found by its head, `<figure>.head.fill`) re-timed by `stitchFigure` inside the window
+ * its schedule already gave it, so a scene's order (the tub before the children, one friend after another) stays as
+ * it is and only the order INSIDE each person changes. Call it after the scene's schedules; figures stitched long ago
+ * or never (no window) are left alone.
+ */
+export function flowFigures(work: StitchWork, prefix: string, flow: FigureFlow) {
+  for (const h of work.strokes(prefix)) {
+    if (!h.id.endsWith('.head.fill')) continue;
+    const fig = h.id.slice(0, -'head.fill'.length);
+    const idx = work.itemsOf(fig);
+    const t0 = Math.min(...idx.map((i) => work.items[i].t0));
+    const t1 = Math.max(...idx.map((i) => work.items[i].t1));
+    if (!(t1 - t0 > 0.05) || Math.abs(t0) > 1e5 || Math.abs(t1) > 1e5) continue;
+    stitchFigure(work, fig, t0, t1, flow);
+  }
+}
