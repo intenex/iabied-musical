@@ -47,6 +47,7 @@ Video-wide gotchas (section-specific ones are in each builder's section below):
 - **Shadows:** `renderer.shadowMap` is on for the whole film (v3 and the aside enable it). Only lights with `castShadow` cast shadows.
 - **Shader programs:** materials patched in `onBeforeCompile` whose code depends on a closure variable need `customProgramCacheKey`. three.js caches programs by source text.
 - **Real 3D models:** the tiger, stork and campfire people come from `assets/models/` (docs/models.md). A missing model fails the strict release render.
+- **A frame owes nothing to the frame before.** v1's dive hides the shared chorus world while its camera is outside the store (28.2–29.2); `chorus.ts` shows it again on every frame. Before that line, a probe that jumped from a dive frame to any chorus frame drew the chorus black under its HUD. A section that shares a world sets every switch it reads, each frame.
 
 ## Release (exact commands)
 - **Release (current):** `ONLY="05" nohup bash tools/mvqa/releasesome.sh <sha> 3 > /dev/null 2>&1 &` from ~/code/iabied-musical. It renders 1920x1080 and 1080x1920 at --crf 20 --maxrate 16M from that commit in its own worktree (out/wt-release2, :5292), checks them, packages HLS into the next out/films-site/ice-cream/rN, makes the 720p fallbacks, deploys with wrangler, then the catalog and the site. Watch `tail -f out/release/mv/<sha8>/release.log`; rerun the same command to resume. One render by hand: `npx tsx render/render.ts --video icecream-3d --w 1920 --h 1080 --workers 4 --base http://127.0.0.1:<port> --crf 20 --maxrate 16M --audio public/audio/ice-cream.m4a --out <file>.mp4` (and `--w 1080 --h 1920`).
@@ -242,6 +243,19 @@ One block, `KITCHEN` at the top of `sections/pre-kitchen.ts`; `&kitchen=0` shows
 | the section's exposure with the new set | `KITCHEN.exposure` (x `GRADE.exposure` in `pre.ts`) |
 
 Keep in mind: the read-along here is dark ink on a pale scrim (the kit's `paper` theme). The scrim shows as an oval on stone much darker than itself, so the counter under the line stays light (`counter.color`, `counter.front`); check 73.7 in 9:16 after any change to them. Everything in the set is a function of world position only: nothing moves, so nothing can shimmer except through the camera's own slow creep (clips `out/review/mv10/05/clips/r6-kitchen-*.mp4`).
+
+## Look: the jungle's dusk (58.0–60.2 and 62.0–63.2; sweep 10 round 6)
+
+Behind the peacock and the pounce the backdrop was near-black with forty leaf cards in one dark green: flat cut-outs, and in 9:16 a black top third. `&jungledusk=0` on the studio URL shows that. Now the sky keeps a deep teal up high and a wider, warmer band of last light low down; the far leaves take the air's haze with distance and the near ones stay dark; each blade lets a little light through beside its midrib. Set and light only: nothing moves that did not. The tiger's close-up (60.2–62.0) has its own backdrop and is unchanged.
+
+| To change | Edit (`JUNGLE_DUSK`, sections/v2-jungle.ts) |
+|---|---|
+| the sky's colours: at the horizon, up high, the band of last light (linear RGB) | `sky.low`, `sky.high`, `sky.glow` |
+| where the band sits (0 = the horizon, 1 = overhead) and how wide it is | `sky.glowAt`, `sky.glowWide` |
+| the haze on the far leaves: its colour, the distance from the lens where it starts and where it is whole (m), the most it takes of a leaf | `haze.color`, `haze.from`, `haze.to`, `haze.k` |
+| the light through the blades (0 = none) | `back` |
+
+Look-dev: `&jungledusk=haze:0.5,back:0.6,glow:1.3` (`glow` multiplies the band). Check 59.6 and 62.8 in both aspects. The white lyric sits on the ground and the callout A PREY ANIMAL on the grass, so a brighter sky touches neither; in 9:16 the sky is the frame's top third, so keep `sky.high` dark enough for the HUD's small type (top left).
 
 ## Look: the cut into the kitchen, eased (69.5–71.35; sweep 10 round 6)
 
