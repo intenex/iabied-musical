@@ -7,7 +7,7 @@ import { softFollow, glide, softMax } from './cam.ts';
 import { chorusState, refuseOn, refuseShot, REFUSE, REFUSE_CAM, type AlarmBell } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
-import { CH2 } from '../copy.ts';
+import { CH2, CHORUS_KIT } from '../copy.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
 import { lineWidth } from './lyric-width.ts';
@@ -37,7 +37,8 @@ import { footND } from './ch1-hud.ts';
  *   C5 SOLVE    line 5 → line 6         the critical line from behind, the control room's green window far down the
  *                                      aisle; a crane rises with the pen, higher than in ch1
  *   C6 WONT     line 6 → C6 end         from above the empty Q.E.D. box: the pen stops a hair short, the rule folds
- *   C7 MODEST   → line 8                from the hall at the glass: the green room, the printer, its tall fan-fold stack
+ *   C7 MODEST   → line 8                the status wall from inside the control room, sharp: CAPABILITY: AS EXPECTED
+ *                                      among the green tiles (C7_WALL, round 6; it was the room from the hall)
  *   C8 SMART    line 8 → end            the crane back and up: one small green window in a hall full of violet light
  * Words: copy.ts CH2 and CHORUS_KIT. Word times: ch2-time.ts. Edit map: ../EDIT.md (C · CH1 + CH2).
  */
@@ -135,6 +136,37 @@ const C6_GLOW = 0.6;
  *  the room show at 0.8) */
 const C7_ROOM = 0.8;
 const C7_CAM = { l: { a: V(3.2, 1.2, -2.7), b: V(2.9, 1.24, -2.25), tgt: V(1.75, 1.0, 1.4), fov: 38 }, p: { a: V(3.1, 1.05, -3.8), b: V(2.8, 1.1, -3.2), tgt: V(1.7, 1.1, 1.4), fov: 52 } };
+/**
+ * C7, round 6: "Let them think I'm just a little smart" is the status wall from inside the control room, sharp, the
+ * tile CAPABILITY: AS EXPECTED (CHORUS_KIT.tile) in the frame's middle among the green ones: what the engineers will
+ * read. Then C8 cranes back from the glass and that wall is one small green window in a hall of violet script. (It
+ * was the room from the hall through the glass: the wall soft, the printer a speck, the lower half of the frame
+ * black; the critic's defect 15 and AAA row 4.) a → b = the lens from the tile (m; −z is out into the room, −x is
+ * toward the COOLING column), `look` = where it aims from the tile. 16:9 holds three columns whole, RIEMANN: IN
+ * PROGRESS (it blinks, 0.8 Hz: the panel's own device) beside CAPABILITY: AS EXPECTED. 9:16 holds the two columns to
+ * the other side whole, with the panel's header, and keeps the blinking tile out of frame (cut by the edge it read
+ * as a flicker). `on: false`, or `&wall10=0` on the studio URL, = as it was.
+ */
+const C7_WALL = {
+  on: true,
+  l: { a: V(-0.45, -0.1, -3.05), b: V(-0.36, -0.08, -2.8), look: V(0, -0.13, 0), fov: 30 },
+  p: { a: V(-0.49, -0.3, -3.94), b: V(-0.49, -0.25, -3.86), look: V(-0.462, -0.03, 0), fov: 44 },
+  aperture: 0.012,
+  /** the room's troffer for this shot (C7_ROOM was for the view from the hall) */
+  room: 0.35,
+  /** THE LOG's grade for this shot, as ch1's shots inside the room (cleaner, less grain and halation than the hall's),
+   *  at this exposure: the lit wall fills the frame between two dark hall shots; lower = a calmer step at both cuts,
+   *  deeper greens (1 = four times the fold shot before it) */
+  exposure: 0.62,
+};
+let wallQ: boolean | undefined;
+function wallOn() {
+  if (wallQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    wallQ = !(q && q.get('wall10') === '0');
+  }
+  return C7_WALL.on && wallQ;
+}
 /** C8: the crane back and up from the glass: one small green window in the violet hall */
 const C8_CAM = { l: { a: V(-0.3, 1.9, -9.5), b: V(-0.7, 2.15, -27), tgt: V(0, 1.7, 0), fov: 34 }, p: { a: V(-0.3, 1.9, -9.5), b: V(-0.55, 2.1, -24.5), tgt: V(0, 1.75, 0), fov: 52 } };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
@@ -338,7 +370,19 @@ const section: CinemaSection = {
       fov = C.fov;
       focus = pos.distanceTo(tgt);
       aperture = 0.02;
+    } else if (shot === 'C7' && wallOn()) {
+      // the status wall from inside the control room, sharp: every tile green, CAPABILITY: AS EXPECTED in the middle of
+      // the frame (C7_WALL). What the engineers will read in the morning
+      const C = C7_WALL[k];
+      const tile = W.log.panel.anchor(CHORUS_KIT.tile);
+      const u = glide(seg(t, b.c7, b.c8));
+      pos = tile.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = tile.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(tile);
+      aperture = C7_WALL.aperture;
     } else if (shot === 'C7') {
+      // (as it was, `&wall10=0`)
       const C = C7_CAM[k];
       const u = easeInOutCubic(seg(t, b.c7, b.c8));
       pos = C.a.clone().lerp(C.b, u);
@@ -369,7 +413,7 @@ const section: CinemaSection = {
       listenAt: V(-0.2, 2.2, W.aisleZ),
       lineShow: shot === 'C5' || shot === 'C6' || shot === 'C6b' ? 1 : 0.0001,
       lineGlow: shot === 'C6' ? (refuseOn() ? REFUSE_CAM.glow : C6_GLOW) : 1,
-      roomLight: shot === 'C7' ? C7_ROOM : 0.2,
+      roomLight: shot === 'C7' ? (wallOn() ? C7_WALL.room : C7_ROOM) : 0.2,
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
       fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],
       // B0: the floor mirrors the aisle's light, so the frame's lower half isn't a black void (sweep 8)
@@ -379,9 +423,9 @@ const section: CinemaSection = {
       bellShine: shot === 'C3' || shot === 'C4' ? BELL_SHINE : 1,
       streams: undefined,
     });
-    gradeExposure(cin, {});
+    if (shot === 'C7' && wallOn()) gradeLog(cin, { exposure: C7_WALL.exposure });
+    else gradeExposure(cin, {});
     cin.grade.bloom += 0.15 * c.cue.i + 0.1 * c.cue.hook;
-    void gradeLog;
   },
 
   hud(ctx, t) {
