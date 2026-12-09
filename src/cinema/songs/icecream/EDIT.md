@@ -47,6 +47,7 @@ Video-wide gotchas (section-specific ones are in each builder's section below):
 - **Shadows:** `renderer.shadowMap` is on for the whole film (v3 and the aside enable it). Only lights with `castShadow` cast shadows.
 - **Shader programs:** materials patched in `onBeforeCompile` whose code depends on a closure variable need `customProgramCacheKey`. three.js caches programs by source text.
 - **Real 3D models:** the tiger, stork and campfire people come from `assets/models/` (docs/models.md). A missing model fails the strict release render.
+- **A frame owes nothing to the frame before.** v1's dive hides the shared chorus world while its camera is outside the store (28.2–29.2); `chorus.ts` shows it again on every frame. Before that line, a probe that jumped from a dive frame to any chorus frame drew the chorus black under its HUD. A section that shares a world sets every switch it reads, each frame.
 
 ## Release (exact commands)
 - **Release (current):** `ONLY="05" nohup bash tools/mvqa/releasesome.sh <sha> 3 > /dev/null 2>&1 &` from ~/code/iabied-musical. It renders 1920x1080 and 1080x1920 at --crf 20 --maxrate 16M from that commit in its own worktree (out/wt-release2, :5292), checks them, packages HLS into the next out/films-site/ice-cream/rN, makes the 720p fallbacks, deploys with wrangler, then the catalog and the site. Watch `tail -f out/release/mv/<sha8>/release.log`; rerun the same command to resume. One render by hand: `npx tsx render/render.ts --video icecream-3d --w 1920 --h 1080 --workers 4 --base http://127.0.0.1:<port> --crf 20 --maxrate 16M --audio public/audio/ice-cream.m4a --out <file>.mp4` (and `--w 1080 --h 1920`).
@@ -211,6 +212,64 @@ Every close-up of the tower (ch1 BEAUTY 31.6–32.9, STACK 35.1–36.5, TAG 38.3
 - The wide shots keep `HERO_LOOK` (`glow`, `caseTint`): `heroCase(close)` in `ch-set.ts` picks between the two.
 - Keep the frame's mean brightness near the shots on either side (about 80 to 130 of 255; the close-ups sit at 95 to 125): that is what stops the choruses pumping. Check 32.3, 36.0, 39.5, 41.5, 88.4, 157.2, 165.0 in both aspects, and a clip across 31.3–33.3.
 
+## Look: the cone, wet and cold (sweep 10 round 6)
+
+The same seven close-ups of the tower (ch1 BEAUTY, STACK, TAG, GOT; ch2 TOWER; ch3 both TOWERs) show the key mirrored in the melt film and a thin veil of cold vapour sinking off the top scoop. One switch, `CONE_WET` in `sections/ch-set.ts` (`&conewet=0` shows the before; look-dev `&conewet=hi:1.5,vapour:0.5`); the shapes are in `heroes/ic-scoop.ts`. Wider shots and every other cone in the film (the kitchen's pair, the music box's figurine) are untouched: a tower shows them only when its pose passes `wetHi`, `keyDir` and `vapour` (`wetTower(close)`).
+
+| to change | where |
+|---|---|
+| how strong the wet highlight is, how strong the vapour is, where the highlight's light stands from the tower (the soft box's own place: `lightProduct` reads it too) | `CONE_WET.hi`, `CONE_WET.vapour`, `CONE_WET.keyFrom` |
+| the highlight: the tight glint (brightness, how tight), the soft box's sheen round it (brightness, how wide), how much of it the frosty body takes against the melting skirt | `SCOOP_LOOK.glint`, `glintPow`, `box`, `boxPow`, `wetBody` |
+| the vapour: colour, brightness, how fast it sinks, how far down it lives | `VAPOUR_LOOK.color`, `density`, `speed`, `reach` |
+| where the veil runs and how thick it is (at the shoulder; what it gains as it falls) | `VAPOUR_LOOK.hug`, `spread`, `width`, `widen` |
+| soft billows or harder strands; how much the wisps bend | `VAPOUR_LOOK.wisp` ([lo, hi]: closer = harder), `curl` (above about 0.7 it draws thin vertical threads in the macro shots) |
+| the mist left and right of the stack (the key is on the left) | `VAPOUR_LOOK.sideL`, `sideR` |
+| how long the veil takes to move up to a scoop that has just landed (ch1's STACK) | `VAPOUR_LOOK.rise` |
+
+Both are functions of the film's time and the camera alone (no random numbers, nothing carried between frames). The vapour is one card about the tower's axis that turns to the lens; the scoops hide its middle. Keep it a wisp: at `vapour` above about 1.5 it reads as a column of smoke. Check 32.3, 36.3, 157.2 in both aspects and a clip of 31.3–33.3.
+
+## Look: the pre-chorus kitchen (70.35–77.94; sweep 10 round 6)
+
+One block, `KITCHEN` at the top of `sections/pre-kitchen.ts`; `&kitchen=0` shows the before (a flat canvas of coloured squares in shade, a cream slab, plain cylinders, a bare light card); look-dev `&kitchen=amb:0.2,sun:0.3,gloss:0.2,top:0.3,counter:C8BAAA,front:0.5,chipMix:0.3,exposure:0.95` tries values in one probe.
+
+| to change | where |
+|---|---|
+| the tiles: size, grout width, the pillowed edge, how far each tile leans off the wall, the share of blush and mint tiles, the colours | `KITCHEN.tile` (`size`, `grout`, `bevel`, `tilt`, `accents`, `base`, `pink`, `mint`, `groutColor`) |
+| the room's light on the wall, the slatted patch of sun (where, how big, how many slats a metre, its lean), how much dimmer the wall is up high | `KITCHEN.wash` (`amb`, `left`, `top`, `sun`, `sunAt`, `sunSize`, `slats`, `slope`, `edge`, `color`) |
+| the glaze's soft window reflection | `KITCHEN.gloss` (`k` = 0 for none) |
+| the counter's stone, its terrazzo chips and grain, the props' dark on it, the bounce toward the lens | `KITCHEN.counter` (`color`, `rough`, `sheen`, `chip`, `chipShare`, `chipMix`, `speck`, `contact`, `front`) |
+| which props stand on the counter and where their dark falls | `W.kitchen.contacts([...])` in `pre.ts` `update`; the clipboard's foot: `CARD_FOOT` |
+| the jars' lids and labels, the window's frame and sill | `KITCHEN.jars`, `KITCHEN.window` (false = bare) |
+| the section's exposure with the new set | `KITCHEN.exposure` (x `GRADE.exposure` in `pre.ts`) |
+
+Keep in mind: the read-along here is dark ink on a pale scrim (the kit's `paper` theme). The scrim shows as an oval on stone much darker than itself, so the counter under the line stays light (`counter.color`, `counter.front`); check 73.7 in 9:16 after any change to them. Everything in the set is a function of world position only: nothing moves, so nothing can shimmer except through the camera's own slow creep (clips `out/review/mv10/05/clips/r6-kitchen-*.mp4`).
+
+## Look: the jungle's dusk (the peacock's shot and the pounce, inside 58.0–63.25; sweep 10 round 6)
+
+Behind the peacock and the pounce the backdrop was near-black with forty leaf cards in one dark green: flat cut-outs, and in 9:16 a black top third. `&jungledusk=0` on the studio URL shows that. Now the sky keeps a deep teal up high and a wider, warmer band of last light low down; the far leaves take the air's haze with distance and the near ones stay dark; each blade lets a little light through beside its midrib. Set and light only: nothing moves that did not. The tiger's close-up between the two shots has its own backdrop and is unchanged.
+
+| To change | Edit (`JUNGLE_DUSK`, sections/v2-jungle.ts) |
+|---|---|
+| the sky's colours: at the horizon, up high, the band of last light (linear RGB) | `sky.low`, `sky.high`, `sky.glow` |
+| where the band sits (0 = the horizon, 1 = overhead) and how wide it is | `sky.glowAt`, `sky.glowWide` |
+| the haze on the far leaves: its colour, the distance from the lens where it starts and where it is whole (m), the most it takes of a leaf | `haze.color`, `haze.from`, `haze.to`, `haze.k` |
+| the light through the blades (0 = none) | `back` |
+
+Look-dev: `&jungledusk=haze:0.5,back:0.6,glow:1.3` (`glow` multiplies the band). Check 59.6 and 62.8 in both aspects. The white lyric sits on the ground and the callout A PREY ANIMAL on the grass, so a brighter sky touches neither; in 9:16 the sky is the frame's top third, so keep `sky.high` dark enough for the HUD's small type (top left).
+
+## Look: the cut into the kitchen, eased (69.5–71.35; sweep 10 round 6)
+
+The diagram shot (69.28–70.35) is one second of a near-black showroom before the cream kitchen. Two blocks share one flag, `&cutease=0` (the before: a jump of 0.29 of the frame's luminance in 16:9, 0.36 in 9:16; now 0.12 and 0.17). Look-dev: `&cutease=halo:3.4,grow:3.6,exp:1.15,expP:1.5,color:FFA8A0,from:0.6,fromP:0.52,dur:1`.
+
+| to change | where |
+|---|---|
+| when the showroom's glow starts to rise (a share of the shot) and how long past the cut it would run (so it is still rising at the cut) | `I_RISE.from`, `I_RISE.past` in `sections/v2.ts` |
+| the glow behind the machine at the cut: x its brightness, x its size, its colour. Above about x 5 its core goes flat and it gets an edge (a pink disc in 9:16): grow it instead | `I_RISE.halo`, `I_RISE.grow`, `I_RISE.color` |
+| the showroom's exposure at the cut, per aspect | `I_RISE.exposure` (16:9), `I_RISE.exposureP` (9:16) |
+| how far under its exposure the kitchen starts, per aspect, and how long it takes to open up (quick first, then slow) | `P1_SETTLE.from` (16:9), `P1_SETTLE.fromP` (9:16), `P1_SETTLE.dur` in `sections/pre.ts` |
+
+Both are light changes inside a shot, never a fade or a dip: keep them one-way (rising) so no frame is darker than the one before it across the cut. Check a clip of 69.4–71.6 in both aspects with `tools/mvqa/flashmeter.py --list` (one jump, at the cut).
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.
@@ -305,7 +364,7 @@ The tag on the key reads `OUTRO.tag` in the outro (GOT: ????).
 - `sections/v2-stork.ts`: `makeBundle` (the cloth bundle), `FrontDoor` (the NO DELIVERIES sign and the hook for the pill pack), and the old sculpted `Stork` (unused fallback).
 - `sections/v2-hud.ts`: builder C's HUD (`slate`, `chip`, `tagLine` (a leader to a 3D point, clamped ≥ 64 px from the edges), `ledger` (portrait shot I's TRAINED FOR → GOT list)).
 - `sections/pre.ts`: the pre-chorus's two shots (packet choreography `packetPose`, cameras, light, the two cones, the tag and the heart).
-- `sections/pre-kitchen.ts`: the kitchen counter (`Kitchen`: counter, tiles, the window, jars, the cone stand), `IcedCoffee`, `Heart`.
+- `sections/pre-kitchen.ts`: the kitchen counter (`Kitchen`: counter, tiles, the window, jars, the cone stand), `IcedCoffee`, `Heart`. The set's look is the `KITCHEN` block at its top (see "Look: the pre-chorus kitchen").
 - Heroes (shared, API in each header): `heroes/ic-gacha.ts` (EVOLUTION's capsule machine, `Capsule`), `heroes/ic-peacock.ts` (the peacock, `PeacockFeather`; also used by builders A and E), `heroes/ic-knowcare.ts` (the KNOW/CARE card; also builder D's v3), `heroes/ic-props.ts` (`SweetenerPacket`, `GrainStream`, `Chili`, `PillPack`; also builder A's ch2 doors), `heroes/ic-studio.ts` (`studioEnv` reflection maps 'day' / 'warm' / 'jungle', candy / jelly / chrome / glass / satin materials, canvas label helpers).
 - Uses: builder A's `heroes/ic-tag.ts` (every TRAINED FOR → GOT tag) and `heroes/ic-scoop.ts` (the pre's two cones, `Tower`), builder B's `heroes/ic-musicbox.ts` (`ConeFigurine`, the winking cone on the last pedestal).
 
@@ -577,6 +636,22 @@ Check 43.4, 43.8, 44.0, 90.2, 90.9 in both aspects (and 43.7 with `--q '&lang=ja
 
 ## The glitch-word sweet in 9:16 (bridge shot E, 139.8-143.5; sweep 10 round 4)
 `TOKEN_P` at the top of `sections/bridge.ts`: 9:16 has a framing of its own. `w`: how far out from the glass the lens stands (1.2, the 16:9 value, ran the wrapper edge to edge); `lookV`: how high on the wall it looks (lower = the sweet higher in the frame); the caption is a centred plate under the sweet at `capY` of the frame's height, as large as fits `capW` of the width, at most `capK` times the callout's size (drawn in `tokenCallout`; 16:9 keeps the shared `callout`). `&tokenp=0` = the old 9:16 shot. Check 140.3, 141.6, 143.2 in 9:16, and 141.6 with `--q '&lang=ja'` and `'&lang=zh-Hans'` (the plate fits its text).
+
+## Look: the aside's desk (113.68-119.9 and 122.08-124.08; sweep 10 round 6)
+
+One block, `DESK_LOOK` at the top of `sections/aside-set.ts`; `&desk=0` shows the before (a beige slab with faint lines, a near-black chair back, nothing dark where things stand); look-dev `&desk=contact:0.5,drop:0.4,chair:4A505A,wood:DDC6A2,coat:0.5`.
+
+| to change | where |
+|---|---|
+| the birch: its colour, the long grain's strength, the cathedral arcs, the lacquer's sheen | `DESK_LOOK.wood` (`base`, `grain`, `figure`, `rough`, `env`, `coat`); the drawing itself is `birchCanvas()` (every line placed by index, no random numbers) |
+| the empty chair's backrest: its cloth colour, how much light it takes along its top, how low it sits | `DESK_LOOK.chair` (`color`, `rough`, `sheen`, `drop`); its shape is still `CHAIR_BACK` |
+| the soft dark under the monitor's foot, the keyboard, the mouse, the mug and the pot | `DESK_LOOK.contact` (`a` = 0 for none, `spread`); the list of spots is beside the desk's material in `DeskSet` (move a spot when its prop moves) |
+
+The monitor close-ups (S2 119.9-122.08, S4 124.08-126.94) do not show the desk's top or the chair: they are unchanged.
+
+## "Twist" in plain words (the bridge's ladder, 127.5-154.9; sweep 10 round 6)
+
+The lyric says "zero twists", "one twist", "twist on twist" and never says what a twist is. `BRIDGE.ladder.what` in `copy.ts` ("TWIST = ITS WANTS DRIFT FROM ITS TRAINING") is drawn under the ladder's title in 16:9 and as a second line under the current rung in 9:16, for as long as the ladder is up. Its size and spacing: `TWIST_SAY` at the top of `sections/bridge.ts` (`&twistsay=0` = the ladder without it); in 9:16 it shrinks to fit `maxP` of the width. Its Japanese and Chinese are in `public/i18n/films/ja/ice-cream.json` and `zh-Hans/ice-cream.json` under the same English key: change all three together.
 
 ## The aside's editor (122.1-124.1) in other languages
 `drawEditor()` in `sections/aside-print.ts` types lines that are already in the film's language (`ASIDE.editor.lines`; the code lines are in each table's `keep`, `return "CHEATING"` is translated). A half-typed line is drawn inside `withoutI18n()`: its cut-off words are not English left on screen, which the language audit (`tools/i18n/film-audit.mts`) used to fail on.

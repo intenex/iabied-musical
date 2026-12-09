@@ -10,7 +10,7 @@ import type { DoorState } from '../../../heroes/ic-aisle.ts';
 import { AISLE_W } from '../../../heroes/ic-aisle.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
 import { frostCut, frostReveal, spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Span23 } from './ch-v23.ts';
-import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, CONE_COLD, heroCase, coldTower, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, FROST_PLACE, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
+import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, CONE_COLD, heroCase, coldTower, wetTower, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, FROST_PLACE, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 import { layFilmLook } from '../look.ts';
@@ -434,6 +434,9 @@ const section: CinemaSection = {
     const t = sub.t;
     const T = S.T;
     if (W.root.parent !== ctx.group) ctx.group.add(W.root);
+    // (v1's dive hides the shared world while its camera is outside the store, 28.2-29.2: a page that came here
+    // straight from one of those frames drew every chorus black under its HUD. A frame owes nothing to the one before)
+    W.root.visible = true;
     ctx.cin.scene.background = new THREE.Color(0x0b0a0e);
     if (T.v > 0) {
       // ch2 / ch3 (ch-v23.ts); the shot is chosen by the FRAME's time
@@ -456,7 +459,7 @@ const section: CinemaSection = {
 
     // ---- the tower
     const rim = V3(1, 0.35, 0.15);
-    W.tower.pose(t, { lands: S.lands, cherryAt: S.cherryAt, drop: 5.5, fall: FALL, dripAfter: DRIP_AFTER, dripDur: DRIP_DUR, rimDir: rim, frost: TOWER_FROST });
+    W.tower.pose(t, { lands: S.lands, cherryAt: S.cherryAt, drop: 5.5, fall: FALL, dripAfter: DRIP_AFTER, dripDur: DRIP_DUR, rimDir: rim, frost: TOWER_FROST, ...wetTower(towerClose) });
     // ---- the counter: melted (left) and frozen (right)
     const bowlOn = T.v === 0 && sp.shot === 'frozen';
     W.bowl.set({ pos: bowlPos(W, ctx.cin.portrait, 0), scale: BOWL_S, level: 0.75, lump: 0.3, rotY: 0.5, t, visible: bowlOn });

@@ -8,7 +8,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, wetTower, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, TOWER_S, TINT, type World } from './ch-set.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -551,7 +551,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   const rim = V3(1, 0.35, 0.15);
   // our tower: finished; in ch2 the cherry lands on "cream"
   const cherryAt = T.v === 1 ? T.cream6 + LAND_AFTER : -10;
-  W.tower.pose(t, { lands: [-10, -10, -10, -10], cherryAt, drop: 5.5, fall: 0.36, dripAfter: 0, dripDur: 8, rimDir: rim });
+  W.tower.pose(t, { lands: [-10, -10, -10, -10], cherryAt, drop: 5.5, fall: 0.36, dripAfter: 0, dripDur: 8, rimDir: rim, ...wetTower(towerClose) });
   W.tag.pose({ pos: W.tagPivot, scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.3), flip: 1 });
   W.noStamps.forEach((s) => s.pose(t, 1e9));
   // ch1-only pieces off

@@ -35,6 +35,34 @@ export const JUNGLE = {
 };
 
 // ---------------------------------------------------------------- grass
+/**
+ * THE JUNGLE'S DUSK HAS DEPTH (sweep 10 round 6, second builder; `&jungledusk=0` on the studio URL shows the before).
+ * Behind the peacock and the pounce (shots F and F3, inside 58.0-63.25) the backdrop was near-black with forty leaf cards in one
+ * dark green: flat cut-outs, and in 9:16 a black top third. Now the sky keeps a deep teal up high and a wider, warmer
+ * band of last light low down; the far leaves take the air's haze with distance (the near ones stay dark), and each
+ * blade lets a little of that light through beside its midrib. Set and light only; nothing moves that did not.
+ *   sky    linear colours: at the horizon (`low`), up high (`high`), the band of last light (`glow`), its height
+ *          (`glowAt`, 0 = horizon, 1 = overhead) and width (`glowWide`)
+ *   haze   the air on the far leaves: its colour, the distance from the lens where it starts and where it is whole
+ *          (m), how much of a leaf it takes at most
+ *   back   light through the blades (0 = none)
+ * Look-dev: `&jungledusk=haze:0.5,back:0.6,glow:1.3` (glow: x the band).
+ */
+const DUSK_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('jungledusk');
+export const JUNGLE_DUSK = {
+  on: DUSK_Q !== '0',
+  sky: { low: [0.05, 0.11, 0.05], high: [0.012, 0.04, 0.036], glow: [0.17, 0.18, 0.06], glowAt: 0.13, glowWide: 0.2 },
+  haze: { color: [0.12, 0.2, 0.09], from: 9, to: 17, k: 0.6 },
+  back: 0.3,
+};
+if (DUSK_Q && DUSK_Q.includes(':'))
+  for (const kv of DUSK_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'haze') JUNGLE_DUSK.haze.k = Number(v);
+    else if (k === 'back') JUNGLE_DUSK.back = Number(v);
+    else if (k === 'glow') JUNGLE_DUSK.sky.glow = JUNGLE_DUSK.sky.glow.map((x) => x * Number(v));
+  }
+const gv = (c: number[]) => `vec3(${c.map((x) => x.toFixed(4)).join(', ')})`;
 const GRASS_VS = /* glsl */ `
   attribute vec4 aG; // x, z, height, seed
   uniform float uT, uWind, uPart; uniform vec3 uGap;
@@ -406,7 +434,9 @@ export class Jungle {
         side: THREE.BackSide,
         uniforms: {},
         vertexShader: /* glsl */ `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: /* glsl */ `varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = d.y; vec3 c = mix(vec3(0.03, 0.07, 0.03), vec3(0.006, 0.016, 0.01), smoothstep(0.0, 0.6, h)); c += vec3(0.16, 0.2, 0.06) * exp(-pow((h - 0.15)/0.14, 2.0)) * 0.5 * smoothstep(-0.2, 0.6, -d.z); gl_FragColor = vec4(c, 1.0); }`,
+        fragmentShader: JUNGLE_DUSK.on
+          ? /* glsl */ `varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = d.y; vec3 c = mix(${gv(JUNGLE_DUSK.sky.low)}, ${gv(JUNGLE_DUSK.sky.high)}, smoothstep(0.0, 0.7, h)); c += ${gv(JUNGLE_DUSK.sky.glow)} * exp(-pow((h - ${JUNGLE_DUSK.sky.glowAt.toFixed(3)})/${JUNGLE_DUSK.sky.glowWide.toFixed(3)}, 2.0)) * smoothstep(-0.3, 0.6, -d.z); gl_FragColor = vec4(c, 1.0); }`
+          : /* glsl */ `varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = d.y; vec3 c = mix(vec3(0.03, 0.07, 0.03), vec3(0.006, 0.016, 0.01), smoothstep(0.0, 0.6, h)); c += vec3(0.16, 0.2, 0.06) * exp(-pow((h - 0.15)/0.14, 2.0)) * 0.5 * smoothstep(-0.2, 0.6, -d.z); gl_FragColor = vec4(c, 1.0); }`,
       }),
     );
     this.dome = dome;
@@ -445,6 +475,14 @@ export class Jungle {
         .replace('#include <common>', '#include <common>\nvarying vec2 vLU;')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat lx = (vLU.x - 0.5) * 2.0; float ly = vLU.y; float w = sin(ly*3.1416) * (0.9 - 0.3*ly); if (abs(lx) > w) discard;')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.7 + 0.5*smoothstep(0.0, 0.05, abs(lx)) ;');
+      if (JUNGLE_DUSK.on) {
+        const D = JUNGLE_DUSK;
+        sh.fragmentShader = sh.fragmentShader
+          // light through the blade beside its midrib
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.07, 0.16, 0.035) * ${D.back.toFixed(3)} * smoothstep(0.0, 0.1, abs(lx)) * (0.5 + 0.5 * ly);`)
+          // the air's haze on the far leaves
+          .replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, ${gv(D.haze.color)}, ${D.haze.k.toFixed(3)} * smoothstep(${D.haze.from.toFixed(2)}, ${D.haze.to.toFixed(2)}, length(vViewPosition)));`);
+      }
     };
     const nl = 40;
     this.leaves = new THREE.InstancedMesh(leafG, leafM, nl);

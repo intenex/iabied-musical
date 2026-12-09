@@ -32,6 +32,34 @@ export const DAY = { key: 0.9, sun: 2300, fill: 0.55 };
  *  across the monitor's bezel and stand, the keyboard and the mug (the monitor shots S2-S4 and the wide S3) */
 export const SUN_DESK = { pos: [-15, 10.5, 6.5] as const, at: [-0.6, 2.4, -1.2] as const, power: 1900, angle: 0.37, penumbra: 0.4, color: '#FFF1DC' };
 
+/**
+ * THE DESK AS A PHOTOGRAPHED DESK (sweep 10 round 6; `&desk=0` on the studio URL shows the before: a beige slab with
+ * faint lines, a near-black chair back, nothing dark where things stand).
+ *   wood     lacquered birch: its `base` colour, the long grain's strength, `figure` = the slow cathedral arcs,
+ *            `rough`, `env` and `coat` (the lacquer's soft window sheen)
+ *   chair    the backrest's cloth colour, its roughness and `sheen` (the cloth's light along its rounded top), and
+ *            how far it sits lower (`drop`, world units, 1 = 10 cm)
+ *   contact  the soft dark under the monitor's foot, the keyboard, the mouse, the mug and the pot (0 = none); `spread`
+ *            = its size x the thing's footprint
+ * Look-dev: `&desk=contact:0.5,drop:0.4,chair:4A505A,wood:DDC6A2,coat:0.5`.
+ */
+const DESK_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('desk');
+export const DESK_LOOK = {
+  on: DESK_Q !== '0',
+  wood: { base: '#DCC49E', grain: 1, figure: 1, rough: 0.46, env: 0.3, coat: 0.35 },
+  chair: { color: '#3C414B', rough: 0.72, sheen: 0.4, drop: 0.25 },
+  contact: { a: 0.4, spread: 1.3 },
+};
+if (DESK_Q && DESK_Q.includes(':'))
+  for (const kv of DESK_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'contact') DESK_LOOK.contact.a = Number(v);
+    else if (k === 'drop') DESK_LOOK.chair.drop = Number(v);
+    else if (k === 'chair') DESK_LOOK.chair.color = '#' + v;
+    else if (k === 'wood') DESK_LOOK.wood.base = '#' + v;
+    else if (k === 'coat' || k === 'grain' || k === 'figure' || k === 'rough' || k === 'env') DESK_LOOK.wood[k] = Number(v);
+  }
+
 const lin = (h: string | number) => new THREE.Color(h as THREE.ColorRepresentation);
 
 function std(color: string, env: THREE.Texture, rough = 0.6, envI = 0.25, metal = 0) {
@@ -54,6 +82,83 @@ function grainCanvas() {
     for (let x = 0; x <= 1024; x += 64) c.lineTo(x, y + Math.sin(x * 0.01 + i) * 2.5);
     c.stroke();
   }
+  return cv;
+}
+
+/** lacquered birch (DESK_LOOK.wood): long grain at three weights, a few cathedral arcs, pores, slow bands of tone.
+ *  Every line is placed by index (no random numbers): the same canvas on every page */
+function birchCanvas() {
+  const L = DESK_LOOK.wood;
+  const cv = document.createElement('canvas');
+  cv.width = 2048;
+  cv.height = 1024;
+  const c = cv.getContext('2d')!;
+  const fr = (n: number) => {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  c.fillStyle = L.base;
+  c.fillRect(0, 0, 2048, 1024);
+  // slow bands of tone across the board (the planks' own colour)
+  for (let i = 0; i < 9; i++) {
+    const y = fr(i + 0.5) * 1024;
+    const g = c.createLinearGradient(0, y - 90, 0, y + 90);
+    const warm = i % 2 ? '120,84,40' : '255,240,214';
+    g.addColorStop(0, `rgba(${warm},0)`);
+    g.addColorStop(0.5, `rgba(${warm},${0.07 * L.figure})`);
+    g.addColorStop(1, `rgba(${warm},0)`);
+    c.fillStyle = g;
+    c.fillRect(0, y - 90, 2048, 180);
+  }
+  // the long grain: many fine lines, some stronger, each with a slow wander
+  for (let i = 0; i < 420; i++) {
+    const y = (i / 420) * 1024 + (fr(i) - 0.5) * 3;
+    const strong = fr(i + 9.1) > 0.86;
+    c.strokeStyle = `rgba(132,96,58,${(strong ? 0.2 : 0.045 + 0.07 * fr(i + 3.3)) * L.grain})`;
+    c.lineWidth = strong ? 1.6 + fr(i + 5.2) : 0.8 + fr(i + 2.1) * 0.8;
+    c.beginPath();
+    const ph = fr(i + 1.7) * 6.28;
+    c.moveTo(0, y);
+    for (let x = 0; x <= 2048; x += 32) c.lineTo(x, y + Math.sin(x * 0.0061 + ph) * 3.2 + Math.sin(x * 0.019 + i) * 1.1);
+    c.stroke();
+  }
+  // cathedral figure: nested arcs where the cut runs through the growth rings
+  for (let k = 0; k < 5; k++) {
+    const cx = fr(k + 20.3) * 2048;
+    const cy = fr(k + 31.9) * 1024;
+    for (let r = 0; r < 9; r++) {
+      c.strokeStyle = `rgba(126,88,50,${(0.16 - r * 0.012) * L.figure})`;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.ellipse(cx, cy, 150 + r * 62, 7 + r * 5.5, 0, Math.PI * 0.08, Math.PI * 0.92);
+      c.stroke();
+    }
+  }
+  // pores: short dark dashes along the grain
+  c.strokeStyle = `rgba(104,74,44,${0.22 * L.grain})`;
+  c.lineWidth = 1;
+  for (let i = 0; i < 2600; i++) {
+    const x = fr(i * 1.31 + 0.2) * 2048;
+    const y = fr(i * 2.17 + 0.6) * 1024;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + 5 + fr(i + 0.9) * 12, y + (fr(i + 4.4) - 0.5));
+    c.stroke();
+  }
+  return cv;
+}
+
+/** a soft round dark that fades to nothing at its rim (the contact under things on the desk) */
+function contactCanvas() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d')!;
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(20,16,12,1)');
+  g.addColorStop(0.55, 'rgba(20,16,12,0.62)');
+  g.addColorStop(1, 'rgba(20,16,12,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
   return cv;
 }
 
@@ -115,11 +220,35 @@ export class DeskSet {
     floor.position.y = -7.4;
     g.add(floor);
     // the desk
-    const wood = new THREE.CanvasTexture(grainCanvas());
+    const LOOK = DESK_LOOK;
+    const wood = new THREE.CanvasTexture(LOOK.on ? birchCanvas() : grainCanvas());
     wood.colorSpace = THREE.SRGBColorSpace;
     wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
     wood.repeat.set(2, 1);
-    const deskMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55, envMap: env, envMapIntensity: 0.18 });
+    if (LOOK.on) wood.anisotropy = 8;
+    const deskMat = LOOK.on
+      ? new THREE.MeshPhysicalMaterial({ map: wood, roughness: LOOK.wood.rough, clearcoat: LOOK.wood.coat, clearcoatRoughness: 0.3, envMap: env, envMapIntensity: LOOK.wood.env })
+      : new THREE.MeshStandardMaterial({ map: wood, roughness: 0.55, envMap: env, envMapIntensity: 0.18 });
+    // the soft dark where each thing stands on the wood (x, z, half-width, half-depth)
+    if (LOOK.on && LOOK.contact.a > 0) {
+      const ct = new THREE.CanvasTexture(contactCanvas());
+      const cm = new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: LOOK.contact.a, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const Mn = cin.portrait ? DESK.monitorTall : DESK.monitor;
+      const spots: [number, number, number, number][] = [
+        [Mn.x, Mn.z - 0.1, 1.35, 0.95],
+        [-0.2, 0.9, 2.25, 0.8],
+        [-3.5, 1.2, 0.3, 0.4],
+        [-5.2, -0.4, 0.5, 0.5],
+        [-3.7, 0.6, 0.45, 0.45],
+      ];
+      for (const [x, z, hw, hd] of spots) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw * LOOK.contact.spread, 2 * hd * LOOK.contact.spread), cm);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, 0.008, z);
+        m.renderOrder = 1;
+        g.add(m);
+      }
+    }
     const desk = new THREE.Mesh(new RoundedBoxGeometry(22, 0.5, 10, 2, 0.05), deskMat);
     desk.position.set(0, -0.25, 0);
     desk.receiveShadow = true;
@@ -276,9 +405,12 @@ export class DeskSet {
       bp.setZ(i, bp.getZ(i) - CHAIR_BACK.wrap * nx * nx);
     }
     backG.computeVertexNormals();
-    const shellM = new THREE.MeshPhysicalMaterial({ color: lin('#2B2D33'), roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, envMap: env, envMapIntensity: 0.55 });
+    // (round 6: a slate cloth that takes the window's light, a little lower: the near-black shell read as a block)
+    const shellM = LOOK.on
+      ? new THREE.MeshPhysicalMaterial({ color: lin(LOOK.chair.color), roughness: LOOK.chair.rough, sheen: LOOK.chair.sheen, sheenRoughness: 0.5, sheenColor: lin('#AEB6C4'), envMap: env, envMapIntensity: 0.4 })
+      : new THREE.MeshPhysicalMaterial({ color: lin('#2B2D33'), roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, envMap: env, envMapIntensity: 0.55 });
     const back = new THREE.Mesh(backG, shellM);
-    back.position.set(0, -0.7, 2.2);
+    back.position.set(0, -0.7 - (LOOK.on ? LOOK.chair.drop : 0), 2.2);
     back.rotation.x = -0.12;
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 3.5, 16), std('#9EA2A8', env, 0.3, 0.5, 0.8));
     post.position.y = -5.0;
