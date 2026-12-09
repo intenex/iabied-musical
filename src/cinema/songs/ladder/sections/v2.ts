@@ -119,6 +119,24 @@ const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
 const CAB_LAMP = { x: 0.27, drop: 0.1, scale: 0.5, power: 0.55, lag: 0.12 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
+/** W3, the scientist's mirror image in the wet roof (sweep 10, round 7; critic 4's AAA 5a: "a fan of white speckle, not
+ *  a stretched, broken mirror of the figure"). The figure stands on the roof, a metre from its own image, and two
+ *  things of the roof's look scattered its thin outline into dots: the tar's grain pushes the mirror about by up to
+ *  12 px a grain, and the long streak takes its samples 6 to 10 texels apart. In this shot only:
+ *    streak  the roof's streak, in mirror texels (ld-night ROOF_LOOK.streak is 64 everywhere else)
+ *    calm    0..1 how much less the grain pushes the mirror (ld-night `roofCalm`; 0 everywhere else)
+ *  `&scimirror=0` = the shot as it was; QA: `&scistreak=<n>` and `&scicalm=<0..1>` try a value */
+const SCI_MIRROR = { streak: 18, calm: 0.8 };
+function sciMirror(on: boolean): { roofStreak?: number; roofCalm?: number } {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  if (!on || (sp && sp.get('scimirror') === '0')) return {};
+  const num = (k: string, d: number) => {
+    const q = sp ? sp.get(k) : null;
+    const v = q === null ? NaN : Number(q);
+    return isFinite(v) ? v : d;
+  };
+  return { roofStreak: Math.max(1, num('scistreak', SCI_MIRROR.streak)), roofCalm: num('scicalm', SCI_MIRROR.calm) };
+}
 /** the Nixies: after "Nobody" the digits it can't hold come this fast (s after the words) */
 const TRY_99999 = 0.27;
 /** the Nixie row's tubes (257,000 needs six: the comma is a cathode beside the 7) */
@@ -577,7 +595,7 @@ const section: CinemaSection = {
       }
     }
     levelShot(cin, pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: ap });
-    night.update(cin, t, { frameT: ft, cloudBase: A.y + 14, cloudLit: lid });
+    night.update(cin, t, { frameT: ft, cloudBase: A.y + 14, cloudLit: lid, ...sciMirror(shot === 'W3') });
     cin.grade.exposure = close ? GRADE.closeExposure : GRADE.exposure;
     cin.grade.bloom = close ? GRADE.closeBloom : GRADE.bloom;
     cin.grade.bloomRadius = 0.8;

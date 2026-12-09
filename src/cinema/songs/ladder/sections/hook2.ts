@@ -8,12 +8,12 @@ import { Ladder, LADDER, boom, boomBack, boomAmbient, BACK, type LadderState } f
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { Night } from '../../../heroes/ld-night.ts';
-import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { EnamelPlate, CompanySign, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { sputterCalm, NeonSign, neonFrame } from '../../../heroes/ld-neon.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
-import { hookLadder, hookSteps, hookFar, TOP_LAG, type HookPlan } from './b-hook.ts';
+import { hookLadder, hookSteps, hookFar, hookFoot, HOOK_FOOT, TOP_LAG, type HookPlan } from './b-hook.ts';
 
 /**
  * HOOK 2 (87.89–112.83, builder B): THE RACE. Eight towers along the rooftops (A's row), eight companies, eight
@@ -65,6 +65,29 @@ const FIFTY_P = { x: -4.6, d: 12.6, aimX: -2.6 };
 const FILE_P = { x: -5.0, d: 14.0, aimX: -2.8 };
 /** R4 9:16 (sweep 9): the lens's x, height and distance, how far up it aims: the enamel and plates 5-6 whole */
 const PAST_P = { x: -4.55, y: 4.0, d: 19.7, up: 0.7 };
+/** 9:16, THE FOOT IN FRAME (sweep 10, round 7; b-hook HOOK_FOOT; `&hookfoot=0` = the lenses as they were, no signs).
+ *  Ladder-local metres of the shot's tower: the foot platform is y 0, the roof y -3.6; the company's sign hangs between
+ *  them (y -2.9 to -1.6, 3.5 to 4.6 m wide, centred under the ladder).
+ *  The foot in frame (the sign, the wet roof and both columns of plates whole; the signs are lit in these, FOOT_SHOTS):
+ *   row    the old lens moved `back` m straight back along its line of sight and down to `y`
+ *   fifty  tower 2 front-on: the lens at `x` (+ 0.3 over the shot), `y`, `d` m out, aimed at `aimX`, `aimY`
+ *   pair   tower 4 from its right front: the same numbers (the lens slides -0.4, rises 0.2)
+ *   past   tower 3 front-on from far enough for the enamel plate at the left and the TOP RUNG? column at the right
+ *          (the lens rises 0.4; `d` 21.8 m is 2 m inside the roof's south edge: wider needs more `fov`, not more `d`)
+ *          A plate cut at the left or right edge: raise `d`. More roof: lower `aimY`
+ *  The foot left out (the frame's lower edge on the foot platform, the dark rungs going up above):
+ *   file   the old lens and aim `up` m higher
+ *   race   the crane starts at `y` and rises `rise` (it was 1.6 and RACE_RISE) */
+const FOOT_P = {
+  row: { back: 5.0, y: -0.9 },
+  fifty: { x: -1.6, y: 0.5, d: 17.0, aimX: -1.0, aimY: 2.0, fov: 52 },
+  pair: { x: 1.5, y: 0.8, d: 17.5, aimX: -1.1, aimY: 2.5, fov: 52 },
+  file: { up: 1.4 },
+  past: { x: -3.0, y: 0.6, d: 21.8, aimX: -3.0, aimY: 2.4, fov: 56 },
+  race: { y: 4.0, rise: 0.6 },
+};
+/** the shots that hold the foot: the eight companies' signs are lit in these, 9:16 only */
+const FOOT_SHOTS = ['row', 'fifty', 'pair', 'past'];
 /** hook 2's plan: every ladder starts on rung 1 (PAYOUT 1 lit); 2–4 on the numbers, 5 on "nobody", 6 on "ladder" */
 const plan = (T: HookTimes): HookPlan => ({
   from: 1,
@@ -155,6 +178,8 @@ let night: Night;
 const ladders: Ladder[] = [];
 const climbers: Figure[] = [];
 let enamel: EnamelPlate;
+/** the eight companies' signs under the foot platforms (9:16's FOOT_SHOTS) */
+const footSigns: CompanySign[] = [];
 const enamelArms: THREE.Mesh[] = [];
 
 type V3 = [number, number, number];
@@ -184,6 +209,7 @@ function shotId(ft: number) {
 const L = (i: number, p: V3) => ladders[i].local(p[0], p[1], p[2]);
 
 function camera(id: string, t: number, portrait: boolean): Cam {
+  const foot = hookFoot(portrait);
   const hw = LADDER.width / 2;
   const topX = hw + LADDER.plateGap + LADDER.topW / 2;
   switch (id) {
@@ -191,6 +217,13 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       // from the front left of the row, rung-2 height: the file of towers, eight rungs striking together on "Climb"
       const e = easeInOutCubic(seg(t, 87.7, T.fifty));
       // (aimed 28° off the row line from tower 2's front left: towers 2…6 receding to the right)
+      if (foot) {
+        const F = FOOT_P.row;
+        const d: V3 = [7.0, 1.3, -8.6];
+        const k = F.back / Math.hypot(d[0], d[2]);
+        const q: V3 = [-5.6 + 0.6 * e - d[0] * k, F.y + 0.3 * e, 6.2 - d[2] * k];
+        return { pos: L(2, q), tg: L(2, [q[0] + d[0], q[1] + d[1], q[2] + d[2]]), fov: 54, ap: AP.wide };
+      }
       return portrait
         ? { pos: L(2, [-5.6 + 0.6 * e, 1.6 + 0.3 * e, 6.2]), tg: L(2, [1.4 + 0.6 * e, 2.9 + 0.3 * e, -2.4]), fov: 54, ap: AP.wide }
         : { pos: L(2, [-8 + 0.8 * e, 1.85 + 0.3 * e, 8]), tg: L(2, [-8 + 0.8 * e + 8.83, 2.5 + 0.3 * e, 8 - 4.69]), fov: 38, ap: AP.wide };
@@ -198,6 +231,10 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'fifty': {
       // close and three-quarter on tower 2's PAYOUT 2, towers 3's and 4's the same number receding behind it
       const e = smooth(seg(t, T.fifty - FIFTY_LEAD, T.climb[1]));
+      if (foot) {
+        const F = FOOT_P.fifty;
+        return { pos: L(2, [F.x + 0.3 * e, F.y, F.d]), tg: L(2, [F.aimX, F.aimY, 0]), fov: F.fov, ap: AP.mid };
+      }
       return portrait
         ? { pos: L(2, [FIFTY_P.x + 0.3 * e, 1.9, FIFTY_P.d]), tg: L(2, [FIFTY_P.aimX, 2.4, 0]), fov: 50, ap: AP.mid }
         : { pos: L(2, [-6.9 + 0.4 * e, 1.85, 3.9]), tg: L(2, [0.4, 2.1, -2.4]), fov: 38, ap: AP.tight };
@@ -207,6 +244,10 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       const e = smooth(seg(t, T.climb[1], T.climb[2]));
       // (9:16, sweep 9 critic #2: aimed at −7.5 the plate's inner end was off the right edge, so it read $250,000,000
       //  while the song sang two-fifty billion; PAIR_P aims at the plate and stands back so the whole number is in)
+      if (foot) {
+        const F = FOOT_P.pair;
+        return { pos: L(PAIR, [F.x - 0.4 * e, F.y + 0.2 * e, F.d]), tg: L(PAIR, [F.aimX, F.aimY + 0.2 * e, 0]), fov: F.fov, ap: AP.mid };
+      }
       return portrait
         ? { pos: L(PAIR, [PAIR_P.x - 0.4 * e, 2.75 + 0.2 * e, PAIR_P.z]), tg: L(PAIR, [PAIR_P.aimX, 3.2, 0]), fov: PAIR_P.fov, ap: AP.mid }
         : { pos: L(PAIR, [2.2 - 0.5 * e, 2.8 + 0.2 * e, 6.6]), tg: L(PAIR, [-8.5, PAIR_AIM, -3.0]), fov: 44, ap: AP.mid };
@@ -214,8 +255,9 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'file': {
       // a diagonal file: tower 3's PAYOUT 4 big at the left, the other ladders receding to the right
       const e = smooth(seg(t, T.climb[2], T.climb[3]));
+      const up = foot ? FOOT_P.file.up : 0;
       return portrait
-        ? { pos: L(HERO, [FILE_P.x + 0.3 * e, 3.9 + 0.15 * e, FILE_P.d]), tg: L(HERO, [FILE_P.aimX, 4.4, 0]), fov: 50, ap: AP.mid }
+        ? { pos: L(HERO, [FILE_P.x + 0.3 * e, 3.9 + up + 0.15 * e, FILE_P.d]), tg: L(HERO, [FILE_P.aimX, 4.4 + up, 0]), fov: 50, ap: AP.mid }
         : { pos: L(HERO, [-8.3 + 0.5 * e, 3.85 + 0.15 * e, 4.0]), tg: L(HERO, [0.6, 4.2, -2.8]), fov: 40, ap: AP.mid };
     }
     case 'past': {
@@ -224,6 +266,10 @@ function camera(id: string, t: number, portrait: boolean): Cam {
       const cx = -5.0;
       // (9:16, sweep 9 critic #2: centred on the enamel at 10.8 m, only "$1,250", "$250", "$50" of each number were in
       //  frame; PAST_P stands back far enough for the enamel and every number whole)
+      if (foot) {
+        const F = FOOT_P.past;
+        return { pos: L(HERO, [F.x, F.y + 0.4 * e, F.d]), tg: L(HERO, [F.aimX, F.aimY + 0.4 * e, 0]), fov: F.fov, ap: AP.mid };
+      }
       return portrait
         ? { pos: L(HERO, [PAST_P.x, PAST_P.y + 0.4 * e, PAST_P.d]), tg: L(HERO, [PAST_P.x, PAST_P.y + PAST_P.up + 0.4 * e, 0]), fov: 52, ap: AP.mid }
         : { pos: L(HERO, [cx, 4.95 + 0.6 * e, 7.6]), tg: L(HERO, [cx, 5.35 + 0.6 * e, 0]), fov: 40, ap: AP.mid };
@@ -254,7 +300,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     }
     case 'race': {
       // front-on at tower 3's ×5 arrows (its PAYOUT column at the left, the ladder at the right), climbing with the chaser
-      const y = 1.6 + RACE_RISE * ease(t, T.every[0] - 0.1, T.every[T.every.length - 1] + 0.4);
+      const y = (foot ? FOOT_P.race.y : 1.6) + (foot ? FOOT_P.race.rise : RACE_RISE) * ease(t, T.every[0] - 0.1, T.every[T.every.length - 1] + 0.4);
       return portrait
         ? { pos: L(HERO, [-3.4, y - 0.5, 11]), tg: L(HERO, [-3.4, y + 0.6, 0]), fov: 52, ap: AP.mid }
         : { pos: L(HERO, [-1.1, y - 0.45, 6.6]), tg: L(HERO, [-2.3, y + 0.45, 0]), fov: 40, ap: AP.mid };
@@ -381,6 +427,15 @@ const section: CinemaSection = {
       ctx.group.add(f.group);
       climbers.push(f);
     }
+    // the companies' signs at the towers' feet, as the intro hangs them (tower i wears companies[i], seed i)
+    footSigns.length = 0;
+    for (let i = 0; i < N; i++) {
+      const c = SHARED.companies[i];
+      const s = new CompanySign({ name: c.name, sub: 'sub' in c ? c.sub : undefined, seed: i, light: HOOK_FOOT.sign });
+      s.group.visible = false;
+      night.tower(i).footFrame.add(s.group);
+      footSigns.push(s);
+    }
     enamel = await EnamelPlate.create({
       id: 'ladder/hook2/extrapolation',
       style: 'caption',
@@ -440,6 +495,13 @@ const section: CinemaSection = {
     enamel.group.visible = id !== 'race';
     for (const arm of enamelArms) arm.visible = id !== 'race';
     enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: boomBack(ft, T.boom, T.nobody2, 77, BACK.ambient * 0.5) });
+
+    // the companies' signs: lit where a 9:16 shot holds the foot (FOOT_SHOTS), out of the scene everywhere else
+    const footOn = hookFoot(cin.portrait) && FOOT_SHOTS.includes(id);
+    for (const s of footSigns) {
+      s.group.visible = footOn;
+      if (footOn) s.update(ft, { cin });
+    }
 
     // the cloud sits a few rungs above the top lit rung; it comes down a notch on each "dark"
     const lit = ladders[HERO].topLit({ rungs: st.rungs }, ft);

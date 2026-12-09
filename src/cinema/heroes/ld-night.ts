@@ -165,6 +165,12 @@ export interface NightUpdate {
   cloudFine?: number;
   lamps?: number;
   wet?: number;
+  /** the set roof's streak for this frame, in mirror texels (default ROOF_LOOK.streak), and `roofCalm` 0..1: how much
+   *  less the tar's grain pushes the mirror image about (default 0). Together they keep a small bright thing that
+   *  stands ON the roof whole in its own mirror image: v2's scientist, whose thin outline, a metre from its image,
+   *  was scattered into a fan of speckle (sweep 10, round 7) */
+  roofStreak?: number;
+  roofCalm?: number;
   /** 0 hides every city block (E's street) */
   city?: number;
   /** 0..1 the skyline (SKY): the far blocks fade up into a thinner cloud with their lit windows glowing through it, the
@@ -1011,6 +1017,8 @@ const ROOF_SHADER = {
     uTexel: { value: new THREE.Vector2(1 / 960, 1 / 540) },
     /** ROOF_LOOK: x = streak (0 = the look before sweep 10), y = skew, z = tar, w = damp */
     uRoofLook: { value: new THREE.Vector4(0, 0, 0.6, 0) },
+    /** NightUpdate.roofCalm: 0..1 how much less the tar's grain pushes the mirror about (0 = everywhere but v2's W3) */
+    uRoofCalm: { value: 0 },
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
@@ -1018,7 +1026,7 @@ const ROOF_SHADER = {
   fragmentShader: /* glsl */ `
     ${LD_GLSL}
     ${NOISE}
-    uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uWet, uFrameT; uniform vec4 uRoofLook;
+    uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uWet, uFrameT, uRoofCalm; uniform vec4 uRoofLook;
     varying vec4 vUv; varying vec3 vW;
     // rain rings in a puddle: a few drops per cell per second, each ring expanding and fading
     vec2 ripples(vec2 q, float t){
@@ -1057,7 +1065,10 @@ const ROOF_SHADER = {
       vec3 alb = vec3(0.02, 0.019, 0.02) * (0.7 + 0.6 * grit) * (1.0 - 0.3 * seam);
       // the mirror: pushed around by the ripples and the grit, and smeared vertically on the rough tar
       vec4 pu = vUv;
-      pu.xy += N.xz * pu.w * 0.25;
+      // (uRoofCalm, one shot's choice: the grain's share of the push taken down, the ripples' kept; the other branch is
+      //  the roof of every other shot, untouched)
+      if(uRoofCalm > 0.0) pu.xy += mix(N.xz, rip, uRoofCalm) * pu.w * 0.25;
+      else pu.xy += N.xz * pu.w * 0.25;
       // close up the half-res mirror is magnified: blur it more so its texels never read as squares
       float dcam = length(cameraPosition - vW);
       float sm = mix(9.0, 0.6, pud) + 2.5 / max(dcam, 0.5);
@@ -1400,6 +1411,11 @@ export class Night {
     NU.uRainK.value = o.rain ?? 1;
     NU.uFrameT.value = ft;
     NU.uWet.value = o.wet ?? 1;
+    if (this.reflector) {
+      const ru = (this.reflector.material as THREE.ShaderMaterial).uniforms;
+      if (roofLookOn()) ru.uRoofLook.value.x = o.roofStreak ?? ROOF_LOOK.streak;
+      ru.uRoofCalm.value = Math.min(1, Math.max(0, o.roofCalm ?? 0));
+    }
     this.sky.position.copy(cin.camera.position);
     if (this.lampMesh) (this.lampMesh.material as THREE.MeshBasicMaterial).color.set(LD.workLamp).multiplyScalar(4 * this.k.lamps * (1 - black));
     if (this.drops) (this.drops.material as THREE.ShaderMaterial).uniforms.uK.value = o.lensDrops ?? 1;

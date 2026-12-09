@@ -49,6 +49,26 @@ export function hookFar(portrait: boolean): { air: number; skyline: number } {
   return { air: isFinite(a.v) ? Math.max(0, a.v) : base.air, skyline: isFinite(k.v) ? Math.min(1, Math.max(0, k.v)) : base.skyline };
 }
 
+/**
+ * THE FOOT OF THE HOOKS' LADDER ON A PHONE (sweep 10, round 7; 9:16 only, 16:9 does not take it). The phone cameras
+ * stood about 5 m over the roof, centred on the PAYOUT column and looked up, so the foot of the tall frame held the
+ * dark under the foot platform and nothing else (the roof in front of the tower was under the frame, the bracing
+ * unlit): the lower fifth to third of every frontal shot was black. The camera pass, shot by shot (the numbers are
+ * at the top of hook1.ts › FOOT_P and hook2.ts › FOOT_P):
+ *   the foot in frame   the shots that open each hook stand back and lower, centred on the ladder, so the foot
+ *                       platform, the company's sign under it (the intro's sign, on the tower's `footFrame`) and
+ *                       the wet roof in front of the tower stand whole in the frame, with both columns of plates
+ *   the foot left out   the shots on the PAYOUT column climb away from it: the lens higher, the frame's lower edge
+ *                       on the foot platform, the dark rungs going up into the cloud above
+ * The sign is lit only in the shots that hold it (`sign`: its light on the night, ld-signs CompanySign `light`).
+ * `&hookfoot=0` = the phone cameras as they were, and no sign.
+ */
+export const HOOK_FOOT = { sign: 1 };
+/** is the foot pass on for this aspect (9:16 only; `&hookfoot=0` switches it off) */
+export function hookFoot(portrait: boolean): boolean {
+  return portrait && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('hookfoot') === '0');
+}
+
 export interface HookPlan {
   /** the climber's first rung (before the first "Climb") */
   from: number;
