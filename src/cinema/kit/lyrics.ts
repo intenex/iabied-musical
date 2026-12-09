@@ -156,6 +156,17 @@ export interface LyricLook {
    */
   holdToCut?: boolean;
   /**
+   * a line that arrives late is whole by its first word. A line usually arrives 0.4 s before its first word and its
+   * ground fades in over 0.25 s; one that had to wait (for the cut its look holds it to, PLACE_HOLD, or for an older line
+   * on another look's panel to go, `clearFirst`) arrives with less time than that, or after its first word has begun,
+   * and that word was sung on a see-through ground (No. 15's red scroll under "The elders never agree...", 77.80-78.03,
+   * and at 34.1, 165.3, 190.0). With this, a line with less than the fade's 0.25 s left before its first word fades in
+   * over the time left, ground and words together, with no rise; with under two frames left, or none, it is whole on
+   * its first frame. Lines that arrive on time, panel swaps and in-place repeats are untouched, and so is word timing.
+   * Opt-in; off by default, and then nothing changes. (QA: `?wholebyfirst=1` turns it on for every look.)
+   */
+  wholeByFirst?: boolean;
+  /**
    * set by the song runtime (song.ts lyricLooks) and the site's live lyrics (src/i18n/overlay.ts), never by a section:
    * this call's look at another time. With it a line is drawn only while its look puts it where it's sung (PLACE_HOLD):
    * its read-ahead waits for the look's last change before its first word (a cut: No. 01's "Don't have to see it
@@ -255,6 +266,10 @@ const PLACE_HOLD = { tol: 0.03, step: 1 / 30, bisect: 5 };
 const STACK_LEAD = 0.1;
 /** QA: `?holdtocut=1` turns `LyricLook.holdToCut` on for every look of the page (a before/after without a film edit) */
 const HOLD_TO_CUT_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('holdtocut') === '1';
+/** `wholeByFirst`: a line with less than `under` s left before its first word fades in over the time left; with less than
+ * `min` s left it is whole at once. QA: `?wholebyfirst=1` turns the option on for every look of the page */
+const LATE = { under: 0.25, min: 2 / 30 };
+const WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wholebyfirst') === '1';
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
 /**
@@ -440,13 +455,15 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+/** `wholeByFirst`: how far in a late line is (0..1): over the time it had left before its first word; whole at once with none */
+const lateIn = (t: number, w: { appear: number; inLate?: number }) => (w.inLate! > 0 ? seg(t, w.appear, w.appear + w.inLate!) : t >= w.appear ? 1 : 0);
 const easeOut = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
 const hash = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
 
-type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean; dimFrom?: number };
+type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean; dimFrom?: number; inLate?: number };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
@@ -997,6 +1014,13 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       }
       if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
     });
+  // wholeByFirst (opt-in): a line arriving with less than the ground's fade left before its first word (held to a cut, or
+  // kept waiting above) fades in over the time left, or is whole at once (LATE). Not a swap or an in-place repeat
+  if (look.wholeByFirst || WHOLE_BY_FIRST_ALL)
+    for (const d of all2) {
+      const left = d.w.first - d.w.appear;
+      if (d.w.inFor === undefined && d.w.replaces === undefined && left < LATE.under) d.w = { ...d.w, inLate: left < LATE.min ? 0 : left };
+    }
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
   const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
@@ -1236,7 +1260,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     // (an older line handing over to a different look, crossIn, goes with its panel: its own exit fade, not held)
     ...drawn.map((d) =>
       d === lead
-        ? (plan(leads.indexOf(d.l)) ? 1 : seg(t, d.w.appear, d.w.appear + 0.25)) * (holdsFor(d) ? 1 : 1 - seg(t, exitFrom(d.w, 0.25), d.w.vanish))
+        ? (plan(leads.indexOf(d.l)) ? 1 : d.w.inLate !== undefined ? lateIn(t, d.w) : seg(t, d.w.appear, d.w.appear + 0.25)) * (holdsFor(d) ? 1 : 1 - seg(t, exitFrom(d.w, 0.25), d.w.vanish))
         : t < d.w.appear
           ? 0
           : crossIn(leads.indexOf(d.l) + 1)
@@ -2170,7 +2194,9 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
   // (`inFor`: a line swapping in on a panel fades in over the swap's own time, where it stays: SWAP)
-  const inP = easeOut(seg(t, win.appear, win.appear + (win.inFor ?? 0.32)));
+  // (`inLate`: a late line fades in over the time left before its first word, where it stays, or is whole at once: wholeByFirst)
+  const late = win.inLate !== undefined;
+  const inP = late ? lateIn(t, win) : easeOut(seg(t, win.appear, win.appear + (win.inFor ?? 0.32)));
   // repeatInPlace: a repeat arrives where its identical older copy stands (no rise, blur or sweep; it fades in over
   // REPEAT_XFADE) and that copy fades out where it stands (from `outFrom`, no rise or blur): a cross-fade in place
   const inPlace = win.replaces !== undefined;
@@ -2194,18 +2220,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   g.textAlign = 'left';
   // (fired letters move with their panel: they rise in only on a panel something else holds up, and never
   // rise out past its top: an outgoing line fades where the stack holds it, inside the panel's room)
-  const inR = inPlace || win.inFor !== undefined ? 0 : 1 - inP;
+  const inR = inPlace || win.inFor !== undefined || late ? 0 : 1 - inP;
   const outR = outInPlace ? 0 : outP;
   const rise = fire ? inR * size * 0.45 * fire.in : inR * size * 0.45 - outR * size * 0.5;
   // (what a fired line draws in the bloom overlay is off its panel's layer: it's laid in at the panel's strength)
   const gk = fire?.c ? fire.ground : 1;
   // fired letters arrive as one line (no per-word stagger) and, against the plate's own strength, are
   // whole whenever the plate comes or goes with them (their own fade only where it holds: Fired)
-  const fireIn = fire ? seg(t, win.appear, win.appear + (win.inFor ?? (inPlace ? REPEAT_XFADE : 0.3))) : 0;
+  const fireIn = fire ? (late ? lateIn(t, win) : seg(t, win.appear, win.appear + (win.inFor ?? (inPlace ? REPEAT_XFADE : 0.3)))) : 0;
   const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !bookInk(pal) && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
+  if (sw > 0 && sw < 1 && !bookInk(pal) && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace && !late) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
@@ -2231,7 +2257,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const qa: FitRow[] | null = fitting() ? [] : null;
   // (QA, mv7-kit6: these words' strength and ink box on the panel being drawn: qaPanel)
   if (qaPanel) {
-    const a = (fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP)) * dimK;
+    const a = (fire ? fireA : (late ? lateIn(t, win) : easeOut(seg(t, win.appear, win.appear + 0.3))) * (1 - outP)) * dimK;
     const under = !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel && pal !== PAL.traffolyte ? size * 0.25 : 0;
     let box: FitBox | null = null;
     for (const r of rows) {
@@ -2244,7 +2270,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   // (QA: each line as drawn, for a page that defines window.__lyricDrawn: tools/mvqa/lyricswaps.mts)
   const qaDrawn = (globalThis as { __lyricDrawn?: unknown[] }).__lyricDrawn;
   if (qaDrawn) {
-    const a = (fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP)) * dimK;
+    const a = (fire ? fireA : (late ? lateIn(t, win) : easeOut(seg(t, win.appear, win.appear + 0.3))) * (1 - outP)) * dimK;
     let box: FitBox | null = null;
     for (const r of rows) {
       const rx = align === 'center' ? ax - r.width / 2 : align === 'left' ? ax : ax - r.width;
@@ -2265,7 +2291,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     row.words.forEach((rw, k) => {
       const w = words[rw.i];
       const x = rx + rw.x;
-      const stagger = fire ? fireIn : inPlace ? seg(t, win.appear, win.appear + REPEAT_XFADE) : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
+      const stagger = fire ? fireIn : inPlace ? seg(t, win.appear, win.appear + REPEAT_XFADE) : late ? lateIn(t, win) : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
       const alphaIn = (fire ? fireA : easeOut(stagger) * (1 - outP)) * dimK;
       if (alphaIn <= 0) return;
       // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
