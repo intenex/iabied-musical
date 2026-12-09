@@ -30,6 +30,52 @@ export const SFRAME = {
   zGlass: 0.016,
 };
 
+/**
+ * THE SAMPLER'S PICTURE LIGHT (sweep 10 round 6; critic 4 #9 and AAA 2: "a flat frame on a flat wall": no source, no
+ * shadow under the frame, the oak read as a grey mat). A brass picture light on two arms over the frame, lit:
+ *   - its light on the linen, the wall and the pilaster is the hall's one lamp (wl-light `lampAt`; prayer.ts lights it
+ *     in the sampler's shots): a soft source `out` m off the wall and `rise` m over the moulding's top, `size` m big
+ *     (further out than the brass shade, so the pool is broad and the sampler's top line is not burnt), adding `k` x
+ *     the hall's light to the sampler's middle, `warm` of the way from white to a flame. The exposure meters it, so
+ *     the sampler keeps its key and the room falls away round the pool;
+ *   - the frame's own oak, gilt slip and the brass take the same light as a point light (`std` x it);
+ *   - the frame's shadow lies down the pilaster under it (`shadow` dark at the moulding's foot, gone `reach` m down);
+ *   - `oakEnv`: the moulding's share of the studio reflections (at 1 the dark oak read as a grey mat).
+ * `on: false` (or `&wlpic=0`) = the frame as before, unlit.
+ */
+export const PICTURE_LIGHT = {
+  on: true,
+  /** the brass shade: its length and radius; how far over the moulding's top and off the wall it hangs (m) */
+  len: 0.36,
+  r: 0.017,
+  up: 0.085,
+  off: 0.14,
+  out: 0.8,
+  rise: 0.45,
+  size: 0.32,
+  k: 1.0,
+  warm: 0.5,
+  std: 3.0,
+  shadow: 0.5,
+  reach: 0.22,
+  oakEnv: 0.3,
+};
+if (typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search);
+  if (q.get('wlpic') === '0') PICTURE_LIGHT.on = false;
+  // A/B: &wlpick=k,out,rise,size,warm
+  const v = (q.get('wlpick') ?? '').split(',').map(Number);
+  if (q.get('wlpick')) (['k', 'out', 'rise', 'size', 'warm'] as const).forEach((key, i) => Number.isFinite(v[i]) && (PICTURE_LIGHT[key] = v[i]));
+}
+
+const SHADOW_FRAG = /* glsl */ `
+uniform float uK; varying vec2 vUv;
+void main(){
+  // darkest under the moulding's foot, gone at the quad's lower edge; soft at both ends
+  float a = uK * pow(vUv.y, 2.2) * smoothstep(0.0, 0.14, vUv.x) * smoothstep(0.0, 0.14, 1.0 - vUv.x);
+  gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+}`;
+
 const GLASS_VERT = /* glsl */ `
 varying vec3 vW; varying vec3 vN; varying vec2 vUv;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -66,6 +112,11 @@ export class SamplerFrame {
   readonly up = new THREE.Vector3(0, 1, 0);
   readonly normal: THREE.Vector3;
   readonly centre: THREE.Vector3;
+  /** the picture light (PICTURE_LIGHT): where its light comes from (world), and its parts */
+  readonly lampPos = new THREE.Vector3();
+  private lamp?: THREE.PointLight;
+  private glow?: THREE.Mesh;
+  private shadow?: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
   constructor(o: { pos: THREE.Vector3; normal: THREE.Vector3 }) {
     const W = COLS * PITCH;
@@ -89,7 +140,7 @@ export class SamplerFrame {
       return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 4 });
     };
     const basis = new THREE.Matrix4().makeBasis(this.right, this.up, this.normal).setPosition(o.pos);
-    const oak = wlLit(new THREE.MeshStandardMaterial({ color: '#2E1F15', roughness: 0.4, metalness: 0 }));
+    const oak = wlLit(new THREE.MeshStandardMaterial({ color: '#2E1F15', roughness: 0.4, metalness: 0, envMapIntensity: PICTURE_LIGHT.on ? PICTURE_LIGHT.oakEnv : 1 }));
     const mould = new THREE.Mesh(ring(ow - 0.012, oh - 0.012, W + 2 * M + 0.012, H + 2 * M + 0.012, SFRAME.depth - 0.012, 0.006), oak);
     mould.applyMatrix4(basis);
     const gilt = wlLit(new THREE.MeshStandardMaterial({ color: '#C9A050', roughness: 0.32, metalness: 1 }));
@@ -120,6 +171,60 @@ export class SamplerFrame {
     this.glass.renderOrder = 5;
     this.glass.frustumCulled = false;
     this.group.add(this.glass);
+    // the picture light (PICTURE_LIGHT): a brass shade on two arms from a back plate over the frame, its lit slot,
+    // the point light for the frame's own materials, the frame's shadow down the pilaster
+    const PL = PICTURE_LIGHT;
+    this.lampPos.copy(o.pos).addScaledVector(this.up, oh / 2 + PL.rise).addScaledVector(this.normal, PL.out);
+    if (PL.on) {
+      const top = oh / 2;
+      const brass = wlLit(new THREE.MeshStandardMaterial({ color: '#7A5A2C', roughness: 0.34, metalness: 0.85, envMapIntensity: 0.45 }));
+      const parts: THREE.Mesh[] = [];
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(PL.r, PL.r, PL.len, 20), brass);
+      shade.rotation.z = Math.PI / 2;
+      shade.position.set(0, top + PL.up, PL.off);
+      parts.push(shade);
+      const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 10), brass);
+        m.position.copy(a).add(b).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        return m;
+      };
+      for (const sx of [-1, 1]) parts.push(rod(new THREE.Vector3(sx * PL.len * 0.27, top + PL.up + 0.035, 0.004), new THREE.Vector3(sx * PL.len * 0.27, top + PL.up + 0.006, PL.off), 0.0045));
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(PL.len * 0.7, 0.034, 0.01), brass);
+      plate.position.set(0, top + PL.up + 0.035, 0.005);
+      parts.push(plate);
+      // the lit slot under the shade, facing down and back at the picture
+      this.glow = new THREE.Mesh(new THREE.PlaneGeometry(PL.len * 0.9, PL.r * 1.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.82, 0.56).multiplyScalar(1.15), side: THREE.DoubleSide }));
+      this.glow.rotation.x = Math.PI / 2 - 0.5;
+      this.glow.position.set(0, top + PL.up - PL.r * 0.92, PL.off - PL.r * 0.3);
+      parts.push(this.glow);
+      // the frame's shadow on the pilaster's face under it
+      this.shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(ow + 0.03, PL.reach),
+        new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: SHADOW_FRAG, transparent: true, depthWrite: false }),
+      );
+      this.shadow.position.set(0, -top - PL.reach / 2 + 0.006, 0.0015);
+      parts.push(this.shadow);
+      const rig = new THREE.Group();
+      for (const m of parts) {
+        m.frustumCulled = false;
+        rig.add(m);
+      }
+      rig.applyMatrix4(basis);
+      this.group.add(rig);
+      this.lamp = new THREE.PointLight(0xffffff, 0, 6, 2);
+      this.lamp.position.copy(this.lampPos);
+      this.group.add(this.lamp);
+    }
+  }
+
+  /** the picture light's light for this sub-frame: call after `lampAt` (which sets the hall's lamp), or with false */
+  lit(on: boolean) {
+    if (!this.lamp) return;
+    this.lamp.color.copy(HALL_U.uLampCol.value);
+    this.lamp.intensity = on ? PICTURE_LIGHT.std : 0;
+    if (this.glow) this.glow.visible = on;
+    if (this.shadow) this.shadow.material.uniforms.uK.value = on ? PICTURE_LIGHT.shadow : 0;
   }
 
   /** world point at cloth 2D (x, y) (metres from the grid's bottom-left) */

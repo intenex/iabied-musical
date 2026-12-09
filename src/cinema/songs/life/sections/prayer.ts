@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
-import { Hall, initDawn, hallGrade, hallWarm, hallPlace, HALL_U, wlLit, dawn } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, hallPlace, HALL_U, wlLit, dawn, lampAt, lampColour } from '../../../heroes/wl-hall.ts';
 import { Needle } from '../../../heroes/wl-stitch.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { WlFrame, FRAME } from '../../../heroes/wl-frame.ts';
@@ -14,7 +14,7 @@ import { SamplerFrame } from './prayer-frame.ts';
 import { SC } from './prayer-sampler.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT, P7_HEM, underPose } from './d-label-shot.ts';
-import { SFRAME } from './prayer-frame.ts';
+import { SFRAME, PICTURE_LIGHT } from './prayer-frame.ts';
 import { PITCH, ROWS } from './prayer-sampler.ts';
 import { panel7 } from './bridge-panel.ts';
 
@@ -264,6 +264,11 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const P = cin.portrait;
     const d = hall.update(t, cin);
+    // the sampler's picture light in the sampler's own shots (prayer-frame PICTURE_LIGHT; hall.update turned the lamp
+    // off): a fixed power, set against the hall's light at "May"
+    const pic = PICTURE_LIGHT.on && shot !== 'P0' && shot !== 'P5';
+    if (pic) lampAt(sampler.lampPos, sampler.centre, sampler.normal, T.may, PICTURE_LIGHT.k, PICTURE_LIGHT.size, true, lampColour(PICTURE_LIGHT.warm));
+    sampler.lit(pic);
     // 16:9: Panel 7's card under the hem while the bridge's read holds (P0), under the dado rail after the cut
     labelShot.hang(cin, shot === 'P0');
     // the sampler's card under its frame in its own read (P4), beside it in the rest (SAMPLER_CARD9, SAMPLER_CARD16)
