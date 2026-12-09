@@ -129,6 +129,13 @@ const STALL_VIEW = { yaw: [24, 20] };
  *  small ones came up 0.4 and 0.8 s into a 1.9 s shot and were not read), and the case's spot `lux` × TIPS_KEY's on this
  *  shot (it was the muddiest frame in the film: the red tips and the blue water barely read) */
 const STALL_ONE = { on: flag10('fix10'), w: 1.85, wP: 1.6, lead: 0.02, lux: 2 };
+/** S6 LAMPS, the second "Climbing." (sweep 10 round 6; `&climb12=0` = before). It was a 0.6 s shot whose five-word tag
+ *  (ALL FOUR CURSES AT ONCE) faded in over its second third, beside four names too dim to read next to blown lamps. Now
+ *  the panel has its own pool like the other inserts (`lux` at the panel, the cone's half-`angle`), the grade's bloom
+ *  and halation are held to `bloom` / `halation` on this shot so the lamps' glare stays off the names, the tag is whole
+ *  `up` s after the cut and holds over the cut into the hall wide, fading over `fade` s to be gone `out` s before the
+ *  cut to the EMERGENCY STOP */
+const CLIMB_ONE = { on: flag10('climb12'), lux: 1.5, angle: 0.5, bloom: 0.24, halation: 0.18, up: 0.07, fade: 0.2, out: 0.08 };
 /** S10 (sweep 7): as the red tips reach the hot bottom ("first" → "hottest") the grade's bloom and halation ease down
  *  to these (the night's 0.4 / 0.3 haloed the white-hot bottom into a clipped haze that veiled the tips and the
  *  blocks' joints; the drop keeps its own, DROP_BLOOM / DROP_HALATION) */
@@ -263,6 +270,7 @@ const SHOT_LIGHT: Partial<Record<ShotId, { lux: number; angle: number }>> = {
   S4a: { lux: 1.5, angle: 0.5 },
   S4b: { lux: 1.6, angle: 0.4 },
   S5: { lux: 1.3, angle: 0.5 },
+  ...(CLIMB_ONE.on ? { S6: { lux: CLIMB_ONE.lux, angle: CLIMB_ONE.angle } } : {}),
   S8: { lux: 1.3, angle: 0.45 },
   S9: { lux: 1.3, angle: 0.5 },
   S11: { lux: 1.5, angle: 0.32 },
@@ -989,6 +997,7 @@ const section: CinemaSection = {
         S4a: () => room.anchor('rods'),
         S4b: () => lerpV(room.anchor('rodsCounter'), room.anchor('rodsRule'), 0.5),
         S5: () => room.anchor('chart'),
+        S6: () => room.anchor('curses'),
         S8: () => room.anchor('estop'),
         S9: () => room.anchor('timer'),
         S11: () => st.page.position.clone(),
@@ -1288,6 +1297,10 @@ const section: CinemaSection = {
       g.bloom += (TIPS_GRADE.bloom - g.bloom) * k;
       g.halation += (TIPS_GRADE.halation - g.halation) * k;
     }
+    if (sh.s === 'S6' && CLIMB_ONE.on) {
+      g.bloom = CLIMB_ONE.bloom;
+      g.halation = CLIMB_ONE.halation;
+    }
     if (sh.s === 'S3') g.flash = 0.1 * Math.exp(-Math.max(0, t - T.fourth) / 0.06) * (t > T.fourth ? 1 : 0);
     if (sh.s === 'S8') g.flash = 0.18 * Math.exp(-Math.max(0, t - T.stop) / 0.08) * (t > T.stop ? 1 : 0);
     if (sh.s === 'D0') {
@@ -1360,8 +1373,11 @@ const section: CinemaSection = {
       // beside the board, on the dark wall (16:9) or over it (9:16): it printed over the RODS IN counter, and in 9:16 over the dials
       tag(st.plates.dial, st.set.room.anchor(`rod${r0}`), 0, 0, W * 0.85, T.so + 0.2, P ? DIAL_TAG.p : DIAL_TAG.l);
     }
-    if (sh === 'S6') {
-      const k = clamp01((t - T.climbing2 - 0.1) / 0.2);
+    if (sh === 'S6' || (CLIMB_ONE.on && sh === 'S7')) {
+      // CLIMB_ONE: up with the cut, held over the cut into the hall wide
+      const k = CLIMB_ONE.on
+        ? clamp01((t - (T.climbing2 - 0.06)) / CLIMB_ONE.up) * (1 - clamp01((t - (T.press - 0.12 - CLIMB_ONE.out - CLIMB_ONE.fade)) / CLIMB_ONE.fade))
+        : clamp01((t - T.climbing2 - 0.1) / 0.2);
       if (k > 0) {
         const w = P ? 780 : 640;
         const h = (w * st.plates.allFour.height) / st.plates.allFour.width;
