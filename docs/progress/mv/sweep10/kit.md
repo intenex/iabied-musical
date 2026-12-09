@@ -4,7 +4,7 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 
 ## RESUME HERE
 
-- **Done and gated (round 6):** three opt-in look options, all off by default (`holdToCut`, `wholeByFirst`, `echoHoldsSwap`: see the table), and one bug fix that changes no frame (the neon tube's pen). No film file is touched: the opt-in lines below are for the films' own builders or the lander.
+- **Done and gated (round 6):** four opt-in look options, all off by default (`holdToCut`, `wholeByFirst`, `echoHoldsSwap`, `scrim`: see the table and the log), and one bug fix that changes no frame (the neon tube's pen). No film file is touched: the opt-in lines below are for the films' own builders or the lander.
 - **Verified:** see each item's "proof" line. **Not verified:** any option in ja or zh-Hans (the code path is the same; line breaks differ, so a film that opts in reruns its language gates as for any lyric change); a release render; flashmeter on the changed ranges.
 - **Next, in order:** (1) apply the opt-in lines (table below) in the films' branches and render their `changed:` ranges; (2) once No. 17 has merged the kit, `pinHudPen` in `src/cinema/heroes/ld-night.ts` can go (see item 3 for the one check to run); (3) the wishes left, ranked at the end.
 - **Exact next command** (which frames an option changes in a film, both aspects, no GL, about 4 minutes): `bash tools/mvqa/kitflag.sh 5520 holdtocut <video-id>` from the worktree whose dev server is on 5520.
@@ -23,6 +23,8 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 Any other film: run `kitflag.sh` with the flag first; the ranges it prints are the film's `changed:` lines.
 
 ## Round 6 log (2026-12-09)
+
+Pairs and md5 lists: `out/review/mv10/kit/r6/` (`s17-pair124.jpg`, `s17-pair68.jpg`: top row off, then on; `g15-pair77.jpg`: top off, bottom on; `e13-pair.jpg`: off 38.800, then on 38.800, 38.967, 39.067; `scrim-pair.jpg`: as it is, then `?lyricscrim=0`; `idset-base.md5`, `idset-head.md5`, `pen-before.md5`, `pen-after.md5`). Probes were 960x540 or 540x960; the identity sets 1920x1080 and 1080x1920.
 
 ### 1. A line whose successor belongs to the next section: `holdToCut` (opt-in), e308e9c28
 
