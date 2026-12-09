@@ -62,9 +62,10 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const P2_LEGEND_Y = 0.205;
 /** P2's legend in 16:9 (round 6; the critic's defect 14): at P2_LEGEND_Y it butted the caption's lower edge and the two
  *  read as one block. It is a tag on the brightest endpoint now, with a leader to it: `dx`, `dy` = the tag's place from
- *  that endpoint (shares of the frame's width and height). `on: false`, or `&legend10=0` on the studio URL, = as it
+ *  that endpoint to the tag's RIGHT end (shares of the frame's width and height; right-aligned, so a shorter line in
+ *  another language still ends over the endpoint). `on: false`, or `&legend10=0` on the studio URL, = as it
  *  was. 9:16 keeps its place under the caption (a gap there) */
-const P2_LEGEND_L = { on: true, dx: -0.15, dy: 0.13 };
+const P2_LEGEND_L = { on: true, dx: 0, dy: 0.13 };
 let legendQ: boolean | undefined;
 function legendOn() {
   if (legendQ === undefined) {
@@ -335,7 +336,7 @@ const section: CinemaSection = {
       const aL = seg(t, T.its2 + 0.1, T.its2 + 0.4);
       if (!P && legendOn()) {
         const g = cin.project(S.map.goalWorld().setY(0.04)); // the endpoint on the floor (goalWorld is the box's middle)
-        tag(cin, PRE2.legend, g.x + cin.W * P2_LEGEND_L.dx, g.y + cin.H * P2_LEGEND_L.dy, { id: 'sixteen/pre2/tag-legend', a: aL, size: 22, color: '#D9C9FF', tx: g.x, ty: g.y });
+        tag(cin, PRE2.legend, g.x + cin.W * P2_LEGEND_L.dx, g.y + cin.H * P2_LEGEND_L.dy, { id: 'sixteen/pre2/tag-legend', a: aL, size: 22, color: '#D9C9FF', tx: g.x, ty: g.y, align: 'right' });
       } else tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : P2_LEGEND_Y), { id: 'sixteen/pre2/tag-legend', a: aL, size: P ? 26 : 22, color: '#D9C9FF' });
     }
     if (shot === 'P3' || shot === 'P4') {
