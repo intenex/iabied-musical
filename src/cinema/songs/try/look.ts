@@ -79,9 +79,15 @@ export const SPACE: LyricLook = {
 /**
  * The choruses: the poster caps on the narrator's pasted slip (sweep 8: dark ink on the `paper` theme's soft scrim, a grey
  * fog on the dark desk, the words dark on dark at its edges). `clearFirst` as in the verses: the slips swap in place.
+ * `parens` (sweep 10 round 6; before: `&echoparens=0`): the sung echo keeps the lyric sheet's brackets, "(First try!)",
+ * so the small italic under a line reads as the backing voices' aside and not as a stray caption (ECHO_PARENS).
  */
+export const ECHO_PARENS = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoparens') === '0'),
+};
 export const CHORUS: LyricLook = {
   clearFirst: true,
+  parens: ECHO_PARENS.on,
   voices: {
     lead: { font: 'display', theme: 'print' },
     choir: { font: 'display', theme: 'print' },
