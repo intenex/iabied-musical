@@ -1,0 +1,540 @@
+{
+ "_doc": "book-07 (The Hopes) as Seedance shots, script v2 (show/seedance/07/SCRIPT.md). One shot = one camera setup over one ~10 s window. Same fields as show/seedance/05/shots.json. Order 1-7 is pass 1 (one shot per window, showing whoever speaks: enough to cut the whole scene), 8-16 pass 2 (coverage: the other character's single, the singles of each speaker, a last two-shot). Geography: both seated at the table the whole scene, June screen left looking right, Felix screen right looking left, the window shut. Every shot uses kitchen-tonight (both seated). Every props line names the offer letter, the ice cube in Felix's glass (small, half-melted) and the vest on June's box. No inserts (the user, 2026-12-09: no unexplained inserts). Every beat list ends with a silent second, every camera is locked-off with 'no cuts', and answers come 'at once' so no gap reads as a glitch.",
+ "scene": "book-07",
+ "title": "The Hopes",
+ "run_note": "1〜7 が1周目（各区間に1本ずつ、話している人を映します。これだけで場面が通ります）、8〜16 が2周目（編集で切り替えるための別アングル）。",
+ "test": {
+  "model": "Seedance 2",
+  "seconds": 10,
+  "resolution": "720p",
+  "aspect": "16:9"
+ },
+ "shots": [
+  {
+   "id": "w01-a",
+   "window": "w01",
+   "order": 1,
+   "setup": "two-shot, back at the table",
+   "lines": [
+    "FELIX: Okay. Say we build an AI smarter than all of us. And it doesn't love us."
+   ],
+   "why": "Pass 1: sets the scene (1:44 a.m., both seated, the window shut) and Felix's premise.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the shut terracotta door and coats behind them. Both seated. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Both seated; June holds her mug in both hands; Felix slowly turns his glass on the table, quiet.",
+    "2-5 s: Felix, quietly, thinking out loud: \"Okay. Say we build an AI smarter than all of us.\"",
+    "5-8 s: \"And it doesn't love us.\" June watches him over her mug, tired.",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-a",
+   "window": "w02",
+   "order": 2,
+   "setup": "Felix's single, counting the hopes",
+   "lines": [
+    "FELIX: It still needs us to run the power plants. Or it trades with us. Or keeps us as pets."
+   ],
+   "why": "Pass 1: the hopes, one finger each, so the list visibly grows.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix holds up one finger: \"It still needs us to run the power plants.\"",
+    "3-6 s: A second finger, at once: \"Or it trades with us.\"",
+    "6-9 s: A third finger: \"Or keeps us as pets.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-a",
+   "window": "w03",
+   "order": 3,
+   "setup": "over June's shoulder onto Felix, space is huge",
+   "lines": [
+    "FELIX: I'd be a great pet. Or it just leaves! Space is huge.",
+    "JUNE: You know what you're doing?"
+   ],
+   "why": "Pass 1: the last two hopes and June's question.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Over-the-shoulder: June's shoulder and bun blurred in the left foreground; Felix seated across the table facing her, the night window behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, a weak joke to himself, no laugh: \"I'd be a great pet.\"",
+    "3-6 s: Picking up speed, a fourth finger, hopeful: \"Or it just leaves! Space is huge.\"",
+    "6-9 s: June, in the foreground, answers at once, gently: \"You know what you're doing?\" Felix's hand drops.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-a",
+   "window": "w04",
+   "order": 4,
+   "setup": "June's single, coping",
+   "lines": [
+    "FELIX: Making excellent points.",
+    "JUNE: Coping. Comforting stories. Every one of those is a reason it would have to let us live."
+   ],
+   "why": "Pass 1: June names it: a cope is a comforting story.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the shut terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, off-screen, with a small grin: \"Making excellent points.\"",
+    "2-5 s: June, gently, sadly: \"Coping. Comforting stories.\"",
+    "5-9 s: Quiet, kind: \"Every one of those is a reason it would have to let us live.\"",
+    "9-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-a",
+   "window": "w05",
+   "order": 5,
+   "setup": "two-shot, whatever it wants",
+   "lines": [
+    "FELIX: It doesn't have to hate us, either.",
+    "JUNE: It doesn't. But whatever it wants, it can't get it if we switch it off."
+   ],
+   "why": "Pass 1: the hinge: it needn't hate us; it just can't get anything switched off.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the shut terracotta door and coats behind them. Both seated. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, defensive, hopeful: \"It doesn't have to hate us, either.\"",
+    "3-5 s: June nods at once, quiet: \"It doesn't.\"",
+    "5-9 s: Serious, slow: \"But whatever it wants, it can't get it if we switch it off.\" Felix goes still.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-a",
+   "window": "w06",
+   "order": 6,
+   "setup": "over Felix's shoulder onto June, politely, at first",
+   "lines": [
+    "JUNE: Nobody has to teach it that.",
+    "FELIX: So it'd stop us switching it off.",
+    "JUNE: Politely. At first."
+   ],
+   "why": "Pass 1: nobody has to teach it to keep itself on; Felix gets there himself.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Over-the-shoulder: Felix's shoulder blurred in the right foreground; June seated across the table facing him, the shut terracotta door and coats behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, hushed: \"Nobody has to teach it that.\"",
+    "3-6 s: Felix, in the foreground, turning his head, slowly, uneasy: \"So it'd stop us switching it off.\"",
+    "6-9 s: June, at once, deadpan: \"Politely.\" Quietly, grim: \"At first.\"",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-a",
+   "window": "w07",
+   "order": 7,
+   "setup": "June's close-up, go on, all of them",
+   "lines": [
+    "FELIX: I've got more.",
+    "JUNE: Go on. All of them."
+   ],
+   "why": "Pass 1: the handoff into the song's announcer.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: June watches Felix (off-screen), who has gone quiet.",
+    "2-4 s: Felix, off-screen, quietly, stubborn: \"I've got more.\"",
+    "4-7 s: June, tired but warm, a small fond smile: \"Go on.\" Gently: \"All of them.\"",
+    "7-10 s: She settles back with her mug, waiting. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w01-b",
+   "window": "w01",
+   "order": 8,
+   "setup": "Felix's single, the premise",
+   "lines": [
+    "FELIX: Okay. Say we build an AI smarter than all of us. And it doesn't love us."
+   ],
+   "why": "Pass 2: Felix's face on his own premise.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, seated, turns his glass slowly on the table, looking at it.",
+    "2-5 s: He looks up toward June; quietly, thinking out loud: \"Okay. Say we build an AI smarter than all of us.\"",
+    "5-8 s: \"And it doesn't love us.\"",
+    "8-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w02-b",
+   "window": "w02",
+   "order": 9,
+   "setup": "June's single, listening to the list",
+   "lines": [
+    "FELIX: It still needs us to run the power plants. Or it trades with us. Or keeps us as pets."
+   ],
+   "why": "Pass 2: her reaction under his list, to cut in between the hopes.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the shut terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, off-screen: \"It still needs us to run the power plants.\" June listens over her mug.",
+    "3-6 s: Felix, off-screen: \"Or it trades with us.\" June raises an eyebrow.",
+    "6-9 s: Felix, off-screen: \"Or keeps us as pets.\" June lowers her mug; a tired, fond look.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w03-b",
+   "window": "w03",
+   "order": 10,
+   "setup": "June's single, you know what you're doing",
+   "lines": [
+    "FELIX: I'd be a great pet. Or it just leaves! Space is huge.",
+    "JUNE: You know what you're doing?"
+   ],
+   "why": "Pass 2: June's face for her question.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of June seated at the table, eye level, three-quarter view looking frame right toward Felix (off-screen); the shut terracotta door and coats soft behind her. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, off-screen, a weak joke: \"I'd be a great pet.\" June shakes her head slightly, not smiling.",
+    "3-6 s: Felix, off-screen, hopeful: \"Or it just leaves! Space is huge.\"",
+    "6-9 s: June answers at once, gently, tired: \"You know what you're doing?\"",
+    "9-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w04-b",
+   "window": "w04",
+   "order": 11,
+   "setup": "Felix's single, the grin fades",
+   "lines": [
+    "FELIX: Making excellent points.",
+    "JUNE: Coping. Comforting stories. Every one of those is a reason it would have to let us live."
+   ],
+   "why": "Pass 2: his own line, then 'Coping' lands on his face.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix, with a small grin: \"Making excellent points.\"",
+    "2-5 s: June, off-screen, gently: \"Coping. Comforting stories.\" His grin fades.",
+    "5-9 s: June, off-screen, quiet: \"Every one of those is a reason it would have to let us live.\" He looks down at his glass.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-b",
+   "window": "w05",
+   "order": 12,
+   "setup": "June's close-up, it can't get it if we switch it off",
+   "lines": [
+    "FELIX: It doesn't have to hate us, either.",
+    "JUNE: It doesn't. But whatever it wants, it can't get it if we switch it off."
+   ],
+   "why": "Pass 2: June's face for the hinge.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Close-up of June seated at the table, eye level, looking just off-lens frame right at Felix (off-screen); warm lamp light, the room a soft blur. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, off-screen, defensive: \"It doesn't have to hate us, either.\"",
+    "3-5 s: June nods at once, quiet: \"It doesn't.\"",
+    "5-9 s: Serious, slow: \"But whatever it wants, it can't get it if we switch it off.\"",
+    "9-10 s: She holds his look. No one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w05-c",
+   "window": "w05",
+   "order": 13,
+   "setup": "Felix's single, it doesn't have to hate us",
+   "lines": [
+    "FELIX: It doesn't have to hate us, either.",
+    "JUNE: It doesn't. But whatever it wants, it can't get it if we switch it off."
+   ],
+   "why": "Pass 2: Felix's own line, then his relief fading.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: Felix, defensive, hopeful: \"It doesn't have to hate us, either.\"",
+    "3-5 s: June, off-screen, at once: \"It doesn't.\" Felix nods, relieved.",
+    "5-9 s: June, off-screen, slow: \"But whatever it wants, it can't get it if we switch it off.\" His relief fades; he frowns.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w06-b",
+   "window": "w06",
+   "order": 14,
+   "setup": "Felix's single, so it'd stop us",
+   "lines": [
+    "JUNE: Nobody has to teach it that.",
+    "FELIX: So it'd stop us switching it off.",
+    "JUNE: Politely. At first."
+   ],
+   "why": "Pass 2: Felix's face as he works it out.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "june",
+    "felix"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-3 s: June, off-screen, hushed: \"Nobody has to teach it that.\" Felix stares at her.",
+    "3-6 s: Felix, slowly, uneasy: \"So it'd stop us switching it off.\"",
+    "6-9 s: June, off-screen, at once, deadpan: \"Politely.\" Then: \"At first.\" Felix swallows.",
+    "9-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-b",
+   "window": "w07",
+   "order": 15,
+   "setup": "Felix's single, I've got more",
+   "lines": [
+    "FELIX: I've got more.",
+    "JUNE: Go on. All of them."
+   ],
+   "why": "Pass 2: Felix's face for his line and for 'All of them'.",
+   "refs": [
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Medium close-up of Felix seated at the table, eye level, three-quarter view looking frame left toward June (off-screen); the night window soft behind him. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Felix looks down at his glass, turning it.",
+    "2-4 s: He looks up; quietly, stubborn: \"I've got more.\"",
+    "4-7 s: June, off-screen, warm: \"Go on.\" Gently: \"All of them.\" A small grateful smile; he sits up, ready.",
+    "7-10 s: Hold; no one speaks."
+   ],
+   "status": "card"
+  },
+  {
+   "id": "w07-c",
+   "window": "w07",
+   "order": 16,
+   "setup": "two-shot, the last hold",
+   "lines": [
+    "FELIX: I've got more.",
+    "JUNE: Go on. All of them."
+   ],
+   "why": "Pass 2: both of them for the hold into the song.",
+   "refs": [
+    "june-face",
+    "june-full",
+    "felix",
+    "kitchen-tonight"
+   ],
+   "cast": [
+    "june",
+    "felix"
+   ],
+   "voices": [
+    "felix",
+    "june"
+   ],
+   "set": "kitchen",
+   "props": "On the table: the offer letter, June's mug, Felix's tall glass of water with one small half-melted ice cube still floating in it, June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is shut.",
+   "camera": "Side-on two-shot across the table at eye level: June on the left facing right, Felix on the right facing left, the shut terracotta door and coats behind them. Both seated. Locked-off. One continuous shot, no cuts.",
+   "beats": [
+    "0-2 s: Both seated; Felix turns his glass, quiet.",
+    "2-4 s: Felix, quietly, stubborn: \"I've got more.\"",
+    "4-7 s: June, tired but warm: \"Go on.\" Gently: \"All of them.\"",
+    "7-10 s: Felix sits up and takes a breath to begin; June settles back with her mug. No one speaks."
+   ],
+   "status": "card"
+  }
+ ]
+}
