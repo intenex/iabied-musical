@@ -1,7 +1,7 @@
 import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink } from '../../../heroes/sd-cards.ts';
 import { SEATS, SECTIONS, BOWL, AISLES, bowlPoint } from '../../../heroes/sd-stadium.ts';
 import { SHARED, D_BRIDGE } from '../copy.ts';
-import { seatLine, seatLineFit, SEAT_LINE } from './a-font.ts';
+import { seatLine, seatLineFit, SEAT_LINE, typeScript } from './a-font.ts';
 import { markSplits } from './a-font.ts';
 import { layoutOf as aLayoutOf } from './a-pics.ts';
 import { layoutOf as bLayoutOf, standLine } from './b-pics.ts';
@@ -412,13 +412,19 @@ export function bickerInks(cards: CardSection, V: WestRegions): [Uint8Array, Uin
  *  KILLER ROBOTS, 14 letters on a tier three sections wide, read NOKILLERROBOTS): tighter gaps, then the narrow cut
  *  of the capitals too. A word gap stays at least `word` seats */
 const SEAT_TIGHT = [{ ...SEAT_LINE, gap: 1, word: 4 }, { ...SEAT_LINE, gap: 1, word: 3 }];
-function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string][], ink: Ink = INK.white, tight = false): Uint8Array {
+function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string, ('u' | 'l')?][], ink: Ink = INK.white, tight = false): Uint8Array {
   const inks = new Uint8Array(SEATS.count).fill(CLEAR);
   const m = cards.regionMap(R);
   for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
-  for (const [band, str] of lines) {
-    const seats = Array.from(m.idx).filter((x) => SEATS.band[x] === band);
+  for (const [band, str, part] of lines) {
     const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
+    let seats = Array.from(m.idx).filter((x) => SEATS.band[x] === band);
+    // a deep band holds two lines: `u` the upper half of its rows, `l` the lower
+    if (part) {
+      const rows = [...new Set(seats.map(acc.rowOf))].sort((a, b) => a - b);
+      const mid = rows[Math.floor(rows.length / 2)];
+      seats = seats.filter((x) => (part === 'u' ? acc.rowOf(x) >= mid : acc.rowOf(x) < mid));
+    }
     const t = str.replace(/[,.]$/, '');
     let w = tight ? seatLineFit(seats, t, ink, acc) : seatLine(seats, t, ink, acc);
     if (!w) for (const sp of SEAT_TIGHT) if ((w = seatLineFit(seats, t, ink, acc, sp) ?? seatLineFit(seats, t, ink, acc, sp, { narrow: true }))) break;
@@ -444,6 +450,31 @@ function robotLines(): [string, string, string] {
 export function robotsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
   const [a, b1, b2] = robotLines();
   return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(ROBOT_SIDES.top[0]), [[2, a]], ROBOT_SIDES.top[1], BRIDGE_ON), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(ROBOT_SIDES.bot[0]), [[1, b1], [0, b2]], ROBOT_SIDES.bot[1])];
+}
+
+/**
+ * 9:16's ROBOT WAR, ONE HALF AT A TIME (sweep 10 round 6; `&sdrobot=0` shows the before: both messages across the
+ * slice whole, a band a fifth of the frame high over a black pitch, NOKILLERROBOTS run together). As 9:16's jobs
+ * shot (bridge.ts › HALVES_P): the orange side's message stands on the LEFT half, a word a tier (NO / KILLER /
+ * ROBOTS), the violet side's on the RIGHT half (SEND / ROBOTS / NOT / PEOPLE: the deep lower tier holds two lines),
+ * the same sides as "jobs". The lens holds the left half from the second "You", as it flips (`at` s after "You"),
+ * and cuts to the right half `cut` s after "robot", as that half's flip lands. Only for lines of three or four
+ * words in the stunt's capitals: a Japanese or Chinese line keeps the slice whole (robotsHalfInks answers null).
+ */
+export const ROBOT_HALVES_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobot') !== '0', at: 0.02, cut: 0.5 };
+/** a message a word a tier: three words on the balcony, the middle tier and the lower tier; of four, the last two
+ *  share the lower tier (its upper rows and its lower rows) */
+function tierWords(s: string): [number, string, ('u' | 'l')?][] | null {
+  const w = s.split(' ').filter(Boolean);
+  if (typeScript(s) || w.length < 3 || w.length > 4) return null;
+  return w[3] ? [[2, w[0]], [1, w[1]], [0, w[2], 'u'], [0, w[3], 'l']] : [[2, w[0]], [1, w[1]], [0, w[2]]];
+}
+/** 9:16's robot halves: [left, right] seat inks (V's WEST_L / WEST_R), or null when the words don't split a word a tier */
+export function robotsHalfInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] | null {
+  if (!ROBOT_HALVES_P.on) return null;
+  const [a, b] = SHARED.disagree.robots.map(tierWords);
+  if (!a || !b) return null;
+  return [seatPicture(cards, V.WEST_L, cards.picture(V.WEST_L).fill(SIDE.a), a, SIDE_WORD.a), seatPicture(cards, V.WEST_R, cards.picture(V.WEST_R).fill(SIDE.b), b, SIDE_WORD.b)];
 }
 
 /** the robot-war pictures (16:9): [upper tier, lower tier] */
@@ -483,6 +514,23 @@ export const ANY_WEST: { band: number; seamU: number; seamP: number; pair: [numb
  * aisle (that seam doesn't line up with CATS | DOGS's above), the answers on the two sides' colours
  */
 export const PIZZA = { qBand: 1, aBand: 0, seamU: 0.755, seamP: 0.75, q: [INK.gold, INK.black] as [Ink, Ink] };
+/**
+ * 16:9's PINEAPPLE QUESTION ON WHOLE SECTIONS (sweep 10, round 6, second run; `&sdpine=0` shows the before). The
+ * question's band ran from the west stand's u0 to its u1, and both fall inside a section of the middle tier: the
+ * section's other part kept its neighbour's dispute, so the question's first and last letters stood on a slanted
+ * edge of violet stripes and PINEAPPLE read INEAPPLE (the critic's row 6). Its band now runs out to the next aisle
+ * at each end, so the gold ground and the letters stand on whole sections.
+ */
+export const PIZZA_WHOLE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdpine') !== '0' };
+/**
+ * 9:16's MIDDLE TIER OF THE DISPUTES (sweep 10, round 6, second run; `&sdtea=0` shows the before). The pineapple
+ * question runs across the whole slice, nineteen characters: in a phone frame its letters were about 12 px tall and
+ * could not be read at all (the critic's rows 5 and 6), between CATS | DOGS and YES | NO, which read. 9:16's slice
+ * now carries a third plain dispute there instead, one side a half as the tiers above and below it: `pair` of
+ * SHARED.disagree.anything (4 TEA | 5 COFFEE, the pair the rest of the bowl already holds), split at the aisle
+ * nearest `seamP`. The pineapple question stays 16:9's.
+ */
+export const ANY_MID_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdtea') !== '0', pair: [4, 5] as [number, number], seamP: 0.742 };
 /** the short disputes round the rest of the bowl (pairs of SHARED.disagree.anything) */
 const ANY_ROUND = [0, 4, 6];
 
@@ -528,7 +576,8 @@ export function anythingInks(cards: CardSection, V: WestRegions = westRegions(fa
   }
   // the west stand's three big disputes (over the patchwork there)
   const sx = V.portrait ? '-p' : '';
-  for (const D of ANY_WEST) {
+  const midP = V.portrait && ANY_MID_P.on;
+  for (const D of midP ? [...ANY_WEST, { band: PIZZA.qBand, seamU: ANY_MID_P.seamP, seamP: ANY_MID_P.seamP, pair: ANY_MID_P.pair }] : ANY_WEST) {
     const seam = aisleNear(D.band, V.portrait ? D.seamP : D.seamU).u;
     const v = bandV(D.band);
     const from = cardsEye(0.75);
@@ -543,7 +592,13 @@ export function anythingInks(cards: CardSection, V: WestRegions = westRegions(fa
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   };
-  word({ u0: V.u0, u1: V.u1, ...bandV(PIZZA.qBand), from, name: `d-pizza-q${sx}` }, PIZZA.qBand, D_BRIDGE.pizza.q, PIZZA.q[0], PIZZA.q[1]);
+  // (16:9: out to the next aisle of its band at each end, PIZZA_WHOLE)
+  const outTo = (u: number, dir: -1 | 1) => {
+    const A = AISLES.filter((a) => a.band === PIZZA.qBand && (dir < 0 ? a.u <= u + 1e-4 : a.u >= u - 1e-4));
+    return A.length ? A.reduce((b, a) => (Math.abs(a.u - u) < Math.abs(b.u - u) ? a : b)).u : u;
+  };
+  const [q0, q1] = !V.portrait && PIZZA_WHOLE.on ? [outTo(V.u0, -1), outTo(V.u1, 1)] : [V.u0, V.u1];
+  if (!midP) word({ u0: q0, u1: q1, ...bandV(PIZZA.qBand), from, name: `d-pizza-q${sx}${q0 !== V.u0 || q1 !== V.u1 ? '-w' : ''}` }, PIZZA.qBand, D_BRIDGE.pizza.q, PIZZA.q[0], PIZZA.q[1]);
   const pseam = aisleNear(PIZZA.aBand, V.portrait ? PIZZA.seamP : PIZZA.seamU).u;
   word({ u0: V.u0, u1: pseam, ...bandV(PIZZA.aBand), from, name: `d-pizza-y${sx}` }, PIZZA.aBand, D_BRIDGE.pizza.yes, SIDE.a, INK.white);
   word({ u0: pseam, u1: V.u1, ...bandV(PIZZA.aBand), from, name: `d-pizza-n${sx}` }, PIZZA.aBand, D_BRIDGE.pizza.no, SIDE.b, INK.white);

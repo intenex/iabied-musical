@@ -14,7 +14,7 @@ import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, ROBOT_HALVES_P, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -63,6 +63,19 @@ const HALVES_P = {
   cut: 0.5,
   lag: 0.85,
   pad: 0.003,
+};
+/**
+ * 9:16's BICKER ON ONE HALF (sweep 10, round 6, second run; `&sdbicker=0` shows the before: the slice whole for the
+ * bicker's 1.2 s, both halves' words a band a fifth of a phone frame over a black pitch, YOU'RE / WRONG in thin
+ * strokes). The lens goes back to the `half` that accuses (the left: YOU'RE / WRONG and its arrow at the other side)
+ * as it flips, twice the size; the reply on the other half is 16:9's. With the robot war a half at a time (d-pics ›
+ * ROBOT_HALVES_P) that war opens on the same frame with no cut, and its first message wipes down over the accusation:
+ * the left half no longer goes back to the jobs words first. A Japanese or Chinese robot war (the slice whole) cuts
+ * out to it as before.
+ */
+const BICKER_HALF_P = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbicker') !== '0',
+  half: 'l' as 'l' | 'r',
 };
 /**
  * 9:16's SPILL (sweep 10 round 3, with HALVES_P; `&sdhalf=0` switches it off too): under the stand a 9:16 frame is
@@ -193,6 +206,8 @@ let jobsSeat: [Uint8Array, Uint8Array] | undefined;
 let bicker: [Picture, Picture];
 let bickerSeat: [Uint8Array, Uint8Array] | undefined;
 let robotsSeat: [Uint8Array, Uint8Array] | undefined;
+/** 9:16: the robot war a half at a time (d-pics › ROBOT_HALVES_P): [left, right] seat inks, or null (the slice whole) */
+let robotsHalf: [Uint8Array, Uint8Array] | null = null;
 let anyInks: Uint8Array;
 let live: Uint8Array;
 let left: SdPerson;
@@ -255,10 +270,21 @@ function layers(portrait: boolean): Layer[] {
     { t0: seamTime(), ...split(V.WEST_L, bicker[0], bickerSeat?.[0]), flip: { kind: 'wipe', dir: 'right', dur: 0.32 } },
     { t0: seamTime() + BICKER_REPLY, ...split(V.WEST_R, bicker[1], bickerSeat?.[1]), flip: { kind: 'wipe', dir: 'left', dur: 0.32 } },
     // the robot war's quadrants flip over the jobs' words: the bicker's words go back first
-    { t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } },
+    // (9:16 with the bicker and the robot war both on the left half: the accusation stays up until the war's first
+    // message wipes down over it, BICKER_HALF_P)
+    ...(portrait && robotsHalf && HALVES_P.on && BICKER_HALF_P.on && BICKER_HALF_P.half === 'l' ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
     { t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } },
-    { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
-    { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+    // 9:16 with the robot war a half at a time: the orange side on the left half from the cut, the violet side on the
+    // right half under "robot" (the lens is on the left half until ROBOT_HALVES_P.cut after it)
+    ...(portrait && robotsHalf
+      ? ([
+          { t0: T.you2 + ROBOT_HALVES_P.at, region: V.WEST_L, fn: (i: number) => robotsHalf![0][i], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+          { t0: T.robot - 0.05, region: V.WEST_R, fn: (i: number) => robotsHalf![1][i], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+        ] as Layer[])
+      : ([
+          { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+          { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+        ] as Layer[])),
     { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: ANY_FLIP } },
     { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
   ];
@@ -305,7 +331,8 @@ const _cb = new THREE.Color();
 function spillLights(t: number): ExtraLight[] {
   const out = 1 - smooth(seg(t, T.you3 - SPILL_P.out, T.you3));
   const at = [T.agree1, T.jobs - 0.05];
-  const turn = smooth(seg(t, T.robot, T.robot + SPILL_P.turn));
+  // (with the robot war a half at a time the left half stays the orange side: no turn)
+  const turn = robotsHalf ? 0 : smooth(seg(t, T.robot, T.robot + SPILL_P.turn));
   return spills.map((P, k) => ({
     pos: P.from,
     dir: P.dir,
@@ -343,6 +370,7 @@ const section: CinemaSection = {
       jobsSeat = jobsInks(cards, V);
       bickerSeat = bickerInks(cards, V);
       robotsSeat = robotsInks(cards, V);
+      robotsHalf = robotsHalfInks(cards, V);
     }
     anyInks = anythingInks(cards, V);
     live = liveInks(cards, cin.portrait);
@@ -393,7 +421,8 @@ const section: CinemaSection = {
         if (portrait) {
           // J: one half at a time (HALVES_P; the cut on the frame's own time, so no sub-frame straddles it); S: the
           // slice whole, from the platform, easing in to the exact fit
-          const half = HALVES_P.on && s.id === 'J' ? (sub.frameT < T.jobs + HALVES_P.cut ? 'l' : 'r') : null;
+          // (S with BICKER_HALF_P: the accusing half alone)
+          const half = !HALVES_P.on ? null : s.id === 'J' ? (sub.frameT < T.jobs + HALVES_P.cut ? 'l' : 'r') : BICKER_HALF_P.on ? BICKER_HALF_P.half : null;
           const span: [number, number] =
             half === 'l'
               ? [SPLIT_P.u0 - HALVES_P.pad, SEAM_AISLE.u + HALVES_P.pad]
@@ -413,7 +442,11 @@ const section: CinemaSection = {
       case 'R': {
         exposure = portrait ? EXPOSURE.wide : EXPOSURE.robots;
         if (portrait) {
-          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: smooth(seg(t, T.bridgeOn, T.you3)) });
+          // one half at a time when the words stand a word a tier (ROBOT_HALVES_P; the cut on the frame's own time)
+          const half = robotsHalf ? (sub.frameT < T.robot + ROBOT_HALVES_P.cut ? 'l' : 'r') : null;
+          const span: [number, number] =
+            half === 'l' ? [SPLIT_P.u0 - HALVES_P.pad, SEAM_AISLE.u + HALVES_P.pad] : half === 'r' ? [SEAM_AISLE.u - HALVES_P.pad, SPLIT_P.u1 + HALVES_P.pad] : [SPLIT_P.u0, SPLIT_P.u1];
+          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, span, cin.aspect, { push: smooth(seg(t, T.bridgeOn, T.you3)) });
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }

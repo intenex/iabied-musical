@@ -11,8 +11,8 @@ import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
-import { layoutOf, labs, ramp, horse, bandWords, wallWind, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
-import { seatWords, seatLine, bandSeatWords, markSplits } from './a-font.ts';
+import { layoutOf, labs, ramp, horse, bandWords, bandLines, wallWind, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
+import { seatWords, seatLine, bandSeatWords, markSplits, typeGroup, typeStep, TYPE_SEATS, TYPE_WEIGHT } from './a-font.ts';
 import { boardArc } from './b-cam.ts';
 
 /**
@@ -165,7 +165,9 @@ function stunt(portrait: boolean): Stunt {
     const tier = portrait && DIES_TIER_P;
     const y0 = tier ? layNear.band[1][0] / layNear.aspect + DIES_WORD.pInset : 0;
     const y1 = tier ? layNear.band[1][1] / layNear.aspect - DIES_WORD.pInset : p.h;
-    return p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: y0, w: p.w * (1 - 2 * DIES_WORD.x), h: y1 - y0 }, INK.red, { id: 'v1/dies', block: false, ...(tier ? { stretch: DIES_WORD.pStretch } : {}) });
+    // a Japanese or Chinese word takes the weight its rows can carry (a-font › TYPE_WEIGHT: 都 and ぬ closed up at 900)
+    const tw = typeStep(A_V1.diesBig, (y1 - y0) * 0.8, p.aspect * TYPE_WEIGHT.wide);
+    return p.fill(INK.black).text(A_V1.diesBig, { x: p.w * DIES_WORD.x, y: y0, w: p.w * (1 - 2 * DIES_WORD.x), h: y1 - y0 }, INK.red, { id: 'v1/dies', block: false, ...(tier ? { stretch: DIES_WORD.pStretch } : {}), ...(tw ? { weight: tw.weight, threshold: tw.threshold } : {}) });
   });
   // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,"), set
   // letter by letter round the aisles (a-pics › stuntLine; the aisles go to the word gaps and A_V1.thesisSplits first)
@@ -177,19 +179,24 @@ function stunt(portrait: boolean): Stunt {
   const parts = (s: string) => s.split(/(?<=,) |(?<=[，、])/).filter((w) => w.trim());
   const ifParts = parts(A_V1.thesisIf).map(phrase);
   const thenParts = parts(A_V1.thesisThen).map(phrase);
-  const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`, { letters: THESIS_LETTERS })));
-  const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`, { letters: THESIS_LETTERS })));
+  // a Japanese or Chinese thesis keeps one weight through its three bands (a-font › TYPE_WEIGHT, typeGroup)
+  const farLines = bandLines(lay, ifParts, (i) => 2 - i);
+  const nearLines = bandLines(layNear, thenParts, (i) => 2 - i);
+  const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => typeGroup(farLines, () => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`, { letters: THESIS_LETTERS }))));
+  const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => typeGroup(nearLines, () => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`, { letters: THESIS_LETTERS }))));
   // 9:16: the thesis lettered in seat space (one card per stroke in every row, the aisles between letters: a-font ›
   // seatLine spaced round the aisles, or seatWords as before), the trailing comma dropped
-  const seatThesis = (R: Region, parts: string[]) =>
-    parts.map((w, i) => {
-      const b = 2 - i;
-      const seats = Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === b);
-      const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
-      const plain = w.replace(/[,.，、]$/, '');
-      const m = THESIS_LETTERS ? seatLine(seats, plain, INK.black, acc) : seatWords(seats, plain.replace(/\|/g, ''), INK.black, acc);
+  const seatThesis = (R: Region, parts: string[]) => {
+    const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
+    const bandSeats = parts.map((_, i) => Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === 2 - i));
+    const plain = parts.map((w) => w.replace(/[,.，、]$/, ''));
+    // one weight through the three bands (as a-font › typeSeats measures a line: its ink 0.8 of the band's rows less two)
+    const lines = plain.map((text, i) => ({ text, rows: (new Set(bandSeats[i].map(acc.rowOf)).size - 2) * 0.8, across: (TYPE_SEATS.row * 0.9) / 0.8 }));
+    return parts.map((_, i) => {
+      const m = typeGroup(lines, () => (THESIS_LETTERS ? seatLine(bandSeats[i], plain[i], INK.black, acc) : seatWords(bandSeats[i], plain[i].replace(/\|/g, ''), INK.black, acc)));
       return (x: number) => m.get(x) ?? CLEAR;
     });
+  };
   const thesisFarFn = portrait ? seatThesis(FAR, ifParts) : null;
   const thesisNearFn = portrait ? seatThesis(NEAR, thenParts) : null;
   const word = (R: Region, pics: Picture[], fns: ((x: number) => number)[] | null, k: number, t0: number): Layer =>

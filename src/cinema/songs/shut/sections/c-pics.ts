@@ -3,7 +3,7 @@ import { INK, CLEAR, DOWN, Picture, cardsEye, type CardSection, type Region, typ
 import { WORLD, paintWorld, ringInks, SITES, project } from '../../../heroes/sd-map.ts';
 import { SEATS, SECTIONS } from '../../../heroes/sd-stadium.ts';
 import { aislePos, framed, farSpan, AISLE_EYE } from './a-cams.ts';
-import { seatWords, seatLinePlan, markSplits, SEAT_LINE } from './a-font.ts';
+import { seatWords, seatLinePlan, markSplits, typeScript, SEAT_LINE } from './a-font.ts';
 import { stuntLine, layoutOf as stuntLayoutOf, LINE, type StuntSpacing } from './a-pics.ts';
 import { llDir, dirLL } from '../../../heroes/planet.ts';
 
@@ -188,6 +188,9 @@ export interface WordOpts {
   pad?: number;
   /** a second, smaller line under the word (e.g. a label) */
   maxLines?: number;
+  /** the tiers the word stands in (0 = the lower tier … 2 = the balcony; default all three): the word is fitted to
+   *  their rows and to the span they share, so a tier left out carries none of it */
+  bands?: number[];
 }
 /** one huge word across a whole stand: card-stunt capitals (B's text helper, kit/fit.ts inside) */
 export function wordPic(cards: CardSection, R: Region, text: string, o: WordOpts) {
@@ -197,8 +200,16 @@ export function wordPic(cards: CardSection, R: Region, text: string, o: WordOpts
     // the upper tier is farther from the lens, so it covers only the middle of the picture's width: keep the word's
     // ends inside that (TOP_INSET each side)
     const pad = o.pad ?? 2;
-    const [x0, x1] = spanCells(cards, R, p.w, [0, 1, 2], pad);
-    p.text(text, { x: x0, y: pad, w: x1 - x0, h: p.h - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
+    const bands = o.bands ?? [0, 1, 2];
+    const [x0, x1] = spanCells(cards, R, p.w, bands, pad);
+    let y0 = 0,
+      y1 = p.h;
+    if (o.bands) {
+      const L = stuntLayoutOf(cards, R);
+      y0 = Math.min(...bands.map((b) => L.band[b][0])) / L.aspect;
+      y1 = Math.max(...bands.map((b) => L.band[b][1])) / L.aspect;
+    }
+    p.text(text, { x: x0, y: y0 + pad, w: x1 - x0, h: y1 - y0 - pad * 2 }, o.ink ?? INK.red, { id: o.id, maxLines: o.maxLines ?? 1, tracking: 0.06 });
   });
 }
 
@@ -481,25 +492,51 @@ function stuntText(p: Picture, cards: CardSection, R: Region, str: string, x: nu
  *  far more than narrower letters, so the four aisles go to the word gaps and the splits (sweep 9: at LINE's price the
  *  title read RECIP|E and SMAR|TE|R) */
 const PAGE_LINE: StuntSpacing = { ...LINE, letterCost: 25, lone: 200 };
+/**
+ * THE PAGE'S TITLE IN TWO LINES (sweep 10, round 6, second run; 16:9). The title was one line of seventeen letters
+ * along the balcony in one-card strokes with four aisles through it: RE|CIP|E A SM|AR|TER AI, the one card picture
+ * of the film that could not be read at a glance (the critic's row 13). 9:16 has always set RECIPE on the balcony and
+ * SMARTER AI on the tier under it (rules.ts › WORDS). 16:9 now sets the same two lines (`words.title`: copy.ts ›
+ * C_RULES.recipeP, smarterP) in strokes two cards and more wide; the second line comes with the first typed row,
+ * the typed rows and the figure keep the bottom tier, and the stamp lands over SMARTER AI as it does in 9:16.
+ *   on      `&sdpage=0` on the page's address: the one-line title again
+ *   line    the capitals' spacing: `stretch` how wide a letter may be drawn (widest first), `gap` cells between letters
+ *   top     the first line's box in the balcony third: [from its top, its height] as shares of the third
+ *   mid     the second line's box in the middle third, the same way
+ */
+export const PAGE_TITLE = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdpage') !== '0',
+  line: { ...PAGE_LINE, gap: 2, even: 1, size: 6 } as StuntSpacing,
+  top: [0.1, 0.7] as [number, number],
+  mid: [0.12, 0.76] as [number, number],
+  /** each line's `stretch` [widest, narrowest, step]: RECIPE's six letters stay wide (at a lower floor they drew in
+   *  to two sections); SMARTER AI's nine need narrower ones to fit the tier at all */
+  stretchTop: [3.4, 1.4, 0.1] as [number, number, number],
+  stretchMid: [3.4, 0.9, 0.1] as [number, number, number],
+};
 const SEAL_SET = [INK.gold, INK.green, INK.orange, INK.violet];
 
 // ---------------------------------------------------------------- pre2: US, pointing at itself
 /** a word with a big arrow either side pointing down at the stand's own people */
-export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink; words?: boolean }) {
+export function usPic(cards: CardSection, R: Region, text: string, o: { id: string; ink?: Ink; bg?: Ink; arrow?: Ink; words?: boolean; bands?: number[] }) {
   return cards.picture(R, (p) => {
     p.fill(o.bg ?? INK.red);
-    const H = p.h * p.aspect;
-    const [sx0, sx1] = spanCells(cards, R, p.w, [0, 1, 2], 2);
+    // `bands`: the tiers the word and its arrows stand in (as wordPic's; default all three)
+    const bands = o.bands ?? [0, 1, 2];
+    const L = o.bands ? stuntLayoutOf(cards, R) : null;
+    const Y = L ? Math.min(...bands.map((b) => L.band[b][0])) : 0;
+    const H = L ? Math.max(...bands.map((b) => L.band[b][1])) - Y : p.h * p.aspect;
+    const [sx0, sx1] = spanCells(cards, R, p.w, bands, 2);
     const sw = sx1 - sx0;
-    if (o.words !== false) apText(p, text, sx0 + sw * 0.27, H * 0.04, sw * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
+    if (o.words !== false) apText(p, text, sx0 + sw * 0.27, Y + H * 0.04, sw * 0.46, H * 0.9, o.ink ?? INK.white, `${o.id}/word`);
     ap(p, o.arrow ?? INK.white, (c) => {
       for (const cx of [sx0 + sw * 0.11, sx0 + sw * 0.89]) {
         const w = p.w * 0.07;
-        c.fillRect(cx - w * 0.35, H * 0.08, w * 0.7, H * 0.5);
+        c.fillRect(cx - w * 0.35, Y + H * 0.08, w * 0.7, H * 0.5);
         c.beginPath();
-        c.moveTo(cx - w, H * 0.55);
-        c.lineTo(cx + w, H * 0.55);
-        c.lineTo(cx, H * 0.92);
+        c.moveTo(cx - w, Y + H * 0.55);
+        c.lineTo(cx + w, Y + H * 0.55);
+        c.lineTo(cx, Y + H * 0.92);
         c.closePath();
         c.fill();
       }
@@ -703,7 +740,7 @@ export interface PageState {
   /** the stamp down */
   stamp: boolean;
 }
-export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string; splits?: readonly string[] } | null, id: string) {
+export function pagePic(cards: CardSection, R: Region, s: PageState, words: { recipe: string; stamp: string; splits?: readonly string[]; title?: readonly [string, string] } | null, id: string) {
   return cards.picture(R, (p) => {
     // the stand's three bands as the page's three parts (gaps closed: ranks top to bottom): the journal's title in
     // the balcony third, the text typed in down the other two, a figure; the stamp across the middle third
@@ -716,15 +753,24 @@ export function pagePic(cards: CardSection, R: Region, s: PageState, words: { re
     ap(p, INK.white, (c) => c.fillRect(px0, 0, px1 - px0, H));
     const [tx0, tx1] = spanCells(cards, R, W, [2], 5);
     // (lettered round the aisles, as YOUR GARAGE: sweep 9, the aisles ate the R's bowl and M's middle, DECIPE, SMIARTER)
-    if (words) stuntText(p, cards, R, markSplits(words.recipe, words.splits ?? []), tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, PAGE_LINE);
+    // (PAGE_TITLE: two lines, a tier each; a Japanese or Chinese line keeps the typeface's own spacing)
+    const two = words?.title && PAGE_TITLE.on ? words.title : null;
+    const titleLine = (str: string, stretch: [number, number, number]): StuntSpacing => (typeScript(str) ? PAGE_LINE : { ...PAGE_TITLE.line, stretch });
+    if (two) {
+      stuntText(p, cards, R, markSplits(two[0], words!.splits ?? []), tx0, t3 * PAGE_TITLE.top[0], tx1 - tx0, t3 * PAGE_TITLE.top[1], INK.black, `${id}/title`, titleLine(two[0], PAGE_TITLE.stretchTop));
+      if (s.typed > 0 && !s.stamp) {
+        const [mx0, mx1] = spanCells(cards, R, W, [1], 5);
+        stuntText(p, cards, R, markSplits(two[1], words!.splits ?? []), mx0, t3 * (1 + PAGE_TITLE.mid[0]), mx1 - mx0, t3 * PAGE_TITLE.mid[1], INK.black, `${id}/title2`, titleLine(two[1], PAGE_TITLE.stretchMid));
+      }
+    } else if (words) stuntText(p, cards, R, markSplits(words.recipe, words.splits ?? []), tx0, t3 * 0.12, tx1 - tx0, t3 * 0.66, INK.black, `${id}/title`, PAGE_LINE);
     ap(p, INK.black, (c) => c.fillRect(px0 + 4, t3 * 0.86, px1 - px0 - 8, 1.4));
     // two columns of type, typed in row by row (the middle and bottom thirds); a figure of boxes and arrows
-    const rows = words ? 10 : 5;
+    const rows = words && !two ? 10 : 5;
     const colW = (px1 - px0 - 14) / 2;
     const shown = Math.floor(s.typed * rows * 2 + 1e-6);
     // 9:16 letters A SMARTER AI on the middle band's seats (words null), so the type keeps to the bottom band (sweep 8: the
     // rows ran straight through the lettering)
-    const typeTop = words ? t3 : 2 * t3;
+    const typeTop = words && !two ? t3 : 2 * t3;
     const rowY = (r: number) => typeTop + 3 + r * ((H - typeTop - 6) / rows);
     ap(p, INK.black, (c) => {
       for (let k = 0; k < shown; k++) {

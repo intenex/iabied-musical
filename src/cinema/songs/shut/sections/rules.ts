@@ -121,7 +121,7 @@ const garageAt = (t: number) => {
 const pageAt = (t: number) => {
   const typed = Math.round(seg(t, T.recipe, T.dont - TYPE_TAIL) * 18) / 18;
   const stamp = t >= T.publish;
-  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, PORTRAIT ? null : { recipe: C_RULES.recipe, stamp: C_RULES.stamp, splits: C_RULES.splits }, 'shut/rules/page'));
+  return cached(`page/${typed}/${stamp}`, () => pagePic(W.cards, ST.FAR, { typed, stamp }, PORTRAIT ? null : { recipe: C_RULES.recipe, stamp: C_RULES.stamp, splits: C_RULES.splits, title: [C_RULES.recipeP, C_RULES.smarterP] }, 'shut/rules/page'));
 };
 /** 9:16's words, lettered in seat space band by band (built in setup) */
 let WORDS: Layer[] = [];

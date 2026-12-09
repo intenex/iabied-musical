@@ -425,6 +425,143 @@ export function seatLinePlan(
 export const TYPE_SEATS = { row: 0.7, gap: 1, fill: 0.92, threshold: 0.42, minRows: 5, K: 6 };
 /** text that needs the typeface in seat space (a CJK, kana or full-width character) */
 export const typeScript = (text: string) => /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(text);
+/**
+ * CARD TYPE'S WEIGHT (sweep 10, round 6). A Japanese or Chinese character on a stand is ten to thirteen cards tall,
+ * and the stunt's weight (900) draws its strokes about two cards thick: a character with many strokes closed up into
+ * a solid block (Chinese 哪 in the thesis's middle band; 賢, 聪, 都 the same way). A stunt designer letters a dense
+ * character in thinner strokes, one card each, and keeps one weight through a slogan. So a line in such a script is
+ * drawn at the heaviest step of `ladder` (the weight, and the share of a card the ink must cover: thinner strokes
+ * need less, or a stroke lying across two cards would drop out) at which no character of it inks more than `clog`
+ * of the cards in its own box. Lines set together (the thesis's three bands) share the lightest step any of them
+ * needs (typeGroup). Latin lines never come here (they have the block capitals).
+ *   ladder  [weight, threshold] from heaviest to lightest
+ *   clog    the most of its box a character may ink (哪 at 900 inks 0.87 of it, at 300 on eleven rows 0.57)
+ *   wide    how much wider than its own shape a character is taken to stand on a wide picture (stuntPlan stretches)
+ *   K       pixels per card of the measuring raster
+ * `&sdtype=0` on the page's address: every line at 900 again.
+ */
+export const TYPE_WEIGHT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdtype') === '0'),
+  ladder: [
+    [900, 0.42],
+    [700, 0.4],
+    [500, 0.36],
+    [400, 0.32],
+    [300, 0.28],
+  ] as [number, number][],
+  clog: 0.6,
+  wide: 1.3,
+  K: 6,
+};
+export type TypeStep = { weight: number; threshold: number; step: number };
+const TYPE_DENSE = /[\u3040-\u30ff\u3400-\u9fff]/;
+let weighCanvas: HTMLCanvasElement | null = null;
+const weighed = new Map<string, number>();
+/** the share of its own box (rows × cols cards) a character inks at a ladder step */
+function typeInk(ch: string, rows: number, cols: number, step: number): number {
+  const key = `${ch}/${rows}/${cols}/${step}`;
+  const hit = weighed.get(key);
+  if (hit !== undefined) return hit;
+  const [weight, thr] = TYPE_WEIGHT.ladder[step];
+  const K = TYPE_WEIGHT.K;
+  weighCanvas ??= document.createElement('canvas');
+  weighCanvas.width = cols * K;
+  weighCanvas.height = rows * K;
+  const g = weighCanvas.getContext('2d', { willReadFrequently: true })!;
+  g.clearRect(0, 0, cols * K, rows * K);
+  g.font = `${weight} 100px "Big Shoulders Display"`;
+  const m = g.measureText(ch);
+  const iw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+    ih = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  let v = 0;
+  if (iw > 1 && ih > 1) {
+    const sx = (cols * K) / iw,
+      sy = (rows * K) / ih;
+    g.setTransform(sx, 0, 0, sy, m.actualBoundingBoxLeft * sx, m.actualBoundingBoxAscent * sy);
+    g.fillStyle = '#fff';
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left';
+    g.fillText(ch, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const d = g.getImageData(0, 0, cols * K, rows * K).data;
+    let ink = 0;
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        let a = 0;
+        for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) a += d[((y * K + j) * cols * K + x * K + i) * 4 + 3];
+        if (a / (K * K * 255) >= thr) ink++;
+      }
+    v = ink / (rows * cols);
+  }
+  weighed.set(key, v);
+  return v;
+}
+let typeGrouped: TypeStep | null = null;
+/**
+ * The ladder step for a line whose characters stand `rows` cards tall and about `rows × across` cards wide (`across`:
+ * a character's width over its height, in cards), or null for a line with no kana or ideograph (and with the flag
+ * off). Inside typeGroup it answers the group's step.
+ */
+export function typeStep(text: string, rows: number, across: number): TypeStep | null {
+  if (!TYPE_WEIGHT.on || !TYPE_DENSE.test(text)) return null;
+  if (typeGrouped) return typeGrouped;
+  const R = Math.max(4, Math.round(rows)),
+    C = Math.max(4, Math.round(rows * across));
+  const chars = [...new Set([...text].filter((ch) => TYPE_DENSE.test(ch)))];
+  const L = TYPE_WEIGHT.ladder;
+  let step = L.length - 1;
+  for (let k = 0; k < L.length; k++)
+    if (chars.every((ch) => typeInk(ch, R, C, k) <= TYPE_WEIGHT.clog)) {
+      step = k;
+      break;
+    }
+  return { weight: L[step][0], threshold: L[step][1], step };
+}
+/**
+ * A LINE'S INK, CHARACTER BY CHARACTER (sweep 10, round 6, second run). With one weight a line, a slogan that holds
+ * one dense character was drawn wholly in that character's one-card strokes: the Chinese thesis (若有人 / 不论在哪 /
+ * 造出它) stood at 哪's weight, a thin line beside English's capitals. A heavy face for these scripts is drawn the
+ * other way: every character carries about the same ink, so one with few strokes has thick ones and a dense one
+ * thin ones. So each character takes the heaviest ladder step IT can carry (the same `clog` test as the line's), at
+ * most `spread` steps heavier than the line's or the group's own step; the line's step is still the lightest any of
+ * its characters needs, so a dense character is drawn exactly as before.
+ *   spread   how many ladder steps heavier than the line's a character may go (4 = the whole ladder; 0 = one weight)
+ * `&sdeach=0` on the page's address: one weight a line again (round 6's first run); `&sdeach=2` tries a spread.
+ */
+export const TYPE_EACH = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('sdeach') : null;
+  return { on: q !== '0', spread: q && q !== '0' && Number.isFinite(+q) ? +q : 4 };
+})();
+/** the step one character of a line takes: `line` the line's step (typeStep), `rows` and `across` as typeStep's */
+export function typeEach(ch: string, line: TypeStep | null, rows: number, across: number): TypeStep | null {
+  if (!line || !TYPE_EACH.on || !TYPE_DENSE.test(ch)) return line;
+  const R = Math.max(4, Math.round(rows)),
+    C = Math.max(4, Math.round(rows * across));
+  const L = TYPE_WEIGHT.ladder;
+  let step = line.step;
+  for (let k = Math.max(0, line.step - TYPE_EACH.spread); k < line.step; k++)
+    if (typeInk(ch, R, C, k) <= TYPE_WEIGHT.clog) {
+      step = k;
+      break;
+    }
+  return step === line.step ? line : { weight: L[step][0], threshold: L[step][1], step };
+}
+/** lines set together keep one weight: the lightest step any of `lines` needs, for every typeStep asked inside `fn` */
+export function typeGroup<T>(lines: { text: string; rows: number; across: number }[], fn: () => T): T {
+  const prev = typeGrouped;
+  typeGrouped = null;
+  let g: TypeStep | null = null;
+  for (const l of lines) {
+    const s = typeStep(l.text, l.rows, l.across);
+    if (s && (!g || s.step > g.step)) g = s;
+  }
+  typeGrouped = g;
+  try {
+    return fn();
+  } finally {
+    typeGrouped = prev;
+  }
+}
 let typeCanvas: HTMLCanvasElement | null = null;
 function typeSeats(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAccess): Map<number, Ink> {
   const { rows, keys, C, bnd } = seatRows(seats, o);
@@ -434,9 +571,15 @@ function typeSeats(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAcce
   const chars = [...text.replace(/\|/g, '')];
   typeCanvas ??= document.createElement('canvas');
   const c = typeCanvas.getContext('2d', { willReadFrequently: true })!;
-  const font = (px: number) => `900 ${px}px "Big Shoulders Display"`;
-  c.font = font(100);
-  const adv = chars.map((ch) => (ch === ' ' ? 0.3 : Math.max(0.3, c.measureText(ch).width / 100)));
+  // the weight the band's rows can carry (TYPE_WEIGHT): a character's ink is about 0.8 of the band tall
+  const tw = typeStep(text, H * 0.8, (TYPE_SEATS.row * 0.9) / 0.8);
+  // each character at the heaviest step it can carry (TYPE_EACH)
+  const tws = chars.map((ch) => typeEach(ch, tw, H * 0.8, (TYPE_SEATS.row * 0.9) / 0.8));
+  const font = (px: number, k = -1) => `${(k < 0 ? tw : tws[k])?.weight ?? 900} ${px}px "Big Shoulders Display"`;
+  const adv = chars.map((ch, k) => {
+    c.font = font(100, k);
+    return ch === ' ' ? 0.3 : Math.max(0.3, c.measureText(ch).width / 100);
+  });
   const S = TYPE_SEATS;
   const crosses = (x: number, w: number) => bnd.some((b) => b > x && b < x + w);
   for (let hc = H; hc >= S.minRows; hc--) {
@@ -482,7 +625,7 @@ function typeSeats(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAcce
       g.textBaseline = 'middle';
       // the em is the box's height; squeezed to the box's width if the advance rounded down
       const size = chh * S.fill;
-      g.font = font(size);
+      g.font = font(size, k);
       const mw = g.measureText(ch).width;
       g.save();
       g.translate(cw / 2, chh / 2);
@@ -503,7 +646,7 @@ function typeSeats(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAcce
               a += d[(yy * cw + xx) * 4 + 3];
               n++;
             }
-          if (n && a / n / 255 > S.threshold) {
+          if (n && a / n / 255 > (tws[k]?.threshold ?? S.threshold)) {
             const seat = row[best![k] + i];
             if (seat !== undefined) out.set(seat, ink);
           }
