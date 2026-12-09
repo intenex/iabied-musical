@@ -249,10 +249,10 @@ export const V1 = {
 
 /** PRE-CHORUS 1 (67.4–81.8): the split (sections/pre1.ts). Figures: book, 12,854 + 187,146 = 200,000. */
 export const PRE1 = {
-  /** P1 (67.4–70.1) the task cluster lights up near the tripod */
-  task: '12,854 ON THE MATH',
+  /** P1 (67.4–70.1) the task cluster lights up near the tripod (round 6: both tags say CHIPS; the lyric only gives the numbers) */
+  task: '12,854 CHIPS ON THE MATH',
   /** P2 (70.1–74.9) the pull back, then the spare field wakes on "free" */
-  spare: '187,146 SPARE',
+  spare: '187,146 CHIPS SPARE',
   /** P3 (74.9–77.5) the spare trails curl outward (src: book, trained tendencies, "not … the joy of knowledge") */
   wonder: 'NOT CURIOSITY. TRAINING LEFT IT WITH HABITS: LEARN MORE, GET BETTER, NEVER WASTE A RESOURCE.',
   /** P1 light-painted maths streaming off the cluster (the Riemann zeta function; its first zeros' heights) */
