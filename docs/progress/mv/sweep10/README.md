@@ -33,15 +33,15 @@ The 13 failing language gates of the last releases (`rolling.log`, "released any
 | 10 sixteen-hours | ja, zh-Hans | two strings "with no translation" (IT COULD HAVE SOLVED IT…, GPUs ON LINE {n}) | already fixed on main | round 4's 884624719 rescanned the list; the gate passes |
 | 05 ice-cream | ja, zh-Hans | "re" / "retu" left in English (aside 123) | left | false alarm: the code panel caught mid-typing; code stays English on purpose (item 8) |
 | 04 go-hard | ja, zh-Hans | the source line "src: OpenAI & Hugging Face statement, Jul 2026" in English (v1 56) | left | item 8: whether a source line stays English is the user's call |
-| 02 and-yet | ja, zh-Hans | 大きさ / 設計, 大小 / 构造 cross a drawn border by 7-8 px (`andyet/sections/v2-paper.ts:149`) | left | item 8 (the user's call) |
+| 02 and-yet | ja, zh-Hans | 大きさ / 設計, 大小 / 构造 cross a drawn border by 7-8 px (`andyet/sections/v2-paper.ts:149`) | left | item 8 (the user's call)  Closed later: the full rerun passes, the labels no longer cross |
 
-No. 02's round 4 shots: the English list rescanned (THE HUMAN-GODS now seen drawn, outro 186 s), `--missing` 0 in both languages. The mask label (人間の神々, 人类之神) sits whole inside its tag with room to spare in both aspects (quarter-size frames at 186.5 in 16:9 and 188 in 9:16); the wording still wants a native reader. The gate's full rerun of No. 02 on the branch was still playing at landing time (load 100-200, about 45 min an aspect at 480x270): read `out/i18n/audit-r5/<lang>/andyet-3d/report.json` when it lands; anything besides the v2-paper item is new.
+No. 02's round 4 shots: the English list rescanned (THE HUMAN-GODS now seen drawn, outro 186 s), `--missing` 0 in both languages. The mask label (人間の神々, 人类之神) sits whole inside its tag with room to spare in both aspects (quarter-size frames at 186.5 in 16:9 and 188 in 9:16); the wording still wants a native reader. The gate's full rerun of No. 02 on the branch finished and passes in ja and zh-Hans with nothing reported (`out/i18n/audit-r5/<lang>/andyet-3d/report.json`: 0 fails, 0 overflow, 0 missing; 5 and 3 warnings, notes only): the v2-paper labels no longer cross their border, so that item is closed.
 
 Checked on screen: No. 18's thesis at 33.2 and 33.9 s in 16:9 (誰かが / どこかで / 造れば and 若有人 / 不论在哪 / 造出它 whole, no stroke cut at the picture's edges) and at 33.2 in 9:16 (unchanged: 9:16 letters the thesis in seat space). Seen in passing: zh-Hans 哪 in the thesis's middle band reads as a solid blob at card resolution (too many strokes for the seats); not a gate item, left.
 
 Landed as aa0c0a20c (merge.sh with no film numbers: it appends an `en` line per number, and no English output changed). requeue moved the unstarted ja/zh-Hans lines 441 (18), 448 (11), 457 (02) and 449 (10) to aa0c0a20c; No. 18 has no ranges file (renders in full), and Nos. 02 and 11 changed only translator lists, which the films don't draw, so no ranges were added. No. 18's ja and zh-Hans gates will still list the known ろ！ / 它！ item.
 
-No rewording: no ja or zh-Hans string changed. Left for the user: the item 8 list (ろ！/它！, first-try ！, go-hard's source line, and-yet's labels), and a native reader for No. 02's mask label.
+No rewording: no ja or zh-Hans string changed. Left for the user: the item 8 list (ろ！/它！, first-try ！, go-hard's source line; and-yet's labels are closed, see above), and a native reader for No. 02's mask label.
 
 ## 2026-11-25 21:30 UTC, round 4
 
