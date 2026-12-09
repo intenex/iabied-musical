@@ -44,7 +44,7 @@ The facts were checked against the book: the 2015 skeptics' "hundreds of years" 
 ## Recipes
 
 - **Retry one shot with a change:** edit its `camera`, `props` or `beats` in `shots.json`, then `batch.py 02`. Keep each prompt under 2,000 characters; `batch.py` flags any that are longer.
-- **The ending:** cut from "So far." on Felix (w07-a) to the ice cube (w07-b) and hold it into And Yet. Use w07-b's tail after its own "So far." so the line plays once.
+- **The ending:** end on the two-shot (w07-c) and hold its silent tail after "So far." (Felix's smile fading) into And Yet. No ice-cube insert at the end: the user, 2026-12-09, saw it as a mistake. w07-b is unused.
 
 ## Test cut 1 (2026-12-07)
 
@@ -65,3 +65,9 @@ w01-a came in, so all 16 takes are filed. The cut is now 69.7 s (1,672 frames), 
 - w01-b is now unused.
 
 To fix next: the ice cube in w07-b is still a full cube, not the half-melted one the script wants. The kitchen behind June changes between w02-a (door and coats) and her other singles (fridge and kettle). A w01-a retake with `kitchen-tonight` could carry the whole line in one voice, if it says "chatbot".
+
+## The user's review (2026-12-09)
+
+- **The ice cube is gone from the end.** The cut now ends on w07-c's two-shot, held silent to its last frame (10.0 s) into And Yet; w07-b is no longer used. 13 cuts, 66.9 s (`out/seedance/02/so-far-test.mp4`, phone copy `-phone.mp4`).
+- `voices.py 02` flags only June's "So far." (short line, weak measure): listen to it.
+- For later (no change yet): "Abraham Lincoln" came out mispronounced. If the line is retaken, use a name that is easy to say.
