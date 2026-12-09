@@ -10,7 +10,7 @@ import { pressReady } from '../../../heroes/al-press.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import {
   Cartoon, engineer, design, envelope, balloon, bottle, bloom, rocket, galaxy, sea, liner, lifeboat, star, morph, xf, circle,
-  type Stroke,
+  AL_SLATE, type Stroke,
 } from './d-cartoon.ts';
 import { DarkHouse } from './d-darkhouse.ts';
 
@@ -50,7 +50,7 @@ const ENV_ON = 0.12;
 const SINCLAIR_AFTER = 0.35;
 /** the Sinclair credit's box in 16:9 (chalk units, as c.text takes it): over the left half, clear of the cartoon's
  *  hanging lamp (centred, it ran across the lamp and its cord, 154-156); 9:16 keeps its centred box */
-const SINCLAIR_BOX_L = { x: -1.7, y: 0.78, w: 1.8, h: 0.14 };
+const SINCLAIR_BOX_L = { x: -1.7, y: AL_SLATE ? 0.74 : 0.78, w: 1.8, h: 0.14 };
 /** the dream balloon fills the frame over this long from "dream" */
 const BALLOON_FILL = 0.9;
 /** the bottle draws on over this long from "cure"; flowers bloom from "sick" over BLOOM s */
@@ -93,7 +93,7 @@ const DREAM_SIZE = { land: { bottle: 1.35, rocket: 1.25 }, port: { bottle: 1.15,
 /** (r3, mv-1516z) where the engineer sits while he dreams (drawing units; his drawing shrunk to `s`). r2 had him at
  *  (-0.62, -0.95) in 9:16, his stool cut by the frame's left edge and his feet on the read-along's panel; now he sits
  *  whole inside the frame, above the panel. 16:9 is as r2 (lifting him there put the galaxy's arm through his board) */
-const CORNER = { s: 0.42, land: { x: -1.05, y: -0.62 }, port: { x: -0.52, y: -0.76 } };
+const CORNER = { s: 0.42, land: { x: -1.05, y: -0.62 }, port: { x: -0.52, y: AL_SLATE ? -0.68 : -0.76 } };
 /** (mv7 w11) THE SHIPS in each aspect (drawing units): the sea line `seaY`, the liners' scale `s`, where the Titanic
  *  rides (`titanicX`) and where the second ship comes to rest (`shipX`), how deep the Titanic sinks (`sink`) and the
  *  1914 caption's top `capY`, how far left of the frame the second ship starts (`enter`), a lifeboat's size × the
@@ -103,6 +103,27 @@ const CORNER = { s: 0.42, land: { x: -1.05, y: -0.62 }, port: { x: -0.52, y: -0.
 const SHIPS = {
   land: { seaY: -0.5, s: 1.15, titanicX: -0.1, shipX: 0.05, sink: 0.62, capY: 0.72, enter: 1.0, boat: 1.0 },
   port: { seaY: -0.32, s: 1.38, titanicX: -0.16, shipX: -0.16, sink: 1.02, capY: 1.0, enter: 1.5, boat: 1.0 },
+};
+
+/** (sweep 10, round 6; d-cartoon.ts SLATE; each `was` is the value under `?alslate=0`) what moved to sit on the slate:
+ *  - `balloon`: the dream balloon at full size, per aspect (drawing units: its centre's y and its radii). Its top
+ *    ran off the frame; it now sits whole on the board, between the rails (and CORNER.port.y lifts the little
+ *    engineer off the bottom rail: it was -0.76);
+ *  - `capY`: the 1914 caption's top in 16:9, clear of the top rail's shadow;
+ *  - `aiBoard`: "AI" lettered on his drawing board as "AI" is sung (the critic's clarity note: the spoked circle was
+ *    never named), over `aiIn` s; it stays on the board through the dream. The box is in the engineer's own units
+ *    (the board's top-left corner, clear of the diagram); the word is copy.ts > D_BRIDGE.ai;
+ *  - `one`: 16:9, the one ship of "But with AI" grows to this scale (and to x `oneX`) as the lifeboats go, over
+ *    `oneIn` s from "But" - TO_ONE, so the AI on her bow reads (it was 1.15: the letters about 50 px tall at 1080
+ *    lines). 9:16 already fills its width */
+/** (r6) the cartoon's print on the slate: a pale sepia bath (the slate has mid-tones now, and a bare grey print cut
+ *  cold against the amber and sepia reels on either side of it). `{ tint: 'none', amt: 1 }` = before */
+const PRINT: { tint: 'sepia' | 'amber' | 'none'; amt: number } = AL_SLATE ? { tint: 'sepia', amt: 0.55 } : { tint: 'none', amt: 1 };
+const ON_SLATE = {
+  balloon: { land: AL_SLATE ? { y: 0.04, rx: 1.45, ry: 0.86 } : { y: 0.1, rx: 1.45, ry: 0.95 }, port: AL_SLATE ? { y: 0.12, rx: 1.15, ry: 1.1 } : { y: 0.15, rx: 1.15, ry: 1.25 } },
+  capY: AL_SLATE ? 0.67 : 0.72,
+  aiBoard: AL_SLATE ? { x: -0.07, y: 0.29, w: 0.23, h: 0.15, aiIn: 0.25 } : null,
+  one: AL_SLATE ? { s: 1.78, oneX: -0.06, oneIn: 0.6 } : null,
 };
 
 let T: DTimes;
@@ -145,6 +166,9 @@ function drawCartoon(t: number, portrait: boolean) {
     const lift = minJerk(seg(t, T.dream - 0.1, T.dream + 0.7));
     const glow = Math.exp(-Math.max(0, t - T.aiB) / 0.5) * (t >= T.aiB ? 1 : 0);
     if (lift < 1) c.stroke(xf(des, { y: lift * 0.9, s: 1 }), { draw: clamp01((t - T.its - 0.5) / 0.8), alpha: a * (1 - lift), seed: 2, w: 1 + glow * 0.8 });
+    // (r6) what he is building, lettered on his board as "AI" is sung; it stays there while he dreams
+    const AB = ON_SLATE.aiBoard;
+    if (AB && t >= T.aiB) c.text(B.ai, { x: AB.x * s + ox, y: AB.y * s + oy, w: AB.w * s, h: AB.h * s }, { id: `${id}/ai-board`, family: 'Big Shoulders Display', weight: 900, upper: true, alpha: a * clamp01((t - T.aiB) / AB.aiIn) });
     // the envelope: floats in, slides over his eyes on "salary", stays; on "And" it lifts and becomes the balloon
     const inK = minJerk(seg(t, T.salary - ENV_IN, T.salary + ENV_ON));
     const toBalloon = minJerk(seg(t, T.and6 - 0.05, T.and6 + 0.7));
@@ -158,8 +182,9 @@ function drawCartoon(t: number, portrait: boolean) {
     }
     // the balloon (after the envelope became it) grows to fill the screen on "dream"
     if (toBalloon >= 1 && toSea < 1) {
-      const bx = lerp(-0.2 * s + ox, 0.1, fill), by = lerp(0.82 * s + oy, portrait ? 0.15 : 0.1, fill);
-      const rx = lerp(0.42 * s, portrait ? 1.15 : 1.45, fill), ry = lerp(0.24 * s, portrait ? 1.25 : 0.95, fill);
+      const BL = portrait ? ON_SLATE.balloon.port : ON_SLATE.balloon.land;
+      const bx = lerp(-0.2 * s + ox, 0.1, fill), by = lerp(0.82 * s + oy, BL.y, fill);
+      const rx = lerp(0.42 * s, BL.rx, fill), ry = lerp(0.24 * s, BL.ry, fill);
       c.stroke(balloon(bx, by, rx, ry, ox - 0.2 * s, oy + 0.5 * s, s), { alpha: 1 - toSea, seed: 3 });
       // the lines that lifted off the board float up into it
       if (lift > 0 && fill < 1) c.stroke(xf(des, { y: lift * 0.9 }), { alpha: lift * (1 - fill), seed: 2 });
@@ -219,9 +244,11 @@ function drawCartoon(t: number, portrait: boolean) {
     const seaK = toSea;
     const sail = minJerk(seg(t, T.build - SAIL_LEAD, T.build - SAIL_LEAD + SAIL));
     const toOne = minJerk(seg(t, T.but9 - TO_ONE, T.but9 + 0.1));
-    const shipS = SH.s;
+    const ONE = portrait ? null : ON_SLATE.one;
+    const grow = ONE ? minJerk(seg(t, T.but9 - TO_ONE, T.but9 - TO_ONE + ONE.oneIn)) : 0;
+    const shipS = ONE ? lerp(SH.s, ONE.s, grow) : SH.s;
     const drift = (t - T.build) * 0.02;
-    const shipX = lerp(E.x0 - SH.enter, SH.shipX, sail) + Math.max(0, drift) * (1 - toOne);
+    const shipX = lerp(lerp(E.x0 - SH.enter, SH.shipX, sail) + Math.max(0, drift) * (1 - toOne), ONE ? ONE.oneX : 0, grow);
     const second = liner(shipX, seaY, shipS);
     // the sea arrives with the metamorphosis from the dream
     if (seaK < 1 && dreamNow.length) {
@@ -253,7 +280,7 @@ function drawCartoon(t: number, portrait: boolean) {
     }
     // the 1914 caption
     const cap = seg(t, T.lifeboats + CAPTION_AFTER, T.lifeboats + CAPTION_AFTER + 0.3) * (1 - seg(t, T.but9 - 0.4, T.but9 - 0.1));
-    if (cap > 0) c.text(SHARED.facts.lifeboats, { x: E.x0 + 0.15, y: SH.capY, w: E.x1 - E.x0 - 0.3, h: portrait ? 0.32 : 0.2 }, { id: `${id}/lifeboats`, family: 'Fraunces', weight: 500, italic: true, alpha: cap, maxLines: portrait ? 3 : 1 });
+    if (cap > 0) c.text(SHARED.facts.lifeboats, { x: E.x0 + 0.15, y: portrait ? SH.capY : ON_SLATE.capY, w: E.x1 - E.x0 - 0.3, h: portrait ? 0.32 : 0.2 }, { id: `${id}/lifeboats`, family: 'Fraunces', weight: 500, italic: true, alpha: cap, maxLines: portrait ? 3 : 1 });
   }
   // the Sinclair credit
   const sin = seg(t, T.salary + SINCLAIR_AFTER, T.salary + SINCLAIR_AFTER + 0.3) * (1 - seg(t, T.and6 - 0.3, T.and6));
@@ -295,7 +322,7 @@ const section: CinemaSection = {
       const lamp = LAMP.peak * (1 - minJerk(seg(t, T.ship + LAMP.hold, tBurnEnd - 0.04)));
       const at = cart.frac([0.15, -0.2]);
       const look: FilmLook = {
-        tint: 'none', contrast: 1.12, halation: 0.9, cut: T.bridgeOn,
+        tint: PRINT.tint, tintAmt: PRINT.amt, contrast: 1.12, halation: 0.9, cut: T.bridgeOn,
         freeze: ft >= T.no ? T.no : undefined,
         burn: burnP > 0 ? { p: burnP, x: at.x, y: at.y, lamp } : null,
         exposure: 1 - 0.85 * clamp01(seg(t, tBurnEnd - 0.12, tBurnEnd)),

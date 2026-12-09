@@ -14,7 +14,7 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 | 86.87–116.43 | ch2 (the parlour; the curtains alight) | B | `sections/ch2.ts` |
 | 116.43–134.68 | v3 (REEL 3 · 1986: Pripyat's weddings; REEL 4 · TODAY: the godfather on air) | D | `sections/v3.ts` |
 | 134.68–146.74 | today (the test AI that broke out; the two-week pause) | D | `sections/today.ts` |
-| 146.74–174.05 | bridge (the white-line cartoon; the film burns on "no second ship") | D | `sections/bridge.ts` |
+| 146.74–174.05 | bridge (the cartoon, chalk on a slate; the film burns on "no second ship") | D | `sections/bridge.ts` |
 | 174.05–207.56 | final (live: the house is on fire) | E | `sections/final.ts` |
 | 207.56–234.6 | outro (the fire curtain; Freon; the end card) | E | `sections/outro.ts` |
 
@@ -300,13 +300,13 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | bridgeOn 146.68 | TITLE: A TEENY-TONE CARTOON | `D_BRIDGE.title` | |
 | "It's" 148.50 | the engineer and his board drawn on, then working | none | `DRAW_ON` |
 | "salary" 153.06 | the PAY envelope over his eyes; the Sinclair credit | `D_BRIDGE.pay`, `SHARED.facts.sinclair` | `ENV_IN`, `ENV_ON`, `SINCLAIR_AFTER`, `SINCLAIR_BOX_L` (16:9: the credit over the left half, clear of the hanging lamp) |
-| "And" 156.40 / "AI" 158.08 / "dream" 159.22 | the envelope becomes the balloon; his design glows; he looks up; the balloon fills the screen while he shrinks into the corner (r3: in 9:16 he sits whole inside the frame, above the read-along panel, `CORNER.port`; r2 cut his stool at the left edge) | none | `BALLOON_FILL`, `CORNER` |
+| "And" 156.40 / "AI" 158.08 / "dream" 159.22 | the envelope becomes the balloon; his design glows; he looks up; (sweep 10 r6) "AI" is lettered on his board as "AI" is sung and stays there while he dreams (`ON_SLATE.aiBoard`, the word is `D_BRIDGE.ai`); the balloon fills the screen while he shrinks into the corner (r3: in 9:16 he sits whole inside the frame, above the read-along panel, `CORNER.port`; r2 cut his stool at the left edge) | none | `BALLOON_FILL`, `CORNER` |
 | "cure" 160.44 / "sick" 160.96 | the bottle drawn on; flowers bloom | none | `BOTTLE_DRAW`, `BLOOM` |
 | "reach" 161.44 / "stars" 161.82 | bottle → rocket, climbing; stars pop on | none | `TO_ROCKET` |
 | "see" 162.84 | rocket → galaxy with cities | none | `TO_GALAXY` |
 | "We" 164.56 / "sinking" 165.30 | galaxy → sea and the Titanic, going down | none | `TO_SEA`, `SEA_IN`, `SINK` |
 | "build" 166.34 / "lifeboats" 166.80 | the second ship sails in; her lifeboats pop in one by one; the 1914 caption; (mv7 w11) in 9:16 the ships fill the width bow to aft funnel (the stern off the left edge; they were a thin band, the boats a few px tall) and the caption sits in the top band; the funnel and deck lines break behind each boat (d-cartoon `knock`), the boats a little smaller so they no longer overlap | `SHARED.facts.lifeboats` | `SAIL_LEAD`, `SAIL`, `POP`, `CAPTION_AFTER`, (mv7 w11) `SHIPS` (per aspect: `seaY`, `s`, `titanicX`, `shipX`, `sink`, `capY`, `enter`, `boat`) |
-| "But" 170.16 / "AI" 170.48 | one ship; AI on her bow | `D_BRIDGE.ai` | `TO_ONE` |
+| "But" 170.16 / "AI" 170.48 | one ship; AI on her bow. (sweep 10 r6) In 16:9 she grows as the lifeboats go, so the AI reads | `D_BRIDGE.ai` | `TO_ONE`, `ON_SLATE.one` (`s`, `oneX`, `oneIn`) |
 | "no" 171.72 / "second" 171.90 / "ship" 172.28 | the film freezes on "no", blisters, burns through, the lamp dies. (r3) The holes stop at `BURN_PEAK` 0.5 (charred, glowing edges stay round the rim; r2 burned to a full frame of pure white for half a second), the lamp behind is a cream `LAMP.peak` 0.42 and goes out from "ship" + `LAMP.hold`, so the frames before the cut are dark and the cut to the dark house is clean (r2 cut from a mid-grey frame: the audit's one-frame blend at 172.667) | none | `BLISTER_LEAD`, `BURN_THROUGH`, `BURN_PEAK`, `LAMP`, `BURN_END_AFTER_SHIP` |
 | ≈172.70 → 173.98 | the dark house: the booth port on fire, smoke rolling out, EXIT signs | none | `d-darkhouse.ts` |
 
@@ -319,6 +319,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 - **The newspaper's dye (sweep 10, round 4):** `today.ts` › `PAPER_TINT` (`tint: 'amber'`, `amt` 0.8: the same bath as the calendar before it and the tea table after; `tint: 'none'` is the neutral grey print it was).
 - **The official's left hand in 9:16 (sweep 10, round 4):** `d-desk.ts` › `REST_PALM_X_PORT` (m from the report to where his left palm rests on the leather; 0.36 is outside the tall frame, in front of his shoulder; 0.24, 16:9's, put four fingers on the frame's right edge). It comes in for the sweep on "Brushed" as before.
 - **The burn's centre:** `cart.frac([x, y])` in `bridge.ts` update (units; the ship's middle).
+- **Look: the cartoon's slate (sweep 10, round 6):** `d-cartoon.ts` › `SLATE` (`?alslate=0` on the studio URL or `--q '&alslate=0'` on a render is the cartoon on black, as before: byte-identical). The chalk layer is added over a board painted once per frame size in `Cartoon.paintBoard`: the slate's `tone`, `mottle` and `grain`; the eraser `smears` (`smear` = their strength); the rubbed-out `ghost` drawings (their shapes and places are the list `G` in `paintBoard`: keep them off the captions' band and the read-along); the lamp's `pool` per aspect (centre, radii, how dark the `edge` falls); the rails' thickness `rail` and tone `wood`; in 9:16 where the board's top and bottom edges sit (`port.y0`, `port.y1`), its chalk ledge (`port.ledge`) and the stick of chalk (`port.chalkX`); the chalk's `weight`. The chalk stops at the slate's edge (`Cartoon.end`). In 9:16 the read-along sits on the wall under the ledge: if `port.y1` goes up past 0.74, a two-line card touches the ledge at the camera's full push. What moved in `bridge.ts` to sit on the board is `ON_SLATE` (the dream balloon's size per aspect, the 1914 caption's top in 16:9, the AI on his board, the one ship's growth) with `CORNER.port.y` and `SINCLAIR_BOX_L`; the print's dye is `PRINT` (a pale sepia bath; `tint: 'none'` is the bare grey print it was).
 - **Where the read-along sits:** each section's `lyrics()` (16:9 one wide line, `width: 0.92, scale: 0.86`; 9:16 three short lines).
 - **The radio aside's dark ground (v3, 132.3):** `ASIDE_GROUND` at the top of `v3.ts` (`alpha` its darkness, `padX`/`padY`/`feather` its size in type sizes, `inS` its fade-in); its place follows `RADIO_PLACE`. If the kit's echo size or font changes, update `ECHO_SIZE` so the ground still fits the words.
 
