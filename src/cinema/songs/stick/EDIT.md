@@ -427,7 +427,7 @@ npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --w 1080 --h 1920 --ou
 
 | shot | what it does now | file | constants |
 |---|---|---|---|
-| intro I2 | "Fifteen-nineteen." in dark ink on the lit sand (`VOICES_ON_PAPER`) | `intro.ts` lyrics | — |
+| intro I2 | "Fifteen-nineteen." in dark ink on the lit sand (`VOICES_ON_PAPER`), the kit's pale pad under it turned down to a faint lift (7.70-9.47) | `intro.ts` lyrics | `I2_SCRIM` (0 no pad .. 1 the kit's white oval; QA on any tree: `&lyricscrim=0.3`) |
 | v1 S6 | the read-along's ground: the frame's foot darkens in `hud()` | `v1.ts`, `scrim.ts` | `S6_SCRIM` |
 | pre P1 | the cell's line sits lower, so the strip's line stacked over it isn't cut by the frame's top | `pre.ts` | `P1_LYRIC.cell`, `goneBy` in `lyrics()` |
 | ch1 S4 | the cards are unlit paper, so HOW stays black by the fire | `ch1.ts` | `CARDS_FLAT` |
