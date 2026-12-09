@@ -161,6 +161,11 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 - To hold another section's cut the same way, add its id to `HANDOFF.hold` and give its `lyrics()` hook the same off-frame return. `HANDOFF.lead` is the pull-in for every other cut (as before).
 - Known, the kit's: the chorus's card starts to rise 0.1 s before the verse's line may arrive, so in ch1's last two frames (56.53, 56.57) the card drifts up, and in 16:9 its top edge is past the frame for the last one.
 
+### Cuts: 16:9, "something smarter searching" has one cut (sweep 10, round 6; `sections/v3.ts`; critic 4's defect 6)
+- **`SEARCH_CUT_L`** (`v3.ts`; before: `&searchcut=0`). The line had three cuts in 0.9 s (the light rising behind the login screen, a 13-frame wide of the crossing at 108.37-108.80, the odometer). Now the first shot holds while the light gathers, crosses the BEFORE | AFTER line and leaves the frame's left, and the film cuts once to the odometer, where the light comes in from the right and the wheels lock under it.
+- **Where the cut falls:** `at` (0..1 of the crossing, from "searching" to the first wheel's lock, `SEARCH_LOCK_LEAD` after "Then"): 0.45 = 108.65. Later and the first shot holds on a page with no light; earlier and the light jumps back to the right on the cut. The odometer's move starts on the cut. 9:16 has its own single cut (`SEARCH_ROOM_P`).
+- Check 108.5-108.9 frame by frame in 16:9 and a 2 s clip (107.6-109.6).
+
 ### Framing: v2's last three shots keep a clean place for the card, 16:9 (sweep 10, round 4; `sections/v2.ts`; critic 4's defect 4)
 - **`END_CARD_L`** (before: `&v2card=0`). From "Crafted by the best" to "a single bolt" (74.5-81.3) the 16:9 card lay on the page's lower drawings (the Earth pin, the bolt, EARTH and the LINE HOME tag). Each framing in `endCam` now keeps more of the frame's height for the card (`low`): S6's opening (`near`: its `low`, the page y it centres on, the cm it frames), S6's whole page and S7's push (`wide`, `push`), S8's whole page and its low close (`all`, `close`, which replace `S8_ALL_L`'s `low` / `lowClose`).
 - The card still on a drawing: raise that framing's `low` by 0.02 at a time (the page gets smaller in the frame). 9:16 never reads it.
