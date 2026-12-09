@@ -211,6 +211,22 @@ Every close-up of the tower (ch1 BEAUTY 31.6–32.9, STACK 35.1–36.5, TAG 38.3
 - The wide shots keep `HERO_LOOK` (`glow`, `caseTint`): `heroCase(close)` in `ch-set.ts` picks between the two.
 - Keep the frame's mean brightness near the shots on either side (about 80 to 130 of 255; the close-ups sit at 95 to 125): that is what stops the choruses pumping. Check 32.3, 36.0, 39.5, 41.5, 88.4, 157.2, 165.0 in both aspects, and a clip across 31.3–33.3.
 
+## Look: the pre-chorus kitchen (70.35–77.94; sweep 10 round 6)
+
+One block, `KITCHEN` at the top of `sections/pre-kitchen.ts`; `&kitchen=0` shows the before (a flat canvas of coloured squares in shade, a cream slab, plain cylinders, a bare light card); look-dev `&kitchen=amb:0.2,sun:0.3,gloss:0.2,top:0.3,counter:C8BAAA,front:0.5,chipMix:0.3,exposure:0.95` tries values in one probe.
+
+| to change | where |
+|---|---|
+| the tiles: size, grout width, the pillowed edge, how far each tile leans off the wall, the share of blush and mint tiles, the colours | `KITCHEN.tile` (`size`, `grout`, `bevel`, `tilt`, `accents`, `base`, `pink`, `mint`, `groutColor`) |
+| the room's light on the wall, the slatted patch of sun (where, how big, how many slats a metre, its lean), how much dimmer the wall is up high | `KITCHEN.wash` (`amb`, `left`, `top`, `sun`, `sunAt`, `sunSize`, `slats`, `slope`, `edge`, `color`) |
+| the glaze's soft window reflection | `KITCHEN.gloss` (`k` = 0 for none) |
+| the counter's stone, its terrazzo chips and grain, the props' dark on it, the bounce toward the lens | `KITCHEN.counter` (`color`, `rough`, `sheen`, `chip`, `chipShare`, `chipMix`, `speck`, `contact`, `front`) |
+| which props stand on the counter and where their dark falls | `W.kitchen.contacts([...])` in `pre.ts` `update`; the clipboard's foot: `CARD_FOOT` |
+| the jars' lids and labels, the window's frame and sill | `KITCHEN.jars`, `KITCHEN.window` (false = bare) |
+| the section's exposure with the new set | `KITCHEN.exposure` (x `GRADE.exposure` in `pre.ts`) |
+
+Keep in mind: the read-along here is dark ink on a pale scrim (the kit's `paper` theme). The scrim shows as an oval on stone much darker than itself, so the counter under the line stays light (`counter.color`, `counter.front`); check 73.7 in 9:16 after any change to them. Everything in the set is a function of world position only: nothing moves, so nothing can shimmer except through the camera's own slow creep (clips `out/review/mv10/05/clips/r6-kitchen-*.mp4`).
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.
@@ -305,7 +321,7 @@ The tag on the key reads `OUTRO.tag` in the outro (GOT: ????).
 - `sections/v2-stork.ts`: `makeBundle` (the cloth bundle), `FrontDoor` (the NO DELIVERIES sign and the hook for the pill pack), and the old sculpted `Stork` (unused fallback).
 - `sections/v2-hud.ts`: builder C's HUD (`slate`, `chip`, `tagLine` (a leader to a 3D point, clamped ≥ 64 px from the edges), `ledger` (portrait shot I's TRAINED FOR → GOT list)).
 - `sections/pre.ts`: the pre-chorus's two shots (packet choreography `packetPose`, cameras, light, the two cones, the tag and the heart).
-- `sections/pre-kitchen.ts`: the kitchen counter (`Kitchen`: counter, tiles, the window, jars, the cone stand), `IcedCoffee`, `Heart`.
+- `sections/pre-kitchen.ts`: the kitchen counter (`Kitchen`: counter, tiles, the window, jars, the cone stand), `IcedCoffee`, `Heart`. The set's look is the `KITCHEN` block at its top (see "Look: the pre-chorus kitchen").
 - Heroes (shared, API in each header): `heroes/ic-gacha.ts` (EVOLUTION's capsule machine, `Capsule`), `heroes/ic-peacock.ts` (the peacock, `PeacockFeather`; also used by builders A and E), `heroes/ic-knowcare.ts` (the KNOW/CARE card; also builder D's v3), `heroes/ic-props.ts` (`SweetenerPacket`, `GrainStream`, `Chili`, `PillPack`; also builder A's ch2 doors), `heroes/ic-studio.ts` (`studioEnv` reflection maps 'day' / 'warm' / 'jungle', candy / jelly / chrome / glass / satin materials, canvas label helpers).
 - Uses: builder A's `heroes/ic-tag.ts` (every TRAINED FOR → GOT tag) and `heroes/ic-scoop.ts` (the pre's two cones, `Tower`), builder B's `heroes/ic-musicbox.ts` (`ConeFigurine`, the winking cone on the last pedestal).
 

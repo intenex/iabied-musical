@@ -11,7 +11,7 @@ import { Tower, scoopReady } from '../../../heroes/ic-scoop.ts';
 import { ShelfTag, tagReady, swing } from '../../../heroes/ic-tag.ts';
 import { IC } from '../palette.ts';
 import { Rig } from './v2-set.ts';
-import { Kitchen } from './pre-kitchen.ts';
+import { Kitchen, KITCHEN } from './pre-kitchen.ts';
 import { preTimes, type PreTimes } from './v2-time.ts';
 import { slate } from './v2-hud.ts';
 import { SHARED, PRE, PROPS } from '../copy.ts';
@@ -76,6 +76,9 @@ const CARD_SCALE = 0.13;
 const CONE_SCALE = 0.033;
 /** turn the mint cone so its chocolate chips sit at the back */
 const CONE2_YAW = 2.4;
+/** the clipboard's contact with the counter: its foot's offset in z from the board's centre, half-width as a share of
+ *  the board's, and depth (m) (the dark itself is KITCHEN.counter.contact in pre-kitchen.ts) */
+const CARD_FOOT = { dz: 0.026, rx: 0.56, rz: 0.028 };
 /** grade */
 const GRADE = { exposure: 0.92, bloom: 0.14, bloomRadius: 0.6, halation: 0.1, vignette: 0.5, grain: 0.045, contrast: 1.12, saturation: 1.08 };
 
@@ -255,6 +258,7 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     cin.scene.background = new THREE.Color(0x2a1c16);
     Object.assign(cin.grade, GRADE);
+    if (KITCHEN.on) cin.grade.exposure = GRADE.exposure * KITCHEN.exposure;
     W.kitchen.update(t);
     const p1 = s === 'P1';
     // ---- P1: the packet, the highlighter, the pour, card 1
@@ -315,6 +319,13 @@ const section: CinemaSection = {
       });
       W.card2.pose({ t, know: strokeP(t, T.know2 - KNOW_LEAD), care: strokeP(t, T.care2 - CARE_LEAD, KC.crossDur), strokes: { knowAt: T.know2 - KNOW_LEAD, knowDur: KC.tickDur, careAt: T.care2 - CARE_LEAD, careDur: KC.crossDur } });
     }
+    // each standing prop's soft dark on the counter (the packet's goes as it lifts)
+    const cardFoot = (x: number) => ({ x, z: P_CARD.z - 0.02 + CARD_FOOT.dz, rx: KC.w * CARD_SCALE * CARD_FOOT.rx, rz: CARD_FOOT.rz, a: 1 });
+    W.kitchen.contacts(
+      p1
+        ? [{ x: P_GLASS.x, z: P_GLASS.z, rx: 0.058, rz: 0.052, a: 1 }, { x: P_PACKET.x, z: P_PACKET.z + 0.006, rx: SW.w * 0.62, rz: 0.02, a: 0.9 * (1 - pp.lift) }, cardFoot(P_CARD.x)]
+        : [{ x: P_CONES.x, z: P_CONES.z, rx: 0.1, rz: 0.05, a: 0.9 }, cardFoot(P_CARD2_X)],
+    );
     light(sub);
     camera(ctx, s, t, sub.frameT);
   },
