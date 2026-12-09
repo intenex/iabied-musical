@@ -156,6 +156,8 @@ JUNE:  [soft] That's the thing about the future, Felix.
 
 **book-03 (The Greenhouse), 2026-12-06:** script v2 for the user's review (`show/seedance/03/SCRIPT.md`): Felix's sandwich becomes the training example ("peanut butter and…": the untrained first guess is "giraffe", and a program nudges every number toward "jelly", from Ch. 2's recipe), and June turns her succulent toward him on "You build the greenhouse. Nobody builds the plant." The button ("Once upon a…" / "Time." / "You're a chatbot.") is unchanged. 17 shots over 7 windows (`show/seedance/03/shots.json`, edit map `show/seedance/03/EDIT.md`); batch in `~/Downloads/seedance/book-03/`, run sheet `out/seedance/03/batch.html`. Next: when the takes are downloaded, the same intake, review and stitch as book-01.
 
+**book-03 (The Greenhouse), 2026-12-08:** all 17 takes filed and judged (`show/seedance/03/takes.jsonl`). Test cut 2 is `out/seedance/03/greenhouse-test.mp4`: 68.4 s, every line once, in order (`show/seedance/03/edit.json`). It opens on the wide, June's singles carry her explanation, the two-shot shows her lifting the succulent, and five cuts take their sound from the speaker's take, so each sentence keeps one voice. No take shows the Prologue's doorway frame. Next: the user's verdict on the cut and on script v2.
+
 **book-05 (The Freezer), 2026-12-07:** script v2 for the user's review (`show/seedance/05/SCRIPT.md`). Four lines change so a first-time viewer can follow it:
 - "Mine says please" names the chatbot.
 - "comes out sideways" becomes "Nobody watching cavemen pick berries would have guessed ice cream." (ch. 4's hard call).

@@ -48,7 +48,9 @@ Pass 1 (1-9) is one shot per window plus two inserts, enough to cut the whole sc
 - **Change a line:** the lines are in the shot's `beats` (quoted) and its `lines` list; every shot of that window carries them. The script is `SCRIPT.md`; the master script is `show/book/03-the-greenhouse.md`.
 - **Retry one shot with a change:** edit that shot's `camera`, `props` or `beats` in `shots.json`, then `python3 tools/seedance/batch.py 03` (or `card.py 03 <shot>`); take numbers come from the ledger.
 - **Keep every prompt under 2,000 characters** (`batch.py` flags longer ones). The table props text is shared by most shots, so trimming it trims them all.
-- **If a take dissolves into June in the doorway:** the `kitchen` ref is the Prologue's first frame (June at the door with her box). Swap it for `kitchen-tonight` (both seated, nobody at the door; added by book-04) in that shot's `refs`. Test cut 1's 11 takes don't show it (every frame's SSIM against kitchen.jpg is 0.22 or less).
+- **If a take dissolves into June in the doorway:** the `kitchen` ref is the Prologue's first frame (June at the door with her box). Swap it for `kitchen-tonight` (both seated, nobody at the door; added by book-04) in that shot's `refs`. None of the 17 takes shows it (every frame's SSIM against kitchen.jpg is 0.29 or less).
+- **A cutaway keeps the speaker's voice:** give the cut `"audio_file"` (the speaker's take) and `"audio_in_frame"`, so the picture shows the listener while the sentence keeps one voice. Test cut 2 does this five times (the succulent insert, Felix's "Go on." and sandwich look in w04, his snort in w05, his face under June's last line in w06).
+- **Takes that end mid-word:** w01-a's "fix the line." runs past the take's end, so the cut takes that sentence from w01-b. w06-a's "why." ends right at the take's end, so its sound runs 0.4 s into stitch.py's silent padding before w07.
 - **The end:** cut out on June's "You're a chatbot." and Felix's frozen face, into No. 03's typewriter ("Once upon a ti—").
 
 ## Render the test cut
@@ -63,3 +65,20 @@ Run `python3 tools/seedance/stitch.py show/seedance/03/edit.json out/seedance/03
 The cut (`show/seedance/03/edit.json`, 70.1 s) uses all 11 and plays every line of script v2 once, in order:
 sandwich insert, Felix, insert, Felix (w01, the insert hides w01-b's repeated "Somebody wrote it."); June, a Felix cutaway, June (w02, the take's 4 s pause cut to about 2 s); Felix, the succulent insert, a Felix cutaway, the insert (w03); Felix's singles for w04 to w06; two-shot, June, Felix frozen (w07).
 Known problems: w04 to w06 are 30 s of Felix's face with June off-screen for her explanation and "And it talks", until w04-a, w05-a and w06-a arrive; each take has its own voices; Felix makes the sandwich at the table, not the counter, and the open jelly toast of w01 to w03 is a whole sandwich from w04.
+
+## Test cut 2 (2026-12-08)
+
+All 17 shots are in (Seedance 2, 720p, 24 fps, from the user's FaceLoom agent). `hear.py` matched each of the six new pass-1 clips to its own shot (recall 0.95 to 1.0). None has a cut of the model's own, and none shows the Prologue's doorway frame.
+The cut (`show/seedance/03/edit.json`, 20 cuts, 68.4 s) uses 16 takes (w03-b is unused). Whisper hears every line of script v2 once, in order. Loudness is -21.3 LUFS.
+
+| window | picture | sound |
+|---|---|---|
+| w01 | sandwich insert; the wide (Felix at the counter, June at the table) for the first three lines; Felix's single for "It does something weird…" | each take's own |
+| w02 | two-shot over June ("What line?", Felix's answer); June's single ("There isn't one. Nobody wrote it.") | own |
+| w03 | two-shot over June: Felix's lines, she lifts the succulent, "You build the greenhouse."; the succulent insert, a leaf lights up | w03-a throughout |
+| w04 | Felix ("Go on."); June's single; Felix looks at his sandwich ("peanut butter and…"); June | w04-a throughout |
+| w05 | two-shot across the table ("giraffe"); Felix snorts mid-bite; two-shot | w05-a throughout |
+| w06 | Felix ("And?"); June's close-up ("And it talks." / "Nobody wrote that."); Felix's worried face under her last line | w06-b, then w06-a |
+| w07 | as in test cut 1: two-shot, June, Felix frozen | own |
+
+Known problems: each take still has its own voices, so June and Felix sound a little different from window to window (and within w01 and w02). Felix stands at the counter in w01-a and w03-a, but at a table in w01-b. The open jelly toast of w01 to w03 is a whole sandwich from w04.
