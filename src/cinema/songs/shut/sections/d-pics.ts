@@ -514,6 +514,15 @@ export const ANY_WEST: { band: number; seamU: number; seamP: number; pair: [numb
  * aisle (that seam doesn't line up with CATS | DOGS's above), the answers on the two sides' colours
  */
 export const PIZZA = { qBand: 1, aBand: 0, seamU: 0.755, seamP: 0.75, q: [INK.gold, INK.black] as [Ink, Ink] };
+/**
+ * 9:16's MIDDLE TIER OF THE DISPUTES (sweep 10, round 6, second run; `&sdtea=0` shows the before). The pineapple
+ * question runs across the whole slice, nineteen characters: in a phone frame its letters were about 12 px tall and
+ * could not be read at all (the critic's rows 5 and 6), between CATS | DOGS and YES | NO, which read. 9:16's slice
+ * now carries a third plain dispute there instead, one side a half as the tiers above and below it: `pair` of
+ * SHARED.disagree.anything (4 TEA | 5 COFFEE, the pair the rest of the bowl already holds), split at the aisle
+ * nearest `seamP`. The pineapple question stays 16:9's.
+ */
+export const ANY_MID_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdtea') !== '0', pair: [4, 5] as [number, number], seamP: 0.742 };
 /** the short disputes round the rest of the bowl (pairs of SHARED.disagree.anything) */
 const ANY_ROUND = [0, 4, 6];
 
@@ -559,7 +568,8 @@ export function anythingInks(cards: CardSection, V: WestRegions = westRegions(fa
   }
   // the west stand's three big disputes (over the patchwork there)
   const sx = V.portrait ? '-p' : '';
-  for (const D of ANY_WEST) {
+  const midP = V.portrait && ANY_MID_P.on;
+  for (const D of midP ? [...ANY_WEST, { band: PIZZA.qBand, seamU: ANY_MID_P.seamP, seamP: ANY_MID_P.seamP, pair: ANY_MID_P.pair }] : ANY_WEST) {
     const seam = aisleNear(D.band, V.portrait ? D.seamP : D.seamU).u;
     const v = bandV(D.band);
     const from = cardsEye(0.75);
@@ -574,7 +584,7 @@ export function anythingInks(cards: CardSection, V: WestRegions = westRegions(fa
     const m = cards.regionMap(R);
     for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
   };
-  word({ u0: V.u0, u1: V.u1, ...bandV(PIZZA.qBand), from, name: `d-pizza-q${sx}` }, PIZZA.qBand, D_BRIDGE.pizza.q, PIZZA.q[0], PIZZA.q[1]);
+  if (!midP) word({ u0: V.u0, u1: V.u1, ...bandV(PIZZA.qBand), from, name: `d-pizza-q${sx}` }, PIZZA.qBand, D_BRIDGE.pizza.q, PIZZA.q[0], PIZZA.q[1]);
   const pseam = aisleNear(PIZZA.aBand, V.portrait ? PIZZA.seamP : PIZZA.seamU).u;
   word({ u0: V.u0, u1: pseam, ...bandV(PIZZA.aBand), from, name: `d-pizza-y${sx}` }, PIZZA.aBand, D_BRIDGE.pizza.yes, SIDE.a, INK.white);
   word({ u0: pseam, u1: V.u1, ...bandV(PIZZA.aBand), from, name: `d-pizza-n${sx}` }, PIZZA.aBand, D_BRIDGE.pizza.no, SIDE.b, INK.white);
