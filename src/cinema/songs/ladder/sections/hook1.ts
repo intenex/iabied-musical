@@ -8,7 +8,8 @@ import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
-import { hookLadder, hookSteps, hookFar, type HookPlan } from './b-hook.ts';
+import { hookLadder, hookSteps, hookFar, hookFoot, HOOK_FOOT, type HookPlan } from './b-hook.ts';
+import { CompanySign } from '../../../heroes/ld-signs.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { ease, dip, kickAt } from './cam.ts';
 
@@ -111,6 +112,8 @@ let hero: Ladder;
 let echo: Ladder;
 let climber: Figure;
 let echoClimber: Figure;
+/** the company's signs under the hero's and the echo tower's foot platforms (9:16's FOOT_SHOTS) */
+const footSigns: CompanySign[] = [];
 
 type Cam = { p: [number, number, number]; tg: [number, number, number]; fov: number; ap: number; focus?: number };
 
@@ -121,6 +124,23 @@ type Cam = { p: [number, number, number]; tg: [number, number, number]; fov: num
  *  `x` and `d0` equal to the end of 'step' (a different angle this close to it would read as a jump cut: the first try
  *  jumped 97 px in one frame). Climber or plate cut: raise `d` */
 const LIST_P = { x: -2.4, d0: 11.6, d: 12.1, rise: 0.3 };
+
+/** 9:16, THE FOOT IN FRAME (sweep 10, round 7; b-hook HOOK_FOOT; `&hookfoot=0` = the lenses as they were, no sign).
+ *  Ladder-local metres: the foot platform is y 0, the roof y -3.6; the company's sign hangs between them (y -2.9 to
+ *  -1.6, about 4.6 m wide, centred under the ladder).
+ *   echo   the old lens moved `back` m straight back along its line of sight and down to `y` (+ `rise` over the shot)
+ *   totem  'step' and 'list' as ONE front-on lens in one slow move: at `x`, `y` (+ `rise`), `d` m out (+ `back`),
+ *          aimed at `aimX`, `aimY` (+ `rise`): the PAYOUT column, the ladder, the TOP RUNG? column, the sign under
+ *          them and the wet roof, all whole. A plate cut at the left or right edge: raise `d`. More roof: lower `aimY`
+ *   x5     the crane starts at `y` and rises `rise` (it was 1.4 and X5_RISE): the frame's lower edge stays on the
+ *          foot platform, the arrows chase up the tall frame */
+const FOOT_P = {
+  echo: { back: 3.0, y: -0.5, rise: 0.4 },
+  totem: { x: -1.2, y: 0.5, rise: 0.5, d: 17.0, back: 0.4, aimX: -1.2, aimY: 2.0, fov: 52 },
+  x5: { y: 3.9, rise: 0.6 },
+};
+/** the shots that hold the foot: the company's signs (the hero's and the echo tower's) are lit in these, 9:16 only */
+const FOOT_SHOTS = ['echo', 'step', 'list'];
 
 /** S1..S9 by frame time */
 function shotId(ft: number) {
@@ -138,6 +158,7 @@ function shotId(ft: number) {
 
 /** the camera for a shot at time t, in the HERO ladder's local metres */
 function camera(id: string, t: number, portrait: boolean, end: number): Cam {
+  const foot = hookFoot(portrait);
   const W4 = hero.payoutW[3];
   const hw = LADDER.width / 2;
   const plate4x = -(hw + LADDER.plateGap) - W4 / 2;
@@ -150,15 +171,23 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       // (9:16: from further left, 19° off the row line, so the hero and tower 4 both fit the narrow frame)
       const p: [number, number, number] = portrait ? [-10, 1.6 + 0.5 * e, 5] : [-5.2, 1.6 + 0.5 * e, 9.8];
       const d = portrait ? [9.45, 0.9, -3.25] : [7.66, 0.9, -6.43];
+      if (foot) {
+        const F = FOOT_P.echo;
+        const k = F.back / Math.hypot(d[0], d[2]);
+        const q: [number, number, number] = [p[0] - d[0] * k, F.y + F.rise * e, p[2] - d[2] * k];
+        return { p: q, tg: [q[0] + d[0], q[1] + d[1], q[2] + d[2]], fov: 56, ap: AP.wide };
+      }
       return { p, tg: [p[0] + d[0], p[1] + d[1], p[2] + d[2]], fov: portrait ? 56 : 38, ap: AP.wide };
     }
     case 'step': {
+      if (foot) return footTotem(t);
       const e = easeInOutCubic(seg(t, 31.4, T.climb[1]));
       return portrait
         ? { p: [-2.4, 1.5 + 0.6 * e, 12.2 - 0.6 * e], tg: [-2.4, 2.7 + 0.6 * e, 0], fov: 52, ap: AP.wide }
         : { p: [-1.1, 1.5 + 0.7 * e, 8.6 - 0.5 * e], tg: [-1.0, 2.2 + 0.7 * e, 0], fov: 36, ap: AP.wide };
     }
     case 'list': {
+      if (foot) return footTotem(t);
       const e = smooth(seg(t, T.climb[1], T.climb[2]));
       return portrait
         ? { p: [LIST_P.x, 2.1 + LIST_P.rise * e, LIST_P.d0 + (LIST_P.d - LIST_P.d0) * e], tg: [LIST_P.x, 3.3, 0], fov: 52, ap: AP.wide }
@@ -182,7 +211,7 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     }
     case 'x5': {
       // climb with the chaser's head: arrow k sits between plate k and k+1
-      const y = 1.4 + X5_RISE * ease(t, T.every[0] - X5_LEAD, T.every[T.every.length - 1] + X5_LAND);
+      const y = (foot ? FOOT_P.x5.y : 1.4) + (foot ? FOOT_P.x5.rise : X5_RISE) * ease(t, T.every[0] - X5_LEAD, T.every[T.every.length - 1] + X5_LAND);
       // (9:16, sweep 9 critic #2: from 9.6 m the column's $ and first digits ran off the left edge, so on "five times
       //  more" it read 250,000,000,000 twice; now X5_P holds every lit number whole, as hook 2's R7 does)
       return portrait
@@ -217,6 +246,14 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     }
   }
   return { p: [0, 2, 8], tg: [0, 2.5, 0], fov: 40, ap: AP.wide };
+}
+
+/** 9:16 'step' and 'list' with the foot in frame (FOOT_P.totem): one lens, one min-jerk move across both shots */
+function footTotem(t: number): Cam {
+  const F = FOOT_P.totem;
+  const e = ease(t, T.fifty - FIFTY_LEAD, T.climb[2]);
+  const p: [number, number, number] = [F.x, F.y + F.rise * e, F.d + F.back * e];
+  return { p, tg: [F.aimX, F.aimY + F.rise * e, 0], fov: F.fov, ap: AP.wide, focus: Math.hypot(p[2], p[1] - 2.5) };
 }
 
 /** what each shot focuses on (world): the subject, not the look-at point */
@@ -256,6 +293,15 @@ const section: CinemaSection = {
     climber = new Figure({ role: 'climber', name: SHARED.companies[HERO_CO].name, ladder: hero, seed: 11, light: CLIMBER_LIGHT });
     echoClimber = new Figure({ role: 'climber', name: SHARED.companies[ECHO_CO].name, ladder: echo, seed: 12, poses: ['stop', 'climbL', 'climbR'] });
     ctx.group.add(climber.group, echoClimber.group);
+    // the companies' signs at the towers' feet, as the intro hangs them (tower i wears companies[i], seed i)
+    footSigns.length = 0;
+    for (const i of [HERO_TOWER, ECHO_TOWER]) {
+      const c = SHARED.companies[i];
+      const s = new CompanySign({ name: c.name, sub: 'sub' in c ? c.sub : undefined, seed: i, light: HOOK_FOOT.sign });
+      s.group.visible = false;
+      night.tower(i).footFrame.add(s.group);
+      footSigns.push(s);
+    }
   },
   update(ctx, sub: SubFrame) {
     const { cin } = ctx;
@@ -300,6 +346,13 @@ const section: CinemaSection = {
     contactCheck('hook1/climber', t, () => climber.spheres(), () => hero.contactBoxes(cl.rung - 1, cl.rung + 3));
     const ec = climbAt(ft, es, { from: 1, settle: 0.7 });
     echoClimber.update(cin, t, { ft, pose: ec.pose, motion: ec.motion, ladder: echo, rung: ec.rung, master: boomBack(ft, T.boom, T.nobody2, 37, ec.rung * BACK.step) });
+
+    // the companies' signs: lit where a 9:16 shot holds the foot (FOOT_SHOTS), out of the scene everywhere else
+    const footOn = hookFoot(cin.portrait) && FOOT_SHOTS.includes(id);
+    for (const s of footSigns) {
+      s.group.visible = footOn;
+      if (footOn) s.update(ft, { cin });
+    }
 
     // the night: the cloud sits a few rungs above the top lit rung; it closes a notch per "dark" in S5
     let cloudLocal = 5 + 3.2;
