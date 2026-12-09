@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SHARED } from '../copy.ts';
 import { LD } from '../palette.ts';
-import { NeonSign, neonFrame, ldSurface, strike, unstrike, sputter, flicker } from '../../../heroes/ld-neon.ts';
+import { NeonSign, neonFrame, ldSurface, strike, unstrike, sputter, flicker, LD_U, LD_GLSL } from '../../../heroes/ld-neon.ts';
 import { WorkLamp, lampOn } from '../../../heroes/ld-signs.ts';
 
 /**
@@ -66,6 +66,63 @@ export const BOARD = {
  *   power  × the lamp's own power (2 × scale²)
  */
 export const LAMPS = { land: [-2.7, 0, 2.7], port: [-1.2, 1.2], scale: 1.6, up: 0.28, power: 2.4 };
+
+/**
+ * THE LAMPS' POOLS (sweep 10 round 6; critic 4's fourth gap: "three lamps glow and cast nothing"). Each lamp is a
+ * point light on the night's model, 1.2 m out from the face at the world ladder's scale, so the three of them were
+ * one even faint wash: no shape under any lamp, and at five times the power only a milky board. A shaded lamp
+ * throws a cone: so each lamp now draws its own pool on the painted face (an additive sheet 2 mm over it, through
+ * the face's own paint, so the seams, the rivets, the rust and the pinstripe are what is lit): brightest a
+ * forearm under the top edge, falling off down the face, cut off by the shade's rim to the sides, three scallops
+ * with the dark between them. It follows the lamps' level (out on "Climb down."). `?lamppool=0` = none.
+ *   gain   the pool's brightness (the dial)
+ *   tilt   how far the shade leans in toward the face (0 = straight down; the cone's axis is (0, -1, -tilt))
+ *   inner  inside this angle off the axis (degrees) the pool is full
+ *   outer  past this angle the shade cuts it off (a soft rim between the two)
+ */
+export const LAMP_POOL = { gain: 4, tilt: 0.3, inner: 26, outer: 52 };
+const lampPoolOn = () => !(typeof location !== 'undefined' && location.search.includes('lamppool=0'));
+const rad = (d: number) => (d * Math.PI) / 180;
+function lampPoolMat(map: THREE.Texture, bulbs: THREE.Vector3[]) {
+  const at = [0, 1, 2].map((i) => (bulbs[i] ?? new THREE.Vector3(0, 1e4, 1)).clone());
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...LD_U,
+      uMap: { value: map },
+      uLamp: { value: at },
+      uAxis: { value: new THREE.Vector3(0, -1, -LAMP_POOL.tilt).normalize() },
+      uCol: { value: new THREE.Color(LD.workLamp) },
+      uPool: { value: new THREE.Vector3(LAMP_POOL.gain, Math.cos(rad(LAMP_POOL.inner)), Math.cos(rad(LAMP_POOL.outer))) },
+      uLevel: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv; varying vec3 vL; varying vec3 vW;
+      void main(){
+        vUv = uv; vL = position;
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${LD_GLSL}
+      uniform sampler2D uMap; uniform vec3 uLamp[3]; uniform vec3 uAxis, uCol, uPool; uniform float uLevel;
+      varying vec2 vUv; varying vec3 vL; varying vec3 vW;
+      void main(){
+        float e = 0.0;
+        for(int i = 0; i < 3; i++){
+          vec3 v = vec3(vL.xy, 0.0) - uLamp[i];
+          float d2 = dot(v, v); float d = sqrt(d2);
+          // the shade's cone, then a point light's cosine and inverse square on the face
+          e += smoothstep(uPool.z, uPool.y, dot(v / d, uAxis)) * (uLamp[i].z / d) / d2;
+        }
+        vec3 col = uCol * texture2D(uMap, vUv).rgb * (e * uPool.x * uLevel);
+        gl_FragColor = vec4(col * ldTrans(vW), 1.0);
+      }`,
+  });
+}
 
 /**
  * THE BOARD'S FACE (sweep 7): the sign can's painted steel, so the lamps have something to light: graphite-blue
@@ -181,6 +238,7 @@ function paintFace(w: number, h: number, panels: number, seed: number) {
 
 interface Board {
   lamps: WorkLamp[];
+  pool?: THREE.ShaderMaterial;
   sign: NeonSign;
   group: THREE.Group;
   easyChip: number[];
@@ -272,7 +330,8 @@ function build(portrait: boolean, idp: string): Board {
   rail.position.set(0, B2.h / 2 + 0.12, -0.05);
   group.add(rail);
   // the painted face (FACE) over the can's front
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(B2.w, B2.h), ldSurface({ color: '#ffffff', map: paintFace(B2.w, B2.h, portrait ? FACE.panels.port : FACE.panels.land, portrait ? 23 : 17), rough: FACE.rough, wet: FACE.wet }));
+  const paint = paintFace(B2.w, B2.h, portrait ? FACE.panels.port : FACE.panels.land, portrait ? 23 : 17);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(B2.w, B2.h), ldSurface({ color: '#ffffff', map: paint, rough: FACE.rough, wet: FACE.wet }));
   face.position.z = 0.002;
   group.add(face);
   // the lamps over the face (LAMPS): the arm's wall plate lands on a post standing on the rail (z −0.05)
@@ -290,7 +349,16 @@ function build(portrait: boolean, idp: string): Board {
     group.add(post);
     lamps.push(lp);
   }
-  return { lamps, sign: s, group, easyChip, stmtWords: st.words, hardChip, hardGlyphs: hc.text.glyphs, when: wh.tubes, all };
+  // each lamp's pool on the face (LAMP_POOL)
+  let pool: THREE.ShaderMaterial | undefined;
+  if (lampPoolOn() && LAMP_POOL.gain > 0) {
+    pool = lampPoolMat(paint, lamps.map((lp) => lp.group.position.clone().add(lp.bulbAt)));
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(B2.w, B2.h), pool);
+    sheet.position.z = 0.004;
+    sheet.renderOrder = 1;
+    group.add(sheet);
+  }
+  return { lamps, pool, sign: s, group, easyChip, stmtWords: st.words, hardChip, hardGlyphs: hc.text.glyphs, when: wh.tubes, all };
 }
 
 export class Verdict {
@@ -349,6 +417,7 @@ export class Verdict {
     // the lamps: lit from the board's first frame, out on "Climb down."
     const lamp = lampOn(ft, -1e9, off) * (o.master ?? 1);
     for (const lp of b.lamps) lp.setLevel(lamp);
+    if (b.pool) b.pool.uniforms.uLevel.value = lamp;
     const other = this.portrait ? this.boards.land : this.boards.port;
     for (const lp of other.lamps) lp.setLevel(0);
   }

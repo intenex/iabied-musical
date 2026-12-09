@@ -13,7 +13,7 @@ import { sputterCalm, NeonSign, neonFrame } from '../../../heroes/ld-neon.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
-import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
+import { hookLadder, hookSteps, hookFar, TOP_LAG, type HookPlan } from './b-hook.ts';
 
 /**
  * HOOK 2 (87.89–112.83, builder B): THE RACE. Eight towers along the rooftops (A's row), eight companies, eight
@@ -47,6 +47,10 @@ import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
 /** the eight towers of A's row (0..7 left to right); the close shots are on HERO's ladder (AI CORP., the boss's own) */
 const N = 8;
 const HERO = 3;
+/** the shots that take b-hook's HOOK_FAR (the city's windows under the horizon, the boards' glow in the rain): the
+ *  frontal shots on the lit boards, 87.9-99.7 and 'race'. The tunnel, the dark row, the tops and the black keep
+ *  their own night */
+const FAR_SHOTS = ['row', 'fifty', 'pair', 'file', 'past', 'race'];
 const PAIR = 4;
 /** R2 (16:9): the aim's height (ladder-local): the near climber whole under the read-along */
 const PAIR_AIM = 4.3;
@@ -448,7 +452,7 @@ const section: CinemaSection = {
     // (R6: more haze and the city's glow up, so the row fades into the rain with distance and the cloud's underside
     //  reads as a lid over every column, coming down on each "dark")
     const dr = id === 'darkrow';
-    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: dr ? DARKROW.haze : HAZE, glow: dr ? DARKROW.glow : 1, cloudLit: id === 'tops' ? TOPS.lid : id === 'tunnel' ? TUNNEL_LID : 1 });
+    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: dr ? DARKROW.haze : HAZE, glow: dr ? DARKROW.glow : 1, cloudLit: id === 'tops' ? TOPS.lid : id === 'tunnel' ? TUNNEL_LID : 1, ...(FAR_SHOTS.includes(id) ? hookFar(cin.portrait) : {}) });
 
     const g = cin.grade;
     // in the black the eye opens up: only the sputtering `??` is there to see

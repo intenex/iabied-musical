@@ -45,7 +45,7 @@
   "Top rung?": "最顶一级？",
   "SMARTER AI": "AI更聪明",
   "EVERY RUNG PAYS ×{n}": "每一级报酬 ×{n}",
-  "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG {n})": "第{1}级之后：继续 ×{2} （我们算的；书里只写到第{3}级）",
+  "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC)": "第{1}级之后：继续 ×{2} （我们自己算的）",
   "MORE THAN THE WHOLE WORLD EARNS IN A YEAR": "超过全世界一年的收入",
   "{n}% SURE I CAN TAME IT": "{n}%把握驯服它",
   "{n} IN {n}: IT KILLS EVERYONE": "{2}分之{1}：它杀光所有人",

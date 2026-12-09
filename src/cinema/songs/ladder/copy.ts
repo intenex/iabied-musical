@@ -81,7 +81,8 @@ export const SHARED = {
     /** the gold chaser arrow (hooks; src: book: five times as much at every rung but the top) */
     times5: 'EVERY RUNG PAYS ×5',
     /** the enamel plate beside rungs 5–10 (hook 2, the loop, hook 3; src: brief › Facts: our arithmetic, not the book) */
-    extrapolation: 'PAST RUNG 4: ×5 AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG 4)',
+    // round 6b: it read "(OUR ARITHMETIC; THE BOOK STOPS AT RUNG 4)", and the song never names a book (critic 4)
+    extrapolation: 'PAST RUNG 4: ×5 AGAIN (OUR ARITHMETIC)',
     /** beside rung 7 (hook 3; src: brief › Facts, outside fact: world GDP was roughly $105–110 trillion a year in 2023–24) */
     worldEarns: 'MORE THAN THE WHOLE WORLD EARNS IN A YEAR',
   },
