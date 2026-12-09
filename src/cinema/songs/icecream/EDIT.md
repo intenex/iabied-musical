@@ -227,6 +227,19 @@ One block, `KITCHEN` at the top of `sections/pre-kitchen.ts`; `&kitchen=0` shows
 
 Keep in mind: the read-along here is dark ink on a pale scrim (the kit's `paper` theme). The scrim shows as an oval on stone much darker than itself, so the counter under the line stays light (`counter.color`, `counter.front`); check 73.7 in 9:16 after any change to them. Everything in the set is a function of world position only: nothing moves, so nothing can shimmer except through the camera's own slow creep (clips `out/review/mv10/05/clips/r6-kitchen-*.mp4`).
 
+## Look: the cut into the kitchen, eased (69.5–71.35; sweep 10 round 6)
+
+The diagram shot (69.28–70.35) is one second of a near-black showroom before the cream kitchen. Two blocks share one flag, `&cutease=0` (the before: a jump of 0.29 of the frame's luminance in 16:9, 0.36 in 9:16; now 0.12 and 0.17). Look-dev: `&cutease=halo:3.4,grow:3.6,exp:1.15,expP:1.5,color:FFA8A0,from:0.6,fromP:0.52,dur:1`.
+
+| to change | where |
+|---|---|
+| when the showroom's glow starts to rise (a share of the shot) and how long past the cut it would run (so it is still rising at the cut) | `I_RISE.from`, `I_RISE.past` in `sections/v2.ts` |
+| the glow behind the machine at the cut: x its brightness, x its size, its colour. Above about x 5 its core goes flat and it gets an edge (a pink disc in 9:16): grow it instead | `I_RISE.halo`, `I_RISE.grow`, `I_RISE.color` |
+| the showroom's exposure at the cut, per aspect | `I_RISE.exposure` (16:9), `I_RISE.exposureP` (9:16) |
+| how far under its exposure the kitchen starts, per aspect, and how long it takes to open up (quick first, then slow) | `P1_SETTLE.from` (16:9), `P1_SETTLE.fromP` (9:16), `P1_SETTLE.dur` in `sections/pre.ts` |
+
+Both are light changes inside a shot, never a fade or a dip: keep them one-way (rising) so no frame is darker than the one before it across the cut. Check a clip of 69.4–71.6 in both aspects with `tools/mvqa/flashmeter.py --list` (one jump, at the cut).
+
 ## Common edits
 - **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
 - **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.

@@ -82,6 +82,35 @@ const CUT_LEAD = 0.1;
 const A_DIAL_CREEP = 0.06;
 /** I: the pull back over the prize row starts this far along its old path (0 = close, 1 = the full wide) */
 const I_FROM = 0.7;
+/**
+ * SHOT I'S LIGHT COMES UP (sweep 10 round 6, second builder; `&cutease=0` on the studio URL shows the before).
+ * The diagram shot is one second of a near-black showroom between the pink door and the cream kitchen, so the cut out
+ * of it at 70.35 was the film's biggest brightness jump outside the choruses. Now the room's own glow behind the
+ * machine (the halo card on the back of the void) swells and warms while the camera pulls back, with a little
+ * exposure, and it is still rising at the cut; the kitchen's first second takes it from there (`P1_SETTLE` in pre.ts,
+ * the same flag). The glow is a soft round pool: no edge, nothing new in the room.
+ *   from, past   it rises from this fraction of the shot to this long (s) past its end (so it never settles)
+ *   halo         x the glow's brightness at the cut
+ *   grow         x its size at the cut (the card is 9 x 7 m)
+ *   color        its colour at the cut (from the showroom's pink toward the kitchen's cream)
+ *   exposure     x the shot's exposure at the cut (16:9), exposureP (9:16: more of the tall frame is dark floor)
+ * Look-dev: `&cutease=halo:6,grow:2,exp:1.15,expP:1.4,color:FFA8A0,from:0.6,fromP:0.5,dur:0.9` (from, fromP and dur are the
+ * kitchen's). Tried and dropped: a cyc wash on the sweep's curve (a flat pink wall in 16:9, a hard wedge in 9:16) and the
+ * glow at x 6 or more (its core goes flat and the pool gets an edge: a pink planet in 9:16).
+ */
+const CUT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('cutease');
+const I_RISE = { on: CUT_Q !== '0', from: 0.2, past: 0.12, halo: 3.4, grow: 3.6, color: '#FFA8A0', exposure: 1.15, exposureP: 1.5 };
+/** the halo card at rest (v2-set.ts) */
+const HALO_REST = { color: '#FF7FB8', w: 9, h: 7 };
+if (CUT_Q && CUT_Q !== '0' && CUT_Q !== '1')
+  for (const kv of CUT_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'halo') I_RISE.halo = Number(v);
+    else if (k === 'grow') I_RISE.grow = Number(v);
+    else if (k === 'exp') I_RISE.exposure = Number(v);
+    else if (k === 'expP') I_RISE.exposureP = Number(v);
+    else if (k === 'color') I_RISE.color = '#' + v;
+  }
 /** shot C starts this long before "all" */
 const C_LEAD = 0.08;
 /** shot I starts this long before "see?" */
@@ -1028,6 +1057,13 @@ const section: CinemaSection = {
     const machineShot = s === 'A' || s === 'C';
     W.room.beam.set({ from: V3(0, 4.6, 0.3), to: V3(0, 0, 0.1), radius: 0.95, color: 0xff8fc4, amt: machineShot ? BEAM_AMT * on : 0, time: t });
     (W.room.halo.material as THREE.ShaderMaterial).uniforms.uAmt.value = machineShot ? HALO_AMT : HALO_AMT * 0.6;
+    // I: the glow behind the machine swells toward the kitchen's cut (I_RISE)
+    const rise = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
+    const haloU = (W.room.halo.material as THREE.ShaderMaterial).uniforms;
+    haloU.uAmt.value *= lerp(1, I_RISE.halo, rise);
+    (haloU.uCol.value as THREE.Color).set(HALO_REST.color).lerp(new THREE.Color(I_RISE.color), rise);
+    W.room.halo.scale.set(HALO_REST.w * lerp(1, I_RISE.grow, rise), HALO_REST.h * lerp(1, I_RISE.grow, rise), 1);
+    if (rise > 0) cin.grade.exposure = GRADE.exposure * lerp(1, cin.portrait ? I_RISE.exposureP : I_RISE.exposure, rise);
     if (s === 'C') cin.grade.flashUnder = 0.12 * hit(t, T.wrong, 0.1);
     if (s === 'E') cin.grade.flashUnder = 0.08 * hit(t, T.burn, 0.12);
     if (inF) {

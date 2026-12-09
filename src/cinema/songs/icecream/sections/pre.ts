@@ -79,6 +79,23 @@ const CONE2_YAW = 2.4;
 /** the clipboard's contact with the counter: its foot's offset in z from the board's centre, half-width as a share of
  *  the board's, and depth (m) (the dark itself is KITCHEN.counter.contact in pre-kitchen.ts) */
 const CARD_FOOT = { dz: 0.026, rx: 0.56, rz: 0.028 };
+/**
+ * THE KITCHEN'S FIRST SECOND SETTLES (sweep 10 round 6, second builder; `&cutease=0` shows the before): the cut in
+ * from the dark showroom was a jump of about 100 of 255. The showroom's lights come up toward it (`I_RISE` in v2.ts)
+ * and the kitchen starts under-exposed and opens up, quick first, then slow (no fade: the set is there, lit, from the
+ * first frame).
+ *   from   x the section's exposure on the first frame (16:9), fromP (9:16: the showroom's tall frame is darker)
+ *   dur    seconds to full exposure
+ */
+const CUT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('cutease');
+const P1_SETTLE = { on: CUT_Q !== '0', from: 0.6, fromP: 0.52, dur: 1.0 };
+if (CUT_Q && CUT_Q !== '0' && CUT_Q !== '1')
+  for (const kv of CUT_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'from') P1_SETTLE.from = Number(v);
+    else if (k === 'fromP') P1_SETTLE.fromP = Number(v);
+    else if (k === 'dur') P1_SETTLE.dur = Number(v);
+  }
 /** grade */
 const GRADE = { exposure: 0.92, bloom: 0.14, bloomRadius: 0.6, halation: 0.1, vignette: 0.5, grain: 0.045, contrast: 1.12, saturation: 1.08 };
 
@@ -259,6 +276,11 @@ const section: CinemaSection = {
     cin.scene.background = new THREE.Color(0x2a1c16);
     Object.assign(cin.grade, GRADE);
     if (KITCHEN.on) cin.grade.exposure = GRADE.exposure * KITCHEN.exposure;
+    if (P1_SETTLE.on) {
+      // quick first, then slow: 1 - (1 - u)^2
+      const u = seg(t, T.t0, T.t0 + P1_SETTLE.dur);
+      cin.grade.exposure *= lerp(cin.portrait ? P1_SETTLE.fromP : P1_SETTLE.from, 1, 1 - (1 - u) * (1 - u));
+    }
     W.kitchen.update(t);
     const p1 = s === 'P1';
     // ---- P1: the packet, the highlighter, the pour, card 1
