@@ -15,7 +15,7 @@
    "where": [
     {
      "section": "intro",
-     "t": 8
+     "t": 1
     },
     {
      "section": "v1",
@@ -66,7 +66,7 @@
    "where": [
     {
      "section": "intro",
-     "t": 8
+     "t": 1
     },
     {
      "section": "v1",
@@ -117,7 +117,7 @@
    "where": [
     {
      "section": "intro",
-     "t": 9
+     "t": 2
     },
     {
      "section": "v1",
@@ -168,7 +168,7 @@
    "where": [
     {
      "section": "intro",
-     "t": 9
+     "t": 2
     },
     {
      "section": "v1",
@@ -211,7 +211,7 @@
    "where": [
     {
      "section": "intro",
-     "t": 9
+     "t": 2
     },
     {
      "section": "v1",
@@ -240,7 +240,7 @@
    ]
   },
   {
-   "s": "AFTER NO. {n}: “YOU” HAVE DIED OF THE CANCER.",
+   "s": "THE STORY SO FAR: YOUR CANCER CAME BACK. NOW YOU HAVE DIED.",
    "copy": "A_INTRO.after",
    "drawn": true,
    "via": "fit",
@@ -319,6 +319,29 @@
     "maxSize": 34,
     "minSize": 12,
     "maxLines": 2
+   }
+  },
+  {
+   "s": "BEHIND THE WINDOW",
+   "copy": "B_V2.cartouche[1]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 64
+    }
+   ],
+   "fit": {
+    "w": 443,
+    "h": 19,
+    "maxSize": 18.16552,
+    "minSize": 8,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 12.75,
+    "chars": 13
    }
   },
   {
@@ -438,7 +461,7 @@
     }
    ],
    "fit": {
-    "w": 952,
+    "w": 848,
     "h": 150,
     "maxSize": 34,
     "minSize": 14,
@@ -446,7 +469,7 @@
    }
   },
   {
-   "s": "NOW CRAFTED, NOT GROWN",
+   "s": "NOW WRITTEN, NOT GROWN",
    "copy": "B_V2.crafted",
    "drawn": true,
    "via": "fit",
@@ -469,7 +492,7 @@
    }
   },
   {
-   "s": "NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. {n} IT COULDN’T.",
+   "s": "AIS ARE GROWN, NOT WRITTEN. NOW THIS ONE CAN WRITE A SMARTER SELF THAT STILL WANTS THE SAME THINGS.",
    "copy": "B_V2.caption2",
    "drawn": true,
    "via": "fit",
@@ -480,7 +503,7 @@
     }
    ],
    "fit": {
-    "w": 952,
+    "w": 848,
     "h": 150,
     "maxSize": 34,
     "minSize": 14,
@@ -543,6 +566,22 @@
    }
   },
   {
+   "s": "SABLE",
+   "copy": "B_V2.name",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 75
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   }
+  },
+  {
    "s": "THE AI",
    "copy": "B_V2.nameSub",
    "drawn": true,
@@ -550,7 +589,7 @@
    "where": [
     {
      "section": "v2",
-     "t": 76
+     "t": 75
     }
    ],
    "room": {
@@ -558,6 +597,25 @@
     "chars": 4
    },
    "lyric": true
+  },
+  {
+   "s": "IT HAS OUTGROWN ITS NAME. NOBODY CALLS IT SABLE NOW.",
+   "copy": "B_V2.caption3",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 76
+    }
+   ],
+   "fit": {
+    "w": 848,
+    "h": 150,
+    "maxSize": 34,
+    "minSize": 14,
+    "maxLines": 3
+   }
   },
   {
    "s": "⋔ABL⍀",
@@ -572,29 +630,6 @@
    "room": {
     "em": 3.19,
     "chars": 3
-   }
-  },
-  {
-   "s": "THE BOOK STOPS CALLING IT SABLE.",
-   "copy": "B_V2.caption3",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v2",
-     "t": 79
-    }
-   ],
-   "fit": {
-    "w": 952,
-    "h": 150,
-    "maxSize": 34,
-    "minSize": 14,
-    "maxLines": 3
-   },
-   "room": {
-    "em": 23.04,
-    "chars": 23
    }
   },
   {
@@ -628,7 +663,7 @@
    "where": [
     {
      "section": "v2",
-     "t": 86
+     "t": 85
     }
    ],
    "fit": {
@@ -976,15 +1011,11 @@
     }
    ],
    "fit": {
-    "w": 306,
-    "h": 30,
-    "maxSize": 21.648,
+    "w": 216,
+    "h": 73,
+    "maxSize": 28.413,
     "minSize": 8,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 22.29,
-    "chars": 22
+    "maxLines": 2
    }
   },
   {
@@ -1601,28 +1632,6 @@
    }
   },
   {
-   "s": "THREE WAYS IT COULD GO",
-   "copy": "D_BR.triptych.header",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "br",
-     "t": 202
-    }
-   ],
-   "fit": {
-    "w": 805,
-    "h": 63,
-    "maxSize": 44,
-    "minSize": 12
-   },
-   "room": {
-    "em": 14.93,
-    "chars": 15
-   }
-  },
-  {
    "s": "the sea boils off",
    "copy": "D_BR.triptych.routes[0][1]",
    "drawn": true,
@@ -1646,6 +1655,28 @@
    }
   },
   {
+   "s": "THREE WAYS IT COULD GO",
+   "copy": "D_BR.triptych.header",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "br",
+     "t": 203
+    }
+   ],
+   "fit": {
+    "w": 805,
+    "h": 63,
+    "maxSize": 44,
+    "minSize": 12
+   },
+   "room": {
+    "em": 14.93,
+    "chars": 15
+   }
+  },
+  {
    "s": "OR GLASS",
    "copy": "D_BR.triptych.routes[1][0]",
    "drawn": true,
@@ -1653,7 +1684,7 @@
    "where": [
     {
      "section": "br",
-     "t": 203
+     "t": 204
     }
    ],
    "fit": {
@@ -1675,7 +1706,7 @@
    "where": [
     {
      "section": "br",
-     "t": 203
+     "t": 204
     }
    ],
    "fit": {
@@ -1828,7 +1859,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -1847,7 +1878,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -1866,7 +1897,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -1888,7 +1919,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -1910,7 +1941,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -1932,7 +1963,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -1954,12 +1985,12 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
     "w": 461,
-    "h": 61,
+    "h": 46,
     "maxSize": 40,
     "minSize": 10
    },
@@ -1976,7 +2007,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "room": {
@@ -1992,7 +2023,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2015,7 +2046,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2037,7 +2068,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2059,7 +2090,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2081,7 +2112,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2104,7 +2135,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2126,7 +2157,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2147,7 +2178,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2168,7 +2199,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2189,7 +2220,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2210,7 +2241,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2231,7 +2262,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2252,7 +2283,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2273,7 +2304,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2294,7 +2325,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2315,7 +2346,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2336,7 +2367,7 @@
    "where": [
     {
      "section": "bd",
-     "t": 229
+     "t": 228
     }
    ],
    "fit": {
@@ -2443,7 +2474,7 @@
    }
   },
   {
-   "s": "THEIR AI AND OURS MEET HERE, AND MAKE PEACE.",
+   "s": "THEY’LL SEE MOST OF US MEANT NO HARM.",
    "copy": "E_BD.slipPeace",
    "drawn": true,
    "via": "fit",
@@ -2461,12 +2492,12 @@
     "maxLines": 2
    },
    "room": {
-    "em": 25.83,
-    "chars": 26
+    "em": 22.38,
+    "chars": 22
    }
   },
   {
-   "s": "No war. Each reads the other’s mind to check the deal.",
+   "s": "Their AI and ours make peace here, each reading the other’s mind.",
    "copy": "E_BD.slipPeaceSub",
    "drawn": true,
    "via": "fit",
@@ -2484,8 +2515,8 @@
     "maxLines": 1
    },
    "room": {
-    "em": 23.76,
-    "chars": 24
+    "em": 29.31,
+    "chars": 29
    }
   },
   {
@@ -2784,7 +2815,7 @@
    }
   },
   {
-   "s": "END OF THE SERIES",
+   "s": "THE LAST PRINT",
    "copy": "E_OUTRO.colophon",
    "drawn": true,
    "via": "canvas",
@@ -2795,13 +2826,13 @@
     }
    ],
    "room": {
-    "em": 12.79,
-    "chars": 13
+    "em": 10.75,
+    "chars": 11
    }
   },
   {
-   "s": "{s} · END OF THE SERIES",
-   "example": "VIEWS OF THE SAME WIRE · END OF THE SERIES",
+   "s": "{s} · THE LAST PRINT",
+   "example": "VIEWS OF THE SAME WIRE · THE LAST PRINT",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2819,8 +2850,8 @@
    }
   },
   {
-   "s": "{s} END OF THE SERIES",
-   "example": "VIEWS OF THE SAME WIRE END OF THE SERIES",
+   "s": "{s} THE LAST PRINT",
+   "example": "VIEWS OF THE SAME WIRE THE LAST PRINT",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -2852,6 +2883,53 @@
     "h": 196,
     "maxSize": 157.04064,
     "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
+   "s": "DAYS SINCE LAST HUMAN ERROR",
+   "copy": "A_V1.board.top",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 393,
+    "h": 98,
+    "maxSize": 54.08,
+    "minSize": 8,
     "maxLines": 2
    }
   },
@@ -3397,6 +3475,25 @@
    "lyric": true
   },
   {
+   "s": "WEEK OVER",
+   "copy": "C_V3.dayDone",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 353,
+    "h": 216,
+    "maxSize": 98.39999999999999,
+    "minSize": 10,
+    "maxLines": 2
+   }
+  },
+  {
    "s": "II",
    "copy": "C_V3.gen[1]",
    "drawn": true,
@@ -3864,16 +3961,6 @@
    "drawn": false
   },
   {
-   "s": "DAYS SINCE LAST HUMAN ERROR",
-   "copy": "A_V1.board.top",
-   "drawn": false
-  },
-  {
-   "s": "SABLE",
-   "copy": "B_V2.name",
-   "drawn": false
-  },
-  {
    "s": "THE TINIEST FACTORIES",
    "copy": "C_PLATE.titleEn",
    "drawn": false
@@ -3891,11 +3978,6 @@
   {
    "s": "PROTEIN OUT",
    "copy": "C_V3.protein",
-   "drawn": false
-  },
-  {
-   "s": "WEEK OVER",
-   "copy": "C_V3.dayDone",
    "drawn": false
   },
   {
@@ -3943,7 +4025,7 @@
   {
    "run": "STELLAEhere",
    "section": "bd",
-   "t": 229
+   "t": 228
   }
  ]
 }

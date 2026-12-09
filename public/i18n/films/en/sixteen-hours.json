@@ -333,7 +333,7 @@
    }
   },
   {
-   "s": "{n} ON THE MATH",
+   "s": "{n} CHIPS ON THE MATH",
    "copy": "PRE1.task",
    "drawn": true,
    "via": "fit",
@@ -344,20 +344,19 @@
     }
    ],
    "fit": {
-    "w": 390,
+    "w": 516,
     "h": 57,
     "maxSize": 30,
     "minSize": 14,
     "maxLines": 1
    },
    "room": {
-    "em": 12.6,
-    "chars": 13
-   },
-   "lyric": true
+    "em": 16.8,
+    "chars": 17
+   }
   },
   {
-   "s": "{n} SPARE",
+   "s": "{n} CHIPS SPARE",
    "copy": "PRE1.spare",
    "drawn": true,
    "via": "fit",
@@ -368,15 +367,15 @@
     }
    ],
    "fit": {
-    "w": 285,
+    "w": 411,
     "h": 57,
     "maxSize": 30,
     "minSize": 14,
     "maxLines": 1
    },
    "room": {
-    "em": 9.1,
-    "chars": 9
+    "em": 13.3,
+    "chars": 13
    }
   },
   {
@@ -2876,6 +2875,34 @@
    }
   },
   {
+   "s": "= PROVED",
+   "copy": "CHORUS_KIT.line.gloss",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    },
+    {
+     "section": "ch2",
+     "t": -1
+    },
+    {
+     "section": "br",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.4,
+    "chars": 4
+   }
+  },
+  {
    "s": "SAFETY TRAINING",
    "copy": "V2.poster.band",
    "drawn": true,
@@ -4223,16 +4250,6 @@
    "drawn": false
   },
   {
-   "s": "{n} CHIPS ON THE MATH",
-   "copy": "PRE1.task",
-   "drawn": false
-  },
-  {
-   "s": "{n} CHIPS SPARE",
-   "copy": "PRE1.spare",
-   "drawn": false
-  },
-  {
    "s": "ζ(S) = {n}",
    "copy": "PRE1.maths[0]",
    "drawn": false
@@ -4245,11 +4262,6 @@
   {
    "s": "π(X)",
    "copy": "PRE1.maths[6]",
-   "drawn": false
-  },
-  {
-   "s": "= PROVED",
-   "copy": "CHORUS_KIT.line.gloss",
    "drawn": false
   },
   {

@@ -8,7 +8,7 @@
  "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
  "strings": [
   {
-   "s": "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG {n})",
+   "s": "PAST RUNG {n}: ×{n} AGAIN (OUR ARITHMETIC)",
    "copy": "SHARED.plates.extrapolation",
    "drawn": true,
    "via": "fit",
@@ -32,9 +32,9 @@
    ],
    "fit": {
     "w": 1912,
-    "h": 673,
-    "maxSize": 221,
-    "minSize": 198,
+    "h": 484,
+    "maxSize": 237,
+    "minSize": 213,
     "maxLines": 3
    }
   },
@@ -93,6 +93,25 @@
    }
   },
   {
+   "s": "THE TOP RUNG: AN AI SMARTER THAN ALL OF US.",
+   "copy": "SHARED.danger.lines[0]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1810,
+    "h": 374,
+    "maxSize": 182,
+    "minSize": 163,
+    "maxLines": 2
+   }
+  },
+  {
    "s": "IT KILLS EVERYONE ON EARTH.",
    "copy": "SHARED.danger.lines[1]",
    "drawn": true,
@@ -105,10 +124,14 @@
    ],
    "fit": {
     "w": 1810,
-    "h": 402,
-    "maxSize": 196,
-    "minSize": 176,
+    "h": 192,
+    "maxSize": 182,
+    "minSize": 163,
     "maxLines": 2
+   },
+   "room": {
+    "em": 9.88,
+    "chars": 10
    }
   },
   {
@@ -379,22 +402,6 @@
    }
   },
   {
-   "s": "IT KILLS EVERYONE",
-   "copy": "BOSS.badgeBack.small",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 6.18,
-    "chars": 6
-   }
-  },
-  {
    "s": "AI CHIPS?",
    "copy": "V2.plateAfter",
    "drawn": true,
@@ -470,29 +477,6 @@
    "lyric": true
   },
   {
-   "s": "THE TOP RUNG EXPLODES.",
-   "copy": "SHARED.danger.lines[0]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 1810,
-    "h": 206,
-    "maxSize": 196,
-    "minSize": 176,
-    "maxLines": 2
-   },
-   "room": {
-    "em": 8.45,
-    "chars": 8
-   }
-  },
-  {
    "s": "No. {n} · LADDER IN THE DARK",
    "copy": "SHARED.slate",
    "drawn": false
@@ -565,11 +549,6 @@
    "copy": "SHARED.plates.times5",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "THE TOP RUNG: AN AI SMARTER THAN ALL OF US.",
-   "copy": "SHARED.danger.lines[0]",
-   "drawn": false
   },
   {
    "s": "BETTER ME THAN HIM",
@@ -690,6 +669,11 @@
   {
    "s": "{n} IN {n}",
    "copy": "BOSS.badgeBack.big",
+   "drawn": false
+  },
+  {
+   "s": "IT KILLS EVERYONE",
+   "copy": "BOSS.badgeBack.small",
    "drawn": false
   },
   {
