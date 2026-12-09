@@ -87,6 +87,19 @@ const CAM = {
   P4b: { l: { pos: V(0.1, 5.9, -7.0), tgt: V(-0.7, 0.6, -1.7), fov: 50 }, p: { pos: V(-0.2, 7.6, -4.15), tgt: V(-0.5, 0.4, -1.2), fov: 72 } },
 };
 type CamKey = keyof typeof CAM;
+/** P3 in 16:9 (round 6): the ? is written on the box's near face as "want" is sung, and its stem and dot landed behind
+ *  the read-along (the mark the whole shot is for was never seen whole; 9:16 holds it clear). The lens aims `drop` m
+ *  lower through the shot, so the box stands higher in the frame: its top under the caption, the ?'s dot above the
+ *  read-along. `on: false`, or `&mark10=0` on the studio URL, = as it was */
+const P3_AIM_L = { on: true, drop: 0.17 };
+let markQ: boolean | undefined;
+function markOn() {
+  if (markQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    markQ = !(q && q.get('mark10') === '0');
+  }
+  return P3_AIM_L.on && markQ;
+}
 /**
  * 9:16 P1: a warm lamp over the printer in the control room (the tall frame holds it from ~7 m up, top left, whatever the
  * aim: it was an unlit flat T of pale blocks there, 144.4-146.5, sweep 2026-10-31): `at` its place from the printer's
@@ -250,6 +263,7 @@ const section: CinemaSection = {
         break;
       case 'P3':
         c = camLerp('P3a', 'P3b', seg(t, T.i - CUT.P3, T.if1), P);
+        if (!P && markOn()) c.tgt.y -= P3_AIM_L.drop;
         focus = c.pos.distanceTo(S.map.goalWorld());
         ap = 0.008;
         break;
