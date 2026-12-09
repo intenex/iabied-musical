@@ -136,6 +136,26 @@ def plan(ranges, m, gap_s):
     return merged
 
 
+def uniform_timestamps(f, m):
+    """render.ts joins its workers' segments with a plain concat, which leaves a step of a few ticks at each seam (502 or
+    492 instead of 512). Inside a piece those steps add up (20 ticks over two seams), and where the piece meets the old
+    master again the jump fails the splice's timestamp check (jobs 444 and 448, 2026-12-08). Rewrite the piece's
+    timestamps to the master's uniform tick, keeping each packet's display offset; the packets' bytes are untouched."""
+    pk = probe(f)['packets']
+    if all(pk[i][1] - pk[i - 1][1] == m['tick'] for i in range(1, len(pk))):
+        return
+    steps = [i for i in range(1, len(pk)) if pk[i][1] - pk[i - 1][1] != m['tick']]
+    tmp = f + '.uniform.mp4'
+    t = m['tick']
+    sh(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', f, '-map', '0:v:0', '-c', 'copy',
+        '-bsf:v', f'setts=dts=STARTDTS+N*{t}:pts=PTS+STARTDTS+N*{t}-DTS', tmp])
+    q = probe(tmp)['packets']
+    if len(q) != len(pk) or any(q[i][1] - q[i - 1][1] != t for i in range(1, len(q))):
+        die(f'could not make {f}\'s timestamps uniform (steps at {steps[:5]})')
+    os.replace(tmp, f)
+    say(f'ok made the piece\'s timestamps uniform (render.ts seam steps at packets {steps[:5]})')
+
+
 def render_range(a, b, args, m, work, step=30):
     """Render frames [a, b) at the release settings, video only. A finished one is reused (rerun = resume)."""
     f = os.path.join(work, f'new_{a:06d}_{b:06d}.mp4')
@@ -145,6 +165,7 @@ def render_range(a, b, args, m, work, step=30):
         got = probe(f)['frames']
         if got == b - a:
             say(f'ok have render {a}..{b}')
+            uniform_timestamps(f, m)
             return f
         os.remove(f)
     fps = float(m['fps'])
@@ -175,6 +196,7 @@ def render_range(a, b, args, m, work, step=30):
     if (got['w'], got['h']) != (m['w'], m['h']):
         die(f'render is {got["w"]}x{got["h"]}, the master is {m["w"]}x{m["h"]}')
     os.replace(tmp, f)
+    uniform_timestamps(f, m)
     say(f'ok rendered {b - a} frames in {time.time() - t0:.0f} s ({(b - a) / (time.time() - t0):.2f} fps)')
     return f
 
