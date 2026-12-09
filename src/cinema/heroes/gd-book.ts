@@ -2053,7 +2053,7 @@ export class GdBook {
   }
 
   // -------------------------------------------------------------- per sub-frame
-  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number; cap?: boolean } = {}) {
+  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number; cap?: boolean; room?: number } = {}) {
     if (this.coverOut) this.poseCover(o.cover ?? 1);
     this.group.updateMatrixWorld(true);
     const sh = this.shown(t);
@@ -2222,7 +2222,7 @@ export class GdBook {
         }
   }
 
-  private poseLight(t: number, o: { morning?: number; candle?: number; flicker?: number }) {
+  private poseLight(t: number, o: { morning?: number; candle?: number; flicker?: number; room?: number }) {
     const L = this.light;
     const k = o.candle ?? 1;
     const fl = (o.flicker ?? 1) * (0.06 * noise1(t * 7.3, 3) + 0.035 * noise1(t * 17.1, 5) + 0.02 * noise1(t * 31.7, 9));
@@ -2253,7 +2253,8 @@ export class GdBook {
     this.deskCatch.value = (ROOM.desk - 1) * (1 - (1 - ROOM.day) * mo);
     if (this.blockEdge) this.blockEdge.emissiveIntensity = ROOM.bounce * lev;
     if (this.wallMat) {
-      const w = ROOM.wall * (lev + ROOM.wallDay * mo);
+      // (o.room: a shot's own multiple of the wall's level, for a low lens that looks across the desk's dark side)
+      const w = ROOM.wall * (lev + ROOM.wallDay * mo) * (o.room ?? 1);
       this.wallLevel.value.setRGB(w * (1 - 0.12 * mo), w * (1 - 0.04 * mo), w * (1 + 0.5 * mo));
       this.wallMat.color.copy(this.wallLevel.value).multiplyScalar(ROOM.wallSeen);
     }
