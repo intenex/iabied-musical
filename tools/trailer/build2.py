@@ -65,9 +65,10 @@ def isolated(stem: Path, a: float, b: float) -> np.ndarray:
     pad = max(0.6, (5.0 - (b - a)) / 2)  # context either side, trimmed after (the isolator needs 4.6 s or more)
     start = max(0.0, a - pad)
     span = max(b + pad, start + 5.0) - start
-    # the cache key holds the stem's path as a checkout sees it; a build from a worktree must hit the same clips
+    # the cache key holds the stem's path as the main checkout sees it; a build from a worktree must hit the same clips
+    # (clips made when the stems lived in the Dropbox copy got a second name under this key on 2026-12-10)
     rel = str(stem)[str(stem).index('/songs/'):]
-    keys = [hashlib.sha1(f'{root}{rel}|{a:.3f}|{b:.3f}'.encode()).hexdigest()[:12] for root in (B.CODE, B.DROP, ROOT)]
+    keys = [hashlib.sha1(f'{root}{rel}|{a:.3f}|{b:.3f}'.encode()).hexdigest()[:12] for root in (B.CODE, ROOT)]
     key = next((k for k in keys if (ISO / f'{k}.wav').exists()), keys[0])
     out = ISO / f'{key}.wav'
     if not out.exists():
