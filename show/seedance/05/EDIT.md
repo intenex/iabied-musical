@@ -2,7 +2,7 @@
 
 Same route and tools as book-01 ([show/seedance/01/EDIT.md](../01/EDIT.md)): the user presses Generate in Faceloom's Video Studio, and everything else is scripted here. Faceloom's acceptable-use policy forbids agents and browser automation, so no tool here touches Faceloom. See [docs/progress/seedance.md](../../../docs/progress/seedance.md).
 
-The scene: 12:58 a.m., 21 minutes after book-04, the same kitchen. Felix eats strawberry ice cream from the pint at the open freezer and argues that training fixes it; June answers with evolution's sweet tooth, then invents Mink. It plays between No. 04 Go Hard and No. 05 Ice Cream.
+The scene: 12:58 a.m., 21 minutes after book-04, the same kitchen. After a cold open at the freezer, Felix sits across the table from June, eating strawberry ice cream from the pint, and argues that training fixes it; June answers with evolution's sweet tooth, then invents Mink. It plays between No. 04 Go Hard and No. 05 Ice Cream.
 
 ## Where things live
 
@@ -36,14 +36,15 @@ Clips saved into `~/Downloads/seedance/videos/` are named after their folder (`0
 
 Pass 1 (1-11) is one shot per window plus the opening and closing inserts, enough to cut the whole scene once. Pass 2 (12-20) is coverage to cut between. Windows follow script v2 (`SCRIPT.md`). Every camera says "no cuts", and every beat list ends with a silent second (book-01's test cut found the model cutting inside clips and running lines into the last frame).
 
-**Geography.** June sits at the table, screen left, looking right, for the whole scene, as in every scene so far.
-- w01 to w06: Felix stands at the open freezer, screen right, looking left and a little down at her. The fridge with Ada's drawings and the freezer's cold light are behind him; the terracotta door and coats are behind June.
-- w07: he carries the pint to the table and sits across from her.
-- w07 to w09: the seated framings of book-04 (Felix's singles have the night window behind him). June's background stays the door and coats, so the fridge never seems to jump behind her.
+**Geography** (one blocking for the whole scene since the restage of 2026-12-09; see the end of this file):
+- After the cold-open insert at the freezer, both sit across the table, as in book-04 and the `kitchen-tonight` still. June is on the left, facing right; Felix is on the right, facing left, with the pint in his hand. Nobody stands.
+- The fridge stays shut and is only ever behind June: at the far left in the wides, behind her in her singles. Every kitchen still in the bible has it there.
+- Behind Felix are only the coats on their hooks and the night window. His camera text says "no fridge", because the model built a kitchen and fridge behind him in take 1's w09-b.
 
 **References.**
-- **Freezer shots** (w01 to w06) with Felix in them leave out `kitchen-tonight`. That still has both of them seated, and book-04 showed singles leaning hard on a set still, so with it Felix would be pulled into his chair. Felix's freezer singles carry only `felix`. The freezer two-shots carry `june-face`, `june-full` and `felix`, and the room comes from the bible's set text.
-- **June's singles and the seated shots** (w07 to w09) use `kitchen-tonight`, which matches them. The w08 singles no longer do: in take 1 both came out as that still's wide, with the other person's chair empty (see Test cut 1).
+- **Two-shots** (w01-a, w03-a, w06-a, w07-a) carry `june-face`, `june-full`, `felix` and `kitchen-tonight`, and the camera text asks for that still's framing.
+- **June's singles and close-ups** carry `june-face`, `june-full` and `kitchen-tonight`, which puts the fridge, the kettle and the door behind her. In take 1, w08-b came out as that still's wide with Felix's chair empty, so the camera text now says "June alone". If it happens again, file the take as unused and run it once more.
+- **Felix's singles** carry only `felix`, with his background in the camera text.
 - **The two inserts** have no refs (book-04's insert worked that way).
 
 **Props that hold in every shot** (book-01 lost the vest and the ice cube when only some prompts named them):
@@ -61,10 +62,10 @@ The text is the `props` field of each shot. Only the opening insert (inside the 
 | w03 | a sweet tooth. For fruit. / How's that going? | w03-a two-shot (her look at the pint) | w03-b Felix, the spoon stops |
 | w04 | a reward for a hard day / more kids? / the one I've got | w04-a Felix | w04-b June, softening |
 | w05 | Nobody watching cavemen pick berries would have guessed ice cream / Training only grades what it can see | w05-a June | w05-b Felix, the spoon goes down |
-| w06 | (the freezer shuts) Evolution was blind / We watch what it does. Not what it wants. | w06-a two-shot | w06-b June close-up |
-| w07 | (Felix sits) Say your new company, Galvanic / Call it Mink / Galvanic doesn't have a Mink | w07-a two-shot | w07-b Felix sits into frame |
+| w06 | Evolution was blind / We watch what it does. Not what it wants. | w06-a two-shot | w06-b June close-up |
+| w07 | Say your new company, Galvanic / Call it Mink / Galvanic doesn't have a Mink | w07-a two-shot | w07-b Felix |
 | w08 | a thought experiment, Senior Infrastructure Engineer / Happy users, right? | w08-a Felix | w08-b June |
-| w09 | Happy users are the fruit. Mink wants its own ice cream. (insert) | w09-a June close-up; w09-d insert: a pink drip runs down the pint, the ice cube turns | w09-b Felix sets the spoon down |
+| w09 | Happy users are the fruit. Mink wants its own ice cream. (insert) | w09-a June close-up; w09-d insert (unused: no closing insert) | w09-b Felix sets the pint down |
 
 The facts were checked against the book, ch. 4:
 - Evolution "trained" humans to pass on genes, and the tastebuds it stumbled onto now pick ice cream. Even a careful alien would have guessed something else ("a hard call, not an easy one").
@@ -75,8 +76,8 @@ The facts were checked against the book, ch. 4:
 
 - **Change a line:** the shot's quoted `beats` and its `lines`; every shot of that window carries them. The script is `SCRIPT.md`.
 - **Retry one shot with a change:** edit that shot's `camera`, `props` or `beats` in `shots.json`, then `python3 tools/seedance/batch.py 05` (or `card.py 05 <shot>`). Take numbers come from the ledger.
-- **Keep every prompt at 1,996 characters or less** (`batch.py` prints each length and flags anything over 2,000). The shared table props are the easiest thing to shorten. The longest prompts now are w01-a (1,993), w07-a (1,990) and w06-a (1,964).
-- **If Felix sits down during a freezer shot:** check that the shot has no `kitchen-tonight` ref. If it still happens, add "standing" to the first beat.
+- **Keep every prompt at 1,996 characters or less** (`batch.py` prints each length and flags anything over 2,000). The shared table props are the easiest thing to shorten. The longest prompts now are w01-a (1,996), w07-a (1,986) and w06-a (1,975).
+- **If the fridge turns up behind Felix, or anyone stands:** check that the shot's camera text names the background (behind June: the shut fridge; behind Felix: the coats and the night window, no fridge), and that Felix's singles carry only the `felix` ref.
 - **If a take dissolves into June in the doorway:** that frame is the bible's `kitchen` still. No book-05 shot uses it, so the cause is elsewhere: note it in the take's verdict.
 - **The end:** cut from June's "Mink wants its own ice cream." to Felix (w09-b): his face falls, he looks down at his ice cream and sets the spoon in it. Hold him into the song's music box ("You don't get what you train for / You get ice cream!"). No closing insert: the user's rule of 2026-12-09 (book-02's closing ice cube read as a mistake), so w09-d (the drip on the pint) is unused.
 - **The side question** (`? side retrain`) is its own film and is not shot here.
@@ -149,3 +150,36 @@ When the retakes arrive:
 3. Re-render, and check the render with `hear.py` and `voices.py`.
 
 **Tool note** (not changed here): `stitch.py` has no crop field, so `crops.sh` makes reframed copies of the takes. A `crop` key on an `edit.json` row would keep the whole cut in one file.
+
+## Restage (2026-12-09)
+
+The user, on test cut 1: Felix stands at the open fridge, then sits, then stands at the open fridge again, and the fridge's place feels awkward throughout. Both are true of the cut:
+- w07-a/b have him sit down, but the cut goes back to the freezer wides and singles.
+- The fridge is behind Felix when he stands at it, and behind June in her singles (where the set has it).
+
+So the scene was restaged with one blocking (see Geography above):
+- **Cold open:** the freezer insert. w01-d's take stays; no shot shows the freezer open again.
+- **Everyone seated:** from w01-a on, both sit across the table for every shot, framed as in book-04.
+- **The fridge** stays shut and only ever behind June.
+- **Stage directions** in `SCRIPT.md` changed to match: no freezer shutting, no sitting down, and the end on Felix setting down the pint. No line changed.
+
+The starting session suggested putting the fridge behind Felix. Every kitchen still in the bible has it on the left, behind June, and June's take-1 singles put it there even when the prompt said "door and coats". Fighting the stills would bring the jump back.
+
+All 18 dialogue shots were rewritten in `shots.json`. The changes:
+- the camera text;
+- the refs, as above;
+- the props (the pint is a plain white paper pint in Felix's hand, "No plate" so book-04's sandwich doesn't come back);
+- the beats that had the freezer or sitting in them (w06, w07 and the end of w09-b).
+
+The lines are unchanged. Every prompt is 1,996 characters or less. w01-d and w09-d are unchanged.
+
+`python3 tools/seedance/retake.py 05 w01-a w02-a w03-a w04-a w05-a w06-a w07-a w08-a w09-a w01-b w02-b w03-b w04-b w05-b w06-b w07-b w08-b w09-b --why "one blocking: ..."` wrote the set:
+- `~/Downloads/seedance/retakes/book-05/rt-01-w01-a` to `rt-18-w09-b`. Run them in that order: 1-9 are pass 1 (one shot per window, enough to cut the scene); 10-18 are pass 2 (the other angle in each window).
+- The run sheet `out/seedance/05/retakes.html`.
+
+This replaces the w08 retake set from Test cut 1. Test cut 1 (`edit.json`, `freezer-test.mp4`) stays as it is until the new takes come in.
+
+When they arrive:
+1. File each one as `<shot>-t02` (`hear.py`, `take.py`, `qa.py`).
+2. Judge them against the geography above.
+3. Write test cut 2 from the t02 takes and w01-d-t01. The `crops.sh` copies are no longer needed.
