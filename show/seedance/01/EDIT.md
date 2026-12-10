@@ -95,3 +95,12 @@ Never write the retake set into ~/Downloads/seedance/batch: the user's FaceLoom 
 ## Test cut 2 (2026-12-07)
 
 The seven pass-2 takes (w06-b to w12-c) are in: Felix's face for "everyone dies" (June's sound runs on from w06-a), a silent Felix beat in place of most of w07's 3 s pause, June's single for "Then give me till nine", the two-shot for "Then they go back to their desks" and for June's "No.", the whole ice-cube exchange on the w11-b insert (the only glass with a visible cube), and Felix's own "Nobody could tell you that" and no-answer before the cube melts. 29 cuts, 114.0 s; every line once, in order (checked with hear.py on the render).
+
+## Test cut 3 (2026-12-09): the props retakes in
+
+The seven retakes from the props retake set were downloaded on 2026-12-08 into `~/Downloads/seedance/videos/retakes-book-01/`. `intake.py` read only the top of `videos/` then, so they sat unfiled until 2026-12-09; it now reads `retakes-book-NN/` too. Filed as w11-a-t02, w01-b-t02, w01-a-t03, w02-b-t02, w05-a-t02, w07-a-t02, w08-a-t02.
+- **In:** w02-b (the box lands with the charcoal vest on top, on "And there's a fleece vest."), w05-a (the vest over the box's edge), w07-a (the ice cube in his glass; "Everyone." and June's echo now apart), w08-a (the ice cube), w11-a (both faces past the glass with one big cube, in place of 9 s of the w11-b insert; a 0.6 s w11-b insert shortens the beat before "...Obviously.").
+- **Out:** w01-a-t03 and w01-b-t02. The box still holds a plant and a binder, w01-a-t03 cuts itself at about 6 s, and w01-b-t02's door jumps at 8 s. The w01 shots stay on take 1.
+- **Voices:** June's lines in w07-a-t02 measured like Felix's (own -0.12), so her "Everyone." and "Including the people who built it." take w07-a-t01's sound on t02's picture (same length; the second ends 0.19 s before her mouth stops). w02-b-t02's unscripted "Oh!" at 8.9 s is replaced with its own room tone.
+- **The cut:** `edit.json`, 35 cuts, 113.2 s, every line once and in order (`hear.py`). Phone copy: `out/seedance/01/prologue-test-phone.mp4` (14.6 MB).
+- **Still to listen to** (`voices.py 01`, both unchanged from test cut 2): June's "The contents. The desk stayed. It has a bright future." (26.1 s, w03-b) and "That's the thing about the future, Felix." (102.3 s, w12-b) measure nearer Felix.
