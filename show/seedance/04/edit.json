@@ -102,12 +102,12 @@
   "what": "June at the table, a tired half-smile: Felix. It won't stop until the (retake rt-02-w08-a)"
  },
  {
-  "file": "out/seedance/04/takes/w08-b-t01.mp4",
-  "in_frame": 83,
-  "out_frame": 119,
+  "file": "out/seedance/04/takes/w08-b-t02.mp4",
+  "in_frame": 57,
+  "out_frame": 93,
   "audio_file": "out/seedance/04/takes/w08-a-t02.mp4",
   "audio_in_frame": 84,
-  "what": "Felix, arms folded, June's voice from w08-a-t02: problem's solved. (covers that take's own cut from medium to close-up at 3.75 s; 1.0 s of its 1.8 s pause cut)"
+  "what": "Felix, arms folded, his smile going as he hears it (retake rt-03-w08-b, the same words at the same moment); June's voice from w08-a-t02: problem's solved. (covers that take's own cut at 3.75 s)"
  },
  {
   "file": "out/seedance/04/takes/w08-a-t02.mp4",
@@ -116,9 +116,11 @@
   "what": "June close-up, quiet and certain: That's what wanting is."
  },
  {
-  "file": "out/seedance/04/takes/w08-b-t01.mp4",
-  "in_frame": 119,
-  "out_frame": 222,
-  "what": "Felix uncrosses his arms and leans in, worried; no one speaks. Into the song."
+  "file": "out/seedance/04/takes/w08-b-t02.mp4",
+  "in_frame": 144,
+  "out_frame": 240,
+  "audio_file": "out/seedance/04/takes/w08-b-t01.mp4",
+  "audio_in_frame": 119,
+  "what": "Felix's arms come down, worried, eyes on June; no one speaks (room tone from w08-b-t01's silent tail, since t02 still has June's line here). Into the song."
  }
 ]
