@@ -373,10 +373,9 @@
    "order": 13,
    "setup": "Felix's single, why would I want that",
    "lines": [
-    "JUNE: Now you know. Do you care? Do you want to build your house out of a prime number of bricks?",
     "FELIX: Why would I want that?"
    ],
-   "why": "Pass 2: the baffled answer that proves her point.",
+   "why": "Pass 2: the baffled answer that proves her point. Retake 1: take 1 said the line in a high voice like neither of them (218 Hz; his other lines are 104-154 Hz), so only his line is in this clip, in his low voice; June's lines come from w04-a.",
    "refs": [
     "felix"
    ],
@@ -384,17 +383,15 @@
     "felix"
    ],
    "voices": [
-    "june",
     "felix"
    ],
    "set": "kitchen",
    "props": "June holds a child's homework sheet: 'PRIME NUMBERS' in crayon over rows of dots. Felix holds his tall glass of water with one small ice cube still floating in it. On the table behind them: June's box with her folded charcoal fleece vest on top, one sleeve over the edge. The window is open; one bright star above the city.",
    "camera": "Medium close-up of Felix standing at the open window, eye level, three-quarter view looking frame left toward June (off-screen); cool blue city light on his face, the warm kitchen soft behind him. Locked-off. One continuous shot, no cuts.",
    "beats": [
-    "0-3 s: June, off-screen, gently: \"Now you know.\" Pointed: \"Do you care?\"",
-    "3-7 s: June, off-screen, dry: \"Do you want to build your house out of a prime number of bricks?\" Felix frowns.",
-    "7-9 s: Felix, baffled: \"Why would I want that?\"",
-    "9-10 s: Hold; no one speaks."
+    "0-3 s: Felix looks frame left, frowning, mouth shut. Silence.",
+    "3-5 s: Felix, baffled, in his usual low, easy voice: \"Why would I want that?\"",
+    "5-10 s: Hold on his puzzled face; no one speaks."
    ],
    "status": "card"
   },

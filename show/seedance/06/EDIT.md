@@ -142,3 +142,19 @@ Run `python3 tools/seedance/stitch.py show/seedance/06/edit.json out/seedance/06
 4. **w07-a,** optional. The change: "Somewhere." right after "Somebody might.", for an ending where it stays on June's face instead of playing over the star.
 
 Render: `python3 tools/seedance/stitch.py show/seedance/06/edit.json out/seedance/06/ninety-one-test.mp4`. Phone copy: `out/seedance/06/ninety-one-test-phone.mp4` (8 MB).
+
+## Test cut 2 (2026-12-09): all 16 shots in
+
+**Pass 2 takes** (`06-12` to `06-16`), filed and judged in `takes.jsonl`. None cuts inside itself (`scdet`).
+- **w03-b: unused.** Felix sits at the table holding a terracotta mug, not standing at the window with his glass (no ice cube). w03 stays on the two-shot, long beats and all.
+- **w04-b: in.** His reaction to "Do you care?" (in place of w02-b's first second), and "Why would I want that?" on screen, in his own take's sound.
+- **w05-b: in.** Felix's smile falls under June's "A mind that smart..." (w05-a's sound), so the door that opens by itself in w05-a is never seen.
+- **w06-b: in.** June's "And care about it..." with the "and" whole, at 162 Hz (nearer her other lines than w06-a's 148 Hz). Felix's reply stays on the w06-a two-shot.
+- **w07-b: in.** Felix looks up as the star brightens, under "Somewhere." (w07-a's sound), then the star. His glass has a stem in this take, for 1.2 s.
+
+**The cut.** `edit.json`: 17 cuts, 50.1 s, every line once and in order (`hear.py` on the render). Joins: `out/seedance/06/review/joins.jpg`. Phone copy: `out/seedance/06/ninety-one-test-phone.mp4` (6.7 MB). Test cut 1's `edit.json` is in git history.
+
+**Still to listen to** (`voices.py 06`):
+- **Flagged: Felix's "Why would I want that?" (30.7 s)** is still in a voice like neither of them (218 Hz), now on screen. Both takes that have the line say it high. **Retake set ready:** `~/Downloads/seedance/retakes/book-06/rt-01-w04-b/` and `out/seedance/06/retakes.html`. w04-b now carries only his line, "in his usual low, easy voice", with June silent (her lines come from w04-a). When it is in, cut its line in place of take 1's at 28.7 s and check it with `voices.py`.
+- Whisper still hears June's "And" as "You don't" in the cut, though it hears "and" in w06-b alone: the word is very short at the clip's first frame.
+- "Somebody might. Somewhere." is weak, not flagged, as before.
