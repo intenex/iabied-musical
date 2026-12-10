@@ -42,15 +42,19 @@ alive "$R/out/locks/queue16-after/pid" && blk "after-queue script alive, pid $(c
 for p in "$R"/out/locks/*/pid "$R"/out/locks/*.pid "$R"/out/locks/*/*.pid; do
   [ -f "$p" ] && [ "$p" != "$R/out/locks/queue16-after/pid" ] && alive "$p" && blk "lock held by a live pid: $p ($(cat "$p"))"
 done
-OPEN=$(lsof -nP -Fpcn 2>/dev/null | awk -v o="$OLD/" '/^p/{p=substr($0,2)} /^c/{c=substr($0,2)} /^n/{if (index(substr($0,2), o) == 1) print p" "c}' | sort -u | head -5)
+# (the Dropbox app keeps the files it is syncing open for reading: a move leaves those reads intact, so it is a note, not a blocker)
+OPEN=$(lsof -nP -Fpcn 2>/dev/null | awk -v o="$OLD/" '/^p/{p=substr($0,2)} /^c/{c=substr($0,2)} /^n/{if (index(substr($0,2), o) == 1) print p" "c}' | sort -u)
+SYNC=$(echo "$OPEN" | awk '$2 ~ /^Dropbox/' | head -3)
+OPEN=$(echo "$OPEN" | awk 'NF && $2 !~ /^Dropbox/' | head -5)
+[ -n "$SYNC" ] && say "note: the Dropbox app has files open under OLD (it is syncing them): $(echo $SYNC)"
 [ -n "$OPEN" ] && blk "processes with files open under OLD: $(echo $OPEN)"
 [ "$(df -P "$R" | awk 'NR==2{print $1}')" = "$(df -P "$OLD" | awk 'NR==2{print $1}')" ] || blk "NEW and OLD are on different volumes: a move would copy"
 # the main checkout's own tools must not name OLD any more (a filmroom.py from before the fix would recreate OLD/out)
-STALE=$(git grep -l "Dropbox/code/iabied-musical" -- tools scripts src 2>/dev/null | tr '\n' ' ')
+STALE=$(git grep -l "Dropbox/code/iabied-musical" -- tools scripts src ':(exclude)tools/dev/retire-dropbox.sh' 2>/dev/null | tr '\n' ' ')
 if [ -n "$STALE" ]; then
   git fetch -q origin 2>/dev/null
   if [ -z "$(git status --porcelain --untracked-files=no)" ] && git merge-base --is-ancestor HEAD origin/main && \
-     [ -z "$(git grep -l "Dropbox/code/iabied-musical" origin/main -- tools scripts src 2>/dev/null)" ]; then
+     [ -z "$(git grep -l "Dropbox/code/iabied-musical" origin/main -- tools scripts src ':(exclude)tools/dev/retire-dropbox.sh' 2>/dev/null)" ]; then
     say "main checkout's tools still name OLD ($STALE): fast-forward to origin/main"
     [ -z "$BLOCK" ] && do_ git merge -q --ff-only origin/main
   else
@@ -138,7 +142,7 @@ say "== 5. verify"
 BAD=
 LEFT=$(find "$R" -maxdepth 4 -type l 2>/dev/null | while IFS= read -r l; do case "$(realpath "$l" 2>/dev/null)" in ("$OLD"/*) echo "$l";; esac; done)
 [ -n "$LEFT" ] && { say "links still resolving into OLD:"; echo "$LEFT" | sed 's/^/  /'; BAD=1; }
-G=$(git grep -n "Dropbox/code/iabied-musical" -- tools scripts src 2>/dev/null)
+G=$(git grep -n "Dropbox/code/iabied-musical" -- tools scripts src ':(exclude)tools/dev/retire-dropbox.sh' 2>/dev/null)
 [ -n "$G" ] && { say "tracked tools still naming OLD:"; echo "$G" | sed 's/^/  /'; BAD=1; }
 [ -f "$COUNTS" ] && while IFS="$(printf '\t')" read -r l n; do
   now=$(nfiles "$l"); say "  $l: $n files before, $now now"; [ "$now" -ge "$n" ] || BAD=1
