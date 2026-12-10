@@ -3,9 +3,12 @@
 
     python3 tools/seedance/intake.py 01
 
-Looks at videos in ~/Downloads/seedance/videos/ (top level; other scenes' subfolders are left alone)
-and, at the top of ~/Downloads, only videos made after the scene's marker out/seedance/NN/.since
-(so the user's own older videos are never read), skipping any still growing. A clip counts as new when its bytes (sha1) match no take already filed for the scene and
+Looks at the scene's download folders, skipping any clip still growing:
+  * book-01: videos at the top of ~/Downloads/seedance/videos/;
+  * other scenes: ~/Downloads/seedance/videos/book-NN/ (batch clips, NN-<order>-<shot>.mp4);
+  * every scene: ~/Downloads/seedance/videos/retakes-book-NN/ (rt-NN-<shot>.mp4);
+  * and, at the top of ~/Downloads, only videos made after the scene's marker out/seedance/NN/.since
+    (so the user's own older videos are never read; with no marker, none of them). A clip counts as new when its bytes (sha1) match no take already filed for the scene and
 no clip set aside before (out/seedance/NN/.seen.json), so a reused file name never hides a new clip
 and a re-download never files twice. Each new clip is copied to out/seedance/NN/incoming/ and heard
 with hear.py (Whisper). Then:
@@ -38,9 +41,12 @@ def main():
     seen_file = out / ".seen.json"
     seen = json.loads(seen_file.read_text()) if seen_file.exists() else {}
     known = {sha1(p) for p in (out / "takes").glob("*") if p.suffix.lower() in EXTS} | set(seen)
-    since = float((out / ".since").read_text())  # watch.py's marker: when intake for this scene began
+    out.mkdir(parents=True, exist_ok=True)
+    marker = out / ".since"  # watch.py's marker: when intake for this scene began
+    since = float(marker.read_text()) if marker.exists() else time.time()
     vids = lambda d: [p for p in d.iterdir() if p.is_file() and p.suffix.lower() in EXTS] if d.is_dir() else []
-    cands = vids(Path.home() / "Downloads/seedance/videos") + [
+    dl = Path.home() / "Downloads/seedance/videos"
+    cands = (vids(dl) if scene == "01" else vids(dl / f"book-{scene}")) + vids(dl / f"retakes-book-{scene}") + [
         p for p in vids(Path.home() / "Downloads") if max(p.stat().st_mtime, p.stat().st_birthtime) > since]
     sizes = {p: p.stat().st_size for p in cands}
     time.sleep(10)
@@ -72,7 +78,7 @@ def main():
             seen[h] = {"file": src.name, "why": "lines are not this scene's", "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
             row["result"] = "set aside: another scene"
         else:
-            m = re.match(r"(rt-)?\d+-(w\d+-[a-z])\b", src.stem)
+            m = re.match(r"(rt-)?(?:\d+[a-z]?-){1,2}(w\d+-[a-z])\b", src.stem)
             shot = m and m.group(2)
             if shot in shots and shots[shot]["window"] == best.get("window"):
                 if m.group(1):
