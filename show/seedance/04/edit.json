@@ -26,18 +26,10 @@
   "what": "June: Does your thermostat want the room at seventy? (cut before w02-a's extra 'Oh,')"
  },
  {
-  "file": "out/seedance/04/takes/w02-b-t01.mp4",
+  "file": "out/seedance/04/takes/w02-b-t02.mp4",
   "in_frame": 77,
-  "out_frame": 93,
-  "what": "Felix with the offer letter, wary, before he answers (w02-b's own sound: room tone only)"
- },
- {
-  "file": "out/seedance/04/takes/w02-b-t01.mp4",
-  "in_frame": 93,
-  "out_frame": 134,
-  "audio_file": "out/seedance/04/takes/w02-a-t01.mp4",
-  "audio_in_frame": 78,
-  "what": "Felix: ...In a sense. Sound from w02-a after its extra 'Oh,', laid on his mouth (w02-a 3.60 s = w02-b 4.22 s), so he keeps the voice of the June lines around it; w02-b's own voice for this line was a third voice (the user, 2026-12-09)"
+  "out_frame": 106,
+  "what": "Felix with the offer letter, smiling, in his own easy voice, no pause before it: In a sense. (retake rt-01-w02-b, 2026-12-09)"
  },
  {
   "file": "out/seedance/04/takes/w02-a-t01.mp4",
@@ -104,18 +96,24 @@
   "what": "Felix with the letter: It's still a machine that solves problems. Without wanting anything at all."
  },
  {
-  "file": "out/seedance/04/takes/w08-a-t01.mp4",
-  "in_frame": 53,
-  "out_frame": 113,
-  "what": "June: Say that again."
+  "file": "out/seedance/04/takes/w08-a-t02.mp4",
+  "in_frame": 26,
+  "out_frame": 84,
+  "what": "June at the table, a tired half-smile: Felix. It won't stop until the (retake rt-02-w08-a)"
  },
  {
   "file": "out/seedance/04/takes/w08-b-t01.mp4",
-  "in_frame": 57,
+  "in_frame": 83,
   "out_frame": 119,
-  "audio_file": "out/seedance/04/takes/w08-a-t01.mp4",
-  "audio_in_frame": 113,
-  "what": "Felix, arms crossed, June's voice from w08-a: Louder."
+  "audio_file": "out/seedance/04/takes/w08-a-t02.mp4",
+  "audio_in_frame": 84,
+  "what": "Felix, arms folded, June's voice from w08-a-t02: problem's solved. (covers that take's own cut from medium to close-up at 3.75 s; 1.0 s of its 1.8 s pause cut)"
+ },
+ {
+  "file": "out/seedance/04/takes/w08-a-t02.mp4",
+  "in_frame": 145,
+  "out_frame": 190,
+  "what": "June close-up, quiet and certain: That's what wanting is."
  },
  {
   "file": "out/seedance/04/takes/w08-b-t01.mp4",

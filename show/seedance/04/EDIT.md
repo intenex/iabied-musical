@@ -118,3 +118,10 @@ The fixed versions of w02-b, w03-b, w05-b, w07-b and w08-b in `~/Downloads/seeda
 - **w02-b**: Felix answers "In a sense." in his usual easy voice, with no hesitation before it (the "..." and "wary of a trap" are gone from the line and the beat), so it sounds like the rest of the scene. In the cut it replaces the borrowed w02-a sound; check it with `voices.py`.
 - **w08-a**: June's new last line. It takes the place of "Say that again." / "Louder." in the cut.
 - **w08-b**: Felix, arms folded, hears it, then his arms come down and he leans in, worried, into the song. Optional: the old w08-b's silent tail can carry the new line if this one fails.
+
+## Test cut 3 (2026-12-09): the two retakes in
+
+`rt-01-w02-b` and `rt-02-w08-a` were downloaded and filed as `w02-b-t02` and `w08-a-t02` (`rt-03-w08-b` was not made; it isn't needed). `edit.json`: 19 cuts, 64.9 s, every line once and in order (`hear.py` on the render). Phone copy: `out/seedance/04/going-hard-test-phone.mp4` (8.0 MB).
+- **"In a sense." (15.1 s)** is now w02-b-t02's own picture and sound: Felix, smiling at the letter, answers at once, with no wary beat. The borrowed w02-a sound is gone. `voices.py` puts it at 190 Hz, own -0.09 (not flagged, but near the floor). His "It's still a machine..." (50.0 s, unchanged) is also 188 Hz, so Felix runs 115-190 Hz across this scene.
+- **The last line (54.5 s)** replaces "Say that again." / "Louder.". w08-a-t02 cuts itself from June at the table to her close-up at 3.75 s, mid-sentence (`scdet` scores it 5.8, under the threshold of 12, so check by eye). The cut plays the medium shot to "until the", then Felix with arms folded (w08-b) under "problem's solved.", then her close-up for "That's what wanting is." 1.0 s of the take's 1.8 s pause is cut. Then w08-b's ending as before: his arms come down and he leans in, into the song.
+- **Still flagged:** June's "Didn't say it feels..." (33.4 s, unchanged from test cut 2) sounds more like the other voice on the rough measure (147 Hz). Listen to it.
