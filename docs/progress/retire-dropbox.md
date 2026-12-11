@@ -5,7 +5,9 @@ Audit by r7-retire, 2026-12-09, while the round-6 releases were still running. N
 Sizes are `du -sk` (KiB-based, so "GB" here means GiB) unless they say bytes. Comparisons: by path, and by git blob
 hash where git could say; big folders by file count and total bytes only.
 
-**When the queue is idle:** `bash tools/dev/retire-dropbox.sh` (dry run), then `bash tools/dev/retire-dropbox.sh --go`.
+**Done 2026-12-11 06:15 UTC:** `bash tools/dev/retire-dropbox.sh --go` printed READY with the queue idle and the daemon stopped. Every count matched before and after (films-archive 141,397 files, lang-archive 67,397, films-site 15,009, clean-archive 22,567, models 165, book 19, styles 22, 19 songs' stems). Files only OLD had were cloned to NEW (`songs`, `ref`, `.env.observatory.local`) or to `out/dropbox-leftovers` (31 GB). No link in NEW points into OLD. Deleting OLD is the user's step. The rest of this page is the audit as written on 2026-12-09.
+
+**When the queue is idle (as it was written):** `bash tools/dev/retire-dropbox.sh` (dry run), then `bash tools/dev/retire-dropbox.sh --go`.
 It prints `READY: ~/Dropbox/code/iabied-musical can be deleted` or what is wrong. Deleting OLD stays the user's step.
 
 ## 1. OLD's git state (read-only, `git --no-optional-locks`)

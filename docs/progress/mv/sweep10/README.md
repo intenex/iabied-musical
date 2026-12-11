@@ -2,7 +2,30 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-12-09 21:55 UTC, round 7, the lander (RESUME HERE)
+## 2026-12-11 06:30 UTC, the pass is closed (RESUME HERE)
+
+Sweep 10 is finished: nothing is running and nothing is queued. The user's word of 2026-12-09 stands (finish round 7 and what needs polish, no round 8, no need to spend the week).
+
+**Live:** every film's rounds 6 and 7 in en, ja and zh-Hans (the queue's 495 lines all ended; the two `.failed` jobs, 444-ja No. 15 and 448-ja No. 11, were both released by later lines 459/479 and 460/483; No. 15 en's job 492 failed once on a render and the daemon's retry released it). Trailer r12, hero r12 and 19 tiles at r12, cut from the films as released at `027057c7f` (`4eea75bf6`; record: [../../trailer.md](../../trailer.md)). The site is deployed from `4eea75bf6`. The review kit (`~/Desktop/IABIED Review`) was refreshed at 06:07 UTC: 19 songs, 111 files.
+
+**Stopped on purpose:** the release daemon (`rolling.sh`), `siteflush.sh` and the after-queue script. `out/queue/site-defer` is removed, so a release job deploys the site itself again. To release again: `GATE=warn LANES=2 WORKERS=3 bash tools/mvqa/rolling.sh start` after appending lines to `out/queue/rolling.txt` (never delete a line).
+
+**Fixed while closing:**
+- `tools/trailer/build2.py` (`027057c7f`): the voice-isolation cache key named the Dropbox root, so r12's first try failed 12 passes (`module 'build' has no attribute 'DROP'`).
+- `tools/mvqa/siteflush.sh` (`2a7e50145`): `jobs_open` counted the queue's `#` comment lines as jobs without an end file, so the deployer never saw the queue as finished, never exited and never removed `site-defer`. That is how the site stayed behind main from 2026-11-27 until this session started `siteflush.sh` by hand.
+- `tools/dev/retire-dropbox.sh` (`004f75efd`): it matched its own text and treated the Dropbox app's reads as a blocker.
+
+**The Dropbox copy is retired** (2026-12-11 06:15 UTC, `retire-dropbox.sh --go`, READY): `out/films-site`, the three archives, `assets/models`, `ref/book`, `ref/styles`, every `songs/*/work/stems` and `.env.local` are real folders in `~/code/iabied-musical` now; files only the old copy had are in `out/dropbox-leftovers` (31 GB, mostly October finals; the user's call to keep or delete). Deleting `~/Dropbox/code/iabied-musical` is the user's step. The archives are no longer in Dropbox, so they have no cloud copy.
+
+**Storage:** 98 superseded masters (43.9 GB; list `out/queue/r7-hygiene-removed-masters.txt`) removed from `out/release/mv`, keeping each film, aspect and language's newest (`masters.py` resolves all 114). The trailer release removed r11's plates, shots and masters (43 GB). The checkout is 597 GB with the moved archives; 470 GB free.
+
+**Open, none of it running:**
+1. The release log's two `note gate` lines for No. 18 (ja `ろ！`, zh-Hans `它！` past a card picture's canvas, `heroes/sd-cards-picture.ts:252`, 9:16): the user's call.
+2. Trailer r12's English 9:16 master is two frames short at 138.70 s (in [../../trailer.md](../../trailer.md)); not visible.
+3. Items 2 to 6 of the entry below (render determinism, Nos. 17 and 16's next lifts, the kit's two holds, unread translations, No. 04's "do").
+4. Nos. 01, 03, 06, 07, 09 were not touched in rounds 6 and 7.
+
+## 2026-12-09 21:55 UTC, round 7, the lander (closed: see the entry above)
 
 The Opus lander `r7-lander` landed round 7 with `out/queue/merge.sh` (no film numbers, so it appended no lines; tsc clean on each merge) and queued it by hand. This is the last builder round of the pass: the user's word after the reset is in `round7.md` (no round 8).
 
