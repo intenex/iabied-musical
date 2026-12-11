@@ -48,8 +48,8 @@ echo $$ > "$PID"
 jobs_open() {
   local n=0 nn sha rest l c=0
   while read -r nn sha rest; do
-    n=$((n + 1)); [ -n "$nn" ] || continue
-    for l in $rest; do [ -f "$ST/$n-$l.done" ] || [ -f "$ST/$n-$l.failed" ] || c=$((c + 1)); done
+    n=$((n + 1)); case "$nn" in ''|\#*) continue;; esac   # comment lines aren't jobs (rolling.sh skips them the same way)
+    for l in ${rest:-en}; do [ -f "$ST/$n-$l.done" ] || [ -f "$ST/$n-$l.failed" ] || c=$((c + 1)); done
   done < "$Q/rolling.txt"
   echo $c
 }
