@@ -1,5 +1,5 @@
 {
- "rev": "r11",
+ "rev": "r12",
  "xfade": 1.0,
  "hud": false,
  "sizes": {
@@ -135,7 +135,7 @@
   {
    "id": "core",
    "src": "pc",
-   "in": 179.9,
+   "in": 180.0,
    "dur": 4.25,
    "speed": 0.8
   },
