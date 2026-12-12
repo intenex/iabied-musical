@@ -53,10 +53,15 @@ export const MORNING_TO = 'minds';
  * a shaft of daylight through a leaded window falling across the book) */
 export const CANDLE_MORNING = 0.9;
 export const MORNING_MAX = 1.0;
-/** the GOLD flap swings open: starts this long before "minds", takes this long, and opens this far (0..1: ~0.6 = upright) */
+/** the GOLD flap swings open: starts this long before "minds", takes this long, and opens this far (0..1: ~0.6 = upright;
+ *  1 = laid open on the page, back up).
+ *  (sweep 10 round 8, critic 8 defect 6) one swing right over, 0.9 s, to lie open on the left rack by 128.2: it stopped
+ *  upright (0.6 in 0.55 s) and stood there as a blank white sheet beside A MIND for the rest of the shot and in the wide
+ *  after it. A MIND shows as the flap passes upright, on "minds", as before. `&labflap=0`: upright, as before */
 export const FLAP_LEAD = 0.42;
-export const FLAP_DUR = 0.55;
-export const FLAP_OPEN = 0.6;
+const LABFLAP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('labflap') === '0';
+export const FLAP_DUR = LABFLAP_OLD ? 0.55 : 0.9;
+export const FLAP_OPEN = LABFLAP_OLD ? 0.6 : 1;
 /** the lab flap shuts as the stage's turn lifts the leaf (from/to, of TURN_STAGE_DUR), so the leaf lands on a closed flap
  * (before, it stood open and the landing leaf cut through it at 129.4) */
 export const FLAP_SHUT = [0.05, 0.5] as const;
