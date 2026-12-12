@@ -335,6 +335,8 @@ Files: `sections/bridge.ts` (the shots, camera, grade, HUD, lyric placement), `b
 
 ## Choruses (builder C)
 
+- **Slam 2 in 16:9, 71.9-73.1 (`?slamrow=0` shows the before).** `SLAM_ROW` in `sections/ch-one.ts`: the camera `camUp` m higher and `back` m further back (9:16's framing), aim `aimUp`; the gold ape stands above the read-along row instead of under it.
+
 **Chorus 1 · 68.80–89.26**, **chorus 2 · 113.20–124.00** (verse 2 holds the screen until 113.20, and ch2 keeps it past the bridge's downbeat until 124.00), **chorus 3 · 154.04–173.85**. One module serves all three, `sections/chorus.ts`, reading `ctx.id`, with per-id state in `states`.
 
 Files:

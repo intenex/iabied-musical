@@ -72,6 +72,13 @@ const SLAM2_FLIP_AFTER = 0.32;
 const SLAM3_FLIP_AFTER = 0.32;
 /** slam heights (metres above the card) and times (s): `drop` long enough to read the fall, `hold` long enough to read the die pressed flat */
 const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.1, hold: 0.2, lift: 0.9 };
+/**
+ * slam 2 in 16:9 (71.9-73.1; sweep 10 round 8, second builder, critic8 defect 9): "NO CLAWS, NO SHELL, NO POISON, AND YET!" lay across the
+ * gold ape's legs at the frame's foot. The camera rises `camUp` m and backs off `back` m (as 9:16's does), aim `aimUp` m higher: the
+ * ape stands smaller, above the row, which now crosses its podium's dark base. (aimUp 0.05 / camUp 0.06 was tried: no visible change.) `?slamrow=0` shows the before.
+ */
+const SLAM_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('slamrow') !== '0';
+const SLAM_ROW = { aimUp: 0, camUp: 0.3, back: 0.3 };
 /** the first slam (the opener, close): the stamp hovers low over the pile so the wind-up stays in frame */
 const SLAM1 = { hover: 0.1, rise: 0.2, wind: 0.34, drop: 0.1, hold: 0.24, lift: 0.9 };
 /**
@@ -406,7 +413,8 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const sl = slamMotion(t, T.ay2, SLAM);
     stampAt(C, target, sl, t);
     const pos = target.clone().add(V(-0.55, 0.62, 0.72));
-    cam(ctx, P ? pos.add(V(0, 0.3, 0.3)) : pos, target.clone().add(V(0.03, 0.06, 0)), 36, 0.01, sl.kick, sl.shake, t);
+    const sr = !P && SLAM_ROW_ON ? SLAM_ROW : { aimUp: 0, camUp: 0, back: 0 };
+    cam(ctx, P ? pos.add(V(0, 0.3, 0.3)) : pos.add(V(0, sr.camUp, sr.back)), target.clone().add(V(0.03, 0.06 + sr.aimUp, 0)), 36, 0.01, sl.kick, sl.shake, t);
   } else if (id === 'run') {
     // follow the piece up the spiral from outside and above (runCam)
     const rc = runCam(P, pP, tan, sp, t);
