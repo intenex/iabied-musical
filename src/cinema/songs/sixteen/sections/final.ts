@@ -186,6 +186,18 @@ function needLow() {
   }
   return needQ;
 }
+/** F1 in 9:16 (round 8): a graduated filter over the foot of the tall frame under the read-along (footND, as F4's
+ *  and ch1's `S1_FOOT_P`). Here the floor mirrors the open sky's star trails as well as the neon, a bright stripe
+ *  down the aisle right behind "IN THE DARK". 16:9 needs none. `on: false`, or `&foot10=0`, = as it was */
+const F1_FOOT_P = { on: true, from: 0.7, full: 0.83, alpha: 0.62 };
+let footQ: boolean | undefined;
+function footOn(portrait: boolean) {
+  if (footQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    footQ = !(q && q.get('foot10') === '0');
+  }
+  return F1_FOOT_P.on && footQ && portrait;
+}
 
 // ---------------------------------------------------------------- shots
 type Shot = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F6b' | 'F7' | 'F8a' | 'F8b';
@@ -484,6 +496,7 @@ const section: CinemaSection = {
     if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
     if (shot === 'F5' && skyOn()) footND(cin, cin.portrait ? F5_SKY.nd.p : F5_SKY.nd.l);
     if (shot === 'F4' && cin.portrait && needLow()) footND(cin, F4_LINE_ND);
+    if (shot === 'F1' && footOn(cin.portrait)) footND(cin, F1_FOOT_P);
     if (shot === 'F7') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report', { y: cin.portrait ? REPORT_CAP_Y.p : REPORT_CAP_Y.l });
   },

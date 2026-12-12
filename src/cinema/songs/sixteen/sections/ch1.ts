@@ -113,6 +113,19 @@ function cardAtCut() {
  *  rows of "LET THEM THINK I'M / JUST A LITTLE SMART", 97.1-98.1; in 16:9 through the one row's middle, a word gap in
  *  English and a glyph in Japanese and Chinese). `alpha: 0`, or `&nd10=0`, = as it was */
 const S6B_ND = { l: { from: 0.62, full: 0.79, alpha: 0.9 }, p: { from: 0.6, full: 0.775, alpha: 0.9 } };
+/** S1 in 9:16 (round 8): a graduated filter over the foot of the tall frame under the read-along (footND: clear above
+ *  `from`, `alpha` dark from `full` down). The floor under the line mirrors the neon SIXTEEN HOURS, and the mirrored
+ *  letters read as a second, garbled line under the sung one; filtered, the line is the one bright thing down there.
+ *  16:9 needs none (its floor is out of frame). `on: false`, or `&foot10=0` on the studio URL, = as it was */
+const S1_FOOT_P = { on: true, from: 0.7, full: 0.83, alpha: 0.62 };
+let footQ: boolean | undefined;
+function footOn(portrait: boolean) {
+  if (footQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    footQ = !(q && q.get('foot10') === '0');
+  }
+  return S1_FOOT_P.on && footQ && portrait;
+}
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -469,6 +482,7 @@ const section: CinemaSection = {
     const c = chorusState(T, t);
     if (shot === 'S7' || shot === 'S8a') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (shot === 'S6b') footND(cin, P ? S6B_ND.p : S6B_ND.l);
+    if (shot === 'S1' && footOn(P)) footND(cin, S1_FOOT_P);
     if (shot === 'S2') {
       const r = cin.project(W.log.panel.anchor('readout'));
       // (sweep 8: it sat on the panel's bottom row of tiles, words over words; now on the dark wall under the panel)
