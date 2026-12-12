@@ -280,6 +280,14 @@ export const CITY = {
   /** the air (sweep 8: it was one flat grey): `low` the sodium smog over the streets and along the horizon, `high` the
    *  city-lit violet above it (hex, gain); `zenith` the sky straight up (linear) */
   HAZE: { low: ['#5e4450', 0.17] as [string, number], high: ['#2a2a55', 0.36] as [string, number], zenith: [0.002, 0.0024, 0.0075] as [number, number, number] },
+  /** depth in the air (sweep 10 round 8): the haze in front of a far block is lit by the whole city under it, so it is
+   *  brighter than the haze in front of a near one. `far` is how many times brighter at `to` metres from the lens (the
+   *  horizon's own glow is 2 on this scale, so keep `far` under about 1.8 or the far towers melt into it); the lift
+   *  starts at `from` metres, so the near blocks stay as dark as they were. The smog is a low layer, thick seen
+   *  edge-on and thin seen from above: `level` is the steepness of the line of sight (0 level, 1 straight down) up
+   *  to which the lift is whole and from which there is none, so the shots that look down keep their contrast.
+   *  Static: it depends only on where the lens and the wall are. `?mnair=0` shows the city without it */
+  AIR: { far: typeof location !== 'undefined' && location.search.includes('mnair=0') ? 1 : 1.75, from: 90, to: 430, level: [0.2, 0.7] as [number, number] },
   /** the traffic at 2 AM: `perLane` cars on each lane of each street, their speed (m/s), headlight / tail-light colours,
    *  the size of a light at 1 m (share of the frame's height) and its gain */
   CARS: { perLane: 3, speed: [7, 13] as [number, number], head: [1, 0.86, 0.68] as [number, number, number], tail: [1, 0.1, 0.06] as [number, number, number], size: 0.14, gain: 5 },
@@ -378,6 +386,13 @@ export function aviationPulse(t: number) {
 }
 
 // ================================================================ shaders
+/** CITY.AIR as a function of the vector from the lens to the surface: how many times brighter the haze in front of it is */
+const AIR_GLSL = /* glsl */ `
+float airLift(vec3 toF){
+  float d = max(length(toF), 1e-3);
+  float level = 1.0 - smoothstep(${g5(CITY.AIR.level[0])}, ${g5(CITY.AIR.level[1])}, abs(toF.y) / d);
+  return mix(1.0, ${g5(CITY.AIR.far)}, smoothstep(${g5(CITY.AIR.from)}, ${g5(CITY.AIR.to)}, d) * level);
+}`;
 /** CITY's constants and the anti-aliasing helpers, shared by the facade, tank and sky shaders */
 const CITY_GLSL = /* glsl */ `
 const vec3 C_WALL_SKY = vec3(${CITY.WALL.sky.map(g5).join(', ')});
@@ -385,6 +400,7 @@ const float C_UPPER = ${g5(CITY.WALL.upper)};
 const float C_STREET = ${g5(CITY.WALL.street)};
 const float C_STREET_FALL = ${g5(CITY.WALL.streetFall)};
 const float C_SPILL = ${g5(CITY.WALL.spill)};
+${AIR_GLSL}
 const float C_RECESS = ${g5(CITY.RELIEF.recess)};
 const float C_LEDGE = ${g5(CITY.RELIEF.ledge)};
 const float C_SILL = ${g5(CITY.RELIEF.sill)};
@@ -446,7 +462,7 @@ void main(){
   vec3 skyL = C_WALL_SKY * uSky * (0.85 + 0.6 * max(n.y, 0.0));
   vec3 col = alb * (skyL + uAmber * C_STREET * uStreet * exp(-vY / 9.0));
   float f = 1.0 - exp(-length(vWorld - cameraPosition) * uFog);
-  col = mix(col, mix(uHazeLow, uHaze, smoothstep(0.0, 140.0, vWorld.y)) * uSky, f);
+  col = mix(col, mix(uHazeLow, uHaze, smoothstep(0.0, 140.0, vWorld.y)) * uSky * airLift(vWorld - cameraPosition), f);
   gl_FragColor = vec4(col * uExposure, 1.0);
 }`;
 
@@ -792,7 +808,7 @@ void main(){
   col = min(col, vec3(1.6));
   // haze: the city's own light in the air
   float f = 1.0 - exp(-distW * uFog);
-  vec3 haze = mix(uHazeLow, uHaze, smoothstep(0.0, 140.0, vWorld.y)) * uSky;
+  vec3 haze = mix(uHazeLow, uHaze, smoothstep(0.0, 140.0, vWorld.y)) * uSky * airLift(vWorld - cameraPosition);
   col = mix(col, haze, f);
   gl_FragColor = vec4(col * uExposure, 1.0);
 }`;
@@ -801,6 +817,7 @@ const GROUND_FRAG = /* glsl */ `
 precision highp float;
 uniform float uPitch, uHalf, uStreet, uSky, uFog, uExposure;
 uniform vec3 uAmber, uTeal, uHaze, uHazeLow;
+${AIR_GLSL}
 varying vec3 vWorld; varying vec3 vCity;
 float vhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
@@ -826,7 +843,7 @@ void main(){
   col *= edge;
   float distW = length(vWorld - cameraPosition);
   float f = 1.0 - exp(-distW * uFog);
-  col = mix(col, uHazeLow * uSky, f);
+  col = mix(col, uHazeLow * uSky * airLift(vWorld - cameraPosition), f);
   gl_FragColor = vec4(col * uExposure, 1.0);
 }`;
 
