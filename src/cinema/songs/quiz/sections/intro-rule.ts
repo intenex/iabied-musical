@@ -9,7 +9,7 @@ import type { Frame } from '../../../kit/motion.ts';
 /**
  * INTRO · THE HOUSE-RULE CARD (builder A): a letterpress-printed show card the
  * hostess holds up to camera (16.3–18.6 s): TONIGHT'S RULE / ONLY TRICKS
- * HUMANS ALREADY UNDERSTAND / NO MAGIC STICKS (SHARED.rule; the book's own
+ * HUMANS ALREADY UNDERSTAND / NO MAGIC WANDS (SHARED.rule; the book's own
  * restriction for the round, and a nod to No. 08's stick). Printed like a
  * real 1960s card: cream board with fibres, black ink with squash (a darker
  * rim where the type bit into the stock), the tangerine second colour slightly
@@ -19,7 +19,7 @@ import type { Frame } from '../../../kit/motion.ts';
  */
 
 export const RULE_CARD = { w: 0.44, h: 0.3, t: 0.004 };
-/** the card's second inks: a deep tangerine under the reversed title, a stamp red for NO MAGIC STICKS (sweep 8: the plain tangerine on cream was the card's
+/** the card's second inks: a deep tangerine under the reversed title, a stamp red for NO MAGIC WANDS (sweep 8: the plain tangerine on cream was the card's
  *  punchline at 1.3:1, and the title in cream on it 1.7:1) */
 const RULE_INK = { band: '#BF4216', stamp: '#A81E28' };
 
@@ -80,7 +80,7 @@ function ruleTexture() {
   inkFitted(c, title, '#F6EDD8', 1);
   const body = fitText(c, SHARED.rule.body, { x: 110, y: 270, w: W - 220, h: 400 }, { id: 'quiz/intro/rule-body', family: CF.display, weight: 900, maxSize: 190, minSize: 50, upper: true, align: 'center', valign: 'middle', maxLines: 3, lineHeight: 0.98 });
   inkFitted(c, body, '#16120E', 2.2);
-  // NO MAGIC STICKS, with a little stick struck through
+  // NO MAGIC WANDS (was NO MAGIC STICKS, a nod to No. 08 that meant nothing on its own; sweep 10 r8), a little wand struck through
   const sub = fitText(c, SHARED.rule.sub, { x: 250, y: 712, w: W - 500, h: 110 }, { id: 'quiz/intro/rule-sub', family: CF.display, weight: 900, maxSize: 90, minSize: 30, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.1 });
   c.save();
   c.translate(mis.x, mis.y);

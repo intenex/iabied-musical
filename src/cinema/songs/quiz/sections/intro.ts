@@ -51,6 +51,16 @@ const SKEP_AT = 18.6;
  *  leaves 0.7 s after its last word, kit/lyrics.ts). Round 3: it came in at RULE_AT + 0.25 and its right edge butted the
  *  fading "Please welcome your hostess!" at the same height (16.5-17.0, review-b item 11) */
 const SUPER_AFTER = 0.75;
+/** I6: where THE HOSTESS super sits (its side, its top as a share of the frame's height, its size). 16:9 (sweep 10 r8,
+ *  critic row 1): on the left at 0.74 it lay under her chin at 17.2 and, as the push-in carried her face down, over her
+ *  mouth by 18.3, the first time we meet her; it sits on the right now, on the curtain under the rule card, clear of her
+ *  face and her raised forearm for the whole shot (the read-along's line has left that corner by then, SUPER_AFTER).
+ *  9:16 keeps its place on her dress. `&qzsuper=0` on the studio URL shows the old place. */
+const I6_SUPER_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsuper') !== '0';
+const I6_SUPER: { l: { side: 'left' | 'right'; y: number; k: number }; p: { side: 'left' | 'right'; y: number; k: number } } = {
+  l: I6_SUPER_ON ? { side: 'right', y: 0.76, k: 0.9 } : { side: 'left', y: 0.74, k: 1 },
+  p: { side: 'left', y: 0.8, k: 1 },
+};
 /** I1: the monitor hangs over the house (house coordinates), facing the stage-side camera */
 const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
 const I1_CAM = { l: { pos: new THREE.Vector3(2.66, 4.72, 8.35), fov: 38 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
@@ -126,8 +136,11 @@ const I6_LOOK = { l: new THREE.Vector3(0.25, 1.55, -0.25), p: new THREE.Vector3(
  *  lx / lw (16:9) and px / pw (9:16) set the band's x and width when it sits off-centre (I6: the tail of "Please welcome
  *  your hostess!" in two rows on the dark right of her, under the card and her raised arm; sweep 7: at 0.85 / 0.8 it
  *  lay across her bust, 16.3-16.75) */
+const STANDBY_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzstandby') !== '0';
 const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number; px?: number; pw?: number }> = {
-  I1: { l: 0.85, p: 0.8 },
+  // (I1 16:9: 0.95, just off I2's 0.85, so the kit holds the first line to the cut; at 0.85 it faded in over the test
+  //  card's PLEASE STAND BY, 1.6-1.77; sweep 10 r8, critic row 15. `&qzstandby=0`: the old 0.85)
+  I1: { l: STANDBY_ON ? 0.95 : 0.85, p: 0.8 },
   I2: { l: 0.85, p: 0.8 },
   I3: { l: 0.86, p: 0.88 },
   I4: { l: 0.84, p: 0.27 }, // (9:16: above the YES sign, on the dark: at 0.8 it sat on the cream singers' screen)
@@ -407,7 +420,8 @@ const section: CinemaSection = {
     if (shot === 'I6') {
       const sIn = Math.max(RULE_AT + 0.25, T.hostessEnd + SUPER_AFTER);
       const a = smooth(seg(t, sIn, sIn + 0.35)) * (1 - smooth(seg(t, SKEP_AT - 0.3, SKEP_AT)));
-      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });
+      const sp = I6_SUPER[P ? 'p' : 'l'];
+      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: sp.side, y: cin.H * sp.y, k: sp.k });
     } else if (shot === 'I7') {
       const a = smooth(seg(t, SKEP_AT + 0.7, SKEP_AT + 1.05));
       castSuper(cin, { name: SHARED.cast.skepticShort, sub: SHARED.cast.skepticSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });

@@ -13,7 +13,8 @@ import { HazeCone } from './br1-world.ts';
  *
  *   const s = new Sirens(cin, positions, scale?)   positions: where each base stands (its underside); scale 1 = a 38 cm base
  *   s.group
- *   s.update(t, on)          on 0..1 (the beams fade with it); the reflectors spin at SIREN.rpm
+ *   s.update(t, on, lens?)   on 0..1 (the beams fade with it); the reflectors spin at SIREN.rpm; lens: the camera's
+ *                            position, to hush the haze of a beam turned toward it (LENS_HUSH)
  */
 
 export const SIREN = {
@@ -28,6 +29,14 @@ export const SIREN = {
   haze: 0.5,
   light: 11,
 };
+
+/** a beam turned toward the lens: its haze is scaled down by up to `amt` as the cosine between the beam and the
+ *  direction to the lens goes from `from` to `to`. In 9:16 on "Bonus round!" (106.3-108.3) the near siren's beam filled
+ *  the tall frame's top left and went out again three times in two seconds (sweep 10 r8, critic row 8); hushed, each
+ *  pass is a soft amber glow over the set (and every beam's haze is at `all` of its 16:9 strength); the beam's light on
+ *  the set is unchanged. The section passes `lens` in 9:16
+ *  only (`&qzsiren=0` on the studio URL: never). */
+export const LENS_HUSH = { amt: 0.8, from: 0.2, to: 0.85, /** and every beam's haze, wherever it points, in that framing */ all: 0.4 };
 
 export class Sirens {
   readonly group = new THREE.Group();
@@ -69,14 +78,20 @@ export class Sirens {
       this.units.push({ root, refl, cone, lamp, bulb: bulbM, dome: domeM, phase: i * 0.5 });
     });
   }
-  update(t: number, on: number) {
+  update(t: number, on: number, lens?: THREE.Vector3) {
     for (const u of this.units) {
       const a = (t * SIREN.rps + u.phase) * Math.PI * 2;
       u.refl.rotation.y = a;
       const dir = new THREE.Vector3(Math.sin(a), -0.12, Math.cos(a)).normalize();
       // (the root is a direct child of the section group, which sits at the origin)
       const from = u.root.position.clone().add(new THREE.Vector3(0, 0.26 * this.k, 0));
-      u.cone.set({ from, to: from.clone().addScaledVector(dir, SIREN.reach), angle: SIREN.angle, color: '#FFB347', amt: SIREN.haze * on, t, floor: -1, fall: 0.008 });
+      let hush = 1;
+      if (lens) {
+        const toLens = lens.clone().sub(from).normalize();
+        const k = THREE.MathUtils.clamp((dir.dot(toLens) - LENS_HUSH.from) / (LENS_HUSH.to - LENS_HUSH.from), 0, 1);
+        hush = LENS_HUSH.all * (1 - LENS_HUSH.amt * k * k * (3 - 2 * k));
+      }
+      u.cone.set({ from, to: from.clone().addScaledVector(dir, SIREN.reach), angle: SIREN.angle, color: '#FFB347', amt: SIREN.haze * on * hush, t, floor: -1, fall: 0.008 });
       u.lamp.position.set(0, 0.26, 0);
       u.lamp.target.position.set(dir.x * 5, 0.26 + dir.y * 5, dir.z * 5);
       u.lamp.intensity = SIREN.light * on;

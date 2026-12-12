@@ -51,8 +51,19 @@ import { EndlessShaft } from './br2-tower.ts';
  *  ten frames before the cut (it finished 0.1 s before the word's end: four frames; sweep 10 r3 critic item 9) */
 const YEAR_DONE = 0.24;
 const FOLD_AT = { lift: 0.66, scale: 0.82, spin: 0.35 };
-/** the snap starts this long after "AlphaFold" (the residues fly over FOLD.wave + FOLD.snap, br1-protein.ts) */
-const SNAP_LAG = 0.0;
+/** A: the cut from the box to the ribbon comes this long after the snap (s); from there one slow orbit (N_START → N_END)
+ *  runs to "Nobel" */
+const A_CUT = 0.25;
+/** the reveal lands on its word (sweep 10 r8, critic row 2). The chain leapt off the page ON "AlphaFold!" and the cut to
+ *  the ribbon came A_CUT later, so the read-along's "AlphaFold!" started as orange type on the newspaper's print for
+ *  eight frames (138.42-138.67) and the ribbon's glow and its sign struck 0.45 s after the word began. Now the chain
+ *  leaps as the word's pickup and the cut to the ribbon falls on the word itself: the glow blooms and the sign springs
+ *  up while it is sung, and the word arrives on the cut, over the plinth. `&qzalpha=0` on the studio URL shows the old
+ *  timing. */
+const ALPHA_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzalpha') !== '0';
+/** the snap starts this long after "AlphaFold" (the residues fly over FOLD.wave + FOLD.snap, br1-protein.ts): A_CUT
+ *  before it, so the cut (snap + A_CUT) is on the word */
+const SNAP_LAG = ALPHA_ON ? -A_CUT : 0.0;
 /** the ribbon's glow ramp after the snap (s) and the blue light on the set */
 const GLOW_RAMP = 0.35;
 const BLUE_LIGHT = 3.2;
@@ -114,9 +125,6 @@ const SHAFT_VIEW = {
   l: { from: new THREE.Vector3(0, 68, 3.4), to: new THREE.Vector3(0, 70.5, 3.3), fov: 46 },
   p: { from: new THREE.Vector3(0, 68, 8.6), to: new THREE.Vector3(0, 70.5, 8.6), fov: 66 },
 };
-/** A: the cut from the box to the ribbon comes this long after the snap (s); from there one slow orbit (N_START → N_END)
- *  runs to "Nobel" */
-const A_CUT = 0.25;
 /** M: the push to the medal's face ends this long after "Twenty" (s) */
 const M_PUSH_END = 0.9;
 /** L: the cut from the cards to the floor comes this long before "and" (s) */
@@ -187,7 +195,9 @@ interface Cam {
 }
 /** A (after the snap) and N: one slow orbit round the ribbon, from the cut after the snap to "Nobel" */
 function orbitAt(t: number, P: boolean, fc: THREE.Vector3): Cam {
-  const u = minJerk(seg(t, snapT() + A_CUT, T.nobel - 0.15));
+  // (the orbit's clock stays where it was, A_CUT after the word: with the cut on the word the camera holds N_START for
+  // A_CUT and eases off from rest, and every frame after the reveal is as before)
+  const u = minJerk(seg(t, T.alpha + A_CUT, T.nobel - 0.15));
   const a = N_START + (N_END - N_START) * u;
   const r = P ? 2.6 : 2.05;
   const pos = fc.clone().add(V(Math.sin(a) * r, -0.05 + 0.1 * u, Math.cos(a) * r));
@@ -308,6 +318,8 @@ function climbCurve(w: number) {
 
 // ---------------------------------------------------------------- the section
 const RIBBON_LYRIC_L = 0.79;
+/** A (9:16): the read-along's place while the camera is on the page's box (no line is drawn there; see lyrics()) */
+const BOX_LYRIC_P = 0.9;
 
 const section: CinemaSection = {
   async setup(ctx) {
@@ -367,7 +379,7 @@ const section: CinemaSection = {
       from: W.from,
       wire: 0,
       beadScale: 0,
-      spin: (t - snapT()) * FOLD_AT.spin - 0.4,
+      spin: (t - T.alpha) * FOLD_AT.spin - 0.4, // (keyed to the word, not the snap: SNAP_LAG must not turn the ribbon in every later shot)
       tilt: 0.12,
       scale: FOLD_AT.scale,
       glow: 0.25 + 0.75 * g + 0.6 * hit(t, snapT() + 0.45, 0.25),
@@ -454,7 +466,12 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'A' && t < snapT()) return { ...VOICES, place: P ? 0.86 : 'low' };
+    // (the read-along moves to the ribbon's place on the cut to the ribbon, so "AlphaFold!" arrives there on the cut)
+    // No br2 line is sung on the box, so its place only has to differ from the ribbon's by more than the kit's tolerance
+    // (PLACE_HOLD.tol 0.03): that holds "AlphaFold!" to the cut (9:16's 0.86 against 0.84 did not, and the word came up
+    // on the newsprint 0.4 s early). `wholeByFirst`: the word is whole on the cut's first frame, not faded in under itself.
+    if (s === 'A' && t < (ALPHA_ON ? snapT() + A_CUT : snapT())) return { ...VOICES, place: P ? (ALPHA_ON ? BOX_LYRIC_P : 0.86) : 'low' };
+    if (ALPHA_ON && s === 'A') return { ...VOICES, place: P ? 0.84 : RIBBON_LYRIC_L, wholeByFirst: true };
     // on THE FLOOR the header sign sits above the words: they take the dark riser below it
     if (s === 'F') return { ...VOICES, place: P ? 0.86 : 'low' };
     // (16:9, the ribbon over the plinth: between it and the turntable; at 'low' the line lay on the newspaper's white)

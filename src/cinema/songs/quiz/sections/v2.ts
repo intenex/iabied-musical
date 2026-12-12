@@ -54,7 +54,7 @@ import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-st
  *                            ✕ on him, his NO lamp still lit. The ding is the show's bell for the right answer: YES
  *   F1 "Work" → "radio"     MEDIUM SWITCH: an X-RAY FILM of the sealed box (the only way to see in):
  *                            density, not light (metal bright, boards faint), the film's label
- *                            SEALED, C. · 1 COMPUTER · AP, a lead L marker, DO NOT OPEN; the memory
+ *                            SEALED CASE · 1 COMPUTER · AP, a lead L marker, DO NOT OPEN; the memory
  *                            chips flash in rhythm; a grease-pencil ring MEMORY CHIPS; on "hum" the
  *                            radio rings leave the case (RADIO WAVES!)
  *   F2 "radio" → plaque     "…radio song!": back in the studio, close on the phone on its stand nearby:
@@ -112,6 +112,10 @@ const XRAY_FIRE = 0.18;
 const F2_LAG = 0.28;
 /** F2 → G: the cut to the apron this long before plaque 2 lands (so we see it fall) */
 const G_LEAD = 0.3;
+/** 9:16 G: the camera's aim this much higher (m), tilting it up so the frame's foot is the apron's lit edge and not the
+ *  flat brown house floor below it (the bottom seventh, 70.4-72.5; sweep 10 r8, critic row 13). `&qzfoot=0` on the
+ *  studio URL shows the old framing. */
+const G_FOOT_P = { dy: 0.5, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfoot') !== '0' };
 /** B: each part's card (centre, as fractions of the frame; width in design units) */
 const PART_CARD = { l: { x: 0.74, y: 0.45, w: 620, size: 50 }, p: { x: 0.5, y: 0.86, w: 980, size: 74 } };
 /** H: the cut from the OOOH! sign (H1) to the house wide (H2), this long after "Ooooh" starts */
@@ -124,6 +128,10 @@ const CAPTION_Y_H1 = { l: 0.85, p: 0.14 };
 const F1_CAPTION_P = 0.645;
 /** D2 (9:16): the read-along's place, over the dome */
 const D2_LYRIC_P = 0.1;
+/** 9:16 D1: his "Not a peep! It's sealed up tight!" at the top, where D2 keeps it, from the cut (sweep 10 r8, critic
+ *  row 7): at 0.84 it came in blurred right under the hostess's two rows, three rows touching (62.5-63.05), and jumped to
+ *  the top at D2's cut. `&qzpeep=0` on the studio URL shows the old place. */
+const D1_LYRIC_P = { place: D2_LYRIC_P, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzpeep') !== '0' };
 /**
  * E, the verdict: each mark's centre as an offset from its subject on screen (fractions of the frame) and its size
  * (1 = the full-frame flash). The ✓ sits on the sealed box, the ✕ on the skeptic and his podium. Both stay up to the cut.
@@ -213,6 +221,7 @@ function behind(p: THREE.Vector3, yaw: number) {
 const HELLO_EDGE_P = 0.42;
 /** 9:16: and no higher than this (NDC y): its last bonk sat on THE AI'S MIND label at the case's top */
 const HELLO_TOP_P = 0.42;
+const HELLO_OVER_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzhello') !== '0';
 
 /** the HELLO? flight inside the case (the bonks land on the dead ends the parts left) */
 function helloPath(S: State, t: number) {
@@ -293,6 +302,13 @@ const section: CinemaSection = {
     }
     const plaqueT = plaqueTimes(ctx.clock)[1];
     const hello = text3d(V2.hello, { font: 'monoMed', size: 0.024, color: QZ.cherenkovHot, intensity: 3.2 });
+    // (16:9: HELLO? draws over the case's struts: on its way to the drive slot it passed behind one and read "HEL C",
+    //  61.9-62.1; sweep 10 r8, critic row 16. It flies inside the open case, in front of everything it passes in this framing.
+    //  `&qzhello=0` on the studio URL shows the old depth test.)
+    if (!ctx.cin.portrait && HELLO_OVER_ON) {
+      (hello.material as THREE.Material).depthTest = false;
+      hello.renderOrder = 20;
+    }
     ctx.group.add(hello);
     // the radio shells: one per half beat from "hum" on
     const emits: number[] = [];
@@ -377,6 +393,7 @@ const section: CinemaSection = {
       case 'G':
         // from above: the plaque falls past the lens into its slot; the dark deck behind the lyric
         c = camLerp('G', 'G', 0, P);
+        if (P && G_FOOT_P.on) c.tgt.y += G_FOOT_P.dy;
         c.pos.lerp(c.tgt, seg(t, S.plaqueT - G_LEAD, T.ooh) * 0.1);
         break;
       case 'H1':
@@ -636,6 +653,7 @@ const section: CinemaSection = {
     if (shot === 'H1') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.7 : 0.7, x: P ? 0.5 : 0.72 };
     if (shot === 'H') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
     if (shot === 'D1' && !P) return { ...VOICES, ...D1_LYRIC_L };
+    if (shot === 'D1' && P && D1_LYRIC_P.on) return { ...VOICES, place: D1_LYRIC_P.place };
     // (9:16: over the dome on the dark curtain; at the usual place it lay across the REMOVED sign in the foreground)
     if (shot === 'D2' && P) return { ...VOICES, place: D2_LYRIC_P };
     return { ...VOICES, place };
