@@ -1040,21 +1040,24 @@ function smokeMaterial() {
 
 function beamMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uI: { value: 0.5 }, uTime: RIG.uTime, uCol: { value: new THREE.Color(0.32, 0.46, 0.85) } },
+    uniforms: { uI: { value: 0.5 }, uTime: RIG.uTime, uCol: { value: new THREE.Color(0.32, 0.46, 0.85) }, uNear: { value: 0 } },
     vertexShader: /* glsl */ `
       varying vec3 vW; varying vec3 vN; varying vec3 vO;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vO = position; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      uniform float uI, uTime; uniform vec3 uCol;
+      uniform float uI, uTime, uNear; uniform vec3 uCol;
       varying vec3 vW; varying vec3 vN; varying vec3 vO;
       ${NOISE}
       void main(){
         vec3 v = normalize(cameraPosition - vW);
         float f = abs(dot(normalize(vN), v));
+        // (uNear, TableParams.beamNear: the shell fades out within uNear m of the lens, so a camera that passes through
+        // it gains its near wall little by little as it moves away instead of in one frame; 0 = off)
+        float nearK = uNear > 0.0 ? smoothstep(0.0, uNear, length(cameraPosition - vW)) : 1.0;
         float edge = pow(f, 1.6);
         float h = clamp((vO.y + 0.5), 0.0, 1.0);
         float streak = 0.75 + 0.5 * fbm3(vec3(atan(vO.x, vO.z) * 3.0, vO.y * 2.0 - uTime*0.03, uTime*0.02));
-        vec3 col = uCol * edge * streak * uI * 0.08 * (0.35 + 0.65*h);
+        vec3 col = uCol * edge * streak * uI * 0.08 * (0.35 + 0.65*h) * nearK;
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -1307,6 +1310,8 @@ export interface TableParams {
   t: number;
   hall?: number;
   moonShaft?: number;
+  /** the oculus beam's shell fades out within this many metres of the lens (0 = off, the default): for a camera that passes through it */
+  beamNear?: number;
   candles?: number;
   candle?: (c: CandleInfo, i: number) => number;
   candleVisible?: (c: CandleInfo, i: number) => boolean;
@@ -2262,6 +2267,7 @@ export class GodTable {
     this.hallGroup.visible = hall > 0.001;
     this.hallMats.forEach((m) => (m.uniforms.uDim.value = hall));
     this.beamMat.uniforms.uI.value = shaft * hall;
+    this.beamMat.uniforms.uNear.value = p.beamNear ?? 0;
     this.beam.visible = shaft * hall > 0.001;
     this.moon.visible = moonL > 0.001;
     this.moon.position.set(0, moonY, 0);
