@@ -135,6 +135,16 @@ const MONO_LYRIC_PLACE = 0.9;
  */
 const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
 /**
+ * chorus 3's crane onto the monument starts at full speed on the cut (easeOutExpo). The cut frame's motion-blur
+ * samples that fall before the cut stood still at the start pose (the shot's progress is clamped at 0), so that one
+ * frame was sharp and the two after it blurred: a flicker on "If" (9:16 197.87-197.97, fainter in 16:9; critic8
+ * defect 3). With this on, those samples carry the move back along its first slope, so the cut frame blurs like the
+ * frames after it. `&monolead=0` on the studio URL = before
+ */
+const MONO3_LEAD_IN = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('monolead') === '0');
+/** easeOutExpo's slope at 0 (10 ln 2) */
+const EXPO_SLOPE0 = 10 * Math.LN2;
+/**
  * the stone wall under the board carries the read-along in these shots, and white words (the unsung grey ones most of
  * all) read poorly on it while it's lit: the power of its washers and uplight in the shot, 1 = as lit (mv8-01, 2026-11-06).
  * L / P: 16:9 and 9:16 (in 9:16 the "not" line sits on the dark floor below the wall, so it keeps its washers).
@@ -830,7 +840,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         c.focus = c.pos.distanceTo(monoPos(1.5, 4));
         return c;
       }
-      const c: Cam = { pos: mix3(V3(5.5, 6.5, 18), V3(3.2, 13.5, 19.5), easeOutExpo(u)), tgt: mix3(V3(1.5, 10.5, 0), V3(0, 17.8, 0), easeOutExpo(u)), fov: 46, ap: 0.025, roll: lerp(0.08, 0.02, e) };
+      // (the cut frame's samples before the cut: MONO3_LEAD_IN)
+      const w3 = MONO3_LEAD_IN && t < sp.t0 ? (EXPO_SLOPE0 * (t - sp.t0)) / Math.max(0.1, sp.t1 - sp.t0) : easeOutExpo(u);
+      const c: Cam = { pos: mix3(V3(5.5, 6.5, 18), V3(3.2, 13.5, 19.5), w3), tgt: mix3(V3(1.5, 10.5, 0), V3(0, 17.8, 0), w3), fov: 46, ap: 0.025, roll: lerp(0.08, 0.02, e) };
       if (P) {
         c.pos.z += 8;
         c.pos.x *= 0.4;
