@@ -310,6 +310,8 @@ export interface ViewParams {
   estateLit?: number;
   /** 0..1 the valley printed for a view from above (wd-estate AERIAL_PRINT): furrows, heavier dikes, the far bokashi */
   aerial?: number;
+  /** 0..1 the sky's lower ramps wiped by hand (SKY_LOW; the door shot's) */
+  skyWipe?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -515,6 +517,16 @@ export const BOKASHI = {
   sea: 0.8,
 };
 const bkf = (v: number) => v.toFixed(4);
+/**
+ * THE LOW SKY WIPED (sweep 10, round 8): the door shot (49.7-53.2) looks up from the field and sees only the sky's lower
+ * ramps (dawn at the horizon, then the pale band), which were smooth: a clean digital gradient beside printed walls. With
+ * `skyWipe` (a view param, 0..1) those two ramps go through the same hand wipe as the top band (BOKASHI), so the brush's
+ * streaks run along them too. `k`: how strongly at skyWipe 1. `?wdskylow=0` keeps them smooth.
+ */
+export const SKY_LOW = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdskylow') === '0'),
+  k: 2.5,
+};
 
 const COMMON_FRAG_HEAD = /* glsl */ `
 uniform float uPass, uWet, uKeyPass, uHeat, uInkOver, uTime;
@@ -691,7 +703,7 @@ void main(){
 
 const SKY_FRAG = /* glsl */ `
 uniform vec3 uTop, uMid, uLow, uHorizon;
-uniform float uDim, uHorizonY, uTopY;
+uniform float uDim, uHorizonY, uTopY, uLowWipe;
 ${COMMON_FRAG_HEAD}
 void main(){
   vec2 px = wdDesignPx(vClip);
@@ -700,8 +712,12 @@ void main(){
   float e = (vWorld.y - uHorizonY) / (uTopY - uHorizonY);
   float wob = (wdFbm(vec2(vWorld.x * 0.006, vWorld.y * 0.02)) - 0.5) * 0.06 + (wdNoise(vec2(px.x * 0.015, px.y * 0.5)) - 0.5) * 0.02;
   // dawn at the horizon, pale sky, then the Prussian band wiped down from the top (ichimonji bokashi)
-  vec3 col = mix(uHorizon, uLow, smoothstep(0.0, 0.12, e + wob * 0.5));
-  col = mix(col, uMid, smoothstep(0.08, 0.5, e + wob));
+  // (SKY_LOW: with uLowWipe the two lower ramps are wiped as the top band is)
+  vec2 qs = vec2(vWorld.x / (uTopY - uHorizonY), e);
+  float tH = wdWipe((e + wob * 0.5) / 0.12, qs / 0.12, 5.0, uLowWipe);
+  float tM = wdWipe((e + wob - 0.08) / 0.42, qs / 0.42, 7.0, uLowWipe);
+  vec3 col = mix(uHorizon, uLow, smoothstep(0.0, 1.0, tH));
+  col = mix(col, uMid, smoothstep(0.0, 1.0, tM));
   // (BOKASHI: the band as a hand wipes it; the streaks run along the sky)
   float tTop = wdWipe((e + wob * 1.4 - 0.55) / 0.43, vec2(vWorld.x / (uTopY - uHorizonY), e) / 0.43, 11.0, ${bkf(BOKASHI.sky)});
   col = mix(col, uTop, smoothstep(0.0, 1.0, tTop));
@@ -1523,6 +1539,7 @@ export class View {
         uLow: { value: disp('#EFE3CF') },
         uHorizon: { value: disp(PIGMENT.dawn) },
         uDim: { value: 0 },
+        uLowWipe: { value: 0 },
         uHorizonY: { value: HORIZON_Y },
         uTopY: { value: 118 },
       }),
@@ -2460,6 +2477,7 @@ export class View {
     }
     // sky + sun
     this.sky.uniforms.uDim.value = p.sunDim;
+    this.sky.uniforms.uLowWipe.value = SKY_LOW.on ? (p.skyWipe ?? 0) * SKY_LOW.k : 0;
     this.sky.uniforms.uTopY.value = 118;
     const sx = -50 + p.sun * 14;
     const sy = 10 + p.sun * 74;
