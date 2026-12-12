@@ -125,6 +125,8 @@ Each has a named constant at the top of its file and a URL flag that shows the b
   - `STACK_GROUND_L` (`sections/v3.ts`): "Billions of rounds of "don't give up," and now it's geared" on the paper stack (133.7-136.4).
   - To give another 16:9 shot a ground, add its entry to that section's table (v2: `GROUND_L[shot]`) and look at the line's unsung words at native size. Lower `a` if the set's foot goes too dark; raise `top` to keep more of the picture.
 
+- **The break's small caption (`&ghbreak=0` = before; 109.3-123.5, both aspects):** `CAPTION` (`sections/break.ts`): the quiet read-along's `place` (fraction of the frame's height) and `scale`, per aspect (`l` 16:9, `p` 9:16). 16:9 stands at 0.875, in the black band under the red rail (at 0.93 it lay on the machine's deck, among the resting type bars' tips and over a silver rail at 120.8); a striking type bar still swings through it for a frame or two. 9:16 is one size up (1.25) at 0.93, under the space bar and the keys' stems (0.9 at the old size). Look at 112.8, 117.6 and 120.8 in both aspects: the 16:9 caption must stay clear of the conditions' two rows on the right (`COND_Y_L`), the 9:16 one of the space bar above it and the machine's front rail under it.
+
 ## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
 
 Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).
