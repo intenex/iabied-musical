@@ -59,6 +59,10 @@ import { Dust } from '../../../dust.ts';
 /** B7's brass note (BONUS.note) beside the slice: its card size (m), its offset in the camera's right/up frame (beside():
  *  9:16 halves dx and grows dy) and scale. 9:16 has a narrower, taller card (three shorter rows) set nearer the trunk: the
  *  16:9 card ran off the tall frame's right edge ("MOS", "FROM THE A"; sweep 10 r3 critic item 3). */
+/** B7's note is up and still at the cut (sweep 10 r8, critic row 12): its pop starts `lead` s before B7's cut (T.a2 + 0.1),
+ *  while the card is hidden, so its spring has settled by the cut. It popped on "factory", 0.1 s into the 1.5 s shot, and
+ *  its fourteen words were still blurred 0.2 s in. `&qznote=0` on the studio URL shows the old pop. */
+const NOTE_SETTLED = { lead: 0.45, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qznote') !== '0' };
 const NOTE_TAG = {
   l: { w: 0.9, h: 0.2, dx: 0.44, dy: 0.2, scale: 0.78, lines: 2 },
   p: { w: 0.5, h: 0.26, dx: 0.0, dy: 0.24, scale: 0.9, lines: 3 },
@@ -124,6 +128,7 @@ const B5_LYRIC_P = { place: 0.845, x: 0.745, width: 0.42 };
  *  where it stays through the cut. (Any earlier and "The sunlight!" fades before its word ends: the look's change is its exit.) `&qzair16=0` on the studio URL shows the old hand-over. */
 const AIR_SWAP = 0.04;
 const AIR16_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair16') !== '0';
+const SIREN_HUSH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsiren') !== '0';
 const AIR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair') !== '0';
 const B1_LYRIC = { l: { place: 0.82, x: 0.17, width: 0.26 }, p: { place: 0.95 } };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
@@ -458,7 +463,7 @@ const section: CinemaSection = {
     // ---- the scale, the sirens, the molecules
     W.scale.set({ needle: needleAt(t, T.grows, T.tons) });
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
-    W.sirens.update(t, sirenOn);
+    W.sirens.update(t, sirenOn, cin.portrait && SIREN_HUSH_ON ? camFor(ctx, s, t, sub.frameT).pos : undefined);
     // the canopy shot keeps one clear hero: the other molecules stay out of the lens's near space
     // (the carbons on their rings ride the slice home as it slides back in: its offset from fully out, along +z)
     W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined, V(0, 0, (slide - 1) * CUT.out));
@@ -558,7 +563,7 @@ const section: CinemaSection = {
     W.tags.oxygen.pose(t, { at: beside(m0.leaf, bt.oxygen[0], bt.oxygen[1], bt.oxygen[2]), scale: bt.oxygen[3], cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
     W.tags.carbon.pose(t, { at: beside(m0.leaf, bt.carbon[0], bt.carbon[1], bt.carbon[2]), scale: bt.carbon[3], cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
     const nt = NOTE_TAG[cin.portrait ? 'p' : 'l'];
-    W.tags.note.pose(t, { at: beside(sliceTop(), nt.dx, nt.dy, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: nt.scale });
+    W.tags.note.pose(t, { at: beside(sliceTop(), nt.dx, nt.dy, 0.1), cam: cp, t0: NOTE_SETTLED.on ? T.a2 + 0.1 - NOTE_SETTLED.lead : T.factory, show: s === 'B7' ? 1 : 0, scale: nt.scale });
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'B2' && t > T.grows ? 0.3 : 0.5),

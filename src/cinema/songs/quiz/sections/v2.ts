@@ -112,6 +112,10 @@ const XRAY_FIRE = 0.18;
 const F2_LAG = 0.28;
 /** F2 → G: the cut to the apron this long before plaque 2 lands (so we see it fall) */
 const G_LEAD = 0.3;
+/** 9:16 G: the camera's aim this much higher (m), tilting it up so the frame's foot is the apron's lit edge and not the
+ *  flat brown house floor below it (the bottom seventh, 70.4-72.5; sweep 10 r8, critic row 13). `&qzfoot=0` on the
+ *  studio URL shows the old framing. */
+const G_FOOT_P = { dy: 0.5, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfoot') !== '0' };
 /** B: each part's card (centre, as fractions of the frame; width in design units) */
 const PART_CARD = { l: { x: 0.74, y: 0.45, w: 620, size: 50 }, p: { x: 0.5, y: 0.86, w: 980, size: 74 } };
 /** H: the cut from the OOOH! sign (H1) to the house wide (H2), this long after "Ooooh" starts */
@@ -377,6 +381,7 @@ const section: CinemaSection = {
       case 'G':
         // from above: the plaque falls past the lens into its slot; the dark deck behind the lyric
         c = camLerp('G', 'G', 0, P);
+        if (P && G_FOOT_P.on) c.tgt.y += G_FOOT_P.dy;
         c.pos.lerp(c.tgt, seg(t, S.plaqueT - G_LEAD, T.ooh) * 0.1);
         break;
       case 'H1':
