@@ -201,6 +201,10 @@ const MACRO_TRAIL = 1.1;
 /** (round 3, the critic's row 7: `drop` 0.07 -> 0.14: the press came down from the flies in one frame, whole on his stage;
  *  now it falls through four frames, still landing on "-grees") */
 const D_SLAM = { hover: 0.42, drop: 0.14, hold: 0.12, lift: 0.18 };
+/** D (9:16): the verdict close-up starts with the press already gone (round 8, the critic's defect 9): its higher
+ *  camera caught the lifting press as a bright smear past the lens on the cut's first frame (79.40), then its shadow
+ *  crossing the print. 16:9's lower close-up never sees it. `?verdictlift=0` shows that */
+const D_VERDICT_CLEAR_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('verdictlift') !== '0';
 /** D: where the tossed letter lands, relative to the verdict print (beside it, so the words stay clear) */
 const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
 /** D: the camera's dip on the stamp's slam after "agrees" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
@@ -393,7 +397,8 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const tSlam = T.agrees + STAMP_LAG;
   const s = slam(t, tSlam, D_SLAM);
   const pr = w.stagePrint.mesh.getWorldPosition(new THREE.Vector3());
-  w.stamp.set({ pos: pr, yaw: Math.PI / 2 + 0.06, ...s });
+  const clearP = P && D_VERDICT_CLEAR_P && frameT >= tSlam + VERDICT_CUT;
+  w.stamp.set({ pos: pr, yaw: Math.PI / 2 + 0.06, ...s, ...(clearP ? { show: 0 } : {}) });
   const im = inkMotion(t, tSlam);
   w.stagePrint.set({ amount: im.amount, spread: im.spread * STAGE_SOAK });
   // camera: down among the ants first (a macro track alongside the column, the palace popping
