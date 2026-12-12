@@ -921,7 +921,7 @@ const section: CinemaSection = {
     const env = studioEnv(ctx.cin.renderer, 'day');
     const showroom = new THREE.Group();
     ctx.group.add(showroom);
-    const room = new Showroom(env, ctx.cin.lensUniforms);
+    const room = new Showroom(env, ctx.cin.lensUniforms, { drape: true });
     showroom.add(room.group);
     const rig = new Rig(ctx.cin.renderer);
     ctx.group.add(rig.group);

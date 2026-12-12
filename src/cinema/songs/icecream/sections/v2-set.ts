@@ -15,6 +15,23 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** THE SHOWROOM'S FAR SIDE (sweep 10 round 8, third builder; `&drape=0` shows the before: a floor in a void, one
+ *  glow card). A stage drape in the film's deep rose hangs just past the floor's far edge (`back` m behind it), from
+ *  the floor up out of every frame: soft vertical pleats (`pleat` m deep, `freq` per m, a slow wander so no two are
+ *  alike) that take the glow behind the machine (the halo's own colour, strength, place and size, so I_RISE and
+ *  I_STEP still drive it), `glowK` of the old glow at its heart and `spread` times its width, and a dim rose
+ *  `amb` everywhere else, so the room has a far side even where the glow does not reach. Shaded in its own shader
+ *  (no scene light), nothing moves. Tried: amb 0.3, glowK 0.9, spread 1.25, freq 2.4 (a loud red
+ *  theatre curtain lit end to end, its pleats a regular stripe). Look-dev: `&drape=amb:0.2,glowK:0.9,spread:1.2,pleat:0.12,freq:2.4,color:6A2050`. */
+const DRAPE_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('drape');
+export const SHOW_DRAPE = { on: DRAPE_Q !== '0', back: 0.2, color: '#6A2050', amb: 0.12, glowK: 0.75, spread: 0.9, pleat: 0.12, freq: 1.8 };
+if (DRAPE_Q && DRAPE_Q !== '0' && DRAPE_Q !== '1')
+  for (const kv of DRAPE_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'amb' || k === 'glowK' || k === 'spread' || k === 'pleat' || k === 'freq' || k === 'back') SHOW_DRAPE[k] = Number(v);
+    else if (k === 'color') SHOW_DRAPE.color = '#' + v;
+  }
+
 /** a seamless sweep (floor curving up into a back wall), gradient-coloured, glossy floor */
 export class Showroom {
   readonly group = new THREE.Group();
@@ -25,8 +42,9 @@ export class Showroom {
   floor!: THREE.Mesh;
   mirror?: Reflector;
   halo!: THREE.Mesh;
+  drape?: THREE.Mesh;
   beam!: SpotBeam;
-  constructor(env: THREE.Texture, lens: Record<string, THREE.IUniform>, o: { floor?: string; wall?: string; wallHi?: string; z0?: number; radius?: number; mirror?: boolean; mirrorTint?: string; halo?: string } = {}) {
+  constructor(env: THREE.Texture, lens: Record<string, THREE.IUniform>, o: { floor?: string; wall?: string; wallHi?: string; z0?: number; radius?: number; mirror?: boolean; mirrorTint?: string; halo?: string; drape?: boolean } = {}) {
     // the sweep's profile in (z, y): flat floor from front to z0, a quarter circle, a wall up to 14
     const R = o.radius ?? 4;
     const z0 = o.z0 ?? -3;
@@ -106,6 +124,54 @@ export class Showroom {
     halo.position.set(0, 3.2, z0 - R - 0.02 + 0.05);
     this.halo = halo;
     this.group.add(halo);
+    if (o.drape && SHOW_DRAPE.on) {
+      // SHOW_DRAPE: the stage drape past the floor's far edge, lit by the halo's glow (shares its uniforms and transform)
+      const D = SHOW_DRAPE;
+      const hu = (halo.material as THREE.ShaderMaterial).uniforms;
+      const dg = new THREE.PlaneGeometry(w, 16, 320, 1);
+      dg.translate(0, 8, 0);
+      const drape = new THREE.Mesh(
+        dg,
+        new THREE.ShaderMaterial({
+          uniforms: { uCol: hu.uCol, uAmt: hu.uAmt, uHp: { value: halo.position }, uHs: { value: halo.scale }, uBase: { value: new THREE.Color(D.color) }, uAmb: { value: D.amb }, uK: { value: D.glowK }, uSpread: { value: D.spread }, uDepth: { value: D.pleat }, uFreq: { value: D.freq } },
+          vertexShader: /* glsl */ `
+            uniform float uDepth; uniform float uFreq;
+            varying vec3 vP; varying float vSlope;
+            float ph(float x){ return x * uFreq * 6.2832 + 2.2 * sin(x * 0.41) + 1.1 * sin(x * 1.37 + 2.0); }
+            void main(){
+              vec3 p = position;
+              float a = ph(p.x);
+              p.z += uDepth * (0.7 + 0.3 * sin(p.x * 0.53)) * sin(a);
+              float da = uFreq * 6.2832 + 2.2 * 0.41 * cos(p.x * 0.41) + 1.1 * 1.37 * cos(p.x * 1.37 + 2.0);
+              float dk = 0.7 + 0.3 * sin(p.x * 0.53);
+              vSlope = uDepth * dk * cos(a) * da;
+              vP = p;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+            }`,
+          fragmentShader: /* glsl */ `
+            uniform vec3 uCol; uniform float uAmt; uniform vec3 uHp; uniform vec3 uHs; uniform vec3 uBase;
+            uniform float uAmb; uniform float uK; uniform float uSpread;
+            varying vec3 vP; varying float vSlope;
+            void main(){
+              // the pleat's facing: light from the front, a little from the right; the hollows darker, but on average the drape
+              // keeps the old glow's light (so the cuts into the showroom are no darker: 47.57, 56.10, 69.30)
+              vec3 n = normalize(vec3(-vSlope, 0.0, 1.0));
+              float face = clamp(dot(n, normalize(vec3(0.25, 0.1, 1.0))), 0.0, 1.0);
+              float shade = 0.62 + 0.5 * pow(face, 3.0);
+              vec2 q = (vP.xy - uHp.xy) / (uHs.xy * uSpread);
+              float r = length(q) * 2.0;
+              float g = exp(-r * r * 3.2) * uAmt * uK;
+              // a dim rose everywhere, darker toward the top
+              float up = 1.0 - smoothstep(1.0, 11.0, vP.y) * 0.7;
+              vec3 c = uBase * uAmb * up * shade + uCol * g * shade;
+              gl_FragColor = vec4(c, 1.0);
+            }`,
+        }),
+      );
+      drape.position.set(0, 0, z0 - D.back);
+      this.drape = drape;
+      this.group.add(drape);
+    }
     this.beam = new SpotBeam();
     this.group.add(this.beam.mesh);
     // sparkle bokeh: far pink and near white motes

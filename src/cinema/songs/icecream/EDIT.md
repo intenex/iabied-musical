@@ -188,7 +188,7 @@ The store shot (28.2–29.2) is a model on a table: a real tilt-shift. The focus
 | how shallow (aperture radius, m; 9:16's camera stands higher, so it needs more). At about 2 in 16:9 the roof sign goes soft | `ap`, `apP` |
 | where the focus sits (m up, world z; the store's front is at z 6, the roof's middle near -4); 9:16's own z (a little further back, so the roof's SUPERMARKET is crisp: at `apP` 2.6 it went soft) | `fy`, `fz`, `fzP` |
 
-Look-dev: `&mini=ap:1.2,apP:2,fy:5,fz:2,fzP:-1`. Check 28.3, 28.7 and 29.1 in both aspects: the sign must read, the lyric's row stays on the soft lot.
+Look-dev: `&mini=ap:1.2,apP:2,fy:5,fz:2,fzP:-6` (9:16's focus sits on the roof's sign; at fzP -1 the sign went a touch soft). Check 28.3, 28.7 and 29.1 in both aspects: the sign must read, the lyric's row stays on the soft lot.
 
 If the camera (`DIVE_TOWN` in `v1.ts`) or the row's place (`lyrics()` in `v1.ts`, shot I) moves, check 28.25, 28.7 and 29.15 in both aspects: the words must sit on plain asphalt at all three (the ground slides about 5 m under them through the second).
 
@@ -292,6 +292,7 @@ The diagram shot (69.28–70.35) is one second of a near-black showroom before t
 | the WENT WRONG chip's height in 9:16 (share of the frame; 0.42 lay over the dial; sweep 10 round 8, `&wrongp=0` = 0.42) | `WRONG_Y_P` in `sections/v2.ts` |
 | shot B's aim height on its first frame in 16:9 (m above the tongue's slot; 0.14 put the WANT sign behind the outgoing line at 51.42-51.6; sweep 10 round 8, `&baim=0` = 0.14) | `B_AIM_L` in `sections/v2.ts` |
 | how far up the glow and exposure already are on shot I's first frame (the cut in from the stork's pink door, 69.30; sweep 10 round 8; `&istep=0` = from zero, `&istep=0.7` to try). In 9:16 the glow's size keeps the old rise (a big pool shows its round edge there) | `I_STEP.floor` in `sections/v2.ts` |
+| the showroom's far side: the rose stage drape past the floor's edge (47.54-59.0, 69.28-70.35; sweep 10 round 8; `&drape=0` = the old void). It takes the glow behind the machine (the halo's colour, strength, place and size, so `I_RISE` and `I_STEP` still drive it): `amb` the dim rose where the glow does not reach, `glowK` and `spread` the glow on it, `pleat`/`freq` the folds, `color` the cloth. Look-dev `&drape=amb:0.2,glowK:0.9,spread:1.2,color:6A2050`. Check 47.8, 56.3 and 69.4 in both aspects; the machine stays the brightest thing | `SHOW_DRAPE` in `sections/v2-set.ts` |
 | how far under its exposure the kitchen starts, per aspect, and how long it takes to open up (quick first, then slow) | `P1_SETTLE.from` (16:9), `P1_SETTLE.fromP` (9:16), `P1_SETTLE.dur` in `sections/pre.ts` |
 
 Both are light changes inside a shot, never a fade or a dip: keep them one-way (rising) so no frame is darker than the one before it across the cut. Check a clip of 69.4–71.6 in both aspects with `tools/mvqa/flashmeter.py --list` (one jump, at the cut).
