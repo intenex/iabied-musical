@@ -118,6 +118,24 @@ export const CARD_LIGHT = (() => {
   return d;
 })();
 
+/**
+ * O3's TABLE TOP (sweep 10 round 8; critic 8 AAA 1: "the table top a flat pale slab"): the frame's tool shelf is seen
+ * from just above its plane against the bright east window, so its waxed oak gave back the window's sheen and read as
+ * a grey-white slab, brighter than the linen. In this shot only, the shelf's oak is matt (`rough`) and a shade darker
+ * (`alb` × its colour), so it reads as oak with its grain, under the cloth. Every other shot keeps the frame's oak.
+ * `on: false` (or `--q "&wlshelf=0"`) = the old shelf. A/B: `--q "&wlshelf=rough,alb"`.
+ */
+export const SHELF_LOOK = (() => {
+  const d = { on: true, rough: 0.85, alb: 0.85 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlshelf') : null;
+  if (q === '0') d.on = false;
+  else if (q) {
+    const v = q.split(',').map(Number);
+    (['rough', 'alb'] as const).forEach((n, i) => { if (Number.isFinite(v[i])) d[n] = v[i]; });
+  }
+  return d;
+})();
+
 /** move a target along the panel's width so it sits at cloth x */
 function aimAt(frame: WlFrame, target: THREE.Vector3, x: number) {
   const o = frame.cloth(0, 0);
@@ -188,6 +206,7 @@ const section: CinemaSection = {
       glint: 0.4,
       back: shot === 'sill' ? BACK_SILL : shot === 'card' && CARD_LIGHT.on ? CARD_LIGHT.back : BACK,
     });
+    frame.shelfLook(shot === 'card' && SHELF_LOOK.on ? SHELF_LOOK : undefined);
     const nrm = frame.normal();
     let f: Framing;
     let ap = 0.003;
