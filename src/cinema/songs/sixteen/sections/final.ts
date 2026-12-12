@@ -81,6 +81,23 @@ function hookStepOn() {
   }
   return F1_HOOK_STEP.on && hookQ;
 }
+/**
+ * F1's HOOK IN 9:16, IN STEP (round 8, second builder). 9:16 wrote SIXTEEN over HOURS as two equal halves of the
+ * whole sung line, so the title lagged the singing (SIXTEE while "hours" was sung) and stood whole only on the last
+ * frame before the cut. Now each word is written as it is sung, as 16:9's and ch1's and ch2's are: SIXTEEN on
+ * "Sixteen", HOURS on "hours", whole by "in", over a second before the cut. The rows' places are `F1_HOOK.portrait`'s.
+ * A one-word hook (ja, zh-Hans) is written over "Sixteen hours".
+ * `on: false`, or `&hookp10=0` on the studio URL, = as it was.
+ */
+const F1_HOOK_STEP_P = { on: true };
+let hookPQ: boolean | undefined;
+function hookStepPOn() {
+  if (hookPQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hookPQ = !(q && q.get('hookp10') === '0');
+  }
+  return F1_HOOK_STEP_P.on && hookPQ;
+}
 /** F2: low and left in the hall, through the script written across the glass to the panel's readout */
 const F2 = { l: { a: V(-1.7, 1.05, -7.6), b: V(-1.45, 1.1, -6.6), tgt: V(0.3, 1.95, 6.87), fov: 30 }, p: { a: V(-1.5, 1.05, -8.4), b: V(-1.3, 1.1, -7.4), tgt: V(0.3, 2.0, 6.87), fov: 46 } };
 /** F2: the script's lines across the glass (z, y of each line; body height; written from x0 toward −x = left to right on screen) */
@@ -254,6 +271,11 @@ function config(T: FinalTimes, aisleZ: number, portrait: boolean): WorldCfg {
     streams,
     hooks: portrait
       ? FINAL.hook.split(' ').map((w, i, all) => {
+          if (hookStepPOn()) {
+            // in step with the singing (F1_HOOK_STEP_P): hookLine's times and lead; one word = "Sixteen hours"
+            const [a, b] = all.length === 1 ? [T.sixteen1, T.in1] : i === 0 ? [T.sixteen1, T.hours1] : [T.hours1, T.in1];
+            return { text: w, t0: a - 0.04, t1: Math.max(a + 0.1, b - 0.04), origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
+          }
           const span = T.dark + 0.3 - (T.l1 - 0.05);
           const t0 = T.l1 - 0.05 + (span * i) / all.length;
           return { text: w, t0, t1: t0 + span / all.length, origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
