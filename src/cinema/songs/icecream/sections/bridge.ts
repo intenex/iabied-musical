@@ -810,12 +810,12 @@ function tokenCallout(ctx: SectionCtx, t: number) {
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     // a thin leader from the ring to the plate: down to its top, or (the plate above the ring, as in the wide) up to
-    // its foot, so the line never runs behind the plate's second row
+    // its foot, so the line never runs behind the plate's second row (`&tokenl=0` also gives 9:16 back its old leader)
     c.strokeStyle = HUD.blue;
     c.lineWidth = 1.2 * Math.max(1, k * 0.8);
     c.beginPath();
     c.arc(p.x, p.y, 16, 0, Math.PI * 2);
-    if (p.y < y) {
+    if (p.y < y || !TOKEN_L_ON) {
       c.moveTo(p.x, p.y + 16);
       c.lineTo(p.x, y - 11 * k);
     } else {
