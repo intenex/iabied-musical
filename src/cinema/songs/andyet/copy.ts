@@ -289,6 +289,9 @@ export const BRIDGE = {
     soonSub: 'NOBODY KNOWS THE PATH',
     end: 'WHERE IT ENDS',
     endSub: 'MACHINES HOLD THE ADVANTAGES',
+    /** the two chips' flap labels (No. 01's wording) */
+    hard: 'HARD CALL',
+    easy: 'EASY CALL',
   },
 };
 
