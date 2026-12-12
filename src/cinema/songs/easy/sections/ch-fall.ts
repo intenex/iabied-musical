@@ -40,6 +40,14 @@ import { FALL, SHARED } from '../copy.ts';
 const CHIP_LEAD = 0.04;
 const ARC_LEAD = 0.05;
 const RETICLE_AFTER = 0.3;
+/**
+ * 9:16: the impact label (IMPACT: CERTAIN and its two sub-lines) keeps clear of the read-along under it. While the
+ * impact point is above the read-along's top row (`band`, a share of the frame's height), the label's foot stays above
+ * `foot`; once the point is `ease` px (design) into the rows or below them, the label hangs under it as before (it is
+ * then below the words). The tag sat on the top edge of "DON'T HAVE TO SEE IT" and its sub-lines under the words
+ * (chorus 1 49.1-50.0, chorus 2 111.7-112.1; critic8 defect 5). `&impactp=0` on the studio URL = before
+ */
+const IMPACT_LABEL_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('impactp') === '0'), band: 0.78, foot: 0.74, ease: 100 };
 /** which chorus's glass breaks (ch1, ch2, ch3): only the last; the first two hang an inch from the floor on "fall" and cut away */
 const SHATTERS = [false, false, true];
 /** it lands this long after "fall" starts (the word's attack). Everything else about the fall is ch-fall-physics.ts */
@@ -341,7 +349,12 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         // label
         const lx = portrait ? Math.min(W - pad - 250, ip.x + 40) : ip.x + 60;
         // (kept inside the frame's margin with its two sub-lines)
-        const ly = Math.min(portrait ? ip.y + 70 : ip.y + 46, H - pad - 56);
+        let ly = Math.min(portrait ? ip.y + 70 : ip.y + 46, H - pad - 56);
+        if (portrait && IMPACT_LABEL_P.on) {
+          // (clear of the read-along: IMPACT_LABEL_P; the block's foot is 52 px under ly)
+          const below = smooth(seg(ip.y, H * IMPACT_LABEL_P.band - 20, H * IMPACT_LABEL_P.band - 20 + IMPACT_LABEL_P.ease));
+          ly = lerp(Math.min(ly, H * IMPACT_LABEL_P.foot - 52), ly, below);
+        }
         c.beginPath();
         c.moveTo(ip.x + 10, ip.y + 8);
         c.lineTo(lx - 8, ly - 4);

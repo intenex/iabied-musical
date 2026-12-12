@@ -77,6 +77,13 @@ const QUOTE_GAUGE_Y = { land: 0.7, port: 0.56 };
 /** the tape shot's lyric (share of the frame's height): 16:9 on the dark sand under the lower wing (it was 0.17, on the typed strip's top edge and the upper wing); 9:16 in the sky above the wing */
 const TAPE_LYRIC_PLACE = { land: 0.86, port: 0.2 };
 /**
+ * 9:16's flyer shot ("Nineteen-oh-three, they're in the sky"): the read-along lies on the pale rippled sand, where the
+ * night theme's unsung words were pale grey on pale grey (86.5-88.2; critic8 #9, sweep 10 round 8); dark ink ('paper')
+ * reads on the sand, as on the tape shot's sky. 'night' = before; `&flyink=0` on the studio URL shows it
+ */
+const FLYER_LYRIC_THEME_P: 'paper' | 'night' =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('flyink') === '0' ? 'night' : 'paper';
+/**
  * 9:16's tape shot: the read-along in the sky above the wing takes this theme. White words there needed the kit's dark
  * pad, which showed as a grey oval smudge on the pale grey sky (80.5-82.2; critic3 #5, sweep 10 round 3); dark ink
  * ('paper') reads on the sky without one. 'night' = before; `&tapeink=0` on the studio URL shows it
@@ -1394,6 +1401,7 @@ const section: CinemaSection = {
     const s = shotAt(TT, t);
     if (s === 'quote') return { place: portrait ? 0.86 : 0.88, mode: 'quiet', theme: 'night' };
     if (s === 'tape') return { place: portrait ? TAPE_LYRIC_PLACE.port : TAPE_LYRIC_PLACE.land, theme: portrait ? TAPE_LYRIC_THEME_P : 'night' };
+    if (s === 'flyer' && portrait) return { place: 0.84, theme: FLYER_LYRIC_THEME_P };
     if (s === 'corridor') return { place: portrait ? 0.7 : 0.15, theme: 'night' };
     if (s === 'prints' || s === 'build') return { place: portrait ? 0.15 : 0.13, theme: 'night' };
     return { place: portrait ? 0.84 : 0.86, theme: 'night' };

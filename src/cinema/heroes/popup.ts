@@ -509,6 +509,9 @@ export class Leaf {
         uEdgeCol: { value: new THREE.Color(0.86, 0.83, 0.76) },
         uBlankF: { value: 0 },
         uPrintFade: { value: 1 },
+        // the front face's margin print (the verse, the year): x = the page y where the margin begins, y = the width of
+        // the fade into it, z = the print's strength there (1 = as printed, 0 = bare paper). The stamp is not print
+        uMargin: { value: new THREE.Vector3(1e9, 0.03, 1) },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aLeaf; attribute float aThk;
@@ -532,6 +535,7 @@ export class Leaf {
         uniform sampler2D uInkF, uWashF, uInkB, uWashB, uEmboss, uText, uPhF, uPhB;
         uniform vec3 uClothCol, uFoil, uInkCol, uEdgeCol, uStampCol;
         uniform float uStampT;
+        uniform vec3 uMargin;
         uniform vec4 uTextRect;
         uniform vec4 uWords[${MAX_WORDS}];
         uniform vec3 uWordT[${MAX_WORDS}];
@@ -630,6 +634,8 @@ export class Leaf {
               wash = mix(wash, wash * vec3(0.92, 0.94, 1.02), wet * 0.0);
             }
           }
+          // the margin's print fades under a caption slip (uMargin); the stamp stays
+          if(front) ink *= mix(1.0, uMargin.z, smoothstep(uMargin.x - uMargin.y, uMargin.x, pc.y));
           float h = paperH(pc) - ink * 0.0004;
           vec3 n = bumpN(vW, n0, h);
           vec3 alb = washMix(paper, wash, pc);
