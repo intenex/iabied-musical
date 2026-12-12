@@ -57,6 +57,8 @@ The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/
 
 **Wave 18 (13:28):** No. 15 a second time at `926588625` (gated `69c1b79ee`: `leafblur`, the leaf turns' shutter, 51.6-52.7 and 54.9-55.9 both aspects; the flash open item closed, every 9:16 step under 6) as `5f210e7be`. Inside the first landing's 17.50-86.50, so its ranges file is unchanged; every unstarted line moved to `5f210e7be`. No new strings in this stretch.
 
+**Wave 19 (13:33):** No. 02 a second time at `bdbfc3031` (gated `9a209ec71`: `chiplens` 16:9 133.6-136.25; `bagshade` both aspects 178.62-184.09; no strings changed) as `75c2c9a44`. `ranges/02-75c2c9a4.txt` adds 133.10-136.75 and 178.12-184.59 (joined to 178.12-192.50): 12 ranges, 102 s. Lines 609 (en) and 666 (ja zh-Hans) unstarted, moved with the rest to `75c2c9a44`.
+
 ## 2026-12-12 06:10 UTC, round 8 (landing: see the entry above)
 
 The user reopened the pass: every music video as perfect as possible, the whole Fable week (7% used at the start, all models 20%; the week ends 2026-12-12 16:00 UTC) on the highest-leverage work only. Rules and plan: [round8.md](round8.md). From 06:10 UTC: 19 read-only Fable critics on the released masters (`out/review/mv10/critic8/NN.md`), then one Fable builder per film from its critic's "The run" (branches `mv9-NN`, records `NN.md` under a "Round 8" heading), second runs with what is left, and an Opus lander. Nothing of round 8 is merged until a lander's entry appears above this one. If the session died: land each record's `Gated head:` newer than main with `out/queue/merge.sh`, queue lines after 495.
