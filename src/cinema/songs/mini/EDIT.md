@@ -459,6 +459,7 @@ In the phone cut, five shots had a line or a label on the phone's bezel, in an a
 - `aim` [0.2, 0, 0.75]: the pool's centre is on the near half of the spread, where the read-along sits. Keep it there: the paper theme's pale ground under the ink shows as a smudge wherever the page under it is shaded (with the pool on the hub and a dimmer lamp the ground stood out at 139 and 140.5).
 - `power` 50, `exposure` 0.9: the macro's frame level is about 143 (it was 169), the whole spread about 90 (129). Darker still: lower `power`, then look at the read-along's ground at 139.0 and 140.5 in both aspects.
 - After a change look at 138.0, 139.9 and 140.8 in both aspects.
+- **Round 8 (`ATLAS_DIM`, `ATLAS_SCRIM` in `br-route.ts`; `--q '&mnatlas2=0'` shows round 6's lamp):** `power` 30, `exposure` 0.74, and the read-along's pale ground at 0.35 of its strength on this shot (the kit's `scrim`, set in `br.ts` `lyrics()` for `routes`). The first frames after the cut sit at about 115 (16:9) and 102 (9:16) at 960 px (they were 153 and 139), the orb shots' level; the cut's step in the flash meter is +0.16 of full scale (round 6: +0.27). Darker still: lower `exposure` first, then look at the line at 139.0 and 140.5 at phone size; the line's ink must stay the darkest thing round it.
 
 ## The banknotes land on their words (sweep 10 round 6)
 

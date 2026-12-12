@@ -17,7 +17,7 @@ import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, reportKeys, HEALTH, type ScreenId } from './br-ui.ts';
 import { HAND_OLD, spotTime } from './lyric-spot.ts';
 import { BR_HEALTH } from '../copy.ts';
-import { RouteMap, SPREAD, READING_LIGHT } from './br-route.ts';
+import { RouteMap, SPREAD, READING_LIGHT, ATLAS_SCRIM } from './br-route.ts';
 import { NightEarth, type EarthView } from './br-earth.ts';
 import { LabelPrinter, LABEL } from './br-label.ts';
 import { MnOrb } from '../../../heroes/mn-orb.ts';
@@ -764,7 +764,7 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     if (P && shot === 'cure' && !SEAT_OLD) return { ...VOICES, clearFirst: true, ...CURE_LYRIC_P, pulse: 0.3 };
     if (P && shot === 'cure') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
     // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper
-    if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };
+    if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3, ...(ATLAS_SCRIM !== undefined ? { scrim: ATLAS_SCRIM } : {}) };
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, clearFirst: true, ...CURE_LYRIC_L, pulse: 0.3 };
     return { ...VOICES, clearFirst: true, place: 'low', pulse: 0.3 };
