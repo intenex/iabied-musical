@@ -2,7 +2,21 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-12-12 06:10 UTC, round 8 (RESUME HERE)
+## 2026-12-12 10:23 UTC, round 8, the lander (RESUME HERE; being written as waves land)
+
+The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/r8-go`: a film lands only when `out/review/mv10/critic8/NN-review.md` starts `READY TO LAND at <sha>`; `HOLD:` means not). Phase 1 (08:08 UTC): the after-queue scripts for trailer r13, hero r13, tiles and the review kit, `tools/trailer/queue17-after.sh` and `queue17-trailer.sh` (`354c75001`; copies of queue 16's with r12 the baseline and rollback, `R8 = '027057c7f'`; copied to `out/queue/`, **not started**: it starts when `out/queue/r8-last` exists or at 15:45 UTC). Tooling: films site 15,009 files, ja 9,537, zh-Hans 9,481, clean 13,233 (cap 19,900; the jobs archive superseded revs themselves); 382 GiB free; no `site-defer`, so each job deploys the site.
+
+**Wave 1 (10:16-10:19 UTC), landed with `out/queue/merge.sh`, tsc clean each time:**
+- The lyric kit `mv9-kit` (gated `d70ebda52`, tip `8d78ec7c5` adds only `kit.md`) as `ee35ec852`: `noGap` (on in Nos. 12 and 13) and `arriveOnCut` (on in no film; option off = 0 frames differ).
+- No. 03 (gated `31e408e70`, tip `d91e576ee` adds only the record) as `7edc3c639`. The check's two `fix:` rows (`nudgetag`, `chatclose`) were re-checked by the director at 10:05 (end of `03-check.md`): all five land.
+- No. 13 at `364acb412` (gated `2904dd632`) as `9a3ca442d`.
+- No. 12 at `97564b950` (gated `53d79a9b5`) as `3fa851bef`.
+
+**Ranges** (union of every round 8 `changed:` line over aspects and languages; half a second of margin, a second for the kit's lyric frames): `out/queue/ranges/03-3fa851be.txt` (7 ranges, 35.6 s), `12-3fa851be.txt` (No. 12's own lines and the kit's noGap lines, 14 ranges, 84.6 s). **No. 13 renders in full** (no ranges file at `3fa851be`: the kit's noGap swaps and its own lines cover 112 s of 180 s in 33 ranges, and the kit record advises a whole render). Trap for a later landing of No. 13: if `merge.sh` moves its unstarted lines and a `13-<newsha8>.txt` exists, they would patch instead.
+
+**Queue:** 496 `03 en`, 497 `12 en`, 498 `13 en` at `3fa851bef`. Daemon `GATE=warn LANES=1 WORKERS=2` from 10:22 (pid 4914; builders still hold dev servers on 55NN). Job 496 started at once.
+
+## 2026-12-12 06:10 UTC, round 8 (landing: see the entry above)
 
 The user reopened the pass: every music video as perfect as possible, the whole Fable week (7% used at the start, all models 20%; the week ends 2026-12-12 16:00 UTC) on the highest-leverage work only. Rules and plan: [round8.md](round8.md). From 06:10 UTC: 19 read-only Fable critics on the released masters (`out/review/mv10/critic8/NN.md`), then one Fable builder per film from its critic's "The run" (branches `mv9-NN`, records `NN.md` under a "Round 8" heading), second runs with what is left, and an Opus lander. Nothing of round 8 is merged until a lander's entry appears above this one. If the session died: land each record's `Gated head:` newer than main with `out/queue/merge.sh`, queue lines after 495.
 
