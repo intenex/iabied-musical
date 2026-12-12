@@ -65,6 +65,14 @@ const BEAM_AMT = 0.025;
  *  = none. `&ghfloor=0` shows the before */
 const FLOOR_ON = !(typeof location !== 'undefined' && /[?&]ghfloor=0(&|$)/.test(location.search));
 const FLOOR = { before: '#0E0C0B', color: '#3A2B1F', seam: { color: '#120D09', width: 0.012, pitch: 0.42 } };
+/** sweep 10 round 8 (second builder): a soft warm pool on the boards BETWEEN and BEHIND the three tables (never in
+ *  front, where the read-along stands), rising with the spots, from a lamp high over the tables aimed at `aim`
+ *  (z < 0: behind the tables' front edge). Only in the wide (from its cut, `WIDE_CUT_LEAD` before "Three": in the
+ *  close pushes before it the floor stands behind the read-along) and off in the high shots (`shotBoards`, bridge.ts).
+ *  9:16 only: in 16:9 the line stands at the tables' feet, and the pool raised the band under it (33.9 -> 36.6 mean at
+ *  151.8), so 16:9 keeps the dark floor. `&ghpool=0` shows the before */
+const POOL_ON = lookFlag('ghpool');
+const POOL = { power: 14, color: 0xffd9a8, pos: [0, 4.4, 0.4], aim: [0, 0, -0.75], angle: 0.5, penumbra: 0.9, decay: 1.2 };
 
 export interface Mind {
   root: THREE.Group;
@@ -91,6 +99,8 @@ export interface MindsSet {
   threat: ChessArrow[];
   /** the aspect the fused lines were built for */
   aspect?: boolean;
+  /** the soft pool on the boards between and behind the tables (POOL) */
+  pool: THREE.SpotLight;
 }
 
 const V = (x: number, y: number) => new THREE.Vector2(x, y);
@@ -389,6 +399,10 @@ export function buildMinds(font: BlockFont, parent: THREE.Group, T: BridgeTimes,
   const title2 = mk(BRIDGE.title[1], 0.38, PAL.gold, 1502);
   group.add(title1, title2);
   // its own light, so the title reads over the dark stage
+  const pool = new THREE.SpotLight(POOL.color, 0, 0, POOL.angle, POOL.penumbra, POOL.decay);
+  pool.position.set(POOL.pos[0], POOL.pos[1], POOL.pos[2]);
+  pool.target.position.set(POOL.aim[0], POOL.aim[1], POOL.aim[2]);
+  group.add(pool, pool.target);
   const tl = new THREE.SpotLight(0xfff2e0, 14, 0, 0.5, 0.6, 1.2);
   tl.position.set(0.5, FUSE_AT.y + 1.6, 3.2);
   tl.target.position.set(0, FUSE_AT.y + 0.8, -0.6);
@@ -398,7 +412,7 @@ export function buildMinds(font: BlockFont, parent: THREE.Group, T: BridgeTimes,
     m.game.group.add(a.group);
     return a;
   });
-  return { group, minds, fuse: fuse, trunk: { tube: trunk, mat: trunkMat }, title1, title2, threat };
+  return { group, minds, fuse: fuse, trunk: { tube: trunk, mat: trunkMat }, title1, title2, threat, pool };
 }
 
 /** each mind's spotlight snaps on at its name: the cut time for spot i */
@@ -409,6 +423,7 @@ export function spotOn(T: BridgeTimes, i: number) {
 export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: boolean) {
   const w = T.w;
   const xs = portrait ? SLOT_X_P : SLOT_X;
+  let lit = 0;
   S.minds.forEach((m, i) => {
     m.root.position.set(xs[i], 0, portrait ? [0.0, -0.55, -1.1][i] : 0);
     m.root.scale.setScalar(portrait ? 0.85 : 1);
@@ -417,6 +432,7 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
     const u = t - on;
     const flick = u < 0 ? 0 : STRIKE_EASE ? (u < STRIKE.dur ? STRIKE.from + (1 - STRIKE.from) * smooth(u / STRIKE.dur) : 1) : u < 0.12 ? (Math.sin(u * 160) > 0 ? 1 : 0.25) : 1;
     m.spot.intensity = SPOT_POWER * flick;
+    lit += flick / 3;
     m.beam.set({ from: m.root.localToWorld(m.spot.position.clone()), to: m.root.localToWorld(new THREE.Vector3(0, 0, 0.1)), radius: 1.0 * (portrait ? 0.85 : 1), amt: BEAM_AMT * flick, time: t });
     m.backdrop.visible = flick > 0;
     m.beam.mesh.visible = flick > 0;
@@ -468,6 +484,7 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
     }
     S.fuse[i].mat.uniforms.uP.value = smooth(seg(t, w.move + 0.05, w.move + 0.05 + FUSE_T));
   });
+  S.pool.intensity = POOL_ON && portrait ? POOL.power * lit : 0;
   S.aspect = portrait;
   S.trunk.mat.uniforms.uP.value = smooth(seg(t, w.move + FUSE_T, w.move + FUSE_T + 0.3));
   // the title: DIFFERENT MINDS on "minds", SAME MOVE on "move"

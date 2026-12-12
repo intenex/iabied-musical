@@ -6,7 +6,7 @@ import { seg, hit } from '../../../kit/anim.ts';
 import { kick } from './stage-anim.ts';
 import { bridgeTimes, type BridgeTimes } from './v3-time.ts';
 import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
-import { buildMinds, poseMinds, cameraMinds, TABLE_H, type MindsSet } from './bridge-minds.ts';
+import { buildMinds, poseMinds, cameraMinds, TABLE_H, WIDE_CUT_LEAD, type MindsSet } from './bridge-minds.ts';
 import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.ts';
 import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
 import { smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
@@ -93,6 +93,8 @@ function shotMinds(ctx: SectionCtx, t: number, ft = t) {
   const T = W.T;
   W.minds.group.visible = true;
   poseMinds(W.minds, T, t, ctx.cin.portrait);
+  // the floor's pool only in the wide (picked on the frame's time, with the wide's cut)
+  if (ft < T.w.three - WIDE_CUT_LEAD) W.minds.pool.intensity = 0;
   const cam = cameraMinds(T, t, ctx.cin.portrait, ft);
   cam.pos.y -= 0.02 * kick(t, T.w.move, 0.2);
   // (a small aperture: the placards on the table fronts must stay readable)
@@ -113,6 +115,8 @@ function shotBoards(ctx: SectionCtx, t: number) {
   const M = W.minds;
   M.group.visible = true;
   poseMinds(M, T, t, ctx.cin.portrait);
+  // the floor's pool is for the wides (POOL)
+  M.pool.intensity = 0;
   // the fused lines and the title are done; the threat arrows too
   M.fuse.forEach((f) => (f.mat.uniforms.uP.value = 0));
   M.trunk.mat.uniforms.uP.value = 0;
