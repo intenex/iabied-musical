@@ -146,6 +146,11 @@ const SAFE_KNOB = { on: 'be' as const, turn: 0.45, reach: 0.8, rest: 0.3 };
  * the reach starts before the cut: the shot opens on the hand already coming in.
  * `?alreach=0` (or `--q '&alreach=0'`) = the reach before (0.4 s in, 0.45 s out, the fingers shaped early).
  */
+/** (sweep 10 round 8, critic 8's defect 7) the quartet's punchline over the calendar on a phone ("Then he got lead
+ *  poisoning... for the second time!") was about 21 px tall on a 1080-wide frame: in 9:16 the backing echo's size
+ *  times `echo` in the CAL shot (it takes two lines). 16:9 as before. `?altype=0` = as before */
+const AL_TYPE = typeof location === 'undefined' || !/[?&]altype=0(&|$)/.test(location.search);
+const CAL_TALL = { echo: 1.5 };
 const AL_REACH = typeof location === 'undefined' || !/[?&]alreach=0(&|$)/.test(location.search);
 const REACH = { in: 1.0, out: 0.85, early: 0.85, close: [0.6, 1] as [number, number] };
 /** S7 the page (the newspaper whose headline repeats the stunt): `show` false = left out (the same critic row: it was
@@ -606,6 +611,7 @@ const section: CinemaSection = {
     if (s === 'gauge' && !ctx.cin.portrait && AL_GCARD) return { ...REEL, x: GAUGE_CARD.x, place: GAUGE_CARD.place };
     if (s === 'safe' && !ctx.cin.portrait && AL_SCARD) return { ...REEL, x: SAFE_CARD.x, place: SAFE_CARD.place, width: SAFE_CARD.width };
     if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.775, width: 0.39 };
+    if (s === 'cal' && ctx.cin.portrait && AL_TYPE) return { ...REEL, voices: { ...REEL.voices, backing: { ...REEL.voices?.backing, scale: CAL_TALL.echo } } };
     return { ...REEL };
   },
 };

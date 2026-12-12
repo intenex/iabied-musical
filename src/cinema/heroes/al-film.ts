@@ -662,6 +662,8 @@ export interface CardSpec {
   reserve?: number;
   /** 'fact': the main text lit word by word (a card that is its own read-along); absent = all of it at full strength */
   lit?: CardLit;
+  /** 'dialogue': the sub line's size (and its share of the card's height) times this; absent = 1, as before */
+  subScale?: number;
 }
 /**
  * (sweep 10, round 8) A card's main text as its own read-along. `dim`: how strong a word not yet spoken is (0..1 of
@@ -942,7 +944,7 @@ export function drawCard(c: CanvasRenderingContext2D, w: number, h: number, spec
       drawStack(c, box, [
         ...(spec.kicker ? [{ text: spec.kicker, weight: 0.7, fit: caps(48 * S, 700, { tracking: 0.24 }) }] : []),
         { text: q, weight: 4, fit: serif(120 * S, true, 500, { lineHeight: 1.14, maxLines: portrait ? 7 : 3 }) },
-        ...(spec.sub ? [{ text: spec.sub, weight: 0.8, fit: serif(48 * S, false, 400, { upper: false }) }] : []),
+        ...(spec.sub ? [{ text: spec.sub, weight: 0.8 * (spec.subScale ?? 1), fit: serif(48 * S * (spec.subScale ?? 1), false, 400, { upper: false }) }] : []),
       ], id);
       break;
     }

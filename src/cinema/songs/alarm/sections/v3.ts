@@ -79,6 +79,10 @@ const RESPECT_PLACE = { land: 0.91, port: 0.69, portWidth: 0.5 };
  *  on TO HIS CREDIT ran at 0.91 in 16:9, lower than any other words in the film. Now the circle stands `margin` in from
  *  both edges, a little smaller so its top stays as clear of the card's border as before, and the 16:9 line sits at
  *  `land`. `?alcorner=0` = as before */
+/** (sweep 10 round 8, critic 8's defect 7) the "At least 10%." card on a phone: its one explaining line was about 17 px
+ *  on a 1080-wide frame with half the card empty; `sub` scales it in 9:16 (16:9 as before). `?altype=0` = as before */
+const AL_TYPE = typeof location === 'undefined' || !/[?&]altype=0(&|$)/.test(location.search);
+const SAID_TALL = { sub: 1.5 };
 const AL_CORNER = typeof location === 'undefined' || !/[?&]alcorner=0(&|$)/.test(location.search);
 const CORNER = { size: { land: 0.165, port: 0.27 }, margin: { land: 0.035, port: 0.055 }, land: 0.885 };
 /** the read-along's place in the radio shot (fraction of the height): the top, over the radio's dial window */
@@ -156,7 +160,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     if (s.id === 'reel3') card.set(ctx.cin, { style: 'reel', reel: 2, id: 'alarm/v3/reel3' });
     else if (s.id === 'reel4') card.set(ctx.cin, { style: 'reel', reel: 3, id: 'alarm/v3/reel4' });
-    else if (s.id === 'said') card.set(ctx.cin, { style: 'dialogue', text: D_V3.said.text, sub: D_V3.said.sub, id: 'alarm/v3/said' });
+    else if (s.id === 'said') card.set(ctx.cin, { style: 'dialogue', text: D_V3.said.text, sub: D_V3.said.sub, id: 'alarm/v3/said', ...(AL_TYPE && ctx.cin.portrait ? { subScale: SAID_TALL.sub } : {}) });
     else if (s.id === 'respect') card.set(ctx.cin, RESPECT_CARD);
   },
 
