@@ -127,6 +127,11 @@ Each has a named constant at the top of its file and a URL flag that shows the b
 
 - **The break's small caption (`&ghbreak=0` = before; 109.3-123.5, both aspects):** `CAPTION` (`sections/break.ts`): the quiet read-along's `place` (fraction of the frame's height) and `scale`, per aspect (`l` 16:9, `p` 9:16). 16:9 stands at 0.875, in the black band under the red rail (at 0.93 it lay on the machine's deck, among the resting type bars' tips and over a silver rail at 120.8); a striking type bar still swings through it for a frame or two. 9:16 is one size up (1.25) at 0.93, under the space bar and the keys' stems (0.9 at the old size). Look at 112.8, 117.6 and 120.8 in both aspects: the 16:9 caption must stay clear of the conditions' two rows on the right (`COND_Y_L`), the 9:16 one of the space bar above it and the machine's front rail under it.
 
+- **9:16, three things near the frame's edge or the lyric (`&ghphone=0` = before; 16:9 is byte-identical):**
+  - `TITLE_PAN_P` (`sections/v1.ts`, 38.5-42.5): shot A's camera and target stand 0.3 further left, so the SUMMER 2026 block and the A HACKING EXAM placard have even margins at the end of the push. Look at 40.6 and 42.3.
+  - `PARK_LABEL_DY_P` and `PARK_OUT_P` (`sections/v3.ts`, 128.4-130.3): the PARK pin's label hangs under its point (the other pins' stand 70 px above theirs), clear of the read-along's second row, and the pin fades out 0.6-0.3 s before the cut to shot C, before the crane carries its ring up beside "done". Look at 129.6, 130.0, 130.2.
+  - `ENDCARD_IN_P` (`sections/chorus.ts`, 186.9-189.1): the stamped card on its stand comes 0.06 in from the left edge. More than about 0.08 brings its corner to the new queen's crown. Look at 187.4 and 188.8.
+
 ## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
 
 Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).

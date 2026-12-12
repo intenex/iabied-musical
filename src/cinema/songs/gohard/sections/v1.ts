@@ -195,6 +195,10 @@ const GROUND_L = { C: { a: 0.74, top: 0.66 } };
  *  time changes. `&ghcut=0` shows the before */
 const LAST_LINE_PLACE = { portrait: 0.8, landscape: 0.82 };
 const LAST_LINE_ON = lookFlag('ghcut');
+/** 9:16 (sweep 10 round 8): shot A's camera and its target stand this far left (world units), so the title card's red
+ *  block and the A HACKING EXAM placard under it have even margins at the end of the push (at 42.3 the block stood about
+ *  40 px from the frame's left edge, the placard 100 px from its right). 16:9 is untouched. `&ghphone=0` shows the before */
+const TITLE_PAN_P = lookFlag('ghphone') ? 0.3 : 0;
 /** 16:9 (sweep 10 round 3): the AI AGENTS plate folds shut (a flap closing on its middle) before shot B's push carries
  *  it into the frame's top edge; it stood half cut there for half a second (44.7-45.3). `before`: how long before the
  *  cut to shot C it has closed (s); `dur`: the fold's length. `&ghplate=0` on the URL shows the before */
@@ -543,8 +547,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
   switch (s) {
     case 'A': {
       const e = easeInOutCubic(u);
-      pos = P ? V3(lerp(-1, 0.5, e), lerp(5.6, 4.6, e), lerp(40, 34, e)) : V3(lerp(-2, 1, e), lerp(5.4, 4.4, e), lerp(26, 20.5, e));
-      tgt = V3(0.6, 4.4, -2);
+      pos = P ? V3(lerp(-1, 0.5, e) - TITLE_PAN_P, lerp(5.6, 4.6, e), lerp(40, 34, e)) : V3(lerp(-2, 1, e), lerp(5.4, 4.4, e), lerp(26, 20.5, e));
+      tgt = V3(P ? 0.6 - TITLE_PAN_P : 0.6, 4.4, -2);
       fov = P ? 44 : 40;
       ap = 0.05;
       focus = pos.distanceTo(V3(0.5, 4.4, -2));
