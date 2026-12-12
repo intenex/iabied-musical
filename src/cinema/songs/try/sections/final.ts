@@ -13,7 +13,7 @@ import { Poster } from './final-poster.ts';
 import { FinalSet, FPLACE, AI_SEED } from './final-set.ts';
 import { endSlips } from './final-end.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
-import { ECHO_SAMPLES, ECHO_WINDOW, ECHO_AT, ZINE_GRADE, zineView } from './ch1-shots.ts';
+import { ECHO_SAMPLES, ECHO_WINDOW, ECHO_AT, ZINE_GRADE, ZINE_RAKE, zineView } from './ch1-shots.ts';
 
 /**
  * FINAL · 144.2–180 · THE SHOUT, THE CROSSING, THE END CARD (builder E).
@@ -63,7 +63,8 @@ const F1_CAM = { l: { dist: 0.26, fov: 56, drift: 0.01, tilt: 0.03 }, p: { dist:
 /** F2: the hook's view of the photocopy (ch1-shots.ts zineView), a slow creep in by this share of its distance */
 const F2_CREEP = 0.03;
 /** F6, 16:9: the raked poster (ch1-shots.ts ZINE_RAKE) seen from this much further, so the whole NOBODY stamp and the
- *  foot line through PHOTOCOPIED, OBVIOUSLY sit inside the frame (round 8's picture check). 1 = the chorus's framing */
+ *  foot line through PHOTOCOPIED, OBVIOUSLY sit inside the frame (round 8's picture check). 1 = the chorus's framing;
+ *  only with the rake on (`&zinerake=0` gives back the old F6 at k 1) */
 const F6_RAKE_K = 1.25;
 /** F3: top-down over the rewind stack, THE GAP along the right edge. 16:9 sits a little higher and wider than it did
  *  (off y 0.62, tgt z 0), so the pages' feet clear the read-along band (they lay under NO SECOND SHOT) */
@@ -414,7 +415,7 @@ const section: CinemaSection = {
       S.lamp.intensity = 2.6;
       G.gain = [0.95, 0.98, 1.06];
     } else if (shot === 'F6') {
-      const C = zineView(S, P === 'p', cin.W / cin.H, P === 'p' ? 1 : F6_RAKE_K);
+      const C = zineView(S, P === 'p', cin.W / cin.H, P === 'p' || !ZINE_RAKE.on ? 1 : F6_RAKE_K);
       const kick = hit(t, nob, 0.12);
       cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       G.flash = 0.25 * kick;

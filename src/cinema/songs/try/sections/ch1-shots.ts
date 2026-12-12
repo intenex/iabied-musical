@@ -51,7 +51,7 @@ const ZINE_PULL = { from: 0.97, to: 1.0 };
  * rad round the sheet), with a small `roll`, so the sheet lies large and on a diagonal and its foot comes nearer;
  * `fill` / `mid` / `close` replace ZINE_VIEW.l's. 9:16 is untouched. `on` false = the square framing (`&zinerake=0`).
  */
-const ZINE_RAKE = {
+export const ZINE_RAKE = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('zinerake') === '0'),
   tilt: 0.9,
   az: 0.42,
