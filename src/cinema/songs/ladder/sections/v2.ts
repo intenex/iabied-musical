@@ -123,6 +123,11 @@ const CHIPS_WHY = !(typeof location !== 'undefined' && location.search.includes(
 const CAB_LAMP = { x: 0.27, drop: 0.1, scale: 0.5, power: 0.55, lag: 0.12 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
+/** THE SCIENTIST'S STAND (round 8, fourth stretch; critic 4's AAA 5a, the half left: an outline with no frame floated
+ *  on the roof). A rooftop sign's steel: a dark base plate under his feet (`w` x `d`, `h` thick) and a post behind him
+ *  up to his shoulders (`post` m tall, `back` m behind the tubes), a short crossbar there, as the company signs'
+ *  raceways stand. It doesn't move; his arms move in front of it. `?scistand=0` = no stand */
+const SCI_STAND = { on: !(typeof location !== 'undefined' && location.search.includes('scistand=0')), w: 0.62, d: 0.34, h: 0.05, post: 1.45, back: 0.1, bar: 0.5 };
 /** W3, the scientist's mirror image in the wet roof (sweep 10, round 7; critic 4's AAA 5a: "a fan of white speckle, not
  *  a stretched, broken mirror of the figure"). The figure stands on the roof, a metre from its own image, and two
  *  things of the roof's look scattered its thin outline into dots: the tar's grain pushes the mirror about by up to
@@ -163,6 +168,7 @@ let security: NeonSign;
 let securityIds: number[][] = [];
 let arrows: ReturnType<typeof arrowSign>[] = [];
 let scientist: Figure;
+let sciStand: THREE.Group | null = null;
 let nixie: NixieRow;
 let plateL: EnamelPlate;
 let plateR: EnamelPlate;
@@ -460,6 +466,20 @@ const section: CinemaSection = {
     });
     scientist = new Figure({ role: 'scientist', seed: 101, poses: ['stand', 'shrug', 'pointL'] });
     ctx.group.add(scientist.group);
+    if (SCI_STAND.on) {
+      const S = SCI_STAND;
+      const sm = ldSurface({ color: '#15171c', rough: 0.45, wet: 0.5, grit: 5 });
+      const stand = (sciStand = new THREE.Group());
+      const add = (g: THREE.BufferGeometry, x: number, y: number, z: number) => {
+        const m = new THREE.Mesh(g, sm);
+        m.position.set(x, y, z);
+        stand.add(m);
+      };
+      add(new THREE.BoxGeometry(S.w, S.h, S.d), 0, S.h / 2, 0);
+      add(new THREE.BoxGeometry(0.045, S.post, 0.045), 0, S.h + S.post / 2, -S.back);
+      add(new THREE.BoxGeometry(S.bar, 0.04, 0.04), 0, S.h + S.post - 0.02, -S.back);
+      ctx.group.add(stand);
+    }
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -523,7 +543,11 @@ const section: CinemaSection = {
     // (9:16 W4 is close on the stacked reading with the scientist out of frame but his pointing arm, a bright squiggle
     //  over the DANGER plate's corner: sweep 9, critic #8. He stays in W3 and in 16:9's W4)
     scientist.group.visible = onRoof && !(cin.portrait && shot === 'W4');
-    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - Math.max(0.1, W3_PRELIT) });
+    if (sciStand) {
+      sciStand.visible = scientist.group.visible;
+      sciStand.position.set(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front);
+    }
+    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, SCI_STAND.on ? SCI_STAND.h : 0, L.z + SCI.front) }, strikeAt: T.no - Math.max(0.1, W3_PRELIT) });
 
     // ---- the camera
     const A = row[1].ladder.rungFrame(0).pos;
