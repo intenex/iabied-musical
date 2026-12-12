@@ -5,6 +5,7 @@ import { fitText, drawFitted, type FitOptions } from '../../../kit/fit.ts';
 import { loadFonts } from '../../../../motion/fonts.ts';
 import { PC } from '../palette.ts';
 import { V2 } from '../copy.ts';
+import { flag10 } from '../look.ts';
 
 /**
  * THE OPERATING MANUAL (v2's medium switch, builder C; docs/storyboard-14.md › The look: "the operating manual's
@@ -61,11 +62,15 @@ const h2 = (x: number, y: number, s = 0) => {
   const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
   return v - Math.floor(v);
 };
+/** the manual's pages are drawn on the CPU (sweep 10 round 8, the last GPU pages; `&manual13=0` = before, the old GPU
+ *  canvases exactly): a GPU-drawn 2D canvas can come back empty on a loaded GPU (the curse panel's plates did once at
+ *  28.0 s, pc-room's `CPU_CANVAS`), which would print a page with no words */
+const MANUAL_CPU = flag10('manual13');
 function mkCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
-  return [cv, cv.getContext('2d')!];
+  return [cv, (MANUAL_CPU ? cv.getContext('2d', { willReadFrequently: true }) : cv.getContext('2d'))!];
 }
 
 /** yellowed manual paper: fibres, foxing, darker aged edges, thumb wear, three punched holes */
