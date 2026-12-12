@@ -194,10 +194,17 @@ const AI_AT = new THREE.Vector3(0.16, 0, -0.02);
  * our cards on the board, between NOW and the player: [toward the player, sideways] metres
  * in the player's frame (they read from the player's side; the humans slap them from across)
  */
+const CARDS_UP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cardsup') !== '0';
+/**
+ * (sweep 10 round 8, second builder, critic8 defect 5's rest) each finished quote rises dimmed over the next one and crossed the
+ * cards' white feet: the cards sit this much further up the board, toward NOW (metres), so the rising quote passes under them.
+ * The hands, the blue stamps and the forecasts shot follow `cardAt`. `?cardsup=0` shows the before.
+ */
+const CARDS_UP = { chatbot: 0.14, hands: 0.1, decades: 0.1 };
 const CARD_AT: Record<'chatbot' | 'hands' | 'decades', [number, number]> = {
-  chatbot: [0.8, 0.0],
-  hands: [0.66, -0.5],
-  decades: [0.68, 0.5],
+  chatbot: [0.8 - (CARDS_UP_ON ? CARDS_UP.chatbot : 0), 0.0],
+  hands: [0.66 - (CARDS_UP_ON ? CARDS_UP.hands : 0), -0.5],
+  decades: [0.68 - (CARDS_UP_ON ? CARDS_UP.decades : 0), 0.5],
 };
 const CARD_YAW = { chatbot: 0.04, hands: 0.16, decades: -0.14 };
 const PA = SEAT_ANGLE.new;
