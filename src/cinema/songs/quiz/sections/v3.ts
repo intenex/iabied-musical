@@ -145,6 +145,16 @@ const D1_FOLLOW = 0.42;
 /** E (16:9): the read-along on the left page's white margin, narrow (three rows) so it clears the halftone cell from the
  *  first frame (at x 0.27, width 0.4 "too small to see," and "few hours!" ran onto the cell's dots until the push-in
  *  moved it; sweep 10 r3 critic item 7) */
+/** B1 in 9:16 (question three, "What's the smallest little factory that builds copies of itself from sunlight, air and
+ *  soil?"): the line sits on the lectern's yellow front, and in the hostess's gold the words not yet sung were gold on
+ *  gold, the last row on the lectern's emblem (sweep 10 r8, critic row 11). It is inked dark there, as a line printed
+ *  on the lectern, and seated a little higher, clear of the emblem; the kit's pale pad is turned down to `scrim` (the
+ *  yellow front carries dark ink by itself), and the type a touch smaller so four rows stand between the lectern's top
+ *  and the emblem through the whole push (`ride`: the block goes down the frame with the lectern as the camera pushes,
+ *  by less than the kit's tolerance for a moved line). "Question three!" has gone by the cut to this shot (`goneBy`: in the new ink
+ *  it would fade over the lectern's dark top). `&qzq3=0` on the studio URL shows the old gold. */
+const B1_LYRIC_P = { place: 0.824, ride: 0.02, x: 0.655, width: 0.46, scale: 0.93, scrim: 0.5 };
+const Q3_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzq3') !== '0';
 const E_LYRIC_L = { place: 0.8, x: 0.125, width: 0.21 };
 /**
  * E (9:16, sweep 10 r4 critic row 5): the algae line starts while the white page still fills the frame, cream type on
@@ -557,8 +567,12 @@ const section: CinemaSection = {
     if (shot === 'D2') return { ...VOICES, place: P ? 0.84 : 'low' };
     if (shot === 'C1' && !P) return { ...VOICES, ...LYRIC_PLACE.C1.l };
     // A (portrait): below the gold lectern's top, over its dark teal base
-    if (shot === 'A') return { ...VOICES, place: P ? 0.93 : 'low' };
+    if (shot === 'A') return { ...VOICES, place: P ? 0.93 : 'low', ...(P && Q3_ON && S ? { goneBy: S.T.whats - 0.1 } : {}) };
     // B1: off her dress (LYRIC_PLACE.B1)
+    if (shot === 'B1' && P && Q3_ON && S) {
+      const { ride, ...look } = B1_LYRIC_P;
+      return { ...VOICES_ON_PAPER, ...look, place: look.place + ride * smooth(seg(t, S.T.whats - 0.1, S.T.sunlight - 0.5)), goneBy: S.T.whats - 0.1 };
+    }
     if (shot === 'B1') return { ...VOICES, ...(P ? LYRIC_PLACE.B1.p : LYRIC_PLACE.B1.l) };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },

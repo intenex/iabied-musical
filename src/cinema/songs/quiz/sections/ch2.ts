@@ -67,6 +67,18 @@ const G2_LYRIC_P = { place: 0.9, x: 0.27 };
 /** 16:9 G2: the aside was printed across her gold dress and glove ('low'); it sits on the curtain at her left, level
  *  with her shoulder, as in chorus 1 (sweep 10 r4 critic row 2). `&qzaside=0` on the studio URL shows the old place. */
 const G2_LYRIC_L = { place: 0.6, x: 0.27, width: 0.3 };
+/** 9:16 E (the conditions, "If the laws of physics let it, and it's smart enough to try"): across the frame in two rows
+ *  the line ran into the marquee's bulb letters, TRY on the S of SUPERINTELLIGENCE (sweep 10 r8, critic row 4). It is
+ *  set narrower and left of centre, three rows on the dark over the tote board, clear of the letters for the whole
+ *  push. `&qztry=0` on the studio URL shows the old two rows. */
+const E_LYRIC_P = { x: 0.365, width: 0.57 };
+/** 16:9 B (the scrim, "(Do that!)"): the singers' echo sits a step under the hook, which puts it on their own cream
+ *  shadow screen, small white italic on cream (sweep 10 r8, critic row 9). It is inked dark there, a little larger, as
+ *  the skeptic's lines are on the same screen in 9:16: type printed on the screen the singers stand behind.
+ *  `&qzecho=0` on the studio URL shows the old white. */
+const B_ECHO_L = { theme: 'paper' as const, scale: 1.3 };
+const ECHO_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzecho') !== '0';
+const TRY_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qztry') !== '0';
 const ASIDE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaside') !== '0';
 /** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
 const C_SWING = 0.5;
@@ -255,6 +267,8 @@ const section: CinemaSection = {
     const craneHigh = s === 'c' && ctx.cin.portrait && seg(t, a, b) < 0.75;
     // (9:16 pit: 'high' laid the hook on the logo's own bulb letters; it sits on the dark curtain under the logo, review round 2)
     const place: LyricLook['place'] = s === 'a' && ctx.cin.portrait ? A_LYRIC_P : s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
+    if (s === 'b' && !ctx.cin.portrait && ECHO_ON) return { ...CHORUS, voices: { ...CHORUS.voices, backing: B_ECHO_L }, place, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'e' && ctx.cin.portrait && TRY_ON) return { ...CHORUS, place, ...E_LYRIC_P, pulse: ctx.clock.audio.kickP(t) };
     if (s === 'g2' && ctx.cin.portrait) return { ...CHORUS, ...G2_LYRIC_P, pulse: ctx.clock.audio.kickP(t) };
     if (s === 'g2' && ASIDE_ON) return { ...CHORUS, ...G2_LYRIC_L, pulse: ctx.clock.audio.kickP(t) };
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };

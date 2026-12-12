@@ -114,6 +114,11 @@ const SKEPTIC_LYRIC_P = 0.12;
  *  sign's lit letters, 120.2-121.0). Changes on the cut into B8 */
 const B8_LYRIC_L = { place: 0.93, x: 0.78, width: 0.38 };
 const B8_LYRIC_P = 0.93;
+/** B5 in 9:16 ("It's the air!", then "It spins the air to wood, a factory run on sun!"): centred at 0.86 the lines were
+ *  printed across the question card in her hand as she tosses it (sweep 10 r8, critic row 10). They sit right of the
+ *  card on the dark floor now, clear of the card and the lectern. `&qzair=0` on the studio URL shows the old place. */
+const B5_LYRIC_P = { place: 0.845, x: 0.745, width: 0.42 };
+const AIR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair') !== '0';
 const B1_LYRIC = { l: { place: 0.82, x: 0.17, width: 0.26 }, p: { place: 0.95 } };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
  *  striker (x -0.4): board-local x from its centre, on the top's mid-depth (TOTE_TOP); on from the start, out by "tree".
@@ -598,6 +603,7 @@ const section: CinemaSection = {
     // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
     // (on the scrim's bright panel: dark ink in 9:16)
     if (s === 'B4') return { ...(P ? VOICES_ON_PAPER : VOICES), place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
+    if (s === 'B5' && P && AIR_ON) return { ...VOICES, ...B5_LYRIC_P };
     if (s === 'B8' && !P) return { ...VOICES, ...B8_LYRIC_L };
     // (9:16: under THE FLOOR's lit sign: at 0.86 the line's first row ran into its letters)
     if (s === 'B8') return { ...VOICES, place: B8_LYRIC_P };

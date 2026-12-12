@@ -51,6 +51,16 @@ const SKEP_AT = 18.6;
  *  leaves 0.7 s after its last word, kit/lyrics.ts). Round 3: it came in at RULE_AT + 0.25 and its right edge butted the
  *  fading "Please welcome your hostess!" at the same height (16.5-17.0, review-b item 11) */
 const SUPER_AFTER = 0.75;
+/** I6: where THE HOSTESS super sits (its side, its top as a share of the frame's height, its size). 16:9 (sweep 10 r8,
+ *  critic row 1): on the left at 0.74 it lay under her chin at 17.2 and, as the push-in carried her face down, over her
+ *  mouth by 18.3, the first time we meet her; it sits on the right now, on the curtain under the rule card, clear of her
+ *  face and her raised forearm for the whole shot (the read-along's line has left that corner by then, SUPER_AFTER).
+ *  9:16 keeps its place on her dress. `&qzsuper=0` on the studio URL shows the old place. */
+const I6_SUPER_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsuper') !== '0';
+const I6_SUPER: { l: { side: 'left' | 'right'; y: number; k: number }; p: { side: 'left' | 'right'; y: number; k: number } } = {
+  l: I6_SUPER_ON ? { side: 'right', y: 0.76, k: 0.9 } : { side: 'left', y: 0.74, k: 1 },
+  p: { side: 'left', y: 0.8, k: 1 },
+};
 /** I1: the monitor hangs over the house (house coordinates), facing the stage-side camera */
 const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
 const I1_CAM = { l: { pos: new THREE.Vector3(2.66, 4.72, 8.35), fov: 38 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
@@ -407,7 +417,8 @@ const section: CinemaSection = {
     if (shot === 'I6') {
       const sIn = Math.max(RULE_AT + 0.25, T.hostessEnd + SUPER_AFTER);
       const a = smooth(seg(t, sIn, sIn + 0.35)) * (1 - smooth(seg(t, SKEP_AT - 0.3, SKEP_AT)));
-      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });
+      const sp = I6_SUPER[P ? 'p' : 'l'];
+      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: sp.side, y: cin.H * sp.y, k: sp.k });
     } else if (shot === 'I7') {
       const a = smooth(seg(t, SKEP_AT + 0.7, SKEP_AT + 1.05));
       castSuper(cin, { name: SHARED.cast.skepticShort, sub: SHARED.cast.skepticSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });
