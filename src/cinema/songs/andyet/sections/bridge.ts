@@ -227,6 +227,13 @@ const mixCam = (a: Cam, b: Cam, u: number): Cam => ({
   roll: lerp(a.roll ?? 0, b.roll ?? 0, u),
 });
 
+/**
+ * S3's chip close in 16:9, 133.6 to the cut on "Fast" (sweep 10 round 8, critic8 defect 14): "And a computer chip ticks billions of times a
+ * second" ran across the chip's gold pins. The chip, its pins and its COMPUTER CHIP label fill the frame's height, so a nudge can't clear the
+ * row: a wider lens (`fov`, degrees; the shot's own is 30) with the frame raised `lift` m (camera and aim together). `?chiplens=0` shows the before.
+ */
+const CHIP_LENS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chiplens') !== '0';
+const CHIP_LENS = { fov: 36, lift: 0.075 };
 type ShotId = 's1' | 's2' | 's3' | 's6' | 's7' | 's8' | 's8b' | 's9';
 
 class Bridge {
@@ -542,6 +549,11 @@ class Bridge {
       return mixCam(nearer(wide, -SPEED_CUTS.wideBack), wide, u);
     }
     if (ft >= T.fast - CUT_LEAD) return mixCam(close(an.neuron, 0.03), close(an.neuron, 0.0), seg(t, T.fast, T.lowball));
+    if (!P && CHIP_LENS_ON) {
+      // (16:9, CHIP_LENS: a wider lens with the frame raised, so the chip, its pins and its label sit under the read-along row at the top)
+      const lens = (c: Cam): Cam => ({ ...c, pos: c.pos.clone().add(V(0, CHIP_LENS.lift, 0)), tgt: c.tgt.clone().add(V(0, CHIP_LENS.lift, 0)), fov: CHIP_LENS.fov });
+      return mixCam(lens(close(an.chip, 0.04)), lens(close(an.chip, -0.02)), seg(t, T.and, T.fast));
+    }
     return mixCam(close(an.chip, 0.04), close(an.chip, -0.02), seg(t, T.and, T.fast));
   }
 
