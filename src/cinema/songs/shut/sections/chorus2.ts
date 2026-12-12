@@ -171,6 +171,19 @@ const islandPoint = (R: ChorusRegions, portrait: boolean) => mapPoint(R, portrai
  * from it. 9:16 keeps the north-east pylon (its narrow frame reads from there).
  */
 const ECHO_FACE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdecho2') !== '0', pylon: 3, target: { x: 22, y: 4, z: 18 }, drift: [6, -3, 4] as [number, number, number] };
+/**
+ * S2 echo in 9:16 (sweep 10, round 8; `&sdecho2p=0` shows the before): the north-east pylon's look down the bowl put a
+ * grey bowl with no words in the phone's frame for the echo (105.07-106.43). 9:16 now takes chorus 1's 9:16 echo: the
+ * north-west pylon, its look turned toward the far stand's centre by `k` at height `y` (chorus1 › ECHO_AIM_P), the same
+ * drift as 16:9, so SHUT / IT / DOWN! stands whole in the narrow frame as the red runs round from it.
+ */
+/**
+ * 16:9's seat in the crowd for the letter and the ring (114.9-118.87; sweep 10, round 8; `&sdeye=0` shows the before):
+ * the heads two rows down were two large dark shapes a third of the frame high over the map. The lens rises `up` m
+ * (a seated adult's eye), so they sink to shoulders along the frame's foot; the aim is the same.
+ */
+const RING_EYE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdeye') !== '0', up: Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdeyeup')) || 0.33 };
+const ECHO_FACE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdecho2p') !== '0', k: 0.75, y: 6 };
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
@@ -206,6 +219,13 @@ const section: CinemaSection = {
         // 16:9 (ECHO_FACE): chorus 1's echo angle, from the north-west pylon, so the far stand's chant faces the lens
         if (!por && ECHO_FACE.on) {
           const w = VIEWS.pylon(ECHO_FACE.pylon, { target: ECHO_FACE.target, portrait: false });
+          cin.shot(lerp3(w.pos, w.pos.clone().add(new THREE.Vector3(...ECHO_FACE.drift)), ease(u)), w.target, { fov: w.fov, aperture: 0 });
+          break;
+        }
+        if (por && ECHO_FACE_P.on) {
+          const fc = cards.regionCentre(R.far);
+          const tg = { x: 22 + (fc.x - 22) * ECHO_FACE_P.k, y: ECHO_FACE_P.y, z: 18 + (fc.z - 18) * ECHO_FACE_P.k };
+          const w = VIEWS.pylon(ECHO_FACE.pylon, { target: tg, portrait: true });
           cin.shot(lerp3(w.pos, w.pos.clone().add(new THREE.Vector3(...ECHO_FACE.drift)), ease(u)), w.target, { fov: w.fov, aperture: 0 });
           break;
         }
@@ -270,6 +290,7 @@ const section: CinemaSection = {
         } else {
           const fov = LETTER_FOV * (1.04 - 0.04 * ease(u));
           const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov, LETTER_HEADROOM);
+          if (RING_EYE.on) c.pos.y += RING_EYE.up;
           cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
           crowd = c;
           near = 0.05;
@@ -289,6 +310,7 @@ const section: CinemaSection = {
         // jump, the polish pass): the same lens, now easing toward the island as the map comes back
         const fov = LETTER_FOV * (1.0 - RING_PUSH.zoom * ease(u));
         const c = crowdShot(FAR_C, lerp3(cards.regionCentre(R.far), islandPoint(R, false), RING_PUSH.toIsland * ease(u)), fov, LETTER_HEADROOM);
+        if (RING_EYE.on) c.pos.y += RING_EYE.up;
         cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
         crowd = c;
         near = 0.05;

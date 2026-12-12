@@ -13,7 +13,7 @@ import { introTimes, type IntroTimes } from './a-time.ts';
 import { eye, aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { layoutOf, race, BANNER_BOLD, bannerText, bannerInkP, type Layout } from './a-pics.ts';
-import { chantPic, laidOut, layoutOf as bandLayoutOf } from './b-pics.ts';
+import { chantPic, laidOut, layoutOf as bandLayoutOf, seatInks } from './b-pics.ts';
 import { bandSeatWords } from './a-font.ts';
 
 /**
@@ -130,7 +130,11 @@ function stunt(portrait: boolean): Stunt {
   const FAR: Region = { u0: span[0], u1: span[1], from: eye(portrait, 0.25), name: `intro-far-${portrait ? 'p' : 'l'}` };
   const lay = layoutOf(cards, FAR);
   // the chant as every chorus has it, a word a band round the aisles (sweep 8: two thin lines, an aisle through the S and T of SHUT)
-  const chant = chantPic(laidOut(cards.picture(FAR), bandLayoutOf(cards.regionMap(FAR), portrait)));
+  // round 8: its last word letter by letter round the aisles (16:9) or on the seats in two-card strokes (9:16):
+  // b-pics › CHANT_LETTERS
+  const bandLay = bandLayoutOf(cards.regionMap(FAR), portrait);
+  const chant = chantPic(laidOut(cards.picture(FAR), bandLay), portrait ? { seat: true } : { letters: bandLay });
+  const chantInks = seatInks(cards, FAR, chant);
   const raceCache = new Map<string, Picture>();
   const racePicture = (t: number): Picture => {
     let k = 0;
@@ -149,7 +153,7 @@ function stunt(portrait: boolean): Stunt {
     // 9:16: the finish banner's word lettered in seat space on the balcony, with the banner on "smarter"
     ...(portrait ? [{ t0: T.smarter, region: FAR, fn: bandSeatWords(cards.regionMap(FAR).idx, 2, A_INTRO.finishShort, bannerInkP(A_INTRO.finishShort), SEATS, 3), flip: { kind: 'ripple' as const, at: [0.5, 0.5] as [number, number], dur: 0.2 }, clean: true }] : []),
     // S4: "Shut": red from the centre out, SHUT IT / DOWN! by "down!"
-    { t0: T.shut1, region: FAR, picture: chant, flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
+    { t0: T.shut1, region: FAR, ...(chantInks ? { fn: (i: number) => chantInks[i] } : { picture: chant }), flip: { kind: 'ripple', at: [0.5, 0.5], dur: T.down1 - T.shut1 }, clean: true },
     // S6: the rest of the bowl answers, round from the far side both ways
     { t0: T.shut2, fn: (i) => (inFar(i) ? CLEAR : INK.red), flip: { kind: 'round', from: 0.25, dur: T.down2 - T.shut2 + 0.15, both: true } },
     // the silence: the cards come down, a few late
