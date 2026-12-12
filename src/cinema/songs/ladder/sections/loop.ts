@@ -91,6 +91,32 @@ const CYCLE_CLOUD = 1.8;
  * `?looprows=1` turns it on to look again.
  */
 const ROWS_P = { on: typeof location !== 'undefined' && location.search.includes('looprows=1'), k: 3 };
+/**
+ * 9:16 only: THE WHOLE PRICE LIST ON A PHONE (sweep 10 round 9, critic 9's defect 1; `&looplow=0` = the phone lens
+ * as it was). The cycles' phone lens stood 2.6 m over the climber's rung and rose a whole rung with him each cycle:
+ * the lit rows and the climber sat in the lower 40 to 55% of the tall frame, the list's first rows had left through
+ * its foot, and everything above was the black cloud with the lyric card in it, for six seconds. A phone frame wide
+ * enough for the longest number is as tall as the whole list (16.5 m at the ladder's face), so now it stands on the
+ * foot platform and barely rises: every row from $10,000,000,000 up stays in frame, the list grows up the frame row
+ * by row, and the climber ends in its upper third, just under the card. 16:9 keeps its crane of one whole rung.
+ *   eye    the lens's height when the cycles start (ladder-local m; the frame's lower edge meets the ladder's face
+ *          7.4 m under it, its upper edge 9.2 m over it: 6.45 puts the lower edge 0.9 m under the foot platform, y 0)
+ *   crane  how much of a rung the lens rises per cycle (1 = with the climber, as 16:9; 0 = a still frame)
+ *   pull   "Then we're right back here" starts on hook 1's "In the dark" frame as before; from this word of the
+ *          line it eases out to the cycles' first frame, so "One" is no cut in 9:16 (it was a cut between two
+ *          near-equal frontal frames)
+ * More of the tower's foot: lower `eye`. The climber's head too near the card on the last rung: lower `eye` or
+ * `crane`. QA without an edit: `&loopeye=<m>`, `&loopcrane=<x>`.
+ */
+const LOW_P = (() => {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const num = (key: string, d: number) => {
+    const q = sp ? sp.get(key) : null;
+    const v = q === null ? NaN : Number(q);
+    return isFinite(v) ? v : d;
+  };
+  return { on: !(sp && sp.get('looplow') === '0'), eye: num('loopeye', 6.45), crane: num('loopcrane', 0.15), pull: 'here' as const };
+})();
 /** the extrapolation plate, bolted to the tower right of the TOP RUNG? column (ladder-local centre, size): in
  *  frame from the jackpot (rung 5) to the last cycle (rung 10) in 16:9 */
 const EXTRA = { x: 4.45, y: 8.35, w: 1.75, h: 1.05 };
@@ -179,6 +205,11 @@ function cycleCam(r: number, portrait: boolean) {
   const D = (xR - xL) / 2 / Math.tan(hh);
   const cx = (xL + xR) / 2;
   const up = portrait ? 2.2 : 0;
+  // 9:16 (LOW_P): the frame stands on the foot platform and rises `crane` of a rung per cycle
+  if (portrait && LOW_P.on) {
+    const y = LOW_P.eye + LOW_P.crane * (r - DARK_I);
+    return { p: new THREE.Vector3(cx, y, D), tg: new THREE.Vector3(cx, y + CYCLE_EYE - CYCLE_AIM, 0), fov };
+  }
   return { p: new THREE.Vector3(cx, r - CYCLE_EYE + up, D), tg: new THREE.Vector3(cx, r - CYCLE_AIM + up, 0), fov };
 }
 
@@ -275,6 +306,15 @@ const section: CinemaSection = {
       tg = d.shot.target;
       fov = d.shot.fov;
       focus = d.shot.focus;
+      if (portrait && LOW_P.on) {
+        // 9:16 (LOW_P): from `pull` the frame eases out to the cycles' first frame, so "One" is no cut
+        const e = easeInOutCubic(seg(t, T[LOW_P.pull], T.one[0]));
+        const a = cycleCam(DARK_I, true);
+        pos = pos.clone().lerp(hero.local(a.p.x, a.p.y, a.p.z), e);
+        tg = tg.clone().lerp(hero.local(a.tg.x, a.tg.y, a.tg.z), e);
+        fov += (a.fov - fov) * e;
+        focus += (a.p.z - 0.12 - focus) * e;
+      }
       ap = AP.cycle;
       cloudLocal = d.cloudLocal;
     } else {
