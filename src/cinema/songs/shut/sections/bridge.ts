@@ -14,7 +14,7 @@ import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, robotsHalfPictures, ROBOT_HALVES, ROBOT_HALVES_P, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, robotsHalfPictures, ROBOT_HALVES, ROBOT_HALVES_P, anythingInks, liveInks, STANDS, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -136,6 +136,13 @@ const BOARD_ARC = {
   land: { y: 0, fov: 26, arc: { yaw: 22, swing: 2.5, dist: 44, push: 2, below: 2.5 } },
   port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
 };
+/**
+ * 9:16's board shot (O), sweep 10, round 8 (`&sdnorthred=0` shows the before): under the board the foot of the frame
+ * showed the halves of two giant letters of WE'D RATHER (the D and the R) cut by the frame and the stairs; no framing
+ * clears them (the north stand is under the board, not behind it). The north stand's cards go plain red at the cut to
+ * the board and take the words back at the cut to the marching shot, both on cuts and snapped (no turn), so no flip is seen
+ */
+const NORTH_RED_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdnorthred') !== '0', lag: 0 };
 /** 9:16: the sky shots' (J, R, A) lines bottom-anchored at this fraction of the frame, over the west stand's top tier
  *  (sweep 7: 'high' hung a two-row line's second row on the tier's top edge: over MAKES at 129.6, CATS | DOGS at 133.9) */
 const PORT_HIGH = 0.19;
@@ -252,6 +259,8 @@ let robotsHalf: [Uint8Array, Uint8Array] | null = null;
 let robotsHalfW: [Picture, Picture] | null = null;
 let anyInks: Uint8Array;
 let live: Uint8Array;
+/** 9:16: the north stand's seats (NORTH_RED_P) */
+let northSeats: Set<number> | null = null;
 let left: SdPerson;
 let right: SdPerson;
 let seatL = 0;
@@ -336,6 +345,12 @@ function layers(portrait: boolean): Layer[] {
         ] as Layer[])),
     { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: ANY_FLIP } },
     { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
+    ...(portrait && NORTH_RED_P.on && northSeats
+      ? ([
+          { t0: T.live + BOARD_LAG + NORTH_RED_P.lag, fn: (i: number) => (northSeats!.has(i) ? INK.red : live[i]), flip: { kind: 'cut', snap: true }, clean: true },
+          { t0: T.for - MARCH_CUT + NORTH_RED_P.lag, fn: (i: number) => live[i], flip: { kind: 'cut', snap: true }, clean: true },
+        ] as Layer[])
+      : []),
   ];
 }
 
@@ -449,6 +464,7 @@ const section: CinemaSection = {
     }
     anyInks = anythingInks(cards, V);
     live = liveInks(cards, cin.portrait);
+    northSeats = cin.portrait ? new Set(Array.from(cards.regionMap(STANDS[0]).idx)) : null;
     LAYERS = layers(cin.portrait);
     pools = [poolFor(V.WEST_L, 1, POOLS.warm), poolFor(V.WEST_R, 0, POOLS.cool)];
     spills = cin.portrait && HALVES_P.on ? [spillFor(V.WEST_L), spillFor(V.WEST_R)] : [];
