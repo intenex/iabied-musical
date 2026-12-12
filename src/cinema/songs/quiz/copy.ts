@@ -37,7 +37,7 @@ export const SHARED = {
     skepticSub: 'says it can’t be done',
   },
   /** the book's own rule for the round (src: book, "we will pretend that nobody in the big boats is allowed to have magic sticks"; the brief › House rules) */
-  rule: { title: 'TONIGHT’S RULE', body: 'ONLY TRICKS HUMANS ALREADY UNDERSTAND', sub: 'NO MAGIC STICKS' },
+  rule: { title: 'TONIGHT’S RULE', body: 'ONLY TRICKS HUMANS ALREADY UNDERSTAND', sub: 'NO MAGIC WANDS' },
   /** the proof plaques, in the order they land (src: brief › One device: the FLOOR; storyboard › The idea) */
   plaques: {
     head: 'ALREADY DONE BY:',
@@ -80,7 +80,8 @@ export const CHORUS_WORDS = {
   /** the flip panel along the board's bottom: front, then back after "Would it?" */
   would: 'WOULD IT?',
   notTonight: 'NOT TONIGHT’S QUESTION',
-  see: 'see songs 6–7',
+  /** (sweep 10 r8: was "see songs 6–7", which gave a stranger no reason) */
+  see: 'whether it wants to: songs 6–7',
 };
 
 /** INTRO (0–21.0): the test card, the cast tags. */
@@ -198,7 +199,7 @@ export const V2 = {
    * label reads "SURNAME, I."), its lead marker and its edge warning (films say DO NOT BEND)
    */
   film: {
-    label: ['SEALED, C.'],
+    label: ['SEALED CASE'],
     marker: 'L',
     warn: 'DO NOT OPEN',
     /** printed along the film's clear edge (a generic imprint, no brand) */

@@ -39,6 +39,11 @@ export const AL_HUNG = typeof location === 'undefined' || !/[?&]alhung=0(&|$)/.t
  * sized by the narrow frame's width, left the top and the foot of the tall frame black: no pole, no hem, no room).
  * `before` is the frame until round 7 (`?alhung=0`). 16:9 never reads this.
  */
+/** (sweep 10 round 8, critic 8's defect 8) IN THEIR OWN WORDS on chorus 1's slide (53.8-57.4): about 35 words of small
+ *  print for 3.6 s, so who said each number did not read. Now each row names its speaker in three or four words
+ *  (`SHARED.estimates.rows[].short`) at up to `size`; the finale's easel keeps the long attribution. `?alwho=0` = before */
+const AL_WHO = typeof location === 'undefined' || !/[?&]alwho=0(&|$)/.test(location.search);
+const WHO_SHORT = { size: 84 };
 export const SLIDES_TALL = { fill: 1.04, lift: -0.03, hotspot: 0.4, before: { fill: 0.94, lift: 0.06, hotspot: 1 } };
 /**
  * THE SHEET AS A HUNG THING (what the phone's taller frame sees above and below the picture; `lanternCloth` draws it
@@ -214,7 +219,7 @@ async function chorusSlides(cin: Cinema, id: 'ch1' | 'ch2') {
         E.rows.forEach((r, i) => {
           const y = 0.27 + i * 0.22;
           k.title(r.n, box(k, 0.07, y, 0.3, 0.19), { maxSize: 170, maxLines: 2, lineHeight: 0.9 });
-          k.text(r.who, box(k, 0.39, y, 0.54, 0.19), { maxSize: 64, minSize: 18, align: 'left', maxLines: 3 });
+          k.text(AL_WHO ? r.short : r.who, box(k, 0.39, y, 0.54, 0.19), { maxSize: AL_WHO ? WHO_SHORT.size : 64, minSize: 18, align: 'left', maxLines: 3 });
           if (i < E.rows.length - 1) {
             k.c.fillStyle = '#000';
             const rr = box(k, 0.08, y + 0.205, 0.84, 0.004);

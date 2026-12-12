@@ -59,6 +59,12 @@ const LEAD = { b: 0.25, c: 0.15, d1: 0.1, d2: 0.25, e: 0.05 };
 const MARK = new THREE.Vector3(1.75, 0, 2.05);
 /** A: the house lights fall away between the section's start and "And" (+ this) (s) */
 const LIGHTS_DROP = 0.25;
+/** 16:9 B, the track along the plaques to her with the rule card (172.8-176.7; sweep 10 r8, critic row 5): with the house
+ *  down the frame was half to two-thirds black, she small and dim behind the plaques and the left half empty. The back,
+ *  spill, up and mid banks and the bulbs keep this much more (added to their drop), so the curtain's folds, the dead bulbs and the proscenium
+ *  catch a little light and the black has a set in it; the follow spot on her is unchanged. `&qzoutb=0` on the studio
+ *  URL shows the old dark. */
+const B_SET_L = { back: 0.3, spill: 0.35, up: 0.4, mid: 0.25, bulbs: 0.3, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzoutb') !== '0' };
 /** A: the desk lamp in the booth (the studio's `special`, stage-local): warm, over the mic and the meter */
 const A_LAMP = { pos: new THREE.Vector3(0.1, BOOTH.desk.y + 1.3, BOOTH.mic.z + 0.25), target: new THREE.Vector3(0.28, BOOTH.desk.y, BOOTH.mic.z + 0.1), color: '#FFD9A8', power: 2.6, angle: 0.95 };
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
@@ -336,15 +342,16 @@ const section: CinemaSection = {
     // (C is off the set: the stage's banks are out, so their haze beams don't hang as warm smears over the storeroom
     // (sweep 7); only the bulb and the cold spill light it)
     const onSet = shot === 'c' ? 0 : 1;
+    const bSet = shot === 'b' && !ctx.cin.portrait && B_SET_L.on ? 1 : 0;
     S.light(t, {
       lights: {
         foh: onSet * (0.7 * drop + 0.25 * audience),
         down: onSet * 0.7 * drop,
-        mid: onSet * 0.6 * drop,
-        up: onSet * 0.6 * drop,
-        back: onSet * (0.5 * drop + 0.15),
+        mid: onSet * (0.6 * drop + B_SET_L.mid * bSet),
+        up: onSet * (0.6 * drop + B_SET_L.up * bSet),
+        back: onSet * (0.5 * drop + 0.15 + B_SET_L.back * bSet),
         follow: onSet,
-        spill: onSet * 0.4 * drop,
+        spill: onSet * (0.4 * drop + B_SET_L.spill * bSet),
         work: 0,
       },
       follow: { target: followTarget, radius: lerp(0.95, 1.1, onPodium) },
@@ -358,7 +365,7 @@ const section: CinemaSection = {
             ? { pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: PODIUM_SPOT.color, power: PODIUM_SPOT.power * smooth(seg(t, T.next + 0.3, T.next + 0.6)), angle: PODIUM_SPOT.angle }
             : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
       singers: { lit: 0.08 * drop, punch: 0, sway: 0.3 },
-      bulbs: 0.25 + 0.5 * audience,
+      bulbs: 0.25 + 0.5 * audience + B_SET_L.bulbs * (shot === 'b' && !ctx.cin.portrait && B_SET_L.on ? 1 : 0),
       chase: 0.2,
       haze: 1.15,
       tower: 0.15,

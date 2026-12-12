@@ -35,7 +35,7 @@
    }
   },
   {
-   "s": "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
+   "s": "THE VERY PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
    "copy": "SHARED.premise.card",
    "drawn": true,
    "via": "fit",
@@ -63,10 +63,37 @@
    ],
    "fit": {
     "w": 650,
-    "h": 1148,
+    "h": 1609,
     "maxSize": 104,
     "minSize": 14,
     "maxLines": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "AI",
+   "copy": "D_BRIDGE.ai",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": 8
+    },
+    {
+     "section": "bridge",
+     "t": 159
+    }
+   ],
+   "fit": {
+    "w": 140,
+    "h": 70,
+    "maxSize": 70.04879999999999,
+    "minSize": 10
+   },
+   "room": {
+    "em": 0.99,
+    "chars": 1
    }
   },
   {
@@ -392,10 +419,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "ch1",
-     "t": -1
-    },
-    {
      "section": "final",
      "t": -1
     },
@@ -424,9 +447,9 @@
     }
    ],
    "fit": {
-    "w": 525,
-    "h": 268,
-    "maxSize": 48,
+    "w": 750,
+    "h": 371,
+    "maxSize": 72,
     "minSize": 14
    },
    "room": {
@@ -446,7 +469,7 @@
    ],
    "fit": {
     "w": 834,
-    "h": 1341,
+    "h": 1238,
     "maxSize": 120,
     "minSize": 14,
     "maxLines": 7
@@ -658,28 +681,6 @@
    "room": {
     "em": 29.74,
     "chars": 30
-   }
-  },
-  {
-   "s": "AI",
-   "copy": "D_BRIDGE.ai",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "bridge",
-     "t": 171
-    }
-   ],
-   "fit": {
-    "w": 140,
-    "h": 70,
-    "maxSize": 70.04879999999999,
-    "minSize": 10
-   },
-   "room": {
-    "em": 0.71,
-    "chars": 1
    }
   },
   {
@@ -1364,6 +1365,26 @@
    "lyric": true
   },
   {
+   "s": "THE SHIP",
+   "copy": "SHARED.gauge.faces.ship.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.28,
+    "chars": 4
+   }
+  },
+  {
    "s": "UNSINKABLE",
    "copy": "SHARED.gauge.faces.ship.stops[0]",
    "drawn": true,
@@ -1379,7 +1400,7 @@
     }
    ],
    "fit": {
-    "w": 343,
+    "w": 369,
     "h": 191,
     "maxSize": 95.74400000000001,
     "minSize": 12,
@@ -1402,7 +1423,7 @@
     }
    ],
    "fit": {
-    "w": 343,
+    "w": 369,
     "h": 191,
     "maxSize": 95.74400000000001,
     "minSize": 12,
@@ -1426,7 +1447,7 @@
     }
    ],
    "fit": {
-    "w": 343,
+    "w": 369,
     "h": 191,
     "maxSize": 95.74400000000001,
     "minSize": 12,
@@ -1450,7 +1471,7 @@
     }
    ],
    "fit": {
-    "w": 343,
+    "w": 369,
     "h": 191,
     "maxSize": 95.74400000000001,
     "minSize": 12,
@@ -1797,6 +1818,49 @@
    }
   },
   {
+   "s": "an Oxford philosopher",
+   "copy": "SHARED.estimates.rows[0].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 717,
+    "h": 198,
+    "maxSize": 84,
+    "minSize": 18,
+    "maxLines": 3
+   }
+  },
+  {
+   "s": "the godfather of AI",
+   "copy": "SHARED.estimates.rows[1].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 717,
+    "h": 198,
+    "maxSize": 84,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 7.66,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
    "s": "{n} IN {n}",
    "copy": "SHARED.estimates.rows[2].n",
    "drawn": true,
@@ -1842,10 +1906,6 @@
      "t": -1
     },
     {
-     "section": "ch1",
-     "t": -1
-    },
-    {
      "section": "final",
      "t": -1
     }
@@ -1856,6 +1916,29 @@
     "maxSize": 53.57363200000001,
     "minSize": 23.438464000000007,
     "maxLines": 3
+   }
+  },
+  {
+   "s": "AI company bosses",
+   "copy": "SHARED.estimates.rows[2].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 717,
+    "h": 198,
+    "maxSize": 84,
+    "minSize": 18,
+    "maxLines": 3
+   },
+   "room": {
+    "em": 7.85,
+    "chars": 8
    }
   },
   {
@@ -2259,15 +2342,15 @@
     }
    ],
    "fit": {
-    "w": 958,
-    "h": 119,
+    "w": 684,
+    "h": 109,
     "maxSize": 88.92,
     "minSize": 29.64,
     "maxLines": 1
    },
    "room": {
-    "em": 12.12,
-    "chars": 12
+    "em": 12.88,
+    "chars": 13
    }
   },
   {
@@ -3021,8 +3104,8 @@
    ],
    "fit": {
     "w": 640,
-    "h": 240,
-    "maxSize": 172.79999999999998,
+    "h": 163,
+    "maxSize": 153.6,
     "minSize": 16,
     "maxLines": 2
    },
@@ -3044,14 +3127,14 @@
    ],
    "fit": {
     "w": 640,
-    "h": 106,
-    "maxSize": 67.2,
+    "h": 67,
+    "maxSize": 57.599999999999994,
     "minSize": 12,
     "maxLines": 1
    },
    "room": {
-    "em": 9.44,
-    "chars": 9
+    "em": 9.61,
+    "chars": 10
    }
   },
   {
@@ -4390,25 +4473,6 @@
    "lyric": true
   },
   {
-   "s": "THE SHIP ·",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 4.68,
-    "chars": 5
-   }
-  },
-  {
    "s": "{s} · TODAY",
    "example": "CHANCE AI KILLS US ALL · TODAY",
    "drawn": true,
@@ -4481,11 +4545,6 @@
    "copy": "SHARED.gauge.faces.lead.title",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "THE SHIP",
-   "copy": "SHARED.gauge.faces.ship.title",
-   "drawn": false
   },
   {
    "s": "THE TEST AI",

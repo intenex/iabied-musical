@@ -59,6 +59,10 @@ import { Dust } from '../../../dust.ts';
 /** B7's brass note (BONUS.note) beside the slice: its card size (m), its offset in the camera's right/up frame (beside():
  *  9:16 halves dx and grows dy) and scale. 9:16 has a narrower, taller card (three shorter rows) set nearer the trunk: the
  *  16:9 card ran off the tall frame's right edge ("MOS", "FROM THE A"; sweep 10 r3 critic item 3). */
+/** B7's note is up and still at the cut (sweep 10 r8, critic row 12): its pop starts `lead` s before B7's cut (T.a2 + 0.1),
+ *  while the card is hidden, so its spring has settled by the cut. It popped on "factory", 0.1 s into the 1.5 s shot, and
+ *  its fourteen words were still blurred 0.2 s in. `&qznote=0` on the studio URL shows the old pop. */
+const NOTE_SETTLED = { lead: 0.45, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qznote') !== '0' };
 const NOTE_TAG = {
   l: { w: 0.9, h: 0.2, dx: 0.44, dy: 0.2, scale: 0.78, lines: 2 },
   p: { w: 0.5, h: 0.26, dx: 0.0, dy: 0.24, scale: 0.9, lines: 3 },
@@ -114,6 +118,22 @@ const SKEPTIC_LYRIC_P = 0.12;
  *  sign's lit letters, 120.2-121.0). Changes on the cut into B8 */
 const B8_LYRIC_L = { place: 0.93, x: 0.78, width: 0.38 };
 const B8_LYRIC_P = 0.93;
+/** B5 in 9:16 ("It's the air!", then "It spins the air to wood, a factory run on sun!"): centred at 0.86 the lines were
+ *  printed across the question card in her hand as she tosses it (sweep 10 r8, critic row 10). They sit right of the
+ *  card on the dark floor now, clear of the card and the lectern. `&qzair=0` on the studio URL shows the old place. */
+const B5_LYRIC_P = { place: 0.845, x: 0.745, width: 0.42 };
+/** 16:9 B4 -> B5: the cut to her falls after "It's" (T.its) is sung, so the kit can't hold "It's the air!" to it: it rose in
+ *  under the skeptic's fading "The sunlight!" at B4's place and jumped right on the cut (114.1-114.6; critic row 6). From
+ *  AIR_SWAP s before "It's" B4 wears B5's look: "The sunlight!" (sung to 114.4) leaves, and "It's the air!" arrives whole,
+ *  where it stays through the cut. (Any earlier and "The sunlight!" fades before its word ends: the look's change is its exit.) `&qzair16=0` on the studio URL shows the old hand-over. */
+const AIR_SWAP = 0.04;
+/** 9:16 B3 (the oak in the flies, "A tree grows from a seed, so where'd the tons of wood come from?"): a row higher, on
+ *  the dark pot and the curtain's foot; at 0.86 it lay across the footlights and THE FLOOR's bulb letters, 110.8-111.2
+ *  (sweep 10 r8, critic row 14). `&qztreeline=0` on the studio URL shows the old place. */
+const B3_LYRIC_P = { place: 0.8, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qztreeline') !== '0' };
+const AIR16_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair16') !== '0';
+const SIREN_HUSH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsiren') !== '0';
+const AIR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair') !== '0';
 const B1_LYRIC = { l: { place: 0.82, x: 0.17, width: 0.26 }, p: { place: 0.95 } };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
  *  striker (x -0.4): board-local x from its centre, on the top's mid-depth (TOTE_TOP); on from the start, out by "tree".
@@ -447,7 +467,7 @@ const section: CinemaSection = {
     // ---- the scale, the sirens, the molecules
     W.scale.set({ needle: needleAt(t, T.grows, T.tons) });
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
-    W.sirens.update(t, sirenOn);
+    W.sirens.update(t, sirenOn, cin.portrait && SIREN_HUSH_ON ? camFor(ctx, s, t, sub.frameT).pos : undefined);
     // the canopy shot keeps one clear hero: the other molecules stay out of the lens's near space
     // (the carbons on their rings ride the slice home as it slides back in: its offset from fully out, along +z)
     W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined, V(0, 0, (slide - 1) * CUT.out));
@@ -547,7 +567,7 @@ const section: CinemaSection = {
     W.tags.oxygen.pose(t, { at: beside(m0.leaf, bt.oxygen[0], bt.oxygen[1], bt.oxygen[2]), scale: bt.oxygen[3], cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
     W.tags.carbon.pose(t, { at: beside(m0.leaf, bt.carbon[0], bt.carbon[1], bt.carbon[2]), scale: bt.carbon[3], cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
     const nt = NOTE_TAG[cin.portrait ? 'p' : 'l'];
-    W.tags.note.pose(t, { at: beside(sliceTop(), nt.dx, nt.dy, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: nt.scale });
+    W.tags.note.pose(t, { at: beside(sliceTop(), nt.dx, nt.dy, 0.1), cam: cp, t0: NOTE_SETTLED.on ? T.a2 + 0.1 - NOTE_SETTLED.lead : T.factory, show: s === 'B7' ? 1 : 0, scale: nt.scale });
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'B2' && t > T.grows ? 0.3 : 0.5),
@@ -597,7 +617,10 @@ const section: CinemaSection = {
     if (s === 'B2') return { ...VOICES, place: P ? 0.86 : 'low' };
     // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
     // (on the scrim's bright panel: dark ink in 9:16)
+    if (s === 'B3' && P && B3_LYRIC_P.on) return { ...VOICES, place: B3_LYRIC_P.place };
+    if (s === 'B4' && !P && AIR16_ON && t >= T.its - AIR_SWAP) return { ...VOICES, place: 'low', wholeByFirst: true };
     if (s === 'B4') return { ...(P ? VOICES_ON_PAPER : VOICES), place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
+    if (s === 'B5' && P && AIR_ON) return { ...VOICES, ...B5_LYRIC_P };
     if (s === 'B8' && !P) return { ...VOICES, ...B8_LYRIC_L };
     // (9:16: under THE FLOOR's lit sign: at 0.86 the line's first row ran into its letters)
     if (s === 'B8') return { ...VOICES, place: B8_LYRIC_P };

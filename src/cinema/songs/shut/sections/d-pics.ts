@@ -477,7 +477,48 @@ export function robotsHalfInks(cards: CardSection, V: WestRegions): [Uint8Array,
   return [seatPicture(cards, V.WEST_L, cards.picture(V.WEST_L).fill(SIDE.a), a, SIDE_WORD.a), seatPicture(cards, V.WEST_R, cards.picture(V.WEST_R).fill(SIDE.b), b, SIDE_WORD.b)];
 }
 
-/** the robot-war pictures (16:9): [upper tier, lower tier] */
+/**
+ * 16:9's ROBOT WAR ON THE HALVES (sweep 10, round 8; `&sdrobotw=0` shows the before). The upper tier held NO KILLER
+ * ROBOTS, fourteen letters in one-card strokes along the balcony, beside SEND ROBOTS, / NOT PEOPLE in bold on the
+ * lower tier's two bands: the first message of the pair was the one a viewer could not read. And both tiers span
+ * both halves, so the cards had to go back to the jobs words at the cut before the tiers could flip over them: a
+ * second of AI TAKES OUR JOBS while "robot war" was sung. 16:9 now does what 9:16 does: the orange side's message
+ * on the LEFT half and the violet side's on the RIGHT, the same sides as "jobs", a word a band from the balcony
+ * down (`halfLines`). The left half wipes down over YOU'RE WRONG `at` s after the second "You" (the cut), the right
+ * half over the reply under "robot": no step back, and the camera holds (bridge.ts › ROBOT_PUSH_W). English only: a
+ * Japanese or Chinese message has no three or four words to stack and keeps the tiers (its lines need the width).
+ * The words are copy.ts › SHARED.disagree.robots, split at their spaces; ROBOT_LINE their spacing. `threshold`: how
+ * much of a card a stroke must cover to turn it, by side and band from the pitch up (0.5 is the stunt's; lower
+ * fattens a line that came out in one-card strokes: KILLER across its aisle, and NOT PEOPLE, ten places on a half).
+ */
+export const ROBOT_HALVES = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobotw') !== '0',
+  at: 0.02,
+  threshold: { a: [0.5, 0.4, 0.5], b: [0.36, 0.5, 0.5] },
+};
+/** a message's lines on a 16:9 half, [band, text]: three or four words in the stunt's capitals, a word a band from
+ *  the balcony down (the last two of four share the lower band, the widest); anything else has no such lines */
+function halfLines(s: string): [number, string][] | null {
+  const w = s.split(' ').filter(Boolean);
+  if (typeScript(s) || w.length < 3 || w.length > 4) return null;
+  return [[2, w[0]], [1, w[1]], [0, w.slice(2).join(' ')]];
+}
+/** 16:9's robot halves: [left, right] pictures (WEST_L the orange side, WEST_R the violet), or null (ROBOT_HALVES
+ *  off, or a message that does not stack: the tiers, as before) */
+export function robotsHalfPictures(cards: CardSection): [Picture, Picture] | null {
+  if (!ROBOT_HALVES.on) return null;
+  const V = westRegions(false);
+  const [a, b] = SHARED.disagree.robots.map(halfLines);
+  if (!a || !b) return null;
+  const paint = (R: Region, ground: Ink, ink: Ink, lines: [number, string][], thr: number[], id: string) => {
+    const p = cards.picture(R).fill(ground);
+    for (const [band, str] of lines) lettered(p, cards, R, band, str, ink, `${id}-${band}`, { ...ROBOT_LINE, threshold: thr[band] });
+    return p;
+  };
+  return [paint(V.WEST_L, SIDE.a, SIDE_WORD.a, a, ROBOT_HALVES.threshold.a, 'bridge/robots-l'), paint(V.WEST_R, SIDE.b, SIDE_WORD.b, b, ROBOT_HALVES.threshold.b, 'bridge/robots-r')];
+}
+
+/** the robot-war pictures (16:9, before round 8 and `&sdrobotw=0`): [upper tier, lower tier] */
 export function robotsPictures(cards: CardSection): [Picture, Picture] {
   const { WEST_TOP, WEST_BOT } = westRegions(false);
   const [a, b1, b2] = robotLines();

@@ -234,6 +234,11 @@ const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
 const HAND_H = 0.085;
 /** D: the locket's chain hangs from this high above HOLD (m), and the camera pushes in this much for it */
 const LOCKET_TOP = 0.088;
+/** D (9:16): "Will it love a single soul the way / you loved the ones who're yours?" sits in the low band. At the top
+ *  (0.14, C's place) the locket's chain hung down through both rows, between "the" and "ones" (round 8, the critic's
+ *  defect 7). The line is sung inside D from first word to last, so the place changes with the shot. `?locketline=0` */
+const D_LYRIC_P = 0.84;
+const D_LYRIC_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('locketline') !== '0';
 const LOCKET_PUSH = 0.38;
 /** the specification and the book on the blotter */
 const SPEC_AT = rel(BLOT, 0.0, BLOT_Y, -0.02);
@@ -258,6 +263,10 @@ const WALL_AIM = { x: -0.92, y: 0.74 };
  *  Sweep 7 (critic-i #7): 16:9 was at y 0.62, looking up, and the theatre's defocused header sat as a hot block cut
  *  by the frame's foot under the lyric; from 0.76 it is below the frame */
 const G_CAM = { pos: [new THREE.Vector3(-0.41, 0.76, 0.55), new THREE.Vector3(-0.85, 0.8, 0.9)], drift: new THREE.Vector3(-0.02, 0.0, -0.08), fov: [38, 46] };
+/** G (9:16), round 8 (the critic's smaller row): the camera stands this much further left (m), so the theatre's red
+ *  corner no longer pokes into the frame's bottom right under "were." (173-177.7). `?g9left=0` */
+const G_LEFT_P = -0.1;
+const G_LEFT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('g9left') !== '0';
 /** the faded portraits' blank cream, darkened for the candlelit room (and the limelight in H) */
 const PORTRAIT_CARD = 0.55;
 /** the gilt frames' environment reflection in the candlelit room */
@@ -540,7 +549,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // at ~140 px a frame); a slow drift in as they fade
       const wall = V(DOOR_L - 0.71, 0.72, OFFICE.wallZ);
       // (portrait: from left of the theatre, so it stays out of the tall frame)
-      const pos = G_CAM.pos[P ? 1 : 0].clone().add(V(DOOR_L, 0, 0)).add(G_CAM.drift.clone().multiplyScalar(easeInOutCubic(seg(t, a, b))));
+      const pos = G_CAM.pos[P ? 1 : 0].clone().add(V(DOOR_L + (P && G_LEFT_ON ? G_LEFT_P : 0), 0, 0)).add(G_CAM.drift.clone().multiplyScalar(easeInOutCubic(seg(t, a, b))));
       const tgt = P ? wall.clone().setY(0.75) : wall;
       return { pos, tgt, fov: G_CAM.fov[P ? 1 : 0], focus: pos.distanceTo(tgt), ap: 0.01 };
     }
@@ -889,6 +898,7 @@ const section: CinemaSection = {
     // the young man's question: small, uncertain, low
     if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? AB_LYRIC_P : 0.88 };
     // (sweep 8, 16:9: low: at the top it ran across THE MACHINE on the door behind it)
+    if (s === 'D' && P && D_LYRIC_ON) return { ...VOICES, place: D_LYRIC_P };
     if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'low' };
     // on the specification: dark ink on the paper, in the blank Fig. 1, one place for the whole line (both aspects)
     if (s === 'E') return { ...VOICES_ON_PAPER, place: P ? E_LYRIC_P : E_LYRIC };

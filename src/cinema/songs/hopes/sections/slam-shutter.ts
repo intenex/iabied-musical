@@ -8,8 +8,18 @@
 export const SLAM_SHUTTER = 0.12;
 export const SLAM_WINDOW = [0.3, 0.75] as const;
 
-/** SLAM_SHUTTER while t is near any of the slams, else `base` */
+/**
+ * THE DROP (round 8; `?slamdrop=0` shows SLAM_SHUTTER through it). The die ends its drop at 6 to 14 m/s (hc-stamp.ts
+ * slam(): hover 0.3-0.5 m in 0.07-0.14 s), so even SLAM_SHUTTER's 4 ms held eight sub-frames 3 to 7 mm apart: the one
+ * frame that catches the press in the air showed it as a ladder of see-through copies (29.90, 51.90, 79.20, 97.83).
+ * From `before` s ahead of a slam to `after` s past it the shutter closes to `shutter`: under 1 ms, the copies within
+ * a millimetre or so of each other, one crisp press in the air.
+ */
+export const SLAM_DROP = { shutter: 0.015, before: 0.16, after: 0.02 };
+const SLAM_DROP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('slamdrop') !== '0';
+
+/** SLAM_SHUTTER while t is near any of the slams (SLAM_DROP.shutter through the drop itself), else `base` */
 export function slamShutter(t: number, slams: number[], base: number, window: readonly [number, number] = SLAM_WINDOW) {
-  for (const s of slams) if (t > s - window[0] && t < s + window[1]) return SLAM_SHUTTER;
+  for (const s of slams) if (t > s - window[0] && t < s + window[1]) return SLAM_DROP_ON && t > s - SLAM_DROP.before && t < s + SLAM_DROP.after ? SLAM_DROP.shutter : SLAM_SHUTTER;
   return base;
 }

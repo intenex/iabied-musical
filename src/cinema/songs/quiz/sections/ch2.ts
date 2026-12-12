@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
 import { slamDip } from './cam-kick.ts';
 import { springKick } from '../../../kit/motion.ts';
-import { CHORUS } from '../look.ts';
+import { CHORUS, CHORUS_REPEAT } from '../look.ts';
 import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
 import { armsAt, type PuppetPose } from '../../../heroes/qz-puppets.ts';
@@ -67,6 +67,24 @@ const G2_LYRIC_P = { place: 0.9, x: 0.27 };
 /** 16:9 G2: the aside was printed across her gold dress and glove ('low'); it sits on the curtain at her left, level
  *  with her shoulder, as in chorus 1 (sweep 10 r4 critic row 2). `&qzaside=0` on the studio URL shows the old place. */
 const G2_LYRIC_L = { place: 0.6, x: 0.27, width: 0.3 };
+/** 9:16 E (the conditions, "If the laws of physics let it, and it's smart enough to try"): across the frame in two rows
+ *  the line ran into the marquee's bulb letters, TRY on the S of SUPERINTELLIGENCE (sweep 10 r8, critic row 4). It is
+ *  set narrower and left of centre, three rows on the dark over the tote board, clear of the letters for the whole
+ *  push. `&qztry=0` on the studio URL shows the old two rows. */
+const E_LYRIC_P = { x: 0.365, width: 0.57 };
+/** 16:9 B (the scrim, "(Do that!)"): the singers' echo sits a step under the hook, which puts it on their own cream
+ *  shadow screen, small white italic on cream (sweep 10 r8, critic row 9). It is inked dark there, a little larger, as
+ *  the skeptic's lines are on the same screen in 9:16: type printed on the screen the singers stand behind.
+ *  `&qzecho=0` on the studio URL shows the old white. */
+const B_ECHO_L = { theme: 'paper' as const, scale: 1.3 };
+const ECHO_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzecho') !== '0';
+/** 16:9 E (sweep 10 r8, critic row 6): the conditions line came up early, blurred, over the DING close while "(Ding
+ *  ding!)" was sung (80.1-80.4): D and E had the read-along in one place. E's is set a little left of centre (more than
+ *  the kit's tolerance for a moved line), so the line waits for the cut and arrives whole on it (`wholeByFirst`).
+ *  `&qzlead=0` on the studio URL shows the old read-ahead. */
+const E_LYRIC_L = { x: 0.465 };
+const LEAD_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzlead') !== '0';
+const TRY_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qztry') !== '0';
 const ASIDE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaside') !== '0';
 /** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
 const C_SWING = 0.5;
@@ -249,15 +267,20 @@ const section: CinemaSection = {
   // the pit's rack leaves the engraved plaques far out of focus: more samples so the bokeh is smooth, not stepped
   samples: (ctx, t) => (shotAt(t).s === 'a' ? 14 : 8),
   lyrics(ctx, t): LyricLook {
+    // (the hook's repeat cross-fades in place in 16:9; see CHORUS_REPEAT in look.ts for why not in 9:16)
+    const C = ctx.cin.portrait ? CHORUS : CHORUS_REPEAT;
     const { s, a, b } = shotAt(t);
     // the words sit high when the hero is low (the pit, the crane's landing), low over the boards and the wink;
     // in 9:16 the crane's high start has the logo up top, so the words ride low over the audience until it lands
     const craneHigh = s === 'c' && ctx.cin.portrait && seg(t, a, b) < 0.75;
     // (9:16 pit: 'high' laid the hook on the logo's own bulb letters; it sits on the dark curtain under the logo, review round 2)
     const place: LyricLook['place'] = s === 'a' && ctx.cin.portrait ? A_LYRIC_P : s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
-    if (s === 'g2' && ctx.cin.portrait) return { ...CHORUS, ...G2_LYRIC_P, pulse: ctx.clock.audio.kickP(t) };
-    if (s === 'g2' && ASIDE_ON) return { ...CHORUS, ...G2_LYRIC_L, pulse: ctx.clock.audio.kickP(t) };
-    return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'b' && !ctx.cin.portrait && ECHO_ON) return { ...C, voices: { ...CHORUS.voices, backing: B_ECHO_L }, place, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'e' && !ctx.cin.portrait && LEAD_ON) return { ...C, place, ...E_LYRIC_L, wholeByFirst: true, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'e' && ctx.cin.portrait && TRY_ON) return { ...C, place, ...E_LYRIC_P, wholeByFirst: true, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'g2' && ctx.cin.portrait) return { ...C, ...G2_LYRIC_P, pulse: ctx.clock.audio.kickP(t) };
+    if (s === 'g2' && ASIDE_ON) return { ...C, ...G2_LYRIC_L, pulse: ctx.clock.audio.kickP(t) };
+    return { ...C, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };
 export default section;

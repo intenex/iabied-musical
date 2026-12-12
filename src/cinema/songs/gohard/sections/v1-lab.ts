@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { blockFont, type BlockFont } from '../../../heroes/blocktype.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { SpotBeam } from '../../../heroes/gh-chess.ts';
+import { SpotBeam, lookFlag } from '../../../heroes/gh-chess.ts';
 import { seg, easeOutBack, hash, clamp01, lerp } from '../../../kit/anim.ts';
 import { V1 } from '../copy.ts';
 
@@ -20,6 +20,9 @@ import { V1 } from '../copy.ts';
 export const SLAM_DUR = 0.22;
 /** how far the type flies in from (toward the camera, world units) */
 const SLAM_FROM = 6;
+/** the red block is as wide as the wider of its two words (ja: 夏 over 2026), so the year never hangs past its edge.
+ *  `&ghyear=0` shows the before (the block followed the top word only) */
+const YEAR_FIT = lookFlag('ghyear');
 
 const C = (h: number) => new THREE.Color(h);
 const PAL = {
@@ -279,7 +282,9 @@ export class LabSet {
     const X0 = -6.2;
     const w1 = font.word(V1.title.a, { tracking: 0.05, anchor: 0 });
     const w2 = font.word(V1.title.b, { tracking: 0.04, anchor: 0 });
-    const right = X0 + w1.width * CAP1;
+    // the block is as wide as the wider word: ja's 夏 is narrower than 2026, whose 2 hung past the block's left edge
+    // (round 8, `&ghyear=0` shows the before). English and zh-Hans, where the top word is the wider, are unchanged.
+    const right = X0 + (YEAR_FIT ? Math.max(w1.width * CAP1, w2.width * CAP2) : w1.width * CAP1);
     const m1 = new THREE.Mesh(w1.geometry, cream);
     m1.scale.setScalar(CAP1);
     m1.castShadow = true;

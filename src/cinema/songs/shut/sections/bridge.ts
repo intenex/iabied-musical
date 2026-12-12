@@ -14,7 +14,7 @@ import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, ROBOT_HALVES_P, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, robotsHalfPictures, ROBOT_HALVES, ROBOT_HALVES_P, anythingInks, liveInks, STANDS, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -85,6 +85,14 @@ const BICKER_HALF_P = {
  * (`up` s), `irr` its strength on the grass (0 = the black pitch), falling to nothing by `range` m. From "robot" the
  * lower tier is the violet side across both halves, so both lamps go `b` (over `turn` s); out by the third "You".
  */
+/**
+ * 9:16's PITCH SPILL (sweep 10, round 8; `&sdpitchspill=0` shows the before): each lit half's colour carried from the
+ * track onto the first metres of the pitch under it, so the phone's lower half ties to the words above it. One soft
+ * spot a half from the half's foot (`from`: v, lift m), aimed `reach` of the way from the stand's foot toward the centre
+ * spot, its cone `angle`, at `irr` (`&sdpsirr=<n>` to tune; 2 is hardly seen, 4 makes a hot spot at the track); up and down with SPILL_P (the flips; out
+ * before "anything"). No motion of its own.
+ */
+const PITCH_SPILL_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdpitchspill') !== '0', from: { v: 0.2, lift: 8 }, reach: 0.2, angle: 0.6, irr: Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdpsirr')) || 3, range: 160 };
 const SPILL_P = { irr: 1.2, from: { v: 0.45, lift: 3 }, reach: 0.38, angle: 1.05, range: 120, up: 0.6, turn: 0.45, out: 0.4, a: '#FF7A2E', b: '#8A5CFF' };
 /**
  * 9:16's anything shot (sweep 7, tenth pass: aimed across the field at fov 50 the disputes sat in the frame's upper
@@ -95,6 +103,14 @@ const SPILL_P = { irr: 1.2, from: { v: 0.45, lift: 3 }, reach: 0.38, angle: 1.05
 const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
 const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
+/** 16:9 with the robot war on the halves (d-pics › ROBOT_HALVES, round 8): R is no cut to the high wide (the stand
+ *  was 40% of a dark frame there, its words half the size of the bicker's before it). The jobs shot's camera holds
+ *  and, from the second "You" to the third, eases to where the anything shot starts (`settle`: position, aim, lens
+ *  and exposure), so that shot begins without a cut. Held at the jobs framing instead (`settle: false`), the cut to
+ *  "anything" is a 54 px jump between two near-identical frames (campath, 132.87). */
+const ROBOT_HOLD_W = { settle: true };
+/** 16:9's anything shot: low across the field from the east stand's front rows, a slow drift north (u 0..1 over it) */
+const anyViewW = (u: number) => VIEWS.opposite({ u: 0.75, portrait: false, fov: 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
 /** the aerial's rise over the shot (m): the bowl stays big enough to read WE'D RATHER LIVE (sweep 8: at +140 it shrank to half the frame on a brown disc) */
 const AERIAL_RISE = 70;
 /** the disputes' scatter flip (s; sweep 8: at 0.9 it was noise most of the way to "anything") */
@@ -120,6 +136,13 @@ const BOARD_ARC = {
   land: { y: 0, fov: 26, arc: { yaw: 22, swing: 2.5, dist: 44, push: 2, below: 2.5 } },
   port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
 };
+/**
+ * 9:16's board shot (O), sweep 10, round 8 (`&sdnorthred=0` shows the before): under the board the foot of the frame
+ * showed the halves of two giant letters of WE'D RATHER (the D and the R) cut by the frame and the stairs; no framing
+ * clears them (the north stand is under the board, not behind it). The north stand's cards go plain red at the cut to
+ * the board and take the words back at the cut to the marching shot, both on cuts and snapped (no turn), so no flip is seen
+ */
+const NORTH_RED_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdnorthred') !== '0', lag: 0 };
 /** 9:16: the sky shots' (J, R, A) lines bottom-anchored at this fraction of the frame, over the west stand's top tier
  *  (sweep 7: 'high' hung a two-row line's second row on the tier's top edge: over MAKES at 129.6, CATS | DOGS at 133.9) */
 const PORT_HIGH = 0.19;
@@ -155,6 +178,30 @@ const CARD_SHOTS = new Set<ShotId>(['J', 'S', 'R', 'A', 'M']);
  * near white (the stunt's own orange and violet read true under either)
  */
 const POOLS = { irr: 1.0, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
+/**
+ * THE NIGHT (sweep 10, round 8; `&sdnight=0` shows the before, `&sdnight=<k>` scales its power for tuning): with the
+ * floods dead the dark had no shape (the lit halves floated in black; 9:16's lower half, the pitch, was plain black
+ * for nine seconds). The quarter's moon (quarter.ts › MOON, the same place and colour, so the night does not change
+ * between the two sections) comes up as the floods die, at `power` (the bridge's exposure is about half the
+ * quarter's, so the bridge's night is the dimmer one): the pitch's lines and stripes, the track and the near seats
+ * take a low cool light, the dark stand reads as rows of people, and the pools stay the brightest thing. It eases in
+ * over `up` s from the floods' death and out over POOLS.out as the banks strike on "anything". No motion of its own.
+ */
+const NIGHT = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdnight') !== '0',
+  k: typeof location === 'undefined' ? 1 : Number(new URLSearchParams(location.search).get('sdnight') ?? 1) || 1,
+  pos: new THREE.Vector3(640, 150, 60),
+  color: '#A8C0F0',
+  power: 1.7,
+  range: 2400,
+  up: 0.8,
+  /** the moon's share in 9:16's anything shot (A, a cut from R: its foreground is the east stand's front rows, whose white card backs
+   *  glare in it) */
+  any: 0,
+  /** a soft cool glow over the pitch from high above its centre (`y` m), a spot whose cone (`angle`, `soft`) ends at
+   *  the track: the pitch's stripes and lines come out of the black at a low level (`power`, ×`&sdpitch=<k>`) */
+  pitch: { y: 80, angle: 0.55, soft: 0.7, power: 4, range: 400, color: '#9FB6E8', k: typeof location === 'undefined' ? 1 : Number(new URLSearchParams(location.search).get('sdpitch') ?? 1) },
+};
 /** the marching shot's air (all the banks on again): the bowl's haze and the beams up, so the floods read as light */
 const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
@@ -208,8 +255,12 @@ let bickerSeat: [Uint8Array, Uint8Array] | undefined;
 let robotsSeat: [Uint8Array, Uint8Array] | undefined;
 /** 9:16: the robot war a half at a time (d-pics › ROBOT_HALVES_P): [left, right] seat inks, or null (the slice whole) */
 let robotsHalf: [Uint8Array, Uint8Array] | null = null;
+/** 16:9: the robot war on the halves (d-pics › ROBOT_HALVES): [left, right] pictures, or null (the tiers, as before) */
+let robotsHalfW: [Picture, Picture] | null = null;
 let anyInks: Uint8Array;
 let live: Uint8Array;
+/** 9:16: the north stand's seats (NORTH_RED_P) */
+let northSeats: Set<number> | null = null;
 let left: SdPerson;
 let right: SdPerson;
 let seatL = 0;
@@ -272,8 +323,10 @@ function layers(portrait: boolean): Layer[] {
     // the robot war's quadrants flip over the jobs' words: the bicker's words go back first
     // (9:16 with the bicker and the robot war both on the left half: the accusation stays up until the war's first
     // message wipes down over it, BICKER_HALF_P)
-    ...(portrait && robotsHalf && HALVES_P.on && BICKER_HALF_P.on && BICKER_HALF_P.half === 'l' ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
-    { t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } },
+    // (16:9 with the robot war on the halves, ROBOT_HALVES: neither half goes back; each message wipes down over
+    // the bicker's words)
+    ...((portrait && robotsHalf && HALVES_P.on && BICKER_HALF_P.on && BICKER_HALF_P.half === 'l') || (!portrait && robotsHalfW) ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
+    ...(!portrait && robotsHalfW ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
     // 9:16 with the robot war a half at a time: the orange side on the left half from the cut, the violet side on the
     // right half under "robot" (the lens is on the left half until ROBOT_HALVES_P.cut after it)
     ...(portrait && robotsHalf
@@ -281,12 +334,23 @@ function layers(portrait: boolean): Layer[] {
           { t0: T.you2 + ROBOT_HALVES_P.at, region: V.WEST_L, fn: (i: number) => robotsHalf![0][i], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
           { t0: T.robot - 0.05, region: V.WEST_R, fn: (i: number) => robotsHalf![1][i], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
         ] as Layer[])
+      : !portrait && robotsHalfW
+        ? ([
+            { t0: T.you2 + ROBOT_HALVES.at, region: V.WEST_L, picture: robotsHalfW[0], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+            { t0: T.robot - 0.05, region: V.WEST_R, picture: robotsHalfW[1], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+          ] as Layer[])
       : ([
           { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
           { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
         ] as Layer[])),
     { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: ANY_FLIP } },
     { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
+    ...(portrait && NORTH_RED_P.on && northSeats
+      ? ([
+          { t0: T.live + BOARD_LAG + NORTH_RED_P.lag, fn: (i: number) => (northSeats!.has(i) ? INK.red : live[i]), flip: { kind: 'cut', snap: true }, clean: true },
+          { t0: T.for - MARCH_CUT + NORTH_RED_P.lag, fn: (i: number) => live[i], flip: { kind: 'cut', snap: true }, clean: true },
+        ] as Layer[])
+      : []),
   ];
 }
 
@@ -318,8 +382,28 @@ function poolLights(t: number): ExtraLight[] {
     range: P.dist / 0.2,
   }));
 }
+/** the night's moon this sub-frame (THE NIGHT): up as the floods die, down as the banks strike */
+const _down = new THREE.Vector3(0, -1, 0);
+const _over = new THREE.Vector3(0, NIGHT.pitch.y, 0);
+function nightLights(t: number, id: ShotId, portrait: boolean): ExtraLight[] {
+  if (!NIGHT.on) return [];
+  const k = smooth(seg(t, T.bridgeOn + DIE_LAG, T.bridgeOn + DIE_LAG + NIGHT.up)) * (1 - smooth(seg(t, T.anything, T.anything + POOLS.out)));
+  if (k <= 0) return [];
+  const P = NIGHT.pitch;
+  return [
+    { pos: NIGHT.pos, color: NIGHT.color, power: NIGHT.power * NIGHT.k * k * (portrait && id === 'A' ? NIGHT.any : 1), range: NIGHT.range },
+    { pos: _over, dir: _down, angle: P.angle, penumbra: P.soft, color: P.color, power: P.power * P.k * k, range: P.range },
+  ];
+}
 /** 9:16's spill lamps (SPILL_P): one per half, built in setup */
 let spills: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
+let pitchSpills: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
+function pitchSpillFor(r: Region) {
+  const um = ((r.u0 ?? 0.664) + (r.u1 ?? 0.836)) / 2;
+  const from = bowlPoint(um, PITCH_SPILL_P.from.v, PITCH_SPILL_P.from.lift);
+  const aim = bowlPoint(um, 0, 0).multiplyScalar(1 - PITCH_SPILL_P.reach).setY(0);
+  return { from, dir: aim.sub(from).normalize() };
+}
 function spillFor(r: Region) {
   const um = ((r.u0 ?? 0.664) + (r.u1 ?? 0.836)) / 2;
   const from = bowlPoint(um, SPILL_P.from.v, SPILL_P.from.lift);
@@ -342,6 +426,11 @@ function spillLights(t: number): ExtraLight[] {
     power: 2 * SPILL_P.irr * smooth(seg(t, at[k], at[k] + SPILL_P.up)) * out,
     range: SPILL_P.range,
   }));
+}
+/** 9:16's pitch spill this sub-frame (PITCH_SPILL_P): each half's colour, as its spill lamp's */
+function pitchSpillLights(t: number): ExtraLight[] {
+  const sp = spillLights(t);
+  return pitchSpills.map((P, k) => ({ pos: P.from, dir: P.dir, angle: PITCH_SPILL_P.angle, penumbra: 1, color: sp[k].color, power: (sp[k].power / SPILL_P.irr) * PITCH_SPILL_P.irr, range: PITCH_SPILL_P.range }));
 }
 
 function setup2(ctx: SectionCtx) {
@@ -366,6 +455,7 @@ const section: CinemaSection = {
     jobs = jobsPictures(cards, V);
     bicker = bickerPictures(cards, V);
     robots = robotsPictures(cards);
+    robotsHalfW = cin.portrait ? null : robotsHalfPictures(cards);
     if (cin.portrait) {
       jobsSeat = jobsInks(cards, V);
       bickerSeat = bickerInks(cards, V);
@@ -374,9 +464,11 @@ const section: CinemaSection = {
     }
     anyInks = anythingInks(cards, V);
     live = liveInks(cards, cin.portrait);
+    northSeats = cin.portrait ? new Set(Array.from(cards.regionMap(STANDS[0]).idx)) : null;
     LAYERS = layers(cin.portrait);
     pools = [poolFor(V.WEST_L, 1, POOLS.warm), poolFor(V.WEST_R, 0, POOLS.cool)];
     spills = cin.portrait && HALVES_P.on ? [spillFor(V.WEST_L), spillFor(V.WEST_R)] : [];
+    pitchSpills = spills.length && PITCH_SPILL_P.on ? [pitchSpillFor(V.WEST_L), pitchSpillFor(V.WEST_R)] : [];
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
@@ -450,6 +542,18 @@ const section: CinemaSection = {
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }
+        if (robotsHalfW) {
+          // the jobs shot's camera holds (the halves flip in the same frame) and eases to the anything shot's start
+          // (ROBOT_HOLD_W)
+          const w = VIEWS.opposite({ u: 0.75, portrait, fov: 27 });
+          const a = anyViewW(0);
+          const k = ROBOT_HOLD_W.settle ? smooth(seg(t, T.you2, T.you3)) : 0;
+          const pos = w.pos.clone().lerp(w.target, 0.06).lerp(a.pos, k);
+          const target = w.target.clone().lerp(a.target, k);
+          exposure = EXPOSURE.wide + (EXPOSURE.any - EXPOSURE.wide) * k;
+          cin.shot(pos, target, { fov: w.fov + (a.fov - w.fov) * k, focus: pos.distanceTo(target), aperture: 0 });
+          break;
+        }
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: ROBOT_CAM.fov, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
@@ -464,7 +568,7 @@ const section: CinemaSection = {
           break;
         }
         // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
+        const v = anyViewW(u);
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
@@ -500,7 +604,7 @@ const section: CinemaSection = {
     st.pose(cin, t, { banks: banks(t), near, ...(s.id === 'M' ? MARCH_AIR : {}) });
     // the argument's shots are already lit by their own pools (POOLS): no frame-locked pool on top
     if (CARD_SHOTS.has(s.id) && s.id !== 'M') setPool(null);
-    setExtraLights(spills.length ? [...poolLights(t), ...spillLights(t)] : poolLights(t));
+    setExtraLights([...poolLights(t), ...(spills.length ? spillLights(t) : []), ...nightLights(t, s.id, portrait), ...(pitchSpills.length ? pitchSpillLights(t) : [])]);
     if (CARD_SHOTS.has(s.id)) Object.assign(cin.grade, CARD_GRADE);
     cin.grade.exposure = exposure;
     // the stunt: the bridge's pictures, the front rows standing on "marching"
