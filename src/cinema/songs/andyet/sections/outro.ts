@@ -169,12 +169,25 @@ const ROOM = {
   hoist: { after: 0.4, step: 0.22, dur: 5.6 },
 };
 /**
+ * the crane out through the oculus beam (sweep 10 round 8, critic8 defect 4): the beam is an open shell of light round the
+ * table; the orbit runs inside it and the crane backs out through it at about 200.5, where its near wall came over the
+ * whole frame in one frame (mean luma 23.6 to 39.0, a pale blue veil). The shell now fades out within `d` metres of the
+ * lens (godtable beamNear), eased in over `in` s from the crane's start, so the veil gathers as the camera pulls away;
+ * from the crane's end the fade eases back to none over `out` s, so the end frame keeps the whole veil it had.
+ * `?beamnear=0` shows the before.
+ */
+const BEAM_NEAR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('beamnear') !== '0';
+const BEAM_NEAR = { d: 3.2, in: 1.5, out: 2.5 };
+/**
  * the masks' name, once (critic4 defect 3: "nothing names them"): a callout on one human mask in the peer, as THE APE-GOD
  * names the hand in the intro (copy.ts OUTRO.humanGods). `after` s past the orbit's start, held `hold` s (16:9 / 9:16:
  * the narrow frame waits until its mask has swung whole into view); the mask is the one nearest `x` (fraction of the
  * frame width) at the tag's middle, chosen once from the camera's path.
  */
-const NAME_TAG = { after: { L: 1.3, P: 3.0 }, hold: { L: 4.6, P: 3.8 }, x: { L: 0.36, P: 0.4 }, col: '#E8B860', k: 1.5 };
+// (sweep 10 round 8, critic8 defect 12: the tag was 12 to 16 px tall at 1080, and 9:16's lit while its mask was still half
+// outside the left edge. `k` 1.5 to 2.5; 9:16's `after` 3.0 to 4.3 and `hold` 3.8 to 2.8. `?tagsize=0` shows the before)
+const TAG_BIG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tagsize') !== '0';
+const NAME_TAG = { after: { L: 1.3, P: TAG_BIG_ON ? 4.3 : 3.0 }, hold: { L: 4.6, P: TAG_BIG_ON ? 2.8 : 3.8 }, x: { L: 0.36, P: 0.4 }, col: '#E8B860', k: TAG_BIG_ON ? 2.5 : 1.5 };
 /**
  * the peer's lens (the mirror of the intro's peer): the focus racks out to the human masks as they lean in, the two
  * pieces soft in the foreground, and back to the pieces as the masks peer down at them. `ap` aperture; the rack out
@@ -248,6 +261,13 @@ const FADE = [0.55, 0.05] as const;
  * [0.55, 0.05] the picture holds whole until 209.26, so "AI" (208.14) is lit a full second before the fade (it began at
  * 208.41, 0.3 s after "AI", and was black by 209.4).
  */
+/**
+ * The bag shot, 178.6-184.1 (sweep 10 round 8, critic8 defect 15): "But I think I've got this game in the bag." is sung over five seconds and
+ * its unsung words (dim mono) sat on the lit squares' outlines. A soft dark shade rises under the row: from `from` (fraction of the frame's
+ * height; `fromP` in 9:16) to full `k` at `to` / `toP` and below. `?bagshade=0` shows the before.
+ */
+const BAG_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('bagshade') !== '0';
+const BAG_SHADE = { from: 0.62, to: 0.84, fromP: 0.62, toP: 0.82, k: 0.78 };
 const SAID_LYRIC = { scale: 2.0, place: 0.6, placeP: 0.58 };
 /** E's bridge leaves these: the player's scale, the pieces' scale and their spots beside NOW */
 const PLAYER_SCALE = 1.93;
@@ -644,6 +664,7 @@ const section: CinemaSection = {
       t,
       hall: HUMAN_CARVED ? lerp(0.55, ROOM.hall, look) : 0.55,
       moonShaft: lerp(0.35, HUMAN_CARVED ? ROOM.moon : PEER_LOOK.moon, look),
+      beamNear: BEAM_NEAR_ON ? BEAM_NEAR.d * smooth(seg(t, T.crane, T.crane + BEAM_NEAR.in)) * (1 - smooth(seg(t, T.said + 0.8, T.said + 0.8 + BEAM_NEAR.out))) : 0,
       candles: 0,
       gutter: 1,
       smoke: 1 - 0.6 * smooth(seg(t, T.start, T.said)),
@@ -696,6 +717,18 @@ const section: CinemaSection = {
     const pad = 64;
     const fadeOut = 1 - seg(t, T.end - FADE[0], T.end - FADE[1]);
     frameMarks(c, cin.W, cin.H, 0.4 * fadeOut);
+    // the bag shot: a soft shade under the slow read-along line (BAG_SHADE; cuts in and out with the shot)
+    if (BAG_SHADE_ON && shotAt(T, t) === 'bag') {
+      const sh = BAG_SHADE;
+      const y0 = cin.H * (P ? sh.fromP : sh.from);
+      const sg = c.createLinearGradient(0, y0, 0, cin.H * (P ? sh.toP : sh.to));
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(1, `rgba(0,0,0,${sh.k})`);
+      c.save();
+      c.fillStyle = sg;
+      c.fillRect(0, y0, cin.W, cin.H - y0);
+      c.restore();
+    }
     // the human masks' name, once, in the peer (NAME_TAG)
     if (HUMAN_CARVED) {
       const n0 = T.bag + ORBIT_LEAD + (P ? NAME_TAG.after.P : NAME_TAG.after.L);

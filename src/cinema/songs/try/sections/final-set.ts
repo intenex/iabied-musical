@@ -42,12 +42,34 @@ const REWIND_SLAP = { drop: 0.035, dur: 0.1, rot: 0.06 };
  *  sweep 7) */
 const REWIND_STACK = { gap: 0.0008, cockle: 0.3, curl: 0 };
 
+/** F3's rewind gag on the chorus set (sweep 10 round 8, fifth stretch; critic 8's AAA gap 2): the stack lies on the
+ *  walnut beside the cassette deck, in front of the left copier, and F3 looks past the deck's taped REW key (held down,
+ *  straining) to the pages flicking back onto it; no on-screen REWIND readout. false = the old top-down stack in front
+ *  of the copier with the readout (`&rewindset=0`) */
+export const REWIND_SET = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('rewindset') === '0'),
+  stack: new THREE.Vector3(-0.74, 0, 0.5),
+};
+
+/** F3's pages as paper under the desk lamp (sweep 10 round 8, sixth stretch; the fifth stretch's note "the pages read
+ *  slightly flat white on the lit walnut"): the sheets' albedo a warm paper white under the read-along card's
+ *  (`white` x `warm`), so the lamp's falloff across them shows instead of clipping; each sheet a `step` darker per page
+ *  landed on it (up to `steps`), so the lower sheets' edges read under the top one. false = the old white sheets
+ *  (`&rewindpaper=0`). Only with the rewind set: `&rewindset=0` keeps the old void shot's white sheets exactly */
+export const REWIND_PAPER = {
+  on: REWIND_SET.on && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('rewindpaper') === '0'),
+  white: 0.86,
+  warm: [1.0, 0.91, 0.77] as const,
+  step: 0.08,
+  steps: 2,
+};
+
 /** where the final's own things sit (world, metres) */
 /** the final's big NOBODY on the photocopied poster (m) */
 const STAMP_AFTER_W = 0.15;
 export const FPLACE = {
   /** the rewind stack (before the line, in front of the left copier) */
-  stack: new THREE.Vector3(-0.44, 0, 0.84),
+  stack: REWIND_SET.on ? REWIND_SET.stack.clone() : new THREE.Vector3(-0.44, 0, 0.84),
   /** the AI's path across the desk: from the pile to past the right counter, far enough in front of the counters that
    *  its glow (0.12 m) never touches their faces */
   aiFrom: new THREE.Vector3(-0.95, 0.055, 0.84),
@@ -433,6 +455,12 @@ export class FinalSet {
       r.sheet.group.position.set(base.x + r.off.x, 0.0008 + i * REWIND_STACK.gap + (1 - u * u) * drop, base.z + r.off.y);
       r.sheet.group.rotation.set(0, r.rot + (1 - u) * rot, 0);
       r.sheet.update({ t, show: vis ? 1 : 0, lift: 0 });
+      if (REWIND_PAPER.on) {
+        const P = REWIND_PAPER;
+        const above = at.filter((a, j) => j > i && t >= a).length;
+        const k = P.white * (1 - P.step * Math.min(above, P.steps));
+        ((r.sheet as unknown as { mesh: THREE.Mesh }).mesh.material as THREE.MeshStandardMaterial).color.setRGB(k * P.warm[0], k * P.warm[1], k * P.warm[2]);
+      }
     });
     const tu = seg(t, tapeT - 0.08, tapeT);
     this.tape.visible = show && t >= tapeT - 0.08;

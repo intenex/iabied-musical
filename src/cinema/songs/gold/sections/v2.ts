@@ -110,6 +110,14 @@ const ROW_NOTE_FROM = { l: 'every', p: 'stop' } as const;
  * shot's first half second; further right the cost's pan meets the left edge). `?scalesp=0` shows the before
  */
 const SCALES_P = { dx: 2.3, back: 1.13 };
+/**
+ * 9:16's heads shot (77.6-79.2): the lens stands at page `y`, `up` cm over it, and aims `tgt` cm above the page at the
+ * elders. (Round 8 tried aiming higher from y -7 to put the plate's caption under the frame: it left a quarter of the
+ * frame of the room's dark over the wall. The caption is now two lines centred under the plate, c-art PLATE_CAP, and
+ * fits this framing whole; aims from y -2 to -8.5 and fovs 42 to 56 were tried: every one with the elders whole has the
+ * caption in its foot.)
+ */
+const HEADS_P = { y: -8.5, up: 13, tgt: 4.6 };
 const SCALES_P_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scalesp') === '0';
 /** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
 const HEADS_CREEP = 0.05;
@@ -452,8 +460,8 @@ const section: CinemaSection = {
         // a cut in on the five elders (the brother sings off): their heads whip about on the pull-tab, one turns
         // his blank back, two swivel away on "agree"; the camera holds, creeping in
         const k = u(shot.t0, shot.t1);
-        const b = over(R1, -1.6, -8.5, P ? 13 : 10.5, P ? 6 : 3.0);
-        tgt = over(R1, -1.2, 4.6, P ? 4.6 : 4.4);
+        const b = over(R1, -1.6, P ? HEADS_P.y : -8.5, P ? HEADS_P.up : 10.5, P ? 6 : 3.0);
+        tgt = over(R1, -1.2, 4.6, P ? HEADS_P.tgt : 4.4);
         pos = tgt.clone().add(b.sub(tgt).multiplyScalar(1 - HEADS_CREEP * k));
         focus = over(R1, -1.0, 6.0, 4.5);
         fov = P ? 56 : 38;

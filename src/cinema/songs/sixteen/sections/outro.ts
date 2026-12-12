@@ -214,6 +214,23 @@ function returnOn() {
   }
   return O2_RETURN.on && returnQ;
 }
+/**
+ * O2's FLOOR AS WORN VINYL (round 8, last stretch; the critic's AAA row 2: "the film's best prop, small on its stand
+ * in the middle of an empty dark floor"). The control room's floor was one flat dark colour at roughness 0.9, so the
+ * troffer's key and the panel's green lit nothing round the stand. In O2 only it takes a sheen (`sheen`: roughness
+ * 0.9 -> 0.45) and a little more value (`lift`), so the key pools round the stand and the room reads as a floor.
+ * Through `HallState.roomFloor` (sh-hall.ts: absent = as it always was, set every frame).
+ * `on: false`, or `&floor10=0` on the studio URL, = as it was.
+ */
+const O2_FLOOR = { on: true, sheen: 1, lift: 0 };
+let floorQ: boolean | undefined;
+function o2FloorOn() {
+  if (floorQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    floorQ = !(q && q.get('floor10') === '0');
+  }
+  return O2_FLOOR.on && floorQ;
+}
 /** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
  *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
  *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
@@ -500,6 +517,7 @@ const section: CinemaSection = {
       room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill * (ret ? ret.fill : 1) : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results + RETURN_LAG - 0.3, T.results + RETURN_LAG + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
+      roomFloor: shot === 'O2' && o2FloorOn() ? { sheen: O2_FLOOR.sheen, lift: O2_FLOOR.lift } : undefined,
     });
     log.update(t);
     // the engineers by the printer: they walk in, turn to the printout, and read

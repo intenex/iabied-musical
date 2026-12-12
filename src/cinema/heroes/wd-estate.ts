@@ -25,6 +25,20 @@ import { disp } from './wd-print.ts';
  * ground's own coordinates (and the camera's height for the far band's reach): nothing moves with time.
  * `?wdaerial=0` shows the valley as it was. Recipes: songs/world/EDIT.md › Look (sweep 10, round 4).
  */
+/**
+ * THE SHEDS PRINTED FROM ABOVE (sweep 10, round 8, fifth stretch): in the aerial (uAerial) the sheds were still 3D
+ * boxes, with a ramp up each wall, a ramp and ribs up each slate slope, blue glass glazing and blue windows. With this
+ * each face is one flat ink, as a block cut for it would print it: the wall `uWall`, the side (already one ink), the roof
+ * one slate ink (`roof`: where between the slope's two inks), the glazing a dark cut band (`glass`: how far toward the
+ * key's ink) with its bars left as the roof's ink, the windows and door cut dark marks (the key's ink; the newest sheds'
+ * machine light still glows in them, then goes). The key lines stay on every edge. Only where uAerial > 0 (chorus 1's
+ * view from above, 94.9-103.9). `?wdshedprint=0` gives the landed picture.
+ */
+export const SHED_PRINT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdshedprint') === '0'),
+  roof: 0.35,
+  glass: 0.8,
+};
 export const AERIAL_PRINT = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdaerial') === '0'),
   /** the furrows in bare earth: lines per world unit, the ink's tone (x the earth) and share, a line's half weight (in
@@ -280,6 +294,8 @@ function frag(head: string) {
   return /* glsl */ `
 uniform vec3 uWall, uWallFoot, uSide, uSlope, uSlopeHi, uGlass, uGlassBar, uWin, uLit, uYard, uYardShade, uKey, uFarTone;
 uniform float uLitAmt, uAerial;
+// SHED_PRINT: the sheds' flat inks from above (0 with ?wdshedprint=0, and wherever uAerial is 0)
+#define uFlat (uAerial * ${SHED_PRINT.on ? '1.0' : '0.0'})
 varying vec3 vBary;
 varying float vFace;
 varying float vAge;
@@ -306,6 +322,7 @@ void main(){
   vec3 col;
   if(face < 0.5){
     col = mix(uWallFoot, uWall, smoothstep(0.0, ${S.h.toFixed(3)} * 0.9, vLocal.y));
+    vec3 flatWall = uWall;
     // clapboard, a finer block that goes with distance
     float bd = abs(fract(vLocal.y * 15.0) - 0.5);
     float bdw = fwidth(vLocal.y * 15.0);
@@ -327,6 +344,10 @@ void main(){
     // the door
     float door = aaBox(vec2(vLocal.x, vLocal.y - ${(S.h * 0.3).toFixed(3)}), vec2(0.17, ${(S.h * 0.3).toFixed(3)}), vec2(fwidth(vLocal.x), fwy));
     col = mix(col, mix(uWin, uLit, lit * 0.7), door * 0.92 * (1.0 - smoothstep(0.3, 0.8, fwx)));
+    // SHED_PRINT: one wall ink; windows and door as cut dark marks (the newest sheds' light still in them)
+    vec3 mark = mix(uKey, uLit, lit);
+    vec3 printed = mix(flatWall, mark, max(win, door * (1.0 - smoothstep(0.3, 0.8, fwx))) * 0.95);
+    col = mix(col, printed, uFlat);
   } else if(face < 1.5){
     col = uSide;
   } else if(face < 2.5){
@@ -337,12 +358,14 @@ void main(){
     float rfw = fwidth(vLocal.z * 3.4);
     float rib = (1.0 - smoothstep(0.06, 0.06 + rfw * 1.5, ribs)) * (1.0 - smoothstep(0.25, 0.6, rfw));
     col = mix(col, uSlope * 0.72, rib * 0.5);
+    col = mix(col, mix(uSlope, uSlopeHi, ${SHED_PRINT.roof.toFixed(3)}), uFlat);
   } else if(face < 3.5){
     // the glazing: panes between bars, light on the fresh ones
     float bars = abs(fract(vLocal.z * 2.6) - 0.5);
     float bfw = fwidth(vLocal.z * 2.6);
     float bar = (1.0 - smoothstep(0.07, 0.07 + bfw * 1.5, bars)) * (1.0 - smoothstep(0.25, 0.6, bfw));
     col = mix(mix(uGlass, uLit, lit), uGlassBar, bar * 0.8);
+    col = mix(col, mix(mix(mix(uSlope, uSlopeHi, ${SHED_PRINT.roof.toFixed(3)}), uKey, ${SHED_PRINT.glass.toFixed(3)}), mix(uSlope, uSlopeHi, ${SHED_PRINT.roof.toFixed(3)}), bar), uFlat);
   } else {
     // the yard: packed earth, the shed's flat shadow toward the camera (the sun stands behind the works)
     float z = vLocal.z - ${(S.d / 2).toFixed(3)};

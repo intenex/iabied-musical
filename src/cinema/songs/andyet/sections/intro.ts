@@ -122,6 +122,14 @@ const ME_YAW = 0.2;
 const ME_Y = [0.85, 0.7] as const;
 /** "Me?": the warm pool of light over the little chair (HDR power) */
 const ME_POOL = 7.5;
+/**
+ * the first reveal (sweep 10 round 8, second builder, critic8 gap 3): from the pull-back off the flame to the ring of candles catching
+ * ("just" .. "game"), the board was near black under the first lyric. The ape-god's candle now reaches the board: a warm pool from its
+ * seat toward the centre (`pos`, `range` in metres, `power`), up over [`from`, `full`] s and down slowly once the ring is lit
+ * (`fade` s after "game"). `?firstlight=0` shows the before.
+ */
+const FIRST_LIGHT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('firstlight') !== '0';
+const FIRST_LIGHT = { pos: [0, 0.3, 2.7] as const, range: 2.2, power: 1.2, from: 2.6, full: 4.4, fade: 2.5 };
 /** the pan's shutter (fraction of a frame) */
 const PAN_SHUTTER = 0.28;
 /** cuts lead the word by */
@@ -283,6 +291,12 @@ function maskPoses(T: T, t: number): Partial<Record<GodId, MaskPose>> {
 /** "Me?": the warm pool of light over the ape-god's little chair */
 function mePool(T: T, t: number) {
   return { pos: new THREE.Vector3(0.0, 0.3, 3.9), color: new THREE.Color(1.0, 0.62, 0.3), power: ME_POOL * smooth(seg(t, T.me - 0.06, T.me + 0.12)) * (1 - smooth(seg(t, T.its, T.its + 1.0))), range: 1.0 };
+}
+
+function firstLight(T: T, t: number) {
+  const L = FIRST_LIGHT;
+  const k = FIRST_LIGHT_ON ? smooth(seg(t, L.from, L.full)) * (1 - smooth(seg(t, T.game, T.game + L.fade))) : 0;
+  return { pos: new THREE.Vector3(...L.pos), color: new THREE.Color(1.0, 0.66, 0.34), power: L.power * k, range: L.range };
 }
 
 function candleLevel(T: T, t: number) {
@@ -501,7 +515,7 @@ const section: CinemaSection = {
       masks,
       plates,
       // "Me?": a warm pool of light snaps on over the ape-god's small chair
-      lights: [mePool(T, t)],
+      lights: FIRST_LIGHT_ON ? [mePool(T, t), firstLight(T, t)] : [mePool(T, t)],
       // "Me?": the APES plate flips up into a place card, turned to the camera (only in this shot)
       plateStand: { ape: sh === 'me' ? smooth(seg(t, T.me - 0.05, T.me + 0.28)) : 0 },
       plateFace: { ape: meCam(T, t).pos },

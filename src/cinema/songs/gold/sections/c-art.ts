@@ -21,6 +21,10 @@ const sub = (a: [number, number], b: [number, number], n = 16): [number, number]
  * the scales shot cut it at the right edge in 16:9, "…the cost of being wr", and at both in 9:16): the box (page cm)
  */
 const SCALES_CAP = { x: -6.0, w: 11.0, h: 1.5 };
+/** the council plate's caption, two lines centred under the plate (sweep 10 round 8): the box (page cm). `&platecap=0`:
+ *  one line across the page, as before */
+const PLATE_CAP = { x: -4.5, w: 9.0, h: 1.5 };
+const PLATE_CAP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('platecap') === '0';
 export const LAYOUT = {
   council: {
     /** the town's alchemists in a row on the left page (x of each; the brother last, nearest the gutter) */
@@ -133,7 +137,10 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
       outline(c, S, rectPts(x0, y0, x0 + tile, y0 + tile), 0.02, { closed: true });
     }
     // caption under the plate
-    setType(c, S, C.plateCaption, { x: -9.6, y: P0.y0 - 0.3, w: 19.2, h: 0.8 }, { italic: true, id: 'gold/v2/plate-cap', lines: 1 });
+    // (sweep 10 round 8, critic 8 defect 10) two lines centred under the plate, as the scales' caption: in one line
+    // across the page (19.2 cm) 9:16's heads shot cut it at the right edge, "The Elders of the Towne in Cou"
+    if (PLATE_CAP_OLD) setType(c, S, C.plateCaption, { x: -9.6, y: P0.y0 - 0.3, w: 19.2, h: 0.8 }, { italic: true, id: 'gold/v2/plate-cap', lines: 1 });
+    else setType(c, S, C.plateCaption, { x: PLATE_CAP.x, y: P0.y0 - 0.3, w: PLATE_CAP.w, h: PLATE_CAP.h }, { italic: true, id: 'gold/v2/plate-cap', lines: 2, align: 'center' });
     // the chest's printed ground
     ground(c, S, K.chest[0] - 4.0, K.chest[0] + 4.0, K.chest[1] - 0.4, 1.4, 5);
     // the sister's ground
