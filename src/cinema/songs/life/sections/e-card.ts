@@ -94,26 +94,74 @@ function printCard(words: EndCardWords) {
   return tex;
 }
 
+/**
+ * THE CARD AS A MOUNTED BOARD (sweep 10 round 8; critic 8 AAA 1 and 3: "the sign a flat white card", "pure flat white
+ * with no edge, tooth or shadow"): the last image of the show. The card's four edges are the board's cut core, a shade
+ * under the face's white (`edge` × the face's paper), and the card stands off its oak backboard with a soft shade round
+ * it on the oak (`shade`: how dark at the card's edge; `reach` m it fades over; `drop` m it sits low, as the room's
+ * light comes from above). `on: false` (or `--q "&wledge=0"`) = the flat card as before (no shade mesh, white edges).
+ * A/B: `--q "&wledge=edge,shade,reach,drop"`.
+ */
+export const CARD_EDGE = (() => {
+  const d = { on: true, edge: 0.74, shade: 0.55, reach: 0.01, drop: 0.004 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wledge') : null;
+  if (q === '0') d.on = false;
+  else if (q) {
+    const v = q.split(',').map(Number);
+    (['edge', 'shade', 'reach', 'drop'] as const).forEach((n, i) => { if (Number.isFinite(v[i])) d[n] = v[i]; });
+  }
+  return d;
+})();
+
+/** the card's soft shade on its backboard (CARD_EDGE): a rounded-rect falloff just behind the card, on the board */
+function standOff() {
+  const E = CARD_EDGE;
+  const W = CARD.w + 2 * E.reach, H = CARD.h + 2 * E.reach;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(W, H),
+    new THREE.ShaderMaterial({
+      uniforms: { uHalf: { value: new THREE.Vector2(CARD.w / 2, CARD.h / 2) }, uReach: { value: E.reach }, uK: { value: E.shade } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */ `
+        uniform vec2 uHalf; uniform float uReach; uniform float uK; varying vec2 vP;
+        void main(){
+          vec2 d = max(abs(vP) - uHalf, 0.0);
+          float a = uK * (1.0 - smoothstep(0.0, uReach, length(d)));
+          gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  // on the board's face, just behind the card (the card's centre is thick/2 + 0.6 mm off the board)
+  m.position.set(0, -E.drop, -CARD.thick / 2 - 0.0004);
+  m.renderOrder = 2;
+  return m;
+}
+
 export class EndCard {
   readonly group = new THREE.Group();
   readonly mesh: THREE.Mesh;
   private constructor(tex: THREE.Texture) {
     const geo = new RoundedBoxGeometry(CARD.w, CARD.h, CARD.thick, 2, CARD.thick * 0.4);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...HALL_U, map: { value: tex }, uLut: { value: lut() }, uFill: { value: 0.12 }, uGain: { value: CARD.gain }, uCurve: { value: CARD.curve } },
+      uniforms: { ...HALL_U, map: { value: tex }, uLut: { value: lut() }, uFill: { value: 0.12 }, uGain: { value: CARD.gain }, uCurve: { value: CARD.curve }, uEdge: { value: CARD_EDGE.on ? CARD_EDGE.edge : 1 } },
       vertexShader: /* glsl */ `
         varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
         void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv;
           vFront = step(0.5, normal.z); gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
         ${HALL_GLSL}
-        uniform sampler2D map; uniform sampler2D uLut; uniform float uFill; uniform float uGain; uniform float uCurve;
+        uniform sampler2D map; uniform sampler2D uLut; uniform float uFill; uniform float uGain; uniform float uCurve; uniform float uEdge;
         varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
         float lu(float v){ return texture2D(uLut, vec2(clamp(v, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, 0.5)).r; }
         void main(){
           vec3 n = normalize(vN);
           vec3 V = normalize(cameraPosition - vW);
-          vec3 tx = vFront > 0.5 ? texture2D(map, vUv).rgb : vec3(0.93, 0.91, 0.86);
+          vec3 tx = vFront > 0.5 ? texture2D(map, vUv).rgb : vec3(0.93, 0.91, 0.86) * (abs(n.z) < 0.5 ? uEdge : 1.0);
           // printed colour → albedo: a steep curve so the ink prints near-black against the white board (the
           // board's display white maps to uGain; the ink falls ~300× below it)
           vec3 alb = uGain * pow(clamp(tx / 0.957, 0.0, 1.2), vec3(uCurve));
@@ -126,6 +174,7 @@ export class EndCard {
     });
     this.mesh = new THREE.Mesh(geo, mat);
     this.group.add(this.mesh);
+    if (CARD_EDGE.on) this.group.add(standOff());
   }
   static async create(words: EndCardWords) {
     await loadFonts();

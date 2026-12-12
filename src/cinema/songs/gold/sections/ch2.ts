@@ -1,3 +1,4 @@
+import { townShade } from './a-town.ts';
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
@@ -29,6 +30,8 @@ import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, ROAD_LEAF_CU
 
 // ---------------------------------------------------------------- tweakables (spread cm X, page cm y, s, rad)
 /** when each walker sets out (a word), and how long its stretch takes */
+/** `&roadshade=0`: the road map's candle shadows at full strength, as before */
+const ROAD_SHADE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('roadshade') === '0';
 const WALK: { word: keyof ChorusTimes | 'start'; dur: number }[] = [
   { word: 'start', dur: 9.0 },
   { word: 'someone', dur: 5.5 },
@@ -112,6 +115,9 @@ const section: CinemaSection = {
     const t = sub.t;
     const { cin } = ctx;
     book.update(t);
+    // (sweep 10 round 8, critic 8 defect 11) the road map's soft dark bars (100-103, long shadows from the desk's things by
+    // the candle, nothing a viewer can name) at the town's strength (a-town TOWN_SHADE), from the section's bar to the turn
+    if (!ROAD_SHADE_OFF) book.light.candle.shadow.intensity = book.shade(t, townShade(1));
     const start = ctx.clock.T(ctx.clock.section.bar);
     const mapK = minJerk(seg(t, start, start + MAP_LIGHT.in)) * (1 - minJerk(seg(t, st.turn - CUT_WIDE, st.turn)));
     const fillK = 1 - (1 - MAP_LIGHT.fill) * mapK;

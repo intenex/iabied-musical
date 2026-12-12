@@ -196,6 +196,8 @@ export interface ChorusState {
   /** doublings to the line */
   N: number;
   chart: number;
+  /** the inset's arrival alone, 0..1 (chart without the hide) */
+  chartIn: number;
   day: CounterState;
   hour: CounterState;
   caption: number;
@@ -228,6 +230,7 @@ export function chorusState(T: ChorusTimes, t: number, o: ChorusOpts = {}): Chor
     t,
     N,
     chart: smooth(seg(t, showAt, showAt + 0.7)) * hide,
+    chartIn: smooth(seg(t, showAt, showAt + 0.7)),
     day,
     hour,
     caption: smooth(seg(t, capAt, capAt + 0.5)) * hide,
@@ -427,6 +430,15 @@ const INK = {
  * up together; the colour follows as before.
  */
 export const CHART_IN = { sheet: [0, 0.5] as const, key: [0, 0.5] as const, col: [0.45, 1] as const };
+/**
+ * The inset LAID ON like the atlas's slips (sweep 10, round 8): opaque, uncovered left to right over `wipe` (a share of
+ * `s.chart`), the sheet and its key whole where they show; the colour still follows (CHART_IN.col). It faded up as a
+ * translucent grey panel. `?wdchartlay=0` shows the fade.
+ */
+export const CHART_LAY = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdchartlay') === '0'),
+  wipe: [0, 0.5] as const,
+};
 
 /** THE DOUBLING COUNTERS: the printed inset (call in hud()) */
 export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alpha?: number; words?: Partial<CounterWords>; heat?: number } = {}) {
@@ -441,8 +453,19 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   const pr = cin.portrait;
   c.save();
   // the inset prints on: the sheet and its key together, then the colour (CHART_IN)
-  const pSheet = smooth(seg(s.chart, CHART_IN.sheet[0], CHART_IN.sheet[1]));
-  const pKey = smooth(seg(s.chart, CHART_IN.key[0], CHART_IN.key[1]));
+  // CHART_LAY: opaque where shown, uncovered from the left (the clip below); else the sheet and key fade up together
+  // (the arrival is `chartIn`; a later hide still fades the whole inset out, as before)
+  const lay = CHART_LAY.on ? smooth(seg(s.chartIn, CHART_LAY.wipe[0], CHART_LAY.wipe[1])) : 1;
+  // (whole while it is laid on; once it has arrived, exactly the old fade, so a later hide is unchanged)
+  const oldSheet = smooth(seg(s.chart, CHART_IN.sheet[0], CHART_IN.sheet[1]));
+  const oldKey = smooth(seg(s.chart, CHART_IN.key[0], CHART_IN.key[1]));
+  const pSheet = CHART_LAY.on && s.chartIn > 0 && s.chartIn < 1 ? 1 : oldSheet;
+  const pKey = CHART_LAY.on && s.chartIn > 0 && s.chartIn < 1 ? 1 : oldKey;
+  if (CHART_LAY.on && lay < 1) {
+    c.beginPath();
+    c.rect(x - 4, y - 4, (w + 8) * lay, h + 8);
+    c.clip();
+  }
   const pCol = smooth(seg(s.chart, CHART_IN.col[0], CHART_IN.col[1]));
   c.globalAlpha = (o.alpha ?? 1) * pSheet;
   // ── the sheet: washi, an ichimonji band of Prussian wiped down from the top

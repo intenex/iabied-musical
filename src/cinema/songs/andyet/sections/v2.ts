@@ -203,6 +203,11 @@ const BEAVER_STEP = 0.3;
 /** river: each stamp falls for this long and lands on its word ("trade", "done") */
 const STAMP_FALL = 0.12;
 
+/** the power shot's header leaves with its shot: from the cut to chorus 2 (Times.end) its place is outside the frame
+ *  (a fraction of the frame's height; 16:9 above the top, 9:16 below the foot). lyrics() */
+const HDR_CUT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('hdrcut') !== '0';
+const HDR_OFF = { l: -0.5, p: 1.6 };
+
 // ---------------------------------------------------------------- timing
 interface Times {
   start: number;
@@ -954,6 +959,10 @@ const section: CinemaSection = {
     // the choir line is display type, high, over the lit board (the caption is engraved low); the look changes on the cut,
     // on "THAT'S", and "...Understand?" is gone with its last word (`goneBy`: three rows of it covered the top of the ring)
     const goneBy = TT.w.thats;
+    // (round 8, critic8 defect 13: "POWER!" is held 0.04 s past the cut to chorus 2, so the kit kept the header up four
+    // frames into the dark table, 113.20-113.33, sliding out; `goneBy` cannot end a line before its last word. From the
+    // cut on, its look puts it outside the frame (HDR_OFF), so it leaves with its shot. `?hdrcut=0` shows the before.)
+    if (HDR_CUT_ON && t >= TT.end - 1e-6) return { theme: 'paper', place: P ? HDR_OFF.p : HDR_OFF.l, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, goneBy };
     if (s === 'power') return { theme: 'paper', place: P ? 0.92 : 0.115, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4), goneBy };
     if (s === 'hand') return { theme: 'paper', place: P ? 0.86 : 'low', width: P ? undefined : STEER_LYRIC_W, goneBy };
     // 16:9 river: the beaver's and the human's lines low in two rows between the dam and the human (RIVER_LYRIC); the

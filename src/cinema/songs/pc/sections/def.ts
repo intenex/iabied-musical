@@ -6,7 +6,7 @@ import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { CURSE_CARD, CurseSpill, curseCardCam, curseCardLook } from './a-cam.ts';
-import { buildSet, type PcSet } from './hook-set.ts';
+import { buildSet, DOOR_GLASS, type PcSet } from './hook-set.ts';
 
 /**
  * DEF · ≈80.1–92.8 (builder B; docs/storyboard-14.md › DEF). The engineer, spoken
@@ -197,6 +197,8 @@ const section: CinemaSection = {
       ...(card ? { fill: CURSE_CARD.fill } : onPage ? {} : { fill: GAUGE_FILL }),
       roomEnv: ROOM_ENV,
       ceilingGlow: CEILING_GLOW,
+      // the dead tube beside the gauge mirrors the hall's tubes (hook-set DOOR_GLASS)
+      ...(DOOR_GLASS.on ? { crt: { glass: DOOR_GLASS.glass } } : {}),
     };
     set.update(sub.t, state);
     const s = shotAt(sub.frameT);

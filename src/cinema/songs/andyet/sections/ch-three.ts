@@ -64,6 +64,17 @@ const LYRIC_W_L = 0.66;
  * word the lead's line is gone and the chatbot line fully drawn either way, so switching it off changes nothing.
  */
 const CARDS_CLEAR_TO = 'chatbot' as const;
+/**
+ * the three quotes over our cards, 156.73-163.0, 16:9 (sweep 10 round 8, critic8 defect 5): the block's top row
+ * ("IT'S DECADES AWAY,") stood on the middle white card's foot. `l` = the block's height in 16:9 (a fraction of the
+ * frame's height; 'low' is 0.86): a little lower, clear of the card above and of the ring of number tiles below (the
+ * room is small: 0.9 puts the last row on the tiles). `?cardsrow=0` shows the before.
+ * Tried and dropped: clearFirst for the whole shot (each quote alone): the next quote then comes in late, still blurred
+ * while its first word is sung (158.5, 160.2). A finished quote still rises dimmed across the cards' feet as it leaves;
+ * the cure for that is the cards half a card further up the board (CARD_AT), with the hands and the stamps checked.
+ */
+const CARDS_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cardsrow') !== '0';
+const CARDS_ROW = { l: 0.885 };
 /** 9:16's cards shot: the choir's lines sit this high on the dark board under the cards (low, they lay across the near tiles and their numbers) */
 const CARDS_LYRIC_P = 0.715;
 const LEAD_LOOK = { font: 'serif', theme: 'night' } as const;
@@ -141,11 +152,15 @@ const HUMANS_IN = 0.9;
  * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
  * (THRONE_GLOW).
  */
+const SWAP_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnrow') !== '0';
 /** 16:9: the swap's lens with the carved human masks (round 4), wide enough to hold all three whole (at 49 the outer two were cut by the frame's sides) */
 const SWAP_FOV_WHOLE = 54;
+/** round 8 (critic8 defect 2): at 54 the right-hand mask was still cut by the frame's edge once all three were down (155.0-155.57);
+ *  a little wider and aimed a hair away from it (m sideways at the aim point; negative = the picture moves left) holds the three whole with room each side. `?turnrow=0` shows the before. */
+const SWAP_WHOLE_R8 = { fov: 58, aimX: -0.2 };
 const SWAP_CAM = {
   az: Math.PI,
-  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: HUMAN_CARVED ? SWAP_FOV_WHOLE : 49, aimX: 0 },
+  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: HUMAN_CARVED ? (SWAP_ROW_ON ? SWAP_WHOLE_R8.fov : SWAP_FOV_WHOLE) : 49, aimX: HUMAN_CARVED && SWAP_ROW_ON ? SWAP_WHOLE_R8.aimX : 0 },
   p: { back: 1.95, push: 1.6, y: [0.42, 0.46], aimD: 6.0, aimY: [2.05, 2.2], fov: 41, aimX: 0.9 },
 };
 /**
@@ -157,6 +172,13 @@ const SWAP_CAM = {
  * third of the way down. 9:16 keeps its block on the table under the figure.
  */
 const PLAYER_FRAME_L = { fov: 34, rise: 0.28, back: 0.4, y: 0.62 };
+/**
+ * the swap shot (154.04-155.57), the song's turn, "Now we're the gods who laugh, / and the comeback's the machine's"
+ * (sweep 10 round 8, critic8 defect 2): at the kit's 'low' the block's second row, not yet sung and grey, lay over the
+ * candle flames and the AI cube's glow. The block now stands on the dark band between the gods' robes, over the candle
+ * line: its last row at this fraction of the frame's height (16:9 / 9:16). `?turnrow=0` shows the before.
+ */
+const SWAP_LYRIC = { l: 0.685, p: 0.655 };
 const LAUGH_FLARE = 0.45;
 /** the human masks' porcelain fill through the swap (godtable humans[].light; 1 elsewhere) */
 const SWAP_FILL = 1.35;
@@ -172,10 +194,17 @@ const AI_AT = new THREE.Vector3(0.16, 0, -0.02);
  * our cards on the board, between NOW and the player: [toward the player, sideways] metres
  * in the player's frame (they read from the player's side; the humans slap them from across)
  */
+const CARDS_UP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cardsup') !== '0';
+/**
+ * (sweep 10 round 8, second builder, critic8 defect 5's rest) each finished quote rises dimmed over the next one and crossed the
+ * cards' white feet: the cards sit this much further up the board, toward NOW (metres), so the rising quote passes under them.
+ * The hands, the blue stamps and the forecasts shot follow `cardAt`. `?cardsup=0` shows the before.
+ */
+const CARDS_UP = { chatbot: 0.14, hands: 0.1, decades: 0.1 };
 const CARD_AT: Record<'chatbot' | 'hands' | 'decades', [number, number]> = {
-  chatbot: [0.8, 0.0],
-  hands: [0.66, -0.5],
-  decades: [0.68, 0.5],
+  chatbot: [0.8 - (CARDS_UP_ON ? CARDS_UP.chatbot : 0), 0.0],
+  hands: [0.66 - (CARDS_UP_ON ? CARDS_UP.hands : 0), -0.5],
+  decades: [0.68 - (CARDS_UP_ON ? CARDS_UP.decades : 0), 0.5],
 };
 const CARD_YAW = { chatbot: 0.04, hands: 0.16, decades: -0.14 };
 const PA = SEAT_ANGLE.new;
@@ -575,8 +604,10 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
   // (16:9's player shot: the line sits in the black over the figure's head, PLAYER_FRAME_L)
   if (sp.id === 'player' && !ctx.cin.portrait) return { place: 'high', ...LEAD_LOOK, voices, clearFirst: true, width };
+  if (sp.id === 'swap' && SWAP_ROW_ON) return { place: ctx.cin.portrait ? SWAP_LYRIC.p : SWAP_LYRIC.l, ...LEAD_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
-  const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : 'low';
+  // (round 8, CARDS_ROW: 16:9's block a little lower, so its top row stands clear of the middle card's foot)
+  const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : CARDS_ROW_ON ? CARDS_ROW.l : 'low';
   if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: cardsPlace, ...CHOIR_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'cards') return { place: cardsPlace, ...CHOIR_LOOK, voices, width };
   if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', ...CHOIR_LOOK, voices, width };

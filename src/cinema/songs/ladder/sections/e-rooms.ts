@@ -38,6 +38,11 @@ export const ROOM_CELLS: Record<RoomId, { floor: number; bay: number }> = {
 /** the lamps: warm tungsten (LD.lamplight); each room's strength (candela) and reach (m) */
 /** the nurse's lamp: on a side table behind her right shoulder (x, and z relative to her chair) */
 export const NURSE_LAMP = { x: 0.78, dz: -0.55 };
+/** THE LAMPS IN VIEW (round 8, fourth stretch): the old man's standard lamp and the nurse's table lamp stood past the
+ *  windows' right edges, so their rooms' falloff (ROOM_FALL) had no source a viewer could see. Their x (room m from
+ *  the window's centre line) moved in: `oldman` the standard lamp behind his right shoulder, `nurse` the side table
+ *  behind her. The light moves with each lamp. `?roomlamps=0` = where they stood */
+export const LAMPS_IN_VIEW = { on: !(typeof location !== 'undefined' && location.search.includes('roomlamps=0')), oldman: 0.3, nurse: 0.34 };
 /** the lit sheers over the windows where people are closest: glow (× lamplight) and opacity */
 export const SHEERS = { glow: 0.55, opacity: 0.32 };
 
@@ -702,7 +707,7 @@ function oldman(M: Mats, glass: THREE.Material): RoomKit {
   news.position.set(0, 0.86, 0.48);
   news.rotation.x = -0.35;
   // the standard lamp, behind his right shoulder
-  const lampX = 1.15, lampZ = z0 - 2.25;
+  const lampX = LAMPS_IN_VIEW.on ? LAMPS_IN_VIEW.oldman : 1.15, lampZ = z0 - 2.25;
   const brass = M('#8A6A34', { rough: 0.35 });
   cyl(k, 0.14, 0.16, 0.04, brass, lampX, 0.02, lampZ);
   cyl(k, 0.012, 0.012, 1.45, brass, lampX, 0.75, lampZ, 8);
@@ -1053,7 +1058,7 @@ function nurse(M: Mats, glass: THREE.Material): RoomKit {
   box(k, 0.06, 0.012, 0.03, M('#B8A050', { rough: 0.2 }), -0.35, 0.766, tz + 0.18, 0.004);
   // the lamp: a small table lamp at the back of the table
   const shade = shadeMat('#E9D2A6');
-  const lx = NURSE_LAMP.x, lz = tz - 0.62 + NURSE_LAMP.dz;
+  const lx = LAMPS_IN_VIEW.on ? LAMPS_IN_VIEW.nurse : NURSE_LAMP.x, lz = tz - 0.62 + NURSE_LAMP.dz;
   box(k, 0.4, 0.03, 0.4, wood, lx, 0.62, lz, 0.008);
   for (const [ax, az] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) cyl(k, 0.012, 0.012, 0.6, wood, lx + ax, 0.31, lz + az, 6);
   cyl(k, 0.05, 0.07, 0.25, M('#7A5A3A', { rough: 0.3 }), lx, 0.76, lz);

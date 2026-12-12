@@ -291,6 +291,9 @@ export const V2 = {
   /** S3–S4 the enamel plate round the Nixie row: "DANGER ABOVE" [the Nixies fill the blank] "AI CHIPS?" */
   plateBefore: nixieBefore,
   plateAfter: nixieAfter,
+  /** S3–S4 under AI CHIPS? on the same plate, why chips (round 8, fourth stretch; critic 4 and 8: "AI CHIPS?" said nothing
+   *  of why chips; src: Ch. 1-2: more computing power trains a more capable AI, the labs' own scaling bet) */
+  chipsWhy: 'MORE CHIPS = A SMARTER AI',
   /** S4 (121.40–124.80) what the Nixies show, in order: 257,000 on "two-fifty-seven"; the digits it can't hold; then the ? cathode (src: book's made-up "exactly 257,000 GPUs"; Ch. 13: nothing magic about 100,000, nobody knows 99,999 is okay, the safe bet is low, at eight) */
   tries: SHARED.nixie.tries,
 };

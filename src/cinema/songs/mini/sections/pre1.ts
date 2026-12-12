@@ -85,7 +85,10 @@ const P3_ARC = 4;
  *  ahead across both cuts and "(I know)" spans the first (each shot had its own: the lines jumped on the cuts). 16:9
  *  low on the left (the phone at the right); 9:16 in the top band above the caption, low enough that an older line
  *  rising above the newest stays in frame (at 0.065 it rose off the top edge) */
-const PRE1_SPOT = { l: 0.86, p: 0.088 };
+/** sweep 10 round 8: 9:16 0.1 (0.088): with three rows up (lead, echo, next line, 47.0-47.6) the dimmed lead stood
+ *  26 px under the frame's top edge; 23 px lower it keeps about 50 px, and the third row stays clear of the caption.
+ *  `?mnpretop=0` shows 0.088 */
+const PRE1_SPOT = { l: 0.86, p: typeof location !== 'undefined' && location.search.includes('mnpretop=0') ? 0.088 : 0.1 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = { P1: PRE1_SPOT, P2: PRE1_SPOT, P3: PRE1_SPOT };
 /** captions (HUD design units): top band, under the read-along in 9:16; size factor for A's caption() */
 const CAPTION = { l: { y: 64, w: 760, h: 92, k: 2.0, x: 0.5 }, p: { y: 236, w: 900, h: 140, k: 2.4, x: 0.5 } };

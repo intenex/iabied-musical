@@ -294,7 +294,7 @@ const section: CinemaSection = {
     smallLight.position.set(SMALL_GLOW.x, SMALL_GLOW.y, 1.2);
     page.sheet.add(smallLight);
     // the wrench: beside the small rack in S1, then (S2b) it crosses the line by itself and the blue takes it (wrenchAt)
-    const wrench = buildWrench();
+    const wrench = buildWrench({ forged: true });
     wrench.scale.setScalar(WRENCH.s);
     page.sheet.add(wrench);
 

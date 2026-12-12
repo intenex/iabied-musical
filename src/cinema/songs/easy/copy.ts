@@ -38,7 +38,7 @@ export const INTRO = {
   slate: 'No. 01 · EASY CALL · OVERTURE',
   /** bottom-right timecode (~2.6–15.9 s); s = seconds, f = frame, both 2-digit */
   timecode: (s: string, f: string) => `TC 00:00:${s}:${f}`,
-  /** BOARD 23 (the header row): DEPARTURES lands on "Some" (~3.6 s) in cells 1-10, · THE FUTURE on "future" (~4.4 s) in cells 11-23 */
+  /** BOARD 23 (the header row): DEPARTURES lands in cells 1-10 on the opening's first clock tick after 0.55 s, · THE FUTURE on the next in cells 11-23 (intro.ts `HEAD_FIRST`; with `&introhead=0` on "Some" ~3.6 s and "future" ~4.4 s) */
   header: { departures: 'DEPARTURES', theFuture: ' · THE FUTURE' },
   /**
    * BOARD 8 (DEPARTS of the FLIGHT row): the forecast that almost holds,

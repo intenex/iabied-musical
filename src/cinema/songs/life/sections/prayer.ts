@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
 import { Hall, initDawn, hallGrade, hallWarm, hallPlace, HALL_U, wlLit, dawn, lampAt, lampColour } from '../../../heroes/wl-hall.ts';
+import { setHallLight } from '../../../heroes/wl-light.ts';
 import { Needle } from '../../../heroes/wl-stitch.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { WlFrame, FRAME } from '../../../heroes/wl-frame.ts';
@@ -155,9 +156,41 @@ const AIR = { sampler: 0.01, macro: 0.006 };
 const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8, reveal: false };
 /** how far the needle goes in on "not" (0..1: at 1 it slides out of sight; less keeps its eye and gold thread in view) */
 const PIERCE_MAX = 0.62;
-/** the gold I is couched as the thread is drawn through, from this point of the pull, and complete on the hit
- * (stitch.if = FRAME.ifSplit: the whole I; wl-e's final starts from the same constant) */
+/** the gold I is couched as the thread is drawn through, from this point of the pull (stitch.if ends at FRAME.ifSplit:
+ * the whole I; wl-e's final starts from the same constant). How fast: `I_COUCH` */
 const I_FROM_PULL = 0.5;
+/**
+ * P5, HOW THE GOLD I GOES ON (sweep 10 round 8; critic 8 defect 1: after 2.5 s of one slow stitch the whole outline of
+ * the letter's foot appeared as a couched cord in ONE frame, 238.90 to 238.93, and the fill in the next five: a pop in
+ * the calmest bar of the song). Now, at a hand's even pace:
+ *   the outline's cord, from `from` of the pull (the thread starting to draw) to the key change's hit: `line` =
+ *     [the share of its length this lens sees (down the foot's serif and along its base to the needle), the share of
+ *     that time it takes]; the rest of the letter's outline (out of frame) goes on in the time left;
+ *   then the fill, from the hit to `done` s before the cut to the final: `fill` = [the share of the fill's work this
+ *     lens sees (the gold laid row by row across the foot, then couched down), the share of that time it takes].
+ * Per aspect [16:9, 9:16] (the tall frame sees more of the letter). `on: false` (or `--q "&wlcouch=0"`) = the old
+ * 0.37 s, outline and fill whole on the hit. A/B: `--q "&wlcouch=from,lineNear,lineSlow,fillNear,fillSlow,done"`.
+ */
+const I_COUCH = (() => {
+  const d = { on: true, from: 0.2, line: [[0.09, 0.7], [0.09, 0.7]], fill: [[0.6, 0.85], [0.6, 0.85]], done: 0.1 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlcouch') : null;
+  if (q === '0') d.on = false;
+  else if (q) {
+    const v = q.split(',').map(Number);
+    if (Number.isFinite(v[0])) d.from = v[0];
+    if (Number.isFinite(v[1]) && Number.isFinite(v[2])) d.line = [[v[1], v[2]], [v[1], v[2]]];
+    if (Number.isFinite(v[3]) && Number.isFinite(v[4])) d.fill = [[v[3], v[4]], [v[3], v[4]]];
+    if (Number.isFinite(v[5])) d.done = v[5];
+  }
+  return d;
+})();
+/**
+ * P5's LIGHT IS HELD (sweep 10 round 8; critic 8 defect 2: in the shot's last 0.6 s the dawn's next step began, the
+ * frame darkened by an eighth and the hill's brown cord went black from the left under a hard shadow: a light change
+ * with no cause in the picture). The macro keeps the morning of its first frame ("But") to the cut; the final cuts in
+ * with the risen light. `hold: false` (or `--q "&wlmacrolight=0"`) = the live dawn.
+ */
+const MACRO_LIGHT = { hold: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlmacrolight') !== '0' };
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -178,6 +211,15 @@ function frameBox(cin: SectionCtx['cin'], c: THREE.Vector3, w: number, h: number
   return { pos: c.clone().addScaledVector(sampler.normal, d), target: c.clone(), d };
 }
 
+/** an even pace over the part in frame: the first `near` of the work over the first `slow` of the time, the rest after */
+const pace = (u: number, [near, slow]: number[]) => (u < slow ? (near * u) / slow : near + ((1 - near) * (u - slow)) / (1 - slow));
+/** the gold I's progress in P5, 0..1 of the letter (wl-frame: its outline over [0, FRAME.ifLine], then its fill) */
+function iCouch(ft: number, portrait: boolean) {
+  if (!I_COUCH.on) return seg(ft, T.nothing + I_FROM_PULL * (T.hit - T.nothing), T.hit);
+  const a = portrait ? 1 : 0;
+  if (ft < T.hit) return FRAME.ifLine * pace(seg(ft, T.nothing + I_COUCH.from * (T.hit - T.nothing), T.hit), I_COUCH.line[a]);
+  return FRAME.ifLine + (1 - FRAME.ifLine) * pace(seg(ft, T.hit, T.finalOn - I_COUCH.done), I_COUCH.fill[a]);
+}
 function shotAt(t: number) {
   if (t < T.may - CUT_LEAD) return 'P0';
   if (t < T.fade) return 'P1';
@@ -264,6 +306,9 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const P = cin.portrait;
     const d = hall.update(t, cin);
+    // the macro keeps the light of its first frame (MACRO_LIGHT): the dawn as it stood on "But", the air's motes live
+    const tl = shot === 'P5' && MACRO_LIGHT.hold ? T.but : t;
+    if (tl !== t) setHallLight(t, dawn(tl));
     // the sampler's picture light in the sampler's own shots (prayer-frame PICTURE_LIGHT; hall.update turned the lamp
     // off): a fixed power, set against the hall's light at "May"
     const pic = PICTURE_LIGHT.on && shot !== 'P0' && shot !== 'P5';
@@ -279,7 +324,7 @@ const section: CinemaSection = {
     sampler.work.update(ft);
     frame.update(t, {
       // the gold I couched in time-lapse as the thread is drawn taut, whole on the hit (E's final starts from FRAME.ifSplit)
-      stitch: { if: shot === 'P5' ? FRAME.ifSplit * seg(ft, T.nothing + I_FROM_PULL * (T.hit - T.nothing), T.hit) : 0 },
+      stitch: { if: shot === 'P5' ? FRAME.ifSplit * iCouch(ft, P) : 0 },
       macro: shot === 'P5' ? 1 : 0,
       needle: shot === 'P5' ? { mode: 'pierce', pierce: PIERCE_MAX * ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
     });
@@ -421,7 +466,7 @@ const section: CinemaSection = {
       : shot === 'P4' ? { p: lab.face(), n: lab.normal(), k: 1, key: 0.5 }
       : shot === 'P5' ? { p: frame.anchor('ifStart'), n: frame.normal(), key: 0.62 }
       : { p: sampler.centre, n: sampler.normal, key: 0.62 };
-    hallGrade(cin, t, { meter, exposure: shot === 'P2' ? LAPSE_EXPOSURE : 1 });
+    hallGrade(cin, tl, { meter, exposure: shot === 'P2' ? LAPSE_EXPOSURE : 1 });
     if (shot === 'P0' || shot === 'P4') labelGrade(cin);
     void d;
     void dawn;

@@ -111,6 +111,10 @@ const CABINET = {
  *  "DANGER" barely legible) and the cabinet's front, under the title, got no light at all. 9:16 hangs no lamp over
  *  DANGER ABOVE (its AI CHIPS? lamp hangs under that plate) */
 const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
+/** WHY CHIPS (round 8, fourth stretch; critic 4 and 8): the AI CHIPS? plate reads AI CHIPS? in its black band (as the
+ *  DANGER plate's red one) with MORE CHIPS = A SMARTER AI (copy.ts V2.chipsWhy) under it, so a viewer who never read
+ *  the book learns why the sum counts chips. `?chipswhy=0` = the one-line plate */
+const CHIPS_WHY = !(typeof location !== 'undefined' && location.search.includes('chipswhy=0'));
 /** 16:9: two small caged lamps on short arms off the cabinet's face just under its top, the arm's wall plate on the
  *  face (WorkLamp's arm is 0.32 × its scale long), at `x` (× its width) from its centre, so its front reads as painted steel (the plates' lamps hang too high and too far
  *  forward to reach it, and the title and the Nixies stand behind its face). `scale` the lamp's size, `power` its light,
@@ -119,6 +123,11 @@ const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
 const CAB_LAMP = { x: 0.27, drop: 0.1, scale: 0.5, power: 0.55, lag: 0.12 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
+/** THE SCIENTIST'S STAND (round 8, fourth stretch; critic 4's AAA 5a, the half left: an outline with no frame floated
+ *  on the roof). A rooftop sign's steel: a dark base plate under his feet (`w` x `d`, `h` thick) and a post behind him
+ *  up to his shoulders (`post` m tall, `back` m behind the tubes), a short crossbar there, as the company signs'
+ *  raceways stand. It doesn't move; his arms move in front of it. `?scistand=0` = no stand */
+const SCI_STAND = { on: !(typeof location !== 'undefined' && location.search.includes('scistand=0')), w: 0.62, d: 0.34, h: 0.05, post: 1.45, back: 0.1, bar: 0.5 };
 /** W3, the scientist's mirror image in the wet roof (sweep 10, round 7; critic 4's AAA 5a: "a fan of white speckle, not
  *  a stretched, broken mirror of the figure"). The figure stands on the roof, a metre from its own image, and two
  *  things of the roof's look scattered its thin outline into dots: the tar's grain pushes the mirror about by up to
@@ -159,6 +168,7 @@ let security: NeonSign;
 let securityIds: number[][] = [];
 let arrows: ReturnType<typeof arrowSign>[] = [];
 let scientist: Figure;
+let sciStand: THREE.Group | null = null;
 let nixie: NixieRow;
 let plateL: EnamelPlate;
 let plateR: EnamelPlate;
@@ -410,7 +420,7 @@ const section: CinemaSection = {
     const plateH = stack ? L.nixieH * 1.3 : L.nixieH * 1.25;
     plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: plateH, seed: 31, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: PLATE_LAMP.danger });
     // (stacked, the lower plate's lamp hangs under it, clear of the Nixies)
-    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: PLATE_LAMP.chips, lampSide: stack ? 'bottom' : undefined });
+    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', ...(CHIPS_WHY ? { head: V2.plateAfter, lines: [V2.chipsWhy] } : { lines: [V2.plateAfter] }), width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: PLATE_LAMP.chips, lampSide: stack ? 'bottom' : undefined });
     let top: number;
     if (stack) {
       // DANGER ABOVE on a bracket over the Nixies; AI CHIPS? on the cabinet's face under them
@@ -456,6 +466,20 @@ const section: CinemaSection = {
     });
     scientist = new Figure({ role: 'scientist', seed: 101, poses: ['stand', 'shrug', 'pointL'] });
     ctx.group.add(scientist.group);
+    if (SCI_STAND.on) {
+      const S = SCI_STAND;
+      const sm = ldSurface({ color: '#15171c', rough: 0.45, wet: 0.5, grit: 5 });
+      const stand = (sciStand = new THREE.Group());
+      const add = (g: THREE.BufferGeometry, x: number, y: number, z: number) => {
+        const m = new THREE.Mesh(g, sm);
+        m.position.set(x, y, z);
+        stand.add(m);
+      };
+      add(new THREE.BoxGeometry(S.w, S.h, S.d), 0, S.h / 2, 0);
+      add(new THREE.BoxGeometry(0.045, S.post, 0.045), 0, S.h + S.post / 2, -S.back);
+      add(new THREE.BoxGeometry(S.bar, 0.04, 0.04), 0, S.h + S.post - 0.02, -S.back);
+      ctx.group.add(stand);
+    }
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -519,7 +543,11 @@ const section: CinemaSection = {
     // (9:16 W4 is close on the stacked reading with the scientist out of frame but his pointing arm, a bright squiggle
     //  over the DANGER plate's corner: sweep 9, critic #8. He stays in W3 and in 16:9's W4)
     scientist.group.visible = onRoof && !(cin.portrait && shot === 'W4');
-    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front) }, strikeAt: T.no - Math.max(0.1, W3_PRELIT) });
+    if (sciStand) {
+      sciStand.visible = scientist.group.visible;
+      sciStand.position.set(L.x + L.w / 2 + SCI.side, 0, L.z + SCI.front);
+    }
+    scientist.update(cin, t, { ft, pose: sciMove.pose, motion: sciMove.motion, at: { pos: new THREE.Vector3(L.x + L.w / 2 + SCI.side, SCI_STAND.on ? SCI_STAND.h : 0, L.z + SCI.front) }, strikeAt: T.no - Math.max(0.1, W3_PRELIT) });
 
     // ---- the camera
     const A = row[1].ladder.rungFrame(0).pos;

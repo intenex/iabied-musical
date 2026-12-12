@@ -518,10 +518,73 @@ export class FtCounter {
 
 // ---------------------------------------------------------------- the wrench
 /** a 15 cm chrome combination wrench (cm): long axis +x, centred, flat in the x-y plane... lying flat: thickness along z */
-export function buildWrench() {
+/**
+ * The wrench as forged steel (sweep 10 round 8, third stretch; critic 8's AAA gap 5): `buildWrench({ forged: true })`
+ * gives a darker, satin steel with a forging's mottle at two scales, a polished band where the jaw and ring were ground,
+ * and the size stamped into the shank (`FT_GAP.wrenchStamp` in copy.ts), in place of the smooth unmarked chrome.
+ * Only PRE's wrench asks for it (v2's in space stays chrome). Every mark is drawn from a fixed seed: the same pixels on
+ * every load. `on` false = the chrome (`&forged=0`).
+ */
+export const FORGED = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('forged') === '0'),
+  color: 0xa9adb3,
+  roughness: 0.36,
+  mottle: 0.22,
+};
+function forgedTex(stamp: string | null) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  // roughness: mid grey, a forging's mottle at two scales (seeded), a ground band at each end
+  let seed = 1301;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#8a8a8a';
+  g.fillRect(0, 0, 1024, 128);
+  for (let i = 0; i < 900; i++) {
+    const x = rnd() * 1024, y = rnd() * 128, r = 2 + rnd() * 14, v = Math.round(110 + (rnd() - 0.5) * 255 * FORGED.mottle * 2);
+    g.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    g.beginPath();
+    g.ellipse(x, y, r * 1.8, r, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 260; i++) {
+    const y = rnd() * 128;
+    g.fillStyle = `rgba(${rnd() < 0.5 ? 60 : 170},${rnd() < 0.5 ? 60 : 170},${rnd() < 0.5 ? 60 : 170},0.12)`;
+    g.fillRect(rnd() * 1024, y, 30 + rnd() * 160, 1);
+  }
+  if (stamp) {
+    // the stamped size, pressed in: darker and rougher letters
+    g.fillStyle = '#e6e6e6';
+    // (turned half round: the wrench lies turned π on the page, so the face the lens sees carries the cap's uv upside down)
+    g.save();
+    g.translate(1024, 128);
+    g.scale(-1, -1);
+    drawFitted(g, fitText(g, stamp, { x: 140, y: 30, w: 744, h: 72 }, { id: 'try/wrench-stamp', family: 'Martian Mono', weight: 600, maxSize: 56, minSize: 14, tracking: 0.12, align: 'center', valign: 'middle', upper: true, padding: 2 }));
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+function forgedMat(stamp: string | null, x0: number, x1: number, y0: number, y1: number) {
+  const rough = forgedTex(stamp);
+  // ExtrudeGeometry's caps carry the shape's own x, y as uv: map that box onto the canvas
+  rough.repeat.set(1 / (x1 - x0), 1 / (y1 - y0));
+  rough.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0));
+  const m = new THREE.MeshPhysicalMaterial({ color: FORGED.color, metalness: 1, roughness: 1, roughnessMap: rough, bumpMap: rough, bumpScale: -0.6 });
+  m.roughness = FORGED.roughness * 2.2;
+  m.envMapIntensity = 1.0;
+  return m;
+}
+export function buildWrench(o: { forged?: boolean } = {}) {
   const g = new THREE.Group();
-  const chrome = new THREE.MeshPhysicalMaterial({ color: 0xe6e8ec, metalness: 1, roughness: 0.12, clearcoat: 0.3 });
-  chrome.envMapIntensity = 1.0;
+  const chromeM = new THREE.MeshPhysicalMaterial({ color: 0xe6e8ec, metalness: 1, roughness: 0.12, clearcoat: 0.3 });
+  chromeM.envMapIntensity = 1.0;
+  const forged = !!o.forged && FORGED.on;
+  const chrome = forged ? forgedMat(null, -1.5, 1.5, -1.5, 1.5) : chromeM;
+  const shankMat = forged ? forgedMat(FT_GAP.wrenchStamp, -5.2, 5.0, -0.55, 0.55) : chromeM;
   // the shank: a tapered, slightly dished bar
   const sh = new THREE.Shape();
   sh.moveTo(-5.2, -0.55);
@@ -529,7 +592,7 @@ export function buildWrench() {
   sh.lineTo(5.0, 0.42);
   sh.lineTo(-5.2, 0.55);
   sh.closePath();
-  const shank = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.38, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 3 }), chrome);
+  const shank = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.38, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 3 }), shankMat);
   shank.position.z = -0.19;
   g.add(shank);
   // the open end (left): a C-shaped head, its jaw opening to the left (cut into the outline: a hole that

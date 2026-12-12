@@ -62,6 +62,12 @@ const WHEN = { land: 27, tgtY: 30, creep: 0.04 };
 const LEAD2 = 0.2;
 /** C3: the cut-in on the north end (fov deg) and the target's height */
 const WHO_FOV = { land: 15, port: 30, tgtY: 20, drift: 0.6 };
+/**
+ * C3, 16:9: the tiers WHO? and US stand in on the north end (0 = the lower tier, 1 = the middle, 2 = the balcony),
+ * as pre2's WHO_TIERS does on the far stand: across all three the fascia ran through the word's top (sweep 10,
+ * round 8, the critic's row 12). 9:16 letters both in seat space and is untouched. `&sdwho1=0`: all three.
+ */
+const WHO1_TIERS = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('sdwho1') === '0'), bands: [0, 1] };
 /** C3: WHO? wipes in this long after "If" (s); C4 starts this long before "who?"; US lands this long after it */
 const WHO_AT = 0.06;
 const US_CUT = 0.32;
@@ -360,8 +366,8 @@ const section: CinemaSection = {
     W = await CWorld.create(ctx, 'pre1', { seatCard: true });
     PIC = {
       when: wordPic(W.cards, ST.NORTH, C_PRE1.when, { id: 'pre1/when', ink: INK.red, bg: INK.white, words: !P }),
-      who: wordPic(W.cards, ST.NORTH, C_PRE1.who, { id: 'pre1/who', ink: INK.white, bg: INK.black, words: !P }),
-      us: wordPic(W.cards, ST.NORTH, C_PRE1.us, { id: 'pre1/us', ink: INK.white, bg: INK.red, words: !P }),
+      who: wordPic(W.cards, ST.NORTH, C_PRE1.who, { id: 'pre1/who', ink: INK.white, bg: INK.black, words: !P, bands: WHO1_TIERS.on && !P ? WHO1_TIERS.bands : undefined }),
+      us: wordPic(W.cards, ST.NORTH, C_PRE1.us, { id: 'pre1/us', ink: INK.white, bg: INK.red, words: !P, bands: WHO1_TIERS.on && !P ? WHO1_TIERS.bands : undefined }),
       earth: earthPic(W.cards, ST.FAR_ROUND, { lon0: EARTH.lon0, lat0: EARTH.lat0, r: EARTH.r }),
     };
     if (P) {

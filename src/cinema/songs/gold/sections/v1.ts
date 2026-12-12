@@ -85,8 +85,12 @@ const PEOPLE_TURN = { left: -0.25, right: -0.15 };
  * the reader's note by the PROTONS window ("The colour changes. The atom doesn't."): it writes over `dur` s from the
  * first "close" and stays whole to the cut ("And if you fail?"), at `size` in a box `h` cm tall. (sweep 9, critic #5:
  * it started on "feel" at 0.5 and was still writing a frame before the cut, so the film's key line never stood whole)
+ * `up` (cm) raises it toward the card's foot (sweep 10 round 8, critic 8 defect 5: its second row sat in the dark at the
+ * frame's foot in 16:9's "I'm close!" shot, 29-31.6; at 1.2 it crowds the card). `&noteup=0`: as before
  */
-const PNOTE = { dur: 1.3, size: 0.64, h: 2.0 };
+const NOTE_UP = 0.8;
+const NOTE_UP_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('noteup') : null;
+const PNOTE = { dur: 1.3, size: 0.64, h: 2.0, up: NOTE_UP_Q === null ? NOTE_UP : Number(NOTE_UP_Q) };
 const SLIP_SCALE = 0.7;
 /**
  * THE CAMERA (polish pass: hold, or one slow move; cut between details, never whip). Cuts land this long before
@@ -115,6 +119,8 @@ const PEOPLE_GLIDE = 3.6;
  * them (at 10 the desk reads as a lit olive floor, not a mirror; 2.5 is barely there).
  */
 const PAIR_ROOM = { room: 4, roomP: 3 };
+/** `&bones=0`: the scroll changes place on the cut to the two-shot, inside "bones!" (as before round 8) */
+const BONES_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bones') === '0';
 const PAIR_ROOM_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pairroom') === '0';
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
@@ -240,7 +246,7 @@ const section: CinemaSection = {
     rig.dial.turn(V.close2 + DIAL.soClose[1] * 0.5, V.close2 + DIAL.soClose[1] * 1.2, 3.0);
     // the reader's note under the PROTONS window
     const pw = rig.protons.at('caption');
-    ws.right.note(SHARED.protons.note, { x: Math.min(9.0 - 7.6, pw.x - 3.8), y: Math.max(-9.9, Math.min(pw.y - 0.9, -8.6)), w: 7.6, h: PNOTE.h }, { t0: V.close, t1: V.close + PNOTE.dur, size: PNOTE.size, lines: 2, align: 'center' });
+    ws.right.note(SHARED.protons.note, { x: Math.min(9.0 - 7.6, pw.x - 3.8), y: Math.max(-9.9, Math.min(pw.y - 0.9, -8.6)) + PNOTE.up, w: 7.6, h: PNOTE.h }, { t0: V.close, t1: V.close + PNOTE.dur, size: PNOTE.size, lines: 2, align: 'center' });
 
     // the brother at his furnace, the sister printed in the doorway until she stands up
     brother = new GdFigure({ role: 'brother', variant: 0, facing: 1, height: WS.brother.h });
@@ -400,14 +406,18 @@ const section: CinemaSection = {
     const band = (f: GdFigure) => ({ ...BOOK, scale: pt ? 0.9 : 0.8, ...bandLook(ctx.cin, f, { maxWidth: pt ? 0.86 : 0.42 }) });
     // 9:16, the brother at the foot of his furnace: the scroll goes up over the wall, clear of the fire
     const tPair = V.ifYouFail - CUT.pair, tWont = V.wont - CUT.wont;
-    if (pt && t < tPair) return { ...BOOK, scale: 0.9, place: 0.1 };
+    // (sweep 10 round 8, critic 8 defect 8) the cut to the two-shot falls 0.03 s before "bones!" ends: the scroll keeps
+    // the place the line was sung in until the word has ended (look.ts `AFTER_LINE`), so the line leaves at the top and
+    // her small scroll starts empty (it was re-set as a small three-row block by her head while it faded, 31.67-31.77)
+    const tPairL = BONES_OLD ? tPair : Math.max(tPair, V.bonesEnd + AFTER_LINE);
+    if (pt && t < tPairL) return { ...BOOK, scale: 0.9, place: 0.1 };
     // the furnace shot: beside the brother; the dial, shelf and decree close-ups: low, wholly in frame (he's out of
     // shot); "I'm close!" over the dial and PROTONS: high, out of their way
     // (16:9: the first line's scroll sits low from the start, as it will over the dial after the cut on "brassy": it
     // never moves mid-line)
-    if (t > V.imClose - CUT.both && t < tPair) return { ...BOOK, scale: 0.8, place: 0.09 };
+    if (t > V.imClose - CUT.both && t < tPairL) return { ...BOOK, scale: 0.8, place: 0.09 };
     if (t < V.brassy - CUT.dial) return { ...BOOK, scale: 0.8, place: LINE1_PLACE };
-    if (t < tPair) return { ...BOOK, scale: 0.8, place: 0.9 };
+    if (t < tPairL) return { ...BOOK, scale: 0.8, place: 0.9 };
     if (t < tWont) return band(sister);
     // 9:16, his close: the scroll above his cap, never on it
     // 16:9, the wide of both: above his cap too (beside his mouth it was clamped in over his head)

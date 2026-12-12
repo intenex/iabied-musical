@@ -94,6 +94,12 @@ const MOVE = { reveal: 2.4, near: 1.2, wide: 1.2 };
 /** the cut from Fig. 6's close to Fig. 7 lands on the beat nearest this long before "size" (s; both aspects: in 16:9 an eased
  *  tilt down the right half ran at ~42 px a frame and left Fig. 7 only 1.1 s to be read) */
 const COMPARE_CUT_LEAD_P = 0.3;
+/** Fig. 7's wings at the cut (sweep 10, round 8): their print runs from this long (s) before the cut to Fig. 7 (not from
+ *  T.size - 0.55, about 0.3 s after it), but
+ *  they are hidden until the cut, so the cut lands on wings already part printed (16:9: the cut from Fig. 6 at 137.73 was
+ *  to a still-empty black plate for half a second). 9:16 keeps Fig. 6 in frame, so 0 there. `?wdfig7=0` = the old timing. */
+const FIG7_LEAD = { l: 0.27, p: 0 };
+const FIG7_LEAD_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdfig7') === '0');
 /** 16:9: from a close (Fig. 7's, the coils' push, h ≈ 4 plate units) out to the whole plate (h ≈ 12) for the swarm and for
  *  the plate complete: a cut on the beat (true), as between the other far framings; an eased 1.2 s zoom out ran at 55-70 px
  *  a frame (mv-1213). 9:16 keeps its eased moves (its closes are nearer the whole plate's size). */
@@ -774,7 +780,11 @@ function posePlate(t: number, ft = t) {
   // Fig. 7 the comparison
   // (the wings print once the cut to Fig. 7 has landed, not into the bottom of Fig. 6's close)
   const pwFrom = Math.max(T.size - 0.55, arrive('compare'));
-  const pw = sm(t, pwFrom, pwFrom + 0.8);
+  // FIG7_LEAD: the print starts `lead` before, the wings show from pwFrom (the cut) on
+  // (on the frame's time, as the cut is: week.print does the same)
+  const lead = FIG7_LEAD_ON ? (cin_portrait ? FIG7_LEAD.p : FIG7_LEAD.l) : 0;
+  const cutAt = arrive('compare');
+  const pw = lead === 0 ? sm(t, pwFrom, pwFrom + 0.8) : ft >= cutAt ? sm(t, cutAt - lead, cutAt - lead + 0.8) : 0;
   const pc = sm(t, T.cells2 - 0.6, T.cells2 + 0.15);
   setPrint(bird.mats, pw);
   setPrint(plane.mats, pw);
