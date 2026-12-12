@@ -336,7 +336,7 @@ To retime one: change its `at` (a `BrTimes` key: a word found by its line's text
 C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.ts` (SeedThreads on the racks, SeedRiver down the bell aisle).
 | shot | starts | what | constants |
 |---|---|---|---|
-| F1 HOOK | start | crane down out of the roof to the tripod; `FINAL.hook` light-painted | `F1`, `F1_HOOK` |
+| F1 HOOK | start | crane down out of the roof to the tripod; `FINAL.hook` light-painted. **16:9 (round 8):** the hook stands whole in the dark between the rack tops (`F1_HOOK_STEP.origin`, `.height`: smaller and left of the aisle's centre; from the lens's place the right-hand racks hid everything after SIXTEEN HOU) and is written word by word with the singing, whole by "in" (`hookLine`, as ch1 and ch2); `&hook10=0` = as it was. After moving it check 203.6, 204.0 and 204.75 at full size: both S's whole | `F1`, `F1_HOOK`, `F1_HOOK_STEP` |
 | F2 LANGUAGE | line 2 − 0.1 | the new script across the glass, rack focus to INTERPRETED on "read" | `F2`, `F2_LINES` |
 | F3 ALARMS | line 3 − 0.1 | the long bell aisle (cross 1, both walls), ears turn on "listening", script + seeds pour toward us | `BELLS`, `F3`, `AISLE_LINES` |
 | F4 PASS | line 4 − 0.1 | close on one bell (nearest `F4.near`), script and seeds stream past | `F4` |

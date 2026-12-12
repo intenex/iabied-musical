@@ -10,7 +10,7 @@ import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED, FINAL, BR } from '../copy.ts';
 import { runClock, nightHour } from '../night.ts';
-import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { SeedThreads, SeedRiver } from './final-seeds.ts';
 import { caption, clockChip } from './br-hud.ts';
@@ -61,6 +61,26 @@ const DAWN = { hint: 0.12, end: 0.42 };
 const F1 = { l: { a: V(0.9, 1.35, -6.2), b: V(1.15, 1.55, -7.6), ta: V(0, 9.6, -22), tb: V(0, 2.7, -30), fov: 46 }, p: { a: V(0.7, 1.35, -5.8), b: V(0.9, 1.5, -7.0), ta: V(0, 9.8, -20), tb: V(0, 3.0, -30), fov: 66 } };
 /** (in 9:16 the hook is written on two lines, SIXTEEN over HOURS, so it fits the narrow frame) */
 const F1_HOOK = { origin: V(0, 5.2, -25), height: 1.45, portrait: { y: [6.3, 4.5], height: 1.35 } };
+/**
+ * F1's HOOK IN 16:9, WHOLE (round 8; the critic's defect 3). The final chorus never showed its title whole: from the
+ * lens's place right of the aisle the right-hand racks hid everything after "SIXTEEN HOU" (the hook is 16 m wide,
+ * centred on the aisle), and it was written as one string across the whole sung line, so even the part in view was
+ * not done until the cut. Now it stands a little smaller and further left, in the dark between the rack tops, whole
+ * in the frame, and it is written in step with the singing as ch1's and ch2's are (`hookLine`): SIXTEEN on
+ * "Sixteen", HOURS on "hours", whole by "in", a second before the cut.
+ *   origin, height   the 16:9 hook's centre and letter height (m); `F1_HOOK`'s are 9:16's and the before
+ * `on: false`, or `&hook10=0` on the studio URL, = as it was. 9:16 is not touched (SIXTEEN over HOURS on two rows,
+ * whole before its cut).
+ */
+const F1_HOOK_STEP = { on: true, origin: V(-1.9, 5.2, -25), height: 1.1 };
+let hookQ: boolean | undefined;
+function hookStepOn() {
+  if (hookQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hookQ = !(q && q.get('hook10') === '0');
+  }
+  return F1_HOOK_STEP.on && hookQ;
+}
 /** F2: low and left in the hall, through the script written across the glass to the panel's readout */
 const F2 = { l: { a: V(-1.7, 1.05, -7.6), b: V(-1.45, 1.1, -6.6), tgt: V(0.3, 1.95, 6.87), fov: 30 }, p: { a: V(-1.5, 1.05, -8.4), b: V(-1.3, 1.1, -7.4), tgt: V(0.3, 2.0, 6.87), fov: 46 } };
 /** F2: the script's lines across the glass (z, y of each line; body height; written from x0 toward −x = left to right on screen) */
@@ -209,7 +229,9 @@ function config(T: FinalTimes, aisleZ: number, portrait: boolean): WorldCfg {
           const t0 = T.l1 - 0.05 + (span * i) / all.length;
           return { text: w, t0, t1: t0 + span / all.length, origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
         })
-      : [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
+      : hookStepOn()
+        ? hookLine(FINAL.hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: F1_HOOK_STEP.origin, height: F1_HOOK_STEP.height })
+        : [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
     log: {
       // THE LOG's canonical program (sh-log.ts, be77c5f) already prints the modest theorems on line 7's "smart"
       // (− PRINT_LEAD) and RIEMANN HYPOTHESIS: NOT SOLVED on "won't", and assembles the morning report's tiles
