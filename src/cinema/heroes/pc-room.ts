@@ -406,8 +406,9 @@ export function softStrike(t: number, tStart: number, s: SoftStrike) {
  * (16:9) drew the reactor's curse panel with every name plate blank and a white smear across it (REACTOR, SPEED, NARROW
  * MARGINS, FEEDS ITSELF: each plate's colour canvas empty, its normal map garbage), once in five fresh loads; the frame
  * rendered again was whole (`out/review/mv10/14/r8/v/cold-crop-1-2.jpg`). A GPU canvas's pixels are not kept when Chrome
- * drops its GPU context; a CPU canvas has none to drop. Only `plateCanvas` and `plateRelief` ask for it (`mkCanvas`'s
- * `cpu`): every room canvas on the CPU (or No. 02's page-wide `andyet/canvas.ts`) took a cold page's first frame from
+ * drops its GPU context; a CPU canvas has none to drop. Every canvas that carries words asks for it (`mkCanvas`'s `cpu`):
+ * `plateCanvas`, `plateRelief`, the annunciator tiles, the meters' faces, the AI gauge bay, the WORSE stamp, the lit
+ * sign's three strips (round 8 second builder's stretch). Not the big painted surfaces (face, desk, floor, ceiling): every room canvas on the CPU (or No. 02's page-wide `andyet/canvas.ts`) took a cold page's first frame from
  * about 10-20 s to 200 s; the plates alone cost about 10-25 s once per page load.
  */
 const CPU_CANVAS = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cpu13') === '0');
@@ -613,7 +614,7 @@ function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg
 
 /** an annunciator tile: frosted glass with engraved letters, lit from behind */
 function tileCanvas(text: string, wPx: number, hPx: number, id: string) {
-  const [cv, c] = mkCanvas(wPx, hPx);
+  const [cv, c] = mkCanvas(wPx, hPx, CPU_CANVAS);
   c.fillStyle = '#FFFFFF';
   c.fillRect(0, 0, wPx, hPx);
   const r = fitText(c, text, { x: wPx * 0.06, y: hPx * 0.1, w: wPx * 0.88, h: hPx * 0.8 }, {
@@ -2470,7 +2471,7 @@ export class PcRoom {
     // chrome bezel, a cream scale behind glass, a black needle with a counterweight
     this.addMesh(new RoundedBoxGeometry(w, w * 0.86, 0.03, 3, 0.006), M.bakelite, g, 0, 0, 0.012);
     const ppm = 1400;
-    const [cv, c] = mkCanvas(w * ppm, w * 0.72 * ppm);
+    const [cv, c] = mkCanvas(w * ppm, w * 0.72 * ppm, CPU_CANVAS);
     const W = cv.width, H = cv.height;
     c.fillStyle = '#F1EEE4';
     c.fillRect(0, 0, W, H);
@@ -2820,7 +2821,7 @@ export class PcRoom {
     this.group.add(g);
     this.aiGaugeBay = g;
     const ppm = 1400, W = Math.round(A.w * ppm), H = Math.round(A.h * ppm);
-    const [cv, c] = mkCanvas(W, H);
+    const [cv, c] = mkCanvas(W, H, CPU_CANVAS);
     const X = (m: number) => W / 2 + m * ppm, Y = (m: number) => H / 2 - m * ppm, px = (m: number) => m * ppm;
     // the primer, sprayed in passes, a little mottled
     c.fillStyle = A.primer;
@@ -2997,7 +2998,7 @@ export class PcRoom {
     }
     let stamp: THREE.Mesh | undefined;
     if (ai) {
-      const [sc, c] = mkCanvas(420, 160);
+      const [sc, c] = mkCanvas(420, 160, CPU_CANVAS);
       c.strokeStyle = PC.red;
       c.fillStyle = PC.red;
       c.lineWidth = 12;
@@ -3036,8 +3037,8 @@ export class PcRoom {
     // the illuminated sign over both curse panels: SHARED.curses.caption (state.curseSign lights it)
     const sw = SEC * 2 - 0.1, sh = 0.17;
     // an opaque black face with the letters cut through it, lit from behind (they read even unlit)
-    const [scv, sctx] = mkCanvas(1400, 136);
-    const [ecv, ectx] = mkCanvas(1400, 136);
+    const [scv, sctx] = mkCanvas(1400, 136, CPU_CANVAS);
+    const [ecv, ectx] = mkCanvas(1400, 136, CPU_CANVAS);
     sctx.fillStyle = '#121110';
     sctx.fillRect(0, 0, 1400, 136);
     ectx.fillStyle = '#000';
@@ -3048,7 +3049,7 @@ export class PcRoom {
     ectx.fillStyle = '#ffffff';
     drawFitted(ectx, sr);
     // the same face with its letters at the face's tone (state.curseSignLetters 0): cut letters with no light behind them
-    const [dcv, dctx] = mkCanvas(1400, 136);
+    const [dcv, dctx] = mkCanvas(1400, 136, CPU_CANVAS);
     dctx.fillStyle = '#121110';
     dctx.fillRect(0, 0, 1400, 136);
     dctx.fillStyle = SIGN_DARK;
