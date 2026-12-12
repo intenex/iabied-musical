@@ -469,6 +469,16 @@ const G_SKY: Record<string, number> = { glow: 0.35, exposure: 0.7 };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cngsky') : null;
   if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in G_SKY) G_SKY[k] = Number(v); }
 }
+/** E1 / G, the pair's two inserts (sweep 10 round 8, critic AAA 2: murky, both birds soft): the nest's warm glow as a
+ *  low fill from screen left (`warm`, a small ember point light `side` m to the left of the pair, `front` m toward the
+ *  camera, `low` m under their heads, reach `reach` m) and the hill's cool camera-side fill (`cool`, Hill's `fill`), so
+ *  breasts and heads separate from the grass. `?cnpairlight=warm=0;cool=0` = before */
+const PAIR_LIGHT: Record<string, number> = { warm: 0.26, cool: 0.6, side: 0.5, front: 0.3, low: 0.06, reach: 2 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnpairlight') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in PAIR_LIGHT) PAIR_LIGHT[k] = Number(v); }
+}
+let pairWarm: THREE.PointLight;
 const G_CAM = { az: 0.82, dist: 1.35, distP: 1.55, up: 0.035, upP: 0.08, height: -0.035, fov: 26, fovP: 40, aperture: 0.014, push: 0.06 };
 /** where between the two birds the frame centres (0 = him, 1 = her); each shot's `up` / `upP` is how far above their heads it aims (fraction of dist) */
 const TWO_MIX = 0.5;
@@ -510,6 +520,10 @@ function twoShot(ctx: SectionCtx, C: typeof E1_CAM, u: number, focusOn: 'him' | 
   const tgt = c.clone().add(new THREE.Vector3(0, d * (cin.portrait ? C.upP : C.up), 0));
   const eye = focusOn === 'him' ? hill.him.eyeWorld() : hill.her.eyeWorld();
   cin.shot(pos, tgt, { fov: cin.portrait ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(eye) });
+  // the nest's warm glow, low from screen left (PAIR_LIGHT)
+  const left = new THREE.Vector3(Math.cos(C.az), 0, Math.sin(C.az));
+  pairWarm.position.copy(c).addScaledVector(left, PAIR_LIGHT.side).addScaledVector(dir, PAIR_LIGHT.front).add(new THREE.Vector3(0, -PAIR_LIGHT.low, 0));
+  pairWarm.intensity = PAIR_LIGHT.warm;
   // part the grass along the line of sight (the nearest blades stay as soft foreground)
   const clears = [0.25, 0.45, 0.65, 0.85].map((f) => ({ x: c.x + (pos.x - c.x) * f, z: c.z + (pos.z - c.z) * f, r: 0.08 + 0.1 * f, press: 0.9 }));
   return { pos, clears };
@@ -522,7 +536,7 @@ function shotE1(ctx: SectionCtx, t: number, sub: SubFrame) {
   const turn = smooth(seg(t, T.oh - 0.15, T.love2 + 0.2));
   hill.pose(cin, sub, { shot: 'E1', t, turn });
   const { pos, clears } = twoShot(ctx, E1_CAM, seg(t, starts().E1, starts().E2), 'her');
-  hill.pose(cin, sub, { shot: 'E1', t, turn, camAt: pos, clears });
+  hill.pose(cin, sub, { shot: 'E1', t, turn, camAt: pos, clears, fill: PAIR_LIGHT.cool });
   hillGrade(ctx);
 }
 
@@ -534,7 +548,7 @@ function shotG(ctx: SectionCtx, t: number, sub: SubFrame) {
   const sky = { glow: G_SKY.glow, exposure: G_SKY.exposure };
   hill.pose(cin, sub, { shot: 'G', t, hope, sky });
   const { pos, clears } = twoShot(ctx, G_CAM, seg(t, starts().G, starts().H), 'him');
-  hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos, clears, sky });
+  hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos, clears, sky, fill: PAIR_LIGHT.cool });
   hillGrade(ctx);
 }
 
@@ -614,6 +628,8 @@ const section: CinemaSection = {
     sets.town = town.group;
     await hill.ready;
     sets.hill = hill.group;
+    pairWarm = new THREE.PointLight(new THREE.Color(CN.ember), 0, PAIR_LIGHT.reach, 2);
+    hill.group.add(pairWarm);
     for (const g of Object.values(sets)) ctx.group.add(g);
   },
   hud(ctx, t) {
@@ -795,6 +811,7 @@ const section: CinemaSection = {
     const sub: SubFrame = t === sub0.t ? sub0 : { ...sub0, t };
     ctx.cin.scene.background = new THREE.Color(0x000000);
     const s = shotAt(t);
+    pairWarm.intensity = 0;
     if (s === 'A') return shotA(ctx, t, sub);
     if (s === 'B') return shotB(ctx, t, sub.frameT);
     if (s === 'D') return shotD(ctx, t);
