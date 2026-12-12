@@ -241,7 +241,9 @@ export interface RoomState {
   levers?: PerIndex;
   estop?: { guard?: number; press?: number; lit?: number };
   off?: number;
-  crt?: { power?: number; gain?: number };
+  /** `glass` 0..1: the tube's glass mirrors the hall's ceiling tubes (CRT_GLASS; default 0: none), × the tubes' own
+   *  level. `glassLamp`: a lamp beside the tube tints the glass: its colour × level, and where it is (room x, y, z) */
+  crt?: { power?: number; gain?: number; glass?: number; glassLamp?: { color: [number, number, number]; at: [number, number, number] } };
   chart?: { pens?: number[]; scroll?: number; light?: number; inks?: string[]; key?: number };
   specimen?: number;
   gaugeLight?: number;
@@ -1181,15 +1183,62 @@ export class CanvasPiece {
 }
 
 // ---------------------------------------------------------------- the CRT shader
+/**
+ * The CRT's glass as a dark mirror (state.crt.glass; sweep 10 round 8). A dead tube was a flat black rectangle, half of
+ * a 16:9 frame at the hook's door (90.8-97.6). A real faceplate is a section of a sphere, so the hall's two rows of
+ * ceiling fixtures hang in it as bent, broken bars that slide as the camera moves; a lamp beside the tube lays a faint
+ * tint on the side of the glass that faces it. All of it is computed from the camera and the room's own geometry
+ * (ROOM.tubes, ROOM.ceilY): no texture, nothing random.
+ *   radius   the faceplate's sphere (m): smaller = rounder, the bars sit lower and bend more
+ *   bar      a tube's level in the glass at the middle of the face (linear, × the hall's tubes' level × state.crt.glass)
+ *   soft     a bar's softness: [at the glass, per metre the reflected ray travels] (m on the ceiling)
+ *   ceiling  the lit ceiling round each row of fixtures, × `bar`
+ *   edge     how much stronger the mirror is at a grazing view (Fresnel)
+ *   lamp     the tint a lamp beside the tube lays on the glass (state.crt.glassLamp: its colour × level, its place)
+ */
+export const CRT_GLASS = { radius: 0.75, bar: 0.085, soft: [0.03, 0.02] as [number, number], ceiling: 0.3, edge: 3, lamp: 0.035 };
+const g4 = (n: number) => n.toFixed(4);
+const CRT_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vLocal; varying vec3 vCam;
+  void main(){ vUv = uv; vLocal = position; vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const CRT_FRAG = /* glsl */ `
   uniform sampler2D tMap; uniform float uPower, uGain, uTime;
-  varying vec2 vUv;
+  uniform float uGlass; uniform vec3 uGlassLamp; uniform vec3 uGlassLampAt;
+  varying vec2 vUv; varying vec3 vLocal; varying vec3 vCam;
+  // the room in the glass (CRT_GLASS): lengths in m, in the tube face's own frame (x right, y up, z out of the wall)
+  vec3 crtGlass(vec2 q){
+    vec2 p = q * vec2(${g4(ROOM.crt.w / 2)}, ${g4(ROOM.crt.h / 2)});
+    float R = ${g4(CRT_GLASS.radius)};
+    vec3 n = normalize(vec3(p / R, sqrt(max(1.0 - dot(p, p) / (R * R), 0.05))));
+    vec3 v = normalize(vLocal - vCam);
+    vec3 r = reflect(v, n);
+    float fres = 1.0 + ${g4(CRT_GLASS.edge)} * pow(1.0 - max(dot(-v, n), 0.0), 3.0);
+    vec3 col = vec3(0.0);
+    if (r.y > 0.02) {
+      float s = (${g4(ROOM.ceilY - 0.085 - (ROOM.faceCY + 0.08))} - vLocal.y) / r.y;
+      vec2 h = vLocal.xz + r.xz * s;
+      // fixtures every 1.6 m along the wall, a 1.22 m tube pair in each; two rows out from the wall
+      float along = abs(mod(h.x - ${g4(ROOM.tubes[0].x - ROOM.at.crt)} + 0.8, 1.6) - 0.8);
+      float len = 1.0 - smoothstep(0.56, 0.68, along);
+      float soft = ${g4(CRT_GLASS.soft[0])} + ${g4(CRT_GLASS.soft[1])} * s;
+      float z0 = h.y - ${g4(ROOM.tubes[0].z - 0.04)}, z1 = h.y - ${g4(ROOM.tubes[10].z - 0.04)};
+      float bars = exp(-pow((z0 - 0.055) / soft, 2.0)) + exp(-pow((z0 + 0.055) / soft, 2.0))
+                 + exp(-pow((z1 - 0.055) / soft, 2.0)) + exp(-pow((z1 + 0.055) / soft, 2.0));
+      float ceil = (exp(-pow(z0 / 0.5, 2.0)) + exp(-pow(z1 / 0.5, 2.0))) * (0.55 + 0.45 * len);
+      col += vec3(0.93, 0.98, 1.0) * ${g4(CRT_GLASS.bar)} * (bars * len + ceil * ${g4(CRT_GLASS.ceiling)}) * uGlass;
+    }
+    // a lamp beside the tube: its light on the side of the glass that faces it (the dust on a faceplate scatters it)
+    vec3 toL = uGlassLampAt - vec3(p, 0.0);
+    float facing = max(dot(n, normalize(toL)), 0.0);
+    col += uGlassLamp * ${g4(CRT_GLASS.lamp)} * facing * facing / (0.15 + dot(toL, toL));
+    return col * fres;
+  }
   void main(){
     // barrel curvature of the tube face
     vec2 q = vUv * 2.0 - 1.0;
     q *= 1.0 + 0.045 * dot(q, q);
     vec2 uv = q * 0.5 + 0.5;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(crtGlass(vUv * 2.0 - 1.0), 1.0); return; }
     vec3 c = texture2D(tMap, uv).rgb;
     // phosphor bleed: a soft halo from neighbours
     vec2 px = vec2(1.0 / 1024.0, 1.0 / 768.0);
@@ -1204,6 +1253,7 @@ const CRT_FRAG = /* glsl */ `
     float vig = smoothstep(1.25, 0.55, length(q));
     vec3 base = vec3(0.004, 0.012, 0.008);
     vec3 col = (base + c * scan * grille * uGain) * vig * uPower;
+    col += crtGlass(vUv * 2.0 - 1.0);
     gl_FragColor = vec4(col, 1.0);
   }`;
 const QUAD_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -1298,6 +1348,8 @@ export class PcRoom {
   private aiGaugeBay!: THREE.Group;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
+  /** the hall's tubes' mean level this frame (0..1), for the CRT's glass */
+  private tubeMean = 0;
   private signMapPale!: THREE.Texture;
   private signMapDark!: THREE.Texture;
   private anchors = new Map<string, THREE.Vector3>();
@@ -2723,8 +2775,8 @@ export class PcRoom {
     this.addMesh(bezelGeometry(C.w + 0.14, C.h + 0.14, C.w - 0.01, C.h - 0.01, 0.075, 0.035, 0.045, 0.008), M.bakelite, g, 0, 0, 0);
     this.addMesh(new THREE.PlaneGeometry(C.w + 0.02, C.h + 0.02), M.black, g, 0, 0, 0.004);
     this.crtMat = new THREE.ShaderMaterial({
-      uniforms: { tMap: { value: this.crt.texture }, uPower: { value: 1 }, uGain: { value: 1.6 }, uTime: { value: 0 } },
-      vertexShader: QUAD_VERT,
+      uniforms: { tMap: { value: this.crt.texture }, uPower: { value: 1 }, uGain: { value: 1.6 }, uTime: { value: 0 }, uGlass: { value: 0 }, uGlassLamp: { value: new THREE.Vector3() }, uGlassLampAt: { value: new THREE.Vector3(1, 0, 0) } },
+      vertexShader: CRT_VERT,
       fragmentShader: CRT_FRAG,
     });
     // a slightly domed tube face
@@ -3298,6 +3350,7 @@ export class PcRoom {
       colLevels[tb.col] += lv / 2;
       sum += lv;
     }
+    this.tubeMean = sum / ROOM.tubes.length;
     const fill = Math.max(0, s.fill ?? 1);
     for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area * fill;
     this.ceilGain.value = Math.max(0, s.ceilingGlow ?? 0) * CEIL_GLOW.gain;
@@ -3404,6 +3457,11 @@ export class PcRoom {
     this.crtMat.uniforms.uPower.value = clamp01(s.crt?.power ?? 1);
     this.crtMat.uniforms.uGain.value = s.crt?.gain ?? 1.6;
     this.crtMat.uniforms.uTime.value = t;
+    this.crtMat.uniforms.uGlass.value = clamp01(s.crt?.glass ?? 0) * this.tubeMean;
+    const gl = s.crt?.glassLamp;
+    (this.crtMat.uniforms.uGlassLamp.value as THREE.Vector3).set(gl?.color[0] ?? 0, gl?.color[1] ?? 0, gl?.color[2] ?? 0);
+    // the lamp's place in the tube face's frame (the face's centre is the room's (ROOM.at.crt, faceCY + 0.08, 0.04))
+    if (gl) (this.crtMat.uniforms.uGlassLampAt.value as THREE.Vector3).set(gl.at[0] - ROOM.at.crt, gl.at[1] - (ROOM.faceCY + 0.08), gl.at[2] - 0.04);
 
     // ---- chart
     const pens = s.chart?.pens ?? [0.5, 0.5];
