@@ -132,6 +132,8 @@ Each has a named constant at the top of its file and a URL flag that shows the b
   - `PARK_LABEL_DY_P` and `PARK_OUT_P` (`sections/v3.ts`, 128.4-130.3): the PARK pin's label hangs under its point (the other pins' stand 70 px above theirs), clear of the read-along's second row, and the pin fades out 0.6-0.3 s before the cut to shot C, before the crane carries its ring up beside "done". Look at 129.6, 130.0, 130.2.
   - `ENDCARD_IN_P` (`sections/chorus.ts`, 186.9-189.1): the stamped card on its stand comes 0.06 in from the left edge. More than about 0.08 brings its corner to the new queen's crown. Look at 187.4 and 188.8.
 
+- **The three minds stand on stage boards (`&ghfloor=0` = before; 147.6-159.1, both aspects):** `FLOOR` (`sections/bridge-minds.ts`): the floor under the three tables was near-black paper (`before`), so the spots' pools and the tables' shadows did not show. `color`: the boards (dark, so the floor still falls to black before the read-along); `seam`: the gaps between boards, running to the footlights (`color`, `width`, `pitch` in metres; pitch 0 = none). Lighter boards show more of the stage but come up under the lyric in the high shots (153.4-159.1): look at 151.8, 154.5 and 157.5 in both aspects, and at a clip (the seams are thin lines under a moving camera). Not built: a soft wash that carries the floor down to the footlights in the wides.
+
 ## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
 
 Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).

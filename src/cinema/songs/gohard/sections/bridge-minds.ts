@@ -54,6 +54,12 @@ const SPOT_POWER = 30;
 const BACKDROP = { r: 1.05, y: 1.3, z: -1.25, colors: [PAL.mustard, PAL.cream, PAL.teal] };
 /** the haze in each beam */
 const BEAM_AMT = 0.025;
+/** sweep 10 round 8: the stage floor under the three tables. It was near-black paper (`before`), so the spots' pools
+ *  and the tables' shadows did not show and the minds stood in a void. `color`: dark stage boards that take each
+ *  spot's pool; `seam`: the gaps between the boards (running to the footlights): colour, width and pitch (m), 0 pitch
+ *  = none. `&ghfloor=0` shows the before */
+const FLOOR_ON = !(typeof location !== 'undefined' && /[?&]ghfloor=0(&|$)/.test(location.search));
+const FLOOR = { before: '#0E0C0B', color: '#3A2B1F', seam: { color: '#120D09', width: 0.012, pitch: 0.42 } };
 
 export interface Mind {
   root: THREE.Group;
@@ -266,8 +272,17 @@ function kid(seed: number) {
 export function buildMinds(font: BlockFont, parent: THREE.Group, T: BridgeTimes, sub: BlockFont): MindsSet {
   const group = new THREE.Group();
   parent.add(group);
-  const floor = floorSheet(rectPts(16, 10, 0, -1), 0.02, '#0E0C0B', { seed: 901, ragAmp: 0, tile: 1.6, castShadow: false });
+  const floor = floorSheet(rectPts(16, 10, 0, -1), 0.02, FLOOR_ON ? FLOOR.color : FLOOR.before, { seed: 901, ragAmp: 0, tile: 1.6, castShadow: false });
   group.add(floor);
+  if (FLOOR_ON && FLOOR.seam.pitch > 0) {
+    // the boards' gaps: thin dark strips just over the floor, front to back
+    const n = Math.floor(8 / FLOOR.seam.pitch);
+    for (let k = -n; k <= n; k++) {
+      const seam = floorSheet(rectPts(FLOOR.seam.width, 10, (k + 0.5) * FLOOR.seam.pitch, -1), 0.001, FLOOR.seam.color, { seed: 950 + k, ragAmp: 0, castShadow: false });
+      seam.position.y = 0.0015;
+      group.add(seam);
+    }
+  }
   const back = cutSheet(rectPts(16, 6, 0, 3), 0.02, '#141110', { seed: 902, ragAmp: 0, castShadow: false });
   back.position.z = -2.2;
   group.add(back);
