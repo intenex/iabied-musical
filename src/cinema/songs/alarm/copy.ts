@@ -90,10 +90,12 @@ export const SHARED = {
    */
   estimates: {
     head: 'THE CHANCE AI KILLS EVERYONE, IN THEIR OWN WORDS',
+    /* (round 8, critic 8's defect 8) `short`: the speaker in three or four words, for chorus 1's slide (on screen 3.6 s); the
+       finale's easel keeps `who` */
     rows: [
-      { n: '10%', who: 'an Oxford philosopher who studies threats to humanity (and he assumes we get our act together)' },
-      { n: 'AT LEAST 10%', who: 'the godfather of AI, a Nobel Prize winner, to governments' },
-      { n: '1 IN 5', who: 'AI company bosses, about the AI they are building' },
+      { n: '10%', who: 'an Oxford philosopher who studies threats to humanity (and he assumes we get our act together)', short: 'an Oxford philosopher' },
+      { n: 'AT LEAST 10%', who: 'the godfather of AI, a Nobel Prize winner, to governments', short: 'the godfather of AI' },
+      { n: '1 IN 5', who: 'AI company bosses, about the AI they are building', short: 'AI company bosses' },
     ],
     /** the sober slide (ch2) */
     scale: 'FOR SCALE: A ROCKET THAT CARRIES PEOPLE BLOWS UP ABOUT 1 TIME IN 100.',

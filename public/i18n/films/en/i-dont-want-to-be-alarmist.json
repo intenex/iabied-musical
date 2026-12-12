@@ -1860,6 +1860,42 @@
    }
   },
   {
+   "s": "an Oxford philosopher",
+   "copy": "SHARED.estimates.rows[0].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "the godfather of AI",
+   "copy": "SHARED.estimates.rows[1].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "AI company bosses",
+   "copy": "SHARED.estimates.rows[2].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ]
+  },
+  {
    "s": "FOR SCALE: A ROCKET THAT CARRIES PEOPLE BLOWS UP ABOUT {n} TIME IN {n}.",
    "copy": "SHARED.estimates.scale",
    "drawn": true,
