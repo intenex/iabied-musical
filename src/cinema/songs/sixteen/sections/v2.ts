@@ -63,6 +63,24 @@ import { caption, tag, readout, gradND } from './v2-hud.ts';
 // ---------------------------------------------------------------- tweakables
 /** cut leads (s before the word the next shot opens on; G cuts 0.3 s AFTER the second "Half", so the open locks hold) */
 const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: -0.3 };
+/**
+ * B → C IN 16:9, THREE FRAMES SOONER (round 8; the critic's defect 6). A ribbon of the script glows out of focus across
+ * the guard's brass horn at the frame's top left and ends at 123.88 s; the cut to the poster came at 124.00 (`CUT.C`
+ * before "But"), so the horn stood as a dark shape for the last three frames: a flick before the cut. The cut comes
+ * `lead` s before "But" now, on the ribbon's last frame. Only those three frames change: the poster's creep and the
+ * read-along's change of place still start at `CUT.C` before "But" (the poster rests and the old line keeps its place
+ * until then). `on: false`, or `&horn10=0` on the studio URL, = `CUT.C` (as it was). 9:16 is not touched (the ribbon is
+ * outside its frame).
+ */
+const CUT_C_L = { on: true, lead: 0.2 };
+let hornQ: boolean | undefined;
+function cutC(portrait: boolean) {
+  if (hornQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hornQ = !(q && q.get('horn10') === '0');
+  }
+  return CUT_C_L.on && hornQ && !portrait ? CUT_C_L.lead : CUT.C;
+}
 /** E2a: the creep toward the MONITOR tile, as a share of the lens-to-aim distance, eased over the shot (minimum jerk:
  *  it rests at both cuts; it was a linear creep that ran on to "all" and so started and ended the shot moving) */
 const E2A_PUSH = 0.1;
@@ -229,10 +247,10 @@ interface State {
 }
 const ST = new WeakMap<SectionCtx, State>();
 
-function shotAt(T: V2Times, t: number): Shot {
+function shotAt(T: V2Times, t: number, P: boolean): Shot {
   if (t < T.db[2]) return 'A1';
   if (t < T.db[4]) return 'A2';
-  if (t < T.but - CUT.C) return 'B';
+  if (t < T.but - cutC(P)) return 'B';
   if (t < T.now - CUT.D) return 'C';
   // (sweep 9: D holds to "He", not "overnight": the analogy's caption and its two tags had 1.8 s on the chart)
   if (t < T.he - CUT.E1) return 'D';
@@ -336,7 +354,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const t = sub.t;
-    const shot = shotAt(T, sub.frameT);
+    const shot = shotAt(T, sub.frameT, P);
     const inStorm = shot === 'D';
     S.hall.group.visible = !inStorm;
     S.log.group.visible = !inStorm;
@@ -429,6 +447,8 @@ const section: CinemaSection = {
         const k3 = T.yesterday - POSTER_CUT;
         const ph = sub.frameT < k2 ? 0 : sub.frameT < k3 ? 1 : 2;
         const [p0, p1] = ph === 0 ? [T.but - CUT.C, k2] : ph === 1 ? [k2, k3] : [k3, T.now - CUT.D];
+        // (the first framing's creep still starts at `CUT.C` before "But": with 16:9's earlier cut, `CUT_C_L`, it rests for
+        // the three frames before that, and every frame from the old cut on is as it was)
         const u = glide(seg(t, p0, p1));
         // a panel close-up sits high in frame, its caption clear of the lyric line
         const drop = V(0, P ? -POSTER_PANEL_P.drop : -0.065, 0);
@@ -577,7 +597,7 @@ const section: CinemaSection = {
     const { T } = S;
     const cin = ctx.cin;
     const P = cin.portrait;
-    const shot = shotAt(T, t);
+    const shot = shotAt(T, t, P);
     // bright paper under the lyric line (the poster, the woodcut and chart, the printout): a grad filter
     // (the poster's own lettering sits under the lyric line, so its grad is heavier)
     // a graduated ND under the read-along where it lies on bright paper or a lit panel (E2a: the light serif on the pale
@@ -620,7 +640,10 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const S = ST.get(ctx);
     const P = ctx.cin.portrait;
-    const shot = S ? shotAt(S.T, t) : 'A1';
+    const shot = S ? shotAt(S.T, t, P) : 'A1';
+    // 16:9's earlier cut to the poster (`CUT_C_L`): the old line keeps B's place for the three frames to the old cut
+    // time, so it does not hop down the frame for a tenth of a second before the new line comes in
+    if (S && shot === 'C' && t < S.T.but - CUT.C) return { ...VOICES, place: P ? 0.84 : 'low' };
     if (shot === 'D') return { ...VOICES, place: P ? 0.86 : 0.88 };
     // C: 16:9 on the poster's blank band (panel closes) / the wall under it (the whole poster), POSTER_L
     if (shot === 'C') return { ...VOICES, place: P ? 0.84 : POSTER_L.place };

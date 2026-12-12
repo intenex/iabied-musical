@@ -274,7 +274,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 The house caption look (film-edge strip, edge-print yellow) is `heroes/sh-caption.ts` (builder D): `drawCaption(cin, text, { id, y, x?, w?, align?, a? | t,tIn,tOut, frame?, size?, lines?, glow? })`, `drawTag(cin, text, x, y, { id, a?, tx?, ty?, size?, color?, align? })`, `captionFade`, `CAPTION`. Words stay in each caller's copy block.
 
 ### Recipes
-- **Move a cut:** `CUT` at the top of v2.ts (seconds before the word the next shot opens on).
+- **Move a cut:** `CUT` at the top of v2.ts (seconds before the word the next shot opens on). **16:9's cut to the poster is three frames sooner (round 8):** `CUT_C_L.lead` (0.2 s before "But", 123.88; `CUT.C` is 9:16's and the before): a ribbon of script that glows across the guard's horn ends there, and the horn was a dark shape for the last three frames before the old cut. The poster's creep and the read-along's change of place still start at `CUT.C`, so only 123.90-123.97 change. `&horn10=0` = as it was.
 - **Change a caption or label:** `copy.ts` `V2` (the poster, woodcut and chart are SETUP: reload the page).
 - **Slow or speed the drift of Sable's script:** `ERA` keys in v2.ts (era 0 = round blue, 1 = branched violet); the close-up's three lines have their own eras in `HERO.lines` (v2-stream.ts).
 - **Denser or sparser notes:** `STREAM.every` / `everyGuard` / `body` / `letterDur` (v2-stream.ts).
