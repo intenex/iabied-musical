@@ -96,8 +96,11 @@ export const BOARDS = {
 export const V2A = {
   /** the woodcut banderole over the forge, from the section's start ("Send a fridge a thousand years back") */
   title: 'A THOUSAND YEARS AGO',
-  /** "blueprints to the forge": a callout on the blueprint's empty title block (src: book, "no explanation") */
+  /** "blueprints to the forge": a callout on the empty cell of the blueprint's title block (src: book, "no explanation") */
   noInstructions: 'NO INSTRUCTIONS INCLUDED',
+  /** the blueprint's title block: the machine's name, lettered in as the sheet draws itself (B, from "blueprints";
+   *  SETUP; round 8: nothing on screen said what the smith was being sent) */
+  fridge: 'FRIDGE',
   /** "Squeeze the air … let it out … runs cold": paper tags in the cutaway (src: brief › Facts) */
   tags: { squeeze: 'SQUEEZE → HOT', water: 'WATER CARRIES THE HEAT AWAY', cold: 'RELEASE → COLD' },
   /** the thermometer card's marks */
