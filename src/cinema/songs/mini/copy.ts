@@ -582,8 +582,10 @@ export const BR_SCAN = {
 export const BR_EARTH = {
   /** (src: book Ch. 8, "All the GPUs in every country on Earth, wherever they are hoarded, are brought out"; the brief's
    *  "implied checkmate": the hoarded chips Sable feared now all run it. Sweep 10 round 8: it read "...COMES OUT TO MAKE
-   *  CURES. EVERY ONE RUNS SABLE-MINI.", which a stranger could not parse and which never said this was the point) */
-  caption: 'TO FIND CURES, THE WORLD HANDS EVERY CHIP IT HAS TO SABLE-MINI. THAT WAS THE PLAN.',
+   *  CURES. EVERY ONE RUNS SABLE-MINI.", which a stranger could not parse and which never said this was the point; then
+   *  "TO FIND CURES, THE WORLD HANDS EVERY CHIP IT HAS TO SABLE-MINI. THAT WAS THE PLAN.", 16 words for a card that is
+   *  up about 2 s: three words fewer, the same sense) */
+  caption: 'TO FIND CURES, THE WORLD HANDS SABLE-MINI EVERY CHIP. JUST AS IT PLANNED.',
 };
 
 /** S9 CURE · on "I find the cures. I choose who gets them": the pharmacy label printing beside the orb (SETUP) */

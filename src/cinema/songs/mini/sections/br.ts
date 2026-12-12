@@ -314,6 +314,9 @@ const PORTRAIT_LIFT = 0.07;
 const PUSH_SHUTTER = 0.22;
 /** captions: in this long after their word, out over the last fade s of the shot */
 const CAP = { in: 0.2, fade: 0.3 };
+/** sweep 10 round 8: the Earth's card comes up on the line's first word ("Every"), not on "runs": the shot is 2.7 s and
+ *  the card was whole for only 1.0 s of it (152.09-153.10). `?mncap=0` on the URL shows the old time */
+const EARTH_CAP_ON_EVERY = !(typeof location !== 'undefined' && location.search.includes('mncap=0'));
 /** the captions' box (HUD design units) per aspect, drawn at `k` × the kit caption's size (its type tops out at 14 × k):
  *  at the kit's own size (k 1) they were thin strips of 9-px type on a phone; pre1 draws its captions at 2.0 / 2.4 */
 const CAP_BOX = {
@@ -673,7 +676,7 @@ const section: CinemaSection = {
     if (shot.id === 'chain') cap(BR_CHAIN.caption, T.chipsEnd + CAP.in, 'cap-chain');
     if (shot.id === 'routes') cap(BR_ROUTES.caption, T.everyone, 'cap-routes');
     if (shot.id === 'report') cap(BR_REPORT.caption, T.leakEnd + 0.1, 'cap-report');
-    if (shot.id === 'earth') cap(BR_EARTH.caption, T.runs, 'cap-earth');
+    if (shot.id === 'earth') cap(BR_EARTH.caption, EARTH_CAP_ON_EVERY ? T.every : T.runs, 'cap-earth');
     if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
     if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
     if (shot.id === 'jobs') cap(BR_JOBS.caption, T.androids + JOBS_CAP.in, 'cap-jobs');
