@@ -37,6 +37,16 @@ export const TOWN = {
 
 /** the lot: the bay rows (y in its texture) and the planted islands between them (world z) */
 const TOWN_LOT = { rows: [830, 1000, 1230, 1400, 1630], islands: [38.5, 61.8, 78] };
+/** THE LYRIC'S LANE (the store from the air, 28.2-29.2; sweep 10 round 8). The read-along row lies on the lot through
+ *  this shot, so the lot keeps one plain drive lane under it, as a real car park has in front of its store: the bay
+ *  rows in `dropRows` (indices into TOWN_LOT.rows) are not painted and hold no cars, and the islands in `islands`
+ *  (world z) keep only their trees farther than `treeX` m from the middle. The rows left can be slid (`shift`, texture
+ *  px per row index; 17 px = 1 m) to seat the lane under the words in both aspects. `&lane=0` shows the old lot. */
+export const TOWN_LANE = { dropRows: [1], islands: [38.5], treeX: 20, shift: [0, 0, 0, 0, 0] };
+const LANE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('lane') !== '0';
+/** the bay rows that are built: [the row's y in the lot's texture, its index in TOWN_LOT.rows (the cars' seed)] */
+const lotRows = (): [number, number][] =>
+  TOWN_LOT.rows.map((row, r) => [row + (LANE_ON ? TOWN_LANE.shift[r] ?? 0 : 0), r] as [number, number]).filter(([, r]) => !(LANE_ON && TOWN_LANE.dropRows.includes(r)));
 /** the roof: HVAC units and the roof glass (x, z), all behind the painted sign */
 const TOWN_ROOF = {
   plant: [
@@ -188,7 +198,7 @@ export class Town {
         lc.fillStyle = gr;
         lc.fillRect(x - r, y - r, 2 * r, 2 * r);
       }
-      for (const row of TOWN_LOT.rows) {
+      for (const [row] of lotRows()) {
         lc.fillStyle = 'rgba(18,18,24,0.10)';
         lc.fillRect(100, row + 122, 1850, 46);
         for (let k = 0; k < 40; k++) {
@@ -206,7 +216,7 @@ export class Town {
     }
     lc.strokeStyle = 'rgba(255,255,255,0.9)';
     lc.lineWidth = 5;
-    for (const row of TOWN_LOT.rows) {
+    for (const [row] of lotRows()) {
       for (let k = 0; k < 40; k++) {
         const x = 120 + k * 46;
         lc.beginPath();
@@ -254,7 +264,7 @@ export class Town {
     const col = new THREE.Color();
     const up = new THREE.Vector3(0, 1, 0);
     const qC = new THREE.Quaternion();
-    TOWN_LOT.rows.forEach((row, r) => {
+    lotRows().forEach(([row, r]) => {
       for (let k = 0; k < 38 && nCar < NCAR; k++) {
         if (hash(r * 31.7 + k * 4.4) < 0.72) continue;
         const x = -60 + 120 * ((120 + k * 46 + 23) / 2048);
@@ -277,7 +287,10 @@ export class Town {
       treePts.push([-50, z, 1.1], [50, z, 1.2]);
     }
     TOWN_LOT.islands.forEach((z) => {
-      for (const x of [-32, -14, 14, 32]) treePts.push([x, z, 0.8 + hash(x + z) * 0.25]);
+      for (const x of [-32, -14, 14, 32]) {
+        if (LANE_ON && TOWN_LANE.islands.includes(z) && Math.abs(x) < TOWN_LANE.treeX) continue;
+        treePts.push([x, z, 0.8 + hash(x + z) * 0.25]);
+      }
     });
     for (let i = 0; i < 90; i++) {
       const a = hash(i * 3.3) * Math.PI * 2;
