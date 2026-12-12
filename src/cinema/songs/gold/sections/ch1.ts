@@ -115,6 +115,12 @@ const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 // frame -7.3 at 52.20 (the limit is 6); at 1.3 the steps are 6.0-6.3 and the leaf is a shade under its page, still warm
 // cream (the landings at 52.60 and 55.83 are cuts). `&thrucap=1.7`: the before
 const LEAF_THRU_CAP = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('thrucap')) || 1.3);
+/** the turns' shutter (a fraction of a frame; the film's is 0.5): see `shutter()` in the section */
+const LEAF_BLUR = { shutter: Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('leafblurq')) || 1.0) };
+const LEAF_BLUR_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('leafblur') === '0';
+/** the turns' sub-frames per frame at the full shutter (the film's is 8): see `samples()` in the section */
+const LEAF_SPP = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('leafsppq')) || 32);
+const LEAF_SPP_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('leafspp') === '0';
 const LEAF_CAPPED = typeof location === 'undefined' || new URLSearchParams(location.search).get('leafcap') !== '0';
 /** the candle's shadow strength over the rivals' town */
 const TOWN_SHADOW = townShade(0.62);
@@ -327,7 +333,25 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return 0.5;
     const near = (a: number) => t > a - 0.3 && t < a + TURN_D + 0.1;
+    // (sweep 10 round 8, fourth stretch) inside each of the two turns the shutter opens from 0.25 to LEAF_BLUR.shutter
+    // (eased over TURN_THIN.ramp either side, as the leaf's light): the leaf's brightest and edge-on moments spread
+    // over more film time, so no frame-to-frame step passes the flash limit. `&leafblur=0`: 0.25, as landed
+    if (!LEAF_BLUR_OFF && (near(st.turn1) || near(st.turn2))) {
+      const R = TURN_THIN.ramp, around = (a: number) => smooth(seg(t, a - R, a)) * (1 - smooth(seg(t, a + TURN_D, a + TURN_D + R)));
+      return 0.25 + (LEAF_BLUR.shutter - 0.25) * Math.max(around(st.turn1), around(st.turn2));
+    }
     return near(st.turn1) || near(st.turn2) || t > st.turn3 - 0.3 ? 0.25 : 0.5;
+  },
+  // (sweep 10 round 8, fifth stretch) the sub-frames follow the shutter: 8 at its 0.25, LEAF_SPP at LEAF_BLUR's full
+  // frame (eased as the shutter), so the leaf's smear reads as one continuous blur, not 5-6 stepped ghosts.
+  // `&leafspp=0`: 8 throughout, as landed
+  samples: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st || LEAF_SPP_OFF || LEAF_BLUR_OFF) return 8;
+    const R = TURN_THIN.ramp, around = (a: number) => smooth(seg(t, a - R, a)) * (1 - smooth(seg(t, a + TURN_D, a + TURN_D + R)));
+    const near = (a: number) => t > a - 0.3 && t < a + TURN_D + 0.1;
+    if (!near(st.turn1) && !near(st.turn2)) return 8;
+    return Math.round(8 + (LEAF_SPP - 8) * Math.max(around(st.turn1), around(st.turn2)));
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);

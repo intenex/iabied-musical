@@ -578,6 +578,13 @@ export class MnHand {
   }
 
   /** pose the hand on the phone (world), the thumb at `thumb` (UI points, lift mm; null = GRIP.rest or `rest`) */
+  /** an extra light on this hand alone (the hand's own light slot 1; black, so off, unless a section sets it): `dir`
+   *  toward the light (world), its linear colour × strength. No. 11 ch1 ORB sets the orb's lilac with it (`ORB_ON_HAND`
+   *  in ch1-hook.ts); a section that never calls it gets the hand exactly as before. Set it every frame it is used. */
+  extraLight(dir: THREE.Vector3Like, r: number, g: number, b: number) {
+    this.real.light(1, dir, r, g, b);
+  }
+
   update(t: number, phone: MnPhone, thumb: ThumbState | null, presence: number, light: THREE.Color, lum: number, rest?: ThumbState) {
     this.phoneRef = phone;
     // the hand's world frame: phone frame (scaled ×10: metres -> decimetres) × the grip

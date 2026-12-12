@@ -158,6 +158,8 @@ Files:
 Other heroes used: B's `heroes/pieces.ts` (the ape, the gods' pieces, the AI piece), C's `heroes/cards.ts` (the gold-ringed `Hand('ape')`), E's `heroes/lightplayer.ts` (the new player; it has no hands and its arms rest), and `heroes/ay-aimove.ts` (the AI's ruled light: brackets, tethers from its brain, the planned route, pick-and-place, the strike). Words: `copy.ts` → `TABLE` (the board and the plates), `INTRO`, `SHARED.endCard`.
 
 - **The first reveal's light, 2.6 to the ring of candles (`?firstlight=0` shows the before).** `FIRST_LIGHT` in `sections/intro.ts`: a warm pool from the ape-god's seat toward the board (`pos`, `range`, `power`), up over [`from`, `full`] s, down over `fade` s after "game", so the board's rim and tiles read under the first lyric instead of black.
+- **The chip close in 16:9, 133.6 to the cut on "Fast" (`?chiplens=0` shows the before).** `CHIP_LENS` in `sections/bridge.ts`: a wider lens (`fov`, the shot's own is 30) with the frame raised `lift` m, so the read-along row sits above the chip's top pins and the COMPUTER CHIP label and BILLIONS / SECOND stay in frame. 9:16 is untouched.
+- **The bag shot's slow line, 178.6-184.1 (`?bagshade=0` shows the before).** `BAG_SHADE` in `sections/outro.ts`: a soft dark shade rises under the read-along row (from `from`/`fromP` of the frame's height to full `k` at `to`/`toP`), so the unsung words of "But I think I've got this game in the bag." no longer sit on the lit squares' outlines. Cuts in and out with the shot.
 
 | time (s) | shot | on screen | lyric | file · function | copy group | key constants |
 |---|---|---|---|---|---|---|
