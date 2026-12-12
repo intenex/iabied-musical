@@ -6,7 +6,9 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, clamp01 } from '../../../kit/anim.ts';
 import { accent } from '../../../heroes/ps-talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On, r6On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r6On, r8On } from '../look.ts';
+import { callout } from '../../../hud.ts';
+import { V1 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, canoeCard, templeCard, glyphCard, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -132,6 +134,13 @@ const VERDICT_LAG = 0.1;
 /** S6: the read-along's ground in the macro, over shields, a stake and lit paper: the frame's foot darkens in hud()
  *  (`from` where the shade starts, `alpha` at the foot; sweep 8: its unsung row sat grey on the shields, 2.4:1) */
 const S6_SCRIM = { from: 0.66, alpha: 0.8 };
+/** Round 8, second run (`&r8obsidian=0` shows the before): S6's tag on the blade, V1.obsidian (OBSIDIAN / volcanic
+ *  glass: the sharpest blade he knows). `u` the point along the blade (0 grip .. 1 tip), `l`/`p` the label's offset
+ *  from it (px at the frame's size, 16:9 / 9:16), `k` its scale, `in` s after "obsidian" it fades in over `fade`,
+ *  `out` s before S6 ends it is gone */
+const OBSIDIAN_TAG = r8On('obsidian')
+  ? { S6: { u: 0.62, l: [100, -340], p: [80, -500] }, S7: { u: 0.5, l: [250, -350], p: [120, -750] }, k: { l: 2.8, p: 2.3 }, in: -0.1, fade: 0.3, out: 0.35 }
+  : null;
 /** S6: the macro along the blade (the skeptic holds it up before the fire): blade glint sweep window */
 const S6_POSE = { backArmTo: [22, 128] as [number, number], grip: 2.3 };
 /**
@@ -375,6 +384,17 @@ const section: CinemaSection = {
       S.ship.drawGlow(cin, 1.3);
     } else if (shot === 'S5' || shot === 'S6' || shot === 'S7') {
       if (shot === 'S6') lyricScrim(cin.hud, cin.W, cin.H, S6_SCRIM.from, S6_SCRIM.alpha);
+      if ((shot === 'S6' || shot === 'S7') && OBSIDIAN_TAG) {
+        // S6's macro from "obsidian", then S7's wide (the whole sword) until just before the cut out of v1
+        const o = OBSIDIAN_TAG;
+        const P = cin.portrait;
+        const end = T.end;
+        const a = smooth(seg(t, T.obsidian + o.in, T.obsidian + o.in + o.fade)) * (1 - smooth(seg(t, end - o.out - o.fade, end - o.out)));
+        const at = o[shot];
+        const q = cin.project(S.skeptic.bladeWorld(at.u));
+        const [lx, ly] = P ? at.p : at.l;
+        if (q.visible) callout(cin.hud, q.x, q.y, 22, q.x + lx, q.y + ly, V1.obsidian.label, V1.obsidian.sub, a, PS.lattice, P ? o.k.p : o.k.l);
+      }
       S.board.hud(cin, t, T, shot);
     }
     if (shot === 'S7') S.ship.drawGlow(cin, 0.8);
