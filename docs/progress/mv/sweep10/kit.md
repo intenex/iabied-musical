@@ -11,6 +11,18 @@ Film builders may not edit the kit, so their records hold wishes ("Shared wishes
 - **Exact next command** (after any kit edit, from this worktree; start the dev server first with `bash tools/dev/filmtree.sh mv9-kit 5520`; 2 to 4 minutes a dump while the release lanes run): `bash tools/mvqa/kitdiff.sh dump 5520 out/review/mv10/kit/r7/dump/<name> gold-3d try-3d ladder-3d && bash tools/mvqa/kitdiff.sh diff out/review/mv10/kit/r7/dump/i2 out/review/mv10/kit/r7/dump/<name>`
 - **Next, ranked:** "Not done, and what is left, ranked" at the end (round 7's four come first).
 
+## Round 8: gated head and changed ranges
+
+Gated head: 78b7eabcf (kit option `noGap`, e19228641; No. 12 turns it on, 78b7eabcf). Gates: `npx tsc --noEmit -p .` clean; with the option off, Nos. 12 and 13 dumped in en, both aspects, against the round's start (7ebc448a4): 0 frames differ in all four. With it on, No. 12 dumped in en, ja and zh-Hans and both aspects (6 dumps, 9097 frames each). Bare-slip frames (a slip up, no line over 0.15): before 4 in each dump (103.83, 196.60, 201.07, 204.43), after 0; two lead lines on one slip: 0 before and after. Looked at: 196.567-196.633 in both aspects, before and after (`out/review/mv10/kit/r8/f12b`, `f12a`). No release render, no flashmeter, no independent gater.
+
+### No. 12 (`world-3d`), `noGap` on `DAY` and `NIGHT_PRINT` (`src/cinema/songs/world/look.ts`), against 7ebc448a4
+Every range is one slip swap: the hand-off moves by under half a frame and the slip's ease to the new line's width starts with it (a few px).
+changed: 16:9, en and zh-Hans: 94.40-94.67, 96.57-96.67, 101.93-102.17, 103.80-103.87, 161.80-162.03, 163.90-164.00, 169.07-169.30, 171.07-171.17, 189.83-190.07, 192.40-192.50, 196.53-196.67, 201.00-201.27, 204.37-204.50, 209.83-210.07
+changed: 16:9, ja: 94.40-94.67, 96.57-96.80, 101.93-102.17, 103.80-103.87, 161.80-162.03, 163.90-164.13, 169.07-169.30, 171.07-171.17, 189.83-189.93, 192.40-192.50, 196.53-196.77, 201.00-201.27, 204.37-204.63, 209.83-210.07
+changed: 9:16, en: 94.40-94.67, 96.57-96.67, 101.93-102.17, 103.80-103.87, 161.80-162.03, 163.90-164.00, 169.07-169.30, 171.07-171.17, 189.83-190.07, 192.40-192.63, 196.53-196.77, 201.00-201.13, 204.37-204.50, 209.83-210.07
+changed: 9:16, ja: 94.40-94.67, 96.57-96.67, 101.93-102.17, 103.80-104.00, 161.80-162.03, 163.90-164.00, 169.07-169.30, 171.07-171.30, 189.83-190.07, 192.40-192.60, 196.53-196.67, 201.00-201.27, 204.37-204.50, 209.83-210.07
+changed: 9:16, zh-Hans: 94.40-94.67, 96.57-96.67, 101.93-102.17, 103.80-103.87, 161.80-162.03, 163.90-164.00, 169.07-169.30, 171.07-171.17, 189.83-190.07, 192.40-192.50, 196.53-196.77, 201.00-201.27, 204.37-204.50, 209.83-210.07
+
 ## Round 7: gated head and changed ranges
 
 Gated head: a522357ad (items 1, 2, 3 and 4). Gates, after each kit item: `npx tsc --noEmit -p .` clean; the lyric layer of Nos. 13, 15 and 17 dumped in en, ja and zh-Hans and both aspects (18 dumps) and of Nos. 14 and 19 in en (4 dumps), old kit against new; five 1920x1080 frames of Nos. 14 and 19 md5-identical to the round's start. Item 3: `tsc` clean; frame md5 before and after at the range's two ends, both aspects. No independent gater has run; no textfit run. Item 4: `tsc` clean; No. 15 dumped again in en, ja and zh-Hans and both aspects, against item 2's dumps and against the round's start; three 16:9 frames md5-identical before and after.
