@@ -517,15 +517,10 @@ async function fitted() {
   mkdirSync(dirname(out), { recursive: true });
   type Q = import('../../src/cinema/kit/fit.ts').FitQA;
   const all: (Q & { video: string; t: number; dy: number; clear: number; rel: number })[] = [];
-  const browser = await launch();
+  let browser = await launch();
   let bad = 0;
   for (const video of videos) {
     const t0 = performance.now();
-    const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
-    page.on('pageerror', (e) => console.error('[pageerror]', e.message));
-    await page.addInitScript('window.__fitQA = []');
-    await page.goto(`${base}/studio/?mode=render&video=${video}&w=1920&h=1080`);
-    const { duration } = (await page.evaluate(() => (window as unknown as { __ready: Promise<{ duration: number }> }).__ready)) as { duration: number };
     const seen = new Set<string>();
     const take = (qs: Q[], t: number) => {
       for (const q of qs) {
@@ -537,18 +532,42 @@ async function fitted() {
         all.push({ ...q, video, t, dy: r1(dy), clear: r1(clear), rel: Math.round((dy / Math.max(1, q.size)) * 1000) / 1000 });
       }
     };
-    const drain = () => page.evaluate(() => {
-      const w = window as unknown as { __fitQA: unknown[] };
-      const r = w.__fitQA;
-      w.__fitQA = [];
-      return r;
-    }) as Promise<Q[]>;
-    take(await drain(), 0);
-    for (let t = 0.5; t < duration; t += step) {
-      await page.evaluate((tt) => (window as unknown as { __render: (t: number) => Promise<void> }).__render(tt), Math.round(t * 100) / 100);
-      take(await drain(), Math.round(t * 100) / 100);
+    // A page can stop answering (a frame the GPU dropped while another app held it): the load gate closes its browser
+    // and the pass carries on from that time on a fresh one. Three failures in a row at one time give up.
+    let duration = 0;
+    let t = 0.5;
+    let fails = 0;
+    for (;;) {
+      let page: Page | undefined;
+      try {
+        const pg = (page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 }));
+        pg.on('pageerror', (e) => console.error('[pageerror]', e.message));
+        await pg.addInitScript('window.__fitQA = []');
+        await pg.goto(`${base}/studio/?mode=render&video=${video}&w=1920&h=1080`);
+        ({ duration } = (await pg.evaluate(() => (window as unknown as { __ready: Promise<{ duration: number }> }).__ready)) as { duration: number });
+        const drain = () => pg.evaluate(() => {
+          const w = window as unknown as { __fitQA: unknown[] };
+          const r = w.__fitQA;
+          w.__fitQA = [];
+          return r;
+        }) as Promise<Q[]>;
+        take(await drain(), 0);
+        for (; t < duration; t += step) {
+          const tt = Math.round(t * 100) / 100;
+          await pg.evaluate((x) => (window as unknown as { __render: (t: number) => Promise<void> }).__render(x), tt);
+          take(await drain(), tt);
+          fails = 0;
+        }
+        await pg.close();
+        break;
+      } catch (e) {
+        fails++;
+        console.error(`${video}: fitted text at ${t.toFixed(2)} s: retry ${fails} after ${String(e).split('\n')[0]}`);
+        await page?.close().catch(() => {});
+        if (!browser.isConnected()) browser = await launch();
+        if (fails >= 3) throw e;
+      }
     }
-    await page.close();
     const mine = all.filter((q) => q.video === video);
     const caps = mine.filter((q) => q.upper);
     const mixed = mine.filter((q) => !q.upper);
