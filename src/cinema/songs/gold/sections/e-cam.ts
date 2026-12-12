@@ -119,7 +119,10 @@ const O4_AIM = { l: 2.1, p: -1.5 };
  * brother's arm.) `&widesp=0`: the whole spread, as before
  */
 const WIDES_P_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('widesp') === '0';
-const WIDES_P = { f4: { u: 0.4, size: 18, elev: 20, lift: 4.5 }, f7: { u: 0.58, size: 18, elev: 22, lift: 4.5 } };
+// (round 8, second run) F7 at u 0.22, 23.5 cm: the PROTONS card and the note beside it ("Whoever goes first, is still
+// 82.") whole at the left; at 0.58, 18 cm a sliver of the card's edge and half the note stood at the frame's left edge,
+// and at 0.72 (the card out) the note was still cut
+const WIDES_P = { f4: { u: 0.4, size: 18, elev: 20, lift: 4.5 }, f7: { u: 0.22, size: 23.5, elev: 22, lift: 4.5 } };
 
 export function shotKeys(E: EBook, P: boolean): Key[] {
   const { T, turns: U, split: S, fold: F, dials: D } = E;

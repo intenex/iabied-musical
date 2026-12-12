@@ -111,7 +111,10 @@ const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
  * far face, held to this many times the candle light the open page sends back: 1.7 matches the page, 2.2 glows a
  * little, 0.9 is grey). `&leafcap=0`: uncapped, as before; `&thrucap=<n>`: try a level
  */
-const LEAF_THRU_CAP = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('thrucap')) || 1.7);
+// (round 8, second run) 1.3, was 1.7: at 1.7 the blank back still stepped the 9:16 frame +7.2 near 52.07 and the edge-on
+// frame -7.3 at 52.20 (the limit is 6); at 1.3 the steps are 6.0-6.3 and the leaf is a shade under its page, still warm
+// cream (the landings at 52.60 and 55.83 are cuts). `&thrucap=1.7`: the before
+const LEAF_THRU_CAP = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('thrucap')) || 1.3);
 const LEAF_CAPPED = typeof location === 'undefined' || new URLSearchParams(location.search).get('leafcap') !== '0';
 /** the candle's shadow strength over the rivals' town */
 const TOWN_SHADOW = townShade(0.62);
