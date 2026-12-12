@@ -163,6 +163,30 @@ const CARD_SHOTS = new Set<ShotId>(['J', 'S', 'R', 'A', 'M']);
  * near white (the stunt's own orange and violet read true under either)
  */
 const POOLS = { irr: 1.0, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
+/**
+ * THE NIGHT (sweep 10, round 8; `&sdnight=0` shows the before, `&sdnight=<k>` scales its power for tuning): with the
+ * floods dead the dark had no shape (the lit halves floated in black; 9:16's lower half, the pitch, was plain black
+ * for nine seconds). The quarter's moon (quarter.ts › MOON, the same place and colour, so the night does not change
+ * between the two sections) comes up as the floods die, at `power` (the bridge's exposure is about half the
+ * quarter's, so the bridge's night is the dimmer one): the pitch's lines and stripes, the track and the near seats
+ * take a low cool light, the dark stand reads as rows of people, and the pools stay the brightest thing. It eases in
+ * over `up` s from the floods' death and out over POOLS.out as the banks strike on "anything". No motion of its own.
+ */
+const NIGHT = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdnight') !== '0',
+  k: typeof location === 'undefined' ? 1 : Number(new URLSearchParams(location.search).get('sdnight') ?? 1) || 1,
+  pos: new THREE.Vector3(640, 150, 60),
+  color: '#A8C0F0',
+  power: 1.7,
+  range: 2400,
+  up: 0.8,
+  /** the moon's share in 9:16's anything shot (A, a cut from R: its foreground is the east stand's front rows, whose white card backs
+   *  glare in it) */
+  any: 0,
+  /** a soft cool glow over the pitch from high above its centre (`y` m), a spot whose cone (`angle`, `soft`) ends at
+   *  the track: the pitch's stripes and lines come out of the black at a low level (`power`, ×`&sdpitch=<k>`) */
+  pitch: { y: 80, angle: 0.55, soft: 0.7, power: 4, range: 400, color: '#9FB6E8', k: typeof location === 'undefined' ? 1 : Number(new URLSearchParams(location.search).get('sdpitch') ?? 1) },
+};
 /** the marching shot's air (all the banks on again): the bowl's haze and the beams up, so the floods read as light */
 const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
@@ -334,6 +358,19 @@ function poolLights(t: number): ExtraLight[] {
     power: 2 * POOLS.irr * smooth(seg(t, at[k], at[k] + POOLS.up)) * down,
     range: P.dist / 0.2,
   }));
+}
+/** the night's moon this sub-frame (THE NIGHT): up as the floods die, down as the banks strike */
+const _down = new THREE.Vector3(0, -1, 0);
+const _over = new THREE.Vector3(0, NIGHT.pitch.y, 0);
+function nightLights(t: number, id: ShotId, portrait: boolean): ExtraLight[] {
+  if (!NIGHT.on) return [];
+  const k = smooth(seg(t, T.bridgeOn + DIE_LAG, T.bridgeOn + DIE_LAG + NIGHT.up)) * (1 - smooth(seg(t, T.anything, T.anything + POOLS.out)));
+  if (k <= 0) return [];
+  const P = NIGHT.pitch;
+  return [
+    { pos: NIGHT.pos, color: NIGHT.color, power: NIGHT.power * NIGHT.k * k * (portrait && id === 'A' ? NIGHT.any : 1), range: NIGHT.range },
+    { pos: _over, dir: _down, angle: P.angle, penumbra: P.soft, color: P.color, power: P.power * P.k * k, range: P.range },
+  ];
 }
 /** 9:16's spill lamps (SPILL_P): one per half, built in setup */
 let spills: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
@@ -530,7 +567,7 @@ const section: CinemaSection = {
     st.pose(cin, t, { banks: banks(t), near, ...(s.id === 'M' ? MARCH_AIR : {}) });
     // the argument's shots are already lit by their own pools (POOLS): no frame-locked pool on top
     if (CARD_SHOTS.has(s.id) && s.id !== 'M') setPool(null);
-    setExtraLights(spills.length ? [...poolLights(t), ...spillLights(t)] : poolLights(t));
+    setExtraLights([...poolLights(t), ...(spills.length ? spillLights(t) : []), ...nightLights(t, s.id, portrait)]);
     if (CARD_SHOTS.has(s.id)) Object.assign(cin.grade, CARD_GRADE);
     cin.grade.exposure = exposure;
     // the stunt: the bridge's pictures, the front rows standing on "marching"
