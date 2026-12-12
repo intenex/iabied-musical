@@ -287,10 +287,10 @@ export function bandSeatWords(idx: ArrayLike<number>, band: number, text: string
   return (x: number) => m.get(x) ?? CLEAR;
 }
 
-type SeatAccess = { rowOf: (i: number) => number; uOf: (i: number) => number; secOf: (i: number) => number; dir?: number; inset?: number };
+export type SeatAccess = { rowOf: (i: number) => number; uOf: (i: number) => number; secOf: (i: number) => number; dir?: number; inset?: number };
 /** a band's seats as rows (back row first, each left to right as the field sees it), the seats every row has (C) and
  *  the aisles: the ordinals where the section changes */
-function seatRows(seats: ArrayLike<number>, o: SeatAccess) {
+export function seatRows(seats: ArrayLike<number>, o: SeatAccess) {
   const rows = new Map<number, number[]>();
   for (let k = 0; k < seats.length; k++) {
     const i = seats[k];

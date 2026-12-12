@@ -411,10 +411,11 @@ const section: CinemaSection = {
     T = eTimes(ctx);
     W = await EWorld.create(ctx, 'chorus3', { fieldDetail: 'far' });
     // B's pictures (b-pics.ts): the chant a word per band; the three gestures a third of the far stand each; the treaty
-    CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p));
+    // (round 8: its last word letter by letter on the measured cells, b-pics › CHANT_LETTERS)
+    const lay = layoutOf(W.cards.regionMap(FAR_PIC), false);
+    CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p, { letters: lay }));
     // B's map, the whole story to its end: the last three clusters slide in and are ringed on chorus 3's "see"
     MAP = mapLayer(W.cards.picture(FAR), countTimes(ctx.clock), { only: 3 });
-    const lay = layoutOf(W.cards.regionMap(FAR_PIC), false);
     GESTURES = [pausePic, promisePic, releasePic].map((paint) =>
       W.cards.picture(FAR_PIC, (p) => paint(GESTURES_LETTERED || (paint === pausePic && PAUSE_MEASURED) ? laidOut(p, lay) : p)),
     );
