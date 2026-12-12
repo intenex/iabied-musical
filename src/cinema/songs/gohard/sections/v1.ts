@@ -184,6 +184,13 @@ const BAND_P_ON = lookFlag('ghband');
  *  line's first row and its unsung "at all") and shot D ("Just one little pipe...", 48.2-50.9; it had none).
  *  `&ghground=0` shows the before */
 const GROUND_P = { C: 0.74, D: 0.7 };
+/** the verse's last line ("Squeezed out to the open web. Now watch what they do") stands higher for its whole shot (H,
+ *  from the cut at 59.5), as a fraction of the frame's height: the chorus's first caption arrives under it while "do"
+ *  is still being sung (62.07-62.47), and at the verse's usual place (9:16 0.87, 16:9 'low' = 0.86) the line's second
+ *  row printed through CALL IT WHAT YOU WANT on a phone and the two lines stood with no leading in 16:9. No word's
+ *  time changes. `&ghcut=0` shows the before */
+const LAST_LINE_PLACE = { portrait: 0.8, landscape: 0.82 };
+const LAST_LINE_ON = lookFlag('ghcut');
 /** 16:9 (sweep 10 round 3): the AI AGENTS plate folds shut (a flap closing on its middle) before shot B's push carries
  *  it into the frame's top edge; it stood half cut there for half a second (44.7-45.3). `before`: how long before the
  *  cut to shot C it has closed (s); `dur`: the fold's length. `&ghplate=0` on the URL shows the before */
@@ -1040,9 +1047,11 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    void t;
     // verses: Fraunces italic, low, on the calm dark floor / ground of each shot
-    return { theme: 'night', place: P ? 0.87 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
+    // (the last line, from its shot's cut on: higher, clear of the chorus caption that arrives under it: LAST_LINE_PLACE)
+    const last = LAST_LINE_ON && !!T && t >= T.lines[7] - CUT_LEAD;
+    const place = last ? (P ? LAST_LINE_PLACE.portrait : LAST_LINE_PLACE.landscape) : P ? 0.87 : 'low';
+    return { theme: 'night', place, scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
   },
 };
 export default section;

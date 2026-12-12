@@ -113,6 +113,12 @@ Each has a named constant at the top of its file and a URL flag that shows the b
 - **To make the city's buildings taller or sparser:** `LOTS.h` and `LOTS.empty`. Keep `h` low: the streets, the routes in them and the pawn must stay in view from the crane's low start (127.5-128.5) and in shot C's three-quarter view. Look at 127.7, 129.6, 131.5 in 16:9 and 129.8, 132.8 in 9:16.
 - **To give GO HARD more time at the end:** `CARD_AFTER` (down to 0) and `FADE`; the curtain's own timing is `FALL_AFTER` / `FALL_DUR`.
 
+## Sweep 10 round 8 (2026-12-12): the read-along clear of what is under it
+
+Each has a named constant at the top of its file and a URL flag that shows the before (`&<flag>=0`).
+
+- **Verse 1's last line at the cut into chorus 2 (`&ghcut=0` = before; 59.5-62.5, both aspects):** `LAST_LINE_PLACE` (`sections/v1.ts`): where "Squeezed out to the open web. Now watch what they do" stands for its whole shot (H), as a fraction of the frame's height (`portrait` 0.8, `landscape` 0.82; the verse's other lines stand at 0.87 and `'low'` = 0.86). The chorus's first caption arrives under it while "do" is still sung (62.07-62.47); the kit lifts the verse line by the caption's height, and from its usual place the line's second row printed through CALL IT WHAT YOU WANT on a phone. Lower a value and look at 62.1, 62.2, 62.35 in both aspects (and in `&lang=ja`, whose caption has two rows). The line's place changes on shot H's cut (`T.lines[7] - CUT_LEAD`, the same expression as `shotAt`); no word's time changes.
+
 ## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
 
 Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).
