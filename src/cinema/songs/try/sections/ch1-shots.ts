@@ -45,17 +45,34 @@ const ZINE_VIEW = { l: { fov: 32, tilt: 1.08, fill: 0.7, mid: 0.585, close: { k:
 /** S2: a slow creep in (share of the distance); S5: one slow pull back from the hook to the last stamp, from → to */
 const ZINE_CREEP = 0.03;
 const ZINE_PULL = { from: 0.97, to: 1.0 };
-/** where the zine camera stands and looks for the sheet (k scales its distance) */
+/**
+ * 16:9's zine shots raked (sweep 10 round 8, critic 8's AAA gap 1): the sheet took the middle 35-40% of the frame,
+ * square on, between a blank pad corner and bare walnut. Now the lens comes lower (`tilt`) and from the right (`az`,
+ * rad round the sheet), with a small `roll`, so the sheet lies large and on a diagonal and its foot comes nearer;
+ * `fill` / `mid` / `close` replace ZINE_VIEW.l's. 9:16 is untouched. `on` false = the square framing (`&zinerake=0`).
+ */
+const ZINE_RAKE = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('zinerake') === '0'),
+  tilt: 0.9,
+  az: 0.42,
+  roll: -0.08,
+  fill: 0.72,
+  mid: 0.57,
+  close: { k: 0.88, mid: 0.67 },
+};
+/** where the zine camera stands and looks for the sheet (k scales its distance); `roll` goes to cin.shot */
 export function zineView(S: ChorusSet, portrait: boolean, aspect: number, k = 1, close = false) {
-  const C = portrait ? ZINE_VIEW.p : ZINE_VIEW.l;
+  const rake = !portrait && ZINE_RAKE.on;
+  const C = portrait ? ZINE_VIEW.p : rake ? { ...ZINE_VIEW.l, ...ZINE_RAKE } : ZINE_VIEW.l;
+  const az = rake ? ZINE_RAKE.az : 0;
   const tan = Math.tan(THREE.MathUtils.degToRad(C.fov / 2));
   // `close` (the hook's shots, before there's a stamp to see): 16:9 comes in on the hook and the page, the blank foot below the frame
   const d = (portrait ? 0.21 / C.fill / (2 * tan * aspect) : (S.sheetH * Math.sin(C.tilt)) / C.fill / (2 * tan)) * (close ? C.close.k : 1);
   // aim above the sheet's middle by what puts it at `mid` of the frame
   const up = (((close ? C.close.mid : C.mid) - 0.5) * 2 * d * tan) / Math.sin(C.tilt);
-  const tgt = S.zineWorld(0, 0).add(new THREE.Vector3(0, 0, -up));
-  const dir = new THREE.Vector3(0, Math.sin(C.tilt), Math.cos(C.tilt));
-  return { pos: tgt.clone().addScaledVector(dir, d * k), tgt, fov: C.fov };
+  const tgt = S.zineWorld(0, 0).add(new THREE.Vector3(-up * Math.sin(az), 0, -up * Math.cos(az)));
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(C.tilt), Math.sin(C.tilt), Math.cos(az) * Math.cos(C.tilt));
+  return { pos: tgt.clone().addScaledVector(dir, d * k), tgt, fov: C.fov, roll: rake ? ZINE_RAKE.roll : 0 };
 }
 /** S3: the deck: wide on its front for the sticker, then a cut in to the taped REW key (close), creeping in */
 const S3_CAM = { l: { wide: V(0.08, 0.2, 0.42), close: V(0.07, 0.25, 0.2), fov: 30 }, p: { wide: V(0.06, 0.24, 0.5), close: V(0.05, 0.28, 0.24), fov: 44 } };
@@ -255,7 +272,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     }
     if (shot === 'S2') {
       const C = zineView(S, P === 'p', cin.W / cin.H, 1 - ZINE_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)), true);
-      cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
+      cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
     } else if (shot === 'S3') {
       const C = S3_CAM[P];
       // wide on the deck (the sticker slaps on on "second"); a cut in to the taped REW key on "do-overs"
@@ -306,7 +323,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
         cin.shot(pos, center, { fov: S5_REVEAL.fov[P], focus: pos.distanceTo(PLACE.counterL) + 0.04, aperture: 0.0025 });
       } else {
         const C = zineView(S, P === 'p', cin.W / cin.H, lerp(ZINE_PULL.from, ZINE_PULL.to, minJerk(seg(t, T.ft - 0.08, lastT))));
-        cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
+        cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       }
       G.flash = 0.25 * c.cue.nobody;
       G.flashColor = [1, 0.2, 0.15];

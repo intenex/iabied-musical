@@ -377,7 +377,7 @@ const section: CinemaSection = {
       S.copierFill.intensity = 0;
     } else if (shot === 'F2') {
       const C = zineView(S, P === 'p', cin.W / cin.H, 1 - F2_CREEP * smooth(seg(t, T.first1 - 0.1, T.l2)), true);
-      cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
+      cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       S.lampAt(true);
     } else if (shot === 'F3') {
       const C = F3_CAM[P];
@@ -413,7 +413,7 @@ const section: CinemaSection = {
     } else if (shot === 'F6') {
       const C = zineView(S, P === 'p', cin.W / cin.H);
       const kick = hit(t, nob, 0.12);
-      cin.shot(C.pos, C.tgt, { fov: C.fov, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
+      cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       G.flash = 0.25 * kick;
       G.flashColor = [1, 0.2, 0.15];
       S.lampAt(true);
