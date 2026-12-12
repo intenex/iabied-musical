@@ -67,6 +67,8 @@ export interface EngineerPose {
   nod?: number;
   lean?: number;
   sway?: number;
+  /** the mug comes up this far (m) from where it rides (a sip's start; outro.ts O2_RETURN) */
+  mugUp?: number;
   frameT?: number;
   visible?: boolean;
 }
@@ -135,7 +137,7 @@ export class Engineer {
     const left = new THREE.Vector3(fwd.z, 0, -fwd.x);
     const reach: NonNullable<SdPose['reach']> = [];
     if (this.mug) {
-      const m = new THREE.Vector3(p.pos.x, 0, p.pos.z).addScaledVector(left, MUG.side * this.k).addScaledVector(fwd, MUG.fwd * this.k).setY(MUG.y * this.k + 0.012 * Math.sin((t + this.seed) * 0.9));
+      const m = new THREE.Vector3(p.pos.x, 0, p.pos.z).addScaledVector(left, MUG.side * this.k).addScaledVector(fwd, MUG.fwd * this.k).setY(MUG.y * this.k + 0.012 * Math.sin((t + this.seed) * 0.9) + (p.mugUp ?? 0));
       reach.push({ side: 'L', at: m, amt: 1, hand: 'grip', fing: fwd.clone().multiplyScalar(0.75).addScaledVector(left, -0.66), palm: fwd.clone().multiplyScalar(0.66).addScaledVector(left, -0.75) });
       this.mug.position.copy(m);
     }

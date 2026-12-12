@@ -175,6 +175,45 @@ function pairOn() {
   }
   return O2_PAIR_P.on && pairQ;
 }
+/**
+ * O2, THE RETURN (round 8; the critic's defect 1 and AAA rows 1-2: "smooth figurines who walk in, stop and freeze in a
+ * flat grey room", at the moment the story's joke pays off). Two changes, both aspects:
+ * THE LIGHT. They are people in a dark room in front of a lit page, seen from behind: dark shapes with an edge. The
+ * key on them is nearly off (`key`, a share of O2_PEOPLE.key's power), so their backs stop showing as smooth lit
+ * cloth; the hall's cool rim and the page's warm bounce carry their outline (`rim`, `bounce`, shares); the room's even
+ * grey sinks (`dawn`, `fill`: shares of O2_KEY's), so the page is the brightest thing in the frame from the shot's
+ * first frame.
+ * THE SETTLE. Each made one move as they stopped (the turn to the page) and was a statue from then to the cut. Now
+ * each has one small eased move after the stop, then stillness (`settle`, one entry a person, in STAND's order): the
+ * head tips down to the page (`nod`, rad), the body leans in (`lean`, rad), the mug comes up a little (`mug`, m). It
+ * starts `lead` s before the feet stop and takes `dur` s, so nobody is ever fully still before the cut.
+ *   l   16:9's pull-back ends a little further back and aims higher (`b`, `tgt`): headroom over the taller one, whose
+ *       head touched the top edge (9:16 keeps `O2_PAIR_P`)
+ * `on: false`, or `&return10=0` on the studio URL, = as it was.
+ */
+const O2_RETURN = {
+  on: true,
+  key: 0,
+  rim: 0.8,
+  bounce: 0.6,
+  dawn: 0.15,
+  fill: 0.2,
+  settle: [
+    { nod: 0.24, lean: 0.02, mug: 0.09 },
+    { nod: 0.12, lean: 0.07, mug: 0.0 },
+  ],
+  lead: 0.25,
+  dur: 1.1,
+  l: { b: V3(3.95, 1.5, 4.45), tgt: V3(1.3, 0.92, 1.9) },
+};
+let returnQ: boolean | undefined;
+function returnOn() {
+  if (returnQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    returnQ = !(q && q.get('return10') === '0');
+  }
+  return O2_RETURN.on && returnQ;
+}
 /** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
  *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
  *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
@@ -424,9 +463,11 @@ const section: CinemaSection = {
     st.key.visible = shot === 'O2' || shot === 'O5';
     st.key.intensity = shot === 'O5' ? O5_KEY.power : O2_KEY.power * roomLight;
     const pOn = shot === 'O2' && engLightOn();
+    const ret = shot === 'O2' && returnOn() ? O2_RETURN : null;
+    const share = ret ? [ret.key, ret.rim, ret.bounce] : [1, 1, 1];
     [O2_PEOPLE.key.power, O2_PEOPLE.rim.power, O2_PEOPLE.bounce.power].forEach((pw, i) => {
       st.peopleLights[i].visible = pOn && pw > 0;
-      st.peopleLights[i].intensity = pw * roomLight;
+      st.peopleLights[i].intensity = pw * share[i] * roomLight;
     });
     // O0/O1: a soft warm spot on the field camera, so its mahogany and brass read (it was a flat black box)
     st.camKey.visible = shot === 'O1';
@@ -438,22 +479,26 @@ const section: CinemaSection = {
       field: { run: 1, violet: FROM_FINAL.violet, seeds: FROM_FINAL.seeds, breath: 0.12, kick: ctx.clock.audio.kickP(t), gain: 1 - 0.25 * dawn },
       banks: 0,
       dawn,
-      dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn : shot === 'O5' ? O5_KEY.dawn : 1,
+      dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn * (ret ? ret.dawn : 1) : shot === 'O5' ? O5_KEY.dawn : 1,
       stars: { hour: nightHour(ctx.clock, t), open: true },
-      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results + RETURN_LAG - 0.3, T.results + RETURN_LAG + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
+      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill * (ret ? ret.fill : 1) : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results + RETURN_LAG - 0.3, T.results + RETURN_LAG + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
     });
     log.update(t);
     // the engineers by the printer: they walk in, turn to the printout, and read
     const inO2 = shot === 'O2';
-    for (const q of st.people) {
+    st.people.forEach((q, i) => {
       const w = q.walk(t);
       // as they stop they turn to the printout (the last of the walk's ease), and lean in a little to read
       const stop = smooth(seg(t, q.t0 + q.walk.dur - 0.9, q.t0 + q.walk.dur + 0.15));
       let dy = q.face - w.yaw;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       const seed = q.t0 * 3.1;
+      // the settle (O2_RETURN): one small eased move after the stop, then still
+      const sv = ret ? ret.settle[i] : null;
+      const halt = q.t0 + q.walk.dur - (ret ? ret.lead : 0);
+      const set = sv && ret ? easeInOutCubic(seg(t, halt, halt + ret.dur)) : 0;
       q.e.update(t, {
         pos: w.pos,
         yaw: w.yaw + dy * stop,
@@ -461,13 +506,14 @@ const section: CinemaSection = {
         gait: w.gait,
         look: st.log.anchor('print'),
         lookAmt: 0.7 * stop,
-        nod: 0.1 * stop,
-        lean: 0.05 * stop + 0.012 * stop * Math.sin((t + seed) * 0.7),
+        nod: 0.1 * stop + (sv ? sv.nod * set : 0),
+        lean: 0.05 * stop + 0.012 * stop * Math.sin((t + seed) * 0.7) + (sv ? sv.lean * set : 0),
         sway: 0.01 * stop * Math.sin((t + seed) * 0.5),
+        mugUp: sv ? sv.mug * set : 0,
         frameT: sub.frameT,
         visible: inO2,
       });
-    }
+    });
     // the darkroom payoff
     const dev = smooth(seg(t, T.prepare, T.prepare + DEVELOP_DUR));
     dr.update(t, {
@@ -519,8 +565,9 @@ const section: CinemaSection = {
     } else if (shot === 'O2') {
       const c = CAM.O2[k];
       const pair = cin.portrait && pairOn() ? O2_PAIR_P : null;
-      pos = c.a.clone().lerp(pair ? pair.b : c.b, u);
-      tgt = c.ta.clone().lerp(pair ? pair.tgt : c.tgt, u);
+      const wide = !cin.portrait && returnOn() ? O2_RETURN.l : null;
+      pos = c.a.clone().lerp(pair ? pair.b : wide ? wide.b : c.b, u);
+      tgt = c.ta.clone().lerp(pair ? pair.tgt : wide ? wide.tgt : c.tgt, u);
       fov = pair ? c.fov + (pair.fov - c.fov) * u : c.fov;
       aperture = 0.012;
     } else if (shot === 'O3') {
