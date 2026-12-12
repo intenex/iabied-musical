@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, HUD } from '../../../hud.ts';
 import { SHARED, V3 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout, lyricGround } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout, lyricGround, GROUND_L_ON } from './hud-type.ts';
 import { seg, smooth, easeInOutCubic, hit, lerp } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -77,6 +77,10 @@ const H_PLACE = 0.36;
  *  It goes with the city's flag: `&ghcity=0` shows the before */
 const CITY_GROUND_L = { a: /[?&]ghcity=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.6, top: 0.6 };
 const GROUND_P: Record<'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H', number> = { A: 0.4, B: 0.6, C: 0.6, D: 0.85, E: 0, F: 0, G: 0, H: 0.94 };
+/** 16:9 (sweep 10 round 8): the same ground under the stack's line (shot D, "Billions of rounds of "don't give up," and
+ *  now it's geared", 133.7-136.4): it lay on the pale paper stack and its unsung words went grey on it.
+ *  `&ghground16=0` shows the before */
+const STACK_GROUND_L = { a: 0.8, top: 0.66 };
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
@@ -543,6 +547,7 @@ const section: CinemaSection = {
     // 9:16: the read-along's ground, under every other HUD mark
     if (ctx.cin.portrait) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, GROUND_P[s]);
     else if (s === 'B' || s === 'C') lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, CITY_GROUND_L.a, CITY_GROUND_L.top);
+    else if (s === 'D' && GROUND_L_ON) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, STACK_GROUND_L.a, STACK_GROUND_L.top);
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
     slate(ctx);
     if (s === 'B' || s === 'C') hudCity(ctx, t, s);

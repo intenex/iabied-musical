@@ -119,6 +119,12 @@ Each has a named constant at the top of its file and a URL flag that shows the b
 
 - **Verse 1's last line at the cut into chorus 2 (`&ghcut=0` = before; 59.5-62.5, both aspects):** `LAST_LINE_PLACE` (`sections/v1.ts`): where "Squeezed out to the open web. Now watch what they do" stands for its whole shot (H), as a fraction of the frame's height (`portrait` 0.8, `landscape` 0.82; the verse's other lines stand at 0.87 and `'low'` = 0.86). The chorus's first caption arrives under it while "do" is still sung (62.07-62.47); the kit lifts the verse line by the caption's height, and from its usual place the line's second row printed through CALL IT WHAT YOU WANT on a phone. Lower a value and look at 62.1, 62.2, 62.35 in both aspects (and in `&lang=ja`, whose caption has two rows). The line's place changes on shot H's cut (`T.lines[7] - CUT_LEAD`, the same expression as `shotAt`); no word's time changes.
 
+- **16:9, the read-along's ground in four shots (`&ghground16=0` = before; 9:16 is byte-identical):** the ground 9:16 got in round 4 (`lyricGround()`, `sections/hud-type.ts`), under the four 16:9 lines that still lay on bright or busy set. Each is `{ a, top }`: strength (0..1) and where the fall-off starts (fraction of the frame's height; the line stands at about 0.86).
+  - `GROUND_L.C` (`sections/v1.ts`): "Sealed in a sandbox, a room with no internet at all" on the lit pawn crowd (45.3-48.1).
+  - `GROUND_L.facade` and `GROUND_L.note` (`sections/v2.ts`): "Figured the answer key was sitting on Hugging Face" on the steps, wall and columns (85.2-87.7; it ends at the cut to the alley, as in 9:16), and "Then one of them wrote this to the others. Listen. Quick." on the cork board's lit notes (105.1-107.7). The note's ground fades out over `NOTE_GROUND_OUT_L` (s after "Quick." starts), as the lamp closes on the note and the board goes black; later, the push-in would bring the note's own foot into it.
+  - `STACK_GROUND_L` (`sections/v3.ts`): "Billions of rounds of "don't give up," and now it's geared" on the paper stack (133.7-136.4).
+  - To give another 16:9 shot a ground, add its entry to that section's table (v2: `GROUND_L[shot]`) and look at the line's unsung words at native size. Lower `a` if the set's foot goes too dark; raise `top` to keep more of the picture.
+
 ## Sweep 10 round 4 (2026-11-25): the read-along on dark in 9:16
 
 Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouched by all of this (its frames are byte-identical).
