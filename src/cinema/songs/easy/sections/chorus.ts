@@ -121,10 +121,17 @@ const NOTYET_WITH_LEAD = { on: !(typeof location !== 'undefined' && new URLSearc
  * was a milky veil over the board (mean level 23 -> 145 in one frame, 181.5; critic3 #11, sweep 10 round 3); at a third
  * it reads as haze clearing. ch3: 1 = before; `&ch3veil=1` on the studio URL shows it
  */
+/**
+ * ch2's open (105.93): pre2's whiteout cut to the dark board under a veil that was gone in four frames (0.6 of the peak,
+ * decay 0.1 s), the film's hardest jump (critic8 film craft; ch1's twin at 41.93 clears over about half a second). With
+ * this ch2 keeps `ch2` of the peak and decays over `tau` s, so the white clears from the board as ch1's does.
+ * `&ch2white=0` on the studio URL = before (0.6, 0.1)
+ */
+const CH2_WHITE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ch2white') === '0' ? { ch2: 0.6, tau: 0.1 } : { ch2: 0.8, tau: 0.2 };
 const WHITE = {
   peak: 0.75,
-  tau: [0.26, 0.1, 0.12],
-  ch2: 0.6,
+  tau: [0.26, CH2_WHITE.tau, 0.12],
+  ch2: CH2_WHITE.ch2,
   ch3: typeof location !== 'undefined' && new URLSearchParams(location.search).get('ch3veil') === '1' ? 1 : 0.33,
 };
 /**
