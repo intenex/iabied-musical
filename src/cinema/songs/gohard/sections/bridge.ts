@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
 import { seg, hit } from '../../../kit/anim.ts';
-import { kick } from './stage-anim.ts';
+import { kick, crane } from './stage-anim.ts';
 import { bridgeTimes, type BridgeTimes } from './v3-time.ts';
 import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
 import { buildMinds, poseMinds, cameraMinds, TABLE_H, WIDE_CUT_LEAD, type MindsSet } from './bridge-minds.ts';
@@ -109,6 +109,12 @@ const BOARDS_CAM = {
   lookP: new THREE.Vector3(0.0, 0.5, -0.75),
   crane: 1.4,
 };
+/** sweep 10 round 8 (fourth stretch): the crane up from the wide to the high shot ran 34 / 27 px a frame at its middle
+ *  (9:16 / 16:9, campath at 153.5-154.3). With CRANE_EVEN it takes CRANE_EVEN_DUR and moves by the kit's `crane()`
+ *  (the distance changes geometrically and the direction turns on a great circle), so it lifts evenly and calmly while
+ *  the first two boards flip. `&ghcrane=0` shows the before */
+const CRANE_EVEN = !/[?&]ghcrane=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+const CRANE_EVEN_DUR = 2.0;
 
 function shotBoards(ctx: SectionCtx, t: number) {
   const T = W.T;
@@ -129,10 +135,13 @@ function shotBoards(ctx: SectionCtx, t: number) {
     if (m.term) m.term.visible = t < f - 0.16;
   });
   const P = ctx.cin.portrait;
-  const u = easeInOutCubic(seg(t, T.L[2] - CUT_LEAD, T.L[2] - CUT_LEAD + BOARDS_CAM.crane));
+  const u = easeInOutCubic(seg(t, T.L[2] - CUT_LEAD, T.L[2] - CUT_LEAD + (CRANE_EVEN ? CRANE_EVEN_DUR : BOARDS_CAM.crane)));
   const wide = cameraMinds(T, T.L[2] - CUT_LEAD, P);
-  const pos = wide.pos.clone().lerp(P ? BOARDS_CAM.posP : BOARDS_CAM.pos, u);
-  const look = wide.look.clone().lerp(P ? BOARDS_CAM.lookP : BOARDS_CAM.look, u);
+  const toPos = P ? BOARDS_CAM.posP : BOARDS_CAM.pos;
+  const toLook = P ? BOARDS_CAM.lookP : BOARDS_CAM.look;
+  const even = CRANE_EVEN ? crane(wide.pos, wide.look, toPos, toLook, u) : null;
+  const pos = even ? even.pos : wide.pos.clone().lerp(toPos, u);
+  const look = even ? even.look : wide.look.clone().lerp(toLook, u);
   const drift = smooth(seg(t, T.L[3], T.L[4]));
   pos.y -= 0.25 * drift;
   pos.y -= 0.015 * (kick(t, T.w.scarce, 0.2) + kick(t, T.w.guard2, 0.2) + kick(t, T.w.gap, 0.2));

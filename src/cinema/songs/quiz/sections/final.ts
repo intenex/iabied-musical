@@ -404,7 +404,7 @@ const section: CinemaSection = {
     }
     // (F1: the "(Yes!)" echo sits right over the flaring sign: the small cream italic was lost in its glare, so it's set larger, in gold)
     if (s === 'f1') return { ...CHORUS, voices: { ...CHORUS.voices, backing: { theme: 'gold', scale: F1_ECHO } }, place, pulse: ctx.clock.audio.kickP(t) };
-    return { ...CHORUS, place, ...(FINAL_WHOLE.on && FINAL_WHOLE.shots.includes(s) ? { wholeByFirst: true } : {}), pulse: ctx.clock.audio.kickP(t) };
+    return { ...CHORUS, place, echoWholeByFirst: true, ...(FINAL_WHOLE.on && FINAL_WHOLE.shots.includes(s) ? { wholeByFirst: true } : {}), pulse: ctx.clock.audio.kickP(t) };
   },
 };
 export default section;
