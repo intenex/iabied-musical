@@ -16,6 +16,10 @@ The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/
 
 **Queue:** 496 `03 en`, 497 `12 en`, 498 `13 en` at `3fa851bef`. Daemon `GATE=warn LANES=1 WORKERS=2` from 10:22 (pid 4914; builders still hold dev servers on 55NN). Job 496 started at once.
 
+**Word lists (10:28):** the English lists of Nos. 03, 13 and 12 rescanned (`film-strings --scan --rescan`, both aspects, a dev server on 5442 in `out/wt-director` with `assets/models` and `public/.cache` linked); `--missing` 0 in ja and zh-Hans; `2e395c6e8`.
+
+**Wave 2 (10:31):** No. 17 at `0f9cb0af2` (gated `5e6a0edde`; `17-check.md` and the director's note: all land) as `cb63febd2`. Ranges `17-cb63febd.txt`: 26.00-31.30, 69.60-75.80 (9:16), 136.70-143.70, 146.40-207.21 (both). `merge.sh` moved lines 497-501 to `cb63febd2` (ranges files copied). To keep English first, the unstarted ja/zh-Hans lines 499-501 were commented `# moved 10:32` and re-appended: **502 `17 en`, 503-506 `03`, `12`, `13`, `17` `ja zh-Hans`**, all at `cb63febd2`.
+
 ## 2026-12-12 06:10 UTC, round 8 (landing: see the entry above)
 
 The user reopened the pass: every music video as perfect as possible, the whole Fable week (7% used at the start, all models 20%; the week ends 2026-12-12 16:00 UTC) on the highest-leverage work only. Rules and plan: [round8.md](round8.md). From 06:10 UTC: 19 read-only Fable critics on the released masters (`out/review/mv10/critic8/NN.md`), then one Fable builder per film from its critic's "The run" (branches `mv9-NN`, records `NN.md` under a "Round 8" heading), second runs with what is left, and an Opus lander. Nothing of round 8 is merged until a lander's entry appears above this one. If the session died: land each record's `Gated head:` newer than main with `out/queue/merge.sh`, queue lines after 495.
