@@ -112,6 +112,18 @@ const AL_GCARD = typeof location === 'undefined' || !/[?&]algcard=0(&|$)/.test(l
 const SAFE_CARD = { x: 0.69, place: 0.9, width: 0.5 };
 const AL_SCARD = typeof location === 'undefined' || !/[?&]alscard=0(&|$)/.test(location.search);
 const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09, side: [-0.16, 0.08] as [number, number] };
+/**
+ * (sweep 10, round 9: critic 9's defect 1) THE GAUGE INSERT ON A PHONE (9:16, 30.1-32.1). Midgley stands at his bench
+ * a metre in front of the gauge's wall, and the tall frame's long lens looked past his shoulder: his white coat, far
+ * out of focus, lay over the frame's lower half as a pale mass with a hard edge, veiled the knob and the official's
+ * glove (the hand read as two lumps the colour of the wall) and threw his shadow across the plaster. 16:9's frame
+ * passes beside him, and the SAFE insert six seconds later is clean because he has gone to the basin. So in 9:16 he
+ * is not drawn in the GAUGE shot (`alone`; an undrawn figure throws no shadow): the gauge, plain wall, the official's
+ * dark sleeve and white glove on ALARM, as in the SAFE insert. The reach, its landing and the knob's turn are as they
+ * were; 16:9 is untouched. `?algaugep=0` (or `--q '&algaugep=0'`) = the 9:16 insert before.
+ */
+const AL_GAUGEP = typeof location === 'undefined' || !/[?&]algaugep=0(&|$)/.test(location.search);
+const GAUGE_TALL = { alone: true };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands"). (sweep 9)
  *  0.45 -> 0.25 and BASIN_AFTER 0.22 -> 0.5: the film's one hard fact about the harm had 2.0 s for 12 words; now 2.55 s */
 const TOLL_AFTER = 0.25;
@@ -478,6 +490,8 @@ const section: CinemaSection = {
       look: atBasin ? null : undefined,
       smile: 1,
       nod: atEngine ? 0.25 : 0,
+      // (round 9) 9:16's GAUGE insert without him between the lens and the gauge (GAUGE_TALL)
+      visible: !(AL_GAUGEP && GAUGE_TALL.alone && portrait && s === 'gauge'),
     });
     // the official's gloved hand on the ALARM knob (gauge shots only)
     official.group.visible = s === 'gauge' || s === 'safe';
