@@ -45,6 +45,11 @@ export const GRADE = {
   dark: { exposure: 1.0, bloom: 0.4, halation: 0.25, saturation: 1.0, contrast: 1.05, vignette: 0.5 },
   coda: { exposure: 1.0, bloom: 0.34, halation: 0.2, saturation: 1.02, contrast: 1.04, vignette: 0.42 },
 };
+/** THE END (sweep 10 round 8, second builder; critic 8 #8: the master stopped at full level, so the ending was the
+ *  player's): the picture eases to black (the grade's `fade`, over the read-along too) with the music's own tail (the last chord falls ~25 dB from about 205.9 s).
+ *  It starts `lead` s before the song's end (`T.end`) and is black on the last frame; the grain fades with it, so the
+ *  black is clean. `?endfade=0` = no fade */
+export const END_FADE = { on: !(typeof location !== 'undefined' && location.search.includes('endfade=0')), lead: 1.3 };
 /** the first rungs after "Climb down.": how many stay lit, and how softly (the ladder's gain) */
 export const FIRST_RUNGS = { n: 2, gain: 0.5 };
 /** the crew's rung before "down." (hook 3 leaves them on 7), and when the rung above his hands goes out after "down." (s) */
@@ -248,6 +253,11 @@ const section: CinemaSection = {
     g.saturation = G.saturation;
     g.contrast = G.contrast;
     g.vignette = G.vignette;
+    if (END_FADE.on && codaOn) {
+      const k = 1 - smooth(seg(ft, T.end - END_FADE.lead, T.end - 1 / 30));
+      g.fade = 1 - k;
+      g.grain *= k;
+    }
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);
