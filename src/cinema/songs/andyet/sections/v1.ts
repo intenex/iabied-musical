@@ -116,6 +116,13 @@ const STRIKE_LEAD = 0.28;
  */
 const TRUCK_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('truckrow') !== '0';
 const TRUCK_ROW = { close: 0.155, closeP: 0.06, wide: 0.15, wideP: 0.06, shade: { from: 0.74, to: 0.86, k: 0.6 } };
+/**
+ * shot C, 9:16: the push from the whale god's wide to its close (sweep 10 round 8, second builder). TRUCK_ROW's lower aim gave the
+ * push more zoom, and its peak went from about 91 to 103 px a frame (three frames over a cut's speed). The push now starts
+ * `leadP` s sooner and lands `tailP` s later, the same easing: the peak is back under 91. `?whalepush=0` shows the before.
+ */
+const WHALE_PUSH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('whalepush') !== '0';
+const WHALE_PUSH = { leadP: 0.1, tailP: 0.05 };
 /** shot C: the truck balloons from "size" to "pickup"; it deflates over TRUCK_OUT from "truck" */
 const TRUCK_OUT = 0.3;
 /** shot C holds this long into the bacteria line (so the correction can be read), then cuts to D */
@@ -334,7 +341,8 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     const w = godFrame('whale', P ? 1.1 : 0.95, 0.17, 0.1, tr.foot, P ? 0.24 : 0.2);
     const c = underMask('whale', P, 0.95, 0.22 - tr.close, 0.25, P ? 54 : 40);
     const wide = underMask('whale', P, 1.6, 0.35 - tr.wide, 0.1, P ? 62 : 50);
-    if (t < T.pickup - 0.3) cam = mixCam(w, c, easeInOutCubic(seg(t, T.whale + 0.1, T.brainW)));
+    const wp = P && TRUCK_ROW_ON && WHALE_PUSH_ON ? WHALE_PUSH : { leadP: 0, tailP: 0 };
+    if (t < T.pickup - 0.3) cam = mixCam(w, c, easeInOutCubic(seg(t, T.whale + 0.1 - wp.leadP, T.brainW + wp.tailP)));
     else cam = mixCam(c, wide, easeInOutCubic(seg(t, T.pickup - 0.3, T.truck)));
     kick = hit(t, T.pickup, 0.15) * 0.6;
   } else if (s === 'D') {
