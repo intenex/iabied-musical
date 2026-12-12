@@ -197,7 +197,10 @@
   "THE “GODFATHER OF AI,” A NOBEL PRIZE WINNER, TELLS GOVERNMENTS: AT LEAST {n}%.": "「AIのゴッドファーザー」、ノーベル賞受賞者が 各国政府に：少なくとも{n}%。",
   "Photograph by our staff.": "本社写真部撮影。",
   "There is no cause for alarm.": "心配の必要はありません。",
-  "At least {n}%.": "少なくとも{n}%。"
+  "At least {n}%.": "少なくとも{n}%",
+  "an Oxford philosopher": "オックスフォードの哲学者",
+  "the godfather of AI": "AIのゴッドファーザー",
+  "AI company bosses": "AI企業のボスたち"
  },
  "keep": [
   "AI",
