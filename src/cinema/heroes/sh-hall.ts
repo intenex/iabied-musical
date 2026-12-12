@@ -83,6 +83,9 @@ import { HALL_NIGHT, NIGHT_GLSL, NightFittings, nightOn, nightUniforms, streamsL
  *                                          //   release's plunger; flash 0..1 a white pop at the lens
  *     darkroom?: { lamp?: number },        // the red IN USE lamp over the darkroom door (1)
  *     floor?: { reflect?: number },        // mirror strength (0.55)
+ *     roomFloor?: { sheen: number, lift: number },  // the control room's floor as worn vinyl (round 8, No. 10's O2 only):
+ *                                          //   sheen 0..1 (roughness 0.9 -> 0.45, so a practical pools in it),
+ *                                          //   lift 0..1 (the colour a little lighter); absent = as it always was
  *     night?: { work?, green?, sky?, dust?, dustKey? },  // THE HALL'S NIGHT FITTINGS (sh-hall-night.ts HALL_NIGHT):
  *                                          //   the work light at the first cross aisle (1), the green window's light
  *                                          //   on the hall (1), the skylight on the racks (1), dust in the warm key's
@@ -252,6 +255,7 @@ export interface HallState {
   /** the hall's night fittings (sh-hall-night.ts): per-shot multipliers, and dust in the key's beam */
   night?: NightState;
   floor?: { reflect?: number };
+  roomFloor?: { sheen: number; lift: number };
   /** THE STREAMS: Sable's thinking as light trails through the racks (see HallStreams) */
   streams?: HallStreams;
 }
@@ -816,6 +820,7 @@ function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => 
   t.anisotropy = 4;
   return t;
 }
+const _roomLift = new THREE.Color();
 function std(cin: Cinema, o: THREE.MeshStandardMaterialParameters & { env?: number } = {}) {
   const { env, ...rest } = o;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, ...rest });
@@ -834,6 +839,8 @@ export class ShHall {
   private rackMat: THREE.ShaderMaterial;
   private fieldMat: THREE.ShaderMaterial;
   private floorMat: THREE.ShaderMaterial;
+  /** the control room's floor material (HallState.roomFloor) */
+  private roomFloorMat: THREE.MeshStandardMaterial | null = null;
   private skyMat: THREE.ShaderMaterial;
   private fixtures: THREE.InstancedMesh;
   private fixtureMat: THREE.MeshBasicMaterial;
@@ -1059,6 +1066,7 @@ export class ShHall {
     const R = HALL.room;
     const roomWall = std(cin, { color: '#3C4642', roughness: 0.85, env: 0.02 });
     const roomFloor = std(cin, { color: '#20262A', roughness: 0.9, env: 0.01 });
+    this.roomFloorMat = roomFloor;
     const rf = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.z1 - R.z0), roomFloor);
     rf.rotation.x = -Math.PI / 2;
     rf.position.set(0, 0.002, (R.z0 + R.z1) / 2);
@@ -1349,6 +1357,16 @@ export class ShHall {
     U.uSkyAmb.value = nf.sky;
     // floor
     this.floorMat.uniforms.uRefl.value = s.floor?.reflect ?? 0.55;
+    // the control room's floor (HallState.roomFloor): set every frame, so it is a function of this frame's state alone
+    {
+      const rf = s.roomFloor;
+      const m = this.roomFloorMat;
+      if (m) {
+        m.roughness = rf ? 0.9 - 0.45 * rf.sheen : 0.9;
+        m.color.set('#20262A');
+        if (rf && rf.lift > 0) m.color.lerp(_roomLift.set('#4A5356'), rf.lift);
+      }
+    }
     // tripod
     this.tripod.update(s.tripod ?? {});
     // haze
