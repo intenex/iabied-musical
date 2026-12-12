@@ -115,6 +115,19 @@ const BLANK_PAGE_AT = 161.3;
  */
 const PAGE_LYRIC_THEME: 'print' | 'paper' =
   typeof location !== 'undefined' && new URLSearchParams(location.search).get('bslip') === '0' ? 'paper' : 'print';
+/**
+ * the slip is under the first line from the frame the line turns to page ink, as the cover flies open (it came in at
+ * the cut on "air": for a second the bare line lay on the page's printed year, both aspects, 139.4-140.3; critic8
+ * defect 1). And the page's own print in its front margin (the verse that inks in as it is sung, the year and its
+ * rules) is gone wherever the slip lies on that margin: the slip cut the year in half and the verse's first words
+ * poked out at its left (16:9, 141.8-144.5, 149.8-152.4; critic8 defect 2). `top`: the margin begins this far from
+ * the page's front edge (book units; the verse's top), fading in over `band`; `l`: the print's strength on pages 1-3
+ * in 16:9 (0 = bare paper, 1 = as printed); `pOpen`: on page 1 in 9:16 until the cut on "air" (after it 9:16's slip
+ * sits on the desk or above the print, so the print stays). The page's stamp is not print: it stays.
+ * `&bmargin=0` on the studio URL = before (the slip from the cut, the print everywhere)
+ */
+const SLIP_FROM_OPEN = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('bmargin') === '0');
+const MARGIN_PRINT = { top: 0.71, band: 0.03, l: [0, 0, 0], pOpen: 0 };
 /** 9:16: page 3's read-along (from the end of turn 2 to the blank page) sits this high (0..1 of the frame), on the
  *  barley above the page's blurred print; at 'low' (0.83) its lower half touched the print in the pull back (159.3-160.0;
  *  mv7-01, 2026-11-04) */
@@ -413,6 +426,11 @@ class Bridge {
     U.uTime.value = t;
     this.book.pose(t);
     const L = this.book.leaves;
+    // the margin's print goes where the read-along's slip lies on it (MARGIN_PRINT); a hard switch at the cut on "air" in 9:16
+    for (let k = 1; k <= 3; k++) {
+      const on = !SLIP_FROM_OPEN ? 1 : cin.portrait ? (k === 1 && sub.frameT < T.air - 0.06 ? MARGIN_PRINT.pOpen : 1) : MARGIN_PRINT.l[k - 1];
+      L[k].u.uMargin.value.set(BOOK.D - MARGIN_PRINT.top, MARGIN_PRINT.band, on);
+    }
     // page 1: the oxygen front on the sky page, from the sea upward, starting on "poison"
     const so = L[0].pose.frame(SHORE_SKY.origin[0], SHORE_SKY.origin[1]);
     L[0].au.uAnimO.value.copy(so.P);
@@ -567,7 +585,7 @@ class Bridge {
     // from small white type to large dark type in one frame, on the page; mv8-01, 2026-11-06)
     if (t < T.time1 + COVER_LYRIC.grow) {
       const g = smooth(seg(t, T.time1 + COVER_LYRIC.from, T.time1 + COVER_LYRIC.grow));
-      return { theme: t < T.time1 + COVER_LYRIC.ink ? 'night' : 'paper', place: lerp(P ? 0.86 : 0.9, COVER_LYRIC.page, g), mode: 'quiet', scale: lerp(1, 1 / 0.72, g) };
+      return { theme: t < T.time1 + COVER_LYRIC.ink ? 'night' : SLIP_FROM_OPEN ? PAGE_LYRIC_THEME : 'paper', place: lerp(P ? 0.86 : 0.9, COVER_LYRIC.page, g), mode: 'quiet', scale: lerp(1, 1 / 0.72, g) };
     }
     if (t >= T.humanity - 0.5) return { theme: 'night', font: 'serif', place: P ? 0.84 : 0.86, scale: 1.18, width: P ? 0.9 : 0.8 };
     if (t >= BLANK_PAGE_AT) return { theme: 'paper', place: P ? 0.24 : 'high' };
@@ -576,7 +594,7 @@ class Bridge {
     const wide = (t > T2.and1 + 0.6 && t < TURN1.fastFrom) || (t > T2.and2 + 0.9 && t < TURN2.fastFrom);
     const offPage = (t > T2.and1 + P_OFF_PAGE.p1 && t < TURN1.fastFrom + P_OFF_PAGE.back1) || (t > T2.and2 + P_OFF_PAGE.p2 && t < TURN2.fastFrom + P_OFF_PAGE.back2);
     // (the slip is its own ground: it stays on through the 9:16 pull backs, where bare words went white on the desk)
-    const slip = PAGE_LYRIC_THEME === 'print' && t >= T.air - 0.06;
+    const slip = PAGE_LYRIC_THEME === 'print' && (SLIP_FROM_OPEN || t >= T.air - 0.06);
     if (P && offPage && !slip) return { theme: 'night', place: 'low' };
     if (!slip) {
       if (!P && wide) return { theme: 'paper', place: 'low', x: 0.4 };
