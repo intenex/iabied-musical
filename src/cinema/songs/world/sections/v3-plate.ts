@@ -501,7 +501,7 @@ export class Plate {
     const L = this.L;
     const B = L.labels;
     const fig = (key: LabelKey, f: { n: string; latin: string; en: string }, align?: 'left' | 'center' | 'right') => {
-      // FIG45: Fig. 4 and Fig. 5's boxes grow downward and give their plain English more of the box
+      // FIG45: Fig. 4 and Fig. 5's boxes grow by FIG45.grow ([down, up]; upward only, see above) and give their plain English more of the box
       const big = FIG45.on && (key === 'week' || key === 'tools');
       const g = big ? FIG45.grow[this.L === PORT ? 'p' : 'l'][key as 'week' | 'tools'] : [0, 0];
       const b = big ? { ...B[key], y: B[key].y - g[0], h: B[key].h + g[0] + g[1] } : B[key];
