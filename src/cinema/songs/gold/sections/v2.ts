@@ -111,13 +111,13 @@ const ROW_NOTE_FROM = { l: 'every', p: 'stop' } as const;
  */
 const SCALES_P = { dx: 2.3, back: 1.13 };
 /**
- * 9:16's heads shot (77.6-79.2; sweep 10 round 8, critic 8 defect 10): the lens stands at page `y`, `up` cm over it, and
- * aims `tgt` cm above the page at the elders. It aimed at 4.6 from y -8.5: the plate's caption lay large across the
- * frame's foot and ran off its right edge ("The Elders of the Towne in Cou"). Aimed higher from a little nearer, the
- * frame's foot is the pull-tab and the caption is under it; the elders stand a little larger, the wall and its shield
- * whole over them, the room's dark between the wall and the scroll. `&headsp=0`: as before
+ * 9:16's heads shot (77.6-79.2): the lens stands at page `y`, `up` cm over it, and aims `tgt` cm above the page at the
+ * elders. (Round 8 tried aiming higher from y -7 to put the plate's caption under the frame: it left a quarter of the
+ * frame of the room's dark over the wall. The caption is now two lines centred under the plate, c-art PLATE_CAP, and
+ * fits this framing whole; aims from y -2 to -8.5 and fovs 42 to 56 were tried: every one with the elders whole has the
+ * caption in its foot.)
  */
-const HEADS_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('headsp') === '0' ? { y: -8.5, up: 13, tgt: 4.6 } : { y: -7, up: 13, tgt: 8.8 };
+const HEADS_P = { y: -8.5, up: 13, tgt: 4.6 };
 const SCALES_P_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scalesp') === '0';
 /** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
 const HEADS_CREEP = 0.05;
