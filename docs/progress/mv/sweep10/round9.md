@@ -69,3 +69,21 @@ One lane, at low priority, with nothing else rendering: `touch out/queue/site-de
 - Both buckets go as far as good work takes them by 2026-12-19 16:00 UTC; nothing is spent to fill them. The machine is the limit: at most five builders and three reading agents (critics, reviewers, checkers) at a time, fewer if the gate's queue grows long.
 - Order: the director draws the sheets (`tools/mvqa/filmsheets.mts`, lowest round 8 verdicts first); each film's critic starts when its sheets are done; each film's Fable builder starts when its critic reports; Opus second runs, reviewers and checks follow; the lander lands in waves; a second critic look at the films that changed most, if the buckets allow; then the release.
 - The director's running notes: `out/review/mv10/critic9/DIRECTOR.md` (untracked). If the session died: read it, then each record's "Round 9" for a `Gated head:` newer than main.
+
+## Budget and waiting (added 2026-12-12 23:35 UTC)
+
+Fable's week stood at 35% three and a half hours after the reset (a builder run costs about 3% of it, a critic 1.2%, a
+picture check 0.45%, and every turn of the director about 0.1% while its context is large). So, on the user's earlier
+word (Fable directs and critiques, Opus builds when Fable runs low):
+
+- **Fable**: the director, every film's critic, and the picture check of every builder run's pairs (`r9k-NN`).
+- **Opus**: every builder run from here on, every reviewer, the lander, text and timing work. A picture change by an
+  Opus builder lands only on a `land` from the Fable check.
+- **Builders at once**: three while the gate is in `yield` (one browser), five otherwise. The render slot is the
+  bottleneck; more builders only end their budgets with gates not run.
+- **Do not stop to wait.** Each time an agent ends its turn to wait for a background command, the director pays for a
+  turn. Run a check in the foreground with a ten-minute timeout (`timeout: 600000`); background it only when it must
+  outlast that, and then wait for it with one foreground command (`until [ -f <its done file> ]; do sleep 20; done`,
+  the same timeout) rather than by stopping.
+- **The load gate takes turns** (`render/load.ts`, `turnAfterS`/`turnS`): a long job that has stood paused three
+  minutes behind short checks gets 75 s of its own. Merge `origin/main` before you start so your tree has it.
