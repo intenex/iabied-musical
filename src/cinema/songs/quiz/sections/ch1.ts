@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { CHORUS } from '../look.ts';
+import { CHORUS_REPEAT } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
@@ -86,12 +86,19 @@ const C1_EXPOSURE = 0.9;
 /** (l = 16:9 y, p = 9:16 y; lx / lw = 16:9 x and width when the band sits off-centre: C8's close puts the chant and
  *  her line on the dark curtain left of her, and in 9:16 on the curtain over her head; sweep 7: low they sat on her
  *  dress and arms) */
+/** C5 in 16:9 (sweep 10 r8, critic row 6): "If the laws of physics let it…" came up a third of a second early, blurred,
+ *  across the DING close's rail while "(Ding ding!)" was sung (26.2-26.5): C4 and C5 had the read-along in one place, so
+ *  the kit read the line ahead across the cut. C5's place is a line's third higher than C4's (more than the kit's
+ *  tolerance for a moved line), so the line waits for the cut and arrives whole on it (`wholeByFirst`).
+ *  `&qzlead=0` on the studio URL shows the old read-ahead. */
+const LEAD_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzlead') !== '0';
+const C5_PLACE_L = LEAD_ON ? 0.845 : 0.88;
 const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number }> = {
   C1: { l: 0.91, p: 0.88 },
   C2: { l: 0.9, p: 0.88 },
   C3: { l: 0.91, p: 0.9 },
   C4: { l: 0.88, p: 0.9 },
-  C5: { l: 0.88, p: 0.2 },
+  C5: { l: C5_PLACE_L, p: 0.2 },
   C6: { l: 0.85, p: 0.8 },
   C7: { l: 0.86, p: 0.82 },
   C8: { l: 0.6, p: 0.17, lx: 0.2, lw: 0.3 },
@@ -276,11 +283,11 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
-    if (!st) return { ...CHORUS };
+    if (!st) return { ...CHORUS_REPEAT };
     const s = shotAt(st.T, t);
     // each shot puts the read-along on its calmest, darkest band (LYRIC_PLACE)
     const lp = LYRIC_PLACE[s];
-    return { ...CHORUS, place: P ? lp.p : lp.l, ...(!P && lp.lx !== undefined ? { x: lp.lx, width: lp.lw } : {}) };
+    return { ...CHORUS_REPEAT, place: P ? lp.p : lp.l, ...(!P && lp.lx !== undefined ? { x: lp.lx, width: lp.lw } : {}), ...(s === 'C5' && !P && LEAD_ON ? { wholeByFirst: true } : {}) };
   },
 };
 export default section;
