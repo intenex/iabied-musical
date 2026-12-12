@@ -254,11 +254,12 @@ const SEAT_TOP = { throne: 0.78, stool: 0.69, chair: 0.76 };
 const SEAT_RAD = { throne: GT.seatR, stool: GT.seatR - 0.35, chair: GT.seatR - 0.15 };
 const easeSlide = (nc: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, nc)), 3);
 /** the eighth chair's pose for a slide value 0..1 (its seat-surface centre and facing yaw) */
-export function newChairAt(slide: number) {
+export function newChairAt(slide: number, turn = 0.6) {
   const a = SEAT_ANGLE.new;
   const e = easeSlide(slide);
   const base = at(a, SEAT_RAD.chair + (1 - e) * 6.5, GT.floorY);
-  const yaw = a + Math.PI + (1 - e) * 0.6;
+  // (`turn`: how far it is turned from the table while out in the dark, rad; it swings to face the table as it arrives)
+  const yaw = a + Math.PI + (1 - e) * turn;
   return { base, pos: base.clone().setY(GT.floorY + SEAT_TOP.chair), yaw };
 }
 export function homePos(id: SeatId) {
@@ -1326,6 +1327,8 @@ export interface TableParams {
   apeSeat?: number;
   newChair?: number;
   newChairGlow?: number;
+  /** how far the eighth chair is turned from the table while it is out in the dark (rad; default 0.6): newChairAt's `turn` */
+  newChairTurn?: number;
   lights?: { pos: THREE.Vector3Like; color: THREE.Color; power: number; range?: number }[];
   shadows?: { x: number; z: number; r: number; k?: number }[];
   dust?: number;
@@ -2249,7 +2252,7 @@ export class GodTable {
     const nc = p.newChair ?? 0;
     this.newChair.visible = nc > 0.001;
     if (nc > 0) {
-      const c = newChairAt(nc);
+      const c = newChairAt(nc, p.newChairTurn);
       this.newChair.position.copy(c.base);
       this.newChair.rotation.y = c.yaw;
       this.newChairMat.uniforms.uGlow.value = p.newChairGlow ?? nc;

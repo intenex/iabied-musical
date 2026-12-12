@@ -141,11 +141,15 @@ const HUMANS_IN = 0.9;
  * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
  * (THRONE_GLOW).
  */
+const SWAP_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnrow') !== '0';
 /** 16:9: the swap's lens with the carved human masks (round 4), wide enough to hold all three whole (at 49 the outer two were cut by the frame's sides) */
 const SWAP_FOV_WHOLE = 54;
+/** round 8 (critic8 defect 2): at 54 the right-hand mask was still cut by the frame's edge once all three were down (155.0-155.57);
+ *  a little wider and aimed a hair away from it (m sideways at the aim point; negative = the picture moves left) holds the three whole with room each side. `?turnrow=0` shows the before. */
+const SWAP_WHOLE_R8 = { fov: 58, aimX: -0.2 };
 const SWAP_CAM = {
   az: Math.PI,
-  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: HUMAN_CARVED ? SWAP_FOV_WHOLE : 49, aimX: 0 },
+  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: HUMAN_CARVED ? (SWAP_ROW_ON ? SWAP_WHOLE_R8.fov : SWAP_FOV_WHOLE) : 49, aimX: HUMAN_CARVED && SWAP_ROW_ON ? SWAP_WHOLE_R8.aimX : 0 },
   p: { back: 1.95, push: 1.6, y: [0.42, 0.46], aimD: 6.0, aimY: [2.05, 2.2], fov: 41, aimX: 0.9 },
 };
 /**
@@ -157,6 +161,13 @@ const SWAP_CAM = {
  * third of the way down. 9:16 keeps its block on the table under the figure.
  */
 const PLAYER_FRAME_L = { fov: 34, rise: 0.28, back: 0.4, y: 0.62 };
+/**
+ * the swap shot (154.04-155.57), the song's turn, "Now we're the gods who laugh, / and the comeback's the machine's"
+ * (sweep 10 round 8, critic8 defect 2): at the kit's 'low' the block's second row, not yet sung and grey, lay over the
+ * candle flames and the AI cube's glow. The block now stands on the dark band between the gods' robes, over the candle
+ * line: its last row at this fraction of the frame's height (16:9 / 9:16). `?turnrow=0` shows the before.
+ */
+const SWAP_LYRIC = { l: 0.685, p: 0.655 };
 const LAUGH_FLARE = 0.45;
 /** the human masks' porcelain fill through the swap (godtable humans[].light; 1 elsewhere) */
 const SWAP_FILL = 1.35;
@@ -575,6 +586,7 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
   // (16:9's player shot: the line sits in the black over the figure's head, PLAYER_FRAME_L)
   if (sp.id === 'player' && !ctx.cin.portrait) return { place: 'high', ...LEAD_LOOK, voices, clearFirst: true, width };
+  if (sp.id === 'swap' && SWAP_ROW_ON) return { place: ctx.cin.portrait ? SWAP_LYRIC.p : SWAP_LYRIC.l, ...LEAD_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
   const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : 'low';
   if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: cardsPlace, ...CHOIR_LOOK, voices, clearFirst: true, width };
