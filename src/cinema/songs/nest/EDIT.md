@@ -279,6 +279,8 @@ The sky behind every shot is `CnSky` in `src/cinema/heroes/cn-world.ts`. Its fir
 - *The AI note's second row too small (bridge C3, 177.6-180.4; the row writes in from "as" + `second`, about 178.3):* `AI_NOTE.size2` in `bridge.ts` (24; was 20). `?cnainote2=0` = before.
 - *The chorus slate unreadable on a phone (every chorus frame: ch1 78.7-100.6, ch2 144.3-166.4, ch3 204.6-229.1, both aspects, except 9:16 ch2 NAME and SWEEP):* `SLATE_PX` in `ch-hud.ts` (18; was 14), the second row at `SLATE_ROW2` (1.3 lines under the first). `?cnslate=0` = before.
 
+- *The town's houses read as flat colour (bridge D 180.42-186.06 and E2 187.66-193.3):* `TOWN_RELIEF` at the top of `bridge-town.ts`, in the house shader (`HOUSE_FRAG`, walls only but the ground line): `eave` (0.45) darkens the top `eaveH` m (0.4) of every wall, the roof's overhang drawn as a shadow band; `shade` (0.3) makes the walls turned from the moon (`MOON`) a shade deeper, so lit and shadow sides part under the one light; `ground` (0.25) adds to `TOWN_KEY.contact`'s darker line at the foot. OFF by default (not gated in time): `?cntownrelief=1` shows the tried values (`TOWN_RELIEF_ON`); to ship, copy them into `TOWN_RELIEF` after the gates.
+
 ## Release (exact commands)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
 
