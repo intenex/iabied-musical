@@ -85,6 +85,14 @@ const BICKER_HALF_P = {
  * (`up` s), `irr` its strength on the grass (0 = the black pitch), falling to nothing by `range` m. From "robot" the
  * lower tier is the violet side across both halves, so both lamps go `b` (over `turn` s); out by the third "You".
  */
+/**
+ * 9:16's PITCH SPILL (sweep 10, round 8; `&sdpitchspill=0` shows the before): each lit half's colour carried from the
+ * track onto the first metres of the pitch under it, so the phone's lower half ties to the words above it. One soft
+ * spot a half from the half's foot (`from`: v, lift m), aimed `reach` of the way from the stand's foot toward the centre
+ * spot, its cone `angle`, at `irr` (`&sdpsirr=<n>` to tune; 2 is hardly seen, 4 makes a hot spot at the track); up and down with SPILL_P (the flips; out
+ * before "anything"). No motion of its own.
+ */
+const PITCH_SPILL_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdpitchspill') !== '0', from: { v: 0.2, lift: 8 }, reach: 0.2, angle: 0.6, irr: Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdpsirr')) || 3, range: 160 };
 const SPILL_P = { irr: 1.2, from: { v: 0.45, lift: 3 }, reach: 0.38, angle: 1.05, range: 120, up: 0.6, turn: 0.45, out: 0.4, a: '#FF7A2E', b: '#8A5CFF' };
 /**
  * 9:16's anything shot (sweep 7, tenth pass: aimed across the field at fov 50 the disputes sat in the frame's upper
@@ -374,6 +382,13 @@ function nightLights(t: number, id: ShotId, portrait: boolean): ExtraLight[] {
 }
 /** 9:16's spill lamps (SPILL_P): one per half, built in setup */
 let spills: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
+let pitchSpills: { from: THREE.Vector3; dir: THREE.Vector3 }[] = [];
+function pitchSpillFor(r: Region) {
+  const um = ((r.u0 ?? 0.664) + (r.u1 ?? 0.836)) / 2;
+  const from = bowlPoint(um, PITCH_SPILL_P.from.v, PITCH_SPILL_P.from.lift);
+  const aim = bowlPoint(um, 0, 0).multiplyScalar(1 - PITCH_SPILL_P.reach).setY(0);
+  return { from, dir: aim.sub(from).normalize() };
+}
 function spillFor(r: Region) {
   const um = ((r.u0 ?? 0.664) + (r.u1 ?? 0.836)) / 2;
   const from = bowlPoint(um, SPILL_P.from.v, SPILL_P.from.lift);
@@ -396,6 +411,11 @@ function spillLights(t: number): ExtraLight[] {
     power: 2 * SPILL_P.irr * smooth(seg(t, at[k], at[k] + SPILL_P.up)) * out,
     range: SPILL_P.range,
   }));
+}
+/** 9:16's pitch spill this sub-frame (PITCH_SPILL_P): each half's colour, as its spill lamp's */
+function pitchSpillLights(t: number): ExtraLight[] {
+  const sp = spillLights(t);
+  return pitchSpills.map((P, k) => ({ pos: P.from, dir: P.dir, angle: PITCH_SPILL_P.angle, penumbra: 1, color: sp[k].color, power: (sp[k].power / SPILL_P.irr) * PITCH_SPILL_P.irr, range: PITCH_SPILL_P.range }));
 }
 
 function setup2(ctx: SectionCtx) {
@@ -432,6 +452,7 @@ const section: CinemaSection = {
     LAYERS = layers(cin.portrait);
     pools = [poolFor(V.WEST_L, 1, POOLS.warm), poolFor(V.WEST_R, 0, POOLS.cool)];
     spills = cin.portrait && HALVES_P.on ? [spillFor(V.WEST_L), spillFor(V.WEST_R)] : [];
+    pitchSpills = spills.length && PITCH_SPILL_P.on ? [pitchSpillFor(V.WEST_L), pitchSpillFor(V.WEST_R)] : [];
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
@@ -567,7 +588,7 @@ const section: CinemaSection = {
     st.pose(cin, t, { banks: banks(t), near, ...(s.id === 'M' ? MARCH_AIR : {}) });
     // the argument's shots are already lit by their own pools (POOLS): no frame-locked pool on top
     if (CARD_SHOTS.has(s.id) && s.id !== 'M') setPool(null);
-    setExtraLights([...poolLights(t), ...(spills.length ? spillLights(t) : []), ...nightLights(t, s.id, portrait)]);
+    setExtraLights([...poolLights(t), ...(spills.length ? spillLights(t) : []), ...nightLights(t, s.id, portrait), ...(pitchSpills.length ? pitchSpillLights(t) : [])]);
     if (CARD_SHOTS.has(s.id)) Object.assign(cin.grade, CARD_GRADE);
     cin.grade.exposure = exposure;
     // the stunt: the bridge's pictures, the front rows standing on "marching"
