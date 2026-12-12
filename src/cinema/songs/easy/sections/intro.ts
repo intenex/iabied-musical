@@ -117,6 +117,13 @@ const HEAD_FIRST = {
   camL: { from: [0.0, 8.9, 17.6], to: [0.2, 8.6, 16.6], tgtFrom: [0.0, 9.6, 0], tgtTo: [0.2, 9.3, 0], fov: 34 },
   camP: { from: [0, 8.8, 25.6], to: [0, 8.4, 24.7], tgtFrom: [0, 9.7, 0], tgtTo: [0, 9.3, 0], fov: 62 },
 };
+/**
+ * 16:9, with HEAD_FIRST: the first line's read-ahead waits for the cut on "Some" (3.26) instead of pre-rolling over the
+ * opening wide, where its blurred words lay on the waking rows' FROM column for the shot's last frames (sweep 10 round 8).
+ * The 'point' shot wears a look of its own (mode 'quiet'), so the kit's PLACE_HOLD holds the line until the look it is
+ * sung in; it arrives on the cut, 0.3 s before its first word. `&leadcut=0` on the studio URL = before
+ */
+const LEAD_AT_CUT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('leadcut') === '0');
 /** the grade (bloom kicks and the flash hit on "you") */
 const GRADE = {
   exposure: 1.0,
@@ -539,7 +546,10 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the last beat is a bone flap filling the frame: verse 1's first line arrives in ink on it
     const bone = t > T.end - 0.45;
-    if (!P && t < T.know + LINE1_LEFT.until) return { font: 'serif', theme: 'night', place: LINE1_LEFT.place, x: LINE1_LEFT.x, width: LINE1_LEFT.width, scale: 1.05, goneBy: LINE1_GONE_BY };
+    if (!P && t < T.know + LINE1_LEFT.until) {
+      const hold = HEAD_FIRST.on && LEAD_AT_CUT && sh === 'point';
+      return { font: 'serif', theme: 'night', place: LINE1_LEFT.place, x: LINE1_LEFT.x, width: LINE1_LEFT.width, scale: 1.05, goneBy: LINE1_GONE_BY, ...(hold ? { mode: 'quiet' as const } : {}) };
+    }
     return {
       font: 'serif',
       theme: bone ? 'paper' : 'night',
