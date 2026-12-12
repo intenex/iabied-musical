@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BlockFont } from '../../../heroes/blocktype.ts';
-import { ChessGame, ChessArrow, SpotBeam, GH } from '../../../heroes/gh-chess.ts';
+import { ChessGame, ChessArrow, SpotBeam, GH, lookFlag } from '../../../heroes/gh-chess.ts';
 import { PAL, cutSheet, floorSheet, rectPts, discPts, paperType, FONT_URL, paperFont } from './v3-paper.ts';
 import { BRIDGE } from '../copy.ts';
 import { seg, smooth, hit, clamp01 } from '../../../kit/anim.ts';
@@ -50,6 +50,11 @@ const MID_DETOUR_X: number = 0.55;
 const FUSE_T = 0.55;
 /** spotlight power, and the flicker as each one snaps on */
 const SPOT_POWER = 30;
+/** sweep 10 round 8 (second builder): each spot strikes up over `dur` s from `from` of its power, eased, instead of
+ *  the old 0.12 s on/off flicker, which left one dark frame after the champion's spot came on (148.50: the frame's mean
+ *  fell 67.5 -> 61.9 -> 67.9, a blink). `&ghstrike=0` shows the before */
+const STRIKE_EASE = lookFlag('ghstrike');
+const STRIKE = { from: 0.7, dur: 0.1 };
 /** the colour disc behind each mind: radius, centre height, depth, colours (machine, champion, kid) */
 const BACKDROP = { r: 1.05, y: 1.3, z: -1.25, colors: [PAL.mustard, PAL.cream, PAL.teal] };
 /** the haze in each beam */
@@ -410,7 +415,7 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
     const on = spotOn(T, i);
     // snap on with a flicker
     const u = t - on;
-    const flick = u < 0 ? 0 : u < 0.12 ? (Math.sin(u * 160) > 0 ? 1 : 0.25) : 1;
+    const flick = u < 0 ? 0 : STRIKE_EASE ? (u < STRIKE.dur ? STRIKE.from + (1 - STRIKE.from) * smooth(u / STRIKE.dur) : 1) : u < 0.12 ? (Math.sin(u * 160) > 0 ? 1 : 0.25) : 1;
     m.spot.intensity = SPOT_POWER * flick;
     m.beam.set({ from: m.root.localToWorld(m.spot.position.clone()), to: m.root.localToWorld(new THREE.Vector3(0, 0, 0.1)), radius: 1.0 * (portrait ? 0.85 : 1), amt: BEAM_AMT * flick, time: t });
     m.backdrop.visible = flick > 0;
