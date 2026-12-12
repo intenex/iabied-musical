@@ -76,6 +76,10 @@ const FLAP_LEAD = 0.14;
 const CHILI_RIM = 3;
 /** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
 const LINE_CLEAR = 0.05;
+/** B (16:9): the aim's height at the shot's first frame (m above the tongue's slot; it settles to 0.08 by "tastebuds").
+ *  At 0.14 the camera tilted down through the first half second and the WANT sign stood behind the outgoing line
+ *  ("...pass the genes along", 51.42-51.6). Sweep 10 round 8; `&baim=0` shows the old 0.14. 9:16 keeps 0.14. */
+const B_AIM_L = typeof location !== 'undefined' && new URLSearchParams(location.search).get('baim') === '0' ? 0.14 : 0.095;
 /** a shot cuts this long before its line's first word */
 const CUT_LEAD = 0.1;
 /** A: after the cut to the dial on "genes", the camera creeps this fraction of the way toward it */
@@ -662,7 +666,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       const cp = W.tongue.tongueAnchor();
       const sp = W.tongue.signAnchor();
       const land = smooth(seg(t, a, T.tastebuds));
-      tgt = local('tongue', -0.03, lerp(0.14, 0.08, land), 0.04).lerp(cp.clone().lerp(sp, 0.45), rk);
+      tgt = local('tongue', -0.03, lerp(P ? 0.14 : B_AIM_L, 0.08, land), 0.04).lerp(cp.clone().lerp(sp, 0.45), rk);
       fov = fovFor(ctx, 15, 0.62);
       ap = 0.006;
       focus = pos.distanceTo(t < T.tastebuds ? capsulePose(t).pos : cp.clone().lerp(sp, rk * 0.92));
