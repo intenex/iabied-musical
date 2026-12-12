@@ -86,6 +86,13 @@ const CHANT_P = { fov: 24 };
  * inside the frame with a margin each side through the shot's slow push.
  */
 const CHANT_WHOLE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdchant2p') !== '0', fov: 40, south: 11 };
+/**
+ * 16:9's breathe aerial without the apron's mirror puddles (sweep 10, round 9; `&sdbreathedry=0` shows the before):
+ * from high over the west the puddles on the apron by the track (sd-stadium's ground: mirror-glossy where it rained)
+ * caught two pylons' lamps and stood as two hard white blobs with dark smears beside the track for the whole shot
+ * (119.9-124.67). The shot takes chorus 3's aerial air (`wet`: the ground's and the treads' wetness, 1 elsewhere).
+ */
+const BREATHE_DRY = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbreathedry') !== '0', wet: 0.08 };
 const BREATHE_P = { target: new THREE.Vector3(60, 12, 34), fov: 62, drift: new THREE.Vector3(-4, 3, 10) };
 /** the board from low in the north-east corner of the field: the face (S4) and its lower half, the score row and the
  *  caption whole (S6). `y` the aim on the face (board metres up from its foot), the 16:9 lens, the width (m) 9:16's
@@ -341,7 +348,8 @@ const section: CinemaSection = {
         break;
       }
     }
-    st.pose(cin, sub.t, { near });
+    // (16:9's breathe: the apron dry, BREATHE_DRY)
+    st.pose(cin, sub.t, sh.id === 'breathe' && !por && BREATHE_DRY.on ? { near, wet: BREATHE_DRY.wet } : { near });
     const pl = planFor(por);
     cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down, nearDark: crowd ? 1 : 0 });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
