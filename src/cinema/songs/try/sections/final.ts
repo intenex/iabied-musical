@@ -71,7 +71,7 @@ const F6_RAKE_K = 1.25;
 /** F3 with the rewind set (final-set.ts REWIND_SET): world pos and aim; the deck's taped REW key near the lens, the
  *  stack beyond it on the walnut; a slow creep toward the stack (F3_CREEP) */
 const F3_SET_CAM = {
-  l: { pos: V(-0.27, 0.4, 0.86), tgt: V(-0.55, 0.0, 0.46), fov: 37 },
+  l: { pos: V(-0.25, 0.42, 0.88), tgt: V(-0.53, 0.0, 0.46), fov: 40 },
   p: { pos: V(-0.57, 0.5, 0.9), tgt: V(-0.72, 0.0, 0.46), fov: 50 },
 };
 const F3_CAM = { l: { off: V(0.1, 0.7, 0.13), tgt: V(0.1, 0, 0.03), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
