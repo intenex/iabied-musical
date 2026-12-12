@@ -2,7 +2,11 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-12-11 06:30 UTC, the pass is closed (RESUME HERE)
+## 2026-12-12 06:10 UTC, round 8 (RESUME HERE)
+
+The user reopened the pass: every music video as perfect as possible, the whole Fable week (7% used at the start, all models 20%; the week ends 2026-12-12 16:00 UTC) on the highest-leverage work only. Rules and plan: [round8.md](round8.md). From 06:10 UTC: 19 read-only Fable critics on the released masters (`out/review/mv10/critic8/NN.md`), then one Fable builder per film from its critic's "The run" (branches `mv9-NN`, records `NN.md` under a "Round 8" heading), second runs with what is left, and an Opus lander. Nothing of round 8 is merged until a lander's entry appears above this one. If the session died: land each record's `Gated head:` newer than main with `out/queue/merge.sh`, queue lines after 495.
+
+## 2026-12-11 06:30 UTC, the pass is closed (reopened: see the entry above)
 
 Sweep 10 is finished: nothing is running and nothing is queued. The user's word of 2026-12-09 stands (finish round 7 and what needs polish, no round 8, no need to spend the week).
 
