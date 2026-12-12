@@ -74,6 +74,13 @@ const INSET = { lead: 0.3, open: 0.28, after: 0.25, close: 0.3, corner: { land: 
  *  ran through the singers' faces; now it sits in the card's empty lower half, narrow enough to stay inside the
  *  card's border, clear above the inset */
 const RESPECT_PLACE = { land: 0.91, port: 0.69, portWidth: 0.5 };
+/** (sweep 10 round 8, critic 8's defect 6) off the frame's corner: the circle sat 0.02 of the short side from the edges
+ *  (in 9:16 about 21 px of 1080, where a phone's rounded corner or the player's controls cut it) and the aside's line
+ *  on TO HIS CREDIT ran at 0.91 in 16:9, lower than any other words in the film. Now the circle stands `margin` in from
+ *  both edges, a little smaller so its top stays as clear of the card's border as before, and the 16:9 line sits at
+ *  `land`. `?alcorner=0` = as before */
+const AL_CORNER = typeof location === 'undefined' || !/[?&]alcorner=0(&|$)/.test(location.search);
+const CORNER = { size: { land: 0.165, port: 0.27 }, margin: { land: 0.035, port: 0.055 }, land: 0.885 };
 /** the read-along's place in the radio shot (fraction of the height): the top, over the radio's dial window */
 const RADIO_PLACE = { land: 0.1, port: 0.12 };
 /** (mv-1516, review-c No. 16 item 1) in the radio shot the quartet's aside "(He rounds it down 'cause others say it's
@@ -247,7 +254,9 @@ const section: CinemaSection = {
     }
     // the quartet sings the aside in an iris inset (over the radio's dial and the respect title)
     const io = seg(t, T.he5 - INSET.lead, T.he5 - INSET.lead + INSET.open) * (1 - seg(t, T.lessEnd + INSET.after, T.lessEnd + INSET.after + INSET.close));
-    inset.update(cin, sub, { open: io, pose: { pop: 1 }, corner: cin.portrait ? INSET.corner.port : INSET.corner.land, size: cin.portrait ? INSET.size.port : INSET.size.land, look: 'three-quarter' });
+    const sz = AL_CORNER ? CORNER.size : INSET.size;
+    const mg = AL_CORNER ? CORNER.margin : { land: INSET.margin, port: INSET.margin };
+    inset.update(cin, sub, { open: io, pose: { pop: 1 }, corner: cin.portrait ? INSET.corner.port : INSET.corner.land, size: cin.portrait ? sz.port : sz.land, margin: cin.portrait ? mg.port : mg.land, look: 'three-quarter' });
     film.look(cin, sub, look);
   },
 
@@ -302,7 +311,7 @@ const section: CinemaSection = {
       case 'radio':
         return { ...L, place: P ? RADIO_PLACE.port : RADIO_PLACE.land };
       case 'respect':
-        return P ? { ...L, place: RESPECT_PLACE.port, width: RESPECT_PLACE.portWidth } : { ...L, place: RESPECT_PLACE.land };
+        return P ? { ...L, place: RESPECT_PLACE.port, width: RESPECT_PLACE.portWidth } : { ...L, place: AL_CORNER ? CORNER.land : RESPECT_PLACE.land };
       default:
         return { ...L, place: P ? 0.9 : 0.91 };
     }
