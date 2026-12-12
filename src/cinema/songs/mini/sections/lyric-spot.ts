@@ -14,6 +14,17 @@ import type { TimedLine } from '../../../../score/timemap.ts';
  *   it's sung.
  */
 
+/**
+ * Sweep 10 round 8: a line belongs to its own shot. `spotTime` moves the spot AHEAD of a cut with the incoming line, so
+ * that line fades in over the outgoing picture: fine on a dark room, wrong where the new spot lies on the old shot's
+ * own words ("The androids fill the empty jobs" over the Favourites header, 9:16 161.3; "Half a year: one in ten are
+ * gone" across the pharmacy slip's print, 156.1). At the cuts a section lists as "on the cut" it leaves that cut out of
+ * `spotTime`'s list, so the spot switches ON the cut; the kit then holds the line's read-ahead to the cut by itself
+ * (kit/lyrics.ts PLACE_HOLD: a line is drawn only where its look puts it as it's sung; the two shots' spots must differ
+ * by more than 0.03 of the frame for it to see a change), and the look sets the kit's `wholeByFirst` for that shot, so
+ * the late line is whole by its first word. `?mnhand=0` on the URL shows the old hand-overs.
+ */
+export const HAND_OLD = typeof location !== 'undefined' && location.search.includes('mnhand=0');
 /** the kit's read-ahead: a line appears this long before its first word (kit/lyrics.ts `windowOf`, `appear`) */
 export const READ_AHEAD = 0.4;
 /** a backing echo counts as on screen until this long after its last word (the kit keeps one up to 0.7 s; a margin) */

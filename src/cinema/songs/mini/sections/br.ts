@@ -15,7 +15,7 @@ import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
 import { MN } from '../palette.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, reportKeys, HEALTH, type ScreenId } from './br-ui.ts';
-import { spotTime } from './lyric-spot.ts';
+import { HAND_OLD, spotTime } from './lyric-spot.ts';
 import { BR_HEALTH } from '../copy.ts';
 import { RouteMap, SPREAD, READING_LIGHT } from './br-route.ts';
 import { NightEarth, type EarthView } from './br-earth.ts';
@@ -680,7 +680,10 @@ const section: CinemaSection = {
   },
 
   lyrics(ctx, t): LyricLook {
-    const look = brLook(ctx, t);
+    const look0 = brLook(ctx, t);
+    // a line held to the cut into its shot (SPOT_ON_CUT) is whole by its first word
+    const st0 = ST.get(ctx);
+    const look = st0 && SPOT_ON_CUT[ctx.cin.portrait ? 'p' : 'l'].includes(shotAt(st0.T, t).id) ? { ...look0, wholeByFirst: true } : look0;
     // the look's theme (pale paper for ink on the magazine, the cure's label in 9:16) follows the shot ON SCREEN, so it flips
     // on the cut: the spot moves ahead of the cut with the incoming line (spotTime), and its theme went with it, so a pale
     // fog showed over the dark room, or a dark smudge over the map, for a few frames before each cut (sweep 9)
@@ -707,6 +710,12 @@ const section: CinemaSection = {
   },
 };
 
+/** the shots whose first line waits for the cut into them (sweep 10 round 8, lyric-spot.ts): the spot switches on the cut,
+ *  so the kit holds the line there, and `wholeByFirst` has it whole by its first word. 16:9 and 9:16: CONTACTS ("Half a
+ *  year: one in ten are gone" faded in across the slip's print in the cure shot's last eight frames, 156.03-156.27).
+ *  9:16: JOBS ("The androids fill the empty jobs" faded in over the Favourites header, 161.27-161.53; in 16:9 the two
+ *  shots share the dark room at the left, so nothing lies under it) */
+const SPOT_ON_CUT: { l: Shot[]; p: Shot[] } = HAND_OLD ? { l: [], p: [] } : { l: ['contacts'], p: ['contacts', 'jobs'] };
 /** the read-along's spot and voice in the bridge, by the shot its incoming line belongs to (section.lyrics settles the theme) */
 function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: number): LyricLook {
     const st = ST.get(ctx);
@@ -717,7 +726,9 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // by spotTime (lyric-spot.ts): as the incoming line appears, once the older line has all but faded (they used to
     // switch on fixed leads, up to 0.4 s early, moving a line that was still fully on screen)
     const at = { report: T.i - REPORT_PUSH.lead, scan: T.it - SCAN_PUSH.lead, jobs: T.barely - JOBS_PUSH.lead };
-    const ts = spotTime(ctx.clock.lines, t, [...cutList(T).map((c) => c[1]), at.report, at.scan, at.jobs]);
+    // (not at the cuts of SPOT_ON_CUT: there the spot switches on the cut and the kit holds the line to it)
+    const onCut = SPOT_ON_CUT[P ? 'p' : 'l'];
+    const ts = spotTime(ctx.clock.lines, t, [...cutList(T).filter((c) => !onCut.includes(c[0])).map((c) => c[1]), at.report, at.scan, at.jobs]);
     // REPORT holds its own spots on the picture's time, not the incoming line's (sweep 10 round 3): the twist line comes in
     // with its cut-in and stays to the cut to HEALTH, and "Just a sore throat" waits for that cut (the spot used to move
     // 3 or 4 frames early, so each line ghosted in over the shot before its own)
