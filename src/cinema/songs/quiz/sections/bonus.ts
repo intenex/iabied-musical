@@ -118,6 +118,12 @@ const B8_LYRIC_P = 0.93;
  *  printed across the question card in her hand as she tosses it (sweep 10 r8, critic row 10). They sit right of the
  *  card on the dark floor now, clear of the card and the lectern. `&qzair=0` on the studio URL shows the old place. */
 const B5_LYRIC_P = { place: 0.845, x: 0.745, width: 0.42 };
+/** 16:9 B4 -> B5: the cut to her falls after "It's" (T.its) is sung, so the kit can't hold "It's the air!" to it: it rose in
+ *  under the skeptic's fading "The sunlight!" at B4's place and jumped right on the cut (114.1-114.6; critic row 6). From
+ *  AIR_SWAP s before "It's" B4 wears B5's look: "The sunlight!" (sung to 114.4) leaves, and "It's the air!" arrives whole,
+ *  where it stays through the cut. (Any earlier and "The sunlight!" fades before its word ends: the look's change is its exit.) `&qzair16=0` on the studio URL shows the old hand-over. */
+const AIR_SWAP = 0.04;
+const AIR16_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair16') !== '0';
 const AIR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair') !== '0';
 const B1_LYRIC = { l: { place: 0.82, x: 0.17, width: 0.26 }, p: { place: 0.95 } };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
@@ -602,6 +608,7 @@ const section: CinemaSection = {
     if (s === 'B2') return { ...VOICES, place: P ? 0.86 : 'low' };
     // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
     // (on the scrim's bright panel: dark ink in 9:16)
+    if (s === 'B4' && !P && AIR16_ON && t >= T.its - AIR_SWAP) return { ...VOICES, place: 'low', wholeByFirst: true };
     if (s === 'B4') return { ...(P ? VOICES_ON_PAPER : VOICES), place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
     if (s === 'B5' && P && AIR_ON) return { ...VOICES, ...B5_LYRIC_P };
     if (s === 'B8' && !P) return { ...VOICES, ...B8_LYRIC_L };

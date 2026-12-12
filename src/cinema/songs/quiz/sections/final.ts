@@ -87,6 +87,11 @@ const E_CLIMB = { lag: 0.1, hold: 0.25, ride: 0.88, up: 2.6, upP: 3.0, pos: new 
  * at the YES sign; the apron, its rail and plaques climb up into the bottom of the frame as the sign sails up.
  */
 const F1_ECHO = 1.9;
+/** C, the hook's repeat (sweep 10 r8, the second builder): it is held to C's cut (could2 - LEAD.c), which leaves it 0.1 s
+ *  before "Could": it came up blurred while "Could" was sung (154.85-154.95). With the kit's `wholeByFirst` it is whole on
+ *  the cut. (B's "(Do that!)" is a backing echo, which `wholeByFirst` doesn't touch: its underline shows alone over the
+ *  sung word, 154.12-154.4; a kit wish.) `&qzfinal=0` on the studio URL shows the old arrival. */
+const FINAL_WHOLE = { shots: ['c'] as string[], on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfinal') !== '0' };
 const F1_HANG = { x: 3.6, z: 4.7, above: 2.3, ride: 0.55, xP: 3.9, zP: 5.6, aboveP: 2.3, fov: 46, fovP: 62 };
 /**
  * F2 "Would it?": the WOULD IT? flip in a wide with the whole set in the shaft. The camera hangs in the house air and
@@ -399,7 +404,7 @@ const section: CinemaSection = {
     }
     // (F1: the "(Yes!)" echo sits right over the flaring sign: the small cream italic was lost in its glare, so it's set larger, in gold)
     if (s === 'f1') return { ...CHORUS, voices: { ...CHORUS.voices, backing: { theme: 'gold', scale: F1_ECHO } }, place, pulse: ctx.clock.audio.kickP(t) };
-    return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
+    return { ...CHORUS, place, ...(FINAL_WHOLE.on && FINAL_WHOLE.shots.includes(s) ? { wholeByFirst: true } : {}), pulse: ctx.clock.audio.kickP(t) };
   },
 };
 export default section;
