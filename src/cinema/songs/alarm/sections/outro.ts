@@ -46,7 +46,7 @@ export const LYRIC_UNDER_HIM: number | 'low' = 0.905;
  *  change falls on the same cut as LYRIC_UNDER_HIM's (the cut to O3, where the line starts), never inside a line.
  *  `?alimagine=0` (or `--q '&alimagine=0'`) = the plate at the centre */
 export const AL_IMAGINE = typeof location === 'undefined' || !/[?&]alimagine=0(&|$)/.test(location.search);
-export const IMAGINE_X = { land: 0.44, port: 0.43 };
+export const IMAGINE_X = { land: 0.44, port: 0.4 };
 
 interface St {
   st: EStage;
