@@ -205,6 +205,15 @@ export const V1 = {
     /** the big serif letter that pops and cracks red. SETUP */
     glyph: 'b',
   },
+  /**
+   * S8 (26.0–26.66 s): the tag on the hero triangle, "So here's the hero:". The triangle is the gradient (the slate of
+   * the next section says GRADIENT DESCENT): the program that nudges every number a little toward the right answer.
+   * src: brief, step 6 ("the hero is an automatic nudging procedure, not a genius"); the song's own word four lines on
+   * ("Nudge it toward the answer").
+   */
+  hero: {
+    tag: 'THE NUDGE',
+  },
 };
 
 // ============================================================== PRE-CHORUS 1 (26.66–41.75 s) · sections/pre1.ts

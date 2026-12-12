@@ -66,7 +66,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | 19.54–20.88 | v1 S5 | light climbs the stack pane by pane | Multiply 'em, add 'em up | `v1.ts` · `hops`, `litTimes`, `camAt` (cascade) | – | words `mult` `em1` `add` `em2` `up` |
 | 20.88–22.72 | v1 S6 | every negative cell shuts | Every negative to zero | `v1.ts` · `camAt` (relu) | – | words `neg` `zero` |
 | 22.72–24.72 | v1 S7 | the output pops; the instrument guesses (b 0.650 … m 0.010, the book's numbers); the big serif b | Out pops a guess, "the next letter's b" | `v1.ts` · `update` (output), `hud` | `V1.guess` | `OUT`, `GUESS_MAX_H`, `GUESS_LYRIC_PLACE` (16:9) |
-| 24.72–26.66 | v1 S8 | red flash; the b cracks red; the chip of the right answer (m) turns red; the gradient ∇ forms and sinks | Wrong. So here's the hero: | `v1.ts` · `update`, `hud` | `V1.guess` (`targetIndex`) | `NAB_SINK`, `GRADE.wrongFlash` |
+| 24.72–26.66 | v1 S8 | red flash; the b cracks red; the chip of the right answer (m) turns red; the gradient ∇ forms and sinks, tagged THE NUDGE from about 26.0 | Wrong. So here's the hero: | `v1.ts` · `update`, `hud` | `V1.guess` (`targetIndex`), `V1.hero.tag` | `NAB_SINK`, `GRADE.wrongFlash`, `HERO_TAG` (when the tag comes up, the triangle point it rings and its leader per aspect; `?nudgetag=0` hides it) |
 
 ### Pre-chorus 1, chorus 1, drop 1
 
