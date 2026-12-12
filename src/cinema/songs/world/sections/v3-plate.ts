@@ -16,6 +16,20 @@ import { benchCanvas, paperTexture, PRINT_GLSL, PRINT_SHARED, PRINT_VERT } from 
  * it is thrown (plate units)], `contact` the tight line's darkness. A function of the bench point only: nothing moves.
  * `?wdpbench=0` shows the flat field.
  */
+/**
+ * FIG. 4 AND FIG. 5'S PLAIN WORDS (sweep 10, round 8): ONE WEEK OF EXPERIMENTS and ITS OWN TOOLS, EACH GENERATION
+ * REPLACING THE LAST are what the AI does, and they were the smallest type in the film. Their label boxes grow (plate
+ * units, `[down, up]` per layout and label), always upward: the framings are solved from the labels (v3 solveFrame), and
+ * a box grown downward came into 9:16's frame at 140.5 and pulled the camera back; in 16:9 the read-along sits just under
+ * them. Fig. 4 does not grow in 16:9 (its calendar's stick lies over the box's top) and the plain English takes `en` of the box (the others: 0.5),
+ * so those words are about 1.3-1.4x as tall. `?wdfig45=0` shows the old labels.
+ */
+export const FIG45 = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdfig45') === '0'),
+  grow: { l: { week: [0, 0], tools: [0, 0.12] }, p: { week: [0, 0.08], tools: [0, 0.12] } } as Record<'l' | 'p', Record<'week' | 'tools', [number, number]>>,
+  en: 0.6,
+};
+
 export const PLATE_BENCH = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdpbench') === '0'),
   dim: 0.27,
@@ -356,9 +370,9 @@ function texOf(c: HTMLCanvasElement) {
 }
 
 /** a figure label: "Fig. n." upright, the Latin name italic, the plain English in small spaced caps under it */
-function drawFigLabel(c: CanvasRenderingContext2D, W: number, H: number, id: string, f: { n: string; latin: string; en: string }, o: { align?: 'left' | 'center' | 'right' } = {}) {
+function drawFigLabel(c: CanvasRenderingContext2D, W: number, H: number, id: string, f: { n: string; latin: string; en: string }, o: { align?: 'left' | 'center' | 'right'; en?: number } = {}) {
   const align = o.align ?? 'center';
-  const topH = f.en ? H * 0.5 : H;
+  const topH = f.en ? H * (1 - (o.en ?? 0.5)) : H;
   // number and Latin on one line: fit the pair as one run to get the size, then draw them in two styles
   const nW = W * 0.24;
   const r1 = fitText(c, f.n, { x: 0, y: 0, w: nW, h: topH }, { id: `${id}/n`, family: SERIF, weight: 560, maxSize: topH * 0.78, minSize: 8, align: 'right', valign: 'middle', maxLines: 1, padding: topH * 0.06 });
@@ -486,7 +500,13 @@ export class Plate {
   private figureLabels() {
     const L = this.L;
     const B = L.labels;
-    const fig = (key: LabelKey, f: { n: string; latin: string; en: string }, align?: 'left' | 'center' | 'right') => this.addLabel(key, B[key], (c, W, H) => drawFigLabel(c, W, H, `world/v3/fig/${key}`, f, { align }));
+    const fig = (key: LabelKey, f: { n: string; latin: string; en: string }, align?: 'left' | 'center' | 'right') => {
+      // FIG45: Fig. 4 and Fig. 5's boxes grow downward and give their plain English more of the box
+      const big = FIG45.on && (key === 'week' || key === 'tools');
+      const g = big ? FIG45.grow[this.L === PORT ? 'p' : 'l'][key as 'week' | 'tools'] : [0, 0];
+      const b = big ? { ...B[key], y: B[key].y - g[0], h: B[key].h + g[0] + g[1] } : B[key];
+      this.addLabel(key, b, (c, W, H) => drawFigLabel(c, W, H, `world/v3/fig/${key}`, f, { align, en: big ? FIG45.en : undefined }));
+    };
     fig('grass', C_FIGS.grass, 'left');
     fig('alga', C_FIGS.alga);
     fig('ribosome', C_FIGS.ribosome);
