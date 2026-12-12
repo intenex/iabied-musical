@@ -5,6 +5,7 @@ import { V1 } from '../copy.ts';
 import { CodexCard, glyphCard, CODEX, P, cr, rrect, circle, type Pen } from '../../../heroes/ps-codex.ts';
 import { readout, caption } from './intro-hud.ts';
 import type { V1Times } from './intro-time.ts';
+import { r8On } from '../look.ts';
 
 /**
  * V1 helper (builder A): THE SKEPTIC'S TALLY. An amate board on two stakes by the fire. Row 1 (THEIR
@@ -14,6 +15,11 @@ import type { V1Times } from './intro-time.ts';
  * Words: copy.ts V1.tally. Timing: v1Times (intro-time.ts).
  */
 
+/** 16:9, the verdict's stamp (round 8; `&r8verdict=0` shows the before: centred at 0.5, 0.7, across the front warrior's
+ *  shins): its centre (fractions of the frame), on the sand under the board's foot, right of his feet. 9:16 keeps
+ *  its place (0.5, 0.72: on the sand under the board, clear of him) */
+const VERDICT_L = { x: 0.69, y: 0.735 };
+const R8_VERDICT = r8On('verdict');
 /** board layout (cm, the board's drawing space: bottom centre at 0,0) */
 export const TALLY = {
   box: [-100, 0, 100, 112] as [number, number, number, number],
@@ -84,7 +90,8 @@ export function tallyBoard(cin: Cinema) {
       caption(cin, w(70, 82), { title: `${V1.tally.theirs} ${V1.tally.theirsN}`, a: a1, dx: P ? -20 : 40, dy: P ? -210 : -70, k: 0.62 });
       caption(cin, w(80, 26), { title: `${V1.tally.ours} ${V1.tally.oursN}`, a: a2, dx: P ? -20 : 40, dy: P ? 190 : 60, k: 0.62 });
       const av = smooth(seg(t, T.sandEnd + 0.1, T.sandEnd + 0.35));
-      readout(cin, cin.W / 2, P ? cin.H * 0.72 : cin.H * 0.7, V1.tally.verdict, { a: av, style: 'stamp', k: P ? 2.0 : 2.1 });
+      const at = P || !R8_VERDICT ? { x: 0.5, y: P ? 0.72 : 0.7 } : VERDICT_L;
+      readout(cin, cin.W * at.x, cin.H * at.y, V1.tally.verdict, { a: av, style: 'stamp', k: P ? 2.0 : 2.1 });
     },
   };
 }

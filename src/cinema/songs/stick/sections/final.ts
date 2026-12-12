@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit } from '../../../kit/anim.ts';
 import { paperLabel } from './final-label.ts';
 import { caption } from './intro-hud.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r8On } from '../look.ts';
 import { FINAL } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { finalTimes } from './final-time.ts';
@@ -193,6 +193,9 @@ const CONVERGE_END = 6.6;
 const CONVERGE_GLOW = 0.75;
 /** E: the lines set off between "You"³ and this long after "can't" (then all rule on to arrive on the last "allowed") */
 const CONVERGE_SPREAD = 1.2;
+/** 9:16, A (round 8; `&r8moon=0` shows the before): the paper moon's disc is out of the wide's sky. The phone frame's
+ *  left edge cut it in half for the shot's first second and a half (206.3-208.3); its glow and its light stay */
+const R8_MOON = r8On('moon');
 /** cameras (16:9 / 9:16) */
 const CAM = {
   /** A: the wide beach, low: the warriors at the edge against the dark sea, the mind on the horizon */
@@ -542,7 +545,7 @@ const section: CinemaSection = {
     W.pool.visible = poolK > 0.002;
     // ---- the world (after cin.shot): the fire full, the mind's glade on the waves
     const hi = boardOn ? smooth(seg(t, T.you1, T.you2)) : 0;
-    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, sparks: s === 'B' ? B_NO_PLUME.sparks : 1 - hi, smoke: s === 'B' ? B_NO_PLUME.smoke : 1 - 0.8 * hi, shadows: s !== 'D', lay: boardOn ? { front: revealK(t) * BOARD_R - SEA_LAY.behind, soft: SEA_LAY.soft } : null });
+    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, moonDisc: P && s === 'A' && R8_MOON ? 0 : 1, sparks: s === 'B' ? B_NO_PLUME.sparks : 1 - hi, smoke: s === 'B' ? B_NO_PLUME.smoke : 1 - 0.8 * hi, shadows: s !== 'D', lay: boardOn ? { front: revealK(t) * BOARD_R - SEA_LAY.behind, soft: SEA_LAY.soft } : null });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette });
     // overhead: no glow-ball, so the paper and the people read
     const over = s === 'C' || s === 'E' ? hi : 0;

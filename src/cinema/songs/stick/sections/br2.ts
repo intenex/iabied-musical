@@ -13,7 +13,7 @@ import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
-import { VOICES, layFilmLook, r3On, r6On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r6On, r8On } from '../look.ts';
 import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
@@ -77,6 +77,14 @@ const F_CUT_LEAD = 0.1;
  *  then the ship's whole sail in one still framing */
 const B_CUT_LEAD = 0.1;
 const B_PUSH = 0.05;
+/** A to B, the envelope's shot (round 8; `&r8hop=0` shows the before): one eased move for the whole shot, from the cut
+ *  in to the cut to the ship: A's close framing on the card settles in and goes on toward B's higher one over the
+ *  route's start, `ENV_MOVE` of the way (l 16:9, p 9:16; at 1 the move peaks at 25 px a frame in 16:9 and 48 in
+ *  9:16, at 0 the route's head leaves the phone frame before the cut), the lamp travelling with it. It used to jump
+ *  from the one framing to the other on "ships", 0.6 s after the cut in and 0.6 s before the cut out: three picture
+ *  changes in 1.2 s, the middle one a jump cut */
+const ENV_MOVE = { l: 0.5, p: 0.5 };
+const R8_HOP = r8On('hop');
 /** B: the still framing of the ship's sail: the stretch it sails on screen (to this far ahead of where it is at
  *  the cut out of the shot, as a fraction of the route) spans 1/B_FILL of the frame's width; the camera sits this
  *  high for its distance (a gentle look down onto the map) */
@@ -391,6 +399,33 @@ function settledDoc<R>(f: () => R): R {
   return out;
 }
 
+/** A's framing of the envelope: close and low on the card as the cable lands; it settles in slowly (A_SETTLE of the way) */
+function envCamA(P: boolean, t: number, u = minJerk(seg(t, cableT0() + A_CUT_LAG, T.ships - 0.05))): Cam {
+  const env = ll(PLACE.veracruz, 0.06);
+  const p1 = env.clone().add(P ? V(-0.3, 0.26, 0.7) : V(-0.42, 0.22, 0.55));
+  const pos = p1.clone().lerp(env, -A_SETTLE * (1 - u));
+  return { pos, tgt: env, fov: P ? 46 : 34, ap: 0.005 };
+}
+/** B's framing of the envelope: higher, looking along the route as it lights from the card (a slow push) */
+function envCamB(P: boolean, t: number): Cam {
+  const env = ll(PLACE.veracruz, 0.0);
+  const tgt = env.clone().add(V(0.25, 0, -0.1));
+  const pos = env.clone().add(P ? V(-0.4, 0.5, 0.75) : V(-0.38, 0.42, 0.6)).lerp(tgt, B_PUSH * minJerk(seg(t, T.ships - 0.05, T.cargo)));
+  return { pos, tgt, fov: P ? 50 : 36, ap: 0.0035, focus: pos.distanceTo(env) };
+}
+/** the envelope's shot as one move (round 8, R8_HOP): its clock, 0 at the cut in .. 1 at the cut to the ship */
+const envMoveU = (t: number) => minJerk(seg(t, cableT0() + A_CUT_LAG, T.cargo - B_CUT_LEAD));
+/** ... and how far it has gone from A's framing toward B's */
+const envMoveK = (P: boolean, t: number) => (P ? ENV_MOVE.p : ENV_MOVE.l) * envMoveU(t);
+/** the envelope's shot as one move: A's framing settling in and easing on toward B's (round 8) */
+function envCam(P: boolean, t: number): Cam {
+  const a = envCamA(P, t, envMoveU(t));
+  const b = envCamB(P, t);
+  const w = envMoveK(P, t);
+  const pos = a.pos.clone().lerp(b.pos, w);
+  return { pos, tgt: a.tgt.clone().lerp(b.tgt, w), fov: lerp(a.fov, b.fov, w), ap: lerp(a.ap, b.ap, w), focus: lerp(a.focus ?? a.pos.distanceTo(a.tgt), b.focus ?? b.pos.distanceTo(b.tgt), w) };
+}
+
 function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
@@ -401,22 +436,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
       const c0 = endCam(W.st, P);
       return { pos: c0.pos, tgt: c0.tgt, fov: c0.fov, ap: 0.01 };
     }
-    const env = ll(PLACE.veracruz, 0.06);
-    const p1 = env.clone().add(P ? V(-0.3, 0.26, 0.7) : V(-0.42, 0.22, 0.55));
-    const u = minJerk(seg(t, cableT0() + A_CUT_LAG, T.ships - 0.05));
-    const pos = p1.clone().lerp(env, -A_SETTLE * (1 - u));
-    return { pos, tgt: env, fov: P ? 46 : 34, ap: 0.005 };
+    return R8_HOP ? envCam(P, t) : envCamA(P, t);
   }
   if (s === 'B') {
     // over the envelope as the route lights from it (a still framing, a slow push); on "cargo" a cut (on the
     // frame's time) to the ship sailing it, tracked side-on at a steady offset (the route's overall heading,
     // turned a little with the ship, so the camera never swings)
-    const env = ll(PLACE.veracruz, 0.0);
-    if (ft < T.cargo - B_CUT_LEAD) {
-      const tgt = env.clone().add(V(0.25, 0, -0.1));
-      const pos = env.clone().add(P ? V(-0.4, 0.5, 0.75) : V(-0.38, 0.42, 0.6)).lerp(tgt, B_PUSH * minJerk(seg(t, T.ships - 0.05, T.cargo)));
-      return { pos, tgt, fov: P ? 50 : 36, ap: 0.0035, focus: pos.distanceTo(env) };
-    }
+    if (ft < T.cargo - B_CUT_LEAD) return R8_HOP ? envCam(P, t) : envCamB(P, t);
     // the stretch of route the ship sails while it's on screen, in one still framing, broadside from the land
     // side (it is a paper standee); the ship crosses the frame; a slow push
     const a = W.route.at(SHIP_FROM);
@@ -868,6 +894,12 @@ const section: CinemaSection = {
       W.bodyLight.position.copy(st.at(0.9, 0.6, 2.2));
       W.bodyLight.target.position.copy(st.at(0.05, 0.75, 0));
       W.bodyLight.target.updateMatrixWorld();
+    } else if (R8_HOP && (s === 'A' || s === 'B') && sub.frameT >= cableT0() + A_CUT_LAG && sub.frameT < T.cargo - B_CUT_LEAD) {
+      // the envelope's shot, one move (round 8): the lamp and the chart's wash go from A's to B's with the camera
+      const w = envMoveK(P, t);
+      const fB = envCamB(P, t).tgt;
+      mapWash(st, lerp(1, MAP_WASH_K.B ?? 0, w));
+      st.aimKey(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)).lerp(fB.clone().add(V(-0.6, 1.7, 1.3)), w), ll(PLACE.veracruz, 0.05).lerp(fB, w), lerp(5, 7, w), lerp(0.42, 0.32, w), 0.85);
     } else if (s === 'A') {
       // the key cuts with the camera: on the figure, then on the envelope
       const u = sub.frameT < cableT0() + A_CUT_LAG ? 0 : 1;
