@@ -96,6 +96,12 @@ function cruise(u: number, r: number) {
 const LAP_HEIGHT = 1.2;
 const LAP_AMT = 1;
 const LAP_LENS = 0.035;
+/** ORB: the orb's lilac on the hand that holds the phone (sweep 10 round 8, critic 8's AAA 2: in 9:16 the hand beside the
+ *  glowing orb read near black-red). A light on the hand alone (MnHand.extraLight) from the orb's centre: its linear colour,
+ *  its strength `k` × the orb's opacity (so it goes with the orb as it sinks into the glass). The hand's skin keeps its
+ *  shoulder (GRIP.skinMax). `?mngriplilac=0` shows the hand as it was. */
+const ORB_ON_HAND = { col: [0.62, 0.45, 1.0] as [number, number, number], k: 0.9, from: [0.7, 0.12] as [number, number] };
+const ORB_ON_HAND_ON = !(typeof location !== 'undefined' && location.search.includes('mngriplilac=0'));
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
  *  proud of the scoop at rest; the camera (offset from the scoop's centre; 16:9 fov 28, sweep 9: at 32 the leg's
  *  left side rolled away into black at the frame's edge) */
@@ -474,6 +480,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       bubbles.group.visible = shot === 'DRIFT';
       win.group.visible = shot === 'ONE';
       lap.group.visible = shot === 'ORB';
+      // the orb's light on the hand is off in every shot but ORB (set again below; a pure function of the frame)
+      phone.hand?.extraLight({ x: 0, y: 1, z: 0 }, 0, 0, 0);
       cin.scene.background = new THREE.Color(0, 0, 0);
 
       let pos = new THREE.Vector3();
@@ -505,6 +513,12 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const C = S.clone().addScaledVector(n, kk);
         orb.backdropPhone(phone);
         orb.update({ center: C, radius: R, t, breath: breathSoft, spin: t * 0.25, opacity: 1 - smooth(seg(s, 0.86, 1)), glow: 1 + 0.25 * kickSoft });
+        if (phone.hand) {
+          // the orb's lilac on the hand (ORB_ON_HAND; TOOL and the flag: black, the light off)
+          const kH = shot === 'ORB' && ORB_ON_HAND_ON ? ORB_ON_HAND.k * (1 - smooth(seg(s, 0.86, 1))) : 0;
+          const toOrb = C.clone().sub(phone.screenPoint(ORB_ON_HAND.from[0], ORB_ON_HAND.from[1]));
+          phone.hand.extraLight(toOrb, ORB_ON_HAND.col[0] * kH, ORB_ON_HAND.col[1] * kH, ORB_ON_HAND.col[2] * kH);
+        }
         // camera: along the screen's normal, looking down at the orb; a slow push, then out as it shrinks
         const D = ORB_CAM[k] * (shot === 'ORB' ? SHRINK.end : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
         const behind = C.clone().sub(ORB_BEHIND).normalize();
