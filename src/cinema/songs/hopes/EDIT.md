@@ -82,6 +82,8 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   | 9:16 v3 C, the couch (59.4-62.8) | the line's second row lay along the theatre's gold footlight bar | both rows one row higher, on the dark apron between the candles and the bar; this shot only (the line is sung inside it from first word to last) | `C_LYRIC_P` (v3.ts `lyrics()`); `?couchline=0` |
   | 9:16 v4 D, the wide (78.0-79.4) | "and see if he agrees!" lay on the library's bright window | the wide looks higher, so the stage's pelmet is behind both rows and the window below them; the line keeps its place ('high'), because both hand-offs depend on it | `D_TILT_P` (v4.ts); `?antsline=0` |
   | every verdict press (29.90, 51.90, 65.80, 79.20, 92.7-93.5, 97.83, 103.87, 111.13, 181.66) | the frame that catches the press in the air showed it as a ladder of see-through copies: the die ends its drop at 6 to 14 m/s, and even the slam shutter's 4 ms held eight copies millimetres apart | the shutter closes to under 1 ms through the drop: one crisp press in the air | `SLAM_DROP` (`shutter`, `before`, `after`; slam-shutter.ts); `?slamdrop=0` |
+  | interlude C-E, the factory globe (125.2-136.8) | with the heat the land dimmed all at once, the seas glowed through a fine mesh and the steam lay on them as a veil: a pale ball that no longer read as the varnished Earth of 117-121 | the printed map stays; from under each factory the varnish chars outward (a slow ragged stain with a thin ember line at its front), yellows ahead of the char, and each furnace lays a small orange pool on the ground; the steam stands off the ball as wisps | `SCORCH` (`creep`, `edge`, `ragged`, `amberLead`, `amberAll`, `char`, `charMix`, `amber`, `pool`, `ember`, `sea`, `rim`, `matte`), `STEAM` (`alpha`, `fadeIn`); interlude-globe.ts; `?globescorch=0` |
+  | v4 C, the curtain into the library (72.7-73.6) | the cut landed on a closed curtain for four frames, then it was gone in six | the curtain is already rising at the cut and takes 1.2 s, eased at both ends (v3's shape) | `C_CURTAIN` (`lead`, `dur`; v4.ts); `?curtain4=0` |
 
 ## Song order
 | time | section | builder | file |
@@ -425,6 +427,10 @@ All of them are named at the top of `heroes/hc-office.ts` and reach every shot t
 | a handwritten line running off its paper in a translation | `maxW` on the `handwrite()` call, `HAND_EDGE`, `HAND_SPREAD` (`sections/coda-art.ts`) | English fits and is written at full size |
 
 Check with frames at 8.0, 16.5, 40.3, 110.0, 141.0 (16:9) and 16.6, 40.6 (9:16).
+
+### The factory globe's scorch (round 8)
+
+`SCORCH` and `STEAM` at the top of `sections/interlude-globe.ts`. The char spreads faster or slower: `creep` (seconds per radian of the ball; 50 is about 3 mm a second). A harder or softer front: `edge`; a more ragged one: `ragged`. Darker char: `char` (a multiplier on the map) and `charMix`. A yellower ball at full heat: `amberAll`, `amber`. Brighter furnace light on the ground: `pool.glow` [at no heat, added at full heat]; wider pools: `pool.sigma`. The glowing line at the char's front: `ember`. More or less steam: `STEAM.alpha`; steam nearer the ball: lower `STEAM.fadeIn`. The scorch is baked once per page from the factories' birth times (`bakeScorch`), so every frame is a function of the film time alone. `?globescorch=0` renders the old heat (the mesh, the veil).
 
 ### The library's window light (round 4)
 

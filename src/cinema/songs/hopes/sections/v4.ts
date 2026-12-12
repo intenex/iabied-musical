@@ -134,8 +134,13 @@ const C_INSERT = {
 /** C: the insert is a cut, C_INSERT.lead before "hundred" (it was a 0.55 s push down that whipped); the stage
  *  view and the insert each creep slowly meanwhile */
 const C_CUT = true;
-/** C: the curtain rises this long after the shot opens */
+/** C: the curtain rises this long after the shot opens (the old fast-start rise; `?curtain4=0` only) */
 const CURTAIN_LAG = 0.05;
+/** C: the curtain is already rising when the shot opens (it started `lead` s before the cut) and takes `dur` s, eased at
+ *  both ends, as v3's does (A2_CURTAIN). Round 8: it stood closed for four frames and was gone in six (72.73-73.03),
+ *  under a lyric hand-off: the busiest third of a second in the film. `?curtain4=0` shows that */
+const C_CURTAIN = { lead: 0.3, dur: 1.2 };
+const C_CURTAIN_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('curtain4') !== '0';
 /** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
 const PIE_LEAD = 0.35;
 /** D: the column is already marching MARCH_LEAD before "build" and its tail reaches the gate MARCH_DUR later (sweep 7:
@@ -327,7 +332,7 @@ function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
 
 function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
   const w = W!;
-  const curtain = shot === 'C' ? curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75) : 1;
+  const curtain = shot === 'C' ? (C_CURTAIN_ON ? smooth(seg(t, sp.t0 - C_CURTAIN.lead, sp.t0 - C_CURTAIN.lead + C_CURTAIN.dur)) : curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75)) : 1;
   w.theatre.update({ t, curtain, drops: [1], footlights: STAGE_LIGHT.foot, glow: STAGE_LIGHT.glow, stageKey: studyStageKey() });
   const march = shot === 'D' ? clamp01((t - T.build + MARCH_LEAD) / MARCH_DUR) : 0;
   const laugh = shot === 'D' ? smooth(seg(t, T.ants + LAUGH_LAG, T.ants + LAUGH_LAG + 0.2)) : 0;
