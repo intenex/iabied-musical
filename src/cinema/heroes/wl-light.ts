@@ -736,6 +736,10 @@ export interface HallGradeOpts {
   meter?: { p: THREE.Vector3Like; n: THREE.Vector3Like; k?: number; key?: number };
   /** add to the dawn's suggested exposure (stops-ish multiplier, 1 = as suggested) */
   exposure?: number;
+  /** a card being read (meter.k = 1): its own lamp in place of GRADE.cardLamp (`k` its share of the light on the card,
+   *  `out` m from the card along its normal, `up` m higher, `r` its size). Far and large, it lights the things round
+   *  the card as evenly as the card (the outro's last shot, sweep 10 round 8) */
+  cardLamp?: { k: number; out?: number; up?: number; r?: number };
   /** 0..1 how much bloom the sun may throw (gold glints, the shafts) */
   bloom?: number;
   vignette?: number;
@@ -754,7 +758,8 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
     if (k === 1) {
       const N = new THREE.Vector3(o.meter.n.x, o.meter.n.y, o.meter.n.z).normalize();
       const P = new THREE.Vector3(o.meter.p.x, o.meter.p.y, o.meter.p.z);
-      lampAt(P.clone().addScaledVector(N, GRADE.cardLamp.out).add(new THREE.Vector3(0, GRADE.cardLamp.up, 0)), P, N, t, GRADE.cardLamp.k, 0.25, true, CARD_LAMP);
+      const L = { ...GRADE.cardLamp, r: 0.25, ...(o.cardLamp ?? {}) };
+      lampAt(P.clone().addScaledVector(N, L.out).add(new THREE.Vector3(0, L.up, 0)), P, N, t, L.k, L.r, true, CARD_LAMP);
     }
     // the linen keeps its colour under the lamps and in the sun: never up on the curve's shoulder. A card being read
     // (k = 1) keeps its own key.

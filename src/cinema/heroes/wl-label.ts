@@ -460,6 +460,15 @@ async function bake(cin: Cinema, pxW: number, pxH: number, draw: Draw, seed: num
  */
 /** the title board's coating mottle (× the labels'): sweep 7 */
 export const TITLE_MOTTLE = 0.2;
+/**
+ * THE TITLE BOARD'S HEADLINE (sweep 10 round 8; critics 4 #12 and 8 defect 4: 33 words in 3.8 s, with the one sentence
+ * a stranger needs set as body text under "An embroidery"). The premise (SHARED.title.lines[0]) is the board's
+ * headline in the labels' madder italic, as every wall label after it has one; the object line (SHARED.title.sub) and
+ * the other lines sit small under it. Sizes are shares of the board's height: `head` the headline's largest size and
+ * `headLines` how many lines it may take, `small` the object line and the body. `on: false` (or `--q "&wltitle=0"`)
+ * = the old board (the object line first, the three lines as one body).
+ */
+export const TITLE_HEAD = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wltitle') !== '0', head: 0.112, headLines: 3, small: 0.05 };
 export async function titleBoard(cin: Cinema, o: { width?: number; height?: number; res?: number } = {}) {
   await document.fonts.ready;
   const W = o.width ?? 1.0;
@@ -472,20 +481,41 @@ export async function titleBoard(cin: Cinema, o: { width?: number; height?: numb
     const mw = pw - m * 2;
     // the film's name is on the wall over the card (intro-title.ts, sweep 8), so the card starts at its subtitle
     const nameBottom = Math.round(ph * 0.1);
-    c.fillStyle = INK;
-    // the subtitle in italic
-    const sub = fitText(c, T.sub, { x: m, y: nameBottom, w: mw, h: Math.round(ph * 0.11) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * 0.062), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
-    drawFitted(c, sub);
-    const subBottom = sub.lines[0].y + sub.size * 0.3;
-    // the rule
-    c.globalAlpha = 0.6;
-    c.fillRect(m, Math.round(subBottom + ph * 0.04), Math.round(mw * 0.18), Math.max(2, Math.round(ph * 0.0035)));
-    c.globalAlpha = 1;
-    // the three lines, as paragraphs
-    const top = Math.round(subBottom + ph * 0.085);
     const foot = Math.round(ph * 0.86);
-    const body = fitText(c, T.lines.join('\n'), { x: m, y: top, w: mw, h: foot - top - Math.round(ph * 0.03) }, { id: 'life/title/lines', family: 'Fraunces', weight: 400, maxSize: Math.round(ph * 0.07), minSize: 10, lineHeight: 1.42, align: 'left', valign: 'top', padding: 0 });
-    drawFitted(c, body);
+    c.fillStyle = INK;
+    if (TITLE_HEAD.on) {
+      // the premise as the headline, in the labels' madder italic
+      c.fillStyle = ACCENT;
+      const head = fitText(c, T.lines[0], { x: m, y: nameBottom, w: mw, h: Math.round(ph * 0.4) }, { id: 'life/title/head', family: 'Fraunces', weight: LABEL_TITLE.weight, italic: true, maxSize: Math.round(ph * TITLE_HEAD.head), minSize: 10, lineHeight: LABEL_TITLE.lineHeight, align: 'left', valign: 'top', padding: 0, maxLines: TITLE_HEAD.headLines });
+      drawFitted(c, head);
+      c.fillStyle = INK;
+      const headBottom = head.lines[head.lines.length - 1].y + head.size * 0.3;
+      // the rule
+      c.globalAlpha = 0.6;
+      c.fillRect(m, Math.round(headBottom + ph * 0.045), Math.round(mw * 0.18), Math.max(2, Math.round(ph * 0.0035)));
+      c.globalAlpha = 1;
+      // the object line in italic, small
+      const subTop = Math.round(headBottom + ph * 0.085);
+      const sub = fitText(c, T.sub, { x: m, y: subTop, w: mw, h: Math.round(ph * 0.09) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * TITLE_HEAD.small), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
+      drawFitted(c, sub);
+      // the other lines, as small paragraphs
+      const top = Math.round(sub.lines[0].y + sub.size * 0.3 + ph * 0.035);
+      const body = fitText(c, T.lines.slice(1).join('\n'), { x: m, y: top, w: mw, h: foot - top - Math.round(ph * 0.03) }, { id: 'life/title/lines', family: 'Fraunces', weight: 400, maxSize: Math.round(ph * TITLE_HEAD.small), minSize: 10, lineHeight: 1.42, align: 'left', valign: 'top', padding: 0 });
+      drawFitted(c, body);
+    } else {
+      // the subtitle in italic
+      const sub = fitText(c, T.sub, { x: m, y: nameBottom, w: mw, h: Math.round(ph * 0.11) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * 0.062), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
+      drawFitted(c, sub);
+      const subBottom = sub.lines[0].y + sub.size * 0.3;
+      // the rule
+      c.globalAlpha = 0.6;
+      c.fillRect(m, Math.round(subBottom + ph * 0.04), Math.round(mw * 0.18), Math.max(2, Math.round(ph * 0.0035)));
+      c.globalAlpha = 1;
+      // the three lines, as paragraphs
+      const top = Math.round(subBottom + ph * 0.085);
+      const body = fitText(c, T.lines.join('\n'), { x: m, y: top, w: mw, h: foot - top - Math.round(ph * 0.03) }, { id: 'life/title/lines', family: 'Fraunces', weight: 400, maxSize: Math.round(ph * 0.07), minSize: 10, lineHeight: 1.42, align: 'left', valign: 'top', padding: 0 });
+      drawFitted(c, body);
+    }
     // the foot line, small tracked capitals
     c.globalAlpha = 0.82;
     const f = fitText(c, LABEL_KIT.titleFoot, { x: m, y: foot, w: mw, h: Math.round(ph * 0.06) }, { id: 'life/title/foot', family: 'Fraunces', weight: 520, upper: true, tracking: 0.14, maxSize: Math.round(ph * 0.024), align: 'left', valign: 'top', padding: 0, maxLines: 1 });

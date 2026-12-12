@@ -621,6 +621,19 @@ export class WlFrame {
   private toolsAt = new THREE.Vector3();
   private shelfAt = { y: 0.9, z: 0.2, d: 0.2 };
   private oak?: THREE.Material;
+  private shelfMat?: THREE.ShaderMaterial;
+  private shelfAlb = new THREE.Color();
+
+  /**
+   * The tool shelf's finish (sweep 10 round 8, the outro's `SHELF_LOOK`): `rough` its oak's roughness (0.5 = the
+   * frame's waxed oak; higher = less of the window's sheen at a grazing look), `alb` × its colour. Set every frame by
+   * whoever shows the shelf; `shelfLook()` = the frame's own oak.
+   */
+  shelfLook(o: { rough: number; alb: number } = { rough: 0.5, alb: 1 }) {
+    if (!this.shelfMat) return;
+    this.shelfMat.uniforms.uRough.value = o.rough;
+    (this.shelfMat.uniforms.uAlb.value as THREE.Color).copy(this.shelfAlb).multiplyScalar(o.alb);
+  }
 
   /**
    * A place on the tool shelf in front of the panel: world point on its top at local x (− = the visitor's left,
@@ -832,7 +845,11 @@ export class WlFrame {
       this.placed.add(tr);
     }
     const shelfZ = beamZ + beamLen / 2 - F.shelf.d / 2 + 0.01;
-    this.placed.add(box(F.shelf.len, F.shelf.t, F.shelf.d, mats.oak, 0, beamY + F.shelf.t / 2, shelfZ));
+    // the shelf has its own oak, so one shot can change its finish (shelfLook) without touching the frame's
+    const shelf = box(F.shelf.len, F.shelf.t, F.shelf.d, oakSet(WL.oak, 0.5), 0, beamY + F.shelf.t / 2, shelfZ);
+    this.shelfMat = shelf.material as THREE.ShaderMaterial;
+    this.shelfAlb = (this.shelfMat.uniforms.uAlb.value as THREE.Color).clone();
+    this.placed.add(shelf);
     const tl = tools(mats);
     tl.position.set(0.05, beamY + F.shelf.t, shelfZ);
     this.placed.add(tl);
