@@ -26,6 +26,16 @@ export interface Cover {
 const PB = { w: 0.108, h: 0.172, d: 0.022 };
 const TIERS = [0.5, 0.78, 1.06, 1.34];
 const RADIUS = 0.17;
+/** the tier that holds the blank cover (index into TIERS) */
+const BLANK_TIER = 2;
+/** THE LYRIC'S ROOM (the rack's shot, 151.3-154.9; sweep 10 round 8). "Nobody would want to read a story like that."
+ *  lay across the covers of the tier under the blank one in both aspects. The rack now carries books only from tier
+ *  `fromTier` up (index into TIERS): below the blank cover and its tag there is the bare pole and the dark aisle, and
+ *  the line sits there. `&rackroom=0` shows the old four tiers. */
+export const RACK_ROOM = { fromTier: BLANK_TIER };
+const ROOM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rackroom') !== '0';
+/** is this tier built? */
+const tierBuilt = (tier: number) => !ROOM_ON || tier >= RACK_ROOM.fromTier;
 
 const ART: { sky: [string, string]; ink: string; draw: (c: CanvasRenderingContext2D, w: number, h: number, r: () => number) => void }[] = [
   // 0 · a giant robot over a city
@@ -309,11 +319,16 @@ export class SpinnerRack {
       const fa = (face * Math.PI) / 2;
       for (let tier = 0; tier < TIERS.length; tier++) {
         for (let col = 0; col < 2; col++) {
+          // (a tier left out still takes its turn in the covers' order, so the tiers that stay keep their books)
+          if (!tierBuilt(tier)) {
+            ci++;
+            continue;
+          }
           const pocket = new THREE.Group();
           const x = (col - 0.5) * (PB.w + 0.028);
           pocket.position.set(Math.sin(fa) * RADIUS + Math.cos(fa) * x, TIERS[tier], Math.cos(fa) * RADIUS - Math.sin(fa) * x);
           pocket.rotation.y = fa;
-          const isBlank = face === 0 && tier === 2 && col === 1;
+          const isBlank = face === 0 && tier === BLANK_TIER && col === 1;
           // a stack of three copies leaning back in a wire pocket
           for (let s = 0; s < 3; s++) {
             const mats = [pageMat, pageMat, pageMat, pageMat, isBlank ? blankMat : coverMats[ci % coverMats.length], pageMat];
@@ -350,7 +365,7 @@ export class SpinnerRack {
       }
       // the rack's arms (a ring per tier)
     }
-    for (const y of TIERS) {
+    for (const y of TIERS.filter((_, i) => tierBuilt(i))) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(RADIUS + 0.01, 0.003, 6, 48), chrome);
       ring.rotation.x = Math.PI / 2;
       ring.position.y = y + 0.03;

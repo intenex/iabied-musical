@@ -122,6 +122,10 @@ export interface DoorState {
   /** a soft glow in the frost where something lit stands behind it: where on the pane (aisle y, z; m), its radius (m),
    *  how strong, its colour */
   halo?: { y: number; z: number; r: number; amt: number; color?: THREE.ColorRepresentation };
+  /** a dark thing behind a fogged pane as a soft shape: where on the pane (aisle y, z; m), its half height and half
+   *  width (m), how far the frost thickens over an oval 1.7 times that (0..1, as `dense`), how much darker its middle is, how far the oval stops all light from behind (0..1; the dense frost alone still
+   *  lets a little through) */
+  shade?: { y: number; z: number; ry: number; rz: number; dense: number; dark: number; opaque?: number };
 }
 export interface AisleState {
   t: number;
@@ -337,11 +341,34 @@ export const ICE = {
  *  pane's width; the nearest upright stroke of the text's last line is found in the drawn letters, so it holds in
  *  every language), how far each runs (m), the track's half width and the bead's half size (m) */
 export const ICE_DRIP = { at: [0.3, 0.7], len: [0.085, 0.05], halfW: 0.0015, head: [0.0034, 0.005] };
+/** ICE3 (sweep 10 round 8): the frost at three scales, so a pane no longer reads as one feather stencilled over and
+ *  over. `&ice3=0` shows round 3's frost. Nothing here has a time term.
+ *  On a pane fogged over (the grey door of chorus 1, the AI's door of chorus 3) the sprays come in three layers:
+ *  `long` (a few long ferns), `mid` (the branching between them) and `fine` (a dense small rime that stays within
+ *  `fine.reach` m of the frame). Each layer: its seeds' grid (`cell`, m), the ferns' length as a share of the cell
+ *  (`len`), the share of cells that hold a spray (`keep`), and how solid a spray is, from its faintest to its fullest
+ *  (`solid`); `fine.amt` scales that layer. `middle`: what is left of the long and mid layers at the pane's middle
+ *  (1 = even all over), eased in between `middleFrom` m from the frame.
+ *  On every door: `edgeRime`, a dense grainy rime right at the seal (its width in m: always, and per metre of the
+ *  frost's reach; how solid), and `edgeFern`, the frame's ferns no longer of one length and one weight (the shortest
+ *  and the spread of their length as shares of the reach, the faintest one's solidity). */
+export const ICE3 = {
+  long: { cell: 0.4, len: 0.8, keep: 0.6, solid: [0.85, 1.0] },
+  mid: { cell: 0.17, len: 0.85, keep: 0.8, solid: [0.5, 1.0] },
+  fine: { cell: 0.055, len: 0.9, keep: 0.85, solid: [0.35, 0.8], reach: 0.22, amt: 0.75 },
+  middle: 0.8,
+  middleFrom: [0.06, 0.3],
+  edgeRime: { w: [0.012, 0.05], amt: 0.85 },
+  edgeFern: { min: 0.3, spread: 0.95, faint: 0.5 },
+};
+const ICE3_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ice3') !== '0';
 const ICE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ice') !== '0';
 const FILL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('frostfill') !== '0';
 const f4 = (x: number) => x.toFixed(4);
 const GLASS_PARS = /* glsl */ `
   uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT, uDense;
+  uniform vec4 uShade;
+  uniform vec3 uShadeAmt;
   uniform vec4 uHalo;
   uniform vec3 uHaloCol;
   uniform vec3 uGlowCol;
@@ -400,8 +427,14 @@ const GLASS_PARS = /* glsl */ `
       float i = i0 + float(j);
       float h1 = hash12(vec2(i, seed)), h2 = hash12(vec2(i, seed + 3.7)), h3 = hash12(vec2(i, seed + 8.1));
       float tilt = (h2 - 0.5) * 1.05;
-      float L = min(g * (0.45 + 0.65 * h3), 0.24);
-      r = max(r, fern(vec2(uu - (i + 0.5 + (h1 - 0.5) * 0.7) * 0.08, d), vec2(sin(tilt), cos(tilt)), L, h1, px) * (0.75 + 0.25 * h2));
+      ${
+        ICE3_ON
+          ? `float L = min(g * (${f4(ICE3.edgeFern.min)} + ${f4(ICE3.edgeFern.spread)} * h3 * h3), 0.26);
+      float wt = mix(${f4(ICE3.edgeFern.faint)}, 1.0, fract(h2 * 7.13 + h3));`
+          : `float L = min(g * (0.45 + 0.65 * h3), 0.24);
+      float wt = 0.75 + 0.25 * h2;`
+      }
+      r = max(r, fern(vec2(uu - (i + 0.5 + (h1 - 0.5) * 0.7) * 0.08, d), vec2(sin(tilt), cos(tilt)), L, h1, px) * wt);
     }
     i0 = floor(uu / 0.035);
     for (int j = -1; j <= 1; j++) {
@@ -411,6 +444,36 @@ const GLASS_PARS = /* glsl */ `
       float L = min(g * (0.2 + 0.35 * h3), 0.07);
       r = max(r, fern(vec2(uu - (i + 0.5 + (h1 - 0.5) * 0.7) * 0.035, d), vec2(sin(tilt), cos(tilt)), L, h1 + 0.37, px) * 0.8);
     }
+    return r;
+  }
+  // ICE3: one layer of sprays on a fogged pane. Seeds on a grid of cs metres; keep = the share of cells that hold a
+  // spray; each spray has its own size and its own solidity (lo..hi)
+  float sprayLayer(vec2 qp, float cs, float lenK, float keep, float lo, float hi, float amt, float seed, float px){
+    vec2 b = floor(qp / cs - 0.5);
+    float r = 0.0;
+    for (int a = 0; a < 2; a++) for (int c = 0; c < 2; c++) {
+      vec2 id = b + vec2(float(a), float(c));
+      if (hash12(id + seed + 14.2) > keep) continue;
+      float h1 = hash12(id + seed), h2 = hash12(id + seed + 5.3), h3 = hash12(id + seed + 9.9);
+      float sz = mix(0.55, 1.0, hash12(id + seed + 21.7));
+      float sol = mix(lo, hi, hash12(id + seed + 27.1));
+      vec2 n = (id + 0.5 + (vec2(h1, h2) - 0.5) * 0.7) * cs;
+      for (int k = 0; k < 3; k++) {
+        float kk = float(k) - 1.0;
+        float an = h3 * 6.2832 + kk * (0.5 + 0.35 * h2) + (hash12(id + float(k) * 1.7 + seed) - 0.5) * 0.3;
+        float L = cs * lenK * sz * (kk == 0.0 ? 0.55 + 0.25 * h1 : 0.3 + 0.3 * hash12(id + float(k) * 4.1 + seed + 2.0)) * amt;
+        r = max(r, fern(qp - n, vec2(cos(an), sin(an)), L, fract(h1 + float(k) * 0.31), px) * sol);
+      }
+    }
+    return r;
+  }
+  // ICE3: the three layers; edgeD = how far in from the frame (m)
+  float innerFerns3(vec2 qp, float amt, float seed, float px, float edgeD){
+    float midK = mix(${f4(ICE3.middle)}, 1.0, smoothstep(${f4(ICE3.middleFrom[1])}, ${f4(ICE3.middleFrom[0])}, edgeD));
+    float r = sprayLayer(qp, ${f4(ICE3.long.cell)}, ${f4(ICE3.long.len)}, ${f4(ICE3.long.keep)}, ${f4(ICE3.long.solid[0])}, ${f4(ICE3.long.solid[1])}, amt, seed + 61.0, px) * midK;
+    r = max(r, sprayLayer(qp, ${f4(ICE3.mid.cell)}, ${f4(ICE3.mid.len)}, ${f4(ICE3.mid.keep)}, ${f4(ICE3.mid.solid[0])}, ${f4(ICE3.mid.solid[1])}, amt, seed, px) * midK);
+    float near = smoothstep(${f4(ICE3.fine.reach)}, ${f4(ICE3.fine.reach * 0.15)}, edgeD);
+    if (near > 0.01) r = max(r, sprayLayer(qp, ${f4(ICE3.fine.cell)}, ${f4(ICE3.fine.len)}, ${f4(ICE3.fine.keep)}, ${f4(ICE3.fine.solid[0])}, ${f4(ICE3.fine.solid[1])}, amt, seed + 83.0, px) * near * ${f4(ICE3.fine.amt)});
     return r;
   }
   // a fogged pane: sprays of feathers from seeds all over it (a long middle one, a shorter one fanned to each side)
@@ -502,16 +565,25 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         float bank = ${f4(ICE.bank[0])} + ig * ${f4(ICE.bank[1])} + uFog * ${f4(ICE.bank[2])};
         float rl = fbm3(vec3(qp.x * 13.0, qp.y * 5.0, uSeed + 31.0)) - 0.5;
         float rime = smoothstep(bank, bank * 0.2, qp.y + rl * bank) * lyrK;
-        float frost = clamp(max(max(haze, iF * ${f4(ICE.fern)} * (0.75 + 0.25 * grain)), rime * ${f4(ICE.rime)} * grain), 0.0, 0.96);
+        // ICE3: a dense grainy rime right at the seal, its width lumpy along the frame
+        float rimeW = (${f4(ICE3.edgeRime.w[0])} + ${f4(ICE3.edgeRime.w[1])} * ig) * (1.0 + 0.9 * lobes) * (1.0 + 0.5 * fronds);
+        float rimeE = ${ICE3_ON ? '1.0' : '0.0'} * smoothstep(rimeW, rimeW * 0.25, d) * smoothstep(0.0, 0.03, ig) * (1.0 - calm) * lyrK;
+        float frost = clamp(max(max(haze, iF * ${f4(ICE.fern)} * (0.75 + 0.25 * grain)), max(rime * ${f4(ICE.rime)}, rimeE * ${f4(ICE3.edgeRime.amt)}) * grain), 0.0, 0.96);
         // a fogged pane: mist between feathers that cover it
         float heavy = smoothstep(0.3, 0.8, uFog);
         float mist = fogF * mix(1.0, (${f4(ICE.mist)} + ${f4(ICE.calm.mist)} * calmB) * mix(grain, 1.0, 0.5 * calmB), heavy);
+        // DoorState.shade: a thing behind the pane seen as a soft dark shape: the frost is thick over a soft oval round it
+        // (its hard edges go) and the oval's middle is a little darker
+        vec2 shD = (vGAisle.yz - uShade.xy) / max(uShade.zw, vec2(1e-3));
+        float shR = length(shD);
+        float shIn = smoothstep(1.7, 0.9, shR);
+        float uDenseL = max(uDense, uShadeAmt.x * shIn);
         // frosted right over (uDense): the mist closes between the feathers
-        mist = mix(mist, max(mist, fogF * ${f4(ICE.dense.mist)} * (0.94 + 0.06 * grain)), uDense);
-        float innerRaw = uFog > 0.45 ? innerFerns(qp, smoothstep(0.45, 0.95, uFog), uSeed, px) * (1.0 - calm) * lyrK : 0.0;
+        mist = mix(mist, max(mist, fogF * ${f4(ICE.dense.mist)} * (0.94 + 0.06 * grain)), uDenseL);
+        float innerRaw = uFog > 0.45 ? ${ICE3_ON ? 'innerFerns3(qp, smoothstep(0.45, 0.95, uFog), uSeed, px, edgeD)' : 'innerFerns(qp, smoothstep(0.45, 0.95, uFog), uSeed, px)'} * (1.0 - calm) * lyrK : 0.0;
         float inner = innerRaw * ${f4(ICE.inner)} * fogF;
         float thick = max(max(mist * (1.0 - bead * 0.8), frost), inner);
-        float crystal = max(max(iF, rime), innerRaw * ${f4(ICE.litInner)});
+        float crystal = max(max(max(iF, rime), rimeE), innerRaw * ${f4(ICE.litInner)});
         // sparkle points: fixed to the glass, one in a few cells, each at least a pixel across
         vec2 sg = qp * 240.0;
         vec2 si = floor(sg);
@@ -589,9 +661,12 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         white *= 1.0 - max(wiped, drip) * 0.97;
         // thin frost is a cold blue-white, thick crystals are white
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), mix(vec3(0.9, 0.95, 1.0), vec3(1.0), smoothstep(0.5, 0.95, white)), white);
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(${ICE.dense.tint.map(f4).join(', ')}), uDense * white);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(${ICE.dense.tint.map(f4).join(', ')}), uDenseL * white);
+        diffuseColor.rgb *= 1.0 - uShadeAmt.y * exp(-1.6 * dot(shD, shD));
         // clear glass is barely there; frost is near opaque (and opaque when frosted right over)
-        diffuseColor.a = mix(0.06, mix(0.92, ${f4(ICE.dense.alpha)}, uDense), white) + speck * 0.4;
+        diffuseColor.a = mix(0.06, mix(0.92, ${f4(ICE.dense.alpha)}, uDenseL), white) + speck * 0.4;
+        // (shade.opaque: inside the oval nothing behind the pane passes at all)
+        diffuseColor.a = mix(diffuseColor.a, 1.0, uShadeAmt.z * shIn);
         // WIPE_VEIL: the wiped stroke (and the melt's track) looks into the dark of the case (one tone per letter);
         // while the words mist back over (uWriteOn < 1) the stroke turns to frost, never to clear glass
         float veil = uWipe * max(smoothstep(0.05, 0.6, wt.a * rev), drip) * ${(VEIL_ON ? WIPE_VEIL.veil : 0).toFixed(3)};
@@ -631,6 +706,8 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     uFog: { value: 0.15 },
     uDense: { value: 0 },
     uHalo: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uShade: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uShadeAmt: { value: new THREE.Vector3(0, 0, 0) },
     uHaloCol: { value: new THREE.Color(1, 1, 1) },
     uFrost: { value: 0.1 },
     uGlowAmt: { value: 1 },
@@ -1429,6 +1506,7 @@ export class Aisle {
       u.uDripT.value = 0;
       u.uDense.value = 0;
       u.uHalo.value.set(0, 0, 1, 0);
+      u.uShadeAmt.value.set(0, 0, 0);
     }
     for (const f of this.fog) f.mat.uniforms.uAmt.value = 0;
     let fogK = 0;
@@ -1440,6 +1518,10 @@ export class Aisle {
       if (ds.fog !== undefined) u.uFog.value = ds.fog;
       if (ds.frost !== undefined) u.uFrost.value = ds.frost;
       if (ds.dense !== undefined) u.uDense.value = clamp01(ds.dense);
+      if (ds.shade) {
+        u.uShade.value.set(ds.shade.y, ds.shade.z, ds.shade.ry, ds.shade.rz);
+        u.uShadeAmt.value.set(clamp01(ds.shade.dense), clamp01(ds.shade.dark), clamp01(ds.shade.opaque ?? 0));
+      }
       if (ds.halo) {
         u.uHalo.value.set(ds.halo.y, ds.halo.z, ds.halo.r, ds.halo.amt);
         u.uHaloCol.value.set(ds.halo.color ?? '#ffffff');

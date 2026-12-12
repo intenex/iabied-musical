@@ -8,7 +8,8 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, wetTower, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, wetTower, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, PLINTH_Y, plinthX, TOWER_S, TINT, type World } from './ch-set.ts';
+import { MUSEUM_PLINTH } from './ch-vitrine.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -103,6 +104,16 @@ const FOG_FROM = 0.06;
 const FOG_START = 0.05;
 /** ch3: the HARD CALL chip lands this long after "(Nobody", EASY CALL this long after "train" */
 const HARD_AFTER = 0.06;
+/** THE CONCLUSION IN 16:9 (ch3's AI, FOG and two-door shots, 158-164.4; sweep 10 round 8). The two calls were two rows
+ *  of small flap type in the top right corner and the doors' name chips were 15 px. `calls`: the rows' scale (it was
+ *  1.2), the first row's height in the frame (px of 1080) and the step to the second (× the scale). At this size the
+ *  HARD row stands over the AI's door and the EASY row reaches from it across the post onto the humans' door: it is
+ *  true of both. `names`: the name chips' scale (it was 1.35; 9:16 has 1.65 on a frame 1080 wide) and
+ *  `nameDx`, how far right of its ring each chip starts (px; it was 120): at this size HUMANS' line must end before the
+ *  post between the doors, and AN AI's chip must stay on the right of its scoop (it never flips to the left, where the
+ *  plinth and the read-along are). `&calls16=0` shows the old sizes. 9:16 is not touched. */
+const CALLS_L = { calls: 1.6, y: 150, row: 84, names: 1.5, nameDx: 70 };
+const CALLS_L_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('calls16') !== '0';
 const EASY_AFTER = 0.04;
 /** ch3 END: the wiped letters fog back over across this long, this far (1 = gone; less: the last frames still
  *  show the scoop through the faded letters) */
@@ -115,6 +126,26 @@ const REFOG_TO = END_FROST_ON ? 0.3 : 0.6;
  *  ends at `to` (0..1; ICE.dense in ic-aisle.ts is what 1 looks like); the glow's radius (m) and strength.
  *  `&endfrost=0` = the old ending (no thickening, the letters misting back to 0.6) */
 export const END_FROST = { after: 0.25, dur: 1.35, to: END_FROST_ON ? 1 : 0, halo: { r: 0.085, amt: 0.55, lift: 0.03 } };
+/** ch3 WIPE (sweep 10 round 8): from the wipe shot's cut the frost between the letters is already this thick (0..1 of
+ *  ICE.dense in ic-aisle.ts), so the plinth behind the glass is a soft darker shape under TRAIN FOR, not a flat grey
+ *  rectangle with hard edges (165.6-168.9). END_FROST takes it on to 1 after the last word, and the scoop's glow in
+ *  the frost still comes only then. `&wipedense=0` = no thickening before the last word */
+const WIPE_DENSE = { to: 0.6 };
+const WIPE_DENSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('wipedense') !== '0';
+/** ch3 WIPE / END: THE PLINTH A SOFT SHAPE (sweep 10 round 8; `&plinthsoft=0` shows it off). Through WIPE_DENSE's frost
+ *  the walnut plinth under TRAIN FOR still showed its straight edges. The pane now thickens over a soft oval round the
+ *  plinth's front face (`dense`, as ICE.dense; its edges go) and the oval's middle is a little darker (`dark`), so the
+ *  plinth reads as a soft dark shape in the frost. Where: the plinth's front face from `y0` (the floor: 9:16 sees it low) to its top (m), `grow` x its
+ *  size as the lens sees it on the pane. Look-dev: `&plinthsoft=dense:0.95,dark:0.3,grow:1.2`. */
+const PLINTH_SOFT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('plinthsoft');
+const PLINTH_SOFT = { on: PLINTH_SOFT_Q !== '0', dense: 1, dark: 0.3, grow: 1.6, y0: 0, wideP: 2.4, y0P: -0.8, opaqueP: 1 };
+if (PLINTH_SOFT_Q && PLINTH_SOFT_Q !== '0' && PLINTH_SOFT_Q !== '1')
+  for (const kv of PLINTH_SOFT_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'dense' || k === 'dark' || k === 'grow' || k === 'y0' || k === 'wideP' || k === 'y0P' || k === 'opaqueP') PLINTH_SOFT[k] = Number(v);
+  }
+/** END_FROST's own progress (0..1), without WIPE_DENSE's floor */
+const endFrostK = (T: { for7: number }, t: number) => END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
 /** ch3 EASY: the AN AI ring is centred on the AI's scoop, not on its door's pane (`&airing=0` = the pane) */
 const EASY_RING_ON_SCOOP = typeof location === 'undefined' || new URLSearchParams(location.search).get('airing') !== '0';
 /** ch3 WIPE / END: two beads of melt run down from the wiped letters' last line (where: `ICE_DRIP` in ic-aisle.ts):
@@ -508,7 +539,7 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
     // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
     if (sp.shot === 'wipe' || sp.shot === 'end') {
       ds.write = { map: W.wipe.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
-      ds.dense = END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
+      ds.dense = Math.max(WIPE_DENSE_ON ? WIPE_DENSE.to : 0, endFrostK(T, t));
     }
     D.push(ds);
   }
@@ -543,7 +574,18 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     const eye = cam23(ctx, W, T, sp, t).pos;
     const s = W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0));
     const k = (AISLE_W / 2 + 0.02 - eye.x) / (s.x - eye.x);
-    fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * fd.dense!, color: IC.cherenkov };
+    fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * endFrostK(T, t), color: IC.cherenkov };
+    if (PLINTH_SOFT.on) {
+      // the plinth's front face, as the lens sees it on the pane (the pane is nearer the lens: k of the way there)
+      // (9:16 sees the column's sides down to the frame's foot: there the oval is wider, `wideP` x, and reaches below
+      // the floor, `y0P`, and stops all light from behind, `opaqueP`, so neither straight side shows)
+      const P = ctx.cin.portrait;
+      const top = PLINTH_Y, half = MUSEUM_PLINTH.half, y0 = P ? PLINTH_SOFT.y0P : PLINTH_SOFT.y0;
+      const f = V3(plinthX - half, (top + y0) / 2, W.aiAt.z);
+      const kp = (AISLE_W / 2 + 0.02 - eye.x) / (f.x - eye.x);
+      const g = PLINTH_SOFT.grow * kp;
+      fd.shade = { y: lerp(eye.y, f.y, kp), z: lerp(eye.z, f.z, kp), ry: ((top - y0) / 2) * g, rz: half * g * (P ? PLINTH_SOFT.wideP / PLINTH_SOFT.grow : 1), dense: PLINTH_SOFT.dense, dark: PLINTH_SOFT.dark, opaque: P ? PLINTH_SOFT.opaqueP : 0 };
+    }
   }
   // (the tower close-ups: the aisle's own light is CONE_COLD's, as in ch1)
   const towerClose = (sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi') && CONE_COLD.on;
@@ -702,7 +744,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
 }
 
 /** a callout whose label stays 64+ px inside the frame; the sub-line sits on its own plate */
-function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number) {
+function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number, noFlip = false) {
   const c = cin.hud;
   mono(c, Math.round(13 * k), 500);
   const tw = c.measureText(label).width;
@@ -710,8 +752,9 @@ function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx
   const w = Math.max(tw + 16 * k, c.measureText(sub).width + 16 * k);
   const M = 72;
   let X = lx;
-  if (X >= x && X + 28 + w > cin.W - M) X = x - (lx - x);
-  if (X < x && X - 28 - w < M) X = x + (x - lx);
+  // (noFlip: a label that must keep its side is only pulled in from the frame's edge)
+  if (!noFlip && X >= x && X + 28 + w > cin.W - M) X = x - (lx - x);
+  if (!noFlip && X < x && X - 28 - w < M) X = x + (x - lx);
   if (X >= x) X = Math.min(X, cin.W - M - 28 - w);
   else X = Math.max(X, M + 28 + w);
   const Y = Math.max(M + 24, Math.min(cin.H - M - 36 * k, ly));
@@ -818,11 +861,11 @@ export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
   }
   if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog' || sp.shot === 'easy')) {
     // each claim sits on the SAME ROW as its own chip (claim → chip), so neither line can read as the other's reason
-    const s2 = P ? 1.25 : 1.2;
-    const y1 = P ? 210 : 150;
+    const s2 = P ? 1.25 : CALLS_L_ON ? CALLS_L.calls : 1.2;
+    const y1 = P ? 210 : CALLS_L_ON ? CALLS_L.y : 150;
     const tHard = T.nobody3 + HARD_AFTER;
     callRow(cin, y1, CHORUS.hard3.claim, 'hard', CHORUS.hard3.label, t, tHard, s2);
-    if (sp.shot === 'easy') callRow(cin, y1 + (P ? 92 : 84) * s2, CHORUS.easy3.claim, 'easy', CHORUS.easy3.label, t, T.train5 + EASY_AFTER, s2);
+    if (sp.shot === 'easy') callRow(cin, y1 + (P ? 92 : CALLS_L_ON ? CALLS_L.row : 84) * s2, CHORUS.easy3.claim, 'easy', CHORUS.easy3.label, t, T.train5 + EASY_AFTER, s2);
   }
   if (T.v === 2 && sp.shot === 'easy') {
     // name the two doors: ours and the AI's
@@ -832,8 +875,10 @@ export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     const ag = cin.project(EASY_RING_ON_SCOOP ? W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0)) : aiGlass());
     const a = seg(t, T.you5 + 0.15, T.you5 + 0.35);
     // portrait: ours labelled above-left, the AI's below-right (they never stack)
-    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x + (P ? 40 : -120), tw.y + (P ? -330 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, k);
-    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? -40 : 120), ag.y + (P ? 330 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, k);
+    const big = !P && CALLS_L_ON;
+    const kn = big ? CALLS_L.names : k;
+    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x + (P ? 40 : big ? CALLS_L.nameDx : -120), tw.y + (P ? -330 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, kn, big);
+    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? -40 : big ? CALLS_L.nameDx : 120), ag.y + (P ? 330 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, kn, big);
   }
 }
 
