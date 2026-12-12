@@ -55,9 +55,9 @@ export const REWIND_SET = {
  *  slightly flat white on the lit walnut"): the sheets' albedo a warm paper white under the read-along card's
  *  (`white` x `warm`), so the lamp's falloff across them shows instead of clipping; each sheet a `step` darker per page
  *  landed on it (up to `steps`), so the lower sheets' edges read under the top one. false = the old white sheets
- *  (`&rewindpaper=0`) */
+ *  (`&rewindpaper=0`). Only with the rewind set: `&rewindset=0` keeps the old void shot's white sheets exactly */
 export const REWIND_PAPER = {
-  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('rewindpaper') === '0'),
+  on: REWIND_SET.on && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('rewindpaper') === '0'),
   white: 0.86,
   warm: [1.0, 0.91, 0.77] as const,
   step: 0.08,
