@@ -104,6 +104,18 @@ const ROW_CLEAR = ROW_CLEAR_ON
 const SCORPION_SHIFT = 0.06;
 /** the scorpion coils this long before "poison" and snaps on it */
 const STRIKE_LEAD = 0.28;
+/**
+ * shot C, the whale and its truck (sweep 10 round 8, critic8 defect 8): round 6's ROW_CLEAR stopped one shot short of it,
+ * so the row lay across the whale's podium and "truck", the punchline, on the hologram's white wheel glow. The god wide
+ * now stands the podium's foot above the row (ROW_CLEAR.wide), and the close and the pull-back to the truck aim lower by
+ * `close` / `wide` metres (`...P` in 9:16; 0 = the old aim), so podium and wheels stand above the row. Keep `close` and
+ * `wide` near each other: their difference is extra tilt in the fast pull-back (9:16 at 0.09 / 0 whipped at 143 px a
+ * frame where it had 130, and the push before it gained a three-frame whip; 0.06 / 0.06 moves as before). `shade` is the
+ * soft graduated shade under the row during 16:9's pull-back, where the wheels' reflections lie (from/to = fractions of
+ * the frame's height, k = the black at the foot; k 0 = none). `?truckrow=0` shows the before.
+ */
+const TRUCK_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('truckrow') !== '0';
+const TRUCK_ROW = { close: 0.155, closeP: 0.06, wide: 0.15, wideP: 0.06, shade: { from: 0.74, to: 0.86, k: 0.6 } };
 /** shot C: the truck balloons from "size" to "pickup"; it deflates over TRUCK_OUT from "truck" */
 const TRUCK_OUT = 0.3;
 /** shot C holds this long into the bacteria line (so the correction can be read), then cuts to D */
@@ -186,6 +198,13 @@ const GRADE = { bloom: 0.42, bloomRadius: 0.85, halation: 0.32, vignette: 0.45, 
  * 54.6, too fast to read: critic3 defect 11). Now it is whole by ~52.4 and holds about two seconds.
  */
 const FOOTNOTE_AFTER = 0.35;
+/**
+ * 9:16's footnote (sweep 10 round 8, critic8 defect 12: it was about a millimetre tall on a phone): `k` = its size
+ * (x 11.5 px at 1920 tall; it wraps inside the margins, two rows at this size), `y` = its first row's height as a
+ * fraction of the frame's height. `?footsize=0` shows the before (1.45, 0.7).
+ */
+const FOOT_BIG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('footsize') !== '0';
+const FOOTNOTE_P = FOOT_BIG_ON ? { k: 2.4, y: 0.715 } : { k: 1.45, y: 0.7 };
 /**
  * 16:9 tiger wide (35.6 to the push on "claws"): where the tiger-god's face sits (fraction of the frame from the top; the
  * lens solves the field of view to hold the piece's base at 0.86). At 0.2 the mask's brow and ears were cut by the frame's
@@ -311,9 +330,10 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     cam.pos.add(V(0, 0, 0).addScaledVector(sideOf('scorpion'), -0.12 * seg(t, T.poison, T.fight + 0.3)));
     kick = hit(t, T.poison, 0.12) + 0.7 * hit(t, T.fight, 0.1);
   } else if (s === 'C') {
-    const w = godFrame('whale', P ? 1.1 : 0.95, 0.17, 0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
-    const c = underMask('whale', P, 0.95, 0.22, 0.25, P ? 54 : 40);
-    const wide = underMask('whale', P, 1.6, 0.35, 0.1, P ? 62 : 50);
+    const tr = TRUCK_ROW_ON ? { foot: P ? ROW_CLEAR.wideP : ROW_CLEAR.wide, close: P ? TRUCK_ROW.closeP : TRUCK_ROW.close, wide: P ? TRUCK_ROW.wideP : TRUCK_ROW.wide } : { foot: P ? 0.82 : 0.86, close: 0, wide: 0 };
+    const w = godFrame('whale', P ? 1.1 : 0.95, 0.17, 0.1, tr.foot, P ? 0.24 : 0.2);
+    const c = underMask('whale', P, 0.95, 0.22 - tr.close, 0.25, P ? 54 : 40);
+    const wide = underMask('whale', P, 1.6, 0.35 - tr.wide, 0.1, P ? 62 : 50);
     if (t < T.pickup - 0.3) cam = mixCam(w, c, easeInOutCubic(seg(t, T.whale + 0.1, T.brainW)));
     else cam = mixCam(c, wide, easeInOutCubic(seg(t, T.pickup - 0.3, T.truck)));
     kick = hit(t, T.pickup, 0.15) * 0.6;
@@ -656,6 +676,21 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const s = shotAt(t);
+    // shot C, 16:9: the soft shade under the row while the frame pulls back to the truck (TRUCK_ROW.shade)
+    if (TRUCK_ROW_ON && s === 'C' && !P) {
+      const sh = TRUCK_ROW.shade;
+      const k = sh.k * easeInOutCubic(seg(t, T.pickup - 0.3, T.truck));
+      if (k > 0.004) {
+        const c = cin.hud;
+        const g = c.createLinearGradient(0, cin.H * sh.from, 0, cin.H * sh.to);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, `rgba(0,0,0,${k.toFixed(3)})`);
+        c.save();
+        c.fillStyle = g;
+        c.fillRect(0, cin.H * sh.from, cin.W, cin.H * (1 - sh.from));
+        c.restore();
+      }
+    }
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
     // shot C: the truck label and the honest correction (held into shot D)
     if ((s === 'C' || s === 'D') && t > T.pickup - 0.1 && t < T.truck + CORRECTION_HOLD) {
@@ -681,7 +716,7 @@ const section: CinemaSection = {
     // shot G/H: the footnote on smallpox
     if ((s === 'G' || s === 'H') && t < T.forW) {
       const a = 1 - seg(t, T.forW - 0.3, T.forW);
-      footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * 0.7 : cin.H * 0.74, V1.smallpox.footnote, T.line[6] + FOOTNOTE_AFTER, a, P ? 1.45 : 1.6, P ? 'left' : 'right');
+      footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * FOOTNOTE_P.y : cin.H * 0.74, V1.smallpox.footnote, T.line[6] + FOOTNOTE_AFTER, a, P ? FOOTNOTE_P.k : 1.6, P ? 'left' : 'right');
     }
   },
 
