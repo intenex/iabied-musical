@@ -119,6 +119,12 @@ const C_FILL = { near: [1.15, 0.7] };
  *  insert cuts in, so "a fifty-billionaire" is seen (he stood ~30x70 px in the wide; mv-sweep-5): the opening's fill
  *  at the push's end, the aim's height (share of the opening's height), and how long after the shot opens it starts */
 const C_PUSH_P = { fill: 1.55, aim: 0.36, after: 0.55 };
+/** C (9:16): the push's timing (round 8, the critic's defect 8): it starts with the shot (the curtain still rising) and
+ *  settles `settle` s before the insert's cut, eased gently (smoothstep), so the cut is taken from a still camera. It ran
+ *  from `after` to the cut on a cubic: 1.5 s, the marquee smeared at its peak and the cut came 0.05 s after it settled.
+ *  `?push4=0` shows that */
+const C_PUSH_T = { after: 0.0, settle: 0.4 };
+const C_PUSH_T_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('push4') !== '0';
 /**
  * C: the SAME SLIVER insert on "hundred": the two pie cards at the foot of the stage, big enough to read.
  * Positions are [x from the theatre's centre, z]; look = the camera's target [x, y, z]; cam = the camera's
@@ -361,7 +367,9 @@ function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const near = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.near[1] : C_FILL.near[0], lift: 0.02 });
   if (P) {
     const close = w.theatre.frontShot({ portrait: true, fill: C_PUSH_P.fill, lift: 0.02, aim: C_PUSH_P.aim });
-    const k = easeInOutCubic(seg(t, sp.t0 + C_PUSH_P.after, T.hundred - C_INSERT.lead));
+    const k = C_PUSH_T_ON
+      ? smooth(seg(t, sp.t0 + C_PUSH_T.after, T.hundred - C_INSERT.lead - C_PUSH_T.settle))
+      : easeInOutCubic(seg(t, sp.t0 + C_PUSH_P.after, T.hundred - C_INSERT.lead));
     near.pos.lerp(close.pos, k);
     near.target.lerp(close.target, k);
   }
