@@ -70,7 +70,7 @@
    ]
   },
   {
-   "s": "THE GOLDEN VVORKE",
+   "s": "THE GOLDEN WORKE",
    "copy": "SHARED.book.title",
    "drawn": true,
    "via": "fit",
@@ -108,8 +108,8 @@
     "maxLines": 1
    },
    "room": {
-    "em": 14.97,
-    "chars": 15
+    "em": 14.39,
+    "chars": 14
    }
   },
   {
@@ -578,9 +578,9 @@
     }
    ],
    "fit": {
-    "w": 590,
-    "h": 132,
-    "maxSize": 62.85714285714286,
+    "w": 568,
+    "h": 176,
+    "maxSize": 80.45714285714287,
     "minSize": 12.32,
     "maxLines": 2
    }
@@ -739,7 +739,7 @@
    }
   },
   {
-   "s": "about {n} in {n}",
+   "s": "about thirty in {n}",
    "copy": "SHARED.rocket.rows[0].n",
    "drawn": true,
    "via": "fit",
@@ -785,7 +785,7 @@
    }
   },
   {
-   "s": "{n} to {n} in {n}",
+   "s": "six to eight in {n}",
    "copy": "SHARED.rocket.rows[1].n",
    "drawn": true,
    "via": "fit",
@@ -828,6 +828,25 @@
    "room": {
     "em": 11.36,
     "chars": 11
+   }
+  },
+  {
+   "s": "about one in {n}",
+   "copy": "SHARED.rocket.rows[2].n",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "alch",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 770,
+    "h": 130,
+    "maxSize": 88.57142857142858,
+    "minSize": 16,
+    "maxLines": 1
    }
   },
   {
@@ -992,10 +1011,14 @@
    ],
    "fit": {
     "w": 1478,
-    "h": 134,
-    "maxSize": 46.66666666666667,
+    "h": 84,
+    "maxSize": 44.333333333333336,
     "minSize": 15.12,
-    "maxLines": 2
+    "maxLines": 1
+   },
+   "room": {
+    "em": 31.92,
+    "chars": 32
    }
   },
   {
@@ -1460,7 +1483,7 @@
    }
   },
   {
-   "s": "the heart of an atom of lead",
+   "s": "{n} makes lead. {n} makes gold.",
    "copy": "GD_CRUCIBLE.nucleus",
    "drawn": true,
    "via": "fit",
@@ -1498,8 +1521,8 @@
     "maxLines": 1
    },
    "room": {
-    "em": 11.59,
-    "chars": 12
+    "em": 12.81,
+    "chars": 13
    }
   },
   {
@@ -1671,15 +1694,11 @@
     }
    ],
    "fit": {
-    "w": 792,
-    "h": 88,
+    "w": 554,
+    "h": 132,
     "maxSize": 62.85714285714286,
     "minSize": 14.08,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 20.04,
-    "chars": 20
+    "maxLines": 2
    }
   },
   {
@@ -1698,14 +1717,14 @@
     }
    ],
    "fit": {
-    "w": 792,
-    "h": 66,
+    "w": 554,
+    "h": 57,
     "maxSize": 42.74285714285715,
     "minSize": 14.08,
     "maxLines": 1
    },
    "room": {
-    "em": 16.89,
+    "em": 17.07,
     "chars": 17
    }
   },
@@ -1903,11 +1922,11 @@
     }
    ],
    "fit": {
-    "w": 1548,
-    "h": 154,
-    "maxSize": 82.28571428571428,
+    "w": 1155,
+    "h": 163,
+    "maxSize": 74.05714285714286,
     "minSize": 13.440000000000001,
-    "maxLines": 1
+    "maxLines": 2
    }
   },
   {
@@ -1922,11 +1941,11 @@
     }
    ],
    "fit": {
-    "w": 1538,
-    "h": 154,
+    "w": 1327,
+    "h": 230,
     "maxSize": 90.51428571428572,
     "minSize": 13.440000000000001,
-    "maxLines": 1
+    "maxLines": 2
    }
   },
   {
@@ -2215,11 +2234,11 @@
     }
    ],
    "fit": {
-    "w": 1565,
-    "h": 221,
-    "maxSize": 68.57142857142857,
+    "w": 1188,
+    "h": 211,
+    "maxSize": 63.085714285714296,
     "minSize": 13.440000000000001,
-    "maxLines": 2
+    "maxLines": 3
    }
   },
   {
@@ -2331,13 +2350,13 @@
    ],
    "fit": {
     "w": 950,
-    "h": 66,
-    "maxSize": 94.28571428571429,
+    "h": 75,
+    "maxSize": 62.85714285714286,
     "minSize": 14.08,
     "maxLines": 1
    },
    "room": {
-    "em": 12.18,
+    "em": 12.24,
     "chars": 12
    }
   },
@@ -2372,15 +2391,11 @@
     }
    ],
    "fit": {
-    "w": 1690,
-    "h": 70,
-    "maxSize": 100.57142857142858,
+    "w": 792,
+    "h": 132,
+    "maxSize": 188.57142857142858,
     "minSize": 14.08,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 14.83,
-    "chars": 15
+    "maxLines": 2
    }
   },
   {
@@ -2710,15 +2725,11 @@
     }
    ],
    "fit": {
-    "w": 1690,
-    "h": 66,
-    "maxSize": 94.28571428571429,
+    "w": 968,
+    "h": 132,
+    "maxSize": 188.57142857142858,
     "minSize": 14.08,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 23.96,
-    "chars": 24
+    "maxLines": 2
    }
   },
   {
@@ -2867,9 +2878,9 @@
     }
    ],
    "fit": {
-    "w": 732,
-    "h": 317,
-    "maxSize": 90.51428571428572,
+    "w": 677,
+    "h": 238,
+    "maxSize": 77.94285714285715,
     "minSize": 12.32,
     "maxLines": 3
    }
@@ -2886,9 +2897,9 @@
     }
    ],
    "fit": {
-    "w": 872,
-    "h": 387,
-    "maxSize": 119.42857142857143,
+    "w": 839,
+    "h": 264,
+    "maxSize": 103.08571428571429,
     "minSize": 12.32,
     "maxLines": 2
    }
@@ -3306,7 +3317,7 @@
     }
    ],
    "fit": {
-    "w": 1620,
+    "w": 1460,
     "h": 250,
     "maxSize": 80.00000000000001,
     "minSize": 14.000000000000002,
@@ -3579,7 +3590,7 @@
     }
    ],
    "fit": {
-    "w": 1200,
+    "w": 720,
     "h": 70,
     "maxSize": 51.42857142857143,
     "minSize": 18,
@@ -3604,13 +3615,13 @@
    "fit": {
     "w": 920,
     "h": 90,
-    "maxSize": 54.28571428571429,
+    "maxSize": 60.00000000000001,
     "minSize": 18,
     "maxLines": 1
    },
    "room": {
-    "em": 14.53,
-    "chars": 15
+    "em": 14.34,
+    "chars": 14
    }
   },
   {
@@ -3926,11 +3937,11 @@
     }
    ],
    "fit": {
-    "w": 1730,
-    "h": 147,
+    "w": 975,
+    "h": 202,
     "maxSize": 59.142857142857146,
     "minSize": 16.56,
-    "maxLines": 2
+    "maxLines": 3
    }
   },
   {
@@ -3945,15 +3956,11 @@
     }
    ],
    "fit": {
-    "w": 1730,
-    "h": 147,
+    "w": 975,
+    "h": 202,
     "maxSize": 59.142857142857146,
     "minSize": 16.56,
-    "maxLines": 2
-   },
-   "room": {
-    "em": 26.38,
-    "chars": 26
+    "maxLines": 3
    }
   },
   {
@@ -4259,6 +4266,29 @@
    "room": {
     "em": 26.13,
     "chars": 26
+   }
+  },
+  {
+   "s": "THE TUNNEL, CUT OPEN",
+   "copy": "E_OUTRO.cutawayP",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1058,
+    "h": 71,
+    "maxSize": 60.00000000000001,
+    "minSize": 13.44,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 11.23,
+    "chars": 11
    }
   },
   {
@@ -4640,7 +4670,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 6.54,
+    "em": 6.7,
     "chars": 7
    }
   },

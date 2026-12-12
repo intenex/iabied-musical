@@ -480,6 +480,13 @@ const PAPER_FRAG_CAP = /* glsl */ `
     vec3 gdLf = uGdCandle - vec3(vGdW.x, uGdPageY, vGdW.z);
     float gdRf = length(gdLf);
     float gdRef = max(0.0, gdLf.y / gdRf) / pow(gdRf, uGdDecay);
+    // THRU_CAP: the light passing through the leaf (its emissive glow) held to uGdThruCap x what the open page sends
+    // back from the candle at the same place, paper for paper
+    // (channel by channel, so the capped leaf takes the candle's colour as the page does)
+    if (uGdThruCap > 0.0) {
+      vec3 gdPage = diffuseColor.rgb * uGdCandleI * (gdRef * RECIPROCAL_PI * uGdThruCap);
+      outgoingLight -= max(vec3(0.0), totalEmissiveRadiance - gdPage);
+    }
     outgoingLight *= mix(1.0, min(1.0, uGdCap * gdRef / max(gdLit, 1e-12)), uGdCapK);
   }
 `;
@@ -556,6 +563,10 @@ export function gdPaperMaterial(o: PaperOpts) {
     uGdCandle: { value: new THREE.Vector3() },
     uGdPageY: { value: 0 },
     uGdDecay: { value: 2 },
+    /** THRU_CAP (the book sets them on a turning leaf): the cap on the light through the leaf, x the open page's
+     *  candle light (0 = off), and the candle's colour x intensity */
+    uGdThruCap: { value: 0 },
+    uGdCandleI: { value: new THREE.Vector3() },
   };
   m.userData.gd = U;
   m.onBeforeCompile = (sh) => {
@@ -569,7 +580,7 @@ export function gdPaperMaterial(o: PaperOpts) {
       .replace('#include <metalnessmap_fragment>', PAPER_FRAG_ROUGH)
       .replace('#include <normal_fragment_maps>', PAPER_FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.6) * uGdGlow;');
-    sh.fragmentShader = 'uniform float uGdGlow, uGdCap, uGdCapK, uGdPageY, uGdDecay;\nuniform vec3 uGdCandle;\nvarying vec3 vGdW;\nvarying vec3 vGdN;\n' + sh.fragmentShader;
+    sh.fragmentShader = 'uniform float uGdGlow, uGdCap, uGdCapK, uGdPageY, uGdDecay, uGdThruCap;\nuniform vec3 uGdCandle, uGdCandleI;\nvarying vec3 vGdW;\nvarying vec3 vGdN;\n' + sh.fragmentShader;
   };
   m.customProgramCacheKey = () => 'gd-paper';
   return m;
@@ -1082,7 +1093,15 @@ const GRAZE_BAND = 0.35;
  *  aspects); now a turning leaf is warm lit paper a touch brighter than the page, its edge crisp, and the banner stays
  *  clear. Per pixel in the paper shader (PAPER_FRAG_CAP), on the turning leaf only, eased in over the first and last
  *  LEAF_CAP_EASE of the turn (sin(pi u)), so a turn starts and lands without a step. Off on a leaf lit through
- *  (update's `through`: the riffle, ch1's turns), whose balance against the spread is set for photosensitivity */
+ *  (update's `through`: the riffle, v2's turn in), whose balance against the spread is set for photosensitivity,
+ *  unless the section passes `cap: true` (v1's turn back, ch1's two turns).
+ *  THRU_CAP (sweep 10 round 8, critic 8 defect 1; update's `thruCap`, 0 = off): the cap above holds only the face the
+ *  candle falls on. The other face is lit by the light passing through the paper (LEAF_GLOW and `through`: an
+ *  emissive glow, a fixed share of the paper's own colour whatever the candle gives the page), and on a blank back it
+ *  burned out to a white blade with no paper tone (ch1's turns: 52.03-52.17 and 55.27-55.40, four and five frames,
+ *  9:16's cut at 52.07 landing on it). With `thruCap` that glow is held, channel by channel, to `thruCap` x the
+ *  candle light the open page sends back from the same place (paper for paper), so the far face is the page's own
+ *  warm cream: 1.7 matches the open page (the page also has the room's fill; 2.2 glows a little, 0.9 is grey) */
 const LEAF_CAP = 1.15;
 const LEAF_CAP_EASE = 0.3;
 /**
@@ -2073,7 +2092,7 @@ export class GdBook {
   }
 
   // -------------------------------------------------------------- per sub-frame
-  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number; cap?: boolean; room?: number } = {}) {
+  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number; cap?: boolean; thruCap?: number; room?: number } = {}) {
     if (this.coverOut) this.poseCover(o.cover ?? 1);
     this.group.updateMatrixWorld(true);
     const sh = this.shown(t);
@@ -2082,6 +2101,7 @@ export class GdBook {
     for (const m of this.glowing) {
       m.userData.gd.uGdGlow.value = 0;
       m.userData.gd.uGdCap.value = 0;
+      m.userData.gd.uGdThruCap.value = 0;
     }
     this.glowing = [];
     if (!turning) {
@@ -2135,6 +2155,7 @@ export class GdBook {
         const U = m.userData.gd;
         U.uGdCap.value = capOn;
         U.uGdCapK.value = capK;
+        U.uGdThruCap.value = capOn > 0 ? o.thruCap ?? 0 : 0;
         U.uGdCandle.value.copy(candleW);
         U.uGdPageY.value = pageY;
         U.uGdDecay.value = LIGHT.candleDecay;
@@ -2152,6 +2173,11 @@ export class GdBook {
       sp.right.updateNotes(t);
     }
     this.poseLight(t, o);
+    // THRU_CAP: the candle's colour x intensity as posed for this frame, for the turning leaf's faces
+    for (const m of this.glowing) {
+      const c = this.light.candle.color, k = this.light.candle.intensity;
+      m.userData.gd.uGdCandleI.value.set(c.r * k, c.g * k, c.b * k);
+    }
     (this.light.candle.shadow as THREE.LightShadow & { intensity: number }).intensity = this.shade(t);
     this.poseThru();
   }

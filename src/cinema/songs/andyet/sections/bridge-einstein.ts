@@ -60,6 +60,14 @@ const E = {
   puffR: [V(-0.094, 0.012, -0.035), V(0.058, 0.07, 0.075)],
   chest: [V(0, -0.2, -0.01), V(0.17, 0.065, 0.085)],
 } as const;
+/**
+ * the busts' eyes (sweep 10 round 8, second builder, critic8 defect 7): the sockets read as black pits under the hair and moustache, skulls
+ * in wigs. Closed lids fill them: an ellipsoid per eye at height `y`, depth `z` (bust metres, the face ~0.1 forward), radii `rx/ry/rz`,
+ * blended by `blend`, with a fine lash crease (`crease` m deep). The busts' key comes from above, so the eyes under the brows got no light
+ * at all: `front` adds a soft fill from the lens to the scan lines (0 = none). `?bustlids=0` shows the before.
+ */
+const BUST_LIDS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('bustlids') !== '0';
+const BUST_LIDS = { y: 0.002, z: 0.084, rx: 0.0155, ry: 0.0088, rz: 0.0105, blend: 0.004, crease: 0.0009, front: 0.5 };
 const ell = (x: number, y: number, z: number, k: keyof typeof E) => sdEllipsoid(x, y, z, E[k][0], E[k][1]);
 
 export function bustSDF(x: number, y: number, z: number) {
@@ -83,6 +91,16 @@ export function bustSDF(x: number, y: number, z: number) {
   d = smax(d, -(sdEllipsoid(x, y, z, V(-0.028, 0.003, 0.09), V(0.015, 0.009, 0.012))), 0.005);
   d = smin(d, Math.hypot(x - 0.028, y - 0.002, z - 0.076) - 0.0085, 0.002);
   d = smin(d, Math.hypot(x + 0.028, y - 0.002, z - 0.076) - 0.0085, 0.002);
+  // closed lids, as a sculptor's bust has them (BUST_LIDS): a full upper lid swells out of each socket under the brow, so no pit is left
+  if (BUST_LIDS_ON) {
+    const L = BUST_LIDS;
+    for (const sx of [1, -1]) {
+      const lid = sdEllipsoid(x, y, z, V(sx * 0.028, L.y, L.z), V(L.rx, L.ry, L.rz));
+      // the lash line: a fine crease along the lid's lower edge
+      const crease = L.crease * Math.exp(-(((y - (L.y - L.ry * 0.55)) / 0.0016) ** 2)) * Math.max(0, 1 - Math.abs(x - sx * 0.028) / L.rx);
+      d = smin(d, lid + crease, L.blend);
+    }
+  }
   // the bags under them
   d = smin(d, sdEllipsoid(x, y, z, V(0.03, -0.013, 0.082), V(0.016, 0.006, 0.01)), 0.006);
   d = smin(d, sdEllipsoid(x, y, z, V(-0.03, -0.013, 0.082), V(0.016, 0.006, 0.01)), 0.006);
@@ -145,7 +163,7 @@ const VERT = /* glsl */ `
     gl_Position = age < 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * w;
   }`;
 const FRAG = /* glsl */ `
-  uniform float uTime, uGlow;
+  uniform float uTime, uGlow, uFront;
   uniform vec3 uCher, uHot, uKey;
   varying vec3 vO; varying vec3 vN; varying vec3 vW; varying float vAge; varying float vSeed;
   float line(float f, float w){ float x = abs(fract(f) - 0.5); float aa = fwidth(f) * 1.1; float L = 1.0 - smoothstep(w*0.5 - aa, w*0.5 + aa, x); return mix(L, w, smoothstep(0.25, 0.7, aa)); }
@@ -161,6 +179,8 @@ const FRAG = /* glsl */ `
     col += uCher * net * (0.12 + 1.1 * pow(fres, 1.4) + 1.6 * dif * dif) * uGlow;
     col += uCher * 0.12 * dif * uGlow;
     col += uCher * pow(fres, 3.0) * 0.5 * uGlow;
+    // a soft fill from the lens (BUST_LIDS.front): the scan lines also shade the faces turned to us, so the closed eyes under the brows read as forms, not pits
+    col += uCher * net * uFront * pow(max(dot(n, v), 0.0), 2.0) * uGlow;
     // the paste: a white flash that settles into blue
     float fl = exp(-max(vAge, 0.0) / 0.07);
     col += uHot * (0.25 + 1.4 * net) * fl;
@@ -175,6 +195,7 @@ export class Einsteins {
   readonly U = {
     uTime: { value: 0 },
     uGlow: { value: 1 },
+    uFront: { value: BUST_LIDS_ON ? BUST_LIDS.front : 0 },
     uCher: { value: new THREE.Color(0.25, 0.5, 1.5) },
     uHot: { value: new THREE.Color(0.85, 0.93, 1.25) },
     uKey: { value: new THREE.Vector3(-0.4, 0.8, 0.5) },
