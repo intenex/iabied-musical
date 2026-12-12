@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r8On } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
@@ -110,6 +110,10 @@ const CAM = {
    *  waterline in the middle, the mind over the sea at the upper right (she turns to face it here) */
   bP: { pos: new THREE.Vector3(-0.2, 2.75, 4.4), tgt: new THREE.Vector3(-10.6, -6.75, -54.7), fov: 50 },
 };
+/** 9:16 (round 8; `&r8moon=0` shows the before): the paper moon's disc is out of the sky here. The phone frame's top
+ *  edge cut it from the crane's end to the last frame (a half disc, then a sliver, in the corner beside the title,
+ *  235.5-242) and it is never whole in this section; its glow in the corner and its light on the sand and sea stay */
+const R8_MOON = r8On('moon');
 /** the fire is behind his card's plane, so its light never reaches the face we see: a warm bounce off the
  *  fire-lit sand in front of him (a point light low on the camera side) lights his hands and the work, and
  *  dies with the fire. Position (world m), intensity at FIRE_LOW, range */
@@ -252,7 +256,7 @@ const section: CinemaSection = {
     W.lookout.pose({ t, pos: LOOKOUT_AT, face: cin.portrait ? 1 : -1, head: -0.04, lift2: DUSK_ON ? LOOKOUT_LIFT * 0.6 * liftK : LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
-    W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE, moon: lerp(1, DUSK.front, dusk) });
+    W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE, moon: lerp(1, DUSK.front, dusk), moonDisc: cin.portrait && R8_MOON ? 0 : 1 });
     W.moonBack.intensity = (GROUND_ON ? GROUND.back : DUSK.back) * dusk;
     // out of black (exposure, not the grade's fade, so the read-along is never dimmed)
     const up = 1 - Math.pow(1 - seg(t, T.t0, T.t0 + FADE_IN), FADE_POW);

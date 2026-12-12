@@ -1318,6 +1318,30 @@ const COLD_TAG_AT = V3(0.42, 0.42, 0.05);
 const SQUEEZE_TAG_AT = V3(-0.2, 0.6, -0.05);
 /** the blueprint's size in the world (a sheet a little wider than the anvil's face) */
 const BP_SCALE = 1.2;
+/** Round 8 (`&r8fridge=0` shows the before): the title block names the machine. The word (copy.ts V2A.fridge) is
+ *  lettered into the block's top row and a small door-and-handles outline stands in its left cell, in the sheet's own
+ *  lattice light; the right cell stays empty (the NO INSTRUCTIONS INCLUDED callout rings it: anchor 'titleCell') */
+const R8_FRIDGE = (() => {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r8') !== '0' && q.get('r8fridge') !== '0';
+})();
+/** the title block in sheet coords (u right, v up), the divider between its rows and its small left cell's width */
+const BP_TB = { u0: BP.w - 0.2, v0: 0.025, u1: BP.w - 0.025, v1: 0.085, mid: 0.055, cell: 0.06 };
+/** the word in the top row: its inset from the row's edges (sheet units), its brightness against the lines (1 = the
+ *  lines' own), and when it letters in, left to right, as shares of the sheet's draw */
+const BP_WORD = { pad: 0.007, gain: 0.8, from: 0.14, to: 0.36 };
+/** Round 8, second run (`&r8crisp=0` shows the before): the word was soft at its size (the lattice's lines are drawn
+ *  in screen pixels, the word is a texture seen edge-on, so it took a blurred mip): the GPU's full anisotropic
+ *  filtering, and a heavier stroke (Latin weight, and a heavier one for CJK, whose strokes are denser) */
+const BP_CRISP = (() => {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r8') !== '0' && q.get('r8crisp') !== '0';
+})();
+const BP_WORD_WEIGHT = BP_CRISP ? { latin: 600, cjk: 700 } : { latin: 500, cjk: 500 };
+/** where the callout's ring sits: the empty cell, toward its right end, clear of the word above (sheet u, v) */
+const BP_EMPTY_CELL = { u: BP.w - 0.058, v: 0.04 };
 /** a ruled numeral (seven-segment strokes, since nothing in the lattice is hand-drawn) */
 function ruledDigit(b: SegBuilder, d: number, x: number, y: number, s: number, kind: number, key: number) {
   // segments: a top, b upper-right, c lower-right, d bottom, e lower-left, f upper-left, g middle
@@ -1343,6 +1367,16 @@ function buildBlueprint(): SegBuilder {
   rect(tb[0], tb[1], tb[2], tb[3], 0, 0.02);
   L(tb[0], 0.055, tb[2], 0.055, 0, 0.03);
   L(tb[0] + 0.06, tb[1], tb[0] + 0.06, 0.055, 0, 0.04);
+  if (R8_FRIDGE) {
+    // the fridge in the small cell: a tall box, the freezer door's line, two handles (after the block's own lines)
+    const fx = tb[0] + 0.03;
+    const fw = 0.0078;
+    const f0 = 0.0285;
+    rect(fx - fw, f0, fx + fw, f0 + 0.023, 0, 0.05);
+    L(fx - fw, f0 + 0.0148, fx + fw, f0 + 0.0148, 0, 0.06);
+    L(fx - fw + 0.0034, f0 + 0.0168, fx - fw + 0.0034, f0 + 0.0206, 0, 0.07);
+    L(fx - fw + 0.0034, f0 + 0.0062, fx - fw + 0.0034, f0 + 0.0126, 0, 0.07);
+  }
   // kind 1: the machine in elevation (cylinder + piston, pipe, trough + coil, valve, nozzle)
   const g0 = 0.11; // ground line
   L(0.05, g0, W - 0.05, g0, 1, 0);
@@ -1372,8 +1406,11 @@ function buildBlueprint(): SegBuilder {
   L(vc[0] - 0.008, vc[1] + 0.008, vc[0] + 0.008, vc[1] - 0.008, 1, 0.46);
   b.poly([p(0.482, g0 + 0.045), p(0.52, g0 + 0.045), p(0.535, g0 + 0.06), p(0.535, g0 + 0.03), p(0.52, g0 + 0.045)], { kind: 1, key: 0.5 });
   // kind 2: dimension lines with ticks
-  for (let i = 0; i <= 10; i++) L(0.05 + i * 0.045, 0.06, 0.05 + i * 0.045, i % 5 ? 0.068 : 0.075, 2, i * 0.01);
-  L(0.05, 0.065, 0.5, 0.065, 2, 0);
+  // the scale under the machine. Round 8: it stops short of the title block (its last two ticks ran through the
+  // block's top row, where the word now stands)
+  const scaleN = R8_FRIDGE ? 8 : 10;
+  for (let i = 0; i <= scaleN; i++) L(0.05 + i * 0.045, 0.06, 0.05 + i * 0.045, i % 5 ? 0.068 : 0.075, 2, i * 0.01);
+  L(0.05, 0.065, 0.05 + scaleN * 0.045, 0.065, 2, 0);
   for (let i = 0; i <= 6; i++) L(0.045, g0 + i * 0.045, i % 3 ? 0.052 : 0.058, g0 + i * 0.045, 2, 0.2 + i * 0.01);
   L(0.048, g0, 0.048, g0 + 0.27, 2, 0.2);
   // kind 3: numbered callouts (circles with ruled numerals and leaders)
@@ -1403,6 +1440,8 @@ class Blueprint {
   readonly sheet: THREE.Mesh;
   private mat: THREE.ShaderMaterial;
   readonly lines: LatticeLines;
+  private word?: THREE.Mesh;
+  private wordMat?: THREE.MeshBasicMaterial;
   constructor(cin: Cinema) {
     const g = new THREE.PlaneGeometry(BP.w, BP.h, 96, 1).rotateX(-Math.PI / 2);
     this.mat = new THREE.ShaderMaterial({
@@ -1448,6 +1487,33 @@ class Blueprint {
     this.lines = new LatticeLines(cin, buildBlueprint(), { width: 1.5, intensity: 2.2, halo: 0.25 });
     this.lines.mesh.position.y = 0.0015;
     this.group.add(this.lines.mesh);
+    if (R8_FRIDGE) {
+      // the machine's name in the title block's top row (canvas type: the lattice has no letters, and the word is translated)
+      const rowW = BP_TB.u1 - BP_TB.u0 - 2 * BP_WORD.pad;
+      const rowH = BP_TB.v1 - BP_TB.mid - BP_WORD.pad;
+      const CW = 1024;
+      const CH = Math.round((CW * rowH) / rowW);
+      const cv = document.createElement('canvas');
+      cv.width = CW;
+      cv.height = CH;
+      const c = cv.getContext('2d')!;
+      c.fillStyle = '#fff';
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(CH * 0.14)}px`;
+      fitWidth(c, V2A.fridge, CW * 0.94, { id: 'ps-forge/blueprint/fridge', family: 'Martian Mono', weight: /[⺀-鿿＀-￯]/.test(V2A.fridge) ? BP_WORD_WEIGHT.cjk : BP_WORD_WEIGHT.latin, maxSize: Math.round(CH * 0.74), minSize: 20 });
+      c.fillText(V2A.fridge, CW * 0.02, CH * 0.54);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = BP_CRISP ? cin.renderer.capabilities.getMaxAnisotropy() : 8;
+      this.wordMat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(PS.lattice).multiplyScalar(2.2 * BP_WORD.gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      // its origin is its left edge, so the lettering can wipe in from the left (set())
+      const wg = new THREE.PlaneGeometry(rowW, rowH).rotateX(-Math.PI / 2).translate(rowW / 2, 0, 0);
+      this.word = new THREE.Mesh(wg, this.wordMat);
+      this.word.position.set(BP_TB.u0 + BP_WORD.pad - BP.w / 2, 0.0016, -((BP_TB.mid + BP_TB.v1) / 2 - BP.h / 2));
+      this.word.visible = false;
+      this.group.add(this.word);
+    }
   }
   set(p: { unroll: number; draw: number; light: number; glow: number; rollGlow?: number }) {
     this.mat.uniforms.uUnroll.value = clamp01(p.unroll);
@@ -1455,6 +1521,14 @@ class Blueprint {
     this.mat.uniforms.uLight.value = p.light;
     this.mat.uniforms.uGlow.value = p.glow;
     this.lines.set({ draw: p.unroll > 0.97 ? p.draw : 0, glow: p.glow });
+    if (this.word && this.wordMat?.map) {
+      // the word letters in from the left with the sheet's draw: the quad and its share of the texture grow together
+      const k = p.unroll > 0.97 ? smooth(seg(p.draw, BP_WORD.from, BP_WORD.to)) : 0;
+      this.word.visible = k > 0.002;
+      this.word.scale.x = Math.max(k, 1e-3);
+      this.wordMat.map.repeat.x = Math.max(k, 1e-3);
+      this.wordMat.opacity = Math.min(1, p.glow);
+    }
   }
 }
 
@@ -2184,7 +2258,7 @@ export class Forge {
     void cin;
   }
 
-  anchor(name: 'anvil' | 'nozzle' | 'cylinder' | 'coil' | 'valve' | 'thermo' | 'card' | 'sheet' | 'rip' | 'hearth' | 'head' | 'handF' | 'handB' | 'title' | 'question' | 'bench' | 'trough' | 'titleBlock'): THREE.Vector3 {
+  anchor(name: 'anvil' | 'nozzle' | 'cylinder' | 'coil' | 'valve' | 'thermo' | 'card' | 'sheet' | 'rip' | 'hearth' | 'head' | 'handF' | 'handB' | 'title' | 'question' | 'bench' | 'trough' | 'titleBlock' | 'titleCell'): THREE.Vector3 {
     // fixed places are in the forge's own frame: hand back world points (the forge may be a scaled diorama)
     const W = (v: THREE.Vector3) => {
       this.group.updateWorldMatrix(true, false);
@@ -2195,6 +2269,11 @@ export class Forge {
         // the blueprint's empty title block (sheet coords u ≈ W − 0.11, v ≈ 0.055)
         this.blueprint.group.updateWorldMatrix(true, false);
         return this.blueprint.group.localToWorld(V3(BP.w - 0.11 - BP.w / 2, 0.002, -(0.055 - BP.h / 2)));
+      }
+      case 'titleCell': {
+        // the title block's empty cell (round 8: the row above it says FRIDGE)
+        this.blueprint.group.updateWorldMatrix(true, false);
+        return this.blueprint.group.localToWorld(V3(BP_EMPTY_CELL.u - BP.w / 2, 0.002, -(BP_EMPTY_CELL.v - BP.h / 2)));
       }
       case 'anvil':
         return W(FORGE.anvil.clone());

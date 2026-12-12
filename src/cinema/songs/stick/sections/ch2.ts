@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
-import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On } from '../look.ts';
+import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On, r8On } from '../look.ts';
 import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
@@ -191,6 +191,10 @@ const LYRIC: Record<Shot, [number, number]> = { A: [0.14, 0.12], B: [0.88, 0.86]
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it to phone size, as ch1) */
 const BACKING_SCALE = 1.8;
 const B_INK_ON = r3On('chess');
+/** Round 8, second run (`&r8dink=0` shows the before): 9:16 D ("HOW WAS THAT ALLOWED?" with the four cards up): the
+ *  small read-along lay pale on the board's lit cream squares; it is inked dark on the paper as B's is, with no foot
+ *  scrim under it (the scrim made the cream squares muddy and dark ink on it would sink) */
+const D_INK_ON = r8On('dink');
 /** grade: the boards' noir (as v2b) */
 const GRADE = { exposure: 0.95, bloom: 0.24, vignette: 0.55, contrast: 1.12 };
 /** the haze in each pool's beam (builder C's beam, 0..1): low, so the boards keep their blacks */
@@ -497,7 +501,7 @@ const section: CinemaSection = {
       const from = cin.project(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3));
       tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, cin.H * (P ? OFF_BOARD_AT.p : OFF_BOARD_AT.l) - from.y, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
     }
-    if (s === 'D') lyricScrim(c, cin.W, cin.H, D_SCRIM.from, D_SCRIM.alpha);
+    if (s === 'D' && !(P && D_INK_ON)) lyricScrim(c, cin.W, cin.H, D_SCRIM.from, D_SCRIM.alpha);
     if (s === 'E') {
       const kk = P ? CALLOUT_K.pE : CALLOUT_K.lE;
       const lab = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
@@ -515,7 +519,7 @@ const section: CinemaSection = {
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: phone size (as ch1)
     // 9:16 B: the words lie on a lit cream square, so they're inked on it in dark (paper) with no dark pad (round 3,
     // `&r3chess=0` shows the before: a soft grey oval round light type read as a stain on the board)
-    const inked = P && s === 'B' && B_INK_ON;
+    const inked = P && ((s === 'B' && B_INK_ON) || (s === 'D' && D_INK_ON));
     const voices = inked
       ? { ...VOICES_ON_PAPER.voices, backing: { font: 'serif' as const, theme: 'paper' as const, scale: BACKING_SCALE } }
       : { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };

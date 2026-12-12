@@ -5,7 +5,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
-import { VOICES, layFilmLook, r3On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r8On } from '../look.ts';
 import { PS } from '../palette.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -194,6 +194,20 @@ const P1_LYRIC_X = 0.505;
 const P1_LYRIC_SCALE = 0.9;
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
+/** round 8, 9:16 P1 on the strip, before the cut on "What" (`&r8bloom=0` shows the before: LYRIC.P1's 0.13, centred):
+ *  the block one row higher and a little left (`x`: its centre, fraction of the width), so "weapons could be too" clears
+ *  the flame's tip and the fire's bloom as the pan brings the bowl in under it (46.5-49.3; pale words lay on the bright
+ *  halo). The cell after the cut keeps LYRIC.P1, so the next line ("What if they have weapons...") now arrives with the
+ *  cut, on the night sky, instead of fading in over the bloom from 49.0; `wholeByFirst` has it whole as "What" is sung */
+const P1_STRIP_V = { place: 0.105, x: 0.41 };
+const R8_BLOOM = r8On('bloom');
+/** round 8, P3 (`&r8foot=0` shows the before, LYRIC.P3 at the foot): "What if they have weapons we can't picture? / Tell
+ *  me then, what will you do?" stays in the night sky, where the line already stands before the cut on "Tell", instead
+ *  of dropping across the fire bowl's foot and its stones (52.3-54.6). 16:9: P1's cell block as it is (P1_LYRIC.cell and
+ *  its width, x and scale); 9:16: `P3_SKY_V` (keep it more than 0.03 from LYRIC.P4's 0.15, so "Then spell it out!"
+ *  still arrives with its own shot) */
+const P3_SKY_V = 0.105;
+const R8_FOOT = r8On('foot');
 /** P9 in 16:9: the read-along's place in the free sky left of his head (fractions of the frame) */
 export const P9_SKY = { place: 0.2, x: 0.3 };
 const P9_SKY_ON = r3On('laugh');
@@ -613,6 +627,15 @@ const section: CinemaSection = {
     if (sp.shot === 'P1' && !ctx.cin.portrait) {
       const strip = t < S.T.what - P1_CUT_LEAD;
       return { ...VOICES, place: strip ? P1_LYRIC.strip : P1_LYRIC.cell, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE, goneBy };
+    }
+    // 9:16 P1 on the strip: one row higher and left, off the fire's bloom (round 8)
+    if (sp.shot === 'P1' && ctx.cin.portrait && R8_BLOOM) {
+      return t < goneBy ? { ...VOICES, ...P1_STRIP_V, goneBy } : { ...VOICES, place: p, goneBy, wholeByFirst: true };
+    }
+    // P3: the line stays in the sky across the cut on "Tell", off the bowl's foot (round 8)
+    if (sp.shot === 'P3' && R8_FOOT) {
+      if (ctx.cin.portrait) return { ...VOICES, place: P3_SKY_V, goneBy };
+      return { ...VOICES, place: P1_LYRIC.cell, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE, goneBy };
     }
     // 16:9 P9: "A stick!" in the sky left of his head, off his hip and shield (round 3, `&r3laugh=0` shows the before)
     if (sp.shot === 'P9' && !ctx.cin.portrait && P9_SKY_ON) return { ...VOICES, place: P9_SKY.place, x: P9_SKY.x, goneBy };

@@ -5,6 +5,7 @@
   "A SPANISH SHIP": "スペインの船",
   "from across the ocean": "海の向こうから",
   "THEIR WARRIORS: {n} · OURS: {n} → WE WIN": "敵の戦士：{n}・味方：{n} → 勝てる",
+  "FRIDGE": "冷蔵庫",
   "NO INSTRUCTIONS INCLUDED": "説明書なし",
   "THE LAW HE NEVER LEARNED": "彼が知らない法則",
   "A MIND THAT KNOWS MORE RULES": "ルールを多く知る知性",
@@ -91,7 +92,9 @@
   "BELLOWS": "ふいご",
   "PIECES: HIDDEN": "駒：見えない",
   "you lose, and never see why": "負ける。理由もわからない",
-  "CARGO": "貨物"
+  "CARGO": "貨物",
+  "OBSIDIAN": "黒曜石",
+  "volcanic glass: his sharpest blade": "火山ガラス：彼の一番鋭い刃"
  },
  "keep": [
   "@Truth_Terminal"

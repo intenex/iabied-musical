@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, hit, clamp01 } from '../../../kit/anim.ts';
-import { VOICES, VOICES_ON_PAPER, layFilmLook, r4On } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER, layFilmLook, r4On, r8On } from '../look.ts';
 import { INTRO } from '../copy.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -118,6 +118,13 @@ const MAP_TAIL = 0.15;
 const I4_CUT = 0.1;
 const I4_WIDE = 0.1;
 const I4_CLOSE = 0.8;
+/** I4, the close on YOU after the cut on "warrior" (round 8; `&r8aztec=0` shows the before): the read-along's place in
+ *  the open night sky beside his head, off his legs and shield (it kept the wide's place at the foot and lay across his
+ *  shins in 9:16 and his shield's feathers in 16:9, 13.6-15.6). l: landscape, high in the sky right of his spear, over
+ *  the gap between his head and the right warrior's (`x`: the block's centre, fraction of the width); p: portrait,
+ *  over his head, right of the moon and above the spear's tip. Keep `place` more than 0.03 away from I5's (0.15 / 0.2), so the next line still arrives with its own shot */
+const I4_CLOSE_LYRIC = { l: { place: 0.1, x: 0.71 }, p: { place: 0.13, x: 0.56 } };
+const R8_AZTEC = r8On('aztec');
 const I4_CAM = {
   l: { a: new THREE.Vector3(1.55, 1.05, 3.3), b: new THREE.Vector3(0.62, 1.42, -1.3), fov: 34 },
   p: { a: new THREE.Vector3(1.45, 1.1, 3.7), b: new THREE.Vector3(0.5, 1.42, -1.05), fov: 50 },
@@ -370,6 +377,8 @@ const section: CinemaSection = {
     // I5/I6: the horizon and the ship hold the middle, the warriors' heads the bottom: the words ride high
     if (s === 'I5' || s === 'I6') return { ...VOICES, place: P ? 0.2 : 0.15 };
     if (s === 'I3') return { ...VOICES, place: P ? 0.2 : 0.14 };
+    // I4 after its cut on "warrior": in the sky beside YOU, off his legs (round 8)
+    if (s === 'I4' && R8_AZTEC && t >= S.T.warrior - I4_CUT) return { ...VOICES, ...(P ? I4_CLOSE_LYRIC.p : I4_CLOSE_LYRIC.l) };
     // I2: on lit sand: dark ink, as on the card (sweep 8: pale italic on pale sand, under 3:1)
     if (s === 'I2') return { ...VOICES_ON_PAPER, place: P ? 0.82 : 0.86, scrim: I2_SCRIM };
     return { ...VOICES, place: P ? 0.82 : 0.86 };
