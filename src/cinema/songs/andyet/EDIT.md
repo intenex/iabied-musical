@@ -243,6 +243,8 @@ Files: `sections/v1.ts` (shots, cameras, masks, grade, HUD, lyric placement), `v
 - The redwood's `grow` stretches the trunk by 1 + `RW_TRUNK` and the crown by 1 + `RW_CROWN`, and widens them by 1 + `RW_GIRTH` / 1 + `RW_SPREAD` (pieces.ts); `redwoodTop(g)` in v1-stage.ts mirrors that mapping so the camera can frame the whole tree: change both together. The root flare widens only by 1 + `RW_ROOT` (blending up to `RW_GIRTH` over the foot's height `RW_FOOT`, sculpt units), so the grown foot stays on the base's top inside its gold fillet: raise `RW_ROOT` only while the flare (0.125 wide ungrown) x (1 + `RW_ROOT`) stays under ~0.22, the base's top (sweep 7, from the collision probe).
 - The shared `build()` ends with a warm-up (pose, `updateMatrixWorld`, `renderer.compile`). A first-frame "ghost" of the ape (a stale parent matrix inside the pose) is fixed at the source in pieces.ts; the warm-up only saves the compile time on the first frame.
 
+- **The redwood card shot's foot, 62.06-65.48 (`?pretaunt=0` shows the before).** `TAUNT_SHADE` in `sections/pre.ts`: a soft shade under the stacked taunts while the frame is on the card (none on the tree), so the incoming row is not grey on the tiger card's NO CLAWS / FANGS. `from` / `to` = fractions of the frame's height, `k` = the black at the foot.
+
 ## Verse 2 (builder D)
 
 **Verse 2 · 89.26–113.20** ("How? Predict and steer"). v2 holds the screen until 0.12 s before chorus 2's first "AND" (113.32), so "THAT'S THE SPECIAL POWER!" is entirely ours (`video.ts` hold-back). The gods' table turned into a bright teaching board: ivory paper printed with a graticule, a blue-ink grid and engraved contours, brass rim, the candlelit hall beyond. Every set stands somewhere on that one table (`AT` in `v2.ts`).
