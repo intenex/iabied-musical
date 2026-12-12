@@ -116,6 +116,17 @@ export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.1
 export const F5_PUSH = 1.4;
 /** F6a: the cut from the first pair of gauges (lead, ship) to the second (dose, radio) comes this long before "be" */
 export const ROW_CUT_LEAD = 0.04;
+/**
+ * (sweep 10, round 8: critic 8's defect 1) F6a IN 16:9, THE GAUGES ALONE. The second pair (dose, radio) stands in front
+ * of the crooner, and the 16:9 frame, fitted to the two gauges, cut him off at the neck while he sang: a megaphone, a
+ * jacket and, under the gauges, two shoes. A 16:9 frame that holds his hat makes the gauges a third of their size (9:16
+ * has the height and keeps him). So in 16:9 he is not drawn in that shot (`alone`), and both pairs sit a little
+ * smaller (`fill` of the frame's width, was 0.94) and higher (`drop` m: the camera and its target come down), so the
+ * read-along lies on the boards under the two cases and not across their feet. 9:16 is untouched.
+ * `?alrow=0` (or `--q '&alrow=0'`) = the film before.
+ */
+export const AL_ROW = typeof location === 'undefined' || !/[?&]alrow=0(&|$)/.test(location.search);
+export const ROW_FRAME = { fill: 0.86, drop: 0.11, alone: true };
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
 /** O5: the end card's framing starts this much wider (fraction of the distance) and eases in as the playbill pastes */
 export const END_PULL = 0.06;
@@ -222,8 +233,9 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const fov = P ? 44 : 30;
     const pair = (xa: number, xb: number) => {
       const w = Math.abs(xb - xa) + 0.75;
-      const d = distForW(w, fov, aspect, P ? 0.98 : 0.94);
-      const tgt = V((xa + xb) / 2, rowY + 0.02, rowZ);
+      const wide = !P && AL_ROW;
+      const d = distForW(w, fov, aspect, P ? 0.98 : wide ? ROW_FRAME.fill : 0.94);
+      const tgt = V((xa + xb) / 2, rowY + 0.02 - (wide ? ROW_FRAME.drop : 0), rowZ);
       return { pos: tgt.clone().add(V(0, 0.08, d)), tgt };
     };
     const A = pair(xLead, xShip), B = pair(xDose, xRadio);
