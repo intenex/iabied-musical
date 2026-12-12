@@ -172,6 +172,7 @@ const section: CinemaSection = {
         boats: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? 0 : 1,
         shadowDir: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? DOOR_SHOT.shadowDir : undefined,
         doorGrass: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? (ctx.cin.portrait ? 2 : 1) : 0,
+        skyWipe: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? 1 : 0,
       }),
       t,
     );
