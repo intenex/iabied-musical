@@ -54,7 +54,7 @@ import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-st
  *                            ✕ on him, his NO lamp still lit. The ding is the show's bell for the right answer: YES
  *   F1 "Work" → "radio"     MEDIUM SWITCH: an X-RAY FILM of the sealed box (the only way to see in):
  *                            density, not light (metal bright, boards faint), the film's label
- *                            SEALED, C. · 1 COMPUTER · AP, a lead L marker, DO NOT OPEN; the memory
+ *                            SEALED CASE · 1 COMPUTER · AP, a lead L marker, DO NOT OPEN; the memory
  *                            chips flash in rhythm; a grease-pencil ring MEMORY CHIPS; on "hum" the
  *                            radio rings leave the case (RADIO WAVES!)
  *   F2 "radio" → plaque     "…radio song!": back in the studio, close on the phone on its stand nearby:
