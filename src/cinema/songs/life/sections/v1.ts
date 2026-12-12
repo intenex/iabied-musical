@@ -85,6 +85,18 @@ const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.04 };
  * cloth: the whole border, the dog and lion over the border's card; the cards' span `hemFill` of the width); `dist` and
  * `aimDrop` were the old wall framing's */
 const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.4, split: 0.52, aimDrop: 0.06, paimDrop: 0.0, hemFill: 0.8, hemShow: 0.1, hem9: true, ptape: 0.3, pborder: { w: 0.27, fill: 0.9, x: 3.954 }, ppanel: { w: 0.27, fill: 0.9, x: 3.62 }, pshow: 0.118 };
+/**
+ * S8, THE PROVERB'S LABEL ALONE (sweep 10 round 8; critics 3 row 10, 4 #12 and 8 defect 3: on "the old book says" 9:16
+ * gave the proverb's card 1.37 s and cut to Panel 4's card, about 30 words, for 1.30 s; 16:9 held both side by side
+ * for 2.67 s. Neither could be read, and the proverb is the one thing that explains the standing dog and the lion on
+ * its back). Now the border's card (the proverb) holds the whole shot in both aspects, the dog and the lion over it;
+ * Panel 4's card is not shown here (its facts are stitched on the cloth: HERE A FLIGHT ATTENDANT FALLS SIX MILES ·
+ * AND LIVES). `fill16`: the 16:9 card's share of the frame's width at most; `tape16`: the share of the 16:9 frame's
+ * height kept under the card for the read-along's two-line tape (at d-label-shot HEM's own share the tape lay over the
+ * card's foot). `on: false` (or `--q "&wlproverb=0"`) =
+ * the two cards (16:9 side by side, 9:16 one after the other at LABELS.split).
+ */
+const PROVERB_ALONE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlproverb') !== '0', fill16: 0.8, tape16: 0.34 };
 /** `pborder` (9:16, window 13): the border's card is printed wider (`w`, m; its type scaled with it from LABEL_W, so the
  * layout is the same, bigger) and read in a wider frame (the card `fill` of the width: ~0.30 m), so the dog and the
  * dead lion its title names are both whole over it (~0.25 m of border; at LABEL_W's 0.2 m card the ~0.21 m frame cut
@@ -209,6 +221,8 @@ const section: CinemaSection = {
     // walk's whole-row frame S6 under the read-along, 36.8)
     hall.hangLabel(labBorder, 'p4', por ? LABELS.pborder.x : LABELS.borderX, hemSillIf(por, shot === 8, LABELS.hem9));
     hall.hangLabel(labPanel, 'p4', por ? LABELS.ppanel.x : LABELS.panelX, hemSillIf(por, shot === 8, LABELS.hem9));
+    // the proverb's card alone in its shot (PROVERB_ALONE): Panel 4's card is not on the wall beside it
+    labPanel.group.visible = !(PROVERB_ALONE.on && shot === 8);
     const fov = por ? S1.pfov : S1.fov;
     let pos: THREE.Vector3;
     let target: THREE.Vector3;
@@ -278,7 +292,7 @@ const section: CinemaSection = {
       if (!por) cx = (LABELS.borderX + LABELS.panelX) / 2;
       else {
         // 9:16: the border's label, then a cut to the panel's (each centred on its own card)
-        const second = ft >= labelsT + LABELS.split * (T.end - labelsT);
+        const second = !PROVERB_ALONE.on && ft >= labelsT + LABELS.split * (T.end - labelsT);
         cx = second ? LABELS.ppanel.x : LABELS.pborder.x;
         wallY = LABEL.sill - (second ? labPanel : labBorder).h / 2;
         dist = LABELS.pdist;
@@ -289,13 +303,15 @@ const section: CinemaSection = {
       pos = centre.clone().addScaledVector(f.normal, dist);
       if (!por) {
         // 16:9: both cards under the hem, the lower border's dog and lion across the frame's top (d-label-shot HEM)
-        const h = hemPose([labBorder, labPanel], 32, cin.aspect, { fill: LABELS.hemFill, show: LABELS.hemShow });
+        const h = PROVERB_ALONE.on
+          ? hemPose([labBorder], 32, cin.aspect, { fill: PROVERB_ALONE.fill16, show: LABELS.hemShow, tape: PROVERB_ALONE.tape16 })
+          : hemPose([labBorder, labPanel], 32, cin.aspect, { fill: LABELS.hemFill, show: LABELS.hemShow });
         pos = h.pos;
         target = h.target;
       } else if (LABELS.hem9) {
         // 9:16 (window 12): each card under the hem in turn, the lower border across the frame's top (the dog and the
         // dead lion over the border's card), the read-along under it; was the card at the top over bare wall
-        const second = ft >= labelsT + LABELS.split * (T.end - labelsT);
+        const second = !PROVERB_ALONE.on && ft >= labelsT + LABELS.split * (T.end - labelsT);
         const h = hemPose([second ? labPanel : labBorder], 54, cin.aspect, { fill: second ? LABELS.ppanel.fill : LABELS.pborder.fill, tape: LABELS.ptape, show: LABELS.pshow });
         pos = h.pos;
         target = h.target;
