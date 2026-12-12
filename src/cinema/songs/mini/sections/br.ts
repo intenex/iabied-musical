@@ -189,8 +189,12 @@ const THUMB_REST_CHAIN = THUMB_REST;
  *  at 150 pt the footnote was a grey bar on a featureless ground, and the OLED's subpixels, half resolved at ~2.5
  *  screen pixels a display pixel, laid faint moiré arcs over the card; under ~2 there are none); `off` = where the
  *  footnote sits in the frame (16:9 right of centre and a little high: the phone's left edge and the window's lights
- *  beyond it on the left, the read-along under it) */
-const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: [370, 340] }, off: { l: [0.22, 0.08] as [number, number], p: [0.16, 0.45] as [number, number] } };
+ *  beyond it on the left, the read-along under it). 9:16 (sweep 10 round 8): the footnote is the point of the shot and
+ *  is about 203 pt wide, so the cut-in stands back until the frame is wider than the line (420 pt of screen height is
+ *  236 pt of width: the line whole with a margin each side) and the line sits centred (`off.p[0]` 0.06, which evens the margins under the tilt); at 340 pt and 0.16
+ *  right of centre the frame's right edge cut it at "Alzheimer". `?mnfoot=0` on the URL shows the old 9:16 cut-in */
+const SCAN_P_OLD = typeof location !== 'undefined' && location.search.includes('mnfoot=0');
+const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: SCAN_P_OLD ? [370, 340] : [456, 420] }, off: { l: [0.22, 0.08] as [number, number], p: (SCAN_P_OLD ? [0.16, 0.45] : [0.06, 0.45]) as [number, number] } };
 /** JOBS: the cut-in on "Barely" (16:9 only): the header, the count and the slipping Night nurse slot, centred on
  *  screen height `y` (UI points), the phone at the frame's right (`off`), so the caption and the word keep the dark
  *  room at the left. 9:16 has no cut-in: its take already frames the top of the screen (a cut to the same size read
