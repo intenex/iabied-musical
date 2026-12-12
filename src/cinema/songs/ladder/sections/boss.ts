@@ -166,6 +166,10 @@ function rivalMove(ft: number, side: 'L' | 'R'): { pose: PoseName; motion?: Figu
  *  that put it under the frame (2.6 m at the far towers) was tried first: it slid the rival's AI & SONS sign behind
  *  the read-along and left that sign's mirror image as a pale blur in the frame's corner. `?pframe=0` = the sign in */
 const S2_SIGN_OUT_P = !(typeof location !== 'undefined' && location.search.includes('pframe=0'));
+/** S1b in 9:16 (round 8, second builder): as the 9:16 shot eases back along the row, a corner of the same sign touched
+ *  the frame's bottom edge in its last second (71.3-71.9). It sits out for the whole shot too (its light stays), so
+ *  it neither pokes in nor pops. `?s1bsign=0` = the corner in */
+const S1B_SIGN_OUT_P = !(typeof location !== 'undefined' && location.search.includes('s1bsign=0'));
 function s2Cam(bx: number, face: number, bubbleY: number, portrait: boolean, u: number) {
   return portrait
     ? { pos: new THREE.Vector3(bx - 6.4 + u * 0.4, bubbleY - 1.0, face + 7.2), tgt: new THREE.Vector3(bx + 10.5, bubbleY - 0.4, face - 4), fov: 76 }
@@ -281,7 +285,7 @@ const section: CinemaSection = {
       const pt = rungTimes(hist);
       r.ladder.update(cin, t, { frameT: ft, rungs: rt, payout: pt.map((x) => x + 0.12), top: pt.map((x) => x + 0.2) });
       r.sign?.update(t, { on: -1e9, level: 1, cin });
-      if (r.sign) r.sign.group.visible = !(S2_SIGN_OUT_P && k === 1 && shot === 'S2' && cin.portrait);
+      if (r.sign) r.sign.group.visible = !(k === 1 && cin.portrait && ((S2_SIGN_OUT_P && shot === 'S2') || (S1B_SIGN_OUT_P && shot === 'S1b')));
     });
 
     // ---- S2: the thought bubbles over every boss at once (turned to face the camera); their arrows on "worse";

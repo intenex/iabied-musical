@@ -90,6 +90,13 @@ const OPEN_LYRIC_L = { x: 0.775, width: 0.36 };
 const TRILLION_P = { place: 0.9, aim: 4.0 };
 const PAST_P = { rise: 1.7 };
 const PAYOFF_P = { hold: true };
+/** ONE SWAP IN THE SLOT (sweep 10 round 8, second builder): where two lines share the slot across a cut, the kit's
+ *  stacked hand-off drew the next line under the old one for the cut's last 0.3 s, and the taller card covered the
+ *  rung-1 TOP RUNG? sign (16:9, 'open' -> 'column', 156.1-156.4) and the lit $10B row (9:16, 'trillion' -> 'past',
+ *  162.3-162.6). The outgoing shot's look sets the kit's `clearFirst`, so the newer line swaps in place on the card,
+ *  and the incoming shot keeps it for `hold` s after its cut, past the card's settle (as boss.ts S3 -> S4).
+ *  `?h3swap=0` = the stack as it was */
+const H3_SWAP = { on: !(typeof location !== 'undefined' && location.search.includes('h3swap=0')), hold: 0.7 };
 /** the cloud's base above the top lit rung (ladder-local m), and the notch it closes on each "dark" */
 const CLOUD = { above: 3.4, notch: 0.9, black: 2.2 };
 
@@ -253,6 +260,16 @@ const section: CinemaSection = {
     return 0.5;
   },
   lyrics: (ctx, t): LyricLook => {
+    const look = h3Look(ctx, t);
+    if (!H3_SWAP.on || !T) return look;
+    const P = ctx.cin.portrait;
+    const [cut, before, after] = P ? [T.climb4, 'trillion', 'past'] : [T.climb2, 'open', 'column'];
+    const id = shotId(t);
+    return id === before || (id === after && t < cut + H3_SWAP.hold) ? { ...look, clearFirst: true } : look;
+  },
+};
+function h3Look(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: number): LyricLook {
+  {
     const id = T ? shotId(t) : 'open';
     const P = ctx.cin.portrait;
     // never over a plate's numbers or the ring's lettering: low under the ladder's foot in the opening; high over the
@@ -270,6 +287,6 @@ const section: CinemaSection = {
     if (id === 'x5' && !P) return { ...CLIMB, ...X5_LYRIC_L };
     if (id === 'payoff' || id === 'x5' || id === 'black') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
     return { ...CLIMB, place: 'high' };
-  },
-};
+  }
+}
 export default section;
