@@ -14,6 +14,17 @@ import type { TimedLine } from '../../../../score/timemap.ts';
  *   it's sung.
  */
 
+/**
+ * Sweep 10 round 8: a line belongs to its own shot. `spotTime` moves the spot AHEAD of a cut with the incoming line, so
+ * that line fades in over the outgoing picture: fine on a dark room, wrong where the new spot lies on the old shot's
+ * own words ("The androids fill the empty jobs" over the Favourites header, 9:16 161.3; "Half a year: one in ten are
+ * gone" across the pharmacy slip's print, 156.1). At the cuts a section lists as "on the cut" it leaves that cut out of
+ * `spotTime`'s list, so the spot switches ON the cut; the kit then holds the line's read-ahead to the cut by itself
+ * (kit/lyrics.ts PLACE_HOLD: a line is drawn only where its look puts it as it's sung; the two shots' spots must differ
+ * by more than 0.03 of the frame for it to see a change), and the look sets the kit's `wholeByFirst` for that shot, so
+ * the late line is whole by its first word. `?mnhand=0` on the URL shows the old hand-overs.
+ */
+export const HAND_OLD = typeof location !== 'undefined' && location.search.includes('mnhand=0');
 /** the kit's read-ahead: a line appears this long before its first word (kit/lyrics.ts `windowOf`, `appear`) */
 export const READ_AHEAD = 0.4;
 /** a backing echo counts as on screen until this long after its last word (the kit keeps one up to 0.7 s; a margin) */
@@ -60,3 +71,24 @@ export function spotTime(lines: readonly TimedLine[], t: number, cuts: number[])
   }
   return t;
 }
+
+/**
+ * Sweep 10 round 8 (second builder): a line held to its cut where the two shots SHARE a spot (POCKET → CITY at 54.0 and
+ * 113.56, TOOL → CHIP at 62.62 and 122.2, verse 2's cuts at 92.57, 96.62, 100.62 and 104.54). There the kit's
+ * PLACE_HOLD sees no change of place, so the newer line faded in under the older one over the outgoing picture
+ * ("EVERYBODY KNOWS..." under "I'M JUST A TOOL", 62.3-62.6; "I'M HERE FOR YOU" under "IN YOUR POCKET", 113.3-113.56;
+ * the crypto line under the church line, 92.3-92.57). A section passes those cuts as the kit's `arriveOnCut`, so the
+ * newer line waits for its cut; within `AOC_GONE` of a held cut it also sets the kit's `goneBy` to that cut, so the
+ * older line fades out by it (with `arriveOnCut` alone it stayed and snapped up 120-156 px on the cut frame, and in
+ * verse 2 `clearFirst` made the newer line wait for it and arrive after its first word); and round the cut
+ * (`AOC_WHOLE`) `wholeByFirst`, so the late line is whole by its first word. `?mnaoc=0` on the URL shows the released
+ * hand-overs (before round 8). (Change 34's size marks, `markCut` and `?mnarrive=0`, were the first try; change 37
+ * replaced them and the round 8 landing review removed them.)
+ */
+export const AOC = !(typeof location !== 'undefined' && location.search.includes('mnaoc=0'));
+/** how close to a held cut (s) a section also sets the kit's `goneBy` to that cut, so the older line leaves by it */
+export const AOC_GONE = 1.0;
+/** the time round a held cut ([before, after], s) in which the look sets `wholeByFirst` */
+export const AOC_WHOLE = [0.05, 0.5] as const;
+/** whether t is close round one of these cuts (where a held line should be whole by its first word) */
+export const nearCut = (t: number, cuts: number[]) => cuts.some((c) => Number.isFinite(c) && t >= c - AOC_WHOLE[0] && t < c + AOC_WHOLE[1]);

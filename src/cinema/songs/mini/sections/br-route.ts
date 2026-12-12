@@ -37,9 +37,16 @@ export const SPREAD = { w: 4.2, h: 2.7, px: 3072 };
  *  (0.55, penumbra 0.65) lit the whole spread evenly: a cream frame at 169 of 255 between night shots at 20, the
  *  brightest four seconds of the film. `power` is the lamp, `fill` the cool bounce from the room */
 const ATLAS_OLD = typeof location !== 'undefined' && location.search.includes('mnatlas=0');
+/** sweep 10 round 8 (critic 8's weakest cut): the lamp lower and the shot's exposure down, so the first frames after
+ *  the cut from the night phone sit near the orb shots' level, and the read-along's pale ground there at `ATLAS_SCRIM`
+ *  of its strength (the kit's `scrim`), so it no longer shows as a smudge on the shaded page. `?mnatlas2=0` shows round
+ *  6's lamp */
+const ATLAS2_OLD = typeof location !== 'undefined' && location.search.includes('mnatlas2=0');
+export const ATLAS_DIM = ATLAS2_OLD ? { power: 50, exposure: 0.9 } : { power: 30, exposure: 0.74 };
+export const ATLAS_SCRIM = ATLAS2_OLD ? undefined : 0.35;
 export const READING_LIGHT = ATLAS_OLD
   ? { color: 0xffe2b8, power: 60, angle: 0.55, penumbra: 0.65, pos: [-1.6, 6.0, -1.2] as [number, number, number], aim: [0.2, 0, 0.2] as [number, number, number], fill: 1.2, exposure: 1.05 }
-  : { color: 0xffe2b8, power: 50, angle: 0.36, penumbra: 1.0, pos: [-1.6, 6.0, -1.2] as [number, number, number], aim: [0.2, 0, 0.75] as [number, number, number], fill: 1.2, exposure: 0.9 };
+  : { color: 0xffe2b8, power: ATLAS_DIM.power, angle: 0.36, penumbra: 1.0, pos: [-1.6, 6.0, -1.2] as [number, number, number], aim: [0.2, 0, 0.75] as [number, number, number], fill: 1.2, exposure: ATLAS_DIM.exposure };
 
 const PX_W = SPREAD.px;
 const PX_H = Math.round((SPREAD.px * SPREAD.h) / SPREAD.w);
