@@ -333,6 +333,8 @@ Files: `sections/hook3.ts`, `sections/outro.ts`, and E's helpers `sections/e-*.t
 
 Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes high in the black, low-right over the rungs in W4–W6 and W9 (never over a plate's numbers), and centred in the black until "Nobody knows…" arrives (`NOBODY_ARRIVE`: it comes in low-right, as W9 keeps it; in 16:9 it sits over the lowest `??` for those 0.45 s).
 
+**One card slot (round 8, critic 8 #2; `hook3.ts` › `OPEN_LYRIC_L`, `TRILLION_P`, `PAST_P`, `PAYOFF_P`; `&h3slot=0` = as it was).** 16:9: W1's card sits low at the right, the slot W2 and W3 keep (`OPEN_LYRIC_L`; it was bottom centre), so the three sums read in one place; W4/W5 keep their line high at the right (low right is the crew and the TOP RUNG? signs). 9:16: every line at the frame's foot (0.9) but W7's one second. W3's card came down from the top, and its lens looks level (`TRILLION_P.aim`) so the lit `$10,000,000,000` row ends over the card. W4/W5's crane rises 1.7 m in 9:16 (`PAST_P.rise`; 16:9 keeps `PAST_RISE`), so the hold has both enamel plates, rungs 7, 6 and 5 lit and whole, and the card where rung 4's row would be. W9 in 9:16 comes back on the TOP RUNG? column and holds (`PAYOFF_P.hold`; `false` = it opens on the money and cuts on "which", in the middle of the line).
+
 ### Outro · 178.27–207.21 (`outro.ts`): the verdict, "Climb down.", the people
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|

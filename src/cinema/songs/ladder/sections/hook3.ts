@@ -73,6 +73,23 @@ const PAST_LYRIC_L = { x: 0.79, width: 0.38 };
  *  read-ahead stays under the lowest TOP RUNG? sign */
 const COLUMN_LYRIC_L = { x: 0.78, width: 0.34 };
 const X5_LYRIC_L = { place: 0.9, x: 0.78, width: 0.34 };
+/** ONE CARD SLOT (sweep 10 round 8, critic 8 #2: the card changed place on almost every line). `?h3slot=0` = as it was.
+ *  16:9: the opening's card takes the low-right slot the next two shots keep (`OPEN_LYRIC_L`; it was bottom centre),
+ *  so the list "fifty billion / two-fifty billion / a trillion and a quarter" reads in one place. The rung-7 crane
+ *  keeps its line high at the right (low right is the crew and the TOP RUNG? signs; round 6 tried it).
+ *  9:16: every line at the frame's foot (0.9) but the one-second "And the top one" (the crew fills the foot):
+ *   - W3 trillion: the card was at the top (0.1). It is at the foot now, and the lens looks level (`TRILLION_P.aim`,
+ *     the aim's height; it was 4.6) so the lit $10,000,000,000 row ends over the card.
+ *   - W4/W5 past and dark: the crane rises `PAST_P.rise` m (it was PAST_RISE, 3.0), so in the hold the frame has the
+ *     two enamel plates, rungs 7, 6 and 5 lit and whole, and the card where rung 4's row would be (the card lay on
+ *     the lit $6.25T row with $1.25T cut by the frame's foot).
+ *   - W9 payoff: the lights come back on the TOP RUNG? column and hold (`PAYOFF_P.hold`; it opened on the money and
+ *     cut to this angle on "which", one second in, in the middle of the line: critic 4 #8, critic 8 #6). */
+const SLOT_ON = !(typeof location !== 'undefined' && location.search.includes('h3slot=0'));
+const OPEN_LYRIC_L = { x: 0.775, width: 0.36 };
+const TRILLION_P = { place: 0.9, aim: 4.0 };
+const PAST_P = { rise: 1.7 };
+const PAYOFF_P = { hold: true };
 /** the cloud's base above the top lit rung (ladder-local m), and the notch it closes on each "dark" */
 const CLOUD = { above: 3.4, notch: 0.9, black: 2.2 };
 
@@ -124,7 +141,7 @@ function camera(id: string, t: number, P: boolean, ft: number): Cam {
       const e = smooth(seg(t, T.climb3, T.climb4));
       const cx = -6.9;
       return P
-        ? { p: [cx + 0.1 + 0.3 * e, 4.0, 14.6 - 1.0 * e], tg: [cx + 0.3 + 0.3 * e, 4.6, 0], fov: 50, ap: AP.mid }
+        ? { p: [cx + 0.1 + 0.3 * e, 4.0, 14.6 - 1.0 * e], tg: [cx + 0.3 + 0.3 * e, SLOT_ON ? TRILLION_P.aim : 4.6, 0], fov: 50, ap: AP.mid }
         : { p: [cx + 1.2 + 0.4 * e, 4.05, 9.6 - 1.0 * e], tg: [cx + 1.6 + 0.4 * e, 4.25, 0], fov: 38, ap: AP.mid };
     }
     case 'past':
@@ -133,7 +150,7 @@ function camera(id: string, t: number, P: boolean, ft: number): Cam {
       // digits come into view), settling three-quarter-on to rung 7: the whole number across the corner, the enamel
       // plate over it; held (a slow push) through "In the dark"
       const arc = ease(t, T.climb4, T.ladder + PAST_LAND);
-      const y = 4.75 + PAST_RISE * arc;
+      const y = 4.75 + (P && SLOT_ON ? PAST_P.rise : PAST_RISE) * arc;
       const push = smooth(seg(t, T.ends, T.every));
       const ang = THREE.MathUtils.lerp(0.25, 0.8, arc); // radians round the corner from dead front
       const R = (P ? 9.6 : 8.2) - 0.6 * push;
@@ -167,7 +184,7 @@ function camera(id: string, t: number, P: boolean, ft: number): Cam {
       // the whole world ladder, front-left so the wrapped numbers read: every PAYOUT to the dollar, every TOP RUNG? `??`
       const e = smooth(seg(t, T.nobody2, T.one2End + 0.4));
       // 9:16 can't hold both columns: it starts on the money and pans to the TOP RUNG? column by "top"
-      const pan = P ? (ft >= T.which ? 1 : 0) : ease(t, T.nobody2 + PAYOFF_PAN.lead, T.top2 + PAYOFF_PAN.land);
+      const pan = P ? (ft >= T.which || (SLOT_ON && PAYOFF_P.hold) ? 1 : 0) : ease(t, T.nobody2 + PAYOFF_PAN.lead, T.top2 + PAYOFF_PAN.land);
       return P
         ? { p: [-13.6 + 0.6 * e + 12.0 * pan, 4.4 + 0.3 * e + 1.0 * pan, 14.4 - 0.6 * e - 2.0 * pan], tg: [-4.4 + 9.6 * pan, 5.0 + 0.3 * e + 1.4 * pan, 0], fov: 54, ap: AP.wide }
         : { p: [-15.2 + 0.8 * e + 6.0 * pan, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2 + 5.2 * pan, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
@@ -243,8 +260,8 @@ const section: CinemaSection = {
     // over the rungs in the price-list climb and the payoff; centred in the black
     // (until "Nobody knows…" arrives: it comes in where the payoff keeps it)
     if (id === 'black' && !(T && t >= T.nobody2 - NOBODY_ARRIVE)) return { ...CLIMB, place: 'mid' };
-    if (id === 'open') return { ...CLIMB, place: P ? 0.88 : 'low' };
-    if (id === 'trillion') return P ? { ...CLIMB, place: 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
+    if (id === 'open') return P ? { ...CLIMB, place: 0.88 } : SLOT_ON ? { ...CLIMB, place: 'low', ...OPEN_LYRIC_L } : { ...CLIMB, place: 'low' };
+    if (id === 'trillion') return P ? { ...CLIMB, place: SLOT_ON ? TRILLION_P.place : 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
     if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', ...COLUMN_LYRIC_L };
     // (while the camera cranes up past rungs 5–6, the enamel plates sit high-left and the prices low-left: the line
     // goes high-right, over the tower, and stays there through "In the dark", the same shot: it slid to the middle
