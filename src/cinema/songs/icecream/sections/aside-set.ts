@@ -60,6 +60,41 @@ if (DESK_Q && DESK_Q.includes(':'))
     else if (k === 'coat' || k === 'grain' || k === 'figure' || k === 'rough' || k === 'env') DESK_LOOK.wood[k] = Number(v);
   }
 
+/**
+ * THE ROOM AS A PHOTOGRAPHED ROOM (sweep 10 round 8; `&asideroom=0` on the studio URL shows the before: one flat grey
+ * wall with nothing on it, a chair back that read as a dark block). Nothing here moves.
+ *   wall   the window's light on the back wall: `lift` = its tone by the window (x the wall's colour), `far` = how
+ *          much darker it is `reach` world units away (to the right), `top` = toward the ceiling (0 = flat)
+ *   shelf  a birch shelf on the wall right of the monitor: its left end (`x` in 16:9, behind the monitor in the
+ *          monitor shots; `xP` in 9:16, out of frame in them, so it shows in the wide only), its top (`y`),
+ *          `len`, `deep`, `thick`; the two books stand `books` (`booksP`) in from that end; `under` = the soft shadow
+ *          the shelf and the books leave on the wall (0 = none), thrown from `SUN_DESK.pos` like the slatted sun on them
+ *   bookA  the upright book, `bookB` the one leaning on it (`lean` in radians): colour, thickness, height, depth
+ *   mesh   the chair's backrest as a frame round a woven panel the desk shows through: `rim` = the frame's width
+ *          (world units), `see` = how solid the weave is (1 = cloth, 0 = air), `ribs` = its bands down the back,
+ *          `rib` = how much denser a band is, `drop` = how much lower the backrest sits (on top of DESK_LOOK's)
+ * Look-dev: `&asideroom=far:0.3,top:0.1,lift:1.05,y:4.3,under:0.3,see:0.6,rim:0.34,rib:0.14,drop:0`.
+ */
+const ROOM_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('asideroom');
+export const ROOM_LOOK = {
+  on: ROOM_Q !== '0',
+  wall: { lift: 1.05, far: 0.28, top: 0.1, reach: 26 },
+  shelf: { x: 3.6, xP: 3.15, y: 4.3, len: 7.6, deep: 1.7, thick: 0.24, books: 1.15, booksP: 0.15, under: 0.3 },
+  bookA: { color: '#6B8087', w: 0.38, h: 2.3, d: 1.45 },
+  bookB: { color: '#E6DFCF', w: 0.28, h: 2.05, d: 1.4, lean: 0.24 },
+  mesh: { rim: 0.34, see: 0.62, ribs: 19, rib: 0.14, drop: 0 },
+};
+if (ROOM_Q && ROOM_Q.includes(':'))
+  for (const kv of ROOM_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    const n = Number(v);
+    if (k === 'far' || k === 'top' || k === 'lift' || k === 'reach') ROOM_LOOK.wall[k] = n;
+    else if (k === 'y' || k === 'under' || k === 'x' || k === 'xP') ROOM_LOOK.shelf[k] = n;
+    else if (k === 'see' || k === 'rim' || k === 'rib' || k === 'drop' || k === 'ribs') ROOM_LOOK.mesh[k] = n;
+  }
+/** the back wall's plane */
+const WALL_Z = -9;
+
 const lin = (h: string | number) => new THREE.Color(h as THREE.ColorRepresentation);
 
 function std(color: string, env: THREE.Texture, rough = 0.6, envI = 0.25, metal = 0) {
@@ -162,6 +197,95 @@ function contactCanvas() {
   return cv;
 }
 
+/** convex outline of a set of 2D points (for a box's shadow on the wall) */
+function hull2(pts: [number, number][]) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: [number, number][] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: [number, number][] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p[i]) <= 0) up.pop();
+    up.push(p[i]);
+  }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+/** the back wall's light (ROOM_LOOK.wall): brightest by the window, falling off to the right and toward the ceiling,
+ *  and the soft shadows of the shelf and its books (`shadows`: outlines on the wall, world units). One canvas over the
+ *  whole wall (80 x 40 world units); it multiplies the wall's colour (white = no change). Drawn once, no random numbers */
+function wallCanvas(shadows: [number, number][][]) {
+  const W = ROOM_LOOK.wall;
+  const cv = document.createElement('canvas');
+  cv.width = 2048;
+  cv.height = 1024;
+  const c = cv.getContext('2d')!;
+  const k = 2048 / 80;
+  const X = (x: number) => (x + 40) * k;
+  const Y = (y: number) => (30 - y) * k;
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, 2048, 1024);
+  // away from the window (its middle is at x -10, y 9)
+  const g = c.createRadialGradient(X(-10), Y(9), 6 * k, X(-10), Y(9), W.reach * k);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.45, `rgba(0,0,0,${W.far * 0.6})`);
+  g.addColorStop(1, `rgba(0,0,0,${W.far})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 2048, 1024);
+  // toward the ceiling
+  const gt = c.createLinearGradient(0, Y(6.5), 0, Y(16));
+  gt.addColorStop(0, 'rgba(0,0,0,0)');
+  gt.addColorStop(1, `rgba(0,0,0,${W.top})`);
+  c.fillStyle = gt;
+  c.fillRect(0, 0, 2048, Y(6.5));
+  // the shelf's and the books' shadows: one soft shape, one darkness
+  if (ROOM_LOOK.shelf.under > 0 && shadows.length) {
+    c.filter = `blur(${(0.2 * k).toFixed(1)}px)`;
+    c.fillStyle = `rgba(0,0,0,${ROOM_LOOK.shelf.under})`;
+    c.beginPath();
+    for (const h of shadows) {
+      h.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
+      c.closePath();
+    }
+    c.fill();
+    c.filter = 'none';
+  }
+  return cv;
+}
+
+/** the backrest's camera side (ROOM_LOOK.mesh): a solid frame round a woven panel. Alpha = how solid, the colour is the
+ *  chair's cloth. The same left to right and top to bottom, so the face's UV direction does not matter */
+function meshCanvas() {
+  const M = ROOM_LOOK.mesh;
+  const S = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = DESK_LOOK.chair.color;
+  c.globalAlpha = M.see;
+  c.fillRect(0, 0, S, S);
+  const pitch = S / M.ribs;
+  c.globalAlpha = M.rib;
+  for (let i = 0; i < M.ribs; i++) c.fillRect(0, (i + 0.25) * pitch, S, pitch * 0.5);
+  c.globalAlpha = 1;
+  const rx = (M.rim / CHAIR_BACK.w) * S;
+  const ry = (M.rim / CHAIR_BACK.h) * S;
+  const r = (0.5 / CHAIR_BACK.w) * S;
+  c.beginPath();
+  c.rect(0, 0, S, S);
+  c.moveTo(rx + r, ry);
+  c.arcTo(S - rx, ry, S - rx, S - ry, r);
+  c.arcTo(S - rx, S - ry, rx, S - ry, r);
+  c.arcTo(rx, S - ry, rx, ry, r);
+  c.arcTo(rx, ry, S - rx, ry, r);
+  c.closePath();
+  c.fill('evenodd');
+  return cv;
+}
+
 function windowCanvas() {
   const cv = document.createElement('canvas');
   cv.width = 512;
@@ -203,8 +327,10 @@ export class DeskSet {
     const env = cin.envMap;
     const g = this.group;
     // the room: a pale wall, a window with blinds (left), the floor far below
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), std('#E4E3DE', env, 0.95, 0.1));
-    wall.position.set(0, 10, -9);
+    const ROOM = ROOM_LOOK;
+    const wallM = std('#E4E3DE', env, 0.95, 0.1);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), wallM);
+    wall.position.set(0, 10, WALL_Z);
     g.add(wall);
     const winTex = new THREE.CanvasTexture(windowCanvas());
     winTex.colorSpace = THREE.SRGBColorSpace;
@@ -257,6 +383,49 @@ export class DeskSet {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7, 0.5), std('#B9B6B0', env, 0.4, 0.3, 0.6));
       leg.position.set(sx * 10.2, -3.9, 4.2);
       g.add(leg);
+    }
+    // the room (ROOM_LOOK): a birch shelf with two books on the wall right of the monitor, and the wall's own light
+    if (ROOM.on) {
+      const S = ROOM.shelf;
+      const A = ROOM.bookA;
+      const B = ROOM.bookB;
+      const x0 = cin.portrait ? S.xP : S.x;
+      const bx = x0 + (cin.portrait ? S.booksP : S.books);
+      const shelf = new THREE.Mesh(new RoundedBoxGeometry(S.len, S.thick, S.deep, 2, 0.04), deskMat);
+      shelf.position.set(x0 + S.len / 2, S.y - S.thick / 2, WALL_Z + S.deep / 2);
+      const bookA = new THREE.Mesh(new RoundedBoxGeometry(A.w, A.h, A.d, 2, 0.03), std(A.color, env, 0.7, 0.15));
+      bookA.position.set(bx + A.w / 2, S.y + A.h / 2, WALL_Z + 0.1 + A.d / 2);
+      // the second book stands on its lower left edge and rests its upper left edge on the first
+      const lean = new THREE.Group();
+      const bookB = new THREE.Mesh(new RoundedBoxGeometry(B.w, B.h, B.d, 2, 0.03), std(B.color, env, 0.75, 0.15));
+      bookB.position.set(B.w / 2, B.h / 2, 0);
+      lean.add(bookB);
+      lean.position.set(bx + A.w + B.h * Math.sin(B.lean), S.y, WALL_Z + 0.1 + B.d / 2);
+      lean.rotation.z = B.lean;
+      g.add(shelf, bookA, lean);
+      // their shadows on the wall, thrown from the sun that stripes them (SUN_DESK.pos); the wall takes no shadow map
+      const sunP = new THREE.Vector3(...SUN_DESK.pos);
+      const casters = [shelf, bookA, bookB];
+      const shadows = casters.map((m) => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        const bb = new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute('position') as THREE.BufferAttribute);
+        const pts: [number, number][] = [];
+        for (let i = 0; i < 8; i++) {
+          const v = new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z);
+          for (let o: THREE.Object3D | null = m; o && o !== g; o = o.parent) {
+            o.updateMatrix();
+            v.applyMatrix4(o.matrix);
+          }
+          const k = (sunP.z - WALL_Z) / (sunP.z - v.z);
+          pts.push([sunP.x + (v.x - sunP.x) * k, sunP.y + (v.y - sunP.y) * k]);
+        }
+        return hull2(pts);
+      });
+      const wt = new THREE.CanvasTexture(wallCanvas(shadows));
+      wt.colorSpace = THREE.NoColorSpace;
+      wallM.map = wt;
+      wallM.color.multiplyScalar(ROOM.wall.lift);
     }
     // the monitor: a thin black glass bezel on a brushed aluminium shell, an aluminium arm and foot
     const M = (this.mon = cin.portrait ? DESK.monitorTall : DESK.monitor);
@@ -409,8 +578,19 @@ export class DeskSet {
     const shellM = LOOK.on
       ? new THREE.MeshPhysicalMaterial({ color: lin(LOOK.chair.color), roughness: LOOK.chair.rough, sheen: LOOK.chair.sheen, sheenRoughness: 0.5, sheenColor: lin('#AEB6C4'), envMap: env, envMapIntensity: 0.4 })
       : new THREE.MeshPhysicalMaterial({ color: lin('#2B2D33'), roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, envMap: env, envMapIntensity: 0.55 });
-    const back = new THREE.Mesh(backG, shellM);
-    back.position.set(0, -0.7 - (LOOK.on ? LOOK.chair.drop : 0), 2.2);
+    // (round 8, ROOM_LOOK.mesh: the side the camera sees is a frame round a woven panel the desk shows through)
+    const meshOn = ROOM.on && LOOK.on && backG.groups.length === 6;
+    let backM: THREE.Material | THREE.Material[] = shellM;
+    if (meshOn) {
+      const mt = new THREE.CanvasTexture(meshCanvas());
+      mt.colorSpace = THREE.SRGBColorSpace;
+      mt.anisotropy = 8;
+      const meshM = new THREE.MeshPhysicalMaterial({ map: mt, transparent: true, roughness: LOOK.chair.rough, sheen: LOOK.chair.sheen, sheenRoughness: 0.5, sheenColor: lin('#AEB6C4'), envMap: env, envMapIntensity: 0.4 });
+      backM = [shellM, shellM, shellM, shellM, meshM, shellM];
+    }
+    const back = new THREE.Mesh(backG, backM);
+    if (meshOn) back.renderOrder = 2;
+    back.position.set(0, -0.7 - (LOOK.on ? LOOK.chair.drop : 0) - (meshOn ? ROOM.mesh.drop : 0), 2.2);
     back.rotation.x = -0.12;
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 3.5, 16), std('#9EA2A8', env, 0.3, 0.5, 0.8));
     post.position.y = -5.0;
