@@ -8,7 +8,8 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, wetTower, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, heroCase, wetTower, CONE_COLD, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, FROST_PLACE, PLINTH_Y, plinthX, TOWER_S, TINT, type World } from './ch-set.ts';
+import { MUSEUM_PLINTH } from './ch-vitrine.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -131,6 +132,18 @@ export const END_FROST = { after: 0.25, dur: 1.35, to: END_FROST_ON ? 1 : 0, hal
  *  the frost still comes only then. `&wipedense=0` = no thickening before the last word */
 const WIPE_DENSE = { to: 0.6 };
 const WIPE_DENSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('wipedense') !== '0';
+/** ch3 WIPE / END: THE PLINTH A SOFT SHAPE (sweep 10 round 8; `&plinthsoft=0` shows it off). Through WIPE_DENSE's frost
+ *  the walnut plinth under TRAIN FOR still showed its straight edges. The pane now thickens over a soft oval round the
+ *  plinth's front face (`dense`, as ICE.dense; its edges go) and the oval's middle is a little darker (`dark`), so the
+ *  plinth reads as a soft dark shape in the frost. Where: the plinth's front face from `y0` (the floor: 9:16 sees it low) to its top (m), `grow` x its
+ *  size as the lens sees it on the pane. Look-dev: `&plinthsoft=dense:0.95,dark:0.3,grow:1.2`. */
+const PLINTH_SOFT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('plinthsoft');
+const PLINTH_SOFT = { on: PLINTH_SOFT_Q !== '0', dense: 1, dark: 0.3, grow: 1.6, y0: 0 };
+if (PLINTH_SOFT_Q && PLINTH_SOFT_Q !== '0' && PLINTH_SOFT_Q !== '1')
+  for (const kv of PLINTH_SOFT_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'dense' || k === 'dark' || k === 'grow' || k === 'y0') PLINTH_SOFT[k] = Number(v);
+  }
 /** END_FROST's own progress (0..1), without WIPE_DENSE's floor */
 const endFrostK = (T: { for7: number }, t: number) => END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
 /** ch3 EASY: the AN AI ring is centred on the AI's scoop, not on its door's pane (`&airing=0` = the pane) */
@@ -562,6 +575,14 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     const s = W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0));
     const k = (AISLE_W / 2 + 0.02 - eye.x) / (s.x - eye.x);
     fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * endFrostK(T, t), color: IC.cherenkov };
+    if (PLINTH_SOFT.on) {
+      // the plinth's front face, as the lens sees it on the pane (the pane is nearer the lens: k of the way there)
+      const top = PLINTH_Y, half = MUSEUM_PLINTH.half;
+      const f = V3(plinthX - half, (top + PLINTH_SOFT.y0) / 2, W.aiAt.z);
+      const kp = (AISLE_W / 2 + 0.02 - eye.x) / (f.x - eye.x);
+      const g = PLINTH_SOFT.grow * kp;
+      fd.shade = { y: lerp(eye.y, f.y, kp), z: lerp(eye.z, f.z, kp), ry: ((top - PLINTH_SOFT.y0) / 2) * g, rz: half * g, dense: PLINTH_SOFT.dense, dark: PLINTH_SOFT.dark };
+    }
   }
   // (the tower close-ups: the aisle's own light is CONE_COLD's, as in ch1)
   const towerClose = (sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi') && CONE_COLD.on;

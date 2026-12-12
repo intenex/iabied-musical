@@ -612,6 +612,8 @@ Door map (right wall; door 0 is nearest the camera end): R2 the dark case behind
 
 **The plinth behind the last slogan (sweep 10 round 8).** `WIPE_DENSE` at the top of `sections/ch-v23.ts`; `&wipedense=0` shows it off. From the wipe shot's cut (164.40) the frost between the wiped letters is already `to` (0.6) of the way to `ICE.dense`, so the plinth under TRAIN FOR is a soft darker shape, not a grey rectangle (165.6-168.9). `END_FROST` takes it to 1 after the last word; the scoop's glow in the frost is still END_FROST's alone (`endFrostK`). Higher `to`: the plinth and the scoop between the letters fade further (the scoop still shows through the wiped letters).
 
+**The plinth a soft shape (sweep 10 round 8, second builder).** `PLINTH_SOFT` at the top of `sections/ch-v23.ts`; `&plinthsoft=0` shows it off. Through WIPE_DENSE's frost the plinth still showed straight edges. In the wipe and end shots the pane now thickens over a soft oval round the plinth's front face as the lens sees it (`dense`, as `ICE.dense`), and the oval's middle is a little darker (`dark`): its edges are gone, a soft darker shape stays. `grow` sizes the oval, `y0` is where the face's lower end is taken (m). The shader side is `DoorState.shade` in `heroes/ic-aisle.ts` (`uShade`, `uShadeAmt`), any door can use it. Look-dev: `&plinthsoft=dense:0.95,dark:0.3,grow:1.2`. Check 167.0 and 168.8 in both aspects as contrast-raised crops of the plinth.
+
 
 Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.
 

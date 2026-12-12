@@ -122,6 +122,9 @@ export interface DoorState {
   /** a soft glow in the frost where something lit stands behind it: where on the pane (aisle y, z; m), its radius (m),
    *  how strong, its colour */
   halo?: { y: number; z: number; r: number; amt: number; color?: THREE.ColorRepresentation };
+  /** a dark thing behind a fogged pane as a soft shape: where on the pane (aisle y, z; m), its half height and half
+   *  width (m), how far the frost thickens over an oval 1.7 times that (0..1, as `dense`), how much darker its middle is */
+  shade?: { y: number; z: number; ry: number; rz: number; dense: number; dark: number };
 }
 export interface AisleState {
   t: number;
@@ -363,6 +366,8 @@ const FILL_ON = typeof location === 'undefined' || new URLSearchParams(location.
 const f4 = (x: number) => x.toFixed(4);
 const GLASS_PARS = /* glsl */ `
   uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT, uDense;
+  uniform vec4 uShade;
+  uniform vec2 uShadeAmt;
   uniform vec4 uHalo;
   uniform vec3 uHaloCol;
   uniform vec3 uGlowCol;
@@ -566,8 +571,13 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         // a fogged pane: mist between feathers that cover it
         float heavy = smoothstep(0.3, 0.8, uFog);
         float mist = fogF * mix(1.0, (${f4(ICE.mist)} + ${f4(ICE.calm.mist)} * calmB) * mix(grain, 1.0, 0.5 * calmB), heavy);
+        // DoorState.shade: a thing behind the pane seen as a soft dark shape: the frost is thick over a soft oval round it
+        // (its hard edges go) and the oval's middle is a little darker
+        vec2 shD = (vGAisle.yz - uShade.xy) / max(uShade.zw, vec2(1e-3));
+        float shR = length(shD);
+        float uDenseL = max(uDense, uShadeAmt.x * smoothstep(1.7, 0.9, shR));
         // frosted right over (uDense): the mist closes between the feathers
-        mist = mix(mist, max(mist, fogF * ${f4(ICE.dense.mist)} * (0.94 + 0.06 * grain)), uDense);
+        mist = mix(mist, max(mist, fogF * ${f4(ICE.dense.mist)} * (0.94 + 0.06 * grain)), uDenseL);
         float innerRaw = uFog > 0.45 ? ${ICE3_ON ? 'innerFerns3(qp, smoothstep(0.45, 0.95, uFog), uSeed, px, edgeD)' : 'innerFerns(qp, smoothstep(0.45, 0.95, uFog), uSeed, px)'} * (1.0 - calm) * lyrK : 0.0;
         float inner = innerRaw * ${f4(ICE.inner)} * fogF;
         float thick = max(max(mist * (1.0 - bead * 0.8), frost), inner);
@@ -649,9 +659,10 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         white *= 1.0 - max(wiped, drip) * 0.97;
         // thin frost is a cold blue-white, thick crystals are white
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), mix(vec3(0.9, 0.95, 1.0), vec3(1.0), smoothstep(0.5, 0.95, white)), white);
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(${ICE.dense.tint.map(f4).join(', ')}), uDense * white);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(${ICE.dense.tint.map(f4).join(', ')}), uDenseL * white);
+        diffuseColor.rgb *= 1.0 - uShadeAmt.y * exp(-1.6 * dot(shD, shD));
         // clear glass is barely there; frost is near opaque (and opaque when frosted right over)
-        diffuseColor.a = mix(0.06, mix(0.92, ${f4(ICE.dense.alpha)}, uDense), white) + speck * 0.4;
+        diffuseColor.a = mix(0.06, mix(0.92, ${f4(ICE.dense.alpha)}, uDenseL), white) + speck * 0.4;
         // WIPE_VEIL: the wiped stroke (and the melt's track) looks into the dark of the case (one tone per letter);
         // while the words mist back over (uWriteOn < 1) the stroke turns to frost, never to clear glass
         float veil = uWipe * max(smoothstep(0.05, 0.6, wt.a * rev), drip) * ${(VEIL_ON ? WIPE_VEIL.veil : 0).toFixed(3)};
@@ -691,6 +702,8 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     uFog: { value: 0.15 },
     uDense: { value: 0 },
     uHalo: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uShade: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uShadeAmt: { value: new THREE.Vector2(0, 0) },
     uHaloCol: { value: new THREE.Color(1, 1, 1) },
     uFrost: { value: 0.1 },
     uGlowAmt: { value: 1 },
@@ -1489,6 +1502,7 @@ export class Aisle {
       u.uDripT.value = 0;
       u.uDense.value = 0;
       u.uHalo.value.set(0, 0, 1, 0);
+      u.uShadeAmt.value.set(0, 0);
     }
     for (const f of this.fog) f.mat.uniforms.uAmt.value = 0;
     let fogK = 0;
@@ -1500,6 +1514,10 @@ export class Aisle {
       if (ds.fog !== undefined) u.uFog.value = ds.fog;
       if (ds.frost !== undefined) u.uFrost.value = ds.frost;
       if (ds.dense !== undefined) u.uDense.value = clamp01(ds.dense);
+      if (ds.shade) {
+        u.uShade.value.set(ds.shade.y, ds.shade.z, ds.shade.ry, ds.shade.rz);
+        u.uShadeAmt.value.set(clamp01(ds.shade.dense), clamp01(ds.shade.dark));
+      }
       if (ds.halo) {
         u.uHalo.value.set(ds.halo.y, ds.halo.z, ds.halo.r, ds.halo.amt);
         u.uHaloCol.value.set(ds.halo.color ?? '#ffffff');
