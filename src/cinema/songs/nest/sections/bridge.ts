@@ -193,6 +193,13 @@ const C_CAM = {
 const C_NUM_AP = 0.008;
 /** sub-frames for the datacenter (thin glowing branches need more than the default 8 to blur cleanly) */
 const C_SAMPLES = 12;
+/** C2's lens fill (sweep 10 round 8, critic #1: in the close shot of the numbered cells, the cells far behind the focal
+ *  plane, white-hot as they pop in, were drawn as one hard square per lens view, twelve stacked squares: a mosaic, like
+ *  a video that has not loaded; the status lights behind them were small crosses). The renderer's lens fill
+ *  (`grade.dofFill`) melts the copies into one soft blur; what is in focus, the notes and the read-along are untouched.
+ *  1 still left the farthest cell as a cross of squares; 1.5 rounds it. C2 only (C1 and C3 are as they were).
+ *  `?cncfill=0` = before */
+const C_NUM_FILL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cncfill') !== null ? Number(new URLSearchParams(location.search).get('cncfill')) : 1.5;
 /** C2 (the numbers close-up) cuts in this long before "numbers" */
 const C_NUM_LEAD = 0.35;
 /** C2: where the close-up looks (near the first root) and the camera's offset from the cells it finds there */
@@ -390,6 +397,8 @@ function shotC(ctx: SectionCtx, t: number) {
   inst.update(t, { smart: smooth(seg(t, T.smart, T.be + 0.1)), wants: 0.4, glow: instOn, sway: 0.2, kick: t > T.be ? Math.exp(-(t - T.be) / 0.15) : 0 });
   dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2), room: C_ROOM.room, lights: lerp(1, C_ROOM.lights, smooth(seg(t, T.growing + 0.15, T.numbers - C_NUM_LEAD))) });
   Object.assign(cin.grade, DC_GRADE);
+  // C2: the far cells' blur as one soft disc, not a stack of squares (C_NUM_FILL)
+  if (cs === 2 && C_NUM_FILL > 0) cin.grade.dofFill = C_NUM_FILL;
 }
 
 function wishParams(cam: THREE.Vector3, portrait: boolean) {
