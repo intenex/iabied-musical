@@ -43,6 +43,46 @@ const CH_GAP = 0.066;
 const UNDER_RING = { foot: 0.0055, clear: 0.004 };
 /** the furnace mouths' glow (emissive intensity: at no heat, added at full heat) */
 const MOUTH_GLOW: [number, number] = [0.7, 1.4];
+/**
+ * THE SCORCH (round 8; `?globescorch=0` shows the old heat: the land dimmed all at once and the seas glowed through a
+ * fine mesh, so the ball went pale and stopped reading as the varnished Earth of the shot before).
+ * The printed map stays. From under each factory the varnish chars outward, a slow stain with a ragged edge and a thin
+ * ember line at its front; ahead of the char it yellows; round each factory its furnace lays a small orange pool on the
+ * ground. All of it is baked once into a small map of the ball (for every direction: when the char arrives there, how
+ * near the nearest factory is, when that factory was born), so a frame depends on the film time alone.
+ *   creep      s the char takes to travel one radian of the ball (50: about 3 mm a second on the 30 cm globe)
+ *   edge       s: the soft width of the char's front;  ragged: how uneven the front is (s of travel)
+ *   amberLead  s ahead of the char the varnish has yellowed;  amberAll: how far the whole ball yellows at full heat
+ *   char       what the char does to the map's colour (a multiplier) and how much of it shows (charMix)
+ *   amber      the yellowed varnish (a multiplier)
+ *   pool       the furnaces' light on the ground: sigma (radians), glow [at no heat, added at full heat]
+ *   ember      the glowing line at the char's front (at full heat)
+ *   sea        the seas' own even warmth at full heat (was 0.3 through the mesh);  rim: the limb's glow (was 0.9)
+ *   matte      how rough the charred varnish is (the sound varnish keeps the model's gloss)
+ *   tex, span  the baked map's size and the seconds its 8 bits cover from the first factory's birth
+ */
+const SCORCH = {
+  creep: 50,
+  edge: 1.6,
+  ragged: 1.5,
+  amberLead: 5,
+  amberAll: 0.6,
+  char: [0.4, 0.24, 0.14] as const,
+  charMix: 0.82,
+  amber: [1.0, 0.83, 0.56] as const,
+  pool: { sigma: 0.03, glow: [0.2, 0.7] as const },
+  ember: 0.32,
+  sea: 0.04,
+  rim: 0.4,
+  matte: 0.95,
+  tex: [384, 192] as const,
+  span: 24,
+};
+const SCORCH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('globescorch') !== '0';
+/** the seas' steam with the scorch on: thinner (alpha was 0.3), and a wisp shows only once it has lifted off the ball
+ *  (`fadeIn`: the fractions of its life between which it appears; was 0 to 0.18), so the steam stands in the air over
+ *  the map as wisps with depth, where it used to lie on the oceans as a pale veil that hid them */
+const STEAM = { alpha: 0.2, fadeIn: [0.08, 0.42] as const };
 
 interface SurfPt {
   p: THREE.Vector3;
@@ -222,7 +262,7 @@ function puff() {
 class Plumes {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
-  constructor(src: { p: THREE.Vector3; n: THREE.Vector3 }[], o: { perSource: number; color: THREE.Color; size: number; rise: number; period: number; lift: number; alpha: number; grow?: number }) {
+  constructor(src: { p: THREE.Vector3; n: THREE.Vector3 }[], o: { perSource: number; color: THREE.Color; size: number; rise: number; period: number; lift: number; alpha: number; grow?: number; fadeIn?: readonly [number, number] }) {
     const n = src.length * o.perSource;
     const base = new THREE.PlaneGeometry(1, 1);
     const g = new THREE.InstancedBufferGeometry();
@@ -260,10 +300,11 @@ class Plumes {
         uAlpha: { value: o.alpha },
         uTex: { value: puff() },
         uFacing: { value: 0 },
+        uFadeIn: { value: new THREE.Vector2(o.fadeIn?.[0] ?? 0, o.fadeIn?.[1] ?? 0.18) },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aP; attribute vec3 aN; attribute vec2 aSeed;
-        uniform mat4 uBall; uniform float uTime, uAmt, uCount, uSize, uGrow, uRise, uLift, uPeriod, uFacing;
+        uniform mat4 uBall; uniform float uTime, uAmt, uCount, uSize, uGrow, uRise, uLift, uPeriod, uFacing; uniform vec2 uFadeIn;
         varying float vA; varying vec2 vUv; varying float vSeed;
         void main(){
           float idx = aSeed.x;
@@ -286,7 +327,7 @@ class Plumes {
           mv.xy += q * s;
           gl_Position = projectionMatrix * mv;
           vUv = uv;
-          vA = alive * mix(1.0, face, uFacing) * smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.35, 1.0, age));
+          vA = alive * mix(1.0, face, uFacing) * smoothstep(uFadeIn.x, uFadeIn.y, age) * (1.0 - smoothstep(max(0.35, uFadeIn.y), 1.0, age));
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uColor, uLight; uniform float uAlpha; uniform sampler2D uTex;
@@ -319,7 +360,15 @@ export class HeatGlobe {
   private chimH = 1;
   private smoke!: Plumes;
   private steam!: Plumes;
-  private heatU = { uHeat: { value: 0 }, uSea: { value: null as THREE.Texture | null }, uTime: { value: 0 } };
+  private heatU = {
+    uHeat: { value: 0 },
+    uSea: { value: null as THREE.Texture | null },
+    uTime: { value: 0 },
+    uScorch: { value: null as THREE.Texture | null },
+    uScorchT0: { value: 1e9 },
+    uCtr: { value: new THREE.Vector3() },
+  };
+  private scorchBaked = false;
   private worldScale = 1;
   private land: SurfPt[] = [];
   private column!: Plumes;
@@ -446,13 +495,17 @@ export class HeatGlobe {
     const land = pts.filter((q) => q.land).map((q) => q.s);
     const ocean = pts.filter((q) => !q.land).map((q) => q.s);
     const seaPick = ocean.filter((_, i) => i % 23 === 0).slice(0, 700);
-    this.steam = new Plumes(seaPick, { perSource: 2, color: new THREE.Color(0.92, 0.9, 0.87), size: 0.016, grow: 3.6, rise: 0.12, period: 3.8, lift: 0.002, alpha: 0.3 });
+    this.steam = new Plumes(seaPick, { perSource: 2, color: new THREE.Color(0.92, 0.9, 0.87), size: 0.016, grow: 3.6, rise: 0.12, period: 3.8, lift: 0.002, alpha: SCORCH_ON ? STEAM.alpha : 0.3, fadeIn: SCORCH_ON ? STEAM.fadeIn : undefined });
     this.steam.mat.uniforms.uFacing.value = 1;
     this.group.add(this.steam.mesh);
     // the column of smoke that stands over a busy world (wide shots): big slow puffs off the top
     const top = land.filter((q) => q.n.clone().transformDirection(B.matrixWorld).y > 0.35).filter((_, i) => i % 40 === 0).slice(0, 90);
     this.column = new Plumes(top.length ? top : land.slice(0, 60), { perSource: 2, color: new THREE.Color(0.3, 0.25, 0.22), size: 0.035, grow: 3.5, rise: 0.38, period: 5.5, lift: 0.01, alpha: 0.22 });
     this.group.add(this.column.mesh);
+    // the scorch map starts empty (nothing charred, no pools); bakeScorch fills it once the factories' births are known
+    const blank = new THREE.DataTexture(new Uint8Array([255, 0, 255, 255]), 1, 1, THREE.RGBAFormat);
+    blank.needsUpdate = true;
+    this.heatU.uScorch.value = blank;
     // the planet's own heat lights the desk round it
     this.heatLight.position.copy(this.group.worldToLocal(new THREE.Vector3().setFromMatrixPosition(B.matrixWorld)));
     this.group.add(this.heatLight);
@@ -462,26 +515,65 @@ export class HeatGlobe {
     // the sea's faint boil glow and the land's scorch, in the ball's own material
     const bm = B.material as THREE.MeshStandardMaterial;
     const U = this.heatU;
+    U.uCtr.value.copy(geo.boundingSphere!.center);
+    const f = (n: number) => n.toFixed(4);
+    const v3 = (c: readonly [number, number, number]) => `vec3(${f(c[0])}, ${f(c[1])}, ${f(c[2])})`;
     bm.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform float uHeat; uniform float uTime; uniform sampler2D uSea;`)
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>
+      if (!SCORCH_ON) {
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>\nuniform float uHeat; uniform float uTime; uniform sampler2D uSea;`)
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
           float seaM = texture2D(uSea, vMapUv).r;
           diffuseColor.rgb *= mix(1.0, mix(0.55, 0.85, seaM), uHeat);`,
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
           float bub = 0.6 + 0.4 * sin(vMapUv.x * 900.0 + uTime * 5.0) * sin(vMapUv.y * 700.0 - uTime * 4.0);
           totalEmissiveRadiance += vec3(1.0, 0.36, 0.08) * seaM * uHeat * uHeat * 0.3 * bub;
           float fres = pow(max(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0), 2.5);
           totalEmissiveRadiance += vec3(1.0, 0.33, 0.07) * fres * uHeat * 0.9;`,
+          );
+        return;
+      }
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vHcLocal;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvHcLocal = position;`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nuniform float uHeat; uniform float uTime; uniform sampler2D uSea; uniform sampler2D uScorch; uniform float uScorchT0; uniform vec3 uCtr; varying vec3 vHcLocal;`)
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          float seaM = texture2D(uSea, vMapUv).r;
+          // the scorch map: r when the char arrives here, g how near the nearest factory is, b when that factory was born
+          vec3 hcD = normalize(vHcLocal - uCtr);
+          vec2 hcUv = vec2(atan(hcD.z, hcD.x) * 0.15915494 + 0.5, acos(clamp(hcD.y, -1.0, 1.0)) * 0.31830989);
+          vec4 hcS = texture2D(uScorch, hcUv);
+          float hcFront = uTime - (uScorchT0 + hcS.r * ${f(SCORCH.span)});
+          float hcChar = smoothstep(0.0, ${f(SCORCH.edge)}, hcFront) * step(hcS.r, 0.995);
+          float hcAmber = max(smoothstep(${f(-SCORCH.amberLead)}, 0.0, hcFront) * step(hcS.r, 0.995), ${f(SCORCH.amberAll)} * uHeat);
+          diffuseColor.rgb *= mix(vec3(1.0), ${v3(SCORCH.amber)}, hcAmber);
+          diffuseColor.rgb *= mix(vec3(1.0), ${v3(SCORCH.char)}, hcChar * ${f(SCORCH.charMix)});`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, ${f(SCORCH.matte)}, hcChar);`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          totalEmissiveRadiance += vec3(1.0, 0.36, 0.08) * seaM * uHeat * uHeat * ${f(SCORCH.sea)};
+          float hcBorn = smoothstep(0.0, 0.3, uTime - (uScorchT0 + hcS.b * ${f(SCORCH.span)})) * step(hcS.b, 0.995);
+          totalEmissiveRadiance += vec3(1.0, 0.36, 0.08) * hcS.g * hcBorn * (${f(SCORCH.pool.glow[0])} + ${f(SCORCH.pool.glow[1])} * uHeat);
+          float hcEmber = smoothstep(-0.5, 0.15, hcFront) * (1.0 - smoothstep(0.15, ${f(SCORCH.edge)}, hcFront)) * step(hcS.r, 0.995);
+          totalEmissiveRadiance += vec3(1.0, 0.3, 0.05) * hcEmber * uHeat * ${f(SCORCH.ember)};
+          float fres = pow(max(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0), 2.5);
+          totalEmissiveRadiance += vec3(1.0, 0.33, 0.07) * fres * uHeat * ${f(SCORCH.rim)};`,
         );
     };
-    bm.customProgramCacheKey = () => 'hc-heat-globe';
+    bm.customProgramCacheKey = () => (SCORCH_ON ? 'hc-heat-globe-scorch' : 'hc-heat-globe');
     bm.needsUpdate = true;
   }
 
@@ -543,6 +635,70 @@ export class HeatGlobe {
     const ok = this.land.filter((s) => !under(s.p));
     console.warn(`HeatGlobe: ${this.land.length - ok.length} of ${this.land.length} land points under the stand (${n} samples)`);
     return ok;
+  }
+
+  /**
+   * the scorch map (SCORCH): for every direction from the ball's centre (an equirect map in the ball's own frame),
+   *   r  when the char arrives there: the earliest of (a factory's birth + its distance x creep), made ragged
+   *   g  how near the nearest factory stands (its furnace's pool of light)
+   *   b  when that pool lights: the earliest of (a factory's birth + a short spread)
+   * times as seconds from the first birth over SCORCH.span, in 8 bits. Baked once from `born`, which is a pure schedule.
+   */
+  private bakeScorch(born: (i: number) => number) {
+    const B = this.ball;
+    if (!B || !this.chimPts.length) return;
+    const [W, H] = SCORCH.tex;
+    const ctr = B.geometry.boundingSphere!.center;
+    const N = this.chimPts.length;
+    const X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), T = new Float32Array(N);
+    let t0 = Infinity;
+    const d3 = new THREE.Vector3();
+    for (let i = 0; i < N; i++) {
+      d3.copy(this.chimPts[i].p).sub(ctr).normalize();
+      X[i] = d3.x;
+      Y[i] = d3.y;
+      Z[i] = d3.z;
+      T[i] = born(i);
+      if (T[i] < t0) t0 = T[i];
+    }
+    if (!isFinite(t0)) return;
+    const data = new Uint8Array(W * H * 4);
+    const sig = SCORCH.pool.sigma;
+    const q = (v: number) => Math.max(0, Math.min(255, Math.round((v / SCORCH.span) * 255)));
+    for (let y = 0; y < H; y++) {
+      const th = ((y + 0.5) / H) * Math.PI;
+      const sy = Math.sin(th), cy = Math.cos(th);
+      for (let x = 0; x < W; x++) {
+        const ph = ((x + 0.5) / W - 0.5) * Math.PI * 2;
+        const dx = sy * Math.cos(ph), dy = cy, dz = sy * Math.sin(ph);
+        let fChar = Infinity, fBorn = Infinity, near = 9;
+        for (let i = 0; i < N; i++) {
+          if (T[i] === Infinity) continue;
+          // the chord for the angle: equal for near things, and only near things matter
+          const d = Math.sqrt(Math.max(0, 2 - 2 * (dx * X[i] + dy * Y[i] + dz * Z[i])));
+          const a = T[i] + d * SCORCH.creep;
+          if (a < fChar) fChar = a;
+          const b = T[i] + d * 8;
+          if (b < fBorn) fBorn = b;
+          if (d < near) near = d;
+        }
+        // a ragged front: smooth, fixed unevenness in the ball's own frame
+        const n = 0.55 * Math.sin(dx * 23.1 + 1.7) * Math.sin(dy * 19.3 + 0.4) + 0.45 * Math.sin(dz * 29.7 + 2.9) * Math.sin(dx * 17.9 + dy * 13.1 + 4.2) + 0.35 * Math.sin(dy * 47.0 + dz * 41.0 + 0.8) * Math.sin(dx * 39.0 + 2.2);
+        const k = (y * W + x) * 4;
+        data[k] = q(fChar - t0 + SCORCH.ragged * n + SCORCH.ragged);
+        data[k + 1] = Math.round(255 * Math.exp(-((near / sig) ** 2)));
+        data[k + 2] = q(fBorn - t0);
+        data[k + 3] = 255;
+      }
+    }
+    const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    this.heatU.uScorch.value = tex;
+    this.heatU.uScorchT0.value = t0;
+    this.scorchBaked = true;
   }
 
   /**
@@ -612,6 +768,7 @@ export class HeatGlobe {
     B.quaternion.copy(this.baseQuat).multiply(new THREE.Quaternion().setFromAxisAngle(this.axisLocal, o.spin ?? 0));
     // parents too: on a section's first frame the scene hasn't been rendered yet, so their world matrices are stale
     B.updateWorldMatrix(true, true);
+    if (SCORCH_ON && !this.scorchBaked && o.born && this.chim) this.bakeScorch(o.born);
     this.heatU.uHeat.value = clamp01(o.heat ?? 0);
     this.heatU.uTime.value = t;
     if (this.chimMat) this.chimMat.emissiveIntensity = MOUTH_GLOW[0] + MOUTH_GLOW[1] * clamp01(o.heat ?? 0);

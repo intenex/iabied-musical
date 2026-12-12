@@ -97,6 +97,13 @@ const B_APERTURE = 0.0025;
 const STAGE_KEY = 0.55;
 /** B: the candle footlights (B's hero; 1 = full): lower, so the horses' blond manes and feathering keep their texture */
 const FOOTLIGHTS = 0.6;
+/** B, C (round 8, the critic's AAA 2: the gas lamps lit nothing and team, carriage and car shared one even front
+ *  light): a low warm spot from the footlights' trough, aimed up and back, so the horses, the carriage and the car
+ *  throw soft shadows up the painted street as footlights do on a toy stage's backcloth (theatre-local m: from,
+ *  aim, power, cone, softness). `?footshadow=0` shows the before */
+const FOOT_SHADOW = { from: [0.04, 0.012, 0.06], aim: [0.0, 0.16, -0.32], power: 0.12, angle: 0.62, penumbra: 0.9, color: '#ffc27a' } as const;
+const FOOT_SHADOW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('footshadow') !== '0';
+let FOOT_SPOT: THREE.SpotLight | null = null;
 /** B: the stage shot's grade (calmer bloom: the candles bloom, the horses don't) */
 const GRADE_STAGE = { exposure: 0.9, bloom: 0.2, halation: 0.16 };
 /** B: the team walks on from offstage left (stage x) and stops on "horses"; stage z of the road */
@@ -147,6 +154,8 @@ const C_PUSH = 0.35;
 const GLUE_AT = OFFICE.slots.glue.clone();
 const C_CAM = { l: [new THREE.Vector3(0.14, 0.075, 0.46), new THREE.Vector3(0.08, 0.06, 0.34)], p: [new THREE.Vector3(0.1, 0.09, 0.5), new THREE.Vector3(0.05, 0.07, 0.37)] };
 const C_TGT = new THREE.Vector3(-0.05, 0.03, 0.2);
+/** C: the way the pot's one label faces (radians from +z toward +x): at the lens of C_CAM, per aspect (round 8) */
+const GLUE_FACE = { l: 0.72, p: 0.52 };
 const C_FOV = { l: 30, p: 46 };
 const C_APERTURE = 0.004;
 /** D1: the timeline card slides in from the right on "And" and rests here (landscape / portrait: in 9:16 it's
@@ -257,6 +266,20 @@ const section: CinemaSection = {
       const cloth = streetCloth(cin, { x: SIGN_AT.x, z: THEATRE.STAGE_Z + SIGN_AT.z });
       cloth.position.set(0, THEATRE.FLOOR_Y - 0.003, (STREET.cloth.z0 + STREET.cloth.z1) / 2);
       theatre.root.add(cloth);
+      if (FOOT_SHADOW_ON) {
+        const L = new THREE.SpotLight(FOOT_SHADOW.color, 0, 1.2, FOOT_SHADOW.angle, FOOT_SHADOW.penumbra, 2);
+        L.position.set(FOOT_SHADOW.from[0], THEATRE.FLOOR_Y + FOOT_SHADOW.from[1], FOOT_SHADOW.from[2]);
+        L.target.position.set(FOOT_SHADOW.aim[0], THEATRE.FLOOR_Y + FOOT_SHADOW.aim[1], FOOT_SHADOW.aim[2]);
+        L.castShadow = true;
+        L.shadow.mapSize.set(1024, 1024);
+        L.shadow.bias = -0.0006;
+        L.shadow.normalBias = 0.002;
+        L.shadow.radius = 6;
+        L.shadow.camera.near = 0.02;
+        L.shadow.camera.far = 1.0;
+        theatre.root.add(L, L.target);
+        FOOT_SPOT = L;
+      }
     } catch (e) {
       console.warn('v1: theatre unavailable', e);
     }
@@ -356,12 +379,13 @@ const section: CinemaSection = {
     S.timeline.set({ pos: { x: lerp(tl.x + TL_DROP.slide, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: TL_DROP.yaw * (1 - tlIn), flip: [fl(0), fl(1), fl(2), fl(3)], lift: TL_DROP.lift * (1 - tlIn), show: shot === 'D1' || shot === 'D2' || shot === 'E' ? 1 : 0 });
 
     // ---- the glue pot
-    S.glue.set({ pos: GLUE_AT, yaw: 0.4, show: shot === 'C' || shot === 'B' ? 1 : 0 });
+    S.glue.set({ pos: GLUE_AT, yaw: 0.4, face: GLUE_FACE[k], show: shot === 'C' || shot === 'B' ? 1 : 0 });
 
     // ---- the theatre and its miniatures (stage-local)
     const th = S.theatre;
     if (th) {
       th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: FOOTLIGHTS, glow: 0.35, stageKey: STAGE_KEY });
+      if (FOOT_SPOT) FOOT_SPOT.intensity = shot === 'B' || shot === 'C' ? FOOT_SHADOW.power : 0;
       // the street scene's wings: the team comes on and goes off between the front and back flats, the motorcar
       // comes on upstage of them (WINGS_OUT: the flats slid out of their grooves, side -1 left / +1 right, i 0 = front)
       th.showWings((side, i) => !(shot === 'B' || shot === 'C') || !WINGS_OUT.some(([sd, k]) => sd === side && k === i));

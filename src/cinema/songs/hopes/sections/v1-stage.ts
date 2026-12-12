@@ -583,6 +583,12 @@ export const STREET = {
   cloth: { w: 0.58, z0: -0.284, z1: -0.004, px: 3000 },
 };
 
+/** the gas lamps' light on the painted street (round 8, the critic's AAA 2: the lamps lit nothing): a warmer, wider
+ *  pool on the pavement under each lamp (`pool`: alpha, radius as a share of the lamp's scale) and a soft wash on the
+ *  house front beside it (`wall`: alpha, radius, how high up the lamp it centres). `?lamppools=0` shows the before */
+const LAMP_GLOW = { pool: [0.8, 0.11], wall: [0.42, 0.075, 0.75] } as const;
+const LAMP_GLOW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('lamppools') !== '0';
+
 type Side = -1 | 1;
 interface House { s0: number; s1: number; h: number; col: string; shop: number; seed: number }
 
@@ -1220,9 +1226,10 @@ export function paintStreet(th: Theatre, slot = 0) {
     for (const [lx, ls] of lamps) {
       const [cx, cy] = P(lx, 0, ls);
       const k = kOf(ls);
-      const rx = 0.07 * k * px, ry = Math.max(4, P(lx, 0, ls - 0.06)[1] - cy);
+      const rx = (LAMP_GLOW_ON ? LAMP_GLOW.pool[1] : 0.07) * k * px, ry = Math.max(4, P(lx, 0, ls - 0.06)[1] - cy);
       const pool = c.createRadialGradient(cx, cy, 0, cx, cy, rx);
-      pool.addColorStop(0, 'rgba(255,214,140,0.55)');
+      pool.addColorStop(0, `rgba(255,214,140,${LAMP_GLOW_ON ? LAMP_GLOW.pool[0] : 0.55})`);
+      if (LAMP_GLOW_ON) pool.addColorStop(0.45, `rgba(255,200,120,${LAMP_GLOW.pool[0] * 0.35})`);
       pool.addColorStop(1, 'rgba(255,214,140,0)');
       c.save();
       c.translate(cx, cy);
@@ -1280,6 +1287,23 @@ export function paintStreet(th: Theatre, slot = 0) {
         }
         cv.width = cv.height = 0;
       }
+    }
+    // the lamps' wash on the house fronts beside them (lamppools)
+    if (LAMP_GLOW_ON) {
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      for (const [lx, ls] of lamps) {
+        if (ls > S.far) continue;
+        const k = kOf(ls);
+        const [wx, wy] = P(lx * 1.25, S.lampH * LAMP_GLOW.wall[2], ls);
+        const r = LAMP_GLOW.wall[1] * k * px;
+        const g = c.createRadialGradient(wx, wy, 0, wx, wy, r);
+        g.addColorStop(0, `rgba(255,190,110,${LAMP_GLOW.wall[0]})`);
+        g.addColorStop(1, 'rgba(255,190,110,0)');
+        c.fillStyle = g;
+        c.fillRect(wx - r, wy - r, 2 * r, 2 * r);
+      }
+      c.restore();
     }
     // ---- the gas lamps: iron posts on the pavement edge, a glazed lantern on each, a halo in the dusk
     for (const [lx, ls] of [...lamps].sort((a, b) => b[1] - a[1])) {

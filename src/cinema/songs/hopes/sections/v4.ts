@@ -77,6 +77,10 @@ const A_CAM = {
  * cam/look are offsets from the orrery's foot (PLACE.orrery) [x, y, z]; creep = the camera's slow drift over the view;
  * [landscape, portrait]
  */
+/** A (9:16), round 8 (the critic's AAA 5): the low view swings round toward the toy theatre, so its warm front and
+ *  footlights stand soft behind the orrery instead of black; `?orrerybg=0` keeps A_LOW.cam's 9:16 place */
+const A_LOW_CAM_P2 = [0.55, 0.045, 0.45] as const;
+const A_LOW_BG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('orrerybg') !== '0';
 const A_LOW = {
   cam: [[0.85, 0.03, 0.03], [0.6, 0.045, 0.16]],
   look: [[0, 0.04, -0.05], [0, 0.075, -0.03]],
@@ -119,6 +123,12 @@ const C_FILL = { near: [1.15, 0.7] };
  *  insert cuts in, so "a fifty-billionaire" is seen (he stood ~30x70 px in the wide; mv-sweep-5): the opening's fill
  *  at the push's end, the aim's height (share of the opening's height), and how long after the shot opens it starts */
 const C_PUSH_P = { fill: 1.55, aim: 0.36, after: 0.55 };
+/** C (9:16): the push's timing (round 8, the critic's defect 8): it starts with the shot (the curtain still rising) and
+ *  settles `settle` s before the insert's cut, eased gently (smoothstep), so the cut is taken from a still camera. It ran
+ *  from `after` to the cut on a cubic: 1.5 s, the marquee smeared at its peak and the cut came 0.05 s after it settled.
+ *  `?push4=0` shows that */
+const C_PUSH_T = { after: 0.0, settle: 0.4 };
+const C_PUSH_T_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('push4') !== '0';
 /**
  * C: the SAME SLIVER insert on "hundred": the two pie cards at the foot of the stage, big enough to read.
  * Positions are [x from the theatre's centre, z]; look = the camera's target [x, y, z]; cam = the camera's
@@ -134,8 +144,13 @@ const C_INSERT = {
 /** C: the insert is a cut, C_INSERT.lead before "hundred" (it was a 0.55 s push down that whipped); the stage
  *  view and the insert each creep slowly meanwhile */
 const C_CUT = true;
-/** C: the curtain rises this long after the shot opens */
+/** C: the curtain rises this long after the shot opens (the old fast-start rise; `?curtain4=0` only) */
 const CURTAIN_LAG = 0.05;
+/** C: the curtain is already rising when the shot opens (it started `lead` s before the cut) and takes `dur` s, eased at
+ *  both ends, as v3's does (A2_CURTAIN). Round 8: it stood closed for four frames and was gone in six (72.73-73.03),
+ *  under a lyric hand-off: the busiest third of a second in the film. `?curtain4=0` shows that */
+const C_CURTAIN = { lead: 0.3, dur: 1.2 };
+const C_CURTAIN_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('curtain4') !== '0';
 /** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
 const PIE_LEAD = 0.35;
 /** D: the column is already marching MARCH_LEAD before "build" and its tail reaches the gate MARCH_DUR later (sweep 7:
@@ -177,6 +192,10 @@ const D_STILL = {
   lookUp: [[-0.09, 0.03, 0.02], [-0.06, 0.02, 0.03]],
   fov: [30, 40],
 } as const;
+/** D (9:16), round 8 (the critic's AAA 4): the still camera looks this much further along the column (stage m), so the
+ *  marching trail crosses the middle third of the frame, not its left edge, before the palace rises. `?antsframe=0` */
+const D_ANTS_AIM_P = [-0.035, 0.0, 0.02] as const;
+const D_ANTS_AIM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('antsframe') !== '0';
 /** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
 const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
 /** D: the macro hands over to the wide with a cut this long before "ants" (it was a 0.76 s swing up out of
@@ -190,6 +209,10 @@ const MACRO_TRAIL = 1.1;
 /** (round 3, the critic's row 7: `drop` 0.07 -> 0.14: the press came down from the flies in one frame, whole on his stage;
  *  now it falls through four frames, still landing on "-grees") */
 const D_SLAM = { hover: 0.42, drop: 0.14, hold: 0.12, lift: 0.18 };
+/** D (9:16): the verdict close-up starts with the press already gone (round 8, the critic's defect 9): its higher
+ *  camera caught the lifting press as a bright smear past the lens on the cut's first frame (79.40), then its shadow
+ *  crossing the print. 16:9's lower close-up never sees it. `?verdictlift=0` shows that */
+const D_VERDICT_CLEAR_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('verdictlift') !== '0';
 /** D: where the tossed letter lands, relative to the verdict print (beside it, so the words stay clear) */
 const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
 /** D: the camera's dip on the stamp's slam after "agrees" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
@@ -204,6 +227,13 @@ const C_LYRIC_P = 0.16;
 const LINE_GONE_LEAD = 0.1;
 /** (round 3, the critic's row 13: C 16:9 0.9 -> 0.95, on the stage's apron under the footlights, off his legs and desk) */
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.95, 0.88], D: [0.2, 0.16] } as const;
+/** D (9:16), the wide: "To build a little palace for the ants, / and see if he agrees!" hangs from the top ('high', rows
+ *  at 0.16 and 0.19 of the frame), and its second row lay on the library's window, which is the shot's key light now:
+ *  grey and white on cream. The line stays where it is (both hand-offs depend on it); the wide looks D_TILT_P higher
+ *  (stage space, m), which brings the stage's dark pelmet down behind both rows and the window below them (round 8;
+ *  `?antsline=0` shows the old framing) */
+const D_TILT_P = 0.075;
+const D_TILT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('antsline') !== '0';
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
 
@@ -264,7 +294,7 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const lowView = frameT >= T.earth - A_CUT_LEAD;
   const pRead = V(card.x + read[0], read[1], card.z + read[2]);
   const o = PLACE.orrery;
-  const lc = A_LOW.cam[P ? 1 : 0];
+  const lc = P && A_LOW_BG_ON ? A_LOW_CAM_P2 : A_LOW.cam[P ? 1 : 0];
   const ll = A_LOW.look[P ? 1 : 0];
   const pLow = V(o.x + lc[0], lc[1], o.z + lc[2]);
   const tCard = V(card.x + 0.05, 0.0, card.z);
@@ -320,7 +350,7 @@ function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
 
 function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
   const w = W!;
-  const curtain = shot === 'C' ? curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75) : 1;
+  const curtain = shot === 'C' ? (C_CURTAIN_ON ? smooth(seg(t, sp.t0 - C_CURTAIN.lead, sp.t0 - C_CURTAIN.lead + C_CURTAIN.dur)) : curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75)) : 1;
   w.theatre.update({ t, curtain, drops: [1], footlights: STAGE_LIGHT.foot, glow: STAGE_LIGHT.glow, stageKey: studyStageKey() });
   const march = shot === 'D' ? clamp01((t - T.build + MARCH_LEAD) / MARCH_DUR) : 0;
   const laugh = shot === 'D' ? smooth(seg(t, T.ants + LAUGH_LAG, T.ants + LAUGH_LAG + 0.2)) : 0;
@@ -349,7 +379,9 @@ function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const near = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.near[1] : C_FILL.near[0], lift: 0.02 });
   if (P) {
     const close = w.theatre.frontShot({ portrait: true, fill: C_PUSH_P.fill, lift: 0.02, aim: C_PUSH_P.aim });
-    const k = easeInOutCubic(seg(t, sp.t0 + C_PUSH_P.after, T.hundred - C_INSERT.lead));
+    const k = C_PUSH_T_ON
+      ? smooth(seg(t, sp.t0 + C_PUSH_T.after, T.hundred - C_INSERT.lead - C_PUSH_T.settle))
+      : easeInOutCubic(seg(t, sp.t0 + C_PUSH_P.after, T.hundred - C_INSERT.lead));
     near.pos.lerp(close.pos, k);
     near.target.lerp(close.target, k);
   }
@@ -373,7 +405,8 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const tSlam = T.agrees + STAMP_LAG;
   const s = slam(t, tSlam, D_SLAM);
   const pr = w.stagePrint.mesh.getWorldPosition(new THREE.Vector3());
-  w.stamp.set({ pos: pr, yaw: Math.PI / 2 + 0.06, ...s });
+  const clearP = P && D_VERDICT_CLEAR_P && frameT >= tSlam + VERDICT_CUT;
+  w.stamp.set({ pos: pr, yaw: Math.PI / 2 + 0.06, ...s, ...(clearP ? { show: 0 } : {}) });
   const im = inkMotion(t, tSlam);
   w.stagePrint.set({ amount: im.amount, spread: im.spread * STAGE_SOAK });
   // camera: down among the ants first (a macro track alongside the column, the palace popping
@@ -386,7 +419,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const mPos = stageWorld(V(ds(D_STILL.cam)[0], ds(D_STILL.cam)[1], ds(D_STILL.cam)[2]));
   const rackPal = easeInOutCubic(seg(t, T.palace + 0.05, T.palace + 0.85));
   // as focus racks to the palace the lens tilts up to take in its domes
-  const l0 = ds(D_STILL.look);
+  const l0 = P && D_ANTS_AIM_ON ? ds(D_STILL.look).map((v, i) => v + D_ANTS_AIM_P[i]) : ds(D_STILL.look);
   const l1 = ds(D_STILL.lookUp);
   const mTgt = stageWorld(V(lerp(l0[0], l1[0], rackPal), lerp(l0[1], l1[1], rackPal), lerp(l0[2], l1[2], rackPal)));
   const palW = stageWorld(STUDY.palace.clone().add(V(0, 0.03, 0.03)));
@@ -396,7 +429,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const c1 = D_CAM.to[P ? 1 : 0];
   const wPos = stageWorld(V(lerp(c0[0], c1[0], u), lerp(c0[1], c1[1], u), lerp(c0[2], c1[2], u)));
   const fp = stageWorld(V(-0.02, 0.03, 0.03));
-  const wTgt = stageWorld(V(D_CAM.look[0], D_CAM.look[1], D_CAM.look[2]));
+  const wTgt = stageWorld(V(D_CAM.look[0], D_CAM.look[1] + (P && D_TILT_ON ? D_TILT_P : 0), D_CAM.look[2]));
   const k = frameT >= T.ants - D_WIDE_CUT ? 1 : 0;
   const pos = mPos.lerp(wPos, k);
   const tgt = mTgt.lerp(wTgt, k);
