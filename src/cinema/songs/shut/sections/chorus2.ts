@@ -182,7 +182,7 @@ const ECHO_FACE = { on: typeof location === 'undefined' || new URLSearchParams(l
  * the heads two rows down were two large dark shapes a third of the frame high over the map. The lens rises `up` m
  * (a seated adult's eye), so they sink to shoulders along the frame's foot; the aim is the same.
  */
-const RING_EYE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdeye') !== '0', up: 0.25 };
+const RING_EYE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdeye') !== '0', up: Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdeyeup')) || 0.33 };
 const ECHO_FACE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdecho2p') !== '0', k: 0.75, y: 6 };
 
 const section: CinemaSection = {
