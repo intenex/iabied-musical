@@ -14,7 +14,7 @@ import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, ROBOT_HALVES_P, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, robotsHalfPictures, ROBOT_HALVES, ROBOT_HALVES_P, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -95,6 +95,14 @@ const SPILL_P = { irr: 1.2, from: { v: 0.45, lift: 3 }, reach: 0.38, angle: 1.05
 const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
 const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
+/** 16:9 with the robot war on the halves (d-pics › ROBOT_HALVES, round 8): R is no cut to the high wide (the stand
+ *  was 40% of a dark frame there, its words half the size of the bicker's before it). The jobs shot's camera holds
+ *  and, from the second "You" to the third, eases to where the anything shot starts (`settle`: position, aim, lens
+ *  and exposure), so that shot begins without a cut. Held at the jobs framing instead (`settle: false`), the cut to
+ *  "anything" is a 54 px jump between two near-identical frames (campath, 132.87). */
+const ROBOT_HOLD_W = { settle: true };
+/** 16:9's anything shot: low across the field from the east stand's front rows, a slow drift north (u 0..1 over it) */
+const anyViewW = (u: number) => VIEWS.opposite({ u: 0.75, portrait: false, fov: 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
 /** the aerial's rise over the shot (m): the bowl stays big enough to read WE'D RATHER LIVE (sweep 8: at +140 it shrank to half the frame on a brown disc) */
 const AERIAL_RISE = 70;
 /** the disputes' scatter flip (s; sweep 8: at 0.9 it was noise most of the way to "anything") */
@@ -208,6 +216,8 @@ let bickerSeat: [Uint8Array, Uint8Array] | undefined;
 let robotsSeat: [Uint8Array, Uint8Array] | undefined;
 /** 9:16: the robot war a half at a time (d-pics › ROBOT_HALVES_P): [left, right] seat inks, or null (the slice whole) */
 let robotsHalf: [Uint8Array, Uint8Array] | null = null;
+/** 16:9: the robot war on the halves (d-pics › ROBOT_HALVES): [left, right] pictures, or null (the tiers, as before) */
+let robotsHalfW: [Picture, Picture] | null = null;
 let anyInks: Uint8Array;
 let live: Uint8Array;
 let left: SdPerson;
@@ -272,8 +282,10 @@ function layers(portrait: boolean): Layer[] {
     // the robot war's quadrants flip over the jobs' words: the bicker's words go back first
     // (9:16 with the bicker and the robot war both on the left half: the accusation stays up until the war's first
     // message wipes down over it, BICKER_HALF_P)
-    ...(portrait && robotsHalf && HALVES_P.on && BICKER_HALF_P.on && BICKER_HALF_P.half === 'l' ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
-    { t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } },
+    // (16:9 with the robot war on the halves, ROBOT_HALVES: neither half goes back; each message wipes down over
+    // the bicker's words)
+    ...((portrait && robotsHalf && HALVES_P.on && BICKER_HALF_P.on && BICKER_HALF_P.half === 'l') || (!portrait && robotsHalfW) ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
+    ...(!portrait && robotsHalfW ? [] : ([{ t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } }] as Layer[])),
     // 9:16 with the robot war a half at a time: the orange side on the left half from the cut, the violet side on the
     // right half under "robot" (the lens is on the left half until ROBOT_HALVES_P.cut after it)
     ...(portrait && robotsHalf
@@ -281,6 +293,11 @@ function layers(portrait: boolean): Layer[] {
           { t0: T.you2 + ROBOT_HALVES_P.at, region: V.WEST_L, fn: (i: number) => robotsHalf![0][i], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
           { t0: T.robot - 0.05, region: V.WEST_R, fn: (i: number) => robotsHalf![1][i], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
         ] as Layer[])
+      : !portrait && robotsHalfW
+        ? ([
+            { t0: T.you2 + ROBOT_HALVES.at, region: V.WEST_L, picture: robotsHalfW[0], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+            { t0: T.robot - 0.05, region: V.WEST_R, picture: robotsHalfW[1], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+          ] as Layer[])
       : ([
           { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
           { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
@@ -366,6 +383,7 @@ const section: CinemaSection = {
     jobs = jobsPictures(cards, V);
     bicker = bickerPictures(cards, V);
     robots = robotsPictures(cards);
+    robotsHalfW = cin.portrait ? null : robotsHalfPictures(cards);
     if (cin.portrait) {
       jobsSeat = jobsInks(cards, V);
       bickerSeat = bickerInks(cards, V);
@@ -450,6 +468,18 @@ const section: CinemaSection = {
           cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
           break;
         }
+        if (robotsHalfW) {
+          // the jobs shot's camera holds (the halves flip in the same frame) and eases to the anything shot's start
+          // (ROBOT_HOLD_W)
+          const w = VIEWS.opposite({ u: 0.75, portrait, fov: 27 });
+          const a = anyViewW(0);
+          const k = ROBOT_HOLD_W.settle ? smooth(seg(t, T.you2, T.you3)) : 0;
+          const pos = w.pos.clone().lerp(w.target, 0.06).lerp(a.pos, k);
+          const target = w.target.clone().lerp(a.target, k);
+          exposure = EXPOSURE.wide + (EXPOSURE.any - EXPOSURE.wide) * k;
+          cin.shot(pos, target, { fov: w.fov + (a.fov - w.fov) * k, focus: pos.distanceTo(target), aperture: 0 });
+          break;
+        }
         const v = VIEWS.opposite({ u: 0.75, portrait, fov: ROBOT_CAM.fov, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
@@ -464,7 +494,7 @@ const section: CinemaSection = {
           break;
         }
         // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
+        const v = anyViewW(u);
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
