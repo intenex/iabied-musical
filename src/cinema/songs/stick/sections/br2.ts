@@ -85,6 +85,11 @@ const B_PUSH = 0.05;
  *  changes in 1.2 s, the middle one a jump cut */
 const ENV_MOVE = { l: 0.5, p: 0.5 };
 const R8_HOP = r8On('hop');
+/** Round 8, second run (`&r8chart=0` shows the before): in 9:16's C (CALL / ORDER / LAUNCH) the lower 45% of the
+ *  phone frame was a plain dark field (the chart between the lens and the cards, out of the wash's pool). The wash
+ *  is hung this far (m) nearer the lens and at this share of MAP_WASH, so the chart's paper, graticule and coast
+ *  run down to the frame's foot under the read-along; 16:9 is as it was */
+const C_CHART_P = r8On('chart') ? { toward: 0.9, k: 5.5 } : null;
 /** B: the still framing of the ship's sail: the stretch it sails on screen (to this far ahead of where it is at
  *  the cut out of the shot, as a fraction of the route) spans 1/B_FILL of the frame's width; the camera sits this
  *  high for its distance (a gentle look down onto the map) */
@@ -907,8 +912,12 @@ const section: CinemaSection = {
       st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
       // over the map: a warm pool on the station the camera looks at
-      const focus = camFor(ctx, s, t, sub.frameT).tgt;
-      mapWash(st, MAP_WASH_K[s] ?? 0, s === 'B' ? undefined : focus);
+      const cam = camFor(ctx, s, t, sub.frameT);
+      const focus = cam.tgt;
+      if (s === 'C' && P && C_CHART_P) {
+        const lens = V(cam.pos.x - focus.x, 0, cam.pos.z - focus.z).normalize();
+        mapWash(st, C_CHART_P.k, focus.clone().addScaledVector(lens, C_CHART_P.toward));
+      } else mapWash(st, MAP_WASH_K[s] ?? 0, s === 'B' ? undefined : focus);
       if (s === 'F' && sub.frameT < T.and - F_CUT_LEAD) {
         // the wide over the world: the lamp opens to the whole chart
         const M = STAGE.map;
