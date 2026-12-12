@@ -41,7 +41,7 @@ export function drawCalls(cin: Cinema, t: number, tSoon: number, tEnd: number, o
     c.restore();
   };
   lab(C.soon, L.y1, tSoon);
-  verdict(cin, L.x - 112 * L.scale, L.y1, 'hard', t, tSoon, { align: 'left', scale: L.scale, sub: C.soonSub, out: o.out, alpha: o.alpha, seed: 3 });
+  verdict(cin, L.x - 112 * L.scale, L.y1, 'hard', t, tSoon, { align: 'left', scale: L.scale, label: C.hard, sub: C.soonSub, out: o.out, alpha: o.alpha, seed: 3 });
   lab(C.end, L.y2, tEnd);
-  verdict(cin, L.x - 112 * L.scale, L.y2, 'easy', t, tEnd, { align: 'left', scale: L.scale, sub: C.endSub, out: o.out, alpha: o.alpha, seed: 7 });
+  verdict(cin, L.x - 112 * L.scale, L.y2, 'easy', t, tEnd, { align: 'left', scale: L.scale, label: C.easy, sub: C.endSub, out: o.out, alpha: o.alpha, seed: 7 });
 }

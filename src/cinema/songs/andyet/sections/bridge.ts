@@ -66,6 +66,15 @@ const AI_AT = new THREE.Vector3(0.16, 0, -0.02);
 const SEED_LEAD = -0.1;
 const CHAIR_DUR = 1.1;
 /**
+ * Sweep 10 round 8 (critic8 defect 6: on "chair" the drawing was a tall rectangle with a top rail, a door). The chair
+ * used to cross its 6.5 m in a third of a second and stand square to the lens, its seat under the table's edge, before
+ * the word: only its back was ever seen. Now it comes in from the dark at one even pace over CHAIR_DUR ("pulls" to just
+ * after "up,"), turned `turn` rad from the table so its seat, legs and side show while it is still out past the rim, and
+ * swings to face the table as it docks. `?chairin=0` shows the before.
+ */
+const CHAIR_IN_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chairin') !== '0';
+const CHAIR_IN = { turn: 1.05 };
+/**
  * S1's opening (sweep 7, window 2): the dark before the seed of light on "god". The camera stood low, so the little
  * human on NOW sat in the foreground, far out of focus: a red and grey smudge right behind "AND YET!" and the lyric,
  * with the dead wicks' smoke as thin white squiggles (124.0-125.6). Now the opening camera rides `y` m over the board
@@ -179,6 +188,27 @@ const SUM_LYRIC = { place: 0.93, scale: 0.92 };
 /** 9:16, the head shot that follows (140.6-141.9): the row's height, in the dark above the head (at 0.86 it lay across the
  *  figure's bright chest wires, "To a mind like that" grey-gold on blue-white: the 9:16 half of critic4 defect 2) */
 const HEAD_LYRIC_P = 0.13;
+/**
+ * Sweep 10 round 8 (critic8 defects 1 and 3): the read-along off the bright things from the head shot to the mold
+ * (140.6-148.2). `?rowshade=0` shows the before. Two tools, per shot and aspect:
+ *  - ROW_TOP: the row goes to the black at the top of the frame, where the bridge keeps it from 128 to 137 (a fraction
+ *    of the frame's height; the block's last row sits on it). The Einstein shot, both aspects (the row lay on the
+ *    busts' scan lines; it now sits over the note); 9:16's mold shot (the row lay on the pale plaster fists).
+ *  - FOOT_SHADE: where the top of the frame is taken (16:9's head shot: the head and the chair back; the statues: the
+ *    speech bubble and the clock; 16:9's mold shot: the head), the row stays low and a soft graduated shade lies over
+ *    the frame's foot under it, the grad filter chorus 1 lays under the Moon line (MOON_FOOT in ch-one.ts): none at
+ *    `from`, `k` black by `to` (fractions of the frame's height), held to the bottom, constant for the shot.
+ *    k 0 = the old picture. HEAD_ROW: 16:9's head shot keeps the sum's row (SUM_LYRIC), so the line "Still ten
+ *    thousand times quicker. To a mind like that" does not move at the cut.
+ */
+const ROW_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rowshade') !== '0';
+const ROW_TOP = { einstein: 0.115, einsteinP: 0.115, moldP: 0.14 };
+const FOOT_SHADE = {
+  head: { from: 0.62, to: 0.84, k: 0.8 },
+  statues: { from: 0.8, to: 0.9, k: 0.62 },
+  statuesP: { from: 0.8, to: 0.88, k: 0.62 },
+  mold: { from: 0.6, to: 0.8, k: 0.72 },
+};
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface Cam {
   pos: THREE.Vector3;
@@ -327,14 +357,19 @@ class Bridge {
   // ---------------------------------------------------------------- the table and the player's chair
   table(t: number, o: Partial<TableParams> = {}, extra: NonNullable<TableParams['lights']> = []) {
     const T = this.T;
-    const chair = easeInOutCubic(seg(t, T.pulls, T.pulls + CHAIR_DUR));
+    // (round 8, CHAIR_IN: the slide itself is one smooth ease; godtable's newChairAt cubes its input, so it is un-cubed here)
+    const slide = smooth(seg(t, T.pulls, T.pulls + CHAIR_DUR));
+    const chair = CHAIR_IN_ON ? 1 - Math.cbrt(1 - slide) : easeInOutCubic(seg(t, T.pulls, T.pulls + CHAIR_DUR));
+    const flare = CHAIR_IN_ON ? slide : chair;
+    const turn = CHAIR_IN_ON ? CHAIR_IN.turn : undefined;
     const head = this.lp.head();
     const p: TableParams = {
       t,
       ...HALL,
       newChair: chair,
+      newChairTurn: turn,
       // the chair's edge light flares while it slides in from the dark, then settles low
-      newChairGlow: chair * CHAIR_GLOW + 0.5 * Math.sin(Math.PI * Math.min(1, chair)),
+      newChairGlow: flare * CHAIR_GLOW + 0.5 * Math.sin(Math.PI * Math.min(1, flare)),
       plates: { new: smooth(seg(t, T.ai, T.ai + 0.6)) },
       // the wicks' smoke: out through S1's dark opening until after the seed (S1_OPEN), then as before
       smoke: (1 - 0.7 * seg(t, T.start, T.no1)) * smooth(seg(t, T.god + S1_OPEN.smokeAfter, T.god + S1_OPEN.smokeAfter + S1_OPEN.smokeIn)),
@@ -349,7 +384,7 @@ class Bridge {
     };
     this.gt.update(p);
     // sit the player on the chair (it rides the chair while it slides in)
-    const s = chair >= 1 ? seatSurface('new') : newChairAt(chair);
+    const s = chair >= 1 ? seatSurface('new') : newChairAt(chair, turn);
     this.lp.group.position.copy(s.pos);
     this.lp.group.rotation.y = s.yaw;
   }
@@ -772,6 +807,17 @@ class Bridge {
     const shot = this.shotAt(t);
     const P = cin.portrait;
     const k = P ? 1.5 : 1.25;
+    // the shade over the frame's foot under the read-along's row (FOOT_SHADE), drawn first: the row is drawn over it
+    const fs = this.footShade(shot, P, t);
+    if (fs && fs.k > 0) {
+      const g = c.createLinearGradient(0, cin.H * fs.from, 0, cin.H * fs.to);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, `rgba(0,0,0,${fs.k})`);
+      c.save();
+      c.fillStyle = g;
+      c.fillRect(0, cin.H * fs.from, cin.W, cin.H * (1 - fs.from));
+      c.restore();
+    }
     if (shot === 's7') {
       // the note, top left: the original's genius died with him
       const E = BRIDGE.einstein;
@@ -805,9 +851,24 @@ class Bridge {
     }
   }
 
+  /** which FOOT_SHADE the shot at `t` takes, if any (cuts in and out with the shot) */
+  footShade(shot: ShotId, P: boolean, t: number): { from: number; to: number; k: number } | null {
+    if (!ROW_SHADE_ON) return null;
+    if (shot === 's3' && !P && t >= this.T.to - CUT_LEAD) return FOOT_SHADE.head;
+    if (shot === 's6') return P ? FOOT_SHADE.statuesP : FOOT_SHADE.statues;
+    if (shot === 's8b' && !P) return FOOT_SHADE.mold;
+    return null;
+  }
+
   lyrics(ctx: SectionCtx, t: number): LyricLook {
     const P = ctx.cin.portrait;
     const shot = this.shotAt(t);
+    if (ROW_SHADE_ON) {
+      // round 8: the row off the bright things (ROW_TOP, FOOT_SHADE)
+      if (shot === 's7') return { theme: 'night', place: P ? ROW_TOP.einsteinP : ROW_TOP.einstein };
+      if (shot === 's8b' && P) return { theme: 'night', place: ROW_TOP.moldP };
+      if (shot === 's3' && !P && t >= this.T.to - CUT_LEAD) return { theme: 'night', place: SUM_LYRIC.place, scale: SUM_LYRIC.scale };
+    }
     // the rap sits low in cold night serif; above the equation when it is up
     if (shot === 's3' && t < this.T.lowball - CUT_LEAD) return { theme: 'night', place: 'high' };
     if (shot === 's2') return { theme: 'night', place: 'high' };
