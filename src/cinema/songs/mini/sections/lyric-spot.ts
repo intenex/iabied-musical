@@ -90,6 +90,12 @@ export function spotTime(lines: readonly TimedLine[], t: number, cuts: number[])
  * shows the old hand-overs. The kit's own option for this is a wish (the record's Shared wishes, `arriveOnCut`).
  */
 export const ARRIVE_OLD = typeof location !== 'undefined' && location.search.includes('mnarrive=0');
+/** round 8, later: the kit's own `arriveOnCut` (merged from mv9-kit) holds the newer line to a listed cut without any
+ *  size mark, so no line changes size and TOOL → CHIP can be held too; the older line stays and rises on the cut as
+ *  before, instead of leaving by it. `?mnaoc=0` shows the size marks above (change 34) instead */
+/** how close to a held cut (s) a section also sets the kit's `goneBy` to that cut, so the older line leaves by it */
+export const AOC_GONE = 1.0;
+export const AOC = !(typeof location !== 'undefined' && location.search.includes('mnaoc=0'));
 /** the size step that marks a cut (added to the voice's own scale; the kit's tolerance is 0.08), the voices it marks,
  *  and the time round a marked cut ([before, after], s) in which the look sets `wholeByFirst` */
 export const CUT_MARK = { smaller: -0.09, larger: 0.09, voices: ['lead', 'whisper'] as const, whole: [0.05, 0.5] as const };

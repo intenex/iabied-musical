@@ -11,7 +11,7 @@ import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
 import { drawResources, resourceLog, resourcesHeight, resourceTick, type ResourceEntry } from '../../../heroes/mn-resources.ts';
 import { VOICES } from '../look.ts';
-import { ARRIVE_OLD, markCut, nearCut, CUT_MARK } from './lyric-spot.ts';
+import { ARRIVE_OLD, AOC, AOC_GONE, markCut, nearCut, CUT_MARK } from './lyric-spot.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { drawMaps, drawCards } from './v2-maps.ts';
 import { drawCam } from './v2-cam.ts';
@@ -404,6 +404,14 @@ const section: CinemaSection = {
     if (ARRIVE_OLD || !T) return look;
     // every app holds one line and they all share one spot: HELD_SHOTS are marked (lyric-spot.ts `markCut`), so each
     // line from the church to the break-in arrives on its own cut and the one before leaves by it
+    const cuts = SHOTS.filter((x) => HELD_CUTS.includes(x.id)).map((x) => x.from(T));
+    // the kit's arriveOnCut: each line from the crypto line to the break-in waits for its own app's cut
+    // (and the line before it gone by that cut, `goneBy`: with clearFirst the newer line otherwise waited for it and
+    // came up 0.1 s after its first word, 92.77)
+    if (AOC) {
+      const near = cuts.find((c) => Math.abs(t - c) < AOC_GONE);
+      return { ...look, arriveOnCut: cuts, ...(near !== undefined ? { goneBy: near } : {}), ...(nearCut(t, cuts) ? { wholeByFirst: true } : {}) };
+    }
     const s = shotAt(t);
     const marked = HELD_SHOTS.includes(s.id) ? markCut(look, CUT_MARK.smaller) : look;
     return nearCut(t, SHOTS.filter((x) => HELD_CUTS.includes(x.id)).map((x) => x.from(T))) ? { ...marked, wholeByFirst: true } : marked;
