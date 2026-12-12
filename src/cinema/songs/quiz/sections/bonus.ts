@@ -151,6 +151,12 @@ const sirenAt = () => {
 const SCALE_AT = new THREE.Vector3(-1.3, 0, 1.65);
 const SCALE_YAW = 0.5;
 /** the sun through the back door (stage-local): lamp, aim, colour, power; the door rolls up from DOOR_LEAD before "spins" */
+/** B8 (THE FLOOR, the oak behind, 119.8-121.6): the daylight beyond the open back door at a toned, warm value (`level` x
+ *  QZ.daylight, mixed `warm` toward `tint`) instead of 2.2x, so the door is no longer the brightest thing in the wide and
+ *  sits in the set; the studio haze (`haze` x) the sun shaft (`shaft` x) that veil it and the sun lamp's power through it (`sun` x) are cut with it; every other shot keeps the 2.2x sky (sweep 10 r8, critic AAA 2). `&qzdoor=0` on the studio URL shows
+ *  the landed picture. */
+const B8_SKY = { level: 0.45, tint: '#D9A866', warm: 0.5, haze: 0.4, shaft: 0.5, sun: 0.45, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzdoor') !== '0' };
+const SKY_LEVEL = 2.2;
 const SUN = { pos: new THREE.Vector3(1.6, 2.7, -13), aim: new THREE.Vector3(0, 3.7, 0.9), color: '#FFF1D2', power: 4.2, angle: 0.3, haze: 0.06 };
 const DOOR_LEAD = 1.3;
 /** the trunk's cutaway: a slice (centre height above the turntable, height) slides OUT m toward the audience,
@@ -187,6 +193,7 @@ interface World {
   sun: HazeCone;
   motes: Dust;
   halo: THREE.Sprite;
+  sky: THREE.Mesh;
   tags: Record<'seed' | 'co2' | 'carbon' | 'oxygen' | 'note', ShowTag>;
   /** the hero molecule's leaf (world) */
   heroLeaf: THREE.Vector3;
@@ -433,7 +440,7 @@ const section: CinemaSection = {
     hx.fillRect(0, 0, 128, 128);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     ctx.group.add(halo);
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.daylight).multiplyScalar(2.2) }));
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.daylight).multiplyScalar(SKY_LEVEL) }));
     sky.position.set(0, 8, -14);
     S.outside.add(sky);
     // the tags
@@ -445,7 +452,7 @@ const section: CinemaSection = {
       note: showTag(cin, { name: BONUS.note, w: NOTE_TAG[cin.portrait ? 'p' : 'l'].w, h: NOTE_TAG[cin.portrait ? 'p' : 'l'].h, lines: NOTE_TAG[cin.portrait ? 'p' : 'l'].lines, tone: 'brass', id: 'quiz/bonus/tag-note' }),
     };
     for (const k of Object.keys(tags) as (keyof typeof tags)[]) ctx.group.add(tags[k].card.group);
-    W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, motes, halo, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
+    W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, motes, halo, sky, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
     // pose the plinth once (risen) so the world positions below are right
     S.update(cin, { t: T.t0, plinth: { rise: 1, dome: 1 } });
     S.plinthTop.updateMatrixWorld(true);
@@ -519,13 +526,18 @@ const section: CinemaSection = {
     W.lectern.update(t, { taken: 0 });
     const sunOn = smooth(seg(t, T.spins - DOOR_LEAD, T.air2 - 0.2));
     const show = 1 - 0.88 * sunOn;
+    if (B8_SKY.on) {
+      const c = (W.sky.material as THREE.MeshBasicMaterial).color;
+      if (s === 'B8') c.set(QZ.daylight).lerp(new THREE.Color(B8_SKY.tint), B8_SKY.warm).multiplyScalar(B8_SKY.level);
+      else c.set(QZ.daylight).multiplyScalar(SKY_LEVEL);
+    }
     W.S.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
       lights: { foh: Math.max(show, 0.3 * sunOn), down: show, mid: show, up: show, back: show, exhibit: s === 'B2' ? 1 : 0, spill: show, follow: HOSTESS_KEY.shots.includes(s) ? HOSTESS_KEY.level : 0 },
       follow: { target: HOSTESS_AT().add(V(0, HOSTESS_KEY.aimY, 0.02)), radius: HOSTESS_KEY.radius },
-      special: sunOn > 0.001 ? { pos: SUN.pos, target: SUN.aim, color: SUN.color, power: SUN.power * sunOn, angle: SUN.angle } : undefined,
-      haze: 1 + sunOn,
+      special: sunOn > 0.001 ? { pos: SUN.pos, target: SUN.aim, color: SUN.color, power: SUN.power * sunOn * (B8_SKY.on && s === 'B8' ? B8_SKY.sun : 1), angle: SUN.angle } : undefined,
+      haze: 1 + sunOn * (B8_SKY.on && s === 'B8' ? B8_SKY.haze : 1),
       bulbs: 1 - 0.6 * sunOn,
       chase: s === 'B1' ? 1 : 0.85,
       chaseSpeed: s === 'B1' ? 4 : 2,
@@ -539,7 +551,7 @@ const section: CinemaSection = {
     W.motes.update(t);
     (W.motes.mat.uniforms.uAmt as { value: number }).value = 0.7 * sunOn;
     W.motes.points.visible = sunOn > 0.01;
-    W.sun.set({ from: SUN.pos, to: SUN.aim, angle: SUN.angle * 0.8, color: SUN.color, amt: SUN.haze * sunOn, t, floor: -1, fall: 0.003 });
+    W.sun.set({ from: SUN.pos, to: SUN.aim, angle: SUN.angle * 0.8, color: SUN.color, amt: SUN.haze * sunOn * (B8_SKY.on && s === 'B8' ? B8_SKY.shaft : 1), t, floor: -1, fall: 0.003 });
     gradeStudio(cin);
     if (s === 'B6' || s === 'B7') cin.grade.saturation = CANOPY_SAT;
     applyVerdictGrade(cin, v);
