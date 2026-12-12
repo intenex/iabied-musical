@@ -54,6 +54,10 @@ import { lyricBand } from './v1-hud.ts';
  */
 
 // ---------------------------------------------------------------- tuning
+/** sweep 10 round 8 (fourth stretch): the map's last line ("Then they turned around and broke into their own lab's
+ *  machines") leaves by the cut to the message board (the kit's `goneBy`; it still finishes "machines", 99.17) instead
+ *  of holding and fading over the pawns' heads on the shelf into 99.4 (round 6's left item 1). `&ghgone=0` shows the before */
+const BOARD_GONE = !/[?&]ghgone=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
 /** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
 const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
 /** the split's street panel opens to full frame over this long before the cut to the facade on "Figured"; 0 = a
@@ -1471,8 +1475,11 @@ const section: CinemaSection = {
     if (!TT) return { place: P ? 0.84 : 0.86, theme: 'night' };
     const s = shotAt(TT, t);
     const pulse = LYRIC_PULSE * ctx.clock.audio.kickP(t, 0.12);
-    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9, pulse };
-    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9, pulse };
+    // the map's line ("...their own lab's machines") goes by the cut to the message board instead of fading over the
+    // shelf of pawns (BOARD_GONE); the same value for the whole section, keyed to the cut
+    const gone = BOARD_GONE ? { goneBy: TT.cut.board } : {};
+    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9, pulse, ...gone };
+    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9, pulse, ...gone };
   },
 };
 export default section;
