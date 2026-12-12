@@ -13,7 +13,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ok = (name: string, pass: boolean, extra = '') => console.log(`${pass ? 'PASS' : 'FAIL'} ${name} ${extra}`);
 if (LOAD_DIR === '/tmp/iabied-load') { console.error('set IABIED_LOAD_DIR to a test folder first'); process.exit(2); }
 mkdirSync(LOAD_DIR, { recursive: true });
-if (process.argv[2] === 'child') { await launch(); console.log('child up'); await sleep(600_000); }
+if (process.argv[2] === 'child') {
+  const br = await launch();
+  console.log('child up');
+  // (a long job's child: it reports every evaluate, so the parent sees it pause and carry on)
+  if (process.argv[3] === 'tick') { const pg = await br.newPage(); for (;;) { await pg.evaluate(() => 1); console.log('tick'); await sleep(250); } }
+  await sleep(600_000);
+}
 cfg(2);
 // 1. the cap: the third launch waits until one closes
 const a = await launch(); const b = await launch();
@@ -54,6 +60,19 @@ for (let i = 0; i < 8 && count() > 0; i++) { await sleep(1000); state(); }
 ok('an orphaned browser is reaped', before === 1 && count() === 0, `before ${before}, after the kill ${orphaned}, after a reading ${count()}`);
 await b.close();
 await sleep(500);
+// 5. a short check goes ahead of a long job: at cap 1 it starts beside the long job's browser, which pauses until it is done
+cfg(1); await sleep(1200);
+const long = spawn(process.execPath, [...process.execArgv, process.argv[1], 'child', 'tick'], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, LOAD_CLASS: 'bulk' } });
+let ticks = 0; long.stdout.on('data', (d) => { ticks += String(d).split('tick').length - 1; });
+for (let i = 0; i < 40 && ticks < 3; i++) await sleep(500);
+const tQ = Date.now(); const q = await launch(); const tIn = Date.now() - tQ;
+const pq = await q.newPage();
+ok('a short check starts beside a long job at cap 1', ticks >= 3 && tIn < 8000 && (await pq.evaluate(() => 6 * 7)) === 42, `${(tIn / 1000).toFixed(1)} s, long job at ${ticks} frames`);
+await sleep(2500); const t1b = ticks; await sleep(4000);
+ok('the long job pauses meanwhile', ticks - t1b <= 1, `${ticks - t1b} frames in 4 s`);
+await q.close(); const t2b = ticks; await sleep(7000);
+ok('the long job carries on after it', ticks - t2b >= 3, `${ticks - t2b} frames in 7 s`);
+long.kill('SIGKILL'); await sleep(1500); state(); await sleep(1500); state();
 const left = readdirSync(`${LOAD_DIR}/slots`).filter((n) => Number(n.split('-')[1]) === process.pid).length;
 ok('slots are released', left === 0, `${left} left`);
 console.log(`done in ${s()} s`); process.exit(0);

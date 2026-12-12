@@ -24,7 +24,7 @@ import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { browserSlot, grab, launch, openRenderPage, PatchMissing, SectionError } from './browser.ts';
-import { explicitPacing, pace, reserve } from './load.ts';
+import { bulk, explicitPacing, pace, reserve } from './load.ts';
 
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i++) {
@@ -241,6 +241,8 @@ const to = Math.min(duration, Number(args.get('to') ?? duration));
 const f0 = Math.round(from * fps);
 const f1 = Math.round(to * fps);
 const total = f1 - f0;
+// a render of more than 20 seconds of film is a long job: its browsers give way to short checks (render/load.ts)
+if (total > 20 * fps) bulk();
 console.log(`${video} ${w}x${h} @${fps}fps  frames ${f0}..${f1} (${total})  workers ${workers}`);
 
 const t0 = performance.now();

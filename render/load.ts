@@ -41,6 +41,12 @@ const DEFAULTS = {
   /** while other apps hold most of the GPU: one browser, at low priority (each frame waits yieldDelayMs first) */
   yield: 1,
   yieldDelayMs: 750,
+  /**
+   * a short check goes ahead of a long job (a whole-film render or sheet pass, LOAD_CLASS=bulk or bulk()): it may
+   * start while long jobs fill the cap, up to this many browsers over it, and the long jobs pause between frames
+   * until it has finished. Only the count of browsers that are rendering is held to the cap.
+   */
+  preempt: 2,
   presentSec: 300,
   /** other processes' CPU (percent of one core, smoothed): above busyCpu the machine is busy, above holdCpu we hold */
   busyCpu: 450,
@@ -259,8 +265,15 @@ interface Slot {
   file: string;
   pid: number;
   what: string;
+  /** a long job's browser: it gives way to short checks */
+  bulk: boolean;
 }
-/** the live browsers' slots, oldest first; a dead owner's slot is removed */
+let isBulk = process.env.LOAD_CLASS === 'bulk';
+/** call once in a long job (a whole-film render): its browsers give way to short checks */
+export function bulk() {
+  isBulk = true;
+}
+/** the live browsers' slots in running order: short checks before long jobs, oldest first; a dead owner's slot is removed */
 function slots(): Slot[] {
   let names: string[] = [];
   try {
@@ -282,9 +295,9 @@ function slots(): Slot[] {
     } catch {
       /* being written */
     }
-    out.push({ file, pid, what });
+    out.push({ file, pid, what, bulk: n.endsWith('-b') });
   }
-  return out;
+  return [...out.filter((s) => !s.bulk), ...out.filter((s) => s.bulk)];
 }
 
 function lock(): boolean {
@@ -331,9 +344,12 @@ export async function acquire(): Promise<string> {
     let used = -1;
     if (lock()) {
       try {
-        used = slots().length + st.untagged;
-        if (used < st.cap) {
-          const file = join(SLOTS, `${Date.now()}-${process.pid}-${seq++}`);
+        const live = slots();
+        used = live.length + st.untagged;
+        // a short check also starts when only long jobs stand in its way (they pause at their next frame)
+        const ahead = live.filter((s) => !s.bulk).length + st.untagged;
+        if (used < st.cap || (!isBulk && st.cap > 0 && ahead < st.cap && used < st.cap + config().preempt)) {
+          const file = join(SLOTS, `${Date.now()}-${process.pid}-${seq++}${isBulk ? '-b' : ''}`);
           writeFileSync(file, JSON.stringify({ pid: process.pid, what: what() }));
           mine.add(file);
           return file;
@@ -446,7 +462,7 @@ export function describe(): string {
   const lines = [
     `mode ${st.mode}: at most ${st.cap} test browsers (${st.why})`,
     `in use: ${live.length}${st.untagged ? ` + ${st.untagged} from before the gate` : ''}`,
-    ...live.map((s, i) => `  ${i + 1 > st.cap - st.untagged ? 'paused ' : 'running'} pid ${s.pid}  ${s.what}`),
+    ...live.map((s, i) => `  ${i + 1 > st.cap - st.untagged ? 'paused ' : 'running'} pid ${s.pid}${s.bulk ? ' (long job)' : ''}  ${s.what}`),
     `GPU ${st.gpu}% busy (other apps ${st.gpuOther}%${st.gpuTop ? `: ${st.gpuTop}` : ''}; ours ${st.gpuOurs}%), ${st.gpuGb} GB in use; other work ${r1(st.other / 100)} cores, ours ${r1(st.ours / 100)} cores, WindowServer ${st.ws}%; load ${st.load1} on ${NCPU} cores; last input ${st.idle} s ago`,
   ];
   return lines.join('\n');
