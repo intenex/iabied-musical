@@ -55,7 +55,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
-| 0.24–2.12 | intro A | looking down into the basket of typebars as the lamp warms | – | `intro.ts` · `update` (camera branch `t < tB`) | `INTRO.hud`, `INTRO.typewriter` | `FB_B`, `HUD_IN`, `GRADE`, `SAMPLES_BASKET` |
+| 0.24–2.12 | intro A | looking down into the basket of typebars as the lamp warms | – | `intro.ts` · `update` (camera branch `t < tB`) | `INTRO.hud`, `INTRO.typewriter` | `FB_B`, `HUD_IN`, `GRADE`, `SAMPLES_BASKET`; the lamp's first light is `lampCatch` with `LAMP_CATCH` in `intro-look.ts` (one slow hesitation as it catches; `?lampcatch=0` = the old fast filament dips, which made one lone bright frame at 0.33) |
 | 2.12–4.50 | intro B | macro on the print point; each letter strikes on its word; the probability instrument rises; the m types itself in blue light; "the last keystroke written by a person was the i" | Once upon a ti— · (m) | `intro.ts` · `buildStrikes`, `camB`, `update`; `intro-instrument.ts` | `INTRO.keystrokes`, `INTRO.instrument` | `FB_M`, `T_THINK`, `SAMPLES_STRIKES`, `STRIKES_WIN`, `B_OFF`, `B_OFF_P` |
 | 4.50–7.55 | intro C | crane up: our line is one of thousands; the corpus sparks blue; tracker chip | – | `intro.ts` · `camC`, `hud` | `INTRO.crane`, `INTRO.corpus` | `T_C`, `T_C1`, `CRANE_SMOOTH`, `CRANE_SMOOTH_EASE`, `FOV_B` (B's lens; the crane starts from it, so 9:16 has no zoom jump at `T_C`) |
 | 7.05–9.68 | intro D | GROWN, NOT CRAFTED assembles from flying corpus glyphs; cut to black on the downbeat | – | `intro.ts` · `titleLayout`; `intro-title.ts` | `INTRO.title` | `T_D`, `SAMPLES_TITLE`, `FB_END` |

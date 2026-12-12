@@ -71,6 +71,22 @@ export const LAMP_GLSL = /* glsl */ `
   }
 `;
 
+/**
+ * The film's first light (sweep 10 round 8, critic 8 defect 5): `lampWarm`'s fast filament dips made the first lit frame
+ * bright (the whole fan lit, 0.33 s), the next dim, then a ramp: one lone bright frame, the look of a glitch, as the
+ * film's first picture. `lampCatch` is the same rise with one slow hesitation (a dip about 0.4 s long), so the lamp
+ * catches over several frames. Used by the intro only; `?lampcatch=0` gives `lampWarm` back there.
+ */
+export const LAMP_CATCH = { amp: 0.3, rate: 15, decay: 4.5 };
+export const LAMP_CATCH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('lampcatch') !== '0';
+export function lampCatch(t: number, on: number) {
+  if (t < on) return 0;
+  const x = t - on;
+  const u = Math.min(1, x / 0.9);
+  const dip = Math.exp(-x * LAMP_CATCH.decay) * LAMP_CATCH.amp * Math.sin(x * LAMP_CATCH.rate);
+  return Math.max(0, 1 - Math.pow(1 - u, 3) + dip * (1 - u));
+}
+
 /** tone the lamp for a moment: intensity multiplier and a slight flicker as it warms */
 export function lampWarm(t: number, on: number, off = Infinity) {
   if (t < on) return 0;
