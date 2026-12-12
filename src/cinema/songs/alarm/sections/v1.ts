@@ -203,6 +203,14 @@ const STAMP = 0.0;
 const SLAM_DIP = 0.0025;
 /** S8: the quartet's iris inset over the calendar: opens over INSET.open s from "(Then", closes before the cut */
 const INSET = { size: 0.34, open: 0.32, close: 0.22 };
+/**
+ * (sweep 10, round 9: critic 9's defect 5) S8 in 9:16: the circle stood 0.05 of the frame's width from its top right
+ * corner (the hero's default margin), the tightest thing to a corner in the film once v3's circle had moved in. Now it
+ * stands `margin` in from both edges at `size` (both fractions of the frame's width), which keeps its lower left where
+ * it was: clear of the calendar leaf's top edge, as before. 16:9 as before. `?alcalcorner=0` = the 9:16 circle before.
+ */
+const AL_CALCORNER = typeof location === 'undefined' || !/[?&]alcalcorner=0(&|$)/.test(location.search);
+const CAL_CORNER = { size: 0.3, margin: 0.09 };
 /** S10: the smile shot starts this long after "time" ends; the iris closes over IRIS (s after that) */
 const SMILE_AFTER = 0.08;
 const IRIS = { t0: 0.35, t1: 1.05 };
@@ -422,7 +430,7 @@ const section: CinemaSection = {
       const pos = new THREE.Vector3(CAL_AT_POS.x + 0.01, CAL_AT_POS.y + d + slam, CAL_AT_POS.z + d * 0.5);
       cin.shot(pos, CAL_AT_POS.clone().add(new THREE.Vector3(0, 0, portrait ? 0.05 : 0.045)), { fov: portrait ? 50 : 36, aperture: 0.003, focus: pos.distanceTo(CAL_AT_POS) });
       const open = minJerk(seg(t, T.then - 0.05, T.then - 0.05 + INSET.open)) * (1 - minJerk(seg(t, C.smile - INSET.close, C.smile - 0.02)));
-      inset.update(cin, sub, { open, pose: { pop: 1 }, look: 'three-quarter' });
+      inset.update(cin, sub, { open, pose: { pop: 1 }, look: 'three-quarter', ...(portrait && AL_CALCORNER ? { size: CAL_CORNER.size, margin: CAL_CORNER.margin } : {}) });
       film.look(cin, sub, { ...NEWS, cut: shot.t0, weave: t > T.second && t < T.second + 0.1 ? 4 : 1 });
       return;
     }
