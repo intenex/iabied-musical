@@ -165,6 +165,31 @@ const AL_TYPE = typeof location === 'undefined' || !/[?&]altype=0(&|$)/.test(loc
 const CAL_TALL = { echo: 1.5 };
 const AL_REACH = typeof location === 'undefined' || !/[?&]alreach=0(&|$)/.test(location.search);
 const REACH = { in: 1.0, out: 0.85, early: 0.85, close: [0.6, 1] as [number, number] };
+/**
+ * (sweep 10, round 9: critic 9's defect 3) THE REACH'S WAY IN, the GAUGE shot in 16:9 (30.4-31.1). The arm comes up
+ * from below the frame, behind the read-along's plate, and round 8's curve still had most of its speed when the hand
+ * came over the plate: from the frame's edge to beside the knob in three frames (a blur), then ten frames of creeping.
+ * Now the part of the reach that is in frame is one glide at an even, falling speed: the sleeve is at the frame's edge
+ * `glide` s before the hand lands (when the reach is `edge` of the way, 0..1) and slows steadily onto the knob, about
+ * six frames from the edge to beside the knob and fifteen more to settle. The hand lands when it did (0.05 s before
+ * the knob starts to turn). The reach starts `in` s before the landing (before the cut; he is out of frame) so the
+ * unseen part is unhurried too. 9:16 (its entry is at the knob's height, already slow) and the SAFE shot (cut on the
+ * action) keep round 8's curve. `?alentry=0` (or `--q '&alentry=0'`) = round 8's curve here too.
+ */
+const AL_ENTRY = typeof location === 'undefined' || !/[?&]alentry=0(&|$)/.test(location.search);
+const ENTRY = { edge: 0.7, glide: 0.72, in: 1.3 };
+/** how far the reach has come (0..1), `tau` s before the hand lands (ENTRY) */
+function entryReach(tau: number): number {
+  if (tau <= 0) return 1;
+  if (tau >= ENTRY.in) return 0;
+  // in frame: the speed falls evenly to nothing at the landing
+  if (tau <= ENTRY.glide) return 1 - (1 - ENTRY.edge) * (tau / ENTRY.glide) ** 2;
+  // out of frame: from rest up to the glide's first speed (a cubic through both ends, both speeds)
+  const d = ENTRY.in - ENTRY.glide;
+  const u = 1 - (tau - ENTRY.glide) / d;
+  const m1 = ((2 * (1 - ENTRY.edge)) / ENTRY.glide) * d;
+  return ENTRY.edge * (3 * u * u - 2 * u * u * u) + m1 * (u * u * u - u * u);
+}
 /** S7 the page (the newspaper whose headline repeats the stunt): `show` false = left out (the same critic row: it was
  *  the fourth picture in six seconds; the stunt and the gauge share its 1.5 s). true: cut in `after` s after "be"
  *  starts; spin duration */
@@ -500,7 +525,8 @@ const section: CinemaSection = {
       const reachT1 = s === 'gauge' ? T.proven + 0.35 : T[SAFE_KNOB.on] + SAFE_KNOB.rest;
       // (round 8) REACH: the hand lands when it did (reachT0 + 0.4); it starts earlier and comes in slow at the end
       const landT = reachT0 + 0.4;
-      const inT = AL_REACH ? minJerk(Math.pow(seg(t, landT - REACH.in, landT), REACH.early)) : minJerk(seg(t, reachT0, reachT0 + 0.4));
+      // (round 9) ENTRY: the GAUGE shot in 16:9 comes into frame at an even, falling speed
+      const inT = AL_REACH && AL_ENTRY && s === 'gauge' && !portrait ? entryReach(landT - t) : AL_REACH ? minJerk(Math.pow(seg(t, landT - REACH.in, landT), REACH.early)) : minJerk(seg(t, reachT0, reachT0 + 0.4));
       const outT = AL_REACH ? 1 - minJerk(Math.pow(1 - seg(t, reachT1, reachT1 + REACH.out), REACH.early)) : minJerk(seg(t, reachT1, reachT1 + 0.45));
       const reach = inT * (1 - outT);
       // the grip (V1_GRIP): set in the knob's frame, turned with the knob
