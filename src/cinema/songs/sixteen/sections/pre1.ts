@@ -108,6 +108,22 @@ const P2_GANTRY = {
   spareAt: new THREE.Vector3(-9, 2.4, -78),
   foot: { from: 0.62, alpha: 0.45 },
 };
+/**
+ * P2 in 9:16 (round 8): the racks stay under the field. The high shot hid the whole hall but its LEDs, so the
+ * 187,146 spare chips were dim streaks on black; with the racks left standing the tall frame shows the idle machines
+ * themselves, dark blue blocks in rows under their standby LEDs, and the wake on "free" runs over them.
+ * Only the racks stay (the hall's first instanced mesh); the walls, roof, floor and sky are hidden as before.
+ * `on: false`, or `&rows10=0` on the studio URL, = the field alone (as it was).
+ */
+const P2_ROWS_P = { on: true };
+let rowsQ: boolean | undefined;
+function rowsOn(portrait: boolean) {
+  if (rowsQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    rowsQ = !(q && q.get('rows10') === '0');
+  }
+  return P2_ROWS_P.on && rowsQ && portrait;
+}
 let gantryQ: boolean | undefined;
 function gantryOn(portrait: boolean) {
   if (gantryQ === undefined) {
@@ -269,8 +285,14 @@ const section: CinemaSection = {
     });
 
     if (s === 'P2' && !gantryOn(cin.portrait)) {
+      let racksSeen = false;
       for (const o of hall.group.children) {
         if ((o as THREE.Points).isPoints || !o.visible) continue;
+        // 9:16 (round 8, `P2_ROWS_P`): the racks themselves stay under the field
+        if (rowsOn(cin.portrait) && (o as THREE.InstancedMesh).isInstancedMesh && !racksSeen) {
+          racksSeen = true;
+          continue;
+        }
         o.visible = false;
         st.p2Hidden.push(o);
       }
