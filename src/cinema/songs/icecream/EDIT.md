@@ -179,6 +179,17 @@ Check 28.3 and 29.0 in both aspects (the read-along sits on the lot's lower thir
 | which planted islands lose their middle trees (world z), and how far from the middle a tree must stand to stay (m) | `islands`, `treeX` |
 | slide a row that is kept (texture px per row index; 17 px = 1 m; + is toward the lens) | `shift` |
 
+### The town as a miniature (sweep 10 round 8)
+
+The store shot (28.2–29.2) is a model on a table: a real tilt-shift. The focus is on the roof's front edge over the awning, so SUPERMARKET and the shop front stay sharp while the near bays and the far houses go soft. `&mini=0` shows the old lens (focus on the roof's middle, aperture 0.6 m).
+
+| to change | edit in `MINI` (`sections/v1.ts`) |
+|---|---|
+| how shallow (aperture radius, m; 9:16's camera stands higher, so it needs more). At about 2 in 16:9 the roof sign goes soft | `ap`, `apP` |
+| where the focus sits (m up, world z; the store's front is at z 6, the roof's middle near -4) | `fy`, `fz` |
+
+Look-dev: `&mini=ap:1.2,apP:2,fy:5,fz:2`. Check 28.3, 28.7 and 29.1 in both aspects: the sign must read, the lyric's row stays on the soft lot.
+
 If the camera (`DIVE_TOWN` in `v1.ts`) or the row's place (`lyrics()` in `v1.ts`, shot I) moves, check 28.25, 28.7 and 29.15 in both aspects: the words must sit on plain asphalt at all three (the ground slides about 5 m under them through the second).
 
 ## Look: the tiger's close-up (60.2–62.0; sweep 10 round 3)

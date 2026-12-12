@@ -126,6 +126,18 @@ const DIVE_TOWN = { from: new THREE.Vector3(10, 41, 67), to: new THREE.Vector3(8
 const TOWN_CLOUDS = 0.0;
 /** the store shot's lens: a shallow focus on the store, which makes the town a model on a table (tilt-shift) */
 const DIVE_TOWN_AP = 0.6;
+/** THE TOWN AS A MINIATURE (sweep 10 round 8; `&mini=0` shows the before). The store shot is a model on a table: a
+ *  real tilt-shift: the focus on the roof's front edge, over the awning (`fy` m up, `fz` m in z: the sign and the shop
+ *  front stay sharp), the aperture `ap` (m; `apP` in 9:16, whose camera stands higher) wide enough that the near bays
+ *  and the far houses go soft as a macro lens sees a model. At ap 2 the sign itself goes soft. Look-dev:
+ *  `&mini=ap:1.2,apP:2,fy:5,fz:2`. */
+const MINI_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mini');
+const MINI = { on: MINI_Q !== '0', ap: 1.5, apP: 2.6, fy: 5, fz: 2 };
+if (MINI_Q && MINI_Q !== '0' && MINI_Q !== '1')
+  for (const kv of MINI_Q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'ap' || k === 'apP' || k === 'fy' || k === 'fz') MINI[k] = Number(v);
+  }
 /** the store shot's grade: clear daylight (the verse's bloom and halation are for space and milked the town) */
 const TOWN_GRADE = { exposure: 0.96, bloom: 0.1, halation: 0.04, contrast: 1.14, saturation: 1.22, vignette: 0.3 };
 /** the dive's inside shot: the push starts this far behind ch1's first camera (m) and comes to rest on it */
@@ -344,7 +356,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
         const P2 = ctx.cin.portrait;
         const pos = V3(sk.x, 0, sk.z).add((P2 ? DIVE_TOWN.fromP : DIVE_TOWN.from).clone().lerp(P2 ? DIVE_TOWN.toP : DIVE_TOWN.to, k));
         const tgt = V3(sk.x, TOWN.roofY, sk.z).add(P2 ? DIVE_TOWN.lookP : DIVE_TOWN.look);
-        return { pos, tgt, fov: fovP(ctx, 42, 54), focus: pos.distanceTo(V3(0, TOWN.roofY, -4)), ap: DIVE_TOWN_AP };
+        return MINI.on
+          ? { pos, tgt, fov: fovP(ctx, 42, 54), focus: pos.distanceTo(V3(0, MINI.fy, MINI.fz)), ap: P2 ? MINI.apP : MINI.ap }
+          : { pos, tgt, fov: fovP(ctx, 42, 54), focus: pos.distanceTo(V3(0, TOWN.roofY, -4)), ap: DIVE_TOWN_AP };
       }
       // inside: the aisle's mouth; one slow push that comes to rest on ch1's first frame (ch1 starts at rest there)
       const k = minJerk(seg(t, inside, T.t1));
