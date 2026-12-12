@@ -38,6 +38,9 @@ const DEFAULTS = {
   present: 3,
   /** while other work loads the machine */
   busy: 2,
+  /** while other apps hold most of the GPU: one browser, at low priority (each frame waits yieldDelayMs first) */
+  yield: 1,
+  yieldDelayMs: 750,
   presentSec: 300,
   /** other processes' CPU (percent of one core, smoothed): above busyCpu the machine is busy, above holdCpu we hold */
   busyCpu: 450,
@@ -58,11 +61,13 @@ const DEFAULTS = {
   gpuDelayMs: 40,
   gpuMaxDelayMs: 1000,
   /**
-   * other apps' share of the GPU (percent, smoothed, from each process's GPU time): above busyGpu the user's apps need
-   * it; above holdGpu a frame of ours would be starved, and a starved frame is dropped by the GPU and its page hangs
+   * other apps' share of the GPU (percent, smoothed, from each process's GPU time; WindowServer's drawing of the
+   * desktop counts): above busyGpu the user's apps need it; above yieldGpu they hold most of it, so we yield: one
+   * browser, a wait before each frame. (It is not a reason to stop: ordinary desktop use passes 80% for minutes, and
+   * one slow page cannot hurt the machine. A frame the GPU drops then is caught by the evaluate time limit.)
    */
   busyGpu: 45,
-  holdGpu: 80,
+  yieldGpu: 80,
   /** a page that doesn't answer an evaluate in this long has lost a frame on a busy GPU: its browser is killed */
   evalTimeoutS: 240,
   sampleMs: 4000,
@@ -71,7 +76,7 @@ type Config = typeof DEFAULTS;
 
 export interface LoadState {
   t: number;
-  mode: 'away' | 'present' | 'busy' | 'hold';
+  mode: 'away' | 'present' | 'busy' | 'yield' | 'hold';
   cap: number;
   why: string;
   /** GPU utilisation %, smoothed; GPU memory in use, GB */
@@ -211,18 +216,18 @@ function measure(prev: LoadState | null): LoadState {
     : other > cfg.holdCpu * k('hold') ? `other work is using ${r1(other / 100)} cores`
     : ws > cfg.holdWs * k('hold') ? `WindowServer is at ${Math.round(ws)}% CPU`
     : gpuGb > cfg.holdGpuGb * k('hold') ? `${r1(gpuGb)} GB of GPU memory is in use`
-    : gpuOther > cfg.holdGpu * k('hold') ? `other apps are using ${Math.round(gpuOther)}% of the GPU`
     : '';
-  const kb = prev?.mode === 'busy' || prev?.mode === 'hold' ? 0.8 : 1;
+  const yields = gpuOther > cfg.yieldGpu * k('yield') ? `other apps are using ${Math.round(gpuOther)}% of the GPU` : '';
+  const kb = prev?.mode === 'busy' || prev?.mode === 'yield' || prev?.mode === 'hold' ? 0.8 : 1;
   const busy =
     other > cfg.busyCpu * kb ? `other work is using ${r1(other / 100)} cores`
     : load1 > cfg.busyLoad * NCPU * kb ? `the load average is ${r1(load1)} on ${NCPU} cores`
     : ws > cfg.busyWs * kb ? `WindowServer is at ${Math.round(ws)}% CPU`
     : gpuOther > cfg.busyGpu * kb ? `other apps are using ${Math.round(gpuOther)}% of the GPU`
     : '';
-  const mode: LoadState['mode'] = hold ? 'hold' : busy ? 'busy' : idle < cfg.presentSec ? 'present' : 'away';
+  const mode: LoadState['mode'] = hold ? 'hold' : yields ? 'yield' : busy ? 'busy' : idle < cfg.presentSec ? 'present' : 'away';
   const cap = mode === 'hold' ? 0 : Math.max(1, Math.round(cfg[mode]));
-  const why = hold || busy || (mode === 'present' ? 'the user is at the keyboard' : 'nobody at the keyboard, the machine is quiet');
+  const why = hold || yields || busy || (mode === 'present' ? 'the user is at the keyboard' : 'nobody at the keyboard, the machine is quiet');
   return { t: Date.now(), mode, cap, why, gpu: r1(gpu), gpuGb: r1(gpuGb), gpuOther: r1(gpuOther), gpuOurs: r1(gpuOurs), gpuAcc, gpuTop, other: Math.round(other), ws: Math.round(ws), ours: Math.round(oursNow), load1: r1(load1), idle: Math.round(idle), untagged };
 }
 
@@ -380,8 +385,10 @@ export async function pace(slot: string): Promise<void> {
   if (OFF || !slot) return;
   // the GPU's margin: the busier it is, the longer each frame waits its turn
   const cfg = config();
-  const over = state().gpu - cfg.gpuSoft;
-  if (over > 0) await sleep(Math.min(cfg.gpuMaxDelayMs, over * cfg.gpuDelayMs));
+  const now = state();
+  const over = now.gpu - cfg.gpuSoft;
+  const wait = Math.max(over > 0 ? Math.min(cfg.gpuMaxDelayMs, over * cfg.gpuDelayMs) : 0, now.mode === 'yield' ? cfg.yieldDelayMs : 0);
+  if (wait > 0) await sleep(wait);
   // (the cap's decision holds for a second: a render asks before every frame)
   if (Date.now() - (paced.get(slot) ?? 0) < 1000) return;
   let told = 0;

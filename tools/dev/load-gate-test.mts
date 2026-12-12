@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { launch } from '../../render/browser.ts';
 import { LOAD_DIR, state } from '../../render/load.ts';
-const cfg = (cap: number) => writeFileSync(`${LOAD_DIR}/config.json`, JSON.stringify({ away: cap, present: cap, busy: cap, busyGpu: 1e6, holdGpu: 1e6, busyCpu: 1e6, holdCpu: 1e6, busyWs: 1e6, holdWs: 1e6, busyLoad: 1e6, holdLoad: 1e6, sampleMs: 500, gpuSoft: 1000 }));
+const cfg = (cap: number) => writeFileSync(`${LOAD_DIR}/config.json`, JSON.stringify({ away: cap, present: cap, busy: cap, yield: cap, yieldDelayMs: 0, busyGpu: 1e6, yieldGpu: 1e6, busyCpu: 1e6, holdCpu: 1e6, busyWs: 1e6, holdWs: 1e6, busyLoad: 1e6, holdLoad: 1e6, sampleMs: 500, gpuSoft: 1000 }));
 const T0 = Date.now(); const s = () => ((Date.now() - T0) / 1000).toFixed(1);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ok = (name: string, pass: boolean, extra = '') => console.log(`${pass ? 'PASS' : 'FAIL'} ${name} ${extra}`);
