@@ -11,7 +11,7 @@ import type { RoomState } from '../../../heroes/pc-room.ts';
 import { GAUGE, ROOM_SCALE } from '../../../heroes/pc-gauge.ts';
 import { SHARED, HOOK, FINAL } from '../copy.ts';
 import type { PcSet } from './hook-set.ts';
-import { DOOR_GLASS, SIXTY_FIVE_LAG } from './hook-set.ts';
+import { DOOR_GLASS, SIXTY_FIVE_LAG, doorGlassLamp } from './hook-set.ts';
 import type { HookT } from './hook-time.ts';
 
 /**
@@ -655,7 +655,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
     const safeOff = T.h3SixtyFive + SIXTY_FIVE_LAG;
     const safe = seg(t, T.safe, T.safe + DOOR_GLASS.lampIn) * (1 - seg(t, safeOff, safeOff + DOOR_GLASS.lampOut));
     const at = set.at('safe');
-    const crt = DOOR_GLASS.on ? { crt: { glass: DOOR_GLASS.glass, glassLamp: { color: DOOR_GLASS.lamp.map((c) => c * safe) as [number, number, number], at: [at.x, at.y, at.z] as [number, number, number] } } } : {};
+    const crt = DOOR_GLASS.on ? { crt: { glass: DOOR_GLASS.glass, glassLamp: { color: doorGlassLamp(safe), at: [at.x, at.y, at.z] as [number, number, number] } } } : {};
     return { reactor: { lamps: [1, 1, 0, 0] }, ai: { slide: 1 }, gaugeLight: GAUGE_LAMP, lights: HALL_LIGHTS, fill: HOOK_FILL, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW, ...crt };
   };
 

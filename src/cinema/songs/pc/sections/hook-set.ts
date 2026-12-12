@@ -61,6 +61,18 @@ export const TWIN_HOOK_OFF = 0.05;
  * level); `lampIn` / `lampOut` s its strike and its going out take
  */
 export const DOOR_GLASS = { on: flag10('door13'), glass: 1, lamp: [0.2, 1, 0.45] as [number, number, number], lampIn: 0.25, lampOut: 0.15 };
+/** The SAFE lamp's green on the dead tube's glass, toned (sweep 10 round 8, second builder; `&green13=0` = before): at
+ *  full size the first values laid a saturated green wash over the glass's lower right, a flat gradient that read as a
+ *  tint laid on, not as dust lit by a lamp beside it. `gain` scales its level, `grey` how far its colour goes toward the
+ *  colour's own grey (0 = the lamp's pure green, 1 = no hue) */
+export const GLASS_GREEN = { on: flag10('green13'), gain: 0.45, grey: 0.4 };
+/** DOOR_GLASS.lamp as GLASS_GREEN tones it */
+export function doorGlassLamp(level: number): [number, number, number] {
+  const c = DOOR_GLASS.lamp;
+  if (!GLASS_GREEN.on) return c.map((v) => v * level) as [number, number, number];
+  const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return c.map((v) => (v + (y - v) * GLASS_GREEN.grey) * GLASS_GREEN.gain * level) as [number, number, number];
+}
 
 /** where the operating manual lies open on the desk (board x, desk s: 0 = by the board, 1 = the front edge) */
 export const MANUAL_AT = { x: -0.5, s: 0.5 };
