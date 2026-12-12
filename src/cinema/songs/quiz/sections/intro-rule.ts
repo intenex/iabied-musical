@@ -80,7 +80,7 @@ function ruleTexture() {
   inkFitted(c, title, '#F6EDD8', 1);
   const body = fitText(c, SHARED.rule.body, { x: 110, y: 270, w: W - 220, h: 400 }, { id: 'quiz/intro/rule-body', family: CF.display, weight: 900, maxSize: 190, minSize: 50, upper: true, align: 'center', valign: 'middle', maxLines: 3, lineHeight: 0.98 });
   inkFitted(c, body, '#16120E', 2.2);
-  // NO MAGIC STICKS, with a little stick struck through
+  // NO MAGIC WANDS (was NO MAGIC STICKS, a nod to No. 08 that meant nothing on its own; sweep 10 r8), a little wand struck through
   const sub = fitText(c, SHARED.rule.sub, { x: 250, y: 712, w: W - 500, h: 110 }, { id: 'quiz/intro/rule-sub', family: CF.display, weight: 900, maxSize: 90, minSize: 30, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.1 });
   c.save();
   c.translate(mis.x, mis.y);

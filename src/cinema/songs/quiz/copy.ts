@@ -37,7 +37,7 @@ export const SHARED = {
     skepticSub: 'says it can’t be done',
   },
   /** the book's own rule for the round (src: book, "we will pretend that nobody in the big boats is allowed to have magic sticks"; the brief › House rules) */
-  rule: { title: 'TONIGHT’S RULE', body: 'ONLY TRICKS HUMANS ALREADY UNDERSTAND', sub: 'NO MAGIC STICKS' },
+  rule: { title: 'TONIGHT’S RULE', body: 'ONLY TRICKS HUMANS ALREADY UNDERSTAND', sub: 'NO MAGIC WANDS' },
   /** the proof plaques, in the order they land (src: brief › One device: the FLOOR; storyboard › The idea) */
   plaques: {
     head: 'ALREADY DONE BY:',
@@ -198,7 +198,7 @@ export const V2 = {
    * label reads "SURNAME, I."), its lead marker and its edge warning (films say DO NOT BEND)
    */
   film: {
-    label: ['SEALED, C.'],
+    label: ['SEALED CASE'],
     marker: 'L',
     warn: 'DO NOT OPEN',
     /** printed along the film's clear edge (a generic imprint, no brand) */
