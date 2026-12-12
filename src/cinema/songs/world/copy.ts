@@ -211,8 +211,8 @@ export const C_FIGS = {
   machine: { n: 'Fig. 6.', latin: 'Machina adamantina horaria.', en: 'DIAMOND-HARD, THE SIZE OF A CELL' },
   /** "the size of cells": the book's analogy as a comparison figure */
   compare: { n: 'Fig. 7.', latin: 'Comparatio.', en: 'TO CELLS WHAT AIRPLANES ARE TO BIRDS' },
-  /** "Coils in shapes no human mind could ever dream to draw" (src: book Ch. 9, coils woven into toruses beyond human ingenuity; inexcogitabilis = that cannot be thought up) */
-  coils: { n: 'Fig. 8.', latin: 'Torus inexcogitabilis.', en: 'COILS NO HUMAN COULD HAVE DESIGNED' },
+  /** "Coils in shapes no human mind could ever dream to draw" (src: book Ch. 9, coils woven into toruses beyond human ingenuity; inexcogitabilis = that cannot be thought up). FUSION (sweep 10, round 8): nothing said the coil is a fusion reactor's magnet until the next line */
+  coils: { n: 'Fig. 8.', latin: 'Torus inexcogitabilis.', en: 'FUSION COILS NO HUMAN COULD HAVE\u00a0DESIGNED' },
 };
 
 /** V3's other words (in shot order) */
