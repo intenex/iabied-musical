@@ -234,6 +234,11 @@ const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
 const HAND_H = 0.085;
 /** D: the locket's chain hangs from this high above HOLD (m), and the camera pushes in this much for it */
 const LOCKET_TOP = 0.088;
+/** D (9:16): "Will it love a single soul the way / you loved the ones who're yours?" sits in the low band. At the top
+ *  (0.14, C's place) the locket's chain hung down through both rows, between "the" and "ones" (round 8, the critic's
+ *  defect 7). The line is sung inside D from first word to last, so the place changes with the shot. `?locketline=0` */
+const D_LYRIC_P = 0.84;
+const D_LYRIC_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('locketline') !== '0';
 const LOCKET_PUSH = 0.38;
 /** the specification and the book on the blotter */
 const SPEC_AT = rel(BLOT, 0.0, BLOT_Y, -0.02);
@@ -889,6 +894,7 @@ const section: CinemaSection = {
     // the young man's question: small, uncertain, low
     if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? AB_LYRIC_P : 0.88 };
     // (sweep 8, 16:9: low: at the top it ran across THE MACHINE on the door behind it)
+    if (s === 'D' && P && D_LYRIC_ON) return { ...VOICES, place: D_LYRIC_P };
     if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'low' };
     // on the specification: dark ink on the paper, in the blank Fig. 1, one place for the whole line (both aspects)
     if (s === 'E') return { ...VOICES_ON_PAPER, place: P ? E_LYRIC_P : E_LYRIC };
