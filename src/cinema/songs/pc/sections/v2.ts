@@ -210,6 +210,12 @@ const TAG_LEAD = 0.1;
  *  and 129.30-129.37; the kit starts making room about 0.52 s before the next line). 0.56 cuts before it starts;
  *  `&fix11=0` = 0.42 */
 const CARD_CUT_LEAD_R4 = 0.56;
+/** S1 and S4, a curse's card (sweep 10 round 8; `&card13=0` = before): the curse's name comes up under "CURSE THREE." /
+ *  "CURSE FOUR." at the kit's own lead (0.4 s before its first word), dim until sung, and the two swap as the name is
+ *  sung. With the kit's `clearFirst` (as on the other cards) the name waited for "CURSE THREE." to clear, so "IT FEEDS
+ *  ITSELF." came up 0.37 s before the cut at 118.13: a stranger got the name only from the small plate after the cut.
+ *  The cuts stay where they are */
+const CARD_NAME_EARLY = flag10('card13');
 const CARD_CUT_LEAD = flag10('fix11') ? CARD_CUT_LEAD_R4 : 0.42;
 
 type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
@@ -527,7 +533,7 @@ const section: CinemaSection = {
     const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
     // one line at a time on the label (ONE_LINE: each line swaps in place for the one before)
     const clear = ONE_LINE.includes(s) ? { clearFirst: true } : {};
-    if (s === 'S1' || s === 'S4') return curseCardLook(ROOM_LOOK, 'lead', P);
+    if (s === 'S1' || s === 'S4') return { ...curseCardLook(ROOM_LOOK, 'lead', P), ...(CARD_NAME_EARLY ? { clearFirst: false } : {}) };
     if (s === 'S7' && !P) return { ...ROOM_LOOK, place: 'low', x: S7_LYRIC_X, align: 'left', width: 0.32, ...clear };
     return { ...ROOM_LOOK, place: 'low', goneBy, ...clear };
   },

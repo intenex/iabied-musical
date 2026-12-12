@@ -42,12 +42,21 @@ const REWIND_SLAP = { drop: 0.035, dur: 0.1, rot: 0.06 };
  *  sweep 7) */
 const REWIND_STACK = { gap: 0.0008, cockle: 0.3, curl: 0 };
 
+/** F3's rewind gag on the chorus set (sweep 10 round 8, fifth stretch; critic 8's AAA gap 2): the stack lies on the
+ *  walnut beside the cassette deck, in front of the left copier, and F3 looks past the deck's taped REW key (held down,
+ *  straining) to the pages flicking back onto it; no on-screen REWIND readout. false = the old top-down stack in front
+ *  of the copier with the readout (`&rewindset=0`) */
+export const REWIND_SET = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('rewindset') === '0'),
+  stack: new THREE.Vector3(-0.74, 0, 0.5),
+};
+
 /** where the final's own things sit (world, metres) */
 /** the final's big NOBODY on the photocopied poster (m) */
 const STAMP_AFTER_W = 0.15;
 export const FPLACE = {
   /** the rewind stack (before the line, in front of the left copier) */
-  stack: new THREE.Vector3(-0.44, 0, 0.84),
+  stack: REWIND_SET.on ? REWIND_SET.stack.clone() : new THREE.Vector3(-0.44, 0, 0.84),
   /** the AI's path across the desk: from the pile to past the right counter, far enough in front of the counters that
    *  its glow (0.12 m) never touches their faces */
   aiFrom: new THREE.Vector3(-0.95, 0.055, 0.84),

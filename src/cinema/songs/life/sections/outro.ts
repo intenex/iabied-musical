@@ -136,6 +136,27 @@ export const SHELF_LOOK = (() => {
   return d;
 })();
 
+/**
+ * O3's MORNING (sweep 10 round 8, fifth stretch; critic 8 "the single change that would lift it most"): the last shot
+ * looks into the east window, so the boards under the sill and the wall round the window stood in the room's shade
+ * while the shot before it is all sunlit linen. In this shot only, the east window's own warm light is stronger on
+ * the boards and on everything that faces it (`east` x the dawn's), the sunlit floor behind the camera throws more
+ * warm light back onto the wall, the trestle and the card (`bounce` x), the room's fill is `room` x, the sun through
+ * the linen `back` x CARD_LIGHT.back, the exposure `exposure` x CARD_LIGHT.exposure. Still: nothing moves.
+ * `on: false` (or `--q "&wlsun=0"`) = the picture before. A/B: `--q "&wlsun=east,bounce,room,exposure,back,sun,alt,az"`
+ * (`sun` x the sun's colour; `alt`, `az` degrees move the sun's light, 0 = where the dawn has it).
+ */
+export const SUN_SHAFT = (() => {
+  const d = { on: true, east: 3, bounce: 6, room: 1.5, exposure: 1, back: 1, sun: 1, alt: 0, az: 0 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlsun') : null;
+  if (q === '0') d.on = false;
+  else if (q) {
+    const v = q.split(',').map(Number);
+    (['east', 'bounce', 'room', 'exposure', 'back', 'sun', 'alt', 'az'] as const).forEach((n, i) => { if (Number.isFinite(v[i])) d[n] = v[i]; });
+  }
+  return d;
+})();
+
 /** move a target along the panel's width so it sits at cloth x */
 function aimAt(frame: WlFrame, target: THREE.Vector3, x: number) {
   const o = frame.cloth(0, 0);
@@ -198,13 +219,26 @@ const section: CinemaSection = {
     // the sunlit air would veil the gold IF and the card: almost none here
     hall.air = shot === 'sill' ? AIR_SILL : 0.002;
     if (shot === 'sill') HALL_U.uSkyGain.value = SKY_SILL;
+    // the last shot's morning (SUN_SHAFT): after hall.update, which writes the dawn into the hall's light every sub-frame
+    const morn = shot === 'card' && CARD_LIGHT.on && SUN_SHAFT.on ? SUN_SHAFT : null;
+    if (morn) {
+      HALL_U.uEastCol.value.multiplyScalar(morn.east);
+      HALL_U.uBounceCol.value.multiplyScalar(morn.bounce);
+      HALL_U.uRoomCol.value.multiplyScalar(morn.room);
+      HALL_U.uSunCol.value.multiplyScalar(morn.sun);
+      if (morn.alt || morn.az) {
+        const al = THREE.MathUtils.degToRad(morn.alt || THREE.MathUtils.radToDeg(dawn(t).alt));
+        const az = THREE.MathUtils.degToRad(morn.az || THREE.MathUtils.radToDeg(dawn(t).az));
+        HALL_U.uSunDir.value.set(Math.cos(al) * Math.cos(az), Math.sin(al), Math.cos(al) * Math.sin(az));
+      }
+    }
     // the panel as the final left it: everything stitched but IT (only ever ink), the needle back in the linen
     frame.update(sub.frameT, {
       stitch: { race: RACE_DONE, if: 1, thesis: 1, sun: 1, rest: 1, people: 1 },
       needle: { mode: 'parked' },
       bloom: 1,
       glint: 0.4,
-      back: shot === 'sill' ? BACK_SILL : shot === 'card' && CARD_LIGHT.on ? CARD_LIGHT.back : BACK,
+      back: shot === 'sill' ? BACK_SILL : shot === 'card' && CARD_LIGHT.on ? CARD_LIGHT.back * (morn ? morn.back : 1) : BACK,
     });
     frame.shelfLook(shot === 'card' && SHELF_LOOK.on ? SHELF_LOOK : undefined);
     const nrm = frame.normal();
@@ -291,7 +325,7 @@ const section: CinemaSection = {
     hall.lod(cin.camera.position);
     disc.update(cin.camera.position, shot === 'sill' ? 1 : 0.5);
     const last = shot === 'card' && CARD_LIGHT.on;
-    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: last ? CARD_LIGHT.exposure : EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1, ...(last ? { cardLamp: { k: CARD_LIGHT.lamp } } : {}) });
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: last ? CARD_LIGHT.exposure * (morn ? morn.exposure : 1) : EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1, ...(last ? { cardLamp: { k: CARD_LIGHT.lamp } } : {}) });
     cin.grade.contrast = Math.max(cin.grade.contrast, 1.08);
     // the card is read: no bloom veil over its ink
     if (shot === 'card') labelGrade(cin);

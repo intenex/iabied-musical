@@ -66,6 +66,25 @@ const DOWN_DUR = 0.7;
  * reads as a quarter of the cards up, not a dim scatter
  */
 const MOON = { pos: new THREE.Vector3(640, 150, 60), color: '#A8C0F0', power: 1.7, range: 2400, people: 0.3 };
+/**
+ * THE QUARTER'S PITCH (sweep 10, round 8, fourth stretch; `&sdqpitch=0` shows the before, `&sdqpitch=<k>` scales it):
+ * the bridge's night has a soft cool glow over the pitch (bridge.ts › NIGHT.pitch); the quarter's dark had none, so
+ * 9:16's wide of the quarter (142) laid the stand over a near-black foot. The same glow (same place, cone and colour),
+ * at `power` for this section's pushed exposure (EXPOSURE.dark 2.9 against the bridge's 1.5), opens with the iris on
+ * the dark and goes as the banks strike on "else". No motion of its own
+ */
+const Q_PITCH = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdqpitch') !== '0',
+  k: Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdqpitch')) || 1,
+  pos: new THREE.Vector3(0, 80, 0),
+  dir: new THREE.Vector3(0, -1, 0),
+  angle: 0.55,
+  soft: 0.7,
+  power: 3,
+  range: 400,
+  color: '#9FB6E8',
+  out: 0.5,
+};
 /** the night sky's glow over the rim while the floods are off (A's pose sky) */
 const DARK_SKY = 1.0;
 /** the dark shot zooms in by this fraction as the quarter of cards rise */
@@ -716,7 +735,14 @@ const section: CinemaSection = {
     });
     lit.sort((a, b) => a.d - b.d);
     for (const l of lit.slice(0, 24)) TL.push({ pos: l.pos, intensity: 0.9 * l.on });
-    setExtraLights([{ pos: MOON.pos, color: MOON.color, power: MOON.power, range: MOON.range }, ...lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 }))]);
+    const qp = Q_PITCH.on ? darkOpen(t) * (1 - smooth(seg(t, T.else, T.else + Q_PITCH.out))) : 0;
+    const torchLights = lit.slice(0, 10).map((l) => ({ pos: l.pos, color: new THREE.Color(SD.torch), power: 0.6 * l.on, range: 6 }));
+    setExtraLights([
+      { pos: MOON.pos, color: MOON.color, power: MOON.power, range: MOON.range },
+      ...torchLights,
+      // (the pitch's glow after every torch slot, so the torches keep their slots: Q_PITCH)
+      ...(qp > 0 ? [...Array(10 - torchLights.length).fill({ pos: MOON.pos, color: MOON.color, power: 0, range: 1 }), { pos: Q_PITCH.pos, dir: Q_PITCH.dir, angle: Q_PITCH.angle, penumbra: Q_PITCH.soft, color: Q_PITCH.color, power: Q_PITCH.power * Q_PITCH.k * qp, range: Q_PITCH.range }] : []),
+    ]);
     // ---- the cards
     const missing = [aloneSeat, ...row.map((r) => r.seat), ...(s.id === 'R' ? behindRow : []), ...(s.id === 'L' || s.id === 'P' ? behindHer : [])];
     // D's grid (QUARTER_GRID): its light comes in as the iris opens on the dark

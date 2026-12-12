@@ -287,8 +287,8 @@ export const SONGS: Song[] = [
     genre: 'Post-rock orchestral ballad', engines: ['GLOW', 'LATTICE'], minutes: 5.1,
     claims: ['C9'], dependsOn: ['sable-mini'], video: 'world-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r17/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r17/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r18/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r18/portrait/master.m3u8',
       fallback: { landscape: '/films/the-world-doesnt-end-when-you-die-720p.mp4', portrait: '/films/the-world-doesnt-end-when-you-die-720x1280.mp4' },
       score: 'world-3d',
     },
@@ -382,8 +382,8 @@ export const SONGS: Song[] = [
     genre: 'Minimal industrial stomp rap', engines: ['LATTICE', 'POSTER'], minutes: 3.5,
     claims: ['C14'], dependsOn: ['i-dont-want-to-be-alarmist'], video: 'ladder-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/ladder-in-the-dark/r20/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/ladder-in-the-dark/r20/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/ladder-in-the-dark/r21/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/ladder-in-the-dark/r21/portrait/master.m3u8',
       fallback: { landscape: '/films/ladder-in-the-dark-720p.mp4', portrait: '/films/ladder-in-the-dark-720x1280.mp4' },
       score: 'ladder-3d',
     },

@@ -91,6 +91,7 @@ uniform vec3 uHeroPos;
 uniform vec3 uGustDir;
 uniform mat4 uHeroM;
 varying vec3 vW; varying vec3 vN; varying vec3 vL; varying float vPart; varying float vFlash; varying float vSeed; varying float vFade;
+varying float vSy;
 ${NOISE}
 mat3 rotAxis(vec3 a, float t){
   float c = cos(t), s = sin(t); float C = 1.0 - c;
@@ -148,10 +149,13 @@ void main(){
 #endif
   vW = w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+  vSy = gl_Position.y / gl_Position.w;
 }`;
 
 const MOL_FRAG = /* glsl */ `
 uniform vec3 uKey, uKeyCol, uRimCol, uFogCol; uniform float uFog, uHero, uDim, uTime, uWarm;
+uniform vec3 uRow;
+varying float vSy;
 varying vec3 vW; varying vec3 vN; varying vec3 vL; varying float vPart; varying float vFlash; varying float vSeed; varying float vFade;
 ${NOISE}
 float lines(float f, float lit, float lo, float hi){
@@ -192,6 +196,9 @@ void main(){
   col *= uDim;
   float d = length(cameraPosition - vW);
   col = mix(col, uFogCol, 1.0 - exp(-d*uFog));
+  // the read-along's row: a soft dark band in screen space (MOL_ROW_BAND; strength 0 = untouched)
+  float ry = (vSy - uRow.x) / uRow.y;
+  col *= 1.0 - uRow.z * exp(-ry*ry);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -226,6 +233,7 @@ function molMaterial(swarm: boolean, lens: Record<string, THREE.IUniform>) {
       uHero: { value: 0 },
       uDim: { value: 1 },
       uWarm: { value: 0 },
+      uRow: { value: V3(0, 1, 0) },
     },
   });
 }
@@ -374,6 +382,21 @@ export function camB(t: number, P: boolean, H: HeroPath, T: V1Times) {
   return { cam, tgt, fov, focus, roll: 0.06 * Math.sin(t * 0.5) };
 }
 
+/**
+ * the read-along's row in the swarm (shot B, 18.31-22.34, cut to cut): the molecules behind "Every molecule's a storm"
+ * were grey on grey, so the line's unsung words were weak (critic8 defect 8, sweep 10 round 8). The swarm darkens in a
+ * soft band under the line's row, the same in every frame of the shot (a screen-space band: the molecules pass
+ * through it; nothing new moves). `y`: the band's centre as a fraction of the frame from the top, per aspect (the
+ * line's rows at the kit's 'low' place); `h`: its half-height (fraction of the frame); `k`: how much it darkens at its middle.
+ * The hero molecule is untouched. `&rowband=0` on the studio URL = before
+ */
+const MOL_ROW_BAND = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('rowband') === '0'),
+  y: { land: 0.845, port: 0.81 },
+  h: 0.09,
+  k: 0.85,
+};
+
 export function poseMolecules(ctx: SectionCtx, sub: SubFrame, M: Molecules, H: HeroPath, T: V1Times) {
   const t = sub.t;
   const cin = ctx.cin;
@@ -391,6 +414,9 @@ export function poseMolecules(ctx: SectionCtx, sub: SubFrame, M: Molecules, H: H
   // the lock: everything else steps back
   const lock = smooth(seg(t, T.single - 0.05, T.single + 0.25));
   u.uDim.value = lerp(1, 0.55, lock);
+  const RB = MOL_ROW_BAND;
+  // (ndc y: 1 at the top; the band's half-height in ndc is twice its share of the frame)
+  u.uRow.value.set(1 - 2 * (P ? RB.y.port : RB.y.land), 2 * RB.h, RB.on ? RB.k : 0);
   u.uIsolate.value = lock;
   u.uHeroPos.value.copy(heroAt(H, t).p);
   const hu = M.heroMat.uniforms;

@@ -413,17 +413,40 @@
     }
    ],
    "fit": {
-    "w": 1935,
-    "h": 232,
-    "maxSize": 222,
-    "minSize": 199,
+    "w": 1928,
+    "h": 184,
+    "maxSize": 174.76800000000003,
+    "minSize": 12,
     "maxLines": 1
    },
    "room": {
-    "em": 3.26,
-    "chars": 3
+    "em": 4.28,
+    "chars": 4
    },
    "lyric": true
+  },
+  {
+   "s": "MORE CHIPS = A SMARTER AI",
+   "copy": "V2.chipsWhy",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 1935,
+    "h": 145,
+    "maxSize": 135,
+    "minSize": 121,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 9.72,
+    "chars": 10
+   }
   },
   {
    "s": "NOTICE",
@@ -679,11 +702,6 @@
   {
    "s": "DANGER ABOVE",
    "copy": "V2.plateBefore",
-   "drawn": false
-  },
-  {
-   "s": "MORE CHIPS = A SMARTER AI",
-   "copy": "V2.chipsWhy",
    "drawn": false
   }
  ],
