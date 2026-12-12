@@ -18,8 +18,34 @@ import { drawSilhouette } from '../../../heroes/hc-silhouette.ts';
  */
 
 const INK = HC.ink;
-/** turns the pot's label so one GLUE faces a camera at the front-right (radians) */
+/** turns the pot's old all-round label so one GLUE faces a camera at the front-right (radians; `?gluelabel=0` only) */
 const LABEL_TURN = -1.03;
+/**
+ * THE POT'S LABEL (round 8; `?gluelabel=0` shows the old band, GLUE three times round, which read "GLUE G" at the limb).
+ * One printed label square to the lens: a ruled border, a small draft horse over the word (the horse of the street, so
+ * "or the glue" lands for someone who never heard the saying), and nothing that repeats round the pot.
+ *   arc      how far round the pot the paper reaches (radians); the label ends well inside the limb
+ *   y0, y1   its foot and head up the pot's wall (m); it follows the pot's shoulder above 30 mm
+ *   lift     how far it stands off the stoneware (m)
+ *   horse    the horse's head and hooves, word the word's cap line and baseline, as fractions down the label
+ *   wordW    the most of the label's width the word may take
+ */
+const LABEL = { arc: 2.05, y0: 0.012, y1: 0.041, lift: 0.00025, horse: [0.1, 0.44], word: [0.52, 0.87], wordW: 0.66 };
+const LABEL_ONE = typeof location === 'undefined' || new URLSearchParams(location.search).get('gluelabel') !== '0';
+/** the pot's wall: radius at height y (the lathe profile below, between its foot and its shoulder) */
+const POT_WALL: [number, number][] = [
+  [0.029, 0.004],
+  [0.03, 0.03],
+  [0.028, 0.044],
+];
+function potRadius(y: number): number {
+  for (let i = 0; i < POT_WALL.length - 1; i++) {
+    const [r0, y0] = POT_WALL[i];
+    const [r1, y1] = POT_WALL[i + 1];
+    if (y <= y1 || i === POT_WALL.length - 2) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+  }
+  return POT_WALL[0][0];
+}
 
 // ---------------------------------------------------------------- drawings
 /** a draft horse in profile facing right; (x, y) = its front hoof on the ground, h = height to the withers */
@@ -322,6 +348,8 @@ export function drawPowerStation(c: CanvasRenderingContext2D, w: number, h: numb
 // ---------------------------------------------------------------- the glue pot
 export class GluePot {
   readonly group = new THREE.Group();
+  /** the one-label pot's paper (LABEL); null on the old band */
+  private label: THREE.Mesh | null = null;
   constructor(cin: Cinema) {
     const prof = [
       [0, 0],
@@ -342,19 +370,50 @@ export class GluePot {
     glue.rotation.x = -Math.PI / 2;
     glue.position.y = 0.053;
     this.group.add(glue);
-    // a paper label round the belly
-    const [cv, c] = canvas(1024, 256);
-    laidPaper(c, 1024, 256, { seed: 91, base: '#EDE2C8', laid: false });
-    c.strokeStyle = INK;
-    c.lineWidth = 6;
-    c.strokeRect(10, 10, 1004, 236);
-    // the word three times round, so one always faces the lens
-    for (let i = 0; i < 3; i++) inkText(c, V1.glue, (1024 / 3) * (i + 0.5), 182, { font: font('display', 900, 170), color: INK, align: 'center', track: 8, maxW: 300 });
-    for (let i = 0; i < 3; i++) c.fillRect((1024 / 3) * i - 3, 30, 6, 196);
-    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0302, 0.0302, 0.022, 48, 1, true), officeMat(cin, { map: texture(cv, true), roughness: 0.8, env: 0.05 }));
-    label.position.y = 0.02;
-    label.rotation.y = LABEL_TURN;
-    this.group.add(label);
+    if (LABEL_ONE) {
+      // one printed label, square to the lens (set({ face })): it follows the wall and bends over the shoulder
+      const W = 1024;
+      const H = Math.round((W * (LABEL.y1 - LABEL.y0)) / (LABEL.arc * 0.03));
+      const [cv, c] = canvas(W, H);
+      laidPaper(c, W, H, { seed: 91, base: '#EDE2C8', laid: false });
+      c.strokeStyle = INK;
+      c.lineWidth = 7;
+      c.strokeRect(18, 18, W - 36, H - 36);
+      c.lineWidth = 2.5;
+      c.strokeRect(32, 32, W - 64, H - 64);
+      // the horse over the word, a short rule to each side of it
+      const hw = (H * LABEL.horse[1] - H * LABEL.horse[0]) / 1.5; // drawHorse's h is the withers; the head stands half as high again
+      drawHorse(c, W / 2 + hw * 0.57, H * LABEL.horse[1], hw);
+      c.fillStyle = INK;
+      for (const sx of [-1, 1]) c.fillRect(W / 2 + sx * W * 0.25 - W * 0.08, H * (LABEL.horse[0] + LABEL.horse[1]) * 0.5, W * 0.16, 4);
+      // a whole number of pixels: inkText reads the size back out of the font string
+      const wordPx = Math.round((H * (LABEL.word[1] - LABEL.word[0])) / 0.72);
+      inkText(c, V1.glue, W / 2, H * LABEL.word[1], { font: font('display', 900, wordPx), color: INK, align: 'center', track: 10, maxW: W * LABEL.wordW });
+      const prof: THREE.Vector2[] = [];
+      const N = 10;
+      for (let i = 0; i <= N; i++) {
+        const y = LABEL.y0 + ((LABEL.y1 - LABEL.y0) * i) / N;
+        prof.push(new THREE.Vector2(potRadius(y) + LABEL.lift, y));
+      }
+      const label = new THREE.Mesh(new THREE.LatheGeometry(prof, 40, -LABEL.arc / 2, LABEL.arc), officeMat(cin, { map: texture(cv, true), roughness: 0.8, env: 0.05, side: THREE.DoubleSide }));
+      label.receiveShadow = true;
+      this.label = label;
+      this.group.add(label);
+    } else {
+      // a paper label round the belly
+      const [cv, c] = canvas(1024, 256);
+      laidPaper(c, 1024, 256, { seed: 91, base: '#EDE2C8', laid: false });
+      c.strokeStyle = INK;
+      c.lineWidth = 6;
+      c.strokeRect(10, 10, 1004, 236);
+      // the word three times round, so one always faces the lens
+      for (let i = 0; i < 3; i++) inkText(c, V1.glue, (1024 / 3) * (i + 0.5), 182, { font: font('display', 900, 170), color: INK, align: 'center', track: 8, maxW: 300 });
+      for (let i = 0; i < 3; i++) c.fillRect((1024 / 3) * i - 3, 30, 6, 196);
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0302, 0.0302, 0.022, 48, 1, true), officeMat(cin, { map: texture(cv, true), roughness: 0.8, env: 0.05 }));
+      label.position.y = 0.02;
+      label.rotation.y = LABEL_TURN;
+      this.group.add(label);
+    }
     // the brush: a wooden handle leaning out of the pot
     const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0035, 0.09, 12), officeMat(cin, { color: 0x6b4a2a, roughness: 0.6 }));
     brush.position.set(0.006, 0.075, 0);
@@ -366,10 +425,13 @@ export class GluePot {
     ferrule.rotation.z = -0.32;
     this.group.add(ferrule);
   }
-  set(p: { pos: THREE.Vector3Like; yaw?: number; show?: number }) {
+  /** face: the direction the label looks, as an angle round the desk's up axis from +z toward +x (radians): point it at
+   *  the lens. The pot and its brush keep `yaw`. */
+  set(p: { pos: THREE.Vector3Like; yaw?: number; show?: number; face?: number }) {
     this.group.visible = (p.show ?? 1) > 0.001;
     this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
     this.group.rotation.y = p.yaw ?? 0;
+    if (this.label) this.label.rotation.y = (p.face ?? 0) - (p.yaw ?? 0);
   }
 }
 

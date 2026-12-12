@@ -204,6 +204,13 @@ const C_LYRIC_P = 0.16;
 const LINE_GONE_LEAD = 0.1;
 /** (round 3, the critic's row 13: C 16:9 0.9 -> 0.95, on the stage's apron under the footlights, off his legs and desk) */
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.95, 0.88], D: [0.2, 0.16] } as const;
+/** D (9:16), the wide: "To build a little palace for the ants, / and see if he agrees!" hangs from the top ('high', rows
+ *  at 0.16 and 0.19 of the frame), and its second row lay on the library's window, which is the shot's key light now:
+ *  grey and white on cream. The line stays where it is (both hand-offs depend on it); the wide looks D_TILT_P higher
+ *  (stage space, m), which brings the stage's dark pelmet down behind both rows and the window below them (round 8;
+ *  `?antsline=0` shows the old framing) */
+const D_TILT_P = 0.075;
+const D_TILT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('antsline') !== '0';
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
 
@@ -396,7 +403,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const c1 = D_CAM.to[P ? 1 : 0];
   const wPos = stageWorld(V(lerp(c0[0], c1[0], u), lerp(c0[1], c1[1], u), lerp(c0[2], c1[2], u)));
   const fp = stageWorld(V(-0.02, 0.03, 0.03));
-  const wTgt = stageWorld(V(D_CAM.look[0], D_CAM.look[1], D_CAM.look[2]));
+  const wTgt = stageWorld(V(D_CAM.look[0], D_CAM.look[1] + (P && D_TILT_ON ? D_TILT_P : 0), D_CAM.look[2]));
   const k = frameT >= T.ants - D_WIDE_CUT ? 1 : 0;
   const pos = mPos.lerp(wPos, k);
   const tgt = mTgt.lerp(wTgt, k);

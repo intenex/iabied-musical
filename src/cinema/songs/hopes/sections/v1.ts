@@ -147,6 +147,8 @@ const C_PUSH = 0.35;
 const GLUE_AT = OFFICE.slots.glue.clone();
 const C_CAM = { l: [new THREE.Vector3(0.14, 0.075, 0.46), new THREE.Vector3(0.08, 0.06, 0.34)], p: [new THREE.Vector3(0.1, 0.09, 0.5), new THREE.Vector3(0.05, 0.07, 0.37)] };
 const C_TGT = new THREE.Vector3(-0.05, 0.03, 0.2);
+/** C: the way the pot's one label faces (radians from +z toward +x): at the lens of C_CAM, per aspect (round 8) */
+const GLUE_FACE = { l: 0.72, p: 0.52 };
 const C_FOV = { l: 30, p: 46 };
 const C_APERTURE = 0.004;
 /** D1: the timeline card slides in from the right on "And" and rests here (landscape / portrait: in 9:16 it's
@@ -356,7 +358,7 @@ const section: CinemaSection = {
     S.timeline.set({ pos: { x: lerp(tl.x + TL_DROP.slide, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: TL_DROP.yaw * (1 - tlIn), flip: [fl(0), fl(1), fl(2), fl(3)], lift: TL_DROP.lift * (1 - tlIn), show: shot === 'D1' || shot === 'D2' || shot === 'E' ? 1 : 0 });
 
     // ---- the glue pot
-    S.glue.set({ pos: GLUE_AT, yaw: 0.4, show: shot === 'C' || shot === 'B' ? 1 : 0 });
+    S.glue.set({ pos: GLUE_AT, yaw: 0.4, face: GLUE_FACE[k], show: shot === 'C' || shot === 'B' ? 1 : 0 });
 
     // ---- the theatre and its miniatures (stage-local)
     const th = S.theatre;
