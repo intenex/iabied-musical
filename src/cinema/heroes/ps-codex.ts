@@ -163,6 +163,33 @@ export const CARD_LOOK = {
   fibreFar: 0.09,
 };
 
+/**
+ * THE BLANKED CARD (sweep 10 round 8; `&r8bare=0` on the studio URL shows the before). What the stick leaves of a
+ * figure or a glyph once its print has drained (`unInk` past 0.75) used to be one flat pale tone: beside the printed
+ * puppets it read as a hole in the picture. Now it is the bare card the puppet was printed on:
+ *   - `tone`, `warm`   unprinted stock: a little darker and warmer than the printed card's cream margin
+ *   - `mottle`, `fibre` the sheet's own unevenness at hand size, and its long amate fibres (shares, 0 = flat)
+ *   - `ghost`          the drawing's lines stay as a blind emboss: this much darker in the pressed line (0 = none) ...
+ *   - `emboss`         ... with a lit lip on one side and a shaded one on the other, `embossTexels` apart in the ink map
+ *   - `stain`          the faintest memory of the paint in the fibres (a share of the old colour; 0 = none)
+ *   - `edge`           the cut's edge a little darker, so the shape reads as card with thickness
+ * Only the drained FRONT of a card changes; printed cards and every card's back are as before.
+ * Recipes: ../songs/stick/EDIT.md "Sweep 10 round 8".
+ */
+const BARE_FLAG = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+export const BARE_LOOK = {
+  on: !BARE_FLAG || (BARE_FLAG.get('r8') !== '0' && BARE_FLAG.get('r8bare') !== '0'),
+  tone: 0.82,
+  warm: [1.0, 0.95, 0.86] as [number, number, number],
+  mottle: 0.08,
+  fibre: 0.1,
+  ghost: 0.24,
+  emboss: 0.22,
+  embossTexels: 1.6,
+  stain: 0.12,
+  edge: 0.3,
+};
+
 /** the codex palette (sRGB hex); PS holds the song-wide colours */
 export const CODEX = {
   ...PS,
@@ -911,6 +938,7 @@ const f = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | null): [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial] {
   const face = new THREE.MeshStandardMaterial({ map: paint, alphaTest: 0.5, roughness: 0.9, metalness: 0, envMap: env, envMapIntensity: 0.012 });
   const L = CARD_LOOK;
+  const B = BARE_LOOK;
   face.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -964,6 +992,27 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
           float mot = vnoise(q * 0.35 + 3.0) * 0.6 + vnoise(q * 1.2) * 0.4;
           vec3 paintC = diffuseColor.rgb * (0.9 + 0.12 * mot) * (0.94 + 0.1 * fib);
           vec3 blankC = uBlank * (0.9 + 0.1 * fib) * (0.96 + 0.06 * mot);
+          ${
+            B.on
+              ? /* glsl */ `{
+            // THE BLANKED CARD (BARE_LOOK): the drained front is bare stock with the drawing left as a blind emboss
+            float bare = uDrain * (1.0 - back);
+            if (bare > 0.0) {
+              vec2 eo = ${f(B.embossTexels)} / vec2(textureSize(uInk, 0));
+              float cAll = smoothstep(0.32, 0.68, s.r + (bl - 0.5) * 0.34);
+              float cHi = smoothstep(0.32, 0.68, texture2D(uInk, vMapUv + vec2(-eo.x, eo.y)).r);
+              float cLo = smoothstep(0.32, 0.68, texture2D(uInk, vMapUv + vec2(eo.x, -eo.y)).r);
+              float blot = vnoise(q * 0.13 + 11.0) * 0.6 + mot * 0.4;
+              vec3 stock = uBlank * ${f(B.tone)} * vec3(${f(B.warm[0])}, ${f(B.warm[1])}, ${f(B.warm[2])});
+              stock *= (1.0 - ${f(B.mottle)} + 2.0 * ${f(B.mottle)} * blot) * (1.0 - ${f(B.fibre)} + 2.0 * ${f(B.fibre)} * fib);
+              stock = mix(stock, diffuseColor.rgb * ${f(B.tone)}, ${f(B.stain)});
+              stock *= 1.0 - ${f(B.ghost)} * cAll + ${f(B.emboss)} * (cHi - cLo) * (1.0 - cAll);
+              stock *= 1.0 - ${f(B.edge)} * cardEdge;
+              blankC = mix(blankC, stock, bare);
+            }
+          }`
+              : ''
+          }
           paintC = mix(paintC, blankC, max(uDrain, back));
           vec3 inkC = uInkCol * (0.85 + 0.3 * bl);
           diffuseColor.rgb = mix(paintC, inkC, inkCov);
@@ -1047,7 +1096,7 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
         }`,
       );
   };
-  face.customProgramCacheKey = () => 'ps-codex-face' + (L.on ? '-look' : '');
+  face.customProgramCacheKey = () => 'ps-codex-face' + (L.on ? '-look' : '') + (B.on ? '-bare' : '');
   const edge = new THREE.MeshStandardMaterial({ color: new THREE.Color(CODEX.paperEdge), roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.02 });
   return [face, edge];
 }
