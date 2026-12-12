@@ -537,6 +537,8 @@ export const SEA_LINE = {
   thin: 0.14,
   thick: 0.3,
   amt: 0.8,
+  /** how much of the water's own pale wave lines the cut lines replace (they beat against each other near the shore) */
+  over: 1.0,
   /** the water between the lines, a little paler (the cut lines carry the dark) */
   lift: 1.12,
   /** the lines' ink: the sea's deep ink, darkened */
@@ -1026,7 +1028,8 @@ void main(){
   float wfw = fwidth(wl);
   float waves = 1.0 - smoothstep(0.1 - wfw, 0.1 + wfw, abs(fract(wl) - 0.5));
   waves *= 1.0 - smoothstep(0.3, 0.6, wfw);
-  // (BOKASHI: the deep far edge wiped along the horizon; the streaks run along the shore's far line)
+${SEA_LINE.on ? `  waves *= ${(1 - SEA_LINE.over).toFixed(3)}; // SEA_LINE: the cut lines take over from the water's own
+` : ''}  // (BOKASHI: the deep far edge wiped along the horizon; the streaks run along the shore's far line)
   float tSea = wdWipe((dist - 40.0) / 290.0, vec2(w.x, -w.y) / 290.0, 23.0, ${bkf(BOKASHI.sea)});
   vec3 sea = mix(uSea, uSeaDeep, smoothstep(0.0, 1.0, tSea));
   sea = mix(sea, mix(uSea, vec3(0.92, 0.9, 0.84), 0.55), waves * 0.6);
