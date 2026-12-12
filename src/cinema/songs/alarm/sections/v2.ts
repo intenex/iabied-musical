@@ -65,6 +65,12 @@ const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(
  *  Ship metres from her waterline amidships: +x to the bow, +y up, +z toward the lens. `hotspotP`: the projector lamp's
  *  hot spot in 9:16 on this shot (1 elsewhere): at 1 its falloff cut the night sky's glow off in a rounded edge a third
  *  of the way up the tall frame, like the top of a wide picture set in a black phone frame */
+/** (sweep 10 round 8, critic 8's AAA 3) the wide in 9:16: the ship was a band across the upper middle with the
+ *  read-along 0.08 of the height under the end of her reflection and black under it. Now the camera aims `up` metres
+ *  higher (ship metres, both ends of the drift), so ship, water and words sit as one block, with more night sky above.
+ *  The read-along does not move (it carries over from REEL 2's card). `?altitan=0` = as before */
+const AL_TITAN = typeof location === 'undefined' || !/[?&]altitan=0(&|$)/.test(location.search);
+const TITAN_TALL = { up: 24 };
 const SHIP_WIDE = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-16, 0, 0), to: new THREE.Vector3(16, -1, 0), fov: 25, fovP: 46, posP: new THREE.Vector3(-10, 6, 440), fromP: new THREE.Vector3(-28, -6, 0), toP: new THREE.Vector3(28, -8, 0), hotspotP: 0.35 };
 /** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
 const SHIP_SCALE = 0.25;
@@ -673,6 +679,7 @@ const section: CinemaSection = {
         const k = move(t, shot.t0 + CAM_SPAN.ship[0], shot.t1 + CAM_SPAN.ship[1]);
         const C = AL_LAMPS ? SHIP_WIDE : SHIP_CAM;
         const at = P ? new THREE.Vector3().lerpVectors(C.fromP, C.toP, k) : new THREE.Vector3().lerpVectors(C.from, C.to, k);
+        if (P && AL_LAMPS && AL_TITAN) at.y += TITAN_TALL.up;
         cin.shot(ship.group.localToWorld((P ? C.posP : C.pos).clone()), ship.group.localToWorld(at), { fov: P ? C.fovP : C.fov, focus: (AL_LAMPS ? (P ? C.posP : C.pos).distanceTo(at) : 400) * SHIP_SCALE, aperture: 0.08 });
         break;
       }

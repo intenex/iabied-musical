@@ -204,6 +204,7 @@ Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and wo
 
 ### Recipes (v2)
 - **The pass insert on a phone (sweep 10, round 8; 9:16 only, 82.9-84.8):** `v2.ts` › `PASS_TALL` (`?alpassp=0` or `--q '&alpassp=0'` is the 9:16 insert before). The tall frame saw down past the rail to the lady in No. 8, far out of focus: a hat over hollow eyes with the read-along across her chest. `lady: false` leaves her out of the 9:16 insert (the rail, the pass and the hand, as 16:9 frames it); `true` brings her back. After a change look at 83.0, 83.8 and 84.4 in 9:16.
+- **The Titanic wide on a phone (sweep 10, round 8; 9:16 only, about 72.4-74.0):** `v2.ts` › `TITAN_TALL.up` (metres the camera aims higher at both ends of the drift, so ship, water and the read-along sit as one block). `?altitan=0` or `--q '&altitan=0'` is the shot before.
 - **Change the pass or the dialogue title:** `copy.ts` › `V2` (reload: canvases are drawn at setup). The reel card's words are `SHARED.newsreel.reels[1]`; the last card is `SHARED.facts.sank`.
 - **Move a cut:** the `shots` table in `setup` (each cut is a word time minus `LEAD`); the reel card's length is `REEL_HOLD`.
 - **The gauge's needles:** the `gauge.set / ease / tremble` calls in `setup` (stops by label from `SHARED.gauge.faces.ship`).
