@@ -53,7 +53,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 7.83,
+    "em": 7.86,
     "chars": 8
    }
   },
@@ -190,7 +190,7 @@
    }
   },
   {
-   "s": "SEALED, C.",
+   "s": "SEALED CASE",
    "copy": "V2.film.label[0]",
    "drawn": true,
    "via": "canvas",
@@ -201,8 +201,8 @@
     }
    ],
    "room": {
-    "em": 5.44,
-    "chars": 5
+    "em": 6.75,
+    "chars": 7
    }
   },
   {
@@ -1471,7 +1471,7 @@
    }
   },
   {
-   "s": "NO MAGIC STICKS",
+   "s": "NO MAGIC WANDS",
    "copy": "SHARED.rule.sub",
    "drawn": true,
    "via": "fit",
@@ -1493,7 +1493,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 7.99,
+    "em": 8.06,
     "chars": 8
    }
   },
@@ -1873,6 +1873,29 @@
    }
   },
   {
+   "s": "YES",
+   "copy": "STUDIO_WORDS.signs.yes",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 452,
+    "h": 216,
+    "maxSize": 220,
+    "minSize": 77
+   },
+   "room": {
+    "em": 1.53,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
    "s": "APPLAUSE",
    "copy": "STUDIO_WORDS.signs.applause",
    "drawn": true,
@@ -2189,7 +2212,7 @@
    }
   },
   {
-   "s": "see songs {n}–{n}",
+   "s": "whether it wants to: songs {n}–{n}",
    "copy": "CHORUS_WORDS.see",
    "drawn": true,
    "via": "fit",
@@ -2247,8 +2270,8 @@
     "maxLines": 1
    },
    "room": {
-    "em": 5.67,
-    "chars": 6
+    "em": 12.74,
+    "chars": 13
    }
   },
   {
@@ -3102,8 +3125,8 @@
     }
    ],
    "fit": {
-    "w": 476,
-    "h": 182,
+    "w": 364,
+    "h": 157,
     "maxSize": 220,
     "minSize": 8
    },
@@ -3125,8 +3148,8 @@
     }
    ],
    "fit": {
-    "w": 504,
-    "h": 112,
+    "w": 420,
+    "h": 98,
     "maxSize": 90,
     "minSize": 8
    },
@@ -3285,11 +3308,11 @@
     }
    ],
    "fit": {
-    "w": 2293,
-    "h": 405,
+    "w": 2150,
+    "h": 948,
     "maxSize": 600,
     "minSize": 8,
-    "maxLines": 2
+    "maxLines": 3
    }
   },
   {
@@ -4180,6 +4203,52 @@
    }
   },
   {
+   "s": "ANNOUNCER",
+   "copy": "OUTRO.booth.sign",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 720,
+    "h": 210,
+    "maxSize": 147,
+    "minSize": 51,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 5.37,
+    "chars": 5
+   }
+  },
+  {
+   "s": "VU",
+   "copy": "OUTRO.booth.vu",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "outro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 179,
+    "h": 110,
+    "maxSize": 101.28,
+    "minSize": 35,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 1.14,
+    "chars": 1
+   }
+  },
+  {
    "s": "CONTENTS: UNKNOWN",
    "copy": "OUTRO.plinthSub",
    "drawn": true,
@@ -4276,12 +4345,6 @@
    "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
    "copy": "SHARED.endCard.sub",
    "drawn": false
-  },
-  {
-   "s": "YES",
-   "copy": "STUDIO_WORDS.signs.yes",
-   "drawn": false,
-   "lyric": true
   },
   {
    "s": "COULD IT?",
@@ -4436,16 +4499,6 @@
   {
    "s": "A MIND CAN TOO",
    "copy": "BR2.mind",
-   "drawn": false
-  },
-  {
-   "s": "ANNOUNCER",
-   "copy": "OUTRO.booth.sign",
-   "drawn": false
-  },
-  {
-   "s": "VU",
-   "copy": "OUTRO.booth.vu",
    "drawn": false
   },
   {
