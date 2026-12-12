@@ -278,6 +278,7 @@ The diagram shot (69.28–70.35) is one second of a near-black showroom before t
 | when the showroom's glow starts to rise (a share of the shot) and how long past the cut it would run (so it is still rising at the cut) | `I_RISE.from`, `I_RISE.past` in `sections/v2.ts` |
 | the glow behind the machine at the cut: x its brightness, x its size, its colour. Above about x 5 its core goes flat and it gets an edge (a pink disc in 9:16): grow it instead | `I_RISE.halo`, `I_RISE.grow`, `I_RISE.color` |
 | the showroom's exposure at the cut, per aspect | `I_RISE.exposure` (16:9), `I_RISE.exposureP` (9:16) |
+| how far up the glow and exposure already are on shot I's first frame (the cut in from the stork's pink door, 69.30; sweep 10 round 8; `&istep=0` = from zero, `&istep=0.7` to try). In 9:16 the glow's size keeps the old rise (a big pool shows its round edge there) | `I_STEP.floor` in `sections/v2.ts` |
 | how far under its exposure the kitchen starts, per aspect, and how long it takes to open up (quick first, then slow) | `P1_SETTLE.from` (16:9), `P1_SETTLE.fromP` (9:16), `P1_SETTLE.dur` in `sections/pre.ts` |
 
 Both are light changes inside a shot, never a fade or a dip: keep them one-way (rising) so no frame is darker than the one before it across the cut. Check a clip of 69.4–71.6 in both aspects with `tools/mvqa/flashmeter.py --list` (one jump, at the cut).

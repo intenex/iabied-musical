@@ -106,6 +106,12 @@ const I_FROM = 0.7;
  */
 const CUT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('cutease');
 const I_RISE = { on: CUT_Q !== '0', from: 0.2, past: 0.12, halo: 3.4, grow: 3.6, color: '#FFA8A0', exposure: 1.15, exposureP: 1.5 };
+/** SHOT I OPENS PART WAY UP (sweep 10 round 8; `&istep=0` shows the before). The cut in from the bright pink stork door
+ *  (69.30) dropped the frame by about 100 of 255. Shot I now starts with I_RISE already `floor` of the way up (the
+ *  glow's light and colour, the exposure, and in 16:9 its size) and rises from there to where it ended before, so the cut in is smaller and the cut out
+ *  is unchanged. Look-dev: `&istep=0.6`. */
+const ISTEP_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('istep');
+const I_STEP = { floor: ISTEP_Q === '0' ? 0 : ISTEP_Q && ISTEP_Q !== '1' ? Number(ISTEP_Q) : 0.55 };
 /** the halo card at rest (v2-set.ts) */
 const HALO_REST = { color: '#FF7FB8', w: 9, h: 7 };
 if (CUT_Q && CUT_Q !== '0' && CUT_Q !== '1')
@@ -1065,11 +1071,15 @@ const section: CinemaSection = {
     W.room.beam.set({ from: V3(0, 4.6, 0.3), to: V3(0, 0, 0.1), radius: 0.95, color: 0xff8fc4, amt: machineShot ? BEAM_AMT * on : 0, time: t });
     (W.room.halo.material as THREE.ShaderMaterial).uniforms.uAmt.value = machineShot ? HALO_AMT : HALO_AMT * 0.6;
     // I: the glow behind the machine swells toward the kitchen's cut (I_RISE)
-    const rise = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
+    const rise0 = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
+    // I_STEP lifts the glow's light, colour and the exposure from the shot's first frame; in 9:16 its size keeps the
+    // old rise (a larger pool from the start shows its round edge in the tall frame; in 16:9 it reads as a back wall)
+    const rise = I_RISE.on && s === 'I' ? lerp(I_STEP.floor, 1, rise0) : 0;
+    const riseSize = cin.portrait ? rise0 : rise;
     const haloU = (W.room.halo.material as THREE.ShaderMaterial).uniforms;
     haloU.uAmt.value *= lerp(1, I_RISE.halo, rise);
     (haloU.uCol.value as THREE.Color).set(HALO_REST.color).lerp(new THREE.Color(I_RISE.color), rise);
-    W.room.halo.scale.set(HALO_REST.w * lerp(1, I_RISE.grow, rise), HALO_REST.h * lerp(1, I_RISE.grow, rise), 1);
+    W.room.halo.scale.set(HALO_REST.w * lerp(1, I_RISE.grow, riseSize), HALO_REST.h * lerp(1, I_RISE.grow, riseSize), 1);
     if (rise > 0) cin.grade.exposure = GRADE.exposure * lerp(1, cin.portrait ? I_RISE.exposureP : I_RISE.exposure, rise);
     if (s === 'C') cin.grade.flashUnder = 0.12 * hit(t, T.wrong, 0.1);
     if (s === 'E') cin.grade.flashUnder = 0.08 * hit(t, T.burn, 0.12);
