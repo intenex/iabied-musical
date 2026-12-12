@@ -263,6 +263,10 @@ const WALL_AIM = { x: -0.92, y: 0.74 };
  *  Sweep 7 (critic-i #7): 16:9 was at y 0.62, looking up, and the theatre's defocused header sat as a hot block cut
  *  by the frame's foot under the lyric; from 0.76 it is below the frame */
 const G_CAM = { pos: [new THREE.Vector3(-0.41, 0.76, 0.55), new THREE.Vector3(-0.85, 0.8, 0.9)], drift: new THREE.Vector3(-0.02, 0.0, -0.08), fov: [38, 46] };
+/** G (9:16), round 8 (the critic's smaller row): the camera stands this much further left (m), so the theatre's red
+ *  corner no longer pokes into the frame's bottom right under "were." (173-177.7). `?g9left=0` */
+const G_LEFT_P = -0.1;
+const G_LEFT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('g9left') !== '0';
 /** the faded portraits' blank cream, darkened for the candlelit room (and the limelight in H) */
 const PORTRAIT_CARD = 0.55;
 /** the gilt frames' environment reflection in the candlelit room */
@@ -545,7 +549,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // at ~140 px a frame); a slow drift in as they fade
       const wall = V(DOOR_L - 0.71, 0.72, OFFICE.wallZ);
       // (portrait: from left of the theatre, so it stays out of the tall frame)
-      const pos = G_CAM.pos[P ? 1 : 0].clone().add(V(DOOR_L, 0, 0)).add(G_CAM.drift.clone().multiplyScalar(easeInOutCubic(seg(t, a, b))));
+      const pos = G_CAM.pos[P ? 1 : 0].clone().add(V(DOOR_L + (P && G_LEFT_ON ? G_LEFT_P : 0), 0, 0)).add(G_CAM.drift.clone().multiplyScalar(easeInOutCubic(seg(t, a, b))));
       const tgt = P ? wall.clone().setY(0.75) : wall;
       return { pos, tgt, fov: G_CAM.fov[P ? 1 : 0], focus: pos.distanceTo(tgt), ap: 0.01 };
     }
