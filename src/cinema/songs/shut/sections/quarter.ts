@@ -61,6 +61,13 @@ const REVEAL = { on: typeof location === 'undefined' || new URLSearchParams(loca
 /** the cards come down over this long on "If"; a quarter go up from "believed" to "quarter"; the rest from "else" to "too" */
 const DOWN_DUR = 0.7;
 /**
+ * THE REVEAL'S WORDS WHOLE BEFORE THE CUT (sweep 10, round 9; `&sdrevealup=0` shows the before): everyone else's cards
+ * went up over "else" to "too" (0.88 s), so the last of SHUT IT / DOWN! rose only as the shot cut to the board
+ * (146.87): at 146.5 the words were still a speckle. They now go up over `dur` s from "else", and the words stand
+ * whole while "too" is sung.
+ */
+const REVEAL_UP = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrevealup') !== '0', dur: 0.5 };
+/**
  * with the floods off, a low moon over the east rim (A's shared light: B's cards and the concrete; and the people): low
  * so the cards held UP (facing it) catch its cool light while the ones down on the laps stay dark, and the quarter
  * reads as a quarter of the cards up, not a dim scatter
@@ -368,7 +375,7 @@ function upRamp(t: number, grid = false) {
   if (t < T.believed) return cards.holdersUp(0, T.if, DOWN_DUR, 1);
   // D's grid: the one seat in each block goes up (QUARTER_GRID); every card is down when the thresholds change
   if (t < T.else) return cards.holdersUp(QUARTER, T.believed, QUARTER_UP, 0, grid ? gridThr : undefined);
-  return cards.holdersUp(1, T.else, Math.max(0.3, T.too - T.else), QUARTER);
+  return cards.holdersUp(1, T.else, REVEAL_UP.on ? REVEAL_UP.dur : Math.max(0.3, T.too - T.else), QUARTER);
 }
 function standRamp(t: number) {
   if (t < T.else) return cards.standing(0, T.if, 0.8, 0.35);
