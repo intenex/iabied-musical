@@ -3,7 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import type { SectionCtx } from '../../../song.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { seg, smooth, clamp01, hit } from '../../../kit/anim.ts';
-import { ZineSheet, RansomWord, StampMark, Stamper, xerox, zineArt, contactShadow } from '../../../heroes/ft-chorus.ts';
+import { ZineSheet, RansomWord, StampMark, Stamper, xerox, zineArt, contactShadow, chorusTimes } from '../../../heroes/ft-chorus.ts';
 import { ftRedLine, PAGE } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { FT } from '../palette.ts';
@@ -305,6 +305,11 @@ export function aiSeed() {
   return { group: g, lines };
 }
 
+/** F8 and END, 16:9: the lamp's pool on the walnut all round the pad (x the page's DESK_APRON level; ft-page.ts
+ *  `deskPoolL`), so the last shot is no longer an island between black sides (sweep 10 round 8, critic 8's AAA gap 3).
+ *  It comes on with F8's cut (`lead` before the last tag line: final.ts CUT_LEAD). Before: `&poolwide=0` */
+const FINAL_POOL_L = { level: 0.6, lead: 0.08 };
+
 export class FinalSet {
   S!: ChorusSet;
   root = new THREE.Group();
@@ -329,7 +334,10 @@ export class FinalSet {
   static async create(ctx: SectionCtx) {
     const cin = ctx.cin;
     const F = new FinalSet();
-    F.S = await ChorusSet.create(cin, { seed: 3, pileBase: 300, stamps: [0.2] });
+    // 16:9: the lamp's pool on the walnut round the pad from F8's cut (the last stamp) to the end (FINAL_POOL_L)
+    const T = chorusTimes(ctx, 'final');
+    const poolFrom = (T.tags[1]?.t0 ?? T.end) - FINAL_POOL_L.lead;
+    F.S = await ChorusSet.create(cin, { seed: 3, pileBase: 300, stamps: [0.2], deskPoolL: (t) => (t >= poolFrom ? FINAL_POOL_L.level : 0) });
     F.root.add(F.S.root);
     // the poster on the glass, and its photocopy (red prints as black toner)
     F.posterA4 = drawPoster(1240, 1754, 'a4', { words: 6, seed: 11 });

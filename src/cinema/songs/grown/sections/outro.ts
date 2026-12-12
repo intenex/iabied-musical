@@ -37,6 +37,14 @@ const FB_T0 = 218.53;
 const FB_T1 = 225.87;
 /** fallback: the second "Nobody knows" (where the read-along goes quiet) */
 const FB_L2 = 223.3;
+/**
+ * 9:16, the second "Nobody knows" (sweep 10 round 8): the read-along's place (fraction of the frame's height). Every
+ * strike throws a typebar up from the basket below the print line, its rod down through the whole lower frame, so a
+ * caption anywhere under the page is crossed by one strike or another; above the page, on the dark over the platen,
+ * nothing crosses it. `?outrocap=0` = the old place under the page (0.78).
+ */
+const OUTRO_L2_PLACE_P = 0.1;
+const OUTRO_CAP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('outrocap') !== '0';
 /** the carriage returns this long after the first "Nobody knows" ends */
 const RETURN_AFTER = 0.55;
 /** the lamp goes out this long after the m. It was 0.2: the dark, the blue m alone, then held only the file's last five
@@ -276,7 +284,7 @@ const section: CinemaSection = {
     const lines = ctx.clock.linesIn('outro');
     const l2 = lines[1]?.words[0]?.t0 ?? FB_L2;
     if (t < l2 - 0.4) return { place: portrait ? 0.8 : 0.86, theme: 'night', scale: 1.08 };
-    if (t < tM - 0.4) return { place: portrait ? 0.78 : 0.79, theme: 'night', mode: 'quiet' };
+    if (t < tM - 0.4) return { place: portrait ? (OUTRO_CAP_ON ? OUTRO_L2_PLACE_P : 0.78) : 0.79, theme: 'night', mode: 'quiet' };
     return { place: portrait ? 0.78 : 0.79, theme: 'blue', scale: 1.9 };
   },
 

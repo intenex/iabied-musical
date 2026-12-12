@@ -21,6 +21,7 @@ import type { SectionCtx } from '../../song.ts';
  */
 export const DAY: LyricLook = {
   clearFirst: true,
+  noGap: true, // the kit: no frame of a swap shows the slip with neither line (196.60, 201.07, 204.43)
   voices: {
     lead: { font: 'serif', theme: 'washi' },
     spoken: { font: 'serif', theme: 'washi', scale: 0.82 },
@@ -31,6 +32,7 @@ export const DAY: LyricLook = {
 
 export const NIGHT_PRINT: LyricLook = {
   clearFirst: true,
+  noGap: true, // the kit: no frame of a swap shows the slip with neither line (196.60, 201.07, 204.43)
   voices: {
     lead: { font: 'serif', theme: 'washiNight' },
     spoken: { font: 'serif', theme: 'washiNight', scale: 0.82 },
