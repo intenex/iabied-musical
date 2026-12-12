@@ -4,6 +4,7 @@ import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcGauge, GAUGE, ROOM_SCALE } from '../../../heroes/pc-gauge.ts';
 import { defTimes, hookTimes, type DefT, type HookT } from './hook-time.ts';
 import { PcManual } from './def-manual.ts';
+import { flag10 } from '../look.ts';
 
 /**
  * THE SET for DEF, HOOK and FINAL (builder B): A's control room with THE
@@ -51,6 +52,27 @@ export const TWIN_WAKE = 0.75;
  *  on 10,000, so the final strikes it fresh from 10,000 */
 export const TWIN_HOOK_CREEP_TO = 10022;
 export const TWIN_HOOK_OFF = 0.05;
+
+/**
+ * The hook's door in 16:9 (def GAUGE 90.2-93, hook SAFE and RUN 96.9-100; sweep 10 round 8, `&door13=0` = before): the
+ * dead SPARK DISPLAY tube beside THE GAUGE was a flat black rectangle over the left half of the frame. Its glass now
+ * mirrors the hall's ceiling tubes (pc-room `CRT_GLASS`: the look) and takes a faint green on its near side while the
+ * SAFE lamp is lit. `glass` 0..1 how much of the mirror; `lamp` the SAFE lamp's colour in the glass (linear, × its
+ * level); `lampIn` / `lampOut` s its strike and its going out take
+ */
+export const DOOR_GLASS = { on: flag10('door13'), glass: 1, lamp: [0.2, 1, 0.45] as [number, number, number], lampIn: 0.25, lampOut: 0.15 };
+/** The SAFE lamp's green on the dead tube's glass, toned (sweep 10 round 8, second builder; `&green13=0` = before): at
+ *  full size the first values laid a saturated green wash over the glass's lower right, a flat gradient that read as a
+ *  tint laid on, not as dust lit by a lamp beside it. `gain` scales its level, `grey` how far its colour goes toward the
+ *  colour's own grey (0 = the lamp's pure green, 1 = no hue) */
+export const GLASS_GREEN = { on: flag10('green13'), gain: 0.45, grey: 0.4 };
+/** DOOR_GLASS.lamp as GLASS_GREEN tones it */
+export function doorGlassLamp(level: number): [number, number, number] {
+  const c = DOOR_GLASS.lamp;
+  if (!GLASS_GREEN.on) return c.map((v) => v * level) as [number, number, number];
+  const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return c.map((v) => (v + (y - v) * GLASS_GREEN.grey) * GLASS_GREEN.gain * level) as [number, number, number];
+}
 
 /** where the operating manual lies open on the desk (board x, desk s: 0 = by the board, 1 = the front edge) */
 export const MANUAL_AT = { x: -0.5, s: 0.5 };

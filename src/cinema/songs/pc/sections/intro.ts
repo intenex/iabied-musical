@@ -88,6 +88,10 @@ const CURSE_CRANE = { lead: 0.3, dur: 2.2, durP: 3.2 };
  *  Before, the sign lit on "Four things" and stood right over the tape with the same words for the whole line, and in
  *  9:16 the lit sign was cut by the frame's edge for the first two seconds of its crane */
 const SIGN_AFTER_LINE = { on: flag10('fix10'), after: 0.14, tapeGone: 0.06 };
+/** S6 (sweep 10 round 8; `&edge13=0` = before): until it strikes, the sign's cut letters are the face's own tone
+ *  (pc-room `curseSignLetters`). Unlit they were pale grey and readable, so through the crane (27.3-28.9) the sign said
+ *  the tape's words while the tape said them, cut by the top edge in 16:9 and by the right edge in 9:16 */
+const SIGN_DARK_UNTIL_STRUCK = flag10('edge13');
 /** when the sign strikes (s) */
 const signAt = (T: { things4: number; controlEnd: number }) => (SIGN_AFTER_LINE.on ? T.controlEnd + SIGN_AFTER_LINE.after : T.things4);
 /** S6: lamp-test step between the four lamps (s) */
@@ -142,10 +146,30 @@ function tubes(t: number) {
  *  a 6 Hz flicker, 0.55 ± 0.45 three times in 0.5 s, read 3.0 flashes a second in the frame's centre on the
  *  flashmeter, at the photosensitivity limit) */
 const BLEW_DIP = { low: 0.35, dur: 0.6 };
-const tubeDip = (t: number) => (t > T.blew && t < T.blew + BLEW_DIP.dur ? 1 - (1 - BLEW_DIP.low) * Math.sin((Math.PI * (t - T.blew)) / BLEW_DIP.dur) ** 2 : 1);
+/** "It blew up anyway" holds its dark (sweep 10 round 8; `&dark13=0` = before, the sag above): on "blew" the hall's
+ *  tubes fall to `low` of their light over `fall` s and STAY there to the cut into the curse panel (23.7), the even fill
+ *  goes to `fill` of the shot's, and the bulkhead emergency lamps come up to `amber` (pc-room `emergency`), so the dead
+ *  needles lie in a dim amber room: one state, held. Before, the room was back to its calm, even light 0.6 s after
+ *  "blew" and the line read as a flicker */
+const BLEW_HOLD = { on: flag10('dark13'), low: 0.14, fall: 0.4, fill: 0.5, amber: 0.7 };
+/** 16:9 only (sweep 10 round 8, second builder; `&dials13=0` = before): the needles shot's wide frame takes the board's
+ *  outer columns, which the key's pool (aimed at the middle) does not reach, so in the held dark the left column of dials
+ *  (FLOW, TEMP) went to black and read as a hole. While the dark holds, the key's cone opens from the shot's angle to
+ *  `angle` (rad) as it falls, so its last light still reaches the outer dials; `fill` replaces BLEW_HOLD.fill (raising the
+ *  even fill alone did not reach them: 0.75 left FLOW black). 9:16's narrow frame keeps the shot's own */
+const BLEW_WIDE_L = { on: flag10('dials13'), angle: 1.0, fill: 0.5 };
+/** 0 until "blew", 1 once the room is down, 0 again from the cut out of the needles shot */
+const blewHeld = (t: number) => (BLEW_HOLD.on && t > T.blew && t < T.curses4 - CUT_LEAD ? minJerk(Math.min(1, (t - T.blew) / BLEW_HOLD.fall)) : 0);
+const tubeDip = (t: number) =>
+  BLEW_HOLD.on
+    ? 1 - (1 - BLEW_HOLD.low) * blewHeld(t)
+    : t > T.blew && t < T.blew + BLEW_DIP.dur
+      ? 1 - (1 - BLEW_DIP.low) * Math.sin((Math.PI * (t - T.blew)) / BLEW_DIP.dur) ** 2
+      : 1;
 
 /** the room's state at t (shared by every shot so the room is continuous across cuts) */
-function state(t: number): RoomState {
+function state(t: number, portrait = false): RoomState {
+  const holdFill = BLEW_WIDE_L.on && !portrait ? BLEW_WIDE_L.fill : BLEW_HOLD.fill;
   const boardOn = minJerk(Math.min(1, Math.max(0, (t - BOARD_ON) / BOARD_RISE)));
   // "It blew up anyway": every needle drops, lamps die, the tubes stutter once
   const drop = t < T.blew ? 0 : Math.min(1, (t - T.blew) / NEEDLE_FALL);
@@ -173,7 +197,8 @@ function state(t: number): RoomState {
   const wide = hall && HALL_WIDE.on;
   return {
     pools: hall ? (wide ? HALL_WIDE.pools : HALL_POOLS) : 0,
-    fill: wide ? HALL_WIDE.fill : SHOT_LIGHT[shotAt(t).id].fill,
+    fill: (wide ? HALL_WIDE.fill : SHOT_LIGHT[shotAt(t).id].fill) * (1 - (1 - holdFill) * blewHeld(t)),
+    emergency: BLEW_HOLD.amber * blewHeld(t),
     ceilingGlow: wide ? HALL_WIDE.ceiling : CEILING_GLOW,
     roomEnv: true,
     tubes: (i, tb) => tubesFn(i, tb) * dip * (wide && tb.row === 1 ? HALL_WIDE.back : 1),
@@ -182,6 +207,7 @@ function state(t: number): RoomState {
     reactor: { lamps: [0, 1, 2, 3].map(testK), power: t < T.blew ? 1 : 0.5 },
     ai: { slide, stamp },
     curseSign: t > signAt(T) ? Math.min(1, (t - signAt(T)) / 0.18) * (0.92 + 0.08 * Math.sin(t * 90)) : 0,
+    curseSignLetters: SIGN_DARK_UNTIL_STRUCK ? 0 : 1,
     crt: { power: 0.6 + 0.4 * boardOn },
     // THE GAUGE is bolted in unpowered until the def: its lamp off too (no hot spot on the enamel under UNIT 4)
     gaugeLight: 0,
@@ -260,7 +286,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const shot = shotAt(sub.frameT);
     const u = (t - shot.t0) / Math.max(0.01, Math.min(shot.t1, 40) - shot.t0);
-    room.update(t, state(t));
+    room.update(t, state(t, ctx.cin.camera.aspect < 1));
     gauge.update(t);
     cal.update(t, T.sixth - TEAR_LEAD);
     dust.update(t, shot.id === 'hall' ? HALL_DUST * (1 - Math.min(1, Math.max(0, (TUBE_START + 3 - t) / 3))) : 0);
@@ -390,7 +416,8 @@ const section: CinemaSection = {
     }
     // the shot's light: a pool from the fixture over its subject (fixed in the room, not on the camera)
     const L = SHOT_LIGHT[shot.id];
-    if (L.lux > 0) key.set(subject(shot.id), L.lux * tubeDip(t), { angle: L.angle, from: L.from && new THREE.Vector3(...L.from), shadow: L.shadow });
+    const keyAngle = BLEW_WIDE_L.on && !portrait && shot.id === 'needles' ? L.angle + (BLEW_WIDE_L.angle - L.angle) * blewHeld(t) : L.angle;
+    if (L.lux > 0) key.set(subject(shot.id), L.lux * tubeDip(t), { angle: keyAngle, from: L.from && new THREE.Vector3(...L.from), shadow: L.shadow });
     else key.off();
     cin.shot(pos, target, { fov, aperture, focus });
   },
