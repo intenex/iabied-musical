@@ -272,7 +272,12 @@ function layout(o: Required<Pick<CrowdOpts, 'seed' | 'blocks' | 'pitch'>> & { cl
  *             sky; `?mncity=0` shows that)
  */
 export const CITY = {
-  WALL: { sky: [0.072, 0.072, 0.108] as [number, number, number], upper: 70, street: 0.17, streetFall: 15, spill: 0.07 },
+  /** sweep 10 round 8 (second builder): the rooms' light on their own sills and the wall round them `spill` 0.16 (0.07),
+   *  and the street's sodium on the lowest floors `street` 0.26 (0.17), falling off up the wall over the same
+   *  `streetFall`; `?mnsill=0` shows the old values */
+  WALL: typeof location !== 'undefined' && location.search.includes('mnsill=0')
+    ? { sky: [0.072, 0.072, 0.108] as [number, number, number], upper: 70, street: 0.17, streetFall: 15, spill: 0.07 }
+    : { sky: [0.072, 0.072, 0.108] as [number, number, number], upper: 70, street: 0.26, streetFall: 15, spill: 0.16 },
   RELIEF: { recess: 0.16, ledge: 1, sill: 1, coping: 0.55, arris: 0.4 },
   ROOF: { plantMax: 3, acMax: 4, tankShare: 0.4, crownH: 58, masts: 9 },
   AVIATION: { color: '#ff2a1c', period: 2.4, on: 0.32, strength: 1.4 },
