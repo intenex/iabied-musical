@@ -155,6 +155,8 @@ Files:
 
 Other heroes used: B's `heroes/pieces.ts` (the ape, the gods' pieces, the AI piece), C's `heroes/cards.ts` (the gold-ringed `Hand('ape')`), E's `heroes/lightplayer.ts` (the new player; it has no hands and its arms rest), and `heroes/ay-aimove.ts` (the AI's ruled light: brackets, tethers from its brain, the planned route, pick-and-place, the strike). Words: `copy.ts` → `TABLE` (the board and the plates), `INTRO`, `SHARED.endCard`.
 
+- **The first reveal's light, 2.6 to the ring of candles (`?firstlight=0` shows the before).** `FIRST_LIGHT` in `sections/intro.ts`: a warm pool from the ape-god's seat toward the board (`pos`, `range`, `power`), up over [`from`, `full`] s, down over `fade` s after "game", so the board's rim and tiles read under the first lyric instead of black.
+
 | time (s) | shot | on screen | lyric | file · function | copy group | key constants |
 |---|---|---|---|---|---|---|
 | 0–1.5 | 1 spark | black; the ape-god's single candle catches | (organ) | intro.ts · `camera` ('crane' start), `update` (`apeSeat`) | (none) | `SPARK_AT` |
