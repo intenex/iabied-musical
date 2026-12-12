@@ -161,7 +161,9 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F1: { l: 0.86, p: 0.8 },
   F2: { l: 0.9, p: 0.86 },
   F3: { l: 0.88, p: 0.84 },
-  F4: { l: 0.15, p: 0.14 },
+  // F4 (round 8; the critic's defect 4): low, where F3's line before it and F5's after it are, as ch1's and ch2's are
+  // since round 4. At the top (`F4_LINE_TOP`) "THAT I DON'T NEED" jumped up for 1.2 s and back, in 9:16 beside the RUN clock
+  F4: { l: 0.88, p: 0.84 },
   F5: { l: 0.86, p: 0.84 },
   F6: { l: 0.86, p: 0.84 },
   F6b: { l: 0.86, p: 0.84 },
@@ -169,6 +171,21 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F8a: { l: 0.88, p: 0.84 },
   F8b: { l: 0.86, p: 0.82 },
 };
+
+/** F4's read-along as it was before round 8: at the top of the frame. `&need10=0` on the studio URL shows it */
+const F4_LINE_TOP = { l: 0.15, p: 0.14 };
+/** F4 in 9:16: the low line lies on the bell's pale rack door, so the foot of the frame is filtered under it (footND:
+ *  clear above `from`, `alpha` dark from `full` down; the bell and its green lamp stay above it). 16:9 needs none:
+ *  its line is on the dark hall right of the door */
+const F4_LINE_ND = { from: 0.7, full: 0.8, alpha: 0.6 };
+let needQ: boolean | undefined;
+function needLow() {
+  if (needQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    needQ = !(q && q.get('need10') === '0');
+  }
+  return needQ;
+}
 
 // ---------------------------------------------------------------- shots
 type Shot = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F6b' | 'F7' | 'F8a' | 'F8b';
@@ -466,6 +483,7 @@ const section: CinemaSection = {
     const inHall = shot !== 'F7' && shot !== 'F8a';
     if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
     if (shot === 'F5' && skyOn()) footND(cin, cin.portrait ? F5_SKY.nd.p : F5_SKY.nd.l);
+    if (shot === 'F4' && cin.portrait && needLow()) footND(cin, F4_LINE_ND);
     if (shot === 'F7') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report', { y: cin.portrait ? REPORT_CAP_Y.p : REPORT_CAP_Y.l });
   },
@@ -477,7 +495,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
-    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    const shot = shotAt(st.T, t);
+    const lp = shot === 'F4' && !needLow() ? F4_LINE_TOP : LYRIC_PLACE[shot];
     // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
     return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
   },
