@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../cinema.ts';
-import { fitText, drawFitted, withoutTextAudit as withoutAudit, type FitOptions, type FitBox } from '../kit/fit.ts';
+import { fitText, drawFitted, withoutTextAudit as withoutAudit, type FitOptions, type FitBox, type FitResult } from '../kit/fit.ts';
 import { hash, noise1 } from '../kit/anim.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { AL } from '../songs/alarm/palette.ts';
@@ -660,6 +660,19 @@ export interface CardSpec {
   noMonogram?: boolean;
   /** keep this fraction of the card's height clear at the bottom (for the lyric card), 0..0.4 */
   reserve?: number;
+  /** 'fact': the main text lit word by word (a card that is its own read-along); absent = all of it at full strength */
+  lit?: CardLit;
+}
+/**
+ * (sweep 10, round 8) A card's main text as its own read-along. `dim`: how strong a word not yet spoken is (0..1 of
+ * the cream). `levels`: one 0..1 per word of the text, in order (0 = dim, 1 = full); used when their count is the
+ * text's word count. Otherwise `sweep` (0..1): that share of the text's characters is lit, from the first on, with a
+ * soft edge (a language whose card isn't the spoken line word for word). Quantise both: the card redraws when they change.
+ */
+export interface CardLit {
+  dim: number;
+  levels?: number[];
+  sweep?: number;
 }
 
 const CREAM = '#ECE6D6';
@@ -791,6 +804,45 @@ interface StackItem {
   fit: Omit<FitOptions, 'id'>;
   color?: string;
   rule?: boolean;
+  lit?: CardLit;
+}
+
+/** the soft edge of a CardLit sweep, in characters */
+const LIT_EDGE = 2;
+/** a fitted block drawn word by word (or character by character), each at its own strength (CardLit) */
+function drawLit(c: CanvasRenderingContext2D, r: FitResult, lit: CardLit) {
+  const a0 = c.globalAlpha;
+  // drawFitted sets the block's font and tracking on the context and reports the lines to the text audit; at alpha 0 it
+  // paints nothing
+  c.globalAlpha = 0;
+  drawFitted(c, r);
+  const align = c.textAlign;
+  const base = c.textBaseline;
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  const words = r.lines.reduce((n, l) => n + l.text.split(/ +/).filter(Boolean).length, 0);
+  const chars = r.lines.reduce((n, l) => n + Array.from(l.text.replace(/ /g, '')).length, 0);
+  const byWord = !!lit.levels && lit.levels.length === words;
+  let k = 0;
+  withoutAudit(() => {
+    for (const l of r.lines) {
+      const x0 = l.x + (c.measureText(l.text).actualBoundingBoxLeft ?? 0);
+      const parts = byWord ? l.text.split(/( +)/) : Array.from(l.text);
+      let pre = '';
+      for (const part of parts) {
+        if (part.trim()) {
+          const lv = byWord ? lit.levels![k] : Math.min(1, Math.max(0, ((lit.sweep ?? 1) * (chars + LIT_EDGE) - k) / LIT_EDGE));
+          c.globalAlpha = a0 * (lit.dim + (1 - lit.dim) * lv);
+          c.fillText(part, x0 + c.measureText(pre + part).width - c.measureText(part).width, l.y);
+          k++;
+        }
+        pre += part;
+      }
+    }
+  });
+  c.globalAlpha = a0;
+  c.textAlign = align;
+  c.textBaseline = base;
 }
 
 /** lay a vertical stack of text blocks into a box, each in a share of the height */
@@ -833,7 +885,8 @@ function drawStack(c: CanvasRenderingContext2D, box: FitBox, items: StackItem[],
         }
       }
       c.fillStyle = it.color ?? CREAM;
-      drawFitted(c, r);
+      if (it.lit) drawLit(c, r, it.lit);
+      else drawFitted(c, r);
     }
     y += hh;
   });
@@ -877,7 +930,7 @@ export function drawCard(c: CanvasRenderingContext2D, w: number, h: number, spec
     case 'fact': {
       drawStack(c, box, [
         ...(spec.kicker ? [{ text: spec.kicker, weight: 0.7, fit: caps(48 * S, 700, { tracking: 0.24 }) }, { text: '', weight: 0.3, fit: caps(10), rule: true }] : []),
-        { text: spec.text ?? '', weight: 4, fit: serif(104 * S, false, 520, { tracking: 0.02, lineHeight: 1.16, maxLines: portrait ? 8 : 4 }) },
+        { text: spec.text ?? '', weight: 4, fit: serif(104 * S, false, 520, { tracking: 0.02, lineHeight: 1.16, maxLines: portrait ? 8 : 4 }), lit: spec.lit },
         ...(spec.sub ? [{ text: spec.sub, weight: 0.9, fit: serif(56 * S, true, 400) }] : []),
         ...(spec.foot ? [{ text: spec.foot, weight: 0.6, fit: serif(40 * S, true, 400) }] : []),
       ], id);

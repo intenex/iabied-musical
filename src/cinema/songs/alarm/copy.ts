@@ -49,9 +49,11 @@ export const SHARED = {
       { n: 'REEL 4', year: 'TODAY', title: 'THE PEOPLE BUILDING AI' },
     ],
   },
-  /** the premise, the most important card in the film (intro, 7.48–11.70; src: book: AI executives say about one in five) */
+  /** the premise, the most important card in the film (intro, 7.48–11.70; src: book: AI executives say about one in five).
+   *  (sweep 10, round 8) `card` is the spoken line from "the" on, word for word: its words light as he speaks them, each
+   *  keyed by its letters to the line's word (sections/intro.ts THESIS). Change a word here and it no longer lights by word */
   premise: {
-    card: 'THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.',
+    card: 'THE VERY PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.',
     teeny: '(A TEENY ONE.)',
   },
   /**
