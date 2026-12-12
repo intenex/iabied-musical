@@ -325,7 +325,7 @@ export const D_BR = {
       ['OR A SWARM', 'panels wrapped around the sun'],
     ] as [string, string][],
     /** on "dark", over the three black sheets (the book's sentence, Ch. 9) */
-    black: 'ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK.',
+    black: 'ONE WAY OR ANOTHER, THE\u00a0WORLD\u00a0FADES\u00a0TO\u00a0BLACK.',
   },
   /** F · THE NIGHT PRINT ("Probes to every star" ×3): after Hiroshige's fireworks over the river */
   night: {

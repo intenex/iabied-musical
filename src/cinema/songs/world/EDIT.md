@@ -491,3 +491,7 @@ npx tsx render/frames.ts --video world-3d --at 22.0,98.0,137.0,205.0,246.0 --w 1
 - br: the ink reads as a dimming rather than a visible flood (D). (The merge's ghosted borders: slowed to 0.94 s, `MERGE`.)
 - bd: a foreground prop on the desk (brass dividers) for depth in B1/B5; the seals are small in the wide B5 (E).
 - ~~v2: the label IN THERE: THE AI THAT ESCAPED ITS LAB breaks with LAB alone on its second line (62.5).~~ Fixed: two balanced lines in `copy.ts`.
+
+### Round 8 (sweep 10)
+- **The Coda's tags are paper label slips** (`TAG_PAPER` in `sections/outro-coda.ts`, `paperTag()`; `?wdtags=0` shows the old blue mono chips): cream paper, the cartouche's serif caps, a double keyline (wd-print `slip()`), wiped open from the leader's side. `size` per aspect (16:9 30, 9:16 40 design px); `tag1Port` sets THE STORY YOU JUST HEARD in 9:16 in two rows at 34, on a 12 px leader, so it stays to the right of the road (check 276 in 9:16; if the box flips left it lies across the road). Ring and leader colour: `lead`.
+- **The triptych's verdict in 9:16 breaks after "ANOTHER,"**: `D_BR.triptych.black` joins THE WORLD FADES TO BLACK. with non-breaking spaces (` `; the i18n lookup treats them as spaces). It used to leave "BLACK." alone on the second row (207.5-210.2).
