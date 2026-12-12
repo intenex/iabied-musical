@@ -448,8 +448,8 @@ export async function pace(slot: string): Promise<void> {
       return;
     }
     // a long job that has waited its time behind short checks takes a turn (one long job at a time)
-    // (only when every short check's process knows to wait a turn out: never two rendering where the cap says one)
-    if (live[rank].bulk && st.cap > 0 && Date.now() - t0 > cfg.turnAfterS * 1000 && live.every((s) => s.bulk || s.turns) && !turn() && lock()) {
+    // (only when every other browser's process knows to wait a turn out: never two rendering where the cap says one)
+    if (live[rank].bulk && st.cap > 0 && Date.now() - t0 > cfg.turnAfterS * 1000 && live.every((s) => s.file === slot || s.turns) && !turn() && lock()) {
       try {
         if (!turn()) writeFileSync(TURN, JSON.stringify({ slot, until: Date.now() + cfg.turnS * 1000 }));
       } finally {
