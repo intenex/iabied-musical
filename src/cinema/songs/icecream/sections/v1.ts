@@ -128,12 +128,14 @@ const TOWN_CLOUDS = 0.0;
 const DIVE_TOWN_AP = 0.6;
 /** THE TOWN AS A MINIATURE (sweep 10 round 8; `&mini=0` shows the before). The store shot is a model on a table: a
  *  real tilt-shift: the focus on the roof's front edge, over the awning (`fy` m up, `fz` m in z: the sign and the shop
- *  front stay sharp), the aperture `ap` (m; `apP` in 9:16, whose camera stands higher; there the focus sits a little further back, `fzP`, so the roof's
- *  SUPERMARKET is as crisp as in 16:9: at apP 2.6 it went soft) wide enough that the near bays
+ *  front stay sharp), the aperture `ap` (m; `apP` in 9:16, whose camera stands higher; there the focus sits on the roof's
+ *  sign, `fzP` -6, between SUPERMARKET (z -9.5) and the shop front (z 6), so the sign is crisp and the awning still reads:
+ *  at apP 2.6 the sign went soft, at fzP -1 it was a touch soft at full size; the third builder's pair is
+ *  `out/review/mv10/05/r8/mini3_0028.700_9x16_left-before.jpg`) wide enough that the near bays
  *  and the far houses go soft as a macro lens sees a model. At ap 2 the sign itself goes soft. Look-dev:
  *  `&mini=ap:1.2,apP:2,fy:5,fz:2`. */
 const MINI_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mini');
-const MINI = { on: MINI_Q !== '0', ap: 1.5, apP: 1.9, fy: 5, fz: 2, fzP: -1 };
+const MINI = { on: MINI_Q !== '0', ap: 1.5, apP: 1.9, fy: 5, fz: 2, fzP: -6 };
 if (MINI_Q && MINI_Q !== '0' && MINI_Q !== '1')
   for (const kv of MINI_Q.split(',')) {
     const [k, v] = kv.split(':');
