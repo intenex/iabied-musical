@@ -302,17 +302,19 @@ function camAt(t: number, portrait: boolean): Cam {
 const NAB_SINK = 2.6;
 /**
  * The hero's name (sweep 10 round 8): the film's tag (copy.ts V1.hero.tag) on the triangle while it holds, so "here's
- * the hero" has a name. `at`: the ring's point on the triangle, in its own frame (16:9 its upper right corner, 9:16 its
- * lower apex: the triangle spans the phone's width); `dx`/`dy`: the leader's end from the ring (px); `r`: the ring (px);
- * `in`: seconds after "hero" the tag comes up (the triangle has formed by then), over `fade` s; it holds to the cut.
+ * the hero" has a name. `at`: the ring's point on the triangle, in its own frame (its lower apex in both aspects, beside
+ * "hero:"); `fx`/`fy`: where the chip stands, fixed in the frame (fractions of width and height), so it holds still
+ * while the ring rides the sinking apex on its leader; `r`: the ring (px);
+ * `in`: seconds after "hero" the tag comes up (negative: with the word, as the triangle forms), over `fade` s;
+ * it holds to the cut, so it is up about a second.
  * `?nudgetag=0` shows the shot without it.
  */
 const HERO_TAG = {
-  in: 0.32,
-  fade: 0.18,
+  in: -0.2,
+  fade: 0.25,
   r: 7,
-  l: { at: new THREE.Vector3(1.6, 0.88, 0.2), dx: 120, dy: -46 },
-  p: { at: new THREE.Vector3(0, -1.84, 0.2), dx: 70, dy: 96 },
+  l: { at: new THREE.Vector3(0, -1.84, 0.2), fx: 0.6, fy: 0.885 },
+  p: { at: new THREE.Vector3(0, -1.84, 0.2), fx: 0.62, fy: 0.76 },
 };
 const HERO_TAG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('nudgetag') !== '0';
 
@@ -672,7 +674,7 @@ const section: CinemaSection = {
       at.add(OUT).add(new THREE.Vector3(0, 0.1 - NAB_SINK * easeInOutCubic(seg(t, Wt.hero, T1 + 0.15)), 1.4));
       const sp = cin.project(at);
       const a = smooth(seg(t, Wt.hero + HERO_TAG.in, Wt.hero + HERO_TAG.in + HERO_TAG.fade));
-      if (sp.visible) callout(c, sp.x, sp.y, HERO_TAG.r, sp.x + L.dx, sp.y + L.dy, V1.hero.tag, '', a, HUD.bone, tagK(cin.portrait));
+      if (sp.visible) callout(c, sp.x, sp.y, HERO_TAG.r, cin.W * L.fx, cin.H * L.fy, V1.hero.tag, '', a, HUD.bone, tagK(cin.portrait));
     }
   },
 };

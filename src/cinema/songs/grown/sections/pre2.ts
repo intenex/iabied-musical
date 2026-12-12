@@ -78,7 +78,7 @@ const GRADE = { bloom: 0.26, vignette: 0.45, grain: 0.07 };
  * squeezed in x toward `x`) so the stack fits the tall frame. Sweep 10 round 8: 1.6 left the front window in the middle
  * third with its replies about 14 px tall; `pull` 1.15 lets it span the phone's width. `?chatclose=0` = the old 1.6.
  */
-const CHAT_PORTRAIT = { pull: 1.15, pullBefore: 1.6, x: 0.35, lift: 0.55 };
+const CHAT_PORTRAIT = { pull: 1.25, pullBefore: 1.6, x: 0.35, lift: 0.55, slide: 0.36 };
 const CHAT_CLOSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chatclose') !== '0';
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -847,6 +847,8 @@ const section: CinemaSection = {
         if (CHAT_CLOSE_ON) {
           cam.y -= CHAT_PORTRAIT.lift;
           tgt.y -= CHAT_PORTRAIT.lift;
+          cam.x -= CHAT_PORTRAIT.slide;
+          tgt.x -= CHAT_PORTRAIT.slide;
         }
       }
       fov = 36;
