@@ -158,6 +158,9 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 ### Look: the pencil in 16:9's pool (sweep 10, round 8, third stretch; `heroes/ft-page.ts`)
 - **`PENCIL_POOL`** (before: `&pencilpool=0`): where 16:9's desk pool is on (`deskPoolL`), the desk pencil takes an emissive term (the pool's level x `gain`, in `color`), so it reads as a dark green pencil on the lit walnut, not a black bar across the ruler. Only v2's S6-S8 in 16:9 have both a pool and the pencil (the final's page has no props).
 
+### Look: PRE's wrench as forged steel (sweep 10, round 8, third stretch; `heroes/ft-gap.ts`; critic 8's AAA gap 5)
+- **`FORGED`** (above `buildWrench`; before: `&forged=0`): `buildWrench({ forged: true })` (PRE only; v2's wrench in space stays chrome) is a satin steel (`color`, `roughness`) with a seeded forging mottle and the size stamped into the shank. The stamp's words are `FT_GAP.wrenchStamp` in copy.ts (ja, zh-Hans in the tables), fitted with `fitText`; the canvas is drawn turned half round because the wrench lies turned π on the page.
+
 ### Cuts: no shot under half a second (sweep 10, round 3; critic 3's defects 4 and 7)
 - **v2's patch closes** (`v2.ts`): a row's close on its mission patch runs from the line's start to just before its card flips. `PATCH_MIN` (0.4 s): a close shorter than that is dropped and the row opens on its wide (Viking's lasted 8 frames, 69.97-70.23). Every use goes through `patchEnd(T, i)` (the camera, the macro's aperture, the lyric band's theme).
 - **The final's rewind pages** (`final.ts`): `REWIND_FIRST_ON_CUT`: the first page (the lock page) lies on the stack when F3 cuts in (it slapped down three frames after the cut: an empty desk at 152.70-152.80). The later pages land on their beats (`REWIND_EVERY`).
