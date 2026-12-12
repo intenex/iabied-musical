@@ -122,6 +122,8 @@ The film's idea is carried by words spelled in cards, and four of them could not
 
 **9:16's chorus 2 echo** (105.07-106.43; `sections/chorus2.ts › ECHO_FACE_P`; `&sdecho2p=0` shows the before): the phone takes chorus 1's 9:16 echo, the north-west pylon looking toward the far stand's centre (`k`, `y`), so SHUT / IT / DOWN! stands in frame for "(Shut it down!)" instead of a grey bowl.
 
+**16:9's seat in the crowd, chorus 2's letter and ring** (about 114.2-118.87; `sections/chorus2.ts › RING_EYE`; `&sdeye=0` shows the before): the lens in the crowd seat stands `up` m higher than `b-cam › crowdShot` puts it (only in these two shots of chorus 2), so the heads two rows down sink to the frame's foot instead of standing as two dark shapes over the map at 118.5. The aim is unchanged.
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|

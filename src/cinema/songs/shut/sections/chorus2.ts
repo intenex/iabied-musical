@@ -177,6 +177,12 @@ const ECHO_FACE = { on: typeof location === 'undefined' || new URLSearchParams(l
  * north-west pylon, its look turned toward the far stand's centre by `k` at height `y` (chorus1 › ECHO_AIM_P), the same
  * drift as 16:9, so SHUT / IT / DOWN! stands whole in the narrow frame as the red runs round from it.
  */
+/**
+ * 16:9's seat in the crowd for the letter and the ring (114.9-118.87; sweep 10, round 8; `&sdeye=0` shows the before):
+ * the heads two rows down were two large dark shapes a third of the frame high over the map. The lens rises `up` m
+ * (a seated adult's eye), so they sink to shoulders along the frame's foot; the aim is the same.
+ */
+const RING_EYE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdeye') !== '0', up: 0.25 };
 const ECHO_FACE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdecho2p') !== '0', k: 0.75, y: 6 };
 
 const section: CinemaSection = {
@@ -284,6 +290,7 @@ const section: CinemaSection = {
         } else {
           const fov = LETTER_FOV * (1.04 - 0.04 * ease(u));
           const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov, LETTER_HEADROOM);
+          if (RING_EYE.on) c.pos.y += RING_EYE.up;
           cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
           crowd = c;
           near = 0.05;
@@ -303,6 +310,7 @@ const section: CinemaSection = {
         // jump, the polish pass): the same lens, now easing toward the island as the map comes back
         const fov = LETTER_FOV * (1.0 - RING_PUSH.zoom * ease(u));
         const c = crowdShot(FAR_C, lerp3(cards.regionCentre(R.far), islandPoint(R, false), RING_PUSH.toIsland * ease(u)), fov, LETTER_HEADROOM);
+        if (RING_EYE.on) c.pos.y += RING_EYE.up;
         cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
         crowd = c;
         near = 0.05;
