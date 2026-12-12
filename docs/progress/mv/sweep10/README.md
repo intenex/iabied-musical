@@ -49,6 +49,8 @@ The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/
 
 **Wave 14 (12:57):** the lyric kit again at `23ec6838c` (gated `ac13887e1`: `echoWholeByFirst`, on in No. 09's final; `repeatSamePlace`, on in no film; option off = 0 frames differ in Nos. 09, 11, 18, 01, 03, 08) as `f2f6acd8f`. No. 09's unstarted lines (530, 639) take the union: `09-f2f6acd8.txt` widens 153.80-156.07 to 153.13-158.17 (164.00-171.10 already held 166.03-166.33). Looks for No. 09: `18e4e58e0`.
 
+**Wave 15 (13:07):** No. 13 a fourth time at `0e9346169` (gated `fdaff92d2`: the rewind on the set, F3 152.70-156.20, both aspects) as `12a7dd17f`. Its English full render (line 498, at `f2f6acd8f`) had started at 13:04, so **649 `13 en` is a second full render at `12a7dd17f`** (not a patch: a `13-<sha8>.txt` would also turn No. 13's ja/zh-Hans line, which needs the whole film for the walnut, into a patch). 650-668 `ja zh-Hans` for every film at `12a7dd17f` (630-648 commented `# moved`).
+
 ## 2026-12-12 06:10 UTC, round 8 (landing: see the entry above)
 
 The user reopened the pass: every music video as perfect as possible, the whole Fable week (7% used at the start, all models 20%; the week ends 2026-12-12 16:00 UTC) on the highest-leverage work only. Rules and plan: [round8.md](round8.md). From 06:10 UTC: 19 read-only Fable critics on the released masters (`out/review/mv10/critic8/NN.md`), then one Fable builder per film from its critic's "The run" (branches `mv9-NN`, records `NN.md` under a "Round 8" heading), second runs with what is left, and an Opus lander. Nothing of round 8 is merged until a lander's entry appears above this one. If the session died: land each record's `Gated head:` newer than main with `out/queue/merge.sh`, queue lines after 495.
