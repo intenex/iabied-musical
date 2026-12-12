@@ -204,6 +204,22 @@ export interface LyricLook {
    */
   arriveOnCut?: number[];
   /**
+   * `wholeByFirst` for backing echoes: an echo that arrives with less than 0.25 s before its first word (held to its
+   * shot's cut) fades in over the time left, with no rise and no entrance sweep, or is whole at once. Without it the
+   * sweep's light line ran under words still rising in, an underline alone for a few frames (No. 09's final,
+   * "(Do that!)", 154.12-154.4, round 8). Lead lines keep `wholeByFirst`. Opt-in; off by default, and then nothing
+   * changes.
+   */
+  echoWholeByFirst?: boolean;
+  /**
+   * with `repeatInPlace`: a repeat counts as one only where the look keeps both copies in one place (place, x, theme,
+   * font, scale at each copy's first word). A cut that moves the read-along between the copies then makes an ordinary
+   * hand-off. Without it, the older copy's leave at that cut (PLACE_HOLD) fell before its cross-fade's start and the copy
+   * was not drawn at all for its whole life (No. 09's chorus 2 in 9:16, 75.0-77.0; its final, 151.7-154.1). Opt-in; off
+   * by default, and then nothing changes (No. 01 in 9:16 has repeats across a move at 60.4, 124.3, 199.9 and keeps them).
+   */
+  repeatSamePlace?: boolean;
+  /**
    * the soft scrim's strength, 0..1 (default 1): the pale pad the paper themes lay behind dark ink, the dark one the night
    * themes lay behind light type. For a shot whose own ground already carries the words (dark ink on pale sand or sky:
    * No. 08's "Fifteen-nineteen." at 8.0-9.3 in 9:16, No. 01's board lines), where the pad reads as a pale oval; 0 drops
@@ -323,6 +339,9 @@ const WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParam
 const ECHO_HOLDS_SWAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoholdsswap') === '1';
 /** QA: `?nogap=1` turns `LyricLook.noGap` on for every look of the page */
 const NO_GAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nogap') === '1';
+/** QA: `?repeatsameplace=1` / `?echowholebyfirst=1` turn `LyricLook.repeatSamePlace` / `echoWholeByFirst` on for every look */
+const REPEAT_SAME_PLACE_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('repeatsameplace') === '1';
+const ECHO_WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echowholebyfirst') === '1';
 /** QA: `?lyricscrim=0.4` is `LyricLook.scrim` for every look of the page that sets none (1, the kit's own, without it) */
 const SCRIM_ALL = (() => {
   const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lyricscrim') : null;
@@ -736,8 +755,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const lastStart = Math.max(...all.map(startOf));
   // repeatInPlace: does lead n repeat lead o (the one before it) word for word, both styled by this call, arriving while o is up?
   const wordsOf = (l: TimedLine) => l.words.map((w) => w.text).join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // (repeatSamePlace, opt-in, round 8's second stretch: and only where the look keeps the two copies in one place. A cut that moves the
+  // read-along between them, as No. 09's chorus 2 in 9:16 and its final, isn't a repeat in place: the older copy's
+  // PLACE_HOLD leave then fell before its cross-fade's start, and it wasn't drawn at all for its whole life, 75.0-77.0)
   const repeats = (o: TimedLine | undefined, n: TimedLine | undefined) =>
-    !!o && !!n && (!only || (only(o) && only(n))) && windowOf(n, undefined).appear < windowOf(o, n).vanish && wordsOf(o) === wordsOf(n);
+    !!o && !!n && (!only || (only(o) && only(n))) && windowOf(n, undefined).appear < windowOf(o, n).vanish && wordsOf(o) === wordsOf(n) &&
+    (!(look.repeatSamePlace || REPEAT_SAME_PLACE_ALL) || !look.at || sameAnchor(anchorAt(o, startOf(o)), anchorAt(n, startOf(n))));
   // clearFirst, a hand-off from a panel to a different look (No. 19's linen tape to the choir's banderole, 160.77, 194.6):
   // lead i follows lead i - 1, both styled by this call, the older on a panel, the newer in another theme. The older line
   // doesn't rise or hand its ground on: its panel goes with its words, where it is, and the newer line arrives once it has
@@ -969,7 +992,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (!look.at || t < w.appear - STACK_LEAD - 0.05 || t > w.vanish + SLIP_SETTLE + 0.05) return;
     const h = holdOf(l, w);
     if (arrive && h.appear !== undefined && h.appear > w.appear) Object.assign(w, { appear: h.appear, held: true });
-    if (leave && h.vanish !== undefined && h.vanish < w.vanish) w.vanish = Math.max(w.end, h.vanish);
+    if (leave && h.vanish !== undefined && h.vanish < w.vanish) {
+      w.vanish = Math.max(w.end, h.vanish);
+      // repeatSamePlace (opt-in): a repeat's older copy whose cross-fade would start after this leave fades out as any
+      // line does, by the leave (its outFrom past its vanish hid it for its whole life: No. 09's final, 151.7-154.1)
+      if ((look.repeatSamePlace || REPEAT_SAME_PLACE_ALL) && w.outFrom !== undefined && w.outFrom >= w.vanish) w.outFrom = undefined;
+    }
   };
   // when lead i has gone, as `active` times it (its window, a swap's schedule, PLACE_HOLD's leave), whatever t is
   const goneAt = (i: number) => {
@@ -1154,6 +1182,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       }
       const left = d.w.first - d.w.appear;
       if (left < LATE.under) d.w = { ...d.w, inLate: left < LATE.min ? 0 : left };
+    }
+  // echoWholeByFirst (opt-in): the same for a backing echo that arrives late (held to its shot's cut): it fades in over
+  // the time left before its first word, with no rise and no entrance sweep, or is whole at once (LATE)
+  if (look.echoWholeByFirst || ECHO_WHOLE_BY_FIRST_ALL)
+    for (const b of backLays) {
+      if (b.w.inFor !== undefined || b.w.replaces !== undefined) continue;
+      const left = b.w.first - b.w.appear;
+      if (left < LATE.under) b.w = { ...b.w, inLate: left < LATE.min ? 0 : left };
     }
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows

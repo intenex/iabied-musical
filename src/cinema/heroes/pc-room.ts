@@ -241,7 +241,9 @@ export interface RoomState {
   levers?: PerIndex;
   estop?: { guard?: number; press?: number; lit?: number };
   off?: number;
-  crt?: { power?: number; gain?: number };
+  /** `glass` 0..1: the tube's glass mirrors the hall's ceiling tubes (CRT_GLASS; default 0: none), × the tubes' own
+   *  level. `glassLamp`: a lamp beside the tube tints the glass: its colour × level, and where it is (room x, y, z) */
+  crt?: { power?: number; gain?: number; glass?: number; glassLamp?: { color: [number, number, number]; at: [number, number, number] } };
   chart?: { pens?: number[]; scroll?: number; light?: number; inks?: string[]; key?: number };
   specimen?: number;
   gaugeLight?: number;
@@ -257,6 +259,9 @@ export interface RoomState {
   fill?: number;
   /** the illuminated sign over the curse panels (SHARED.curses.caption) lit 0..1 (default 0: readable, unlit) */
   curseSign?: number;
+  /** the unlit sign's letters: 1 (default) pale, readable under the room's light; 0 the face's own tone (SIGN_DARK), so
+   *  a sign that has not struck yet says nothing (the intro's crane, where the tape under it is saying the same words) */
+  curseSignLetters?: number;
   /** reflections from a probe of the hall itself (tubes, ceiling, walls) instead of the studio environment
    *  (default false): chrome and glossy enamel then mirror this room's tubes, not a studio's light boxes */
   roomEnv?: boolean;
@@ -394,11 +399,26 @@ export function softStrike(t: number, tStart: number, s: SoftStrike) {
   return u < s.hold ? Math.max(s.ping, on) : on;
 }
 
-export function mkCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/**
+ * The label plates' 2D canvases are drawn on the CPU (sweep 10 round 8; `&cpu13=0` = the before, GPU canvases), as the
+ * film's section art already is (e-art, build-art, def-manual, pc-core, pc-gauge: `willReadFrequently`). Chrome draws a
+ * 2D canvas on the GPU when it can, and on a shared, loaded GPU such a canvas can come back EMPTY: a cold page at 28.0 s
+ * (16:9) drew the reactor's curse panel with every name plate blank and a white smear across it (REACTOR, SPEED, NARROW
+ * MARGINS, FEEDS ITSELF: each plate's colour canvas empty, its normal map garbage), once in five fresh loads; the frame
+ * rendered again was whole (`out/review/mv10/14/r8/v/cold-crop-1-2.jpg`). A GPU canvas's pixels are not kept when Chrome
+ * drops its GPU context; a CPU canvas has none to drop. Every canvas that carries words asks for it (`mkCanvas`'s `cpu`):
+ * `plateCanvas`, `plateRelief`, the annunciator tiles, the meters' faces, the AI gauge bay, the WORSE stamp, the lit
+ * sign's three strips (round 8 second builder's stretch). Not the big painted surfaces (face, desk, floor, ceiling): every room canvas on the CPU (or No. 02's page-wide `andyet/canvas.ts`) took a cold page's first frame from
+ * about 10-20 s to 200 s; the plates alone cost about 10-25 s once per page load.
+ */
+const CPU_CANVAS = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cpu13') === '0');
+const CTX2D: CanvasRenderingContext2DSettings | undefined = CPU_CANVAS ? { willReadFrequently: true } : undefined;
+/** a 2D canvas; `cpu`: drawn on the CPU (the label plates, CPU_CANVAS) */
+export function mkCanvas(w: number, h: number, cpu = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement('canvas');
   cv.width = Math.max(2, Math.round(w));
   cv.height = Math.max(2, Math.round(h));
-  return [cv, cv.getContext('2d')!];
+  return [cv, cv.getContext('2d', cpu ? CTX2D : undefined)!];
 }
 export function mkTexture(cv: HTMLCanvasElement, srgb = true, repeat = false) {
   const t = new THREE.CanvasTexture(cv);
@@ -440,6 +460,9 @@ export function roomFontsReady() {
 export const PLATE = { bevel: 0.05, chamfer: 0.8, core: '#CFC7B2', coreAmt: 0.6, depth: 0.038, wall: 0.028, shade: 0.4, face: 0.36, fill: 0.85, rub: 0.12, screw: 0.11 };
 const PLATE_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plate10') === '0');
 /** sweep 10 round 4's defect fixes in this hero; `&fix11=0` on the studio URL shows the before */
+/** the curse sign's cut letters with no light behind them (state.curseSignLetters 0; sweep 10 round 8): a shade off the
+ *  face's own near-black, so the sign reads as a dark bar until it strikes */
+const SIGN_DARK = '#1b1917';
 const FIX11 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix11') === '0');
 /**
  * THE RED "WORSE" STAMP on the AI curse panel (intro S8, v1's first shot), in the panel's own metres from its top
@@ -458,7 +481,7 @@ interface PlateRelief {
 function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
   const W = Math.max(2, Math.round(wPx)), H = Math.max(2, Math.round(hPx));
   // the letters as a soft mask: the blur is the cut's sloped wall
-  const [mc, m] = mkCanvas(W, H);
+  const [mc, m] = mkCanvas(W, H, CPU_CANVAS);
   m.fillStyle = '#fff';
   m.fillRect(0, 0, W, H);
   m.filter = `blur(${Math.max(0.6, r.size * PLATE.wall).toFixed(2)}px)`;
@@ -475,8 +498,8 @@ function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
       edge[i] = Math.min(x + 0.5, y + 0.5, W - x - 0.5, H - y - 0.5);
       hgt[i] = Math.min(edge[i], B) * PLATE.chamfer - cut[i] * depth; // px
     }
-  const [nc, n] = mkCanvas(W, H);
-  const [oc, o] = mkCanvas(W, H);
+  const [nc, n] = mkCanvas(W, H, CPU_CANVAS);
+  const [oc, o] = mkCanvas(W, H, CPU_CANVAS);
   const ni = n.createImageData(W, H), oi = o.createImageData(W, H);
   const at = (x: number, y: number) => hgt[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
   for (let y = 0; y < H; y++) {
@@ -507,7 +530,7 @@ function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
 /** an engraved label plate: white core lettering cut through black phenolic (or red, for warnings). With `relief`
  *  (plateMesh) it is drawn for PLATE's laminate and fills `relief` with its normal and gloss maps */
 function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg?: string; fg?: string; maxLines?: number; screws?: boolean; weight?: number; relief?: PlateRelief } ) {
-  const [cv, c] = mkCanvas(wPx, hPx);
+  const [cv, c] = mkCanvas(wPx, hPx, CPU_CANVAS);
   const lam = !!o.relief && PLATE_ON;
   const bg = o.bg ?? '#141210';
   c.fillStyle = bg;
@@ -591,7 +614,7 @@ function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg
 
 /** an annunciator tile: frosted glass with engraved letters, lit from behind */
 function tileCanvas(text: string, wPx: number, hPx: number, id: string) {
-  const [cv, c] = mkCanvas(wPx, hPx);
+  const [cv, c] = mkCanvas(wPx, hPx, CPU_CANVAS);
   c.fillStyle = '#FFFFFF';
   c.fillRect(0, 0, wPx, hPx);
   const r = fitText(c, text, { x: wPx * 0.06, y: hPx * 0.1, w: wPx * 0.88, h: hPx * 0.8 }, {
@@ -1175,15 +1198,62 @@ export class CanvasPiece {
 }
 
 // ---------------------------------------------------------------- the CRT shader
+/**
+ * The CRT's glass as a dark mirror (state.crt.glass; sweep 10 round 8). A dead tube was a flat black rectangle, half of
+ * a 16:9 frame at the hook's door (90.8-97.6). A real faceplate is a section of a sphere, so the hall's two rows of
+ * ceiling fixtures hang in it as bent, broken bars that slide as the camera moves; a lamp beside the tube lays a faint
+ * tint on the side of the glass that faces it. All of it is computed from the camera and the room's own geometry
+ * (ROOM.tubes, ROOM.ceilY): no texture, nothing random.
+ *   radius   the faceplate's sphere (m): smaller = rounder, the bars sit lower and bend more
+ *   bar      a tube's level in the glass at the middle of the face (linear, × the hall's tubes' level × state.crt.glass)
+ *   soft     a bar's softness: [at the glass, per metre the reflected ray travels] (m on the ceiling)
+ *   ceiling  the lit ceiling round each row of fixtures, × `bar`
+ *   edge     how much stronger the mirror is at a grazing view (Fresnel)
+ *   lamp     the tint a lamp beside the tube lays on the glass (state.crt.glassLamp: its colour × level, its place)
+ */
+export const CRT_GLASS = { radius: 0.75, bar: 0.085, soft: [0.03, 0.02] as [number, number], ceiling: 0.3, edge: 3, lamp: 0.035 };
+const g4 = (n: number) => n.toFixed(4);
+const CRT_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vLocal; varying vec3 vCam;
+  void main(){ vUv = uv; vLocal = position; vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const CRT_FRAG = /* glsl */ `
   uniform sampler2D tMap; uniform float uPower, uGain, uTime;
-  varying vec2 vUv;
+  uniform float uGlass; uniform vec3 uGlassLamp; uniform vec3 uGlassLampAt;
+  varying vec2 vUv; varying vec3 vLocal; varying vec3 vCam;
+  // the room in the glass (CRT_GLASS): lengths in m, in the tube face's own frame (x right, y up, z out of the wall)
+  vec3 crtGlass(vec2 q){
+    vec2 p = q * vec2(${g4(ROOM.crt.w / 2)}, ${g4(ROOM.crt.h / 2)});
+    float R = ${g4(CRT_GLASS.radius)};
+    vec3 n = normalize(vec3(p / R, sqrt(max(1.0 - dot(p, p) / (R * R), 0.05))));
+    vec3 v = normalize(vLocal - vCam);
+    vec3 r = reflect(v, n);
+    float fres = 1.0 + ${g4(CRT_GLASS.edge)} * pow(1.0 - max(dot(-v, n), 0.0), 3.0);
+    vec3 col = vec3(0.0);
+    if (r.y > 0.02) {
+      float s = (${g4(ROOM.ceilY - 0.085 - (ROOM.faceCY + 0.08))} - vLocal.y) / r.y;
+      vec2 h = vLocal.xz + r.xz * s;
+      // fixtures every 1.6 m along the wall, a 1.22 m tube pair in each; two rows out from the wall
+      float along = abs(mod(h.x - ${g4(ROOM.tubes[0].x - ROOM.at.crt)} + 0.8, 1.6) - 0.8);
+      float len = 1.0 - smoothstep(0.56, 0.68, along);
+      float soft = ${g4(CRT_GLASS.soft[0])} + ${g4(CRT_GLASS.soft[1])} * s;
+      float z0 = h.y - ${g4(ROOM.tubes[0].z - 0.04)}, z1 = h.y - ${g4(ROOM.tubes[10].z - 0.04)};
+      float bars = exp(-pow((z0 - 0.055) / soft, 2.0)) + exp(-pow((z0 + 0.055) / soft, 2.0))
+                 + exp(-pow((z1 - 0.055) / soft, 2.0)) + exp(-pow((z1 + 0.055) / soft, 2.0));
+      float ceil = (exp(-pow(z0 / 0.5, 2.0)) + exp(-pow(z1 / 0.5, 2.0))) * (0.55 + 0.45 * len);
+      col += vec3(0.93, 0.98, 1.0) * ${g4(CRT_GLASS.bar)} * (bars * len + ceil * ${g4(CRT_GLASS.ceiling)}) * uGlass;
+    }
+    // a lamp beside the tube: its light on the side of the glass that faces it (the dust on a faceplate scatters it)
+    vec3 toL = uGlassLampAt - vec3(p, 0.0);
+    float facing = max(dot(n, normalize(toL)), 0.0);
+    col += uGlassLamp * ${g4(CRT_GLASS.lamp)} * facing * facing / (0.15 + dot(toL, toL));
+    return col * fres;
+  }
   void main(){
     // barrel curvature of the tube face
     vec2 q = vUv * 2.0 - 1.0;
     q *= 1.0 + 0.045 * dot(q, q);
     vec2 uv = q * 0.5 + 0.5;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(crtGlass(vUv * 2.0 - 1.0), 1.0); return; }
     vec3 c = texture2D(tMap, uv).rgb;
     // phosphor bleed: a soft halo from neighbours
     vec2 px = vec2(1.0 / 1024.0, 1.0 / 768.0);
@@ -1198,6 +1268,7 @@ const CRT_FRAG = /* glsl */ `
     float vig = smoothstep(1.25, 0.55, length(q));
     vec3 base = vec3(0.004, 0.012, 0.008);
     vec3 col = (base + c * scan * grille * uGain) * vig * uPower;
+    col += crtGlass(vUv * 2.0 - 1.0);
     gl_FragColor = vec4(col, 1.0);
   }`;
 const QUAD_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -1292,6 +1363,10 @@ export class PcRoom {
   private aiGaugeBay!: THREE.Group;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
+  /** the hall's tubes' mean level this frame (0..1), for the CRT's glass */
+  private tubeMean = 0;
+  private signMapPale!: THREE.Texture;
+  private signMapDark!: THREE.Texture;
   private anchors = new Map<string, THREE.Vector3>();
   /** the hall and the board's carcass (not instruments: they cast no painted shadow) */
   private structure = new Set<THREE.Object3D>();
@@ -2396,7 +2471,7 @@ export class PcRoom {
     // chrome bezel, a cream scale behind glass, a black needle with a counterweight
     this.addMesh(new RoundedBoxGeometry(w, w * 0.86, 0.03, 3, 0.006), M.bakelite, g, 0, 0, 0.012);
     const ppm = 1400;
-    const [cv, c] = mkCanvas(w * ppm, w * 0.72 * ppm);
+    const [cv, c] = mkCanvas(w * ppm, w * 0.72 * ppm, CPU_CANVAS);
     const W = cv.width, H = cv.height;
     c.fillStyle = '#F1EEE4';
     c.fillRect(0, 0, W, H);
@@ -2715,8 +2790,8 @@ export class PcRoom {
     this.addMesh(bezelGeometry(C.w + 0.14, C.h + 0.14, C.w - 0.01, C.h - 0.01, 0.075, 0.035, 0.045, 0.008), M.bakelite, g, 0, 0, 0);
     this.addMesh(new THREE.PlaneGeometry(C.w + 0.02, C.h + 0.02), M.black, g, 0, 0, 0.004);
     this.crtMat = new THREE.ShaderMaterial({
-      uniforms: { tMap: { value: this.crt.texture }, uPower: { value: 1 }, uGain: { value: 1.6 }, uTime: { value: 0 } },
-      vertexShader: QUAD_VERT,
+      uniforms: { tMap: { value: this.crt.texture }, uPower: { value: 1 }, uGain: { value: 1.6 }, uTime: { value: 0 }, uGlass: { value: 0 }, uGlassLamp: { value: new THREE.Vector3() }, uGlassLampAt: { value: new THREE.Vector3(1, 0, 0) } },
+      vertexShader: CRT_VERT,
       fragmentShader: CRT_FRAG,
     });
     // a slightly domed tube face
@@ -2746,7 +2821,7 @@ export class PcRoom {
     this.group.add(g);
     this.aiGaugeBay = g;
     const ppm = 1400, W = Math.round(A.w * ppm), H = Math.round(A.h * ppm);
-    const [cv, c] = mkCanvas(W, H);
+    const [cv, c] = mkCanvas(W, H, CPU_CANVAS);
     const X = (m: number) => W / 2 + m * ppm, Y = (m: number) => H / 2 - m * ppm, px = (m: number) => m * ppm;
     // the primer, sprayed in passes, a little mottled
     c.fillStyle = A.primer;
@@ -2923,7 +2998,7 @@ export class PcRoom {
     }
     let stamp: THREE.Mesh | undefined;
     if (ai) {
-      const [sc, c] = mkCanvas(420, 160);
+      const [sc, c] = mkCanvas(420, 160, CPU_CANVAS);
       c.strokeStyle = PC.red;
       c.fillStyle = PC.red;
       c.lineWidth = 12;
@@ -2962,8 +3037,8 @@ export class PcRoom {
     // the illuminated sign over both curse panels: SHARED.curses.caption (state.curseSign lights it)
     const sw = SEC * 2 - 0.1, sh = 0.17;
     // an opaque black face with the letters cut through it, lit from behind (they read even unlit)
-    const [scv, sctx] = mkCanvas(1400, 136);
-    const [ecv, ectx] = mkCanvas(1400, 136);
+    const [scv, sctx] = mkCanvas(1400, 136, CPU_CANVAS);
+    const [ecv, ectx] = mkCanvas(1400, 136, CPU_CANVAS);
     sctx.fillStyle = '#121110';
     sctx.fillRect(0, 0, 1400, 136);
     ectx.fillStyle = '#000';
@@ -2973,7 +3048,15 @@ export class PcRoom {
     drawFitted(sctx, sr);
     ectx.fillStyle = '#ffffff';
     drawFitted(ectx, sr);
-    this.signMat = new THREE.MeshStandardMaterial({ map: mkTexture(scv), emissive: '#FFE9C4', emissiveMap: mkTexture(ecv), emissiveIntensity: 0, roughness: 0.35 });
+    // the same face with its letters at the face's tone (state.curseSignLetters 0): cut letters with no light behind them
+    const [dcv, dctx] = mkCanvas(1400, 136, CPU_CANVAS);
+    dctx.fillStyle = '#121110';
+    dctx.fillRect(0, 0, 1400, 136);
+    dctx.fillStyle = SIGN_DARK;
+    drawFitted(dctx, sr);
+    this.signMapPale = mkTexture(scv);
+    this.signMapDark = mkTexture(dcv);
+    this.signMat = new THREE.MeshStandardMaterial({ map: this.signMapPale, emissive: '#FFE9C4', emissiveMap: mkTexture(ecv), emissiveIntensity: 0, roughness: 0.35 });
     const sx = (ROOM.at.curses + ROOM.at.cursesAI) / 2, sy = ROOM.board.faceY1 + 0.27;
     this.addMesh(new RoundedBoxGeometry(sw + 0.04, sh + 0.04, 0.07, 2, 0.01), M.bakelite, this.group, sx, sy, 0.065);
     this.addMesh(new THREE.PlaneGeometry(sw, sh), this.signMat, this.group, sx, sy, 0.101);
@@ -3282,6 +3365,7 @@ export class PcRoom {
       colLevels[tb.col] += lv / 2;
       sum += lv;
     }
+    this.tubeMean = sum / ROOM.tubes.length;
     const fill = Math.max(0, s.fill ?? 1);
     for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area * fill;
     this.ceilGain.value = Math.max(0, s.ceilingGlow ?? 0) * CEIL_GLOW.gain;
@@ -3388,6 +3472,11 @@ export class PcRoom {
     this.crtMat.uniforms.uPower.value = clamp01(s.crt?.power ?? 1);
     this.crtMat.uniforms.uGain.value = s.crt?.gain ?? 1.6;
     this.crtMat.uniforms.uTime.value = t;
+    this.crtMat.uniforms.uGlass.value = clamp01(s.crt?.glass ?? 0) * this.tubeMean;
+    const gl = s.crt?.glassLamp;
+    (this.crtMat.uniforms.uGlassLamp.value as THREE.Vector3).set(gl?.color[0] ?? 0, gl?.color[1] ?? 0, gl?.color[2] ?? 0);
+    // the lamp's place in the tube face's frame (the face's centre is the room's (ROOM.at.crt, faceCY + 0.08, 0.04))
+    if (gl) (this.crtMat.uniforms.uGlassLampAt.value as THREE.Vector3).set(gl.at[0] - ROOM.at.crt, gl.at[1] - (ROOM.faceCY + 0.08), gl.at[2] - 0.04);
 
     // ---- chart
     const pens = s.chart?.pens ?? [0.5, 0.5];
@@ -3433,7 +3522,10 @@ export class PcRoom {
       const step = Math.floor(sec) + Math.min(1, stepU / 0.08) + (stepU > 0.08 ? 0.04 * Math.exp(-(stepU - 0.08) * 30) * Math.sin((stepU - 0.08) * 90) : 0);
       this.clockHands[2].rotation.z = -(step / 60) * Math.PI * 2;
       this.chairs.visible = (s.chairs ?? 1) > 0.5;
-      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 2.2 + 0.04;
+      // the letters' own tone while unlit (curseSignLetters); once the sign strikes, its light carries them
+      const signDark = (s.curseSignLetters ?? 1) < 0.5 && (s.curseSign ?? 0) <= 0;
+      this.signMat.map = signDark ? this.signMapDark : this.signMapPale;
+      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 2.2 + (signDark ? 0 : 0.04);
     }
 
     // ---- LAMP_SPILL: every lamp's light on the paint round it (after all the lamp lists above have set their lenses)

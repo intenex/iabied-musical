@@ -261,6 +261,13 @@ const FADE = [0.55, 0.05] as const;
  * [0.55, 0.05] the picture holds whole until 209.26, so "AI" (208.14) is lit a full second before the fade (it began at
  * 208.41, 0.3 s after "AI", and was black by 209.4).
  */
+/**
+ * The bag shot, 178.6-184.1 (sweep 10 round 8, critic8 defect 15): "But I think I've got this game in the bag." is sung over five seconds and
+ * its unsung words (dim mono) sat on the lit squares' outlines. A soft dark shade rises under the row: from `from` (fraction of the frame's
+ * height; `fromP` in 9:16) to full `k` at `to` / `toP` and below. `?bagshade=0` shows the before.
+ */
+const BAG_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('bagshade') !== '0';
+const BAG_SHADE = { from: 0.62, to: 0.84, fromP: 0.62, toP: 0.82, k: 0.78 };
 const SAID_LYRIC = { scale: 2.0, place: 0.6, placeP: 0.58 };
 /** E's bridge leaves these: the player's scale, the pieces' scale and their spots beside NOW */
 const PLAYER_SCALE = 1.93;
@@ -710,6 +717,18 @@ const section: CinemaSection = {
     const pad = 64;
     const fadeOut = 1 - seg(t, T.end - FADE[0], T.end - FADE[1]);
     frameMarks(c, cin.W, cin.H, 0.4 * fadeOut);
+    // the bag shot: a soft shade under the slow read-along line (BAG_SHADE; cuts in and out with the shot)
+    if (BAG_SHADE_ON && shotAt(T, t) === 'bag') {
+      const sh = BAG_SHADE;
+      const y0 = cin.H * (P ? sh.fromP : sh.from);
+      const sg = c.createLinearGradient(0, y0, 0, cin.H * (P ? sh.toP : sh.to));
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(1, `rgba(0,0,0,${sh.k})`);
+      c.save();
+      c.fillStyle = sg;
+      c.fillRect(0, y0, cin.W, cin.H - y0);
+      c.restore();
+    }
     // the human masks' name, once, in the peer (NAME_TAG)
     if (HUMAN_CARVED) {
       const n0 = T.bag + ORBIT_LEAD + (P ? NAME_TAG.after.P : NAME_TAG.after.L);

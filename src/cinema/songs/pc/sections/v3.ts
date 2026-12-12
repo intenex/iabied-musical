@@ -234,7 +234,12 @@ const GROW_DUR = 0.95;
  *  panel's (m), `w` its width (m). Sweep 10 round 4: at 0.17 and 0.6 the left edge cut the curses' names ("EEDS
  *  ITSELF", "MPLICATIONS", "ROW MARGINS"); a little wider and further left, the names are whole and the slips still
  *  fit on the right. `&fix11=0` = before */
-const S1_ROWS_P = flag10('fix11') ? { x: 0.115, w: 0.68 } : { x: 0.17, w: 0.6 };
+/** Sweep 10 round 8 (`&edge13=0` = before): at 0.115 and 0.68 the names were whole, but the lit tile row under them
+ *  read "HINK / CAN'T PLAN / CAN'T LIE" (CAN'T THINK cut by the left edge, the brightest thing in the frame for two
+ *  lines). The tiles span 0.74 m and the slips reach 0.42 m right of the panel's centre, so the frame that holds both
+ *  whole is nearly the panel's width: `S1_ROWS_P13` */
+const S1_ROWS_P13 = { x: 0.025, w: 0.86 };
+const S1_ROWS_P = flag10('edge13') ? S1_ROWS_P13 : flag10('fix11') ? { x: 0.115, w: 0.68 } : { x: 0.17, w: 0.6 };
 /** the AI lamp close-ups (S3a, S4a, S5a, S6a): the camera's offset from the lamp (m), where it aims along the row
  *  (0 = the lamp, 1 = the WORSE tile), how far below the row it aims (room for the lyric), and the lens; per aspect */
 const LAMP_SHOT = {
