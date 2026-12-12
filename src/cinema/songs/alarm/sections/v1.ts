@@ -135,6 +135,24 @@ const BASIN_AFTER = 0.5;
  *  the word in SAFE_KNOB.on (it had already landed before the cut), and holds to the calendar */
 const SAFE_LEAD = -0.1;
 const SAFE_KNOB = { on: 'be' as const, turn: 0.45, reach: 0.8, rest: 0.3 };
+/**
+ * (sweep 10, round 8: critic 8's defect 2) HIS REACH FOR THE KNOB, both gauge shots, both aspects. He stands out of
+ * frame and the insert is tight (the frame is 0.8 m wide), so only the last third of the reach is seen: at 0.4 s for
+ * the whole reach that third crossed the frame in four or five frames, a swat. The hand lands when it did (GAUGE:
+ * 0.05 s before the knob starts to turn; SAFE: 0.4 s before the word in SAFE_KNOB.on); the reach now starts earlier
+ * and takes `in` s, fastest early (`early` < 1 moves the peak of its speed toward the start, while he is still out of
+ * frame) and slow onto the knob, so the part in frame takes about 16 frames in 16:9 (the hand comes into the GAUGE shot as the red needle lands on POISON). The fingers close into the grip over the
+ * reach's last stretch (`close`: from, to, of the reach). He lets go the same way round, over `out` s. In the SAFE shot
+ * the reach starts before the cut: the shot opens on the hand already coming in.
+ * `?alreach=0` (or `--q '&alreach=0'`) = the reach before (0.4 s in, 0.45 s out, the fingers shaped early).
+ */
+/** (sweep 10 round 8, critic 8's defect 7) the quartet's punchline over the calendar on a phone ("Then he got lead
+ *  poisoning... for the second time!") was about 21 px tall on a 1080-wide frame: in 9:16 the backing echo's size
+ *  times `echo` in the CAL shot (it takes two lines). 16:9 as before. `?altype=0` = as before */
+const AL_TYPE = typeof location === 'undefined' || !/[?&]altype=0(&|$)/.test(location.search);
+const CAL_TALL = { echo: 1.5 };
+const AL_REACH = typeof location === 'undefined' || !/[?&]alreach=0(&|$)/.test(location.search);
+const REACH = { in: 1.0, out: 0.85, early: 0.85, close: [0.6, 1] as [number, number] };
 /** S7 the page (the newspaper whose headline repeats the stunt): `show` false = left out (the same critic row: it was
  *  the fourth picture in six seconds; the stunt and the gauge share its 1.5 s). true: cut in `after` s after "be"
  *  starts; spin duration */
@@ -466,8 +484,10 @@ const section: CinemaSection = {
     if (official.group.visible) {
       const reachT0 = s === 'gauge' ? T.proven - KNOB.lead - 0.45 : T[SAFE_KNOB.on] - SAFE_KNOB.reach;
       const reachT1 = s === 'gauge' ? T.proven + 0.35 : T[SAFE_KNOB.on] + SAFE_KNOB.rest;
-      const inT = minJerk(seg(t, reachT0, reachT0 + 0.4));
-      const outT = minJerk(seg(t, reachT1, reachT1 + 0.45));
+      // (round 8) REACH: the hand lands when it did (reachT0 + 0.4); it starts earlier and comes in slow at the end
+      const landT = reachT0 + 0.4;
+      const inT = AL_REACH ? minJerk(Math.pow(seg(t, landT - REACH.in, landT), REACH.early)) : minJerk(seg(t, reachT0, reachT0 + 0.4));
+      const outT = AL_REACH ? 1 - minJerk(Math.pow(1 - seg(t, reachT1, reachT1 + REACH.out), REACH.early)) : minJerk(seg(t, reachT1, reachT1 + 0.45));
       const reach = inT * (1 - outT);
       // the grip (V1_GRIP): set in the knob's frame, turned with the knob
       gauge.group.updateWorldMatrix(true, false);
@@ -483,7 +503,7 @@ const section: CinemaSection = {
       // he stands off to the right of the gauge and reaches across with his left hand (the knob is low on the case)
       const offPos = LAB.gauge.clone().add(new THREE.Vector3(OFFICIAL.x, -LAB.gauge.y, OFFICIAL.z));
       const wristL = official.wristFor('L', 'palm', at, fing, palm);
-      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: 'knob' }, handsAmt: { L: Math.min(1, reach * 1.4) }, look: g.pos, film: true, frameT: ft });
+      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: 'knob' }, handsAmt: { L: AL_REACH ? seg(reach, REACH.close[0], REACH.close[1]) : Math.min(1, reach * 1.4) }, look: g.pos, film: true, frameT: ft });
       // QA: the gloved fingers meet the knob's rim without passing into the gauge's case (render/qa-contact.ts)
       gauge.update(t);
       contactCheck('v1/official-hand-vs-gauge-case', t, () => official.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [boxOf(gauge.group, { x: gauge.size.w, y: gauge.size.h, z: gauge.size.d }, 'gauge-case', { x: 0, y: 0, z: gauge.size.d / 2 })]);
@@ -591,6 +611,7 @@ const section: CinemaSection = {
     if (s === 'gauge' && !ctx.cin.portrait && AL_GCARD) return { ...REEL, x: GAUGE_CARD.x, place: GAUGE_CARD.place };
     if (s === 'safe' && !ctx.cin.portrait && AL_SCARD) return { ...REEL, x: SAFE_CARD.x, place: SAFE_CARD.place, width: SAFE_CARD.width };
     if ((s === 'gauge' || s === 'safe') && !ctx.cin.portrait) return { ...REEL, place: 0.6, x: 0.775, width: 0.39 };
+    if (s === 'cal' && ctx.cin.portrait && AL_TYPE) return { ...REEL, voices: { ...REEL.voices, backing: { ...REEL.voices?.backing, scale: CAL_TALL.echo } } };
     return { ...REEL };
   },
 };

@@ -35,7 +35,7 @@
    }
   },
   {
-   "s": "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
+   "s": "THE VERY PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
    "copy": "SHARED.premise.card",
    "drawn": true,
    "via": "fit",
@@ -67,7 +67,8 @@
     "maxSize": 104,
     "minSize": 14,
     "maxLines": 8
-   }
+   },
+   "lyric": true
   },
   {
    "s": "(A TEENY ONE.)",
@@ -1857,6 +1858,42 @@
     "minSize": 23.438464000000007,
     "maxLines": 3
    }
+  },
+  {
+   "s": "an Oxford philosopher",
+   "copy": "SHARED.estimates.rows[0].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "the godfather of AI",
+   "copy": "SHARED.estimates.rows[1].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "AI company bosses",
+   "copy": "SHARED.estimates.rows[2].short",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ]
   },
   {
    "s": "FOR SCALE: A ROCKET THAT CARRIES PEOPLE BLOWS UP ABOUT {n} TIME IN {n}.",
