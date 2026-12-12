@@ -40,6 +40,13 @@ export const LYRIC = { land: 'low' as const, port: 'low' as const };
  *  shows from his hat to his waist. The change of place falls on the cuts where a new line starts (the outro's first
  *  frame, the cut to O3), never inside a line. 'low' here = as before */
 export const LYRIC_UNDER_HIM: number | 'low' = 0.905;
+/** (sweep 10, round 9: critic 9's defect 6) "Imagine that!" (O3, from the cut on it to the end): at the frame's
+ *  centre the plate's right end butted against him as he tipped his boater (his megaphone arm in 16:9, his knees in
+ *  9:16). Its centre now sits at this fraction of the frame's width, left of him; he walks off the other way. The
+ *  change falls on the same cut as LYRIC_UNDER_HIM's (the cut to O3, where the line starts), never inside a line.
+ *  `?alimagine=0` (or `--q '&alimagine=0'`) = the plate at the centre */
+export const AL_IMAGINE = typeof location === 'undefined' || !/[?&]alimagine=0(&|$)/.test(location.search);
+export const IMAGINE_X = { land: 0.44, port: 0.43 };
 
 interface St {
   st: EStage;
@@ -82,6 +89,8 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const s = ST.get(ctx);
     if (ctx.cin.portrait && s && t < s.st.T.imagine - 0.3) return { ...REEL, place: LYRIC_UNDER_HIM };
+    // (round 9) "Imagine that!": left of him, not against him (IMAGINE_X)
+    if (AL_IMAGINE && s && t >= s.st.T.imagine - 0.3) return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land, x: ctx.cin.portrait ? IMAGINE_X.port : IMAGINE_X.land };
     return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land };
   },
 };
