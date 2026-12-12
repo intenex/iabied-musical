@@ -508,6 +508,19 @@
     null
    ],
    "why": "'said' was interpolated at 268.37, inside a pause. The stem voices 266.08-267.40 ('top science adviser') and then 268.60-269.73 ('said it was as safe'); CTC puts 'it' at 268.88."
+  },
+  {
+   "section": "def",
+   "text": "Critical, as in it won't stop.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    86.59
+   ],
+   "why": "round 9: the /t/ of won't releases at 86.57-86.58 straight into the /s/ of 'stop.' (high band -28 dB at 86.59, -21 by 86.61), vowel 86.82; the tick 86.70 was mid-hiss"
   }
  ]
 }
