@@ -84,6 +84,8 @@ export const FT_GAP = {
   reset: 'RESET',
   /** where the right counter's reset knob should be (it has none) */
   noReset: 'NO RESET',
+  /** stamped into PRE's forged wrench's shank (heroes/ft-gap.ts FORGED) */
+  wrenchStamp: '13 MM · DROP FORGED',
 };
 
 /**
