@@ -3,6 +3,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import type { BlockFont } from '../../../heroes/blocktype.ts';
 import { PAL, cutSheet, floorSheet, rectPts, discPts, paperType } from './v3-paper.ts';
 import { V3 } from '../copy.ts';
+import { lookFlag } from '../../../heroes/gh-chess.ts';
 import { seg, smooth, hit, clamp01, noise1 } from '../../../kit/anim.ts';
 import type { V3Times } from './v3-time.ts';
 
@@ -32,6 +33,13 @@ import type { V3Times } from './v3-time.ts';
 const CELL = { run0: 0, run1: 1, run2: 2, throw: 3, ante0: 4, ante1: 5, anteDown: 6, lazy: 7 } as const;
 /** the chase: the antelope leads by this much, the hunter closes on "ate" */
 const CHASE = { anteFrom: 0.42, anteTo: 0.7, hunterFrom: 0.08, hunterTo: 0.6, stride: 7.5 };
+/** sweep 10 round 8 (G, 142.0-144.8): the paper road's seams (thin darker strips across it, `pitch` apart) travel back
+ *  under the runners at the hunter's stride speed (`speed` x his scale, world units/s), so his feet bite the road instead
+ *  of sliding on a blank strip (critic 8, defect 7), and his run cycle turns the right way round (it was a moonwalk: the
+ *  planted foot swept forward). `speed` sits between the planted foot's mean and peak speed. The pawn glides beside him
+ *  as before. `&ghrun=0` shows the before */
+const RUN_ON = lookFlag('ghrun');
+const RUN = { pitch: 0.55, speed: 3.2, width: 0.022, color: '#B9A47E' };
 /** children appear this far apart after "ate" */
 const KID_GAP = 0.17;
 /** painted figure size (fraction of the wall width) */
@@ -173,6 +181,8 @@ export interface CaveSet {
   stage: THREE.Group;
   puppet: Puppet;
   road: THREE.Mesh;
+  /** the road's seams (RUN), scrolled under the runners */
+  seams: THREE.Group;
   roadMat: THREE.MeshStandardMaterial;
   tags: { same: THREE.Group };
   goal: THREE.Mesh;
@@ -343,6 +353,13 @@ export function buildCave(font: BlockFont, parent: THREE.Group): CaveSet {
   const road = floorSheet(rectPts(14, 0.9), 0.02, PAL.cream, { seed: 760, ragAmp: 0.008 });
   road.position.set(0, 0, 0.35);
   stage.add(road);
+  const seams = new THREE.Group();
+  if (RUN_ON) {
+    const n = Math.ceil(7 / RUN.pitch);
+    for (let k = -n; k <= n; k++) seams.add(floorSheet(rectPts(RUN.width, 0.84, k * RUN.pitch, 0), 0.002, RUN.color, { seed: 790 + k, ragAmp: 0.003, castShadow: false }));
+  }
+  seams.position.set(0, 0.021, 0.35);
+  stage.add(seams);
   const floor = floorSheet(rectPts(16, 6, 0, 0), 0.02, '#120D09', { seed: 761, ragAmp: 0, castShadow: false });
   floor.position.y = -0.021;
   stage.add(floor);
@@ -366,7 +383,7 @@ export function buildCave(font: BlockFont, parent: THREE.Group): CaveSet {
   const warm = new THREE.PointLight(0xff8a3a, 3, 6, 1.4);
   const cool = new THREE.PointLight(0x4f86ff, 3, 6, 1.4);
   stage.add(warm, cool);
-  return { group, wall, wallMat, torch: TORCH, stage, puppet, road, roadMat, tags, goal, warm, cool };
+  return { group, wall, wallMat, torch: TORCH, stage, puppet, road, seams, roadMat, tags, goal, warm, cool };
 }
 
 // ---------------------------------------------------------------- posing
@@ -441,7 +458,9 @@ export function poseCaveG(S: CaveSet, T: V3Times, t: number, portrait: boolean) 
   (u.uCell.value as number[])[0] = CELL.anteDown;
   const t0 = T.L[6] - 0.08;
   const ph = (t - t0) * 9.5;
-  S.puppet.pose(ph, 0.2);
+  // RUN: the cycle turns the right way round (with `ph` rising, the straight-kneed leg swept FORWARD while on the road:
+  // a moonwalk); reversed, the planted foot travels back with the seams and the bent-kneed leg swings through
+  S.puppet.pose(RUN_ON ? -ph : ph, 0.2);
   const hx = portrait ? -0.45 : -0.95;
   S.puppet.root.position.set(hx, S.puppet.root.position.y, 0.35);
   S.puppet.root.scale.setScalar(portrait ? 0.95 : 1.1);
@@ -450,6 +469,8 @@ export function poseCaveG(S: CaveSet, T: V3Times, t: number, portrait: boolean) 
   S.cool.position.set(-hx + 0.2, 0.6, 1.1);
   // the road scrolls (they run in place, like a title sequence)
   S.road.position.x = -((t - t0) * 2.2) % 2;
+  // the seams travel back at his stride (one even speed from the shot's start; wrapped by whole pitches, so no jump)
+  S.seams.position.x = -(((Math.max(0, t - t0) * RUN.speed * (portrait ? 0.95 : 1.1)) % RUN.pitch));
   S.goal.position.set(portrait ? 1.6 : 3.4, 0.45, 0.35);
   S.goal.scale.setScalar(1 + 0.15 * Math.sin(t * 8));
   const pop = (g: THREE.Group, t1: number, x: number, y: number, z: number, k = 1) => {
