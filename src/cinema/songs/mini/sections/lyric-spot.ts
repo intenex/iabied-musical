@@ -1,5 +1,4 @@
 import type { TimedLine } from '../../../../score/timemap.ts';
-import type { LyricLook } from '../../../kit/lyrics.ts';
 
 /**
  * Where the read-along sits across a cut (No. 11, round 3).
@@ -75,38 +74,21 @@ export function spotTime(lines: readonly TimedLine[], t: number, cuts: number[])
 
 /**
  * Sweep 10 round 8 (second builder): a line held to its cut where the two shots SHARE a spot (POCKET → CITY at 54.0 and
- * 113.6, verse 2's cuts at 92.57, 96.6, 100.6 and 104.5). There the kit's
+ * 113.56, TOOL → CHIP at 62.62 and 122.2, verse 2's cuts at 92.57, 96.62, 100.62 and 104.54). There the kit's
  * PLACE_HOLD sees no change of place, so the newer line faded in under the older one over the outgoing picture
  * ("EVERYBODY KNOWS..." under "I'M JUST A TOOL", 62.3-62.6; "I'M HERE FOR YOU" under "IN YOUR POCKET", 113.3-113.56;
- * the crypto line under the church line, 92.3-92.57). The kit also counts a change of a voice's size as a move, and it
- * reads that size per voice: `markCut` sets the lead's and the whisper's size a step apart (`CUT_MARK`: more than the
- * kit's 0.08), never the backing echoes', so an echo sung across the cut ("(mini)") stays where it is. A section marks
- * a whole shot that holds one line, so no line changes size on screen: verse 2's money and news apps (their lines
- * 0.09 smaller), the chorus's ORB and POCKET together ("SABLE-MINI" and "IN YOUR POCKET" 0.09 larger; not ORB → POCKET:
- * "Sable-mini" leaving on that cut dropped its echo "(mini)", still sung, by 90-120 px in one frame). Not TOOL → CHIP (62.6, 122.2): "I'm just a tool"
- * is up to the cut and "Everybody knows..." runs across CHIP's own cut, so any mark there changes a line's size on
- * screen (tried: the old line shrank 0.4 s before the cut). The older line then leaves by the cut, the newer one arrives on it, and the
- * section's look sets the kit's `wholeByFirst` round the cut so it is whole by its first word. `?mnarrive=0` on the URL
- * shows the old hand-overs. The kit's own option for this is a wish (the record's Shared wishes, `arriveOnCut`).
+ * the crypto line under the church line, 92.3-92.57). A section passes those cuts as the kit's `arriveOnCut`, so the
+ * newer line waits for its cut; within `AOC_GONE` of a held cut it also sets the kit's `goneBy` to that cut, so the
+ * older line fades out by it (with `arriveOnCut` alone it stayed and snapped up 120-156 px on the cut frame, and in
+ * verse 2 `clearFirst` made the newer line wait for it and arrive after its first word); and round the cut
+ * (`AOC_WHOLE`) `wholeByFirst`, so the late line is whole by its first word. `?mnaoc=0` on the URL shows the released
+ * hand-overs (before round 8). (Change 34's size marks, `markCut` and `?mnarrive=0`, were the first try; change 37
+ * replaced them and the round 8 landing review removed them.)
  */
-export const ARRIVE_OLD = typeof location !== 'undefined' && location.search.includes('mnarrive=0');
-/** round 8, later: the kit's own `arriveOnCut` (merged from mv9-kit) holds the newer line to a listed cut without any
- *  size mark, so no line changes size and TOOL → CHIP can be held too; the older line stays and rises on the cut as
- *  before, instead of leaving by it. `?mnaoc=0` shows the size marks above (change 34) instead */
+export const AOC = !(typeof location !== 'undefined' && location.search.includes('mnaoc=0'));
 /** how close to a held cut (s) a section also sets the kit's `goneBy` to that cut, so the older line leaves by it */
 export const AOC_GONE = 1.0;
-export const AOC = !(typeof location !== 'undefined' && location.search.includes('mnaoc=0'));
-/** the size step that marks a cut (added to the voice's own scale; the kit's tolerance is 0.08), the voices it marks,
- *  and the time round a marked cut ([before, after], s) in which the look sets `wholeByFirst` */
-export const CUT_MARK = { smaller: -0.09, larger: 0.09, voices: ['lead', 'whisper'] as const, whole: [0.05, 0.5] as const };
-/** the look with its lead and whisper voices marked (see above), `step` from CUT_MARK */
-export function markCut(look: LyricLook, step: number): LyricLook {
-  const v = { ...(look.voices ?? {}) } as NonNullable<LyricLook['voices']>;
-  for (const k of CUT_MARK.voices) {
-    const cur = v[k];
-    v[k] = { ...(cur ?? {}), scale: (cur?.scale ?? look.scale ?? 1) + step };
-  }
-  return { ...look, voices: v };
-}
+/** the time round a held cut ([before, after], s) in which the look sets `wholeByFirst` */
+export const AOC_WHOLE = [0.05, 0.5] as const;
 /** whether t is close round one of these cuts (where a held line should be whole by its first word) */
-export const nearCut = (t: number, cuts: number[]) => cuts.some((c) => Number.isFinite(c) && t >= c - CUT_MARK.whole[0] && t < c + CUT_MARK.whole[1]);
+export const nearCut = (t: number, cuts: number[]) => cuts.some((c) => Number.isFinite(c) && t >= c - AOC_WHOLE[0] && t < c + AOC_WHOLE[1]);

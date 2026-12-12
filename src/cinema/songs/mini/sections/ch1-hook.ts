@@ -16,7 +16,7 @@ import { MN } from '../palette.ts';
 import { Pocket, GAP } from './ch1-pocket.ts';
 import { WindowBubbles } from './ch1-bubbles.ts';
 import type { HookTimes } from './ch1-time.ts';
-import { spotTime, ARRIVE_OLD, AOC, AOC_GONE, markCut, nearCut, CUT_MARK } from './lyric-spot.ts';
+import { spotTime, AOC, AOC_GONE, nearCut } from './lyric-spot.ts';
 import { NightWindow } from './one-window.ts';
 import { Lap } from './ch1-lap.ts';
 
@@ -743,22 +743,14 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const lp = LYRIC_PLACE[shot];
       // clearFirst: a line and its echo overlap in the song; the next line waits for the last to rise clear (they crossed as ghosts, 52.5, 59.7)
       const look: LyricLook = { ...CHORUS, ...(ECHO_WITH_LEAD ? { echoWithLead: true } : { clearFirst: true }), place: P ? lp.p : lp.l, pulse: 0.45, x: !P && lp.x !== undefined ? lp.x : 0.5, width: !P ? lp.width : undefined };
-      if (ARRIVE_OLD) return look;
-      // a line held to the cut from POCKET to CITY, which share a spot (lyric-spot.ts `markCut`): ORB and POCKET are marked
-      // whole (their lead a little larger), CITY is not. Not the ORB → POCKET cut: "Sable-mini" leaving on it dropped
-      // its echo "(mini)", still sung, by 90-120 px in one frame
+      if (!AOC) return look;
+      // the kit's arriveOnCut (lyric-spot.ts): the line after "in your pocket" waits for CITY, "Everybody knows..." for
+      // CHIP (each pair of shots shares a spot); and the line before it is gone by that cut (`goneBy`, set round the cut:
+      // with arriveOnCut alone it stayed and snapped up by 120-156 px on the cut frame, as far as its rise would have gone)
       const b = bounds(st.T, cfg);
-      // the kit's arriveOnCut: the line after "in your pocket" waits for CITY, "Everybody knows..." for CHIP; and the line
-      // before it is gone by that cut (`goneBy`, set round the cut: with arriveOnCut alone it stayed and snapped up by
-      // 120-156 px on the cut frame, as far as its rise would have gone)
-      if (AOC) {
-        const cuts = [b.city, b.chip].filter(Number.isFinite);
-        const near = cuts.find((c) => Math.abs(t - c) < AOC_GONE);
-        return { ...look, arriveOnCut: cuts, ...(near !== undefined ? { goneBy: near } : {}), ...(nearCut(t, cuts) ? { wholeByFirst: true } : {}) };
-      }
-      const shotNow = shotAt(st.T, cfg, t);
-      const marked = shotNow === 'ORB' || shotNow === 'POCKET' ? markCut(look, CUT_MARK.larger) : look;
-      return nearCut(t, [b.city]) ? { ...marked, wholeByFirst: true } : marked;
+      const cuts = [b.city, b.chip].filter(Number.isFinite);
+      const near = cuts.find((c) => Math.abs(t - c) < AOC_GONE);
+      return { ...look, arriveOnCut: cuts, ...(near !== undefined ? { goneBy: near } : {}), ...(nearCut(t, cuts) ? { wholeByFirst: true } : {}) };
     },
   };
 }

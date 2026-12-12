@@ -11,7 +11,7 @@ import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
 import { drawResources, resourceLog, resourcesHeight, resourceTick, type ResourceEntry } from '../../../heroes/mn-resources.ts';
 import { VOICES } from '../look.ts';
-import { ARRIVE_OLD, AOC, AOC_GONE, markCut, nearCut, CUT_MARK } from './lyric-spot.ts';
+import { AOC, AOC_GONE, nearCut } from './lyric-spot.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { drawMaps, drawCards } from './v2-maps.ts';
 import { drawCam } from './v2-cam.ts';
@@ -51,9 +51,8 @@ const LYRIC_L = { place: 0.44, x: 0.81, width: 0.33, align: 'center' as const };
 /** each new stanza waits for the old one to rise out of its way (the kit's `clearFirst`): in the narrow 16:9 column
  *  both are three rows, and their 0.15 s overlap at each hand-off was a six-row grey jumble (85.0, 96.4, 104.5) */
 const LYRIC_CLEAR_FIRST = true;
-/** sweep 10 round 8: the apps whose read-along is marked so a line waits for its cut (lyric-spot.ts `markCut`; the
- *  money and news lines are 0.09 smaller), and the shots whose cut in is then held (`?mnarrive=0`: the old hand-overs) */
-const HELD_SHOTS: ShotId[] = ['money', 'news'];
+/** sweep 10 round 8: the apps whose cut in holds its line to it (the kit's `arriveOnCut`, lyric-spot.ts `AOC`; all
+ *  the apps share one spot): the crypto line, the rival lab, the scandals, the break-in. `?mnaoc=0` shows the old hand-overs */
 const HELD_CUTS: ShotId[] = ['money', 'rival', 'news', 'report'];
 /** the shutter (fraction of a frame): moves over screen text read better short */
 const SHUTTER = 0.3;
@@ -401,20 +400,13 @@ const section: CinemaSection = {
   // the read-along: 9:16 in the band below the phone; 16:9 on the right, away from the hand
   lyrics: (ctx, t): LyricLook => {
     const look: LyricLook = { ...(ctx.cin.portrait ? { ...VOICES, place: LYRIC_P.place } : { ...VOICES, ...LYRIC_L }), clearFirst: LYRIC_CLEAR_FIRST };
-    if (ARRIVE_OLD || !T) return look;
-    // every app holds one line and they all share one spot: HELD_SHOTS are marked (lyric-spot.ts `markCut`), so each
-    // line from the church to the break-in arrives on its own cut and the one before leaves by it
+    if (!AOC || !T) return look;
+    // the kit's arriveOnCut: each line from the crypto line to the break-in waits for its own app's cut (and the line
+    // before it is gone by that cut, `goneBy`: with clearFirst the newer line otherwise waited for it and came up 0.1 s
+    // after its first word, 92.77)
     const cuts = SHOTS.filter((x) => HELD_CUTS.includes(x.id)).map((x) => x.from(T));
-    // the kit's arriveOnCut: each line from the crypto line to the break-in waits for its own app's cut
-    // (and the line before it gone by that cut, `goneBy`: with clearFirst the newer line otherwise waited for it and
-    // came up 0.1 s after its first word, 92.77)
-    if (AOC) {
-      const near = cuts.find((c) => Math.abs(t - c) < AOC_GONE);
-      return { ...look, arriveOnCut: cuts, ...(near !== undefined ? { goneBy: near } : {}), ...(nearCut(t, cuts) ? { wholeByFirst: true } : {}) };
-    }
-    const s = shotAt(t);
-    const marked = HELD_SHOTS.includes(s.id) ? markCut(look, CUT_MARK.smaller) : look;
-    return nearCut(t, SHOTS.filter((x) => HELD_CUTS.includes(x.id)).map((x) => x.from(T))) ? { ...marked, wholeByFirst: true } : marked;
+    const near = cuts.find((c) => Math.abs(t - c) < AOC_GONE);
+    return { ...look, arriveOnCut: cuts, ...(near !== undefined ? { goneBy: near } : {}), ...(nearCut(t, cuts) ? { wholeByFirst: true } : {}) };
   },
 };
 export default section;
