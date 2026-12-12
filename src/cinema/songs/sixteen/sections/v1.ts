@@ -446,12 +446,13 @@ const section: CinemaSection = {
     }
 
     // ---- grade
-    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? (s2aKeyOn() ? S2A_KEY.exposure : 0.72) : 0.85 });
-    if (s === 'S6' && logCutOn()) {
-      cin.grade.exposure *= LOG_CUT.exposure;
-      cin.grade.vignette = LOG_CUT.vignette;
-    }
-    else gradeExposure(cin);
+    if (s === 'S2a' || s === 'S2b' || s === 'S6') {
+      gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? (s2aKeyOn() ? S2A_KEY.exposure : 0.72) : 0.85 });
+      if (s === 'S6' && logCutOn()) {
+        cin.grade.exposure *= LOG_CUT.exposure;
+        cin.grade.vignette = LOG_CUT.vignette;
+      }
+    } else gradeExposure(cin);
 
     // ---- the engineers and the door
     let door = 0;

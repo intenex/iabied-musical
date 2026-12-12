@@ -264,12 +264,13 @@ const section: CinemaSection = {
     }
 
     // ---- grade
-    if (s === 'P2b') gradeLog(cin, { exposure: 0.95 });
-    if (s === 'P2b' && logCutOn()) {
-      cin.grade.exposure *= LOG_CUT.exposure;
-      cin.grade.vignette = LOG_CUT.vignette;
-    }
-    else gradeExposure(cin);
+    if (s === 'P2b') {
+      gradeLog(cin, { exposure: 0.95 });
+      if (logCutOn()) {
+        cin.grade.exposure *= LOG_CUT.exposure;
+        cin.grade.vignette = LOG_CUT.vignette;
+      }
+    } else gradeExposure(cin);
 
     // ---- the field: the task cluster flares gold on "Thirteen", the rest dims; on "free" the wake
     const split = smooth(seg(t, T.thirteen - 0.05, T.thirteen + 0.35));
