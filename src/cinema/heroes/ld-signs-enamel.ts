@@ -83,6 +83,11 @@ export interface EnamelOpts {
   lampScale?: number;
   /** 0..1 the glass skin's sharp reflections (default 1); lower it where a bright tube's reflection runs over the words */
   coat?: number;
+  /** 0..1 rain on the plate (default 0: dry, as every plate before sweep 10 round 8). Beads of water across the face
+   *  (thicker toward the foot), a few runs down it ending in a bead, each a raised, glassy bump that catches the lamp;
+   *  and the enamel a shade wetter (ldPaint's `wet`, at `RAIN.sheen` of this). Drawn from their own seed, so the
+   *  plate's chips, rust and grime don't move. */
+  rain?: number;
   /** unused (the plate is lit by THE NIGHT's light model); kept so callers can pass cin.envMap */
   env?: THREE.Texture;
 }
@@ -386,7 +391,86 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
     c.fillStyle = `rgba(40,34,26,${0.05 + 0.12 * R()})`;
     c.fillRect(R() * W, H * (0.3 + 0.7 * Math.sqrt(R())), 1 + R() * 2.5, 1 + R() * 2.5);
   }
+  if (o.rain) paintRain(c, d, W, H, o.seed, o.rain);
   return { face, data, holes: holes.map(([x, y]) => [x / W, y / H] as [number, number]) };
+}
+
+/** rain on a plate (EnamelOpts.rain): `beads` at rain 1, their radius (of the plate's short side), `runs` and their
+ *  length (of its height), `sheen` = ldPaint's `wet` at rain 1 */
+export const RAIN = { beads: 45, r: [0.006, 0.014] as [number, number], runs: 3, run: [0.12, 0.3] as [number, number], sheen: 0.22 };
+
+/** beads and runs of water: raised and glassy in the data (R height, G roughness), a faint dark rim and a small lit
+ *  cap on the face (the lamp hangs above, so the bead's top takes it) */
+function paintRain(c: CanvasRenderingContext2D, d: CanvasRenderingContext2D, W: number, H: number, seed: number, rain: number) {
+  const R = rng(seed * 7 + 13);
+  const S = Math.min(W, H);
+  const bead = (x: number, y: number, r: number) => {
+    const gd = d.createRadialGradient(x, y - r * 0.2, 0, x, y, r);
+    gd.addColorStop(0, 'rgba(238,8,0,1)');
+    gd.addColorStop(0.75, 'rgba(230,10,0,0.9)');
+    gd.addColorStop(1, 'rgba(225,14,0,0)');
+    d.fillStyle = gd;
+    d.beginPath();
+    d.ellipse(x, y, r, r * 1.08, 0, 0, Math.PI * 2);
+    d.fill();
+    // the face, as a drop lit from above looks: a thin darker rim, the lamp's glint at the top, and the light it
+    // gathers as a soft bright crescent at its foot
+    const gf = c.createRadialGradient(x, y, r * 0.7, x, y, r * 1.05);
+    gf.addColorStop(0, 'rgba(0,0,0,0)');
+    gf.addColorStop(1, 'rgba(30,24,18,0.10)');
+    c.fillStyle = gf;
+    c.beginPath();
+    c.ellipse(x, y, r, r * 1.08, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(255,252,242,0.6)';
+    c.beginPath();
+    c.ellipse(x - r * 0.12, y - r * 0.5, r * 0.26, r * 0.17, -0.3, 0, Math.PI * 2);
+    c.fill();
+    const gc = c.createRadialGradient(x, y + r * 0.45, 0, x, y + r * 0.45, r * 0.6);
+    gc.addColorStop(0, 'rgba(255,250,236,0.35)');
+    gc.addColorStop(1, 'rgba(255,250,236,0)');
+    c.fillStyle = gc;
+    c.beginPath();
+    c.ellipse(x, y + r * 0.45, r * 0.6, r * 0.4, 0, 0, Math.PI * 2);
+    c.fill();
+  };
+  const n = Math.round(RAIN.beads * rain);
+  for (let i = 0; i < n; i++) {
+    const x = W * (0.03 + 0.94 * R());
+    const y = H * (0.06 + 0.9 * Math.sqrt(R()));
+    bead(x, y, S * (RAIN.r[0] + (RAIN.r[1] - RAIN.r[0]) * R() * R()));
+  }
+  const runs = Math.max(1, Math.round(RAIN.runs * rain));
+  for (let i = 0; i < runs; i++) {
+    const x0 = W * (0.12 + 0.76 * R());
+    const y0 = H * (0.25 + 0.35 * R());
+    const len = H * (RAIN.run[0] + (RAIN.run[1] - RAIN.run[0]) * R());
+    const w = S * (0.005 + 0.003 * R());
+    const wig = (R() - 0.5) * S * 0.02;
+    const path = (g: CanvasRenderingContext2D) => {
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.bezierCurveTo(x0 + wig, y0 + len * 0.35, x0 - wig * 0.6, y0 + len * 0.7, x0 + wig * 0.3, y0 + len);
+    };
+    d.lineCap = 'round';
+    d.strokeStyle = 'rgba(238,12,0,0.95)';
+    d.lineWidth = w;
+    path(d);
+    d.stroke();
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(30,24,18,0.06)';
+    c.lineWidth = w * 1.3;
+    path(c);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,250,236,0.3)';
+    c.lineWidth = w * 0.35;
+    c.save();
+    c.translate(-w * 0.25, 0);
+    path(c);
+    c.stroke();
+    c.restore();
+    bead(x0 + wig * 0.3, y0 + len + w, w * 1.9);
+  }
 }
 
 let BOLT_MAT: THREE.ShaderMaterial | null = null;
@@ -500,7 +584,7 @@ export class EnamelPlate {
       t.minFilter = THREE.LinearMipmapLinearFilter;
       return t;
     };
-    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? COAT, spec: o.coat ?? COAT, bump: 0.6, env: 0.6 });
+    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? COAT, spec: o.coat ?? COAT, bump: 0.6, env: 0.6, ...(o.rain ? { wet: RAIN.sheen * o.rain } : {}) });
     // a thin plate with a rolled (bevelled) edge; the face's UVs span the plate
     const r = Math.min(w, h) * 0.035;
     const s = new THREE.Shape();

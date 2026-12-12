@@ -55,6 +55,10 @@ export const DOOR = {
  *  - coat:    the enamel's sharp reflections under the lamp (ld-signs `coat`; the plates' own default is 0.3; lower if the glint sits on the words)
  */
 export const NOTICE_LAMP = { power: 1.8, scale: 0.85, lantern: 0.5, wall: 0.22, mortar: 1.4, coat: 0.7 };
+/** the closing NOTICE in the rain (sweep 10 round 8, critic 8's AAA 2: the film's last picture was a dry, flat plate):
+ *  beads and runs of water on the NOTICE and its rider plate, and a shade of wet sheen (heroes/ld-signs-enamel.ts
+ *  `EnamelOpts.rain`, `RAIN`). `notice` and `rider` = how wet each is, 0..1. `?noticerain=0` = dry, as before */
+export const NOTICE_RAIN = { on: !(typeof location !== 'undefined' && location.search.includes('noticerain=0')), notice: 0.8, rider: 0.6 };
 const noticeLampOn = () => !(typeof location !== 'undefined' && location.search.includes('noticelamp=0'));
 
 export class Coda {
@@ -170,6 +174,7 @@ export class Coda {
       lampPower: NOTICE_LAMP.power,
       lampScale: NOTICE_LAMP.scale,
       coat: noticeLampOn() ? NOTICE_LAMP.coat : undefined,
+      rain: NOTICE_RAIN.on ? NOTICE_RAIN.notice : 0,
       env: this.cin.envMap,
     });
     this.plate.group.position.set(DOOR.plate.x, DOOR.plate.y, 0.03);
@@ -184,6 +189,7 @@ export class Coda {
       wear: 0.3,
       maxLines: 1,
       lamp: false,
+      rain: NOTICE_RAIN.on ? NOTICE_RAIN.rider : 0,
       env: this.cin.envMap,
     });
     this.rider.group.position.set(DOOR.plate.x, DOOR.rider.y, 0.03);
