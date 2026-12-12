@@ -51,6 +51,13 @@ import { boardArc } from './b-cam.ts';
 /** the banks die this far apart on "If" (s), and strike again this far apart from "else" */
 const KILL_STEP = 0.045;
 const STRIKE_STEP = 0.11;
+/**
+ * THE REVEAL (W, "…everyone else did too", 145.7-146.87; sweep 10, round 8; `&sdreveal=0` shows the before): the wide
+ * played dim, SHUT IT / DOWN! forming small and pale. The cards take up to `cards` × their light as they rise (from
+ * "else" to "too", with the banks), and the lens is `fov` / `fovP` (30 / 50 the before), so the picture is the frame's
+ * brightest and biggest thing by "too"; still under the row's backlit cards at 147.9
+ */
+const REVEAL = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdreveal') !== '0', cards: (Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdrevlvl')) || 1.2), fov: (Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdrevfov')) || 26), fovP: 46 };
 /** the cards come down over this long on "If"; a quarter go up from "believed" to "quarter"; the rest from "else" to "too" */
 const DOWN_DUR = 0.7;
 /**
@@ -600,7 +607,7 @@ const section: CinemaSection = {
         break;
       }
       case 'W': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 50 : 30 });
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: REVEAL.on ? (portrait ? REVEAL.fovP : REVEAL.fov) : portrait ? 50 : 30 });
         const pos = v.pos.clone().lerp(v.target, 0.04 - smooth(u) * 0.04);
         // portrait: read SHUT IT / DOWN! left to right as it fills
         const target = portrait ? westAim(0.75, 0.5) : v.target;
@@ -724,7 +731,7 @@ const section: CinemaSection = {
       down: s.id === 'P' ? povDown : undefined,
       chestNear: s.id === 'P' ? POV_CAM.chest : undefined,
       // L: the neighbours close by are dark shapes (sweep 8: at her shot's exposure they were big bright eggs that hid her)
-      lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 + (QUARTER_GRID.cards - 1) * gk, fans: 1 + (QUARTER_GRID.fans / QUARTER_GRID.cards - 1) * gk },
+      lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : s.id === 'W' && REVEAL.on ? 1 + (REVEAL.cards - 1) * smooth(seg(t, T.else, T.too)) : 1 + (QUARTER_GRID.cards - 1) * gk, fans: 1 + (QUARTER_GRID.fans / QUARTER_GRID.cards - 1) * gk },
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // ---- the lone woman: up with the quarter; one glance to her left (eased, held: GLANCE) and back; turns round on

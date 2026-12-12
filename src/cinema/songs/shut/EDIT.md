@@ -124,6 +124,8 @@ The film's idea is carried by words spelled in cards, and four of them could not
 
 **9:16's board shot without letter halves** (137.97-139.16; `sections/bridge.ts › NORTH_RED_P`, `northSeats`, two layers at the end of `layers`; `&sdnorthred=0` shows the before): the north stand under the board goes plain red at the cut to the board and takes WE'D RATHER LIVE back at the cut to the marching shot, both snapped (`flip: { kind: 'cut', snap: true }`), so no card is seen turning. No camera clears the letters (the stand is under the board, not behind it).
 
+**The reveal's wide** (W, 145.65-146.87, both aspects; `sections/quarter.ts › REVEAL`; `&sdreveal=0` shows the before): the lens is tighter (`fov` 26 in 16:9, `fovP` 46 in 9:16; 30 and 50 before), so SHUT IT / DOWN! is bigger, and the cards take up to `cards` × their light as they rise from "else" to "too" (1.2; 1.5 read pink and ended the shot brighter than the board after it). Tuning: `&sdrevlvl=<k>`, `&sdrevfov=<deg>`.
+
 **9:16's chorus 2 echo** (105.07-106.43; `sections/chorus2.ts › ECHO_FACE_P`; `&sdecho2p=0` shows the before): the phone takes chorus 1's 9:16 echo, the north-west pylon looking toward the far stand's centre (`k`, `y`), so SHUT / IT / DOWN! stands in frame for "(Shut it down!)" instead of a grey bowl.
 
 **16:9's seat in the crowd, chorus 2's letter and ring** (about 114.2-118.87; `sections/chorus2.ts › RING_EYE`; `&sdeye=0` shows the before): the lens in the crowd seat stands `up` m higher than `b-cam › crowdShot` puts it (only in these two shots of chorus 2), so the heads two rows down sink below the frame's foot instead of standing as two dark shapes over the map at 118.5 (0.25 left a soft sliver of one head; 0.33 clears it; `&sdeyeup=<m>` to try others). The aim is unchanged.
