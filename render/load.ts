@@ -26,6 +26,7 @@ const SLOTS = join(LOAD_DIR, 'slots');
 const STATE = join(LOAD_DIR, 'state.json');
 const CONFIG = join(LOAD_DIR, 'config.json');
 const LOCK = join(LOAD_DIR, 'lock');
+const TURN = join(LOAD_DIR, 'turn');
 const OFF = process.env.LOAD_GATE === 'off';
 const NCPU = os.cpus().length;
 /** the switch every gated browser carries: its owner's pid (how the reaper tells an orphan from a live one) */
@@ -47,6 +48,13 @@ const DEFAULTS = {
    * until it has finished. Only the count of browsers that are rendering is held to the cap.
    */
   preempt: 2,
+  /**
+   * turns: a long job that has stood paused behind short checks for turnAfterS gets turnS of its own, during which it
+   * goes first and the short checks wait between their frames. So a queue of short checks slows a long job (to about
+   * turnS in every turnAfterS + turnS) but never stops it. The count of browsers rendering at once is unchanged.
+   */
+  turnAfterS: 180,
+  turnS: 75,
   presentSec: 300,
   /** other processes' CPU (percent of one core, smoothed): above busyCpu the machine is busy, above holdCpu we hold */
   busyCpu: 450,
@@ -267,13 +275,27 @@ interface Slot {
   what: string;
   /** a long job's browser: it gives way to short checks */
   bulk: boolean;
+  /** its process knows about turns (a tree on older code does not, and would not wait one out) */
+  turns: boolean;
 }
 let isBulk = process.env.LOAD_CLASS === 'bulk';
 /** call once in a long job (a whole-film render): its browsers give way to short checks */
 export function bulk() {
   isBulk = true;
 }
-/** the live browsers' slots in running order: short checks before long jobs, oldest first; a dead owner's slot is removed */
+/** the slot of the long job whose turn it is (see turnAfterS), or '' */
+function turn(): string {
+  try {
+    const t = JSON.parse(readFileSync(TURN, 'utf8')) as { slot?: string; until?: number };
+    return t.slot && (t.until ?? 0) > Date.now() ? t.slot : '';
+  } catch {
+    return '';
+  }
+}
+/**
+ * the live browsers' slots in running order: the long job whose turn it is, then short checks, then long jobs, oldest
+ * first; a dead owner's slot is removed
+ */
 function slots(): Slot[] {
   let names: string[] = [];
   try {
@@ -290,14 +312,18 @@ function slots(): Slot[] {
       continue;
     }
     let what = '';
+    let turns = false;
     try {
-      what = (JSON.parse(readFileSync(file, 'utf8')) as { what?: string }).what ?? '';
+      const j = JSON.parse(readFileSync(file, 'utf8')) as { what?: string; v?: number };
+      what = j.what ?? '';
+      turns = (j.v ?? 1) >= 2;
     } catch {
       /* being written */
     }
-    out.push({ file, pid, what, bulk: n.endsWith('-b') });
+    out.push({ file, pid, what, bulk: n.endsWith('-b'), turns });
   }
-  return [...out.filter((s) => !s.bulk), ...out.filter((s) => s.bulk)];
+  const first = turn();
+  return [...out.filter((s) => s.file === first), ...out.filter((s) => !s.bulk && s.file !== first), ...out.filter((s) => s.bulk && s.file !== first)];
 }
 
 function lock(): boolean {
@@ -347,10 +373,12 @@ export async function acquire(): Promise<string> {
         const live = slots();
         used = live.length + st.untagged;
         // a short check also starts when only long jobs stand in its way (they pause at their next frame)
-        const ahead = live.filter((s) => !s.bulk).length + st.untagged;
+        // (not during a long job's turn: it counts as a short check until its turn is over)
+        const first = turn();
+        const ahead = live.filter((s) => !s.bulk || s.file === first).length + st.untagged;
         if (used < st.cap || (!isBulk && st.cap > 0 && ahead < st.cap && used < st.cap + config().preempt)) {
           const file = join(SLOTS, `${Date.now()}-${process.pid}-${seq++}${isBulk ? '-b' : ''}`);
-          writeFileSync(file, JSON.stringify({ pid: process.pid, what: what() }));
+          writeFileSync(file, JSON.stringify({ pid: process.pid, what: what(), v: 2 }));
           mine.add(file);
           return file;
         }
@@ -419,6 +447,16 @@ export async function pace(slot: string): Promise<void> {
       if (told) console.error(`[load] carrying on after ${Math.round((Date.now() - t0) / 1000)} s`);
       return;
     }
+    // a long job that has waited its time behind short checks takes a turn (one long job at a time)
+    // (only when every short check's process knows to wait a turn out: never two rendering where the cap says one)
+    if (live[rank].bulk && st.cap > 0 && Date.now() - t0 > cfg.turnAfterS * 1000 && live.every((s) => s.bulk || s.turns) && !turn() && lock()) {
+      try {
+        if (!turn()) writeFileSync(TURN, JSON.stringify({ slot, until: Date.now() + cfg.turnS * 1000 }));
+      } finally {
+        unlock();
+      }
+      continue;
+    }
     if (Date.now() - told > 300_000) {
       told = Date.now();
       console.error(`[load] paused between frames: ${say(st, live.length + st.untagged)}. It carries on by itself.`);
@@ -462,7 +500,7 @@ export function describe(): string {
   const lines = [
     `mode ${st.mode}: at most ${st.cap} test browsers (${st.why})`,
     `in use: ${live.length}${st.untagged ? ` + ${st.untagged} from before the gate` : ''}`,
-    ...live.map((s, i) => `  ${i + 1 > st.cap - st.untagged ? 'paused ' : 'running'} pid ${s.pid}${s.bulk ? ' (long job)' : ''}  ${s.what}`),
+    ...live.map((s, i) => `  ${i + 1 > st.cap - st.untagged ? 'paused ' : 'running'} pid ${s.pid}${s.bulk ? (s.file === turn() ? ' (long job, its turn)' : ' (long job)') : ''}  ${s.what}`),
     `GPU ${st.gpu}% busy (other apps ${st.gpuOther}%${st.gpuTop ? `: ${st.gpuTop}` : ''}; ours ${st.gpuOurs}%), ${st.gpuGb} GB in use; other work ${r1(st.other / 100)} cores, ours ${r1(st.ours / 100)} cores, WindowServer ${st.ws}%; load ${st.load1} on ${NCPU} cores; last input ${st.idle} s ago`,
   ];
   return lines.join('\n');
