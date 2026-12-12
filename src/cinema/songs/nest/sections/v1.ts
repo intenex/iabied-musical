@@ -188,6 +188,11 @@ const GRADE_SPACE = { bloom: 0.36, halation: 0.2, vignette: 0.44, saturation: 0.
  *  `lift` is the sky's exposure on the cut's first frame (per aspect) (the hill's haze low in the frame is brighter than space).
  *  `on: 0` (or `?cnv1match=0`) = the hard switch as before */
 const B_MATCH = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnv1match') === '0'), dur: 0.8, lift: { l: 1.12, p: 1.06 } };
+/** B's first frames (sweep 10 round 8, critic #5: at the match cut the planets and their instruments stood round the
+ *  star all at once, one frame after a sky that held only the star: a pop-in, four frames before "Every"). Each world
+ *  now resolves out of a point of light: from the cut it is a star-like glint, and its disc grows to full size over
+ *  `dur` s, world i starting `stagger` s after world i - 1 (the small minds come with the last). `?cnv1resolve=0` = before */
+const B_RESOLVE = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnv1resolve') === '0'), dur: 0.3, stagger: 0.012 };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D';
@@ -501,7 +506,7 @@ const section: CinemaSection = {
       const lineAt = (i: number) => (s === 'B' ? smooth(seg(t, T.wiser + i * B_LINE_STAGGER, T.wiser + i * B_LINE_STAGGER + B_LINE_LEN)) : s === 'D' && i >= FLYBY ? smooth(seg(t, dl + (i - FLYBY) * B_LINE_STAGGER, dl + (i - FLYBY) * B_LINE_STAGGER + B_LINE_LEN)) : 0);
       const flockLine = (i: number) =>
         s === 'B' ? smooth(seg(t, T.minds + i * FLOCK_STAGGER, T.minds + i * FLOCK_STAGGER + B_LINE_LEN)) : s === 'D' ? smooth(seg(t, dl + 0.3 + i * FLOCK_STAGGER, dl + 0.3 + i * FLOCK_STAGGER + B_LINE_LEN)) : 0;
-      W.field.pose(t, cin, { warm: 1, toward: () => 1, line: lineAt, stones: nb ? 0 : s === 'D' ? 1 : 0, star: s === 'C' ? 0 : 1, dials: s === 'C' ? 0 : 1, flock: s === 'C' ? 0 : 1, flockToward: () => 1, flockLine });
+      W.field.pose(t, cin, { warm: 1, toward: () => 1, line: lineAt, stones: nb ? 0 : s === 'D' ? 1 : 0, star: s === 'C' ? 0 : 1, dials: s === 'C' ? 0 : 1, flock: s === 'C' ? 0 : 1, flockToward: () => 1, flockLine, resolve: nb && B_RESOLVE.on ? (i: number) => smooth(seg(t, shotStart('B') + i * B_RESOLVE.stagger, shotStart('B') + i * B_RESOLVE.stagger + B_RESOLVE.dur)) : undefined });
       for (const w of W.field.worlds) w.group.visible = s !== 'C';
       W.row.visible = s === 'C';
       // C's designed light (C_LIGHT); the field's own rig as it was in B and D

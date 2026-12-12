@@ -124,6 +124,16 @@ const D_CAM_P = new THREE.Vector3(-0.3, 1.1, 3.9);
 const D_TGT_P = new THREE.Vector3(-0.6, 0.5, 0);
 const E_CAM_P = new THREE.Vector3(0.05, 1.25, 2.3);
 const E_TGT_P = new THREE.Vector3(-0.15, 0.5, 0);
+/** E's burned-in foot, 16:9 only (sweep 10 round 8, critic #2: "Knowing's not the same as caring. They just don't care
+ *  to count." lay on the instrument's cream plate and brass, its unsung half grey on gold, the weakest read in the film;
+ *  9:16's rows sit on the dark pedestal). The chorus's `NEEDLE_BURN` recipe: the frame's foot burned down like a print, a
+ *  full-width smooth falloff from `from` of the height to `full`, holding `k` of the night's deep to the bottom edge. It
+ *  comes up over `fade` s from E's start (E is one move out of D, not a cut). `?cnv2eburn=k=0` = before */
+const E_BURN: Record<string, number> = { k: 0.5, from: 0.66, full: 0.84, fade: 0.8 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv2eburn') : null;
+  if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in E_BURN) E_BURN[kk] = Number(vv); }
+}
 /** E: the nest drifts off from "dont" over this long */
 const DRIFT = 1.6;
 /** grade */
@@ -454,6 +464,21 @@ const section: CinemaSection = {
         c.restore();
         v2Chip(c, P ? cin.W * D_CHIP_X_P : (x0 + x1) / 2, y0 - 22 * k, V2.ask.answer, [V2.ask.verdict], aa, { k: k * 1.25, align: 'center', kicker: V2.ask.speed });
       }
+    }
+    if (s === 'E' && !P && E_BURN.k > 0) {
+      // the frame's foot burned down under the read-along (E_BURN; drawn first, under the notes)
+      const kb = E_BURN.k * smooth(seg(t, shotStart('E'), shotStart('E') + E_BURN.fade));
+      const y0 = cin.H * E_BURN.from;
+      const y1 = cin.H * E_BURN.full;
+      const g = c.createLinearGradient(0, y0, 0, y1);
+      // a smooth (ease-in-out) ramp, sampled, so the falloff has no visible start or end line
+      for (let i = 0; i <= 8; i++) { const u = i / 8; g.addColorStop(u, `rgba(3,5,10,${(kb * u * u * (3 - 2 * u)).toFixed(4)})`); }
+      c.save();
+      c.fillStyle = g;
+      c.fillRect(0, y0, cin.W, y1 - y0);
+      c.fillStyle = `rgba(3,5,10,${kb.toFixed(4)})`;
+      c.fillRect(0, y1, cin.W, cin.H - y1);
+      c.restore();
     }
     if (s === 'E') {
       // the verdict: KNOWS ✓ · CARES ✗

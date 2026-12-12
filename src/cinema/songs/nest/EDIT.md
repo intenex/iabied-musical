@@ -265,6 +265,13 @@ The sky behind every shot is `CnSky` in `src/cinema/heroes/cn-world.ts`. Its fir
 - **Out of focus:** `softCells` fades each small star's blurred disc toward its grid cell's walls (0 = the hard cut, which drew triangles and squares in a defocused sky).
 - Check after any change: the pairs and the clip under "Look: the brass", with `--q '&cnstars=0'` for the before, and the lyric boxes (a star's glow must not sit behind a sung line).
 
+## Small fixes of sweep 10 round 8 (the critic's cheap rows)
+
+- *The worlds pop on round the star after the match cut (v1 B, 37.77-38.3):* `B_RESOLVE` at the top of `v1.ts`. From the cut each world (and its instrument) grows out of a point to its full size over `dur` s (0.3), world i starting `stagger` s (0.012) after the one before; the small minds come with the last world. The growth itself is `resolve(i)` in `Field.pose` (`v1-field.ts`; v2 does not pass it, so its field is as it was). `?cnv1resolve=0` = the worlds all there on the cut's first frame.
+- *"They just don't care to count" is grey on the brass (v2 E, 73.3-78.7, 16:9 only):* `E_BURN` at the top of `v2.ts`, the chorus's `NEEDLE_BURN` recipe: the frame's foot burned down under the row, from `from` (0.66 of the height) to `full` (0.84), `k` 0.5 of the night's deep to the bottom edge, coming up over `fade` s (0.8) because E is one move out of D, not a cut. 9:16 has none (its rows sit on the dark pedestal). `?cnv2eburn=k=0` = before.
+- *The note "91 = 7 × 13 ✗" fades before its line ends (v3 G, 142.1-144.3):* `G_NOTE_DIM` in `v3.ts`: how far the note steps back on "heart" (0.12; it was 0.55, faint by 143.6 with the line sung to 144.06). `?cnv3gnote=0.55` = before.
+- *Not changed, on purpose:* the cut at 47.17 inside v1 C (`C_WIDE_CUT`, close on two nests to the wide of five on "right"). It is a cut on the word; a pull-back fast enough to replace it (0.9 m to 3 m in under half a second) would be a whip.
+
 ## Release (exact commands)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
 

@@ -236,6 +236,9 @@ const G_INST_P = V(0.34, 0, 0.44);
  *  so the stone sits low and the meadow fills the top. Look-dev `?cnv3gaim=0.14` = before */
 const G_AIM_P_Y = 0.25;
 const G_AIM_P = V(0.22, (() => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3gaim') : null; return q ? Number(q) : G_AIM_P_Y; })(), 0.3);
+/** G: how far the sharp sum "91 = 7 × 13 ✗" steps back on "heart" (0 = stays fully lit, 1 = gone). It was 0.55: the note
+ *  was faint by 143.6 while its line is sung to 144.06 (sweep 10 round 8, critic #4). `?cnv3gnote=0.55` = before */
+const G_NOTE_DIM = (() => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3gnote') : null; return q !== null ? Number(q) : 0.12; })();
 /** G: the throttle climbs over "Wisdom"; the focus racks to the grid on "sharpens", back on "heart" */
 const RACK = 0.45;
 /** the wide shots push the dense grass this far ahead of the set, so the meadow runs further toward the ridges (m) */
@@ -1038,7 +1041,7 @@ const section: CinemaSection = {
       c.filter = `blur(${(6 * (1 - sharp)).toFixed(2)}px)`;
       if (sharp < 0.98) safeNote(drawNote as never, c, gp.x, ny, V3.wisdom.blur, { k: k * 1.25, a: (1 - sharp) * smooth(seg(t, shotStart('G'), shotStart('G') + 0.3)), align: 'center' });
       c.restore();
-      if (sharp > 0.02) safeNote(drawNote as never, c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - 0.55 * heart });
+      if (sharp > 0.02) safeNote(drawNote as never, c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - G_NOTE_DIM * heart });
       // the heart: the needle, locked on the warm star (a hairline runs to it)
       starLine(cin, W.inst.anchor('needleTip'), smooth(seg(t, T.heart2, T.heart2 + 0.5)), k);
     }
