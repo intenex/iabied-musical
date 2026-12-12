@@ -76,6 +76,9 @@ const FLAP_LEAD = 0.14;
 const CHILI_RIM = 3;
 /** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
 const LINE_CLEAR = 0.05;
+/** C (9:16): the WENT WRONG chip's height (share of the frame). At 0.42 it lay over the dial's left half; sweep 10 round 8
+ *  lifts it above the EVOLUTION marquee, on the globe's foot. `&wrongp=0` shows 0.42. */
+const WRONG_Y_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrongp') === '0' ? 0.42 : 0.2;
 /** B (16:9): the aim's height at the shot's first frame (m above the tongue's slot; it settles to 0.08 by "tastebuds").
  *  At 0.14 the camera tilted down through the first half second and the WANT sign stood behind the outgoing line
  *  ("...pass the genes along", 51.42-51.6). Sweep 10 round 8; `&baim=0` shows the old 0.14. 9:16 keeps 0.14. */
@@ -1131,7 +1134,7 @@ const section: CinemaSection = {
     }
     if (s === 'C') {
       const a = smooth(seg(t, T.wrong, T.wrong + 0.18));
-      chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * 0.42 : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
+      chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * WRONG_Y_P : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
     }
   },
 
