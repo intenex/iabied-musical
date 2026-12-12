@@ -1348,6 +1348,28 @@
    }
   },
   {
+   "s": "{n} MM · DROP FORGED",
+   "copy": "FT_GAP.wrenchStamp",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 744,
+    "h": 72,
+    "maxSize": 56,
+    "minSize": 14
+   },
+   "room": {
+    "em": 15.58,
+    "chars": 16
+   }
+  },
+  {
    "s": "THE NARROWS DAILY LEDGER",
    "copy": "V1.bridge.masthead",
    "drawn": true,
