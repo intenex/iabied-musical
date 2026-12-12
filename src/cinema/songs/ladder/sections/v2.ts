@@ -111,6 +111,10 @@ const CABINET = {
  *  "DANGER" barely legible) and the cabinet's front, under the title, got no light at all. 9:16 hangs no lamp over
  *  DANGER ABOVE (its AI CHIPS? lamp hangs under that plate) */
 const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
+/** WHY CHIPS (round 8, fourth stretch; critic 4 and 8): the AI CHIPS? plate reads AI CHIPS? in its black band (as the
+ *  DANGER plate's red one) with MORE CHIPS = A SMARTER AI (copy.ts V2.chipsWhy) under it, so a viewer who never read
+ *  the book learns why the sum counts chips. `?chipswhy=0` = the one-line plate */
+const CHIPS_WHY = !(typeof location !== 'undefined' && location.search.includes('chipswhy=0'));
 /** 16:9: two small caged lamps on short arms off the cabinet's face just under its top, the arm's wall plate on the
  *  face (WorkLamp's arm is 0.32 × its scale long), at `x` (× its width) from its centre, so its front reads as painted steel (the plates' lamps hang too high and too far
  *  forward to reach it, and the title and the Nixies stand behind its face). `scale` the lamp's size, `power` its light,
@@ -410,7 +414,7 @@ const section: CinemaSection = {
     const plateH = stack ? L.nixieH * 1.3 : L.nixieH * 1.25;
     plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: plateH, seed: 31, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: PLATE_LAMP.danger });
     // (stacked, the lower plate's lamp hangs under it, clear of the Nixies)
-    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: PLATE_LAMP.chips, lampSide: stack ? 'bottom' : undefined });
+    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', ...(CHIPS_WHY ? { head: V2.plateAfter, lines: [V2.chipsWhy] } : { lines: [V2.plateAfter] }), width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: PLATE_LAMP.chips, lampSide: stack ? 'bottom' : undefined });
     let top: number;
     if (stack) {
       // DANGER ABOVE on a bracket over the Nixies; AI CHIPS? on the cabinet's face under them

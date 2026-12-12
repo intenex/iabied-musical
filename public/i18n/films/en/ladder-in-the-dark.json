@@ -680,6 +680,11 @@
    "s": "DANGER ABOVE",
    "copy": "V2.plateBefore",
    "drawn": false
+  },
+  {
+   "s": "MORE CHIPS = A SMARTER AI",
+   "copy": "V2.chipsWhy",
+   "drawn": false
   }
  ],
  "letters": []
