@@ -92,6 +92,31 @@ const LINE1_LEFT = { x: 0.25, width: 0.42, place: 0.86, until: 1.5 };
  * the kit's 0.7 s linger after its last word (mv-cam-e, 2026-10-26)
  */
 const LINE1_GONE_BY = WHEN_END;
+/**
+ * the opening, 0 to the cut on "Some" (3.26): the lit header wakes first (sweep 10 round 8, critic8's lift). The film
+ * opened on one flap's glowing split line in black, then dim rows struck through by their split lines; the premise,
+ * DEPARTURES · THE FUTURE, was not on screen until 9.9, and on a phone the first three seconds were near-black.
+ * Now the opening is a slow wide that holds the whole header (in 9:16 too): the row hoods come on first
+ * (`hoodFrom`-`hoodTo`, at `hood` for this shot and at their usual 1 from the cut on; only the header has letters yet,
+ * so it is what the light shows: a lamp on the board would also show its blank cells; the static set stays dark to
+ * the cut, or the hoods' strips over the big blank cells come up in the shot's last frames), DEPARTURES lands
+ * on the first tick at or after `depAfter` (fallback `depFb`) and · THE FUTURE on the next tick (fallback `gap`
+ * later), so the header reads by about 1.7 s; the rows wake under it on the same ticks as before, and the pendants and
+ * the hall come on at 3.18 as before. Nothing is added: the same flaps and ticks, lit sooner. The header used to land
+ * on "Some" and "future", out of frame. `camL` / `camP`: the wide's start and end (position, target, fov) in 16:9 /
+ * 9:16. `&introhead=0` on the studio URL = before (the close hold on the point cell)
+ */
+const HEAD_FIRST = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('introhead') === '0'),
+  depAfter: 0.55,
+  depFb: 0.7,
+  gap: 0.5,
+  hoodFrom: 0.25,
+  hoodTo: 1.1,
+  hood: 3.2,
+  camL: { from: [0.0, 8.9, 17.6], to: [0.2, 8.6, 16.6], tgtFrom: [0.0, 9.6, 0], tgtTo: [0.2, 9.3, 0], fov: 34 },
+  camP: { from: [0, 8.8, 25.6], to: [0, 8.4, 24.7], tgtFrom: [0, 9.7, 0], tgtTo: [0, 9.3, 0], fov: 62 },
+};
 /** the grade (bloom kicks and the flash hit on "you") */
 const GRADE = {
   exposure: 1.0,
@@ -233,8 +258,16 @@ function build(W: World, T: T) {
   // ---- header
   const H = L.header;
   const nDep = INTRO.header.departures.length;
-  S.text(H.slice(0, nDep), INTRO.header.departures, T.some1, { stagger: 0.035, lead: 0.6 });
-  S.text(H.slice(nDep), INTRO.header.theFuture, T.future, { stagger: 0.03, lead: 0.5 });
+  if (HEAD_FIRST.on) {
+    // the header wakes first, on the opening's ticks (HEAD_FIRST)
+    const tDep = T.ticks.find((x) => x >= HEAD_FIRST.depAfter && x < HEAD_FIRST.depAfter + 0.8) ?? HEAD_FIRST.depFb;
+    const tFut = T.ticks.find((x) => x > tDep + 0.2 && x < tDep + 0.9) ?? tDep + HEAD_FIRST.gap;
+    S.text(H.slice(0, nDep), INTRO.header.departures, tDep, { stagger: 0.035, lead: 0.5 });
+    S.text(H.slice(nDep), INTRO.header.theFuture, tFut, { stagger: 0.03, lead: 0.5 });
+  } else {
+    S.text(H.slice(0, nDep), INTRO.header.departures, T.some1, { stagger: 0.035, lead: 0.6 });
+    S.text(H.slice(nDep), INTRO.header.theFuture, T.future, { stagger: 0.03, lead: 0.5 });
+  }
   S.text(H, SHARED.board.header, HEADER_EASY_AT, { style: Style.Night, stagger: 0.02, lead: 0.45, rate: 22 });
   S.text(L.sub, SHARED.board.subOverture, SUB_AT, { style: Style.Dim, stagger: 0.015, lead: 0.4, rate: 24, soft: true });
   // the push-in's last beat: row 1's first STATUS flap turns over to blank bone: the white of the ice (v1 opens on it)
@@ -257,7 +290,8 @@ function glowFn(W: World, T: T, t: number) {
   return (i: number, cs: { cur: number; next: number }) => {
     const settled = cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14;
     if (i === pc) return lerp(0.55 + 0.9 * tickP, settled, lit);
-    if (i >= nData) return lerp(0.35 * wake, settled, lit);
+    // (the lit header's split lines keep to a hairline: HEAD_FIRST)
+    if (i >= nData) return HEAD_FIRST.on ? settled * seg(t, HEAD_FIRST.hoodFrom, HEAD_FIRST.hoodTo) : lerp(0.35 * wake, settled, lit);
     const c = W.board.cells[i];
     const d = Math.hypot(c.x - pp.x, (c.y - pp.y) * 1.5);
     const on = clamp01((R - d) * 0.8);
@@ -317,7 +351,16 @@ function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
   let fov = P ? 50 : 32;
   let ap = 0.04;
   let focus: number | undefined;
-  if (sh === 'point') {
+  if (sh === 'point' && HEAD_FIRST.on) {
+    // the opening wide: the whole header in frame, one slow even push (HEAD_FIRST)
+    const C = P ? HEAD_FIRST.camP : HEAD_FIRST.camL;
+    const u = seg(t, 0, T.some1 - POINT_LEAD);
+    pos = new THREE.Vector3(lerp(C.from[0], C.to[0], u), lerp(C.from[1], C.to[1], u), lerp(C.from[2], C.to[2], u));
+    tgt = new THREE.Vector3(lerp(C.tgtFrom[0], C.tgtTo[0], u), lerp(C.tgtFrom[1], C.tgtTo[1], u), lerp(C.tgtFrom[2], C.tgtTo[2], u));
+    fov = C.fov;
+    ap = 0.03;
+    focus = pos.distanceTo(new THREE.Vector3(0, 12.05, 0));
+  } else if (sh === 'point') {
     // hold on the point, then pull back and rise as the grid wakes
     const u = easeInOutCubic(seg(t, 1.2, T.some1 - POINT_LEAD));
     const d = lerp(1.55, 9.5, u);
@@ -406,9 +449,10 @@ const section: CinemaSection = {
       t,
       power: lp,
       haze: 1,
-      hood: t < 3.18 ? 0 : clamp01((t - 3.18) / 0.4) * (1 + 0.3 * smooth(seg(t, T.some2, T.you))),
+      // (the hoods come on first, over the header: HEAD_FIRST)
+      hood: Math.max(HEAD_FIRST.on ? (sh === 'point' ? HEAD_FIRST.hood : 1) * smooth(seg(t, HEAD_FIRST.hoodFrom, HEAD_FIRST.hoodTo)) : 0, t < 3.18 ? 0 : clamp01((t - 3.18) / 0.4) * (1 + 0.3 * smooth(seg(t, T.some2, T.you)))),
       split: 1,
-      setDim: clamp01((t - 3.0) / 1.0),
+      setDim: HEAD_FIRST.on && sh === 'point' ? 0 : clamp01((t - 3.0) / 1.0),
       reflect: 0.8,
       dust: clamp01((t - 3.2) / 1.5),
       labels: clamp01((t - 3.2) / 0.6),
