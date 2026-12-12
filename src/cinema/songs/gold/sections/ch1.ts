@@ -102,6 +102,17 @@ const LIE_PRESS = { at: 0.45, dur: 0.12, depth: 0.8 };
  *  wide for turn 1 sits between two cuts 0.9 s apart, and the leaf's dark face and landing shadow on top of them made
  *  3.5 flashes a second in the frame's centre, 51.7-52.7) */
 const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
+/**
+ * THE TWO TURNS' LEAF IS NEVER BRIGHTER THAN ITS PAGE (sweep 10 round 8, critic 8 defect 1). Lit through (TURN_THIN),
+ * the leaf had no light cap: its blank back burned out to a white blade with no paper tone (52.03-52.17, 55.27-55.40)
+ * and its printed face washed out as it came down (52.23-52.37, 55.50-55.63); in 9:16 the cut at 52.07 landed on the
+ * white blade and the whole frame stepped by up to 19 of 255 from one frame to the next. Now both turns pass gd-book's
+ * `cap: true` (the face the candle falls on: LEAF_CAP, CAP_LAND) and `thruCap: LEAF_THRU_CAP` (the light through the
+ * far face, held to this many times the candle light the open page sends back: 1.7 matches the page, 2.2 glows a
+ * little, 0.9 is grey). `&leafcap=0`: uncapped, as before; `&thrucap=<n>`: try a level
+ */
+const LEAF_THRU_CAP = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('thrucap')) || 1.7);
+const LEAF_CAPPED = typeof location === 'undefined' || new URLSearchParams(location.search).get('leafcap') !== '0';
 /** the candle's shadow strength over the rivals' town */
 const TOWN_SHADOW = townShade(0.62);
 /** the dream's washes bloom over this long from "feed" and "cure" */
@@ -251,7 +262,7 @@ const section: CinemaSection = {
     const { cin } = ctx;
     const R = TURN_THIN.ramp, around = (a: number) => smooth(seg(t, a - R, a)) * (1 - smooth(seg(t, a + TURN_D, a + TURN_D + R)));
     const thin = Math.max(around(st.turn1), around(st.turn2));
-    book.update(t, { through: TURN_THIN.through * thin });
+    book.update(t, { through: TURN_THIN.through * thin, cap: LEAF_CAPPED, thruCap: LEAF_CAPPED ? LEAF_THRU_CAP : 0 });
     // (sweep 8) the town's shadows soft (TOWN_SHADOW): at full strength the standing folds' long shadows lay as black smears across the roofs
     // (sweep 10 round 4) the level at rest changes under the first turn's own shade (gd-book TURN_SHADE), mid-turn
     const shade = t < st.turn1 + TURN_D * 0.5 ? TOWN_SHADOW : 1;
