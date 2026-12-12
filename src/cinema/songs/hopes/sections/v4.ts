@@ -77,6 +77,10 @@ const A_CAM = {
  * cam/look are offsets from the orrery's foot (PLACE.orrery) [x, y, z]; creep = the camera's slow drift over the view;
  * [landscape, portrait]
  */
+/** A (9:16), round 8 (the critic's AAA 5): the low view swings round toward the toy theatre, so its warm front and
+ *  footlights stand soft behind the orrery instead of black; `?orrerybg=0` keeps A_LOW.cam's 9:16 place */
+const A_LOW_CAM_P2 = [0.55, 0.045, 0.45] as const;
+const A_LOW_BG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('orrerybg') !== '0';
 const A_LOW = {
   cam: [[0.85, 0.03, 0.03], [0.6, 0.045, 0.16]],
   look: [[0, 0.04, -0.05], [0, 0.075, -0.03]],
@@ -188,6 +192,10 @@ const D_STILL = {
   lookUp: [[-0.09, 0.03, 0.02], [-0.06, 0.02, 0.03]],
   fov: [30, 40],
 } as const;
+/** D (9:16), round 8 (the critic's AAA 4): the still camera looks this much further along the column (stage m), so the
+ *  marching trail crosses the middle third of the frame, not its left edge, before the palace rises. `?antsframe=0` */
+const D_ANTS_AIM_P = [-0.035, 0.0, 0.02] as const;
+const D_ANTS_AIM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('antsframe') !== '0';
 /** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
 const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
 /** D: the macro hands over to the wide with a cut this long before "ants" (it was a 0.76 s swing up out of
@@ -286,7 +294,7 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const lowView = frameT >= T.earth - A_CUT_LEAD;
   const pRead = V(card.x + read[0], read[1], card.z + read[2]);
   const o = PLACE.orrery;
-  const lc = A_LOW.cam[P ? 1 : 0];
+  const lc = P && A_LOW_BG_ON ? A_LOW_CAM_P2 : A_LOW.cam[P ? 1 : 0];
   const ll = A_LOW.look[P ? 1 : 0];
   const pLow = V(o.x + lc[0], lc[1], o.z + lc[2]);
   const tCard = V(card.x + 0.05, 0.0, card.z);
@@ -411,7 +419,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const mPos = stageWorld(V(ds(D_STILL.cam)[0], ds(D_STILL.cam)[1], ds(D_STILL.cam)[2]));
   const rackPal = easeInOutCubic(seg(t, T.palace + 0.05, T.palace + 0.85));
   // as focus racks to the palace the lens tilts up to take in its domes
-  const l0 = ds(D_STILL.look);
+  const l0 = P && D_ANTS_AIM_ON ? ds(D_STILL.look).map((v, i) => v + D_ANTS_AIM_P[i]) : ds(D_STILL.look);
   const l1 = ds(D_STILL.lookUp);
   const mTgt = stageWorld(V(lerp(l0[0], l1[0], rackPal), lerp(l0[1], l1[1], rackPal), lerp(l0[2], l1[2], rackPal)));
   const palW = stageWorld(STUDY.palace.clone().add(V(0, 0.03, 0.03)));

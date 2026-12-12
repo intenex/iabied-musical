@@ -89,6 +89,8 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   | 9:16 v4 D, the cut to the verdict (79.40) | the close-up's higher camera caught the lifting press as a bright smear past the lens on its first frame, then its shadow crossed the print | the press is gone in the 9:16 close-up (lifted out of shot at the cut); 16:9's lower close-up never saw it | `D_VERDICT_CLEAR_P` (v4.ts `shotD`); `?verdictlift=0` |
   | v1 B/C, the street (20.2-27.2) | the painted gas lamps lit nothing: a faint pool at each foot | a warmer, wider pool on the pavement under each lamp and a soft wash on the house front beside it (painted on the cloth at setup) | `LAMP_GLOW` (`pool`, `wall`; v1-stage.ts); `?lamppools=0` |
   | v1 B/C, the street (20.2-27.2) | team, carriage and car shared one even front light; nothing threw a shadow on the cloth | a low warm spot from the footlights' trough throws their soft shadows up the painted road, as footlights do on a backcloth | `FOOT_SHADOW` (`from`, `aim`, `power`, `angle`, `penumbra`, `color`; v1.ts); `?footshadow=0` |
+  | 9:16 v4 A, the orrery's low view (67.8-69.3) | a brass orrery alone in black, the theatre's corner cut at the right edge | the camera swings round toward the toy theatre: its gilt column and red front stand soft behind the orrery, as in 16:9 | `A_LOW_CAM_P2` (v4.ts); `?orrerybg=0` |
+  | 9:16 v4 D, the ants (76.2-78.0) | the column a small trail at the frame's left edge, four-fifths floor | the still camera looks further along the column: the trail crosses the middle third, the palace rises in the middle | `D_ANTS_AIM_P` (v4.ts); `?antsframe=0` |
 
 ## Song order
 | time | section | builder | file |
