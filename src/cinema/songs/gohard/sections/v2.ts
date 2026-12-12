@@ -62,6 +62,15 @@ const BOARD_GONE = !/[?&]ghgone=0(&|$)/.test(typeof location !== 'undefined' ? l
  *  before it, so held for the whole section it also cut "Set up a secret message board..." off at its last word (102.06,
  *  was 102.31; landing review). The map's line is gone by 99.18, so 0.5 s covers it and leaves every later frame as before */
 const BOARD_GONE_FOR = 0.5;
+/** sweep 10 round 9 (critic 9, B1): the red banner under the name ("the site where AI builders share their files", the
+ *  film's only explanation of Hugging Face for someone who has never heard the name) drops on this word of the facade's
+ *  line ("Figured the answer key was sitting on Hugging Face"), found by the word's text. It dropped on "Face", 0.3 s
+ *  before the cut to the alley: whole for eight frames. On "Figured" it is whole from about 85.6 and hangs under the
+ *  name for the rest of the shot, about two seconds. `&ghbanner=0` shows the before */
+const BANNER_WORD = /[?&]ghbanner=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 'face' : 'figured';
+/** the banner's drop: it starts `lead` s before BANNER_WORD and takes `dur` s; the cloth then ripples once, from
+ *  `waveAt` s after the word, for `waveFor` s */
+const BANNER_DROP = { lead: 0.06, dur: 0.36, waveAt: 0.2, waveFor: 0.5 };
 /** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
 const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
 /** the split's street panel opens to full frame over this long before the cut to the facade on "Figured"; 0 = a
@@ -506,10 +515,10 @@ function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = fa
   const stut = on > 0 && on < 1 ? 0.55 + 0.45 * Math.sin(on * 40) : 1;
   F.book.u.uEmitGain.value = 0.95 * smooth(on) * stut;
   F.bookRoom.u.uEmitGain.value = 1.5 * smooth(on) * stut;
-  // the banner drops on "Face" (once the camera has pulled back to take in the whole front)
-  const faceT = T.w('figured', 'face');
-  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, faceT - 0.06, faceT + 0.3));
-  F.banner.u.uWave.value = 0.04 * hit(t, faceT + 0.2, 0.5);
+  // the banner drops on BANNER_WORD ("Figured": as the shot opens) and hangs under the name until the cut to the alley
+  const bannerT = T.w('figured', BANNER_WORD);
+  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, bannerT - BANNER_DROP.lead, bannerT - BANNER_DROP.lead + BANNER_DROP.dur));
+  F.banner.u.uWave.value = 0.04 * hit(t, bannerT + BANNER_DROP.waveAt, BANNER_DROP.waveFor);
   F.banner.u.uWaveT.value = t;
   // the name lights on "Hugging": a neon stutter
   const n = seg(t, hug - 0.03, hug + 0.22);
