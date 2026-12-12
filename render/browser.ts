@@ -1,4 +1,5 @@
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { acquire, evalTimeoutMs, killBrowser, OWNER_ARG, pace, pacesItself, polite, release, SLOT_ARG, slotTag, takeReserved } from './load.ts';
 
 /**
  * Stops Chrome copying its whole 1.4 GB app into
@@ -19,26 +20,81 @@ export const NO_APP_COPY =
  * the same full-browser headless mode while separating the app identity.
  */
 export async function launch(): Promise<Browser> {
-  return chromium.launch({
-    channel: 'chromium',
-    headless: true,
-    args: [
-      '--use-angle=metal',
-      // offline renders: a heavy frame on a shared GPU can take longer than the watchdog's limit, and the watchdog then
-      // kills the GPU process, which loses the page's WebGL context (blank frames, then a page that never answers);
-      // the renderers' own per-frame timeouts restart a lane that truly hangs
-      '--disable-gpu-watchdog',
-      '--enable-gpu',
-      '--ignore-gpu-blocklist',
-      '--enable-gpu-rasterization',
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      '--force-color-profile=srgb',
-      '--autoplay-policy=no-user-gesture-required',
-      NO_APP_COPY,
-    ],
-  });
+  // the machine's load gate (render/load.ts): low CPU priority for this process and what it starts, and a slot in the
+  // machine-wide cap on live test browsers. It waits here, with no time limit, until the machine has room.
+  polite();
+  const slot = takeReserved() ?? (await acquire());
+  let browser: Browser;
+  try {
+    browser = await chromium.launch({
+      channel: 'chromium',
+      headless: true,
+      args: [
+        '--use-angle=metal',
+        // offline renders: a heavy frame on a shared GPU can take longer than the watchdog's limit, and the watchdog then
+        // kills the GPU process, which loses the page's WebGL context (blank frames, then a page that never answers);
+        // the renderers' own per-frame timeouts restart a lane that truly hangs
+        '--disable-gpu-watchdog',
+        '--enable-gpu',
+        '--ignore-gpu-blocklist',
+        '--enable-gpu-rasterization',
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        '--force-color-profile=srgb',
+        '--autoplay-policy=no-user-gesture-required',
+        NO_APP_COPY,
+        // whose browser this is: the gate kills a test browser whose owner died without closing it
+        `${OWNER_ARG}=${process.pid}`,
+        `${SLOT_ARG}=${slotTag(slot)}`,
+      ],
+    });
+  } catch (e) {
+    release(slot);
+    throw e;
+  }
+  browser.on('disconnected', () => release(slot));
+  slotOf.set(browser, slot);
+  // every page of a gated browser asks the gate before each evaluate (one frame, as a rule), so a browser over the cap
+  // pauses between frames; a caller that times its frames paces itself instead (load.ts explicitPacing)
+  const done = new WeakSet<Page>();
+  const gated = (page: Page) => {
+    // (browser.newPage makes its page through newContext: gate a page once)
+    if (done.has(page)) return page;
+    done.add(page);
+    const evaluate = page.evaluate.bind(page) as (...a: unknown[]) => Promise<unknown>;
+    (page as unknown as { evaluate: (...a: unknown[]) => Promise<unknown> }).evaluate = async (...a) => {
+      if (pacesItself()) await pace(slot);
+      // a frame the GPU dropped (another app held it too long) blocks its page for good: never wait on it for ever.
+      // The browser goes with it (its GPU process is the one that is stuck), so the caller retries on a fresh launch().
+      const ms = evalTimeoutMs();
+      if (!ms) return evaluate(...a);
+      let timer: NodeJS.Timeout | undefined;
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          console.error(`[load] a page did not answer in ${ms / 1000} s (a frame lost on a busy GPU): its browser is closed; run it again on a fresh one`);
+          killBrowser(slot);
+          reject(new Error(`the page did not answer in ${ms / 1000} s; its browser was closed (LOAD_EVAL_TIMEOUT_S to change the limit)`));
+        }, ms);
+      });
+      return Promise.race([evaluate(...a), late]).finally(() => clearTimeout(timer));
+    };
+    return page;
+  };
+  const newPage = browser.newPage.bind(browser);
+  browser.newPage = async (...a: Parameters<Browser['newPage']>) => gated(await newPage(...a));
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...a: Parameters<Browser['newContext']>) => {
+    const ctx: BrowserContext = await newContext(...a);
+    const ctxPage = ctx.newPage.bind(ctx);
+    ctx.newPage = async () => gated(await ctxPage());
+    return ctx;
+  };
+  return browser;
 }
+
+const slotOf = new WeakMap<Browser, string>();
+/** a browser's slot in the load gate, for a caller that paces its own frames: `await pace(browserSlot(browser))` */
+export const browserSlot = (browser: Browser): string => slotOf.get(browser) ?? '';
 
 /** ALLOW_SECTION_ERRORS=1: a strict render warns about section errors and missing patches instead of refusing them */
 const ALLOW = () => process.env.ALLOW_SECTION_ERRORS === '1';

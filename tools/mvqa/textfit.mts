@@ -28,6 +28,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import type { Page } from 'playwright-core';
 import { launch, openRenderPage } from '../../render/browser.ts';
 import type { FitRec, FitBox } from '../../src/cinema/kit/lyricfit.ts';
 
@@ -170,7 +171,7 @@ async function films() {
   const missing: { video: string; aspect: string; t: number; line: string }[] = [];
   const unmeasured: typeof missing = [];
   const failedRuns: string[] = [];
-  const browser = await launch();
+  let browser = await launch();
   for (const video of videos) {
     const timing = timingOf(video);
     const lines = timing.lines.filter((l) => l.detected !== false && l.words.length);
@@ -180,12 +181,18 @@ async function films() {
       const t0 = performance.now();
       let n = 0;
       let rendered = false;
-      for (let attempt = 0; attempt < 3; attempt++) {
+      // A page can stop answering (a frame the GPU dropped while another app held it): the load gate closes its browser
+      // and the check carries on from that line on a fresh one. Three failures in a row on one line give up.
+      const got: Hit[] = [];
+      missing.length = 0;
+      let next = 0;
+      let fails = 0;
+      while (next < lines.length && fails < 3) {
+        let page: Page | undefined;
         try {
-          const { page } = await openRenderPage(browser, base, video, w, h);
-          const got: Hit[] = [];
-          missing.length = 0;
-          for (const l of lines) {
+          page = (await openRenderPage(browser, base, video, w, h)).page;
+          for (; next < lines.length; next++) {
+            const l = lines[next];
             const key = norm(text(l));
             let found = false;
             for (const t of candidates(l)) {
@@ -206,30 +213,35 @@ async function films() {
               }
             }
             if (!found) missing.push({ video, aspect, t: mid(l), line: text(l) });
+            fails = 0;
           }
           await page.close();
-          // one entry per (line text, ground) per time: a frame's records can repeat a line drawn by two calls
-          const seen = new Set<string>();
-          for (const g of got) {
-            const k = `${g.t}|${g.line}|${g.kind}`;
-            if (!seen.has(k)) {
-              seen.add(k);
-              hits.push(g);
-              n++;
-            }
-          }
-          unmeasured.push(...missing);
-          rendered = true;
-          break;
         } catch (e) {
-          console.error(`${video} ${aspect}: retry after ${String(e).split('\n')[0]}`);
+          fails++;
+          console.error(`${video} ${aspect}: line ${next + 1} of ${lines.length}: retry ${fails} after ${String(e).split('\n')[0]}`);
+          await page?.close().catch(() => {});
+          if (!browser.isConnected()) browser = await launch();
         }
+      }
+      if (next >= lines.length) {
+        // one entry per (line text, ground) per time: a frame's records can repeat a line drawn by two calls
+        const seen = new Set<string>();
+        for (const g of got) {
+          const k = `${g.t}|${g.line}|${g.kind}`;
+          if (!seen.has(k)) {
+            seen.add(k);
+            hits.push(g);
+            n++;
+          }
+        }
+        unmeasured.push(...missing);
+        rendered = true;
       }
       writeFileSync(out, JSON.stringify(hits));
       if (!rendered) {
         // (a film that never rendered fails the check: its lines are all unmeasured)
         failedRuns.push(`${video} ${aspect}`);
-        console.error(`${video} ${aspect}: FAILED to render after 3 attempts`);
+        console.error(`${video} ${aspect}: FAILED to render (three failures in a row on one line)`);
         continue;
       }
       console.error(`${video} ${aspect}: ${lines.length} lines, ${lines.length - missing.length} measured (${n} records), ${((performance.now() - t0) / 1000).toFixed(0)} s`);
