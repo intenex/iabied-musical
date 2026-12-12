@@ -107,6 +107,15 @@ const WHEN_P_VERDICT = {
 const CLEAR_FIRST_P = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('clearfirst') === '0');
 const CLEAR_FIRST_SHOTS: readonly string[] = ['call2', 'echo2'];
 /**
+ * ch3's "(not yet)" is the echo of "But nobody's built it yet", sung over the start of "We can still decide"
+ * (203.28-204.33; "We" is at 203.98). Under the newest lead it sat, tiny, under the big dim next line before that line
+ * had started: the eye read the wrong line (both aspects, 203.6-204.0; critic8 defect 4). With this on the echo stays
+ * under the line it echoes, which holds dimmed until "yet" ends, and the two rise together as the next line takes the
+ * anchor (the kit's `echoWithLead`): on the planet's notYet shot, and on the decide shot until `after` seconds past
+ * "yet" (so the "(decide)" echo later in that shot is as it was). `&notyet=0` on the studio URL = before
+ */
+const NOTYET_WITH_LEAD = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('notyet') === '0'), after: 0.6 };
+/**
  * the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3),
  * ch2's lower level, and ch3's: ch3 comes out of the break's dark melt, not a whiteout, so at full peak its first frame
  * was a milky veil over the board (mean level 23 -> 145 in one frame, 181.5; critic3 #11, sweep 10 round 3); at a third
@@ -134,6 +143,14 @@ const MONO_LYRIC_PLACE = 0.9;
  * the monument sits on dark flaps instead of the EASY CALL header and the lit departure rows (mv7-01, 2026-11-04)
  */
 const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
+/**
+ * 16:9 only: the mono shot's frame ends inside the departure board, so the read-along lies across its EASY CALL
+ * placard, its column labels and its rows (9:16 has the dark sill under the board for it). The labels and the flaps
+ * give up more of their light there (these replace MONO_HALL_DIM's `labels` and `board` in 16:9), so the line sits on
+ * near-dark rows (58.5-60.4, 122.4-124.2, 198.0-199.9; critic8 defect 6). `&monodiml=0` on the studio URL = before
+ */
+const MONO_HALL_DIM_L =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('monodiml') === '0' ? { labels: MONO_HALL_DIM.labels, board: MONO_HALL_DIM.board } : { labels: 0.95, board: 0.72 };
 /**
  * chorus 3's crane onto the monument starts at full speed on the cut (easeOutExpo). The cut frame's motion-blur
  * samples that fall before the cut stood still at the start pose (the shot's progress is clamped at 0), so that one
@@ -1186,13 +1203,13 @@ const section: CinemaSection = {
       setDim: 1 - 0.5 * knowDark - 0.5 * tagT,
       reflect: 0.8,
       dust: 1 - 0.6 * knowDark,
-      labels: (1 - knowDark) * (sp.shot === 'mono' ? 1 - MONO_HALL_DIM.labels * monoOnAt(T, t) : sp.shot === 'echo2' ? 0 : 1),
+      labels: (1 - knowDark) * (sp.shot === 'mono' ? 1 - (ctx.cin.portrait ? MONO_HALL_DIM.labels : MONO_HALL_DIM_L.labels) * monoOnAt(T, t) : sp.shot === 'echo2' ? 0 : 1),
       ink: 0.06 * (1 - knowDark),
     });
     W.board.update(t, S.P.board.progs, (_i, cs) => (cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14));
     W.mono.update(t, S.P.mono.progs, () => 0.22);
     W.mono.dim = 1 - 0.85 * knowDark;
-    W.board.dim = sp.shot === 'mono' ? 1 - MONO_HALL_DIM.board * monoOnAt(T, t) : 1;
+    W.board.dim = sp.shot === 'mono' ? 1 - (ctx.cin.portrait ? MONO_HALL_DIM.board : MONO_HALL_DIM_L.board) * monoOnAt(T, t) : 1;
     // monumental status lamps: red as each row's word lands (blue for IF once we can still decide)
     const iab = T.iab[0];
     const rowT = [wt(iab, 'if', T.start + FB_START.if), wt(iab, 'builds', T.start + FB_START.builds), wt(iab, 'everyone', T.start + FB_START.everyone), wt(iab, 'dies', T.start + FB_START.dies)];
@@ -1313,7 +1330,15 @@ const section: CinemaSection = {
     const S = states.get(ctx.id);
     const sp = S ? spanAt(S.T, t) : undefined;
     const clear = CLEAR_FIRST_P && ctx.cin.portrait && S?.T.v === 2 && !!sp && (sp.owner === 'fall' || CLEAR_FIRST_SHOTS.includes(sp.shot));
-    return clear ? { ...look, repeatInPlace: true, clearFirst: true } : { ...look, repeatInPlace: true };
+    // (ch3's "(not yet)" stays under the line it echoes: NOTYET_WITH_LEAD)
+    let withLead = false;
+    if (NOTYET_WITH_LEAD.on && S?.T.v === 2 && sp) {
+      const ny = S.T.spans.find((x) => x.mode === 'notYet');
+      const yetEnd = ny?.words?.length ? ny.words[ny.words.length - 1].t1 : ny?.t1 ?? 0;
+      withLead = sp.mode === 'notYet' || (sp.shot === 'decide' && t < yetEnd + NOTYET_WITH_LEAD.after);
+    }
+    const out: LyricLook = clear ? { ...look, repeatInPlace: true, clearFirst: true } : { ...look, repeatInPlace: true };
+    return withLead ? { ...out, echoWithLead: true } : out;
   },
 };
 export default section;
