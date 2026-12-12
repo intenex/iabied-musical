@@ -809,13 +809,19 @@ function tokenCallout(ctx: SectionCtx, t: number) {
     const y = cin.H * (P ? TOKEN_P.capY : wide ? TOKEN_L.wideY : TOKEN_L.capY);
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
-    // a thin leader from the ring down to the plate
+    // a thin leader from the ring to the plate: down to its top, or (the plate above the ring, as in the wide) up to
+    // its foot, so the line never runs behind the plate's second row
     c.strokeStyle = HUD.blue;
     c.lineWidth = 1.2 * Math.max(1, k * 0.8);
     c.beginPath();
     c.arc(p.x, p.y, 16, 0, Math.PI * 2);
-    c.moveTo(p.x, p.y + 16);
-    c.lineTo(p.x, y - 11 * k);
+    if (p.y < y) {
+      c.moveTo(p.x, p.y + 16);
+      c.lineTo(p.x, y - 11 * k);
+    } else {
+      c.moveTo(p.x, p.y - 16);
+      c.lineTo(p.x, y + 27 * k);
+    }
     c.stroke();
     mono(c, Math.round(13 * k), 500);
     const tw = c.measureText(BRIDGE.tokenFoot).width;
