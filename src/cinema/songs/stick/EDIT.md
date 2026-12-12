@@ -543,3 +543,17 @@ Recipes (round 6):
 - **The pull-back's beach brighter or darker:** `S6_MOON.k` (above about 1.8 at the end the read-along's ground gets too pale; at 0 the beach is black). Longer or shorter shadows: the y of `S6_MOON.dir` (lower = longer). If the crane's framing grows, grow `box` so no shadow leaves the map.
 - **Bridge 2's chart brighter or darker under the cards:** `MAP_WASH_K.C` to `.F` (0 = black, as before; above about 2.5 the chart goes evenly brown and C's warm pool under the phone line is lost). The wash hangs over each shot's camera target; B keeps it over the chart's centre.
 - **A 16:9 read-along beside a figure's feet:** give the shot's `lyrics()` an `x` (the block's centre) and, if the gap is narrow at the end of a camera move, a `scale` a little under 1; check the first and last frame of the shot (`S5_LYRIC` at 33.8 and 38.2, `A_LYRIC` at 229.5 and 230.6).
+
+## Sweep 10 round 8 (2026-12-12): the critic's run
+
+Each change has a flag that shows the before: `&r8<name>=0` on the studio URL (`--q '&r8aztec=0'` on `render/frames.ts`), or `&r8=0` for all of them (`r8On()` in `look.ts`).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `aztec` | 13.6-15.6 | both | after the cut on "warrior", "You're an Aztec warrior." stands in the night sky beside YOU (16:9: high, between his head and the right warrior's; 9:16: over his head, right of the moon). It kept the wide's place at the foot and lay across his shins (9:16) and his shield's feathers (16:9) | `sections/intro.ts` · `I4_CLOSE_LYRIC` (`l`, `p`: `place`, `x`) |
+| `foot` | 52.3-54.6 | both | "What if they have weapons we can't picture? / Tell me then, what will you do?" stays in the night sky across the cut on "Tell", where the line already stands, and no longer drops across the fire bowl's foot and stones | `sections/pre.ts` · 16:9 `P1_LYRIC.cell` (with `P1_LYRIC_W`, `P1_LYRIC_X`, `P1_LYRIC_SCALE`), 9:16 `P3_SKY_V` |
+| `bloom` | 44.1-49.4 | 9:16 | on the strip, "But if their boats are bigger, / then their weapons could be too" stands one row higher and a little left, clear of the flame's tip and the fire's bloom as the pan brings the bowl in under it. The next line now arrives with the cut on "What" (whole as the word is sung), on the night sky, instead of fading in over the bloom | `sections/pre.ts` · `P1_STRIP_V` (`place`, `x`) |
+
+Recipes (round 8):
+- **A read-along's place after a cut inside one sung line:** return another look from the shot's `lyrics()` from the cut's time on (a line sung across a cut follows the look; it is not held). Keep its `place` or `x` more than 0.03 away from the next shot's look, or the next line's read-ahead will come early into this shot (`I4_CLOSE_LYRIC` against I5's; `P3_SKY_V` against `LYRIC.P4`).
+- **A line that must wait for its cut** (because the look before the cut differs): add `wholeByFirst: true` to the look after the cut, so the words are whole as the first one is sung (`P1` in 9:16 after the cut on "What").

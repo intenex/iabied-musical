@@ -81,6 +81,12 @@ export function r6On(name: string) {
   const q = new URLSearchParams(location.search);
   return q.get('r6') !== '0' && q.get('r6' + name) !== '0';
 }
+/** Round 8's fixes, the same way: `&r8<name>=0`, or `&r8=0` for all. Names: ./EDIT.md "Round 8" */
+export function r8On(name: string) {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r8') !== '0' && q.get('r8' + name) !== '0';
+}
 export function r3On(name: string) {
   if (typeof location === 'undefined') return true;
   const q = new URLSearchParams(location.search);
