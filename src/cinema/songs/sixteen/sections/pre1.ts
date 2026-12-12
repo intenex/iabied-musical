@@ -115,6 +115,22 @@ const P2_GANTRY = {
  * Only the racks stay (the hall's first instanced mesh); the walls, roof, floor and sky are hidden as before.
  * `on: false`, or `&rows10=0` on the studio URL, = the field alone (as it was).
  */
+/**
+ * THE LOG CLOSE-UPS NEXT TO THE DARK HALL (round 8, second builder; the critic's craft row "light across cuts"). The
+ * printer-log close-ups were near-white paper cut straight against near-black hall shots, hard on a phone in a dark
+ * room. The paper sits a little lower (`exposure`, a share of the shot's) and its edges fall off more (`vignette`,
+ * the grade's: 0.3 in gradeLog), so the cut in and out is a step, not a flash. The words keep their contrast.
+ * `on: false`, or `&logcut10=0` on the studio URL, = as it was. (v1.ts S6 and pre1.ts P2b each hold one.)
+ */
+const LOG_CUT = { on: true, exposure: 0.82, vignette: 0.6 };
+let logcutQ: boolean | undefined;
+function logCutOn() {
+  if (logcutQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    logcutQ = !(q && q.get('logcut10') === '0');
+  }
+  return LOG_CUT.on && logcutQ;
+}
 const P2_ROWS_P = { on: true };
 let rowsQ: boolean | undefined;
 function rowsOn(portrait: boolean) {
@@ -249,6 +265,10 @@ const section: CinemaSection = {
 
     // ---- grade
     if (s === 'P2b') gradeLog(cin, { exposure: 0.95 });
+    if (s === 'P2b' && logCutOn()) {
+      cin.grade.exposure *= LOG_CUT.exposure;
+      cin.grade.vignette = LOG_CUT.vignette;
+    }
     else gradeExposure(cin);
 
     // ---- the field: the task cluster flares gold on "Thirteen", the rest dims; on "free" the wake
