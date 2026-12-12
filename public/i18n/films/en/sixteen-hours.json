@@ -427,12 +427,12 @@
    "via": "fit",
    "where": [
     {
-     "section": "ch1",
-     "t": 88
+     "section": "v2",
+     "t": -1
     },
     {
-     "section": "v2",
-     "t": 121
+     "section": "ch1",
+     "t": 88
     }
    ],
    "fit": {
@@ -1868,10 +1868,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "v2",
-     "t": -1
-    },
-    {
      "section": "br",
      "t": -1
     },
@@ -3275,35 +3271,8 @@
    }
   },
   {
-   "s": "HONEYPOTS",
-   "copy": "V2.locks.tags[0]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 382,
-    "h": 186,
-    "maxSize": 110,
-    "minSize": 40,
-    "maxLines": 2
-   },
-   "room": {
-    "em": 4.43,
-    "chars": 4
-   }
-  },
-  {
    "s": "FAKE EXITS",
-   "copy": "V2.locks.tags[1]",
+   "copy": "V2.locks.tags[0]",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -3322,7 +3291,7 @@
   },
   {
    "s": "TRAPS",
-   "copy": "V2.locks.tags[2]",
+   "copy": "V2.locks.tags[1]",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -3340,6 +3309,29 @@
    },
    "room": {
     "em": 2.42,
+    "chars": 2
+   }
+  },
+  {
+   "s": "BAIT",
+   "copy": "V2.locks.tags[2]",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 382,
+    "h": 186,
+    "maxSize": 110,
+    "minSize": 40,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 1.66,
     "chars": 2
    }
   },
@@ -3367,7 +3359,7 @@
    }
   },
   {
-   "s": "SUBMISSION TRAINING",
+   "s": "TRAINED TO OBEY",
    "copy": "V2.locks.tags[4]",
    "drawn": true,
    "via": "fit",
@@ -3386,7 +3378,7 @@
    }
   },
   {
-   "s": "NO-ESCAPE RULE",
+   "s": "NO ESCAPING",
    "copy": "V2.locks.tags[5]",
    "drawn": true,
    "via": "fit",
