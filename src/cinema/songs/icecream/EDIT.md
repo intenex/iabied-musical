@@ -186,9 +186,9 @@ The store shot (28.2–29.2) is a model on a table: a real tilt-shift. The focus
 | to change | edit in `MINI` (`sections/v1.ts`) |
 |---|---|
 | how shallow (aperture radius, m; 9:16's camera stands higher, so it needs more). At about 2 in 16:9 the roof sign goes soft | `ap`, `apP` |
-| where the focus sits (m up, world z; the store's front is at z 6, the roof's middle near -4) | `fy`, `fz` |
+| where the focus sits (m up, world z; the store's front is at z 6, the roof's middle near -4); 9:16's own z (a little further back, so the roof's SUPERMARKET is crisp: at `apP` 2.6 it went soft) | `fy`, `fz`, `fzP` |
 
-Look-dev: `&mini=ap:1.2,apP:2,fy:5,fz:2`. Check 28.3, 28.7 and 29.1 in both aspects: the sign must read, the lyric's row stays on the soft lot.
+Look-dev: `&mini=ap:1.2,apP:2,fy:5,fz:2,fzP:-1`. Check 28.3, 28.7 and 29.1 in both aspects: the sign must read, the lyric's row stays on the soft lot.
 
 If the camera (`DIVE_TOWN` in `v1.ts`) or the row's place (`lyrics()` in `v1.ts`, shot I) moves, check 28.25, 28.7 and 29.15 in both aspects: the words must sit on plain asphalt at all three (the ground slides about 5 m under them through the second).
 
@@ -613,7 +613,7 @@ Door map (right wall; door 0 is nearest the camera end): R2 the dark case behind
 
 **The plinth behind the last slogan (sweep 10 round 8).** `WIPE_DENSE` at the top of `sections/ch-v23.ts`; `&wipedense=0` shows it off. From the wipe shot's cut (164.40) the frost between the wiped letters is already `to` (0.6) of the way to `ICE.dense`, so the plinth under TRAIN FOR is a soft darker shape, not a grey rectangle (165.6-168.9). `END_FROST` takes it to 1 after the last word; the scoop's glow in the frost is still END_FROST's alone (`endFrostK`). Higher `to`: the plinth and the scoop between the letters fade further (the scoop still shows through the wiped letters).
 
-**The plinth a soft shape (sweep 10 round 8, second builder).** `PLINTH_SOFT` at the top of `sections/ch-v23.ts`; `&plinthsoft=0` shows it off. Through WIPE_DENSE's frost the plinth still showed straight edges. In the wipe and end shots the pane now thickens over a soft oval round the plinth's front face as the lens sees it (`dense`, as `ICE.dense`), and the oval's middle is a little darker (`dark`): its edges are gone, a soft darker shape stays. `grow` sizes the oval, `y0` is where the face's lower end is taken (m). The shader side is `DoorState.shade` in `heroes/ic-aisle.ts` (`uShade`, `uShadeAmt`), any door can use it. Look-dev: `&plinthsoft=dense:0.95,dark:0.3,grow:1.2`. Check 167.0 and 168.8 in both aspects as contrast-raised crops of the plinth.
+**The plinth a soft shape (sweep 10 round 8, second builder).** `PLINTH_SOFT` at the top of `sections/ch-v23.ts`; `&plinthsoft=0` shows it off. Through WIPE_DENSE's frost the plinth still showed straight edges. In the wipe and end shots the pane now thickens over a soft oval round the plinth's front face as the lens sees it (`dense`, as `ICE.dense`), and the oval's middle is a little darker (`dark`): its edges are gone, a soft darker shape stays. `grow` sizes the oval, `y0` is where the face's lower end is taken (m). In 9:16 the column's sides run to the frame's foot and the dense frost alone still let them through: there the oval is `wideP` times the face's width, reaches down to `y0P`, and is opaque (`opaqueP`, `DoorState.shade.opaque`). The shader side is `DoorState.shade` in `heroes/ic-aisle.ts` (`uShade`, `uShadeAmt`), any door can use it. Look-dev: `&plinthsoft=dense:0.95,dark:0.3,grow:1.2`. Check 167.0 and 168.8 in both aspects as contrast-raised crops of the plinth.
 
 
 Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.

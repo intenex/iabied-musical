@@ -138,11 +138,11 @@ const WIPE_DENSE_ON = typeof location === 'undefined' || new URLSearchParams(loc
  *  plinth reads as a soft dark shape in the frost. Where: the plinth's front face from `y0` (the floor: 9:16 sees it low) to its top (m), `grow` x its
  *  size as the lens sees it on the pane. Look-dev: `&plinthsoft=dense:0.95,dark:0.3,grow:1.2`. */
 const PLINTH_SOFT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('plinthsoft');
-const PLINTH_SOFT = { on: PLINTH_SOFT_Q !== '0', dense: 1, dark: 0.3, grow: 1.6, y0: 0 };
+const PLINTH_SOFT = { on: PLINTH_SOFT_Q !== '0', dense: 1, dark: 0.3, grow: 1.6, y0: 0, wideP: 2.4, y0P: -0.8, opaqueP: 1 };
 if (PLINTH_SOFT_Q && PLINTH_SOFT_Q !== '0' && PLINTH_SOFT_Q !== '1')
   for (const kv of PLINTH_SOFT_Q.split(',')) {
     const [k, v] = kv.split(':');
-    if (k === 'dense' || k === 'dark' || k === 'grow' || k === 'y0') PLINTH_SOFT[k] = Number(v);
+    if (k === 'dense' || k === 'dark' || k === 'grow' || k === 'y0' || k === 'wideP' || k === 'y0P' || k === 'opaqueP') PLINTH_SOFT[k] = Number(v);
   }
 /** END_FROST's own progress (0..1), without WIPE_DENSE's floor */
 const endFrostK = (T: { for7: number }, t: number) => END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
@@ -577,11 +577,14 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * endFrostK(T, t), color: IC.cherenkov };
     if (PLINTH_SOFT.on) {
       // the plinth's front face, as the lens sees it on the pane (the pane is nearer the lens: k of the way there)
-      const top = PLINTH_Y, half = MUSEUM_PLINTH.half;
-      const f = V3(plinthX - half, (top + PLINTH_SOFT.y0) / 2, W.aiAt.z);
+      // (9:16 sees the column's sides down to the frame's foot: there the oval is wider, `wideP` x, and reaches below
+      // the floor, `y0P`, and stops all light from behind, `opaqueP`, so neither straight side shows)
+      const P = ctx.cin.portrait;
+      const top = PLINTH_Y, half = MUSEUM_PLINTH.half, y0 = P ? PLINTH_SOFT.y0P : PLINTH_SOFT.y0;
+      const f = V3(plinthX - half, (top + y0) / 2, W.aiAt.z);
       const kp = (AISLE_W / 2 + 0.02 - eye.x) / (f.x - eye.x);
       const g = PLINTH_SOFT.grow * kp;
-      fd.shade = { y: lerp(eye.y, f.y, kp), z: lerp(eye.z, f.z, kp), ry: ((top - PLINTH_SOFT.y0) / 2) * g, rz: half * g, dense: PLINTH_SOFT.dense, dark: PLINTH_SOFT.dark };
+      fd.shade = { y: lerp(eye.y, f.y, kp), z: lerp(eye.z, f.z, kp), ry: ((top - y0) / 2) * g, rz: half * g * (P ? PLINTH_SOFT.wideP / PLINTH_SOFT.grow : 1), dense: PLINTH_SOFT.dense, dark: PLINTH_SOFT.dark, opaque: P ? PLINTH_SOFT.opaqueP : 0 };
     }
   }
   // (the tower close-ups: the aisle's own light is CONE_COLD's, as in ch1)

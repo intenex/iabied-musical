@@ -123,8 +123,9 @@ export interface DoorState {
    *  how strong, its colour */
   halo?: { y: number; z: number; r: number; amt: number; color?: THREE.ColorRepresentation };
   /** a dark thing behind a fogged pane as a soft shape: where on the pane (aisle y, z; m), its half height and half
-   *  width (m), how far the frost thickens over an oval 1.7 times that (0..1, as `dense`), how much darker its middle is */
-  shade?: { y: number; z: number; ry: number; rz: number; dense: number; dark: number };
+   *  width (m), how far the frost thickens over an oval 1.7 times that (0..1, as `dense`), how much darker its middle is, how far the oval stops all light from behind (0..1; the dense frost alone still
+   *  lets a little through) */
+  shade?: { y: number; z: number; ry: number; rz: number; dense: number; dark: number; opaque?: number };
 }
 export interface AisleState {
   t: number;
@@ -367,7 +368,7 @@ const f4 = (x: number) => x.toFixed(4);
 const GLASS_PARS = /* glsl */ `
   uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed, uShop, uDripT, uDense;
   uniform vec4 uShade;
-  uniform vec2 uShadeAmt;
+  uniform vec3 uShadeAmt;
   uniform vec4 uHalo;
   uniform vec3 uHaloCol;
   uniform vec3 uGlowCol;
@@ -575,7 +576,8 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         // (its hard edges go) and the oval's middle is a little darker
         vec2 shD = (vGAisle.yz - uShade.xy) / max(uShade.zw, vec2(1e-3));
         float shR = length(shD);
-        float uDenseL = max(uDense, uShadeAmt.x * smoothstep(1.7, 0.9, shR));
+        float shIn = smoothstep(1.7, 0.9, shR);
+        float uDenseL = max(uDense, uShadeAmt.x * shIn);
         // frosted right over (uDense): the mist closes between the feathers
         mist = mix(mist, max(mist, fogF * ${f4(ICE.dense.mist)} * (0.94 + 0.06 * grain)), uDenseL);
         float innerRaw = uFog > 0.45 ? ${ICE3_ON ? 'innerFerns3(qp, smoothstep(0.45, 0.95, uFog), uSeed, px, edgeD)' : 'innerFerns(qp, smoothstep(0.45, 0.95, uFog), uSeed, px)'} * (1.0 - calm) * lyrK : 0.0;
@@ -663,6 +665,8 @@ const ICE_FRAG = /* glsl */ `#include <map_fragment>
         diffuseColor.rgb *= 1.0 - uShadeAmt.y * exp(-1.6 * dot(shD, shD));
         // clear glass is barely there; frost is near opaque (and opaque when frosted right over)
         diffuseColor.a = mix(0.06, mix(0.92, ${f4(ICE.dense.alpha)}, uDenseL), white) + speck * 0.4;
+        // (shade.opaque: inside the oval nothing behind the pane passes at all)
+        diffuseColor.a = mix(diffuseColor.a, 1.0, uShadeAmt.z * shIn);
         // WIPE_VEIL: the wiped stroke (and the melt's track) looks into the dark of the case (one tone per letter);
         // while the words mist back over (uWriteOn < 1) the stroke turns to frost, never to clear glass
         float veil = uWipe * max(smoothstep(0.05, 0.6, wt.a * rev), drip) * ${(VEIL_ON ? WIPE_VEIL.veil : 0).toFixed(3)};
@@ -703,7 +707,7 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     uDense: { value: 0 },
     uHalo: { value: new THREE.Vector4(0, 0, 1, 0) },
     uShade: { value: new THREE.Vector4(0, 0, 1, 1) },
-    uShadeAmt: { value: new THREE.Vector2(0, 0) },
+    uShadeAmt: { value: new THREE.Vector3(0, 0, 0) },
     uHaloCol: { value: new THREE.Color(1, 1, 1) },
     uFrost: { value: 0.1 },
     uGlowAmt: { value: 1 },
@@ -1502,7 +1506,7 @@ export class Aisle {
       u.uDripT.value = 0;
       u.uDense.value = 0;
       u.uHalo.value.set(0, 0, 1, 0);
-      u.uShadeAmt.value.set(0, 0);
+      u.uShadeAmt.value.set(0, 0, 0);
     }
     for (const f of this.fog) f.mat.uniforms.uAmt.value = 0;
     let fogK = 0;
@@ -1516,7 +1520,7 @@ export class Aisle {
       if (ds.dense !== undefined) u.uDense.value = clamp01(ds.dense);
       if (ds.shade) {
         u.uShade.value.set(ds.shade.y, ds.shade.z, ds.shade.ry, ds.shade.rz);
-        u.uShadeAmt.value.set(clamp01(ds.shade.dense), clamp01(ds.shade.dark));
+        u.uShadeAmt.value.set(clamp01(ds.shade.dense), clamp01(ds.shade.dark), clamp01(ds.shade.opaque ?? 0));
       }
       if (ds.halo) {
         u.uHalo.value.set(ds.halo.y, ds.halo.z, ds.halo.r, ds.halo.amt);
