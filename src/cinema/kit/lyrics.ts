@@ -181,6 +181,17 @@ export interface LyricLook {
    */
   echoHoldsSwap?: boolean;
   /**
+   * `clearFirst` on a panel: no frame of a swap shows the panel with neither line. The older words fade out over
+   * [s, gone] and the newer ones fade in from that same instant (SWAP), so a frame that falls on or just after it
+   * drew the slip bare for one frame (No. 12's bridge card, 196.60, 201.07, 204.43; No. 13's chorus slip with only
+   * its echo, 39.00, 152.70). With this the hand-off instant moves to the middle of the frame it falls in (at most
+   * half a frame either way, from the film's frame rate and the two lines' times): the older line is drawn on
+   * every frame before the newer line's first frame, and that first frame shows the newer line about half in.
+   * The fades' lengths, the panel's ease and word timing are unchanged. Opt-in; off by default, and then nothing
+   * changes. (QA: `?nogap=1` turns it on for every look.)
+   */
+  noGap?: boolean;
+  /**
    * the soft scrim's strength, 0..1 (default 1): the pale pad the paper themes lay behind dark ink, the dark one the night
    * themes lay behind light type. For a shot whose own ground already carries the words (dark ink on pale sand or sky:
    * No. 08's "Fifteen-nineteen." at 8.0-9.3 in 9:16, No. 01's board lines), where the pad reads as a pale oval; 0 drops
@@ -298,6 +309,8 @@ const LATE = { under: 0.25, min: 2 / 30 };
 const WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wholebyfirst') === '1';
 /** QA: `?echoholdsswap=1` turns `LyricLook.echoHoldsSwap` on for every look of the page */
 const ECHO_HOLDS_SWAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoholdsswap') === '1';
+/** QA: `?nogap=1` turns `LyricLook.noGap` on for every look of the page */
+const NO_GAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nogap') === '1';
 /** QA: `?lyricscrim=0.4` is `LyricLook.scrim` for every look of the page that sets none (1, the kit's own, without it) */
 const SCRIM_ALL = (() => {
   const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lyricscrim') : null;
@@ -867,6 +880,16 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         }
       }
       p = { from: s - ease, s, gone: s + dd[0], arrive: s + dd[0], shown: s + sum(dd), settled: s + dd[0] + ease };
+      // noGap (opt-in): the hand-off instant (gone = arrive) moves to the middle of the frame interval it falls in, so
+      // no frame lands where the older words have just gone and the newer ones have not yet begun (a bare panel for a
+      // frame). The first frame at or after `gone` becomes the newer line's first frame (half its fade in); every frame
+      // before it still has the older line. At most half a frame either way; both fades keep their lengths (each is at
+      // least SWAP.min, two frames, so the older fade still ends after it starts)
+      if (look.noGap || NO_GAP_ALL) {
+        const fps = cin.fps || 30;
+        const h = (Math.ceil(p.gone * fps - 1e-6) - 0.5) / fps;
+        p = { ...p, gone: h, arrive: h, shown: h + dd[1] };
+      }
       // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
       (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), oEnd: wo.end, lastT0, first: wn.first, ...p });
     }
