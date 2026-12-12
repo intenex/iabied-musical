@@ -187,8 +187,10 @@ export const GD_CRUCIBLE = {
   safeStops: ['RUDE', 'POLITE', 'SAYS IT LOVES US', 'CLOSE!', 'SO CLOSE'],
   /** the twin dial's back, turned over in the outro: the same loose thread */
   safeBack: 'THIS DIAL MEASURES MANNERS, NOT MINDS.',
-  /** under the PROTONS window, beneath the engraved nucleus of 82 balls (src: brief Facts, outside the book) */
-  nucleus: 'the heart of an atom of lead',
+  /** under the PROTONS window, beneath the engraved nucleus of 82 balls (src: brief Facts, outside the book). Sweep 10
+   *  round 8 (critic 8, clarity): it said "the heart of an atom of lead", and "protons" waited for the outro's fact (202 s);
+   *  now the card says what the count does from its first shot (28 s) */
+  nucleus: '82 makes lead. 79 makes gold.',
 };
 
 /**

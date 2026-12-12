@@ -196,7 +196,9 @@
   "CAUSE: {s}": "原因：{s}",
   "{s} · sources: OpenAI, Hugging Face": "{s} · 来源：OpenAI、Hugging Face",
   "MODEL {n} CLASS {n}": "型号{1} · 精度{2}",
-  "RESULT": "结果"
+  "RESULT": "结果",
+  "“GROWN”: TRAINING TUNES BILLIONS OF NUMBERS NOBODY CAN READ.": "“演化”是指： 训练调出几十亿个数字， 没人看得懂。",
+  "{n} MM · DROP FORGED": "{n} 毫米 · 模锻"
  },
  "keep": [
   "A",

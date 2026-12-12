@@ -4,12 +4,12 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
 import { SHARED, A_INTRO } from '../copy.ts';
-import { FilmStock, Intertitle, loadFilmFonts, drawCard } from '../../../heroes/al-film.ts';
+import { FilmStock, Intertitle, loadFilmFonts, drawCard, type CardLit } from '../../../heroes/al-film.ts';
 import { House, houseGrade, HOUSE } from '../../../heroes/al-house.ts';
 import { AlPerson, armsAt } from '../../../heroes/al-people.ts';
 import { clamp01, seg, softHit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { introTimes, type IntroTimes } from './a-time.ts';
+import { introTimes, findLine, norm, INTRO_LINES, type IntroTimes } from './a-time.ts';
 import { SoundStage } from './intro-set.ts';
 import { YearPad } from './a-calendar.ts';
 
@@ -94,6 +94,32 @@ const PINCH_CAM = { x: 0.12, y: 1.62, z: 2.1, push: 0.18 };
 /** (sweep 8) the back light on him, × the set's: at full it blew his boater and collar into glowing bands */
 const STAGE_BACK = 0.45;
 const SHORT_LOOK = { tint: 'amber' as const, wear: 0.85, halation: 0.42, exposure: 0.86 };
+/**
+ * (sweep 10, round 8: critic 8's defect 4) THE FIRST LINE'S READ-ALONG OFF HIS LEGS (the sound short, to "the"). The
+ * first time we meet him the plate lay across him: over his thighs and half the megaphone in 16:9, over his shins in
+ * 9:16 with his shoes poking out under it. A frame with boards under his feet for the plate makes him a small figure
+ * (16:9 would need a 5.5 m wide set), so the plate sits over his head, on the dark top of the painted drape, as the
+ * first colour line does (final.ts LYRIC.first): `place` its foot (0..1 of the frame's height), `lift` how far the
+ * camera's aim comes up (m), which seats him that much lower so his tipped boater stays clear under the plate (16:9;
+ * the tall frame has the room over his head as it is).
+ * `?alfolks=0` (or `--q '&alfolks=0'`) = the shot before, the plate low across him.
+ */
+/**
+ * (sweep 10, round 8: critic 8's defect 5) THE PREMISE CARD IS ITS OWN READ-ALONG. The film's thesis was on screen
+ * twice at once for five seconds: large on the card and again in the read-along plate under it. Now the card's own
+ * words light as he speaks them (each keyed to the line's word of the same letters, from "the" on; copy.ts
+ * SHARED.premise.card is the spoken line word for word) and the plate stays out of the frame while the card is up
+ * (`off`: its place, below the frame; the lyric kit has no "hide"). `dim`: a word not yet spoken (0..1 of the cream);
+ * `fade`: how long a word takes to light (s), starting `lead` s before it; `steps`: the levels a word passes through
+ * (the card's canvas redraws per step). With no plate the card keeps no room for one (`reserve` 0, was 0.24): the
+ * words sit in the middle of the frame. In a language whose card isn't the line word for word the characters light
+ * left to right from "the" to the line's end.
+ * `?althesis=0` (or `--q '&althesis=0'`) = the card all lit with the plate under it, as before.
+ */
+const AL_THESIS = typeof location === 'undefined' || !/[?&]althesis=0(&|$)/.test(location.search);
+const THESIS = { dim: 0.4, fade: 0.16, lead: 0.03, steps: 8, off: 1.5 };
+const AL_FOLKS = typeof location === 'undefined' || !/[?&]alfolks=0(&|$)/.test(location.search);
+const FOLKS_CARD = { land: { place: 0.185, lift: 0.13 }, port: { place: 0.15, lift: 0 } };
 
 // ---------------------------------------------------------------- state
 let film: FilmStock;
@@ -110,6 +136,33 @@ const STAGE_AT = new THREE.Vector3(0, 0, -60);
 const DBG = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 const DBG_HOUSE = DBG?.get('alhouse') as Parameters<House['frame']>[1] | null;
 const PAD_AT = new THREE.Vector3(0, 0, -120);
+
+/** the premise card's words: the time each is spoken, or null when the card isn't the line word for word (THESIS) */
+let thesisKey = '';
+let thesisAt: number[] | null = null;
+function thesisLit(ctx: SectionCtx, t: number): CardLit {
+  const text = SHARED.premise.card;
+  if (thesisKey !== text) {
+    thesisKey = text;
+    thesisAt = null;
+    const line = findLine(ctx, 'intro', INTRO_LINES.I1);
+    const at: number[] = [];
+    let k = Math.max(0, line?.words.findIndex((w) => w.t0 >= T.the - 0.01) ?? 0);
+    for (const tok of text.split(/\s+/).filter(Boolean)) {
+      const n = norm(tok);
+      while (line && k < line.words.length && norm(line.words[k].text) !== n) k++;
+      if (!line || !n || /[^\x20-\x7e’]/.test(tok) || k >= line.words.length) {
+        at.length = 0;
+        break;
+      }
+      at.push(line.words[k++].t0);
+    }
+    if (at.length) thesisAt = at;
+  }
+  const q = (x: number, n: number) => Math.round(x * n) / n;
+  if (thesisAt) return { dim: THESIS.dim, levels: thesisAt.map((w) => q(smooth01(clamp01((t - w + THESIS.lead) / THESIS.fade)), THESIS.steps)) };
+  return { dim: THESIS.dim, sweep: q(seg(t, T.the, T.allEnd), 60) };
+}
 
 type Shot = 'house' | 'short' | 'premise' | 'pinch' | 'tiny' | 'pad' | 'maestro';
 function shotAt(ft: number): { id: Shot; t0: number } {
@@ -164,7 +217,7 @@ const section: CinemaSection = {
 
   prepare(ctx, t) {
     const s = shotAt(t).id;
-    if (s === 'premise') card.set(ctx.cin, { style: 'fact', text: SHARED.premise.card, reserve: 0.24, id: 'alarm/intro/premise' });
+    if (s === 'premise') card.set(ctx.cin, AL_THESIS ? { style: 'fact', text: SHARED.premise.card, reserve: 0, lit: thesisLit(ctx, t), id: 'alarm/intro/premise' } : { style: 'fact', text: SHARED.premise.card, reserve: 0.24, id: 'alarm/intro/premise' });
     else if (s === 'tiny') card.set(ctx.cin, { style: 'tiny', text: SHARED.premise.teeny, id: 'alarm/intro/tiny' });
     const f = flashAt(t);
     if (f >= 0) flash.set(ctx.cin, { style: 'reel', reel: f, id: `alarm/intro/flash-${f}` });
@@ -300,7 +353,7 @@ const section: CinemaSection = {
     if (s === 'short') {
       const u = minJerk(seg(t, T.folks, T.the));
       pos = new THREE.Vector3(0.32 - 0.12 * u, 1.5, 3.0 - 0.45 * u);
-      tgt = new THREE.Vector3(0, portrait ? 1.28 : 1.4, 0);
+      tgt = new THREE.Vector3(0, (portrait ? 1.28 : 1.4) + (AL_FOLKS ? (portrait ? FOLKS_CARD.port.lift : FOLKS_CARD.land.lift) : 0), 0);
       fov = portrait ? 52 : 32;
     } else if (s === 'pinch') {
       const u = minJerk(seg(t, shot.t0, T.one));
@@ -333,6 +386,13 @@ const section: CinemaSection = {
     film.look(cin, sub, { ...SHORT_LOOK, cut: shot.t0, hair: s === 'short' ? 0.7 : 0, iris, cueAt: T.reel1, weave: onSnap ? 6 : 1 });
   },
 
-  lyrics: () => ({ ...REEL }),
+  lyrics: (ctx, t) => {
+    const s = T ? shotAt(t).id : 'house';
+    // (round 8) the sound short's first line: over his head, not across his legs (FOLKS_CARD)
+    if (s === 'short' && AL_FOLKS) return { ...REEL, place: ctx.cin.portrait ? FOLKS_CARD.port.place : FOLKS_CARD.land.place };
+    // (round 8) the premise card lights its own words: the plate waits below the frame (THESIS)
+    if (s === 'premise' && AL_THESIS) return { ...REEL, place: THESIS.off };
+    return { ...REEL };
+  },
 };
 export default section;

@@ -195,7 +195,7 @@ export class Field {
   pose(
     t: number,
     cin: Cinema,
-    o: { warm: number; toward: (i: number) => number; line?: (i: number) => number; lineBright?: number; stones?: number; star?: number; twitch?: (i: number) => number; smart?: number; dials?: number; flock?: number; flockToward?: (i: number) => number; flockLine?: (i: number) => number },
+    o: { warm: number; toward: (i: number) => number; line?: (i: number) => number; lineBright?: number; stones?: number; star?: number; twitch?: (i: number) => number; smart?: number; dials?: number; flock?: number; flockToward?: (i: number) => number; flockLine?: (i: number) => number; resolve?: (i: number) => number },
   ) {
     this.group.updateMatrixWorld(true);
     const camPos = cin.camera.position;
@@ -204,8 +204,12 @@ export class Field {
     const lineCol = new THREE.Color(CN.ember).lerp(new THREE.Color(CN.moon), 1 - o.warm);
     FIELD.worlds.forEach((w, i) => {
       const world = this.worlds[i];
+      // resolve(i) 0..1: world i's size (and its instrument's) as it resolves out of a point of light (v1 B's first frames)
+      const rs = Math.max(1e-4, o.resolve?.(i) ?? 1);
+      world.group.scale.setScalar(rs);
       world.update(t, { sun: fieldDirToWorld(w.sun), cityWarm: 0.3 + 0.5 * o.warm });
       const d = this.dials[i];
+      d.group.scale.setScalar(FIELD.dialScale * w.spec.radius * rs);
       d.group.visible = (o.dials ?? 1) > 0.001;
       const k = o.toward(i);
       const p = d.group.position;
@@ -229,13 +233,13 @@ export class Field {
       // a far world reads as a star until its disc is a few pixels across
       const wp = this.group.localToWorld(w.at.clone());
       const dist = camPos.distanceTo(wp);
-      const rpx = (w.spec.radius / dist) * pxPerRad;
+      const rpx = ((w.spec.radius * rs) / dist) * pxPerRad;
       const g = 1 - THREE.MathUtils.smoothstep(rpx, 1.5, 10);
       const col = new THREE.Color(w.spec.atmo || '#ffffff').lerp(new THREE.Color('#ffffff'), 0.6);
       this.glints.setPoint(i, w.at, col, g * 2.4, 1.0);
     });
     // the many smaller minds: needles on the warm star, or each its own way
-    const fv = o.flock ?? 0;
+    const fv = (o.flock ?? 0) * (o.resolve ? o.resolve(FIELD.worlds.length - 1) : 1);
     this.flock.group.visible = fv > 0.001;
     FLOCK.forEach((m, i) => {
       const k = o.flockToward?.(i) ?? 1;

@@ -20,7 +20,7 @@ import {
   type FogU,
 } from '../../../heroes/terrain.ts';
 import { SHARED, E_OUTRO } from '../copy.ts';
-import { frame, darkSheetPaper } from '../../../heroes/wd-print.ts';
+import { frame, darkSheetPaper, slip } from '../../../heroes/wd-print.ts';
 import type { OutroTimes } from './bd-time.ts';
 
 /**
@@ -64,6 +64,20 @@ const ENGRAVE = 1.1;
 /** a tag's label box is opaque from this share of its fade on, and wipes open from its leader over the fade
  * (hud callout() faded the pale box in under dark type, so for a few frames it read as a blank grey bar) */
 const TAG_OPAQUE = 0.3;
+/**
+ * The tags as the film's own label slips (sweep 10, round 8): cream paper, the cartouche's serif caps, a double keyline
+ * (wd-print slip()), laid on from the leader's side like the atlas's slips. They were blue screen chips in a mono face,
+ * and in 9:16 their letters were about 18 px high on the 1080-wide master: a phone could not read the Coda's key.
+ * `size`: the serif caps' size (design px) per aspect; `lead`: the ring and leader's colour. `?wdtags=0` shows the chips.
+ */
+const TAG_PAPER = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdtags') === '0'),
+  size: { l: 30, p: 40 },
+  lead: '#E9DFC6',
+  /** 9:16: THE STORY YOU JUST HEARD in two rows (broken at the space nearest the middle), a little smaller and on a shorter
+   * leader, so its slip fits to the right of the road (in one row at `size.p` it was pushed across the road) */
+  tag1Port: { rows: 2, size: 34, dx: 12 },
+};
 /** the land while the one road runs (0..1 of its full engraving) */
 const LAND_GHOST = 0.22;
 /** …and a low moon on it over the same span (the watershed's own low key, ws.sun): its contour lines thicken on the
@@ -490,7 +504,9 @@ export class Coda {
     const tag = (p: THREE.Vector3, label: string, a: number, dx: number, dy: number, k = k1) => {
       if (a <= 0.01) return;
       const q = cin.project(p);
-      codaTag(c, q.x, q.y, 9, q.x + dx, q.y + dy, label, a * out, '#9DBBFF', k);
+      const one = cin.portrait && label === E_OUTRO.onePath;
+      if (TAG_PAPER.on) paperTag(c, q.x, q.y, 9, q.x + (one ? TAG_PAPER.tag1Port.dx : dx), q.y + dy, label, a * out, one ? TAG_PAPER.tag1Port.size : cin.portrait ? TAG_PAPER.size.p : TAG_PAPER.size.l, one ? TAG_PAPER.tag1Port.rows : 1);
+      else codaTag(c, q.x, q.y, 9, q.x + dx, q.y + dy, label, a * out, '#9DBBFF', k);
     };
     // 9:16: the first tag's type is smaller (TAG1_PORT, about 16:9's share of the frame's width), so its box fits to the
     // right of the road (at 2.1 it didn't fit the frame and was pushed back across the road)
@@ -604,5 +620,64 @@ function codaTag(c: CanvasRenderingContext2D, x: number, y: number, r: number, l
   c.fillRect(bx, ly - 11 * k, boxW, 19 * k);
   c.fillStyle = '#05070b';
   c.fillText(label, bx + pd, ly + 3.5 * k);
+  c.restore();
+}
+
+/**
+ * TAG_PAPER's tag: codaTag()'s ring, ticks and leader (in TAG_PAPER.lead), and a label slip (wd-print slip(), serif caps)
+ * sized to its words, kept in the safe area, wiped open from the leader's side, opaque from TAG_OPAQUE of the fade.
+ */
+function paperTag(c: CanvasRenderingContext2D, x: number, y: number, r: number, lx: number, ly: number, label: string, a: number, size: number, rows = 1) {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  c.strokeStyle = TAG_PAPER.lead;
+  c.lineWidth = Math.max(1.6, size * 0.06);
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.stroke();
+  for (let i = 0; i < 4; i++) {
+    const th = (i * Math.PI) / 2 + Math.PI / 4;
+    c.beginPath();
+    c.moveTo(x + Math.cos(th) * r, y + Math.sin(th) * r);
+    c.lineTo(x + Math.cos(th) * (r + 7), y + Math.sin(th) * (r + 7));
+    c.stroke();
+  }
+  c.font = fontString({ family: 'Fraunces', weight: 680 }, size);
+  // two rows: the box is as wide as the longer half (split at the space nearest the middle)
+  const U = label.toUpperCase();
+  const mid = U.length / 2;
+  let cut = -1;
+  for (let i = 0; i < U.length; i++) if (U[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+  const two = rows > 1 && cut > 0;
+  // the slip's serif caps are tracked 0.05 em
+  const wOf = (u: string) => c.measureText(u).width + u.length * size * 0.05;
+  const tw = (two ? Math.max(wOf(U.slice(0, cut)), wOf(U.slice(cut + 1))) : wOf(U)) * 1.03;
+  const h = Math.round(size * (rows > 1 ? 2.9 : 1.75));
+  // slip()'s keyline and padding grow with the box's short side (pad = 6 x 0.035 x h)
+  const boxW = Math.round(tw + h * 0.21 * 2 + size * 0.5);
+  const tf = c.getTransform();
+  const Wc = c.canvas.width / (Math.abs(tf.a) || 1);
+  const Hc = c.canvas.height / (Math.abs(tf.d) || 1);
+  const m = Math.round(Math.min(Wc, Hc) * CALLOUT_SAFE);
+  let right = lx > x;
+  const fits = (rt: boolean) => (rt ? lx + 28 + boxW <= Wc - m : lx - 28 - boxW >= m);
+  if (!fits(right) && fits(!right)) right = !right;
+  ly = Math.min(Math.max(ly, m + h / 2), Hc - m - h / 2);
+  const ex = x + Math.sign(lx - x) * r * 0.72;
+  const ey = y + Math.sign(ly - y) * r * 0.72;
+  c.beginPath();
+  c.moveTo(ex, ey);
+  c.lineTo(lx, ly);
+  c.lineTo(lx + (right ? 24 : -24), ly);
+  c.stroke();
+  let bx = right ? lx + 28 : lx - 28 - boxW;
+  bx = Math.min(Math.max(bx, m), Wc - m - boxW);
+  const w = boxW * smooth(a);
+  c.globalAlpha = Math.min(1, a / TAG_OPAQUE);
+  c.beginPath();
+  c.rect(right ? bx - 1 : bx + boxW - w - 1, ly - h / 2 - 2, w + 2, h + 4);
+  c.clip();
+  slip(c, { x: bx, y: ly - h / 2, w: boxW, h }, two ? `${label.slice(0, cut)}\n${label.slice(cut + 1)}` : label, { id: `world/coda/tag/${label}`, voice: 'title', size, maxLines: rows, paper: '#EFE6D2' });
   c.restore();
 }

@@ -3168,6 +3168,16 @@
    "lyric": true
   },
   {
+   "s": "HARD CALL",
+   "copy": "BRIDGE.calls.hard",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL",
+   "copy": "BRIDGE.calls.easy",
+   "drawn": false
+  },
+  {
    "s": "TOOLS",
    "copy": "CARDS.claws.back.label",
    "drawn": false
@@ -3178,16 +3188,5 @@
    "drawn": false
   }
  ],
- "letters": [
-  {
-   "run": "HARDCALL",
-   "section": "bridge",
-   "t": 153
-  },
-  {
-   "run": "EASYCALL",
-   "section": "bridge",
-   "t": 154
-  }
- ]
+ "letters": []
 }

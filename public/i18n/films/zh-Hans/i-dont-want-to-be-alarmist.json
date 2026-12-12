@@ -123,7 +123,7 @@
   "THE REACTOR THAT COULDN’T EXPLODE": "不可能爆炸的反应堆",
   "TODAY": "今天",
   "THE PEOPLE BUILDING AI": "造AI的人",
-  "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.": "造AI的人自己都说： 它有可能把我们全杀光。",
+  "THE VERY PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.": "造AI的人自己都说： 它有可能把我们全杀光。",
   "(A TEENY ONE.)": "（就一丁点儿。）",
   "THE READING": "实际读数",
   "SAID ALOUD": "说出口的",
@@ -201,7 +201,10 @@
   "THE SHIP ·": "这艘船 ·",
   "{s} · TODAY": "{s} · 今天",
   "US ALL · {s}": "杀光我们 · {s}",
-  "planned. {s}": "如期。 {s}"
+  "planned. {s}": "如期。 {s}",
+  "an Oxford philosopher": "一位牛津哲学家",
+  "the godfather of AI": "“AI教父”",
+  "AI company bosses": "AI公司老板"
  },
  "keep": []
 }

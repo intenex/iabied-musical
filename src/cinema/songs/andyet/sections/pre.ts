@@ -51,6 +51,14 @@ const DEAL = { carry: 0.42, dist: 0.6, height: 0.34, flight: 0.16, dropH: 0.17, 
 /** P3: the cut up to the towering redwood comes this long after "Touch"; back to the card this long before the seal */
 const REDWOOD_AFTER = 1.2;
 const SEAL_BACK = 0.6;
+/**
+ * the redwood card shot (62.06-65.48; sweep 10 round 8, second builder, critic8 defect 10): the taunts stack at the frame's foot, over the
+ * tiger card's big NO CLAWS / FANGS / SNACK and the ape's podium. A soft shade under them while the frame is on the card (none on the tree),
+ * as the truck line and the Moon line have: from `from` to `to` (fractions of the frame's height), `k` = the black at the foot.
+ * `?pretaunt=0` shows the before.
+ */
+const TAUNT_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('pretaunt') !== '0';
+const TAUNT_SHADE = { from: 0.55, to: 0.9, k: 0.62 };
 /** the pile shot (P5) starts this long after the last seal */
 const PILE_AFTER = 0.2;
 /** god hands: metres per hand unit (a hand is ~1.7 units, wrist to elbow included); their sleeves run this far up the arm (hand units) */
@@ -305,6 +313,18 @@ const section: CinemaSection = {
   hud(ctx, t) {
     if (!W) return;
     const cin = ctx.cin;
+    // the redwood card shot: a soft shade under the stacked taunts while the frame is on the card (TAUNT_SHADE; cuts in and out with the shot)
+    if (TAUNT_SHADE_ON && shotAt(t) === 2 && !(t > T.slap[2] + REDWOOD_AFTER && t < T.seal[2] - SEAL_BACK)) {
+      const sh = TAUNT_SHADE;
+      const c = cin.hud;
+      const g = c.createLinearGradient(0, cin.H * sh.from, 0, cin.H * sh.to);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, `rgba(0,0,0,${sh.k})`);
+      c.save();
+      c.fillStyle = g;
+      c.fillRect(0, cin.H * sh.from, cin.W, cin.H * (1 - sh.from));
+      c.restore();
+    }
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
   },
 

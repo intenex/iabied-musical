@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { VOICES } from '../look.ts';
-import { spotTime } from './lyric-spot.ts';
+import { HAND_OLD, spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { aviationPulse } from '../../../heroes/mn-chorus.ts';
@@ -76,7 +76,12 @@ const SEAT_OLD = typeof location !== 'undefined' && location.search.includes('mn
  *  hung seven frames into the "Hi." shot, then dropped), and "Hi." comes up in its own shot's spot (it ghosted in under
  *  the strip and jumped to its place at 14.34) */
 const LINE_OLD = typeof location !== 'undefined' && location.search.includes('mnline=0');
-const SEAT_P = SEAT_OLD ? { quiet: true, framing: 0.9, montage: 0.9, fillTo: 0.86 } : { quiet: false, framing: 0.945, montage: 0.918, fillTo: 0.83 };
+const SEAT_P = SEAT_OLD ? { quiet: true, framing: 0.9, montage: 0.9, fillTo: 0.86 } : { quiet: false, framing: HAND_OLD ? 0.945 : 0.949, montage: 0.918, fillTo: 0.83 };
+/** 9:16 (sweep 10 round 8, lyric-spot.ts): THE LOG's third strip waits for the cut to I4 (it came up over I3's phone, across
+ *  its lower screen and bezel, 8.70-8.97). The spot switches on that cut, and the two seats differ by just over the kit's
+ *  0.03 (`framing` 0.949, 8 px lower than it was, against `montage` 0.918), so the kit holds the strip to the cut;
+ *  `wholeByFirst` has it whole by "Galvanic's". 16:9 is as it was (its strip comes up beside the phone, on the room) */
+const STRIP_ON_CUT_P = !HAND_OLD && !SEAT_OLD;
 const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: SEAT_P.fillTo };
 const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
 /** I6: the ease back ends this long before "you." ends, so the camera rests before the cut to v1 (s) */
@@ -304,7 +309,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts): a line read ahead
     // across a cut already has that shot's size ('quiet' or full)
-    const shot0 = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, [st.T.the - CUT, st.T.one - CUT, st.T.galvanic - CUT, st.T.hi - 0.45, st.T.im - CUT])) : 'LOCK';
+    // (9:16: not at the cut to the montage, STRIP_ON_CUT_P: the spot switches on it and the kit holds the strip to the cut)
+    const shot0 = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, [st.T.the - CUT, st.T.one - CUT, ...(P && STRIP_ON_CUT_P ? [] : [st.T.galvanic - CUT]), st.T.hi - 0.45, st.T.im - CUT])) : 'LOCK';
     // from the cut to "Hi." the spot is that shot's own: the montage's strip has gone by then (`goneBy` below)
     const hiCut = st ? st.T.hi - 0.45 : 0;
     const shot = st && !LINE_OLD && t >= hiCut && t < st.T.im - CUT ? 'HI' : shot0;
@@ -316,7 +322,7 @@ const section: CinemaSection = {
     // long left by the time the value changes, so nothing comes back)
     const gone = st ? { goneBy: !LINE_OLD && t < st.T.hi ? hiCut : st.T.youEnd + LINE_GONE_AFTER } : {};
     // (9:16, sweep 10 round 4: THE LOG's strips at full size, each clear of the phone's foot: SEAT_P)
-    if (P) return { ...VOICES, ...gone, place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : shot === 'LOCK' ? LYRIC_PLACE_P : shot === 'FRAMING' ? SEAT_P.framing : SEAT_P.montage, mode: quiet && SEAT_P.quiet ? 'quiet' : 'full' };
+    if (P) return { ...VOICES, ...gone, ...(STRIP_ON_CUT_P && shot === 'MONTAGE' ? { wholeByFirst: true } : {}), place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : shot === 'LOCK' ? LYRIC_PLACE_P : shot === 'FRAMING' ? SEAT_P.framing : SEAT_P.montage, mode: quiet && SEAT_P.quiet ? 'quiet' : 'full' };
     if (shot === 'HERE') return { ...VOICES, ...gone, ...LYRIC_HERE };
     return { ...VOICES, ...gone, place: LYRIC_PLACE, x: LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
   },

@@ -3,7 +3,7 @@
  "song": "i-dont-want-to-be-alarmist",
  "strings": {
   "THE PEOPLE BUILDING AI": "AIを造ってる 当の本人たち",
-  "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.": "AIを造ってる当の本人たちが言う。 AIがみんなを殺す可能性がある、と。",
+  "THE VERY PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.": "AIを造ってる当の本人たちが言う。 AIがみんなを殺す可能性がある、と。",
   "(A TEENY ONE.)": "（ちょっぴりだけ）",
   "TEENY-TONE NEWS": "チョッピリトーン・ニュース",
   "SEES ALL · SAYS LITTLE": "全部見る・少ししか言わない",
@@ -197,7 +197,10 @@
   "THE “GODFATHER OF AI,” A NOBEL PRIZE WINNER, TELLS GOVERNMENTS: AT LEAST {n}%.": "「AIのゴッドファーザー」、ノーベル賞受賞者が 各国政府に：少なくとも{n}%。",
   "Photograph by our staff.": "本社写真部撮影。",
   "There is no cause for alarm.": "心配の必要はありません。",
-  "At least {n}%.": "少なくとも{n}%。"
+  "At least {n}%.": "少なくとも{n}%",
+  "an Oxford philosopher": "オックスフォードの哲学者",
+  "the godfather of AI": "AIのゴッドファーザー",
+  "AI company bosses": "AI企業のボスたち"
  },
  "keep": [
   "AI",

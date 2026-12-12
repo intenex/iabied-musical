@@ -58,6 +58,24 @@ const P1_CAM = {
 const P1_PUSH = 1.2;
 /** P1: where the 12,854 tag's leader lands: a gold rack face on the aisle's right */
 const P1_TAG_AT = new THREE.Vector3(2.0, 1.7, -14.5);
+/**
+ * P1's TAG IN 9:16 (round 8; the critic's defect 2). The tag stood on the light-written formula: it covered the end of
+ * RE(S), with ζ(S) left hanging under it. Now it stands in the dark over the formula's left end, and its leader drops
+ * down the frame's left side, clear of every glyph, to a gold rack face on the aisle's left.
+ *   at   where the leader lands (a gold rack face, the mirror of `P1_TAG_AT`)
+ *   up   the tag's height over that point (px of the 1080 x 1920 frame)
+ * `on: false`, or `&tagp10=0` on the studio URL, = the tag over the right-hand racks, on the formula (as it was).
+ * 16:9 is not touched (its tag stands to the formula's right).
+ */
+const P1_TAG_P = { on: true, at: new THREE.Vector3(-2.0, 1.7, -15.4), up: 440 };
+let tagPQ: boolean | undefined;
+function tagPOn(portrait: boolean) {
+  if (tagPQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    tagPQ = !(q && q.get('tagp10') === '0');
+  }
+  return P1_TAG_P.on && tagPQ && portrait;
+}
 /** P2: the LEDs' size and gain from high over the field */
 const P2_FIELD = { size: 3.2, gain: 2.6, spare: 4 };
 /** P2: the reverse angle from high over the far end, back toward the control room: the gold cluster small near
@@ -90,6 +108,38 @@ const P2_GANTRY = {
   spareAt: new THREE.Vector3(-9, 2.4, -78),
   foot: { from: 0.62, alpha: 0.45 },
 };
+/**
+ * P2 in 9:16 (round 8): the racks stay under the field. The high shot hid the whole hall but its LEDs, so the
+ * 187,146 spare chips were dim streaks on black; with the racks left standing the tall frame shows the idle machines
+ * themselves, dark blue blocks in rows under their standby LEDs, and the wake on "free" runs over them.
+ * Only the racks stay (the hall's first instanced mesh); the walls, roof, floor and sky are hidden as before.
+ * `on: false`, or `&rows10=0` on the studio URL, = the field alone (as it was).
+ */
+/**
+ * THE LOG CLOSE-UPS NEXT TO THE DARK HALL (round 8, second builder; the critic's craft row "light across cuts"). The
+ * printer-log close-ups were near-white paper cut straight against near-black hall shots, hard on a phone in a dark
+ * room. The paper sits a little lower (`exposure`, a share of the shot's) and its edges fall off more (`vignette`,
+ * the grade's: 0.3 in gradeLog), so the cut in and out is a step, not a flash. The words keep their contrast.
+ * `on: false`, or `&logcut10=0` on the studio URL, = as it was. (v1.ts S6 and pre1.ts P2b each hold one.)
+ */
+const LOG_CUT = { on: true, exposure: 0.82, vignette: 0.6 };
+let logcutQ: boolean | undefined;
+function logCutOn() {
+  if (logcutQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    logcutQ = !(q && q.get('logcut10') === '0');
+  }
+  return LOG_CUT.on && logcutQ;
+}
+const P2_ROWS_P = { on: true };
+let rowsQ: boolean | undefined;
+function rowsOn(portrait: boolean) {
+  if (rowsQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    rowsQ = !(q && q.get('rows10') === '0');
+  }
+  return P2_ROWS_P.on && rowsQ && portrait;
+}
 let gantryQ: boolean | undefined;
 function gantryOn(portrait: boolean) {
   if (gantryQ === undefined) {
@@ -214,8 +264,13 @@ const section: CinemaSection = {
     }
 
     // ---- grade
-    if (s === 'P2b') gradeLog(cin, { exposure: 0.95 });
-    else gradeExposure(cin);
+    if (s === 'P2b') {
+      gradeLog(cin, { exposure: 0.95 });
+      if (logCutOn()) {
+        cin.grade.exposure *= LOG_CUT.exposure;
+        cin.grade.vignette = LOG_CUT.vignette;
+      }
+    } else gradeExposure(cin);
 
     // ---- the field: the task cluster flares gold on "Thirteen", the rest dims; on "free" the wake
     const split = smooth(seg(t, T.thirteen - 0.05, T.thirteen + 0.35));
@@ -251,8 +306,14 @@ const section: CinemaSection = {
     });
 
     if (s === 'P2' && !gantryOn(cin.portrait)) {
+      let racksSeen = false;
       for (const o of hall.group.children) {
         if ((o as THREE.Points).isPoints || !o.visible) continue;
+        // 9:16 (round 8, `P2_ROWS_P`): the racks themselves stay under the field
+        if (rowsOn(cin.portrait) && (o as THREE.InstancedMesh).isInstancedMesh && !racksSeen) {
+          racksSeen = true;
+          continue;
+        }
         o.visible = false;
         st.p2Hidden.push(o);
       }
@@ -281,9 +342,12 @@ const section: CinemaSection = {
     if (s === 'P2' && gantryOn(P) && P2_GANTRY.foot.alpha > 0) gradND(cin, P2_GANTRY.foot);
     if (s === 'P1' || s === 'P2') {
       // (P1: on a gold rack face; the cluster's centre is the empty aisle: the leader ended in the black, sweep 8)
-      const cl = cin.project(s === 'P1' ? P1_TAG_AT : HALL.slots.task.clone().add(V(0, 1.4, 0)));
+      // (9:16, P1: over the formula's left end, the leader down the frame's left side: `P1_TAG_P`)
+      const tp = s === 'P1' && tagPOn(P);
+      const cl = cin.project(s === 'P1' ? (tp ? P1_TAG_P.at : P1_TAG_AT) : HALL.slots.task.clone().add(V(0, 1.4, 0)));
       const aT = env(t, T.thirteen + 0.3, s === 'P1' ? b + 1 : T.freeEnd + 0.15);
-      tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
+      if (tp) tag(cin, PRE1.task, cl.x - 30, cl.y - P1_TAG_P.up, { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: 'left' });
+      else tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
     }
     if (s === 'P2') {
       const far = cin.project(gantryOn(P) ? P2_GANTRY.spareAt : P ? V(4, 1.2, -82) : V(-9, 1.2, -78));

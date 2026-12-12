@@ -2688,48 +2688,69 @@
    "s": "THE STORY YOU JUST HEARD",
    "copy": "E_OUTRO.onePath",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "outro",
      "t": 273
     }
    ],
+   "fit": {
+    "w": 386,
+    "h": 57,
+    "maxSize": 34,
+    "minSize": 12,
+    "maxLines": 2
+   },
    "room": {
-    "em": 22.56,
-    "chars": 23
+    "em": 16.53,
+    "chars": 17
    }
   },
   {
    "s": "OTHER WAYS IT COULD GO",
    "copy": "E_OUTRO.otherPaths",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "outro",
      "t": 280
     }
    ],
+   "fit": {
+    "w": 729,
+    "h": 41,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
    "room": {
-    "em": 18.53,
-    "chars": 19
+    "em": 15.17,
+    "chars": 15
    }
   },
   {
    "s": "THE ENDING",
    "copy": "E_OUTRO.ending",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "outro",
      "t": 285
     }
    ],
+   "fit": {
+    "w": 352,
+    "h": 41,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
    "room": {
-    "em": 8.42,
-    "chars": 8
+    "em": 7.14,
+    "chars": 7
    },
    "lyric": true
   },
@@ -2737,16 +2758,23 @@
    "s": "NOT YET BEGUN",
    "copy": "E_OUTRO.begin",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "outro",
      "t": 291
     }
    ],
+   "fit": {
+    "w": 444,
+    "h": 41,
+    "maxSize": 40,
+    "minSize": 12,
+    "maxLines": 1
+   },
    "room": {
-    "em": 10.95,
-    "chars": 11
+    "em": 9.08,
+    "chars": 9
    }
   },
   {
@@ -3390,7 +3418,7 @@
    }
   },
   {
-   "s": "COILS NO HUMAN COULD HAVE DESIGNED",
+   "s": "FUSION COILS NO HUMAN COULD HAVE DESIGNED",
    "copy": "C_FIGS.coils.en",
    "drawn": true,
    "via": "fit",
@@ -3406,10 +3434,6 @@
     "maxSize": 105.69999999999999,
     "minSize": 8,
     "maxLines": 2
-   },
-   "room": {
-    "em": 23.67,
-    "chars": 24
    }
   },
   {

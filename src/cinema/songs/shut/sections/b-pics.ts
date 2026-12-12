@@ -3,7 +3,7 @@ import { NATIONS, NATION_COUNT, NATIONS_SPREAD, nationOfSection, drawEmblem, sea
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 import { B_CHORUS } from '../copy.ts';
 import { LINE, stuntPlan, type StuntSpacing } from './a-pics.ts';
-import { SEAT_LINE, markSplits, seatLinePlan, seatWords } from './a-font.ts';
+import { SEAT_LINE, lineGlyphs, markSplits, placeLetters, seatLinePlan, seatRows, seatWords, type SeatAccess } from './a-font.ts';
 
 /**
  * THE CHORUS's PICTURES (builder B; chorus1, chorus2; E's chorus 3 may import them). Each painter fills a picture
@@ -186,6 +186,8 @@ interface SeatWord {
   text: string;
   ink: Ink;
   span?: [number, number];
+  /** set in the typeface on the seats, letter by letter (the chant's last word: chantSeats), not in block capitals */
+  type?: boolean;
 }
 const SEAT_WORDS = new WeakMap<Picture, SeatWord[]>();
 
@@ -306,12 +308,13 @@ export function seatInks(cards: CardSection, R: Region, p: Picture): Uint8Array 
     const plain = w.text.replace(/\|/g, '');
     // the first spacing with no aisle inside a word away from a split (else the one with the fewest)
     let best: { map: Map<number, Ink>; nonSplit: number } | null = null;
-    for (const t of STAND_SEAT) {
+    const typed = w.type ? chantSeats(seats, w.text, w.ink, acc) : null;
+    for (const t of typed ? [] : STAND_SEAT) {
       if (best && !best.nonSplit) break;
       const plan = seatLinePlan(seats, w.text, w.ink, acc, t.sp, { px: 1, narrow: t.narrow });
       if (plan && (!best || plan.nonSplit < best.nonSplit)) best = plan;
     }
-    const out = best?.map ?? seatWords(seats, plain, w.ink, acc);
+    const out = typed ?? best?.map ?? seatWords(seats, plain, w.ink, acc);
     for (const [seat, k] of out) inks[seat] = k;
   }
   return inks;
@@ -332,17 +335,186 @@ const CHANT_SLIDE = 10;
 const CHANT_NARROW = [1, 0.94, 0.88, 0.82, 0.76, 0.7];
 const CHANT_SPLIT = 3;
 
-export function chantPic(p: Picture) {
+/**
+ * THE CHANT'S LAST WORD, LETTER BY LETTER (sweep 10, round 8; `&sddown=0` on the page's address shows the before).
+ * DOWN! is the widest of the three words and sits on the lower tier, whose aisles are widest and carry the tunnel
+ * mouths. Set in one piece and slid (CHANT_DODGE) it still lost strokes: in 16:9 the O stood hard against an aisle
+ * and kept a card-wide left stroke ("D JWN!"); in 9:16 the word was pressed into one section, three-card strokes
+ * with one-card counters ("]OWN!"), its "!" alone across the aisle. A caller now asks for one of two settings of a
+ * Latin word in `bands` (chantPic's `o`):
+ *  - `letters` (a wide picture; the cells of a measured layout): each letter placed on its own (a-pics › stuntPlan:
+ *    every letter's box on cards only, so no stroke is split or lost), an aisle may fall between two letters at a
+ *    small price, the "!" stays with its word, and the letters with a closed counter take a little more width;
+ *  - `seat` (a 9:16 slice, whose picture is too coarse for letters: 76 cells across 70 seats and more): the word is
+ *    left out of the picture and set in the same typeface on the tier's SEATS, on its whole sections (chantSeats:
+ *    each letter's box a run of seats inside one section, the same score); the caller's layer takes seatInks as `fn`.
+ *   bands    the tiers whose word is set this way (0 = the lower tier: DOWN!)
+ *   rows     the letters' heights tried, as shares of the tier's rows
+ *   stretch  their widths tried, over the typeface's own
+ *   counter  the letters with a closed counter and the extra widths tried for them (× the stretch)
+ *   size, width, open, aisle, cost   the score: a layout gains `size` per share of the rows, `width` per share of
+ *            the widest stretch and `open` per unit of extra counter width, and pays `aisle` for each aisle inside
+ *            the word and `cost` × the layout's own price
+ *   line     the spacing (a-pics LINE): the chant's weight and threshold, a fixed letter gap, a cheap aisle
+ *   seat     9:16: `row` a row's apparent height in seat widths from the slice's camera, `stretch` the widths tried,
+ *            `weight` and `threshold` the type (lighter than a picture's: a seat is a whole card, and two-card strokes
+ *            keep the counters open), `cost` × the layout's price (a squeezed gap costs more here),
+ *            `line` the seat spacing (a-font SEAT_LINE: `gap` seats between two letters, `punct` before the "!"), `K`
+ *            the raster's pixels a seat
+ * A Japanese or Chinese word keeps the dodge (their ろ！ and 它！ were whole).
+ */
+const CHANT_LETTERS = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sddown') !== '0',
+  bands: [0] as number[],
+  rows: [1, 0.92, 0.84],
+  stretch: [2.0, 1.8, 1.6, 1.4, 1.2, 1.0],
+  counter: { chars: 'DOQ0', k: [1.3, 1.15, 1] },
+  size: 2,
+  width: 1,
+  open: 0.5,
+  aisle: 0.12,
+  cost: 0.002,
+  line: { ...LINE, weight: 800, threshold: 0.5, gap: 2, even: 0, letterCost: 0.02, lone: 6, centre: 0.02, holeDiag: false } as StuntSpacing,
+  seat: { row: 0.95, stretch: [1.6, 1.4, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7], weight: 400, threshold: 0.36, cost: 0.08, line: { ...SEAT_LINE, gap: 3, punct: 2, letterCost: 0.02, lone: 6 }, K: 6 },
+};
+const CHANT_CJK = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/;
+export interface ChantOpts {
+  /** a wide picture: the last word letter by letter on these cells (a measured layout: layoutOf); its rows are the
+   *  layout's own tier when the picture has none */
+  letters?: Layout;
+  /** a 9:16 slice: the last word lettered on the seats (the caller reads seatInks) */
+  seat?: boolean;
+}
+
+/** a chant word set letter by letter on its tier's cards (CHANT_LETTERS); false when nothing fits */
+function chantLetters(p: Picture, M: Layout, word: string, box: { x: number; y: number; w: number; h: number }, ink: Ink): boolean {
+  if (!M.cells) return false;
+  const full = Math.floor(box.h);
+  let best: { score: number; draw: () => void } | null = null;
+  for (const rk of CHANT_LETTERS.rows) {
+    const rows = Math.round(full * rk);
+    const y = box.y + (box.h - rows) / 2;
+    for (const sx of CHANT_LETTERS.stretch)
+      for (const k of CHANT_LETTERS.counter.k) {
+        const widen = (ch: string) => (CHANT_LETTERS.counter.chars.includes(ch) ? k : 1);
+        const plan = stuntPlan(p, { cells: M.cells }, word, { x: box.x, y, w: box.w, h: rows }, ink, { ...CHANT_LETTERS.line, stretch: [sx, sx, 1], widen });
+        if (!plan) continue;
+        const aisles = plan.f.filter((f) => f > 0).length;
+        const score = CHANT_LETTERS.size * rk + (CHANT_LETTERS.width * sx) / CHANT_LETTERS.stretch[0] + CHANT_LETTERS.open * (k - 1) - CHANT_LETTERS.aisle * aisles - CHANT_LETTERS.cost * plan.cost;
+        if (!best || score > best.score + 1e-9) best = { score, draw: plan.draw };
+      }
+  }
+  best?.draw();
+  return !!best;
+}
+/**
+ * 9:16: a chant word in the typeface on a tier's seats (seat → ink), or null when nothing fits. As chantLetters, in
+ * seat space: a letter's box is `w` seats of every row (the aisles have no seats, so no stroke is lost; no box crosses
+ * one), placed by a-font › placeLetters, and each glyph's ink box is rasterised to fill its seats exactly.
+ */
+let chantCanvas: HTMLCanvasElement | null = null;
+function chantSeats(seats: number[], word: string, ink: Ink, acc: SeatAccess): Map<number, Ink> | null {
+  const { rows, keys, C, bnd } = seatRows(seats, acc);
+  const H = keys.length - 2;
+  const gl = lineGlyphs(word);
+  if (H < 6 || !gl.length) return null;
+  const S = CHANT_LETTERS.seat;
+  chantCanvas ??= document.createElement('canvas');
+  const c = chantCanvas.getContext('2d', { willReadFrequently: true })!;
+  const REF = 100;
+  const font = `${S.weight} ${REF}px "Big Shoulders Display"`;
+  c.font = font;
+  const cap = c.measureText('H').actualBoundingBoxAscent / REF;
+  const met = gl.map((g) => {
+    const m = c.measureText(g.ch);
+    return { l: m.actualBoundingBoxLeft / REF, w: (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / REF };
+  });
+  const kinds = gl.map((g) => g.kind);
+  const gapOf = (a: number, b: number) => {
+    const f = bnd.some((d) => d >= a && d <= b) ? S.line.stairs : 0;
+    return { v: b - a + f, f };
+  };
+  let best: { score: number; xs: number[]; ws: number[]; hc: number } | null = null;
+  for (const rk of CHANT_LETTERS.rows) {
+    const hc = Math.round(H * rk);
+    for (const sx of S.stretch)
+      for (const k of CHANT_LETTERS.counter.k) {
+        const ws = met.map((m, i) => Math.max(2, Math.round((m.w / cap) * hc * S.row * sx * (CHANT_LETTERS.counter.chars.includes(gl[i].ch) ? k : 1))));
+        const open = (i: number, x: number) => x >= 1 && x + ws[i] <= C - 1 && !bnd.some((b) => b > x && b < x + ws[i]);
+        const r = placeLetters(ws, kinds, 1, C - 1, open, gapOf, S.line);
+        if (!r) continue;
+        const aisles = r.xs.filter((x, i) => i > 0 && gapOf(r.xs[i - 1] + ws[i - 1], x).f > 0).length;
+        const score = CHANT_LETTERS.size * rk + (CHANT_LETTERS.width * sx) / S.stretch[0] + CHANT_LETTERS.open * (k - 1) - CHANT_LETTERS.aisle * aisles - S.cost * r.cost;
+        if (!best || score > best.score + 1e-9) best = { score, xs: r.xs, ws, hc };
+      }
+  }
+  if (!best) return null;
+  const { xs, ws, hc } = best;
+  const out = new Map<number, Ink>();
+  const y0 = 1 + Math.floor((H - hc) / 2);
+  const K = S.K;
+  gl.forEach((g, i) => {
+    const cw = ws[i] * K,
+      ch = hc * K;
+    chantCanvas!.width = cw;
+    chantCanvas!.height = ch;
+    const q = chantCanvas!.getContext('2d', { willReadFrequently: true })!;
+    q.clearRect(0, 0, cw, ch);
+    q.fillStyle = '#fff';
+    q.textBaseline = 'alphabetic';
+    q.font = font;
+    // the glyph's ink box onto the box: its caps the box's rows, its width the box's seats
+    q.setTransform(cw / (met[i].w * REF), 0, 0, ch / (cap * REF), 0, 0);
+    q.fillText(g.ch, met[i].l * REF, cap * REF);
+    q.setTransform(1, 0, 0, 1, 0, 0);
+    const d = q.getImageData(0, 0, cw, ch).data;
+    for (let j = 0; j < hc; j++) {
+      const row = rows.get(keys[y0 + j]);
+      if (!row) continue;
+      for (let x = 0; x < ws[i]; x++) {
+        let a = 0;
+        for (let yy = j * K; yy < (j + 1) * K; yy++) for (let xx = x * K; xx < (x + 1) * K; xx++) a += d[(yy * cw + xx) * 4 + 3];
+        const seat = row[xs[i] + x];
+        if (seat !== undefined && a / (K * K * 255) >= S.threshold) out.set(seat, ink);
+      }
+    }
+  });
+  return out;
+}
+/** the picture columns of a tier's whole sections (a section the region's edge cuts, or one the measure could not
+ *  span, is left out at the left; the right runs to the picture's edge when its last section did not measure) */
+function wholeSpan(p: Picture, L: Layout, band: 0 | 1 | 2): [number, number] {
+  const S = L.secs?.[band] ?? [];
+  const ok = S.filter(([a, b]) => b - a >= 4);
+  if (!ok.length) return [0, p.w];
+  const last = S[S.length - 1];
+  return [ok[0][0] - 0.5, last[1] - last[0] >= 4 ? last[1] + 1.5 : p.w];
+}
+
+export function chantPic(p: Picture, o: ChantOpts = {}) {
   p.fill(INK.red);
   const words = B_CHORUS.chant;
   const L = layOf(p);
   ([2, 1, 0] as const).forEach((band, k) => {
     if (!words[k]) return;
     const box = bandBox(p, band, L.narrow ? 1 : 4, 1);
+    if (CHANT_LETTERS.on && CHANT_LETTERS.bands.includes(band) && !CHANT_CJK.test(words[k])) {
+      if (o.seat) {
+        let list = SEAT_WORDS.get(p);
+        if (!list) SEAT_WORDS.set(p, (list = []));
+        list.push({ band, text: words[k], ink: INK.white, span: wholeSpan(p, L, band), type: true });
+        return;
+      }
+      if (o.letters) {
+        // the picture's own tier, or the measured one when the picture carries no layout
+        const [a, b] = LAYOUT.has(p) ? L.text[band] : o.letters.text[band];
+        if (chantLetters(p, o.letters, words[k], { x: box.x, y: a + 1, w: box.w, h: b - a - 2 }, INK.white)) return;
+      }
+    }
     // 800, and a cell needs half its area inked: at 25 rows a 900's S closes its counters into an 8
-    const o = { weight: 800, threshold: 0.5 };
+    const to = { weight: 800, threshold: 0.5 };
     const secs = CHANT_DODGE ? L.secs?.[band] : undefined;
-    p.text(words[k], secs?.length ? dodgeAisles(p, words[k], box, secs, INK.white, `b/chant/${k}`, o) : box, INK.white, { id: `b/chant/${k}`, ...o });
+    p.text(words[k], secs?.length ? dodgeAisles(p, words[k], box, secs, INK.white, `b/chant/${k}`, to) : box, INK.white, { id: `b/chant/${k}`, ...to });
   });
   return p;
 }

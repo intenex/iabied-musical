@@ -38,6 +38,13 @@ import { CHORUS, SHARED } from '../copy.ts';
  * FALLBACK word onsets, in bars from the chorus downbeat, used only when a
  * line is missing from the aligned timing.
  */
+/**
+ * 9:16: the RECIPE card's row pitch (world units; the card is 5.2 tall). Sweep 10 round 8: at 0.62 (16:9's pitch) the
+ * five rows sat in the card's upper half and a band a quarter of the card high stood empty above the stamp; 0.8 spaces
+ * them down the card. SETUP. `?reciperows=0` = the old 0.62.
+ */
+const PANEL_P_ROW_GAP = 0.8;
+const PANEL_P_ROWS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('reciperows') !== '0';
 const FB_BARS = {
   we1: 0.6,
   build: 1,
@@ -398,7 +405,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   panel.group.position.copy(PANEL_POS);
   root.add(panel.group);
   // portrait: a narrower, taller slab so the rows stay legible on a phone
-  const panelP = buildPanel(4.3, 5.2, 0.118, 0.62);
+  const panelP = buildPanel(4.3, 5.2, 0.118, PANEL_P_ROWS_ON ? PANEL_P_ROW_GAP : 0.62);
   panelP.group.position.copy(PANEL_POS);
   root.add(panelP.group);
   const shog = new Shoggoth();

@@ -158,6 +158,9 @@ export type StuntSpacing = Spacing & {
    *  pictures: read from inside the crowd, the far stand's curving front rows step across the picture's rows in
    *  diagonal seams of the seat map, which are no aisle; default true, the thesis) */
   holeDiag?: boolean;
+  /** a glyph's width over the line's stretch (default 1): B's chant gives the letters with a closed counter (D, O) a
+   *  little more than the others, so the counter stays open at a narrow stretch (round 8) */
+  widen?: (ch: string) => number;
 };
 export const LINE: StuntSpacing = {
   /** the letters' widening over the typeface's own width: [widest, narrowest, step] (under 0.8 the strokes break up
@@ -317,8 +320,9 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
   const gap = Math.max(S.gap, S.even * ref);
   const space: Spacing = { ...S, gap, word: Math.max(S.word, S.wordGaps * gap) };
   let best: { xs: number[]; sx: number; cost: number; w: number[] } | null = null;
+  const kOf = gl.map((g) => S.widen?.(g.ch) ?? 1);
   for (let sx = S.stretch[0]; sx >= S.stretch[1] - 1e-9; sx -= S.stretch[2]) {
-    const w = met.map((m) => m.w * sx);
+    const w = met.map((m, i) => m.w * sx * kOf[i]);
     const open = (i: number, x: number) => {
       const s = shutBefore(met[i].r0, met[i].r1);
       return x + w[i] <= X1 && s[Math.min(p.w + 1, Math.ceil(x + w[i]))] - s[x] === 0;
@@ -345,7 +349,7 @@ export function stuntPlan(p: Picture, L: Pick<Layout, 'cells'>, text: string, bo
           gl.forEach((g, i) => {
             if (stepOf(i) !== pass) return;
             c.font = fontOf((rows * ky) / span, i);
-            c.setTransform(sx, 0, 0, 1, (xs[i] + sx * met[i].l) * kx, 0);
+            c.setTransform(sx * kOf[i], 0, 0, 1, (xs[i] + sx * kOf[i] * met[i].l) * kx, 0);
             c.fillText(g.ch, 0, base * ky);
           });
           c.setTransform(1, 0, 0, 1, 0, 0);

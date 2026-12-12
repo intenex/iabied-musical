@@ -7,7 +7,7 @@ import { smoothPose } from './camsmooth.ts';
 import { lockToCuts } from './cutlock.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, path, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
-import { lamp, lampWarm } from './intro-look.ts';
+import { lamp, lampWarm, LAMP_CATCH_ON, lampCatch } from './intro-look.ts';
 import { Paper, type TypedChar } from './intro-paper.ts';
 import { CHAR_W, NP, P0, Typewriter, UP, barFor, type Strike } from './intro-typewriter.ts';
 import { Instrument } from './intro-instrument.ts';
@@ -300,7 +300,7 @@ const section: CinemaSection = {
     const P = P0.clone().setX(P0.x + cx);
 
     // ---- lamp: one warm desk lamp, cheated per shot (as a DP would)
-    const warm = lampWarm(t, 0.3);
+    const warm = LAMP_CATCH_ON ? lampCatch(t, 0.3) : lampWarm(t, 0.3);
     const open = smooth(seg(t, T_C + 0.3, T_C1));
     if (t < tB) {
       // A: high and behind-left, raking across the basket so every bar catches a line of light

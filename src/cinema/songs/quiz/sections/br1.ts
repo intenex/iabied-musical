@@ -136,6 +136,16 @@ const C_LYRIC_P: LyricLook & { on: boolean } = {
   place: 0.96,
   x: 0.58,
 };
+/** C: where on the page (its v, 0 top to 1 foot) the close on the computer box starts; it drifts to C_END_V by
+ *  "computer". 16:9 (sweep 10 r8, critic row 3): from 0.74 the paper's own joke caption, A COMPUTER TRIES. PROGRESS SO
+ *  FAR: 0.0000%, printed in under the frame's foot and rose through the read-along's band for a second (133.9-134.9),
+ *  the sung line on top of it and the band half erasing it. From 0.8 the caption prints in above the band and stays
+ *  there: the joke reads whole, then the line under it. 9:16 is as it was (its line is on the dark floor under the
+ *  page). The band of blank newsprint (C_GUTTER) is whole from the cut's first frame now: the line arrives over the
+ *  INSIDE box, where it used to arrive on paper not yet printed. `&qzjoke=0` on the studio URL shows the old start. */
+const C_JOKE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzjoke') !== '0';
+const C_START_V = { l: C_JOKE_ON ? 0.8 : 0.74, p: 0.74 };
+const C_END_V = 0.82;
 const C_GUTTER = { l: { y: 0.835, rx: 0.37, ry: 0.078, a: 0.95 }, p: { y: 0.86, rx: 0.5, ry: 0.05, a: 0 }, paper: [206, 201, 189] as const };
 /**
  * O ("Back in two thousand eight", the bell jar): lights down as ONE spotlight, not a grey dim (sweep 10 r3, the critic's
@@ -271,8 +281,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   // (the pull back to the whole page arrives at rest C_PULL s after "however": it ran to the section's end and was still
   // moving at the cut, 97 px/frame, polish pass)
   const v = minJerk(seg(t, T.however - 0.1, T.however + C_PULL));
-  const a = overPage(0.81, 0.74, P ? 0.5 : 0.2, P ? 0.42 : 0.17, -0.02);
-  const b = overPage(0.81, 0.82, P ? 0.48 : 0.2, P ? 0.4 : 0.15, 0.01);
+  const a = overPage(0.81, P ? C_START_V.p : C_START_V.l, P ? 0.5 : 0.2, P ? 0.42 : 0.17, -0.02);
+  const b = overPage(0.81, C_END_V, P ? 0.48 : 0.2, P ? 0.4 : 0.15, 0.01);
   const c = overPage(0.5, 0.5, P ? 1.25 : 0.62, P ? 0.7 : 0.55);
   const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
   const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
@@ -361,7 +371,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const g0 = cin.portrait ? C_GUTTER.p : C_GUTTER.l;
     if (shotAt(t) !== 'C' || g0.a <= 0) return;
-    const k = g0.a * smooth(seg(t, T.far - 0.3, T.far - 0.05));
+    const k = g0.a * (C_JOKE_ON ? 1 : smooth(seg(t, T.far - 0.3, T.far - 0.05)));
     const c = cin.hud;
     c.save();
     c.translate(cin.W * 0.5, cin.H * g0.y);

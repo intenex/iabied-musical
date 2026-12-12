@@ -764,7 +764,7 @@ Almost every word in this film is the phone's own screen (apps, notifications, c
 - "THE OZONE HOLE" painted tag with its arrow (`SHARED.freon.hole`), with its fade state (`holeLabel`) · 212.5 s to the end · names the tear while the lyric sings "tore a hole in the ozone"; THE OZONE LAYER on the band already says what tore
 **Kept**
 - "No. 16 · I DON'T WANT TO BE ALARMIST" slate, the programme card (`SHARED.house.presents`), the reel cards with TEENY-TONE NEWS, its motto and the TT monogram (`SHARED.newsreel`), the end card and its printer's line (`SHARED.endCard`, `E_END.printer`), the cartoon's title (`D_BRIDGE.title`) · chrome and title or end cards
-- THE PEOPLE BUILDING AI SAY THERE'S A CHANCE IT KILLS US ALL. (`SHARED.premise.card`) · 7.5–12.4 s · the premise; (A TEENY ONE.) (`.teeny`) · the tiny-type joke on the sung line
+- THE VERY PEOPLE BUILDING AI SAY THERE'S A CHANCE IT KILLS US ALL. (`SHARED.premise.card`) · 7.5–12.4 s · the premise; (A TEENY ONE.) (`.teeny`) · the tiny-type joke on the sung line
 - THE GAUGE's legend THE READING / SAID ALOUD, the ALARM knob, every face's title, era, stops and the radio's THE GODFATHER OF AI'S OWN NUMBERS (`SHARED.gauge`) · every verse and chorus · the film's central device: what the evidence says vs what's said aloud
 - the numbers with who said them (`SHARED.estimates`), the 10% ad (`B_CH1.ad`), 1 IN 100 and the rocket slides (`B_CH2.rocket`) · choruses and final · numbers that matter, each attributed
 - the irony slide (`B_CH1.irony`), the easel's A TEENY CHANCE card and act card (`E_FINAL.easel`), "We're safer here!" (`V2.safer`), At least 10%. (`D_V3.said.text`) · in-scene type of the sung words

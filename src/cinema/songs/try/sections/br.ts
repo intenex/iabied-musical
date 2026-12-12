@@ -52,6 +52,13 @@ const FLOOD_LAG = 0.06;
 const FLOOD_DONE = 0.25;
 /** S5 (9:16): the THEN · No. 15 slate's height (frame fraction): between the counters and the read-along (higher up, the camera's pull-back carries BEFORE | AFTER behind it) */
 const NEXT15_Y_P = 0.69;
+/**
+ * The two coming-next slates (NEXT · No. 14 on the gauge, THEN · No. 15 by the alchemist) are off (sweep 10 round 8,
+ * critic 8's list 1 row 1): a viewer who lands on this song can't know they name other songs, so they read as labels
+ * with no meaning (in 9:16 the first one read as the gauge's own name plate). The end card still says where the
+ * story goes next. `on` true = the slates as before (`&nexttags=0`).
+ */
+const NEXT_TAGS = { on: typeof location !== 'undefined' && new URLSearchParams(location.search).get('nexttags') === '0' };
 /** 9:16: the alchemist's BEFORE | AFTER fades in over this long before "space" */
 const SIGN_IN = 0.3;
 /** S3: the cut up and back to the whole lock lands this long before "locksmith" */
@@ -216,7 +223,7 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.start, T.start + 0.3)) * (1 - smooth(seg(t, T.b5 - 0.3, T.b5 - CUT_LEAD)));
       curseCard(cin, BR.curses.head, BR.curses.items, shown, { id: 'try/br/curses', a });
     }
-    if (shot === 'S2') {
+    if (shot === 'S2' && NEXT_TAGS.on) {
       const a = smooth(seg(t, T.reactor, T.reactor + 0.25));
       slate(cin, BR.next14.kicker, BR.next14.title, { id: 'try/br/next14', a, sign: 'trefoil', x: cin.portrait ? 0.5 : 0.8, y: cin.portrait ? 0.62 : 0.12 });
     }
@@ -229,7 +236,7 @@ const section: CinemaSection = {
     if (shot === 'S5') {
       const a = smooth(seg(t, T.alchemists + 0.1, T.alchemists + 0.4));
       printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.135, y: cin.portrait ? 0.11 : 0.19, w: cin.portrait ? 0.88 : 0.205, lines: 5 });
-      const a2 = smooth(seg(t, T.first, T.first + 0.3));
+      const a2 = NEXT_TAGS.on ? smooth(seg(t, T.first, T.first + 0.3)) : 0;
       slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? NEXT15_Y_P : 0.34 });
     }
   },

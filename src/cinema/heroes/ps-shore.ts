@@ -52,6 +52,7 @@ import { PS } from '../songs/stick/palette.ts';
  *                                              //   circle shrinks (×0.55 at 1) and dims
  *     sparks?: number, smoke?: number,         // 0..1+ (1, 1)
  *     moon?: number,                           // moonlight multiplier on the sea and sand (1)
+ *     moonDisc?: number,                       // the moon's disc in the sky (1); 0 = out (its glow and light stay)
  *     fill?: number,                           // the faint sky fill on everything (1); 0 = only fire and moon light
  *     sky?: number,                            // sky brightness (1); stars?: 0..1 (1)
  *     sea?: number,                            // wave motion amount (1); 0 = still paper
@@ -142,6 +143,9 @@ export interface ShoreState {
   sparks?: number;
   smoke?: number;
   moon?: number;
+  /** the paper moon's disc in the sky (1); 0 takes the disc out and leaves its glow and its light, for a framing whose
+   *  edge would cut it (9:16: the final chorus's wide and the outro; sweep 10 round 8) */
+  moonDisc?: number;
   /** the faint sky fill on everything (HemisphereLight) multiplier (1); 0 = only fire and moon */
   fill?: number;
   sky?: number;
@@ -512,7 +516,7 @@ const SKY_VERT = /* glsl */ `
     gl_Position = cp.xyww;
   }`;
 const SKY_FRAG = /* glsl */ `
-  uniform float uSky, uStars, uCoC, uFocus, uPxH, uFov, uTime;
+  uniform float uSky, uStars, uCoC, uFocus, uPxH, uFov, uTime, uMoonDisc;
   uniform vec3 uMoonDir, uZen, uHor, uMoonCol;
   varying vec3 vDir;
   ${NOISE}
@@ -567,7 +571,7 @@ const SKY_FRAG = /* glsl */ `
     float edge = max(pxAng * 1.2, blurPx * pxAng * 0.5);
     float disc = 1.0 - smoothstep(mr - edge, mr + edge, mang);
     float tex = 0.82 + 0.18 * vnoise(d * 600.0) - 0.1 * smoothstep(0.4, 0.8, vnoise(d * 160.0 + 3.0));
-    col = mix(col, uMoonCol * 1.25 * tex, disc);
+    col = mix(col, uMoonCol * 1.25 * tex, disc * uMoonDisc);
     // below the horizon the sky is hidden by the sea; keep it dark
     col *= mix(0.4, 1.0, smoothstep(-0.03, 0.0, el));
     gl_FragColor = vec4(col * uSky, 1.0);
@@ -855,6 +859,7 @@ export class PsShore {
       ...cin.lensUniforms,
       uSky: { value: 1 },
       uStars: { value: 1 },
+      uMoonDisc: { value: 1 },
       uFov: { value: 0.6 },
       uTime: { value: 0 },
       uMoonDir: { value: SHORE.moonDir.clone() },
@@ -1074,6 +1079,7 @@ export class PsShore {
     const su = this.sky.material.uniforms;
     su.uSky.value = s.sky ?? 1;
     su.uStars.value = s.stars ?? 1;
+    su.uMoonDisc.value = s.moonDisc ?? 1;
     su.uTime.value = t;
     su.uFov.value = THREE.MathUtils.degToRad(cin.lens.fov);
     cin.camera.getWorldPosition(this.sky.position);

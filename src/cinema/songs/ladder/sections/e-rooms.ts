@@ -38,6 +38,11 @@ export const ROOM_CELLS: Record<RoomId, { floor: number; bay: number }> = {
 /** the lamps: warm tungsten (LD.lamplight); each room's strength (candela) and reach (m) */
 /** the nurse's lamp: on a side table behind her right shoulder (x, and z relative to her chair) */
 export const NURSE_LAMP = { x: 0.78, dz: -0.55 };
+/** THE LAMPS IN VIEW (round 8, fourth stretch): the old man's standard lamp and the nurse's table lamp stood past the
+ *  windows' right edges, so their rooms' falloff (ROOM_FALL) had no source a viewer could see. Their x (room m from
+ *  the window's centre line) moved in: `oldman` the standard lamp behind his right shoulder, `nurse` the side table
+ *  behind her. The light moves with each lamp. `?roomlamps=0` = where they stood */
+export const LAMPS_IN_VIEW = { on: !(typeof location !== 'undefined' && location.search.includes('roomlamps=0')), oldman: 0.3, nurse: 0.34 };
 /** the lit sheers over the windows where people are closest: glow (× lamplight) and opacity */
 export const SHEERS = { glow: 0.55, opacity: 0.32 };
 
@@ -70,6 +75,70 @@ export const LAMPS = {
   fill: 0.45,
   shadowMap: 512,
 };
+/**
+ * THE ROOMS LIT LIKE ROOMS (sweep 10 round 8, critic 8's lift: each room was lit evenly edge to edge like a coloured
+ * card, and almost none of its light reached the sill or the bricks). Inside, a lamp's falloff: less of the omni fill
+ * and of the ceiling bounce, a little more of the shadowing spot, so a room is brightest where its lamp points and
+ * its corners and ceiling go dark (the three shares replace LAMPS.fill, .bounce and .spot; `reach` x each lamp's reach). Outside, the stone sill
+ * and the wet brick under it take the room's warm light: e-street.ts › ROOM_SPILL. `?roomlight=0` = both as they were.
+ */
+export const ROOM_LIGHT = { fill: 0.24, bounce: 0.04, spot: 1.15, reach: 0.75 };
+export const roomLightOn = () => !(typeof location !== 'undefined' && location.search.includes('roomlight=0'));
+if (roomLightOn()) {
+  Object.assign(LAMPS, { fill: ROOM_LIGHT.fill, bounce: ROOM_LIGHT.bounce, spot: ROOM_LIGHT.spot });
+  // each lamp's reach x ROOM_LIGHT.reach: its light dies sooner, so the far wall and corners are darker than the lamp's side
+  for (const id of ['oldman', 'baby', 'dance', 'homework', 'nurse', 'supper'] as const) (LAMPS[id] as { reach: number }).reach *= ROOM_LIGHT.reach;
+}
+/**
+ * A LAMP'S POOL ON EACH ROOM'S OWN WALLS, FLOOR AND CEILING (sweep 10 round 8, third builder; the lift ROOM_LIGHT's
+ * shares could not reach: a room's walls take light from every lamp near them, through the walls, so they stayed even).
+ * The shell's surfaces are shaded by their distance from the room's own lamp (its first light): full light within
+ * `near` m of it, falling off beyond (`soft` m, a Gaussian's sigma) to `corner` of it in the far corners; `lift` x near
+ * the lamp, so the pool is the brightest wall in the window; and the top of the walls and the ceiling darker by `top`
+ * from `topFrom` of the room's height up (a shaded lamp throws its light down and across). Only the shell: the people,
+ * the furniture and the curtains keep their light, so the figures read as before, against a wall that is brightest
+ * near their lamp. `sill` = the room's warm light on its stone sill outside (the top face, brightest by the glass).
+ * Under `?roomlight=0` with ROOM_LIGHT (no patch at all: the materials as they were).
+ */
+export const ROOM_FALL = { near: 0.9, soft: 1.3, corner: 0.22, lift: 1.3, top: 0.5, topFrom: 0.66, sill: 0.2 };
+interface RoomFall { lamp: { value: THREE.Vector3 }; y: { value: THREE.Vector2 }; sill: { value: number } }
+const g3 = (v: number) => v.toFixed(3);
+function fallOn(m: THREE.MeshStandardMaterial, f: RoomFall) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uFallLamp = f.lamp;
+    sh.uniforms.uFallY = f.y;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFallW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFallW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFallW; uniform vec3 uFallLamp; uniform vec2 uFallY;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        { float fd = max(distance(vFallW, uFallLamp) - ${g3(ROOM_FALL.near)}, 0.0) / ${g3(ROOM_FALL.soft)};
+          float fg = exp(-0.5 * fd * fd);
+          float ft = smoothstep(uFallY.x, uFallY.y, vFallW.y);
+          diffuseColor.rgb *= mix(${g3(ROOM_FALL.corner)}, ${g3(ROOM_FALL.lift)}, fg) * (1.0 - ${g3(ROOM_FALL.top)} * ft); }`,
+      );
+  };
+}
+/** the stone sill outside takes the room's warm light on its top face: brightest by the glass, dying toward its lip and its ends */
+function sillOn(m: THREE.MeshStandardMaterial, f: RoomFall) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSill = f.sill;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSillP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSillP = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSillP; uniform float uSill;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        { float st = smoothstep(0.015, 0.04, vSillP.y) * (1.0 - 0.8 * smoothstep(-0.13, 0.15, vSillP.z)) * (1.0 - smoothstep(${g3(HERO.winW / 2 - 0.25)}, ${g3(HERO.winW / 2 + 0.1)}, abs(vSillP.x)));
+          totalEmissiveRadiance += vec3(1.0, 0.69, 0.37) * uSill * st; }`,
+      );
+  };
+}
 
 const RW = HERO.bayW - 0.24; // room width
 const RH = HERO.floorH - 0.32; // room height
@@ -192,6 +261,8 @@ interface RoomKit {
   /** room-local: x across (as seen from the street), y up from the floor, z: 0 = facade face, − into the room */
   lamps: { light: THREE.PointLight | THREE.SpotLight; power: number; shade?: THREE.MeshStandardMaterial; shadeK?: number }[];
   bounce: THREE.PointLight;
+  /** ROOM_FALL's uniforms (absent under ?roomlight=0) */
+  fall?: RoomFall;
   sheers: THREE.MeshBasicMaterial[];
   anchor: THREE.Vector3;
   tick: (t: number) => void;
@@ -210,6 +281,8 @@ function shell(id: RoomId, M: Mats, paper: THREE.Texture, floorTex: THREE.Textur
   const floorM = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55 });
   const ceilM = new THREE.MeshStandardMaterial({ color: ceil, roughness: 0.95 });
   for (const m of [wallM, floorM, ceilM]) m.envMapIntensity = 0;
+  const fall: RoomFall | undefined = roomLightOn() ? { lamp: { value: new THREE.Vector3() }, y: { value: new THREE.Vector2(0, 1) }, sill: { value: 0 } } : undefined;
+  if (fall) for (const m of [wallM, floorM, ceilM]) fallOn(m, fall);
   const z0 = -WALL; // the room's front (inner face of the facade wall)
   const plane = (w: number, h: number, mat: THREE.Material, pos: [number, number, number], rot: [number, number, number]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -249,7 +322,7 @@ function shell(id: RoomId, M: Mats, paper: THREE.Texture, floorTex: THREE.Textur
   const bounce = new THREE.PointLight(LAMPS.colour, 0, RD * 1.1, 2);
   bounce.position.set(0, RH - 0.3, z0 - RD * 0.45);
   group.add(bounce);
-  return { id, group, M, lamps: [], bounce, sheers: [], anchor: new THREE.Vector3(c.x, c.floorY + 1.1, z0 - 1.4), tick: () => {} };
+  return { id, group, M, lamps: [], bounce, fall, sheers: [], anchor: new THREE.Vector3(c.x, c.floorY + 1.1, z0 - 1.4), tick: () => {} };
 }
 
 /** the window: reveal (jambs, head, stone sill outside, a painted inner sill), two sashes with glazing bars, the glass */
@@ -270,7 +343,12 @@ function windowOf(k: RoomKit, glassMat: THREE.Material, paint = '#E7E0D2') {
   head.position.set(0, sill + winH + 0.03, -WALL / 2);
   g.add(head);
   // the stone sill outside: projects a little, sloped
-  const ss = new THREE.Mesh(rbox(winW + 0.3, 0.09, 0.3, 0.015), stone);
+  let sillM = stone;
+  if (k.fall) {
+    sillM = stone.clone();
+    sillOn(sillM, k.fall);
+  }
+  const ss = new THREE.Mesh(rbox(winW + 0.3, 0.09, 0.3, 0.015), sillM);
   ss.position.set(0, sill - 0.045, -0.03);
   g.add(ss);
   // the lintel: a stone band over the opening
@@ -629,7 +707,7 @@ function oldman(M: Mats, glass: THREE.Material): RoomKit {
   news.position.set(0, 0.86, 0.48);
   news.rotation.x = -0.35;
   // the standard lamp, behind his right shoulder
-  const lampX = 1.15, lampZ = z0 - 2.25;
+  const lampX = LAMPS_IN_VIEW.on ? LAMPS_IN_VIEW.oldman : 1.15, lampZ = z0 - 2.25;
   const brass = M('#8A6A34', { rough: 0.35 });
   cyl(k, 0.14, 0.16, 0.04, brass, lampX, 0.02, lampZ);
   cyl(k, 0.012, 0.012, 1.45, brass, lampX, 0.75, lampZ, 8);
@@ -980,7 +1058,7 @@ function nurse(M: Mats, glass: THREE.Material): RoomKit {
   box(k, 0.06, 0.012, 0.03, M('#B8A050', { rough: 0.2 }), -0.35, 0.766, tz + 0.18, 0.004);
   // the lamp: a small table lamp at the back of the table
   const shade = shadeMat('#E9D2A6');
-  const lx = NURSE_LAMP.x, lz = tz - 0.62 + NURSE_LAMP.dz;
+  const lx = LAMPS_IN_VIEW.on ? LAMPS_IN_VIEW.nurse : NURSE_LAMP.x, lz = tz - 0.62 + NURSE_LAMP.dz;
   box(k, 0.4, 0.03, 0.4, wood, lx, 0.62, lz, 0.008);
   for (const [ax, az] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) cyl(k, 0.012, 0.012, 0.6, wood, lx + ax, 0.31, lz + az, 6);
   cyl(k, 0.05, 0.07, 0.25, M('#7A5A3A', { rough: 0.3 }), lx, 0.76, lz);
@@ -1121,6 +1199,7 @@ function supper(M: Mats, glass: THREE.Material): RoomKit {
 }
 
 // ---------------------------------------------------------------- all six
+const FALL_V = new THREE.Vector3();
 export class HeroRooms {
   readonly group = new THREE.Group();
   readonly rooms: RoomKit[];
@@ -1164,6 +1243,12 @@ export class HeroRooms {
       }
       const main = r.lamps[0];
       r.bounce.intensity = (main ? main.power : 0) * LAMPS.bounce * lv;
+      if (r.fall && main) {
+        main.light.getWorldPosition(r.fall.lamp.value);
+        const fy = r.group.getWorldPosition(FALL_V).y;
+        r.fall.y.value.set(fy + RH * ROOM_FALL.topFrom, fy + RH);
+        r.fall.sill.value = ROOM_FALL.sill * lv;
+      }
       for (const m of r.sheers) m.opacity = SHEERS.opacity * (0.4 + 0.6 * lv);
       r.tick(t);
     }

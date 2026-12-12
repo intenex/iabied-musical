@@ -72,6 +72,13 @@ const SLAM2_FLIP_AFTER = 0.32;
 const SLAM3_FLIP_AFTER = 0.32;
 /** slam heights (metres above the card) and times (s): `drop` long enough to read the fall, `hold` long enough to read the die pressed flat */
 const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.1, hold: 0.2, lift: 0.9 };
+/**
+ * slam 2 in 16:9 (71.9-73.1; sweep 10 round 8, second builder, critic8 defect 9): "NO CLAWS, NO SHELL, NO POISON, AND YET!" lay across the
+ * gold ape's legs at the frame's foot. The camera rises `camUp` m and backs off `back` m (as 9:16's does), aim `aimUp` m higher: the
+ * ape stands smaller, above the row, which now crosses its podium's dark base. (aimUp 0.05 / camUp 0.06 was tried: no visible change.) `?slamrow=0` shows the before.
+ */
+const SLAM_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('slamrow') !== '0';
+const SLAM_ROW = { aimUp: 0, camUp: 0.3, back: 0.3 };
 /** the first slam (the opener, close): the stamp hovers low over the pile so the wind-up stays in frame */
 const SLAM1 = { hover: 0.1, rise: 0.2, wind: 0.34, drop: 0.1, hold: 0.24, lift: 0.9 };
 /**
@@ -277,6 +284,25 @@ function flareAt(T: T1, t: number) {
   return f;
 }
 
+/**
+ * 9:16's time-lapse whirl (sweep 10 round 8, critic8 defect 11): as the orbit widens the lens passes over the table's
+ * candle ring, and at 75.57-75.67 the candles under it filled the frame's foot on alternate frames: a strobe. For the
+ * whirl in 9:16 the table's candles within `near` metres of the lens are not drawn (the ones under and beside it; the
+ * ones across the table and the hall's stay). `?whirl=0` shows the before.
+ */
+const WHIRL_CLEAR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('whirl') !== '0';
+const WHIRL_CLEAR = { near: 1.9 };
+/** the whirl's camera: it follows the piece up the spiral from outside and above (9:16 from further out and higher) */
+function runCam(P: boolean, pP: THREE.Vector3, tan: THREE.Vector3, sp: { t0: number; t1: number }, t: number) {
+  const out = pP.clone().setY(0).normalize();
+  const u = seg(t, sp.t0, sp.t1);
+  const d = lerp(0.62, 1.15, smooth(u));
+  const h = lerp(0.32, 0.8, smooth(u));
+  const pos = pP.clone().addScaledVector(out, d * 0.85).addScaledVector(tan, -d * 0.55).setY(h);
+  const tgt = pP.clone().addScaledVector(tan, 0.25).setY(0.05);
+  if (P) pos.addScaledVector(out, 0.5).setY(h + 0.4);
+  return { pos, tgt };
+}
 export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const t = sub.t;
   const T = C.T;
@@ -291,8 +317,13 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const cities = smooth(seg(t, T.done - 0.05, T.done + 0.7));
   const moonL = smooth(seg(t, T.walked - 0.3, T.moon + 0.4));
   const blaze = smooth(seg(t, T.echo2 + 0.4, T.echo2 + 2.5));
+  // the ape piece on the track (placed before the table: 9:16's whirl leaves out the candles under its lens, WHIRL_CLEAR)
+  const pP = squarePos(run.i).setY(GT.tileY + hopY(run.i));
+  const tan = squareTangent(run.i);
+  const whirlAt = ctx.cin.portrait && WHIRL_CLEAR_ON && sp.id === 'run' ? runCam(true, pP, tan, sp, t).pos : null;
   rig.table(ctx, {
     t,
+    candleVisible: whirlAt ? (c) => c.kind === 'hall' || c.pos.distanceTo(whirlAt) > WHIRL_CLEAR.near : undefined,
     candles: 1 + 0.25 * blaze,
     flare,
     trail: run.i,
@@ -301,9 +332,6 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     masks: masks(T, t),
     apeSeat: 1,
   });
-  // the ape piece on the track
-  const pP = squarePos(run.i).setY(GT.tileY + hopY(run.i));
-  const tan = squareTangent(run.i);
   const yawRun = Math.atan2(tan.x, tan.z) - Math.PI / 2;
   const turn = smooth(seg(run.i, SQ.moon, SQ.now));
   const dYaw = Math.atan2(Math.sin(NOW_FACE - yawRun), Math.cos(NOW_FACE - yawRun));
@@ -385,16 +413,12 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const sl = slamMotion(t, T.ay2, SLAM);
     stampAt(C, target, sl, t);
     const pos = target.clone().add(V(-0.55, 0.62, 0.72));
-    cam(ctx, P ? pos.add(V(0, 0.3, 0.3)) : pos, target.clone().add(V(0.03, 0.06, 0)), 36, 0.01, sl.kick, sl.shake, t);
+    const sr = !P && SLAM_ROW_ON ? SLAM_ROW : { aimUp: 0, camUp: 0, back: 0 };
+    cam(ctx, P ? pos.add(V(0, 0.3, 0.3)) : pos.add(V(0, sr.camUp, sr.back)), target.clone().add(V(0.03, 0.06 + sr.aimUp, 0)), 36, 0.01, sl.kick, sl.shake, t);
   } else if (id === 'run') {
-    // follow the piece up the spiral from outside and above
-    const out = pP.clone().setY(0).normalize();
-    const u = seg(t, sp.t0, sp.t1);
-    const d = lerp(0.62, 1.15, smooth(u));
-    const h = lerp(0.32, 0.8, smooth(u));
-    const pos = pP.clone().addScaledVector(out, d * 0.85).addScaledVector(tan, -d * 0.55).setY(h);
-    const tgt = pP.clone().addScaledVector(tan, 0.25).setY(0.05);
-    cam(ctx, P ? pos.addScaledVector(out, 0.5).setY(h + 0.4) : pos, tgt, 40, 0.01, 0, 0, t);
+    // follow the piece up the spiral from outside and above (runCam)
+    const rc = runCam(P, pP, tan, sp, t);
+    cam(ctx, rc.pos, rc.tgt, 40, 0.01, 0, 0, t);
   } else if (id === 'moon' || id === 'boot') {
     // the redwood card in front, the redwood and a Saturn V behind it; the rocket lifts toward the Moon
     const base = red.pos.clone();

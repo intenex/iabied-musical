@@ -12,7 +12,7 @@ import { buildMap, MAP, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
 import { SHARED, V2 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, hudBacking, lyricGround } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, lyricGround, GROUND_L_ON } from './hud-type.ts';
 import { lyricBand } from './v1-hud.ts';
 
 /**
@@ -54,6 +54,14 @@ import { lyricBand } from './v1-hud.ts';
  */
 
 // ---------------------------------------------------------------- tuning
+/** sweep 10 round 8 (fourth stretch): the map's last line ("Then they turned around and broke into their own lab's
+ *  machines") leaves by the cut to the message board (the kit's `goneBy`; it still finishes "machines", 99.17) instead
+ *  of holding and fading over the pawns' heads on the shelf into 99.4 (round 6's left item 1). `&ghgone=0` shows the before */
+const BOARD_GONE = !/[?&]ghgone=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+/** how long after the board cut BOARD_GONE's `goneBy` is set (s). The kit applies `goneBy` to every line that arrives
+ *  before it, so held for the whole section it also cut "Set up a secret message board..." off at its last word (102.06,
+ *  was 102.31; landing review). The map's line is gone by 99.18, so 0.5 s covers it and leaves every later frame as before */
+const BOARD_GONE_FOR = 0.5;
 /** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
 const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
 /** the split's street panel opens to full frame over this long before the cut to the facade on "Figured"; 0 = a
@@ -94,6 +102,16 @@ const BOARD_TGT_DROP_L = /[?&]ghcork=0(&|$)/.test(typeof location !== 'undefined
  *  MAP_LYRIC_BAND, which stays), the message board's on the row of glowing pawns and the note's on the cork board
  *  itself. The facade's ends at the cut to the alley. `&ghground=0` shows the before */
 const GROUND_P: Record<Shot, number> = { split: 0, facade: 0.92, back: 0.6, clock: 0.4, map: 0.8, racks: 0.5, board: 0.9, rip: 0, note: 0.94 };
+/** 16:9 (sweep 10 round 8): the same ground in the two shots whose line still lay on bright set: the facade ("Figured
+ *  the answer key was sitting on Hugging Face", 85.2-87.7: pale steps, then yellow wall, white columns and windows; it
+ *  ends at the cut to the alley, as in 9:16) and the note ("Then one of them wrote this to the others. Listen. Quick.",
+ *  105.1-107.7: the lamp's pool on the cork board's notes). `a`: strength (0..1); `top`: where the fall-off starts
+ *  (fraction of the frame's height). `&ghground16=0` shows the before */
+const GROUND_L: Partial<Record<Shot, { a: number; top: number }>> = { facade: { a: 0.8, top: 0.66 }, note: { a: 0.85, top: 0.66 } };
+/** ...and the note's ground leaves as the lamp closes on the note and the cork board goes black round it (the line then
+ *  stands on black by itself): it fades over this window (s after "Quick." starts), before the push-in brings the
+ *  note's own foot down into it */
+const NOTE_GROUND_OUT_L = [0.1, 0.5] as const;
 /** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
 const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
@@ -1231,7 +1249,14 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   c.fillRect(0, 0, cin.W, band);
   // the read-along over the map's pale paper (sweep 8: the unsung words read grey on tan, 2:1)
   if (shot === 'map') lyricBand(c, cin.W, cin.H, P, P ? MAP_LYRIC_BAND : MAP_LYRIC_BAND_L);
-  if (P && !(shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT)) lyricGround(c, cin.W, cin.H, GROUND_P[shot]);
+  const alley = shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT;
+  if (P && !alley) lyricGround(c, cin.W, cin.H, GROUND_P[shot]);
+  const groundL = !P && GROUND_L_ON && !alley ? GROUND_L[shot] : undefined;
+  if (groundL) {
+    const quick = T.w('thenone', 'quick');
+    const stay = shot === 'note' ? 1 - smooth(seg(t, quick + NOTE_GROUND_OUT_L[0], quick + NOTE_GROUND_OUT_L[1])) : 1;
+    lyricGround(c, cin.W, cin.H, groundL.a * stay, groundL.top);
+  }
   frameMarks(c, cin.W, cin.H, 0.45);
   // slate + chapter, top left, at the HUD's phone sizes (hud-type.ts)
   const slateY = P ? 110 : 66;
@@ -1454,8 +1479,11 @@ const section: CinemaSection = {
     if (!TT) return { place: P ? 0.84 : 0.86, theme: 'night' };
     const s = shotAt(TT, t);
     const pulse = LYRIC_PULSE * ctx.clock.audio.kickP(t, 0.12);
-    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9, pulse };
-    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9, pulse };
+    // the map's line ("...their own lab's machines") goes by the cut to the message board instead of fading over the
+    // shelf of pawns (BOARD_GONE); keyed to the cut, and only just after it (BOARD_GONE_FOR) so no later line is cut short
+    const gone = BOARD_GONE && t < TT.cut.board + BOARD_GONE_FOR ? { goneBy: TT.cut.board } : {};
+    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9, pulse, ...gone };
+    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9, pulse, ...gone };
   },
 };
 export default section;

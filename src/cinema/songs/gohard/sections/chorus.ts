@@ -327,7 +327,10 @@ const hashId = (id: string, k: number) => {
 /** ch3's ending: where the stamped card stands in the vault (beside the new queen) */
 /** ch3's SAME: where the card lies to be stamped */
 const STAMP_AT = (P: boolean) => (P ? V3(0, TABLE_Y + 0.012, 6.3) : V3(0, TABLE_Y + 0.012, 6.2));
-const ENDCARD = (P: boolean) => (P ? { pos: V3(-0.22, 1.3, -2.9), yaw: 0.3, scale: 0.5 } : { pos: V3(-1.3, 1.05, -3.0), yaw: 0.5, scale: 0.52 });
+/** 9:16 (sweep 10 round 8): the card and its stand come in from the frame's left edge by ENDCARD_IN_P (world units): the
+ *  card's edge stood about 12 px from it (187.0-189.0). More than about 0.08 brings the card's corner to the queen's crown. `&ghphone=0` shows the before */
+const ENDCARD_IN_P = lookFlag('ghphone') ? 0.06 : 0;
+const ENDCARD = (P: boolean) => (P ? { pos: V3(-0.22 + ENDCARD_IN_P, 1.3, -2.9), yaw: 0.3, scale: 0.5 } : { pos: V3(-1.3, 1.05, -3.0), yaw: 0.5, scale: 0.52 });
 /** sweep 7: the stamped card comes down on its brass stand onto the board on "hard" (it rose up through the board and
  *  hung in the air): it falls from ENDCARD_DROP units over its place, ENDCARD_FALL s before "hard", and settles */
 const ENDCARD_DROP = 3.2;

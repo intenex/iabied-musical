@@ -135,8 +135,11 @@ export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: n
   return { x: x0, y: y0, w };
 }
 
-/** the slate's size (px at 1080): 11 was unreadable fine print */
-const SLATE_PX = 14;
+/** the slate's size (px at 1080): 11 was unreadable fine print; 14 still about 11 px caps, unreadable on a phone (sweep 10
+ *  round 8, critic 10): 18, the second row 1.3 lines under the first. `?cnslate=0` = 14 and its rows at 66 / 84, before */
+const SLATE_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnslate') === '0';
+const SLATE_PX = SLATE_OLD ? 14 : 18;
+const SLATE_ROW2 = SLATE_OLD ? 84 : 66 + Math.round(SLATE_PX * 1.3);
 
 function slate(ctx: SectionCtx, v: number) {
   const c = ctx.cin.hud;
@@ -146,7 +149,7 @@ function slate(ctx: SectionCtx, v: number) {
   c.shadowBlur = 6;
   c.fillStyle = 'rgba(233,226,210,0.62)';
   c.fillText(SHARED.slate, 64, 66);
-  c.fillText(CHORUS.chapter[v], 64, 84);
+  c.fillText(CHORUS.chapter[v], 64, SLATE_ROW2);
   c.restore();
 }
 

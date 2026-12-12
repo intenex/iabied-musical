@@ -76,10 +76,23 @@ const FLAP_LEAD = 0.14;
 const CHILI_RIM = 3;
 /** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
 const LINE_CLEAR = 0.05;
+/** C (9:16): the WENT WRONG chip's height (share of the frame). At 0.42 it lay over the dial's left half; sweep 10 round 8
+ *  lifts it above the EVOLUTION marquee, on the globe's foot. `&wrongp=0` shows 0.42. */
+const WRONG_Y_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrongp') === '0' ? 0.42 : 0.2;
+/** B (16:9): the aim's height at the shot's first frame (m above the tongue's slot; it settles to 0.08 by "tastebuds").
+ *  At 0.14 the camera tilted down through the first half second and the WANT sign stood behind the outgoing line
+ *  ("...pass the genes along", 51.42-51.6). Sweep 10 round 8; `&baim=0` shows the old 0.14. 9:16 keeps 0.14. */
+const B_AIM_L = typeof location !== 'undefined' && new URLSearchParams(location.search).get('baim') === '0' ? 0.14 : 0.095;
 /** a shot cuts this long before its line's first word */
 const CUT_LEAD = 0.1;
 /** A: after the cut to the dial on "genes", the camera creeps this fraction of the way toward it */
 const A_DIAL_CREEP = 0.06;
+/** shot A's dial close-up in 16:9 (sweep 10 round 8): the camera stands `back` m farther off and aims `drop` m under
+ *  the dial's centre, so the whole dial (its legend, its helix, its bezel) sits above the read-along row and the row
+ *  lies on the machine's plain mint body. 9:16 is not touched (its row is far under the dial). `&diallegend=0` shows
+ *  the old framing (and the old dial face, `DIAL_LEGEND` in heroes/ic-gacha.ts). */
+const A_DIAL_ROOM = { back: 0.065, drop: 0.027 };
+const DIAL_ROOM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('diallegend') !== '0';
 /** I: the pull back over the prize row starts this far along its old path (0 = close, 1 = the full wide) */
 const I_FROM = 0.7;
 /**
@@ -100,6 +113,12 @@ const I_FROM = 0.7;
  */
 const CUT_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('cutease');
 const I_RISE = { on: CUT_Q !== '0', from: 0.2, past: 0.12, halo: 3.4, grow: 3.6, color: '#FFA8A0', exposure: 1.15, exposureP: 1.5 };
+/** SHOT I OPENS PART WAY UP (sweep 10 round 8; `&istep=0` shows the before). The cut in from the bright pink stork door
+ *  (69.30) dropped the frame by about 100 of 255. Shot I now starts with I_RISE already `floor` of the way up (the
+ *  glow's light and colour, the exposure, and in 16:9 its size) and rises from there to where it ended before, so the cut in is smaller and the cut out
+ *  is unchanged. Look-dev: `&istep=0.6`. */
+const ISTEP_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('istep');
+const I_STEP = { floor: ISTEP_Q === '0' ? 0 : ISTEP_Q && ISTEP_Q !== '1' ? Number(ISTEP_Q) : 0.55 };
 /** the halo card at rest (v2-set.ts) */
 const HALO_REST = { color: '#FF7FB8', w: 9, h: 7 };
 if (CUT_Q && CUT_Q !== '0' && CUT_Q !== '1')
@@ -632,10 +651,11 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       const f = ft < cutG ? 0 : 1;
       const p0 = P ? V3(1.05, 0.72, 3.1) : V3(1.9, 0.6, 3.6);
       const p1 = P ? V3(0.5, 0.8, 2.1) : V3(0.95, 0.72, 2.3);
-      const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76);
+      const room = !P && DIAL_ROOM_ON ? A_DIAL_ROOM : { back: 0, drop: 0 };
+      const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76 + room.back);
       pos = f ? p2.clone().lerp(W.gacha.anchors().dial, A_DIAL_CREEP * minJerk(seg(t, cutG, b))) : p0.clone().lerp(p1, e);
       const g = W.gacha.anchors();
-      tgt = V3(0, P ? 0.72 : 0.66, 0).lerp(g.dial.clone().add(V3(P ? 0.0 : 0.05, P ? 0.03 : 0.0, 0)), f);
+      tgt = V3(0, P ? 0.72 : 0.66, 0).lerp(g.dial.clone().add(V3(P ? 0.0 : 0.05, P ? 0.03 : -room.drop, 0)), f);
       fov = fovFor(ctx, lerp(34, 30, f), 0.62);
       ap = lerp(0.006, 0.004, f);
       focus = pos.distanceTo(f > 0.5 ? g.dial : V3(0, 0.7, 0.2));
@@ -649,7 +669,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       const cp = W.tongue.tongueAnchor();
       const sp = W.tongue.signAnchor();
       const land = smooth(seg(t, a, T.tastebuds));
-      tgt = local('tongue', -0.03, lerp(0.14, 0.08, land), 0.04).lerp(cp.clone().lerp(sp, 0.45), rk);
+      tgt = local('tongue', -0.03, lerp(P ? 0.14 : B_AIM_L, 0.08, land), 0.04).lerp(cp.clone().lerp(sp, 0.45), rk);
       fov = fovFor(ctx, 15, 0.62);
       ap = 0.006;
       focus = pos.distanceTo(t < T.tastebuds ? capsulePose(t).pos : cp.clone().lerp(sp, rk * 0.92));
@@ -901,7 +921,7 @@ const section: CinemaSection = {
     const env = studioEnv(ctx.cin.renderer, 'day');
     const showroom = new THREE.Group();
     ctx.group.add(showroom);
-    const room = new Showroom(env, ctx.cin.lensUniforms);
+    const room = new Showroom(env, ctx.cin.lensUniforms, { drape: true });
     showroom.add(room.group);
     const rig = new Rig(ctx.cin.renderer);
     ctx.group.add(rig.group);
@@ -1058,11 +1078,15 @@ const section: CinemaSection = {
     W.room.beam.set({ from: V3(0, 4.6, 0.3), to: V3(0, 0, 0.1), radius: 0.95, color: 0xff8fc4, amt: machineShot ? BEAM_AMT * on : 0, time: t });
     (W.room.halo.material as THREE.ShaderMaterial).uniforms.uAmt.value = machineShot ? HALO_AMT : HALO_AMT * 0.6;
     // I: the glow behind the machine swells toward the kitchen's cut (I_RISE)
-    const rise = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
+    const rise0 = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
+    // I_STEP lifts the glow's light, colour and the exposure from the shot's first frame; in 9:16 its size keeps the
+    // old rise (a larger pool from the start shows its round edge in the tall frame; in 16:9 it reads as a back wall)
+    const rise = I_RISE.on && s === 'I' ? lerp(I_STEP.floor, 1, rise0) : 0;
+    const riseSize = cin.portrait ? rise0 : rise;
     const haloU = (W.room.halo.material as THREE.ShaderMaterial).uniforms;
     haloU.uAmt.value *= lerp(1, I_RISE.halo, rise);
     (haloU.uCol.value as THREE.Color).set(HALO_REST.color).lerp(new THREE.Color(I_RISE.color), rise);
-    W.room.halo.scale.set(HALO_REST.w * lerp(1, I_RISE.grow, rise), HALO_REST.h * lerp(1, I_RISE.grow, rise), 1);
+    W.room.halo.scale.set(HALO_REST.w * lerp(1, I_RISE.grow, riseSize), HALO_REST.h * lerp(1, I_RISE.grow, riseSize), 1);
     if (rise > 0) cin.grade.exposure = GRADE.exposure * lerp(1, cin.portrait ? I_RISE.exposureP : I_RISE.exposure, rise);
     if (s === 'C') cin.grade.flashUnder = 0.12 * hit(t, T.wrong, 0.1);
     if (s === 'E') cin.grade.flashUnder = 0.08 * hit(t, T.burn, 0.12);
@@ -1110,7 +1134,7 @@ const section: CinemaSection = {
     }
     if (s === 'C') {
       const a = smooth(seg(t, T.wrong, T.wrong + 0.18));
-      chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * 0.42 : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
+      chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * WRONG_Y_P : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
     }
   },
 

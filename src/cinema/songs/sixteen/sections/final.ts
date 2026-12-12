@@ -10,7 +10,7 @@ import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED, FINAL, BR } from '../copy.ts';
 import { runClock, nightHour } from '../night.ts';
-import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { SeedThreads, SeedRiver } from './final-seeds.ts';
 import { caption, clockChip } from './br-hud.ts';
@@ -61,6 +61,43 @@ const DAWN = { hint: 0.12, end: 0.42 };
 const F1 = { l: { a: V(0.9, 1.35, -6.2), b: V(1.15, 1.55, -7.6), ta: V(0, 9.6, -22), tb: V(0, 2.7, -30), fov: 46 }, p: { a: V(0.7, 1.35, -5.8), b: V(0.9, 1.5, -7.0), ta: V(0, 9.8, -20), tb: V(0, 3.0, -30), fov: 66 } };
 /** (in 9:16 the hook is written on two lines, SIXTEEN over HOURS, so it fits the narrow frame) */
 const F1_HOOK = { origin: V(0, 5.2, -25), height: 1.45, portrait: { y: [6.3, 4.5], height: 1.35 } };
+/**
+ * F1's HOOK IN 16:9, WHOLE (round 8; the critic's defect 3). The final chorus never showed its title whole: from the
+ * lens's place right of the aisle the right-hand racks hid everything after "SIXTEEN HOU" (the hook is 16 m wide,
+ * centred on the aisle), and it was written as one string across the whole sung line, so even the part in view was
+ * not done until the cut. Now it stands a little smaller and further left, in the dark between the rack tops, whole
+ * in the frame, and it is written in step with the singing as ch1's and ch2's are (`hookLine`): SIXTEEN on
+ * "Sixteen", HOURS on "hours", whole by "in", a second before the cut.
+ *   origin, height   the 16:9 hook's centre and letter height (m); `F1_HOOK`'s are 9:16's and the before
+ * `on: false`, or `&hook10=0` on the studio URL, = as it was. 9:16 is not touched (SIXTEEN over HOURS on two rows,
+ * whole before its cut).
+ */
+const F1_HOOK_STEP = { on: true, origin: V(-1.9, 5.2, -25), height: 1.1 };
+let hookQ: boolean | undefined;
+function hookStepOn() {
+  if (hookQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hookQ = !(q && q.get('hook10') === '0');
+  }
+  return F1_HOOK_STEP.on && hookQ;
+}
+/**
+ * F1's HOOK IN 9:16, IN STEP (round 8, second builder). 9:16 wrote SIXTEEN over HOURS as two equal halves of the
+ * whole sung line, so the title lagged the singing (SIXTEE while "hours" was sung) and stood whole only on the last
+ * frame before the cut. Now each word is written as it is sung, as 16:9's and ch1's and ch2's are: SIXTEEN on
+ * "Sixteen", HOURS on "hours", whole by "in", over a second before the cut. The rows' places are `F1_HOOK.portrait`'s.
+ * A one-word hook (ja, zh-Hans) is written over "Sixteen hours".
+ * `on: false`, or `&hookp10=0` on the studio URL, = as it was.
+ */
+const F1_HOOK_STEP_P = { on: true };
+let hookPQ: boolean | undefined;
+function hookStepPOn() {
+  if (hookPQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hookPQ = !(q && q.get('hookp10') === '0');
+  }
+  return F1_HOOK_STEP_P.on && hookPQ;
+}
 /** F2: low and left in the hall, through the script written across the glass to the panel's readout */
 const F2 = { l: { a: V(-1.7, 1.05, -7.6), b: V(-1.45, 1.1, -6.6), tgt: V(0.3, 1.95, 6.87), fov: 30 }, p: { a: V(-1.5, 1.05, -8.4), b: V(-1.3, 1.1, -7.4), tgt: V(0.3, 2.0, 6.87), fov: 46 } };
 /** F2: the script's lines across the glass (z, y of each line; body height; written from x0 toward −x = left to right on screen) */
@@ -141,7 +178,9 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F1: { l: 0.86, p: 0.8 },
   F2: { l: 0.9, p: 0.86 },
   F3: { l: 0.88, p: 0.84 },
-  F4: { l: 0.15, p: 0.14 },
+  // F4 (round 8; the critic's defect 4): low, where F3's line before it and F5's after it are, as ch1's and ch2's are
+  // since round 4. At the top (`F4_LINE_TOP`) "THAT I DON'T NEED" jumped up for 1.2 s and back, in 9:16 beside the RUN clock
+  F4: { l: 0.88, p: 0.84 },
   F5: { l: 0.86, p: 0.84 },
   F6: { l: 0.86, p: 0.84 },
   F6b: { l: 0.86, p: 0.84 },
@@ -149,6 +188,33 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F8a: { l: 0.88, p: 0.84 },
   F8b: { l: 0.86, p: 0.82 },
 };
+
+/** F4's read-along as it was before round 8: at the top of the frame. `&need10=0` on the studio URL shows it */
+const F4_LINE_TOP = { l: 0.15, p: 0.14 };
+/** F4 in 9:16: the low line lies on the bell's pale rack door, so the foot of the frame is filtered under it (footND:
+ *  clear above `from`, `alpha` dark from `full` down; the bell and its green lamp stay above it). 16:9 needs none:
+ *  its line is on the dark hall right of the door */
+const F4_LINE_ND = { from: 0.7, full: 0.8, alpha: 0.6 };
+let needQ: boolean | undefined;
+function needLow() {
+  if (needQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    needQ = !(q && q.get('need10') === '0');
+  }
+  return needQ;
+}
+/** F1 in 9:16 (round 8): a graduated filter over the foot of the tall frame under the read-along (footND, as F4's
+ *  and ch1's `S1_FOOT_P`). Here the floor mirrors the open sky's star trails as well as the neon, a bright stripe
+ *  down the aisle right behind "IN THE DARK". 16:9 needs none. `on: false`, or `&foot10=0`, = as it was */
+const F1_FOOT_P = { on: true, from: 0.7, full: 0.83, alpha: 0.62 };
+let footQ: boolean | undefined;
+function footOn(portrait: boolean) {
+  if (footQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    footQ = !(q && q.get('foot10') === '0');
+  }
+  return F1_FOOT_P.on && footQ && portrait;
+}
 
 // ---------------------------------------------------------------- shots
 type Shot = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F6b' | 'F7' | 'F8a' | 'F8b';
@@ -205,11 +271,18 @@ function config(T: FinalTimes, aisleZ: number, portrait: boolean): WorldCfg {
     streams,
     hooks: portrait
       ? FINAL.hook.split(' ').map((w, i, all) => {
+          if (hookStepPOn()) {
+            // in step with the singing (F1_HOOK_STEP_P): hookLine's times and lead; one word = "Sixteen hours"
+            const [a, b] = all.length === 1 ? [T.sixteen1, T.in1] : i === 0 ? [T.sixteen1, T.hours1] : [T.hours1, T.in1];
+            return { text: w, t0: a - 0.04, t1: Math.max(a + 0.1, b - 0.04), origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
+          }
           const span = T.dark + 0.3 - (T.l1 - 0.05);
           const t0 = T.l1 - 0.05 + (span * i) / all.length;
           return { text: w, t0, t1: t0 + span / all.length, origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
         })
-      : [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
+      : hookStepOn()
+        ? hookLine(FINAL.hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: F1_HOOK_STEP.origin, height: F1_HOOK_STEP.height })
+        : [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
     log: {
       // THE LOG's canonical program (sh-log.ts, be77c5f) already prints the modest theorems on line 7's "smart"
       // (− PRINT_LEAD) and RIEMANN HYPOTHESIS: NOT SOLVED on "won't", and assembles the morning report's tiles
@@ -444,6 +517,8 @@ const section: CinemaSection = {
     const inHall = shot !== 'F7' && shot !== 'F8a';
     if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
     if (shot === 'F5' && skyOn()) footND(cin, cin.portrait ? F5_SKY.nd.p : F5_SKY.nd.l);
+    if (shot === 'F4' && cin.portrait && needLow()) footND(cin, F4_LINE_ND);
+    if (shot === 'F1' && footOn(cin.portrait)) footND(cin, F1_FOOT_P);
     if (shot === 'F7') gradND(cin, { from: 0.6, alpha: 0.82 });
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report', { y: cin.portrait ? REPORT_CAP_Y.p : REPORT_CAP_Y.l });
   },
@@ -455,7 +530,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
-    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    const shot = shotAt(st.T, t);
+    const lp = shot === 'F4' && !needLow() ? F4_LINE_TOP : LYRIC_PLACE[shot];
     // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
     return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
   },

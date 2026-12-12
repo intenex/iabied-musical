@@ -3,10 +3,10 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
 import { seg, hit } from '../../../kit/anim.ts';
-import { kick } from './stage-anim.ts';
+import { kick, crane } from './stage-anim.ts';
 import { bridgeTimes, type BridgeTimes } from './v3-time.ts';
 import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
-import { buildMinds, poseMinds, cameraMinds, TABLE_H, type MindsSet } from './bridge-minds.ts';
+import { buildMinds, poseMinds, cameraMinds, TABLE_H, WIDE_CUT_LEAD, type MindsSet } from './bridge-minds.ts';
 import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.ts';
 import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
 import { smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
@@ -93,6 +93,8 @@ function shotMinds(ctx: SectionCtx, t: number, ft = t) {
   const T = W.T;
   W.minds.group.visible = true;
   poseMinds(W.minds, T, t, ctx.cin.portrait);
+  // the floor's pool only in the wide (picked on the frame's time, with the wide's cut)
+  if (ft < T.w.three - WIDE_CUT_LEAD) W.minds.pool.intensity = 0;
   const cam = cameraMinds(T, t, ctx.cin.portrait, ft);
   cam.pos.y -= 0.02 * kick(t, T.w.move, 0.2);
   // (a small aperture: the placards on the table fronts must stay readable)
@@ -107,12 +109,20 @@ const BOARDS_CAM = {
   lookP: new THREE.Vector3(0.0, 0.5, -0.75),
   crane: 1.4,
 };
+/** sweep 10 round 8 (fourth stretch): the crane up from the wide to the high shot ran 34 / 27 px a frame at its middle
+ *  (9:16 / 16:9, campath at 153.5-154.3). With CRANE_EVEN it takes CRANE_EVEN_DUR and moves by the kit's `crane()`
+ *  (the distance changes geometrically and the direction turns on a great circle), so it lifts evenly and calmly while
+ *  the first two boards flip. `&ghcrane=0` shows the before */
+const CRANE_EVEN = !/[?&]ghcrane=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+const CRANE_EVEN_DUR = 2.0;
 
 function shotBoards(ctx: SectionCtx, t: number) {
   const T = W.T;
   const M = W.minds;
   M.group.visible = true;
   poseMinds(M, T, t, ctx.cin.portrait);
+  // the floor's pool is for the wides (POOL)
+  M.pool.intensity = 0;
   // the fused lines and the title are done; the threat arrows too
   M.fuse.forEach((f) => (f.mat.uniforms.uP.value = 0));
   M.trunk.mat.uniforms.uP.value = 0;
@@ -125,10 +135,13 @@ function shotBoards(ctx: SectionCtx, t: number) {
     if (m.term) m.term.visible = t < f - 0.16;
   });
   const P = ctx.cin.portrait;
-  const u = easeInOutCubic(seg(t, T.L[2] - CUT_LEAD, T.L[2] - CUT_LEAD + BOARDS_CAM.crane));
+  const u = easeInOutCubic(seg(t, T.L[2] - CUT_LEAD, T.L[2] - CUT_LEAD + (CRANE_EVEN ? CRANE_EVEN_DUR : BOARDS_CAM.crane)));
   const wide = cameraMinds(T, T.L[2] - CUT_LEAD, P);
-  const pos = wide.pos.clone().lerp(P ? BOARDS_CAM.posP : BOARDS_CAM.pos, u);
-  const look = wide.look.clone().lerp(P ? BOARDS_CAM.lookP : BOARDS_CAM.look, u);
+  const toPos = P ? BOARDS_CAM.posP : BOARDS_CAM.pos;
+  const toLook = P ? BOARDS_CAM.lookP : BOARDS_CAM.look;
+  const even = CRANE_EVEN ? crane(wide.pos, wide.look, toPos, toLook, u) : null;
+  const pos = even ? even.pos : wide.pos.clone().lerp(toPos, u);
+  const look = even ? even.look : wide.look.clone().lerp(toLook, u);
   const drift = smooth(seg(t, T.L[3], T.L[4]));
   pos.y -= 0.25 * drift;
   pos.y -= 0.015 * (kick(t, T.w.scarce, 0.2) + kick(t, T.w.guard2, 0.2) + kick(t, T.w.gap, 0.2));

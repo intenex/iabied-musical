@@ -34,6 +34,15 @@ export const CHORUS: LyricLook = {
     lead: { font: 'display', theme: 'gold' },
   },
 };
+/** the hook sung twice ("Could a superintelligence do that?" ... "(Do that!)" ... the same line again): with this
+ *  look the repeat cross-fades in place and its highlight starts over (the kit's `repeatInPlace`). Stacked as any two
+ *  lines are, the first copy blurred out upward while the same words faded in under it: two ghost copies for a third
+ *  of a second (23.3-23.7, 77.3; sweep 10 r8, critic row 5). Used by chorus 1 (both aspects) and chorus 2 in 16:9.
+ *  NOT by chorus 2 in 9:16 or the final: there a cut that moves the read-along falls between the two copies, and
+ *  with the option on the FIRST copy changes (9:16: it isn't drawn at all, 75.0-77.0 and 151.7-154.1); measure with
+ *  tools/mvqa/kitdiff.sh before widening it. `&qzrepeat=0` on the studio URL shows the old hand-over. */
+const REPEAT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzrepeat') !== '0';
+export const CHORUS_REPEAT: LyricLook = REPEAT_ON ? { ...CHORUS, repeatInPlace: true } : CHORUS;
 
 /** the same voices inked dark when a light set is behind the words (daylight lawn, newsprint) */
 export const VOICES_ON_PAPER: LyricLook = {

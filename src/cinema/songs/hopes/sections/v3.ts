@@ -156,6 +156,11 @@ const E_PRINT_SCALE = 0.92;
  *  down through three frames from just above the frame (hover; at 0.5 it was out of the close frame until it landed),
  *  holds four and lifts over five, still landing on "need" and gone before v4) */
 const E_SLAM = { hover: 0.16, drop: 0.1, hold: 0.13, lift: 0.17, liftTo: 0.3 };
+/** C (9:16, the couch): the read-along's place (fraction of the frame's height). At the verse's 0.84 its second row lay
+ *  along the theatre's gold footlight bar, grey on gold until sung; at 0.805 both rows are on the dark apron between
+ *  the candles and the bar (round 8; `?couchline=0` shows 0.84) */
+const C_LYRIC_P = 0.805;
+const C_LYRIC_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('couchline') !== '0';
 /** the camera's dip on the stamp's slam on "need" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
  * shake plus a 4 mm rise at full on the impact's frame, the probe's POP at 65.8) */
 const SLAM_DIP = 0.003;
@@ -538,9 +543,13 @@ const section: CinemaSection = {
     drawSlate(ctx.cin, 1);
   },
 
-  lyrics(ctx): LyricLook {
+  lyrics(ctx, t): LyricLook {
     // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots
-    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low' };
+    // (round 8, 9:16: but C's line, "The end of muddy paws upon the couch, / we'd buy the better breed!", which is sung
+    // inside shot C from its first word to its last, sits one row higher there: C_LYRIC_P)
+    const s = st.get(ctx);
+    const inC = C_LYRIC_ON && s && t >= s.cuts.C && t < s.cuts.D;
+    return { ...VOICES, place: ctx.cin.portrait ? (inC ? C_LYRIC_P : 0.84) : 'low' };
   },
 
 };

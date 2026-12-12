@@ -105,18 +105,19 @@ export class QuartetInset {
   }
 
   /** the circle's centre and radius in design units */
-  center(cin: Cinema, o: { corner?: InsetOpts['corner']; size?: number } = {}) {
+  center(cin: Cinema, o: { corner?: InsetOpts['corner']; size?: number; margin?: number } = {}) {
     const corner = o.corner ?? this.o.corner;
     const mn = Math.min(cin.W, cin.H);
     const r = (mn * (o.size ?? this.o.size)) / 2;
-    const m = mn * this.o.margin;
+    const m = mn * (o.margin ?? this.o.margin);
     const x = corner.endsWith('l') ? m + r : cin.W - m - r;
     const y = corner.startsWith('t') ? m + r : cin.H - m - r;
     return { x, y, r };
   }
 
   /** pose the quartet, render it, place and open the iris (call before film.look) */
-  update(cin: Cinema, sub: SubFrame, o: { open?: number; pose?: QuartetPose; corner?: InsetOpts['corner']; size?: number; look?: 'front' | 'three-quarter' } = {}) {
+  /** `margin` (optional) overrides the constructor's margin for this frame (e.g. per aspect) */
+  update(cin: Cinema, sub: SubFrame, o: { open?: number; pose?: QuartetPose; corner?: InsetOpts['corner']; size?: number; margin?: number; look?: 'front' | 'three-quarter' } = {}) {
     const open = Math.max(0, Math.min(1, o.open ?? 1));
     this.quad.visible = open > 0.002;
     if (!this.quad.visible) return;

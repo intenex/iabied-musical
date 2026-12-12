@@ -61,6 +61,7 @@
   "OUR WARRIORS": "我们的战士",
   "THEIR WARRIORS: {n} · OURS: {n} → WE WIN": "他们{1}人 · 我们{2}人 → 我们赢",
   "A THOUSAND YEARS AGO": "一千年前",
+  "FRIDGE": "冰箱",
   "NO INSTRUCTIONS INCLUDED": "不附说明书",
   "SQUEEZE → HOT": "压紧 → 变热",
   "WATER CARRIES THE HEAT AWAY": "水把热量带走",
@@ -89,7 +90,9 @@
   "RULES: UNKNOWN": "规则：不知道",
   "they were always there. you just never learned them": "规则一直都在。 你只是没学过",
   "THE BEACH": "沙滩",
-  "one lit square": "亮着的一格"
+  "one lit square": "亮着的一格",
+  "OBSIDIAN": "黑曜石",
+  "volcanic glass: his sharpest blade": "火山玻璃：他最锋利的刃"
  },
  "keep": [
   "@Truth_Terminal"

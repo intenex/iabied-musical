@@ -195,10 +195,16 @@ const WIDEN_TO = { y: 9.4, z: -20.5, py: 9.4, pz: -17.5, lid: 2.4 };
  *  ladder): low in front of the crew, looking up the whole ladder, one slow tilt, the rungs converging into the lit lid
  *  (`CRANE_LID`) with the far TOP RUNG? sputtering where they vanish. x, y0..y1, z0..z1 ladder-local; `aim` how far the
  *  tilt goes toward the far sign; `ax`, `a0` where it starts */
+const CRANE_CLEAR_ON = !(typeof location !== 'undefined' && location.search.includes('craneclear=0'));
 const CRANE_SHOT = {
   l: { x: 0.0, y0: 1.35, y1: 1.9, z0: 7.4, z1: 6.2, ax: 0.6, a0: 3.2, aim: 0.75, fov: 62 },
-  p: { x: 0.0, y0: 1.35, y1: 1.9, z0: 8.6, z1: 7.2, ax: 0.6, a0: 3.4, aim: 0.75, fov: 74 },
+  p: { x: 0.0, y0: 1.35, y1: 1.9, z0: 8.6, z1: 7.2, ax: 0.6, a0: CRANE_CLEAR_ON ? 4.0 : 3.4, aim: 0.75, fov: 74 },
 };
+/** 9:16, the closing shot's read-along (sweep 10 round 8, critic 8 #1): at 'high' the card lay on the apex of the
+ *  ring's lettering for the shot's first two seconds (D LAB, card, NAT). The card now sits one card height higher
+ *  (`place`: where its last row sits, a fraction of the frame's height) and the tilt starts 0.6 m higher (`a0` 4.0,
+ *  it was 3.4), so the lettering opens whole under the card and tilts away down. `?craneclear=0` = as it was */
+const CRANE_LYRIC_P = { place: 0.115 };
 const CRANE_LID = 2.3;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
@@ -620,6 +626,7 @@ const section: CinemaSection = {
     // stays there through the pull back (one shot with 'letters': it dropped to the bottom on "nation" while "put
     // every nation on the ladder" was sung, then rose again on the cut, mv-sweep-5)
     if ((id === 'letters' || id === 'widen') && _ctx.cin.portrait) return { ...CLIMB, place: 'high' };
+    if (id === 'crane' && _ctx.cin.portrait && CRANE_CLEAR_ON) return { ...CLIMB, place: CRANE_LYRIC_P.place };
     return { ...CLIMB, place: id === 'window' || id === 'hiring' || id === 'slide' || id === 'land' || id === 'letters' || id === 'widen' ? 'low' : 'high' };
   },
 };

@@ -83,6 +83,11 @@ export interface EnamelOpts {
   lampScale?: number;
   /** 0..1 the glass skin's sharp reflections (default 1); lower it where a bright tube's reflection runs over the words */
   coat?: number;
+  /** 0..1 rain on the plate (default 0: dry, as every plate before sweep 10 round 8). Beads of water across the face
+   *  (thicker toward the foot), a few runs down it ending in a bead, each a raised, glassy bump that catches the lamp;
+   *  and the enamel a shade wetter (ldPaint's `wet`, at `RAIN.sheen` of this). Drawn from their own seed, so the
+   *  plate's chips, rust and grime don't move. */
+  rain?: number;
   /** unused (the plate is lit by THE NIGHT's light model); kept so callers can pass cin.envMap */
   env?: THREE.Texture;
 }
@@ -175,6 +180,9 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
   const ink = LD.enamelInk;
   const red = LD.enamelRed;
   const redInk = o.red ?? red;
+  // where the lettering's ink is (for the rain: water keeps a letter's width clear of every word)
+  const inkBoxes: InkBox[] = [];
+  const inkOf = (r: FitResult) => r.lines.forEach((l) => inkBoxes.push({ x: l.x, y: l.y - r.size * 0.8, w: l.w, h: r.size * 0.9, m: r.size * RAIN.clear }));
   if (head) {
     const bandCol = o.style === 'danger' ? red : ink;
     c.fillStyle = bandCol;
@@ -197,6 +205,7 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
       padding: klW,
     });
     drawFitted(c, r);
+    inkOf(r);
   }
   // keyline around the whole plate (ink), as sign plates carry
   c.strokeStyle = ink;
@@ -277,6 +286,7 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
     });
     c.fillStyle = o.redLines?.includes(i) ? redInk : ink;
     drawFitted(c, r);
+    inkOf(r);
     y += h + gap;
   });
 
@@ -386,7 +396,145 @@ function paintPlate(o: Required<Pick<EnamelOpts, 'id' | 'style' | 'lines' | 'see
     c.fillStyle = `rgba(40,34,26,${0.05 + 0.12 * R()})`;
     c.fillRect(R() * W, H * (0.3 + 0.7 * Math.sqrt(R())), 1 + R() * 2.5, 1 + R() * 2.5);
   }
+  if (o.rain) paintRain(c, d, W, H, o.seed, o.rain, inkBoxes, head ? { x: kl, y: kl, w: W - kl * 2, h: bandH } : null);
   return { face, data, holes: holes.map(([x, y]) => [x / W, y / H] as [number, number]) };
+}
+
+/** rain on a plate (EnamelOpts.rain): `beads` at rain 1, their radius (of the plate's short side), `runs` and their
+ *  length (of its height), `sheen` = ldPaint's `wet` at rain 1. `clear` = how far every bead and run keeps from the
+ *  lettering, in letter sizes (0.45 = a letter's width: the words stay clean; round 8's check). `lip` = the share of
+ *  the beads that gather along the plate's lower lip, where water collects before it drips. `gloss` = the lamp's soft,
+ *  streaked shine in the wet header band at rain 1 (the one place a wet enamel plate shows its sheen head on: the
+ *  black), reaching `glossFall` of the band's height down it */
+export const RAIN = { beads: 45, r: [0.006, 0.014] as [number, number], runs: 4, run: [0.14, 0.34] as [number, number], sheen: 0.22, clear: 0.45, lip: 0.34, gloss: 0.3, glossFall: [0.3, 0.8] as [number, number] };
+
+/** a line of lettering's ink on the plate's canvas, and the margin (px) water keeps from it */
+interface InkBox { x: number; y: number; w: number; h: number; m: number }
+
+/** beads and runs of water: raised and glassy in the data (R height, G roughness), a faint dark rim and a small lit
+ *  cap on the face (the lamp hangs above, so the bead's top takes it). None nearer a letter than its line's margin */
+function paintRain(c: CanvasRenderingContext2D, d: CanvasRenderingContext2D, W: number, H: number, seed: number, rain: number, ink: InkBox[], band: { x: number; y: number; w: number; h: number } | null) {
+  const R = rng(seed * 7 + 13);
+  const S = Math.min(W, H);
+  /** true where a mark of radius r at (x, y) stands clear of all lettering */
+  const clear = (x: number, y: number, r: number) =>
+    ink.every((b) => Math.hypot(Math.max(b.x - x, 0, x - (b.x + b.w)), Math.max(b.y - y, 0, y - (b.y + b.h))) > r + b.m);
+  if (band && RAIN.gloss > 0) {
+    // the lamp in the wet black band: a soft shine from its top edge, brightest under the lamp, broken into the
+    // streaks of the water sheeting down it (two octaves of value noise across the band; still)
+    const cell = (k: number) => Array.from({ length: k + 2 }, () => R());
+    const n1 = cell(11), n2 = cell(37);
+    const at = (a: number[], u: number) => {
+      const x = u * (a.length - 2), i = Math.floor(x), f = x - i, sf = f * f * (3 - 2 * f);
+      return a[i] + (a[i + 1] - a[i]) * sf;
+    };
+    c.save();
+    c.beginPath();
+    c.rect(band.x, band.y, band.w, band.h);
+    c.clip();
+    const step = Math.max(1, Math.round(W / 700));
+    for (let px = 0; px < band.w; px += step) {
+      const u = px / band.w;
+      const nz = 0.62 * at(n1, u) + 0.38 * at(n2, u);
+      const fall = Math.exp(-(((u - 0.5) / 0.4) ** 2));
+      const a = RAIN.gloss * rain * fall * (0.12 + 1.9 * nz * nz * nz);
+      const len = band.h * (RAIN.glossFall[0] + (RAIN.glossFall[1] - RAIN.glossFall[0]) * at(n1, u));
+      const g = c.createLinearGradient(0, band.y, 0, band.y + len);
+      g.addColorStop(0, `rgba(255,236,206,${a.toFixed(4)})`);
+      g.addColorStop(0.45, `rgba(255,236,206,${(a * 0.4).toFixed(4)})`);
+      g.addColorStop(1, 'rgba(255,236,206,0)');
+      c.fillStyle = g;
+      c.fillRect(band.x + px, band.y, step, len);
+    }
+    c.restore();
+  }
+  const bead = (x: number, y: number, r: number) => {
+    const gd = d.createRadialGradient(x, y - r * 0.2, 0, x, y, r);
+    gd.addColorStop(0, 'rgba(238,8,0,1)');
+    gd.addColorStop(0.75, 'rgba(230,10,0,0.9)');
+    gd.addColorStop(1, 'rgba(225,14,0,0)');
+    d.fillStyle = gd;
+    d.beginPath();
+    d.ellipse(x, y, r, r * 1.08, 0, 0, Math.PI * 2);
+    d.fill();
+    // the face, as a drop lit from above looks: a thin darker rim, the lamp's glint at the top, and the light it
+    // gathers as a soft bright crescent at its foot
+    const gf = c.createRadialGradient(x, y, r * 0.7, x, y, r * 1.05);
+    gf.addColorStop(0, 'rgba(0,0,0,0)');
+    gf.addColorStop(1, 'rgba(30,24,18,0.10)');
+    c.fillStyle = gf;
+    c.beginPath();
+    c.ellipse(x, y, r, r * 1.08, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(255,252,242,0.6)';
+    c.beginPath();
+    c.ellipse(x - r * 0.12, y - r * 0.5, r * 0.26, r * 0.17, -0.3, 0, Math.PI * 2);
+    c.fill();
+    const gc = c.createRadialGradient(x, y + r * 0.45, 0, x, y + r * 0.45, r * 0.6);
+    gc.addColorStop(0, 'rgba(255,250,236,0.35)');
+    gc.addColorStop(1, 'rgba(255,250,236,0)');
+    c.fillStyle = gc;
+    c.beginPath();
+    c.ellipse(x, y + r * 0.45, r * 0.6, r * 0.4, 0, 0, Math.PI * 2);
+    c.fill();
+  };
+  const n = Math.round(RAIN.beads * rain);
+  for (let i = 0; i < n; i++) {
+    const r = S * (RAIN.r[0] + (RAIN.r[1] - RAIN.r[0]) * R() * R());
+    const onLip = i < n * RAIN.lip;
+    for (let k = 0; k < 30; k++) {
+      const x = W * (0.03 + 0.94 * R());
+      const y = onLip ? H - S * (0.012 + 0.05 * R() * R()) : H * (0.05 + 0.9 * Math.sqrt(R()));
+      if (!clear(x, y, r)) continue;
+      bead(x, y, onLip ? r * 1.15 : r);
+      break;
+    }
+  }
+  const runs = Math.round(RAIN.runs * rain);
+  for (let i = 0; i < runs; i++) {
+    for (let k = 0; k < 60; k++) {
+      // most start under the top edge at a side, where the bolts and the rolled edge shed their water
+      const side = R() < 0.75;
+      const x0 = W * (side ? (R() < 0.5 ? 0.05 + 0.1 * R() : 0.85 + 0.1 * R()) : 0.04 + 0.92 * R());
+      const y0 = H * (0.1 + 0.45 * R());
+      const len = H * (RAIN.run[0] + (RAIN.run[1] - RAIN.run[0]) * R());
+      const w = S * (0.005 + 0.003 * R());
+      const wig = (R() - 0.5) * S * 0.02;
+      const bx = [x0, x0 + wig, x0 - wig * 0.6, x0 + wig * 0.3];
+      const by = [y0, y0 + len * 0.35, y0 + len * 0.7, y0 + len];
+      let ok = y0 + len + w * 4 < H * 0.97 && clear(bx[3], by[3] + w, w * 1.9);
+      for (let q = 0; q <= 14 && ok; q++) {
+        const t = q / 14, m = 1 - t;
+        const B = (p: number[]) => m * m * m * p[0] + 3 * m * m * t * p[1] + 3 * m * t * t * p[2] + t * t * t * p[3];
+        ok = clear(B(bx), B(by), w);
+      }
+      if (!ok) continue;
+      const path = (g: CanvasRenderingContext2D) => {
+        g.beginPath();
+        g.moveTo(bx[0], by[0]);
+        g.bezierCurveTo(bx[1], by[1], bx[2], by[2], bx[3], by[3]);
+      };
+      d.lineCap = 'round';
+      d.strokeStyle = 'rgba(238,12,0,0.95)';
+      d.lineWidth = w;
+      path(d);
+      d.stroke();
+      c.lineCap = 'round';
+      c.strokeStyle = 'rgba(30,24,18,0.06)';
+      c.lineWidth = w * 1.3;
+      path(c);
+      c.stroke();
+      c.strokeStyle = 'rgba(255,250,236,0.3)';
+      c.lineWidth = w * 0.35;
+      c.save();
+      c.translate(-w * 0.25, 0);
+      path(c);
+      c.stroke();
+      c.restore();
+      bead(bx[3], by[3] + w, w * 1.9);
+      break;
+    }
+  }
 }
 
 let BOLT_MAT: THREE.ShaderMaterial | null = null;
@@ -500,7 +648,7 @@ export class EnamelPlate {
       t.minFilter = THREE.LinearMipmapLinearFilter;
       return t;
     };
-    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? COAT, spec: o.coat ?? COAT, bump: 0.6, env: 0.6 });
+    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? COAT, spec: o.coat ?? COAT, bump: 0.6, env: 0.6, ...(o.rain ? { wet: RAIN.sheen * o.rain } : {}) });
     // a thin plate with a rolled (bevelled) edge; the face's UVs span the plate
     const r = Math.min(w, h) * 0.035;
     const s = new THREE.Shape();

@@ -181,6 +181,29 @@ export interface LyricLook {
    */
   echoHoldsSwap?: boolean;
   /**
+   * `clearFirst` on a panel: no frame of a swap shows the panel with neither line. The older words fade out over
+   * [s, gone] and the newer ones fade in from that same instant (SWAP), so a frame that falls on or just after it
+   * drew the slip bare for one frame (No. 12's bridge card, 196.60, 201.07, 204.43; No. 13's chorus slip with only
+   * its echo, 39.00, 152.70). With this the hand-off instant moves to the middle of the frame it falls in (at most
+   * half a frame either way, from the film's frame rate and the two lines' times): the older line is drawn on
+   * every frame before the newer line's first frame, and that first frame shows the newer line about half in.
+   * The fades' lengths, the panel's ease and word timing are unchanged. Opt-in; off by default, and then nothing
+   * changes. (QA: `?nogap=1` turns it on for every look.)
+   */
+  noGap?: boolean;
+  /**
+   * cuts (film times, s) a lead line waits for: a line whose usual arrival (0.4 s before its first word) falls before
+   * one of these, and whose first word starts on or after it, arrives on that cut, and the line before it does not
+   * start rising for it before the cut either (no STACK_LEAD lead-in; the rise is then as far along on the cut frame
+   * as it would have been). For two shots that share the lyric's spot, where PLACE_HOLD cannot hold the newcomer
+   * because the look does not move: the newer line came up under the older one a few frames before the cut (No. 11's
+   * wish, round 8: 62.6 TOOL to CHIP, 92.57 and 104.57 in verse 2, 54.0 and 113.57 POCKET to CITY). Key the times to
+   * the film's own cut constants, not bare numbers. The look of the call that draws the newer line decides; across a
+   * section change, give the outgoing section's look the same list so its line does not rise early. Word timing is
+   * untouched. Opt-in; off (unset) by default, and then nothing changes. (No QA flag: it needs the film's cut times.)
+   */
+  arriveOnCut?: number[];
+  /**
    * the soft scrim's strength, 0..1 (default 1): the pale pad the paper themes lay behind dark ink, the dark one the night
    * themes lay behind light type. For a shot whose own ground already carries the words (dark ink on pale sand or sky:
    * No. 08's "Fifteen-nineteen." at 8.0-9.3 in 9:16, No. 01's board lines), where the pad reads as a pale oval; 0 drops
@@ -298,6 +321,8 @@ const LATE = { under: 0.25, min: 2 / 30 };
 const WHOLE_BY_FIRST_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wholebyfirst') === '1';
 /** QA: `?echoholdsswap=1` turns `LyricLook.echoHoldsSwap` on for every look of the page */
 const ECHO_HOLDS_SWAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echoholdsswap') === '1';
+/** QA: `?nogap=1` turns `LyricLook.noGap` on for every look of the page */
+const NO_GAP_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nogap') === '1';
 /** QA: `?lyricscrim=0.4` is `LyricLook.scrim` for every look of the page that sets none (1, the kit's own, without it) */
 const SCRIM_ALL = (() => {
   const v = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lyricscrim') : null;
@@ -496,7 +521,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean; dimFrom?: number; inLate?: number };
+type Win = { appear: number; vanish: number; first: number; end: number; onCut?: boolean; outFrom?: number; replaces?: TimedLine; inFor?: number; held?: boolean; dimFrom?: number; inLate?: number };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
@@ -867,6 +892,16 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         }
       }
       p = { from: s - ease, s, gone: s + dd[0], arrive: s + dd[0], shown: s + sum(dd), settled: s + dd[0] + ease };
+      // noGap (opt-in): the hand-off instant (gone = arrive) moves to the middle of the frame interval it falls in, so
+      // no frame lands where the older words have just gone and the newer ones have not yet begun (a bare panel for a
+      // frame). The first frame at or after `gone` becomes the newer line's first frame (half its fade in); every frame
+      // before it still has the older line. At most half a frame either way; both fades keep their lengths (each is at
+      // least SWAP.min, two frames, so the older fade still ends after it starts)
+      if (look.noGap || NO_GAP_ALL) {
+        const fps = cin.fps || 30;
+        const h = (Math.ceil(p.gone * fps - 1e-6) - 0.5) / fps;
+        p = { ...p, gone: h, arrive: h, shown: h + dd[1] };
+      }
       // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
       (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), oEnd: wo.end, lastT0, first: wn.first, ...p });
     }
@@ -986,9 +1021,15 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         }
         // PLACE_HOLD: only where the look puts the line as it's sung (not in a panel swap: the swap has its own schedule)
         placeHold(l, w, !(arr === leads && plan(i)), !(arr === leads && plan(i + 1)));
+        // arriveOnCut (opt-in): a lead whose arrival falls before a listed cut and whose first word starts on or after it
+        // arrives on the cut, with no lead-in for the line before it (the filter below)
+        if (arr === leads && look.arriveOnCut && !(plan(i))) {
+          const c = look.arriveOnCut.find((x) => w.appear < x && x <= w.first);
+          if (c !== undefined) Object.assign(w, { appear: c, onCut: true });
+        }
         return { l, w };
       })
-      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) && !heldToCut(i, l, w) ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
+      .filter(({ l, w }, i) => t >= w.appear - (arr === leads && stacksOn(i, w) && !heldToCut(i, l, w) && !w.onCut ? STACK_LEAD : 0) && t <= w.vanish && (!mine || !only || only(l)));
   // every lead on screen (whoever draws it), so a line can make room for its successor
   const leadAll = active(leads, false);
   // this call's lead lines that faded within SLIP_SETTLE: they size the scrim's width (only) as it eases back

@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r8On } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
@@ -123,6 +123,11 @@ const FROST_SCRIM_P = { from: 0.72, alpha: 0.82 };
 const R4_FROST = r4On('frost');
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
+/** B, round 8 (`&r8fridge=0` shows the before): the blueprint's title block says FRIDGE (heroes/ps-forge.ts), and the
+ *  NO INSTRUCTIONS INCLUDED callout rings the block's empty cell with a ring this big (px at 1080p; it was 30, on the
+ *  block's middle) */
+const TB_RING = 22;
+const R8_FRIDGE = r8On('fridge');
 /** B: the read-along's place in 16:9, above the blueprint */
 const B_LYRIC_SKY = 0.12;
 const B_LYRIC_GONE = 0.35;
@@ -464,10 +469,11 @@ const section: CinemaSection = {
     // off on cuts only)
     if (P && R4_FROST && ((shot === 'E' && t >= T.runs - INSERT_LEAD) || shot === 'F')) lyricScrim(cin.hud, cin.W, cin.H, FROST_SCRIM_P.from, FROST_SCRIM_P.alpha);
     if (shot === 'B') {
-      // the ring on the blueprint's empty title block
+      // the ring on the empty cell of the blueprint's title block (the label stays where it was)
       const a = smooth(seg(t, T.forge - 0.2, T.forge + 0.1));
       const p = cin.project(forge.anchor('titleBlock'));
-      readout(cin, P ? cin.W / 2 : p.x + 60, P ? cin.H * 0.2 : p.y - 200, V2A.noInstructions, '', a, { color: '#9EC2FF', align: P ? 'center' : 'left', from: p, ring: 30 });
+      const ringAt = R8_FRIDGE ? cin.project(forge.anchor('titleCell')) : p;
+      readout(cin, P ? cin.W / 2 : p.x + 60, P ? cin.H * 0.2 : p.y - 200, V2A.noInstructions, '', a, { color: '#9EC2FF', align: P ? 'center' : 'left', from: ringAt, ring: R8_FRIDGE ? TB_RING : 30 });
     }
     if (shot === 'G') {
       const a = smooth(seg(t, T.tell - 0.15, T.tell + 0.2));
