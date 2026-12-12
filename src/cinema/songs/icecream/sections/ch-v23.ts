@@ -103,6 +103,16 @@ const FOG_FROM = 0.06;
 const FOG_START = 0.05;
 /** ch3: the HARD CALL chip lands this long after "(Nobody", EASY CALL this long after "train" */
 const HARD_AFTER = 0.06;
+/** THE CONCLUSION IN 16:9 (ch3's AI, FOG and two-door shots, 158-164.4; sweep 10 round 8). The two calls were two rows
+ *  of small flap type in the top right corner and the doors' name chips were 15 px. `calls`: the rows' scale (it was
+ *  1.2), the first row's height in the frame (px of 1080) and the step to the second (× the scale). At this size the
+ *  HARD row stands over the AI's door and the EASY row reaches from it across the post onto the humans' door: it is
+ *  true of both. `names`: the name chips' scale (it was 1.35; 9:16 has 1.65 on a frame 1080 wide) and
+ *  `nameDx`, how far right of its ring each chip starts (px; it was 120): at this size HUMANS' line must end before the
+ *  post between the doors, and AN AI's chip must stay on the right of its scoop (it never flips to the left, where the
+ *  plinth and the read-along are). `&calls16=0` shows the old sizes. 9:16 is not touched. */
+const CALLS_L = { calls: 1.6, y: 150, row: 84, names: 1.5, nameDx: 70 };
+const CALLS_L_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('calls16') !== '0';
 const EASY_AFTER = 0.04;
 /** ch3 END: the wiped letters fog back over across this long, this far (1 = gone; less: the last frames still
  *  show the scoop through the faded letters) */
@@ -702,7 +712,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
 }
 
 /** a callout whose label stays 64+ px inside the frame; the sub-line sits on its own plate */
-function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number) {
+function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number, noFlip = false) {
   const c = cin.hud;
   mono(c, Math.round(13 * k), 500);
   const tw = c.measureText(label).width;
@@ -710,8 +720,9 @@ function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx
   const w = Math.max(tw + 16 * k, c.measureText(sub).width + 16 * k);
   const M = 72;
   let X = lx;
-  if (X >= x && X + 28 + w > cin.W - M) X = x - (lx - x);
-  if (X < x && X - 28 - w < M) X = x + (x - lx);
+  // (noFlip: a label that must keep its side is only pulled in from the frame's edge)
+  if (!noFlip && X >= x && X + 28 + w > cin.W - M) X = x - (lx - x);
+  if (!noFlip && X < x && X - 28 - w < M) X = x + (x - lx);
   if (X >= x) X = Math.min(X, cin.W - M - 28 - w);
   else X = Math.max(X, M + 28 + w);
   const Y = Math.max(M + 24, Math.min(cin.H - M - 36 * k, ly));
@@ -818,11 +829,11 @@ export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
   }
   if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog' || sp.shot === 'easy')) {
     // each claim sits on the SAME ROW as its own chip (claim → chip), so neither line can read as the other's reason
-    const s2 = P ? 1.25 : 1.2;
-    const y1 = P ? 210 : 150;
+    const s2 = P ? 1.25 : CALLS_L_ON ? CALLS_L.calls : 1.2;
+    const y1 = P ? 210 : CALLS_L_ON ? CALLS_L.y : 150;
     const tHard = T.nobody3 + HARD_AFTER;
     callRow(cin, y1, CHORUS.hard3.claim, 'hard', CHORUS.hard3.label, t, tHard, s2);
-    if (sp.shot === 'easy') callRow(cin, y1 + (P ? 92 : 84) * s2, CHORUS.easy3.claim, 'easy', CHORUS.easy3.label, t, T.train5 + EASY_AFTER, s2);
+    if (sp.shot === 'easy') callRow(cin, y1 + (P ? 92 : CALLS_L_ON ? CALLS_L.row : 84) * s2, CHORUS.easy3.claim, 'easy', CHORUS.easy3.label, t, T.train5 + EASY_AFTER, s2);
   }
   if (T.v === 2 && sp.shot === 'easy') {
     // name the two doors: ours and the AI's
@@ -832,8 +843,10 @@ export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     const ag = cin.project(EASY_RING_ON_SCOOP ? W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0)) : aiGlass());
     const a = seg(t, T.you5 + 0.15, T.you5 + 0.35);
     // portrait: ours labelled above-left, the AI's below-right (they never stack)
-    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x + (P ? 40 : -120), tw.y + (P ? -330 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, k);
-    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? -40 : 120), ag.y + (P ? 330 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, k);
+    const big = !P && CALLS_L_ON;
+    const kn = big ? CALLS_L.names : k;
+    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x + (P ? 40 : big ? CALLS_L.nameDx : -120), tw.y + (P ? -330 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, kn, big);
+    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? -40 : big ? CALLS_L.nameDx : 120), ag.y + (P ? 330 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, kn, big);
   }
 }
 

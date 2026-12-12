@@ -594,6 +594,9 @@ Door map (right wall; door 0 is nearest the camera end): R2 the dark case behind
 | 165.58–167.47 | CH3 WIPE | the words are wiped clear through the fogged glass, like a finger on a misted pane: each stroke is clear glass onto the lit vitrine (the scoop shows through WHAT YOU), the pushed-aside fog piled in a beaded wet rim along each stroke, a few drops left inside | "You don't get what you train for" | `cam23('wipe')`, `doors23` (write `wipe`); the glass shader in `ic-aisle.ts` (`glassMaterial`) | `CHORUS.frost` | `WIPE_EDGE` (ic-aisle.ts: rim reach, density, beads, glow), `AI_GLOW.wipe` |
 | 167.47–169.79 | CH3 END | hold on the fogged blue door, a slow push; the letters mist partly back over (the scoop still shows through them at the cut); into the outro | "You get…" | `cam23('end')` | — | `REFOG`, `REFOG_TO` |
 
+**The conclusion's size in 16:9 (sweep 10 round 8).** `CALLS_L` at the top of `sections/ch-v23.ts`; `&calls16=0` shows the old sizes. The two call rows (WHAT IT WILL WANT: HARD CALL, from "nobody" in the AI shot; THAT IT WON'T BE WHAT YOU TRAINED: EASY CALL in the two-door shot) were small flap type in the top right corner: `calls` is their scale (1.6; it was 1.2), `y` the first row's height (px of 1080), `row` the step to the second (× the scale). At 1.6 the EASY row reaches from the AI's door across the post onto the humans' door. The doors' name chips: `names` is their scale (1.5; it was 1.35) and `nameDx` how far right of its ring each starts (px). HUMANS' line must end before the post between the doors at the shot's last frame (164.3), which is what holds `names` at 1.5; AN AI's chip never flips to the left of its scoop (`safeCallout`'s `noFlip`), where the plinth and the read-along are. 9:16 is not touched. Check 160.8, 161.9 and 164.3 in 16:9, and 164.3 with `--q '&lang=ja'` and `'&lang=zh-Hans'`.
+
+
 Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.
 
 **Recipes (choruses).**
