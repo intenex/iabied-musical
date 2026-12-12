@@ -161,7 +161,11 @@
   "WR|ONG": "WR|ONG",
   "FRO|NT": "FRO|NT",
   "RATH|ER": "RATH|ER",
-  "DOW|N!": "DOW|N!"
+  "DOW|N!": "DOW|N!",
+  "HID|DEN": "HID|DEN",
+  "RE|CIPE": "RE|CIPE",
+  "SMAR|TER": "SMAR|TER",
+  "PUB|LISH": "PUB|LISH"
  },
  "keep": [
   "PAU",
