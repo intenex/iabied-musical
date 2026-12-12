@@ -134,6 +134,56 @@ const HEAD_FIT = {
  * sung in; it arrives on the cut, 0.3 s before its first word. `&leadcut=0` on the studio URL = before
  */
 const LEAD_AT_CUT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('leadcut') === '0');
+/**
+ * The opening wide's light (sweep 10 round 8, the director's note on HEAD_FIRST: the header read by 2 s, but the picture was
+ * a flat, dim grey grid: the hoods at 3.2 lit the pinstripe of every blank cell on the board, and nothing glowed).
+ * The wide keeps its framing, its ticks and its pace and gets the old close-up's light. It starts from black.
+ * - `hood`: the row hoods stay low in this shot, so the rows below are black until their letters and split lines wake.
+ * - `ink`: the printed letters carry their own light (the board's ink luminance), so the header is the brightest thing in
+ *   the frame, and the rows' letters light as they land.
+ * - `bloom`, `bloomThr`, `bloomKnee`, `bloomFalloff`: the shot's bloom takes light from `bloomThr` up (the renderer's
+ *   own passes start at 0.8), so the lit letters and the hinge lines glow: the soft pool around the header, falling off
+ *   into black. A higher `bloomFalloff` (to 1) widens the veil; a lower one hugs the letters.
+ * - `flare`, `flareUp`, `flareDown`, `flareHold`: each header flap's split line flares as the flap turns (up over
+ *   `flareUp` s before its letter lands, dying over `flareDown` s after, to `flareHold`): the hot hinge and blue bloom of
+ *   the old first image, run once along the header, no pulse; the hinge stays lit blue through the letters after it.
+ * - the pool lamps (`poolLamps`: the monument's two floods, dark in the intro, posed on the header for this shot only and
+ *   put back in the same call; no beam): they rake the lit cells from both ends, so the header's tiles (the bone
+ *   pinstripes, the bevels) stand in a long soft pool, brightest in the middle, gone a row below. `poolPower`, up over
+ *   `poolFrom`-`poolTo`; each lamp sits `poolSide` m beyond its end of the lit header, at `poolY`, `poolZ` m in front,
+ *   and aims `poolAim` of the header's half width past its middle at height `poolAimY`; cone `poolCone` rad, half
+ *   falloff `poolRange` m. A shorter header (ja, zh-Hans) takes the pool with it (`headSpan`).
+ * `&introlight=0` on the studio URL = HEAD_FIRST's flat wide; `&introhead=0` = the old close-up (this is off with it)
+ */
+const INTRO_LIGHT = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const C = {
+    on: HEAD_FIRST.on && q?.get('introlight') !== '0',
+    hood: 0.7,
+    ink: 0.6,
+    poolLamps: [3, 4],
+    poolPower: 2,
+    poolFrom: 0.15,
+    poolTo: 1.3,
+    poolSide: 5.6,
+    poolY: 12.3,
+    poolAimY: 12.25,
+    poolZ: 5,
+    poolAim: 0.27,
+    poolCone: 0.08,
+    poolRange: 16,
+    poolColor: [0.95, 0.9, 0.82] as [number, number, number],
+    flare: 4,
+    flareUp: 0.4,
+    flareDown: 0.5,
+    flareHold: 0.8,
+    bloom: 0.9,
+    bloomThr: 0.3,
+    bloomKnee: 0.3,
+    bloomFalloff: 0.8,
+  };
+  return C;
+})();
 /** the grade (bloom kicks and the flash hit on "you") */
 const GRADE = {
   exposure: 1.0,
@@ -277,10 +327,9 @@ function build(W: World, T: T) {
   const nDep = INTRO.header.departures.length;
   if (HEAD_FIRST.on) {
     // the header wakes first, on the opening's ticks (HEAD_FIRST)
-    const tDep = T.ticks.find((x) => x >= HEAD_FIRST.depAfter && x < HEAD_FIRST.depAfter + 0.8) ?? HEAD_FIRST.depFb;
-    const tFut = T.ticks.find((x) => x > tDep + 0.2 && x < tDep + 0.9) ?? tDep + HEAD_FIRST.gap;
-    S.text(H.slice(0, nDep), INTRO.header.departures, tDep, { stagger: 0.035, lead: 0.5 });
-    S.text(H.slice(nDep), INTRO.header.theFuture, tFut, { stagger: 0.03, lead: 0.5 });
+    const { tDep, tFut } = headTimes(T);
+    S.text(H.slice(0, nDep), INTRO.header.departures, tDep, { stagger: HEAD_STAGGER[0], lead: 0.5 });
+    S.text(H.slice(nDep), INTRO.header.theFuture, tFut, { stagger: HEAD_STAGGER[1], lead: 0.5 });
   } else {
     S.text(H.slice(0, nDep), INTRO.header.departures, T.some1, { stagger: 0.035, lead: 0.6 });
     S.text(H.slice(nDep), INTRO.header.theFuture, T.future, { stagger: 0.03, lead: 0.5 });
@@ -294,8 +343,46 @@ function build(W: World, T: T) {
   monoSched = new Sched(W.mono.cells.length, 2).compile();
 }
 
+/** HEAD_FIRST: when the header's two halves land (the first cell of each), and the step from cell to cell */
+const HEAD_STAGGER = [0.035, 0.03];
+function headTimes(T: T) {
+  const tDep = T.ticks.find((x) => x >= HEAD_FIRST.depAfter && x < HEAD_FIRST.depAfter + 0.8) ?? HEAD_FIRST.depFb;
+  const tFut = T.ticks.find((x) => x > tDep + 0.2 && x < tDep + 0.9) ?? tDep + HEAD_FIRST.gap;
+  return { tDep, tFut };
+}
+/** the opening header as it is spelled in this language: its text, its lit cells' count, their middle (x) and half width */
+function headSpan() {
+  const text = INTRO.header.departures + INTRO.header.theFuture;
+  const n = Math.min(HEADER_N, text.trimEnd().length);
+  return { text, n, cx: ((n - 1) / 2 - (HEADER_N - 1) / 2) * HPX, hw: (n * HPX) / 2 };
+}
+/** INTRO_LIGHT: a header flap's flare at t (0 for a blank cell): up as it turns, dying after it lands to its hold (the opening wide only) */
+function headFlare(T: T, t: number, k: number) {
+  const { text } = headSpan();
+  const ch = text[k];
+  if (!ch || ch === ' ') return 0;
+  const nDep = INTRO.header.departures.length;
+  const { tDep, tFut } = headTimes(T);
+  const land = k < nDep ? tDep + HEAD_STAGGER[0] * k : tFut + HEAD_STAGGER[1] * (k - nDep);
+  const down = t <= land ? 1 : Math.exp(-(t - land) / INTRO_LIGHT.flareDown);
+  return smooth(seg(t, land - INTRO_LIGHT.flareUp, land)) * (INTRO_LIGHT.flareHold + (INTRO_LIGHT.flare - INTRO_LIGHT.flareHold) * down);
+}
+/** INTRO_LIGHT: the two pool lamps' poses for the opening wide (the header's lit cells, raked from both ends) */
+function poolPose(sx: number) {
+  const { cx, hw } = headSpan();
+  const C = INTRO_LIGHT;
+  return {
+    pos: new THREE.Vector3(cx + sx * (hw + C.poolSide), C.poolY, C.poolZ),
+    target: new THREE.Vector3(cx - sx * hw * C.poolAim, C.poolAimY, 0),
+    color: new THREE.Color(...C.poolColor),
+    outer: C.poolCone,
+    inner: 0,
+    range: C.poolRange,
+  };
+}
+
 /** split-line glow per cell: the point, then the constellation waking on the ticks, then the lit board */
-function glowFn(W: World, T: T, t: number) {
+function glowFn(W: World, T: T, t: number, flare = false) {
   const L = W.L;
   const pc = L.grid[P_ROW][P_COL];
   const pp = cellPos(P_ROW, P_COL);
@@ -303,12 +390,19 @@ function glowFn(W: World, T: T, t: number) {
   const R = 30 * easeInOutCubic(wake);
   const tickP = T.ticks.reduce((a, x) => (t >= x ? Math.max(a, Math.exp(-(t - x) / 0.08)) : a), 0);
   const lit = seg(t, 3.2, 4.2);
+  const headAt = new Map(L.header.map((ci, k) => [ci, k] as [number, number]));
   const nData = L.grid.length * L.grid[0].length;
   return (i: number, cs: { cur: number; next: number }) => {
     const settled = cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14;
     if (i === pc) return lerp(0.55 + 0.9 * tickP, settled, lit);
     // (the lit header's split lines keep to a hairline: HEAD_FIRST)
-    if (i >= nData) return HEAD_FIRST.on ? settled * seg(t, HEAD_FIRST.hoodFrom, HEAD_FIRST.hoodTo) : lerp(0.35 * wake, settled, lit);
+    if (i >= nData) {
+      if (!HEAD_FIRST.on) return lerp(0.35 * wake, settled, lit);
+      const base = settled * seg(t, HEAD_FIRST.hoodFrom, HEAD_FIRST.hoodTo);
+      // (each header flap's split line flares as it turns: INTRO_LIGHT)
+      const k = flare ? headAt.get(i) : undefined;
+      return k === undefined ? base : base + headFlare(T, t, k);
+    }
     const c = W.board.cells[i];
     const d = Math.hypot(c.x - pp.x, (c.y - pp.y) * 1.5);
     const on = clamp01((R - d) * 0.8);
@@ -475,25 +569,38 @@ const section: CinemaSection = {
     // the shot (and everything that switches with it) from the output frame's time, so a cut frame never
     // double-exposes two shots; all motion runs on the sub-frame time t (07-cinema.md "Rules of the house")
     const sh = shotAt(T, sub.frameT);
+    // the opening wide's pool: the two flood lamps posed on the header for this call only (INTRO_LIGHT)
+    const pool = INTRO_LIGHT.on && sh === 'point';
+    const wakeK = smooth(seg(t, HEAD_FIRST.hoodFrom, HEAD_FIRST.hoodTo));
+    const kept = pool ? INTRO_LIGHT.poolLamps.map((li) => ({ ...W.lamps[li] })) : null;
+    if (pool) {
+      INTRO_LIGHT.poolLamps.forEach((li, k) => {
+        Object.assign(W.lamps[li], poolPose(k ? 1 : -1));
+        lp[li] = INTRO_LIGHT.poolPower * smooth(seg(t, INTRO_LIGHT.poolFrom, INTRO_LIGHT.poolTo));
+      });
+    }
+    const inkOld = 0.06 * clamp01((t - 1.8) / 1.6);
     poseHall(W, {
       t,
       power: lp,
       haze: 1,
       // (the hoods come on first, over the header: HEAD_FIRST)
-      hood: Math.max(HEAD_FIRST.on ? (sh === 'point' ? HEAD_FIRST.hood : 1) * smooth(seg(t, HEAD_FIRST.hoodFrom, HEAD_FIRST.hoodTo)) : 0, t < 3.18 ? 0 : clamp01((t - 3.18) / 0.4) * (1 + 0.3 * smooth(seg(t, T.some2, T.you)))),
+      hood: Math.max(HEAD_FIRST.on ? (sh === 'point' ? (pool ? INTRO_LIGHT.hood : HEAD_FIRST.hood) : 1) * wakeK : 0, t < 3.18 ? 0 : clamp01((t - 3.18) / 0.4) * (1 + 0.3 * smooth(seg(t, T.some2, T.you)))),
       split: 1,
       setDim: HEAD_FIRST.on && sh === 'point' ? 0 : clamp01((t - 3.0) / 1.0),
       reflect: 0.8,
       dust: clamp01((t - 3.2) / 1.5),
       labels: clamp01((t - 3.2) / 0.6),
-      ink: 0.06 * clamp01((t - 1.8) / 1.6),
+      ink: pool ? Math.max(inkOld, INTRO_LIGHT.ink * wakeK) : inkOld,
       decor: clamp01((t - 3.3) / 0.8),
       hideFixture: [7],
+      ...(pool ? { beams: W.lamps.map((_l, li) => (INTRO_LIGHT.poolLamps.includes(li) ? 0 : 1)) } : {}),
       shafts: 0.3 * clamp01((t - 3.3) / 1.5),
       rifDim: sh === 'slam' || sh === 'push' ? 0.5 : sh === 'drift' ? 0.2 : 0,
     });
+    if (kept) INTRO_LIGHT.poolLamps.forEach((li, k) => Object.assign(W.lamps[li], kept[k]));
     // the withheld SUPERINTELLIGENCE row keeps its riffle at full contrast (the hook)
-    const g0 = glowFn(W, T, t);
+    const g0 = glowFn(W, T, t, pool);
     const siDest = new Set(field(W.L, ROWS.asi, 'dest'));
     W.board.update(t, sched.progs, (i, cs) => {
       if (siDest.has(i)) cs.rif = 0;
@@ -505,7 +612,11 @@ const section: CinemaSection = {
     camera(ctx, T, t, sh);
     const G = ctx.cin.grade;
     G.exposure = GRADE.exposure;
-    G.bloom = GRADE.bloom + GRADE.bloomKick * hit(t, T.you, 0.3);
+    G.bloom = (pool ? INTRO_LIGHT.bloom : GRADE.bloom) + GRADE.bloomKick * hit(t, T.you, 0.3);
+    // (the opening wide's lit letters and hinge lines glow: INTRO_LIGHT; undefined = the renderer's own bloom passes)
+    G.bloomThreshold = pool ? INTRO_LIGHT.bloomThr : undefined;
+    G.bloomKnee = pool ? INTRO_LIGHT.bloomKnee : undefined;
+    G.bloomFalloff = pool ? INTRO_LIGHT.bloomFalloff : undefined;
     G.halation = GRADE.halation;
     G.vignette = GRADE.vignette;
     G.grain = GRADE.grain;
