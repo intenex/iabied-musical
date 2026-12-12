@@ -70,6 +70,20 @@ export const LAMPS = {
   fill: 0.45,
   shadowMap: 512,
 };
+/**
+ * THE ROOMS LIT LIKE ROOMS (sweep 10 round 8, critic 8's lift: each room was lit evenly edge to edge like a coloured
+ * card, and almost none of its light reached the sill or the bricks). Inside, a lamp's falloff: less of the omni fill
+ * and of the ceiling bounce, a little more of the shadowing spot, so a room is brightest where its lamp points and
+ * its corners and ceiling go dark (the three shares replace LAMPS.fill, .bounce and .spot; `reach` x each lamp's reach). Outside, the stone sill
+ * and the wet brick under it take the room's warm light: e-street.ts › ROOM_SPILL. `?roomlight=0` = both as they were.
+ */
+export const ROOM_LIGHT = { fill: 0.24, bounce: 0.04, spot: 1.15, reach: 0.75 };
+export const roomLightOn = () => !(typeof location !== 'undefined' && location.search.includes('roomlight=0'));
+if (roomLightOn()) {
+  Object.assign(LAMPS, { fill: ROOM_LIGHT.fill, bounce: ROOM_LIGHT.bounce, spot: ROOM_LIGHT.spot });
+  // each lamp's reach x ROOM_LIGHT.reach: its light dies sooner, so the far wall and corners are darker than the lamp's side
+  for (const id of ['oldman', 'baby', 'dance', 'homework', 'nurse', 'supper'] as const) (LAMPS[id] as { reach: number }).reach *= ROOM_LIGHT.reach;
+}
 
 const RW = HERO.bayW - 0.24; // room width
 const RH = HERO.floorH - 0.32; // room height

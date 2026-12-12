@@ -39,6 +39,14 @@ export const STREET = {
  */
 export const WALL_WET = { gain: 0.034, fall: 1.3, perM: 17 };
 const wallWetOn = () => !(typeof location !== 'undefined' && location.search.includes('winlook=0'));
+/**
+ * THE ROOMS' LIGHT ON THE WALL (sweep 10 round 8, with e-rooms.ts › ROOM_LIGHT): the six hero rooms' warm light on
+ * their own stone sills (`sill` x the sill's share every lit window has) and on the wet brick under them (`wall` x the
+ * brick's share, dying off `reach` per metre from the opening, so it reaches a short way down). Only the six hero
+ * cells. `?roomlight=0` = none.
+ */
+export const ROOM_SPILL = { sill: 4.0, wall: 2.6, reach: 1.7 };
+const roomSpillOn = () => !(typeof location !== 'undefined' && location.search.includes('roomlight=0'));
 
 export const HERO = {
   x: 0,
@@ -186,6 +194,7 @@ precision highp int;
 uniform float uTime, uLit, uExposure, uFog, uStreet, uSky;
 uniform vec3 uLamp, uHaze, uSodium, uCool;
 uniform float uWallWet; // WALL_WET.gain (0 = the wall as it was)
+uniform vec3 uRoomSpill; // ROOM_SPILL (sill x, wall x, reach per m) for the hero cells; x = 0: the wall as it was
 uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -, active)
 uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
 uniform vec4 uLantern2; uniform float uMortarWet; // a second lamp on the hero wall (street coords xyz, power), and its wet mortar
@@ -414,10 +423,13 @@ void main(){
         float dxw = max(max(-wx, wx - winW), 0.0), dyw = max(max(-wy, wy - winH), 0.0);
         float dr = length(vec2(dxw, dyw));
         float onSill = wy < 0.0 && wy > -0.12 && wx > -0.1 && wx < winW + 0.1 ? 1.0 : 0.0;
-        if (onSill > 0.5) col = vec3(0.32, 0.3, 0.27) * (light * 2.2 + (lit ? uLamp * 0.06 : vec3(0.0)));
+        bool roomSpill = heroCell && uRoomSpill.x > 0.0;
+        if (onSill > 0.5) col = vec3(0.32, 0.3, 0.27) * (light * 2.2 + (lit ? uLamp * 0.06 * (roomSpill ? uRoomSpill.x : 1.0) : vec3(0.0)));
         if (lit){
           float spill = exp(-dr * 2.6) * (wy < 0.0 ? 1.0 : 0.55);
           col += alb * uLamp * 0.16 * spill;
+          // ROOM_SPILL: under a hero room's sill the wet brick takes more of its warm light, a short way down
+          if (roomSpill && wy < -0.12) col += alb * uLamp * 0.16 * (uRoomSpill.y - 1.0) * exp(-dr * uRoomSpill.z) * smoothstep(-0.4, 0.15, wx) * smoothstep(winW + 0.4, winW - 0.15, wx);
           // wet brick glints in the window's light
           float gl = smoothstep(0.82, 0.97, vhash(floor(vec2(u, v) * vec2(36.0, 52.0))));
           col += uLamp * 0.05 * gl * spill * spill;
@@ -594,7 +606,7 @@ export class Street {
     this.bmat = new THREE.ShaderMaterial({
       vertexShader: BLDG_VERT,
       fragmentShader: BLDG_FRAG,
-      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 } },
+      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uRoomSpill: { value: roomSpillOn() ? new THREE.Vector3(ROOM_SPILL.sill, ROOM_SPILL.wall, ROOM_SPILL.reach) : new THREE.Vector3(0, 0, 0) }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 } },
     });
     const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
     const m = new THREE.Matrix4();
