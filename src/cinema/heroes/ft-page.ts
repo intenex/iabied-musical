@@ -195,6 +195,9 @@ export const DESK_APRON = {
   pool: { r0: 30, r1: 110 },
 };
 
+/** 16:9's desk pool (`deskPoolL`): false = no pool in 16:9 (`&poolwide=0`) */
+export const POOL_L = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('poolwide') === '0') };
+
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
 const INK_HEX: Record<string, string> = { ink: '#0B0C10', red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
@@ -1093,6 +1096,9 @@ export interface PageOpts {
   /** the 9:16 fill as a pool on the desk all round the pad at time t, x the apron's own level (default: none;
    *  DESK_APRON.pool): for a shot that looks across the desk beside or beyond the pad (v3's SEARCH_ROOM_P) */
   deskPool?: (t: number) => number;
+  /** the same pool in 16:9 (sweep 10 round 8, critic 8's AAA gap 3: the pad was an island between black sides in
+   *  v2's last wides and the final's last shot); compiles the desk's fill even with `apron: false` */
+  deskPoolL?: (t: number) => number;
 }
 
 // ---------------------------------------------------------------- the page as an image (art)
@@ -1269,7 +1275,7 @@ export class FtPage {
     desk.rotation.x = -Math.PI / 2;
     this.group.add(desk);
     this.desk = desk;
-    if (DESK_APRON.on && this.opts.apron !== false) {
+    if (DESK_APRON.on && (this.opts.apron !== false || (POOL_L.on && this.opts.deskPoolL))) {
       // the fill on the desk in front of the pad (9:16; update() sets its level): on this material only
       const A = DESK_APRON;
       const uApron = this.uApron;
@@ -1847,8 +1853,9 @@ export class FtPage {
     const env = 0.25 + 0.75 * L;
     for (const m of this.envMats) m.envMapIntensity = (m.userData.envBase ?? 0.1) * env;
     this.ambient.intensity = ROOM_AMBIENT * (0.4 + 0.6 * L);
-    this.uApron.value = this.cin.portrait ? DESK_APRON.gain * L : 0;
-    this.uPool.value = this.cin.portrait && this.opts.deskPool ? DESK_APRON.gain * L * this.opts.deskPool(t) : 0;
+    this.uApron.value = this.cin.portrait && this.opts.apron !== false ? DESK_APRON.gain * L : 0;
+    const pool = this.cin.portrait ? this.opts.deskPool : POOL_L.on ? this.opts.deskPoolL : undefined;
+    this.uPool.value = pool ? DESK_APRON.gain * L * pool(t) : 0;
     for (const it of this.timed) {
       if (it.fn) it.fn(t);
       else it.obj.visible = (it.t === undefined || t >= it.t) && (it.until === undefined || t < it.until);
