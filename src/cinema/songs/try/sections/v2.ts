@@ -16,7 +16,7 @@ import { ProbeCard, cardStamp, buildStampTool, HINGE_GAP } from './v2-card.ts';
 import { patchArt, DESIGNS, PATCH_R } from './v2-patch.ts';
 import { probeSketches, VIKING_DISH, type ProbeKey } from './v2-sketch.ts';
 import { SpaceSet, SPACE_WOOD } from './v2-space.ts';
-import { printMargin } from './br-hud.ts';
+import { printMargin, printCaption } from './br-hud.ts';
 import { LineHome, PaperDish } from './v2-cord.ts';
 import { UnderstoodMeter } from './v2-meter.ts';
 import { buildTangle, type Tangle } from './v2-grown.ts';
@@ -129,6 +129,24 @@ const TANGLE_BLOOM = 0.22;
 const TANGLE_DIM = 0.78;
 /** how high its head starts and ends (cm): above the frame, so it doesn't appear and vanish in mid-air */
 const ZERO_HOVER = 24;
+/**
+ * S8: a typed caption that says what "grown" means (sweep 10 round 8, critic 8's list 1 row 2): the line turns on the
+ * word and nothing on screen said it until the bridge. In the bridge caption's hand (`printCaption`, br-hud.ts): it
+ * comes in `in` s after "grown" over `fade`, and goes `out` s before the section's end. 16:9 (`l`) on the dark desk
+ * left of the pad, clear of the meter; 9:16 (`p`) across the top, above the counters. Frame fractions; `lines` caps
+ * the rows. Words: `V2.grownNote` in copy.ts. `on` false = no caption (`&grownnote=0`).
+ */
+const GROWN_NOTE = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('grownnote') === '0'),
+  in: 0.05,
+  fade: 0.3,
+  out: 0.35,
+  l: { x: 0.136, y: 0.22, w: 0.205, lines: 5 },
+  p: { x: 0.5, y: 0.075, w: 0.9, lines: 3 },
+};
+/** S6-S8, 16:9: the lamp's pool on the walnut all round the pad (x the page's DESK_APRON level; ft-page.ts `deskPoolL`),
+ *  so the pad no longer stands as an island between black sides (critic 8's AAA gap 3). Before: `&poolwide=0` */
+const V2_POOL_L = 0.6;
 /** S8: the red 0.000% stamp (page cm) on "knows" */
 export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
 /** S2–S5's patch close: a low raking macro on the embroidery (the lens's tilt off straight down, drifting tilt →
@@ -258,7 +276,8 @@ const section: CinemaSection = {
     ctx.group.add(space.group);
     // the page: the lamp dims a little as the tangle's light takes over
     const tangleOn = (t: number) => seg(t, T.grown - 0.1, T.nobody);
-    const page = await FtPage.create(cin, { dim: (t) => 1 - TANGLE_DIM * tangleOn(t) });
+    // (16:9: the lamp's pool on the walnut round the pad from S6's wide on: V2_POOL_L)
+    const page = await FtPage.create(cin, { dim: (t) => 1 - TANGLE_DIM * tangleOn(t), deskPoolL: (t) => (t >= T.l6 - 0.06 ? V2_POOL_L : 0) });
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(cin);
     gap.placeOn(page);
@@ -367,6 +386,11 @@ const section: CinemaSection = {
   hud(ctx, t) {
     const s = ST.get(ctx);
     if (s && SPACE_WOOD.on && shotAt(s.T, t).s === 'S1') printMargin(ctx.cin, 1, SPACE_WOOD.margin);
+    if (s && GROWN_NOTE.on && t > s.T.grown) {
+      const { T } = s, G = GROWN_NOTE, P = ctx.cin.portrait ? G.p : G.l;
+      const a = smooth01(seg(t, T.grown + G.in, T.grown + G.in + G.fade)) * (1 - smooth01(seg(t, T.end - G.out - 0.2, T.end - G.out)));
+      printCaption(ctx.cin, V2.grownNote, { id: 'try/v2/grown-note', a, x: P.x, y: P.y, w: P.w, lines: P.lines });
+    }
   },
 
   lyrics: (ctx, t) => {
@@ -396,6 +420,8 @@ const section: CinemaSection = {
   },
 };
 export default section;
+
+const smooth01 = (x: number) => x * x * (3 - 2 * x);
 
 // ---------------------------------------------------------------- the page's parts (also rebuilt by v2-pages.ts › v2PageArt)
 /** the left counter keeps ticking every beat, counted from ch1's downbeat (as ch1 and ch2 do) */

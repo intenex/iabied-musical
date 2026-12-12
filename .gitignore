@@ -8,6 +8,8 @@ renders/*.mp4
 .env.*
 !.env.example
 .cache/
+# a worktree's link to the main checkout's cache (a symlink, which `.cache/` does not match)
+/public/.cache
 ref/
 
 # audio-analysis work files (stems, caches, test renders)

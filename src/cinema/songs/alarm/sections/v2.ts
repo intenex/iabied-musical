@@ -65,6 +65,12 @@ const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(
  *  Ship metres from her waterline amidships: +x to the bow, +y up, +z toward the lens. `hotspotP`: the projector lamp's
  *  hot spot in 9:16 on this shot (1 elsewhere): at 1 its falloff cut the night sky's glow off in a rounded edge a third
  *  of the way up the tall frame, like the top of a wide picture set in a black phone frame */
+/** (sweep 10 round 8, critic 8's AAA 3) the wide in 9:16: the ship was a band across the upper middle with the
+ *  read-along 0.08 of the height under the end of her reflection and black under it. Now the camera aims `up` metres
+ *  higher (ship metres, both ends of the drift), so ship, water and words sit as one block, with more night sky above.
+ *  The read-along does not move (it carries over from REEL 2's card). `?altitan=0` = as before */
+const AL_TITAN = typeof location === 'undefined' || !/[?&]altitan=0(&|$)/.test(location.search);
+const TITAN_TALL = { up: 24 };
 const SHIP_WIDE = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-16, 0, 0), to: new THREE.Vector3(16, -1, 0), fov: 25, fovP: 46, posP: new THREE.Vector3(-10, 6, 440), fromP: new THREE.Vector3(-28, -6, 0), toP: new THREE.Vector3(28, -8, 0), hotspotP: 0.35 };
 /** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
 const SHIP_SCALE = 0.25;
@@ -177,6 +183,16 @@ const PASS_KEY = { pos: new THREE.Vector3(2.1, 2.5, -1.6), power: 11, range: 6, 
 /** (mv7 w8) a second deck lamp further along the rail, low and a little outboard: it rakes along the varnished cap (its
  *  grain and a sheen down the rail toward the lens) and gives the card's edge a hard side; `power`, `cone` (rad) */
 const PASS_RAKE = { pos: new THREE.Vector3(3.35, DECK.railH + 0.4, 0.25), power: 5, range: 5, cone: 0.32 };
+/**
+ * (sweep 10, round 8: critic 8's defect 3) THE PASS INSERT ON A PHONE (9:16, 82.9-84.8). The tall frame sees down past
+ * the rail to No. 8, where the lady stands looking up: far out of focus under the boat's lantern, a hat over two hollow
+ * eyes and a dark mouth with the read-along across her chest, and at the shot's start her head a dark shape behind the
+ * pass. 16:9 never sees her in this shot. `lady: false`: she is not drawn in the 9:16 insert (the rail, the pass and
+ * the hand, as 16:9 has it; she is back in the next shot, the boat going down). 16:9 is untouched.
+ * `?alpassp=0` (or `--q '&alpassp=0'`) = the 9:16 insert before.
+ */
+const AL_PASSP = typeof location === 'undefined' || !/[?&]alpassp=0(&|$)/.test(location.search);
+const PASS_TALL = { lady: false };
 /** the gauge close-up: distance in gauge heights */
 const SANK_CAM = { dist: 3.9, distP: 5.8 };
 
@@ -552,7 +568,7 @@ const section: CinemaSection = {
     const lookS = ease(seg(turnK, 0.2, 0.7));
     pm.lady.update(t, {
       ...uc,
-      visible: shot.id === 'board' || shot.id === 'pass' || shot.id === 'down',
+      visible: shot.id === 'board' || (shot.id === 'pass' && (PASS_TALL.lady || !P || !AL_PASSP)) || shot.id === 'down',
       pos: inBoat ? { x: 0.5, y: floorY, z: DECK.boatOut } : { x: 0.5, y: ladyY, z: ladyZ },
       yaw: inBoat ? Math.PI * 0.85 : lerp(BS.yawOut, Math.PI * 0.85, turnK),
       walk: !inBoat && walkK > 0 && stepK < 1 ? walkK * BS.strides[0] + stepK * BS.strides[1] : undefined,
@@ -663,6 +679,7 @@ const section: CinemaSection = {
         const k = move(t, shot.t0 + CAM_SPAN.ship[0], shot.t1 + CAM_SPAN.ship[1]);
         const C = AL_LAMPS ? SHIP_WIDE : SHIP_CAM;
         const at = P ? new THREE.Vector3().lerpVectors(C.fromP, C.toP, k) : new THREE.Vector3().lerpVectors(C.from, C.to, k);
+        if (P && AL_LAMPS && AL_TITAN) at.y += TITAN_TALL.up;
         cin.shot(ship.group.localToWorld((P ? C.posP : C.pos).clone()), ship.group.localToWorld(at), { fov: P ? C.fovP : C.fov, focus: (AL_LAMPS ? (P ? C.posP : C.pos).distanceTo(at) : 400) * SHIP_SCALE, aperture: 0.08 });
         break;
       }

@@ -36,6 +36,8 @@ const HOOK_H = { l: 0.0255, p: 0.0255 };
 export const HOOK_V = 0.118;
 
 export interface SetCfg {
+  /** 16:9: the lamp's pool on the walnut round the pad at time t (ft-page.ts `deskPoolL`; the final's last shots) */
+  deskPoolL?: (t: number) => number;
   /** seed for the zine's xerox and the ransom cuts (ch1 1, ch2 2) */
   seed: number;
   /** ch2: the zine page carries the probe cards */
@@ -269,7 +271,7 @@ export class ChorusSet {
     const R = S.root;
     // A's desk and pad (heroes/ft-page.ts, cm → m): the walnut desk, a fresh page on the pad between the copiers
     // (the page we copy was torn off it). Its lamp body would stand inside the left copier: hidden; we light the set
-    S.page = await FtPage.create(cin, { lampBody: false, props: false, apron: false });
+    S.page = await FtPage.create(cin, { lampBody: false, props: false, apron: false, deskPoolL: cfg.deskPoolL });
     S.page.group.scale.setScalar(CM);
     R.add(S.page.group);
     // THE GAP continued off the pad across the desk (a strip of red), BEFORE / AFTER at its far end

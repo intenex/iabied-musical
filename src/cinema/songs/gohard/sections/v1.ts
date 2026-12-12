@@ -13,7 +13,7 @@ import { OpenWeb } from '../../../heroes/gh-web.ts';
 import { ChessLights, ChessPiece, SpotBeam, attachStudio, lookFlag } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
-import { lyricGround, GROUND_ON } from './hud-type.ts';
+import { lyricGround, GROUND_ON, GROUND_L_ON } from './hud-type.ts';
 import { hudWrap } from './hud-type.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { SHARED, V1 } from '../copy.ts';
@@ -184,6 +184,21 @@ const BAND_P_ON = lookFlag('ghband');
  *  line's first row and its unsung "at all") and shot D ("Just one little pipe...", 48.2-50.9; it had none).
  *  `&ghground=0` shows the before */
 const GROUND_P = { C: 0.74, D: 0.7 };
+/** 16:9 (sweep 10 round 8): the same ground under shot C's line ("Sealed in a sandbox, a room with no internet at all",
+ *  45.3-48.1): it lay on the sharp, lit pawn crowd and its unsung "at all" was lost in them. `a`: strength (0..1);
+ *  `top`: where the fall-off starts (fraction of the frame's height). `&ghground16=0` shows the before */
+const GROUND_L = { C: { a: 0.74, top: 0.66 } };
+/** the verse's last line ("Squeezed out to the open web. Now watch what they do") stands higher for its whole shot (H,
+ *  from the cut at 59.5), as a fraction of the frame's height: the chorus's first caption arrives under it while "do"
+ *  is still being sung (62.07-62.47), and at the verse's usual place (9:16 0.87, 16:9 'low' = 0.86) the line's second
+ *  row printed through CALL IT WHAT YOU WANT on a phone and the two lines stood with no leading in 16:9. No word's
+ *  time changes. `&ghcut=0` shows the before */
+const LAST_LINE_PLACE = { portrait: 0.8, landscape: 0.82 };
+const LAST_LINE_ON = lookFlag('ghcut');
+/** 9:16 (sweep 10 round 8): shot A's camera and its target stand this far left (world units), so the title card's red
+ *  block and the A HACKING EXAM placard under it have even margins at the end of the push (at 42.3 the block stood about
+ *  40 px from the frame's left edge, the placard 100 px from its right). 16:9 is untouched. `&ghphone=0` shows the before */
+const TITLE_PAN_P = lookFlag('ghphone') ? 0.3 : 0;
 /** 16:9 (sweep 10 round 3): the AI AGENTS plate folds shut (a flap closing on its middle) before shot B's push carries
  *  it into the frame's top edge; it stood half cut there for half a second (44.7-45.3). `before`: how long before the
  *  cut to shot C it has closed (s); `dur`: the fold's length. `&ghplate=0` on the URL shows the before */
@@ -532,8 +547,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
   switch (s) {
     case 'A': {
       const e = easeInOutCubic(u);
-      pos = P ? V3(lerp(-1, 0.5, e), lerp(5.6, 4.6, e), lerp(40, 34, e)) : V3(lerp(-2, 1, e), lerp(5.4, 4.4, e), lerp(26, 20.5, e));
-      tgt = V3(0.6, 4.4, -2);
+      pos = P ? V3(lerp(-1, 0.5, e) - TITLE_PAN_P, lerp(5.6, 4.6, e), lerp(40, 34, e)) : V3(lerp(-2, 1, e), lerp(5.4, 4.4, e), lerp(26, 20.5, e));
+      tgt = V3(P ? 0.6 - TITLE_PAN_P : 0.6, 4.4, -2);
       fov = P ? 44 : 40;
       ap = 0.05;
       focus = pos.distanceTo(V3(0.5, 4.4, -2));
@@ -1030,6 +1045,7 @@ const section: CinemaSection = {
     const bandK = groundP > 0 ? 0 : s === 'G' ? 1 : s === 'E' ? (bandP ? LYRIC_BAND_P.E : 0.7) : s === 'B' ? 0.7 : s === 'C' && bandP ? LYRIC_BAND_P.C : 0;
     if (bandK > 0) lyricBand(c, cin.W, cin.H, P, LYRIC_BAND * bandK);
     lyricGround(c, cin.W, cin.H, groundP);
+    if (!P && GROUND_L_ON && s === 'C') lyricGround(c, cin.W, cin.H, GROUND_L.C.a, GROUND_L.C.top);
     // the conditions: a big plate on "win", then it docks to the corner chip for the rest of the verse
     if (t >= T.win - 0.05) {
       const dock = smooth(seg(t, T.win + COND_HOLD, T.win + COND_HOLD + COND_DOCK));
@@ -1040,9 +1056,11 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    void t;
     // verses: Fraunces italic, low, on the calm dark floor / ground of each shot
-    return { theme: 'night', place: P ? 0.87 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
+    // (the last line, from its shot's cut on: higher, clear of the chorus caption that arrives under it: LAST_LINE_PLACE)
+    const last = LAST_LINE_ON && !!T && t >= T.lines[7] - CUT_LEAD;
+    const place = last ? (P ? LAST_LINE_PLACE.portrait : LAST_LINE_PLACE.landscape) : P ? 0.87 : 'low';
+    return { theme: 'night', place, scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
   },
 };
 export default section;

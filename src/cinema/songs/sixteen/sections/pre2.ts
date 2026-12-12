@@ -10,6 +10,7 @@ import { HALL } from '../../../heroes/sh-hall.ts';
 import { chorusEnv } from '../../../heroes/sh-chorus.ts';
 import { VOICES } from '../look.ts';
 import { PRE2 } from '../copy.ts';
+import { SH } from '../palette.ts';
 import { nightHour, runClock } from '../night.ts';
 import { pre2Times, type Pre2Times } from './pre2-time.ts';
 import { PlanMap } from './pre2-map.ts';
@@ -115,6 +116,53 @@ function markOn() {
   return P3_AIM_L.on && markQ;
 }
 /**
+ * THE BOX'S LIGHT ON THE FLOOR (round 8, second builder; the critic's AAA row 4: "a thin wireframe on a plain tiled
+ * floor"). The box of light lit nothing round it. Now it throws a soft pool on the slab under it, in its own violet,
+ * that grows and turns with the box as it swells (a glow decal: the slab is painted, it takes no lights). Still, no
+ * flicker: a function of the swell alone.
+ *   reach   the pool's width over the box's (1 = the box's footprint)
+ *   gain    its strength at full swell (additive; higher = a brighter floor round the box)
+ * `on: false`, or `&pool10=0` on the studio URL, = as it was.
+ */
+const P3_POOL = { on: true, reach: 3.2, gain: 0.55 };
+let poolQ: boolean | undefined;
+function poolOn() {
+  if (poolQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    poolQ = !(q && q.get('pool10') === '0');
+  }
+  return P3_POOL.on && poolQ;
+}
+/** the pool's decal: a soft rounded square (the box's footprint) fading out, on a transparent ground */
+function makePool() {
+  const N = 256;
+  const cv = document.createElement('canvas');
+  cv.width = N;
+  cv.height = N;
+  const c = cv.getContext('2d')!;
+  const img = c.createImageData(N, N);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = Math.abs((x + 0.5) / N - 0.5) * 2;
+      const v = Math.abs((y + 0.5) / N - 0.5) * 2;
+      // a superellipse distance (rounded square), 0 at the middle, 1 at the edge
+      const d = Math.pow(Math.pow(u, 4) + Math.pow(v, 4), 0.25);
+      const a = Math.pow(clamp01(1 - d), 2.2);
+      const i = (y * N + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.round(a * 255);
+    }
+  }
+  c.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(SH.violetHot), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.rotation.order = 'YXZ';
+  mesh.visible = false;
+  return mesh;
+}
+/**
  * 9:16 P1: a warm lamp over the printer in the control room (the tall frame holds it from ~7 m up, top left, whatever the
  * aim: it was an unlit flat T of pale blocks there, 144.4-146.5, sweep 2026-10-31): `at` its place from the printer's
  * stand (m: +x the frame's left, -z toward the camera), `aim` the point it lights, colour, intensity, reach, cone and
@@ -192,6 +240,7 @@ interface State {
   map: PlanMap;
   beats: number[];
   lamp: THREE.SpotLight;
+  pool: THREE.Mesh;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -225,6 +274,8 @@ const section: CinemaSection = {
     ctx.group.add(log.group, log.panel.group);
     const floor = new MapFloor();
     ctx.group.add(floor.mesh);
+    const pool = makePool();
+    ctx.group.add(pool);
     // the control room's light spills out through the glass onto the floor where the map is drawn
     const spill = new THREE.SpotLight(0xdfeee6, 34, 16, 0.85, 0.85, 1.1);
     spill.position.set(-0.6, 2.7, 1.2);
@@ -246,7 +297,7 @@ const section: CinemaSection = {
       if (tt > T.t1) break;
       beats.push(tt);
     }
-    ST.set(ctx, { T, hall, log, map, beats, lamp, floor });
+    ST.set(ctx, { T, hall, log, map, beats, lamp, floor, pool });
   },
 
   prepare(ctx, t) {
@@ -317,6 +368,17 @@ const section: CinemaSection = {
     // the printer's bench stays out of these high shots (sweep 8: its printer hung in the black at the frame's top)
     S.log.group.visible = false;
     S.floor.update(FLOOR_LEVEL);
+    // the box's light on the floor (P3_POOL): the box's size and turn are pre2-map.ts's (0.14 → 0.7 m, g × 0.6 rad)
+    const poolOn_ = poolOn() && goal > 0.01 && (shot === 'P3' || shot === 'P4');
+    S.pool.visible = poolOn_;
+    if (poolOn_) {
+      const sz = lerp(0.14, 0.7, smooth(goal));
+      const gw = S.map.goalWorld();
+      S.pool.position.set(gw.x, 0.004, gw.z);
+      S.pool.scale.set(sz * P3_POOL.reach, sz * P3_POOL.reach, 1);
+      S.pool.rotation.y = goal * 0.6;
+      (S.pool.material as THREE.MeshBasicMaterial).opacity = P3_POOL.gain * smooth(goal);
+    }
     gradeExposure(cin);
   },
 

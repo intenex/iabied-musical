@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, HUD } from '../../../hud.ts';
 import { SHARED, V3 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout, lyricGround } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking, CALLOUT_MIN_K, noteCallout, lyricGround, GROUND_L_ON } from './hud-type.ts';
 import { seg, smooth, easeInOutCubic, hit, lerp } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -77,6 +77,10 @@ const H_PLACE = 0.36;
  *  It goes with the city's flag: `&ghcity=0` shows the before */
 const CITY_GROUND_L = { a: /[?&]ghcity=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.6, top: 0.6 };
 const GROUND_P: Record<'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H', number> = { A: 0.4, B: 0.6, C: 0.6, D: 0.85, E: 0, F: 0, G: 0, H: 0.94 };
+/** 16:9 (sweep 10 round 8): the same ground under the stack's line (shot D, "Billions of rounds of "don't give up," and
+ *  now it's geared", 133.7-136.4): it lay on the pale paper stack and its unsung words went grey on it.
+ *  `&ghground16=0` shows the before */
+const STACK_GROUND_L = { a: 0.8, top: 0.66 };
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
@@ -160,6 +164,13 @@ const PIN_IN_LEAD = 1.05;
 /** 9:16 (sweep 10 round 6): the THEATER pin waits this long instead. Sweep 8 timed PIN_IN_LEAD for a 2.4 s crane; the
  *  crane is 3.0 s since round 3 (B_CAM.crane), so the pin came in while it was still under the HUD: its chip lay on the
  *  slate's second line and then touched the TASK chip (128.45-129.4). `&ghpin=0` shows the before */
+/** 9:16 (sweep 10 round 8): the PARK pin's label hangs this far under its point (design px; the pins' usual label
+ *  stands 70 above). The park lies just under the read-along's second row there, and the label climbed through "got
+ *  done" (129.4-130.3). 16:9 is untouched. `&ghphone=0` shows the before */
+const PARK_LABEL_DY_P = /[?&]ghphone=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? -70 : 64;
+/** ...and the pin leaves before the cut to shot C: it fades over this window (s before the cut), because the crane's
+ *  last frames carry its ring up beside the word "done" (130.0-130.3). null keeps it to the cut */
+const PARK_OUT_P: readonly [number, number] | null = PARK_LABEL_DY_P > 0 ? [0.6, 0.3] : null;
 const PIN_IN_LEAD_THEATER_P = /[?&]ghpin=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? PIN_IN_LEAD : 1.9;
 
 /** the slate (top left) at the HUD's phone size (hud-type.ts) */
@@ -276,7 +287,9 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
     // the pins come in once the crane has lifted the map under the HUD (sweep 8: in 9:16 the THEATER pin crossed the
     // slate on its way up, 127.6-128.3)
     const inA = seg(t, T.L[1] + PIN_IN_LEAD, T.L[1] + PIN_IN_LEAD + 0.3);
-    pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5), '#7FD39A');
+    const cutC = T.L[2] - CUT_LEAD;
+    const parkOut = ctx.cin.portrait && PARK_OUT_P ? 1 - smooth(seg(t, cutC - PARK_OUT_P[0], cutC - PARK_OUT_P[1])) : 1;
+    pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5) * parkOut, '#7FD39A', ctx.cin.portrait ? PARK_LABEL_DY_P : -70);
     const thLead = ctx.cin.portrait ? PIN_IN_LEAD_THEATER_P : PIN_IN_LEAD;
     pin(ctx, R.city.theaterAt.clone().setY(0.45), V3.city.theater, seg(t, T.L[1] + thLead, T.L[1] + thLead + 0.3), GOLD);
     // the reward, on "rewarded"
@@ -543,6 +556,7 @@ const section: CinemaSection = {
     // 9:16: the read-along's ground, under every other HUD mark
     if (ctx.cin.portrait) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, GROUND_P[s]);
     else if (s === 'B' || s === 'C') lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, CITY_GROUND_L.a, CITY_GROUND_L.top);
+    else if (s === 'D' && GROUND_L_ON) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, STACK_GROUND_L.a, STACK_GROUND_L.top);
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
     slate(ctx);
     if (s === 'B' || s === 'C') hudCity(ctx, t, s);

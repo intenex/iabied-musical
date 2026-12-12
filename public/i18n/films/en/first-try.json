@@ -123,10 +123,24 @@
     "h": 100,
     "maxSize": 40,
     "minSize": 20
-   },
-   "room": {
-    "em": 26.6,
-    "chars": 27
+   }
+  },
+  {
+   "s": "“GROWN”: TRAINING TUNES BILLIONS OF NUMBERS NOBODY CAN READ.",
+   "copy": "V2.grownNote",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v2",
+     "t": 79
+    }
+   ],
+   "fit": {
+    "w": 912,
+    "h": 87,
+    "maxSize": 36,
+    "minSize": 19.8
    }
   },
   {
@@ -284,52 +298,10 @@
     }
    ],
    "fit": {
-    "w": 657,
+    "w": 555,
     "h": 36,
     "maxSize": 22.8,
     "minSize": 8
-   }
-  },
-  {
-   "s": "NEXT",
-   "copy": "BR.next14.kicker",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "br",
-     "t": 128
-    }
-   ],
-   "fit": {
-    "w": 420,
-    "h": 40,
-    "maxSize": 22,
-    "minSize": 12
-   },
-   "room": {
-    "em": 3.8,
-    "chars": 4
-   },
-   "lyric": true
-  },
-  {
-   "s": "No. {n} · PROMPT CRITICAL",
-   "copy": "BR.next14.title",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "br",
-     "t": 128
-    }
-   ],
-   "fit": {
-    "w": 420,
-    "h": 66,
-    "maxSize": 56,
-    "minSize": 22,
-    "maxLines": 1
    }
   },
   {
@@ -427,48 +399,6 @@
     "h": 128,
     "maxSize": 36,
     "minSize": 19.8
-   }
-  },
-  {
-   "s": "THEN",
-   "copy": "BR.next15.kicker",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "br",
-     "t": 140
-    }
-   ],
-   "fit": {
-    "w": 420,
-    "h": 40,
-    "maxSize": 22,
-    "minSize": 12
-   },
-   "room": {
-    "em": 3.8,
-    "chars": 4
-   },
-   "lyric": true
-  },
-  {
-   "s": "No. {n} · LEAD INTO GOLD",
-   "copy": "BR.next15.title",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "br",
-     "t": 140
-    }
-   ],
-   "fit": {
-    "w": 420,
-    "h": 66,
-    "maxSize": 56,
-    "minSize": 22,
-    "maxLines": 1
    }
   },
   {
@@ -739,7 +669,7 @@
     }
    ],
    "fit": {
-    "w": 657,
+    "w": 555,
     "h": 58,
     "maxSize": 45.6,
     "minSize": 10,
@@ -819,8 +749,8 @@
    ],
    "fit": {
     "w": 732,
-    "h": 204,
-    "maxSize": 40.800000000000004,
+    "h": 180,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 3
    }
@@ -846,8 +776,8 @@
    ],
    "fit": {
     "w": 732,
-    "h": 204,
-    "maxSize": 40.800000000000004,
+    "h": 180,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 3
    }
@@ -873,8 +803,8 @@
    ],
    "fit": {
     "w": 732,
-    "h": 204,
-    "maxSize": 40.800000000000004,
+    "h": 180,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 3
    }
@@ -1022,20 +952,13 @@
    "s": "SHOULD",
    "copy": "SHARED.poster[1]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "final",
      "t": -1
     }
    ],
-   "fit": {
-    "w": 620,
-    "h": 132,
-    "maxSize": 171.015,
-    "minSize": 12,
-    "maxLines": 1
-   },
    "room": {
     "em": 2.78,
     "chars": 3
@@ -1046,20 +969,13 @@
    "s": "BE",
    "copy": "SHARED.poster[2]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "final",
      "t": -1
     }
    ],
-   "fit": {
-    "w": 322,
-    "h": 149,
-    "maxSize": 193.817,
-    "minSize": 12,
-    "maxLines": 1
-   },
    "room": {
     "em": 0.86,
     "chars": 1
@@ -1069,22 +985,15 @@
    "s": "ALLOWED",
    "copy": "SHARED.poster[3]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "final",
      "t": -1
     }
    ],
-   "fit": {
-    "w": 1066,
-    "h": 210,
-    "maxSize": 273.624,
-    "minSize": 12,
-    "maxLines": 1
-   },
    "room": {
-    "em": 3.4,
+    "em": 3.39,
     "chars": 3
    },
    "lyric": true
@@ -1093,20 +1002,13 @@
    "s": "TO",
    "copy": "SHARED.poster[4]",
    "drawn": true,
-   "via": "fit",
+   "via": "canvas",
    "where": [
     {
      "section": "final",
      "t": -1
     }
    ],
-   "fit": {
-    "w": 99,
-    "h": 83,
-    "maxSize": 107.73944999999999,
-    "minSize": 12,
-    "maxLines": 1
-   },
    "room": {
     "em": 0.89,
     "chars": 1
@@ -1842,14 +1744,41 @@
     }
    ],
    "fit": {
-    "w": 262,
-    "h": 78,
-    "maxSize": 120,
+    "w": 344,
+    "h": 88,
+    "maxSize": 136,
     "minSize": 8
    },
    "room": {
     "em": 3.13,
     "chars": 3
+   }
+  },
+  {
+   "s": "RESULT",
+   "copy": "PRE.checklist.result",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "pre",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 149,
+    "h": 154,
+    "maxSize": 33.6,
+    "minSize": 6,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 4.44,
+    "chars": 4
    }
   },
   {
@@ -2135,7 +2064,7 @@
    ],
    "fit": {
     "w": 600,
-    "h": 64,
+    "h": 54,
     "maxSize": 54,
     "minSize": 16
    },
@@ -2165,7 +2094,7 @@
    ],
    "fit": {
     "w": 600,
-    "h": 56,
+    "h": 40,
     "maxSize": 32,
     "minSize": 10
    },
@@ -2464,7 +2393,7 @@
    "fit": {
     "w": 732,
     "h": 60,
-    "maxSize": 40.800000000000004,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 1
    }
@@ -2491,7 +2420,7 @@
    "fit": {
     "w": 732,
     "h": 60,
-    "maxSize": 40.800000000000004,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 1
    }
@@ -2518,7 +2447,7 @@
    "fit": {
     "w": 732,
     "h": 60,
-    "maxSize": 40.800000000000004,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 1
    }
@@ -2545,7 +2474,7 @@
    "fit": {
     "w": 732,
     "h": 60,
-    "maxSize": 40.800000000000004,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 1
    }
@@ -2631,9 +2560,9 @@
     }
    ],
    "fit": {
-    "w": 342,
-    "h": 115,
-    "maxSize": 71.424,
+    "w": 293,
+    "h": 101,
+    "maxSize": 62.49600000000001,
     "minSize": 10
    },
    "lyric": true
@@ -2658,9 +2587,9 @@
     }
    ],
    "fit": {
-    "w": 206,
-    "h": 62,
-    "maxSize": 96,
+    "w": 211,
+    "h": 53,
+    "maxSize": 82,
     "minSize": 8
    },
    "room": {
@@ -2688,13 +2617,13 @@
     }
    ],
    "fit": {
-    "w": 397,
-    "h": 121,
-    "maxSize": 128.96,
+    "w": 177,
+    "h": 61,
+    "maxSize": 67.19999999999999,
     "minSize": 20
    },
    "room": {
-    "em": 2.34,
+    "em": 2.18,
     "chars": 2
    }
   },
@@ -2718,14 +2647,15 @@
     }
    ],
    "fit": {
-    "w": 347,
-    "h": 50,
-    "maxSize": 37.44,
-    "minSize": 10
+    "w": 261,
+    "h": 58,
+    "maxSize": 28.799999999999997,
+    "minSize": 10,
+    "maxLines": 1
    },
    "room": {
-    "em": 9.02,
-    "chars": 9
+    "em": 8.36,
+    "chars": 8
    }
   },
   {
@@ -2748,14 +2678,15 @@
     }
    ],
    "fit": {
-    "w": 347,
-    "h": 50,
-    "maxSize": 37.44,
-    "minSize": 10
+    "w": 261,
+    "h": 58,
+    "maxSize": 28.799999999999997,
+    "minSize": 10,
+    "maxLines": 1
    },
    "room": {
-    "em": 9.02,
-    "chars": 9
+    "em": 8.36,
+    "chars": 8
    }
   },
   {
@@ -2778,13 +2709,14 @@
     }
    ],
    "fit": {
-    "w": 347,
-    "h": 50,
-    "maxSize": 37.44,
-    "minSize": 10
+    "w": 261,
+    "h": 58,
+    "maxSize": 28.799999999999997,
+    "minSize": 10,
+    "maxLines": 1
    },
    "room": {
-    "em": 8.2,
+    "em": 7.6,
     "chars": 8
    }
   },
@@ -2808,14 +2740,15 @@
     }
    ],
    "fit": {
-    "w": 347,
-    "h": 50,
-    "maxSize": 37.44,
-    "minSize": 10
+    "w": 261,
+    "h": 58,
+    "maxSize": 28.799999999999997,
+    "minSize": 10,
+    "maxLines": 1
    },
    "room": {
-    "em": 6.56,
-    "chars": 7
+    "em": 6.08,
+    "chars": 6
    }
   },
   {
@@ -2852,7 +2785,7 @@
    "s": "MODEL {n} CLASS {n}",
    "copy": "V2.meter.maker",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "v2",
@@ -2866,7 +2799,13 @@
      "section": "final",
      "t": -1
     }
-   ]
+   ],
+   "fit": {
+    "w": 373,
+    "h": 73,
+    "maxSize": 32.76,
+    "minSize": 7
+   }
   },
   {
    "s": "LOGIN SCREEN",
@@ -2905,7 +2844,7 @@
    "fit": {
     "w": 1761,
     "h": 111,
-    "maxSize": 96.4,
+    "maxSize": 79.53,
     "minSize": 8
    },
    "room": {
@@ -2925,7 +2864,7 @@
     }
    ],
    "fit": {
-    "w": 543,
+    "w": 495,
     "h": 123,
     "maxSize": 55.2,
     "minSize": 10
@@ -3003,18 +2942,6 @@
    "drawn": true,
    "via": "fit",
    "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "ch2",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    },
     {
      "section": "v3",
      "t": -1
@@ -3369,9 +3296,9 @@
     }
    ],
    "fit": {
-    "w": 510,
-    "h": 125,
-    "maxSize": 44.727,
+    "w": 515,
+    "h": 181,
+    "maxSize": 64.8,
     "minSize": 8
    }
   },
@@ -3387,9 +3314,9 @@
     }
    ],
    "fit": {
-    "w": 310,
-    "h": 95,
-    "maxSize": 27.555555555555557,
+    "w": 338,
+    "h": 130,
+    "maxSize": 30,
     "minSize": 8,
     "maxLines": 1
    },
@@ -3410,9 +3337,9 @@
     }
    ],
    "fit": {
-    "w": 248,
-    "h": 95,
-    "maxSize": 40.41481481481482,
+    "w": 270,
+    "h": 130,
+    "maxSize": 44,
     "minSize": 8,
     "maxLines": 1
    },
@@ -3470,32 +3397,6 @@
    }
   },
   {
-   "s": "MODEL {n} · CLASS {n}",
-   "copy": "V2.meter.maker",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "ch2",
-     "t": -1
-    },
-    {
-     "section": "final",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 373,
-    "h": 73,
-    "maxSize": 32.76,
-    "minSize": 7
-   }
-  },
-  {
    "s": "{n} · SHEET",
    "drawn": true,
    "via": "canvas",
@@ -3536,7 +3437,7 @@
    "fit": {
     "w": 732,
     "h": 60,
-    "maxSize": 40.800000000000004,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 1
    }
@@ -3562,8 +3463,8 @@
    ],
    "fit": {
     "w": 732,
-    "h": 204,
-    "maxSize": 40.800000000000004,
+    "h": 180,
+    "maxSize": 34.199999999999996,
     "minSize": 12,
     "maxLines": 3
    }
@@ -3713,11 +3614,6 @@
   {
    "s": "UNPLUGGED",
    "copy": "PRE.before.unplugged",
-   "drawn": false
-  },
-  {
-   "s": "RESULT",
-   "copy": "PRE.checklist.result",
    "drawn": false
   },
   {
@@ -3875,6 +3771,28 @@
   {
    "s": "PROMPT CRITICAL",
    "copy": "BR.gauge.zone",
+   "drawn": false
+  },
+  {
+   "s": "NEXT",
+   "copy": "BR.next14.kicker",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · PROMPT CRITICAL",
+   "copy": "BR.next14.title",
+   "drawn": false
+  },
+  {
+   "s": "THEN",
+   "copy": "BR.next15.kicker",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · LEAD INTO GOLD",
+   "copy": "BR.next15.title",
    "drawn": false
   },
   {

@@ -420,7 +420,9 @@ export const V2 = {
    */
   locks: {
     head: 'GALVANIC’S CLEVER TRICKS',
-    tags: ['HONEYPOTS', 'FAKE EXITS', 'TRAPS', 'THE GUARD', 'SUBMISSION TRAINING', 'NO-ESCAPE RULE'],
+    /** (round 8, second builder: plain words for a viewer who never read the book; they were HONEYPOTS, which the
+     *  poster says is FAKE EXITS, SUBMISSION TRAINING and NO-ESCAPE RULE, never glossed) */
+    tags: ['FAKE EXITS', 'TRAPS', 'BAIT', 'THE GUARD', 'TRAINED TO OBEY', 'NO ESCAPING'],
     /** which tags spring open (indices into tags): the ones that relied on Sable's old shapes of thought */
     broken: [3, 4, 5],
   },

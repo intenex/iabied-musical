@@ -36,6 +36,11 @@ export const CALLOUT_MIN_K = 2.2;
  */
 export const GROUND = { top: 0.7, knee: 0.34, kneeA: 0.86, rgb: '3,3,5' };
 export const GROUND_ON = !(typeof location !== 'undefined' && /[?&](ghground|lyrics)=0(&|$)/.test(location.search));
+/** 16:9 (sweep 10 round 8): the same ground under the four 16:9 lines that still lay on bright or busy set where 9:16
+ *  had a ground since round 4 (verse 1's shot C, verse 2's facade and note, verse 3's stack: each section's `GROUND_L`,
+ *  strength `a` and `top`, the fraction of the frame's height where the fall-off starts). `&ghground16=0` shows the
+ *  before; `&ghground=0` and a clean plate (`?lyrics=0`) take every ground away, as before */
+export const GROUND_L_ON = !(typeof location !== 'undefined' && /[?&]ghground16=0(&|$)/.test(location.search));
 /** draw the 9:16 lyric ground at strength `a` (0..1); `top` overrides GROUND.top for a line that stands higher or lower */
 export function lyricGround(c: CanvasRenderingContext2D, W: number, H: number, a: number, top = GROUND.top) {
   if (!GROUND_ON || a <= 0.01) return;

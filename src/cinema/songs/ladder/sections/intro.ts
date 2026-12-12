@@ -180,7 +180,13 @@ const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxTop: 1.3, push:
  * cut is now `cutLag` s after "dollars." ends, on the drum fill's first hit: the lit $10,000,000,000 holds through the
  * whole line, and in 9:16 TOP RUNG? strikes on the cut (16:9 keeps it on "billion").
  */
-const S6_P = { x: -2.4, y: 3.4, d: 10.5, cutLag: 0.05 };
+const S6_P_WAS = { x: -2.4, y: 3.4, d: 10.5, cutLag: 0.05 };
+/** Round 8 (critic 8 #3): rung 1 and then the film's first climber stood on the frame's right edge (the rung's post
+ *  and his shoulder a few pixels in). The lens stands 0.6 m further back and aims 0.1 m right, so the rung and the
+ *  climber stand a hand in from the edge with the whole $10,000,000,000 row beside them; 0.3 m higher, so AI CORP.'s
+ *  sign still stays under the frame. `?pframe=0` = `S6_P_WAS` */
+const PFRAME_ON = !(typeof location !== 'undefined' && location.search.includes('pframe=0'));
+const S6_P = PFRAME_ON ? { x: -2.3, y: 3.7, d: 11.1, cutLag: 0.05 } : S6_P_WAS;
 /** 9:16 S6's cut, from the words (sweep 9) */
 const s6Cut = () => T.dollarsEnd + S6_P.cutLag;
 /** the breaker's flash on the stomp (grade.flash): 0.12 lifted the whole dark frame to grey for two frames (it read

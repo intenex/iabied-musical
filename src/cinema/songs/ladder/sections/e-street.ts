@@ -39,6 +39,56 @@ export const STREET = {
  */
 export const WALL_WET = { gain: 0.034, fall: 1.3, perM: 17 };
 const wallWetOn = () => !(typeof location !== 'undefined' && location.search.includes('winlook=0'));
+/**
+ * THE ROOMS' LIGHT ON THE WALL (sweep 10 round 8, with e-rooms.ts › ROOM_LIGHT): the six hero rooms' warm light on
+ * their own stone sills (`sill` x the sill's share every lit window has) and on the wet brick under them (`wall` x the
+ * brick's share, dying off `reach` per metre from the opening, so it reaches a short way down). Only the six hero
+ * cells. `?roomlight=0` = none.
+ */
+export const ROOM_SPILL = { sill: 4.0, wall: 2.6, reach: 1.7 };
+const roomSpillOn = () => !(typeof location !== 'undefined' && location.search.includes('roomlight=0'));
+/** the wall round the closing NOTICE is wet (e-coda.ts NOTICE_RAIN.wall); with `?noticerain=0` the block is left out
+ *  of the wall shader, so its source, and every frame, is as it was */
+const noticeWetOn = () => !(typeof location !== 'undefined' && location.search.includes('noticerain=0'));
+const NOTICE_WET_GLSL = /* glsl */ `
+    if (uNoticeWet.x > 0.0){
+      // NOTICE_WET (e-coda NOTICE_RAIN.wall): the wall round the lamp is wet. Each brick's face holds its film of
+      // water at its own small tilt, so bricks take the lamp's sheen one by one; water sits on each course's top
+      // arris (the bed joint's lower lip) and catches the lamp from above; and what runs off the plates' lower lip
+      // soaks the courses under them in streaks. Still: a function of the wall's own coords and the lens
+      float row = floor(v / 0.075), fy = fract(v / 0.075);
+      float bxx = u / 0.225 + 0.5 * mod(row, 2.0);
+      vec2 bid = vec2(floor(bxx), row); float fx = fract(bxx);
+      float face = (1.0 - smoothstep(0.82, 0.87, fy)) * (1.0 - smoothstep(0.90, 0.94, fx)) * smoothstep(0.0, 0.05, fy) * smoothstep(0.0, 0.02, fx);
+      vec3 Ln = Lv * inversesqrt(d2 + 1e-4);
+      vec3 Hh = normalize(Ln - vd);
+      // the film of water: it runs down the face, so its shine is streaked down the brick (run), over a fine grain
+      float run = vnoise(vec2(u * 46.0, v * 7.0 + 3.0)), film2 = vnoise(vec2(u * 11.0 + 4.0, v * 17.0));
+      float grain = 0.55 + 0.45 * vnoise(vec2(u * 190.0, v * 150.0));
+      vec2 tilt = (vec2(vhash(bid + 3.1), vhash(bid + 7.7)) - 0.5) * 0.22;
+      vec3 nb = normalize(vec3(tilt + vec2(run - 0.5, film2 - 0.5) * 0.3, 1.0));
+      float att = uLantern2.w / (d2 + 0.25);
+      // the soak under the plates
+      float soak = 0.0;
+      float px = abs(vLocal.x - uNoticeBox.x) / uNoticeBox.y;
+      float dy = uNoticeBox.z - vLocal.y;
+      if (px < 1.2 && dy > -0.02){
+        float sx = u * 21.0; float si = floor(sx); float sf = fract(sx); sf = sf * sf * (3.0 - 2.0 * sf);
+        float streak = smoothstep(0.45, 0.95, mix(vhash(vec2(si, 31.0)), vhash(vec2(si + 1.0, 31.0)), sf));
+        float len = 0.2 + 0.9 * mix(vhash(vec2(si, 37.0)), vhash(vec2(si + 1.0, 37.0)), sf);
+        soak = streak * exp(-max(dy, 0.0) / len) * smoothstep(1.15, 0.95, px) * smoothstep(-0.02, 0.03, dy);
+      }
+      col *= 1.0 - uNoticeWet.z * soak;
+      float sh = pow(max(dot(nb, Hh), 0.0), 10.0);
+      float wetK = (0.45 + 1.1 * vhash(bid + 1.3)) * smoothstep(0.2, 0.75, run) * grain;
+      col += uLamp * att * uNoticeWet.x * sh * face * wetK * (1.0 + soak);
+      float lip = smoothstep(0.81, 0.85, fy) * (1.0 - smoothstep(0.86, 0.9, fy));
+      float bead = smoothstep(0.42, 0.72, 0.6 * vnoise(vec2(u * 52.0, row * 5.7)) + 0.4 * vnoise(vec2(u * 17.0, row * 9.1)));
+      vec3 nl = normalize(vec3((film2 - 0.5) * 0.5, 0.75, 0.66));
+      float gl = pow(max(dot(nl, Hh), 0.0), 30.0);
+      col += uLamp * att * uNoticeWet.y * gl * lip * (0.12 + 0.88 * bead) * (1.0 + 1.2 * soak);
+    }
+`;
 
 export const HERO = {
   x: 0,
@@ -186,9 +236,11 @@ precision highp int;
 uniform float uTime, uLit, uExposure, uFog, uStreet, uSky;
 uniform vec3 uLamp, uHaze, uSodium, uCool;
 uniform float uWallWet; // WALL_WET.gain (0 = the wall as it was)
+uniform vec3 uRoomSpill; // ROOM_SPILL (sill x, wall x, reach per m) for the hero cells; x = 0: the wall as it was
 uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -, active)
 uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
 uniform vec4 uLantern2; uniform float uMortarWet; // a second lamp on the hero wall (street coords xyz, power), and its wet mortar
+${noticeWetOn() ? 'uniform vec3 uNoticeWet; uniform vec4 uNoticeBox; // NOTICE_WET: the wet wall round that lamp (sheen, ledge, soak) and the plates under it (centre x, half width, lower lip y, top y)' : '// (noticerain=0: the wall shader as it was)'}
 uniform vec4 uLantern;   // the hero door's lantern (street coords xyz, power): a warm pool on the wall
 varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying vec3 vCamL;
 flat varying vec4 vStyle; flat varying vec4 vStyle2; flat varying vec3 vSize; flat varying vec3 vColor;
@@ -414,10 +466,13 @@ void main(){
         float dxw = max(max(-wx, wx - winW), 0.0), dyw = max(max(-wy, wy - winH), 0.0);
         float dr = length(vec2(dxw, dyw));
         float onSill = wy < 0.0 && wy > -0.12 && wx > -0.1 && wx < winW + 0.1 ? 1.0 : 0.0;
-        if (onSill > 0.5) col = vec3(0.32, 0.3, 0.27) * (light * 2.2 + (lit ? uLamp * 0.06 : vec3(0.0)));
+        bool roomSpill = heroCell && uRoomSpill.x > 0.0;
+        if (onSill > 0.5) col = vec3(0.32, 0.3, 0.27) * (light * 2.2 + (lit ? uLamp * 0.06 * (roomSpill ? uRoomSpill.x : 1.0) : vec3(0.0)));
         if (lit){
           float spill = exp(-dr * 2.6) * (wy < 0.0 ? 1.0 : 0.55);
           col += alb * uLamp * 0.16 * spill;
+          // ROOM_SPILL: under a hero room's sill the wet brick takes more of its warm light, a short way down
+          if (roomSpill && wy < -0.12) col += alb * uLamp * 0.16 * (uRoomSpill.y - 1.0) * exp(-dr * uRoomSpill.z) * smoothstep(-0.4, 0.15, wx) * smoothstep(winW + 0.4, winW - 0.15, wx);
           // wet brick glints in the window's light
           float gl = smoothstep(0.82, 0.97, vhash(floor(vec2(u, v) * vec2(36.0, 52.0))));
           col += uLamp * 0.05 * gl * spill * spill;
@@ -461,7 +516,7 @@ void main(){
     float d2 = dot(Lv, Lv);
     float joint = smoothstep(0.86, 0.92, fract(v / 0.075));
     col += alb * uLamp * uLantern2.w * max(0.0, dot(n, normalize(Lv))) / (d2 + 0.25) * (1.0 + uMortarWet * joint);
-  }
+${noticeWetOn() ? NOTICE_WET_GLSL : ''}  }
   col = min(col, vec3(3.0));
   float f = 1.0 - exp(-distW * uFog);
   col = mix(col, uHaze, f);
@@ -541,7 +596,13 @@ export interface StreetState {
   /** the hero door's lantern: street coords and power (0 = none) */
   lantern?: { x: number; y: number; z: number; power: number };
   /** a second lamp on the hero wall (the NOTICE plate's work lamp): its pool on the brick, `mortar` = the wet joints' extra */
-  lantern2?: { x: number; y: number; z: number; power: number; mortar: number };
+  lantern2?: {
+    x: number; y: number; z: number; power: number; mortar: number;
+    /** the wet wall round it (e-coda NOTICE_RAIN.wall): `sheen` = the wet brick faces' share of the lamp, `ledge` = the
+     *  water on the courses' top arrises, `soak` = how much darker the courses under the plates run; `box` = the
+     *  plates (centre x, half width, lower lip y, top y; street coords). Left out: the wall as it was */
+    wet?: { sheen: number; ledge: number; soak: number; box: [number, number, number, number] };
+  };
   exposure?: number;
   lit?: number;
   fog?: number;
@@ -594,7 +655,7 @@ export class Street {
     this.bmat = new THREE.ShaderMaterial({
       vertexShader: BLDG_VERT,
       fragmentShader: BLDG_FRAG,
-      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 } },
+      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uRoomSpill: { value: roomSpillOn() ? new THREE.Vector3(ROOM_SPILL.sill, ROOM_SPILL.wall, ROOM_SPILL.reach) : new THREE.Vector3(0, 0, 0) }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 }, uNoticeWet: { value: new THREE.Vector3(0, 0, 0) }, uNoticeBox: { value: new THREE.Vector4(0, 1, 0, 0) } },
     });
     const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
     const m = new THREE.Matrix4();
@@ -635,5 +696,8 @@ export class Street {
     const L2 = s.lantern2;
     (this.bmat.uniforms.uLantern2.value as THREE.Vector4).set(L2?.x ?? 0, L2?.y ?? 0, L2?.z ?? 0, L2?.power ?? 0);
     this.bmat.uniforms.uMortarWet.value = L2?.mortar ?? 0;
+    const NW = L2?.wet;
+    (this.bmat.uniforms.uNoticeWet.value as THREE.Vector3).set(NW?.sheen ?? 0, NW?.ledge ?? 0, NW?.soak ?? 0);
+    if (NW) (this.bmat.uniforms.uNoticeBox.value as THREE.Vector4).set(...NW.box);
   }
 }

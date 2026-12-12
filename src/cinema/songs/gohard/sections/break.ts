@@ -43,6 +43,13 @@ import { BREAK } from '../copy.ts';
 /** fallbacks (the aligned take's word onsets), used only if a word is missing */
 /** 16:9: the conditions' top (px at 1080 tall): in the dark band under the paper */
 const COND_Y_L = 826;
+/** the quiet read-along (small mono caps: the paper is the lyric). Sweep 10 round 8: `place` (fraction of the frame's
+ *  height) and `scale`, per aspect. 16:9 stands in the black band under the red rail (it was 0.93, on the machine's
+ *  deck among the resting type bars' tips and a silver rail); 9:16 is one size up (it was the smallest type in the
+ *  film, 1.0) and a little lower (it was 0.9), so its two-row line stands clear of the space bar and the keys' stems.
+ *  `&ghbreak=0` shows the before */
+const CAPTION_ON = !(typeof location !== 'undefined' && /[?&]ghbreak=0(&|$)/.test(location.search));
+const CAPTION = CAPTION_ON ? { place: { l: 0.875, p: 0.93 }, scale: { l: 1.0, p: 1.25 } } : { place: { l: 0.93, p: 0.9 }, scale: { l: 1.0, p: 1.0 } };
 const FB = {
   words: [
     ['External', 109.36], ['infrastructure', 110.24], ['exploit', 111.0], ['is', 112.46], ['outside', 112.66], ['intended', 113.38], ['scope.', 113.98],
@@ -433,7 +440,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     // the paper is the lyric: the read-along goes quiet, mono, out of the paper's way
     const P = ctx.cin.portrait;
-    return { mode: 'quiet', font: 'mono', theme: 'night', place: P ? 0.9 : 0.93, scale: 1.0 };
+    return { mode: 'quiet', font: 'mono', theme: 'night', place: P ? CAPTION.place.p : CAPTION.place.l, scale: P ? CAPTION.scale.p : CAPTION.scale.l };
   },
 };
 export default section;

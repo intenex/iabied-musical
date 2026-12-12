@@ -128,7 +128,7 @@ Light:
 | lyric (aligned start) | source (Ch. 12 unless noted) | the image that explains it |
 |---|---|---|
 | Folks, I don't want to be alarmist, but... (3.00) | a head of government warned in 2023 that humanity could lose control of AI, then added that he didn't want to be alarmist; the book credits him with courage | the crooner on film, tipping his boater with a deprecating smile, eyes closed; the dialogue title. He is a composite, never the politician |
-| the very people building AI say there's a chance it kills us all. (7.48) | AI company executives say about one in five that the AI they're building kills literally everyone | **the premise card, held:** `THE PEOPLE BUILDING AI SAY THERE'S A CHANCE IT KILLS US ALL.` |
+| the very people building AI say there's a chance it kills us all. (7.48) | AI company executives say about one in five that the AI they're building kills literally everyone | **the premise card, held (round 8: its words light as he sings them):** `THE VERY PEOPLE BUILDING AI SAY THERE'S A CHANCE IT KILLS US ALL.` |
 | Oh, just a teeny one! (12.98) | the downplaying | a vast deco frame holding a tiny `(A TEENY ONE.)`; he pinches finger and thumb |
 | Why, history's full of teeny ones. (14.84) | history-book disasters; the "standard template for disaster" | the reel runs backwards: calendar pages fly up and back, the reel cards flick past (1986 · 1912 · 1921) |
 | Maestro! (18.00) | (the cue) | he snaps his fingers at the camera; the band hits; on the downbeat (19.95) `TEENY-TONE NEWS · REEL 1 · 1921` |

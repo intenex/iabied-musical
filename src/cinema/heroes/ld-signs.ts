@@ -664,6 +664,14 @@ export class RegisterSign {
 // ---------------------------------------------------------------- 8. the world lab's ring
 /** where the ring sits on B's world ladder (ladder-local m): just behind the ladder's plane, its bottom on the roof */
 export const RING = { y: 4.4, z: -3.0, radius: 8.0, gap: 0.36, cap: 0.7, segments: 32 };
+/** THE MAST'S GAP (sweep 10 round 8, critic 8 #1: the lettering ran as one centred line, and the ladder's mast, which
+ *  stands 3 m in front of the ring, cut it at the reveal: ONE WORLD LA, lattice, VERY NATION). The lettering's two
+ *  phrases (split at its `·`, or `・` in Japanese) now stand either side of the mast as a sign-maker would set them:
+ *  the first ends `mast / 2` m (along the arc) left of the top, the second starts `mast / 2` m right of it, the dot
+ *  at the top behind the mast. `mast` = the clear width; the mast's centre column is about 2.9 m wide seen from the
+ *  bridge's reveal. A text with no dot is set as one centred run, as before. `?ringgap=0` = the lettering as it was */
+export const RING_GAP = { mast: 3.95 };
+const ringGapOn = () => !(typeof location !== 'undefined' && location.search.includes('ringgap=0'));
 export interface WorldRingOpts {
   /** the lettering round its top arc (SHARED.worldLab.ring) */
   text: string;
@@ -721,21 +729,34 @@ export class WorldRing {
     const chars = [...o.text.toUpperCase()];
     const widths = chars.map((ch) => (ch === ' ' ? cap * 0.6 : adv));
     const L = widths.reduce((a, b) => a + b, 0);
-    let sPos = 0;
+    // each character's angle on the arc. One centred run, or (RING_GAP) the two phrases either side of the mast
+    const ths: number[] = [];
+    let span = L / Rt, raceFrom = Math.PI / 2 - span / 2 - 0.06;
+    const dot = ringGapOn() ? chars.findIndex((ch) => ch === '·' || ch === '・') : -1;
+    if (dot > 0 && dot < chars.length - 1) {
+      let a = dot, b = dot + 1;
+      while (a > 0 && chars[a - 1] === ' ') a--;
+      while (b < chars.length && chars[b] === ' ') b++;
+      let lo = -RING_GAP.mast / 2, hi = RING_GAP.mast / 2;
+      for (let i = a - 1; i >= 0; i--) { ths[i] = Math.PI / 2 - (lo - widths[i] / 2) / Rt; lo -= widths[i]; }
+      for (let i = b; i < chars.length; i++) { ths[i] = Math.PI / 2 - (hi + widths[i] / 2) / Rt; hi += widths[i]; }
+      for (let i = a; i < b; i++) ths[i] = Math.PI / 2;
+      span = (hi - lo) / Rt;
+      raceFrom = Math.PI / 2 - hi / Rt - 0.06;
+    } else {
+      let sPos = 0;
+      chars.forEach((_, i) => { ths[i] = Math.PI / 2 + (L / 2 - (sPos + widths[i] / 2)) / Rt; sPos += widths[i]; });
+    }
     chars.forEach((ch, i) => {
-      const w = widths[i];
-      const mid = sPos + w / 2;
-      sPos += w;
       if (ch === ' ') return;
-      const th = Math.PI / 2 + (L / 2 - mid) / Rt;
+      const th = ths[i];
       const origin = { x: Math.cos(th) * Rt, y: Math.sin(th) * Rt, z: 0 };
       const fr = neonFrame(origin, { x: Math.sin(th), y: -Math.cos(th), z: 0 }, { x: Math.cos(th), y: Math.sin(th), z: 0 });
       const T = s.text(ch, { id: `${o.id ?? 'ladder/signs/world-ring'}/${i}`, frame: fr, box: { w: cap * 1.15, h: cap * 1.5 }, style: 'block', gas: 'white', maxCap: cap, minCap: cap * 0.9, padding: 0, mount: 0.1, radius: 0.018, seed: 400 + i });
       this.letters.push(T.tubes);
     });
-    const span = L / Rt;
     const arcRace = new THREE.Mesh(new THREE.TorusGeometry(Rt - cap * 0.05, cap * 0.62, 6, 120, span + 0.12), steel);
-    arcRace.rotation.z = Math.PI / 2 - span / 2 - 0.06;
+    arcRace.rotation.z = raceFrom;
     arcRace.scale.z = 0.12;
     arcRace.position.z = -0.12;
     this.group.add(arcRace);

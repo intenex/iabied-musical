@@ -45,6 +45,11 @@ export const GRADE = {
   dark: { exposure: 1.0, bloom: 0.4, halation: 0.25, saturation: 1.0, contrast: 1.05, vignette: 0.5 },
   coda: { exposure: 1.0, bloom: 0.34, halation: 0.2, saturation: 1.02, contrast: 1.04, vignette: 0.42 },
 };
+/** THE END (sweep 10 round 8, second builder; critic 8 #8: the master stopped at full level, so the ending was the
+ *  player's): the picture eases to black (the grade's `fade`, over the read-along too) with the music's own tail (the last chord falls ~25 dB from about 205.9 s).
+ *  It starts `lead` s before the song's end (`T.end`) and is black on the last frame; the grain fades with it, so the
+ *  black is clean. `?endfade=0` = no fade */
+export const END_FADE = { on: !(typeof location !== 'undefined' && location.search.includes('endfade=0')), lead: 1.3 };
 /** the first rungs after "Climb down.": how many stay lit, and how softly (the ladder's gain) */
 export const FIRST_RUNGS = { n: 2, gain: 0.5 };
 /** the crew's rung before "down." (hook 3 leaves them on 7), and when the rung above his hands goes out after "down." (s) */
@@ -114,6 +119,11 @@ function shotId(T: ETimes, ft: number) {
  *  at BOARD_AT) whole through the push, the TOP RUNG? column and most of the ring at the left (sweep 2026-10-30 #42:
  *  aimed at 8.6 from 22 m, the board was cut by the right edge, EASY CAL / IF WE KEE) */
 const WIDE_P = { x: 9.3, z: 24 };
+/** 9:16, the EASY CALL / HARD CALL board (round 8, critic 8 #4): it sat against the frame's right edge with a fifth
+ *  of the frame empty at its left for eleven seconds. The lens and its aim stand this far (m) to the right, so the
+ *  board is centred; the swell's pull back keeps the shift (its move is the same move from 0.54 m to the right; easing
+ *  the shift out inside it added a fifth to its speed). `?pframe=0` = 0 */
+const BOARD_CENTRE_P = typeof location !== 'undefined' && location.search.includes('pframe=0') ? 0 : 0.54;
 /** the camera before the coda, in ladder-local metres (z toward the set roof) */
 function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
   const B = BOARD_AT;
@@ -135,7 +145,7 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
       const d = smooth(seg(t, T.hard - 0.6, T.hard + 0.6));
       const w = ease(t, T.swell - SWELL.lead, T.climbDown - SWELL.land);
       return P
-        ? { p: [B.x - 1.4 - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 - SWELL.paim * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
+        ? { p: [B.x - 1.4 + BOARD_CENTRE_P - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 + BOARD_CENTRE_P - SWELL.paim * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
         : { p: [B.x - 2.4 - SWELL.side * w, B.y - 0.7 - 0.2 * d - 1.0 * w, 13.0 - 3.2 * e + SWELL.back * w], tg: [B.x - 1.2 - SWELL.aim * w, B.y - 0.35 - 0.2 * d + 0.1 * w, 0], fov: 38, ap: 0.035 - 0.005 * w };
     }
   }
@@ -243,6 +253,11 @@ const section: CinemaSection = {
     g.saturation = G.saturation;
     g.contrast = G.contrast;
     g.vignette = G.vignette;
+    if (END_FADE.on && codaOn) {
+      const k = 1 - smooth(seg(ft, T.end - END_FADE.lead, T.end - 1 / 30));
+      g.fade = 1 - k;
+      g.grain *= k;
+    }
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);

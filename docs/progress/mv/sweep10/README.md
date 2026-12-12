@@ -2,7 +2,29 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-12-12 06:10 UTC, round 8 (RESUME HERE)
+## 2026-12-12 10:23 UTC, round 8, the lander (RESUME HERE; being written as waves land)
+
+The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/r8-go`: a film lands only when `out/review/mv10/critic8/NN-review.md` starts `READY TO LAND at <sha>`; `HOLD:` means not). Phase 1 (08:08 UTC): the after-queue scripts for trailer r13, hero r13, tiles and the review kit, `tools/trailer/queue17-after.sh` and `queue17-trailer.sh` (`354c75001`; copies of queue 16's with r12 the baseline and rollback, `R8 = '027057c7f'`; copied to `out/queue/`, **not started**: it starts when `out/queue/r8-last` exists or at 15:45 UTC). Tooling: films site 15,009 files, ja 9,537, zh-Hans 9,481, clean 13,233 (cap 19,900; the jobs archive superseded revs themselves); 382 GiB free; no `site-defer`, so each job deploys the site.
+
+**Wave 1 (10:16-10:19 UTC), landed with `out/queue/merge.sh`, tsc clean each time:**
+- The lyric kit `mv9-kit` (gated `d70ebda52`, tip `8d78ec7c5` adds only `kit.md`) as `ee35ec852`: `noGap` (on in Nos. 12 and 13) and `arriveOnCut` (on in no film; option off = 0 frames differ).
+- No. 03 (gated `31e408e70`, tip `d91e576ee` adds only the record) as `7edc3c639`. The check's two `fix:` rows (`nudgetag`, `chatclose`) were re-checked by the director at 10:05 (end of `03-check.md`): all five land.
+- No. 13 at `364acb412` (gated `2904dd632`) as `9a3ca442d`.
+- No. 12 at `97564b950` (gated `53d79a9b5`) as `3fa851bef`.
+
+**Ranges** (union of every round 8 `changed:` line over aspects and languages; half a second of margin, a second for the kit's lyric frames): `out/queue/ranges/03-3fa851be.txt` (7 ranges, 35.6 s), `12-3fa851be.txt` (No. 12's own lines and the kit's noGap lines, 14 ranges, 84.6 s). **No. 13 renders in full** (no ranges file at `3fa851be`: the kit's noGap swaps and its own lines cover 112 s of 180 s in 33 ranges, and the kit record advises a whole render). Trap for a later landing of No. 13: if `merge.sh` moves its unstarted lines and a `13-<newsha8>.txt` exists, they would patch instead.
+
+**Queue:** 496 `03 en`, 497 `12 en`, 498 `13 en` at `3fa851bef`. Daemon `GATE=warn LANES=1 WORKERS=2` from 10:22 (pid 4914; builders still hold dev servers on 55NN). Job 496 started at once.
+
+**Word lists (10:28):** the English lists of Nos. 03, 13 and 12 rescanned (`film-strings --scan --rescan`, both aspects, a dev server on 5442 in `out/wt-director` with `assets/models` and `public/.cache` linked); `--missing` 0 in ja and zh-Hans; `2e395c6e8`.
+
+**Wave 2 (10:31):** No. 17 at `0f9cb0af2` (gated `5e6a0edde`; `17-check.md` and the director's note: all land) as `cb63febd2`. Ranges `17-cb63febd.txt`: 26.00-31.30, 69.60-75.80 (9:16), 136.70-143.70, 146.40-207.21 (both). `merge.sh` moved lines 497-501 to `cb63febd2` (ranges files copied). To keep English first, the unstarted ja/zh-Hans lines 499-501 were commented `# moved 10:32` and re-appended: **502 `17 en`, 503-506 `03`, `12`, `13`, `17` `ja zh-Hans`**, all at `cb63febd2`.
+
+**Wave 3 (10:34):** No. 10 at `671153c92` (code gated `3351cdb64`, the review's `LOG_CUT` else-fix; `10-check.md`: all land) as `af7c93068`. Ranges `10-af7c9306.txt` (17 ranges, 106 s): the review's widened block for all languages unioned with its ja-only status-tile ranges, half a second of margin. English list rescanned (the plain-word lock tags), ja and zh-Hans 0 missing, `7b3d18126`. Lines 503-506 commented `# moved 10:42` and re-appended: **507 `10 en`, 508-512 `03 12 13 17 10` `ja zh-Hans`, at `7b3d18126`** (ranges copied to `*-7b3d1812.txt`). Lines 497, 498, 502 were moved by `merge.sh` to `af7c93068`.
+
+**Wave 4 (11:00):** No. 16 at `9da42e447` (gated `9d3d5c6c6`; no check file, all its picture work by a Fable builder) as `5bb16064c`. Ranges `16-5bb16064.txt` (9 ranges, 43 s): the review's merged set, ja-only 16:9 125.9-127.9 included, half a second of margin, a second on the CAL punchline (36.1-41.7, the kit's place hold). English list rescanned (`SHARED.premise.card`'s VERY, the estimates' who), 0 missing, `48d80d9af`. Lines 508-512 commented `# moved 11:05` and re-appended: **513 `16 en`, 514-519 `03 12 13 17 10 16` `ja zh-Hans` at `48d80d9af`** (ranges copied). Trailer note from the review: `m-card` (alarm 7.44) now carries VERY and its words light in time with the film's own sound (`&althesis=0` gives the old lighting; the trailer has no per-shot flags, so r13 takes the film's); `m-ten` ends where the estimates slide starts to push in (53.76).
+
+## 2026-12-12 06:10 UTC, round 8 (landing: see the entry above)
 
 The user reopened the pass: every music video as perfect as possible, the whole Fable week (7% used at the start, all models 20%; the week ends 2026-12-12 16:00 UTC) on the highest-leverage work only. Rules and plan: [round8.md](round8.md). From 06:10 UTC: 19 read-only Fable critics on the released masters (`out/review/mv10/critic8/NN.md`), then one Fable builder per film from its critic's "The run" (branches `mv9-NN`, records `NN.md` under a "Round 8" heading), second runs with what is left, and an Opus lander. Nothing of round 8 is merged until a lander's entry appears above this one. If the session died: land each record's `Gated head:` newer than main with `out/queue/merge.sh`, queue lines after 495.
 

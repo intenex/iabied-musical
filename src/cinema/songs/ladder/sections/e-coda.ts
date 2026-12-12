@@ -55,6 +55,18 @@ export const DOOR = {
  *  - coat:    the enamel's sharp reflections under the lamp (ld-signs `coat`; the plates' own default is 0.3; lower if the glint sits on the words)
  */
 export const NOTICE_LAMP = { power: 1.8, scale: 0.85, lantern: 0.5, wall: 0.22, mortar: 1.4, coat: 0.7 };
+/** the closing NOTICE in the rain (sweep 10 round 8, critic 8's AAA 2: the film's last picture was a dry, flat plate):
+ *  beads and runs of water on the NOTICE and its rider plate, and a shade of wet sheen (heroes/ld-signs-enamel.ts
+ *  `EnamelOpts.rain`, `RAIN`). `notice` and `rider` = how wet each is, 0..1. `?noticerain=0` = dry, as before */
+/** `wall` (the third builder): the brick round the plates is wet too (e-street.ts `uNoticeWet`): `sheen` = the wet
+ *  brick faces' share of the NOTICE lamp (each brick at its own tilt), `ledge` = the water on each course's top arris
+ *  catching the lamp (the wet mortar), `soak` = how much darker the courses under the plates' lower lip run */
+export const NOTICE_RAIN = {
+  on: !(typeof location !== 'undefined' && location.search.includes('noticerain=0')),
+  notice: 0.8,
+  rider: 0.6,
+  wall: { sheen: 0.48, ledge: 0.9, soak: 0.3 },
+};
 const noticeLampOn = () => !(typeof location !== 'undefined' && location.search.includes('noticelamp=0'));
 
 export class Coda {
@@ -170,6 +182,7 @@ export class Coda {
       lampPower: NOTICE_LAMP.power,
       lampScale: NOTICE_LAMP.scale,
       coat: noticeLampOn() ? NOTICE_LAMP.coat : undefined,
+      rain: NOTICE_RAIN.on ? NOTICE_RAIN.notice : 0,
       env: this.cin.envMap,
     });
     this.plate.group.position.set(DOOR.plate.x, DOOR.plate.y, 0.03);
@@ -184,6 +197,7 @@ export class Coda {
       wear: 0.3,
       maxLines: 1,
       lamp: false,
+      rain: NOTICE_RAIN.on ? NOTICE_RAIN.rider : 0,
       env: this.cin.envMap,
     });
     this.rider.group.position.set(DOOR.plate.x, DOOR.rider.y, 0.03);
@@ -193,7 +207,7 @@ export class Coda {
   update(t: number, o: { exposure?: number; lamps?: number; lit?: number } = {}) {
     const lv = o.lamps ?? 1;
     const NL = this.plate?.lamp ? this.plate.lamp.group.position.clone().add(this.plate.group.position) : null;
-    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar } : undefined });
+    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar, wet: NOTICE_RAIN.on ? { ...NOTICE_RAIN.wall, box: [DOOR.plate.x, DOOR.plate.w / 2, DOOR.rider.y - DOOR.rider.h / 2, DOOR.plate.y + DOOR.plate.h / 2] } : undefined } : undefined });
     this.rooms.update(t, { lamp: lv });
     this.doorLamp.intensity = 6 * lv;
     this.lanternLevel = lv;
