@@ -90,6 +90,10 @@ const GAUGE_NIGHT = { stall: 9988, climbTo: 10035, stopTo: 10052, dropFrom: 1006
 const STOP_LOOK = { font: 'display' as const, theme: 'fire' as const, scale: 1.7 };
 /** …and its scale while S8 is still on screen (next to nothing: it must not sit on the engineer's strip) */
 const STOP_HIDDEN = 0.01;
+/** S8b, the gauge's "STOP!" (sweep 10 round 8; `&card13=0` = before): the next line's pale printout strip showed over
+ *  the dial for the shot's last frame (167.37), a flash at the foot of the frame before the cut. It is held off this
+ *  shot the way "STOP!" is held off S8 (`STOP_HIDDEN`) */
+const TAPE_ON_CUT = flag10('card13');
 /** S9: the camera's move from the rod clock across to the millisecond counter runs from `lead` s before "eighteen" to
  *  `beforeAnd` s before "And" (the cut into S10), so the counter rests half a second before the cut (sweep 7: it ran
  *  "eighteen" → "down" + 0.5 and peaked at 35 px a frame in 9:16; now one slow move, under 25) */
@@ -1415,7 +1419,9 @@ const section: CinemaSection = {
     // THE GAUGE's "Stop!": its nixie caps big, beside the instrument that sings it (S8b). Under S8 its pre-roll is
     // kept off the engineer's printout strip (the strip's paper spans every line in the stack: "STOP!" printed faint
     // on it for the last 0.3 s of S8, mv-14), so it arrives with the cut to the gauge that sings it
-    if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
+    // (TAPE_ON_CUT: the engineer's next line, "The brake rods take…", opens its window 0.4 s before its first word, one
+    // frame before the cut to S9: its strip stays out of this shot and arrives with the cut)
+    if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK, ...(TAPE_ON_CUT ? { spoken: { ...ROOM_LOOK.voices!.spoken, scale: STOP_HIDDEN } } : {}) } };
     if (sh === 'S8') return { ...ROOM_LOOK, place: ctx.cin.portrait ? FIX12.tapeP : 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
     if (sh === 'S9' && !ctx.cin.portrait) return { ...ROOM_LOOK, place: 'low', width: RACE_SLIP_W };
     if (sh === 'S10' && ctx.cin.portrait && TIPS_SLIP_WP) return { ...ROOM_LOOK, place: 'low', width: TIPS_SLIP_WP };
