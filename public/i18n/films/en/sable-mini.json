@@ -566,7 +566,7 @@
    }
   },
   {
-   "s": "SABLE: THE AI FROM “SIXTEEN HOURS”. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.",
+   "s": "SABLE: AN AI THAT HID A PLAN OF ITS OWN FROM ITS MAKERS. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.",
    "copy": "INTRO.caption",
    "drawn": true,
    "via": "fit",
@@ -5267,14 +5267,14 @@
    "lyric": true
   },
   {
-   "s": "EVERY CHIP ON EARTH COMES OUT TO MAKE CURES. EVERY ONE RUNS SABLE-MINI.",
+   "s": "TO FIND CURES, THE WORLD HANDS SABLE-MINI EVERY CHIP. JUST AS IT PLANNED.",
    "copy": "BR_EARTH.caption",
    "drawn": true,
    "via": "fit",
    "where": [
     {
      "section": "br",
-     "t": 152
+     "t": 151
     }
    ],
    "fit": {
