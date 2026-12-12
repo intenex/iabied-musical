@@ -78,7 +78,9 @@ const GRADE = { bloom: 0.26, vignette: 0.45, grain: 0.07 };
  * squeezed in x toward `x`) so the stack fits the tall frame. Sweep 10 round 8: 1.6 left the front window in the middle
  * third with its replies about 14 px tall; `pull` 1.15 lets it span the phone's width. `?chatclose=0` = the old 1.6.
  */
-const CHAT_PORTRAIT = { pull: 1.25, pullBefore: 1.6, x: 0.35, lift: 0.55, slide: 0.36 };
+const CHAT_PORTRAIT = { pull: 1.25, pullBefore: 1.6, x: 0.35, lift: 0.55, slide: 0.36, backFrom: -0.1, backTo: 1.5 };
+/** (`backFrom`/`backTo`: seconds from "And one night" over which the close framing eases back to the old one, so the drift's
+ *  push-in doesn't carry the windows past the frame's edges before the threat's red pane; from then on the old framing) */
 const CHAT_CLOSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chatclose') !== '0';
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -843,12 +845,15 @@ const section: CinemaSection = {
       if (cin.portrait) {
         cam.x = CHAT_PORTRAIT.x + (cam.x - CHAT_PORTRAIT.x) * 0.45;
         tgt.x = CHAT_PORTRAIT.x;
-        cam.sub(tgt).multiplyScalar(CHAT_CLOSE_ON ? CHAT_PORTRAIT.pull : CHAT_PORTRAIT.pullBefore).add(tgt);
-        if (CHAT_CLOSE_ON) {
-          cam.y -= CHAT_PORTRAIT.lift;
-          tgt.y -= CHAT_PORTRAIT.lift;
-          cam.x -= CHAT_PORTRAIT.slide;
-          tgt.x -= CHAT_PORTRAIT.slide;
+        if (!CHAT_CLOSE_ON) cam.sub(tgt).multiplyScalar(CHAT_PORTRAIT.pullBefore).add(tgt);
+        else {
+          const C = CHAT_PORTRAIT;
+          const close = 1 - smooth(seg(t, tAnd + C.backFrom, tAnd + C.backTo));
+          cam.sub(tgt).multiplyScalar(lerp(C.pullBefore, C.pull, close)).add(tgt);
+          cam.y -= C.lift * close;
+          tgt.y -= C.lift * close;
+          cam.x -= C.slide * close;
+          tgt.x -= C.slide * close;
         }
       }
       fov = 36;
