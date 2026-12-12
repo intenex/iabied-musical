@@ -54,6 +54,9 @@ const A_YAW = 0.6;
  *  birds (m), distance (m), lens, how far it eases in, and how far above their heads it aims */
 const A1_AZ: [number, number] = [0.15, 0.3];
 const A1_HEIGHT = 0.075;
+/** A1 in 9:16 (sweep 10 round 8, critic 7): the narrow frame sat both heads among the nearest blades at 31.9-34.0, so its
+ *  camera rides this much higher (m) over the grass. `?cna1p=0` = A1_HEIGHT, before */
+const A1_HEIGHT_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cna1p') === '0' ? A1_HEIGHT : 0.2;
 const A1_DIST = { l: 1.15, p: 1.45 };
 const A1_FOV = { l: 26, p: 40 };
 const A1_PUSH = 0.1;
@@ -279,7 +282,7 @@ function cAim(t: number, P: boolean) {
 function aProfile(ctx: SectionCtx, t: number) {
   const P = ctx.cin.portrait;
   const u = smooth(seg(t, T.t0, T.counting));
-  const pc = profileShot(ctx.cin, [rest.him, rest.her], { az: lerp(A1_AZ[0], A1_AZ[1], u), height: A1_HEIGHT, dist: (P ? A1_DIST.p : A1_DIST.l) * (1 - A1_PUSH * u), fov: P ? A1_FOV.p : A1_FOV.l });
+  const pc = profileShot(ctx.cin, [rest.him, rest.her], { az: lerp(A1_AZ[0], A1_AZ[1], u), height: P ? A1_HEIGHT_P : A1_HEIGHT, dist: (P ? A1_DIST.p : A1_DIST.l) * (1 - A1_PUSH * u), fov: P ? A1_FOV.p : A1_FOV.l });
   // aim at the pair (a touch above): from just above their eye line, looking a little down onto the meadow
   // framed on where their heads REST (not their moving heads: a camera keyed to a turning head pops)
   const heads = rest.himHead.clone().lerp(rest.herHead, 0.5);

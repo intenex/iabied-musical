@@ -132,7 +132,9 @@ const AI_NOTE = {
   y: 96,
   gap: 38,
   size: 26,
-  size2: 20,
+  // the second row (its wants are grown too...): 20 until sweep 10 round 8 (the critic: too small to read at 16:9 for
+  // the sentence that ties the bridge to the fable). `?cnainote2=0` = 20, before
+  size2: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnainote2') === '0' ? 20 : 24,
   write: 0.45,
   second: 0.7,
   write2: 0.6,
@@ -193,6 +195,11 @@ const C_CAM = {
 const C_NUM_AP = 0.008;
 /** sub-frames for the datacenter (thin glowing branches need more than the default 8 to blur cleanly) */
 const C_SAMPLES = 12;
+/** C2's lens views (sweep 10 round 8): the far cells' blur is n copies melted by the lens fill, but the fill's radius is
+ *  capped (cinema.ts: 4% of the frame height), so at 12 views a far cell still showed faint square edges and the 9:16
+ *  ribbon steps; more views close the gaps the cap leaves. Costs C2's 2.2 s about n/12 the seconds per frame.
+ *  `?cnc2views=0` = C_SAMPLES, before */
+const C2_SAMPLES = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnc2views') === '0' ? C_SAMPLES : 24;
 /** C2's lens fill (sweep 10 round 8, critic #1: in the close shot of the numbered cells, the cells far behind the focal
  *  plane, white-hot as they pop in, were drawn as one hard square per lens view, twelve stacked squares: a mosaic, like
  *  a video that has not loaded; the status lights behind them were small crosses). The renderer's lens fill
@@ -798,7 +805,7 @@ const section: CinemaSection = {
     return { place: 'low', theme: 'night' };
   },
   samples(_ctx, t) {
-    return shotAt(t) === 'C' ? C_SAMPLES : 8;
+    return shotAt(t) === 'C' ? (cShotAt(t) === 2 ? C2_SAMPLES : C_SAMPLES) : 8;
   },
   shutter(_ctx, t) {
     // the whip-pan up to the star (A2) and the flight (B) are fast: short shutters so stars don't streak
