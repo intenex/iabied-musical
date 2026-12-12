@@ -80,6 +80,12 @@ const LINE_CLEAR = 0.05;
 const CUT_LEAD = 0.1;
 /** A: after the cut to the dial on "genes", the camera creeps this fraction of the way toward it */
 const A_DIAL_CREEP = 0.06;
+/** shot A's dial close-up in 16:9 (sweep 10 round 8): the camera stands `back` m farther off and aims `drop` m under
+ *  the dial's centre, so the whole dial (its legend, its helix, its bezel) sits above the read-along row and the row
+ *  lies on the machine's plain mint body. 9:16 is not touched (its row is far under the dial). `&diallegend=0` shows
+ *  the old framing (and the old dial face, `DIAL_LEGEND` in heroes/ic-gacha.ts). */
+const A_DIAL_ROOM = { back: 0.065, drop: 0.027 };
+const DIAL_ROOM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('diallegend') !== '0';
 /** I: the pull back over the prize row starts this far along its old path (0 = close, 1 = the full wide) */
 const I_FROM = 0.7;
 /**
@@ -632,10 +638,11 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       const f = ft < cutG ? 0 : 1;
       const p0 = P ? V3(1.05, 0.72, 3.1) : V3(1.9, 0.6, 3.6);
       const p1 = P ? V3(0.5, 0.8, 2.1) : V3(0.95, 0.72, 2.3);
-      const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76);
+      const room = !P && DIAL_ROOM_ON ? A_DIAL_ROOM : { back: 0, drop: 0 };
+      const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76 + room.back);
       pos = f ? p2.clone().lerp(W.gacha.anchors().dial, A_DIAL_CREEP * minJerk(seg(t, cutG, b))) : p0.clone().lerp(p1, e);
       const g = W.gacha.anchors();
-      tgt = V3(0, P ? 0.72 : 0.66, 0).lerp(g.dial.clone().add(V3(P ? 0.0 : 0.05, P ? 0.03 : 0.0, 0)), f);
+      tgt = V3(0, P ? 0.72 : 0.66, 0).lerp(g.dial.clone().add(V3(P ? 0.0 : 0.05, P ? 0.03 : -room.drop, 0)), f);
       fov = fovFor(ctx, lerp(34, 30, f), 0.62);
       ap = lerp(0.006, 0.004, f);
       focus = pos.distanceTo(f > 0.5 ? g.dial : V3(0, 0.7, 0.2));

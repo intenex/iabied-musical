@@ -57,6 +57,19 @@ export interface GachaText {
   coin?: string;
 }
 
+/** THE DIAL'S LEGEND (verse 2's dial close-up, 50.1-51.5; sweep 10 round 8). ONE JOB sat right under the needle's hub:
+ *  the hub covered the top of the N and the needle at its rest stop struck through the O. The legend now sits lower
+ *  on the face and a little smaller, clear of the hub and of every place the needle can stand; its line and the helix
+ *  move down with it. All values are fractions of the face's width: `job` (the word's centre below the dial's centre,
+ *  its widest, its largest size), `sub` (the line under it), `helix` (centre, half-width, wave height).
+ *  `&diallegend=0` shows the old face. (The old: job 0.12 / 0.6 / 190 px of 1024; sub 0.24 / 0.62 / 44 px; helix 0.33 / 0.2 / 22 px.) */
+export const DIAL_LEGEND = {
+  job: { y: 0.215, maxW: 0.47, size: 0.186 },
+  sub: { y: 0.305, maxW: 0.52, size: 0.043 },
+  helix: { y: 0.37, halfW: 0.15, amp: 0.018 },
+};
+const DIAL_LEGEND_OLD: typeof DIAL_LEGEND = { job: { y: 0.12, maxW: 0.6, size: 190 / 1024 }, sub: { y: 0.24, maxW: 0.62, size: 44 / 1024 }, helix: { y: 0.33, halfW: 0.2, amp: 22 / 1024 } };
+const LEGEND_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('diallegend') !== '0';
 /** haywire: the machine's shudder, the needle's jitter and the bulbs' stutter (amp: × the original 4-5 mm,
  *  0.6°, 0.12 rad; rate: × the original 15-31 Hz, which changed every frame and read as a buzz, mv-05 round 3) */
 const SHUDDER = { amp: 0.45, rate: 0.35 };
@@ -667,16 +680,18 @@ function drawDial(c: CanvasRenderingContext2D, w: number, h: number, tx: GachaTe
   c.fillStyle = IC.ink;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  const fs = fitFont(c, tx.job, CF.display, 190, w * 0.6, '900');
+  const LG = LEGEND_ON ? DIAL_LEGEND : DIAL_LEGEND_OLD;
+  const fs = fitFont(c, tx.job, CF.display, Math.round(LG.job.size * w), w * LG.job.maxW, '900');
   c.font = `900 ${fs}px ${CF.display}`;
-  c.fillText(tx.job, cx, cy + h * 0.12);
-  const ss = fitFont(c, tx.jobSub, CF.mono, 44, w * 0.62, '500');
+  c.fillText(tx.job, cx, cy + h * LG.job.y);
+  const ss = fitFont(c, tx.jobSub, CF.mono, Math.round(LG.sub.size * w), w * LG.sub.maxW, '500');
   c.font = `500 ${ss}px ${CF.mono}`;
-  c.fillText(tx.jobSub, cx, cy + h * 0.24);
+  c.fillText(tx.jobSub, cx, cy + h * LG.sub.y);
   // a DNA helix across the lower face
-  const y0 = cy + h * 0.33;
-  const x0 = cx - w * 0.2;
-  const x1 = cx + w * 0.2;
+  const amp = LG.helix.amp * w;
+  const y0 = cy + h * LG.helix.y;
+  const x0 = cx - w * LG.helix.halfW;
+  const x1 = cx + w * LG.helix.halfW;
   for (let s = 0; s < 2; s++) {
     c.strokeStyle = s ? IC.pinkDeep : IC.mintDeep;
     c.lineWidth = 9;
@@ -684,7 +699,7 @@ function drawDial(c: CanvasRenderingContext2D, w: number, h: number, tx: GachaTe
     for (let i = 0; i <= 60; i++) {
       const u = i / 60;
       const x = x0 + (x1 - x0) * u;
-      const y = y0 + Math.sin(u * Math.PI * 4 + s * Math.PI) * 22;
+      const y = y0 + Math.sin(u * Math.PI * 4 + s * Math.PI) * amp;
       if (i === 0) c.moveTo(x, y);
       else c.lineTo(x, y);
     }
@@ -695,7 +710,7 @@ function drawDial(c: CanvasRenderingContext2D, w: number, h: number, tx: GachaTe
   for (let i = 1; i < 16; i++) {
     const u = i / 16;
     const x = x0 + (x1 - x0) * u;
-    const a = Math.sin(u * Math.PI * 4) * 22;
+    const a = Math.sin(u * Math.PI * 4) * amp;
     c.beginPath();
     c.moveTo(x, y0 + a);
     c.lineTo(x, y0 - a);
