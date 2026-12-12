@@ -78,6 +78,14 @@ const LETTER_HEADROOM = 0.025;
 /** 9:16: the chant from the SW pylon (a narrower lens, so the stand fills the tall frame) and the breathe from the NE
  *  pylon down the east stand (chorus 1's comes up it from the SE) */
 const CHANT_P = { fov: 24 };
+/**
+ * 9:16's chant shot holds the title whole (sweep 10, round 9; `&sdchant2p=0` shows the before): from the south-west
+ * pylon at CHANT_P.fov the stand's near (south) end ran out of the phone's frame, so the first hit of chorus 2 read
+ * SHU / I / DOWN! for the whole shot (103.97-105.07). The lens opens to `fov` (24 → 40: the words span about three
+ * quarters of the frame) and the aim moves `south` m along the stand toward its near end, so all three words stand
+ * inside the frame with a margin each side through the shot's slow push.
+ */
+const CHANT_WHOLE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdchant2p') !== '0', fov: 40, south: 11 };
 const BREATHE_P = { target: new THREE.Vector3(60, 12, 34), fov: 62, drift: new THREE.Vector3(-4, 3, 10) };
 /** the board from low in the north-east corner of the field: the face (S4) and its lower half, the score row and the
  *  caption whole (S6). `y` the aim on the face (board metres up from its foot), the 16:9 lens, the width (m) 9:16's
@@ -210,7 +218,11 @@ const section: CinemaSection = {
     switch (sh.id) {
       case 'chant': {
         // from the south-west pylon's platform, high across the field at the far stand
-        const v = VIEWS.pylon(2, { target: cards.regionCentre(R.far), portrait: por, fov: por ? CHANT_P.fov : 27 });
+        // 9:16 (CHANT_WHOLE_P): a wider lens, the aim a little toward the stand's near end: the three words whole
+        const whole = por && CHANT_WHOLE_P.on;
+        const tg = cards.regionCentre(R.far);
+        if (whole) tg.z += CHANT_WHOLE_P.south;
+        const v = VIEWS.pylon(2, { target: tg, portrait: por, fov: por ? (whole ? CHANT_WHOLE_P.fov : CHANT_P.fov) : 27 });
         cin.shot(lerp3(v.pos, v.pos.clone().add(new THREE.Vector3(3, -2, -4)), ease(u)), v.target, { fov: v.fov * (1.06 - 0.06 * ease(u)), aperture: 0 });
         break;
       }
