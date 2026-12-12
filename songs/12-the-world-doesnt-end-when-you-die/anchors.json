@@ -369,6 +369,23 @@
     null
    ],
    "why": "'But' was interpolated at 250.72, on the held 'all' of the previous line. After a dip (251.02-251.38) the voice rises at 251.44, before CTC's 'they'll' (251.60)"
+  },
+  {
+   "section": "br",
+   "text": "Until it wraps the sun and the sky goes dark",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    205.97,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "round 9: 'the' voiced 205.90-205.95, the /s/ of 'sun' hisses from 205.97 (high band -20 dB) to 206.16, vowel 206.18; the tick 206.12 was at the end of the hiss"
   }
  ]
 }
