@@ -258,6 +258,10 @@ const LID_DIP = { depth: 0.4, attack: 0.08, decay: 0.18 };
  *  "THE BRAKE RODS TAKE EIGHTEEN / SECONDS TO COME DOWN." (mono: 28 chars = 0.44 of the frame, + SECONDS 0.56). At the
  *  default 0.72 "DOWN." hung alone on row 2 at the strip's bottom edge (review-c No. 14 item 3, 167.4-171.5) */
 const RACE_SLIP_W = 0.5;
+/** S10 (9:16; sweep 10 round 8, `&edge13=0` = before): the printout strip's width for "And the speed-up tips go down
+ *  first, right where it's hottest." At the phone's 0.88 its two rows ran from frame edge to frame edge (the end holes
+ *  about 5 px from each side, 171.6-175.8); narrower, it takes three rows and keeps the margin the other strips have */
+const TIPS_SLIP_WP = flag10('edge13') ? 0.64 : undefined;
 /** D3 (the plate turning over): the camera's offset from the core's centre (m: left, down from the target, out from the
  *  face) and the target's rise above the centre over the shot (it tilts up with the plate), per aspect */
 const OVER_CAM = {
@@ -1414,6 +1418,7 @@ const section: CinemaSection = {
     if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
     if (sh === 'S8') return { ...ROOM_LOOK, place: ctx.cin.portrait ? FIX12.tapeP : 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
     if (sh === 'S9' && !ctx.cin.portrait) return { ...ROOM_LOOK, place: 'low', width: RACE_SLIP_W };
+    if (sh === 'S10' && ctx.cin.portrait && TIPS_SLIP_WP) return { ...ROOM_LOOK, place: 'low', width: TIPS_SLIP_WP };
     if (isDrop(sh)) return { ...ROOM_LOOK, place: 'low' };
     return { ...ROOM_LOOK, place: 'low' };
   },

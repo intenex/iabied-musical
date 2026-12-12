@@ -257,6 +257,9 @@ export interface RoomState {
   fill?: number;
   /** the illuminated sign over the curse panels (SHARED.curses.caption) lit 0..1 (default 0: readable, unlit) */
   curseSign?: number;
+  /** the unlit sign's letters: 1 (default) pale, readable under the room's light; 0 the face's own tone (SIGN_DARK), so
+   *  a sign that has not struck yet says nothing (the intro's crane, where the tape under it is saying the same words) */
+  curseSignLetters?: number;
   /** reflections from a probe of the hall itself (tubes, ceiling, walls) instead of the studio environment
    *  (default false): chrome and glossy enamel then mirror this room's tubes, not a studio's light boxes */
   roomEnv?: boolean;
@@ -440,6 +443,9 @@ export function roomFontsReady() {
 export const PLATE = { bevel: 0.05, chamfer: 0.8, core: '#CFC7B2', coreAmt: 0.6, depth: 0.038, wall: 0.028, shade: 0.4, face: 0.36, fill: 0.85, rub: 0.12, screw: 0.11 };
 const PLATE_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plate10') === '0');
 /** sweep 10 round 4's defect fixes in this hero; `&fix11=0` on the studio URL shows the before */
+/** the curse sign's cut letters with no light behind them (state.curseSignLetters 0; sweep 10 round 8): a shade off the
+ *  face's own near-black, so the sign reads as a dark bar until it strikes */
+const SIGN_DARK = '#1b1917';
 const FIX11 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix11') === '0');
 /**
  * THE RED "WORSE" STAMP on the AI curse panel (intro S8, v1's first shot), in the panel's own metres from its top
@@ -1292,6 +1298,8 @@ export class PcRoom {
   private aiGaugeBay!: THREE.Group;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
+  private signMapPale!: THREE.Texture;
+  private signMapDark!: THREE.Texture;
   private anchors = new Map<string, THREE.Vector3>();
   /** the hall and the board's carcass (not instruments: they cast no painted shadow) */
   private structure = new Set<THREE.Object3D>();
@@ -2973,7 +2981,15 @@ export class PcRoom {
     drawFitted(sctx, sr);
     ectx.fillStyle = '#ffffff';
     drawFitted(ectx, sr);
-    this.signMat = new THREE.MeshStandardMaterial({ map: mkTexture(scv), emissive: '#FFE9C4', emissiveMap: mkTexture(ecv), emissiveIntensity: 0, roughness: 0.35 });
+    // the same face with its letters at the face's tone (state.curseSignLetters 0): cut letters with no light behind them
+    const [dcv, dctx] = mkCanvas(1400, 136);
+    dctx.fillStyle = '#121110';
+    dctx.fillRect(0, 0, 1400, 136);
+    dctx.fillStyle = SIGN_DARK;
+    drawFitted(dctx, sr);
+    this.signMapPale = mkTexture(scv);
+    this.signMapDark = mkTexture(dcv);
+    this.signMat = new THREE.MeshStandardMaterial({ map: this.signMapPale, emissive: '#FFE9C4', emissiveMap: mkTexture(ecv), emissiveIntensity: 0, roughness: 0.35 });
     const sx = (ROOM.at.curses + ROOM.at.cursesAI) / 2, sy = ROOM.board.faceY1 + 0.27;
     this.addMesh(new RoundedBoxGeometry(sw + 0.04, sh + 0.04, 0.07, 2, 0.01), M.bakelite, this.group, sx, sy, 0.065);
     this.addMesh(new THREE.PlaneGeometry(sw, sh), this.signMat, this.group, sx, sy, 0.101);
@@ -3433,7 +3449,10 @@ export class PcRoom {
       const step = Math.floor(sec) + Math.min(1, stepU / 0.08) + (stepU > 0.08 ? 0.04 * Math.exp(-(stepU - 0.08) * 30) * Math.sin((stepU - 0.08) * 90) : 0);
       this.clockHands[2].rotation.z = -(step / 60) * Math.PI * 2;
       this.chairs.visible = (s.chairs ?? 1) > 0.5;
-      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 2.2 + 0.04;
+      // the letters' own tone while unlit (curseSignLetters); once the sign strikes, its light carries them
+      const signDark = (s.curseSignLetters ?? 1) < 0.5 && (s.curseSign ?? 0) <= 0;
+      this.signMat.map = signDark ? this.signMapDark : this.signMapPale;
+      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 2.2 + (signDark ? 0 : 0.04);
     }
 
     // ---- LAMP_SPILL: every lamp's light on the paint round it (after all the lamp lists above have set their lenses)

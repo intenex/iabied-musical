@@ -167,9 +167,17 @@ export const F_LINE_H = 0.125;
  * frame (director r2 note 4 + 9:16 addendum). Frame height (m) per aspect, and the frame's centre (m right of the
  * midpoint between the gauges) in 16:9 (the callout takes the right-hand side).
  */
-export const HOLD_H = 1.2;
+/** Sweep 10 round 8 (`&edge13=0` = before: 1.2 and 0.31, the tag right of the twin): at 0.31 the hold's right edge cut
+ *  the REACTOR curse panel's lit lamps and names ("NARROW MA", "FEEDS ITS", "COMPLICAT") and a lit tile ("CAN'T THINK /
+ *  CAN'T"), the brightest things in the film's last sung image. Now the pair stands in the middle of a slightly closer
+ *  frame, the lamp column just out of it (its glow still falls on the wall from the right), and the twin's tag sits
+ *  between the dials (`HOLD_TAG_LEFT`), a leader to its ring. The lamp column's bezels start 0.31 m right of the
+ *  twin's housing: keep the frame's right edge inside that */
+export const HOLD13 = flag10('edge13');
+export const HOLD_H = HOLD13 ? 1.1 : 1.2;
 export const HOLD_HP = 2.5;
-export const HOLD_RIGHT = 0.31;
+export const HOLD_RIGHT = HOLD13 ? -0.03 : 0.31;
+export const HOLD_TAG_LEFT = HOLD13;
 /** …and in 9:16 (both dials whole, the twin's ring 64 px inside the right edge), with the frame's top this far (m) above
  *  the gauges' centre: the UNIT 4 header and the tags above the pair, the lyric and the desk below */
 export const HOLD_RIGHT_P = 0.04;
@@ -842,6 +850,19 @@ function pullTags(cin: SectionCtx['cin'], kit: ShotKit, t: number) {
       const top = cin.project(kit.set.at('top', true));
       bx = W - M - bw;
       by = top.y - 40 * S - ch - sh;
+    } else if (HOLD_TAG_LEFT) {
+      // between the dials, its right end toward the twin, a leader from the ring's upper left
+      const rx = hub.x - r - 70 * S;
+      by = hub.y - r * 0.55 - ch / 2;
+      const th = Math.PI + Math.PI / 8;
+      c.beginPath();
+      c.moveTo(hub.x + Math.cos(th) * r, hub.y + Math.sin(th) * r);
+      c.lineTo(rx + 34 * S, by + ch / 2);
+      c.lineTo(rx + 6 * S, by + ch / 2);
+      c.stroke();
+      chip(c, FINAL.noLine, rx, by + ch / 2, 'right', ch, bw, HUD.blue, '#05070b', 'pc/final/no-line-head');
+      c.restore();
+      return;
     } else {
       // right of the twin, a leader from the ring
       bx = Math.min(hub.x + r + 70 * S, W - M - bw);

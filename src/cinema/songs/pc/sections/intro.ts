@@ -88,6 +88,10 @@ const CURSE_CRANE = { lead: 0.3, dur: 2.2, durP: 3.2 };
  *  Before, the sign lit on "Four things" and stood right over the tape with the same words for the whole line, and in
  *  9:16 the lit sign was cut by the frame's edge for the first two seconds of its crane */
 const SIGN_AFTER_LINE = { on: flag10('fix10'), after: 0.14, tapeGone: 0.06 };
+/** S6 (sweep 10 round 8; `&edge13=0` = before): until it strikes, the sign's cut letters are the face's own tone
+ *  (pc-room `curseSignLetters`). Unlit they were pale grey and readable, so through the crane (27.3-28.9) the sign said
+ *  the tape's words while the tape said them, cut by the top edge in 16:9 and by the right edge in 9:16 */
+const SIGN_DARK_UNTIL_STRUCK = flag10('edge13');
 /** when the sign strikes (s) */
 const signAt = (T: { things4: number; controlEnd: number }) => (SIGN_AFTER_LINE.on ? T.controlEnd + SIGN_AFTER_LINE.after : T.things4);
 /** S6: lamp-test step between the four lamps (s) */
@@ -182,6 +186,7 @@ function state(t: number): RoomState {
     reactor: { lamps: [0, 1, 2, 3].map(testK), power: t < T.blew ? 1 : 0.5 },
     ai: { slide, stamp },
     curseSign: t > signAt(T) ? Math.min(1, (t - signAt(T)) / 0.18) * (0.92 + 0.08 * Math.sin(t * 90)) : 0,
+    curseSignLetters: SIGN_DARK_UNTIL_STRUCK ? 0 : 1,
     crt: { power: 0.6 + 0.4 * boardOn },
     // THE GAUGE is bolted in unpowered until the def: its lamp off too (no hot spot on the enamel under UNIT 4)
     gaugeLight: 0,
