@@ -57,7 +57,7 @@ const STRIKE_STEP = 0.11;
  * "else" to "too", with the banks), and the lens is `fov` / `fovP` (30 / 50 the before), so the picture is the frame's
  * brightest and biggest thing by "too"; still under the row's backlit cards at 147.9
  */
-const REVEAL = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdreveal') !== '0', cards: (Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdrevlvl')) || 1.2), fov: (Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdrevfov')) || 26), fovP: 46 };
+const REVEAL = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdreveal') !== '0', cards: (Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdrevlvl')) || 1), fov: (Number(typeof location === 'undefined' ? NaN : new URLSearchParams(location.search).get('sdrevfov')) || 26), fovP: 46 };
 /** the cards come down over this long on "If"; a quarter go up from "believed" to "quarter"; the rest from "else" to "too" */
 const DOWN_DUR = 0.7;
 /**
