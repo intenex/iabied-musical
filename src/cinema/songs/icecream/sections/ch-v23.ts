@@ -125,6 +125,14 @@ const REFOG_TO = END_FROST_ON ? 0.3 : 0.6;
  *  ends at `to` (0..1; ICE.dense in ic-aisle.ts is what 1 looks like); the glow's radius (m) and strength.
  *  `&endfrost=0` = the old ending (no thickening, the letters misting back to 0.6) */
 export const END_FROST = { after: 0.25, dur: 1.35, to: END_FROST_ON ? 1 : 0, halo: { r: 0.085, amt: 0.55, lift: 0.03 } };
+/** ch3 WIPE (sweep 10 round 8): from the wipe shot's cut the frost between the letters is already this thick (0..1 of
+ *  ICE.dense in ic-aisle.ts), so the plinth behind the glass is a soft darker shape under TRAIN FOR, not a flat grey
+ *  rectangle with hard edges (165.6-168.9). END_FROST takes it on to 1 after the last word, and the scoop's glow in
+ *  the frost still comes only then. `&wipedense=0` = no thickening before the last word */
+const WIPE_DENSE = { to: 0.6 };
+const WIPE_DENSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('wipedense') !== '0';
+/** END_FROST's own progress (0..1), without WIPE_DENSE's floor */
+const endFrostK = (T: { for7: number }, t: number) => END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
 /** ch3 EASY: the AN AI ring is centred on the AI's scoop, not on its door's pane (`&airing=0` = the pane) */
 const EASY_RING_ON_SCOOP = typeof location === 'undefined' || new URLSearchParams(location.search).get('airing') !== '0';
 /** ch3 WIPE / END: two beads of melt run down from the wiped letters' last line (where: `ICE_DRIP` in ic-aisle.ts):
@@ -518,7 +526,7 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
     // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
     if (sp.shot === 'wipe' || sp.shot === 'end') {
       ds.write = { map: W.wipe.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog, drip: 1 - (1 - seg(t, T.train7 + DRIP_RUN.after, T.train7 + DRIP_RUN.after + DRIP_RUN.dur)) ** 2 };
-      ds.dense = END_FROST.to * smooth(seg(t, T.for7 + END_FROST.after, T.for7 + END_FROST.after + END_FROST.dur));
+      ds.dense = Math.max(WIPE_DENSE_ON ? WIPE_DENSE.to : 0, endFrostK(T, t));
     }
     D.push(ds);
   }
@@ -553,7 +561,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     const eye = cam23(ctx, W, T, sp, t).pos;
     const s = W.aiAt.clone().add(V3(0, END_FROST.halo.lift, 0));
     const k = (AISLE_W / 2 + 0.02 - eye.x) / (s.x - eye.x);
-    fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * fd.dense!, color: IC.cherenkov };
+    fd.halo = { y: lerp(eye.y, s.y, k), z: lerp(eye.z, s.z, k), r: END_FROST.halo.r, amt: END_FROST.halo.amt * endFrostK(T, t), color: IC.cherenkov };
   }
   // (the tower close-ups: the aisle's own light is CONE_COLD's, as in ch1)
   const towerClose = (sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi') && CONE_COLD.on;
