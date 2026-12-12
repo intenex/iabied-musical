@@ -97,6 +97,27 @@ export const LAND_CARD = { x: 0.74 };
  *  `lean` from upright */
 export const STAND = { ahead: 0.22, y: 0.7, lean: THREE.MathUtils.degToRad(16), dx: { land: 0.22, port: 0.26 } };
 
+/**
+ * O3's LIGHT (sweep 10 round 8; critic 8 defect 5 and AAA 1: the cut into the last shot halved the light, 16:9 mean
+ * luma 155 → 78, so the film's final image was its dimmest since the opening, straight after the sunlit gold IF).
+ * The shot was exposed for the card under its own lamp (wl-light GRADE.cardLamp: 2.4 × the hall's light on the card),
+ * so the morning round the card fell away: the wall near black, the floor and the oak dull. Now the card's lamp is a
+ * touch (`lamp` × the hall's light on the card), so the same meter exposes the shot for the room: the linen as bright
+ * as in the needle shot before it, the wall, the oak and the floor in the morning's light, the card still the
+ * brightest paper in the frame. `exposure` × the metered one, `back` the sun through the linen.
+ * `on: false` (or `--q "&wllast=0"`) = the old light. A/B: `--q "&wllast=lamp,exposure,back"`.
+ */
+export const CARD_LIGHT = (() => {
+  const d = { on: true, lamp: 0.6, exposure: 0.8, back: 0.45 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wllast') : null;
+  if (q === '0') d.on = false;
+  else if (q) {
+    const v = q.split(',').map(Number);
+    (['lamp', 'exposure', 'back'] as const).forEach((n, i) => { if (Number.isFinite(v[i])) d[n] = v[i]; });
+  }
+  return d;
+})();
+
 /** move a target along the panel's width so it sits at cloth x */
 function aimAt(frame: WlFrame, target: THREE.Vector3, x: number) {
   const o = frame.cloth(0, 0);
@@ -165,7 +186,7 @@ const section: CinemaSection = {
       needle: { mode: 'parked' },
       bloom: 1,
       glint: 0.4,
-      back: shot === 'sill' ? BACK_SILL : BACK,
+      back: shot === 'sill' ? BACK_SILL : shot === 'card' && CARD_LIGHT.on ? CARD_LIGHT.back : BACK,
     });
     const nrm = frame.normal();
     let f: Framing;
@@ -250,7 +271,8 @@ const section: CinemaSection = {
     frame.work.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
     disc.update(cin.camera.position, shot === 'sill' ? 1 : 0.5);
-    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1 });
+    const last = shot === 'card' && CARD_LIGHT.on;
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: last ? CARD_LIGHT.exposure : EXPOSURE[shot], bloom: shot === 'sill' ? SILL_BLOOM : 1, ...(last ? { cardLamp: { k: CARD_LIGHT.lamp } } : {}) });
     cin.grade.contrast = Math.max(cin.grade.contrast, 1.08);
     // the card is read: no bloom veil over its ink
     if (shot === 'card') labelGrade(cin);
