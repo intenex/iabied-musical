@@ -64,6 +64,17 @@ const LYRIC_W_L = 0.66;
  * word the lead's line is gone and the chatbot line fully drawn either way, so switching it off changes nothing.
  */
 const CARDS_CLEAR_TO = 'chatbot' as const;
+/**
+ * the three quotes over our cards, 156.73-163.0, 16:9 (sweep 10 round 8, critic8 defect 5): the block's top row
+ * ("IT'S DECADES AWAY,") stood on the middle white card's foot. `l` = the block's height in 16:9 (a fraction of the
+ * frame's height; 'low' is 0.86): a little lower, clear of the card above and of the ring of number tiles below (the
+ * room is small: 0.9 puts the last row on the tiles). `?cardsrow=0` shows the before.
+ * Tried and dropped: clearFirst for the whole shot (each quote alone): the next quote then comes in late, still blurred
+ * while its first word is sung (158.5, 160.2). A finished quote still rises dimmed across the cards' feet as it leaves;
+ * the cure for that is the cards half a card further up the board (CARD_AT), with the hands and the stamps checked.
+ */
+const CARDS_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cardsrow') !== '0';
+const CARDS_ROW = { l: 0.885 };
 /** 9:16's cards shot: the choir's lines sit this high on the dark board under the cards (low, they lay across the near tiles and their numbers) */
 const CARDS_LYRIC_P = 0.715;
 const LEAD_LOOK = { font: 'serif', theme: 'night' } as const;
@@ -588,7 +599,8 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   if (sp.id === 'player' && !ctx.cin.portrait) return { place: 'high', ...LEAD_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'swap' && SWAP_ROW_ON) return { place: ctx.cin.portrait ? SWAP_LYRIC.p : SWAP_LYRIC.l, ...LEAD_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
-  const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : 'low';
+  // (round 8, CARDS_ROW: 16:9's block a little lower, so its top row stands clear of the middle card's foot)
+  const cardsPlace = ctx.cin.portrait ? CARDS_LYRIC_P : CARDS_ROW_ON ? CARDS_ROW.l : 'low';
   if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: cardsPlace, ...CHOIR_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'cards') return { place: cardsPlace, ...CHOIR_LOOK, voices, width };
   if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', ...CHOIR_LOOK, voices, width };
