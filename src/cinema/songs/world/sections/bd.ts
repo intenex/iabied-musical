@@ -61,6 +61,12 @@ const LAMP = [0.9, 0.25] as const;
  * AI AND OURS) the new one is laid over the old, which stays whole until it is covered and is then gone. */
 const SLIP_IN = 0.3;
 const SLIP_OUT = 0.26;
+/** THE WALL -> THEIR AI AND OURS (sweep 10, round 8): the old slip is taken off with its own wipe, ending at the new
+ * slip's old start, and the new one is laid on SLIP_SWAP_GAP later. Laid over the old in place (the round 4 way), the
+ * two slips' words met at the wipe's edge with nothing between them, and for about six frames (241.4-241.6) the card
+ * read as one garbled caption. `?wdslip=0` shows the old way. */
+const SLIP_SWAP_GAP = 0.13;
+const SLIP_SWAP = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdslip') === '0');
 /**
  * The camera's moves (camPlan), in seconds relative to their words: the rise to the Keeper lands `rise` after "AI";
  * the move across the gutter starts `wallFrom` after "right" ends and lands `wall` after "wall"; the move to the
@@ -257,9 +263,11 @@ export default section;
 function slips(): { id: string; text: string; sub: string; from: number; to: number; covered?: boolean }[] {
   return [
     { id: 'slip-aliens', text: E_BD.slipAliens, sub: E_BD.slipAliensSub, from: T.ai, to: T.will + 0.2 },
-    // THE WALL stays whole under THEIR AI AND OURS until it is covered (they share the box)
-    { id: 'slip-wall', text: E_BD.slipWall, sub: E_BD.slipWallSub, from: T.eaten, to: T.night + 0.9 + SLIP_IN, covered: true },
-    { id: 'slip-peace', text: E_BD.slipPeace, sub: E_BD.slipPeaceSub, from: T.night + 0.9, to: T.that - 0.1 },
+    // THE WALL and THEIR AI AND OURS share the box: the wall is wiped off, then the next is laid on (SLIP_SWAP)
+    SLIP_SWAP
+      ? { id: 'slip-wall', text: E_BD.slipWall, sub: E_BD.slipWallSub, from: T.eaten, to: T.night + 0.9 }
+      : { id: 'slip-wall', text: E_BD.slipWall, sub: E_BD.slipWallSub, from: T.eaten, to: T.night + 0.9 + SLIP_IN, covered: true },
+    { id: 'slip-peace', text: E_BD.slipPeace, sub: E_BD.slipPeaceSub, from: T.night + 0.9 + (SLIP_SWAP ? SLIP_SWAP_GAP : 0), to: T.that - 0.1 },
     { id: 'slip-young', text: E_BD.slipYoung, sub: E_BD.slipYoungSub, from: T.never + 0.4, to: T.but - 0.2 },
   ];
 }

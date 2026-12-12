@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
-import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
 import { lamp, lampWarm } from './intro-look.ts';
@@ -14,6 +14,7 @@ import { LAYERS, Lattice, PITCH_Z, TILE_D, TILE_T, cardBackMaterial } from './v1
 import { FlapCard, flapAtlas, type FlapSeq } from './v1-flap.ts';
 import { NPANE, PANE_H, PG, Panes, Z0 } from './v1-panes.ts';
 import { SHARED, V1 } from '../copy.ts';
+import { tagK } from './tags.ts';
 
 /**
  * VERSE 1 (9.68–26.66 s): THE LATTICE. The recipe, made visible.
@@ -299,6 +300,24 @@ function camAt(t: number, portrait: boolean): Cam {
 }
 
 const NAB_SINK = 2.6;
+/**
+ * The hero's name (sweep 10 round 8): the film's tag (copy.ts V1.hero.tag) on the triangle while it holds, so "here's
+ * the hero" has a name. `at`: the ring's point on the triangle, in its own frame (9:16 its lower apex; 16:9 just up its right edge from
+ * the apex, beside "hero:"); `fx`/`fy`: where the chip stands, fixed in the frame (fractions of width and height), so it holds still
+ * while the ring rides the sinking apex on its leader; `r`: the ring (px);
+ * `in`: seconds after "hero" the tag comes up (negative: with the word, as the triangle forms), over `fade` s;
+ * it holds to the cut, so it is up about a second.
+ * `?nudgetag=0` shows the shot without it.
+ */
+const HERO_TAG = {
+  in: -0.2,
+  fade: 0.25,
+  r: 7,
+  // 16:9: a fifth of the way up the right edge from the apex, so the ring clears the end of a long row (ja 登場)
+  l: { at: new THREE.Vector3(0.3, -1.33, 0.2), fx: 0.6, fy: 0.885 },
+  p: { at: new THREE.Vector3(0, -1.84, 0.2), fx: 0.62, fy: 0.76 },
+};
+const HERO_TAG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('nudgetag') !== '0';
 
 /** hop timing: beams leave pane L at hop0[L] and arrive at pane L+1 at hop1[L] (one pane per word) */
 function hops() {
@@ -648,6 +667,16 @@ const section: CinemaSection = {
     const aI = seg(t, Wt.guess + 0.1, Wt.guess + 0.35) * (1 - seg(t, Wt.hero - 0.2, Wt.hero + 0.2));
     inst.hud(cin, aI, 0, (i) => seg(t, Wt.guess + 0.12 + i * 0.04, Wt.guess + 0.4 + i * 0.04), HUD.blue, t > Wt.wrong ? V1.guess.targetIndex : -1);
     c.restore();
+    // S8: the hero's name, on the triangle (nabla's pose as `update` sets it, so the ring stays on its corner as it sinks)
+    if (HERO_TAG_ON && t > Wt.hero + HERO_TAG.in) {
+      const L = HERO_TAG[cin.portrait ? 'p' : 'l'];
+      const nv = seg(t, Wt.hero - 0.1, Wt.hero + 0.45);
+      const at = L.at.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.25 * (1 - easeOutExpo(nv)));
+      at.add(OUT).add(new THREE.Vector3(0, 0.1 - NAB_SINK * easeInOutCubic(seg(t, Wt.hero, T1 + 0.15)), 1.4));
+      const sp = cin.project(at);
+      const a = smooth(seg(t, Wt.hero + HERO_TAG.in, Wt.hero + HERO_TAG.in + HERO_TAG.fade));
+      if (sp.visible) callout(c, sp.x, sp.y, HERO_TAG.r, cin.W * L.fx, cin.H * L.fy, V1.hero.tag, '', a, HUD.bone, tagK(cin.portrait));
+    }
   },
 };
 export default section;

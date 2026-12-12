@@ -96,6 +96,22 @@
    }
   },
   {
+   "s": "THE NUDGE",
+   "copy": "V1.hero.tag",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 26
+    }
+   ],
+   "room": {
+    "em": 6.3,
+    "chars": 6
+   }
+  },
+  {
    "s": "PRE-CHORUS · GRADIENT DESCENT",
    "copy": "PRE1.slate",
    "drawn": true,
@@ -207,13 +223,24 @@
    "s": "UNDERSTOOD {n}%",
    "copy": "V2.verdict.understood",
    "drawn": true,
-   "via": "canvas",
+   "via": "fit",
    "where": [
     {
      "section": "v2",
      "t": 92
+    },
+    {
+     "section": "bridge",
+     "t": 154
     }
    ],
+   "fit": {
+    "w": 952,
+    "h": 120,
+    "maxSize": 64,
+    "minSize": 14,
+    "maxLines": 1
+   },
    "room": {
     "em": 12.6,
     "chars": 13
@@ -231,8 +258,8 @@
     }
    ],
    "room": {
-    "em": 23,
-    "chars": 23
+    "em": 20.7,
+    "chars": 21
    }
   },
   {
@@ -348,10 +375,6 @@
     {
      "section": "ch3",
      "t": 186
-    },
-    {
-     "section": "drop3",
-     "t": 213
     }
    ],
    "room": {
@@ -401,6 +424,153 @@
    "room": {
     "em": 9.8,
     "chars": 10
+   }
+  },
+  {
+   "s": "RESEARCHERS LOOKED INSIDE A SMALL AI · {n}",
+   "copy": "BRIDGE.hole.found",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 150
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 40,
+    "maxSize": 24,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 31.82,
+    "chars": 32
+   }
+  },
+  {
+   "s": "IT SUMS UP EACH SENTENCE ON THE PERIOD",
+   "copy": "BRIDGE.hole.finding",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 150
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 120,
+    "maxSize": 42,
+    "minSize": 14,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 26.6,
+    "chars": 27
+   }
+  },
+  {
+   "s": "ONE DOT · ONE SMALL MODEL",
+   "copy": "BRIDGE.hole.tag",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 155
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 40,
+    "maxSize": 24,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 18.5,
+    "chars": 19
+   }
+  },
+  {
+   "s": "TAKE AWAY THE PERIOD AT THE END:",
+   "copy": "BRIDGE.hole.noPeriod",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 157
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 40,
+    "maxSize": 24,
+    "minSize": 12,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 23.68,
+    "chars": 24
+   }
+  },
+  {
+   "s": "A SMALL AI GETS THIS SENTENCE WORSE. YOU DON'T.",
+   "copy": "BRIDGE.hole.worse",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 157
+    }
+   ],
+   "fit": {
+    "w": 952,
+    "h": 120,
+    "maxSize": 42,
+    "minSize": 14,
+    "maxLines": 2
+   },
+   "room": {
+    "em": 32.9,
+    "chars": 33
+   }
+  },
+  {
+   "s": "A BRAIN",
+   "copy": "BRIDGE.sea.who.ship",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 165
+    }
+   ],
+   "room": {
+    "em": 4.9,
+    "chars": 5
+   }
+  },
+  {
+   "s": "AN AI",
+   "copy": "BRIDGE.sea.who.plane",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 165
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
    }
   },
   {

@@ -38,6 +38,15 @@ const WHO = {
   l: { r: 30, k: 1.7, ship: { dx: -150, dy: -40 }, plane: { dx: 120, dy: -110 } },
   p: { r: 30, k: 2.0, ship: { dx: -110, dy: -70 }, plane: { dx: 110, dy: -70 } },
 };
+/**
+ * 9:16 only (sweep 10 round 8): the film's soft dark pool under the two-row read-along for the length of the shot, as
+ * v2.ts's COIL_LYRIC_SHADE does, so the words don't sit on the pale mist (161.6) or the bright crests (162.4, 164.6).
+ * `y`, `rx`, `ry`: the pool's centre and radii as fractions of the frame (rx of the width, ry of the height); `a` its
+ * darkest alpha; `inFrom`/`inTo` its fade-in, seconds after the shot's cut (the crash zoom off the sun); `fade` its
+ * fade-out before the cut to the theatre (s). `?seashade=0` shows the shot as it was.
+ */
+const SEA_LYRIC_SHADE = { a: 0.88, y: 0.805, rx: 0.66, ry: 0.11, fade: 0.12, inFrom: 0.5, inTo: 1.15 };
+const SEA_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('seashade') !== '0';
 const WAVES: [number, number, number, number, number][] = [
   // dirX, dirZ, wavelength, amplitude, speed
   [0.3, 1, 9, 0.16, 1.2],
@@ -461,6 +470,23 @@ export class SeaShot {
     const { cin } = ctx;
     const a = clamp01((t - this.tLine) / 0.4);
     frameMarks(cin.hud, cin.W, cin.H, 0.5 * a);
+    if (cin.portrait && SEA_SHADE_ON) {
+      const S = SEA_LYRIC_SHADE;
+      // in with the crash zoom (on the pale sun the row already reads, and a dark pool there is a stain), out at the cut
+      const sa = S.a * smooth(seg(t, this.t0 + S.inFrom, this.t0 + S.inTo)) * (1 - smooth(seg(t, this.tEnd - S.fade, this.tEnd)));
+      const c = cin.hud;
+      const rx = cin.W * S.rx;
+      c.save();
+      c.translate(cin.W / 2, cin.H * S.y);
+      c.scale(1, (cin.H * S.ry) / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(3,5,10,${sa})`);
+      g.addColorStop(0.55, `rgba(3,5,10,${sa * 0.6})`);
+      g.addColorStop(1, 'rgba(3,5,10,0)');
+      c.fillStyle = g;
+      c.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+      c.restore();
+    }
     // WHO THEY ARE (sweep 9: the analogy never said): on the x-ray plate, once the scan has crossed them, the ship is
     // called A BRAIN and the plane AN AI (copy.ts BRIDGE.sea.who). Bone for the brain, the film's blue for the AI
     if (t >= this.tDiff) {

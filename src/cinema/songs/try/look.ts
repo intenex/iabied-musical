@@ -35,6 +35,7 @@ export const VOICES: LyricLook = {
  */
 export const VERSE: LyricLook = {
   clearFirst: true,
+  noGap: true, // the kit: no frame of a swap shows the slip without its line (39.00, 152.70, 13.87, 20.00 ...)
   voices: {
     lead: { font: 'sans', theme: 'print' },
     choir: { font: 'display', theme: 'red' },
@@ -44,6 +45,7 @@ export const VERSE: LyricLook = {
 
 export const VERSE_DARK: LyricLook = {
   clearFirst: true,
+  noGap: true, // the kit: no frame of a swap shows the slip without its line (39.00, 152.70, 13.87, 20.00 ...)
   voices: {
     lead: { font: 'sans', theme: 'print' },
     choir: { font: 'display', theme: 'red' },
@@ -87,6 +89,7 @@ export const ECHO_PARENS = {
 };
 export const CHORUS: LyricLook = {
   clearFirst: true,
+  noGap: true, // the kit: no frame of a swap shows the slip without its line (39.00, 152.70, 13.87, 20.00 ...)
   parens: ECHO_PARENS.on,
   // the kit's opt-ins (sweep 10 round 6; before: delete the line). holdToCut: the card at the top holds still to the last
   // frame of its shot when the next line arrives somewhere else after a cut (it drifted up and off the frame at 56.50-56.57
