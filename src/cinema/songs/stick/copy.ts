@@ -51,7 +51,7 @@ export const V1 = {
   },
   /** S6 "Sharpen your obsidian" (40.7): a tag on his blade's edge, so a stranger knows the word and why it matters
    *  (src: brief › the skeptic readies his obsidian-bladed sword: the best weapon he can picture) */
-  obsidian: { label: 'OBSIDIAN', sub: 'volcanic glass: the sharpest blade he knows' },
+  obsidian: { label: 'OBSIDIAN', sub: 'volcanic glass: his sharpest blade' },
 };
 
 // ============================================================== B · PRE + CH1 (builder B)
