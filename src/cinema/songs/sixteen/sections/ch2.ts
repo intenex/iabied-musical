@@ -169,6 +169,20 @@ function wallOn() {
 }
 /** C8: the crane back and up from the glass: one small green window in the violet hall */
 const C8_CAM = { l: { a: V(-0.3, 1.9, -9.5), b: V(-0.7, 2.15, -27), tgt: V(0, 1.7, 0), fov: 34 }, p: { a: V(-0.3, 1.9, -9.5), b: V(-0.55, 2.1, -24.5), tgt: V(0, 1.75, 0), fov: 52 } };
+/** C1 in 9:16 (round 8): the read-along stands under the plate camera, not across it. At 0.84 of the height the line
+ *  ran over the foot of the camera's ground glass in the foreground (the left of "SIXTEEN" on the blue glass); now it
+ *  sits at `place`, under the camera's base, with a graduated filter over the foot of the frame (footND: clear above
+ *  `nd.from`, `nd.alpha` dark from `nd.full` down) so the tripod's head and the rack LEDs sink under it, as ch1's
+ *  `S1_FOOT_P` and the final's `F1_FOOT_P`. 16:9 is not touched. `on: false`, or `&c1line10=0`, = as it was */
+const C1_LINE_P = { on: true, place: 0.89, nd: { from: 0.79, full: 0.87, alpha: 0.62 } };
+let c1LineQ: boolean | undefined;
+function c1LineOn(portrait: boolean) {
+  if (c1LineQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    c1LineQ = !(q && q.get('c1line10') === '0');
+  }
+  return C1_LINE_P.on && c1LineQ && portrait;
+}
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   B0: { l: 0.86, p: 0.82 },
@@ -432,8 +446,10 @@ const section: CinemaSection = {
   hud(ctx, t) {
     const st = ST.get(ctx);
     const cin = ctx.cin;
-    if (!st || shotAt(st.T, t) !== 'C6b') return;
-    footND(cin, cin.portrait ? C6B_ND.p : C6B_ND.l);
+    if (!st) return;
+    const shot = shotAt(st.T, t);
+    if (shot === 'C1' && c1LineOn(cin.portrait)) footND(cin, C1_LINE_P.nd);
+    if (shot === 'C6b') footND(cin, cin.portrait ? C6B_ND.p : C6B_ND.l);
   },
 
   shutter: 0.5,
@@ -443,9 +459,11 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
-    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    const shot = shotAt(st.T, t);
+    const lp = LYRIC_PLACE[shot];
+    const place = shot === 'C1' && c1LineOn(P) ? C1_LINE_P.place : P ? lp.p : lp.l;
     // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
-    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
+    return { ...CHORUS, place, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
   },
 };
 export default section;
