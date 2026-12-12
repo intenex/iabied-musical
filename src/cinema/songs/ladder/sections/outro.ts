@@ -114,6 +114,11 @@ function shotId(T: ETimes, ft: number) {
  *  at BOARD_AT) whole through the push, the TOP RUNG? column and most of the ring at the left (sweep 2026-10-30 #42:
  *  aimed at 8.6 from 22 m, the board was cut by the right edge, EASY CAL / IF WE KEE) */
 const WIDE_P = { x: 9.3, z: 24 };
+/** 9:16, the EASY CALL / HARD CALL board (round 8, critic 8 #4): it sat against the frame's right edge with a fifth
+ *  of the frame empty at its left for eleven seconds. The lens and its aim stand this far (m) to the right, so the
+ *  board is centred; the swell's pull back keeps the shift (its move is the same move from 0.54 m to the right; easing
+ *  the shift out inside it added a fifth to its speed). `?pframe=0` = 0 */
+const BOARD_CENTRE_P = typeof location !== 'undefined' && location.search.includes('pframe=0') ? 0 : 0.54;
 /** the camera before the coda, in ladder-local metres (z toward the set roof) */
 function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
   const B = BOARD_AT;
@@ -135,7 +140,7 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
       const d = smooth(seg(t, T.hard - 0.6, T.hard + 0.6));
       const w = ease(t, T.swell - SWELL.lead, T.climbDown - SWELL.land);
       return P
-        ? { p: [B.x - 1.4 - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 - SWELL.paim * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
+        ? { p: [B.x - 1.4 + BOARD_CENTRE_P - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 + BOARD_CENTRE_P - SWELL.paim * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
         : { p: [B.x - 2.4 - SWELL.side * w, B.y - 0.7 - 0.2 * d - 1.0 * w, 13.0 - 3.2 * e + SWELL.back * w], tg: [B.x - 1.2 - SWELL.aim * w, B.y - 0.35 - 0.2 * d + 0.1 * w, 0], fov: 38, ap: 0.035 - 0.005 * w };
     }
   }
