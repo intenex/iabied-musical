@@ -335,6 +335,8 @@ Files: `sections/bridge.ts` (the shots, camera, grade, HUD, lyric placement), `b
 - three r186's `scene.environment` gives every Standard/Physical material a full-strength milky fill; `bridge.ts` setup gives the bridge's own materials `envMap` explicitly with a low `envMapIntensity` (the `tame` pass). New bridge props need the same.
 - Lyric placement: low (house style) except where the hero sits low: S2 (the cards), the S3 close-ups (labels under the instruments) and S8 (the brain) put the line high (`Bridge.lyrics`).
 
+- **The Einstein busts' eyes, 144.0-146.4 (`?bustlids=0` shows the before).** `BUST_LIDS` in `sections/bridge-einstein.ts`: closed lids sculpted into the sockets (`y`, `z`, `rx/ry/rz`, `blend`, `crease`) and `front`, a soft fill from the lens on the scan lines (0 = none), so the eyes under the brows read as forms, not black pits.
+
 ## Choruses (builder C)
 
 - **Slam 2 in 16:9, 71.9-73.1 (`?slamrow=0` shows the before).** `SLAM_ROW` in `sections/ch-one.ts`: the camera `camUp` m higher and `back` m further back (9:16's framing), aim `aimUp`; the gold ape stands above the read-along row instead of under it.
