@@ -399,11 +399,25 @@ export function softStrike(t: number, tStart: number, s: SoftStrike) {
   return u < s.hold ? Math.max(s.ping, on) : on;
 }
 
-export function mkCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/**
+ * The label plates' 2D canvases are drawn on the CPU (sweep 10 round 8; `&cpu13=0` = the before, GPU canvases), as the
+ * film's section art already is (e-art, build-art, def-manual, pc-core, pc-gauge: `willReadFrequently`). Chrome draws a
+ * 2D canvas on the GPU when it can, and on a shared, loaded GPU such a canvas can come back EMPTY: a cold page at 28.0 s
+ * (16:9) drew the reactor's curse panel with every name plate blank and a white smear across it (REACTOR, SPEED, NARROW
+ * MARGINS, FEEDS ITSELF: each plate's colour canvas empty, its normal map garbage), once in five fresh loads; the frame
+ * rendered again was whole (`out/review/mv10/14/r8/v/cold-crop-1-2.jpg`). A GPU canvas's pixels are not kept when Chrome
+ * drops its GPU context; a CPU canvas has none to drop. Only `plateCanvas` and `plateRelief` ask for it (`mkCanvas`'s
+ * `cpu`): every room canvas on the CPU (or No. 02's page-wide `andyet/canvas.ts`) took a cold page's first frame from
+ * about 10-20 s to 200 s; the plates alone cost about 10-25 s once per page load.
+ */
+const CPU_CANVAS = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cpu13') === '0');
+const CTX2D: CanvasRenderingContext2DSettings | undefined = CPU_CANVAS ? { willReadFrequently: true } : undefined;
+/** a 2D canvas; `cpu`: drawn on the CPU (the label plates, CPU_CANVAS) */
+export function mkCanvas(w: number, h: number, cpu = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement('canvas');
   cv.width = Math.max(2, Math.round(w));
   cv.height = Math.max(2, Math.round(h));
-  return [cv, cv.getContext('2d')!];
+  return [cv, cv.getContext('2d', cpu ? CTX2D : undefined)!];
 }
 export function mkTexture(cv: HTMLCanvasElement, srgb = true, repeat = false) {
   const t = new THREE.CanvasTexture(cv);
@@ -466,7 +480,7 @@ interface PlateRelief {
 function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
   const W = Math.max(2, Math.round(wPx)), H = Math.max(2, Math.round(hPx));
   // the letters as a soft mask: the blur is the cut's sloped wall
-  const [mc, m] = mkCanvas(W, H);
+  const [mc, m] = mkCanvas(W, H, CPU_CANVAS);
   m.fillStyle = '#fff';
   m.fillRect(0, 0, W, H);
   m.filter = `blur(${Math.max(0.6, r.size * PLATE.wall).toFixed(2)}px)`;
@@ -483,8 +497,8 @@ function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
       edge[i] = Math.min(x + 0.5, y + 0.5, W - x - 0.5, H - y - 0.5);
       hgt[i] = Math.min(edge[i], B) * PLATE.chamfer - cut[i] * depth; // px
     }
-  const [nc, n] = mkCanvas(W, H);
-  const [oc, o] = mkCanvas(W, H);
+  const [nc, n] = mkCanvas(W, H, CPU_CANVAS);
+  const [oc, o] = mkCanvas(W, H, CPU_CANVAS);
   const ni = n.createImageData(W, H), oi = o.createImageData(W, H);
   const at = (x: number, y: number) => hgt[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
   for (let y = 0; y < H; y++) {
@@ -515,7 +529,7 @@ function plateRelief(wPx: number, hPx: number, r: FitResult, out: PlateRelief) {
 /** an engraved label plate: white core lettering cut through black phenolic (or red, for warnings). With `relief`
  *  (plateMesh) it is drawn for PLATE's laminate and fills `relief` with its normal and gloss maps */
 function plateCanvas(text: string, wPx: number, hPx: number, o: { id: string; bg?: string; fg?: string; maxLines?: number; screws?: boolean; weight?: number; relief?: PlateRelief } ) {
-  const [cv, c] = mkCanvas(wPx, hPx);
+  const [cv, c] = mkCanvas(wPx, hPx, CPU_CANVAS);
   const lam = !!o.relief && PLATE_ON;
   const bg = o.bg ?? '#141210';
   c.fillStyle = bg;
