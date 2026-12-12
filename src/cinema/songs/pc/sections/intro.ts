@@ -146,7 +146,20 @@ function tubes(t: number) {
  *  a 6 Hz flicker, 0.55 ± 0.45 three times in 0.5 s, read 3.0 flashes a second in the frame's centre on the
  *  flashmeter, at the photosensitivity limit) */
 const BLEW_DIP = { low: 0.35, dur: 0.6 };
-const tubeDip = (t: number) => (t > T.blew && t < T.blew + BLEW_DIP.dur ? 1 - (1 - BLEW_DIP.low) * Math.sin((Math.PI * (t - T.blew)) / BLEW_DIP.dur) ** 2 : 1);
+/** "It blew up anyway" holds its dark (sweep 10 round 8; `&dark13=0` = before, the sag above): on "blew" the hall's
+ *  tubes fall to `low` of their light over `fall` s and STAY there to the cut into the curse panel (23.7), the even fill
+ *  goes to `fill` of the shot's, and the bulkhead emergency lamps come up to `amber` (pc-room `emergency`), so the dead
+ *  needles lie in a dim amber room: one state, held. Before, the room was back to its calm, even light 0.6 s after
+ *  "blew" and the line read as a flicker */
+const BLEW_HOLD = { on: flag10('dark13'), low: 0.14, fall: 0.4, fill: 0.5, amber: 0.7 };
+/** 0 until "blew", 1 once the room is down, 0 again from the cut out of the needles shot */
+const blewHeld = (t: number) => (BLEW_HOLD.on && t > T.blew && t < T.curses4 - CUT_LEAD ? minJerk(Math.min(1, (t - T.blew) / BLEW_HOLD.fall)) : 0);
+const tubeDip = (t: number) =>
+  BLEW_HOLD.on
+    ? 1 - (1 - BLEW_HOLD.low) * blewHeld(t)
+    : t > T.blew && t < T.blew + BLEW_DIP.dur
+      ? 1 - (1 - BLEW_DIP.low) * Math.sin((Math.PI * (t - T.blew)) / BLEW_DIP.dur) ** 2
+      : 1;
 
 /** the room's state at t (shared by every shot so the room is continuous across cuts) */
 function state(t: number): RoomState {
@@ -177,7 +190,8 @@ function state(t: number): RoomState {
   const wide = hall && HALL_WIDE.on;
   return {
     pools: hall ? (wide ? HALL_WIDE.pools : HALL_POOLS) : 0,
-    fill: wide ? HALL_WIDE.fill : SHOT_LIGHT[shotAt(t).id].fill,
+    fill: (wide ? HALL_WIDE.fill : SHOT_LIGHT[shotAt(t).id].fill) * (1 - (1 - BLEW_HOLD.fill) * blewHeld(t)),
+    emergency: BLEW_HOLD.amber * blewHeld(t),
     ceilingGlow: wide ? HALL_WIDE.ceiling : CEILING_GLOW,
     roomEnv: true,
     tubes: (i, tb) => tubesFn(i, tb) * dip * (wide && tb.row === 1 ? HALL_WIDE.back : 1),
