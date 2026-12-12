@@ -17,7 +17,12 @@ import { h1, vnoise2 as vn } from './d-art.ts';
  */
 
 /** how strongly the flap's print shows through on its back (0..1) */
-export const FLAP_SHOW_THROUGH = 0.2;
+const LABFLAP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('labflap') === '0';
+export const FLAP_SHOW_THROUGH = LABFLAP_OLD ? 0.2 : 0.38;
+/** the flap's back (sweep 10 round 8, critic 8 defect 6): it lies open on the page now (d-bridge.ts FLAP_OPEN), back
+ *  up, so the back is toned paper (a wash of `wash` at `alpha`) with the crucible's print showing through more
+ *  strongly: the back of that flap, not a blank white sheet. `&labflap=0`: bare paper, the print at 0.2 */
+const FLAP_BACK = { wash: '#A8946E', alpha: LABFLAP_OLD ? 0 : 0.5 };
 
 export const LAB = {
   plate: { x0: -9.7, y0: -9.9, x1: 9.7, y1: 13.6 },
@@ -406,6 +411,9 @@ export function drawLab(book: GdBook, page: GdPage) {
       c.scale(-1, 1);
       c.drawImage(tmp, 0, 0);
       c.restore();
+    },
+    backPaint: (c, S) => {
+      if (FLAP_BACK.alpha > 0) G.washPath(c, S, G.rectPts(-FL.w / 2, -FL.h / 2, FL.w / 2, FL.h / 2).map(([x, y]) => [x * 0.98, y * 0.98] as C2), FLAP_BACK.wash, { alpha: FLAP_BACK.alpha, stray: 0.05, seed: 23 });
     },
     paint: (c, S) => {
       G.washPath(c, S, G.rectPts(-FL.w / 2, -FL.h / 2, FL.w / 2, FL.h / 2).map(([x, y]) => [x * 0.98, y * 0.98] as C2), '#C9BCA4', { alpha: 0.18, stray: 0.05, seed: 21 });

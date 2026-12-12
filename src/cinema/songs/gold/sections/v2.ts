@@ -110,6 +110,14 @@ const ROW_NOTE_FROM = { l: 'every', p: 'stop' } as const;
  * shot's first half second; further right the cost's pan meets the left edge). `?scalesp=0` shows the before
  */
 const SCALES_P = { dx: 2.3, back: 1.13 };
+/**
+ * 9:16's heads shot (77.6-79.2; sweep 10 round 8, critic 8 defect 10): the lens stands at page `y`, `up` cm over it, and
+ * aims `tgt` cm above the page at the elders. It aimed at 4.6 from y -8.5: the plate's caption lay large across the
+ * frame's foot and ran off its right edge ("The Elders of the Towne in Cou"). Aimed higher from a little nearer, the
+ * frame's foot is the pull-tab and the caption is under it; the elders stand a little larger, the wall and its shield
+ * whole over them, the room's dark between the wall and the scroll. `&headsp=0`: as before
+ */
+const HEADS_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('headsp') === '0' ? { y: -8.5, up: 13, tgt: 4.6 } : { y: -7, up: 13, tgt: 8.8 };
 const SCALES_P_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('scalesp') === '0';
 /** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
 const HEADS_CREEP = 0.05;
@@ -452,8 +460,8 @@ const section: CinemaSection = {
         // a cut in on the five elders (the brother sings off): their heads whip about on the pull-tab, one turns
         // his blank back, two swivel away on "agree"; the camera holds, creeping in
         const k = u(shot.t0, shot.t1);
-        const b = over(R1, -1.6, -8.5, P ? 13 : 10.5, P ? 6 : 3.0);
-        tgt = over(R1, -1.2, 4.6, P ? 4.6 : 4.4);
+        const b = over(R1, -1.6, P ? HEADS_P.y : -8.5, P ? HEADS_P.up : 10.5, P ? 6 : 3.0);
+        tgt = over(R1, -1.2, 4.6, P ? HEADS_P.tgt : 4.4);
         pos = tgt.clone().add(b.sub(tgt).multiplyScalar(1 - HEADS_CREEP * k));
         focus = over(R1, -1.0, 6.0, 4.5);
         fov = P ? 56 : 38;

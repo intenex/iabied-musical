@@ -33,10 +33,14 @@ import { scrollIn } from './e-scroll.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
-const BAND = { low: 0.87, high: 0.165, foot: 0.925, bill: 0.925, billP: 0.9, thought: 0.95, thoughtP: 0.93, thoughtTopP: 0.045, lowP: 0.88, highP: 0.11 };
+const BAND = { low: 0.87, high: 0.165, foot: 0.925, bill: 0.925, billP: 0.9, thought: 0.95, thoughtP: 0.93, thoughtTopP: 0.045, lowP: 0.88, highP: 0.11, cutawayP: 0.93 };
 const THOUGHT_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('thought') === '0';
 /** a sung line shows this long before its first word (s) */
 const LINE_IN = 0.45;
+/** (sweep 10 round 8, critic 8 defect 2) 9:16's cutaway (200.5-201.67): the scroll on the desk under the plate's foot
+ *  (`BAND.cutawayP`), as 16:9's since round 4; high, it lay over the ring map's title and "field". It changes place on
+ *  the camera's two cuts (to the cutaway, to the slip), never inside a shot. `&cutawayp=0`: high, as before */
+const CUTAWAY_P_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutawayp') === '0';
 const CUTAWAY_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutaway') === '0';
 /** the riffle's shutter (the leaves are fast) */
 const SHUTTER_RIFFLE = 0.3;
@@ -93,6 +97,7 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     if (!P && t > T.lead - LINE_IN && t < (CUTAWAY_OLD ? cutawayAt(T) : F.click0 - CUT.click)) return { ...BOOK, place: BAND.foot };
     // (sweep 8) the bill: the scroll under the red total, on the blank foot of the page (e-cam aims the bill high); it lay
     // over the PROTONS slip and the plate's title
+    if (P && !CUTAWAY_P_OLD && t >= cutawayAt(T) && t < F.click0 - CUT.click) return { ...BOOK, place: BAND.cutawayP };
     if (t >= F.noteEnd - CUT.bill && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.billP : BAND.bill };
     // (sweep 8) 9:16 stays high over the slip too, in the dark above the page: low it covered the bill's last lines, the
     // gold it made (201.25-203); 16:9's slip shot has the blank page's foot under it
