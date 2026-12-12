@@ -63,6 +63,24 @@ import { caption, tag, readout, gradND } from './v2-hud.ts';
 // ---------------------------------------------------------------- tweakables
 /** cut leads (s before the word the next shot opens on; G cuts 0.3 s AFTER the second "Half", so the open locks hold) */
 const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: -0.3 };
+/**
+ * B → C IN 16:9, THREE FRAMES SOONER (round 8; the critic's defect 6). A ribbon of the script glows out of focus across
+ * the guard's brass horn at the frame's top left and ends at 123.88 s; the cut to the poster came at 124.00 (`CUT.C`
+ * before "But"), so the horn stood as a dark shape for the last three frames: a flick before the cut. The cut comes
+ * `lead` s before "But" now, on the ribbon's last frame. Only those three frames change: the poster's creep and the
+ * read-along's change of place still start at `CUT.C` before "But" (the poster rests and the old line keeps its place
+ * until then). `on: false`, or `&horn10=0` on the studio URL, = `CUT.C` (as it was). 9:16 is not touched (the ribbon is
+ * outside its frame).
+ */
+const CUT_C_L = { on: true, lead: 0.2 };
+let hornQ: boolean | undefined;
+function cutC(portrait: boolean) {
+  if (hornQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hornQ = !(q && q.get('horn10') === '0');
+  }
+  return CUT_C_L.on && hornQ && !portrait ? CUT_C_L.lead : CUT.C;
+}
 /** E2a: the creep toward the MONITOR tile, as a share of the lens-to-aim distance, eased over the shot (minimum jerk:
  *  it rests at both cuts; it was a linear creep that ran on to "all" and so started and ended the shot moving) */
 const E2A_PUSH = 0.1;
@@ -76,6 +94,24 @@ const E2A_P = { drop: 0.12, fov: 56, push: 0.05, place: 0.88 };
  *  top), so Sable's line takes the bridge S8b's treatment over the bright tiles: dark ink (`theme`) on its pale scrim,
  *  at `place` (it was the light serif on the COOLING tile under the gradND) */
 const E2A_L = { theme: 'paper' as const, place: 0.79, nd: false };
+/**
+ * E2a IN 16:9, THE LINE OFF THE TILE (round 8; the critic's defect 5). One sung line stood in three places in 4.7 s:
+ * lower right under the guard (E1), in dark ink on a pale scrim across the foot of MONITOR: ALL QUIET, the tile that
+ * carries the joke (E2a), then low centre on the printer (E2b). Now E2a does in 16:9 what it does in 9:16: the lens
+ * and its aim drop `drop` m and the lens widens to `fov`, so MONITOR: ALL QUIET stands whole over COOLING: NORMAL and
+ * the cabinet's dark border under the grid carries the line: the film's light serif at `place`, E2b's place, under
+ * the foot filter (`nd`: gradND's `from` and `alpha`). `push` is the creep (of the lens-to-aim distance).
+ * `on: false`, or `&quiet10=0` on the studio URL, = the close on the one tile with the line across its foot (as it was).
+ */
+const E2A_LOW = { on: true, drop: 0.3, fov: 45, push: 0.06, place: 0.9, nd: { from: 0.7, alpha: 0.7 } };
+let quietQ: boolean | undefined;
+function e2aLow(portrait: boolean) {
+  if (quietQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    quietQ = !(q && q.get('quiet10') === '0');
+  }
+  return E2A_LOW.on && quietQ && !portrait;
+}
 /** the guard: which rack it hangs on (side, row, block, j), how high, how big */
 const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 /** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
@@ -211,10 +247,10 @@ interface State {
 }
 const ST = new WeakMap<SectionCtx, State>();
 
-function shotAt(T: V2Times, t: number): Shot {
+function shotAt(T: V2Times, t: number, P: boolean): Shot {
   if (t < T.db[2]) return 'A1';
   if (t < T.db[4]) return 'A2';
-  if (t < T.but - CUT.C) return 'B';
+  if (t < T.but - cutC(P)) return 'B';
   if (t < T.now - CUT.D) return 'C';
   // (sweep 9: D holds to "He", not "overnight": the analogy's caption and its two tags had 1.8 s on the chart)
   if (t < T.he - CUT.E1) return 'D';
@@ -318,7 +354,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const t = sub.t;
-    const shot = shotAt(T, sub.frameT);
+    const shot = shotAt(T, sub.frameT, P);
     const inStorm = shot === 'D';
     S.hall.group.visible = !inStorm;
     S.log.group.visible = !inStorm;
@@ -411,6 +447,8 @@ const section: CinemaSection = {
         const k3 = T.yesterday - POSTER_CUT;
         const ph = sub.frameT < k2 ? 0 : sub.frameT < k3 ? 1 : 2;
         const [p0, p1] = ph === 0 ? [T.but - CUT.C, k2] : ph === 1 ? [k2, k3] : [k3, T.now - CUT.D];
+        // (the first framing's creep still starts at `CUT.C` before "But": with 16:9's earlier cut, `CUT_C_L`, it rests for
+        // the three frames before that, and every frame from the old cut on is as it was)
         const u = glide(seg(t, p0, p1));
         // a panel close-up sits high in frame, its caption clear of the lyric line
         const drop = V(0, P ? -POSTER_PANEL_P.drop : -0.065, 0);
@@ -452,13 +490,17 @@ const section: CinemaSection = {
       case 'E2a': {
         const c = camLerp('E2a', 'E2a', 0, P);
         ({ pos, tgt, fov } = c);
-        pos.lerp(tgt, glide(seg(t, T.so - CUT.E2, T.all - CUT.E2b)) * (P ? E2A_P.push : E2A_PUSH));
+        pos.lerp(tgt, glide(seg(t, T.so - CUT.E2, T.all - CUT.E2b)) * (P ? E2A_P.push : e2aLow(P) ? E2A_LOW.push : E2A_PUSH));
         const tile = S.log.panel.anchor('monitor');
         tgt = tile.clone();
         if (P) {
           pos.y -= E2A_P.drop;
           tgt.y -= E2A_P.drop;
           fov = E2A_P.fov;
+        } else if (e2aLow(P)) {
+          pos.y -= E2A_LOW.drop;
+          tgt.y -= E2A_LOW.drop;
+          fov = E2A_LOW.fov;
         }
         ap = APERTURE.close;
         focus = pos.distanceTo(tile);
@@ -555,12 +597,13 @@ const section: CinemaSection = {
     const { T } = S;
     const cin = ctx.cin;
     const P = cin.portrait;
-    const shot = shotAt(T, t);
+    const shot = shotAt(T, t, P);
     // bright paper under the lyric line (the poster, the woodcut and chart, the printout): a grad filter
     // (the poster's own lettering sits under the lyric line, so its grad is heavier)
     // a graduated ND under the read-along where it lies on bright paper or a lit panel (E2a: the light serif on the pale
     // green tiles was hard to read)
-    if (shot === 'C' || shot === 'D' || (shot === 'E2a' && (P || E2A_L.nd)) || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'D' ? 0.93 : shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
+    if (shot === 'E2a' && e2aLow(P)) gradND(cin, E2A_LOW.nd);
+    else if (shot === 'C' || shot === 'D' || (shot === 'E2a' && (P || E2A_L.nd)) || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'D' ? 0.93 : shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
@@ -597,7 +640,10 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const S = ST.get(ctx);
     const P = ctx.cin.portrait;
-    const shot = S ? shotAt(S.T, t) : 'A1';
+    const shot = S ? shotAt(S.T, t, P) : 'A1';
+    // 16:9's earlier cut to the poster (`CUT_C_L`): the old line keeps B's place for the three frames to the old cut
+    // time, so it does not hop down the frame for a tenth of a second before the new line comes in
+    if (S && shot === 'C' && t < S.T.but - CUT.C) return { ...VOICES, place: P ? 0.84 : 'low' };
     if (shot === 'D') return { ...VOICES, place: P ? 0.86 : 0.88 };
     // C: 16:9 on the poster's blank band (panel closes) / the wall under it (the whole poster), POSTER_L
     if (shot === 'C') return { ...VOICES, place: P ? 0.84 : POSTER_L.place };
@@ -605,6 +651,7 @@ const section: CinemaSection = {
     // over the light script was hard to read)
     if (shot === 'E1') return { ...VOICES, place: P ? 0.9 : E1_LYRIC.place, x: P ? 0.5 : E1_LYRIC.x, width: P ? 0.84 : E1_LYRIC.width };
     // E2a: 9:16 on the cabinet's border under the grid (E2A_P); 16:9 in dark ink on a pale scrim over the tiles (E2A_L)
+    if (shot === 'E2a' && e2aLow(P)) return { ...VOICES, place: E2A_LOW.place };
     if (shot === 'E2a') return P ? { ...VOICES, place: E2A_P.place } : { voices: { ...VOICES.voices, lead: { font: 'serif', theme: E2A_L.theme } }, place: E2A_L.place };
     // F: below the hanging tags
     if (shot === 'F') return { ...VOICES, place: P ? 0.84 : 0.91, x: P ? 0.5 : 0.62 };

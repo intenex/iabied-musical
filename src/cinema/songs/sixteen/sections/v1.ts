@@ -104,6 +104,22 @@ const S1_BOUNCE_P = { color: '#c9d6e4', power: 11, pos: new THREE.Vector3(-3.0, 
  * troffer's even point light (1 = the flat room as before); `env` the printer's and paper's reflections of the room
  * (1 = as before); `exposure` the shot's (0.72 before). `on: false`, or `&tail10=0` on the studio URL, = as it was.
  */
+/**
+ * THE LOG CLOSE-UPS NEXT TO THE DARK HALL (round 8, second builder; the critic's craft row "light across cuts"). The
+ * printer-log close-ups were near-white paper cut straight against near-black hall shots, hard on a phone in a dark
+ * room. The paper sits a little lower (`exposure`, a share of the shot's) and its edges fall off more (`vignette`,
+ * the grade's: 0.3 in gradeLog), so the cut in and out is a step, not a flash. The words keep their contrast.
+ * `on: false`, or `&logcut10=0` on the studio URL, = as it was. (v1.ts S6 and pre1.ts P2b each hold one.)
+ */
+const LOG_CUT = { on: true, exposure: 0.82, vignette: 0.6 };
+let logcutQ: boolean | undefined;
+function logCutOn() {
+  if (logcutQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    logcutQ = !(q && q.get('logcut10') === '0');
+  }
+  return LOG_CUT.on && logcutQ;
+}
 const S2A_KEY = { on: true, power: 40, aim: new THREE.Vector3(0, 0.1, 0), angle: 0.5, penumbra: 0.9, fill: 0.1, env: 0.15, exposure: 0.8 };
 function s2aKeyOn() {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -430,8 +446,13 @@ const section: CinemaSection = {
     }
 
     // ---- grade
-    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? (s2aKeyOn() ? S2A_KEY.exposure : 0.72) : 0.85 });
-    else gradeExposure(cin);
+    if (s === 'S2a' || s === 'S2b' || s === 'S6') {
+      gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? (s2aKeyOn() ? S2A_KEY.exposure : 0.72) : 0.85 });
+      if (s === 'S6' && logCutOn()) {
+        cin.grade.exposure *= LOG_CUT.exposure;
+        cin.grade.vignette = LOG_CUT.vignette;
+      }
+    } else gradeExposure(cin);
 
     // ---- the engineers and the door
     let door = 0;
