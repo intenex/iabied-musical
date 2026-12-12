@@ -461,7 +461,7 @@ Throughout: the slates VERSE 2 · EVOLUTION'S CAPSULE MACHINE (`V2.chapter`) and
 - `sections/v3-hud.ts`: the HUD chips for both sections (`chip` with a leader to a tracked point, `pill` for the source line, `slate`; styles `CANDY`, `BLUE`, `DOC`). Everything stays ≥ 64 px from the edges.
 - `sections/aside.ts`: the aside's shots S0–S4 (cuts, cameras, the sticker's peel and flight, the grade drain from candy to daylight, HUD, lyric look).
 - `sections/aside-time.ts`: every aside hit keyed to its word (`asideTimes`, `FB`).
-- `sections/aside-set.ts`: the real desk in daylight (`DeskSet`: birch desk, pale wall, window blinds, a black-glass monitor on a bead-blasted aluminium shell and arm, an aluminium keyboard with white caps, white mug, plant, an empty office chair with a moulded dark backrest (`CHAIR_BACK`), the printed summary as a live canvas; `DESK`, `PAPER`, `DAY`, and `SUN_DESK`: a second shaft of sun through the blinds from off left in front, slatted across the bezel, the stand, the keyboard, the mug and the back wall).
+- `sections/aside-set.ts`: the real desk in daylight (`DeskSet`: birch desk, pale wall, window blinds, a black-glass monitor on a bead-blasted aluminium shell and arm, an aluminium keyboard with white caps, white mug, plant, an empty office chair with a moulded dark backrest (`CHAIR_BACK`), the printed summary as a live canvas; `ROOM_LOOK` (round 8: the wall's light, a shelf with two books, the chair's woven back), `DESK`, `PAPER`, `DAY`, and `SUN_DESK`: a second shaft of sun through the blinds from off left in front, slatted across the bezel, the stand, the keyboard, the mug and the back wall).
 - `sections/aside-print.ts`: what's printed and on screen (`drawReport` with its highlighter strokes, `drawTests`, `drawEditor`, `drawDetector`: S4's words, the lamp's tag, the cursor with scissors and the spark, over a cleared viewport).
 - `sections/aside-detector.ts`: S4's cheat detector as a real object (`Detector3D`): a white watch-camera on a stand (coated lens, green lamp), an amber lead hanging to a copper-top battery, in a small dark studio rendered into a target each frame and shown through the screen canvas's clear viewport (`DeskSet.setView`). `DETECTOR_VIEW` (the viewport, landscape / tall), `DETECTOR_LIGHT` (key spot, rim, fill, the black velvet floor), `DET_CAM` and `LAYOUT` (per aspect; `side`: how far each cut end lies off the lead's line, so 9:16's land in view), `LEAD` (sag, spring, where each cut half touches down and lies on the floor, the gap it keeps from the battery), `LAMP`. Each half of the lead is a spline through key points that move from the hanging shape to the lying one, kept out of the floor and the battery (`KeptCurve`): half A droops from the socket, touches down and lies out to its cut end; half B rests on the copper top, bends over the rim, hangs down the battery's side and lies out on the floor.
 - `sections/aside-sticker.ts`: the vinyl sticker (`Sticker`: a page-curl peel in the vertex shader, the IMAGINARY liner; `STICKER`).
@@ -686,6 +686,20 @@ One block, `DESK_LOOK` at the top of `sections/aside-set.ts`; `&desk=0` shows th
 | the soft dark under the monitor's foot, the keyboard, the mouse, the mug and the pot | `DESK_LOOK.contact` (`a` = 0 for none, `spread`); the list of spots is beside the desk's material in `DeskSet` (move a spot when its prop moves) |
 
 The monitor close-ups (S2 119.9-122.08, S4 124.08-126.94) do not show the desk's top or the chair: they are unchanged.
+
+## Look: the aside's room (119.9-126.94; sweep 10 round 8)
+
+One block, `ROOM_LOOK` at the top of `sections/aside-set.ts`; `&asideroom=0` shows the before (one flat grey wall with nothing on it, the chair back one dark block); look-dev `&asideroom=far:0.3,top:0.1,lift:1.05,y:4.3,under:0.3,see:0.6,rim:0.34,rib:0.14,drop:0`. Nothing in it moves and it adds no word.
+
+| to change | where |
+|---|---|
+| the wall's light: brightest by the window, darker to the right and toward the ceiling | `ROOM_LOOK.wall` (`lift`, `far`, `reach`, `top`); drawn once by `wallCanvas()` |
+| the birch shelf on the wall right of the monitor: where it starts, its height, length and depth | `ROOM_LOOK.shelf` (`x` in 16:9, `xP` in 9:16, `y`, `len`, `deep`, `thick`). In 16:9 its left end is behind the monitor in the close-ups; in 9:16 `xP` keeps it out of the close-ups' frame, so it shows in the wide only (after moving it, look at 121.0 and 125.0 in 9:16: no shelf end peeking in beside the monitor) |
+| the two books: where they stand, their colours and sizes, the lean | `ROOM_LOOK.shelf.books` and `booksP` (in from the shelf's left end), `ROOM_LOOK.bookA` (upright), `ROOM_LOOK.bookB` (`lean`) |
+| the soft shadow the shelf and the books leave on the wall | `ROOM_LOOK.shelf.under` (0 = none); its shape is thrown from `SUN_DESK.pos`, so it follows that sun if it moves |
+| the chair's backrest as a frame round a weave the desk shows through | `ROOM_LOOK.mesh` (`rim`, `see`, `ribs`, `rib`, `drop`); its colour and sheen are still `DESK_LOOK.chair`, its shape `CHAIR_BACK`; with `&desk=0` the backrest is the old solid one |
+
+Check 121.0, 123.0 and 125.0 in both aspects, and 123.0 with `--q '&lang=ja'` and `'&lang=zh-Hans'`: the read-along clear of the books. Re-render 119.9-126.98 in both aspects, every language.
 
 ## "Twist" in plain words (the bridge's ladder, 127.5-154.9; sweep 10 round 6)
 

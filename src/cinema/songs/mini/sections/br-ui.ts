@@ -1295,8 +1295,10 @@ export const JOBS = { y0: 196, pitch: 96, h: 84 };
 export const JOBS_BARELY = 0;
 /** "Barely": that slot slips open ONCE and fills again, slow enough to read (s after "Barely" starts): it opens
  *  (Apply, "1 open") at `open` and is FILLED again (with the fill's pop) at `shut` (was a hard flicker every 2-3 frames,
- *  which read as a render glitch) */
-export const BARELY_FLIP = { open: 0.04, shut: 0.48 };
+ *  which read as a render glitch). Sweep 10 round 8: `shut` 0.34 (was 0.48): the refill came two frames before the cut to
+ *  the final chorus (166.00, the cut 166.07) and showed as a flick on the shot's last frames; now the slot is open for nine
+ *  frames and FILLED again for six. `?mnbarely=0` on the URL shows the old timing */
+export const BARELY_FLIP = { open: 0.04, shut: typeof location !== 'undefined' && location.search.includes('mnbarely=0') ? 0.48 : 0.34 };
 export function jobFillT(i: number, T: BrTimes) {
   const n = BR_JOBS.listings.length;
   return T.androids + 0.1 + ((n - 1 - i) / (n - 1)) * (T.jobs - T.androids - 0.1);

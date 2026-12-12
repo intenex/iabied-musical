@@ -56,6 +56,39 @@
    }
   },
   {
+   "s": "OBSIDIAN",
+   "copy": "V1.obsidian.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 41
+    }
+   ],
+   "room": {
+    "em": 5.6,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "volcanic glass: his sharpest blade",
+   "copy": "V1.obsidian.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 41
+    }
+   ],
+   "room": {
+    "em": 23.8,
+    "chars": 24
+   }
+  },
+  {
    "s": "NO INSTRUCTIONS INCLUDED",
    "copy": "V2A.noInstructions",
    "drawn": true,
@@ -733,9 +766,30 @@
     }
    ],
    "room": {
-    "em": 14.3,
+    "em": 14.41,
     "chars": 14
    }
+  },
+  {
+   "s": "FRIDGE",
+   "copy": "V2A.fridge",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2a",
+     "t": -1
+    },
+    {
+     "section": "v2b",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
   },
   {
    "s": "SQUEEZE → HOT",

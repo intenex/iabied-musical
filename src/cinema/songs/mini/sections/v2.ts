@@ -11,6 +11,7 @@ import { aviationPulse } from '../../../heroes/mn-chorus.ts';
 import { NightWindow } from './one-window.ts';
 import { drawResources, resourceLog, resourcesHeight, resourceTick, type ResourceEntry } from '../../../heroes/mn-resources.ts';
 import { VOICES } from '../look.ts';
+import { AOC, AOC_GONE, nearCut } from './lyric-spot.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { drawMaps, drawCards } from './v2-maps.ts';
 import { drawCam } from './v2-cam.ts';
@@ -50,6 +51,9 @@ const LYRIC_L = { place: 0.44, x: 0.81, width: 0.33, align: 'center' as const };
 /** each new stanza waits for the old one to rise out of its way (the kit's `clearFirst`): in the narrow 16:9 column
  *  both are three rows, and their 0.15 s overlap at each hand-off was a six-row grey jumble (85.0, 96.4, 104.5) */
 const LYRIC_CLEAR_FIRST = true;
+/** sweep 10 round 8: the apps whose cut in holds its line to it (the kit's `arriveOnCut`, lyric-spot.ts `AOC`; all
+ *  the apps share one spot): the crypto line, the rival lab, the scandals, the break-in. `?mnaoc=0` shows the old hand-overs */
+const HELD_CUTS: ShotId[] = ['money', 'rival', 'news', 'report'];
 /** the shutter (fraction of a frame): moves over screen text read better short */
 const SHUTTER = 0.3;
 /** bloom on the shots with paper-white surfaces (the banknotes, the playing cards) */
@@ -394,6 +398,15 @@ const section: CinemaSection = {
     if (s.id === 'money' || s.id === 'cards') g.bloom = GRADE_PAPER_BLOOM;
   },
   // the read-along: 9:16 in the band below the phone; 16:9 on the right, away from the hand
-  lyrics: (ctx): LyricLook => ({ ...(ctx.cin.portrait ? { ...VOICES, place: LYRIC_P.place } : { ...VOICES, ...LYRIC_L }), clearFirst: LYRIC_CLEAR_FIRST }),
+  lyrics: (ctx, t): LyricLook => {
+    const look: LyricLook = { ...(ctx.cin.portrait ? { ...VOICES, place: LYRIC_P.place } : { ...VOICES, ...LYRIC_L }), clearFirst: LYRIC_CLEAR_FIRST };
+    if (!AOC || !T) return look;
+    // the kit's arriveOnCut: each line from the crypto line to the break-in waits for its own app's cut (and the line
+    // before it is gone by that cut, `goneBy`: with clearFirst the newer line otherwise waited for it and came up 0.1 s
+    // after its first word, 92.77)
+    const cuts = SHOTS.filter((x) => HELD_CUTS.includes(x.id)).map((x) => x.from(T));
+    const near = cuts.find((c) => Math.abs(t - c) < AOC_GONE);
+    return { ...look, arriveOnCut: cuts, ...(near !== undefined ? { goneBy: near } : {}), ...(nearCut(t, cuts) ? { wholeByFirst: true } : {}) };
+  },
 };
 export default section;

@@ -48,9 +48,14 @@ const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 
  * seconds. The 9:16 lens is turned toward the cloth: it aims at `z` (m from the north wall at S1.ptarget's x; negative
  * = behind the wall, so the hanging runs across most of the frame's width) from `camz` m off the wall, with the east
  * window's dawn still whole in the frame's right to the end of the push (a little wider lens, `fov`, keeps it in).
+ * Sweep 10 round 8 (critic 8 defect 7 and AAA 2: still about two thirds of the phone's frame near black, the cloth a
+ * band about a seventh of its height): nearer the wall (`camz` 0.7 → 0.5), turned further toward the cloth (`z` -0.6 →
+ * -1.0) on a longer lens (`fov` 50 → 44), so the hanging's near end fills the left of the frame and the push ends with
+ * its panels large; the east window and the floor's moon pools stay in the right half. Round 4's framing:
+ * `&wlopen9=-0.6,0.7,50`.
  * `on: false` (or `&wlopen9=0`) = S1.ptarget, S1.pfrom/pto and S1.pfov as before. A/B: `&wlopen9=<z>,<camz>,<fov>`.
  */
-const OPEN9 = { on: true, z: -0.6, camz: 0.7, fov: 50 };
+const OPEN9 = { on: true, z: -1.0, camz: 0.5, fov: 44 };
 if (typeof location !== 'undefined') {
   const q = new URLSearchParams(location.search).get('wlopen9');
   if (q === '0') OPEN9.on = false;

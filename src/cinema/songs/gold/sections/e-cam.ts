@@ -110,6 +110,20 @@ const O13_L = -2.6;
 /** O4: how far down (+) or up (-) the page the bill's shot aims from the bill (world cm) */
 const O4_AIM = { l: 2.1, p: -1.5 };
 
+/**
+ * 9:16's two "There is no winner but Death" wides (sweep 10 round 8, critic 8 defect 3): the whole road across the tall
+ * frame was a band in its middle 45%, dark wall above, bare desk below, between closes that fill the phone. In 9:16
+ * they frame like F1-F3: near and low on the figures that carry the line. F4 (184.2-186.8): between the PROTONS card
+ * and Death, as the rivals fall; F7 (192.3-196.4): her page, the sister and Death. `u`: how far from the first point to
+ * the second; `size`, `elev`, `lift` as `view`. (F4 at u 0.1, size 20 cut Death at the right edge; at 0.3, size 19 the
+ * brother's arm.) `&widesp=0`: the whole spread, as before
+ */
+const WIDES_P_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('widesp') === '0';
+// (round 8, second run) F7 at u 0.22, 23.5 cm: the PROTONS card and the note beside it ("Whoever goes first, is still
+// 82.") whole at the left; at 0.58, 18 cm a sliver of the card's edge and half the note stood at the frame's left edge,
+// and at 0.72 (the card out) the note was still cut
+const WIDES_P = { f4: { u: 0.4, size: 18, elev: 20, lift: 4.5 }, f7: { u: 0.22, size: 23.5, elev: 22, lift: 4.5 } };
+
 export function shotKeys(E: EBook, P: boolean): Key[] {
   const { T, turns: U, split: S, fold: F, dials: D } = E;
   const k: Key[] = [];
@@ -125,7 +139,8 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // F3 "Somebody worse": back across, the shabbier rival springs up
   k.push(key(T.somebody - CUT.word, 0, view(mid(S.at('brother'), S.at('rivals'), 0.55).add(new THREE.Vector3(P ? FP.f3.dx : 0, 0, 0)), P ? FP.f3.size : 18, P, { elev: 21, az: -12, lift: CHEST, ap: AP_FIG }), { cut: true, push: 0.012 }));
   // F4 "There is no winner but Death!": wide along the road: the rivals fall flat as Death dances
-  k.push(key(T.there2 - CUT.word, 0, view(S.at('card'), P ? 24 : 31, P, { elev: 26, lift: 3.2, ap: AP_PLATE }), { cut: true, push: 0.01 }));
+  if (P && !WIDES_P_OFF) k.push(key(T.there2 - CUT.word, 0, view(mid(S.at('card'), S.at('death'), WIDES_P.f4.u), WIDES_P.f4.size, P, { elev: WIDES_P.f4.elev, lift: WIDES_P.f4.lift, ap: AP_FIG }), { cut: true, push: 0.01 }));
+  else k.push(key(T.there2 - CUT.word, 0, view(S.at('card'), P ? 24 : 31, P, { elev: 26, lift: 3.2, ap: AP_PLATE }), { cut: true, push: 0.01 }));
   // F5 "With the gold we'll feed the hungry": the brother, then up to his vision as the cloud lifts
   k.push(key(T.with - CUT.word, 0, view(S.at('brother').add(new THREE.Vector3(P ? FP.f5.dx : 0, 0, 0)), P ? FP.f5.size : 17, P, { elev: 16, az: -8, lift: 5, ap: AP_FIG }), { cut: true }));
   k.push(key(T.feed - 0.2 + VISION_TILT, VISION_TILT, view(S.at('cloud'), P ? 13 : 13.5, P, { elev: 9, az: -22, lift: 7.4, ap: AP_PLATE }), { push: 0.01 }));
@@ -135,7 +150,11 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // of the frame (his head was under the scroll, cut off, 190-191.6)
   k.push(key(T.you, 0, view(P ? S.at('note').add(new THREE.Vector3(F6_P, 0, 0)) : S.at('note').add(new THREE.Vector3(F6_L.dx, 0, 0)), P ? 11 : F6_L.size, P, { elev: 30, az: 6, lift: P ? 3.6 : F6_L.lift, ap: AP_FIG }), { cut: true, push: 0.04 }));
   // F7 "There is no winner but Death" (both): a cut back to the whole spread
-  k.push(key(T.there3 - CUT.word, 0, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true, push: 0.012 }));
+  if (P && !WIDES_P_OFF) k.push(key(T.there3 - CUT.word, 0, view(mid(S.at('sister'), S.at('death'), WIDES_P.f7.u), WIDES_P.f7.size, P, { elev: WIDES_P.f7.elev, lift: WIDES_P.f7.lift, ap: AP_FIG }), { cut: true, push: 0.012 }));
+  else k.push(key(T.there3 - CUT.word, 0, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true, push: 0.012 }));
+  // (9:16, round 8) F7 is near her page: as the last "Death" ends it cuts back to the old wide, and the rise starts from
+  // there (from F7 itself the rise ran at 41 px a frame)
+  if (P && !WIDES_P_OFF) k.push(key(T.death3End + F8_FROM, 0, view(S.at('spread'), 28, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true }));
   // F8 everything folds flat; up over the book for the turn
   k.push(key(U.fold + 0.1, U.fold + 0.1 - (T.death3End + F8_FROM), view(S.at('spread'), P ? 32 : 36, P, { elev: 58, lift: 0.5, ap: AP_PLATE })));
   // ---------- OUTRO

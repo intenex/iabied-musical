@@ -236,6 +236,9 @@ const G_INST_P = V(0.34, 0, 0.44);
  *  so the stone sits low and the meadow fills the top. Look-dev `?cnv3gaim=0.14` = before */
 const G_AIM_P_Y = 0.25;
 const G_AIM_P = V(0.22, (() => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3gaim') : null; return q ? Number(q) : G_AIM_P_Y; })(), 0.3);
+/** G: how far the sharp sum "91 = 7 × 13 ✗" steps back on "heart" (0 = stays fully lit, 1 = gone). It was 0.55: the note
+ *  was faint by 143.6 while its line is sung to 144.06 (sweep 10 round 8, critic #4). `?cnv3gnote=0.55` = before */
+const G_NOTE_DIM = (() => { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3gnote') : null; return q !== null ? Number(q) : 0.12; })();
 /** G: the throttle climbs over "Wisdom"; the focus racks to the grid on "sharpens", back on "heart" */
 const RACK = 0.45;
 /** the wide shots push the dense grass this far ahead of the set, so the meadow runs further toward the ridges (m) */
@@ -257,6 +260,18 @@ const E_HAZE = { k: 1.0, col: [0.024, 0.035, 0.054] as [number, number, number],
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3haze') : null;
   if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); const vs = v.split(',').map(Number); (E_HAZE as Record<string, unknown>)[k] = vs.length > 1 ? vs : vs[0]; }
+}
+/** The slab as part of the hill (sweep 10 round 8, critic 3 and 4): one light for B and a ground for G.
+ *  `shadow`: B's moon shadows (the laying bird's on the slab) at this strength (1 = pitch black, as before);
+ *  `warm`: the grand nest's ember light carried out to the crowd's near sides in B (a second, wider point light at the
+ *  heap that drains with the nest's own glow; intensity, reach `reach` m, falloff `decay`, `lift` m above the heap);
+ *  (`warmP` in 9:16: 0, because there the slab lies under the read-along; at 0.25 its ground rose 2.6 of 255);
+ *  `gfill`: G's camera-side bounce, so the slab's near face and foot are stone, not black (B has 0.12).
+ *  ?cnslab=shadow=1;warm=0;warmP=0;gfill=0 = before */
+const SLAB_LIGHT = { shadow: 0.7, warm: 0.45, warmP: 0, reach: 5, decay: 1, lift: 0.9, gfill: 0.5 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnslab') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); (SLAB_LIGHT as Record<string, number>)[k] = Number(v); }
 }
 /** the camera-side fill per shot (the moon backlights these; 0 = none) */
 const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.12, F: 0.15, D: 0.05, E: 0.6 };
@@ -286,6 +301,8 @@ interface World {
   ledge: FlockLedge;
   /** a soft cool fill from the camera's side (the moon backlights B and F: without it the birds are black blobs) */
   camFill: THREE.DirectionalLight;
+  /** B: the nest's ember light on the crowd (SLAB_LIGHT.warm) */
+  crowdWarm: THREE.PointLight;
 }
 let W: World;
 let T: V3Times;
@@ -585,7 +602,9 @@ const section: CinemaSection = {
     ctx.group.add(star.mesh);
     const camFill = new THREE.DirectionalLight(new THREE.Color(CN.moon), 0);
     ctx.group.add(camFill, camFill.target);
-    W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge, camFill };
+    const crowdWarm = new THREE.PointLight(new THREE.Color(CN.ember), 0, SLAB_LIGHT.reach, SLAB_LIGHT.decay);
+    ctx.group.add(crowdWarm);
+    W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge, camFill, crowdWarm };
     // look-dev only: ?v3dbg=nobump,nograss hides parts to find artefacts
     const dbgs = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('v3dbg') ?? '') : '';
     DBG_HIDE = [...dbgs.matchAll(/hide(\d+)/g)].map((m) => Number(m[1]));
@@ -623,15 +642,21 @@ const section: CinemaSection = {
 
     // ---- the festival
     const glow91 = 1 - smooth(seg(t, T.wall1 + DRAIN_LAG, T.wallEnd + DRAIN_TAIL));
+    W.crowdWarm.intensity = 0;
+    W.world.key.shadow.intensity = s === 'B' ? SLAB_LIGHT.shadow : 1;
     if (inFest) {
       const rows = s === 'A' ? 0 : s === 'G' ? GRID.rows : rowsDone(t);
       const peck = Math.exp(-Math.pow((t - (T.laid + 0.12)) / 0.09, 2));
       let nod = 0;
       for (const r of ROWS) nod += Math.exp(-Math.pow((t - r) / 0.07, 2));
+      const nestGlow = s === 'G' ? 0 : glow91 * Math.max(GLOW_FLOOR, 1 - rows / GRID.rows);
+      // B: the nest's light reaches the crowd (one light for the shot; it drains with the heap)
+      W.crowdWarm.intensity = s === 'B' ? (cin.portrait ? SLAB_LIGHT.warmP : SLAB_LIGHT.warm) * nestGlow : 0;
+      if (s === 'B') W.crowdWarm.position.copy(W.fest.nestWorld()).add(V(0, SLAB_LIGHT.lift, 0));
       W.fest.update({
         t,
         rows,
-        glow: s === 'G' ? 0 : glow91 * Math.max(GLOW_FLOOR, 1 - rows / GRID.rows),
+        glow: nestGlow,
         // the emptied woven nest stays where it was (it used to squash flat as the stones left: flat orange discs)
         rim: s === 'G' ? 0 : 1,
         lights: s === 'G' ? 0.55 : 1,
@@ -770,7 +795,7 @@ const section: CinemaSection = {
     }
 
     // ---- the camera-side fill (a bounce off the sky behind the lens), aimed at the camera's focus
-    const fillK = CAM_FILL[s] ?? 0;
+    const fillK = s === 'G' ? SLAB_LIGHT.gfill : (CAM_FILL[s] ?? 0);
     W.camFill.intensity = fillK;
     if (fillK > 0) {
       const fwd = new THREE.Vector3();
@@ -1038,7 +1063,7 @@ const section: CinemaSection = {
       c.filter = `blur(${(6 * (1 - sharp)).toFixed(2)}px)`;
       if (sharp < 0.98) safeNote(drawNote as never, c, gp.x, ny, V3.wisdom.blur, { k: k * 1.25, a: (1 - sharp) * smooth(seg(t, shotStart('G'), shotStart('G') + 0.3)), align: 'center' });
       c.restore();
-      if (sharp > 0.02) safeNote(drawNote as never, c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - 0.55 * heart });
+      if (sharp > 0.02) safeNote(drawNote as never, c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - G_NOTE_DIM * heart });
       // the heart: the needle, locked on the warm star (a hairline runs to it)
       starLine(cin, W.inst.anchor('needleTip'), smooth(seg(t, T.heart2, T.heart2 + 0.5)), k);
     }

@@ -15,9 +15,9 @@ import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
 import { MN } from '../palette.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, reportKeys, HEALTH, type ScreenId } from './br-ui.ts';
-import { spotTime } from './lyric-spot.ts';
+import { HAND_OLD, spotTime } from './lyric-spot.ts';
 import { BR_HEALTH } from '../copy.ts';
-import { RouteMap, SPREAD, READING_LIGHT } from './br-route.ts';
+import { RouteMap, SPREAD, READING_LIGHT, ATLAS_SCRIM } from './br-route.ts';
 import { NightEarth, type EarthView } from './br-earth.ts';
 import { LabelPrinter, LABEL } from './br-label.ts';
 import { MnOrb } from '../../../heroes/mn-orb.ts';
@@ -189,8 +189,12 @@ const THUMB_REST_CHAIN = THUMB_REST;
  *  at 150 pt the footnote was a grey bar on a featureless ground, and the OLED's subpixels, half resolved at ~2.5
  *  screen pixels a display pixel, laid faint moiré arcs over the card; under ~2 there are none); `off` = where the
  *  footnote sits in the frame (16:9 right of centre and a little high: the phone's left edge and the window's lights
- *  beyond it on the left, the read-along under it) */
-const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: [370, 340] }, off: { l: [0.22, 0.08] as [number, number], p: [0.16, 0.45] as [number, number] } };
+ *  beyond it on the left, the read-along under it). 9:16 (sweep 10 round 8): the footnote is the point of the shot and
+ *  is about 203 pt wide, so the cut-in stands back until the frame is wider than the line (420 pt of screen height is
+ *  236 pt of width: the line whole with a margin each side) and the line sits centred (`off.p[0]` 0.06, which evens the margins under the tilt); at 340 pt and 0.16
+ *  right of centre the frame's right edge cut it at "Alzheimer". `?mnfoot=0` on the URL shows the old 9:16 cut-in */
+const SCAN_P_OLD = typeof location !== 'undefined' && location.search.includes('mnfoot=0');
+const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: SCAN_P_OLD ? [370, 340] : [456, 420] }, off: { l: [0.22, 0.08] as [number, number], p: (SCAN_P_OLD ? [0.16, 0.45] : [0.06, 0.45]) as [number, number] } };
 /** JOBS: the cut-in on "Barely" (16:9 only): the header, the count and the slipping Night nurse slot, centred on
  *  screen height `y` (UI points), the phone at the frame's right (`off`), so the caption and the word keep the dark
  *  room at the left. 9:16 has no cut-in: its take already frames the top of the screen (a cut to the same size read
@@ -310,6 +314,9 @@ const PORTRAIT_LIFT = 0.07;
 const PUSH_SHUTTER = 0.22;
 /** captions: in this long after their word, out over the last fade s of the shot */
 const CAP = { in: 0.2, fade: 0.3 };
+/** sweep 10 round 8: the Earth's card comes up on the line's first word ("Every"), not on "runs": the shot is 2.7 s and
+ *  the card was whole for only 1.0 s of it (152.09-153.10). `?mncap=0` on the URL shows the old time */
+const EARTH_CAP_ON_EVERY = !(typeof location !== 'undefined' && location.search.includes('mncap=0'));
 /** the captions' box (HUD design units) per aspect, drawn at `k` × the kit caption's size (its type tops out at 14 × k):
  *  at the kit's own size (k 1) they were thin strips of 9-px type on a phone; pre1 draws its captions at 2.0 / 2.4 */
 const CAP_BOX = {
@@ -669,14 +676,17 @@ const section: CinemaSection = {
     if (shot.id === 'chain') cap(BR_CHAIN.caption, T.chipsEnd + CAP.in, 'cap-chain');
     if (shot.id === 'routes') cap(BR_ROUTES.caption, T.everyone, 'cap-routes');
     if (shot.id === 'report') cap(BR_REPORT.caption, T.leakEnd + 0.1, 'cap-report');
-    if (shot.id === 'earth') cap(BR_EARTH.caption, T.runs, 'cap-earth');
+    if (shot.id === 'earth') cap(BR_EARTH.caption, EARTH_CAP_ON_EVERY ? T.every : T.runs, 'cap-earth');
     if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
     if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
     if (shot.id === 'jobs') cap(BR_JOBS.caption, T.androids + JOBS_CAP.in, 'cap-jobs');
   },
 
   lyrics(ctx, t): LyricLook {
-    const look = brLook(ctx, t);
+    const look0 = brLook(ctx, t);
+    // a line held to the cut into its shot (SPOT_ON_CUT) is whole by its first word
+    const st0 = ST.get(ctx);
+    const look = st0 && SPOT_ON_CUT[ctx.cin.portrait ? 'p' : 'l'].includes(shotAt(st0.T, t).id) ? { ...look0, wholeByFirst: true } : look0;
     // the look's theme (pale paper for ink on the magazine, the cure's label in 9:16) follows the shot ON SCREEN, so it flips
     // on the cut: the spot moves ahead of the cut with the incoming line (spotTime), and its theme went with it, so a pale
     // fog showed over the dark room, or a dark smudge over the map, for a few frames before each cut (sweep 9)
@@ -703,6 +713,12 @@ const section: CinemaSection = {
   },
 };
 
+/** the shots whose first line waits for the cut into them (sweep 10 round 8, lyric-spot.ts): the spot switches on the cut,
+ *  so the kit holds the line there, and `wholeByFirst` has it whole by its first word. 16:9 and 9:16: CONTACTS ("Half a
+ *  year: one in ten are gone" faded in across the slip's print in the cure shot's last eight frames, 156.03-156.27).
+ *  9:16: JOBS ("The androids fill the empty jobs" faded in over the Favourites header, 161.27-161.53; in 16:9 the two
+ *  shots share the dark room at the left, so nothing lies under it) */
+const SPOT_ON_CUT: { l: Shot[]; p: Shot[] } = HAND_OLD ? { l: [], p: [] } : { l: ['contacts'], p: ['contacts', 'jobs'] };
 /** the read-along's spot and voice in the bridge, by the shot its incoming line belongs to (section.lyrics settles the theme) */
 function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: number): LyricLook {
     const st = ST.get(ctx);
@@ -713,7 +729,9 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // by spotTime (lyric-spot.ts): as the incoming line appears, once the older line has all but faded (they used to
     // switch on fixed leads, up to 0.4 s early, moving a line that was still fully on screen)
     const at = { report: T.i - REPORT_PUSH.lead, scan: T.it - SCAN_PUSH.lead, jobs: T.barely - JOBS_PUSH.lead };
-    const ts = spotTime(ctx.clock.lines, t, [...cutList(T).map((c) => c[1]), at.report, at.scan, at.jobs]);
+    // (not at the cuts of SPOT_ON_CUT: there the spot switches on the cut and the kit holds the line to it)
+    const onCut = SPOT_ON_CUT[P ? 'p' : 'l'];
+    const ts = spotTime(ctx.clock.lines, t, [...cutList(T).filter((c) => !onCut.includes(c[0])).map((c) => c[1]), at.report, at.scan, at.jobs]);
     // REPORT holds its own spots on the picture's time, not the incoming line's (sweep 10 round 3): the twist line comes in
     // with its cut-in and stays to the cut to HEALTH, and "Just a sore throat" waits for that cut (the spot used to move
     // 3 or 4 frames early, so each line ghosted in over the shot before its own)
@@ -746,7 +764,7 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     if (P && shot === 'cure' && !SEAT_OLD) return { ...VOICES, clearFirst: true, ...CURE_LYRIC_P, pulse: 0.3 };
     if (P && shot === 'cure') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
     // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper
-    if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };
+    if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3, ...(ATLAS_SCRIM !== undefined ? { scrim: ATLAS_SCRIM } : {}) };
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, clearFirst: true, ...CURE_LYRIC_L, pulse: 0.3 };
     return { ...VOICES, clearFirst: true, place: 'low', pulse: 0.3 };

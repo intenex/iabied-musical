@@ -76,7 +76,8 @@
   "continued in No. {n} · SHUT IT DOWN": "下接第{n}首 · 关掉它",
   "LADDER IN THE DARK · No. {n}": "黑暗中的梯子 · 第{n}首",
   "DANGER ABOVE": "超过",
-  "AI CHIPS?": "块AI芯片就危险？"
+  "AI CHIPS?": "块AI芯片就危险？",
+  "MORE CHIPS = A SMARTER AI": "芯片越多，AI越聪明"
  },
  "keep": []
 }
