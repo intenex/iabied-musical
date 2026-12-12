@@ -384,6 +384,9 @@ export interface ChantOpts {
   letters?: Layout;
   /** a 9:16 slice: the last word lettered on the seats (the caller reads seatInks) */
   seat?: boolean;
+  /** the tiers whose word is set this way in this call (0 = the lower tier; default CHANT_LETTERS.bands). Chorus 3
+   *  also asks for 2, the top tier's SHUT (round 9) */
+  bands?: number[];
 }
 
 /** a chant word set letter by letter on its tier's cards (CHANT_LETTERS); false when nothing fits */
@@ -498,7 +501,7 @@ export function chantPic(p: Picture, o: ChantOpts = {}) {
   ([2, 1, 0] as const).forEach((band, k) => {
     if (!words[k]) return;
     const box = bandBox(p, band, L.narrow ? 1 : 4, 1);
-    if (CHANT_LETTERS.on && CHANT_LETTERS.bands.includes(band) && !CHANT_CJK.test(words[k])) {
+    if (CHANT_LETTERS.on && (o.bands ?? CHANT_LETTERS.bands).includes(band) && !CHANT_CJK.test(words[k])) {
       if (o.seat) {
         let list = SEAT_WORDS.get(p);
         if (!list) SEAT_WORDS.set(p, (list = []));
