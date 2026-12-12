@@ -82,6 +82,15 @@ const CRANE_LAND = 0.04;
 const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08, vignette: 0.45 };
 /** the cloud above the climber through the cycles (m above his rung; hook 1's last notch) */
 const CYCLE_CLOUD = 1.8;
+/**
+ * 9:16 only: the hero ladder's unlit PAYOUT rows above the lit ones take a film of the board's amber that dies off
+ * with height (ld-ladder ROW_FILM; its level, falloff and colour live there), so the phone frame's upper half reads as
+ * the same board going on up into the dark rather than plain black. `k` scales ROW_FILM.level.
+ * OFF by default (sweep 10 round 8, sixth stretch: not clearly better; the upper half is the dark cloud and the
+ * board's end, which no film on the cans reaches; it only turns the two rows above the lit ones a flat ochre).
+ * `?looprows=1` turns it on to look again.
+ */
+const ROWS_P = { on: typeof location !== 'undefined' && location.search.includes('looprows=1'), k: 3 };
 /** the extrapolation plate, bolted to the tower right of the TOP RUNG? column (ladder-local centre, size): in
  *  frame from the jackpot (rung 5) to the last cycle (rung 10) in 16:9 */
 const EXTRA = { x: 4.45, y: 8.35, w: 1.75, h: 1.05 };
@@ -290,7 +299,7 @@ const section: CinemaSection = {
     cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
 
     // ---- the ladders and the climbers
-    hero.update(cin, t, { ...st, frameT: ft });
+    hero.update(cin, t, { ...st, frameT: ft, rowFilm: portrait && ROWS_P.on ? ROWS_P.k : 0 });
     echo.update(cin, t, { frameT: ft, rungs: DARK_I, reach: true, payout: DARK_I - 1, top: DARK_I, tags: DARK_I, dollars: DARK_I - 1 });
     const cl = climbAt(ft, [T.then - STEP6_LEAD, ...T.one], { from: 5, settle: 0.7 });
     climber.update(cin, t, { ft, pose: cl.pose, motion: cl.motion, ladder: hero, rung: cl.rung });
