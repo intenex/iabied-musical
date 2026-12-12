@@ -10,7 +10,7 @@ import { CHORUS, chorusLyricW } from '../look.ts';
 import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
 import { posterTimes, type PosterTimes } from './e-time.ts';
 import { Poster } from './final-poster.ts';
-import { FinalSet, FPLACE, AI_SEED } from './final-set.ts';
+import { FinalSet, FPLACE, AI_SEED, REWIND_SET } from './final-set.ts';
 import { endSlips } from './final-end.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
 import { ECHO_SAMPLES, ECHO_WINDOW, ECHO_AT, ZINE_GRADE, ZINE_RAKE, zineView } from './ch1-shots.ts';
@@ -68,6 +68,12 @@ const F2_CREEP = 0.03;
 const F6_RAKE_K = 1.25;
 /** F3: top-down over the rewind stack, THE GAP along the right edge. 16:9 sits a little higher and wider than it did
  *  (off y 0.62, tgt z 0), so the pages' feet clear the read-along band (they lay under NO SECOND SHOT) */
+/** F3 with the rewind set (final-set.ts REWIND_SET): world pos and aim; the deck's taped REW key near the lens, the
+ *  stack beyond it on the walnut; a slow creep toward the stack (F3_CREEP) */
+const F3_SET_CAM = {
+  l: { pos: V(-0.27, 0.4, 0.86), tgt: V(-0.55, 0.0, 0.46), fov: 37 },
+  p: { pos: V(-0.57, 0.5, 0.9), tgt: V(-0.72, 0.0, 0.46), fov: 50 },
+};
 const F3_CAM = { l: { off: V(0.1, 0.7, 0.13), tgt: V(0.1, 0, 0.03), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
 /** F3: the rewind pages (final-set.ts REWIND_ART) slap down one every REWIND_EVERY beats from the beat at "No", each
  *  at least REWIND_CLEAR s before "rewind!" (where the tape lands). It was 8 pages one a beat, each swung in from the
@@ -289,7 +295,9 @@ const section: CinemaSection = {
     S.echoSheet.group.position.set(zp.x + (1 - echoIn) * 0.35, zp.y, zp.z);
     S.echoSheet.group.rotation.y = ea.rot + 0.1 * (1 - echoIn);
     S.echoSheet.update({ t, show: echoIn > 0.001 && shot === 'F2' ? 1 : 0 });
-    S.deck.update({ t, play: 1, rewind: 0, sticker: -1 });
+    // (the rewind set: the REW key held down against its tape through F3, let go as the NO REWIND tape lands)
+    const rwHeld = REWIND_SET.on && shot === 'F3' ? smooth(seg(t, T.l2 - CUT_LEAD, T.l2 - CUT_LEAD + 0.15)) * (1 - smooth(seg(t, T.rewind, T.rewind + 0.2))) : 0;
+    S.deck.update({ t, play: 1, rewind: rwHeld, sticker: -1 });
     S.pile.update({ count: 300 + Math.max(0, (t - T.l1) * 6), from: S.copierL.slotWorld() });
     S.updateHeroes(t);
     S.marks.forEach((mk) => mk.update({ t, at: Infinity }));
@@ -384,11 +392,18 @@ const section: CinemaSection = {
       cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       S.lampAt(true);
     } else if (shot === 'F3') {
+      if (REWIND_SET.on) {
+        // past the deck's taped REW key to the stack (the focus on the stack, the key soft in front)
+        const C = F3_SET_CAM[P];
+        const pos = C.pos.clone().lerp(C.tgt, F3_CREEP * seg(t, T.l2 - CUT_LEAD, T.l3));
+        cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(FPLACE.stack), aperture: 0.0016 });
+      } else {
       const C = F3_CAM[P];
       // held over the stack while the pages slap down (a slow creep in)
       const tgt = FPLACE.stack.clone().add(C.tgt);
       const pos = FPLACE.stack.clone().add(C.off).lerp(tgt, F3_CREEP * seg(t, T.l2 - CUT_LEAD, T.l3));
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.002 });
+      }
     } else if (shot === 'F4') {
       S.wallIn169();
       // one slow move from high over the BEFORE side, down and across THE GAP to the AFTER side, while the AI's light
@@ -473,7 +488,7 @@ const section: CinemaSection = {
       // the film tries to rewind: a tape deck's REWIND readout, held steady until the tape stops it (it blinked at
       // 2 Hz over the page slaps: a strobe in the top left)
       const on = t < T.rewind;
-      if (on) rewindOSD(cin);
+      if (on && !REWIND_SET.on) rewindOSD(cin);
     }
     if (shot === 'F4') {
       // on from just after the cut, so it reads for the whole crossing (≈ 4 s)
