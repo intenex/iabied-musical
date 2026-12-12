@@ -207,6 +207,18 @@ export const PENCIL_POOL = {
   color: [0.3, 0.42, 0.3] as const,
 };
 
+/** The walnut's grain (sweep 10 round 8, fourth stretch; critic 8's "evenly spaced bands wherever the desk is lifted"):
+ *  the rings were one fixed spacing (a sine every 57 px of the print, tiled five times over the desk) and did not wrap
+ *  at the tile's edge. On: the spacing wanders (`drift` cycles of slow noise round the tile, so rings bunch and
+ *  open like flat-sawn walnut), `rings` whole rings a tile so the print wraps without a seam. Tone and contrast are
+ *  the old ones. false = the old print (`&walnut=0`) */
+export const WALNUT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('walnut') === '0'),
+  rings: 17,
+  drift: 2.2,
+  cathedral: 0.45,
+};
+
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
 const INK_HEX: Record<string, string> = { ink: '#0B0C10', red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
@@ -567,7 +579,14 @@ function drawWood(bump: boolean) {
     for (let x = 0; x < W; x++) {
       const u = x / W;
       const warp = 18 * vnoise2(Math.cos(u * 6.2832) * 2 + 5, y / 140, 61) + 7 * vnoise2(Math.sin(u * 6.2832) * 3, y / 40, 62);
-      const ring = 0.5 + 0.5 * Math.sin((y + warp) * 0.11 + 3 * vnoise2(Math.cos(u * 6.2832) * 1.5, y / 300, 63));
+      let ring = 0.5 + 0.5 * Math.sin((y + warp) * 0.11 + 3 * vnoise2(Math.cos(u * 6.2832) * 1.5, y / 300, 63));
+      if (WALNUT.on) {
+        // ring phase in cycles, periodic in both u and v (noise sampled on circles), spacing wandering along the board
+        const v = y / H, cv = Math.cos(v * 6.2832), sv = Math.sin(v * 6.2832), cu = Math.cos(u * 6.2832), su = Math.sin(u * 6.2832);
+        const drift = WALNUT.drift * (vnoise2(cv * 1.3 + 11, sv * 1.3 + 4, 66) + 0.35 * vnoise2(cv * 3.1 + 2, sv * 3.1 + 9, 67));
+        const cath = WALNUT.cathedral * vnoise2(cu * 1.2 + 5 + cv * 0.6, su * 1.2 + sv * 0.6, 68) + 0.06 * vnoise2(cu * 3 + 1, su * 3 + cv * 2, 69);
+        ring = 0.5 + 0.5 * Math.sin(6.2832 * (WALNUT.rings * v + drift + cath));
+      }
       const fine = vnoise2(Math.cos(u * 6.2832) * 40 + 7, y / 1.6, 64);
       const pore = h2(Math.floor(x / 3), Math.floor(y / 1.5), 65) > 0.985 ? 1 : 0;
       const i = (y * W + x) * 4;
