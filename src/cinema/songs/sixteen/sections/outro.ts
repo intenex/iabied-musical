@@ -286,6 +286,22 @@ function span(T: OutroTimes, s: Shot): [number, number] {
   return [S[s], i < SHOTS.length - 1 ? S[SHOTS[i + 1]] : T.end];
 }
 
+/**
+ * O2's LINE UNDER THE ENGINEER'S FEET IN 9:16 (round 8, second builder; the critic's defect 9). "Results, excellent."
+ * sat at 0.84 of the tall frame and faded out across the walking man's calves and feet as he stopped (231.2-231.8).
+ * At `p` it lies on the dark floor under his feet, clear of both of them from the stop to the cut.
+ * `on: false`, or `&cap10=0` on the studio URL, = as it was (LYRIC_PLACE.O2.p).
+ */
+const O2_LINE_P = { on: true, p: 0.9 };
+let capQ: boolean | undefined;
+function o2LineOn() {
+  if (capQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    capQ = !(q && q.get('cap10') === '0');
+  }
+  return O2_LINE_P.on && capQ;
+}
+
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   O0: { l: 0.86, p: 0.84 },
   O1: { l: 0.86, p: 0.84 },
@@ -681,7 +697,7 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const s = shotAt(st.T, t);
     const lp = LYRIC_PLACE[s];
-    return { ...VOICES, place: P ? lp.p : lp.l };
+    return { ...VOICES, place: P ? (s === 'O2' && o2LineOn() ? O2_LINE_P.p : lp.p) : lp.l };
   },
 };
 export default section;
