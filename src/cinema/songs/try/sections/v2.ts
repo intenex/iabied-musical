@@ -141,8 +141,8 @@ const GROWN_NOTE = {
   in: 0.05,
   fade: 0.3,
   out: 0.35,
-  l: { x: 0.118, y: 0.22, w: 0.205, lines: 7 },
-  p: { x: 0.5, y: 0.07, w: 0.9, lines: 4 },
+  l: { x: 0.136, y: 0.22, w: 0.205, lines: 5 },
+  p: { x: 0.5, y: 0.075, w: 0.9, lines: 3 },
 };
 /** S6-S8, 16:9: the lamp's pool on the walnut all round the pad (x the page's DESK_APRON level; ft-page.ts `deskPoolL`),
  *  so the pad no longer stands as an island between black sides (critic 8's AAA gap 3). Before: `&poolwide=0` */

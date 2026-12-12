@@ -270,9 +270,9 @@ export const V2 = {
     /** S8: red, beside the grown tangle (src: storyboard; No. 03's meter) */
     grown: 'UNDERSTOOD: 0.000%',
   },
-  /** S8 HUD: what "grown" means, under the line that turns on it (src: book Ch. 2: nobody designs an AI; training tunes
+  /** S8 HUD: what "grown" means, under the line that turns on it (src: book Ch. 2: training tunes
    *  billions of numbers nobody understands; Ch. 10: "crafted, not grown") */
-  grownNote: '“GROWN”: NOBODY DESIGNS AN AI PART BY PART. TRAINING TUNES BILLIONS OF NUMBERS THAT NOBODY CAN READ.',
+  grownNote: '“GROWN”: TRAINING TUNES BILLIONS OF NUMBERS NOBODY CAN READ.',
   /** THE UNDERSTOOD METER (S6–S8): the dial's printing */
   meter: { label: 'UNDERSTOOD', sub: 'BY THE PEOPLE WHO MADE IT', unit: '%', maker: 'MODEL 13 CLASS 0.5' },
   /** S6 CRAFTED: the pen's drawing of one bolt, every size on it ("we knew them to the bolt"; book Ch. 10: probes are
