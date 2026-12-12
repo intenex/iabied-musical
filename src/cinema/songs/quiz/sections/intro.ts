@@ -136,8 +136,11 @@ const I6_LOOK = { l: new THREE.Vector3(0.25, 1.55, -0.25), p: new THREE.Vector3(
  *  lx / lw (16:9) and px / pw (9:16) set the band's x and width when it sits off-centre (I6: the tail of "Please welcome
  *  your hostess!" in two rows on the dark right of her, under the card and her raised arm; sweep 7: at 0.85 / 0.8 it
  *  lay across her bust, 16.3-16.75) */
+const STANDBY_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzstandby') !== '0';
 const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number; px?: number; pw?: number }> = {
-  I1: { l: 0.85, p: 0.8 },
+  // (I1 16:9: 0.95, just off I2's 0.85, so the kit holds the first line to the cut; at 0.85 it faded in over the test
+  //  card's PLEASE STAND BY, 1.6-1.77; sweep 10 r8, critic row 15. `&qzstandby=0`: the old 0.85)
+  I1: { l: STANDBY_ON ? 0.95 : 0.85, p: 0.8 },
   I2: { l: 0.85, p: 0.8 },
   I3: { l: 0.86, p: 0.88 },
   I4: { l: 0.84, p: 0.27 }, // (9:16: above the YES sign, on the dark: at 0.8 it sat on the cream singers' screen)

@@ -80,7 +80,8 @@ export const CHORUS_WORDS = {
   /** the flip panel along the board's bottom: front, then back after "Would it?" */
   would: 'WOULD IT?',
   notTonight: 'NOT TONIGHT’S QUESTION',
-  see: 'see songs 6–7',
+  /** (sweep 10 r8: was "see songs 6–7", which gave a stranger no reason) */
+  see: 'whether it wants to: songs 6–7',
 };
 
 /** INTRO (0–21.0): the test card, the cast tags. */

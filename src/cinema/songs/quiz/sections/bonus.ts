@@ -127,6 +127,10 @@ const B5_LYRIC_P = { place: 0.845, x: 0.745, width: 0.42 };
  *  AIR_SWAP s before "It's" B4 wears B5's look: "The sunlight!" (sung to 114.4) leaves, and "It's the air!" arrives whole,
  *  where it stays through the cut. (Any earlier and "The sunlight!" fades before its word ends: the look's change is its exit.) `&qzair16=0` on the studio URL shows the old hand-over. */
 const AIR_SWAP = 0.04;
+/** 9:16 B3 (the oak in the flies, "A tree grows from a seed, so where'd the tons of wood come from?"): a row higher, on
+ *  the dark pot and the curtain's foot; at 0.86 it lay across the footlights and THE FLOOR's bulb letters, 110.8-111.2
+ *  (sweep 10 r8, critic row 14). `&qztreeline=0` on the studio URL shows the old place. */
+const B3_LYRIC_P = { place: 0.8, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qztreeline') !== '0' };
 const AIR16_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair16') !== '0';
 const SIREN_HUSH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsiren') !== '0';
 const AIR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzair') !== '0';
@@ -613,6 +617,7 @@ const section: CinemaSection = {
     if (s === 'B2') return { ...VOICES, place: P ? 0.86 : 'low' };
     // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
     // (on the scrim's bright panel: dark ink in 9:16)
+    if (s === 'B3' && P && B3_LYRIC_P.on) return { ...VOICES, place: B3_LYRIC_P.place };
     if (s === 'B4' && !P && AIR16_ON && t >= T.its - AIR_SWAP) return { ...VOICES, place: 'low', wholeByFirst: true };
     if (s === 'B4') return { ...(P ? VOICES_ON_PAPER : VOICES), place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
     if (s === 'B5' && P && AIR_ON) return { ...VOICES, ...B5_LYRIC_P };
