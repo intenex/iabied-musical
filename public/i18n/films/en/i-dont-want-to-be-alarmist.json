@@ -35,7 +35,7 @@
    }
   },
   {
-   "s": "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
+   "s": "THE VERY PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
    "copy": "SHARED.premise.card",
    "drawn": true,
    "via": "fit",
@@ -67,7 +67,8 @@
     "maxSize": 104,
     "minSize": 14,
     "maxLines": 8
-   }
+   },
+   "lyric": true
   },
   {
    "s": "(A TEENY ONE.)",
