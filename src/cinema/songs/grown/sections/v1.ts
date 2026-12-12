@@ -302,8 +302,8 @@ function camAt(t: number, portrait: boolean): Cam {
 const NAB_SINK = 2.6;
 /**
  * The hero's name (sweep 10 round 8): the film's tag (copy.ts V1.hero.tag) on the triangle while it holds, so "here's
- * the hero" has a name. `at`: the ring's point on the triangle, in its own frame (its lower apex in both aspects, beside
- * "hero:"); `fx`/`fy`: where the chip stands, fixed in the frame (fractions of width and height), so it holds still
+ * the hero" has a name. `at`: the ring's point on the triangle, in its own frame (9:16 its lower apex; 16:9 just up its right edge from
+ * the apex, beside "hero:"); `fx`/`fy`: where the chip stands, fixed in the frame (fractions of width and height), so it holds still
  * while the ring rides the sinking apex on its leader; `r`: the ring (px);
  * `in`: seconds after "hero" the tag comes up (negative: with the word, as the triangle forms), over `fade` s;
  * it holds to the cut, so it is up about a second.
@@ -313,7 +313,8 @@ const HERO_TAG = {
   in: -0.2,
   fade: 0.25,
   r: 7,
-  l: { at: new THREE.Vector3(0, -1.84, 0.2), fx: 0.6, fy: 0.885 },
+  // 16:9: a fifth of the way up the right edge from the apex, so the ring clears the end of a long row (ja 登場)
+  l: { at: new THREE.Vector3(0.3, -1.33, 0.2), fx: 0.6, fy: 0.885 },
   p: { at: new THREE.Vector3(0, -1.84, 0.2), fx: 0.62, fy: 0.76 },
 };
 const HERO_TAG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('nudgetag') !== '0';
