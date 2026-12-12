@@ -144,6 +144,9 @@ const GROWN_NOTE = {
   l: { x: 0.118, y: 0.22, w: 0.205, lines: 7 },
   p: { x: 0.5, y: 0.07, w: 0.9, lines: 4 },
 };
+/** S6-S8, 16:9: the lamp's pool on the walnut all round the pad (x the page's DESK_APRON level; ft-page.ts `deskPoolL`),
+ *  so the pad no longer stands as an island between black sides (critic 8's AAA gap 3). Before: `&poolwide=0` */
+const V2_POOL_L = 0.6;
 /** S8: the red 0.000% stamp (page cm) on "knows" */
 export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
 /** S2–S5's patch close: a low raking macro on the embroidery (the lens's tilt off straight down, drifting tilt →
@@ -273,7 +276,8 @@ const section: CinemaSection = {
     ctx.group.add(space.group);
     // the page: the lamp dims a little as the tangle's light takes over
     const tangleOn = (t: number) => seg(t, T.grown - 0.1, T.nobody);
-    const page = await FtPage.create(cin, { dim: (t) => 1 - TANGLE_DIM * tangleOn(t) });
+    // (16:9: the lamp's pool on the walnut round the pad from S6's wide on: V2_POOL_L)
+    const page = await FtPage.create(cin, { dim: (t) => 1 - TANGLE_DIM * tangleOn(t), deskPoolL: (t) => (t >= T.l6 - 0.06 ? V2_POOL_L : 0) });
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(cin);
     gap.placeOn(page);
