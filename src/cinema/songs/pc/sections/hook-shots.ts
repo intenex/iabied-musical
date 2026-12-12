@@ -54,6 +54,11 @@ export const HOOK_FILL = 0.45;
 export const GAUGE_LAMP = 0.75;
 /** the warm desk lamp on the manual in MATH (lux on the page; hook-set.ts DESK_LAMP) */
 export const MATH_DESK_LUX = 0.9;
+/** 9:16, F-PULL's hold (sweep 10 round 8, critic 8 row 9; `&desk13=0` = before): the bottom 40% of the phone's frame
+ *  was near-black desk. The same warm desk lamp (hook-set DESK_LAMP) comes up on the open manual as the pull-back lands,
+ *  so the manual and the desk read as the room's foreground under the two dials. `lux` on the page, `rise` s from the
+ *  landing. 16:9 is untouched (its hold has no desk in frame) */
+export const HOLD_DESK_P = { on: flag10('desk13'), lux: 0.6, rise: 1.5 };
 /**
  * The film's grounding (look.ts FILM_LOOK) on THE GAUGE (sweep 10 round 3). `contact`: the short cast shadow, on every shot
  * that shows a dial under its glass (all but MATH's desk): at the film's 0.6 the glass's rim threw a heavy black ring round
@@ -673,7 +678,11 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       set.update(sub.t, roomState(sub.t));
       const s = shotAt(sub.frameT);
       // the desk lamp on the manual for MATH's arithmetic (as in def)
-      set.deskLamp(s.id === 'MATH' ? MATH_DESK_LUX : 0);
+      const holdDesk =
+        s.id === 'F-PULL' && HOLD_DESK_P.on && cin.camera.aspect < 1
+          ? HOLD_DESK_P.lux * smooth(seg(sub.t, T.h8AI - PULL_LAND, T.h8AI - PULL_LAND + HOLD_DESK_P.rise))
+          : 0;
+      set.deskLamp(s.id === 'MATH' ? MATH_DESK_LUX : holdDesk);
       const s0 = Math.max(s.t0, start), s1 = Math.min(s.t1, end);
       cam.focus = undefined;
       s.cam(sub.t, seg(sub.t, s0, s1), cam);
