@@ -94,6 +94,13 @@ const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 50 };
  *  `&tokenp=0` = the old 9:16 shot */
 const TOKEN_P_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tokenp') !== '0';
 const TOKEN_P = { w: 1.72, lookV: 0.98, capY: 0.5, capW: 0.88, capK: 2.5 };
+/** shot E in 16:9 (sweep 10 round 8): the same plate for the two lines that explain the glitch word (they were a
+ *  callout of about 13 px capitals, the second line dim). In the close-up it sits centred under the sweet at `capY` of
+ *  the frame's height, at most `capK` times the callout's size and `capW` of the width; after the cut back to the wide
+ *  on "tastes" it sits across the two doors at `wideY`, in the band between the upper sweets and the hero sweet, at most
+ *  `wideK`. `&tokenl=0` = the old callout */
+const TOKEN_L_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tokenl') !== '0';
+const TOKEN_L = { capY: 0.66, capW: 0.5, capK: 2.4, wideY: 0.535, wideK: 2.0 };
 /** "TWIST" IN PLAIN WORDS (sweep 10 round 6; `&twistsay=0` = the ladder without it). `BRIDGE.ladder.what` is drawn
  *  under the ladder's title in 16:9 (`sizeL` px, the rungs move down `rowL`) and as a second line under the rung in
  *  9:16 (`sizeP` px, `rowP` below it), fitted to `maxP` of the frame's width in any language */
@@ -784,8 +791,8 @@ function tokenCallout(ctx: SectionCtx, t: number) {
   const g = W.set.content(2, 'R');
   const p = cin.project(g.localToWorld(V3(0.12, 1.12, -0.18)));
   if (!p.visible) return;
-  if (P && TOKEN_P_ON) {
-    // 9:16 (TOKEN_P): the two lines as a centred plate under the sweet, as large as the frame's width takes
+  if (P ? TOKEN_P_ON : TOKEN_L_ON) {
+    // 9:16 (TOKEN_P) and 16:9 (TOKEN_L): the two lines as a centred plate, as large as its share of the width takes
     const c = cin.hud;
     c.save();
     c.globalAlpha = a;
@@ -793,9 +800,13 @@ function tokenCallout(ctx: SectionCtx, t: number) {
     const tw1 = c.measureText(BRIDGE.tokenFoot).width;
     mono(c, 11, 400);
     const vw1 = c.measureText(BRIDGE.tokenSub).width;
-    const k = Math.min(TOKEN_P.capK, (cin.W * TOKEN_P.capW) / (Math.max(tw1, vw1) + 16));
+    // (16:9: under the sweet in the close-up, across the doors once the shot has cut back to the wide)
+    const wide = !P && !(t >= T.solid - TOKEN_CUT_LEAD && t < T.tastes - CUT_LEAD);
+    const capK = P ? TOKEN_P.capK : wide ? TOKEN_L.wideK : TOKEN_L.capK;
+    const capW = P ? TOKEN_P.capW : TOKEN_L.capW;
+    const k = Math.min(capK, (cin.W * capW) / (Math.max(tw1, vw1) + 16));
     const pd = 8 * k;
-    const y = cin.H * TOKEN_P.capY;
+    const y = cin.H * (P ? TOKEN_P.capY : wide ? TOKEN_L.wideY : TOKEN_L.capY);
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     // a thin leader from the ring down to the plate
