@@ -198,6 +198,15 @@ export const DESK_APRON = {
 /** 16:9's desk pool (`deskPoolL`): false = no pool in 16:9 (`&poolwide=0`) */
 export const POOL_L = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('poolwide') === '0') };
 
+/** The desk pencil in 16:9's pool (sweep 10 round 8, third stretch; the picture check's "unlit bar across the ruler"):
+ *  an emissive term, the pool's level x `gain`, in the pencil's own painted colour, so it reads as a lit green pencil
+ *  where the pool lights the walnut round it. Zero wherever there is no 16:9 pool. false = the old pencil (`&pencilpool=0`) */
+export const PENCIL_POOL = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('pencilpool') === '0'),
+  gain: 0.14,
+  color: [0.3, 0.42, 0.3] as const,
+};
+
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
 const INK_HEX: Record<string, string> = { ink: '#0B0C10', red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
@@ -1394,6 +1403,7 @@ export class FtPage {
       pencil.rotation.y = -0.4;
       pencil.position.set(PAGE.w / 2 + 8, 0.36, 11);
       this.group.add(rule, pencil);
+      this.pencilMat = pencil.material as THREE.MeshStandardMaterial;
       if (LAMP_KEY.on && LAMP_KEY.shadow.on) {
         rule.castShadow = pencil.castShadow = true;
         rule.receiveShadow = true;
@@ -1840,6 +1850,7 @@ export class FtPage {
   /** the desk fill's level (DESK_APRON) */
   private uApron = { value: 0 };
   private uPool = { value: 0 };
+  private pencilMat: THREE.MeshStandardMaterial | null = null;
 
   update(t: number) {
     if (!this.adopted) {
@@ -1856,6 +1867,8 @@ export class FtPage {
     this.uApron.value = this.cin.portrait && this.opts.apron !== false ? DESK_APRON.gain * L : 0;
     const pool = this.cin.portrait ? this.opts.deskPool : POOL_L.on ? this.opts.deskPoolL : undefined;
     this.uPool.value = pool ? DESK_APRON.gain * L * pool(t) : 0;
+    // 16:9's pool also lights the pencil lying on the walnut (PENCIL_POOL), so it is not a flat black bar on a lit desk
+    if (this.pencilMat && PENCIL_POOL.on && !this.cin.portrait) this.pencilMat.emissive.setRGB(PENCIL_POOL.color[0], PENCIL_POOL.color[1], PENCIL_POOL.color[2]).multiplyScalar(PENCIL_POOL.gain * this.uPool.value);
     for (const it of this.timed) {
       if (it.fn) it.fn(t);
       else it.obj.visible = (it.t === undefined || t >= it.t) && (it.until === undefined || t < it.until);

@@ -155,6 +155,9 @@ A pile (`CopyPile`: the left copier's pile and the towers round it) is plain pap
 ### Look: 16:9's last wides keep the lamp's pool (sweep 10, round 8; `heroes/ft-page.ts`, `sections/v2.ts`, `sections/final-set.ts`; critic 8's AAA gap 3)
 - **`deskPoolL`** (an FtPage option; the 16:9 twin of 9:16's `deskPool`; before: `&poolwide=0`, `POOL_L`): the lamp's spill on the walnut round the pad, so the pad no longer stands as an island between black sides. On in v2 from S6's cut to the end (`V2_POOL_L`, its level) and in the final from F8's cut to the end (`FINAL_POOL_L`). Its reach is `DESK_APRON.pool`. Higher levels show the walnut print's even bands (see "the wood" in the record): keep it low.
 
+### Look: the pencil in 16:9's pool (sweep 10, round 8, third stretch; `heroes/ft-page.ts`)
+- **`PENCIL_POOL`** (before: `&pencilpool=0`): where 16:9's desk pool is on (`deskPoolL`), the desk pencil takes an emissive term (the pool's level x `gain`, in `color`), so it reads as a dark green pencil on the lit walnut, not a black bar across the ruler. Only v2's S6-S8 in 16:9 have both a pool and the pencil (the final's page has no props).
+
 ### Cuts: no shot under half a second (sweep 10, round 3; critic 3's defects 4 and 7)
 - **v2's patch closes** (`v2.ts`): a row's close on its mission patch runs from the line's start to just before its card flips. `PATCH_MIN` (0.4 s): a close shorter than that is dropped and the row opens on its wide (Viking's lasted 8 frames, 69.97-70.23). Every use goes through `patchEnd(T, i)` (the camera, the macro's aperture, the lyric band's theme).
 - **The final's rewind pages** (`final.ts`): `REWIND_FIRST_ON_CUT`: the first page (the lock page) lies on the stack when F3 cuts in (it slapped down three frames after the cut: an empty desk at 152.70-152.80). The later pages land on their beats (`REWIND_EVERY`).
