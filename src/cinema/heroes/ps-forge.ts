@@ -1331,6 +1331,15 @@ const BP_TB = { u0: BP.w - 0.2, v0: 0.025, u1: BP.w - 0.025, v1: 0.085, mid: 0.0
 /** the word in the top row: its inset from the row's edges (sheet units), its brightness against the lines (1 = the
  *  lines' own), and when it letters in, left to right, as shares of the sheet's draw */
 const BP_WORD = { pad: 0.007, gain: 0.8, from: 0.14, to: 0.36 };
+/** Round 8, second run (`&r8crisp=0` shows the before): the word was soft at its size (the lattice's lines are drawn
+ *  in screen pixels, the word is a texture seen edge-on, so it took a blurred mip): the GPU's full anisotropic
+ *  filtering, and a heavier stroke (Latin weight, and a heavier one for CJK, whose strokes are denser) */
+const BP_CRISP = (() => {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r8') !== '0' && q.get('r8crisp') !== '0';
+})();
+const BP_WORD_WEIGHT = BP_CRISP ? { latin: 600, cjk: 700 } : { latin: 500, cjk: 500 };
 /** where the callout's ring sits: the empty cell, toward its right end, clear of the word above (sheet u, v) */
 const BP_EMPTY_CELL = { u: BP.w - 0.058, v: 0.04 };
 /** a ruled numeral (seven-segment strokes, since nothing in the lattice is hand-drawn) */
@@ -1492,11 +1501,11 @@ class Blueprint {
       c.textAlign = 'left';
       c.textBaseline = 'middle';
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(CH * 0.14)}px`;
-      fitWidth(c, V2A.fridge, CW * 0.94, { id: 'ps-forge/blueprint/fridge', family: 'Martian Mono', weight: 500, maxSize: Math.round(CH * 0.74), minSize: 20 });
+      fitWidth(c, V2A.fridge, CW * 0.94, { id: 'ps-forge/blueprint/fridge', family: 'Martian Mono', weight: /[⺀-鿿＀-￯]/.test(V2A.fridge) ? BP_WORD_WEIGHT.cjk : BP_WORD_WEIGHT.latin, maxSize: Math.round(CH * 0.74), minSize: 20 });
       c.fillText(V2A.fridge, CW * 0.02, CH * 0.54);
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = BP_CRISP ? cin.renderer.capabilities.getMaxAnisotropy() : 8;
       this.wordMat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(PS.lattice).multiplyScalar(2.2 * BP_WORD.gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
       // its origin is its left edge, so the lettering can wipe in from the left (set())
       const wg = new THREE.PlaneGeometry(rowW, rowH).rotateX(-Math.PI / 2).translate(rowW / 2, 0, 0);
