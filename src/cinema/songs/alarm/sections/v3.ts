@@ -81,6 +81,10 @@ const RESPECT_PLACE = { land: 0.91, port: 0.69, portWidth: 0.5 };
  *  `land`. `?alcorner=0` = as before */
 /** (sweep 10 round 8, critic 8's defect 7) the "At least 10%." card on a phone: its one explaining line was about 17 px
  *  on a 1080-wide frame with half the card empty; `sub` scales it in 9:16 (16:9 as before). `?altype=0` = as before */
+/** (round 8) the quartet's aside on a phone, over the radio's dial and on TO HIS CREDIT: the backing echo's size times
+ *  `echo` in 9:16 (its smoked ground with it); one line over the dial still. `?alaside=0` = as before */
+const AL_ASIDE = typeof location === 'undefined' || !/[?&]alaside=0(&|$)/.test(location.search);
+const ASIDE_TALL = { echo: 1.2 };
 const AL_TYPE = typeof location === 'undefined' || !/[?&]altype=0(&|$)/.test(location.search);
 const SAID_TALL = { sub: 1.5 };
 const AL_CORNER = typeof location === 'undefined' || !/[?&]alcorner=0(&|$)/.test(location.search);
@@ -275,7 +279,7 @@ const section: CinemaSection = {
     const { cin } = ctx;
     const c = cin.hud;
     const P = cin.portrait;
-    const size = P ? ECHO_SIZE.port : ECHO_SIZE.land;
+    const size = P ? ECHO_SIZE.port * (AL_ASIDE ? ASIDE_TALL.echo : 1) : ECHO_SIZE.land;
     const text = line.words.map((w) => w.text.replace(/[()]/g, '').toUpperCase()).join(' ');
     c.save();
     c.font = `800 ${size}px "Big Shoulders Display"`;
@@ -301,6 +305,8 @@ const section: CinemaSection = {
   },
 
   lyrics(ctx, t) {
+    /** the backing voice at ASIDE_TALL.echo in 9:16 (AL_ASIDE) */
+    const asideBig = (P: boolean) => (P && AL_ASIDE ? { voices: { ...REEL.voices, backing: { ...REEL.voices?.backing, scale: ASIDE_TALL.echo } } } : {});
     const s = cuts.length ? shotAt(t) : { id: 'reel3' as Shot };
     const P = ctx.cin.portrait;
     // one wide line in 16:9 (the slide stays a slim band), three short ones in 9:16
@@ -313,9 +319,9 @@ const section: CinemaSection = {
       case 'desk':
         return { ...L, place: P ? 0.88 : 0.91 };
       case 'radio':
-        return { ...L, place: P ? RADIO_PLACE.port : RADIO_PLACE.land };
+        return { ...L, ...asideBig(P), place: P ? RADIO_PLACE.port : RADIO_PLACE.land };
       case 'respect':
-        return P ? { ...L, place: RESPECT_PLACE.port, width: RESPECT_PLACE.portWidth } : { ...L, place: AL_CORNER ? CORNER.land : RESPECT_PLACE.land };
+        return P ? { ...L, ...asideBig(P), place: RESPECT_PLACE.port, width: RESPECT_PLACE.portWidth } : { ...L, place: AL_CORNER ? CORNER.land : RESPECT_PLACE.land };
       default:
         return { ...L, place: P ? 0.9 : 0.91 };
     }
