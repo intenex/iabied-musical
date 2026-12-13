@@ -115,8 +115,15 @@ struct Costume {
                 rz-=neck*5.86f;
             }
         }
-        if(!jacket)pad-=9*shoulder;
-        else {
+        if(!jacket){
+            // The undershirt and cardigan share a clavicle, including
+            // its shrug. Pull the jersey down below the dropped seam,
+            // then ease it back out where the tape meets the neck.
+            float cover=ss(edge(t,sa<0?-1:1)+.026f,1.215f,seam);
+            float pinch=cover*ss(.58f,.843f,t);
+            y-=(man?6.3f:13.4f)*pinch;
+            pad-=9*shoulder+pinch*(7-4*neck);
+        }else {
             // The material is held under the collar bone, then softens
             // into a dropped shoulder seam rather than a straight yoke.
             y-=6*shoulder;
@@ -141,11 +148,11 @@ struct Costume {
             V aligned=mix(turn.dir(p),chest.dir(p)-spun.dir(p)+turn.dir(p),transfer);
             world=mix(world,mix(hips.o,chest.o,transfer)+aligned,strength);
         }
-        if(jacket){
+        {
             float fit=ss(.45f,.88f,fabsf(sa))*ss(.61f,.83f,t)*ss(1,.91f,t);
             V shoulderPos=b[sa>0?UPPER_L:UPPER_R].o;
             V diff=shoulderPos-chest.at(V{(sa>0?1.f:-1.f)*165.f*w,92*k,0});
-            world+=diff*fit*.61f;
+            world+=diff*fit*.61f*(jacket?1:ss(.43f,.81f,seam));
         }
         return world;
     }
