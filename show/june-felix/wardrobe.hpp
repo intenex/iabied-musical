@@ -1,5 +1,6 @@
 #pragma once
 #include "groom.hpp"
+#include "craft.hpp"
 #include "performance.hpp"
 
 namespace jf {
@@ -58,7 +59,7 @@ struct Costume {
         // As the thigh swings up, the front hem bunches at the lap.
         // Carry the fold around the side but leave the tail long.
         float tuck=ss(-.124f,.58f,ca)*fold;
-        float y=mix(bottom,top,t)+tuck*(-bottom-177)*ss(.621f,-.15f,t);
+        float y=mix(bottom,top,t)+tuck*(-bottom-169)*ss(.621f,-.094f,t);
         static constexpr P chestW[]={{-370,177},{-310,168},{-246,159},{-170,148},{-90,147},{-16,157},{51,169},{83,172},{105,163},{125,142},{148,106},{164,75},{174,61}};
         static constexpr P chestD[]={{-370,127},{-298,121},{-235,114},{-175,105},{-90,103},{-12,112},{38,108},{95,94},{133,79},{160,66},{173,54}};
         float rx=profile(chestW,y),rz=profile(chestD,y);
@@ -96,7 +97,19 @@ struct Costume {
         p.z+=w*(8*bell((y-33)/104)+(!man&&!kid?11.f*bell((fabsf(sa)-.42f)/.43f,(y-2)/67)*front:0));
         if(jacket)p.y+=k*((2.2f*sinf(3*a)+4.1f*sa+5.4f*sinf(7*a)*ss(.55f,0,t))*(1-neck));
         V lo=b[HIPS].at(p+Y*(255.6f*k));
-        V world=mix(lo,chest.at(p),ss(-290,-44,y));
+        float transfer=ss(-290,-44,y);
+        V world=mix(lo,chest.at(p),transfer);
+        // A rigid rotation at each cross-section retains the width of the
+        // waist as the rib cage twists above a seated pelvis.
+        if(dot(b[HIPS].z,chest.z)<.987f&&transfer>0&&transfer<1){
+            Frame hips=b[HIPS].offset(Y*(255.6f*k));
+            float angle=atan2f(dot(hips.x,chest.z),dot(hips.z,chest.z));
+            float strength=ss(.987f,.91f,dot(hips.z,chest.z));
+            Frame turn=hips.turn(Y,angle*transfer);
+            Frame spun=hips.turn(Y,angle);
+            V aligned=mix(turn.dir(p),chest.dir(p)-spun.dir(p)+turn.dir(p),transfer);
+            world=mix(world,mix(hips.o,chest.o,transfer)+aligned,strength);
+        }
         if(jacket){
             float fit=ss(.45f,.88f,fabsf(sa))*ss(.61f,.83f,t)*ss(1,.91f,t);
             V shoulderPos=b[sa>0?UPPER_L:UPPER_R].o;
@@ -127,6 +140,7 @@ struct Costume {
         },true);
         g.tube(112,7,[&](float t){return four(trunk((t-.5f)*tau,.967f,0,1.17f),.76f);},tee.tint(.76f));
         g.tube(128,9,[&](float t){return four(trunk((t-.5f)*tau,.999f,0,-1.5f),3.72f);},tee.tint(.88f));
+        if(elder){bathrobe();return;}
         g.patch(136,72,[&](float u,float t){
             float a=mix(edge(t,1),tau-edge(t,-1),u);
             return Vertex(trunk(a,t,1),outer,Q{a*152,t*481,0,0});
@@ -163,6 +177,78 @@ struct Costume {
             }
             if(!man||s>0)pocket(s);
         }
+    }
+    void bathrobe(){
+        auto wine=Paint(0x652433,VELVET,.88f),velour=Paint(0x621f2c,JERSEY,.8f);
+        auto welting=Paint(0x8d4b4b,JERSEY,.74f);
+        auto seam=[&](float t,float sign){
+            return -.46f+.067f*sinf(2.6f*t+sign*.67f)+1.169f*ss(.29f,1.08f,t);
+        };
+        auto drape=[&](float a,float t,float pad){
+            float squeeze=12.5f*bell((t-.243f)/.081f);
+            float below=sat(-t/.601f);
+            float split=ss(.28f,.71f,cosf(a));
+            float shift=ss(.42f,.11f,fabsf(atan2f(sinf(a),cosf(a))));
+            float overlap=split*(6.2f*(a<pi?1:-1)+shift)*ss(.79f,.48f,t);
+            V p=trunk(a,std::max(t,0.f),1,pad+overlap-squeeze);
+            V delta=unit(b[KNEE_L].o-b[THIGH_L].o)+unit(b[KNEE_R].o-b[THIGH_R].o);
+            V lower=unit(mix(-b[HIPS].y,unit(delta),.31f));
+            float wave=15*sinf(7*a-1.53f*below)+8*cosf(11*a+3.12f*below);
+            p+=(lower*(307+5*sinf(6*a))+b[HIPS].dir({(36+wave)*sinf(a),0,(33+wave)*cosf(a)}))*below;
+            return p;
+        };
+        g.patch(142,112,[&](float u,float v){
+            float t=mix(-.601f,1.f,v);
+            float a=mix(seam(t,1),tau-seam(t,-1),u);
+            return Vertex(drape(a,t,0),outer,Q{a*196,475*t,0,0});
+        });
+        for(float s:{-1.f,1.f}){
+            auto front=[&](float t,float v){
+                float a=(s>0?0:tau)+s*(seam(t,s)+(.15f+.168f*ss(.23f,.71f,t))*(v-.13f));
+                float roll=6.74f+8.5f*sinf(v*pi)+5.3f*ss(.66f,1,t);
+                V p=drape(a,t,roll);
+                return p+chest.y*(11*ss(.87,1,t));
+            };
+            g.patch(12,112,[&](float u,float v){
+                float t=mix(-.601f,1.f,v);
+                return Vertex(front(t,u),velour.tint(1+.147f*sinf(u*pi)),Q{u*61,t*482,1,0});
+            },false,s);
+            for(float edge:{0.f,1.f}){
+                g.tube(118,8,[&](float t){return four(front(mix(-.601f,1.f,t),edge),edge?2.61f:4.67f);},edge?welting:velour);
+            }
+            // Two loose patch pockets sit below the knot on the side seams.
+            g.patch(22,20,[&](float u,float t){
+                float angle=(s>0?0:tau)+s*(.711f+.634f*u);
+                float v=t*.309f-.317f;
+                return Vertex(drape(angle,v,3+6*sinf(u*pi)*t),wine,Q{136*u,159*t,0,0});
+            },false,s);
+            g.tube(30,9,[&](float u){
+                float a=(s>0?0:tau)+s*(.711f+.634f*u);
+                return four(drape(a,-.008f,4+6*sinf(pi*u)),4.39f);
+            },velour);
+        }
+        // Rolled shawl collar behind the neck.
+        g.tube(84,17,[&](float u){
+            float a=mix(.682f,tau-.682f,u);
+            return four(drape(a,.99f,6.f)+chest.y*8,13.51f+4.3f*sinf(u*pi));
+        },velour,chest.y,1.34f);
+        // A continuous flannel sash, a flat half-knot and two unequal ends.
+        auto sash=[&](float a,float v){
+            return drape(a,.228f+v*.115f+.019f*sinf(2*a),17.63f+2.75f*sinf(v*pi));
+        };
+        g.patch(138,17,[&](float u,float v){
+            return Vertex(sash(u*tau,v),velour.tint(.97f+.082f*sinf(12*v)),Q{u*1260,v*52,0,0});
+        },true);
+        for(float t:{0.f,1.f})g.tube(144,10,[&](float u){return four(sash(tau*u,t),3.23f);},welting);
+        V at=sash(.175f,.48f);
+        Scope local(g,Frame::look(at,chest.z+.17f*chest.x,chest.y));
+        for(float s:{-1.f,1.f}){
+            g.curve({Q{0,2,12,19},Q{s*28,-13,21,22},Q{s*41,-63,16,25},
+                     Q{s*43+pose.lagX*1.2f,-127,17,23},Q{s*45+pose.lagX*2,-188+s*44+pose.lagY,6,22}},
+                    velour.tint(1.1f),40,17,Z,.297f);
+        }
+        g.oval({0,0,18},{35,24,23},velour,40,18);
+        g.curve({Q{-22,20,14,15},Q{-10,11,31,18},Q{2,-13,38,17},Q{14,-23,21,16}},wine,22,13,Z,.7f);
     }
     void collar(float s){
         // A bias-cut collar, fitted against the moving shirt shell.
@@ -229,7 +315,7 @@ struct Costume {
         if(arm)a-=sign*chest.x*(20*w)+chest.y*(30*k);
         const V upper=unit(b0-a),lower=unit(c-b0);
         const float l1=len(b0-a),l2=len(c-b0);
-        const float roll=arm?(man?.265f:.56f):1.f;
+        const float roll=arm?(elder?.855f:kid?.824f:man?.271f:.546f):1.f;
         const float cap=arm?62.f:77.f;
         float thick=w*(arm?(elder?1.147f:man?.938f:.951f):.981f);
         V axis=arm?chest.x:b[HIPS].x;
@@ -280,7 +366,7 @@ struct Costume {
             return Vertex(surface(q,u*tau,0),fabric.tint(shade),Q{u*(arm?345.f:381.f),t*(l1+l2*roll+cap),0,0});
         },true);
         if(arm){
-            float length=man?.21f:.28f;
+            float length=elder?.172f:kid?.18f:man?.21f:.28f;
             g.patch(46,14,[&](float u,float t){
                 float q=roll-length*(1-t)+.018f*sinf(tau*u+sign);
                 V p=surface(q,u*tau,t+.001f);
@@ -353,6 +439,57 @@ struct Costume {
             g.oval({0,.961f*r,0},{.592f*r,.104f*r,.858f*r},Paint(mix(face.complexion,rgb(0xffc6a8),.218f),LIP,.51f),22,10);
         }
     }
+    void schoolbag(){
+        // The upper seam is fixed at the shoulder. Let the body of the
+        // bag lag a little on each step while the straps remain grippable.
+        Scope frame(g,chest);
+        Craft kit(g);
+        Paint canvas(0x307976,CLOTH,.78f),piping(0x214d58,CLOTH,.76f);
+        Paint lining(0x55a9a1,CLOTH,.82f),pull(0xe46d53,JERSEY,.76f);
+        V bag={pose.lagX*.825f,-50+pose.lagY*.73f,-126};
+        {
+            Scope pack(g,Frame{bag}.turn(Z,pose.lagX*.012f));
+            kit.box({0,0,0},{262,329,143},57,canvas,5);
+            kit.box({0,-123,1},{248,94,134},41,piping,4);
+            kit.box({0,-65,-63},{228,144,71},31,lining,4);
+            kit.box({0,-25,-99},{178,5,4},2,piping,2);
+            kit.box({62,-38,-102},{9,28,4},2,pull,2);
+            g.curve({Q{-39,148,0,7},Q{-29,191,1,7},Q{22,194,0,7},Q{38,144,0,7}},piping,30,10,Y,.57f);
+            for(float side:{-1.f,1.f}){
+                g.curve({Q{side*127,-95,0,2},Q{side*131,52,0,3},Q{side*113,141,0,3},
+                        Q{side*66,164,0,3},Q{0,165,0,3}},piping,35,9);
+                kit.box({side*123,-82,3},{38,122,96},17,lining,3);
+                kit.band({side*120,-33,3},24,2.3f,canvas,32,7);
+            }
+            kit.cylinder({119,-26,2},19.5f,106,kit.coral,32);
+            kit.cylinder({119,31,2},17,13,kit.white,26);
+            kit.cylinder({119,41,2},7,6,kit.ink,18);
+        }
+        for(float s:{-1.f,1.f}){
+            vector<Q> strap={four(bag+V{s*91,-107,48},14),Q{s*118,-144,-12,12},
+                Q{s*97,-117,56,12},Q{s*78,-74,74,16},Q{s*68,-28,84,17},Q{s*65,34,85,17},
+                Q{s*69,81,62,17},Q{s*72,108,13,17},Q{s*76,99,-42,17},four(bag+V{79*s,119,51},18)};
+            g.tube(62,14,[&](float t){return spline(strap,t);},canvas,Z,.328f);
+            for(float edge:{-1.f,1.f})g.tube(53,7,[&](float t){
+                Q p=spline(strap,.16f+.84f*t);
+                return four(p.xyz+X*(edge*p.w*.92f),1.7f);
+            },lining);
+            {
+                Scope buckle(g,Frame{{s*74,-51,82}}.turn(Z,s*.142f));
+                kit.box({},{38,21,13},4,piping,2);
+                kit.box({0,0,6},{29,7,4},1.6f,lining);
+                kit.box({0,-25,-1},{22,42,4},1.5f,piping);
+                kit.box({0,-42,2},{23,8,6},2.5f,pull);
+            }
+        }
+        // A small embroidered sun on the left strap echoes her drawing.
+        for(int j=0;j<8;j++){
+            float a=j*tau/8;
+            V n=X*cosf(a)+Y*sinf(a),center={66,63,80};
+            g.rod(center+n*5,center+n*10,1.45f,kit.ochre,6);
+        }
+        g.oval({66,63,81},{6.3f,6.1f,2.74f},kit.ochre,26,11);
+    }
     void lowerBody(){
         {
             Scope hips(g,b[HIPS]);
@@ -362,6 +499,23 @@ struct Costume {
             int leg=i?THIGH_R:THIGH_L;
             limb(b[leg].o,b[leg+1].o,b[leg+2].o,i?-1:1,false);
             Scope foot(g,b[leg+2]);
+            if(elder){
+                Paint suede(0x683e2f,VELVET,.84f);
+                g.oval({0,-48,33},{56,25,116},suede,36,16);
+                g.oval({0,-34,63},{58,39,88},suede.tint(1.13f),36,16);
+                g.oval({0,-72,28},{57,11,119},Paint(0x3e2925),38,14);
+                g.curve({Q{-46,-51,19,8},Q{-49,-26,17,9},Q{-22,-8,17,8},
+                         Q{22,-8,17,8},Q{49,-26,17,9},Q{46,-51,19,8}},Paint(0xd1b78c,KNIT),32,12);
+                continue;
+            }
+            if(kid){
+                Paint shoe(0xcd5a44,CLOTH,.77f);
+                g.oval({0,-20,20},{36,31,78},shoe,36,16);
+                g.oval({0,-47,21},{39,11,82},Paint(0xeddbc4),38,14);
+                g.oval({0,-30,74},{33,16,28},Paint(0xeddbc4),28,14);
+                for(int j=0;j<4;j++)g.rod({-21,-.53f*j*j,16.f+10*j},{21,-.53f*j*j,16.f+10*j},1.9f,tee);
+                continue;
+            }
             g.oval({0,-26,33},{46*w,43*k,103*k},Paint(0x34363a,JERSEY),34,16);
             g.oval({0,-60,32},{48*w,13*k,108*k},Paint(0x876a53),34,12);
         }
@@ -369,6 +523,7 @@ struct Costume {
     void build(bool full=true){
         if(full)lowerBody();
         neck();tops();
+        if(kid)schoolbag();
         for(int i=0;i<2;i++){
             int arm=i?UPPER_R:UPPER_L;
             limb(b[arm].o,b[arm+1].o,b[arm+2].o,i?-1:1,true);

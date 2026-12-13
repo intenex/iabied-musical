@@ -120,6 +120,27 @@ inline void beat(Action& a,const string& id){
         aim(FELIX,a.eyes(JUNE),.168f,.026f,.82f*awareness,.89f*awareness,.032f);
         aim(JUNE,a.eyes(FELIX),-.168f,.041f,.34f*awareness,.49f*awareness);
     }
+    if(id=="10"&&a.actor[OKAFOR].visible){
+        auto& o=a.actor[OKAFOR];
+        auto body=o.bone[CHEST];
+        for(int i=0;i<2;i++){
+            int base=i?UPPER_R:UPPER_L;
+            V v=body.x*(i?-1:1);
+            float hang=ss(264,78,dot(o.bone[base+2].o-o.bone[HIPS].o,body.z));
+            V drift=v*(26+49*hang)+body.z*(8+8*hang);
+            o.bone[base].o+=v*15;
+            o.bone[base+1].o+=v*(27+19*hang);
+            o.bone[base+2].o+=drift;
+            for(auto& digit:o.finger[i])for(auto& q:digit)q.xyz+=drift;
+        }
+        float tired=1-ss(11.3f,17.39f,t);
+        o.e.droop+=.178f+.324f*tired;
+        o.e.frown+=.115f*tired;
+        o.e.arch+=.236f*bell((t-10.14f)/.79f);
+        float soften=bump(20.4f,22.87f,26.43f,28.16f,t);
+        o.e.inner+=.252f*soften;o.e.smile+=.115f*soften;
+        aim(OKAFOR,a.eyes(FELIX),.04f,.044f,.38f*soften,.77f*soften,-.065f);
+    }
     if(id=="14"){
         float leave=ss(13.26f,12.68f,t);
         float serve=leave*ss(1.3f,2.45f,t);
@@ -139,13 +160,67 @@ inline void beat(Action& a,const string& id){
         aim(FELIX,a.eyes(JUNE),.28f,-.067f,.48f*turn,.82f*turn);
     }
     if(id=="19"&&t>58&&a.actor[ADA].visible){
+        // Let the thought land on the daughter. Her silent reaction runs
+        // across the pause after "Yeah, bug" and returns to the wide for
+        // "It's morning." There is no additional line or change of timing.
+        constexpr float in=58.94f,out=61.21f;
+        if(t>=in&&t<out)a.shot={SINGLE,in,out,ADA,FELIX,-1,.2f};
+        else if(t>=out)a.shot.start=out;
+        // June looks back over her left shoulder. Let her upper body follow
+        // instead of twisting the head through the forward pose.
+        float listen=ss(58.47f,59.58f,t);
+        float seat=ss(58.87f,59.94f,t);
+        turnBody(j,-1.374f*seat);
+        float rotate=-.862f*listen;
+        auto base=j.bone[HIPS].o;
+        Frame pivot=Frame{base}.turn(Y,rotate).offset(-base);
+        for(int i=SPINE;i<=WRIST_R;i++)j.bone[i]=pivot*j.bone[i];
+        for(auto& hand:j.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz=pivot.at(q.xyz);
+        aim(JUNE,a.eyes(ADA),.187f,.096f,ss(58.49f,58.94f,t),ss(58.44f,58.71f,t),-.092f);
+        // A small invitation from the open hand, then let it fall on
+        // her knee. Transform the hand and its finger chains as one.
+        float ease=ss(60.18f,61.09f,t);
+        float settle=ss(61.36f,62.73f,t);
+        auto& hand=j.bone[WRIST_L];
+        Frame old=hand;
+        V to=mix(V{-1037,737,201},V{-771,579,361},settle);
+        V palm=mix(V{-.29f,-.94f,.15f},V{-.31f,.89f,.41f},settle);
+        V forward=mix(V{-.87f,.36f,-.41f},V{-.37f,-.19f,.91f},settle);
+        Frame invitation=Frame::look(to,forward,palm);
+        hand=blend(old,invitation,ease);
+        for(auto& digit:j.finger[0])for(auto& q:digit)q.xyz=hand.at(old.local(q.xyz));
+        auto& elbow=j.bone[ELBOW_L];
+        elbow.o=mix(elbow.o,mix(V{-841,669,240},V{-657,657,199},settle),ease);
+        j.e.smile+=.27f*listen;
+        j.e.blink=std::max(j.e.blink,bump(58.46f,58.52f,58.58f,58.7f,t));
         float eyes=ss(59.81f,60.12f,t),head=ss(59.84f,60.84f,t);
         aim(FELIX,a.eyes(ADA),-.145f,-.041f,.94f*head,eyes,-.033f);
         f.e.smile+=.31f*head;f.e.cheek+=.17f*head;
         auto& kid=a.actor[ADA];
-        kid.e.blink=std::max(kid.e.blink,bump(60.73f,60.855f,60.96f,61.23f,t));
-        kid.e.droop+=.27f; kid.e.inner+=.21f;
-        aim(ADA,a.eyes(FELIX),-.19f,.01f,.85f*ss(60.86f,61.46f,t),ss(60.76f,61.09f,t),.074f);
+        kid.e.blink=std::max(kid.e.blink,bump(59.92f,60.035f,60.12f,60.33f,t));
+        kid.e.droop+=.34f; kid.e.inner+=.22f;
+        kid.e.jaw+=.087f*ss(59.37f,60.03f,t);
+        kid.e.smile+=.189f*ss(60.83f,61.84f,t);
+        for(int i=0;i<2;i++){
+            float s=i?-1.f:1.f;
+            Frame c=kid.bone[CHEST];
+            auto& wrist=kid.bone[i?WRIST_R:WRIST_L];
+            float weight=ss(60.49f,60.99f,t);
+            float h=i?-1.6f:19.f;
+            V target=c.at({s*106,h-17,107});
+            auto basis=Frame::look(target,c.dir({-s*.926f,.31f,-.08f}),c.z);
+            wrist=blend(wrist,basis,weight);
+            for(int k=0;k<5;k++)for(int part=0;part<4;part++){
+                auto& q=kid.finger[i][k][part];
+                float z[4]={105,99,87,77},x[4]={68,48,44,51};
+                float offset=18.f-11.6f*k;
+                V p={s*(x[part]+(k==3?6:0)),h+offset,z[part]};
+                if(k==4)p=V{s*(96.f-7*part),h+5+5*part,90.f-6*part};
+                q.xyz=mix(q.xyz,c.at(p),weight);
+            }
+        }
+        aim(ADA,a.eyes(JUNE),-.033f,.1f,.66f*ss(59.17f,59.8f,t),.79f*ss(59.12f,59.64f,t),-.074f);
+        aim(ADA,a.eyes(FELIX),-.19f,.01f,.898f*ss(60.19f,60.84f,t),ss(60.05f,60.26f,t),.074f);
     }
 }
 inline void rehearse(Take& take){

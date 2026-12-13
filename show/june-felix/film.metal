@@ -186,6 +186,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float micro=noise(st*2.f)-.5;
         albedo*=1+.032*micro+.021*(noise(st*.39)-.5);
         r+=micro*.04;
+        if(m==17&&uv.z<0){
+            albedo*=.68+.64*noise(st*.72)+.16*(noise(st*1.75)-.5);
+        }
         if(m==1&&uv.z>.5){
             float x=abs(uv.w),y=uv.y;
             float mask=fall((y+25)/10)*fall((x-30)/31);
@@ -197,12 +200,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float blush=fall((x-43)/16)*fall((y+23)/11);
             albedo*=1+float3(.038,-.05,-.044)*blush;
             r-=.08*fall(x/14)*fall((y+34)/21);
-            if(uv.z>1.5&&uv.z<3.5){
+            if(uv.z>1.5&&uv.z<2.5){
                 float stubble=max(ss(-57,-78,y-.39*x)*ss(-27,-61,y),ss(50,72,x)*ss(-18,-38,y));
                 stubble=max(stubble,ss(30,13,x)*fall((y+58-3*sq(x/20))/5));
                 stubble*=1-.9*fall(x/20)*fall((y+69)/7);
                 float grain=noise(st*1.4)*.6+noise(st*.46)*.4;
-                albedo=mix(albedo,uv.z>2.5?float3(.19,.15,.124):float3(.037,.022,.017),
+                albedo=mix(albedo,float3(.037,.022,.017),
                     saturate(stubble*(.12+1.08*grain)*.60));
             }
         }
@@ -293,8 +296,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float age=noise(st*.021)-.5;
             albedo*=1+.055*fleck+detail*(.05*twill+.031*warp+.240*nap)+age*(m==7?.136:.053);
             if(m==16){
-                float2 q=cos(st*.114);
-                albedo*=.84+.18*q.x+.13*q.y+.18*step(.85,q.x)+.11*step(.82,q.y);
+                float2 q=cos(st*.083);
+                float2 crossbar=ss(-.04,.1,q.x)*float2(.38,.13)+ss(-.04,.1,q.y)*float2(.36,.11);
+                float fine=ss(.941,.982,q.x)+ss(.941,.982,q.y);
+                float stripe=ss(.73,.85,-q.x)*.54+ss(.73,.85,-q.y)*.6;
+                albedo*=.42+crossbar.x+crossbar.y+fine*.19;
+                albedo+=float3(.035,.021,.019)*stripe;
             }
             if(m==7)albedo=mix(albedo,float3(.53,.545,.56),.005+.015*ss(.1,.52,age+fleck*.37));
             N=normalize(N+detail*.038*(twill*tangent+warp*along));

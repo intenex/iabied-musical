@@ -84,8 +84,10 @@ struct Coverage {
             place(V{-625,1279,-1568},V{.23f,0,1},2120,2210);
         if(book=="13"&&sh.start==0)
             place(V{-481,1056,-37},Z,3050,tall?3680:3430);
-        if(take.id=="10"&&sh.start<33)
+        if(take.id=="10"&&sh.start<33){
             place(V{2251,1279,-390},V{-1,.013f,.076f},1960,sh.start==0?1790:1550);
+            mid=mix(f,mean(sh,OKAFOR),sh.start>30?.16f:.63f);
+        }
         if(take.id=="10"&&sh.start>40&&sh.start<47)
             place(V{-89,1075,0},Z,3720,tall?4720:4360);
         if(take.id=="14"&&sh.start==0)
@@ -99,11 +101,17 @@ struct Coverage {
         if(take.id=="19"&&sh.start>59)
             place(V{-618,956,-174},V{.21f,.08f,1},3285,3640);
         width*=1-sh.push*.115f*t;
-        return setup(center,back+Y*.096f,distance,tall?width*.904f:width,8.6,mid);
+        return setup(center,back+Y*.096f,distance,tall?width*.904f:width,take.id=="10"&&sh.start<33?5.31f:8.6f,mid);
     }
     Lens cover(const Action& a)const{
         auto sh=a.shot;
         if(take.id=="00")return overture(a.time);
+        if(sh.lead==ADA){
+            float move=ss(58.94f,60.45f,a.time);
+            V p=a.mark(ADA);
+            V center=mix(V{-2210,842,-709},V{-2015,864,-729},move);
+            return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
+        }
         if(sh.kind==INSERT){
             if(sh.item==TUMBLER){
                 auto p=a.prop[TUMBLER].model;
@@ -218,6 +226,7 @@ struct Coverage {
         // the display itself lights the actors in the fragment shader.
         V key=group?V{.14f,.99f,.61f}:frame.dir(V{sign*.93f,.84f,.66f});
         V morning=group?V{-.54f,.52f,-.82f}:frame.dir(V{-sign*.94f,.36f,.48f});
+        if(a.shot.lead==ADA)morning=frame.dir(V{.73f,.53f,.92f});
         l.key=unit(mix(unit(key),unit(morning),sun));
         l.rim=group?V{-.56f,.59f,-1}:frame.dir(V{-sign*.93f,.44f,-.54f});
         l.rim=unit(mix(unit(l.rim),unit(V{-.56f,.35f,-1}),sun));

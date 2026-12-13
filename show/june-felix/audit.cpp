@@ -121,8 +121,9 @@ struct Test {
             }
             for(int k:{UPPER_L,UPPER_R}){
                 V x=b[k].o,y=b[k+1].o,z=b[k+2].o;
-                if(sphere(mix(x,y,.5f),63)||sphere(y,55)||sphere(mix(y,z,.47f),42)||
-                   sphere(z+b[k+2].z*56,40))return i==id?'F':'A';
+                float s=i==ADA?.68f:i==OKAFOR?1.16f:1;
+                if(sphere(mix(x,y,.5f),63*s)||sphere(y,55*s)||sphere(mix(y,z,.47f),42*s)||
+                   sphere(z+b[k+2].z*56*s,40*s))return i==id?'F':'A';
             }
         }
         return '-';

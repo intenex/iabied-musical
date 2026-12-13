@@ -248,14 +248,68 @@ struct Groom {
             lock({Q{k-17*s,a-17,27,w},Q{k-6*s,a+2,38,w*1.66f},Q{k+8*s,a+11,30,w*.75f},Q{k+29*s,a+9+rng.sym()*8,24,.18f}},.48f,4,26,Y);
         }
     }
+    void crop(){
+        // Okafor's closely cut grey coils. Fit the cap to the same skull
+        // as the expression mesh. The edge drops into the sideburns.
+        auto cap=[&](float a,float t){
+            static constexpr P hairline[]={{0,63},{.48,66},{.73,55},{.96,44},
+                {1.13,33},{1.31,8},{1.39,-17},{1.51,9},{1.72,10},{1.86,-4},
+                {2.1,-43},{2.6,-54},{pi,-54}};
+            float edge=profile(hairline,fabsf(a))+1.23f*sinf(a*11)+sinf(a*31);
+            float y=mix(edge,107.995f,1-sq(1-t));
+            float x=sinf(a)*h.width(y);
+            V p={x,y,h.contour(x,y,cosf(a))};
+            V n=axis(p);
+            float volume=-.35f+ss(0,.092f,t)*(7.41f+1.8f*ss(0,.94f,t));
+            return p+n*(volume+.47f*cosf(37*a+32*t)*ss(1,.74,t));
+        };
+        g.patch(162,58,[&](float u,float t){
+            V p=cap((u-.5f)*tau,t);
+            return Vertex(p,Paint(0x66625e,BEARD,.81f),Q{p.x+.51f*p.z,p.y-.49f*p.z,-2,0});
+        },true);
+        for(int j=0;j<7496;j++){
+            float a=rng.range(-pi,pi),t=rng.range(.027f,.945f);
+            V o=cap(a,t),n=axis(o);
+            V x=unit(cross(n,Y)),z=cross(n,x);
+            float length=rng.range(1.8f,4.f);
+            float offset=rng.range(0,tau);
+            float r=rng.range(.33f,.88f);
+            V dye=mix(rgb(0x4a4442),rgb(0xa7a5a2),rng());
+            g.tube(5,3,[&](float u){
+                float theta=offset+4.56f*u;
+                V d=x*(1.42f*cosf(theta))+z*(1.4f*sinf(theta)-2.3f*u);
+                return four(o+n*(length*u-.46f)+d,r*(1-.7f*u*u));
+            },Paint(dye,BEARD,.85f),x);
+        }
+    }
     void build(){
+        if(h.elder){crop();return;}
         roots();
-        if(h.elder)return;
         if(h.man)waves();
         else{
             sweep();
             if(h.kid){
-                for(float s:{-1.f,1.f})knot({s*61,81,-49},31);
+                for(float s:{-1.f,1.f}){
+                    V center={s*74,81,-38};
+                    V side=unit(V{s,.85f,-.17f});
+                    g.oval(center-side*19,{29,28,27},Paint(0xe46652,JERSEY),28,16);
+                    knot(center+side*7,37);
+                    lock({Q{s*62,48,41,6},Q{s*76,17,33,8},Q{s*79,-12,26,6},
+                        Q{s*73,-28,30,3},Q{s*77+sway*.7f,-42,34,.14f}},.57f,9,26,unit(s*X+Z));
+                }
+                for(int i=0;i<11;i++){
+                    float a=(i-5)/5.f;
+                    float end=34+sq(a)*8+rng.range(-2.3f,2.1f);
+                    V left={50*a,end+17,77-21*sq(a)};
+                    V tip={55*a+6,end,82-25*sq(a)};
+                    lock({Q{a*23,89,39,4},Q{a*36,76,59,11},four(left,10),
+                          four(tip,6),four(tip+V{2,-3,1},.04f)},.57f,8,26,Z);
+                }
+                for(int j=0;j<2;j++){
+                    V p={54.f+j*2,49.f-j*7,65.f-j*2};
+                    g.rod(p,p+V{13,3,-12},2.62f,Paint(j?0x37a6ae:0xea7853,GLAZE,.44f));
+                }
+                return;
             }else knot({-11,117,-71},38.f);
             fringe();
         }

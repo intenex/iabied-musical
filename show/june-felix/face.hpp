@@ -20,7 +20,7 @@ struct Head {
         eyeX=elder?33.9f:man?32.1f:kid?33.5f:32.6f;
         eyeR=kid?21.73f:elder?18.85f:man?18.94f:19.26f;
         mouthY=elder?-67.2f:man?-65:kid?-57.1f:-61.72f;
-        complexion=rgb(elder?0x704733:man?0xb77f5e:kid?0xbd835e:0xc59477);
+        complexion=rgb(elder?0x734b3a:man?0xb77f5e:kid?0xbd835e:0xc59477);
         vermilion=rgb(elder?0x653430:man?0x9e5d4d:kid?0xb57262:0xb96059);
         brow=rgb(elder?0x6b6867:man?0x37211c:0x4e2c25);
     }
@@ -28,7 +28,7 @@ struct Head {
         static constexpr P w[]={{-113,0},{-111.5f,11},{-109,17.5},{-104,25.75},{-98,33.4},{-88,44.64},{-78,53.25},
         {-62,63.85},{-41,72.32},{-25,75.63},{-7,76.8},{12,76.5},{36,77},{60,73},{78,63},{92,46},{102,28},{107,12},{108,0}};
         return profile(w,y)+(man?4.62f:0.f)*ss(-113,-98,y)*ss(21,-62,y)
-            +(kid?6.8f:0.f)*ss(-111,-75,y)*ss(12,-35,y)+(elder?9.35f:0.f)*ss(-113,-87,y)*ss(106,77,y);
+            +(kid?5.61f:0.f)*ss(-104,-64,y)*ss(12,-35,y)+(elder?9.35f:0.f)*ss(-113,-87,y)*ss(106,77,y);
     }
     float front(float y)const{
         static constexpr P z[]={{-113,51},{-111,60.5},{-107,65.55},{-100,69.98},{-94,71.7},{-87,72.98},{-80,74.37},
@@ -85,7 +85,41 @@ struct Head {
             -.76f*bell(a/2.6f,(y-mouthY-9)/5)
             +.7f*bell((a-4.3f)/2,(y-mouthY-9)/5.8f)
             +nose(x,y));
+        if(elder){
+            // Weight carried low in the cheeks, heavier orbital ridge and
+            // characteristic bags, laughter lines and shallow forehead furrows.
+            float bag=y+14.f-.0097f*sq(dx);
+            float fold=a-24+.48f*(y+49)+2.31f*e.smile;
+            z+=roll*(5.86f*bell((a-46)/25,(y+56)/28)
+                +2.56f*bell((a-40)/28,(y+18)/9)
+                -.86f*bell(bag/1.81f,dx/21)
+                -.45f*bell((bag+3.63f)/1.74f,dx/19)
+                +1.7f*bell(dx/23,(y-rise)/13)
+                -1.85f*bell(fold/2.41f,(y+58)/17)
+                +1.03f*bell((fold-5.53f)/3.65f,(y+55)/17)
+                -.68f*bell((a-4)/2,(y-26)/9));
+            z-=creasePattern(a,y)*.416f;
+        }
         return z;
+    }
+    float creasePattern(float x,float y)const{
+        float wrinkle=0;
+        for(int k=-1;k<=1;k++){
+            float line=44+6.26f*k+2.11f*sinf(.116f*x+k)+e.inner*1.64f;
+            wrinkle+=bell((y-line)/1.21f,x/39);
+            float fan=-1.34f+k*.53f*(x-48)-.097f*(x-48);
+            wrinkle+=bell((y-fan)/1.12f,(x-56)/7);
+        }
+        return wrinkle;
+    }
+    float grey(float a,float y)const{
+        // A shaped beard with a separate moustache. Use the rest surface
+        // coordinate so the whiskers stay rooted when the mouth opens.
+        float jaw=ss(-75,-84,y-.648f*a)*ss(-27,-49,y);
+        jaw*=ss(20,38,a)+ss(-77,-87,y)*ss(38,20,a);
+        float link=ss(63,82,a)*ss(-14,-39,y);
+        float moustache=ss(36,26,a)*bell((y+58.1f+4.83f*sq(a/28))/5.12f);
+        return sat(std::max(jaw+link,moustache*1.17f));
     }
     float plane(float x,float y)const{return contour(x,y,root(1-sq(x/std::max(.1f,width(y)))));}
     struct Eye {
@@ -102,6 +136,10 @@ struct Head {
         float shut=mid-3.42f*bell;
         float top=mid+bell*((kid?11.98f:man?10.39f:10.87f)+3.63f*e.wide+8*std::min(0.f,e.gazeY)-3.45f*e.droop-2.9f*e.squint+1.42f*q+.39f*s*e.arch);
         float low=mid+bell*((kid?-8.92f:man?-7.74f:-7.39f)+2.86f*e.squint+1.72f*e.cheek-.66f*q);
+        if(elder){
+            top-=bell*(1.47f+.59f*q);
+            low+=bell*(.496f-.34f*q);
+        }
         return {q,d,bell,mix(top,shut,b),mix(low,shut,b)};
     }
     float cornea(float x,float y)const{
@@ -120,7 +158,7 @@ struct Head {
         return mix(z,sphere+volume,blend)-crease*lateral;
     }
     float mouthWidth()const{
-        return (kid?22.1f:elder?28.79f:man?26.1f:22.4f)+6.19f*e.smile+2.02f*e.stretch-5.62f*e.pucker-2.67f*e.funnel;
+        return (kid?21.34f:elder?28.79f:man?26.1f:22.4f)+6.19f*e.smile+2.02f*e.stretch-5.62f*e.pucker-2.67f*e.funnel;
     }
     struct Mouth {float q,in,top,low;};
     Mouth lips(float x)const{
@@ -154,6 +192,12 @@ struct Head {
             stubble=std::max(stubble,ss(-33,-61,y)*ss(40,66,a));
             stubble=std::max(stubble,.69f*bell(x/21,(y+59)/6));
             col=mix(col,rgb(elder?0x9c8a79:0x51403b),.32f*stubble);
+        }
+        if(elder){
+            col*=1-.131f*creasePattern(a,y);
+            col*=1-.179f*bell((y+14-.0097f*sq(a-eyeX))/1.82f,(a-eyeX)/20);
+            col*=1-.106f*bell((a-24+.48f*(y+49)+2.31f*e.smile)/2.61f,(y+58)/17);
+            col*=1+V{.02f,.028f,.077f}*under;
         }
         return mix(complexion,col,ss(.05,.46,c));
     }
@@ -205,10 +249,21 @@ struct Head {
             r=mix(r,upperLip?.51f:.405f,lip);
         }
         float follow=ss(mouthY,-101,y0)*mix(ss(-.77,.42,c),1.f,ss(-86,-109,y0));
-        float shorten=kid?19.5f:elder?0.f:man?4.2f:9.1f;
+        float shorten=kid?16.17f:elder?0.f:man?4.2f:9.1f;
         y+=shorten*sq(ramp(mouthY,-113,y0));
         y-=follow*jawDrop();
         z-=follow*e.jaw*3.5f;
+        if(elder){
+            float weight=grey(fabsf(x),y0)*ss(-.137f,.285f,c);
+            // The chin is a pole. Give every meridian the same displacement
+            // where it closes to keep a speaking silhouette watertight.
+            float depth=weight*ss(-113,-104,y0);
+            y-=6.23f*ss(-81,-113,y0);
+            x+=3.41f*depth*sn;
+            z+=3.73f*depth*c;
+            col=mix(col,rgb(0x65615f),weight*.964f);
+            r+=weight*.16f;
+        }
         return Vertex(V{x,y,z},Paint(col,SKIN,r),Q{theta*78,y0,float(who+1),x});
     }
     void shell(Mesh& g)const{
@@ -369,8 +424,34 @@ struct Head {
             g.oval({-s*5,-5,6},{3,4.6f,2.3f},Paint(complexion,SKIN),20,12);
         }
     }
+    void whiskers(Mesh& g)const{
+        Dice rng{0xb640a};
+        for(int j=0;j<12300;j++){
+            float angle=rng.range(-1.61f,1.61f),y=rng.range(-112,-13);
+            float x=width(y)*sinf(angle);
+            float coverage=grey(fabsf(x),y);
+            if(rng()>coverage)continue;
+            bool moustache=y>-67&&fabsf(x)<35;
+            V surface=skin(angle,y,false,y>mouthY).p.xyz;
+            V n=unit(V{sinf(angle),-.83f*ss(-77,-108,y),cosf(angle)});
+            V T=unit(cross(Y,n)),up=cross(n,T);
+            float lean=(x<0?-1.f:1.f)*(moustache?.76f:-.17f);
+            V dir=unit(n*.65f-up*.84f+T*(lean+rng.range(-.28f,.28f)));
+            float length=rng.range(3.67f,6.86f)*(moustache?.83f:1.f);
+            float r=rng.range(.247f,.539f);
+            float v=rng();
+            V tint=mix(rgb(0x534d48),rgb(0xaaa7a1),sat(.07f+v*.87f));
+            float offset=rng()*tau;
+            g.tube(4,3,[&](float t){
+                float a=offset+t*4.47f;
+                V curl=T*.53f*sinf(a)+n*.43f*cosf(a);
+                return four(surface+dir*(length*t-.63f)+curl,r*(1-.783f*t*t));
+            },Paint(tint,BEARD,.83f),T);
+        }
+    }
     void beard(Mesh& g)const{
         if(!man)return;
+        if(elder){whiskers(g);return;}
         Dice random{991};
         for(int j=0;j<7800;j++){
             float angle=random.range(-1.65f,1.65f),y=random.range(-112.7f,-17.f);
@@ -384,12 +465,12 @@ struct Head {
             float v=random.range(.2f,1.15f);
             V d=unit(n*.54f-Y*(.77f+.41f*v)+X*((x>0?1:-1)*lip+.3f*random.sym()));
             V mid=p+.39f*n;
-            float span=(elder?4.7f:1.02f)*random.range(.55f,1.42f);
-            g.tube(1,3,[&](float t){return four(mid+d*(span*(t-.48f)),(.145f-.089f*t)*v*(elder?2.9f:1));},
+            float span=1.13f*random.range(.55f,1.42f);
+            g.tube(1,3,[&](float t){return four(mid+d*(span*(t-.48f)),(.145f-.089f*t)*v);},
                 Paint(baseBeard()*random.range(.62f,1.42f),BEARD,.72f));
         }
     }
-    V baseBeard()const{return rgb(elder?0xac9d89:0x422e28);}
+    V baseBeard()const{return rgb(0x422e28);}
     void build(Mesh& g)const{shell(g);ears(g);eyes(g);oral(g);beard(g);}
 };
 } // namespace jf
