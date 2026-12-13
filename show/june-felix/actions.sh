@@ -6,6 +6,10 @@ cd "$(dirname "$0")/../.."
 src=show/june-felix
 cache=out/june-felix
 dest=${CAST_DIR:-$cache/characters}
+if [[ "${1:-}" == --fine ]]; then
+  dest=${CAST_DIR:-$cache/characters/detail}
+  shift
+fi
 blender=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
 if [[ ! -x "$blender" ]]; then blender=$(command -v blender); fi
 mkdir -p "$cache/qa" "$dest/performances"
@@ -18,9 +22,12 @@ for actor in "${actors[@]}"; do
   esac
 done
 titles=()
-if [[ -f "$dest/../programme.json" ]]; then
-  titles=(--programme "$dest/../programme.json")
-fi
+for base in "$dest/.." "$dest/../.."; do
+  if [[ -f "$base/programme.json" ]]; then
+    titles=(--programme "$base/programme.json")
+    break
+  fi
+done
 job=$(mktemp -d "$dest/.acting.XXXXXXXX")
 mkdir -p "$job/curves"
 clips=()

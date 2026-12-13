@@ -6,6 +6,12 @@ The Blender files include the painted meshes, packed textures, body rig,
 facial controls and a portrait lighting setup. Each opens in an A-pose.
 Units are metres. The timeline runs at 30 frames per second.
 
+When both editions are present, `characters/detail` carries the extra
+filaments, brow growth, eyelid folds, tooth bevels and fingertip surfaces
+for close-ups. Both editions have the same bones, facial controls and
+rest pose. Check the armature’s Detail property. Transfer an action by
+name, without copying mesh indices between editions.
+
 Choose the character's armature in the Outliner and enter Pose Mode.
 Enable In Front on the armature to see the joints through the clothes.
 Move the whole performer with the root. The centre, legs, arms and fingers

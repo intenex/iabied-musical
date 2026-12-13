@@ -257,6 +257,7 @@ def export(path,objects):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('name',choices=['june','felix','ada','okafor'])
+    parser.add_argument('--studio',type=Path,default=STUDIO)
     parser.add_argument('--output',type=Path,default=STUDIO)
     parser.add_argument('--preview',default='')
     parser.add_argument('--size',type=int,default=560)
@@ -266,9 +267,10 @@ def main():
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     root=args.output.resolve()
     root.mkdir(parents=True,exist_ok=True)
-    folder=STUDIO/args.name
+    folder=args.studio.resolve()/args.name
     bpy.ops.wm.read_factory_settings(use_empty=True)
     armature=rig.armature(folder)
+    armature["Detail"] = 'Close-up' if folder.parent.name == 'detail' else 'Standard'
     rest=rig.basis(folder,'bind')
     action=rig.relaxed_action(folder,armature)
     materials={}

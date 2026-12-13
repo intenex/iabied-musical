@@ -136,16 +136,20 @@ Okafor and Ada. Pass names in lowercase to select a subset.
 
 ```sh
 CAST_DIR="$out/characters" nice -n 10 bash "$src/cast.sh"
+CAST_DIR="$out/characters/detail" nice -n 10 bash "$src/cast.sh" --fine
 ```
 
 The exporter builds both files from the film sculpt and clothing panels. It
 reopens them in a fresh process and exercises the mouth, eyelids, brow, eyes,
 arm and fingers before moving the files into the output directory.
+The optional second build binds the finer surfaces to the same bones.
+The two meshes have different vertex counts. Actions work on either.
 
 ### Reuse an acting clip
 
 ```sh
 CAST_DIR="$out/characters" nice -n 10 bash "$src/actions.sh"
+CAST_DIR="$out/characters/detail" nice -n 10 bash "$src/actions.sh" --fine
 ```
 
 The [acting copies](library/ACTING.md) live under `characters/performances`.

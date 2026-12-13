@@ -154,7 +154,7 @@ void shapes(const fs::path& folder,Role id,const Pose& p,const Mesh& base){
 }
 
 void exportActor(Role id){
-    const fs::path root="out/june-felix/studio";
+    const fs::path root=highDetail?"out/june-felix/studio/detail":"out/june-felix/studio";
     const auto dir=root/castName[id];
     fs::create_directories(dir);
     auto pose=fitting(id);

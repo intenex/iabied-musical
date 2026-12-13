@@ -163,7 +163,7 @@ def skin(part, xyz, charts, pos, digits):
             tip = .47*smooth(-.073,-.008,(xyz-c)@unit(c-b))
         return {root:root_share, top:(1-bend)*(1-root_share),
                 mid:(1-root_share)*bend*(1-tip),end:(1-root_share)*bend*tip}
-    if base != 'Hand' or len(charts)!=12:
+    if base != 'Hand' or len(charts) not in (12,27):
         raise ValueError('Unknown skinning section '+part)
     fore,wrist = 'forearm'+side,'hand'+side
     ax = unit(names[wrist]-names[fore])
@@ -171,13 +171,27 @@ def skin(part, xyz, charts, pos, digits):
     weights = {fore:1-flex,wrist:flex}
     # Chart 0 runs from inside the sleeve through the wrist to all
     # four knuckles. Chart 1 is the soft web across the thumb.
+    # The high-resolution edition adds a cuticle and two lateral
+    # folds to each nail. Bind all four patches to the distal joint.
+    stride = (len(charts)-2)//len(DIGITS)
     for j,finger in enumerate(DIGITS):
-        start, nx, ny = charts[2+2*j]
-        nail, u, v = charts[3+2*j]
-        end = nail+(u+1)*(v+1)
-        if nail-start != (nx+1)*(ny+1):
+        first = 2+stride*j
+        start, nx, ny = charts[first]
+        nail = charts[first+1,0]
+        end = start
+        for offset,u,v in charts[first:first+stride]:
+            if offset!=end:
+                raise ValueError('Non-contiguous nail or pad')
+            end+=int(u+1)*int(v+1)
+        if ny==60 and stride==2:
+            s = np.linspace(0,6,61,dtype=F32)
+        elif ny==140 and stride==5:
+            # Match Hand::finger. The first 20 segments retain the
+            # knuckle weld and the remaining 120 sample two joints.
+            s = np.r_[np.linspace(0,2,21,dtype=F32),np.linspace(2,6,121,dtype=F32)[1:]]
+        else:
             raise ValueError('Hand ring layout changed')
-        s = np.repeat(np.linspace(0,6,ny+1,dtype=F32),nx+1)
+        s = np.repeat(s,nx+1)
         root = smooth(.23,1.57,s)
         pip = smooth(1.58,2.47,s)
         dip = smooth(2.54,3.42,s)

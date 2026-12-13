@@ -62,14 +62,19 @@ def check(path):
         key.value=0
     hand=positions(left)
     stationary=positions(right)
-    for bone,axis in (('upper_arm.L',(1,0,0)),('middle.01.L',(1,0,0))):
+    for bone,axis,minimum in (
+        ('upper_arm.L',(1,0,0),.035),
+        ('middle.01.L',(1,0,0),.004),
+        ('index.03.L',(1,0,0),.002),
+        ('thumb.03.L',(1,0,0),.002)
+    ):
         ctrl=rig.pose.bones[bone]
         ctrl.rotation_mode='QUATERNION'
         q=ctrl.rotation_quaternion.copy()
         ctrl.rotation_quaternion=q @ Quaternion(axis,.32)
         movement=np.linalg.norm(positions(left)-hand,axis=1)
         distance=float(movement.max())
-        if distance<(.035 if bone.startswith('upper') else .004):
+        if distance<minimum:
             raise ValueError(f'{bone} failed to move the hand, delta {distance}')
         if np.linalg.norm(positions(right)-stationary,axis=1).max()>.00005:
             raise ValueError('Opposite hand moved')
