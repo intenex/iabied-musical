@@ -87,6 +87,26 @@ export function r8On(name: string) {
   const q = new URLSearchParams(location.search);
   return q.get('r8') !== '0' && q.get('r8' + name) !== '0';
 }
+/** Round 9's fixes, the same way: `&r9<name>=0`, or `&r9=0` for all. Names: ./EDIT.md "Round 9" */
+export function r9On(name: string) {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r9') !== '0' && q.get('r9' + name) !== '0';
+}
+/**
+ * Round 9 `far` (frame purity): every section sets the camera's near and far planes itself, at the top of its
+ * `update`, so a frame no longer depends on which section drew before it on the page (heroes/ps-shore.ts raises
+ * `camera.far` to 2600 and nothing lowered it, so the forge (v2a), the boards (v2b) and the chess act (ch2) drew
+ * with far 2600 after a shore frame and 400, the Cinema default, on a fresh page). The values are what a fresh page
+ * draws: `LENS.shoreFar` where the section poses the shore every frame (the hero's own value), `LENS.far` where it
+ * never does. final.ts still sets its own near (D) after this. `&r9far=0` leaves the planes as they were.
+ */
+export const LENS = { near: 0.05, far: 400, shoreFar: 2600 };
+export function lensPlanes(cin: Cinema, far: number, near = LENS.near) {
+  if (!r9On('far')) return;
+  cin.camera.near = near;
+  cin.camera.far = far;
+}
 export function r3On(name: string) {
   if (typeof location === 'undefined') return true;
   const q = new URLSearchParams(location.search);

@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, hit, clamp01 } from '../../../kit/anim.ts';
-import { VOICES, VOICES_ON_PAPER, layFilmLook, r4On, r8On } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER, layFilmLook, r4On, r8On, LENS, lensPlanes } from '../look.ts';
 import { INTRO } from '../copy.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
@@ -235,6 +235,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const S = ST.get(ctx)!;
     const T = S.T;
     const cin = ctx.cin;

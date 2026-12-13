@@ -152,7 +152,7 @@ const HUMANS_IN = 0.9;
  * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
  * (THRONE_GLOW).
  */
-const SWAP_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnrow') !== '0';
+export const SWAP_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnrow') !== '0';
 /** 16:9: the swap's lens with the carved human masks (round 4), wide enough to hold all three whole (at 49 the outer two were cut by the frame's sides) */
 const SWAP_FOV_WHOLE = 54;
 /** round 8 (critic8 defect 2): at 54 the right-hand mask was still cut by the frame's edge once all three were down (155.0-155.57);
@@ -173,12 +173,19 @@ const SWAP_CAM = {
  */
 const PLAYER_FRAME_L = { fov: 34, rise: 0.28, back: 0.4, y: 0.62 };
 /**
+ * round 9, second run (critic9 defect 2): 9:16's player shot (155.57-156.73, "and the comeback's the machine's"). The AI's
+ * nameplate, seen from inside the table, flipped up into its standing place card (ChorusRig.finish) right in front of the
+ * figure's lap, dead centre: a plain brown board with its reflection, its dark type unreadable in the cold light. In this
+ * shot the figure is the AI, so its plate is left out (flat plate and card). `?plateoff=0` shows the before.
+ */
+const PLATE_OFF_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('plateoff') !== '0';
+/**
  * the swap shot (154.04-155.57), the song's turn, "Now we're the gods who laugh, / and the comeback's the machine's"
  * (sweep 10 round 8, critic8 defect 2): at the kit's 'low' the block's second row, not yet sung and grey, lay over the
  * candle flames and the AI cube's glow. The block now stands on the dark band between the gods' robes, over the candle
  * line: its last row at this fraction of the frame's height (16:9 / 9:16). `?turnrow=0` shows the before.
  */
-const SWAP_LYRIC = { l: 0.685, p: 0.655 };
+export const SWAP_LYRIC = { l: 0.685, p: 0.655 };
 const LAUGH_FLARE = 0.45;
 /** the human masks' porcelain fill through the swap (godtable humans[].light; 1 elsewhere) */
 const SWAP_FILL = 1.35;
@@ -554,7 +561,8 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     tethers(ruled, lp.head(), pts, { t, t0: sp.t0 - TETHER_LEAD, dur: 0.35, release: landT + GREAT.liftAfter, back: 0.5, width: 2.0, alpha: 1 - fade });
   }
   ruled.end();
-  rig.finish(ctx);
+  // (9:16's player shot: the AI's nameplate left out, PLATE_OFF)
+  rig.finish(ctx, PLATE_OFF_ON && P && id === 'player' ? { hide: ['new'] } : {});
   ctx.cin.scene.background = new THREE.Color(0x020306);
   const G = ctx.cin.grade;
   G.exposure = GRADE.exposure * (1 - 0.7 * fade);

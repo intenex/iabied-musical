@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r8On, LENS, lensPlanes } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
@@ -243,6 +243,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const t = sub.t;
     const cin = ctx.cin;
     // the mind first (the shore reads its light for the glade on the waves)

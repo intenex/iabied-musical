@@ -22,6 +22,7 @@ import {
 } from '../../../heroes/godtable.ts';
 import { Piece } from '../../../heroes/pieces.ts';
 import { CARDS_LIGHT, cardsReady } from '../../../heroes/cards.ts';
+import { CARD_PURE_ON } from './v1.ts';
 import { RealHand, handSleeve } from '../../../heroes/hand-real.ts';
 import { easeIO } from '../../../kit/motion.ts';
 import { boxOf, contactCheck, planeBox, type Sphere } from '../../../kit/contact.ts';
@@ -558,6 +559,9 @@ const section: CinemaSection = {
     hand.light(0, k.dir, k.col.r * HAND_KEY.k, k.col.g * HAND_KEY.k, k.col.b * HAND_KEY.k);
     hand.light(1, HAND_KEY.rimDir, HAND_KEY.rim[0], HAND_KEY.rim[1], HAND_KEY.rim[2]);
     hand.sceneLight(HAND_KEY.scene);
+    // (round 9, the purity audit: from the rig's default first, so the parts not set here (blue, fill, the candles' ring)
+    // never carry over from a frame drawn before: CARD_PURE_ON in v1.ts)
+    if (CARD_PURE_ON) CARDS_LIGHT.reset();
     CARDS_LIGHT.set({
       keyDir: k.dir,
       keyCol: [k.col.r * 9, k.col.g * 9, k.col.b * 9],
