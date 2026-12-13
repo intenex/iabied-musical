@@ -164,6 +164,14 @@ Each runs from the old end minus 0.5 s to the line's new leaving time (`windowOf
 
 Gated head (second pass): dd6ded1ab (timing at this commit; the record's own follow-up commit only adds this section)
 
+## Ends are pinned (2026-12-13)
+
+`tools/align/analyze.py` now reads `"end"` in `anchors.json`: `apply_anchor_ends` (called right after `finish_word_ends`) sets the line's last word's `t1` (so the line's `t1`), clamped to the next same-voice line's start - 0.01. `docs/06-sync.md` says how to pin an end (commit b1d935ec1).
+
+**Proof, no model run** (`tools/align/check-anchor-ends.py`, CPU, `nice -n 10`, `OMP_NUM_THREADS=2`): for each song it rebuilds the aligner's lines from `timing.json`, runs `apply_anchors` (0 starts moved in every song), throws every end away, recomputes them with `finish_word_ends` on the cached stem `report.txt` names, then applies the `"end"` anchors. All 14 pinned ends come back at 0.0 ms: 02 l54; 03 l47; 04 l9; 05 l20; 07 l32, l37; 08 l32, l51; 09 l62, l66; 15 l61; 18 l19, l35, l50. Without the anchors the second-pass ends fall back 1.3-4.6 s (e.g. 18 l50 179.05 -> 174.45). (A cached re-run of `analyze.py` itself is not possible without a model: the CTC emissions are not cached.)
+
+**First-pass line ends** (only the next-line rule held them): a re-run gives 03 "baby" +10 ms, "comprehend" +10, 02 "long." +10, 04 "exam" +10, 09 "three!" +10 (all left), but 03 "then..." **+120 ms**, 04 "can\"" **+60 ms** and 05 "we" +40 ms (at the bar): those three now carry an `"end"` (commit 464cdbba1). The second pass's `why` notes no longer say to put ends back by hand. `check-timing.ts` ok for all 19 songs; no timing file changed.
+
 ## RESUME HERE
 
-Done: first pass (gated 2aab895ba) and second pass (gated dd6ded1ab), all pushed on `mv10-sync`. Next (lander): merge `mv10-sync`, add both passes' `changed:` ranges to each film's pending render line (en, ja, zh-Hans), re-export the looks for 02 03 04 05 07 08 09 12 14 15 18. For builders: No. 11's second whisper and No. 13's second count-in (above, with word times) want a score line each, in the film's worktree. Open for a later look, with ears: No. 10 "solve" x3, No. 01 "see" x4, No. 09 "why!)" start (+0.10-0.13 s, at the bar, left). After any aligner re-run of 02/07/08/09/15/18, put the held ends back from the `"end"` fields in `anchors.json`.
+Done: first pass (gated 2aab895ba) and second pass (gated dd6ded1ab), all pushed on `mv10-sync`. Next (lander): merge `mv10-sync`, add both passes' `changed:` ranges to each film's pending render line (en, ja, zh-Hans), re-export the looks for 02 03 04 05 07 08 09 12 14 15 18. For builders: No. 11's second whisper and No. 13's second count-in (above, with word times) want a score line each, in the film's worktree. Open for a later look, with ears: No. 10 "solve" x3, No. 01 "see" x4, No. 09 "why!)" start (+0.10-0.13 s, at the bar, left). Hand-set ends are pinned (`"end"` in `anchors.json`, read by the aligner since b1d935ec1).
