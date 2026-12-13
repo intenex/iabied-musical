@@ -10,7 +10,7 @@ import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { QZ } from '../palette.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
@@ -126,6 +126,11 @@ const CAPTION_Y_H = { l: 0.85, p: 0.84 };
 const CAPTION_Y_H1 = { l: 0.85, p: 0.14 };
 /** F1 (9:16): the caption's height: under the film's box, between it and RADIO WAVES! (sweep 8: at 0.2 it arrived on top of the grease pencil's MEMORY CHIPS) */
 const F1_CAPTION_P = 0.645;
+/** 9:16 D1, round 9 (critic9 defects 1 and 5): at the top (D1_LYRIC_P) his line still arrived blurred right under her two
+ *  rows, three rows touching (62.8-63.1), and sat grey on a grey pad on the cream screen (63.2-64.0). It hangs this much
+ *  lower now, so a row of air parts the two voices, inked dark on the cream like his other lines on this screen
+ *  (`VOICES_ON_PAPER`, as v1's S6/S10 in 9:16), whole on the cut (`wholeByFirst`). `&qzpeep2=0` shows round 8's place. */
+const D1_PEEP_P = { place: 0.2, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzpeep2') !== '0' };
 /** D2 (9:16): the read-along's place, over the dome */
 const D2_LYRIC_P = 0.1;
 /** 9:16 D1: his "Not a peep! It's sealed up tight!" at the top, where D2 keeps it, from the cut (sweep 10 r8, critic
@@ -187,6 +192,11 @@ interface State {
 }
 const ST = new WeakMap<SectionCtx, State>();
 
+/** 16:9 E (sweep 10 r9, critic9 defect 7): D2 and E had the read-along in one place ('low'), so the kit read "Ding ding!
+ *  Work the memory chips…" ahead across the cut and it came up blurred on the pedestal a fifth of a second early
+ *  (65.4-65.6). E's line sits a little left of centre (more than the kit's tolerance for a moved line), so it waits for the
+ *  cut and arrives whole on it (`wholeByFirst`), as in ch2's E_LYRIC_L. `&qzv2lead=0` on the studio URL shows the old read-ahead. */
+const E_LEAD_L = { x: 0.465, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzv2lead') !== '0' };
 function shotAt(S: State, t: number): Shot {
   const T = S.T;
   if (t < T.rip - 0.12) return 'A';
@@ -652,7 +662,9 @@ const section: CinemaSection = {
     const place: LyricLook['place'] = high.includes(shot) ? (P ? 0.2 : 'high') : shot === 'F1' ? (P ? 0.86 : 0.88) : P ? 0.84 : 'low';
     if (shot === 'H1') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.7 : 0.7, x: P ? 0.5 : 0.72 };
     if (shot === 'H') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
+    if (shot === 'E' && !P && E_LEAD_L.on) return { ...VOICES, place, x: E_LEAD_L.x, wholeByFirst: true };
     if (shot === 'D1' && !P) return { ...VOICES, ...D1_LYRIC_L };
+    if (shot === 'D1' && P && D1_LYRIC_P.on && D1_PEEP_P.on) return { ...VOICES_ON_PAPER, place: D1_PEEP_P.place, wholeByFirst: true };
     if (shot === 'D1' && P && D1_LYRIC_P.on) return { ...VOICES, place: D1_LYRIC_P.place };
     // (9:16: over the dome on the dark curtain; at the usual place it lay across the REMOVED sign in the foreground)
     if (shot === 'D2' && P) return { ...VOICES, place: D2_LYRIC_P };
