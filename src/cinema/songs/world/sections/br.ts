@@ -109,6 +109,9 @@ const SIDE_FADE = 0.4;
 /** F: the night print's cartouche prints down with its words over this long from "Probes"(1), as a wipe (r3: its pale
  * box faded in ahead of the words, a blank grey bar on the night sky for ~8 frames) */
 const NIGHT_CART_IN = 0.9;
+/** F: the night cartouche's CJK fit (wd-print CARTOUCHE_CJK): in ja and zh-Hans the short title is capped below the
+ *  column's thickness and centred in it (it crossed the slip's keyline in 9:16); English is untouched. `?wdcartfit=0` is the old slip */
+const NIGHT_CART_FIT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdcartfit') === '0');
 /** F: the camera tilts up into the sky (degrees by 228.0) */
 const TILT = { l: 16, p: 27 };
 /** F: the map key's box (design units) */
@@ -497,7 +500,7 @@ function verdict(cin: Cinema, t: number) {
 function hudF(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
   const c = cin.hud;
-  frame(cin, { title: D_BR.night.cartouche, cartoucheReveal: smooth(seg(t, T.probes1, T.probes1 + NIGHT_CART_IN)), cartoucheWipe: true, sealReveal: seg(t, T.probes1 + 0.6, T.probes1 + 1.0) });
+  frame(cin, { title: D_BR.night.cartouche, cartoucheReveal: smooth(seg(t, T.probes1, T.probes1 + NIGHT_CART_IN)), cartoucheWipe: true, cartoucheFit: NIGHT_CART_FIT, sealReveal: seg(t, T.probes1 + 0.6, T.probes1 + 1.0) });
   verdict(cin, t);
   const R = frameInset(cin);
   // what the Earth became (first "Probes", from "every")
