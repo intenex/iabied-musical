@@ -114,6 +114,56 @@ Each range runs from the earliest old or new start of a touched word minus 0.5 s
 
 Gated head: 2aab895ba (timing at this commit; the record's own follow-up commit only fills in this sha)
 
+## Second pass: held notes, and the two open spots (2026-12-13)
+
+From `out/review/mv10/critic9/heard.md` (an audit that compared every take's vocal stem with the read-along). It marks eleven rows **TAIL** in bold (the brief said thirteen; there are eleven, all below): a held last word that goes dark while the singer still holds it, because a line leaves 0.7 s after its last word's `t1` (`windowOf` in `kit/lyrics.ts`). Every end below was measured again on the film's own stem (the `vocals.wav` that `report.txt` names), CPU only: low band 80-1200 Hz and high band > 4 kHz in dB, pyin pitch, at 20-100 ms steps (helper `bands.py`, not committed). Where my reading differs from the audit's proposal, mine is the one used, and the row says why.
+
+Files: `public/timing/<id>.json` and `songs/NN-*/timing.json` (byte-identical) for Nos. 02, 07, 08, 09, 15, 18: the last word's `t1` and the line's `t1`, nothing else. **Anchors:** `apply_anchors` only places word starts, and `finish_word_ends` recomputes every end on a re-run, so no file the aligner reads can hold an end today. Each changed line has an entry in its `songs/NN-*/anchors.json` with every word `null` (so the aligner changes nothing) and an `"end"` field with the new time and the evidence; after a re-run, put these ends back by hand (or teach `apply_anchors` to read `"end"`: a few lines in a shared tool, not mine to change).
+
+| film | line | word | old t1 | new t1 | stem evidence |
+|---|---|---|---|---|---|
+| 02 | 54 ch3 | AND YET! (YET!) | 166.66 | **175.52** | the melisma on "YET" runs unbroken to 175.40, the /t/ releases 175.44-175.50, low band -2 -> -12 dB by 175.56; robot line 55 at 175.84 (audit 175.3) |
+| 09 | 62 final | try | 160.30 | **162.30** | G4 held 160.10-162.05, decays to 162.30, silence from 162.35 |
+| 09 | 66 final (backing) | why!) | 168.58 | **171.05** | after the /k/ of "ask" (168.55-168.60), F4 held 168.65-171.05; the lead's "And" enters on A#3 at 171.10 (line 67, 171.14) |
+| 07 | 32 patter | neighborhood! | 112.16 | **114.62** | neigh D5, bor C5, hood A#4, then a held C4 tail; -13 dB at 114.60, -28 at 114.70; choir "Won't" 114.78 (audit 114.4) |
+| 07 | 37 interlude | toil. | 135.21 | **138.24** | F5 held unbroken from 134.90, swelling from 136.2, to 138.24; dip 138.25-138.30, then the choir's "We" (line 38, 138.32) on D#5. The audit said 137.4 (where the transcript stops); the stem has no break before 138.25 |
+| 08 | 32 v2b | stage | 133.44 | **134.75** | D#5 held 133.45-134.35, the /dZ/ hiss 134.65-134.75, -24 dB by 134.75 |
+| 08 | 51 br2 | see | 204.712 | **206.87** | D#5 held 204.45-206.86 (pyin 0.4-0.98), then an unpitched floor to the choir's "Point" at 207.16. The audit said 206.1 (the transcript's end); the note runs 0.77 s longer |
+| 18 | 19 chorus1 | breathe | 69.194 | **71.86** | G3 held 69.30-71.80, low band 1.9 -> -8.5 dB at 71.90 |
+| 18 | 35 chorus2 | breathe | 121.034 | **124.66** | G3, A#3 then a C5/C4 melisma to 124.65, -12 dB at 124.70 |
+| 18 | 50 chorus3 | breathe | 174.454 | **179.05** | G4, then the A#5/G5 melisma to 179.00, -8.7 dB at 179.10, -20 at 179.20 |
+| 15 | 61 outro (last line) | they. | 222.256 | **225.85** | A#4 held unbroken 221.8-225.85 and swelling; -0.4 dB at 225.90, -7.6 at 226.00. The last line keeps its 2.2 s hold, so it now stays to the film's end (227.61) |
+
+Not touched: the audit's weak TAIL rows (03 "talk"/"made", 07 line 7 "you!", 10, 12, 13, 15 line 11, 18 lines 12/28/36, 19 "win!"), which it marks low or low-med and which may be stacked backing; they were not in this brief. No. 09 line 66: "why!)" starts at 168.52, on the /s/-/k/ of "ask" (its vowel is at 168.65, 0.13 s later); start left as it is (just over the 0.12 s bar, and a start move shifts keyed hits), noted for a later pass.
+
+**On screen** (stills at 960x540 and 540x960 from this tree's dev server, through the gate: `out/review/mv10/critic9/sync/fix2/<video>-L|P/`, tiled in `fix2/*.jpg`): at each old end + 0.2 s the held word is lit in both aspects (02 at 166.86 and 170.0; 09 160.5, 168.78, 171.0; 07 112.36, 135.41, 138.17; 08 133.64, 204.91; 18 69.39, 121.23, 174.65, 179.2; 15 222.46, 225.5, 227.0). At each hand-over (02 175.69, 09 163.2, 07 114.63/114.85/138.36/138.46, 08 134.83/207.01, 18 72.17/124.73) the old line is fading or gone as the next one arrives; nothing sits on another line's plate. 07's toil line is gone at the cut to the cabinet (138.3). **Nothing had to be shortened.**
+
+### The two spots the audit could not decide
+
+**No. 11 sable-mini, 208.56-209.76: yes, a whispered "I'm here for you." is there.** The music stops at about 208.5 (mix -11.6 dB to 208.5, -42 dB after 210.5); the stem is silent (-83 dB) before 208.8, then carries an unpitched, breathy phrase from 208.85 to about 209.95 (stem RMS -35.5 dB; mix -29.3 dB at that moment, so it is the loudest thing a listener hears there). It is about 7.5 dB quieter than the first whisper, line 72 at 197.0-198.9 (stem -28.0 dB), but it sits in near silence. A CPU transcription of just 206.5-211.5 (whisper-large-v3-turbo, `device="cpu"`, 2 threads) hears "I'm here for you." in the stem and, separately, in the mix: here 209.10, for 209.28-209.30, you 209.52-209.98. **Recommendation: add it** as a second whisper line at the end of `outro`, the same text and voice as line 72 ("I'm here for you.", `whisper`), word starts I'm 208.88, here 209.10, for 209.29, you. 209.52 (t1 209.95); let the aligner confirm. It falls over the end card (from about 204.9), so the builder decides how the card carries it.
+
+**No. 13 first-try, 6.8-10.4: yes, a second count-in is sung.** After the "ba-da-da" scat (to 6.84), the stem has a voiced "One" at 6.92-7.16, a quieter stretch with a /t/ burst at 7.60 ("Two"), voice 7.68-8.12, a /t/ at 8.20, the /f/ of "four" at 8.60, then "four" held 8.68-10.52 rising G#5 -> B5. It is as loud as the sung lines around it: stem RMS -29.1 dB (peak -21.1) against -25.7 for line 0's count and -26.7 for the first verse line; in the mix -21.3 dB against -24.1 and -25.3. A CPU transcription hears "One, two, one, two, three, four!" in the stem (7.06, 7.42, 7.94, 8.22, 8.46, 8.66-9.68) and "1, 2, 1, 2, 3, 4" in the mix (7.16-8.96). **Recommendation: add it** as a choir line in `intro` after line 0, text "One! Two! One, two, three, four!" (line 0's text and voice), word starts about 6.92, 7.60, 7.94, 8.20, 8.42, 8.60, last word held to 10.52 (the middle words from the transcript, so let the aligner place them). The film already draws a slip over this moment ("THE ONLY SECOND TRY IN THIS SONG"); the builder should make the read-along and that slip agree.
+
+Neither was added to a score here (that shifts line numbers; a builder's job in the film's worktree).
+
+### Gates (second pass)
+
+- `check-timing.ts`: ok for and-yet, could-a-superintelligence-do-that, hopes-and-copes, point-a-stick, shut-it-down, lead-into-gold; both timing copies byte-identical.
+- `tools/mvqa/textfit.mts --aspect landscape,portrait`, whole film, one at a time through the gate: 0 failing in all six (andyet-3d 118 measured, quiz-3d 150, hopes-3d 96, stick-3d 128, shut-3d 660, gold-3d 124). Unmeasured: quiz-3d 84.33 "Would it?" in both aspects, as in the first pass (not a line I touched).
+
+### changed: (second pass; seconds, both aspects; en, ja and zh-Hans all use these times)
+
+- 02: 166.16-176.27
+- 07: 111.66-115.37, 134.71-138.99
+- 08: 132.94-135.50, 204.21-207.62
+- 09: 159.80-163.50, 168.08-172.25
+- 15: 221.76-227.61 (to the film's end)
+- 18: 68.69-72.61, 120.53-125.41, 173.95-180.25
+
+Each runs from the old end minus 0.5 s to the line's new leaving time (`windowOf`: the new end + 0.7, no later than the next same-kind line's start - 0.3, no earlier than the end + 0.25; the song's last line + 2.2) plus 0.5 s. Also re-export the English read-along looks for 02, 07, 08, 09, 15, 18 (`tools/i18n/looks.ts`).
+
+Gated head (second pass): dd6ded1ab (timing at this commit; the record's own follow-up commit only adds this section)
+
 ## RESUME HERE
 
-Done: all rows applied, gated and pushed on `mv10-sync`. Next (lander): merge `mv10-sync`, add the `changed:` ranges above to each film's pending render line (en, ja, zh-Hans), re-export the looks for 02 03 04 05 09 12 14. Open for a later look, with ears: No. 10 "solve" x3 and No. 01 "see" x4 (+0.10-0.12 s on their /s/, at the bar, left).
+Done: first pass (gated 2aab895ba) and second pass (gated dd6ded1ab), all pushed on `mv10-sync`. Next (lander): merge `mv10-sync`, add both passes' `changed:` ranges to each film's pending render line (en, ja, zh-Hans), re-export the looks for 02 03 04 05 07 08 09 12 14 15 18. For builders: No. 11's second whisper and No. 13's second count-in (above, with word times) want a score line each, in the film's worktree. Open for a later look, with ears: No. 10 "solve" x3, No. 01 "see" x4, No. 09 "why!)" start (+0.10-0.13 s, at the bar, left). After any aligner re-run of 02/07/08/09/15/18, put the held ends back from the `"end"` fields in `anchors.json`.
