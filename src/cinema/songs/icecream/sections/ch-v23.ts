@@ -173,6 +173,20 @@ const AI_TAG_LOOK = AI_TAG_ON ? { frost: 0.16, inEasy: false, zP: 0.185, driftP:
 const AI_TAG_Z_P = AI_TAG_LOOK.zP;
 /** ch3 AI / FOG, 16:9: the read-along's row (fraction of the frame's height), below the plinth's plaque ('low' covered its "????") */
 const AI_LYRIC_PLACE_L = 0.935;
+/** ch3 AI / FOG, 16:9 (sweep 10 round 9): the rows stand right of the plinth, on the plain blue wall under the
+ *  DELIGHT / ???? tag (centred on the lyric frame's x, at `place`), clear of the plinth's brass plate (they used to
+ *  lie on its lower half). `&plate=0` = the old place (under the plaque, centred); look-dev `&plate=x:0.7,place:0.9,scale:1` */
+const AI_LYRIC_RIGHT_L = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('plate') : null;
+  const d = { on: q !== '0', x: 0.68, place: 'low' as 'low' | number, scale: 0.92 };
+  if (q && q !== '0') for (const kv of q.split(',')) {
+    const [k, v] = kv.split(':');
+    if (k === 'x') d.x = Number(v);
+    if (k === 'place') d.place = Number(v);
+    if (k === 'scale') d.scale = Number(v);
+  }
+  return d;
+})();
 /** the AI scoop's cone keeps a faint warm self-light (golden waffle, not chrome, under the blue) */
 const AI_CONE_WARM = 1;
 /** a warm fill on the AI's cone (AI, fading out across FOG as the glass mists): power, cone (rad) */
@@ -887,7 +901,10 @@ export function lyrics23(ctx: SectionCtx, T: ChorusTimes, sp: Span23, t: number)
   const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
   if (sp.shot === 'frost2' || sp.shot === 'wipe') return { mode: 'quiet', place: 0.9, theme: 'night', pulse };
   // 16:9 AI / FOG: the line sits under the plinth's brass plaque (its "????" is the shot's punchline), on the walnut
-  if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog')) return { place: P ? 0.86 : AI_LYRIC_PLACE_L, theme: 'blue', pulse };
+  if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog')) {
+    if (!P && AI_LYRIC_RIGHT_L.on) return { place: AI_LYRIC_RIGHT_L.place, x: AI_LYRIC_RIGHT_L.x, scale: AI_LYRIC_RIGHT_L.scale, theme: 'blue', pulse };
+    return { place: P ? 0.86 : AI_LYRIC_PLACE_L, theme: 'blue', pulse };
+  }
   if (T.v === 2 && sp.shot === 'end') return { place: P ? 0.86 : 'low', theme: 'blue', pulse };
   return { place: P ? 0.86 : 'low', theme: 'night', pulse };
 }

@@ -32,7 +32,7 @@ const fileAt = (t: number) => join(out, `${video}_${t.toFixed(3).padStart(8, '0'
 // a stale PNG from an earlier run must never pass for this run's frame
 for (const t of at) rmSync(fileAt(t), { force: true });
 
-const browser = await launch();
+let browser = await launch();
 const files: string[] = [];
 let ok = false;
 // dev-server hot reloads can destroy the page mid-run; reopen and retry
@@ -40,7 +40,9 @@ for (let attempt = 0; attempt < 6; attempt++) {
   try {
     await new Promise((r) => setTimeout(r, Math.min(attempt, 3) * 2000));
     // --lab <name> renders a look-dev lab instead of a video; --q adds raw query params
-    const extra = (args.get('lab') ? `&lab=${args.get('lab')}` : '') + (args.get('q') ?? '');
+    // (an empty `--q ""` parses as the bare flag 'true': that is no query)
+    const q = args.get('q');
+    const extra = (args.get('lab') ? `&lab=${args.get('lab')}` : '') + (q && q !== 'true' ? q : '');
     const { page } = await openRenderPage(browser, base, video, w, h, extra);
     files.length = 0;
     for (const t of at) {
@@ -55,6 +57,8 @@ for (let attempt = 0; attempt < 6; attempt++) {
     break;
   } catch (e) {
     console.log('retrying after:', String(e).split('\n')[0]);
+    // the load gate closes a browser whose page stopped answering: the next attempt needs a new one
+    if (!browser.isConnected()) browser = await launch();
   }
 }
 await browser.close();

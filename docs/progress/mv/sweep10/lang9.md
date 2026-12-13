@@ -128,3 +128,33 @@ gates, the stills listed. Not verified: the four owed gates above. Next command 
 free): `LOAD_CLASS=bulk nice -n 10 npx tsx tools/i18n/film-audit.mts --lang zh-Hans --video try-3d --aspects
 landscape --step 1 --no-sheets --base http://127.0.0.1:<port>`, then shut-3d ja and zh-Hans `--aspects portrait`.
 Left, ranked: (1) the owed gates; (2) No. 12 cartouche code item; (3) the native-reader items listed above.
+
+## Missing strings (round 9, after wave 1 landed)
+
+Worktree fast-forwarded to origin/main 231a1de27. `npx tsx tools/i18n/film-strings.mts --missing` (needs Node 22+:
+`/opt/homebrew/bin` first on PATH; the nvm default 16 fails on `import.meta.dirname`) listed 2 ja and 6 zh-Hans.
+Side effect, as the lander saw: each run rewrites `public/i18n/films/en/{hopes-and-copes,prompt-critical,
+shut-it-down,where-theres-life}.json` (room and `via` from the scans); restored with `git checkout` after every run.
+
+- **No. 18 (shut-3d), ja and zh-Hans: `{n} = FINE`** (`copy.ts` › `SHARED.rules.fine`, "8 = FINE"; rules R3, the
+  garage: 9:16 band 0 under the shelf, 16:9 in the garage picture). Not really missing: both tables had the exact
+  key "8 = FINE", which the page finds, but the report compares the list's `{n}` form. Now the template
+  `{n} = FINE` -> `{n}＝合法` in both (was 8個＝合法 / 8颗＝合法: in 9:16 the seat block pressed the 8 against its
+  left edge; without 個/颗 the line mirrors the English and reads wider). Stills 85.5 s: ja 9:16, zh-Hans 16:9, en
+  9:16 for comparison: fits; the 8 still sits near the block's left edge in 9:16, as the English 8 does (layout,
+  not the table). No English beside it.
+  changed: ja and zh-Hans, both aspects: 84.0-87.2.
+- **No. 04 (gohard-3d), zh-Hans: `{s} THAT STEERS SOMEWHERE THAN ONE`, `THAT STEERS {s}`, `{s} THAT STEERS`,
+  `SOMEWHERE {s} WHERE`** (ch3 ~186, the coda card). Scan fragments: the card's four lines (`CHORUS.coda`) each have
+  zh entries and draw whole. Added to zh-Hans `keep`, as ja's table has had them. Nothing drawn changes, no still.
+  `origin/mv9-04` changes two other zh keys (test's apostrophe, "a library for AI"); no collision.
+- **No. 19 (life-3d), ja and zh-Hans: "Nobody has built a superintelligence yet."** (`SHARED.panels.fall.label.lines[1]`).
+  Stale: the Nov 6 scan holds it; copy.ts changed it on Nov 9 (b0d3cdb7b) to "Nobody has built a machine smarter
+  than all of us yet.", which both tables translate. Not on screen; left. It leaves the report after a rescan:
+  `nice -n 10 npx tsx tools/i18n/film-strings.mts --scan --rescan --base http://127.0.0.1:<port> life-3d` (owed;
+  it rewrites the en list, a lander's commit).
+
+Checks: `tools/i18n/check.ts ja zh-Hans` 1197/1197 in both (the 3 known short units). `--missing` after the fixes:
+only No. 19's stale string in each language.
+
+Gated head (missing strings): bcaa06b19 (tables); this record on top.

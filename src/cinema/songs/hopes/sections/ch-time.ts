@@ -1,5 +1,6 @@
 import type { SectionCtx } from '../../../song.ts';
 import { lineOf, w0, first, lend, PULL_LEAD, HOLD_TAIL } from './v4-time.ts';
+import { filmLine } from '../../../kit/i18n.ts';
 
 /**
  * CHORUS WORD TIMES (builder C). Every hit in the chorus keys to an aligned
@@ -34,7 +35,12 @@ export interface ChTimes {
   we: number; not: number; its: number; favorite: number; things: number;
   /** the five "no"s */
   no: number[];
+  /** when the read-along's copy of C1 has ended, in the language on screen: its last printed word's end, or
+   *  LAST_WORD_STAY after that word's start if that is later (kit/lyrics.ts `windowOf`: a line is never gone before this) */
+  c1Shown: number;
 }
+/** the read-along keeps a line until its last word has been lit this long (kit/lyrics.ts `windowOf`) */
+const LAST_WORD_STAY = 0.25;
 
 export function chTimes(ctx: SectionCtx): ChTimes {
   const c = ctx.clock;
@@ -52,9 +58,14 @@ export function chTimes(ctx: SectionCtx): ChTimes {
   const myLast = lend(C5, FB.c5end);
   const start = Math.min(v4end + HOLD_TAIL, myFirst - PULL_LEAD);
   const end = Math.min(myLast + HOLD_TAIL, patterFirst - PULL_LEAD);
+  // C1 as printed (the translated line carries its own units, timed on the English words)
+  const p1 = C1 ? filmLine(C1).words : [];
+  const p1Last = p1[p1.length - 1];
+  const c1End = lend(C1, FB.c1end);
   return {
     start,
     end,
+    c1Shown: p1Last ? Math.max(c1End, p1Last.t1, p1Last.t0 + LAST_WORD_STAY) : Math.max(c1End, FB.sweet + LAST_WORD_STAY),
     L: [myFirst, first(C2, FB.and2), first(C3, FB.he), first(C4, FB.we), first(C5, FB.no[0])],
     Lend: [lend(C1, FB.c1end), lend(C2, FB.c2end), lend(C3, FB.c3end), lend(C4, FB.c4end), myLast],
     oh: myFirst,
