@@ -248,12 +248,27 @@ export class TTF {
 /** a lent character's em box starts this far below its baseline: raised by this (in ems), it stands on the cap band */
 const OTHER_RISE = 0.12;
 
+/**
+ * The language's 3D face nearest this TTF's family AND weight (the font3d keys in src/i18n/langs.ts: serif 300,
+ * serifBold 700, display700, display 900, mono 300, monoMed 500, sans 500): until sweep 10 round 10 every Fraunces lent
+ * the 700 and every Mono the 300, so No. 04's light italic advert bullets came out bold. `?lendweight=0` = before.
+ */
+const LEND_WEIGHT = typeof location === 'undefined' || new URLSearchParams(location.search).get('lendweight') !== '0';
+function lentKey(url: string) {
+  if (!LEND_WEIGHT) return /Fraunces/.test(url) ? 'serifBold' : /Mono/.test(url) ? 'mono' : 'display';
+  const w = Number(/-(\d{3})i?\.ttf$/.exec(url)?.[1] ?? 0);
+  if (/Fraunces/.test(url)) return w && w < 500 ? 'serif' : 'serifBold';
+  if (/Mono/.test(url)) return w >= 400 ? 'monoMed' : 'mono';
+  if (/InterTight/.test(url) && w && w < 650) return 'sans';
+  return w && w < 800 ? 'display700' : 'display';
+}
+
 const fontCache = new Map<string, Promise<TTF>>();
 export function loadTTF(url: string) {
   let p = fontCache.get(url);
   if (!p) {
     // the language's face to go with this font (English: none, and nothing else changes)
-    const other = text3dFace(/Fraunces/.test(url) ? 'serifBold' : /Mono/.test(url) ? 'mono' : 'display', '\u6F22');
+    const other = text3dFace(lentKey(url), '\u6F22');
     const face = (u: string, maxCp?: number) =>
       fetch(u)
         .then((r) => r.arrayBuffer())
