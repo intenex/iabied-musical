@@ -12,6 +12,7 @@
  */
 
 import { fitText as kitFit, fitPair, fitWidth } from '../kit/fit.ts';
+import { T, hasCJK } from '../kit/i18n.ts';
 
 export const ART = { w: 960, h: 1600 };
 
@@ -1555,6 +1556,8 @@ export function drawBack(b: CardBack): HTMLCanvasElement {
 }
 
 /* ------------------------------------------------------------------ marks: what the stamp leaves */
+/** the narrowest a CJK AND YET mark is squeezed by drawMark's 640 px cap before its size comes down instead (English: 0.67, untouched) */
+export const MARK_CJK_SQUEEZE = 0.8;
 /** the AND YET impression (white = ink). mirror: true for the die itself */
 export function drawMark(text: string, mirror = false): HTMLCanvasElement {
   const cv = document.createElement('canvas');
@@ -1592,7 +1595,15 @@ export function drawMark(text: string, mirror = false): HTMLCanvasElement {
   c.textBaseline = 'middle';
   c.font = '900 300px "Big Shoulders Display"';
   (c as C2 & { letterSpacing?: string }).letterSpacing = '6px';
-  c.fillText(text.toUpperCase(), 515, 268, 640);
+  // ja / zh-Hans: square kana and kanji squeezed by the 640 px cap read as half-width (それでも at 0.52); below
+  // MARK_CJK_SQUEEZE the size comes down instead, in the same stamp. English never takes this (no CJK): its 0.67 stays
+  const word = text.toUpperCase();
+  // (the die's word may be the English literal, swapped at draw time: T() gives the words as drawn)
+  if (hasCJK(T(word))) {
+    const w = c.measureText(word).width;
+    if (w * MARK_CJK_SQUEEZE > 640) c.font = `900 ${300 * (640 / (w * MARK_CJK_SQUEEZE))}px "Big Shoulders Display"`;
+  }
+  c.fillText(word, 515, 268, 640);
   return cv;
 }
 
