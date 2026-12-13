@@ -16,6 +16,45 @@ struct Picture{
     std::array<unsigned char,N*3> pixels;
     std::array<unsigned char,N> y;
     int sum=0,black=0,clipped=0;
+    // The film curve leaves a faint blue toe even at zero exposure. A
+    // connected patch with that exact colour can be non-finite light
+    // leaking through the lens filter. This can persist across a shot
+    // without producing a luminance flash. Measure 12x12 sliding blocks.
+    int dead(int width,int height)const{
+        int peak=0;
+        constexpr int b=12;
+        int rows[b][320]{},column[320]{};
+        for(int j=0;j<height;j++){
+            int sum=0;
+            for(int i=0;i<width;i++){
+                auto a=pixels.data()+3*(j*width+i);
+                int same=a[0]>=15 && a[0]<=18 && a[1]>=16 && a[1]<=18 && a[2]>=18 && a[2]<=21;
+                auto& out=rows[j%b][i];
+                column[i]+=same-out;
+                out=same;
+                sum+=column[i];
+                if(i>=b)sum-=column[i-b];
+                if(i<b-1||j<b-1||sum<=peak||sum<95)continue;
+                // Dark hair can be just as flat. A clipped diffusion patch
+                // also has a discontinuous edge where it meets the image.
+                auto edge=[&](int k,int dir){
+                    return y[k]<23 && y[k+dir*2]>47 && y[k+dir*3]>43;
+                };
+                for(int k=0;k<b;k++){
+                    int right=(j-k)*width+i,bottom=j*width+i-k;
+                    if((i>=b+2 && edge(right-b+1,-1)) ||
+                       (i+3<width && edge(right,1)) ||
+                       (j>=b+2 && edge(bottom-width*(b-1),-width)) ||
+                       (j+3<height && edge(bottom,width))){
+                        peak=sum;
+                        if(peak==b*b)return peak;
+                        break;
+                    }
+                }
+            }
+        }
+        return peak;
+    }
     void read(){
         if(fread(pixels.data(),1,pixels.size(),stdin)!=pixels.size())throw std::runtime_error("short frame");
         sum=black=clipped=0;
@@ -35,7 +74,7 @@ void run(const string& id,bool tall){
     auto shots=[&](int f){return cam.shot(take.at(f));};
     std::vector<Picture> frame(3);
     frame[0].read();
-    printf("frame,shot,kind,lead,cut,blackout,mean,black,white,delta,backtrack,tile,x,y,identical\n");
+    printf("frame,shot,kind,lead,cut,blackout,mean,black,white,delta,backtrack,tile,x,y,identical,toe\n");
     for(int i=0,count=int(take.frames.size());i<count;i++){
         Picture& cur=frame[i%3];
         if(i<count-1)frame[(i+1)%3].read();
@@ -62,10 +101,10 @@ void run(const string& id,bool tall){
             if(excursion>peak){peak=excursion;px=u;py=v;}
         }
         bool same=i>0&&cur.pixels==left.pixels;
-        printf("%d,%.4f,%d,%d,%d,%.4f,%.4f,%.6f,%.6f,%.4f,%.4f,%.3f,%d,%d,%d\n",
+        printf("%d,%.4f,%d,%d,%d,%.4f,%.4f,%.6f,%.6f,%.4f,%.4f,%.3f,%d,%d,%d,%d\n",
                i,sh.start,int(sh.kind),sh.lead,int(cut),take.at(i).blackout,
                cur.sum/double(N),cur.black/double(N),cur.clipped/double(N),
-               change/double(N),reverse/double(N),peak/double(TILE*TILE),px,py,int(same));
+               change/double(N),reverse/double(N),peak/double(TILE*TILE),px,py,int(same),cur.dead(width,height));
     }
     if(getchar()!=EOF)throw std::runtime_error("unexpected trailing frames");
 }

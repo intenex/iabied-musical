@@ -24,7 +24,8 @@ struct Renderer {
     id<MTLTexture> shadow,overhead,color,geo,z,lit,accum,glow,veil;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
-    id<MTLBuffer> coords,velocity;
+    id<MTLBuffer> coords,velocity,fault;
+    float pendingTime=0;
     id<MTLCommandBuffer> pending;
     size_t setCount=0;
     void prepare(const Mesh& room){
@@ -126,6 +127,7 @@ struct Renderer {
         glow=surface((w+3)/4,(h+3)/4,hdr,true);
         veil=surface((w+15)/16,(h+15)/16,hdr,true);
         rgba=[device newBufferWithLength:w*h*4 options:MTLResourceStorageModeShared];check(rgba,nil);
+        fault=[device newBufferWithLength:sizeof(uint32_t) options:MTLResourceStorageModeShared];check(fault,nil);
     }
     void upload(id<MTLBuffer> __strong &buf,const void* data,size_t bytes){
         if(buf==nil||buf.length<bytes){
@@ -195,6 +197,7 @@ struct Renderer {
         [enc setTexture:accum atIndex:0];[enc setTexture:glow atIndex:1];[enc setTexture:veil atIndex:2];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
         [enc setBuffer:rgba offset:0 atIndex:1];
+        [enc setBuffer:fault offset:0 atIndex:2];
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
         [enc endEncoding];
     }
@@ -203,9 +206,16 @@ struct Renderer {
         [pending waitUntilCompleted];
         if(pending.status==MTLCommandBufferStatusError)throw std::runtime_error(pending.error.localizedDescription.UTF8String);
         pending=nil;
+        if(uint32_t pixel=*static_cast<uint32_t*>(fault.contents)){
+            --pixel;
+            throw std::runtime_error("Non-finite light at "+std::to_string(pendingTime)+" s, pixel "+
+                                     std::to_string(pixel%w)+", "+std::to_string(pixel/w));
+        }
     }
     void render(const Mesh& scene,Lens cam,Light light,int samples,float time=0,const Exposure* exposure=nullptr){
         ready();
+        pendingTime=time;
+        *static_cast<uint32_t*>(fault.contents)=0;
         if(scene.tri.empty())throw std::runtime_error("Empty frame");
         @autoreleasepool {
             upload(points,scene.v.data(),scene.v.size()*sizeof(Vertex));

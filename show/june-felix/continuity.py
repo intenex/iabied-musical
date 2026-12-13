@@ -36,6 +36,8 @@ def inspect(movie, report):
             flagged.setdefault(str(n), []).append(why)
         if row['black'] > .999 and row['blackout'] < .96 and not fade:
             add('black')
+        if row['toe'] >= 122 and row['blackout'] < .01 and not fade:
+            add('dark patch')
         if row['white'] > .85:
             add('clipped')
         still = still+1 if row['identical'] and row['blackout'] < .95 else 0

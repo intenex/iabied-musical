@@ -150,6 +150,7 @@ nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --aspect landscape --hei
 
 ```sh
 nice -n 10 bash "$src/audit.sh"
+nice -n 10 bash "$src/check-sky.sh"
 python3 "$src/report.py"
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/continuity.cpp" -o "$out/continuity"
 nice -n 10 python3 "$src/continuity.py" --output "$out" --ready
@@ -157,15 +158,18 @@ xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-m
 nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
 ```
 
-The first two commands check framing, contact, movement and speech. The
+The audit checks framing, contact, movement and speech. The sky test looks
+through the window at three steep angles in each composition. The GPU also
+checks every developed frame for invalid colour before it can be encoded. The
 aperture check measures closure on fitted M, B and P sounds and compares lip
 opening with the recorded mix. The mouth surface check is a separate, more
 expensive sampling test for tooth or tongue breakthrough. Give it more scene
 IDs to expand the selection.
 
 The continuity check decodes every available film against its actual cut
-list. Its CSV contains per-frame brightness, clipping, change and local
-one-frame excursions. An alert is a request to look at the surrounding frames.
+list. Its CSV contains per-frame brightness, clipping, change, flat dark
+areas with discontinuous edges and local one-frame excursions. An alert is
+a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the
 prologue. The foreground wipe is much faster than the movement before it.
 

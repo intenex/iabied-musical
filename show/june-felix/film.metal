@@ -917,7 +917,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         case 6: c=mix(float3(.084,.693,.769),float3(.812,.38,.068),float(z>u.back.w))*
                      ss(.3,8,abs(1-u.back.w/z)*u.film.x*9/u.right.w);break;
     }
-    return {half4(half3(c),half(z)),half4(half3(n),half(room?-1.f:scatter))};
+    // Depth is stored in millimetres in an RGBA16F buffer. An oblique
+    // view through the open window reaches the sky beyond 65.504 m.
+    // Two adjacent infinite depths would poison the bilateral filter
+    // and spread through both diffusion passes. Keep that plane finite.
+    return {half4(half3(c),half(min(z,64000.f))),half4(half3(n),half(room?-1.f:scatter))};
 }
 
 #include "water.metal"
@@ -1153,6 +1157,7 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
                   texture2d<float,access::sample> near [[texture(1)]],
                   texture2d<float,access::sample> far [[texture(2)]],
                   constant Params& u [[buffer(0)]],device uchar4* dst [[buffer(1)]],
+                  device atomic_uint* fault [[buffer(2)]],
                   uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float3 col=frame.read(gid).rgb;
@@ -1167,6 +1172,12 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
     float3 halation=.048*max(float3(0),haze-.32)*float3(1.7,.88,.46);
     col=col*.935+local*.055+haze*(.041+.021*sun)+halation;
     float v=dot(st-.5,st-.5);
+    // Inspect the actual bits before tone mapping. Fast-math is allowed
+    // to assume ordered comparisons and isfinite() succeed.
+    if(any((as_type<uint3>(col)&0x7f800000u)==0x7f800000u)){
+        atomic_store_explicit(fault,1+gid.y*uint(u.film.x)+gid.x,memory_order_relaxed);
+        return;
+    }
     float3 rgb=tone(col*u.film.w*(1-.49*v-.33*v*v));
     float grain=hash(float2(gid)+fract(u.jitter.z*17.13)*664)-.5;
     rgb+=grain*.0118;
