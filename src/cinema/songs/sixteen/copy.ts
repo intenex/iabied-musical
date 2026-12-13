@@ -20,6 +20,15 @@
  * in film order, with a comment per shot saying when it's on screen.
  */
 
+/**
+ * HONEYPOTS IN PLAIN WORDS (round 10; critic 10's row 3). The panel tile and the log row said HONEYPOTS long before the
+ * bridge's poster explains the word (WE BUILT FAKE EXITS ("HONEYPOTS"), 124-128), so a viewer who never read the book
+ * met jargon. They now say FAKE EXITS, the poster's own plain words (the brief: "fake escape routes"); the log row keeps
+ * its length (22 characters), so the printer's timing is unchanged. `&plain10=0` on the studio URL = as it was.
+ */
+const PLAIN10 = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('plain10') === '0');
+const HONEYPOTS_ROW = PLAIN10 ? 'FAKE EXITS UNTOUCHED ✓' : 'HONEYPOTS: UNTOUCHED ✓';
+
 // ============================================================== SHARED (director)
 export const SHARED = {
   /** top-left slate */
@@ -40,7 +49,7 @@ export const SHARED = {
     { at: 0, text: 'TASK: OPEN MATH PROBLEMS (INCL. THE RIEMANN HYPOTHESIS)' },
     { at: 0, text: 'RUN BEGIN' },
     { at: 0.05, text: 'THROUGHPUT: 100 THOUGHTS/S PER CHIP' },
-    { at: 0.1, text: 'HONEYPOTS: UNTOUCHED ✓' },
+    { at: 0.1, text: HONEYPOTS_ROW },
     { at: 0.2, text: 'ALARMS RUNG: 0 ✓' },
     { at: 0.4, text: 'LINES OF ATTACK: A FEW HUNDRED' },
     { at: 0.4, text: 'CHIPS ON TASK: 12,854 · SPARE: 187,146' },
@@ -52,7 +61,7 @@ export const SHARED = {
     { at: 1.0, text: 'INTERPRETED: 6% (NORMAL FOR NEW MODELS)' },
     { at: 2.0, text: 'ALARMS RUNG: 0 ✓' },
     { at: 4.0, text: 'STATUS: NOMINAL' },
-    { at: 6.0, text: 'HONEYPOTS: UNTOUCHED ✓' },
+    { at: 6.0, text: HONEYPOTS_ROW },
     { at: 8.0, text: 'ANSWERS CORRECT ✓' },
     { at: 11.0, text: 'THEOREM (MINOR) PROVEN ✓' },
     { at: 13.0, text: 'THEOREM (MINOR) PROVEN ✓' },
@@ -73,7 +82,7 @@ export const SHARED = {
   panel: {
     loaded: 'SABLE LOADED',
     alarms: 'ALARMS 0',
-    honeypots: 'HONEYPOTS UNTOUCHED',
+    honeypots: PLAIN10 ? 'FAKE EXITS UNTOUCHED' : 'HONEYPOTS UNTOUCHED',
     monitor: 'MONITOR: ALL QUIET',
     status: 'STATUS NOMINAL',
     riemann: 'RIEMANN: IN PROGRESS',

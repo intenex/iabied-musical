@@ -76,6 +76,10 @@ export const NOISE_GLSL = /* glsl */ `
  *   damp    the bare stone and its cracks a little glossier, so a low light rakes a sheen across it
  *   clean   [x, z, half x, half z] (m, from the object's origin): inside it cracks and lichen fade out, so what lies
  *           on the stone there (the 7 x 13 rows) keeps a plain ground
+ *   nest    optional [x, z, r0, r1] (m, from the object's origin; sweep 10 round 10): the lichen (only the lichen) is
+ *           gone within r0 of (x, z) and fades back in by r1, so no pale patch lies under or against what stands
+ *           there (the grand nest); its strength per shot is `material.userData.finNestK.value` (0 = round 9's
+ *           lichen). Without it the shader is the one it was
  * A material built without `finish` compiles the shader it always did.
  */
 export interface StoneFinish {
@@ -86,6 +90,7 @@ export interface StoneFinish {
   top: number;
   damp: number;
   clean: [number, number, number, number];
+  nest?: [number, number, number, number];
 }
 const FINISH_GLSL = /* glsl */ `
   uniform vec4 uFin; uniform vec2 uFin2; uniform vec4 uFinClean;
@@ -106,6 +111,8 @@ const FINISH_GLSL = /* glsl */ `
 `;
 export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentation = CN.stone, rough = 0.62, scale = 1, bump = 1, finish?: StoneFinish) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.5, envMap: env, envMapIntensity: 0.035 });
+  // StoneFinish.nest's strength (0..1), shared with the compiled program: the section sets it per shot
+  if (finish?.nest) m.userData.finNestK = { value: 1 };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSc = { value: scale };
     sh.uniforms.uBump = { value: bump };
@@ -149,13 +156,17 @@ export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentati
     sh.uniforms.uFin = { value: new THREE.Vector4(F.crack, F.grain, F.lichen, F.strata) };
     sh.uniforms.uFin2 = { value: new THREE.Vector2(F.top, F.damp) };
     sh.uniforms.uFinClean = { value: new THREE.Vector4(...F.clean) };
+    if (F.nest) {
+      sh.uniforms.uFinNest = { value: new THREE.Vector4(...F.nest) };
+      sh.uniforms.uFinNestK = m.userData.finNestK;
+    }
     const one = (src: string, from: string, to: string) => {
       if (src.split(from).length !== 2) console.warn('[cn-stone] finish: patch anchor not found once: ' + from.slice(0, 40));
       return src.replace(from, to);
     };
     let fs = sh.fragmentShader;
     // its noise, and the height field with the fissures' grooves and the grit
-    fs = one(fs, 'float rockH(vec3 q){', FINISH_GLSL + 'float rockH(vec3 q){');
+    fs = one(fs, 'float rockH(vec3 q){', FINISH_GLSL + (F.nest ? 'uniform vec4 uFinNest; uniform float uFinNestK;\n' : '') + 'float rockH(vec3 q){');
     // (the bump's four samples first, then rockF itself, whose own call of rockH must stay)
     fs = fs.replace(/rockH\(q/g, 'rockF(q');
     fs = one(fs, 'v3f(q*7.0 + 3.7)); }', `v3f(q*7.0 + 3.7)); }
@@ -165,7 +176,8 @@ export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentati
            float cln = finClean(vSO);
            gFinCrk = finCrack(q) * cln * step(0.001, uFin.x);
            float lf = finLichenF(q);
-           float up = smoothstep(-0.3, 0.6, vNormal.y) * cln * uFin.z;
+           float up = smoothstep(-0.3, 0.6, vNormal.y) * cln * uFin.z;${F.nest ? `
+           up *= mix(1.0, smoothstep(uFinNest.z, uFinNest.w, length(vSO.xz - uFinNest.xy)), uFinNestK);` : ''}
            gFinLic = smoothstep(0.545, 0.565, lf) * up;
            float rim = (smoothstep(0.515, 0.545, lf) - smoothstep(0.545, 0.565, lf)) * up;
            // grit, then bedding lines round the shoulders
@@ -184,7 +196,7 @@ export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentati
     sh.fragmentShader = fs;
   };
   // (three's default cache key is onBeforeCompile's text, the same for every stone: the finished one needs its own)
-  if (finish) m.customProgramCacheKey = () => 'cn-stone-finish';
+  if (finish) m.customProgramCacheKey = () => (finish.nest ? 'cn-stone-finish-nest' : 'cn-stone-finish');
   return m;
 }
 

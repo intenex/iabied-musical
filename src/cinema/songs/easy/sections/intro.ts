@@ -184,6 +184,34 @@ const INTRO_LIGHT = (() => {
   };
   return C;
 })();
+/**
+ * 9:16, the 'when' shot (3.26-7.2, "Some things about the future, you can't know"): the frame's right edge falls in the
+ * gap between DEPARTS and FROM (`gap`: 0 at DEPARTS's last cell edge, 1 at FROM's first), so DEPARTS stands whole at the
+ * right and no cut FROM letters show. The camera keeps its height, distance, lens and move; it only slides left, so the
+ * board's own left end and the dark wall fill the left (the station board reads from its edge). It used to cut the FROM
+ * column to three letters at the right edge (ONE / YOU / NEX / HEA / THE / SUP / BUI; critic10 row 4, sweep 10 round 10).
+ * 16:9 is untouched. `&whenedge=0` on the studio URL = before
+ */
+const WHEN_EDGE_P = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('whenedge') === '0'),
+  gap: 0.5,
+};
+const _edgeCam = new THREE.PerspectiveCamera();
+const _edgeV = new THREE.Vector3();
+/** x where the frame's right edge (at mid height) meets the board's plane (z = 0), for a camera at pos looking at tgt */
+function rightEdgeX(pos: THREE.Vector3, tgt: THREE.Vector3, fov: number, aspect: number) {
+  _edgeCam.fov = fov;
+  _edgeCam.aspect = aspect;
+  _edgeCam.near = 0.05;
+  _edgeCam.far = 400;
+  _edgeCam.updateProjectionMatrix();
+  _edgeCam.position.copy(pos);
+  _edgeCam.up.set(0, 1, 0);
+  _edgeCam.lookAt(tgt);
+  _edgeCam.updateMatrixWorld(true);
+  _edgeV.set(1, 0, 0.5).unproject(_edgeCam).sub(pos);
+  return pos.x + _edgeV.x * (-pos.z / _edgeV.z);
+}
 /** the grade (bloom kicks and the flash hit on "you") */
 const GRADE = {
   exposure: 1.0,
@@ -504,6 +532,15 @@ function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
       // portrait: DEPARTS over the open space beneath the board (the verdict sits there)
       pos.set(x0 + 0.2 + 0.3 * u, 4.4, 11.2 - 0.6 * u);
       tgt.set(x0 + 0.9 + 0.2 * u, 4.6, 0);
+      if (WHEN_EDGE_P.on) {
+        // slide left until the right edge sits in the DEPARTS / FROM gap (WHEN_EDGE_P)
+        const px = colX(1) - colX(0);
+        const a = colX(COLS.departs[0] + COLS.departs[1] - 1) + px / 2;
+        const b = colX(COLS.from[0]) - px / 2;
+        const dx = lerp(a, b, WHEN_EDGE_P.gap) - rightEdgeX(pos, tgt, fov, cin.W / cin.H);
+        pos.x += dx;
+        tgt.x += dx;
+      }
     }
     ap = 0.05;
     focus = pos.distanceTo(fieldPos(1, 'departs'));

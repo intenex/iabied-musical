@@ -294,14 +294,19 @@ const SLAB_LIGHT = { shadow: 0.7, warm: 0.45, warmP: 0, reach: 5, decay: 1, lift
  *   land    B, 9:16 (`landL` 16:9): each row lands in a little of the nest's glow: a small ember light `landUp` m over
  *           the landing row, `landReach` m far, up in `landRise` s and gone in `landFall` s, so the pebbles glint as
  *           they settle; x the heap's glow (the last rows land as it drains)
- * ?cnslabfin=0 = before (all of it off); single keys: ?cnslabfin=crowd=0;land=0;foot=0;stone=0;warmP=0
+ *   nestLichen  (round 10) the stone's lichen fades out round the grand nest (`SLAB_NEST_LICHEN`), so no pale rosette
+ *           lies under the heap's near rim (9:16 B); 0 = round 9's lichen there
+ * ?cnslabfin=0 = before (all of it off); single keys: ?cnslabfin=crowd=0;land=0;foot=0;stone=0;warmP=0;nestLichen=0
  */
-const SLAB_FINISH = { on: 1, stone: 1, foot: 1, crowd: 2, crowdWrap: 0.5, crowdFall: 0.08, crowdUp: 0.25, warmP: 0.3, land: 0.32, landL: 0, landReach: 0.7, landUp: 0.16, landRise: 0.06, landFall: 0.4 };
+const SLAB_FINISH = { on: 1, stone: 1, nestLichen: 1, foot: 1, crowd: 2, crowdWrap: 0.5, crowdFall: 0.08, crowdUp: 0.25, warmP: 0.3, land: 0.32, landL: 0, landReach: 0.7, landUp: 0.16, landRise: 0.06, landFall: 0.4 };
 const SLAB_STONE_FINISH = { crack: 1, grain: 1, lichen: 1, strata: 1, top: 0.31, damp: 1, clean: [0.5, 0, 0.6, 0.38] as [number, number, number, number] };
+/** round 10: no lichen within `r0` m of the grand nest's centre (NEST_X, 0 on the slab), back to full by `r1` m
+ *  (StoneFinish.nest; the woven rim reaches about 0.35 m, the round 9 rosette lay just outside it). Shot B only */
+const SLAB_NEST_LICHEN = { r0: 0.5, r1: 0.8 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnslabfin') : null;
   if (q === '0') SLAB_FINISH.on = 0;
-  else if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in SLAB_FINISH) (SLAB_FINISH as Record<string, number>)[k] = Number(v); else if (k in SLAB_STONE_FINISH) (SLAB_STONE_FINISH as unknown as Record<string, number>)[k] = Number(v); }
+  else if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in SLAB_FINISH) (SLAB_FINISH as Record<string, number>)[k] = Number(v); else if (k in SLAB_STONE_FINISH) (SLAB_STONE_FINISH as unknown as Record<string, number>)[k] = Number(v); else if (k in SLAB_NEST_LICHEN) (SLAB_NEST_LICHEN as Record<string, number>)[k] = Number(v); }
 }
 /** the camera-side fill per shot (the moon backlights these; 0 = none) */
 const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.12, F: 0.15, D: 0.05, E: 0.6 };
@@ -589,7 +594,7 @@ const section: CinemaSection = {
     const FIN = SLAB_FINISH.on > 0;
     const crowdFill: BirdFill | null = FIN && SLAB_FINISH.crowd > 0 ? { pos: { value: new THREE.Vector3() }, col: { value: new THREE.Color(0, 0, 0) }, par: { value: new THREE.Vector2(SLAB_FINISH.crowdWrap, SLAB_FINISH.crowdFall) } } : null;
     const fest = FIN
-      ? new Festival(env, cin.lensUniforms, { stone: SLAB_FINISH.stone > 0 ? SLAB_STONE_FINISH : undefined, foot: SLAB_FINISH.foot > 0, crowdFill: crowdFill ?? undefined })
+      ? new Festival(env, cin.lensUniforms, { stone: SLAB_FINISH.stone > 0 ? (SLAB_FINISH.nestLichen > 0 ? { ...SLAB_STONE_FINISH, nest: [NEST_X, 0, SLAB_NEST_LICHEN.r0, SLAB_NEST_LICHEN.r1] } : SLAB_STONE_FINISH) : undefined, foot: SLAB_FINISH.foot > 0, crowdFill: crowdFill ?? undefined })
       : new Festival(env, cin.lensUniforms);
     await fest.ready;
     ctx.group.add(fest.group);
@@ -692,6 +697,9 @@ const section: CinemaSection = {
     // the slab's finish (SLAB_FINISH): B and G wear the second scale and the foot; everything else is as it was
     const finShot = SLAB_FINISH.on > 0 && (s === 'B' || s === 'G');
     W.fest.slab.material = finShot && W.fest.slabFine ? W.fest.slabFine : W.fest.slabPlain;
+    // the lichen's fade round the nest (SLAB_NEST_LICHEN): B only (the heap stands there); G keeps round 9's stone
+    const nestK = W.fest.slabFine?.userData.finNestK as { value: number } | undefined;
+    if (nestK) nestK.value = s === 'B' ? 1 : 0;
     if (W.fest.foot) W.fest.foot.visible = finShot;
     if (W.crowdFill) W.crowdFill.col.value.setRGB(0, 0, 0);
     if (W.landGlow) W.landGlow.intensity = 0;

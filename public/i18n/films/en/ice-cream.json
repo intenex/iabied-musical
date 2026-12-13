@@ -122,7 +122,7 @@
    }
   },
   {
-   "s": "TASTE BUDS WIRED TO REWARD",
+   "s": "TASTEBUDS WIRED TO REWARD",
    "copy": "V1.scan.sub",
    "drawn": true,
    "via": "canvas",
@@ -133,7 +133,7 @@
     }
    ],
    "room": {
-    "em": 20.28,
+    "em": 19.5,
     "chars": 20
    }
   },
@@ -439,7 +439,7 @@
    }
   },
   {
-   "s": "TASTE BUDS",
+   "s": "TASTEBUDS",
    "copy": "V2.buds.label",
    "drawn": true,
    "via": "canvas",
@@ -450,9 +450,10 @@
     }
    ],
    "room": {
-    "em": 7,
-    "chars": 7
-   }
+    "em": 6.3,
+    "chars": 6
+   },
+   "lyric": true
   },
   {
    "s": "built to find energy (sugar, fat)",
@@ -3103,7 +3104,7 @@
    "lyric": true
   },
   {
-   "s": "TASTE BUDS → WANT",
+   "s": "TASTEBUDS → WANT",
    "copy": "V2.ledger.rows[0][1]",
    "drawn": true,
    "via": "canvas",
@@ -3114,8 +3115,8 @@
     }
    ],
    "room": {
-    "em": 11.8,
-    "chars": 12
+    "em": 11.1,
+    "chars": 11
    }
   },
   {
@@ -4689,7 +4690,7 @@
    "lyric": true
   },
   {
-   "s": "Taste buds → want",
+   "s": "Tastebuds → want",
    "copy": "V2.tags.tongue.rows[1].value",
    "drawn": false
   },
