@@ -27,6 +27,7 @@ const STATE = join(LOAD_DIR, 'state.json');
 const CONFIG = join(LOAD_DIR, 'config.json');
 const LOCK = join(LOAD_DIR, 'lock');
 const TURN = join(LOAD_DIR, 'turn');
+const QUEUE = join(LOAD_DIR, 'queue');
 const OFF = process.env.LOAD_GATE === 'off';
 const NCPU = os.cpus().length;
 /** the switch every gated browser carries: its owner's pid (how the reaper tells an orphan from a live one) */
@@ -354,6 +355,52 @@ const what = () => process.argv.slice(1).join(' ').replace(/\S*\/(?=[^/\s]+)/g, 
 const say = (st: LoadState, used: number) => `${used} of ${st.cap} test browsers in use, mode ${st.mode} (${st.why})`;
 
 /** Take a browser's slot, waiting as long as it takes. Returns the slot (its file) for pace() and release(). */
+type Ticket = { file: string; pid: number; bulk: boolean; since: number };
+/**
+ * The waiting line: one ticket per waiting acquire(), oldest first (a ticket whose process has gone is removed).
+ * Without it every waiter looked at random moments and whoever looked first after a slot came free took it: a
+ * builder's two-second clip once waited an hour and a half while younger checks went by.
+ */
+function waiting(): Ticket[] {
+  let names: string[] = [];
+  try {
+    names = readdirSync(QUEUE).sort();
+  } catch {
+    return [];
+  }
+  const out: Ticket[] = [];
+  for (const n of names) {
+    const [ms, pid] = n.split('-');
+    const file = join(QUEUE, n);
+    // gone, or alive and no longer looking (a waiter rewrites its ticket every few seconds): out of the line, so a
+    // frozen process at the head never keeps the others out
+    let seen = 0;
+    try {
+      seen = statSync(file).mtimeMs;
+    } catch {
+      continue;
+    }
+    if (!alive(Number(pid)) || Date.now() - seen > 45_000) {
+      rmSync(file, { force: true });
+      continue;
+    }
+    out.push({ file, pid: Number(pid), bulk: n.endsWith('-b'), since: Number(ms) });
+  }
+  return out;
+}
+/**
+ * Who goes next. For a free slot: long jobs that have waited turnAfterS, oldest first, then short checks, oldest
+ * first, then the other long jobs. For a short check starting beside long jobs: the oldest short check.
+ * (A process on an older copy of this file holds no ticket and still takes its chance; nothing here raises the cap.)
+ */
+function next(line: Ticket[], shortOnly: boolean): string {
+  const shorts = line.filter((w) => !w.bulk);
+  if (shortOnly) return shorts[0]?.file ?? '';
+  const patient = line.filter((w) => w.bulk && Date.now() - w.since > config().turnAfterS * 1000);
+  return (patient[0] ?? shorts[0] ?? line[0])?.file ?? '';
+}
+const tickets = new Set<string>();
+
 export async function acquire(): Promise<string> {
   if (OFF) return '';
   mkdirSync(SLOTS, { recursive: true });
@@ -361,10 +408,16 @@ export async function acquire(): Promise<string> {
     hooked = true;
     process.on('exit', () => {
       for (const f of mine) rmSync(f, { force: true });
+      for (const f of tickets) rmSync(f, { force: true });
     });
   }
   const t0 = Date.now();
   let told = 0;
+  // a place in the waiting line, held until the slot is taken
+  mkdirSync(QUEUE, { recursive: true });
+  const ticket = join(QUEUE, `${t0}-${process.pid}-${seq++}${isBulk ? '-b' : ''}`);
+  writeFileSync(ticket, what());
+  tickets.add(ticket);
   for (;;) {
     const st = state();
     let used = -1;
@@ -372,14 +425,22 @@ export async function acquire(): Promise<string> {
       try {
         const live = slots();
         used = live.length + st.untagged;
+        writeFileSync(ticket, what()); // still here (and back in its old place if it was taken for gone)
+        const line = waiting();
+        // (a ticket that has gone missing must not keep its owner out for ever)
+        const here = line.some((w) => w.file === ticket);
+        const free = used < st.cap && (!here || next(line, false) === ticket);
         // a short check also starts when only long jobs stand in its way (they pause at their next frame)
         // (not during a long job's turn: it counts as a short check until its turn is over)
         const first = turn();
         const ahead = live.filter((s) => !s.bulk || s.file === first).length + st.untagged;
-        if (used < st.cap || (!isBulk && st.cap > 0 && ahead < st.cap && used < st.cap + config().preempt)) {
+        const beside = !isBulk && st.cap > 0 && ahead < st.cap && used < st.cap + config().preempt && (!here || next(line, true) === ticket);
+        if (free || beside) {
           const file = join(SLOTS, `${Date.now()}-${process.pid}-${seq++}${isBulk ? '-b' : ''}`);
           writeFileSync(file, JSON.stringify({ pid: process.pid, what: what(), v: 2 }));
           mine.add(file);
+          tickets.delete(ticket);
+          rmSync(ticket, { force: true });
           return file;
         }
       } finally {
@@ -497,10 +558,19 @@ export function polite() {
 export function describe(): string {
   const st = state();
   const live = slots();
+  const line = waiting();
+  const read = (f: string) => {
+    try {
+      return readFileSync(f, 'utf8');
+    } catch {
+      return '';
+    }
+  };
   const lines = [
     `mode ${st.mode}: at most ${st.cap} test browsers (${st.why})`,
     `in use: ${live.length}${st.untagged ? ` + ${st.untagged} from before the gate` : ''}`,
     ...live.map((s, i) => `  ${i + 1 > st.cap - st.untagged ? 'paused ' : 'running'} pid ${s.pid}${s.bulk ? (s.file === turn() ? ' (long job, its turn)' : ' (long job)') : ''}  ${s.what}`),
+    ...(line.length ? [`waiting: ${line.length}`, ...line.map((w) => `  ${Math.round((Date.now() - w.since) / 60000)} min  pid ${w.pid}${w.bulk ? ' (long job)' : ''}  ${read(w.file)}`)] : []),
     `GPU ${st.gpu}% busy (other apps ${st.gpuOther}%${st.gpuTop ? `: ${st.gpuTop}` : ''}; ours ${st.gpuOurs}%), ${st.gpuGb} GB in use; other work ${r1(st.other / 100)} cores, ours ${r1(st.ours / 100)} cores, WindowServer ${st.ws}%; load ${st.load1} on ${NCPU} cores; last input ${st.idle} s ago`,
   ];
   return lines.join('\n');

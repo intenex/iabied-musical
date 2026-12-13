@@ -87,3 +87,5 @@ word (Fable directs and critiques, Opus builds when Fable runs low):
   the same timeout) rather than by stopping.
 - **The load gate takes turns** (`render/load.ts`, `turnAfterS`/`turnS`): a long job that has stood paused three
   minutes behind short checks gets 75 s of its own. Merge `origin/main` before you start so your tree has it.
+
+- **The gate has a waiting line (since 2026-12-13).** A check that waits now takes a free slot in the order it came, so a two-second clip is no longer passed by younger checks for an hour. It only works for a tree whose `render/load.ts` has it: **the first thing every agent does in its worktree is `git merge origin/main`**, and an agent whose check has waited more than twenty minutes stops that check itself, merges `origin/main`, and starts it again. `npx tsx render/load.ts` now lists who is waiting and for how long.
