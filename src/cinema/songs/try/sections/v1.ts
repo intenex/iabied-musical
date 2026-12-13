@@ -164,6 +164,16 @@ const CAM4_PUSH = 0.12;
 /** each held framing creeps in by this share of its distance (a slow push, never a zoom) */
 const CAM_CREEP = 0.05;
 /** a cut lands this long before the word it is for (the frame is ready as the word lands) */
+/**
+ * verse 1's first line on the cut (sweep 10 round 10, row 2). Since round 9 the intro-to-verse cut falls 0.12 s before
+ * "Every" (handoff.ts HANDOFF.lead), and the kit's usual 0.25 s fade-in started on the cut, so the line was a ghost on
+ * the verse's first frames and still fading in while "Every" was sung (10.63-10.8). With the kit's `arriveOnCut` the
+ * line waits until `by` s before its first word ("Every", L1 by text) and with `wholeByFirst` it is then whole on its
+ * first frame (the kit draws a line with under two frames left whole at once, no rise): the cut's second frame, a card
+ * already on the page before "Every". Only while L1 is the line (to its end); the other lines are untouched.
+ * `?v1oncut=0`: the old fade from the cut.
+ */
+const L1_ON_CUT = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('v1oncut') === '0'), by: 0.06 };
 const CUT_LEAD = 0.06;
 /** when the intro's count-in slip leaves the page in 16:9, relative to the cut to the pen's redraw (s; half a frame
  *  before it, so the wide's last frame still has it whole and the pen's first frame's shutter doesn't catch a sliver) */
@@ -424,7 +434,10 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // S3 looks low up the page: in 16:9 the band lies on the paper's foot (ink), in 9:16 on the desk below it (light)
     const dark = (sh === 'S3' && P) || sh === 'S4';
-    return { ...(dark ? VERSE_DARK : VERSE), place: 'low', scale: P ? 1.3 : 1.15 };
+    const look = { ...(dark ? VERSE_DARK : VERSE), place: 'low' as const, scale: P ? 1.3 : 1.15 };
+    if (!L1_ON_CUT.on) return look;
+    const V = v1Times(ctx);
+    return t < V.l1End ? { ...look, wholeByFirst: true, arriveOnCut: [V.l1 - L1_ON_CUT.by] } : look;
   },
 };
 export default section;

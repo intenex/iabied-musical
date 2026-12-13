@@ -145,6 +145,12 @@ const STALL_EXPOSURE = flag10('haze12') ? 1.22 : 1;
  *  since "Gone." was capped. Now `peak` of the cream on the cut's first frame, falling over `fall` s, laid under the
  *  lyric plate (the grade's flashUnder): the dial stays in the flash and the line stays readable */
 const DROP_FLASH = flag10('drop14') ? { peak: 0.42, fall: 0.1, under: true } : { peak: 0.85, fall: 0.1, under: false };
+/** Sweep 10 round 10 (`&gone14=0` = before): 9:16 D0 (178.27-179.41), the lyric's tape ("A brake that hits the gas.",
+ *  at 'low' through the cut from the fold-out plate) lay across the tops of the SAFE and GONE captions under the gauge's
+ *  lamps, GONE a third hidden on the very beat it strikes. In 9:16 the gauge is framed a little wider (`w`, m), set
+ *  higher in the frame (`low`, the frame's height left under it) and pushed in less (`push`), so the captions sit whole
+ *  above the tape to the end of the push; the tape stays where it was across the cut */
+const D0_P14 = { on: flag10('gone14'), w: 0.4, low: 0.17, push: 0.06 };
 const FIX12 = flag10('fix12') ? { tapeP: 0.852, d1Flash: 0 } : { tapeP: 0.83, d1Flash: 0.25 };
 /** S6 LAMPS, the second "Climbing." (sweep 10 round 6; `&climb12=0` = before). It was a 0.6 s shot whose five-word tag
  *  (ALL FOUR CURSES AT ONCE) faded in over its second third, beside four names too dim to read next to blown lamps. Now
@@ -1187,8 +1193,9 @@ const section: CinemaSection = {
         const f = room.framing('gauge', A);
         const k = minJerk(u);
         const dir = f.pos.clone().sub(f.target).normalize().add(V(-0.08, 0.04, 0));
-        const a = fit(dial, dir, P ? 0.36 : 0.62, P ? 0.6 : 0.4, f.fov, A, 0.1);
-        pos = a.pos.clone().lerp(a.target, (sh.s === 'S8b' ? 0.08 : 0.12) * k);
+        const d0p = P && sh.s === 'D0' && D0_P14.on;
+        const a = fit(dial, dir, d0p ? D0_P14.w : P ? 0.36 : 0.62, P ? 0.6 : 0.4, f.fov, A, d0p ? D0_P14.low : 0.1);
+        pos = a.pos.clone().lerp(a.target, (sh.s === 'S8b' ? 0.08 : d0p ? D0_P14.push : 0.12) * k);
         tgt = a.target;
         fov = f.fov;
         aperture = 0.004;

@@ -64,6 +64,12 @@ export class Slips {
     });
   }
 
+  /** the paper's response to the light it gets (its albedo, 1 = as drawn): v3's `SLIP_LIGHT` lifts it while
+   *  `lamps14` turns the panel's bulkhead down, so the slips keep the brightness they had */
+  light(k: number) {
+    for (const m of this.meshes) (m.material as THREE.MeshStandardMaterial).color.setScalar(k);
+  }
+
   anchor(i: number) {
     return this.homes[i].clone();
   }

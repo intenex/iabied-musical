@@ -81,6 +81,22 @@ const EMERGENCY_STRIKE = { ping: EMERGENCY_STRIKE14 ? 0 : 0.4, hold: 0.07, low: 
  *  In those two shots it runs at `front` of the others, and the two upper lamps' own glow is trimmed to `trim` (per
  *  lamp, SPEED first) of the lower two's, so the four lamps burn alike and the four names read alike */
 const PANEL_POOL = { on: flag10('lamps14'), front: 0.3, trim: [0.8, 0.9, 1, 1] };
+/** Sweep 10 round 10 (`&paper14=0` = before): with the bulkhead at `PANEL_POOL.front` the two typed slips (v3-slips.ts)
+ *  went from orange paper to a dull brown and their red answers stopped reading as red (195.2-198.4 in 16:9,
+ *  194.4-200.4 in 9:16). For as long as the bulkhead is down (the same window, to the cut into S3a) the slips' paper
+ *  answers the light `k` times as strongly as drawn: the same lamps on it, the paper and its red ink as bright as in
+ *  the release (r17). The lamps, the panel and every other shot are as they were */
+const SLIP_LIGHT = { on: flag10('paper14'), k: 2.6 };
+/** Sweep 10 round 10 (`&sliver14=0` = before): 9:16 S2, where the pan rests on the AI twin (199.0-200.45), a white
+ *  sliver of the reactor's lit CAN'T LIE tile stayed at the left edge (about 15 px of 540). The rest sits `dx` m
+ *  further right (9:16 only), so the reactor's tiles leave the frame whole on the pan */
+const S2_REST_P = { on: flag10('sliver14'), dx: 0.035 };
+/** Sweep 10 round 10 (`&cut14=0` = before): 9:16 S3a (the SPEED lamp, 200.45-201.42), the next line's three-row plate
+ *  ("It runs on chips…") swaps in on the label 0.4 s before the cut and grew up over the AI's SPEED row, half hiding
+ *  the WORSE tile that had just lit (201.0-201.4). The label's foot sits at `p` of the frame's height in this shot
+ *  (was LAMP_LYRIC.p), so the taller plate stops under the SPEED row and above NARROW MARGINS. (The kit's
+ *  `arriveOnCut` does not apply: the lamp shots' clearFirst swap has its own schedule) */
+const S3A_LYRIC_P = { on: flag10('cut14'), p: 0.625 };
 const REACTOR_TILES_OFF = { on: flag10('slip14'), cut: (T: V3Times) => T.l6 - 0.05 };
 /** each AI lamp lights this long after its curse word; its WORSE tile this long after the lamp */
 const LAMP_LAG = 0.02;
@@ -597,7 +613,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
     case 'S2': {
       // across to the AI twin while it powers up
       const a = P ? frameAt(cin, room.anchor('cursesAI').add(V(-0.45, 0, 0)), 0.95, 1.2, V(0.2, 0.05, 1), 44, 0.16) : frameAt(cin, room.anchor('cursesBoth'), 2.1, 1.25, V(0.15, 0.05, 1), 32, 0.18);
-      const b = frameAt(cin, room.anchor('cursesAI').add(V(0, -0.02, 0)), 1.05, 1.15, V(0.08, 0.04, 1), P ? 40 : 30, 0.18);
+      const b = frameAt(cin, room.anchor('cursesAI').add(V(P && S2_REST_P.on ? S2_REST_P.dx : 0, -0.02, 0)), 1.05, 1.15, V(0.08, 0.04, 1), P ? 40 : 30, 0.18);
       return mixV(a, b, minJerk(seg(t, T.l4, T.check)));
     }
     case 'S3a':
@@ -780,6 +796,7 @@ const section: CinemaSection = {
     st.set.update(t, s);
     st.spec.update(t, specState(t, T));
     st.slips.update(t, [T.l2 + SLIP_LAG, T.l3 + SLIP_LAG]);
+    st.slips.light(SLIP_LIGHT.on && PANEL_POOL.on && sub.frameT < T.speed - 0.08 ? SLIP_LIGHT.k : 1);
     st.plans.group.visible = sh === 'S5b' || sh === 'S5a' || sh === 'S6a';
     if (st.plans.group.visible) st.plans.update(t, T);
     poseHand(st, t, sh);
@@ -821,7 +838,7 @@ const section: CinemaSection = {
     if (sh === 'S4b') return { ...ROOM, place: P ? 0.9 : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
     // the lamp close-ups: in the dark gap between the lit row and the next one down; the question waits until the
     // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
-    if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
+    if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? (sh === 'S3a' && S3A_LYRIC_P.on ? S3A_LYRIC_P.p : LAMP_LYRIC.p) : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
     // the hand shots (one line across both): under the plates on the dark desk front
     if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : S7_LYRIC_L, scale: P ? LYRIC_P : 1, clearFirst: true };
     return { ...ROOM, place: P ? (sh === 'S6b' ? SPEC_LAB_P.lyric : 0.84) : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };

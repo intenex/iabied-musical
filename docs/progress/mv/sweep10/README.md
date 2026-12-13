@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7, 8 and 9). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-10). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -386,6 +386,40 @@ Queue:
   - 38 pending lines. Full renders (no ranges file at their sha): No. 13 in every language, No. 01 ja/zh-Hans (`01-ja.txt` is moot).
   - The closing table above is updated.
 - **Still to come in wave 10:** 13 and 14.
+
+**Wave 10 landed (round 10: 13 and 14; 2026-12-13, `r9-lander`).** Two films. Each ticket opens READY TO LAND and is the authority for the ranges below.
+
+| Film | Branch at | Merge on main | What it gained | changed |
+|---|---|---|---|---|
+| 13 `try-3d` | `mv9-13` `14137eca1` | `b53d874a6` | the count-in lit on the sung word in Japanese and Chinese (`at` pins in this film's two lyric files, a director's exception); verse 1's first line whole on the cut; the 9:16 note clear of the counter's shadow. Ticket `critic10/13-review.md` | full render in every language, so no ranges file. For the record: en 16:9 10.633-10.85; en 9:16 7.05-10.60 and 10.633-10.85; ja both aspects 0.52-2.2 and 7.58-10.52 plus en's; zh-Hans those plus 39.10-42.61, 85.50-89.01 and 152.78-156.29 |
+| 14 `pc-3d` | `mv9-14` `9c0f2db09` | `d2cfcf108` | the typed slips lit again; three 9:16 collisions cleared. Ticket `critic10/14-review.md` | every language: 16:9 194.5-200.45; 9:16 178.27-179.41 and 194.5-201.42 |
+
+- **Gates on main** (merged in `out/wt-director`, pushed only after every gate passed):
+  - tsc clean after each merge;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms, for all 19;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units, as in wave 9;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. The side-effect rewrites of the en lists for 14 and 19 were reverted.
+  - No timing, score or string changed.
+- **No. 13's owed items, not run:** both need a render page (a gated browser and a dev server on 5442 in `out/wt-director`).
+  - The en strings rescan, one aspect per launch, then a rebuild from both aspects without a browser:
+    - `LOAD_CLASS=bulk nice -n 10 npx tsx tools/i18n/film-strings.mts --scan --rescan --aspects landscape --base http://127.0.0.1:5442 try-3d`
+    - the same with `--aspects portrait`
+    - then `npx tsx tools/i18n/film-strings.mts try-3d`, and `--missing` should give 0.
+  - The language gates: `LOAD_CLASS=bulk nice -n 10 npx tsx tools/i18n/film-audit.mts --lang ja --video try-3d --base http://127.0.0.1:5442`, and the same with `--lang zh-Hans`. These run over the changed ranges above and record 13's earlier ones: 6-11, 26-31, 46-57, 93-96.
+- **Trailer, hero and tiles:**
+  - No. 14's ranges hit nothing: trailer `c-hot` 173.5-175.5, `b-core` 180.2-181.2 and `b-race` from 243.4; hero `nixie` 93.75, `rods` 143.3 and `core` 180.0-183.4; tile 93.0-96.35.
+  - No. 13, rendered whole, has nothing in 7.05-10.85: trailer `c-try` 146.25 and `c-qed` 133.4-197.87, hero `sphere` 132.75, tile 135.8-140.0.
+- **Queue:**
+  - English lines are at `d2cfcf108`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 14's ranges, with half a second of margin and both aspects in one file, already lay inside its pending English and ja/zh-Hans files (170.40-180.00 and 190.30-236.50), so only the headers changed.
+  - No. 13 has no ranges file at either sha.
+  - 38 pending lines. Full renders: No. 13 in every language, No. 01 ja/zh-Hans.
+  - The closing table above is unchanged in its rows.
+- **Later, one line each:**
+  - No. 14 9:16: the second slip's answer ink is still below the release's contrast (34.8 against 39.3 levels).
+  - A frame-order (draw-order) purity sweep: 03 at 224.8, 05 at 22.04, 06 v3 B at 110, and 19's dust motes.
+- **Still to come in wave 11:** 15 and 16 (builders running), then whatever the last five second looks ask for.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
