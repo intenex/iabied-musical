@@ -42,6 +42,13 @@ import { CN } from '../palette.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/**
+ * The scene's clear colour, set on every frame (sweep 10 round 9, the frame-order audit): this section never set
+ * `cin.scene.background`, so a frame took the colour of whichever section had drawn on the page before it. A straight run
+ * starts here on a fresh page, with the renderer's own default (cinema.ts): that value.
+ * `?cnbg=0` = before (not set here).
+ */
+const BACKGROUND = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbg') === '0' ? null : 0x05070b;
 /** cuts land this long before their word */
 const CUT_LEAD = 0.25;
 /** E, 16:9: the "rule" note's left end, this far (px) from the frame's right margin */
@@ -527,6 +534,7 @@ const section: CinemaSection = {
     const t = sub.t;
     const cin = ctx.cin;
     const P = cin.portrait;
+    if (BACKGROUND !== null) cin.scene.background = new THREE.Color(BACKGROUND);
     const lab = labParams();
     if (lab) {
       for (const o of [W.cNest.group, W.title.group, W.flock.group, ...W.row.map((n) => n.group)]) o.visible = false;

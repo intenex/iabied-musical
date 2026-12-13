@@ -12,6 +12,7 @@ import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
 import { lineWidth } from './lyric-width.ts';
 import { footND } from './ch1-hud.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * CH2 · ≈154.2 (pre2's last line ends) → ≈178.6 (its own last line ends) · THE
@@ -183,6 +184,19 @@ function c1LineOn(portrait: boolean) {
   }
   return C1_LINE_P.on && c1LineQ && portrait;
 }
+/** C1 in 16:9 (round 9; critic 9's defect 4): what 9:16 has. The first line stood at the foot of the plate camera, the
+ *  ground glass on SIXTEEN and the tripod behind the words; now it sits at `place`, under the camera's base, on the same
+ *  graduated filter over the foot of the frame (`nd`, as C1_LINE_P's). 9:16 is not touched. `on: false`, or
+ *  `&c1linel10=0`, = as it was */
+const C1_LINE_L = { on: true, place: 0.9, nd: { from: 0.78, full: 0.87, alpha: 0.62 } };
+let c1LineLQ: boolean | undefined;
+function c1LineLOn(portrait: boolean) {
+  if (c1LineLQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    c1LineLQ = !(q && q.get('c1linel10') === '0');
+  }
+  return C1_LINE_L.on && c1LineLQ && !portrait;
+}
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   B0: { l: 0.86, p: 0.82 },
@@ -284,6 +298,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { W, T } = st;
     const cin = ctx.cin;
@@ -449,6 +464,7 @@ const section: CinemaSection = {
     if (!st) return;
     const shot = shotAt(st.T, t);
     if (shot === 'C1' && c1LineOn(cin.portrait)) footND(cin, C1_LINE_P.nd);
+    if (shot === 'C1' && c1LineLOn(cin.portrait)) footND(cin, C1_LINE_L.nd);
     if (shot === 'C6b') footND(cin, cin.portrait ? C6B_ND.p : C6B_ND.l);
   },
 
@@ -461,7 +477,7 @@ const section: CinemaSection = {
     if (!st) return { ...CHORUS };
     const shot = shotAt(st.T, t);
     const lp = LYRIC_PLACE[shot];
-    const place = shot === 'C1' && c1LineOn(P) ? C1_LINE_P.place : P ? lp.p : lp.l;
+    const place = shot === 'C1' && c1LineOn(P) ? C1_LINE_P.place : shot === 'C1' && c1LineLOn(P) ? C1_LINE_L.place : P ? lp.p : lp.l;
     // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
     return { ...CHORUS, place, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
   },

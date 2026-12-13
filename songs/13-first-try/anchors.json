@@ -2,6 +2,21 @@
  "note": "Word starts for words neither model placed, read off the vocal stem's band energies (consonant closures and bursts, nasal onsets, onsets out of silence) and checked against Whisper (+0.12 s, the run's ASR bias) and the first tag's word spacing (Nobody→gets 0.82 s, →a 0.26, →second 0.14, →try 0.58). null keeps the model's time.",
  "lines": [
   {
+   "section": "intro",
+   "text": "One! Two! One, two, three, four!",
+   "nth": 1,
+   "words": [
+    6.92,
+    7.58,
+    7.95,
+    8.18,
+    8.4,
+    8.58
+   ],
+   "end": 10.52,
+   "why": "round 9: the second gang count-in after the scat, which neither model hears (MMS_FA p 0.02-0.14 on every word; it put the first One at 7.04 and the second at 8.12). Read off the vocal stem (10 ms bands, `out/review/mv10/13/r9/countin/`): One voiced from 6.92 out of the scat's dip at 6.88-6.90; Two the /t/ burst 7.58 (high band +27 dB), voiced 7.68-7.84; One the dip 7.86-7.94, voiced from 7.95; two the /t/ burst 8.18-8.22; three the quiet /th/ 8.40-8.56; four the /f/ 8.58-8.64, voiced from 8.66 and held, rising to G#5, to 10.52 (low band falls 20 -> 8 dB at 10.54). The take's beats: 6.88, 7.61, 7.97, 8.33, 8.70. \"end\" is the last word's t1"
+  },
+  {
    "section": "v1",
    "text": "Every bridge that's ever standing, some bridge fell before",
    "words": [

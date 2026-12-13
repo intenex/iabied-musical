@@ -19,6 +19,7 @@ import { DoorSeam, ProofPrints, DeskCalendar, Uplink, DeskLamp, doorLampLight } 
 import { caption, clockChip, logSees } from './br-hud.ts';
 import { gradND } from './v2-hud.ts';
 import { drawCaption, bySentence } from '../../../heroes/sh-caption.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * BRIDGE · ≈178.65–202.36 · THE SEEDS (builder E). Whispered, over a heartbeat
@@ -307,6 +308,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T } = st;
     const cin = ctx.cin;

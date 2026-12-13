@@ -19,6 +19,7 @@ import { maths, curls, WAKE_GLSL, wakeUniforms } from './pre1-trails.ts';
 import { HazeGlow } from './pre1-haze.ts';
 import { caption, tag, env } from './v1-hud.ts';
 import { gradND } from './v2-hud.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * PRE-CHORUS 1 · 67.4–81.8 · the split (builder B).
@@ -131,6 +132,22 @@ function logCutOn() {
   }
   return LOG_CUT.on && logcutQ;
 }
+/**
+ * THE LOG CLOSE-UPS AS LIT PAPER IN A DARK ROOM (round 9; critic 9's defect 1). After LOG_CUT the paper's mean was
+ * still about 135 of 255 against the hall's 14 (16:9; 155 in 9:16): three tenfold flashes in eight seconds on a phone
+ * (67.4, 72.9, 74.8). `exposure` (a share per aspect, on top of LOG_CUT's) takes the paper to about 100, lit paper in a dark
+ * room; the words keep their contrast. `l` and `p` are per aspect (9:16's close-up is brighter). The two constants are kept equal in v1.ts (S6) and pre1.ts (P2b).
+ * `on: false`, or `&logdim10=0` on the studio URL, = round 8's LOG_CUT alone.
+ */
+const LOG_DIM = { on: true, exposure: { l: 0.4, p: 0.3 } };
+let logdimQ: boolean | undefined;
+function logDimOn() {
+  if (logdimQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    logdimQ = !(q && q.get('logdim10') === '0');
+  }
+  return LOG_DIM.on && logdimQ;
+}
 const P2_ROWS_P = { on: true };
 let rowsQ: boolean | undefined;
 function rowsOn(portrait: boolean) {
@@ -223,6 +240,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T, hall, log } = st;
     const cin = ctx.cin;
@@ -269,6 +287,7 @@ const section: CinemaSection = {
       if (logCutOn()) {
         cin.grade.exposure *= LOG_CUT.exposure;
         cin.grade.vignette = LOG_CUT.vignette;
+        if (logDimOn()) cin.grade.exposure *= cin.portrait ? LOG_DIM.exposure.p : LOG_DIM.exposure.l;
       }
     } else gradeExposure(cin);
 
