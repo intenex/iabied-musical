@@ -59,6 +59,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | 2.12–4.50 | intro B | macro on the print point; each letter strikes on its word; the probability instrument rises; the m types itself in blue light; "the last keystroke written by a person was the i" | Once upon a ti— · (m) | `intro.ts` · `buildStrikes`, `camB`, `update`; `intro-instrument.ts` | `INTRO.keystrokes`, `INTRO.instrument` | `FB_M`, `T_THINK`, `SAMPLES_STRIKES`, `STRIKES_WIN`, `B_OFF`, `B_OFF_P` |
 | 4.50–7.55 | intro C | crane up: our line is one of thousands; the corpus sparks blue; tracker chip | – | `intro.ts` · `camC`, `hud` | `INTRO.crane`, `INTRO.corpus` | `T_C`, `T_C1`, `CRANE_SMOOTH`, `CRANE_SMOOTH_EASE`, `FOV_B` (B's lens; the crane starts from it, so 9:16 has no zoom jump at `T_C`) |
 | 7.05–9.68 | intro D | GROWN, NOT CRAFTED assembles from flying corpus glyphs; cut to black on the downbeat | – | `intro.ts` · `titleLayout`; `intro-title.ts` | `INTRO.title` | `T_D`, `SAMPLES_TITLE`, `FB_END` |
+| 7.05–9.68 | intro D, ja and zh-Hans | the title in Japanese and Chinese: the translated lines (育てた、/ 作らずに; 演化出来的，/ 不是造的) in the English title's extrusion, material, light and swarm, each line fitted to the English line's box | – | `intro.ts` · `titleLayout`; `intro-ttf.ts` · `extrudeText` (`lend`); `intro-title.ts` | `INTRO.title` (the tables' `GROWN,` and `NOT CRAFTED`) | `TITLE_CJK_ON` (`?titlecjk=0` = before: main's missing-glyph boxes), `TITLE_CJK` (`box`: the English lines' widths and cap heights in S; `capOfSize`; `trail`: a line-final 、/， advances half an em) |
 | 9.68–12.00 | v1 S1 | face-down cards under one lamp | (instrumental) | `v1.ts` · `camAt` (s1) | – | `GRADE`, `SAMPLES_FIELD`, `S2_BLEND_LEAD` |
 | 12.00–15.76 | v1 S2 | O N C stand up and split-flap into 15 14 03; the digits slam out on each number's first consonant (13.84, 14.31, 14.85); each card's letter in a chip above it | Turn the letters into numbers · Fifteen, fourteen, three | `v1.ts` · `standOf`, `slamOf`, `camAt` (s2); `v1-flap.ts` | `V1.flaps`, `V1.slamDigits`, `V1.cards` | words `turn` `into` `fif` `four` `three`; `SLAM_FREQ`, `SLAM_DAMP` (how fast a digit crosses full size: ~0.1 s, on the word's vowel) |
 | 15.76–17.44 | v1 S3 | fast pull back: a trillion slots flip to random | Fill a trillion slots with random | `v1.ts` · `camAt` (s3) | – | `SAMPLES_STACK` |
@@ -301,6 +302,19 @@ Known exception: C-A-T-T-C-A (verse 2) is deliberately placed on straight eighth
 1. Check the brief's "Facts for the screen" and its drift list in [docs/book/03-grown-not-crafted.md](../../../../docs/book/03-grown-not-crafted.md).
 2. Change the string or number in `copy.ts` and update its `src:` comment.
 3. Watch the knock-on fact that appears in more than one place: **15 14 03** is in `V1.flaps` (glyphs and sequences) and `V1.slamDigits`.
+
+### 3.9 The title in Japanese and Chinese
+The title's Latin face (BigShoulders-900, `intro-ttf.ts`) has no CJK glyphs. In `intro.ts` setup, when a title character is missing from it, the film also loads `heroes/blocktype.ts` `loadTTF` (imported, never edited), whose TTF lends the language's 3D face (Noto Sans JP / SC Black); `extrudeText`'s `lend` option draws those characters with the same extrusion and bevel. Both fonts are awaited in setup, so every frame is the same however fast the fonts arrive.
+1. **Change the words:** the `GROWN,` and `NOT CRAFTED` entries in `public/i18n/films/{ja,zh-Hans}/grown-not-crafted.json`. Each line is fitted to the English line's box (`TITLE_CJK.box`): a longer line gets smaller glyphs, never wider than the English.
+2. **Bigger or smaller:** `TITLE_CJK.box[i].w` (width, in S) or `.cap` (the tallest a glyph may be). The English title does not read these.
+3. **The trailing comma:** `TITLE_CJK.trail` (ems a line-final 、 or ， advances).
+4. **Before / after:** `&lang=ja&titlecjk=0` draws main's code (missing-glyph boxes).
+
+### 3.10 Kept in English on purpose
+The typed English text is a device: next-letter prediction on human writing. These stay English in every language; the next audit should not flag them.
+- `INTRO.lineChip` ONCE UPON A TIM (in both tables' `keep`).
+- `INTRO.corpus`, the training text printed on the sheet (4.5-9.7): every fragment is in both tables' `keep` and none in `strings` (the sheet's glyph atlas, `intro-atlas.ts`, is ASCII: a translated fragment printed as blanks).
+- The outro's typed lyric on the sheet (seen at 224.8, "knows"): `outro.ts` `buildStrikes` types the aligned English words of the outro's lines, letter by letter, as the intro does. It comes from the lyrics, not `copy.ts`, so no table entry exists; it is English on purpose.
 
 ## 4. Re-render a single moment
 

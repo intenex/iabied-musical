@@ -48,7 +48,7 @@
   {"i": 46, "voice": "lead", "en": "Copy-paste an Einstein, never gets old", "text": "アインシュタインを コピペ 年もとらない"},
   {"i": 47, "voice": "lead", "en": "Bigger memory, upgrades its own mind, breaks the mold", "text": "記憶は でかく 自分の頭を アップグレード 型破り"},
   {"i": 48, "voice": "lead", "en": "AI drew six-finger hands, you laughed, you felt so strong", "text": "AIが描いた 六本指の手 笑って 勝った気でいた"},
-  {"i": 49, "voice": "lead", "en": "That's as dumb as it's ever gonna be. It won't be long.", "text": "あれより バカには ならない すぐに 来るぞ"},
+  {"i": 49, "voice": "lead", "en": "That's as dumb as it's ever gonna be. It won't be long.", "text": "あれより バカには ならない すぐに 来るぞ", "at": [0, 2, 5, 8, 10]},
   {"i": 50, "voice": "lead", "en": "Now we're the gods who laugh, and the comeback's the machine's", "text": "今じゃ 笑う神は 俺たち 逆転するのは マシンの方"},
   {"i": 51, "voice": "choir", "en": "\"It's just a chatbot.\" And yet", "text": "「ただの チャットボット」 それでも"},
   {"i": 52, "voice": "choir", "en": "\"It can't even draw hands.\" And yet", "text": "「手も 描けない」 それでも"},

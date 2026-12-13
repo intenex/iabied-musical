@@ -12,8 +12,10 @@ import { Paper, type TypedChar } from './intro-paper.ts';
 import { CHAR_W, NP, P0, Typewriter, UP, barFor, type Strike } from './intro-typewriter.ts';
 import { Instrument } from './intro-instrument.ts';
 import { TypewriterBody } from './intro-body.ts';
-import { Title } from './intro-title.ts';
-import { loadTTF, TTF_URL } from './intro-ttf.ts';
+import { Title, type TitleLine } from './intro-title.ts';
+import { loadTTF, TTF_URL, type TTF } from './intro-ttf.ts';
+import { loadTTF as loadLendTTF, type TTF as LendTTF } from '../../../heroes/blocktype.ts';
+import { text3dTracking } from '../../../kit/i18n.ts';
 import { debugCam } from './intro-debug.ts';
 import { INTRO } from '../copy.ts';
 
@@ -58,6 +60,19 @@ const SAMPLES = 16;
 const SAMPLES_STRIKES = 32;
 const STRIKES_WIN: [number, number] = [2.95, 3.75];
 const SAMPLES_TITLE = 20;
+/**
+ * The title in Japanese and Chinese. BigShoulders has no CJK glyphs (main drew missing-glyph boxes), so a line holding
+ * characters it lacks borrows them from heroes/blocktype.ts `loadTTF` (imported, not edited), whose TTF lends the
+ * language's 3D face (Noto Sans JP / SC Black), an em standing on the cap band. Loaded in setup, before the first frame.
+ * Each such line is fitted to the English line's box, so no line is wider than the English and no glyph taller than its
+ * caps; the extrusion, bevel, material, light, swarm and placement are the English title's.
+ * `box`: the English lines' measured widths and cap heights, as fractions of the title size S (BigShoulders-900:
+ * "GROWN," 3.050 S wide; "NOT CRAFTED" 2.145 S at 0.38 S with its 0.08 tracking; caps are 0.8 of the size, `capOfSize`).
+ * `trail`: a line-final 、 or ， advances this many ems (its ink is in the left half: a full em pulls the line off centre).
+ * `?titlecjk=0` = before (main's code).
+ */
+const TITLE_CJK_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('titlecjk') !== '0';
+const TITLE_CJK = { box: [{ w: 3.05, cap: 0.8 }, { w: 2.145, cap: 0.304 }], capOfSize: 0.8, trail: 0.5 };
 /** shot A (the basket, aperture 0.11): the near typebars are deep out of focus; 16 lens samples showed them as stepped
  * copies, so the shot gets more (No. 03 polish) */
 const SAMPLES_BASKET = 40;
@@ -193,12 +208,27 @@ function camC(t: number, P0x: THREE.Vector3, portrait: boolean): Cam {
   return { pos, tgt, fov, aperture: 0.05 * Math.pow(Math.max(1, d / 5.2), 0.45), focus: lerp(pos.distanceTo(tgt) * 0.8, d, 1 - smooth(seg(u, 0.4, 1))) };
 }
 
-function titleLayout(portrait: boolean) {
+function titleLayout(portrait: boolean, latin?: TTF, lend?: LendTTF | null): TitleLine[] {
   const S = portrait ? 29 : 42;
-  return [
+  const lines: TitleLine[] = [
     { text: INTRO.title[0], size: S, y: S * 0.12 },
     { text: INTRO.title[1], size: S * 0.38, y: -S * 0.42, spacing: 0.08 },
   ];
+  if (!latin || !lend?.other) return lines;
+  return lines.map((ln, i) => {
+    if (![...ln.text].some((ch) => ch !== ' ' && latin.glyphIndex(ch) === 0)) return ln;
+    // a solid script's space is a marked break, drawn as nothing
+    const text = ln.text.replace(/ /g, '');
+    const chars = [...text];
+    const box = TITLE_CJK.box[i] ?? TITLE_CJK.box[TITLE_CJK.box.length - 1];
+    const sp = text3dTracking(ln.spacing ?? 0, text);
+    // the line's width in caps (blocktype's advances: a lent em = a cap), tracking included
+    let caps = 0;
+    chars.forEach((ch, k) => (caps += lend.adv(ch) * (k === chars.length - 1 && /[、。，．,.]/.test(ch) ? TITLE_CJK.trail : 1)));
+    caps += (chars.length - 1) * (sp / TITLE_CJK.capOfSize);
+    const cap = Math.min(box.cap * S, (box.w * S) / caps);
+    return { ...ln, text, size: cap / TITLE_CJK.capOfSize, lend, lendCap: TITLE_CJK.capOfSize, lendSpacing: sp, lendTrail: TITLE_CJK.trail };
+  });
 }
 
 const section: CinemaSection = {
@@ -231,7 +261,8 @@ const section: CinemaSection = {
     inst.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), UP);
     // title
     const portrait = ctx.cin.portrait;
-    title = new Title(font, atlas, titleLayout(portrait), 12000);
+    const lend = TITLE_CJK_ON && [...INTRO.title.join('')].some((ch) => ch !== ' ' && font.glyphIndex(ch) === 0) ? await loadLendTTF(TTF_URL.display) : null;
+    title = new Title(font, atlas, titleLayout(portrait, font, lend), 12000);
     // where the crane ends, and the title above the horizon ahead of it
     const Pend = P0.clone().setX(P0.x + carriageS(T_C));
     camCEnd = camC(T_C1, Pend, portrait);

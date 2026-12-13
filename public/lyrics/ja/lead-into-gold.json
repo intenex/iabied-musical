@@ -60,5 +60,5 @@
   {"i": 58, "voice": "duet", "en": "You didn't fail from one mistake", "text": "ひとつの ミスで 失敗したんじゃない"},
   {"i": 59, "voice": "duet", "en": "You were never close", "text": "近づいてさえ いなかった"},
   {"i": 60, "voice": "duet", "en": "You only thought you were", "text": "そう 思い込んでた だけ"},
-  {"i": 61, "voice": "duet", "en": "And neither are they.", "text": "そして 彼らも 近くなんか ない"}
+  {"i": 61, "voice": "duet", "en": "And neither are they.", "text": "そして 彼らも 近くなんか ない", "at": [0, 1, 2, 3]}
 ]}

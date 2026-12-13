@@ -19,7 +19,7 @@
   {"i": 17, "voice": "lead", "en": "Gave us tastebuds, gave us wanting, and it all went wrong", "text": "味覚をくれて 欲をくれて ぜんぶ 狂った"},
   {"i": 18, "voice": "lead", "en": "Fake sugar, zero calories, peppers made to burn", "text": "ニセの砂糖 カロリーゼロ ヒリヒリの 唐辛子"},
   {"i": 19, "voice": "lead", "en": "Peacock with a tail so big the tiger gets a turn", "text": "クジャクの尾 でかすぎて 虎の ごちそう"},
-  {"i": 20, "voice": "lead", "en": "Trained us all for babies, so we", "text": "子づくりのために 訓練されて だから 僕らは"},
+  {"i": 20, "voice": "lead", "en": "Trained us all for babies, so we", "text": "子づくりのために 訓練されて だから 僕らは", "at": [0, 2, 5, 6]},
   {"i": 21, "voice": "lead", "en": "Found a way to have the fun and skip the babies, see?", "text": "楽しみだけ もらって 子どもは 抜き そんな手を 見つけたでしょ？"},
   {"i": 22, "voice": "lead", "en": "We know it's not what sweet was for", "text": "甘さは こんなためじゃない わかってる"},
   {"i": 23, "voice": "backing", "en": "(We just don't care!)", "text": "でも 気にしない！"},

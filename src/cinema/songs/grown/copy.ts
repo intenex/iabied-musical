@@ -96,7 +96,8 @@ export const INTRO = {
   /**
    * C (4.5–7.6 s): the endless corpus printed on the sheet behind our line
    * (tiny, flickering with blue sparks). SETUP (baked into a texture,
-   * sections/intro-atlas.ts). Original fragments of every register.
+   * sections/intro-atlas.ts). Original fragments of every register. English in every language on purpose (the typed
+   * English text is the film's device; the atlas is ASCII): every fragment is in the ja and zh-Hans tables' `keep`.
    */
   corpus: [
     'Once upon a time there was a small house at the edge of the forest.',
