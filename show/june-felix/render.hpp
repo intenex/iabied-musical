@@ -92,6 +92,8 @@ struct Renderer {
         queue=[device newCommandQueue];check(queue,nil);
         NSError *err=nil;
         NSString *code=[NSString stringWithContentsOfFile:@"show/june-felix/film.metal" encoding:NSUTF8StringEncoding error:&err];check(code,err);
+        NSString *water=[NSString stringWithContentsOfFile:@"show/june-felix/water.metal" encoding:NSUTF8StringEncoding error:&err];check(water,err);
+        code=[code stringByReplacingOccurrencesOfString:@"#include \"water.metal\"" withString:water];
         lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
         draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true);print();
         scatter=kernel(@"scatter");finish=kernel(@"finish");

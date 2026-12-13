@@ -4,7 +4,7 @@ using namespace metal;
 struct Vertex {float4 p,n,c,uv;};
 struct Floor {float4 hip[4],shoe[8],chair[2],object[6];};
 struct Params {
-    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout,jet,drift;
+    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,liquid,screen,spout,jet,drift;
     Floor floor;
     float4 motion;
 };
@@ -253,8 +253,6 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             split=1-ss(0,.018,min(fract(x),1-fract(x)));
         }else if(p.y<.0){
             float2 t=float2(p.x+p.z,p.x-p.z)*5.37;
-            float l=floor((floor(t.x)+floor(t.y))*.25);
-            float f=floor(t.x)-floor(t.y);
             bool turn=fract((floor(t.x)+floor(t.y))*.125)<.5;
             float2 loc=turn?t.yx:t;
             float parity=floor(loc.y);
@@ -435,10 +433,19 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 float shade=.71*fall(length(v)*.859)*fall(h/118);
                 c*=1-shade;
             }
-            float d=length(f.pos.xz-u.cup.xz);
-            if(u.cup.w>0&&abs(u.cup.y-630)<30){
-                c*=1-.4*fall(d/43);
-                c+=area*.38*fall((d-30)/5)*lamp;
+            if(u.cup.w>0&&f.pos.y>623){
+                float2 delta=f.pos.xz-u.cup.xz;
+                float d=length(delta),h=max(0.f,u.cup.y-630);
+                float2 dir=normalize(u.cup.xz+float2(.001,.001));
+                float along=dot(delta,dir),across=dot(delta,float2(-dir.y,dir.x));
+                float cast=length(float2(along-.34*(h+51),across)*float2(.67,1));
+                float contact=ss(43,30,d)*fall(h/9);
+                c*=1-.42*fall(cast/(38+.083*h))*fall(h/185);
+                c*=1-.744*contact-.278*fall((d-33)/3.2)*fall(h/6);
+                float focus=fall((cast-29)/(4+.089*h))*ss(-16,32,along);
+                float cusp=fall((abs(across)-9-.077*along)/4.2)*fall((along-52)/19);
+                float shaft=fall(length(float2(along-43,across+19)*float2(.5,1))/7.9);
+                c+=(area*lamp*(.579*focus+.39*cusp)+.35*cool*shaft)*fall(h/64)*ss(623,630,f.pos.y);
             }
         }
         if(f.pos.y<26&&N.y>.27)c*=groundShadow(f.pos,u.floor);
@@ -454,7 +461,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c=albedo*(bulb+patio+bounce)+gloss(N,V,light,r,f0)*area*lamp*.25;
         if(hard)c+=.21*f0*(bulb+bounce);
     }
-    if(m==10||m==11||m==21||m==22||m==28){
+    if(m==10||m==11||m==21||m==22){
         float3 R=reflect(-V,N);
         float3 toLamp=normalize(float3(0,1.78,0)-p);
         float3 toSky=normalize(float3(-.68,1.42,-2.36)-p);
@@ -518,12 +525,6 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float h=u.spout.y*.001-.14812-.956;
             c*=1-.81*fall(dist/.122)*fall(h/.111);
         }
-    }
-    if(m==28){
-        float2 grain=f.pos.xy+float2(.39,.7)*f.pos.z;
-        float vein=fall((noise(grain*.17)-.34)/.023);
-        c=.48*c+.40*sky+.26*albedo+edge*.88;
-        c+=(.46*vein+.19*noise(grain*1.63))*float3(.61,.75,.89);
     }
     if(m==25)c=mix(albedo*.39+float3(.011,.021,.062),float3(.472,.471,.579),dawn);
     if(m==26)c=albedo*r*(1-.953*dawn)+float3(.748,.663,.647)*dawn;
@@ -622,69 +623,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};
 }
 
-// Intersect the actual tapered tumbler in camera space. Keep a separate
-// meniscus and thick, polished foot. The pre-composited opaque colour is
-// behind the glass, so a hand in front stays in front and a finger behind
-// the water refracts with the rest of the table.
-void crystal(texture2d<float> src,constant Params& u,float2 st,thread float4& base){
-    if(u.cup.w==0)return;
-    float3 A=u.axis.xyz,origin=u.eye.xyz-u.cup.xyz;
-    float2 xy=(st-.5)*float2(u.right.w,-u.up.w)-u.jitter.xy*float2(u.right.w,u.up.w)/u.film.xy;
-    float3 D=normalize(u.right.xyz*xy.x+u.up.xyz*xy.y-u.back.xyz*u.eye.w);
-    float dp=-dot(D,u.back.xyz);
-    float a=dot(D,A),b=dot(origin,A);
-    float3 dv=D-A*a,p=origin-A*b;
-    float rise=5.f/115.f,r=33.5+rise*b;
-    float x=dot(dv,dv)-sq(a*rise);
-    float y=dot(dv,p)-a*rise*r;
-    float z=dot(p,p)-r*r;
-    float disc=y*y-x*z;
-    if(disc<0||x<=.001)return;
-    float near=(-y-sqrt(disc))/x,far=(-y+sqrt(disc))/x;
-    float y0=(0-b)/(a+.0000001),y1=(115-b)/(a+.0000001);
-    float lo=max(near,min(y0,y1)),hi=min(far,max(y0,y1));
-    if(hi<lo||lo*dp>=base.w+1.8||lo<12)return;
-    float h=clamp(b+near*a,0.f,115.f);
-    float waterT=(81-b)/(a+.0000001);
-    bool water=waterT>=lo&&waterT<hi&&waterT*dp<base.w+.3;
-    bool open=near<lo-.05;
-    float3 N=normalize(p+dv*near-.0435*A*(33.5+h*rise));
-    float3 reflectDir=reflect(D,N);
-    float2 n=float2(dot(N,u.right.xyz),-dot(N,u.up.xyz));
-    float c=saturate(dot(-D,N)),fres=.048+.952*powr(1-c,3.f);
-    float band=saturate((hi-lo)*.7);
-    float t=dp*lo;
-    float2 px=u.eye.w/(float2(u.right.w,u.up.w)*t);
-    float filled=ss(81.6,80,h);
-    float foot=ss(14,9,h);
-    float2 uv=st-n*px*mix(4.8,46.,filled)*(1-.9*foot);
-    float4 refracted=src.sample(linearEdge,uv);
-    float3 through=mix(base.xyz,refracted.xyz,(refracted.w>t-.8?.67:0.)*(open?.08:1));
-    if(filled>.01)through=mix(through,through*float3(.72,.85,.95)+float3(.023,.042,.062),filled*.82);
-    float3 w=normalize(float3(-750,1580,-2460)-u.cup.xyz);
-    float3 k=normalize(float3(0,1760,0)-u.cup.xyz);
-    float3 reflection=float3(.18,.29,.47)*(.33+.61*u.key.w);
-    reflection+=float3(1,.74,.44)*u.key.w*(fall(length(reflectDir-k)/.47)*2.45);
-    reflection+=float3(.51,.76,1.24)*fall(length(reflectDir-w)/.63)*1.35;
-    float3 tint=float3(1,.91,.74)*(.31+.69*u.key.w);
-    float3 shine=tint*(1.72*fall((n.x+.516)/.041)+.61*fall((n.x+.421)/.022)+.73*fall((n.x-.754)/.076));
-    shine*=.54+.42*ss(18,113,h);
-    float lip=fall((h-113.65)/1.96)+.38*fall((h-110)/1.2);
-    float heel=fall((h-5)/3.1)+.25*fall((h-10)/1.8);
-    float meniscus=fall((h-81)/1.21);
-    float3 col=mix(through,reflection,min(.96f,fres+.1f))+shine*.66;
-    col+=tint*(lip*(.24+.55*(1-c))+.28*heel+.17*meniscus);
-    col+=float3(.06,.08,.12)*(1-fres);
-    if(foot>.5)col*=.62+.52*heel;
-    if(open)col=mix(through,col,.25);
-    if(water){
-        float ring=fall((length(p+dv*waterT)-34.51)/1.15);
-        col=mix(col,float3(.37,.44,.52)*(1+.26*u.key.w),.33)+tint*.36*ring;
-    }
-    float fade=ss(-1.7,.4,base.w-t)*band;
-    base.xyz=mix(base.xyz,col,fade);
-    base.w=mix(base.w,t,fade);
-}
+#include "water.metal"
 
 // Integrate the blue gas flame and a rising plume only up to the first
 // visible surface. The nozzle axis, velocity, and boil are tracked through
@@ -781,7 +720,10 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     }
     if(a.w<=0){
         float3 backdrop=mix(float3(.063,.091,.161),float3(.019,.028,.052),st.y);
-        out.write(half4(half3(backdrop),6500),gid);return;
+        float4 stage=float4(backdrop,6500);
+        crystal(src,u,st,stage);
+        vapor(u,st,stage);
+        out.write(half4(stage),gid);return;
     }
     float4 geo=geom.read(gid);
     float pixel=a.w*u.right.w/(u.eye.w*u.film.x);

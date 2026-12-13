@@ -524,6 +524,20 @@ inline void rehearse(Take& take){
     for(int role=0;role<4;role++){
         settleTurns(take,role);followThrough(take,role);
     }
-    for(auto& a:take.frames)contact(a);
+    Spring ripple;
+    for(auto& a:take.frames){
+        contact(a);
+        if(a.prop[TUMBLER].visible){
+            // The glass remains upright. The free surface and floating
+            // solid can coast independently after the hand has stopped.
+            auto& glass=a.prop[TUMBLER].model;
+            V lean=ripple.follow(glass.o,1.f/take.fps,20.87f,.163f,.63f,8.2f);
+            a.slosh=lean*V{.656f,.374f,.656f};
+        }
+        // Echo the prologue composition at daybreak, then let the line
+        // play on his face. The water has settled, the ice is gone.
+        if(take.id=="13"&&a.time>=61.36f&&a.time<62.49f)
+            a.shot={INSERT,61.36f,62.49f,-1,-1,TUMBLER,.48f};
+    }
 }
 } // namespace jf

@@ -38,6 +38,7 @@ struct Shot {
 struct Action {
     float time,clock,lamp,blackout,door,window,freezer,ice,screen,phone,kettle;
     Shot shot;
+    V slosh{};
     V chair[2];
     Pose actor[4];
     Object prop[COUNT];

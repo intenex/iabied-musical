@@ -82,19 +82,6 @@ struct Props : Craft {
             }
         }
     }
-    void tumbler(const Action& a){
-        // The clear wall, water surface and caustic are resolved by the lens
-        // pass against the opaque image. Only the ice and rolled lip are solids.
-        Paint sheen(0xa4c0ce,STEEL,.115);
-        band({0,114,0},37.1f,.76f,sheen,54,8);
-        band({0,2,0},32.5f,.67f,sheen.tint(.67f),54,8);
-        if(a.ice>0){
-            float k=.4f+.6f*a.ice;
-            Frame f=Frame{{7*k,72+2*cosf(a.time*1.14f),-3}}.turn(Y,.48f+.1f*sinf(a.time*.76f)).turn(Z,.4f).turn(X,.24f);
-            Scope s(g,f);
-            box({},vec(27*k),5,Paint(0xbeeff4,ICE,.16),4);
-        }
-    }
     void phone(const Action& a){
         box({0,4.5f,0},{74,9,155},4.4f,iron,2);
         box({-17,-1,-52},{27,3,32},1.4f,carbon,2);
@@ -233,7 +220,7 @@ struct Props : Craft {
             switch(i){
                 case LETTER:document(opening);break;
                 case BOX:crate();break;
-                case TUMBLER:tumbler(a);break;
+                case TUMBLER:break; // resolved analytically in water.metal
                 case PHONE:phone(a);break;
                 case SANDWICH:sandwich();break;
                 case CARTON:carton();break;

@@ -126,8 +126,11 @@ struct Coverage {
             }
             if(sh.item==TUMBLER){
                 auto p=a.prop[TUMBLER].model;
-                V spot=p.at({0,60,0});
-                return setup(spot,V{-.18f,.25f,1},555,tall?172:327,4.8f,spot+Z*15);
+                float push=ss(sh.start,sh.end,a.time);
+                bool returning=take.id=="13";
+                V spot=p.at({mix(8.f,-3.f,push),58+3*push,0});
+                V view=returning?V{-.661f,.392f,.793f}:V{-.196f-.094f*push,.241f-.148f*push,1};
+                return setup(spot,view,566-52*push,tall?165-24*push:341-61*push,3.37f,spot+unit(view)*15);
             }
             V paper={1900,1120,-1608};
             float push=ss(sh.start,sh.end,a.time);
@@ -299,7 +302,7 @@ struct Coverage {
         auto& drop=a.prop[TUMBLER];
         if(drop.visible){
             l.cup=four(drop.model.o,38.5f);
-            l.axis=four(drop.model.y,a.ice);
+            l.liquid=four(a.slosh,a.ice);
         }
         if(a.prop[LAPTOP].visible)
             l.screen=four(a.prop[LAPTOP].model.at({0,132,-124}),a.screen);
