@@ -275,6 +275,24 @@ inline void beat(Action& a,const string& id){
             else if(t<7.89f)a.shot={SINGLE,6.21f,7.89f,JUNE,FELIX,-1,.25f};
             else if(t<12.77f)a.shot={INSERT,7.89f,12.77f,-1,-1,-1,.35f};
             else if(t<15.51f)a.shot={CLOSE,12.77f,15.51f,JUNE,FELIX,-1,.35f};
+            if(t>=36.71f){
+                // She finds the one star, and he follows her gaze a beat
+                // later. Keep the two eyelines parallel as focus goes out
+                // beyond the casement on the last word.
+                constexpr V toward={-.093f,.121f,-1};
+                float lift=ss(36.77f,37.49f,t);
+                float turn=ss(38.42f,39.49f,t);
+                upperBody(f,-.686f*turn);
+                aim(JUNE,a.eyes(JUNE)+toward*100000,-.038f,.039f,lift,ss(36.74f,37.08f,t),.092f);
+                aim(FELIX,a.eyes(FELIX)+toward*100000,.099f,.079f,turn,ss(38.41f,38.93f,t),-.081f);
+                j.e.inner+=.23f*lift;
+                j.e.frown+=.104f*lift;j.e.cheek*=1-.61f*lift;
+                j.e.wide+=.081f*lift;
+                j.e.blink=std::max(j.e.blink,bump(36.838f,36.918f,36.962f,37.08f,t));
+                f.e.blink=std::max(f.e.blink,bump(38.59f,38.668f,38.707f,38.834f,t));
+                if(t<38.437f)a.shot={CLOSE,36.71f,38.437f,JUNE,FELIX,-1,.39f};
+                else a.shot={INSERT,38.437f,40.47f,-1,-1,-1,.65f};
+            }
         }
         aim(FELIX,a.eyes(JUNE),-.068f,.026f,.87f*awareness,.89f*awareness,.032f);
         aim(JUNE,a.eyes(FELIX),-.168f,.041f,.34f*awareness,.49f*awareness);

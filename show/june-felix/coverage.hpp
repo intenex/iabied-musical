@@ -116,6 +116,22 @@ struct Coverage {
             V target=mark-Y*(tall?82+51*t:29+50*t)-cross(Y,back)*(37+52*t);
             return setup(target,back,1092+346*t,tall?475+167*t:883+321*t,7.7f,a.eyes(FELIX)+back*22);
         }
+        if(take.id=="06"&&a.time>=36.71f){
+            if(sh.kind==CLOSE){
+                float q=ss(36.71f,38.437f,a.time);
+                V target=V{-1128,1376,-1901}+V{16,-5,-81}*q;
+                V eye=V{-583,1422,-2239}+V{-114,-6,-12}*q;
+                if(tall)target+=unit(cross(Y,eye-target))*(-47+61*ss(36.736f,37.26f,a.time));
+                return setup(target,eye-target,len(eye-target),tall?465-32*q:839-112*q,6.75f,a.eyes(JUNE));
+            }
+            float u=ss(38.437f,40.63f,a.time);
+            float rack=ss(38.841f,40.179f,a.time);
+            V eye=mix(V{-727,1427,-85},V{-671,1512,-952},u);
+            V d=unit(V{-.047f-.028f*u+(tall?.075f*(1-u):0),-.006f+.073f*u,-1});
+            float depth=mix(1880.f,25100.f,rack);
+            V target=eye+d*1460;
+            return setup(target,-d,1460,(tall?964-458*u:1310-399*u),10+4*rack,eye+d*depth);
+        }
         if(sh.lead==ADA){
             float move=ss(58.94f,60.45f,a.time);
             V p=a.mark(ADA);
