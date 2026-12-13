@@ -159,6 +159,23 @@ const D1_FOLLOW = 0.42;
  *  it would fade over the lectern's dark top). `&qzq3=0` on the studio URL shows the old gold. */
 const B1_LYRIC_P = { place: 0.824, ride: 0.02, x: 0.655, width: 0.46, scale: 0.93, scrim: 0.5 };
 const Q3_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzq3') !== '0';
+/**
+ * 9:16, sweep 10 r11 (critic10 row 5; `&qzline9=0` on the studio URL shows the old places). Each place holds from its
+ * shot's cut, never moving mid-shot.
+ * `A`: "Question three!" (A, 86.1-87.0) sat at the very foot of the frame, small, under the lectern, where a phone's
+ * controls cover it: it is inked on the lectern's yellow front above the emblem, as B1's line that follows it is
+ * (B1_LYRIC_P's ink, a touch smaller), with no pad (`scrim` 0: the yellow carries dark ink by itself; at 0.5 the pale pad
+ * spread past both sides of the lectern onto the dark set). `ooh`: v3's last line, "Ooooh!", is still sung when the bonus cuts in (the
+ * cut: the bonus's first line - `PULL_LEAD`, video.ts sectionAt's pull-in), and kept F2's place over the cut, printed
+ * on the hostess's beehive (106.2-106.6): from the cut it sits on the dark right of her raised arm, under the board.
+ */
+const LINE9_P = {
+  A: { place: 0.712, x: 0.57, scale: 0.86, scrim: 0 },
+  ooh: { place: 0.71, x: 0.8 },
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzline9') !== '0',
+};
+/** video.ts sectionAt's pull-in: a section with a sung pickup comes in this long before its first word (its LEAD) */
+const PULL_LEAD = 0.12;
 const E_LYRIC_L = { place: 0.8, x: 0.125, width: 0.21 };
 /**
  * E (9:16, sweep 10 r4 critic row 5): the algae line starts while the white page still fills the frame, cream type on
@@ -559,6 +576,11 @@ const section: CinemaSection = {
     const S = ST.get(ctx);
     const shot = S ? shotAt(S, t) : 'A';
     const P = ctx.cin.portrait;
+    // (9:16 LINE9_P.ooh: "Ooooh!" from the bonus's cut, on the dark beside her)
+    if (P && LINE9_P.on && S && shot === 'F2') {
+      const first = ctx.clock.linesIn('bonus')[0];
+      if (first && t >= first.t0 - PULL_LEAD) return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: LINE9_P.ooh.place, x: LINE9_P.ooh.x };
+    }
     // on the plate: landscape over the empty lower half of the left-hand page; portrait on the grass below the page
     if (shot === 'E') return P ? { ...VOICES, place: 0.95 } : { ...VOICES_ON_PAPER, ...E_LYRIC_L };
     if (shot === 'F') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.2 : 'high' };
@@ -572,6 +594,8 @@ const section: CinemaSection = {
     if (shot === 'D2') return { ...VOICES, place: P ? 0.84 : 'low' };
     if (shot === 'C1' && !P) return { ...VOICES, ...LYRIC_PLACE.C1.l };
     // A (portrait): below the gold lectern's top, over its dark teal base
+    // (9:16 LINE9_P.A: on the lectern's front in B1's ink)
+    if (shot === 'A' && P && LINE9_P.on && Q3_ON && S) return { ...VOICES_ON_PAPER, ...LINE9_P.A, goneBy: S.T.whats - 0.1 };
     if (shot === 'A') return { ...VOICES, place: P ? 0.93 : 'low', ...(P && Q3_ON && S ? { goneBy: S.T.whats - 0.1 } : {}) };
     // B1: off her dress (LYRIC_PLACE.B1)
     if (shot === 'B1' && P && Q3_ON && S) {
