@@ -520,3 +520,6 @@ npx tsx render/frames.ts --video quiz-3d --at 29.9,54.3,149.6 --w 1080 --h 1920 
 - **The mirror deck** is three's Reflector; its colour uniform must be passed explicitly (`qz-fx.ts`), or the deck renders grey.
 - **The TV camera's viewfinder hood** (`qz-house.ts` TvCam) is a solid box, so its screen can't be seen from behind; v1 draws its own viewfinder inset. Tidy after r1.
 - **No credits inside the film** (CLAUDE.md directive 5), and no downloaded models.
+
+## Serif labels and the CO₂ tag in Japanese and Chinese (sweep 10 round 10, face-fix)
+The board's "see" line and the plaques' heads (`CF.serifIt`, `CF.serifBold`) take Noto Serif in ja and zh-Hans, not Noto Sans (kit `mapFont`; `?serifmap=0` = before). The bonus round's CO₂ FROM THE AIR tag says 空気中の二酸化炭素 / 空气里的二氧化碳 (no face in the tag's list has the subscript ₂; it fell to a system face and onto the line under). Record: `docs/progress/mv/sweep10/face-fix.md`.
