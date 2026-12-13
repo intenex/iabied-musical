@@ -25,7 +25,9 @@ Open `out/june-felix/index.html` in a browser. Keep the folders beside it.
 There is no server or sign-in. The Interludes and Side questions collections
 play in script order. Open Dialogue to jump to a line. Press P to switch
 framing at the same point, C to change subtitles, comma or period to step
-one frame and ? to see the rest of the controls.
+one frame and ? to see the rest of the controls. When the apartment is
+present, choose Shots to jump to the first picture of a cut and read its
+live Blender frame number.
 
 * `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
   original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
@@ -39,6 +41,9 @@ one frame and ? to see the rest of the controls.
 * `characters/` contains Blender and binary glTF editions of the four
   performers. [Using the rigs](library/CAST.md) covers the face controls,
   fingers, stance and differences between portable and film materials.
+* `stage/Apartment.blend` holds the entire editable production. See
+  [the apartment guide](library/STAGE.md) for scene changes, camera
+  switches, acting strips and rendering.
 * `studio/` holds the silent cast performances. The turn shows the whole
   figure and a synchronised portrait in the landscape version. The vertical
   version gives the full height of the frame to the actor.
@@ -156,6 +161,30 @@ frames and groups the resulting channels by bone. [check_actions.py](library/che
 reopens the saved files, switches actions, samples the evaluated skeleton and
 checks that the face follows. These copies use simple property drivers, with
 no embedded Python code. The clean rig files remain available separately.
+
+### Open the whole production
+
+After exporting the performances and running `programme.mts`, build the
+apartment. Both cameras, the four actors and the furniture share one
+timeline. The 36 sound strips and all the artwork are packed. This step
+can run before the movie prints finish.
+
+```sh
+nice -n 10 bash "$src/stage.sh" "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+The first command moves the source textures and sound files out of their
+original locations inside a temporary build directory. A new Blender
+process then checks for dependencies, compares the poses at cuts and
+entrances and checks the two cameras using Blender's own projections.
+Only a verified assembly is copied into `stage/`. The second command
+adds a contact sheet for each available film to the player. Each sheet
+uses a middle frame of every shot from that exact print.
+
+The Blender edition has editable physical lights and materials for Cycles.
+Use the native renderer below for the final hair and cloth response, water
+optics, atmospheric effects, animated typography and colour treatment.
 
 ## Photograph the cast
 

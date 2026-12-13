@@ -142,7 +142,44 @@ function translated(lang:string,key:string,timing:SceneTiming):Cue[]{
 }
 
 type Aspect='landscape'|'portrait';
-type Movie={file:string,poster:string,thumb:string,width:number,height:number,bytes:number,sha:string};
+type Shot={id:string,first:number,last:number,in:number,out:number,framing:string,lead:string};
+type Board={image:string,cols:number,rows:number,shots:Shot[]};
+type Movie={file:string,poster:string,thumb:string,width:number,height:number,bytes:number,sha:string,board?:Board};
+function stageFiles(){
+  const file='stage/Apartment.blend',list='stage/Apartment.json',guide='stage/STAGE.md';
+  const report=join(root,'checks','stage.json');
+  if(!existsSync(report)||![file,list,guide].every(f=>existsSync(join(root,f))))return;
+  const proof=readJSON(report);
+  if(proof.blend.bytes!==statSync(join(root,file)).size||proof.json.bytes!==statSync(join(root,list)).size)
+    throw Error('The Blender file and shot list must travel together');
+  return {file,list,guide,bytes:proof.blend.bytes,key:proof.json.sha256.slice(0,10)};
+}
+const apartment=stageFiles();
+const edits=apartment?readJSON(join(root,apartment.list)).edits:undefined;
+
+function board(key:string,aspect:Aspect,frames:number,path:string,stem:string):Board|undefined{
+  if(!apartment||!edits)return;
+  const wide=aspect==='landscape';
+  const shots:Shot[]=edits[wide?'Landscape':'Portrait'].filter((s:Shot)=>s.id===key.slice(5));
+  if(!shots.length||shots[shots.length-1].out!==frames||shots.some((s,i)=>
+    s.in!==(i?shots[i-1].out:0)||s.out<=s.in||s.first-shots[0].first!==s.in||s.last+1-s.first!==s.out-s.in))
+    throw Error('Shot list no longer matches '+key);
+  const cols=Math.min(5,shots.length),rows=Math.ceil(shots.length/cols);
+  const image=stem+'-cuts-'+apartment.key+'.jpg';
+  const target=join(root,image);
+  // Store one JPEG sheet per print. It works over file:// and there is
+  // no video seeking or decoding when the viewer opens the shot list.
+  if(!existsSync(target)){
+    const picks=shots.map(s=>'eq(n,'+Math.floor((s.in+s.out-1)/2)+')').join('+');
+    const size=wide?'352:198':'198:352';
+    const filter="select='"+picks+"',scale="+size+":flags=lanczos:in_color_matrix=bt709:"+
+      'out_color_matrix=bt601:out_range=pc,format=yuvj444p,tile='+cols+'x'+rows+':nb_frames='+shots.length;
+    execFileSync('ffmpeg',['-v','error','-nostdin','-y','-threads','3','-i',path,'-map','0:v:0',
+      '-frames:v','1','-vf',filter,'-q:v','2','-update','1',target+'.part.jpg']);
+    renameSync(target+'.part.jpg',target);
+  }
+  return {image,cols,rows,shots};
+}
 function movie(key:string,aspect:Aspect,frames:number,second:number,studio=false):Movie|undefined{
   const folder=studio?'studio/'+aspect:aspect;
   const proof=join(root,'checks',folder,key+'.json');
@@ -165,7 +202,8 @@ function movie(key:string,aspect:Aspect,frames:number,second:number,studio=false
       '-q:v',size?'3':'2','-update','1',target+'.part.jpg']);
     renameSync(target+'.part.jpg',target);
   }
-  return {file,poster,thumb,width:p.width,height:p.height,bytes:p.bytes,sha:p.mp4_sha256};
+  return {file,poster,thumb,width:p.width,height:p.height,bytes:p.bytes,sha:p.mp4_sha256,
+    board:studio?undefined:board(key,aspect,frames,path,stem)};
 }
 const book=readdirSync('show/book');
 const items=Object.keys(SCENE_FILMS).map(key=>{
@@ -218,7 +256,7 @@ const extras=studies.flatMap(([name,frame,title,description])=>{
   return [{id:name.toLowerCase(),label:'Character study',title,description,frames,lines:[],downloads,media}];
 });
 const reels=existsSync(join(root,'reels','index.json'))?readJSON(join(root,'reels','index.json')):[];
-const meta={items,extras,reels};
+const meta={items,extras,reels,apartment};
 write('programme.json',JSON.stringify(meta,null,2)+'\n');
 if(cinema.length&&existsSync(home+'/screening.html')){
   const safe=JSON.stringify({...meta,items:cinema}).replaceAll('<','\\u003c');

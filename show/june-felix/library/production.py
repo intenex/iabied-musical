@@ -1,0 +1,424 @@
+"""Assemble the book as an ordinary, self-contained Blender project.
+
+One copy of each performer's mesh, one editable NLA strip per appearance.
+The two scenes share the physical objects and choose separate cameras.
+"""
+from pathlib import Path
+import argparse
+import json
+import subprocess
+import sys
+import time
+
+import bpy
+from mathutils import Matrix, Vector
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+sys.dont_write_bytecode=True
+from actions import Curves
+from rigging import up
+from set_design import LIGHT_SCALE, build, practical_lights, preview_eyes
+from timeline import CAST, Timeline, VIEWS
+
+REPO = HERE.parents[2]
+
+
+def collection(scene,label):
+    part=bpy.data.collections.new(label)
+    scene.collection.children.link(part)
+    return part
+
+
+def apply(owner, curves):
+    data=owner.animation_data_create()
+    data.action=curves.action
+    data.action_slot=curves.action.slots[0]
+
+
+def visibility(obj, visible):
+    hidden=(visible<.5).astype(np.float32)
+    if np.all(hidden==hidden[0]):
+        obj.hide_viewport=obj.hide_render=bool(hidden[0])
+        return
+    curves=Curves(obj,obj.name+' · Appearance')
+    for path in ('hide_render','hide_viewport'):
+        curves.add('On stage',path,hidden,0,step=True)
+    apply(obj,curves)
+
+
+def rotations(rows,camera=False):
+    # The object vertices are also in Blender space. A camera instead
+    # needs the film's right, up and back as its *own* three local axes.
+    vectors=up(rows,1.)
+    if not camera:
+        vectors=vectors[:,[0,2,1]]
+        vectors[:,1]*=-1
+    bases=vectors.transpose(0,2,1)
+    if np.max(np.abs(np.linalg.det(bases)-1))>.001:
+        raise ValueError('Invalid prop or lens rotation')
+    q=np.array([tuple(Matrix(m).to_quaternion()) for m in bases.tolist()],dtype=np.float32)
+    reverse=(q[:-1]*q[1:]).sum(axis=1)<0
+    q[1:]*=(1-2*(np.cumsum(reverse)%2))[:,None]
+    return q
+
+
+def motion(obj,timeline,camera=False):
+    pose=timeline[obj.name]
+    visible=pose[:,0]>.5
+    if not visible.any():
+        obj.hide_viewport=obj.hide_render=True
+        return
+    keyed=np.flatnonzero(visible)
+    # Hold a prop where it was last seen while offstage. This avoids
+    # interpolation back to the origin for unperformed spaces between cues.
+    ix=np.maximum.accumulate(np.where(visible,np.arange(len(pose)),keyed[0]))
+    coords=up(pose[ix,1:4])
+    axes=pose[ix,4:].reshape(-1,3,3)
+    obj.rotation_mode='QUATERNION'
+    if np.array_equal(coords[0],coords[-1]) and (coords==coords[0]).all() and (axes==axes[0]).all():
+        obj.location=coords[0]
+        obj.rotation_quaternion=rotations(axes[:1],camera)[0]
+        visibility(obj,visible)
+        return
+    curves=Curves(obj,obj.name+' · Blocking')
+    q=rotations(axes,camera)
+    curves.add('Path','location',coords,.000005 if camera else .000018)
+    curves.add('Turn','rotation_quaternion',q,.000003 if camera else .000029)
+    if obj.name=='Ice':
+        scale=timeline['Ice scale']
+        curves.add('Thaw','scale',np.repeat(scale[:,None],3,axis=1),.0002)
+    if not visible.all():
+        for path in ('hide_viewport','hide_render'):
+            curves.add('On stage',path,(~visible).astype(np.float32),0,step=True)
+    apply(obj,curves)
+
+
+def shapes(obj,timeline):
+    keys=obj.data.shape_keys
+    if not keys:
+        return
+    curves=Curves(keys,obj.name+' · Detail')
+    for block in list(keys.key_blocks)[1:]:
+        if obj.name=='Pour':
+            weights=np.maximum(0.,1-np.abs(timeline['Pour frame']-int(block.name)))
+        elif block.name=='curl':
+            weights=timeline['curl']/32.
+        else:
+            weights=timeline[obj.name+'.'+block.name]
+        curves.add(obj.name,block.path_from_id('value'),weights,.00015)
+    apply(keys,curves)
+
+
+def cameras(collection,timeline):
+    for view in VIEWS:
+        data=bpy.data.cameras.new(view)
+        camera=bpy.data.objects.new(view,data)
+        collection.objects.link(camera)
+        data.display_size=.08
+        data.clip_start=.012
+        data.clip_end=130
+        data.sensor_width=36
+        data.sensor_fit='HORIZONTAL'
+        data.dof.use_dof=True
+        data.dof.aperture_blades=9
+        motion(camera,timeline,camera=True)
+        curves=Curves(data,view+' · Lens')
+        lens=timeline[view+' lens']
+        focus=timeline[view+' focus']
+        radius=timeline[view+' radius']
+        curves.add('Glass','lens',lens,.00022)
+        curves.add('Glass','dof.focus_distance',focus,.00006)
+        # Convert the native defocus radius at the subject to an entrance
+        # pupil in mm. Blender and Metal use different disc filters.
+        distance=timeline[view+' distance']
+        aperture=2.*np.maximum(radius,.01)*np.maximum(focus*1000.-lens,1.)
+        fstop=np.clip(lens*distance/aperture,.38,96.)
+        curves.add('Glass','dof.aperture_fstop',fstop,.002)
+        apply(data,curves)
+
+
+def import_actor(scene,folder,name,timeline):
+    if not np.max(timeline[name]):
+        return
+    with bpy.data.libraries.load(str(folder/(name+'.blend')),link=False) as (source,dest):
+        dest.objects=[obj for obj in source.objects if obj!='Portrait']
+        prefixes=tuple(name+' · '+f['id']+' · ' for f in timeline.items)
+        dest.actions=[a for a in source.actions if a.startswith(prefixes)]
+    rig=bpy.data.objects[name]
+    rig.animation_data_clear()
+    rig.data.display_type='STICK'
+    rig.show_in_front=False
+    rig['Performance']='Open the NLA Editor and enter Tweak Mode on a strip to edit its keys.'
+    group=collection(scene,name)
+    group.objects.link(rig)
+    # Actor files have a small portrait lighting setup too. Only take
+    # skinned parts. Their facial drivers already refer to this armature.
+    count=0
+    for obj in dest.objects:
+        if obj==rig:
+            continue
+        if obj.type!='MESH' or obj.parent!=rig:
+            bpy.data.objects.remove(obj,do_unlink=True)
+            continue
+        group.objects.link(obj)
+        obj.name=name+' · '+('Face' if obj.data.shape_keys else obj.name)
+        visibility(obj,timeline[name])
+        count+=1
+        if obj.data.shape_keys:
+            preview_eyes(obj.data)
+            for fc in obj.data.shape_keys.animation_data.drivers:
+                if fc.driver.variables[0].targets[0].id!=rig:
+                    raise ValueError('Misdirected facial driver for '+name)
+    if count<8:
+        raise ValueError('Partial cast member '+name)
+    track=rig.animation_data_create().nla_tracks.new()
+    track.name=name+' · Interludes'
+    clips={a['Clip']:a for a in dest.actions if a and a.get('Actor','').title()==name}
+    for f in timeline.items:
+        if not timeline[name][f['start']-1:f['end']].any():
+            continue
+        action=clips[f['id']]
+        strip=track.strips.new(action.name,f['start'],action)
+        strip.extrapolation='NOTHING'
+        strip.blend_type='REPLACE'
+        if strip.frame_end!=f['end'] or strip.action_slot!=action.slots[0]:
+            raise ValueError('NLA range mismatch on '+action.name)
+    print(name,count,'meshes',len(track.strips),'actions',flush=True)
+
+
+def soundtrack(scene, timeline, folder):
+    # One video frame equals exactly 1,470 samples. Decode AAC priming for
+    # each scene independently. Never accumulate a short frame as drift.
+    folder.mkdir(parents=True,exist_ok=True)
+    scene.render.fps=30
+    scene.render.fps_base=1.
+    scene.render.ffmpeg.audio_mixrate=44100
+    strips=scene.sequence_editor_create().strips
+    for film in timeline.items:
+        src=REPO/'public/show/audio'/(film['key']+'.m4a')
+        path=folder/(film['key']+'.wav')
+        samples=1470*film['frames']
+        filters=f'aresample=44100,apad=whole_len={samples},atrim=end_sample={samples}'
+        subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-threads','2','-y',
+                        '-i',str(src),'-map','0:a:0','-af',filters,'-ac','2',
+                        '-c:a','pcm_s16le',str(path)],check=True)
+        strip=strips.new_sound(film['key'],str(path),1,film['start'])
+        if strip.frame_final_duration!=film['frames']:
+            raise ValueError(f"{film['id']} has {strip.frame_final_duration} sound frames, expected {film['frames']}")
+    bpy.ops.file.pack_all()
+    if any(not strip.sound.packed_file for strip in strips):
+        raise RuntimeError('An audio file could not be packed')
+
+
+def field_lights(scene,timeline):
+    # Soft, local sources for a readable working render. The two camera
+    # scenes share the lighting of the horizontal setup so a shot can be
+    # reframed without moving a highlight over the other actor's eyes.
+    group=collection(scene,'Working lights')
+    field=timeline['Landscape lighting']
+    center=up(field[:,:3])
+    dusk=np.clip(1.-timeline['Blackout'],.01,1.)
+    dim=dusk*np.clip(field[:,19]/.6,.003,1.8)
+    def lamp(name,vec,rgb,weight,distance,size):
+        data=bpy.data.lights.new(name,'AREA')
+        item=bpy.data.objects.new(name,data)
+        group.objects.link(item)
+        data.shape='DISK'
+        item.visible_glossy=name!='Softbox'
+        data.size=size
+        item.rotation_mode='QUATERNION'
+        axis=up(field[:,vec:vec+3],1)
+        location=center+distance*axis
+        # Keep the lamp low enough to remain inside the ceiling.
+        location[:,2]=np.minimum(location[:,2],2.46)
+        location[:,0]=np.clip(location[:,0],-2.03,2.22)
+        aim=location-center
+        aim/=np.maximum(1.e-6,np.linalg.norm(aim,axis=1,keepdims=True))
+        x=np.cross(aim,[0.,0.,1.])
+        x/=np.maximum(1.e-6,np.linalg.norm(x,axis=1,keepdims=True))
+        bases=np.stack([-x,np.cross(aim,-x),aim],axis=1)
+        # Convert to the film basis only for the common quaternion routine.
+        film=bases[:,:,(0,2,1)].copy()
+        film[:,:,2]*=-1
+        curves=Curves(item,name+' · Track')
+        curves.add('Placement','location',location,.0005)
+        curves.add('Placement','rotation_quaternion',rotations(film,True),.00045)
+        apply(item,curves)
+        colour=field[:,rgb:rgb+3]
+        energy=np.maximum(np.max(colour,axis=1),.001)
+        curves=Curves(data,name+' · Power')
+        curves.add('Light','color',np.clip(colour/energy[:,None],0.,1.),.0009)
+        curves.add('Light','energy',energy*weight*dim*LIGHT_SCALE,.006)
+        apply(data,curves)
+    lamp('Softbox',3,9,38.,1.24,1.53)
+    lamp('Window edge',6,12,24.,1.24,.92)
+    def fixed(name,position,aim,color,size,watts):
+        data=bpy.data.lights.new(name,'AREA')
+        ob=bpy.data.objects.new(name,data)
+        group.objects.link(ob)
+        ob.location=position
+        ob.rotation_euler=(Vector(aim)-Vector(position)).to_track_quat('-Z','Y').to_euler()
+        data.size=size
+        data.color=color
+        ob.visible_glossy=name!='Card bounce'
+        curves=Curves(data,name+' · Power')
+        curves.add('Light','energy',watts*LIGHT_SCALE,.014)
+        apply(data,curves)
+    fixed('Pendant bulb',(0,0,1.78),(0,0,.62),(1.,.64,.38),.36,
+          21.*field[:,20]*dusk)
+    fixed('Through the casement',(-.77,2.22,1.71),(0,0,1.),(.59,.72,1.),1.64,
+          19.+field[:,18]*150.)
+    fixed('Card bounce',(0,-2.25,1.49),(0,0,1.14),(.89,.83,.76),2.55,
+          5.5+dim*37.)
+    # A small reflection high on the lens gives the cornea a travelling
+    # catchlight without adding diffuse light to the face.
+    for label,offset,power,width,colour in (
+        ('Eye light',(-.21,.34,-.087),21.,.138,(1.,.916,.814)),
+        ('Cool strip',(.47,.29,-.19),5.,.074,(.701,.828,1.)),
+    ):
+        data=bpy.data.lights.new(label,'AREA')
+        item=bpy.data.objects.new(label,data)
+        group.objects.link(item)
+        item.parent=bpy.data.objects['Landscape']
+        item.visible_diffuse=False
+        item.visible_volume_scatter=False
+        item.location=offset
+        item.rotation_euler=(Vector((0,0,-1.45))-Vector(offset)).to_track_quat('-Z','Y').to_euler()
+        data.shape='DISK'
+        data.size=width
+        data.color=colour
+        curves=Curves(data,label+' · Response')
+        curves.add('Light','energy',power*dim*LIGHT_SCALE,.005)
+        apply(data,curves)
+    world=bpy.data.worlds.new('Outside')
+    world.use_nodes=True
+    world.node_tree.nodes['Background'].inputs['Color'].default_value=(.076,.126,.23,1.)
+    world.node_tree.nodes['Background'].inputs['Strength'].default_value=LIGHT_SCALE
+    scene.world=world
+
+
+def metadata(timeline):
+    # Both sets of edits have their own exact source indices. The first
+    # sample in a local MP4 is zero, and the first Blender frame is one.
+    return {
+        'fps':30,'frames':timeline.n,
+        'scenes':[{k:f[k] for k in ('id','title','start','end','frames')} for f in timeline.items],
+        'edits':{view:list(timeline.ranges(view)) for view in VIEWS},
+    }
+
+
+def setup(scene,timeline):
+    scene.name=VIEWS[0]
+    scene.frame_start=1
+    scene.frame_end=timeline.n
+    scene.sync_mode='AUDIO_SYNC'
+    scene.use_audio_scrub=True
+    scene.render.fps=30
+    scene.render.fps_base=1
+    scene.render.engine='CYCLES'
+    scene.view_settings.view_transform='AgX'
+    scene.view_settings.look='AgX - Medium High Contrast'
+    scene.view_settings.exposure=0.
+    # Keep the preview at a normal exposure even when switching out of
+    # Cycles. The physical lamps and emitters carry the film compensation.
+    scene.display.shading.color_type='VERTEX'
+    scene.display.shading.show_cavity=False
+    scene.display.shading.show_specular_highlight=False
+    scene.cycles.samples=64
+    scene.cycles.use_denoising=True
+    scene.cycles.use_adaptive_sampling=True
+    scene.cycles.max_bounces=8
+    scene.render.use_sequencer=False
+    scene.render.resolution_percentage=100
+    scene.render.resolution_x=1920
+    scene.render.resolution_y=1080
+    scene.render.filepath='//preview/landscape/'
+    scene.camera=bpy.data.objects[VIEWS[0]]
+    scene.unit_settings.system='METRIC'
+    for f in timeline.items:
+        label=f['id']+' · '+f['title']
+        scene.timeline_markers.new(label[:55],frame=f['start'])
+    other=scene.copy()
+    other.name=VIEWS[1]
+    other.use_fake_user=True
+    other.camera=bpy.data.objects[VIEWS[1]]
+    other.render.resolution_x,other.render.resolution_y=1080,1920
+    other.render.filepath='//preview/portrait/'
+    # Open on the reading shot. The full timeline stays reachable.
+    first=next((s for s in timeline.items if s['id']=='01'),timeline.items[0])
+    start,end=first['start'],first['end']
+    for current in (scene,other):
+        current.frame_preview_start=start
+        current.frame_preview_end=end
+        current.use_preview_range=False
+        current.frame_set(min(end,start+368))
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type!='VIEW_3D':
+                continue
+            space=area.spaces.active
+            space.overlay.show_overlays=False
+            space.clip_start=.012
+            space.clip_end=160
+            space.shading.type='SOLID'
+            space.shading.color_type='VERTEX'
+            space.shading.show_cavity=False
+            space.shading.show_specular_highlight=False
+            space.region_3d.view_perspective='CAMERA'
+            space.region_3d.view_camera_zoom=7.
+
+
+def assemble(args):
+    start=time.monotonic()
+    folder=args.source.resolve()
+    timeline=Timeline(folder,args.screening/'programme.json',args.ids)
+    print('Preparing',len(timeline.items),'scenes,',timeline.n,'frames',flush=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.filepaths.save_version=0
+    scene=bpy.context.scene
+    for actor in CAST:
+        import_actor(scene,args.screening/'characters/performances',actor,timeline)
+    static=collection(scene,'Apartment')
+    moving=collection(scene,'Props and furniture')
+    skyline=collection(scene,'City')
+    materials={}
+    for file in sorted((folder/'objects').glob('*.jfm')):
+        name=file.stem
+        if '.' in name:
+            continue
+        animated=name in timeline.data
+        group=moving if animated else skyline if name=='City' else static
+        obj=build(folder,name,materials,group)
+        if animated:
+            motion(obj,timeline)
+            shapes(obj,timeline)
+    print('Fitted the set,',len(materials),'materials',flush=True)
+    cameras(collection(scene,'Cameras'),timeline)
+    field_lights(scene,timeline)
+    practical_lights(materials,timeline)
+    soundtrack(scene,timeline,folder/'sound')
+    setup(scene,timeline)
+    notes=bpy.data.texts.new('About this stage.txt')
+    notes.write((HERE/'STAGE.md').read_text())
+    data=metadata(timeline)
+    sheet=bpy.data.texts.new('Scene list.txt')
+    for film in data['scenes']:
+        sheet.write(f"{film['start']:5d} – {film['end']:5d}    {film['id']}  {film['title']}\n")
+    path=args.output.resolve()
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.with_suffix('.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+    print('Saving',path,flush=True)
+    if 'FINISHED' not in bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True,relative_remap=False):
+        raise RuntimeError('Could not save '+str(path))
+    print(f'{len(timeline.items)} scenes in {time.monotonic()-start:.1f} s',flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('source',type=Path)
+    p.add_argument('screening',type=Path)
+    p.add_argument('output',type=Path)
+    p.add_argument('--ids',nargs='+')
+    assemble(p.parse_args(sys.argv[sys.argv.index('--')+1:]))

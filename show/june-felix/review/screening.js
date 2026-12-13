@@ -154,16 +154,77 @@
   }
   for (const event of ['wheel','touchmove'])
     lines.addEventListener(event, () => {scrollAfter = performance.now() + 3800;}, {passive:true});
+  const cuts = $('cuts');
+  let shotIndex = -1;
+  function chooseShot(index) {
+    const board = current.media[aspect].board;
+    const shot = board?.shots[index];
+    if (!shot) return;
+    // Centre the seek in the first frame so a browser rounding the media
+    // clock to a coarser timebase cannot show the previous shot.
+    go((shot.in + .5) / 30);
+  }
+  function syncShot(frame) {
+    if (cuts.hidden) return;
+    const board = current.media[aspect].board;
+    if (!board) return;
+    $('frameNumber').textContent = String(board.shots[0].first + frame);
+    const index = board.shots.findIndex(shot => frame < shot.out);
+    if (index === shotIndex) return;
+    if (cuts.children[shotIndex]) active(cuts.children[shotIndex],false);
+    const el = cuts.children[shotIndex = index];
+    if (el) {
+      active(el,true);
+      if (performance.now() > scrollAfter) reveal(el);
+    }
+  }
+  function showShots() {
+    const {shots,cols,rows,image} = current.media[aspect].board;
+    cuts.replaceChildren();
+    cuts.classList.toggle('vertical', aspect === 'portrait');
+    scrollAfter = 0;
+    shotIndex = -1;
+    for (const [i, shot] of shots.entries()) {
+      const row = tag('button','row');
+      const imageCell = tag('span','thumb');
+      const x = (i % cols) * 100 / Math.max(1,cols-1);
+      const y = Math.floor(i/cols) * 100 / Math.max(1,rows-1);
+      imageCell.style.backgroundImage = 'url("' + image + '")';
+      imageCell.style.backgroundSize = (cols*100) + '% ' + (rows*100) + '%';
+      imageCell.style.backgroundPosition = x + '% ' + y + '%';
+      const title = shot.framing + (shot.lead ? ' · ' + shot.lead : '');
+      const text = tag('span','meta');
+      text.append(tag('span','ordinal','Shot ' + pad(i+1)),tag('span','rowtitle',title),
+                  tag('span','inpoint',tc(shot.in)));
+      row.append(imageCell,text);
+      row.onclick = () => chooseShot(i);
+      row.title = 'Blender frames ' + shot.first + '–' + shot.last;
+      cuts.append(row);
+    }
+    $('apartment').href = data.apartment.file;
+    $('apartment').title = 'All 36 films · ' + (data.apartment.bytes / 1e6).toFixed() + ' MB';
+    $('editGuide').href = data.apartment.guide;
+    $('summary').textContent = shots.length + (shots.length === 1 ? ' shot' : ' shots') +
+      '  ·  ' + timestamp(Math.round(current.frames / 30));
+    syncShot(frameAt(now()));
+  }
+  for (const event of ['wheel','touchmove'])
+    cuts.addEventListener(event, () => {scrollAfter = performance.now() + 3800;}, {passive:true});
   function setPanel(id) {
+    if (id === 'shots' && !current.media[aspect].board) id = 'listing';
+    if (id === 'shots' && !$('search').hidden) search(false);
+    cuts.hidden = $('edit').hidden = id !== 'shots';
+    pressed('shots',!cuts.hidden);
     const show = id === 'listing';
-    lines.hidden = show;
+    lines.hidden = id !== 'dialogue';
     list.hidden = !show;
     pressed('listing',show);
-    pressed('dialogue',!show);
+    pressed('dialogue',!lines.hidden);
     query.placeholder = show ? 'Search titles and dialogue' : 'Search lines in this scene';
-    show ? showList() : showLines();
+    show ? showList() : !cuts.hidden ? showShots() : showLines();
   }
   function search(open) {
+    if (open && !cuts.hidden) setPanel('listing');
     $('search').hidden = !open;
     $('filter').classList.toggle('active',open);
     $('filter').setAttribute('aria-expanded',String(open));
@@ -175,6 +236,7 @@
   }
   $('listing').onclick = () => setPanel('listing');
   $('dialogue').onclick = () => setPanel('dialogue');
+  $('shots').onclick = () => setPanel('shots');
   $('filter').onclick = () => search($('search').hidden);
   $('clear').onclick = () => search(false);
   query.oninput = () => setPanel(lines.hidden ? 'listing' : 'dialogue');
@@ -300,7 +362,9 @@
     video.poster = src.poster;
     video.src = src.file;
     info();
-    if (!swap) {
+    $('shots').hidden = !src.board;
+    if (!cuts.hidden) setPanel(src.board ? 'shots' : 'listing');
+    else if (!swap) {
       if (lines.hidden) {
         showList();
         if (wasFocused) list.querySelector('.current')?.focus({preventScroll:true});
@@ -335,6 +399,7 @@
       $('time').replaceChildren(tc(frame),tag('span','',' / ' + tc(current.frames)));
       seek.setAttribute('aria-valuetext',tc(frame));
       syncLine(t);
+      syncShot(frame);
     }
   }
   function draw() {

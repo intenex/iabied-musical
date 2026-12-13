@@ -1,0 +1,167 @@
+"""Reopen the assembled .blend and compare both cameras, the cast,
+the props, the edit and all sound boundaries against the film samples."""
+
+from pathlib import Path
+import argparse
+import io
+import json
+import sys
+import wave
+
+import bpy
+import numpy as np
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+from production import metadata
+from rigging import up
+from timeline import CAST, Timeline, VIEWS
+
+
+def check_sound(scene,t):
+    strips=sorted(scene.sequence_editor.strips,key=lambda strip:strip.frame_start)
+    if len(strips)!=len(t.items):
+        raise ValueError('Missing dialogue tracks in '+scene.name)
+    if scene.render.fps!=30 or scene.render.fps_base!=1 or scene.frame_end!=t.n:
+        raise ValueError('Unexpected timing in '+scene.name)
+    if [m.frame for m in sorted(scene.timeline_markers,key=lambda m:m.frame)]!=[f['start'] for f in t.items]:
+        raise ValueError('Chapter markers moved in '+scene.name)
+    for strip,film in zip(strips,t.items):
+        if (strip.type!='SOUND' or strip.mute or strip.frame_final_start!=film['start']
+                or strip.frame_final_duration!=film['frames'] or not strip.sound.packed_file):
+            raise ValueError('Missing or shifted sound on '+film['id'])
+        with wave.open(io.BytesIO(strip.sound.packed_file.data)) as data:
+            if (data.getframerate(),data.getnchannels(),data.getnframes())!=(44100,2,1470*film['frames']):
+                raise ValueError('Invalid audio sample count for '+film['id'])
+
+
+def compare(path,source,screening,quick):
+    path=path.resolve()
+    manifest=json.loads(path.with_suffix('.json').read_text())
+    t=Timeline(source,screening/'programme.json',[row['id'] for row in manifest['scenes']])
+    if manifest!=metadata(t):
+        raise ValueError('The saved cut list differs from the edit')
+    bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
+    packed=[image for image in bpy.data.images if image.type=='IMAGE']
+    if not packed or any(not image.packed_file for image in packed) or bpy.data.libraries:
+        raise ValueError('Unexpected external dependencies')
+    if len(bpy.data.sounds)!=len(t.items):
+        raise ValueError('Missing packed sound')
+    frames=set()
+    for view in VIEWS:
+        s=bpy.data.scenes[view]
+        if (s.camera.name!=view or
+                (s.render.resolution_x,s.render.resolution_y)!=((1920,1080) if view==VIEWS[0] else (1080,1920))):
+            raise ValueError('Camera layout changed on '+view)
+        check_sound(s,t)
+        for a in t.ranges(view):
+            if not quick:
+                frames.update((a['first']-1,(a['first']+a['last'])//2-1,a['last']-1))
+    for f in t.items:
+        frames.update((f['start']-1,(f['start']+f['end'])//2-1,f['end']-1))
+    subjects=[name for name in CAST if np.any(t[name])]
+    for name in subjects:
+        rig=bpy.data.objects[name]
+        face=bpy.data.objects[name+' · Face']
+        colour=face.data.color_attributes
+        if colour.active_color.name!='Preview' or colour.render_color_index!=colour.find('Preview'):
+            raise ValueError('Solid mode lost the eyes on '+name)
+        track=rig.animation_data.nla_tracks[0]
+        expected=[(f['start'],f['end'],f['id']) for f in t.items
+                  if t[name][f['start']-1:f['end']].any()]
+        if [(strip.frame_start,strip.frame_end,strip.action['Clip']) for strip in track.strips]!=expected:
+            raise ValueError('Acting strips shifted for '+name)
+        rows=np.flatnonzero(t[name])
+        frames.update((rows[0],rows[-1],rows[len(rows)//2],int(np.argmax(t[name+' marks'][:,9]))))
+    props=[k for k,a in t.data.items() if a.ndim==2 and a.shape[1]==13 and k not in VIEWS]
+    if not quick:
+        for k in props+subjects:
+            a=t[k][:,0] if k in props else t[k]
+            edges=np.flatnonzero(a[:-1]!=a[1:])
+            frames.update(edges)
+            frames.update(edges+1)
+    if 'Pour' in bpy.data.objects and not quick:
+        frames.update(np.flatnonzero(t['Pour frame']>=0))
+    maxima={}
+    checks={}
+    def error(label,distance,limit,context):
+        maxima[label]=max(maxima.get(label,0.),float(distance))
+        checks[label]=checks.get(label,0)+1
+        if not np.isfinite(distance) or distance>limit:
+            raise ValueError(f'{context} frame {i+1} {label} {distance:.6f} exceeds {limit}')
+    main=bpy.data.scenes[VIEWS[0]]
+    bpy.context.window.scene=main
+    for i in sorted(frames):
+        main.frame_set(int(i)+1)
+        for view in VIEWS:
+            ob=bpy.data.objects[view]
+            cam=ob.data
+            row=t[view][i]
+            error('camera_mm',np.linalg.norm(np.asarray(ob.location)-up(row[1:4]))*1000,.04,view)
+            axes=up(row[4:].reshape(3,3),1.).T
+            error('camera_basis',np.max(np.abs(np.array(ob.matrix_world)[:3,:3]-axes)),.00004,view)
+            error('lens_mm',abs(cam.lens-t[view+' lens'][i]),.001,view)
+            error('focus_mm',abs(cam.dof.focus_distance-t[view+' focus'][i])*1000,.15,view)
+            # Check the delivered framing with Blender's own screen-plane
+            # projection. Portrait must retain the width of its negative.
+            plane=np.array(cam.view_frame(scene=bpy.data.scenes[view]))
+            width=np.ptp(plane[:,0])/abs(plane[0,2])
+            expected=36/t[view+' lens'][i]
+            error('angle_ratio',abs(width/expected-1),.0001,view)
+        for name in subjects:
+            rig=bpy.data.objects[name]
+            face=bpy.data.objects[name+' · Face']
+            visible=bool(t[name][i])
+            if face.hide_render==visible or face.hide_viewport==visible:
+                raise ValueError(f'{name} visibility changed at {i+1}')
+            if not visible:
+                continue
+            points=t[name+' marks'][i]
+            for j,b in enumerate(('head','hand.L','hand.R')):
+                expected=up(points[3*j:3*j+3])
+                error('joint_mm',np.linalg.norm(np.asarray(rig.pose.bones[b].head)-expected)*1000,.42,name+' '+b)
+            keys=face.data.shape_keys
+            if not keys.animation_data or len(keys.animation_data.drivers)<20:
+                raise ValueError('Missing facial drivers for '+name)
+            error('blink',abs(points[-1]-keys.key_blocks['blink'].value),.0015,name)
+        for name in props:
+            if name not in bpy.data.objects and not np.any(t[name][:,0]):
+                continue
+            ob=bpy.data.objects[name]
+            row=t[name][i]
+            if ob.hide_render==bool(row[0]) or ob.hide_viewport==bool(row[0]):
+                raise ValueError(f'{name} visibility changed at {i+1}')
+            if not row[0]:
+                continue
+            error('prop_mm',np.linalg.norm(np.asarray(ob.location)-up(row[1:4]))*1000,.065,name)
+            axes=up(row[4:].reshape(3,3),1.)[[0,2,1]]
+            axes[1]*=-1
+            error('prop_basis',np.max(abs(np.array(ob.rotation_quaternion.to_matrix())-axes.T)),.00021,name)
+            if ob.data.shape_keys:
+                for block in list(ob.data.shape_keys.key_blocks)[1:]:
+                    if name=='Pour':
+                        target=max(0,1-abs(int(block.name)-t['Pour frame'][i]))
+                    elif block.name=='curl':
+                        target=t['curl'][i]/32
+                    else:
+                        target=t[name+'.'+block.name][i]
+                    error('deformation',abs(block.value-target),.0003,name+' '+block.name)
+    print(f"{len(t.items)} scenes, {len(packed)} packed images, {len(frames)} sampled frames",flush=True)
+    print('Samples',checks,flush=True)
+    print('Max errors',{k:round(v,7) for k,v in maxima.items()},flush=True)
+    return {'frames_tested':len(frames),'checks':checks,'maxima':maxima,
+            'scenes':len(t.items),'images':len(packed),'frames':t.n,
+            'cameras':{v:len(t.cuts(v)) for v in VIEWS}}
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('file',type=Path)
+    p.add_argument('source',type=Path)
+    p.add_argument('screening',type=Path)
+    p.add_argument('--report',type=Path)
+    p.add_argument('--quick',action='store_true')
+    args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
+    report=compare(args.file,args.source,args.screening,args.quick)
+    if args.report:
+        args.report.write_text(json.dumps(report,indent=2)+'\n')

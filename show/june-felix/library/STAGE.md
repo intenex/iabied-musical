@@ -1,0 +1,56 @@
+# The apartment
+
+Open Apartment.blend in Blender 4.5 LTS. Everything needed for the
+timeline lives inside the file, including the recorded voices, the set
+artwork and the four actors. The project opens on Felix reading the offer.
+
+## Find a shot
+
+* Choose Landscape or Portrait in the scene menu. The two cameras share
+  the same actors, props and lights. Editing a gesture changes both views.
+* Each marker names the first frame of a film. The Scene list text block
+  gives all 36 ranges. The overture starts at frame 1. The first dialogue
+  scene starts at frame 320. The side questions follow the main story.
+* The timeline runs at 30 fps. To match a frame in a movie, add its local
+  frame number, starting at zero, to the scene's first Blender frame.
+  The screening room can show that number for the current picture.
+* Press Space to play. The Video Sequencer has a packed stereo strip per
+  scene, aligned to the first picture. Audio sync can skip pictures on a
+  slow machine. Step with the arrow keys for precise animation work.
+
+## Change a performance
+
+Choose the armature with the actor's name in the Outliner. In the NLA
+Editor select an acting strip and press Tab to edit its action. Enter Pose
+Mode to move joints. Key the face_ sliders on the armature to adjust
+expression and speech. Press Tab in the NLA Editor again to leave the strip.
+The actor's meshes carry separate visibility keys for entrances and exits.
+
+The preview opens in solid mode. Press Z and choose Rendered to inspect
+the final materials. Toggle overlays from the viewport header to see bones
+and selection outlines. Hide the City collection while blocking close shots.
+
+The Props and furniture collection keeps doors on their hinges, the paper
+on its lower edge and the chairs on the floor. Look in Object Data
+Properties for the letter curl, the spoonful, the sandwich bite, the
+kettle lid and the water stream. The letter and phone use separate visible
+objects for their changes of artwork. To modify a screen or page, edit its
+packed image in the corresponding set material.
+
+## Render a new angle
+
+Make a copy of the project before changing the original performance.
+Select the camera or its data in the Graph Editor to change placement,
+focal length or focus. F12 renders the current view in Cycles. Both scenes
+use the working lights of the horizontal setup. The two scenes write to
+separate preview directories beside the file.
+
+The project is an editable interpretation of the animation. Solid mode
+simplifies colour and omits texture detail. Cycles adds the packed artwork
+and materials. The finished films use their own hair, cloth, facial tissue,
+letter reveals, water optics, atmospheric effects, lighting and finishing.
+
+Apartment.json lists every camera cut. The first and last fields are
+inclusive Blender frames. The in and out fields are zero-based local movie
+frames with an exclusive end. Keep this file beside the project for the
+screening room. Blender can open the project on its own.

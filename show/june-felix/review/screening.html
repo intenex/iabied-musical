@@ -108,6 +108,7 @@
     <div class="tabs">
       <button id="listing" aria-pressed="true">Scenes</button>
       <button id="dialogue" aria-pressed="false">Dialogue</button>
+      <button id="shots" aria-pressed="false" hidden>Shots</button>
       <span class="bar"></span>
       <button id="filter" aria-label="Search titles and dialogue" title="Search (/)" data-icon="search"></button>
     </div>
@@ -117,6 +118,12 @@
     </div>
     <div class="scroll" id="list"></div>
     <div class="scroll" id="lines" hidden></div>
+    <div class="scroll" id="cuts" hidden></div>
+    <div id="edit" hidden>
+      <div><span>Blender frame</span><span id="frameNumber"></span></div>
+      <a download id="apartment"><svg class="ico"><use href="#i-save"/></svg>Apartment.blend</a>
+      <a download id="editGuide">Guide</a>
+    </div>
     <div class="railbottom">
       <span id="summary"></span>
       <label class="autolabel">Autoplay<input type="checkbox" id="auto" checked><span></span></label>

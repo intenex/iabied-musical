@@ -1,0 +1,290 @@
+// A portable edition of the kitchen for the Blender timeline. Reuse the
+// surfaces, hinge centres, direction and lenses from the native films.
+#import <Foundation/Foundation.h>
+#include "apartment.hpp"
+#include "coverage.hpp"
+#include "direction.hpp"
+#include "print.hpp"
+#include <filesystem>
+#include <set>
+
+namespace fs=std::filesystem;
+using namespace jf;
+
+namespace {
+Frame entry(){return Frame{{2300,0,-700}}.turn(Y,-jf::pi*.5f);}
+Frame timepiece(){return entry().offset({1123,2089,0});}
+Frame windowPivot(float u){return Frame{{-1045,938,-2304}}.turn(Y,u*1.07f);}
+Frame wallSwitch(float u){return Frame{{-2072,1110,-119}}.turn(Y,jf::pi*.5f).turn(X,.224f*(1-2*u));}
+Frame seat(V p){return Frame{{p.x,0,p.y}}.turn(Y,p.z);}
+
+struct Kit {
+    fs::path folder;
+    Mesh mesh;
+    Apartment room{mesh};
+    Props props{mesh};
+    Dressing dress{mesh};
+    std::set<string> names;
+    size_t points=0;
+    explicit Kit(fs::path dir):folder(dir){
+        for(auto sub:{"objects","pages","motion"})fs::create_directories(folder/sub);
+    }
+    static void write(const fs::path& path,const void* ptr,size_t n){
+        std::ofstream file(path,std::ios::binary);
+        file.write((const char*)ptr,n);
+        if(!file)throw std::runtime_error("Cannot write "+path.string());
+    }
+    // The basis change lets an animator swing the freezer door or rotate a
+    // chair about its own feet. All vertices and normals stay in local space.
+    void part(string name,Frame pivot={}){
+        if(!names.insert(name).second||mesh.v.empty()||mesh.tri.size()%6)
+            throw std::runtime_error("Bad part "+name);
+        for(auto& v:mesh.v){
+            v.p.xyz=pivot.local(v.p.xyz);
+            V n=v.n.xyz;
+            v.n.xyz=V{dot(pivot.x,n),dot(pivot.y,n),dot(pivot.z,n)};
+        }
+        std::ofstream f(folder/"objects"/(name+".jfm"),std::ios::binary);
+        uint32_t header[]={uint32_t(mesh.v.size()),uint32_t(mesh.tri.size()),0};
+        f.write("JFM1",4);
+        f.write((const char*)header,sizeof(header));
+        f.write((const char*)mesh.v.data(),sizeof(Vertex)*mesh.v.size());
+        f.write((const char*)mesh.tri.data(),sizeof(uint32_t)*mesh.tri.size());
+        if(!f)throw std::runtime_error("Writing "+name);
+        points+=mesh.v.size();
+        mesh.reset();
+    }
+    void stage(){
+        room.table();part("Dining table");
+        room.pendant();part("Pendant");
+        room.shell();part("Rooms and rug");
+        // Detach the last section of the window assembly so that the
+        // street can be hidden during blocking without losing the interior.
+        room.window();
+        Mesh street;
+        Skyline(street).build();
+        if(mesh.v.size()<=street.v.size()||mesh.tri.size()<=street.tri.size())
+            throw std::runtime_error("Skyline missing");
+        size_t start=mesh.v.size()-street.v.size();
+        for(size_t i=0;i<street.v.size();i++)
+            if(len(mesh.v[start+i].p.xyz-street.v[i].p.xyz)>.001f)
+                throw std::runtime_error("Window does not end in the skyline");
+        mesh.v.erase(mesh.v.begin()+start,mesh.v.end());mesh.tri.resize(mesh.tri.size()-street.tri.size());
+        part("Bay window and plants");
+        mesh=std::move(street);part("City");
+        room.kitchen();part("Kitchen");
+        dress.lounge();part("Sitting room");
+        {Scope s(mesh,entry());room.entry();}
+        part("Entry");
+        {Scope s(mesh,Frame{{-2100,0,-750}}.turn(Y,jf::pi*.5f));room.hall();}
+        part("Hall");
+        room.chair({},false);part("Walnut chair");
+        room.chair({},true);part("Ochre chair");
+        room.door(0);part("Front door",entranceHinge(0));
+        room.freezer(0);part("Freezer",freezerHinge(0));
+        room.casement(0);part("Casement",windowPivot(0));
+        room.box({},{38,61,12},4,room.white);
+        room.box({0,22,6.4f},{14,2,1},0,room.sage);part("Switch");
+        Satchel(mesh).hanging();part("School bag");
+        for(int i=0;i<3;i++){
+            float h=i?111:73,w=i==0?11:i==1?7:2;
+            dress.box({0,h*.5f-11,0},{w,h+22,3},1,i==2?dress.coral:dress.carbon);
+            if(i==2){
+                dress.stud({0,-23,0},6,2,dress.coral);
+                dress.stud({0,0,1},9.3f,7,dress.brass);
+            }
+            part(i==0?"Hours":i==1?"Minutes":"Seconds");
+        }
+    }
+    void dressing(){
+        Action a{};
+        props.document(a,true);part("Letter - title");
+        props.document(a,false);part("Letter - offer");
+        a.verso=true;props.document(a,false);part("Letter - back");
+        props.crate(a);part("Box from the office");
+        // The film traces an analytic glass. Supply its inner and outer
+        // profiles, water and floating ice as editable geometry.
+        props.spin({},{{0,0},{30,0},{33.5f,2},{38.5f,115},{38,116},
+                       {36.7f,116},{36.15f,115},{31.55f,9.25f},{0,9.25f}},
+                   Paint(0xecfaff,GLASS,.064f),72);
+        props.spin({},{{0,9.4f},{31.34f,9.4f},{34.24f,79.2f},{33,78.4f},{0,78.4f}},
+                   Paint(0xcdeaff,WATER,.052f),72);part("Tumbler");
+        props.box({},{33.56f,32.62f,33.3f},4.43f,Paint(0xe8f3ff,ICE,.18f),5);part("Ice");
+        a.phone=1;
+        for(int i=0;i<3;i++){
+            a.clock=i?i==1?3.8f:4.4f:3.1f;
+            props.phone(a);part(i==0?"Phone - news":i==1?"Phone - message":"Phone - reply");
+        }
+        a.bitten=0;props.sandwich(a);part("Sandwich");
+        a.bitten=1;props.sandwich(a);part("Sandwich.bite");
+        a.bitten=0;a.squeeze=1;props.sandwich(a);part("Sandwich.press");
+        a.velvet=1;props.crate(a);part("Box from the office.press");
+        props.carton();part("Ice cream");
+        props.spoon(1);part("Spoon");
+        props.spoon(.000001f);part("Spoon.empty");
+        props.kettle(0);part("Kettle");
+        props.kettle(1);part("Kettle.open");
+        props.mug(props.coral);part("Coral mug");
+        props.mug(props.teal,52);part("Teal mug");
+        props.mug(props.teal,76);part("Teal mug.full");
+        props.laptop(0);part("Laptop - closed");
+        props.laptop(1);part("Laptop - open");
+        a.prop[PLATE].visible=true;props.build(a);part("Plate");
+    }
+    void pages(){
+        PrintShop shop;
+        for(int i=0;i<PAGES;i++)@autoreleasepool{
+            shop.page(Page(i));
+            write(folder/"pages"/(std::to_string(i)+".rgba"),shop.data.data(),shop.data.size());
+        }
+    }
+};
+
+// The layout travels with each take. Keep camera, furniture, visibility
+// and shape weights in separate named fields, even on a one-shot insert.
+struct Sample {
+    vector<float> values;
+    string layout;
+    bool first;
+    explicit Sample(bool first):first(first){}
+    void group(string key,int count){
+        if(first)layout+=key+"\t"+std::to_string(count)+"\n";
+    }
+    void value(string key,float f){group(key,1);values.push_back(f);}
+    void put(V v){values.insert(values.end(),{v.x,v.y,v.z});}
+    void pose(string key,Frame f,bool visible=true){
+        group(key,13);values.push_back(visible);put(f.o);put(f.x);put(f.y);put(f.z);
+    }
+    void lens(const string& name,Coverage& move,const Action& a){
+        Lens camera=move.cover(a);
+        float distance=len(camera.eye-camera.target);
+        pose(name,camera.frame());
+        value(name+" lens",36*distance/camera.width);
+        float focus=camera.focus>0?camera.focus:distance;
+        value(name+" focus",focus*.001f);
+        value(name+" distance",distance);
+        value(name+" radius",camera.aperture);
+        Shot edit=move.shot(a);
+        value(name+" shot",edit.start);
+        value(name+" kind",edit.kind);
+        value(name+" lead",edit.lead);
+        Light source=move.lights(a,camera);
+        group(name+" lighting",21);
+        put(source.center);put(unit(source.key));put(unit(source.rim));
+        put(source.keyRGB);put(source.rimRGB);put(source.skyRGB);
+        put({source.dawn,source.exposure,source.lamp});
+    }
+    void props(const Action& a,const string& id){
+        pose("Front door",entranceHinge(a.door));
+        pose("Casement",windowPivot(a.window));
+        pose("Freezer",freezerHinge(a.freezer));
+        pose("Walnut chair",seat(a.chair[0]));
+        pose("Ochre chair",seat(a.chair[1]));
+        pose("Switch",wallSwitch(a.lamp));
+        pose("School bag",entry(),a.clock>20||a.clock<6.34f);
+        pose("Hours",timepiece().offset({0,0,53}).turn(Z,-tau*(a.clock/12)));
+        pose("Minutes",timepiece().offset({0,0,57}).turn(Z,-tau*a.clock));
+        pose("Seconds",timepiece().offset({0,0,61}).turn(Z,-tau*(a.clock*60)));
+        auto use=[&](string key,Item item,bool active=true){
+            auto& p=a.prop[item];
+            pose(key,p.model,p.visible&&active);
+        };
+        use("Letter - title",LETTER,id=="00");
+        use("Letter - offer",LETTER,id!="00"&&!a.verso);
+        use("Letter - back",LETTER,id!="00"&&a.verso);
+        use("Box from the office",BOX);
+        Frame glass{a.prop[TUMBLER].model.o};
+        pose("Tumbler",glass,a.prop[TUMBLER].visible);
+        float ice=powf(std::max(.0001f,a.ice),.56f);
+        V center=V{3.22f,0,-2.68f}+a.slosh*.81f;
+        center.y=78.4f+simd_dot(center.xz,a.slosh.xz)/36.f-11.39f*ice+.127f*a.slosh.y;
+        float twist=.447f+.027f*sinf(.57f*a.time)+.063f*(a.slosh.x+a.slosh.z);
+        float roll=.271f+.021f*sinf(.81f*a.time)+.042f*a.slosh.x;
+        pose("Ice",glass.offset(center).turn(Y,twist).turn(Z,roll).turn(X,-.186f),
+             a.prop[TUMBLER].visible&&a.ice>.0001f);
+        value("Ice scale",ice);
+        use("Phone - news",PHONE,a.clock<3.62f);
+        use("Phone - message",PHONE,a.clock>=3.62f&&a.clock<4.f);
+        use("Phone - reply",PHONE,a.clock>=4.f);
+        use("Sandwich",SANDWICH);
+        use("Ice cream",CARTON);
+        use("Spoon",SPOON);
+        use("Kettle",KETTLE);
+        bool pour=a.pouring>=0&&a.pouring<1.438f;
+        use("Pour",KETTLE,pour);
+        value("Pour frame",pour?a.pouring*30:-1);
+        use("Coral mug",MUG);
+        use("Teal mug",MUG2);
+        use("Laptop - closed",LAPTOP,a.screen<=0);
+        use("Laptop - open",LAPTOP,a.screen>0);
+        use("Plate",PLATE);
+        value("curl",a.curl);
+        value("Box from the office.press",a.velvet);
+        value("Sandwich.bite",a.bitten);
+        value("Sandwich.press",a.squeeze);
+        value("Spoon.empty",1-root(a.scoop));
+        value("Kettle.open",a.lid());
+        value("Teal mug.full",(a.teaLevel()-52)/24);
+        value("Backlight",a.phone);
+        value("Mail",a.screen);
+        value("Blackout",a.blackout);
+        value("Clock",a.clock);
+        int j=0;
+        for(string who:{"June","Felix","Okafor","Ada"}){
+            auto& p=a.actor[j++];
+            value(who,p.visible);
+            group(who+" marks",10);
+            for(auto joint:{HEAD,WRIST_L,WRIST_R})put(p.bone[joint].o);
+            values.push_back(p.e.blink);
+        }
+    }
+};
+void take(Kit& kit,const string& id){
+    Take data(id);
+    rehearse(data);
+    Coverage wide(data,16.f/9),tall(data,9.f/16);
+    auto filename=kit.folder/"motion"/id;
+    std::ofstream file(filename.string()+".raw",std::ios::binary);
+    int n=0,pour=0;
+    size_t width=0;
+    for(auto& a:data.frames) {
+        Sample row(n==0);
+        row.lens("Landscape",wide,a);
+        row.lens("Portrait",tall,a);
+        row.props(a,id);
+        if(n==0){
+            kit.write(filename.string()+".layout",row.layout.data(),row.layout.size());
+            width=row.values.size();
+        }
+        if(row.values.size()!=width)throw std::runtime_error("Uneven rows");
+        for(float v:row.values)if(!std::isfinite(v))throw std::runtime_error("Invalid "+id);
+        file.write((const char*)row.values.data(),row.values.size()*sizeof(float));
+        if(a.pouring>=0&&a.pouring<1.438f){
+            if(fabsf(a.pouring*30-pour)>.01f)throw std::runtime_error("Pour at unexpected time");
+            kit.props.stream(a);
+            kit.part(pour==0?"Pour":"Pour."+std::to_string(pour));
+            pour++;
+        }
+        n++;
+    }
+    if(!file||n<1)throw std::runtime_error("Writing "+id);
+    printf("%s  %d poses\n",id.c_str(),n);fflush(stdout);
+}
+}
+int run(int argc,char** argv){
+    try{
+        if(argc<3)throw std::runtime_error("Usage: kitchen <output-folder> <book IDs...>");
+        Kit kit(argv[1]);
+        kit.stage();
+        kit.dressing();
+        kit.pages();
+        for(int i=2;i<argc;i++)take(kit,argv[i]);
+        printf("%zu meshes and shape targets, %zu points, %d pages\n",kit.names.size(),kit.points,PAGES);
+        return 0;
+    }catch(const std::exception& e){
+        fprintf(stderr,"%s\n",e.what());return 1;
+    }
+}
+int main(int argc,char** argv){
+    @autoreleasepool{return run(argc,argv);}
+}
