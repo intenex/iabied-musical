@@ -5,6 +5,8 @@
 #include "coverage.hpp"
 #include "direction.hpp"
 #include <chrono>
+#include <iostream>
+#include <memory>
 using namespace jf;
 using Clock=std::chrono::steady_clock;
 
@@ -15,26 +17,43 @@ void shoot(int argc,const char** argv){
     Lens lens;
     Light light;
     Mesh g;
-    if(argc>4&&string(argv[4])=="scene"){
-        if(argc<8)throw std::runtime_error("scene ID START COUNT [STEP]");
-        Take take(argv[5]);rehearse(take);
-        int start=atoi(argv[6]),count=atoi(argv[7]),step=argc>8?atoi(argv[8]):1;
-        if(start<0||step<1||count<1||start+int64_t(count-1)*step>=int(take.frames.size()))throw std::runtime_error("Frames out of bounds");
+    string mode=argc>4?argv[4]:"";
+    if(mode=="scene"||mode=="scan"){
         Mesh room;Apartment(room).fixed();film.prepare(room);
-        Coverage camera(take,float(w)/h);
-        auto t0=Clock::now();
-        for(int k=0;k<count;k++){
-            auto& a=take.at(start+k*step);
+        std::unique_ptr<Take> current;
+        auto paint=[&](const string& id,int i){
+            if(id.empty()||id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
+                throw std::runtime_error("Invalid take name");
+            if(!current||id!=current->id){
+                current=std::make_unique<Take>(id);
+                rehearse(*current);
+            }
+            if(i<0||i>=int(current->frames.size()))throw std::runtime_error("Frame out of bounds");
+            Coverage camera(*current,float(w)/h);
+            auto& a=current->at(i);
             g.reset();
             lens=camera.cover(a);light=camera.lights(a,lens);
             for(int j=0;j<4;j++)if(a.actor[j].visible)Costume(g,Role(j),a.actor[j]).build();
-            Props(g).build(a,take.id=="00");
+            Props(g).build(a,id=="00");
             Apartment(g).action(a);
             film.render(g,lens,light,samples,a.time);
             film.write(stdout);
+        };
+        if(mode=="scan"){
+            string id;int i;
+            while(std::cin>>id>>i)paint(id,i);
+            if(!std::cin.eof())throw std::runtime_error("Expected ID FRAME pairs");
+            return;
+        }
+        if(argc<8)throw std::runtime_error("scene ID START COUNT [STEP]");
+        int start=atoi(argv[6]),count=atoi(argv[7]),step=argc>8?atoi(argv[8]):1;
+        if(start<0||step<1||count<1||start+int64_t(count-1)*step>=50000)throw std::runtime_error("Frames out of bounds");
+        auto t0=Clock::now();
+        for(int k=0;k<count;k++){
+            paint(argv[5],start+k*step);
             if(count>=10&&((k+1)%120==0||k+1==count)){
                 double ms=std::chrono::duration<double>(Clock::now()-t0).count()*1000/(k+1);
-                fprintf(stderr,"%s %d/%d   %.1f ms/frame   %zu vertices\n",take.id.c_str(),k+1,count,ms,g.v.size()+room.v.size());
+                fprintf(stderr,"%s %d/%d   %.1f ms/frame   %zu vertices\\n",argv[5],k+1,count,ms,g.v.size()+room.v.size());
             }
         }
         return;

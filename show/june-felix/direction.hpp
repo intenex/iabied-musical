@@ -38,7 +38,27 @@ inline void beat(Action& a,const string& id){
         // Ease the page toward the lens, pivoting about the fingers.
         float present=ss(2.34f,-.41f,time);
         V at={75,35,0};
+        Frame original=paper;
         paper=paper.offset(at).turn(X,.434f*present).turn(Y,.32f*present).offset(-at);
+        if(present>0){
+            auto rotate=[&](V v){return paper.dir(V{dot(v,original.x),dot(v,original.y),dot(v,original.z)});};
+            auto& wrist=f.bone[WRIST_R];
+            V old=wrist.o;
+            wrist={paper.at(original.local(old)),rotate(wrist.x),rotate(wrist.y),rotate(wrist.z)};
+            f.bone[ELBOW_R].o+=(wrist.o-old)*.33f;
+            for(auto& finger:f.finger[1])for(auto& joint:finger)joint.xyz=paper.at(original.local(joint.xyz));
+        }
+        if(time<28.42f){
+            // On the reading hand the thumb opposes the middle finger.
+            for(int k=0;k<5;k++)for(int part=1;part<4;part++){
+                auto& q=f.finger[1][k][part];
+                V p=paper.local(q.xyz);
+                if(p.y<0||p.y>136||fabsf(p.x)>106)continue;
+                float target=(k==4?1:-1)*q.w*(part==1?1.34f:1.04f);
+                p.z=mix(p.z,target,ss(0,15,p.y)*ss(28.43f,28.1f,time)*.91f);
+                q.xyz=paper.at(p);
+            }
+        }
         auto line=paper.at({-26+16*sinf(t*4),180+14*cosf(t*2),1});
         float read=ss(2.41f,1.48f,time);
         if(read>0){
@@ -52,9 +72,9 @@ inline void beat(Action& a,const string& id){
         if(!intro){
             float news=bump(13.92f,14.55f,17.56f,18.22f,t);
             float seek=bump(13.85f,14.04f,17.62f,17.92f,t);
-            aim(FELIX,a.eyes(JUNE),-.152f,.046f+.046f*bell((t-16.18f)/.24f),
+            aim(FELIX,a.eyes(JUNE),.136f,.076f+.046f*bell((t-16.18f)/.24f),
                 news*.946f,seek,-.048f+.088f*ss(15.9f,16.98f,t));
-            f.e.wide=sat(f.e.wide+.32f*news);
+            f.e.wide=sat(f.e.wide+.34f*news);
             f.e.blink=std::max(f.e.blink,bump(13.89f,13.969f,13.99f,14.112f,t));
             float cheer=bump(18.87f,19.49f,21.7f,22.5f,t);
             f.e.smile=sat(f.e.smile+.068f*cheer);
@@ -67,14 +87,18 @@ inline void beat(Action& a,const string& id){
             j.e.smile+=.24f*brave;j.e.frown*=1-.64f*brave;
             j.e.wry+=.083f*brave;
             float resolve=bump(69.f,71.67f,76.21f,77.38f,t);
-            j.e.knit+=.34f*resolve;j.e.frown+=.13f*resolve;
+            j.e.knit+=.65f*resolve;j.e.frown+=.19f*resolve;
+            j.e.outer*=1-.58f*resolve;j.e.inner*=1-.45f*resolve;
+            j.e.gazeX+=.052f*resolve;
+            j.e.squint+=.145f*resolve;
+            j.bone[HEAD]=j.bone[HEAD].turn(X,.038f*resolve);
             float stunned=bump(29.12f,30.41f,34.23f,36.85f,t);
             f.e.smile*=1-.89f*stunned;f.e.wide+=.22f*stunned;
         }
     }
     if(id=="06"||id.rfind("06~",0)==0){
         float awareness=id=="06"?bump(1.31f,2.44f,7.39f,8.86f,t):1;
-        aim(FELIX,a.eyes(JUNE),-.168f,.026f,.82f*awareness,.89f*awareness,.032f);
+        aim(FELIX,a.eyes(JUNE),.168f,.026f,.82f*awareness,.89f*awareness,.032f);
         aim(JUNE,a.eyes(FELIX),-.168f,.041f,.34f*awareness,.49f*awareness);
     }
     if(id=="14"){

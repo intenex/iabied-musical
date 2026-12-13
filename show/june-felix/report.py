@@ -1,0 +1,53 @@
+"""Flag framing anomalies. Outside-frame listeners are expected in singles."""
+import csv
+import collections
+import sys
+from pathlib import Path
+
+QA = Path('out/june-felix/qa')
+
+
+def subject(row):
+    name, t, role, kind = row['id'], float(row['t']), int(row['role']), int(row['kind'])
+    if kind >= 3:
+        return role == int(row['lead'])
+    if name == '00':
+        return role == 1
+    if name == '10' and float(row['shot']) < 33:
+        # The neighbour exits into the hall. His last view through
+        # the open door is at 31.0. Felix holds on the empty doorway.
+        return role == 1 or (role == 2 and t <= 31)
+    return role in (0, 1) or (name == '19' and t > 60.48 and role == 3)
+
+
+def issues(row):
+    kind = int(row['kind'])
+    x, y, b = float(row['x']), float(row['y']), row['block']
+    if x < .043 or x > .957 or y < .072 or y > .88:
+        yield 'out'
+    elif kind >= 3 and (float(row['top']) < -.014 or float(row['bottom']) > 1.026):
+        yield 'crop'
+    if b.count('-') <= 1:
+        yield 'behind-' + ''.join(sorted(set(b.replace('-', ''))))
+    if kind >= 3 and float(row['facing']) < .26:
+        yield 'back'
+
+
+def report(name):
+    problems = collections.defaultdict(list)
+    frames = set()
+    with (QA / (name+'.csv')).open() as f:
+        for row in csv.DictReader(f):
+            if subject(row):
+                for issue in issues(row):
+                    key = (row['id'], float(row['shot']), 'JFOA'[int(row['role'])], issue)
+                    problems[key].append(float(row['t']))
+                    frames.add((row['id'], row['frame']))
+    print(f'{name}   {len(frames)} flagged frames across {len(problems)} checks')
+    for (scene,shot,role,issue), times in problems.items():
+        print(f'{scene} {shot:g} {role} {issue} {times[0]:g}–{times[-1]:g} ({len(times)})')
+
+
+if __name__ == '__main__':
+    for name in sys.argv[1:] or ('landscape','portrait'):
+        report(name)

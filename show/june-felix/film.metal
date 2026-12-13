@@ -124,7 +124,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 ink=pages.sample(pageFilter,float2(uv.z==7?fract(uv.x):uv.x,1-uv.y),uint(uv.z+.5)).rgb;
         if(uv.z>.5&&uv.z<1.5){
             float reveal=uv.w*ss(5.57,5.64,u.jitter.z)*ss(7.5,6.9,u.jitter.z);
-            if(uv.y>.29&&uv.y<.386)ink=mix(float3(1,.98,.92),ink,reveal);
+            float3 stock=float3(1,.98,.92);
+            if(uv.y>.29&&uv.y<.386)ink=mix(stock,ink,reveal);
+            if(uv.y>=.386&&uv.y<.526)ink=mix(stock,ink,ss(2.34,2.79,u.jitter.z));
+            ink=mix(stock,ink,ss(9.3,8.21,u.jitter.z));
         }
         albedo*=powr(ink,float3(2.2));
     }

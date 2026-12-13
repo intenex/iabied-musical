@@ -21,14 +21,14 @@ struct Coverage {
         float m=ss(.46,4.7,time);
         V center=mix(V{1200,1071,-250},V{450,1055,-121},m);
         return setup(center,unit(V{-.23f,.056f,1}),tall?3620:2250,
-                     mix(tall?1920.f:2790.f,tall?1570.f:2270.f,m),5.4,center);
+                     mix(tall?2090.f:2790.f,tall?2010.f:2270.f,m),5.4,center);
     }
     Lens overture(float t)const{
         auto doc=take.at(0).prop[LETTER].model;
         float glide=eased(ramp(.35f,4.2f,t));
-        V center=doc.at({0,mix(222.f,128.f,glide),-.6f});
+        V center=doc.at({0,mix(tall?173.f:221.f,tall?154.f:129.f,glide),-.6f});
         V view=-doc.z;
-        float from=tall?186:253;
+        float from=tall?184:203;
         float dist=from*1.16f;
         Lens end=opening(0);
         float u=sat((t-5.30f)/(take.duration-5.34f));
@@ -69,13 +69,37 @@ struct Coverage {
         float width=std::max(1750.f,d+830);
         if(sh.kind==ESTABLISH)width+=390;
         if(sh.kind==TWO)width*=.95f;
-        if(take.id=="13"&&a.time<7){width=3420;center={-472,1060,0};back=Z;}
-        if(take.id=="10"&&a.time<33){width=1980;center={2224,1280,-390};back=unit(V{-.74f,.067f,.77f});}
-        if(take.id=="10"&&a.time>40&&a.time<48){width=4430;center={100,1070,0};back=Z;}
-        if(take.id=="19"&&a.time>59){width=3650;center={-615,959,-170};back=unit(V{.25f,.055f,1});}
-        width*=1-sh.push*.14f*t;
         float distance=std::clamp(width*1.17f,1540.f,3450.f);
-        return setup(center,back+Y*.116f,distance,tall?width*.89f:width,5.4,mid);
+        auto place=[&](V point,V towardCamera,float lensDistance,float screenWidth){
+            center=point;back=unit(towardCamera);distance=lensDistance;width=screenWidth;
+        };
+        string book=take.id.substr(0,2);
+        if((book=="03"||book=="08")&&f.z< -790)
+            place(V{30,1066,-536},V{.473f,.013f,1},2670,2910);
+        if(book=="08"&&sh.start>=12&&sh.start<17)
+            place(V{32,1066,-536},V{.39f,.08f,1},2670,3050);
+        if((book=="04"||book=="09")&&sh.start==0&&take.id.size()==2)
+            place(V{114,1058,-114},Z,2690,2820);
+        if(book=="06"&&sh.start==0)
+            place(V{-625,1279,-1568},V{.23f,0,1},2120,2210);
+        if(book=="13"&&sh.start==0)
+            place(V{-481,1056,-37},Z,3050,tall?3680:3430);
+        if(take.id=="10"&&sh.start<33)
+            place(V{2251,1279,-390},V{-1,.013f,.076f},1960,sh.start==0?1790:1550);
+        if(take.id=="10"&&sh.start>40&&sh.start<47)
+            place(V{-89,1075,0},Z,3720,tall?4720:4360);
+        if(take.id=="14"&&sh.start==0)
+            place(V{964,1141,-785},V{-1,.107f,.214f},2430,2780);
+        if(take.id=="14"&&sh.start>14&&sh.start<15)
+            place(V{-110,1028,-71},V{.17f,.06f,1},2655,2775);
+        if(take.id=="16"&&sh.start==0)
+            place(V{-61,1045,-76},V{-.21f,.066f,1},2432,2704);
+        if(book=="18")
+            place(V{-884,1054,-820},V{1,.047f,.135f},2530,sh.start==0?3160:2860);
+        if(take.id=="19"&&sh.start>59)
+            place(V{-618,956,-174},V{.21f,.08f,1},3285,3640);
+        width*=1-sh.push*.115f*t;
+        return setup(center,back+Y*.096f,distance,tall?width*.904f:width,8.6,mid);
     }
     Lens cover(const Action& a)const{
         auto sh=a.shot;
@@ -90,6 +114,13 @@ struct Coverage {
             return setup(paper,V{-.21f,.09f,1},820,tall?312:648,4,paper);
         }
         if(sh.kind<=TWO||sh.lead<0)return master(a);
+        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
+            // Let us see the offer and Felix's hands before he looks up.
+            bool reads=a.time<14.27f;
+            sh.start=reads?sh.start:14.27f;
+            sh.end=reads?14.27f:sh.end;
+            sh.kind=reads?SINGLE:CLOSE;
+        }
         Role r=Role(sh.lead);
         Role other=sh.other>=0?Role(sh.other):r==JUNE?FELIX:JUNE;
         V m=mean(sh,r),face=horizontal(mean(sh,r,true)),listener=mean(sh,other);
@@ -112,15 +143,64 @@ struct Coverage {
             direction=rot(between,Y,-s*asinf(sat(shift/gap)));
             height=std::clamp((listener.y-m.y)*.78f+124,-186.f,280.f);
         }
-        if(m.x>2460){
-            direction=unit(V{-.913f,0,.41f});D=1450;
-        }else if(m.x>1660&&take.id=="10"&&a.time<33){
-            direction=unit(V{1,0,-.65f});D=1350;
+        string book=take.id.substr(0,2);
+        if((book=="03"||book=="08")&&r==JUNE&&over&&listener.z<-900){
+            direction=unit(V{.84f,0,-.535f});D=1450;w=1050;lead=.094f;
         }
+        if(book=="03"&&r==FELIX&&sh.start>23&&sh.start<24){
+            direction=unit(V{-.28f,0,1});w=1575;D=1860;down=-96;lead=.035f;
+        }
+        if(take.id=="10"&&sh.start<33){
+            if(r==OKAFOR){
+                direction=unit(V{-.973f,0,.258f});D=1430;
+                s=-1;
+            }else{
+                direction=unit(V{.82f,0,-.57f});D=727;
+                s=1;
+            }
+            lead=.084f;w=over?1166:1030;down=-48;height=82;
+        }
+        if(take.id=="14"&&sh.start<12.78f&&r==FELIX){
+            direction=unit(V{-.43f,0,-1});D=1390;w=sh.start<8?1110:996;
+            s=-1;lead=.101f;down=-72;height=178;
+        }
+        if(take.id=="14"&&sh.start>12.78f&&sh.start<14.66f){
+            float move=ss(13.11f,14.57f,a.time);
+            V point=mix(V{1201,1222,-1431},V{0,1192,-555},move);
+            V eye=mix(V{-682,1488,40},V{-1354,1456,1008},move);
+            return setup(point,eye-point,len(eye-point),tall?1320:1922,6,point);
+        }
+        if(take.id=="15"&&sh.start>3&&sh.start<4){
+            float move=ss(10.98f,11.64f,a.time);
+            return setup(mix(V{1191,1281,-1196},V{930,1160,-429},move),V{-.77f,.14f,.683f},1640,
+                         (tall?810.f:1410.f)+194*move,8,m);
+        }
+        if(book=="18"&&r==JUNE){
+            direction=unit(V{over?.235f:.47f,0,-1});D=over?1660:1410;
+            s=-1;w=over?1170:close?892:1082;lead=.091f;height=over?229:147;
+        }
+        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
+            w=1300-55*t;down=-125;D=1516;height=89;
+            direction=unit(V{-.8f,0,.65f});
+        }
+        if(take.id=="01"&&fabsf(sh.start-14.27f)<.01f){
+            w=1004-65*t;down=-39;D=1356;height=154;
+            direction=unit(V{-.962f,0,.268f});
+        }
+        if(take.id=="14"&&fabsf(sh.start-33.01f)<.05f)
+            {direction=unit(V{-1,0,.067f});D=1142;w=1090-65*t;lead=.05f;}
+        if(take.id=="17"&&fabsf(sh.start-34.08f)<.05f)
+            direction=rot(direction,Y,-.095f);
         V right=cross(Y,direction);
         if(tall){w=close?438:over?646:523;down=close?-87:-138;lead*=.66f;}
         V center=m+Y*down+right*(s*lead*w);
         V focus=m+face*92;
+        if(book=="03"&&r==FELIX&&sh.start>23&&sh.start<24){
+            float move=ss(24.36f,25.62f,a.time);
+            center+=Y*(132*move)+right*((tall?-112.f:-128.f)*move);
+            focus=a.mark(FELIX)+face*91;
+            if(tall)w=692;
+        }
         return setup(center,direction+Y*(height/D),D,w,over?12:close?9.1f:10,focus);
     }
     Light lights(const Action& a,Lens lens)const{
