@@ -58,6 +58,15 @@ const IN_MOVE = 2.0;
  *  and its caption through the whole move in (above the page it was clear at 111.7 and over the title again by 112.6) */
 const LINE1_P = 0.95;
 const LINE1_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('line1') === '0';
+/**
+ * (sweep 10 round 9, critic 9 B2) THE HOPE NOTE, "Hope moved the dial. Nothing moved the 82.", the film's point in nine
+ * words, is read whole before the cut to the grave: the pen writes from just after "You" (`from` s) to just before
+ * "only" (`to` s before it), so it stands whole about a second (it wrote from "only" to after "hope" and was cut at
+ * "moved t" / "the 8."). 16:9 sets it in two rows at the page's left (`L`, page cm), clear of the banner low at the
+ * right (in one row across the page it ran under the banner). `&hopenote=0`: as before
+ */
+const HOPE_NOTE = { from: 0.1, to: 0.1, L: { x: -9.2, w: 8.6, h: 2.6, size: 0.62 } };
+const HOPE_NOTE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('hopenote') !== '0';
 const FOV = 24;
 const APERTURE = 0.035;
 /** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
@@ -95,7 +104,11 @@ const section: CinemaSection = {
     // (sweep 8) 9:16 in two lines inside the frame: in one it was cut by the frame on both sides ("King's rule: one fails, the whole tow", 115-117); N1_CP aims lower so both lines show
     d.right.note(DEATH2.noteTown, ctx.cin.portrait ? { x: -5.5, y: -13.2, w: 13.0, h: 1.7 } : { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: ctx.cin.portrait ? 0.54 : 0.6, lines: ctx.cin.portrait ? 2 : 1, align: 'center' });
     // (sweep 8) 9:16 in two lines, inside N2P's frame (one line was cut on both sides, "e moved the dial. Nothing move", 119-120)
-    d.left.note(DEATH2.noteHope, ctx.cin.portrait ? { x: -5.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 15.0, h: 2.4 } : { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: ctx.cin.portrait ? 2 : 1, align: 'center', ink: 'black' });
+    if (!HOPE_NOTE_ON) d.left.note(DEATH2.noteHope, ctx.cin.portrait ? { x: -5.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 15.0, h: 2.4 } : { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: ctx.cin.portrait ? 2 : 1, align: 'center', ink: 'black' });
+    else {
+      const HL = HOPE_NOTE.L;
+      d.left.note(DEATH2.noteHope, ctx.cin.portrait ? { x: -5.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 15.0, h: 2.4 } : { x: HL.x, y: DANCE2_LEFT.dial[1] - 5.6, w: HL.w, h: HL.h }, { t0: T.you + HOPE_NOTE.from, t1: T.only - HOPE_NOTE.to, size: ctx.cin.portrait ? 0.66 : HL.size, lines: 2, align: ctx.cin.portrait ? 'center' : 'left', ink: 'black' });
+    }
     ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN, start: ctx.clock.T(ctx.clock.sec('death2').bar) });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
