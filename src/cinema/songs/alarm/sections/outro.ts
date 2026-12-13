@@ -3,7 +3,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { houseGrade } from '../../../heroes/al-house.ts';
 import { REEL } from '../look.ts';
 import { getStage, type EStage } from './e-stage.ts';
-import { shotsFor, camAt, type Shot } from './e-cam.ts';
+import { shotsFor, camAt, AL_TODAYP, type Shot } from './e-cam.ts';
 
 /**
  * OUTRO · 207.50–234.37 · THE FIRE CURTAIN (builder E). Storyboard: docs/storyboard-16.md › OUTRO. Brief:
@@ -73,6 +73,9 @@ const section: CinemaSection = {
     s.st.attach(ctx);
     const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
     s.st.update(sub.t, sub.frameT, { haze: cam.haze, sub });
+    // (round 10) the today gauge left out of the final's 9:16 megaphone shot (final.ts, e-cam.ts PARLOUR_TALL) stands in
+    // the outro's footlights: drawn here whatever frame came before
+    if (AL_TODAYP) s.st.row.gauges.today.group.visible = true;
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, { exposure: GRADE.exposure * cam.exposure, bloom: GRADE.bloom * cam.glow });
     ctx.cin.grade.halation = GRADE.halation * cam.glow;
