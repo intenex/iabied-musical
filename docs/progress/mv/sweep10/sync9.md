@@ -112,7 +112,7 @@ changed: 65.97-67.60 (both aspects; en, ja, zh-Hans)
 
 Each range runs from the earliest old or new start of a touched word minus 0.5 s to the line's end plus 0.5 s (start moves, which carry keyed hits), or from the new end minus 0.5 s to the old line's leaving time (old end + 0.25) plus 0.5 s (end moves, covering the next line's hand-over). Also re-export the English read-along looks for these seven films (`tools/i18n/looks.ts`).
 
-Gated head: GATED_HEAD
+Gated head: 2aab895ba (timing at this commit; the record's own follow-up commit only fills in this sha)
 
 ## RESUME HERE
 
