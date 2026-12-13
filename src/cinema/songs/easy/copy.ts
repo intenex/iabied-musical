@@ -379,9 +379,10 @@ export const V2 = {
   /**
    * SETUP, MIRRORS THE LYRIC. the quote in the dusk sky (shot quote), two lines
    * of three; each word rises on its sung word (Man · won't · fly · for · thousand ·
-   * years; "for a" rises on "for"). The last two are set bigger.
+   * years; "for a" rises on "for"). The last two are set bigger. Straight quote marks and apostrophes, as on the
+   * board (the flap drum has no curly ones) and in the read-along: one convention through the film (round 9).
    */
-  quote: ['“Man', 'won’t', 'fly', 'for a', 'thousand', 'years”'],
+  quote: ['"Man', "won't", 'fly', 'for a', 'thousand', 'years"'],
   /** the forecast gauge (shots quote and flyer); n is the years shown, comma-grouped. src: brief (1901 "a thousand years") */
   gauge: { label: 'FORECAST · W. WRIGHT, 1901', years: (n: string) => `${n} ${n === '1' ? 'YEAR' : 'YEARS'}` },
 
@@ -556,7 +557,7 @@ export const OUTRO = {
 
 export const SHARED = {
   /** the corner slate on the chorus's fall and planet shots and the outro (the board shots use CHORUS.slate) */
-  slate: 'NO. 01 · EASY CALL',
+  slate: 'No. 01 · EASY CALL',
   /**
    * The verdict chip's labels (kit/verdict.ts draws them; these are passed in
    * explicitly, so they win over the kit's defaults). A chip's width follows
