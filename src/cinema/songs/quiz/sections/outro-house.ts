@@ -37,6 +37,67 @@ export const HOUSE_BACK = {
   booth: { x: 0.6, sill: 4.7, w: 5.4, h: 1.25, glow: '#7C9CC8', level: 0.34 },
 };
 
+/**
+ * Sweep 10 r11 (critic10 row 4; 9:16 only, `&qzaud=0` = without, in outro.ts): the house above the audience, which
+ * 9:16's E1 sees (its top third was black). `wash`: the house lights left at a glow along the top of the back wall,
+ * warm scallops (one every `pitch` m from `top`, fanning `spread` m per metre below) that fade over `reach` m down the
+ * cloth into the audience light's pool behind the heads, so the wall is one continuous dim warmth; `level` its strength
+ * (emissive, scaled with the audience light). `pipe`: the rear lighting pipe in front of the wall at `y`, `z`, its
+ * lanterns (`xs`) aimed at the stage and unlit (house lights down; `level` is the lenses' faint glint).
+ */
+export const HOUSE_RIG = {
+  wash: { top: 10.9, pitch: 3.0, spread: 0.75, reach: 4.0, color: '#FFC890', level: 0.035 },
+  pipe: { y: 7.15, z: 15.6, halfW: 9.0, xs: [-7.0, -4.2, -1.4, 1.4, 4.2, 7.0], drop: 0.38, lens: '#FFC48A', level: 0.03 },
+};
+
+/** the house lights' glow on the wall (HOUSE_RIG.wash) as an emissive map over the whole wall: u across its width,
+ *  v up its height; the panels' seams stay dark */
+function washTexture(): THREE.CanvasTexture {
+  const B = HOUSE_BACK;
+  const Wm = B.halfW * 2;
+  const Hm = B.y1 - B.y0;
+  const PX = 32;
+  const W = Math.round(Wm * PX);
+  const H = Math.round(Hm * PX);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  const img = c.createImageData(W, H);
+  const R = HOUSE_RIG.wash;
+  const fx: number[] = [];
+  for (let x = -B.halfW + R.pitch / 2; x < B.halfW; x += R.pitch) fx.push(x);
+  for (let py = 0; py < H; py++) {
+    const y = B.y1 - (py + 0.5) / PX;
+    const below = R.top - y;
+    for (let px = 0; px < W; px++) {
+      const x = -B.halfW + (px + 0.5) / PX;
+      let k = 0;
+      if (below > 0) {
+        const w = 0.12 + R.spread * below;
+        const fall = Math.exp(-below / R.reach) * Math.min(1, below / 0.35);
+        for (const f of fx) k += Math.exp(-(((x - f) / w) ** 2)) * fall;
+      }
+      // the seams between the panels (as panelTexture draws them) stay dark
+      const sx = Math.abs(((x / B.panel.w) % 1 + 1) % 1 - 0.5);
+      const sy = Math.abs((((y - B.y0) / B.panel.h) % 1 + 1) % 1 - 0.5);
+      if (sx > 0.48 || sy > 0.49) k *= 0.25;
+      const v = Math.round(255 * Math.min(1, k));
+      const i = (py * W + px) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+  }
+  c.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  // (linear: the glow's fall-off as painted, not lifted by the sRGB curve)
+  t.colorSpace = THREE.NoColorSpace;
+  // the wall's UVs are its metres: map them onto the whole canvas
+  t.repeat.set(1 / Wm, 1 / Hm);
+  t.offset.set(0.5, -B.y0 / Hm);
+  return t;
+}
+
 // ---------------------------------------------------------------- the build
 function panelTexture(): THREE.CanvasTexture {
   const P = HOUSE_BACK.panel;
@@ -122,7 +183,17 @@ export class HouseBack {
   readonly group = new THREE.Group();
   private constructor() {}
 
-  static async create(env: THREE.Texture): Promise<HouseBack> {
+  private wallM?: THREE.MeshStandardMaterial;
+  /** HOUSE_RIG shown (`on`) or not, its wash at `k` (0..1) of its level (E1 follows the audience light) */
+  hall(on: boolean, k: number) {
+    if (this.wallM && this.wallM.emissiveMap) this.wallM.emissiveIntensity = on ? HOUSE_RIG.wash.level * k : 0;
+    this.pipe.visible = on;
+  }
+  /** HOUSE_RIG's rear lighting pipe and its lanterns (shown with `rig`) */
+  readonly pipe = new THREE.Group();
+
+  /** `rig`: HOUSE_RIG's wash and pipe (sweep 10 r11); without it the wall is as it was */
+  static async create(env: THREE.Texture, o: { rig?: boolean } = {}): Promise<HouseBack> {
     await loadCanvasFonts();
     const H = new HouseBack();
     const B = HOUSE_BACK;
@@ -134,6 +205,12 @@ export class HouseBack {
     tex.repeat.set(1 / B.panel.w, 1 / B.panel.h); // the shape's UVs are its metres
     const wallM = qzSatin('#FFFFFF', env, { roughness: 0.96, env: 0.04 });
     wallM.map = tex;
+    if (o.rig) {
+      wallM.emissive = lin(HOUSE_RIG.wash.color);
+      wallM.emissiveIntensity = HOUSE_RIG.wash.level;
+      wallM.emissiveMap = washTexture();
+      H.wallM = wallM;
+    }
     // the wall's outline with the booth's window cut out (turned to face the stage, so its x runs mirrored)
     const bo = B.booth;
     const shape = new THREE.Shape();
@@ -248,6 +325,43 @@ export class HouseBack {
     const desk = new THREE.Mesh(new THREE.BoxGeometry(bo.w, 0.1, 0.5), revealM);
     desk.position.set(bo.x, bo.sill + 0.22, B.z + 0.4);
     g.add(desk);
+    // the rear lighting pipe (HOUSE_RIG.pipe): a chrome pipe across the house, lanterns hanging from it on yokes
+    if (o.rig) {
+      const R = HOUSE_RIG.pipe;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, R.halfW * 2, 10), chrome);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0, R.y, R.z);
+      H.pipe.add(pipe);
+      const bodyG = new THREE.CylinderGeometry(0.15, 0.19, 0.42, 18, 1, true);
+      bodyG.rotateX(Math.PI / 2);
+      const backG = new THREE.CircleGeometry(0.15, 18);
+      const lensG = new THREE.CircleGeometry(0.17, 20);
+      const yokeG = new THREE.TorusGeometry(0.24, 0.016, 6, 16, Math.PI);
+      const bodyM = qzSatin('#18181A', env, { roughness: 0.6, env: 0.3, side: THREE.DoubleSide });
+      const lensM = new THREE.MeshBasicMaterial({ color: lin(R.lens).multiplyScalar(R.level) });
+      for (const x of R.xs) {
+        const lg = new THREE.Group();
+        lg.position.set(x, R.y - R.drop, R.z);
+        lg.lookAt(x * 0.32, 0.8, 0.4);
+        lg.add(new THREE.Mesh(bodyG, bodyM));
+        const back = new THREE.Mesh(backG, bodyM);
+        back.position.z = -0.21;
+        back.rotation.y = Math.PI;
+        lg.add(back);
+        const lens = new THREE.Mesh(lensG, lensM);
+        lens.position.z = 0.215;
+        lg.add(lens);
+        const yoke = new THREE.Mesh(yokeG, chrome);
+        yoke.rotation.set(0, Math.PI / 2, Math.PI / 2);
+        lg.add(yoke);
+        H.pipe.add(lg);
+        // the clamp up to the pipe
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, R.drop - 0.2, 6), chrome);
+        rod.position.set(x, R.y - (R.drop - 0.2) / 2, R.z);
+        H.pipe.add(rod);
+      }
+      g.add(H.pipe);
+    }
     return H;
   }
 }
