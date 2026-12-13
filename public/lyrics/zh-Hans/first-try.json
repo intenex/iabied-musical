@@ -1,6 +1,6 @@
 {"lang": "zh-Hans", "song": "first-try", "title": "一次成功", "lines": [
-  {"i": 0, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "一！ 二！ 一 二 三 四！"},
-  {"i": 1, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "一！ 二！ 一 二 三 四！"},
+  {"i": 0, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "一！ 二！ 一 二 三 四！", "at": [0, 1, 2, 3, 4, 5]},
+  {"i": 1, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "一！ 二！ 一 二 三 四！", "at": [0, 1, 2, 3, 4, 5]},
   {"i": 2, "voice": "lead", "en": "Every bridge that's ever standing, some bridge fell before", "text": "每座 屹立的桥 之前 都有 桥塌过"},
   {"i": 3, "voice": "lead", "en": "Every plane that's ever flying, some wings hit the floor", "text": "每架 飞翔的飞机 之前 都有 翅膀 坠地"},
   {"i": 4, "voice": "lead", "en": "That's how we learn: you break it, then you fix it, then you try", "text": "我们 就是 这样学的 弄坏 修好 再试"},

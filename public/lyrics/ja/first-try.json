@@ -1,6 +1,6 @@
 {"lang": "ja", "song": "first-try", "title": "一発勝負", "lines": [
-  {"i": 0, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "ワン！ ツー！ ワン ツー スリー フォー！"},
-  {"i": 1, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "ワン！ ツー！ ワン ツー スリー フォー！"},
+  {"i": 0, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "ワン！ ツー！ ワン ツー スリー フォー！", "at": [0, 1, 2, 3, 4, 5]},
+  {"i": 1, "voice": "choir", "en": "One! Two! One, two, three, four!", "text": "ワン！ ツー！ ワン ツー スリー フォー！", "at": [0, 1, 2, 3, 4, 5]},
   {"i": 2, "voice": "lead", "en": "Every bridge that's ever standing, some bridge fell before", "text": "今ある 橋の 陰には 崩れ落ちた 橋がある"},
   {"i": 3, "voice": "lead", "en": "Every plane that's ever flying, some wings hit the floor", "text": "いま飛ぶ 翼の 陰には 墜ちた 翼がある"},
   {"i": 4, "voice": "lead", "en": "That's how we learn: you break it, then you fix it, then you try", "text": "そうやって 学んできた 壊して 直して また 試す"},
