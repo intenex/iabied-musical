@@ -1244,13 +1244,17 @@
    ]
   },
   {
-   "s": "HONEYPOTS: UNTOUCHED ✓",
+   "s": "FAKE EXITS UNTOUCHED ✓",
    "copy": "SHARED.log[4].text",
    "drawn": true,
    "via": "canvas",
    "where": [
     {
      "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v2",
      "t": -1
     }
    ]
@@ -1431,25 +1435,6 @@
    "room": {
     "em": 3.67,
     "chars": 4
-   }
-  },
-  {
-   "s": "HONEYPOTS UNTOUCHED",
-   "copy": "SHARED.panel.honeypots",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "intro",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 688,
-    "h": 286,
-    "maxSize": 132,
-    "minSize": 40,
-    "maxLines": 2
    }
   },
   {
@@ -2486,6 +2471,18 @@
     "em": 11.49,
     "chars": 11
    }
+  },
+  {
+   "s": "ESCAPE TRAPS AND HONEYPOTS: INSTALLED ✓",
+   "copy": "LOG.before[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ]
   },
   {
    "s": "CHIPS ON LINE {n}",
@@ -3992,6 +3989,25 @@
    }
   },
   {
+   "s": "HONEYPOTS UNTOUCHED",
+   "copy": "SHARED.panel.honeypots",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 688,
+    "h": 286,
+    "maxSize": 132,
+    "minSize": 40,
+    "maxLines": 2
+   }
+  },
+  {
    "s": "{s} (“HONEYPOTS”)",
    "example": "WE BUILT FAKE EXITS (“HONEYPOTS”)",
    "drawn": true,
@@ -4151,6 +4167,11 @@
    "drawn": false
   },
   {
+   "s": "FAKE EXITS UNTOUCHED",
+   "copy": "SHARED.panel.honeypots",
+   "drawn": false
+  },
+  {
    "s": "SIXTEEN HOURS · No. {n}",
    "copy": "SHARED.endCard.title",
    "drawn": false
@@ -4183,11 +4204,6 @@
   {
    "s": "ITS NUMBERS SAVED: ~{n} ✓",
    "copy": "LOG.before[1]",
-   "drawn": false
-  },
-  {
-   "s": "ESCAPE TRAPS AND HONEYPOTS: INSTALLED ✓",
-   "copy": "LOG.before[2]",
    "drawn": false
   },
   {
@@ -4357,6 +4373,11 @@
   {
    "s": "LINK",
    "copy": "BR.link",
+   "drawn": false
+  },
+  {
+   "s": "HONEYPOTS: UNTOUCHED ✓",
+   "copy": "SHARED.log[4].text",
    "drawn": false
   }
  ],

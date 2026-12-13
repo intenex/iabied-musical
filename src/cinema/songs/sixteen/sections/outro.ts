@@ -238,6 +238,22 @@ function capGoneOn() {
   }
   return O2_CAP_GONE.on && capgoQ;
 }
+/**
+ * O2 IN 16:9: "RESULTS, EXCELLENT." GONE BEFORE HIS LEG REACHES IT (round 10; critic 10's row 2). At the 16:9 place the
+ * plate stayed whole about 0.8 s after its last word and the walking man's right leg came in behind its left third
+ * (231.3 his thigh, 231.5 across his knee and shin). As in 9:16 (O2_CAP_GONE), it now fades from the end of
+ * "excellent." (`T.excellentEnd`, keyed to the word) and has gone `after` s later (the kit's `goneBy`). 9:16 is not
+ * touched. `on: false`, or `&capgol10=0` on the studio URL, = as it was.
+ */
+const O2_CAP_GONE_L = { on: true, after: 0.25 };
+let capgolQ: boolean | undefined;
+function capGoneLOn() {
+  if (capgolQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    capgolQ = !(q && q.get('capgol10') === '0');
+  }
+  return O2_CAP_GONE_L.on && capgolQ;
+}
 const O2_FLOOR = { on: true, sheen: 1, lift: 0 };
 let floorQ: boolean | undefined;
 function o2FloorOn() {
@@ -813,6 +829,8 @@ const section: CinemaSection = {
     const look: LyricLook = { ...VOICES, place: P ? (s === 'O2' && o2LineOn() ? O2_LINE_P.p : lp.p) : lp.l };
     // 9:16: "Results, excellent." gone before his feet reach it (O2_CAP_GONE; the same value all section long)
     if (P && o2LineOn() && capGoneOn()) look.goneBy = st.T.excellentEnd + O2_CAP_GONE.after;
+    // 16:9: the same, before his leg walks in behind it (O2_CAP_GONE_L)
+    if (!P && capGoneLOn()) look.goneBy = st.T.excellentEnd + O2_CAP_GONE_L.after;
     return look;
   },
 };

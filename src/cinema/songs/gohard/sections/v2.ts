@@ -136,7 +136,15 @@ const NOTE_GROUND_OUT_L = [0.1, 0.5] as const;
  *  'clock'): with the tilt down on the desk, the next line's pre-roll lay on the desk's pale front edge, which struck
  *  through it (96.0-96.5). This ground comes in with the tilt (CLOCK_TILT_LEAD before "held" to CLOCK_TILT_SETTLE after
  *  "keys"); over the clock nothing bright is under the line, so it is 0 there. `&ghdesk16=0` shows the before */
-const DESK_GROUND_L = { a: /[?&]ghdesk16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.7, top: 0.7 };
+/** (sweep 10 round 10) ...but from 0.7 its fall-off lay on the lamp's pool (the open register under the shade, about
+ *  0.74-0.82 of the height): at 1920x1080 the pool's luma fell from 178 to 91. Now the fall-off starts under the pool
+ *  (`top`) and is a touch stronger (`a`), so the lamp lights its blotter again and the desk's pale front edge (about
+ *  0.89) is still under the ground's knee. `&ghpool=0` = round 9's ground (0.7 at 0.7) */
+const DESK_POOL_L = { on: !/[?&]ghpool=0(&|$)/.test(typeof location !== 'undefined' ? location.search : ''), a: 0.8, top: 0.82 };
+const DESK_GROUND_L = {
+  a: /[?&]ghdesk16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : DESK_POOL_L.on ? DESK_POOL_L.a : 0.7,
+  top: DESK_POOL_L.on ? DESK_POOL_L.top : 0.7,
+};
 /** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
 const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
@@ -201,6 +209,11 @@ const SITE_LINE = !/[?&]ghsite=0(&|$)/.test(typeof location !== 'undefined' ? lo
 const ATTACKERS_UP_P = SITE_LINE ? 720 : 620;
 /** 16:9: the same (it was 230, level with the alley's line) */
 const ATTACKERS_UP_L = SITE_LINE ? 380 : 230;
+/** 9:16 (sweep 10 round 10): raised onto the alley's lit orange wall (SITE_LINE), the counter's blue label read as a
+ *  cold tag stuck on the warm plane (2.7:1). Now the label takes the counter's own cream (`label`) and the pair stands
+ *  on the film's soft dark card (hud-type.ts `hudBacking`, at `card` strength), so label and number read as one block.
+ *  16:9 is untouched (its label sits on the wall's shaded end). `&ghtag=0` = before */
+const ATTACKERS_TAG_P = { on: !/[?&]ghtag=0(&|$)/.test(typeof location !== 'undefined' ? location.search : ''), label: HUD.sub, card: 1 };
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -1356,10 +1369,21 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       const y = cin.H - (P ? ATTACKERS_UP_P : ATTACKERS_UP_L);
       c.save();
       c.globalAlpha = ca;
-      mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
-      c.fillStyle = HUD.blue;
+      const tag = P && SITE_LINE && ATTACKERS_TAG_P.on;
+      const labelPx = Math.max(Math.round(12 * k), HUD_TYPE.fine);
+      const valuePx = Math.round(34 * k);
+      if (tag) {
+        // the card behind the pair, from the label's cap top to the number's baseline (ATTACKERS_TAG_P)
+        mono(c, labelPx, 500);
+        const wl = c.measureText(V2.facade.attackers.label).width;
+        mono(c, valuePx, 300);
+        const wv = c.measureText(V2.facade.attackers.value(ATTACKERS.toLocaleString('en-US'))).width;
+        hudBacking(c, x, y - labelPx * 0.8, x + Math.max(wl, wv), y + 40 * k + 2, ATTACKERS_TAG_P.card);
+      }
+      mono(c, labelPx, 500);
+      c.fillStyle = tag ? ATTACKERS_TAG_P.label : HUD.blue;
       c.fillText(V2.facade.attackers.label, x, y);
-      mono(c, Math.round(34 * k), 300);
+      mono(c, valuePx, 300);
       c.fillStyle = HUD.bone;
       c.fillText(V2.facade.attackers.value(n.toLocaleString('en-US')), x, y + 40 * k);
       c.restore();
