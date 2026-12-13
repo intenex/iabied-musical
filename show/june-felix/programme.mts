@@ -144,7 +144,39 @@ function translated(lang:string,key:string,timing:SceneTiming):Cue[]{
 type Aspect='landscape'|'portrait';
 type Shot={id:string,first:number,last:number,in:number,out:number,framing:string,lead:string};
 type Board={image:string,cols:number,rows:number,shots:Shot[]};
-type Movie={file:string,poster:string,thumb:string,width:number,height:number,bytes:number,sha:string,board?:Board};
+type Print={file:string,width:number,height:number,bytes:number,sha:string};
+type Still=Print & {frame:number};
+type Movie=Print & {poster:string,thumb:string,board?:Board,uhd?:Print,stills?:Still[]};
+
+// A high-resolution print can replace the picture at the same frame if
+// it carries the same shot performance and exact compressed audio track.
+function fullPrint(key:string,aspect:Aspect,base:{frames:number,pose_sha256:string,aac_sha256:string}):Print|undefined{
+  const file='uhd/'+aspect+'/'+key+'.mp4';
+  const report=join(root,'uhd','checks',aspect,key+'.json');
+  if(!existsSync(report)||!existsSync(join(root,file)))return;
+  const p=readJSON(report);
+  const [w,h]=aspect==='landscape'?[3840,2160]:[2160,3840];
+  if(p.width!==w||p.height!==h||p.orientation!==aspect||p.scene!==key||
+     p.frames!==base.frames||!p.pose_sha256||p.pose_sha256!==base.pose_sha256||
+     !p.aac_sha256||p.aac_sha256!==base.aac_sha256||p.bytes!==statSync(join(root,file)).size)
+    throw Error('Mismatched UHD master '+file);
+  return {file,width:w,height:h,bytes:p.bytes,sha:p.mp4_sha256};
+}
+const prints=join(root,'checks','stills');
+const sheets=existsSync(prints)?readdirSync(prints).sort():[];
+function largeStills(key:string,aspect:Aspect,n:number):Still[]|undefined{
+  const frames:Still[]=[];
+  for(const entry of sheets){
+    if(!entry.startsWith(key+'-')||!entry.endsWith('-'+aspect+'.json'))continue;
+    const p=readJSON(join(prints,entry)),file='stills/'+entry.slice(0,-5)+'.png';
+    if(!existsSync(join(root,file)))continue;
+    const [w,h]=aspect==='landscape'?[3840,2160]:[2160,3840];
+    if(p.scene!==key||!Number.isInteger(p.frame)||p.frame<0||p.frame>=n||
+       p.width!==w||p.height!==h||!p.png_sha256)throw Error('Mismatched frame '+file);
+    frames.push({file,width:w,height:h,frame:p.frame,bytes:statSync(join(root,file)).size,sha:p.png_sha256});
+  }
+  return frames.length?frames:undefined;
+}
 function stageFiles(){
   const file='stage/Apartment.blend',list='stage/Apartment.json',guide='stage/STAGE.md';
   const report=join(root,'checks','stage.json');
@@ -205,7 +237,9 @@ function movie(key:string,aspect:Aspect,frames:number,second:number,studio=false
     renameSync(target+'.part.jpg',target);
   }
   return {file,poster,thumb,width:p.width,height:p.height,bytes:p.bytes,sha:p.mp4_sha256,
-    board:studio?undefined:board(key,aspect,frames,path,stem)};
+    board:studio?undefined:board(key,aspect,frames,path,stem),
+    uhd:studio?undefined:fullPrint(key,aspect,p),
+    stills:studio?undefined:largeStills(key,aspect,frames)};
 }
 const book=readdirSync('show/book');
 const items=Object.keys(SCENE_FILMS).map(key=>{
@@ -249,12 +283,18 @@ const extras=studies.flatMap(([name,frame,title,description])=>{
     portrait:movie(name,'portrait',frames,frame/30,true)
   };
   if(!media.landscape&&!media.portrait)return [];
+  const rig=(folder:string,edition:string)=>[
+    {file:folder+'performances/'+name+'.blend',label:'Acting clips',edition},
+    {file:folder+name+'.blend',label:'Blender rig',edition},
+    {file:folder+name+'.glb',label:'glTF',edition},
+  ];
   const downloads=[
-    {file:'characters/performances/'+name+'.blend',label:'Acting clips'},
-    {file:'characters/'+name+'.blend',label:'Blender rig'},
-    {file:'characters/'+name+'.glb',label:'glTF'},
-    {file:'characters/'+name+'.png',label:'Portrait'},
-  ].filter(x=>existsSync(join(root,x.file)));
+    ...rig('characters/detail/','Close-up'),
+    ...rig('characters/','Standard'),
+    {file:'characters/'+name+'.png',label:'Portrait',edition:'Reference'},
+    {file:'characters/CAST.md',label:'Rig guide',edition:'Reference'},
+    {file:'characters/performances/ACTING.md',label:'Action guide',edition:'Reference'}
+  ].filter(x=>existsSync(join(root,x.file))).map(x=>({...x,bytes:statSync(join(root,x.file)).size}));
   return [{id:name.toLowerCase(),label:'Character study',title,description,frames,lines:[],downloads,media}];
 });
 const reels=existsSync(join(root,'reels','index.json'))?readJSON(join(root,'reels','index.json')):[];

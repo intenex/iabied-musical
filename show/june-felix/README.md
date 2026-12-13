@@ -29,6 +29,13 @@ one frame and ? to see the rest of the controls. When the apartment is
 present, choose Shots to jump to the first picture of a cut and read its
 live Blender frame number.
 
+The player opens an available 4K print first. Use the 4K button beside
+the clock to compare it with HD at the same frame. Both files must carry
+the same shot timing, pose recording and compressed dialogue. The download
+link follows the current choice. Each available 4K still is listed by
+timecode under the matching film. The Studio tab groups downloadable
+assets for each character by edition.
+
 * `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
   original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
 * `reels/` holds chaptered MP4s of the interludes and side questions.

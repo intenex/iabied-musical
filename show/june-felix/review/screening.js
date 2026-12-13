@@ -60,6 +60,8 @@
       parent.scrollTop = (top + bottom - parent.clientHeight) / 2;
   }
   let current, aspect = 'landscape', group = 'story', lineIndex = -1;
+  let useUHD = true, playOnLoad = false;
+  const picture = media => useUHD && media.uhd ? {...media,...media.uhd} : media;
   let ready = false, pendingTime = 0, loading = 0, dragging = false, resume = false;
   let lineNodes = [], latest = -1, raf = 0, scrollAfter = 0;
   const playing = () => !video.paused && !video.ended;
@@ -304,7 +306,11 @@
     video.playbackRate = Number($('rate').value);
   }
   function info() {
-    const m = current, src = m.media[aspect];
+    const m = current, src = picture(m.media[aspect]);
+    $('uhd').hidden = !src.uhd;
+    $('uhd').title = useUHD ? 'Switch to HD' : 'Switch to 4K';
+    pressed('uhd',!!src.uhd && useUHD);
+    $('saveText').textContent = src.uhd && useUHD ? 'Save 4K' : 'Save film';
     document.title = m.title + '  ·  June & Felix';
     document.body.dataset.id = m.id;
     try {history.replaceState(null,'','#' + m.id);} catch { /* sandboxed preview */ }
@@ -331,12 +337,26 @@
     const context = $('context');
     context.replaceChildren();
     if (m.description) context.append(tag('p','',m.description));
-    for (const item of m.downloads || []) {
-      const link = tag('a','',item.label);
+    const resources = new Map();
+    for (const item of [...(m.downloads || []), ...(src.stills || [])]) {
+      const edition = item.edition || '4K stills';
+      let panel = resources.get(edition);
+      if (!panel) {
+        panel = tag('div','resources','');
+        panel.setAttribute('role','group');
+        panel.setAttribute('aria-label',edition);
+        panel.append(tag('span','edition',edition));
+        resources.set(edition,panel);
+        context.append(panel);
+      }
+      const label = item.label || tc(item.frame);
+      const link = tag('a','',label);
+      link.setAttribute('aria-label',m.title + ' · ' + edition + ' · ' + label);
       link.prepend(glyph('save'));
       link.href = item.file;
+      link.title = edition + ' · ' + label + (item.bytes >= 1e5 ? ' · ' + (item.bytes/1e6).toFixed(1)+' MB' : '');
       link.download = '';
-      context.append(link);
+      panel.append(link);
     }
     context.hidden = !context.childElementCount;
     neighbours();
@@ -353,7 +373,8 @@
     const wasFocused = list.contains(document.activeElement);
     current = m; group = groupOf(m);
     aspect = m.media[format] ? format : m.media.landscape ? 'landscape' : 'portrait';
-    const src = m.media[aspect];
+    const src = picture(m.media[aspect]);
+    playOnLoad = run;
     ready = false; dragging = false; resume = false;
     pendingTime = t;
     video.pause();
@@ -429,8 +450,18 @@
   video.onended = () => {
     if ($('auto').checked && !video.loop && !dragging && video.ended) move(1,true);
   };
+  $('uhd').onclick = () => {
+    if (!current.media[aspect].uhd) return;
+    useUHD = !useUHD;
+    pick(current,now(),ready ? playing() : playOnLoad);
+  };
   video.onerror = () => {
     if (!video.error) return;
+    if (useUHD && current.media[aspect].uhd) {
+      useUHD = false;
+      pick(current,now(),ready ? playing() : playOnLoad);
+      return;
+    }
     $('problem').textContent = 'Cannot open ' + current.media[aspect].file + '. Keep the video folders beside this page.';
     $('problem').hidden = false;
     $('start').hidden = true;
