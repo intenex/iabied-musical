@@ -570,3 +570,23 @@ Recipes (round 8):
 - **The moon back in a 9:16 framing:** drop `moonDisc` from that section's `W.shore.update` (or frame it whole first: the disc is 0.86 degrees across, `SHORE.moonDir`).
 - **A read-along's place after a cut inside one sung line:** return another look from the shot's `lyrics()` from the cut's time on (a line sung across a cut follows the look; it is not held). Keep its `place` or `x` more than 0.03 away from the next shot's look, or the next line's read-ahead will come early into this shot (`I4_CLOSE_LYRIC` against I5's; `P3_SKY_V` against `LYRIC.P4`).
 - **A line that must wait for its cut** (because the look before the cut differs): add `wholeByFirst: true` to the look after the cut, so the words are whole as the first one is sung (`P1` in 9:16 after the cut on "What").
+
+## Sweep 10 round 9 (2026-12-13): the critic's placements and frame purity
+
+Each change has a flag that shows the before: `&r9<name>=0` on the studio URL (`--q '&r9built=0'` on `render/frames.ts`), or `&r9=0` for all of them (`r9On()` in `look.ts`).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `built` | 107.6-110.2 (v2a F, from the cut on "Built" to the cut on "and") | 16:9 | "Built it with his own two hands, / and still can't tell you how, I'm told" stands left, on the plank wall and his dark apron; it lay across the frosted box and table, "two hands" pale on frost. At the cut to G it goes back to the foot's centre. Its rows' measure is 0.44 of the frame, so the Japanese wraps to two rows inside the frame (at the kit's 0.72 it ran off the left edge) | `sections/v2a.ts` · `F_LYRIC_L` (`place`, `x`, `width`) |
+| `stub` | 52.2-54.8 (pre P3) | 9:16 | the camera steps 0.4 m to its left, still aimed at the same point, with a slightly longer lens (47°, was 50°): the tip of the skeptic's sword no longer pokes in at the right edge at mid-height, and the near shield's rim that the step brings in stays out of the bottom-left corner | `sections/pre.ts` · `P3_STUB_V`, `P3_STUB_FOV` |
+| `moon` | 52.2-54.8 (pre P3) | 16:9 | the moon's disc, half out of the top edge for the whole shot, is out (glow and light stay) | `sections/pre.ts` · `moonDisc` in P3's `S.W.update` |
+| `row` | 74.3-75.9 (ch1 S3, from the cut on "You" to the cut on "How") | 16:9 | "You didn't know the game was on" sits lower and further left on the open sand, under the struck warrior's feet and clear of the right warrior's shin | `sections/ch1.ts` · `S3_ROW_L` |
+| `dont` | 81.4-86.4 (ch1 S5, from the cut on "You" to the cut on "How") | 16:9 | "You can't dodge what you don't understand" a little higher, clear of the fallen card at the frame's foot | `sections/ch1.ts` · `S5_DONT_L` |
+| `toe` | 175.5-181.4 (br1 C, from the cut on "Are" to br1's hand-over after "stand") | 16:9 | the skull block's centre a letter further right, so "Are" clears the standing mannequin's toe | `sections/br1.ts` · `C_TOE_X` |
+| `far` | whole film (frames change only where the far plane differed: v2a, v2b's L/T/C/F/E shots, ch2) | both | frame purity: every section sets the camera's near (0.05) and far planes at the top of its `update`: 2600 where it poses the shore every frame (the value `heroes/ps-shore.ts` raises it to), 400 (the Cinema default) where it never does (v2a, ch2, v2b's ladder shots). Before, the shore hero raised far to 2600 and nothing lowered it, so v2a, v2b and ch2 drew with far 2600 after a shore frame on the same page and 400 on a fresh one: the release's parallel chunks and a straight run could differ. The values are what a fresh page draws, so the release does not change | `look.ts` · `LENS`, `lensPlanes()`; one call per section `update` |
+
+Copy (round 9, no flag): the three straight apostrophes in on-screen strings are curly like the rest (`V2B.chessReadout.value`, BR2's post `text`, BR2's knowledge `caption`); the ja and zh-Hans tables' keys renamed with them.
+
+Recipes (round 9):
+- **A new section, or a shot that poses the shore in a section that never did:** call `lensPlanes(ctx.cin, LENS.shoreFar)` (shore) or `lensPlanes(ctx.cin, LENS.far)` (no shore) in its `update`, so its frames do not depend on what drew before. Prove it: the same film time drawn on a fresh page, after a shore frame (60.0) and after an outro frame (238.0) must hash the same (`out/review/mv10/08/r9/probe.mts` in the round 9 worktree did this).
+- **A read-along moved for one shot of a line sung across a cut:** as round 8's recipe; the line jumps with the cut (`built` at 110.1, `row` at 74.4 and 75.9).
