@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
-import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On, r8On, LENS, lensPlanes } from '../look.ts';
+import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On, r8On, r10On, LENS, lensPlanes } from '../look.ts';
 import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
@@ -48,6 +48,14 @@ import { dip, type Dip } from './kick.ts';
 /** A, B, C, E: the camera's one soft dip as the line strikes the piece (m, lead and rise s; kick.ts dip(): it was a
  *  handheld shake() that wobbled the close for half a second) */
 const HIT_DIP: Dip = { amt: 0.006, lead: 0.02, rise: 0.12 };
+/** A: the SAFE tag (round 10 `safe`). Since round 9's timing fix the cut to the board comes 1.17 s later (the held
+ *  "stage" ends 134.75), so the tag fades in from the cut (SAFE_IN s) and stays up past the sung "stick": full until
+ *  "stick"'s start + SAFE_HOLD (about 0.3 s past the word's end), then out over SAFE_OUT. Up about 1.2 s in all (the
+ *  release: 1.4 s, all before the cut moved). `&r10safe=0`: main's code (in at T.t0+0.2..0.6, out at "stick"). */
+const R10_SAFE = r10On('safe');
+const SAFE_IN = 0.15;
+const SAFE_HOLD = 0.62;
+const SAFE_OUT = 0.2;
 /** shot starts: this long before their word (s) */
 const B_LEAD = 0.14;
 const C_LEAD = 0.14;
@@ -497,7 +505,12 @@ const section: CinemaSection = {
       const q = cin.project(p);
       if (q.visible) callout(c, q.x, q.y, 22, q.x + lx, q.y + ly, L.label, L.sub, a, col, k);
     };
-    if (s === 'A') tag(onChess(A_PIECE, 1.3), P ? -120 : -260, P ? -120 : -60, CH2.safe, smooth(seg(t, T.t0 + 0.2, T.t0 + 0.6)) * (1 - smooth(seg(t, T.stick1 - 0.05, T.stick1 + 0.1))), PS.fireHot);
+    if (s === 'A') {
+      const safeA = R10_SAFE
+        ? smooth(seg(t, T.t0, T.t0 + SAFE_IN)) * (1 - smooth(seg(t, T.stick1 + SAFE_HOLD, T.stick1 + SAFE_HOLD + SAFE_OUT)))
+        : smooth(seg(t, T.t0 + 0.2, T.t0 + 0.6)) * (1 - smooth(seg(t, T.stick1 - 0.05, T.stick1 + 0.1)));
+      tag(onChess(A_PIECE, 1.3), P ? -120 : -260, P ? -120 : -60, CH2.safe, safeA, PS.fireHot);
+    }
     if (s === 'C') {
       const from = cin.project(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3));
       tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, cin.H * (P ? OFF_BOARD_AT.p : OFF_BOARD_AT.l) - from.y, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);

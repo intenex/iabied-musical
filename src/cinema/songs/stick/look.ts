@@ -87,6 +87,19 @@ export function r8On(name: string) {
   const q = new URLSearchParams(location.search);
   return q.get('r8') !== '0' && q.get('r8' + name) !== '0';
 }
+/** Round 10's fixes, the same way: `&r10<name>=0`, or `&r10=0` for all. Names: ./EDIT.md "Round 10" */
+export function r10On(name: string) {
+  if (typeof location === 'undefined') return true;
+  const q = new URLSearchParams(location.search);
+  return q.get('r10') !== '0' && q.get('r10' + name) !== '0';
+}
+/** Round 10's fixes that are OFF by default (held at the landing review, out/review/mv10/critic10/08-review.md):
+ *  on only with `&r10<name>=1` (or `&<name>=1`), and never with `&r10=0`. Names: `sky`, `stump` */
+export function r10Opt(name: string) {
+  if (typeof location === 'undefined') return false;
+  const q = new URLSearchParams(location.search);
+  return q.get('r10') !== '0' && (q.get('r10' + name) === '1' || q.get(name) === '1');
+}
 /** Round 9's fixes, the same way: `&r9<name>=0`, or `&r9=0` for all. Names: ./EDIT.md "Round 9" */
 export function r9On(name: string) {
   if (typeof location === 'undefined') return true;
