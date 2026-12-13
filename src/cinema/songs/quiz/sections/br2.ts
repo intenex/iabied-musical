@@ -333,8 +333,12 @@ const RIBBON_LYRIC_L = 0.79;
 /** 9:16 M (sweep 10 r9, critic9 defect 8): N and M had the read-along in one place (0.84), so the kit read "Nobel Prize!"
  *  ahead across the cut and it came up blurred on top of "A narrow little AI!" (141.0-141.25). M's line sits a little left
  *  of centre (more than the kit's tolerance for a moved line), so it waits for the cut and arrives whole on it
- *  (`wholeByFirst`). `&qznobel=0` on the studio URL shows the old read-ahead. */
+ *  (`wholeByFirst`). L's "If life can do it…", held to L's cut by M's moved place, arrives whole just before
+ *  "If" (IF_WHOLE_P; r9 landing review: it came up soft after the cut). `&qznobel=0` on the studio URL shows the old read-ahead. */
 const MEDAL_LYRIC_P = { x: 0.465, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qznobel') !== '0' };
+/** 9:16 L (with `qznobel`): "If life can do it…" arrives this long before "If" (s): under the kit's LATE.min (2/30 s), so
+ *  it is whole at once: blank on L's first frame (143.833), whole and sharp from 143.867 */
+const IF_WHOLE_P = 0.06;
 /** A (9:16): the read-along's place while the camera is on the page's box (no line is drawn there; see lyrics()) */
 const BOX_LYRIC_P = 0.9;
 
@@ -491,6 +495,10 @@ const section: CinemaSection = {
     if (ALPHA_ON && s === 'A') return { ...VOICES, place: P ? 0.84 : RIBBON_LYRIC_L, wholeByFirst: true };
     // on THE FLOOR the header sign sits above the words: they take the dark riser below it
     if (s === 'M' && P && MEDAL_LYRIC_P.on) return { ...VOICES, place: 0.84, x: MEDAL_LYRIC_P.x, wholeByFirst: true };
+    // (9:16 L, the same flag: M's line left of centre holds "If life can do it…" to L's cut (0.1 s before "If"); it then
+    // faded and rose in after the cut, soft until 144.2 while "If" was sung. It now arrives IF_WHOLE_P before "If", under
+    // the kit's whole-at-once limit, so with `wholeByFirst` it is whole and sharp on its first frame, no blur-in.)
+    if (s === 'L' && P && MEDAL_LYRIC_P.on) return { ...VOICES, place: 0.84, wholeByFirst: true, arriveOnCut: [T.if - IF_WHOLE_P] };
     if (s === 'F') return { ...VOICES, place: P ? 0.86 : 'low' };
     // (16:9, the ribbon over the plinth: between it and the turntable; at 'low' the line lay on the newspaper's white)
     if ((s === 'A' || s === 'N') && !P) return { ...VOICES, place: RIBBON_LYRIC_L };
