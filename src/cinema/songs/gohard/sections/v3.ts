@@ -81,6 +81,9 @@ const GROUND_P: Record<'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H', number> = 
  *  now it's geared", 133.7-136.4): it lay on the pale paper stack and its unsung words went grey on it.
  *  `&ghground16=0` shows the before */
 const STACK_GROUND_L = { a: 0.8, top: 0.66 };
+/** 16:9 (sweep 10 round 9): the same ground under the cave's line (shot F, "The caveman who kept chasing ate. The one who
+ *  quit? Gone.", 139.0-142.0): its unsung words lay grey on the lit ochre wall. `&ghcave16=0` shows the before */
+const CAVE_GROUND_L = { a: /[?&]ghcave16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.7, top: 0.66 };
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
@@ -557,6 +560,7 @@ const section: CinemaSection = {
     if (ctx.cin.portrait) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, GROUND_P[s]);
     else if (s === 'B' || s === 'C') lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, CITY_GROUND_L.a, CITY_GROUND_L.top);
     else if (s === 'D' && GROUND_L_ON) lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, STACK_GROUND_L.a, STACK_GROUND_L.top);
+    else if (s === 'F') lyricGround(ctx.cin.hud, ctx.cin.W, ctx.cin.H, CAVE_GROUND_L.a, CAVE_GROUND_L.top);
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
     slate(ctx);
     if (s === 'B' || s === 'C') hudCity(ctx, t, s);
