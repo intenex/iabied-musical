@@ -1,0 +1,200 @@
+#pragma once
+#include "gesture.hpp"
+#include "grip.hpp"
+
+namespace jf {
+// Convert the original curled-hand listening pose to contact on the
+// underside of the jaw. Its original wrist target was fitted to a puppet
+// with a longer muzzle. Read curl in hand space before any projection.
+inline void listen(Action& a){
+    auto& f=a.actor[FELIX];
+    if(!f.visible||f.bone[HIPS].o.y>549)return;
+    Gesture hand(f,1);
+    if(hand.wrist.z.y<.07f)return;
+    float curl=0;
+    for(int k=0;k<4;k++){
+        auto& d=hand.finger[k];
+        curl+=.25f*dot(d[3].xyz-d[0].xyz,hand.wrist.z);
+    }
+    float raise=hand.wrist.o.y-f.bone[UPPER_R].o.y;
+    float w=ss(52,-25.86f,curl)*ss(-139,-7,raise)*ss(.07f,.76f,hand.wrist.z.y);
+    if(w<=.0001f)return;
+    auto h=f.skull(FELIX);
+    Frame head=f.bone[HEAD],body=f.bone[CHEST];
+    // The first two knuckles take the weight at slightly different
+    // heights as he rolls his head. Let his elbow swing out to the side.
+    float drift=sinf(a.time*1.81f)*.65f+.35f*sinf(a.time*3.6f);
+    V to=h.at({-16.5f+2.58f*drift,-111.f-10.56f*f.e.jaw,73.9f+1.41f*drift});
+    Frame base=Frame::look({},head.dir({.183f,1,-.606f+.071f*drift}),head.z-head.x*.215f);
+    base.o=to-base.dir({15,-9,79});
+    base.o+=body.z*(48*sinf(w*pi));
+    hand.solve(base,w,body.dir({-.28f,-1,.85f}));
+    hand.shape(4,w,{25,-6,11},{40,-21,36},{41,-43,54},{19,-47,59});
+}
+
+// Keep the upper and lower arm close to the bind lengths as hands are
+// redirected. When a prop is just beyond reach the clavicle follows it,
+// then the elbow bends in the plane of the character's original stroke.
+inline void elbowArc(Pose& p,int i,float scale){
+    auto W=i?WRIST_R:WRIST_L;
+    auto& root=p.bone[W-2].o;
+    auto& elbow=p.bone[W-1].o;
+    auto& w=p.bone[W].o;
+    float arm=187*scale;
+    float upper=len(root-elbow),lower=len(w-elbow);
+    float error=std::max(fabsf(upper-arm),fabsf(lower-arm));
+    float weight=ss(.018f,.124f,error/arm);
+    if(weight<=0)return;
+    float distance=len(w-root);
+    V line=unit(w-root);
+    float pull=std::max(0.f,distance-arm*2.004f)*.81f;
+    root+=line*std::min(22.f*scale,pull*weight);
+    distance=len(w-root);
+    V center=(w+root)*.5f;
+    V swing=(elbow-center)-line*dot(elbow-center,line);
+    float radius=sqrtf(fmaxf(sq(arm)-.25f*sq(distance),sq(13.5f*scale)));
+    V goal=center+unit(swing,-Y)*radius;
+    elbow=mix(elbow,goal,weight);
+}
+
+// A projected distance solve after blending hand shapes. Bounds allow
+// for pad compression, relaxed fingers and variation among the cast.
+inline void projectHand(Pose& p,int i){
+    auto& f=p.finger[i];
+    Frame w=p.bone[i?WRIST_R:WRIST_L];
+    float size=f[1][0].w/8.61f;
+    constexpr float bone[][3]={{31,20,16},{33,22,17},{31,20,16},{25,16,14},{27,25,21}};
+    auto bound=[](Q& a,Q& b,float lo,float hi,float part,V axis){
+        V d=b.xyz-a.xyz;
+        float l2=dot(d,d);
+        if(l2>=lo*lo&&l2<=hi*hi)return;
+        float l=sqrtf(l2);
+        V adjust=(l>.01f?d/l:axis)*(std::clamp(l,lo,hi)-l);
+        a.xyz-=adjust*part;
+        b.xyz+=adjust*(1-part);
+    };
+    for(int k=0;k<5;k++){
+        for(int j=2;j>=0;j--){
+            float l=bone[k][j]*size;
+            bound(f[k][j],f[k][j+1],.899f*l,1.121f*l,j==0?.079f:j==1?.36f:.57f,w.z);
+        }
+        for(int j=0;j<3;j++){
+            float l=bone[k][j]*size;
+            bound(f[k][j],f[k][j+1],.895f*l,1.125f*l,j==0?.091f:.316f,w.z);
+        }
+        if(k>0&&k<4)for(int j=0;j<4;j++){
+            Q& a=f[k-1][j];Q& b=f[k][j];
+            float l=(a.w+b.w)*.915f;
+            bound(a,b,l,1000,.5f,w.x*(i?-1.f:1.f));
+        }
+    }
+}
+inline void wristArc(Pose& p,int i){
+    Gesture hand(p,i);
+    V middle=(hand.finger[1][0].xyz+hand.finger[2][0].xyz)*.5f;
+    V fore=unit(hand.wrist.o-hand.elbow.o);
+    V palm=unit(middle-hand.wrist.o);
+    float bend=dot(palm,fore);
+    if(bend>=.373f)return;
+    float angle=acosf(std::clamp(bend,-1.f,1.f));
+    float adjust=(angle-1.137f)*ss(.373f,-.133f,bend);
+    V axis=unit(cross(palm,fore),hand.wrist.x);
+    auto rotate=[&](V v){return rot(v,axis,adjust);};
+    // Pivot at the first row of knuckles. Much of the hand remains
+    // against the object while the forearm rolls back toward neutral.
+    V pivot=mix(hand.wrist.o,middle,.646f);
+    auto old=hand.wrist;
+    Frame goal{pivot+rotate(old.o-pivot),rotate(old.x),rotate(old.y),rotate(old.z)};
+    hand.move(goal,.13f);
+}
+// A velocity-dependent temporal kernel for the broadest arm swings.
+// Look ahead and behind a few frames so an accent has an anticipation
+// and a follow-through. In particular, keep the arm swinging while
+// someone crosses the room, rather than changing direction on one frame.
+struct Swing {
+    float mixIn[4][2]{};
+};
+inline vector<Swing> swingTimes(const vector<Action>& frames){
+    int size=int(frames.size());
+    vector<Swing> amount(size);
+    for(int n=1;n<size;n++){
+        auto& left=frames[n-1];auto& right=frames[n];
+        for(int j=0;j<4;j++)if(left.actor[j].visible&&right.actor[j].visible)
+        for(int i=0;i<2;i++){
+            auto& a=left.actor[j];auto& b=right.actor[j];
+            auto joint=i?WRIST_R:WRIST_L;
+            float speed=len(b.bone[joint].o-a.bone[joint].o);
+            for(int k=0;k<5;k++)speed=std::max(speed,len(b.finger[i][k][3].xyz-a.finger[i][k][3].xyz));
+            float v=ss(46,122,speed);
+            if(v==0)continue;
+            for(int k=std::max(0,n-12);k<std::min(size,n+12);k++){
+                float f=ss(12,4,fabsf(k-n+.5f));
+                float& m=amount[k].mixIn[j][i];
+                m=std::max(m,v*f);
+            }
+        }
+    }
+    return amount;
+}
+// The original switch cue starts on the click. Anticipate it with a
+// curved reach, leading with the elbow and unrolling the index last.
+inline void reachSwitch(Take& take){
+    if(take.id!="10"&&take.id!="13")return;
+    bool off=take.id=="10";
+    float click=off?44.75f:4.12f;
+    float up=-.573f,down=off?.454f:.682f;
+    auto from=take.sec(click+up).actor[JUNE];
+    auto pressing=take.sec(click).actor[JUNE];
+    auto retreat=take.sec(click+down).actor[JUNE];
+    for(auto& a:take.frames){
+        float u=a.time-click;
+        if(u<up||u>down)continue;
+        const Pose& start=u<0?from:retreat;
+        float t=u<0?ss(up,-.06f,u):ss(down,off?.068f:.161f,u);
+        float bend=t*(1-t)*4;
+        Gesture hand(a.actor[JUNE],1);
+        Frame rest=start.bone[WRIST_R],end=pressing.bone[WRIST_R];
+        auto qa=simd_quaternion(simd_matrix(rest.x,rest.y,rest.z));
+        auto qb=simd_quaternion(simd_matrix(end.x,end.y,end.z));
+        auto q=simd_slerp(qa,qb,t);
+        V arc=u<0?V{-42,61,-33}:V{-14,38,47};
+        hand.wrist=Frame{mix(rest.o,end.o,t)+arc*bend,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+        float lead=t+bend*(u<0?.082f:-.032f);
+        hand.elbow.o=mix(start.bone[ELBOW_R].o,pressing.bone[ELBOW_R].o,lead);
+        for(int k=0;k<5;k++)for(int i=0;i<4;i++){
+            V r=rest.local(start.finger[1][k][i].xyz);
+            V p=end.local(pressing.finger[1][k][i].xyz);
+            hand.finger[k][i].xyz=hand.wrist.at(mix(r,p,k==0?ss(.183f,.957f,t):t));
+        }
+    }
+}
+inline void rocker(Action& a,bool off){
+    float u=a.time-(off?44.75f:4.12f);
+    if(fabsf(u)>.39f)return;
+    Gesture hand(a.actor[JUNE],1);
+    auto& digit=hand.finger[0];
+    float touch=off?bump(-.177f,-.05f,.075f,.171f,u):bump(-.181f,-.045f,.143f,.237f,u);
+    float y=off?-14.f:14.f;
+    float x=-2072+6.1f+y*.224f*(1-2*a.lamp);
+    V p={x+digit[3].w-.64f,1110+y,-119};
+    V delta=(p-digit[3].xyz)*touch;
+    V move=delta*ss(1,43,len(delta))*.82f;
+    hand.shift(move,.4f);
+    for(int n=0;n<4;n++)digit[n].xyz+=(delta-move)*(.157f+.843f*n/3.f);
+}
+inline void settleHands(Action& a){
+    for(int j=0;j<4;j++){
+        auto& p=a.actor[j];if(!p.visible)continue;
+        float scale=j==ADA?.68f:j==OKAFOR?1.02f:j==JUNE?1:1.06f;
+        for(int i=0;i<2;i++){
+            elbowArc(p,i,scale);
+            wristArc(p,i);
+            elbowArc(p,i,scale);
+        }
+    }
+    for(int it=0;it<7;it++){
+        for(auto& p:a.actor)if(p.visible)for(int i=0;i<2;i++)projectHand(p,i);
+        contact(a);
+    }
+}
+} // namespace jf

@@ -197,15 +197,17 @@ inline void contact(Action& a){
             float x=fabsf(p.x)-489,z=fabsf(p.z)-329;
             float d=std::min(std::max(x,z),0.f)+hypotf(fmaxf(0,x),fmaxf(0,z))-61;
             if(d<q.w){
-                float edge=8+q.w;
-                float h=622+root(sq(edge)-sq(fmaxf(d+8,0.f)));
-                float up=fmaxf(0,h-p.y),out=q.w-d;
+                // Distance to the bullnose edge in a vertical section.
+                // Stay on the outside of the fillet instead of switching
+                // abruptly from a vertical push to a horizontal one.
                 V n=unit(V{copysignf(fmaxf(0,x),p.x),0,copysignf(fmaxf(0,z),p.z)},X);
-                if(up>0){
-                    float side=ss(-5,5,up-out);
-                    p+=n*side*out*ss(563,577,p.y);
-                    p.y+=up*ss(0,1,out)*ss(564,596,p.y)*(1-side);
-                }
+                float vertical=p.y-622,radial=d+8;
+                float top=vertical>0?vertical:0,side=radial>0?radial:0;
+                float r=hypotf(top,side);
+                float gap=std::min(0.f,std::max(radial,vertical))+r-8;
+                V normal=r>.0001f?(n*side+Y*top)/r:mix(n,Y,ss(-1,1,vertical-radial));
+                float push=fmaxf(0.f,q.w-gap);
+                if(push>0)p+=normal*push*ss(563,585,p.y);
             }
         }
         for(auto item:{TUMBLER,MUG,MUG2,CARTON}){
@@ -219,7 +221,11 @@ inline void contact(Action& a){
             float d=fmaxf(-v.y,v.y-height);
             if(distance>radius+q.w)continue;
             float side=radius+q.w-distance,cap=q.w-d;
-            float up=ss(-5,5,side-cap);
+            // The space between a cup and its supporting surface is
+            // closed. A finger approaching a cup on the table must go
+            // round it, even below the midpoint of the lowest knuckle.
+            float under=ss(635,662,cup.model.o.y);
+            float up=ss(-5,5,side-cap)*(v.y<height*.5f?under:1);
             V fix=unit(V{v.x,0,v.z},X)*side*sat(2-2*up)+Y*(v.y<height*.5f?-1:1)*cap*sat(2*up);
             p+=cup.model.dir(fix)*ss(0,.38f,fminf(side,cap));
         }

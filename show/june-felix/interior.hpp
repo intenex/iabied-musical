@@ -338,7 +338,7 @@ struct Interior : Craft {
             if(i<10)g.rod(o,o+V{0,145*(sinf((i+1)*.65f)-sinf(i*.65f)),-211},2,carbon,6);
         }
         box({-631,1110,12},{92,148,17},7,putty);
-        box({-631,1110,25},{38,61,12},4,white);
+        box({-631,1110,21},{43,66,5},1,iron);
         for(float h:{1056.f,1165.f})stud({-631,h,20},3,3,iron);
         // Sideboard and the kettle's neighbouring jars.
         {
@@ -413,6 +413,11 @@ struct Interior : Craft {
     }
     void openings(const Action& a){
         door(a.door);freezer(a.freezer);casement(a.window);
+        {
+            Scope switchPlate(g,Frame{{-2072,1110,-119}}.turn(Y,pi*.5f).turn(X,.224f*(1-2*a.lamp)));
+            box({},{38,61,12},4,white);
+            box({0,22,6.4f},{14,2,1},0,sage);
+        }
         Scope entry(g,Frame{{2300,0,-700}}.turn(Y,-pi*.5f));
         Dressing(g).dial({1123,2089,0},a.clock);
     }

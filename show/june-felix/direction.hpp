@@ -6,6 +6,7 @@
 #include "dessert.hpp"
 #include "quiz.hpp"
 #include "letter.hpp"
+#include "settle.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -330,14 +331,6 @@ inline void beat(Action& a,const string& id){
             aim(JUNE,V{-2069,1110,-119},0,0,0,.93f*bump(-1.91f,-1.25f,.034f,.35f,u));
             j.e.blink=std::max(j.e.blink,bump(.09f,.167f,.211f,.306f,u));
         }
-        // Flex the last joint against the rocker. It has a shallow throw.
-        if(fabsf(u)<.47f){
-            float touch=off?bump(-.202f,-.102f,.143f,.216f,u):bump(-.169f,-.076f,.284f,.362f,u);
-            auto& tip=j.finger[1][0];
-            V p=V{-2066.4f+tip[3].w,off?1096.f:1124.f,-119};
-            V delta=(p-tip[3].xyz)*touch;
-            for(int n=0;n<4;n++)tip[n].xyz+=delta*(.031f+.969f*n/3.f);
-        }
     }
     if(id=="14"){
         float leave=ss(14.28f,13.26f,t);
@@ -559,17 +552,20 @@ inline void followThrough(Take& take,int actor){
 }
 inline void rehearse(Take& take){
     for(auto& a:take.frames)beat(a,take.id);
+    reachSwitch(take);
     // Convolve joints and their props in the same frame of reference.
     // The head has a little more inertia. Eye and lip controls are already
     // temporally resolved and do not pass through this low-pass filter.
     auto raw=take.frames;
+    auto pace=swingTimes(raw);
     int n=int(raw.size());
     for(int i=0;i<n;i++){
         Action& frame=take.frames[i];
         auto sample=[&](int k)->const Action&{return raw[std::clamp(i+k,0,n-1)];};
         auto smoothBasis=[&](auto read,float inv){
             V p{},d{},up{};float w=0;
-            for(int k=-6;k<=6;k++){
+            int radius=inv>.49f?5:inv>.32f?7:10;
+            for(int k=-radius;k<=radius;k++){
                 float f=bell(k*inv);
                 auto b=read(sample(k));
                 w+=f;p+=b.o*f;d+=b.z*f;up+=b.y*f;
@@ -594,20 +590,40 @@ inline void rehearse(Take& take){
             e.cheek=sat(.72f*e.cheek+.54f*e.smile);
             e.squint*=.79f;
             float jerk=len(src(sample(3)).bone[HEAD].z-src(sample(-3)).bone[HEAD].z);
+            auto& weights=pace[i].mixIn[j];
+            auto rate=[&](int h){return .634f/(1.f+2.79f*weights[h]);};
             for(int b=0;b<JOINTS;b++){
                 float inv=b==HEAD?.47f-.21f*ss(.32f,1.34f,jerk):.634f;
+                if(b==ELBOW_L||b==WRIST_L)inv=rate(0);
+                if(b==ELBOW_R||b==WRIST_R)inv=rate(1);
                 pose.bone[b]=smoothBasis([&](const Action& a){return src(a).bone[b];},inv);
             }
             for(int h=0;h<2;h++)for(int k=0;k<5;k++)for(int l=0;l<4;l++){
                 Q sum{};float w=0;
-                for(int t=-4;t<=4;t++){float f=bell(t*.634f);w+=f;sum+=src(sample(t)).finger[h][k][l]*f;}
+                float inv=rate(h);
+                int radius=inv>.49f?5:inv>.32f?7:10;
+                for(int t=-radius;t<=radius;t++){float f=bell(t*inv);w+=f;sum+=src(sample(t)).finger[h][k][l]*f;}
                 pose.finger[h][k][l]=sum/w;
             }
         }
         for(int j=0;j<COUNT;j++)if(frame.prop[j].visible){
+            // A rapidly moving prop takes the same kernel as the hand
+            // carrying it. Leave items on the table and the static set
+            // on their ordinary shutter times.
+            float inv=.634f;
+            if(len(sample(-1).prop[j].model.o-sample(1).prop[j].model.o)>8){
+                float nearest=j==BOX?438:261;
+                for(int k=0;k<2;k++)if(frame.actor[k].visible)for(int hand=0;hand<2;hand++){
+                    float d=len(raw[i].actor[k].bone[hand?WRIST_R:WRIST_L].o-frame.prop[j].model.o);
+                    if(d<nearest){
+                        nearest=d;
+                        inv=.634f/(1.f+2.79f*pace[i].mixIn[k][hand]);
+                    }
+                }
+            }
             frame.prop[j].model=smoothBasis([&](const Action& a){
                 return a.prop[j].visible?a.prop[j].model:raw[i].prop[j].model;
-            },.634f);
+            },inv);
         }
     }
     for(int role=0;role<4;role++){
@@ -616,7 +632,9 @@ inline void rehearse(Take& take){
     for(Role r:{JUNE,FELIX,OKAFOR,ADA})sight(take,r);
     Spring ripple;
     for(auto& a:take.frames){
-        contact(a);
+        if(take.id=="10"||take.id=="13")rocker(a,take.id=="10");
+        listen(a);
+        settleHands(a);
         if(a.prop[TUMBLER].visible){
             // The glass remains upright. The free surface and floating
             // solid can coast independently after the hand has stopped.
