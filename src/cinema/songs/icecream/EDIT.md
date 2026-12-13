@@ -723,3 +723,6 @@ The next shot, CHERRY (41.08-42.06), looks at the same case wider: its shelves b
 
 ## Copy style (sweep 10 round 9)
 On-screen words use curly apostrophes and quotes (’ “ ”) throughout, and TASTE BUDS as two words. The Japanese and Chinese tables (`public/i18n/films/{ja,zh-Hans}/ice-cream.json`) are keyed by the English string, so a change to a `copy.ts` string renames its key there in the same commit. Kept straight on purpose: the aside's Python lines (`return "CHEATING"`) and the glitch tokens (`" SolidGoldMagikarp"`), which are code as the model saw it.
+
+## The cut into the showroom's shot I, 9:16 (69.30; sweep 10 round 9)
+9:16's shot I opens further up its rise than 16:9 (`I_STEP.floorP` 0.85 against `floor` 0.55, in `sections/v2.ts`): the glow's light and colour and the exposure start nearer where they end, so the cut in from the bright stork door drops the frame by 85 of 255, not 92; the pool's size still grows from small (a big pool shows its round edge in the tall frame), and the cut out at 70.37 is unchanged. `&istepp=0` shows the before; look-dev `&istepp=0.8`.

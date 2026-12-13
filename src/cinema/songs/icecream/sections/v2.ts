@@ -122,7 +122,11 @@ const I_RISE = { on: CUT_Q !== '0', from: 0.2, past: 0.12, halo: 3.4, grow: 3.6,
  *  glow's light and colour, the exposure, and in 16:9 its size) and rises from there to where it ended before, so the cut in is smaller and the cut out
  *  is unchanged. Look-dev: `&istep=0.6`. */
 const ISTEP_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('istep');
-const I_STEP = { floor: ISTEP_Q === '0' ? 0 : ISTEP_Q && ISTEP_Q !== '1' ? Number(ISTEP_Q) : 0.55 };
+/** 9:16 opens further up (`floorP`; sweep 10 round 9): its cut in was still the harder of the two (-92 of 255 against
+ *  16:9's -76; at 0.85 it is -85, frame means 144 -> 59 of 255, the rise still ends where it did). `&istepp=0` shows the before (9:16 opens at `floor` too); look-dev `&istepp=0.8`. */
+const ISTEPP_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('istepp');
+const I_STEP_FLOOR = ISTEP_Q === '0' ? 0 : ISTEP_Q && ISTEP_Q !== '1' ? Number(ISTEP_Q) : 0.55;
+const I_STEP = { floor: I_STEP_FLOOR, floorP: ISTEP_Q === '0' || ISTEPP_Q === '0' ? I_STEP_FLOOR : ISTEPP_Q && ISTEPP_Q !== '1' ? Number(ISTEPP_Q) : 0.85 };
 /** the halo card at rest (v2-set.ts) */
 const HALO_REST = { color: '#FF7FB8', w: 9, h: 7 };
 if (CUT_Q && CUT_Q !== '0' && CUT_Q !== '1')
@@ -1085,7 +1089,7 @@ const section: CinemaSection = {
     const rise0 = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
     // I_STEP lifts the glow's light, colour and the exposure from the shot's first frame; in 9:16 its size keeps the
     // old rise (a larger pool from the start shows its round edge in the tall frame; in 16:9 it reads as a back wall)
-    const rise = I_RISE.on && s === 'I' ? lerp(I_STEP.floor, 1, rise0) : 0;
+    const rise = I_RISE.on && s === 'I' ? lerp(cin.portrait ? I_STEP.floorP : I_STEP.floor, 1, rise0) : 0;
     const riseSize = cin.portrait ? rise0 : rise;
     const haloU = (W.room.halo.material as THREE.ShaderMaterial).uniforms;
     haloU.uAmt.value *= lerp(1, I_RISE.halo, rise);
