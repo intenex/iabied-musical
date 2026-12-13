@@ -59,7 +59,8 @@ export interface PanelSet {
  */
 export const FOOTER = { size: 1.0, lit: 0xece6d8, litAfter: 0.0, litOver: 0.25 };
 
-export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
+/** `rowTrack`: the rows' letter spacing (em; 0 is the font's own) */
+export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62, rowTrack = 0): PanelSet {
   const group = new THREE.Group();
   const k = ts / 0.165;
   const glass = new THREE.Mesh(
@@ -97,7 +98,7 @@ export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
     const y = h / 2 - 1.05 * k - i * gap;
     const n = text3d(String(i + 1).padStart(2, '0'), { font: 'mono', size: 0.13 * k, color: new THREE.Color(0.45, 0.5, 0.58), anchorX: 'left', anchorY: 'middle' });
     n.position.set(-w / 2 + 0.32 * k, y, 0.01);
-    const t = text3d(r, { font: 'mono', size: ts, color: bone, anchorX: 'left', anchorY: 'middle' });
+    const t = text3d(r, { font: 'mono', size: ts, color: bone, anchorX: 'left', anchorY: 'middle', ...(rowTrack ? { letterSpacing: rowTrack } : {}) });
     t.position.set(-w / 2 + 0.8 * k, y, 0.01);
     const b = new THREE.Mesh(new THREE.PlaneGeometry(0.3 * k, 0.3 * k), boxMat());
     b.position.set(w / 2 - 0.55 * k, y, 0.012);
