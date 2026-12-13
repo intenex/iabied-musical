@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On, r8On, r9On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r8On, r9On, LENS, lensPlanes } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
@@ -217,6 +217,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.far); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const S = ST.get(ctx)!;
     const { T, forge, hits } = S;
     const cin = ctx.cin;

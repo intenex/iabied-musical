@@ -6,7 +6,7 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On, r9On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r9On, LENS, lensPlanes } from '../look.ts';
 import { PS } from '../palette.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -342,6 +342,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const { cin } = ctx;
     const t = sub.t;
     const T = S.T;

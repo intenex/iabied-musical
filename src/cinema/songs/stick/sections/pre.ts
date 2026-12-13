@@ -5,7 +5,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
-import { VOICES, layFilmLook, r3On, r8On, r9On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r8On, r9On, LENS, lensPlanes } from '../look.ts';
 import { PS } from '../palette.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -388,6 +388,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const { cin } = ctx;
     const t = sub.t;
     const T = S.T;

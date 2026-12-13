@@ -8,7 +8,7 @@ import { PaperPiece, signalsReady, type Pulse } from '../../../heroes/ps-signals
 import { codexReady, CodexFigure, CodexCard, CODEX, reedCard, rrect, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
-import { VOICES, layFilmLook, r3On, r9On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r9On, LENS, lensPlanes } from '../look.ts';
 import { BR1 } from '../copy.ts';
 import { br1Times, findLine, BR1_LINES, norm, type Br1Times } from './br1-time.ts';
 import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
@@ -382,6 +382,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
