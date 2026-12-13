@@ -31,8 +31,11 @@ inline void eyeRub(Action& a,bool left=false){
     if(left){
         dot.x+=5.5f+12.11f*ss(1.28f,1.636f,t);
         dot.y+=6.1f-5.81f*ss(1.073f,1.458f,t);
+    }else{
+        dot.x-=19.1f+5.61f*ss(1.32f,1.589f,t);
+        dot.y+=14.34f-3.86f*ss(1.18f,1.45f,t);
     }
-    dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+8.69f;
+    dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+(left?7.83f:18.44f+2.43f*stroke);
     Frame pad=face.offset(dot);
     // Mirror targets but keep the wrist frame right-handed. Contact
     // slides outward and clears the cheek before the hand drops.

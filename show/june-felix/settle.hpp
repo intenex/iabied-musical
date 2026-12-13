@@ -1,16 +1,17 @@
 #pragma once
 #include "gesture.hpp"
 #include "grip.hpp"
+#include "hands.hpp"
 
 namespace jf {
 // Convert the original curled-hand listening pose to contact on the
 // underside of the jaw. Its original wrist target was fitted to a puppet
 // with a longer muzzle. Read curl in hand space before any projection.
-inline void listen(Action& a){
+inline float listen(Action& a){
     auto& f=a.actor[FELIX];
-    if(!f.visible||f.bone[HIPS].o.y>549)return;
+    if(!f.visible||f.bone[HIPS].o.y>549)return 0;
     Gesture hand(f,1);
-    if(hand.wrist.z.y<.07f)return;
+    if(hand.wrist.z.y<.07f)return 0;
     float curl=0;
     for(int k=0;k<4;k++){
         auto& d=hand.finger[k];
@@ -18,7 +19,7 @@ inline void listen(Action& a){
     }
     float raise=hand.wrist.o.y-f.bone[UPPER_R].o.y;
     float w=ss(52,-25.86f,curl)*ss(-139,-7,raise)*ss(.07f,.76f,hand.wrist.z.y);
-    if(w<=.0001f)return;
+    if(w<=.0001f)return 0;
     auto h=f.skull(FELIX);
     Frame head=f.bone[HEAD],body=f.bone[CHEST];
     // The first two knuckles take the weight at slightly different
@@ -27,9 +28,14 @@ inline void listen(Action& a){
     V to=h.at({-16.5f+2.58f*drift,-111.f-10.56f*f.e.jaw,73.9f+1.41f*drift});
     Frame base=Frame::look({},head.dir({.183f,1,-.606f+.071f*drift}),head.z-head.x*.215f);
     base.o=to-base.dir({15,-9,79});
-    base.o+=body.z*(48*sinf(w*pi));
+    // The fist flattens as he sets it down and curls as he transfers
+    // weight to the knuckles. Follow the actual crest of the bent middle
+    // phalanx, including the few frames when the hand starts to open.
+    float support=std::clamp((raise-37)*.111f,-4.15f,5.44f);
+    base.o+=body.z*(48*sinf(w*pi))+head.y*(support*ss(-52,0,raise));
     hand.solve(base,w,body.dir({-.28f,-1,.85f}));
     hand.shape(4,w,{25,-6,11},{40,-21,36},{41,-43,54},{19,-47,59});
+    return w;
 }
 
 // Keep the upper and lower arm close to the bind lengths as hands are
@@ -55,6 +61,36 @@ inline void elbowArc(Pose& p,int i,float scale){
     float radius=sqrtf(fmaxf(sq(arm)-.25f*sq(distance),sq(13.5f*scale)));
     V goal=center+unit(swing,-Y)*radius;
     elbow=mix(elbow,goal,weight);
+}
+
+// A curled fist has its high point between bones. During the contact
+// portion only, sample the hand surface after the finger solve. Approximate
+// the curved underside of Felix's chin locally, in jaw coordinates. Carry
+// the hand with the chin, allowing a millimetre of soft contact.
+inline void chinSeat(Pose& p,float weight,Mesh& surface){
+    if(weight<=.915f)return;
+    auto head=p.skull(FELIX);
+    Head face(FELIX,p.e);
+    float w=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+    surface.reset();
+    Hand hand(surface,p,face,w,1);
+    hand.sweep();hand.finger(0);hand.finger(1);hand.finger(2);
+    float scale=len(head.z);
+    float closest=20;
+    for(const auto& v:surface.v){
+        auto q=head.local(v.p.xyz)/(scale*scale);
+        float d=q.z-51+3.5f*p.e.jaw;
+        if(fabsf(q.x)>30||d< -19||d>22)continue;
+        float x2=sq(q.x);
+        float z=d+.0064f*x2;
+        float rise=x2*.00774f+z*z*(.00984f+.00039f*fmaxf(0,z-3));
+        closest=fminf(closest,scale*(rise-105.59f-face.jawDrop()-q.y));
+    }
+    float travel=std::clamp(closest+.524f,-4.f,6.f)*ss(.915f,.995f,weight)*ss(14,6,closest);
+    if(fabsf(travel)>.001f){
+        Gesture(p,1).shift(p.bone[HEAD].y*travel);
+        elbowArc(p,1,1.06f);
+    }
 }
 
 // A projected distance solve after blending hand shapes. Bounds allow

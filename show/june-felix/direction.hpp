@@ -118,7 +118,11 @@ inline void beat(Action& a,const string& id){
     messages(a,id,aim);
     dessert(a,id,aim);
     supper(a,id,aim);
-    if(id=="08")upperBody(f,-.84f*bump(28.532f,29.411f,30.904f,31.85f,t));
+    if(id=="08"){
+        upperBody(f,-.84f*bump(28.532f,29.411f,30.904f,31.85f,t));
+        // Leave room for the bridge of the nose on the way down.
+        Gesture(j,0).shift(j.bone[HEAD].z*29*bell((t-25.638f)/.122f));
+    }
     counterpoint(a,id,aim);
     if(id=="09"&&t>26.58f){
         float eyes=bump(27.987f,28.113f,28.634f,28.853f,t);
@@ -832,10 +836,12 @@ inline void rehearse(Take& take){
     for(Role r:{JUNE,FELIX,OKAFOR,ADA})sight(take,r);
     desk(take);
     Spring ripple;
+    Mesh knuckles;
     for(auto& a:take.frames){
         if(take.id=="10"||take.id=="13")rocker(a,take.id=="10");
-        listen(a);
+        float listening=listen(a);
         settleHands(a);
+        chinSeat(a.actor[FELIX],listening,knuckles);
         if(a.prop[TUMBLER].visible){
             // The glass remains upright. The free surface and floating
             // solid can coast independently after the hand has stopped.
