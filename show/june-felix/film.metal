@@ -257,7 +257,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             if(uv.z>1.5&&uv.z<2.5){
                 float stubble=max(ss(-57,-78,y-.39*x)*ss(-27,-61,y),ss(50,72,x)*ss(-18,-38,y));
                 float shadow=ss(31,17,x)*fall((y+57.7+2.83*sq(x/22))/5.2);
-                stubble=max(stubble,shadow*.852);
+                stubble=max(stubble,shadow*.913);
+                // Whiskers cluster most densely under the chin and fade
+                // into a few individual hairs over the upper cheek.
+                float jawline=ss(-64,-88,y-.2*x)*ss(64,44,x);
+                stubble*=.958+.214*jawline+.127*shadow;
                 float whisker=noise(float2(2.1*st.x,1.17*(y+.62*x)));
                 stubble+=.223*(whisker-.41)*shadow;
                 stubble*=1-.9*fall(x/20)*fall((y+69)/7);
@@ -864,8 +868,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=sky*fall((d-.77)/.39)*saturate(st.y)*.037;
         c+=float3(.024,.014,.011)*saturate(-st.y)*fall((d-.89)/.079)*lamp;
         c+=float3(.009,.012,.019)*fall((st.y-.368)/.203)*fall((st.x-.06)/.81)*uv.z;
-        float water=ss(.941,.474,abs(uv.w))*ss(.14,-.451,st.y)*fall((uv.z-.548)/.063);
-        c+=float3(.167,.17,.182)*light*water*(.41+.59*fall((uv.w-.24)/.37));
+        float water=ss(.941,.474,abs(uv.w))*ss(.14,-.451,st.y)*fall((uv.z-.548)/.058);
+        c+=float3(.117,.119,.137)*light*water*(.41+.59*fall((uv.w-.24)/.37));
         c+=key*.091*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
     }
     if(m==30){
@@ -877,7 +881,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 environment=(.55+.45*vis)*key+.88*sky+.31*rim;
         c=albedo*(sky+.37*key*shadow+.09*rim);
         float broken=.62+.38*noise(float2(q*12,t*2.3));
-        c+=band*(.039+.104*wind+1.42*peak+.289*spill)*environment*broken;
+        c+=band*(.032+.116*wind+1.26*peak+.241*spill)*environment*broken;
         c+=wind*(.38*min(spec,1.4f)+.109*sky+.067*fromScreen);
     }
     // Interior surfaces see the lips and tongue first. Attenuate the
