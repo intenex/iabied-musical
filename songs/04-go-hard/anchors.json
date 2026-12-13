@@ -119,6 +119,24 @@
    "why": "'it' sat in the silence (81.84); the voice comes back at 82.12, 0.15 s before 'went' as in the other two choruses"
   },
   {
+   "section": "v2",
+   "text": "That's the site where AI builders share their files, the place",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    88.72,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "round 9: the line was sung but missing from the score; its words were placed by MMS_FA forced alignment of the known text on the vocal stem (CPU, 84.6-94.2 s window, which reproduced the neighbouring lines' timing.json starts within 0.04 s) and checked against vocal-band RMS and spectral-flux onsets. CTC put 'AI' at 88.92 for 80 ms (p 0.43); the stem has a flux onset at 88.73 after 'where' (88.54) and the transcript has 88.69 (+0.08 bias), so 'AI' starts 88.72"
+  },
+  {
    "section": "break",
    "text": "External infrastructure exploit is outside intended scope.",
    "words": [

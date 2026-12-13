@@ -124,8 +124,10 @@ export const V2 = {
   facade: {
     /** carved on the frieze (SETUP) */
     name: 'HUGGING FACE',
-    /** the plaque by the steps (SETUP) · src: storyboard VERSE 2 */
-    plaque: ['HUGGING FACE', 'the site where AI builders share their files'],
+    /** the plaque by the steps (SETUP) · src: storyboard VERSE 2. The banner's line says what the site is in a few plain
+     *  words and does not echo the lyric: the next sung line is "That's the site where AI builders share their files"
+     *  (round 9; it was a near-copy of that line, written when the line was thought unsung) */
+    plaque: ['HUGGING FACE', 'a library for AI'],
     /** the glowing book in the window (SETUP) · MIRRORS THE LYRIC */
     book: ['ANSWER', 'KEY?'],
     /** HUD counter as the swarm moves round the side (87.8–90.6) · src: METR (about 700 of the ~1,200 agents actively attacked HF) */

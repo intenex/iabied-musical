@@ -191,8 +191,16 @@ const MAP_PUSH_STOP = 0.65;
 /** (r3, mv-cam-d) the racks shot (0.5 s, "machines"): how much of its dolly toward the row it makes, at rest on the
  *  cut to the board. It ran 0.2 s past the cut, so it was cut at 18 / 29 px a frame (16:9 / 9:16) */
 const RACKS_TRAVEL = 0.4;
+/** The alley's own sung line (round 9: "That's the site where AI builders share their files, the place", 87.8-90.6,
+ *  was sung but missing from the score, so the alley had no read-along). With it: the line keeps the facade's ground
+ *  through the cut to the alley (the swarm streams across the line's foot from about 90.2), and the attackers' counter
+ *  sits higher, clear of the line and of its rise as "Uploaded..." comes in. `&ghsite=0` = before (no ground in the
+ *  alley, the counter where it was) */
+const SITE_LINE = !/[?&]ghsite=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
 /** 9:16: the attackers' counter's baseline this far up from the frame's foot (design px), above the read-along */
-const ATTACKERS_UP_P = 620;
+const ATTACKERS_UP_P = SITE_LINE ? 720 : 620;
+/** 16:9: the same (it was 230, level with the alley's line) */
+const ATTACKERS_UP_L = SITE_LINE ? 380 : 230;
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -1274,7 +1282,8 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   c.fillRect(0, 0, cin.W, band);
   // the read-along over the map's pale paper (sweep 8: the unsung words read grey on tan, 2:1)
   if (shot === 'map') lyricBand(c, cin.W, cin.H, P, P ? MAP_LYRIC_BAND : MAP_LYRIC_BAND_L);
-  const alley = shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT;
+  // the facade's ground ended at the cut to the alley while the alley had no line; with its own line it stays (SITE_LINE)
+  const alley = !SITE_LINE && shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT;
   if (P && !alley) lyricGround(c, cin.W, cin.H, GROUND_P[shot]);
   const groundL = !P && GROUND_L_ON && !alley ? GROUND_L[shot] : undefined;
   if (groundL) {
@@ -1341,7 +1350,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       const x = P ? M : M;
       // 9:16 sits above the read-along's band (at H - 380 it faded in under the last of "…sitting on Hugging Face",
       // the two overlapping, 87.9-88.4)
-      const y = cin.H - (P ? ATTACKERS_UP_P : 230);
+      const y = cin.H - (P ? ATTACKERS_UP_P : ATTACKERS_UP_L);
       c.save();
       c.globalAlpha = ca;
       mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
