@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -40,7 +41,19 @@ const N1_A = { x: -0.4, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
 const N1_B = { x: -3.0, y: -3.0, w: 19, wP: 12.5, tilt: 0.52, lift: 2.0 };
 const N1_BP = { ...N1_B, x: 0.6, wP: 14.5 };
 const N1_C = { x: 1.0, y: -2.6, w: 22, wP: 14, tilt: 0.42, lift: 1.2 };
-const N1_CP = { ...N1_C, y: -3.8 };
+const N1_CP_OLD = { ...N1_C, y: -3.8 };
+/**
+ * (sweep 10 round 10, critic 10 X) 9:16 THE KING'S RULE note, "The King's rule: one fails, the whole town dies.", the
+ * song's premise, stands whole and uncovered before the cut to the dial: the second line's banner rides over the
+ * woodcut's hatched ground above PLATE XIX (`bandP`, of the frame's height; it lay at the frame's foot, 0.95, on the
+ * note's second row, "town dies.", until the cut); the pen writes from `from` to `to` s around the 2nd "Death" (it
+ * wrote from -0.2 to +1.4 and finished at the cut); the shot aims `cpY` (page cm) so both rows sit higher in the frame.
+ * The first line is gone `gone` s after its last word (the kit's `goneBy`), and the banner's place switches then, so
+ * the fading first line never jumps to the new place. 16:9 unchanged. `&kingrule=0`: as before
+ */
+const KING_RULE = { bandP: 0.77, from: -1.3, to: -0.5, cpY: -4.6, gone: 0.35 };
+const KING_RULE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('kingrule') !== '0';
+const N1_CP = KING_RULE_ON ? { ...N1_C, y: KING_RULE.cpY } : N1_CP_OLD;
 /** N2: the dial and the slip on the left page */
 const N2 = { x: (DANCE2_LEFT.dial[0] + DANCE2_LEFT.protons[0]) / 2 - 0.6, y: DANCE2_LEFT.dial[1] - 1.2, w: 27, wP: 17.5, tilt: 0.4 };
 const N2P = { x: 2.2, y: DANCE2_LEFT.dial[1] - 3.0 };
@@ -82,6 +95,7 @@ interface St {
   n2: number;
   n3: number;
   start: number;
+  line2: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -102,14 +116,14 @@ const section: CinemaSection = {
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     road.city.foldAt(turn);
     // (sweep 8) 9:16 in two lines inside the frame: in one it was cut by the frame on both sides ("King's rule: one fails, the whole tow", 115-117); N1_CP aims lower so both lines show
-    d.right.note(DEATH2.noteTown, ctx.cin.portrait ? { x: -5.5, y: -13.2, w: 13.0, h: 1.7 } : { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: ctx.cin.portrait ? 0.54 : 0.6, lines: ctx.cin.portrait ? 2 : 1, align: 'center' });
+    d.right.note(DEATH2.noteTown, ctx.cin.portrait ? { x: -5.5, y: -13.2, w: 13.0, h: 1.7 } : { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, ctx.cin.portrait && KING_RULE_ON ? { t0: T.death2 + KING_RULE.from, t1: T.death2 + KING_RULE.to, size: 0.54, lines: 2, align: 'center' } : { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: ctx.cin.portrait ? 0.54 : 0.6, lines: ctx.cin.portrait ? 2 : 1, align: 'center' });
     // (sweep 8) 9:16 in two lines, inside N2P's frame (one line was cut on both sides, "e moved the dial. Nothing move", 119-120)
     if (!HOPE_NOTE_ON) d.left.note(DEATH2.noteHope, ctx.cin.portrait ? { x: -5.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 15.0, h: 2.4 } : { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: ctx.cin.portrait ? 2 : 1, align: 'center', ink: 'black' });
     else {
       const HL = HOPE_NOTE.L;
       d.left.note(DEATH2.noteHope, ctx.cin.portrait ? { x: -5.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 15.0, h: 2.4 } : { x: HL.x, y: DANCE2_LEFT.dial[1] - 5.6, w: HL.w, h: HL.h }, { t0: T.you + HOPE_NOTE.from, t1: T.only - HOPE_NOTE.to, size: ctx.cin.portrait ? 0.66 : HL.size, lines: 2, align: ctx.cin.portrait ? 'center' : 'left', ink: 'black' });
     }
-    ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN, start: ctx.clock.T(ctx.clock.sec('death2').bar) });
+    ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN, line2: T.death1End + KING_RULE.gone, start: ctx.clock.T(ctx.clock.sec('death2').bar) });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const st = ST.get(ctx)!;
@@ -162,6 +176,12 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...BOOK };
+    if (P && KING_RULE_ON) return { ...lyricsAt(st, P, t), goneBy: st.line2 };
+    return lyricsAt(st, P, t);
+  },
+};
+function lyricsAt(st: St, P: boolean, t: number): LyricLook {
+  {
     // over the night sky; over the facing page's chapter text by the dial (its names are at its top: lyric low
     // under it); beside Death's skull at the end
     if (t >= st.n3) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
@@ -171,7 +191,8 @@ const section: CinemaSection = {
     // (sweep 8) 16:9: over the wide's page heads, above the book (high it was printed over CAP. VII and the plate's title)
     // (sweep 10 round 4) 9:16: at the frame's foot, under the plate (LINE1_P); at 0.16 it lay across the plate's title,
     // THE DAUNCE OF DEATH (110.7-112.7). `&line1=0`: as before
+    if (P && KING_RULE_ON && t >= st.line2) return { ...BOOK, place: KING_RULE.bandP };
     return { ...BOOK, place: P ? (LINE1_OLD ? 0.16 : LINE1_P) : 0.068 };
-  },
-};
+  }
+}
 export default section;

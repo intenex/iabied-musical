@@ -137,6 +137,16 @@ export const ROW_FRAME = { fill: 0.86, drop: 0.11, alone: true };
  */
 export const AL_ROWP = typeof location === 'undefined' || !/[?&]alrowp=0(&|$)/.test(location.search);
 export const ROW_TALL = { alone: true };
+/**
+ * (sweep 10, round 10: critic 10's row 2) F6c IN 9:16 ("Wouldn't wanna sound absurd", the megaphone shot, 192.13-195.67)
+ * WITHOUT THE TODAY GAUGE. The tall frame, tilted up to his face, kept only the top of the footlights' today gauge in
+ * the frame's foot, a dark case and half a dial cut by the edge under the read-along. Fitting it whole would make him
+ * and his barometer small; so in 9:16 that shot does not draw it (`today: false`): him, the barometer that slams FIRE!
+ * and the fire. It is back on the cut to the pull back (F7). 16:9 is untouched. `?altodayp=0` (or `--q '&altodayp=0'`)
+ * = the 9:16 shot before, the gauge's top at the foot.
+ */
+export const AL_TODAYP = typeof location === 'undefined' || !/[?&]altodayp=0(&|$)/.test(location.search);
+export const PARLOUR_TALL = { today: false };
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
 /** O5: the end card's framing starts this much wider (fraction of the distance) and eases in as the playbill pastes */
 export const END_PULL = 0.06;

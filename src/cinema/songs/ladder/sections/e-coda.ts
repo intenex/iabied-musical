@@ -27,6 +27,16 @@ import { folkMats, rbox } from './e-folk.ts';
  *  `joint` m of mortar between them, set back `mortar` m from their faces, `bevel` their arrised edges (they catch
  *  the lantern) */
 const JAMB = { course: 0.31, wide: 0.32, narrow: 0.24, joint: 0.008, bevel: 0.008, mortar: 0.018 };
+/** FOOT_LAMP_P (round 10, critic 10 row 1): 9:16 only, the hold on the 2F pair (C.f2 to the cut to the door,
+ *  200.3-202.5): the door's wall lantern and fanlight sat lit at the frame's foot edge, brighter than the peopled rooms.
+ *  There they burn at `level` (the lantern's box, its fanlight, its point light and its pool on the wall); the rooms and
+ *  the NOTICE plate's own lamp are untouched, and from the cut to the door on they are as before. outro.ts passes it as
+ *  `lantern`. `?footlamp=0` = main's lamp */
+export const FOOT_LAMP_P = (() => {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return { on: !(sp && sp.get('footlamp') === '0'), level: 0.25 };
+})();
+
 export const DOOR = {
   /** the door's centre x on the hero block's ground floor (street coords) */
   x: 0,
@@ -78,6 +88,7 @@ export class Coda {
   private doorLamp!: THREE.PointLight;
   private lanternLevel = 1;
   private doorGlow!: THREE.MeshStandardMaterial;
+  private lanternBox!: THREE.MeshStandardMaterial;
   readonly plateAt = new THREE.Vector3(DOOR.plate.x, DOOR.plate.y, 0.03);
 
   private constructor(private cin: { envMap: THREE.Texture }) {
@@ -140,7 +151,8 @@ export class Coda {
     lantern.position.set(x, 0.3 + h + 0.95, 0.25);
     g.add(lantern);
     const brass = M('#3A3A34', { rough: 0.4 });
-    const box = new THREE.Mesh(rbox(0.22, 0.3, 0.22, 0.01), new THREE.MeshStandardMaterial({ color: '#000', emissive: new THREE.Color(LD.lamplight), emissiveIntensity: 2.2 }));
+    this.lanternBox = new THREE.MeshStandardMaterial({ color: '#000', emissive: new THREE.Color(LD.lamplight), emissiveIntensity: 2.2 });
+    const box = new THREE.Mesh(rbox(0.22, 0.3, 0.22, 0.01), this.lanternBox);
     lantern.add(box);
     const capM = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.12, 4), brass);
     capM.position.y = 0.21;
@@ -204,14 +216,17 @@ export class Coda {
     g.add(this.rider.group);
   }
 
-  update(t: number, o: { exposure?: number; lamps?: number; lit?: number } = {}) {
+  update(t: number, o: { exposure?: number; lamps?: number; lit?: number; lantern?: number } = {}) {
     const lv = o.lamps ?? 1;
+    // the door's lantern and fanlight only (FOOT_LAMP_P); 1 = as before
+    const ln = o.lantern ?? 1;
     const NL = this.plate?.lamp ? this.plate.lamp.group.position.clone().add(this.plate.group.position) : null;
-    this.street.update({ t, quiet: true, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar, wet: NOTICE_RAIN.on ? { ...NOTICE_RAIN.wall, box: [DOOR.plate.x, DOOR.plate.w / 2, DOOR.rider.y - DOOR.rider.h / 2, DOOR.plate.y + DOOR.plate.h / 2] } : undefined } : undefined });
+    this.street.update({ t, quiet: true, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv * ln }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar, wet: NOTICE_RAIN.on ? { ...NOTICE_RAIN.wall, box: [DOOR.plate.x, DOOR.plate.w / 2, DOOR.rider.y - DOOR.rider.h / 2, DOOR.plate.y + DOOR.plate.h / 2] } : undefined } : undefined });
     this.rooms.update(t, { lamp: lv });
-    this.doorLamp.intensity = 6 * lv;
-    this.lanternLevel = lv;
-    this.doorGlow.emissiveIntensity = 1.6 * lv;
+    this.doorLamp.intensity = 6 * lv * ln;
+    this.lanternLevel = lv * ln;
+    this.doorGlow.emissiveIntensity = 1.6 * lv * ln;
+    this.lanternBox.emissiveIntensity = 2.2 * ln;
     this.plate?.update(t, { lamp: this.plate.lamp ? lv : 0, level: 1 });
     this.rider?.update(t, { lamp: 0, level: 1 });
   }

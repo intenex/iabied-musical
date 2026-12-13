@@ -64,6 +64,14 @@ const W3_B = { x: 5.4, y: -1.1, w: 14.5, wP: 10.5, tilt: 0.4 };
  *  mid-line */
 const LINE_IN = 0.42;
 /**
+ * (sweep 10 round 10, critic 10 Y) 16:9: the second "There is no winner but Death" rides left of centre (`x`, of the
+ * frame's width) from the first line's end, so Death's skull stays clear while his name is sung (centred, the banner's
+ * right end lay on his face 63.8-64.9). The first line is gone `gone` s after its last word (the kit's `goneBy`) and the
+ * place switches then, so the fading first line never jumps. 9:16 unchanged. `&skull=0`: as before
+ */
+const SKULL = { x: 0.36, gone: 0.35 };
+const SKULL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('skull') !== '0';
+/**
  * the race note under the plate ("It doesn't matter who wins the race. Whoever gets there, everyone dies.") writes from
  * `from` s after the second line's "There" over `dur` s (sweep 9, critic #9: from its "Death" over 2.1 s it was still
  * writing at the cut to the notebook, "Whoever gets the", and its point never printed); it stands whole about 1.2 s
@@ -165,9 +173,11 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // over the woodcut's sky (the procession and the grave are low); over the notebook's chapter text on the left
     // page; beside Death's skull, over the sky on the left, at the end
-    if (t >= st.w3) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
-    if (t >= st.w2) return { ...BOOK, place: P ? 0.84 : 'low' };
-    return { ...BOOK, place: P ? 0.16 : 'high' };
+    const gone = !P && SKULL_ON ? { goneBy: st.T.death1End + SKULL.gone } : {};
+    if (t >= st.w3) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3, ...gone };
+    if (t >= st.w2) return { ...BOOK, place: P ? 0.84 : 'low', ...gone };
+    if (!P && SKULL_ON && t >= st.T.death1End + SKULL.gone) return { ...BOOK, place: 'high', x: SKULL.x, ...gone };
+    return { ...BOOK, place: P ? 0.16 : 'high', ...gone };
   },
 };
 export default section;
