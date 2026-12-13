@@ -22,6 +22,8 @@ CACHE = ROOT / 'out/june-felix'
 AUDIO = ROOT / 'public/show/audio'
 TIMING = ROOT / 'public/show/timing'
 STAGE = CACHE / 'stage'
+STUDIO = CACHE / 'studies'
+CAST = ('June', 'Felix', 'Okafor', 'Ada')
 ORIENTATIONS = ('landscape', 'portrait')
 
 
@@ -69,9 +71,11 @@ def streams(path, count=False):
 
 def verify(path, spec, deep=False):
     streams_out = streams(path, count=deep)
-    if [s['codec_type'] for s in streams_out] != ['video', 'audio']:
-        raise ValueError(f'{path} must have exactly one video and one audio stream')
-    video, audio = streams_out
+    silent = spec.get('silent', False)
+    types = ['video'] if silent else ['video', 'audio']
+    if [s['codec_type'] for s in streams_out] != types:
+        raise ValueError(f'{path} should have streams {types}')
+    video = streams_out[0]
     expect = dict(width=spec['width'], height=spec['height'], pix_fmt='yuv420p',
                   color_space='bt709', color_transfer='bt709', color_primaries='bt709',
                   avg_frame_rate='30/1', codec_name='h264', nb_frames=str(spec['frames']))
@@ -82,8 +86,11 @@ def verify(path, spec, deep=False):
             raise ValueError(f'{path} {k} expected {v}, found {video.get(k)}')
     if abs(float(video['duration']) - spec['frames'] / 30) > .0001:
         raise ValueError(f'{path} frame timing changed')
-    if any(abs(float(s['start_time'])) > .0001 for s in (video, audio)):
+    if any(abs(float(s['start_time'])) > .0001 for s in streams_out):
         raise ValueError(f'{path} unexpected stream offset')
+    if silent:
+        return dict(bytes=path.stat().st_size, mp4_sha256=sha(path), video_seconds=float(video['duration']))
+    audio = streams_out[1]
     for k in ('codec_name', 'channels', 'sample_rate', 'nb_frames'):
         if spec['source'][k] != audio.get(k):
             raise ValueError(f'{path} audio stream differs at {k}')
@@ -123,19 +130,26 @@ def production(name, common):
 def encode(name, spec, temp, log):
     w, h = spec['width'], spec['height']
     env = dict(os.environ, JF_GI=str(spec['rays']), JF_PASS='0', JF_SHUTTER='.42')
-    args = [STAGE, str(w), str(h), str(spec['samples']), 'scene', name[5:], '0', str(spec['frames'])]
+    uhd = max(w, h) > 1920
+    silent = spec.get('silent', False)
+    source = [] if silent else ['-i', AUDIO / (name + '.m4a')]
+    mapping = ['-movie_timescale', '30000'] if silent else ['-map', '1:a:0', '-c:a', 'copy']
+    draw_args = [STUDIO if silent else STAGE, str(w), str(h), str(spec['samples'])]
+    selection = [name.lower()] if silent else ['scene', name[5:]]
+    args = draw_args + selection + ['0', str(spec['frames'])]
     command = [
         'ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-xerror',
         '-f', 'rawvideo', '-pixel_format', 'rgba', '-s', f'{w}x{h}', '-framerate', '30',
-        '-i', 'pipe:0', '-i', AUDIO / (name + '.m4a'), '-map', '0:v:0', '-map', '1:a:0',
+        '-i', 'pipe:0', *source, '-map', '0:v:0', *mapping,
         '-map_metadata', '-1', '-vf',
         'scale=out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p,'
         'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
         '-color_range', 'tv', '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709',
         '-c:v', 'libx264', '-x264-params', 'colourprim=bt709:transfer=bt709:colormatrix=bt709',
         '-preset', 'medium', '-threads', '6', '-crf', str(spec['crf']),
-        '-g', '120', '-refs', '4', '-profile:v', 'high', '-level:v', '4.1',
-        '-maxrate', '32M', '-bufsize', '40M', '-movflags', '+faststart', '-c:a', 'copy',
+        '-g', '120', '-refs', '4', '-profile:v', 'high', '-level:v', '5.1' if uhd else '4.1',
+        '-maxrate', '80M' if uhd else '32M', '-bufsize', '100M' if uhd else '40M',
+        '-movflags', '+faststart',
         '-y', temp,
     ]
     with log.open('w') as out:
@@ -165,10 +179,11 @@ def record(path, data):
 
 def run():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('ids', nargs='*', help='Book IDs. With no ID, use all released interludes')
+    p.add_argument('ids', nargs='*', help='Book IDs or, in the studio, cast names. Defaults to all')
     p.add_argument('--output', type=Path, default=CACHE)
+    p.add_argument('--studio', action='store_true', help='Silent character studies in the studio subfolder')
     p.add_argument('--aspect', choices=(*ORIENTATIONS, 'both'), default='both')
-    p.add_argument('--height', type=int, choices=(360, 540, 720, 1080), default=1080,
+    p.add_argument('--height', type=int, choices=(360, 540, 720, 1080, 2160), default=1080,
                    help='Short edge in pixels, before rotating for portrait')
     p.add_argument('--samples', type=int, default=40)
     p.add_argument('--rays', type=int, default=64)
@@ -180,7 +195,13 @@ def run():
         p.error('Expected samples 1–64, rays 0–128 and CRF 1–40')
     if args.verify and args.replace:
         p.error('Choose one of --verify and --replace')
-    names = selected(args.ids)
+    if args.studio:
+        names = [a.capitalize() for a in args.ids] or list(CAST)
+        if any(a not in CAST for a in names):
+            p.error('Choose from ' + ', '.join(CAST))
+        args.rays = 0  # No kitchen lighting in the studio.
+    else:
+        names = selected(args.ids)
     aspects = ORIENTATIONS if args.aspect == 'both' else (args.aspect,)
     root = args.output.resolve()
     total = 0
@@ -188,18 +209,31 @@ def run():
     if not args.verify:
         # Changing an unrelated script or a music video on another branch
         # has no bearing on the resumability of an existing master.
-        settings.update(stage_sha256=sha(STAGE), light_sha256=sha(CACHE / 'light.bin'),
-                        shaders={s: sha(HERE / s) for s in ('film.metal', 'water.metal', 'transport.metal')})
+        shaders = ['film.metal', 'water.metal']
+        if args.studio:
+            settings.update(studio_sha256=sha(STUDIO))
+        else:
+            shaders.append('transport.metal')
+            settings.update(stage_sha256=sha(STAGE), light_sha256=sha(CACHE / 'light.bin'))
+        settings['shaders'] = {s: sha(HERE / s) for s in shaders}
     sources = {}
     for name in names:
-        sources[name] = dialogue(name)
-        if not args.verify:
-            sources[name]['pose_sha256'] = production(name, sources[name])
+        if args.studio:
+            sources[name] = dict(scene=name, silent=True, frames=660)
+            if not args.verify:
+                rig = CACHE / 'studio' / (name.lower() + '-stand.rig')
+                sources[name]['rig_sha256'] = sha(rig)
+        else:
+            sources[name] = dialogue(name)
+            if not args.verify:
+                sources[name]['pose_sha256'] = production(name, sources[name])
+    audio_status = 'silent' if args.studio else 'AAC identical'
     print(f'{len(names)*len(aspects)} films, {len(aspects)*sum(s["frames"] for s in sources.values())} frames', flush=True)
     for orientation in aspects:
         size = (args.height * 16 // 9, args.height)
         w, h = size if orientation == 'landscape' else size[::-1]
-        directory, logs = root / orientation, root / 'checks' / orientation
+        folder = Path('studio', orientation) if args.studio else Path(orientation)
+        directory, logs = root / folder, root / 'checks' / folder
         if not args.verify:
             for dest in (directory, logs):
                 dest.mkdir(parents=True, exist_ok=True)
@@ -217,7 +251,7 @@ def run():
                 result = verify(master, spec, deep=args.verify)
                 if result['mp4_sha256'] != prior['mp4_sha256']:
                     raise ValueError(f'{master} differs from its checksum')
-                print(f'Checked {orientation} {name}  {spec["frames"]} frames  AAC identical', flush=True)
+                print(f'Checked {orientation} {name}  {spec["frames"]} frames  {audio_status}', flush=True)
                 continue
             if shutil.disk_usage(directory).free < 2 * (1024 ** 3):
                 raise RuntimeError(f'Less than 2 GiB available for the next movie in {directory}')
@@ -228,7 +262,7 @@ def run():
             elapsed = round(time.monotonic() - start, 2)
             temp.replace(master)
             record(proof, dict(**spec, **result, render_seconds=elapsed))
-            print(f'Finished {orientation} {name}  {elapsed:.1f}s  AAC identical  {master}', flush=True)
+            print(f'Finished {orientation} {name}  {elapsed:.1f}s  {audio_status}  {master}', flush=True)
     print(f'Complete  {total} frames in {len(names)*len(aspects)} movies', flush=True)
 
 

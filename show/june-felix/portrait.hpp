@@ -187,6 +187,12 @@ struct Study {
                 blink(17.644f,1,.458f);
                 tilt-=.187f*bump(16.243f,17.453f,17.894f,18.886f,t);
             }
+        }else if(him){
+            float smiling=ss(.135f,.651f,e.smile);
+            e.squint+=.106f+.294f*smiling;
+            e.droop+=.079f;
+            e.cheek+=.108f*smiling;
+            e.wry-=.082f*smiling;
         }else if(old){
             // Give him the little half-nod he offers the children.
             float nod=bump(1.873f,2.248f,2.321f,2.892f,t)+bump(18.522f,18.924f,19.01f,19.819f,t);
@@ -212,7 +218,7 @@ struct Study {
             e.gazeY=std::clamp(e.gazeY,-.349f,.29f);
             p.convergence=.69f;
         }
-        p.pupil=him?.586f:.579f;
+        p.pupil=him?.608f:.579f;
         p.moisture=.376f;
         p.fringe=V{.85f*sinf(t*3.04f),.51f*breath,.61f*cosf(t*2.41f)};
         p.knot=p.fringe*.76f;

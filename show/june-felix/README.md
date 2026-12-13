@@ -31,6 +31,9 @@ one frame and ? to see the rest of the controls.
 * `characters/` contains Blender and binary glTF editions of the four
   performers. [Using the rigs](library/CAST.md) covers the face controls,
   fingers, stance and differences between portable and film materials.
+* `studio/` holds the silent cast performances. The turn shows the whole
+  figure and a synchronised portrait in the landscape version. The vertical
+  version gives the full height of the frame to the actor.
 * `checks/` contains render settings, frame counts, checksums and review
   notes from the print checks.
 
@@ -105,6 +108,32 @@ The exporter builds both files from the film sculpt and clothing panels. It
 reopens them in a fresh process and exercises the mouth, eyelids, brow, eyes,
 arm and fingers before moving the files into the output directory.
 
+## Photograph the cast
+
+These silent studies use the same sculpt and wardrobe on a seamless paper
+sweep. The first and last shots are short acting tests, with an eleven-second
+turn between them. The build checks the two arms and all finger segments on
+every frame before rendering. Add an actor's name to the movie commands to
+make just one study. The index links each actor to their available rigs and
+2,880 × 3,600 portrait.
+
+```sh
+nice -n 10 bash "$src/studio.sh"
+nice -n 10 python3 "$src/stills.py" --output "$out" --cast
+nice -n 10 python3 "$src/movies.py" --output "$out" --studio
+nice -n 10 python3 "$src/movies.py" --output "$out" --studio --verify
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+A 4K frame can also be taken directly from the performance. Frame numbers
+start at zero. To render a whole UHD film, set a separate destination so the
+1080p masters stay available.
+
+```sh
+nice -n 10 python3 "$src/stills.py" --output "$out" --film 01 368
+nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --aspect landscape --height 2160 01
+```
+
 ## Inspect the performance
 
 ```sh
@@ -154,6 +183,7 @@ individual actor.
 | Apartment, street and props | [apartment.hpp](apartment.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
 | Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |
 | Lighting, optics and materials | [lighting.mm](lighting.mm), [transport.metal](transport.metal), [film.metal](film.metal), [water.metal](water.metal) |
+| Studio | [portrait.hpp](portrait.hpp), [manners.hpp](manners.hpp), [studio.mm](studio.mm) |
 | Character interchange | [cast.cpp](cast.cpp), [library/make_cast.py](library/make_cast.py) |
 
 The native stage uses millimetres with +Y up and +Z out of the face.

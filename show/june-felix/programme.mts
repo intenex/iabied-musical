@@ -143,13 +143,14 @@ function translated(lang:string,key:string,timing:SceneTiming):Cue[]{
 
 type Aspect='landscape'|'portrait';
 type Movie={file:string,poster:string,thumb:string,width:number,height:number,bytes:number,sha:string};
-function movie(key:string,aspect:Aspect,frames:number,second:number):Movie|undefined{
-  const proof=join(root,'checks',aspect,key+'.json');
-  const file=aspect+'/'+key+'.mp4';
+function movie(key:string,aspect:Aspect,frames:number,second:number,studio=false):Movie|undefined{
+  const folder=studio?'studio/'+aspect:aspect;
+  const proof=join(root,'checks',folder,key+'.json');
+  const file=folder+'/'+key+'.mp4';
   const path=join(root,file);
   if(!existsSync(proof)||!existsSync(path))return;
   const p=readJSON(proof);
-  if(p.frames!==frames||p.scene!==key||p.orientation!==aspect||p.bytes!==statSync(path).size)
+  if(p.frames!==frames||p.scene!==key||p.orientation!==aspect||!!p.silent!==studio||p.bytes!==statSync(path).size)
     throw Error('Movie does not match the render report for '+file);
   const stem='posters/'+key+'-'+aspect+'-'+p.mp4_sha256.slice(0,8)+'-'+Math.round(second*30);
   const poster=stem+'.jpg',thumb=stem+'-small.jpg';
@@ -195,7 +196,26 @@ const items=Object.keys(SCENE_FILMS).map(key=>{
   return {key,id,number,title,parent,side:!!side,clock:start,frames,lines,cues,media};
 });
 const cinema=items.filter(i=>i.media.landscape||i.media.portrait);
-const extras=existsSync(join(root,'review','extras.json'))?readJSON(join(root,'review','extras.json')):[];
+const studies=[
+  ['June',52,'June','A loose strand slips forward just as she recognises someone.'],
+  ['Felix',583,'Felix','A moment of doubt gives way to a laugh.'],
+  ['Okafor',112,'Mr Okafor','A quiet nod for the children next door.'],
+  ['Ada',82,'Ada','She shifts her schoolbag and looks up, still half asleep.'],
+] as const;
+const extras=studies.flatMap(([name,frame,title,description])=>{
+  const frames=660;
+  const media={
+    landscape:movie(name,'landscape',frames,frame/30,true),
+    portrait:movie(name,'portrait',frames,frame/30,true)
+  };
+  if(!media.landscape&&!media.portrait)return [];
+  const downloads=[
+    {file:'characters/'+name+'.blend',label:'Blender'},
+    {file:'characters/'+name+'.glb',label:'glTF'},
+    {file:'characters/'+name+'.png',label:'Portrait'},
+  ].filter(x=>existsSync(join(root,x.file)));
+  return [{id:name.toLowerCase(),label:'Character study',title,description,frames,lines:[],downloads,media}];
+});
 const reels=existsSync(join(root,'reels','index.json'))?readJSON(join(root,'reels','index.json')):[];
 const meta={items,extras,reels};
 write('programme.json',JSON.stringify(meta,null,2)+'\n');
