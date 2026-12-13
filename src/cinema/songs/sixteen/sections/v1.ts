@@ -137,6 +137,25 @@ function logDimOn() {
   }
   return LOG_DIM.on && logdimQ;
 }
+/**
+ * S6 IN 16:9: "FOURTEEN THOUSAND YEARS OF THINKING IN A NIGHT" GONE BEFORE THE PRINTED ROWS REACH IT (round 9 landing
+ * review; the director's note on the logdim pair). The line sits in the dark under the paper while it is sung; after its
+ * last word the sheet scrolls up and (AT LEAST) reaches the line's place at about 65.6, where the line used to lie
+ * half-faded across "(200 WORDS A MINUTE, 16 HOURS A DAY)" (66.0). It now fades from the end of "night" (`T.nightEnd`,
+ * keyed to the word) and has gone `after` s later (the kit's `goneBy`): at 65.5 it is faint, from 65.6 gone (it used to
+ * go at 66.05). 0.25 is the floor: the kit's hand-off to the next section's line (pre1) never lets a line go sooner than
+ * 0.25 s after its last word, so a smaller `after` draws the same frames (0.1 and 0.15 were tried: identical).
+ * 9:16 is not touched (the line sits in the dark there). `on: false`, or `&linegone10=0` on the studio URL, = as it was.
+ */
+const S6_LINE_GONE = { on: true, after: 0.25 };
+let linegoneQ: boolean | undefined;
+function lineGoneOn() {
+  if (linegoneQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    linegoneQ = !(q && q.get('linegone10') === '0');
+  }
+  return S6_LINE_GONE.on && linegoneQ;
+}
 const S2A_KEY = { on: true, power: 40, aim: new THREE.Vector3(0, 0.1, 0), angle: 0.5, penumbra: 0.9, fill: 0.1, env: 0.15, exposure: 0.8 };
 function s2aKeyOn() {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -553,9 +572,15 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return { ...VOICES };
     const { s } = shotAt(st.T, t);
-    if (s === 'S6') return { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 };
-    if (s === 'S2b') return { ...VOICES, place: ctx.cin.portrait || r6On('line10') ? 'low' : S2B_LYRIC_L };
-    return { ...VOICES, place: 'low' };
+    const look: LyricLook =
+      s === 'S6'
+        ? { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 }
+        : s === 'S2b'
+          ? { ...VOICES, place: ctx.cin.portrait || r6On('line10') ? 'low' : S2B_LYRIC_L }
+          : { ...VOICES, place: 'low' };
+    // 16:9: S6's line gone before the printed rows reach it (S6_LINE_GONE; the same value all section long)
+    if (!ctx.cin.portrait && lineGoneOn()) look.goneBy = st.T.nightEnd + S6_LINE_GONE.after;
+    return look;
   },
 };
 export default section;
