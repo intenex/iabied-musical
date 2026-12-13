@@ -210,6 +210,15 @@ const KNOW_LYRIC_SCALE = { L: 1.15, P: 1.1 };
  * book) (mv7-01, 2026-11-04). Same font and size as in the know shot.
  */
 const COVER_HANDOFF_PLACE = { L: 0.9, P: 0.24 };
+/**
+ * ch2's dip to black before the bridge's cover (the last 0.5 s of "know"): the picture goes dark under the HUD, so the
+ * sung line "And I thought you should know" stays at full strength through it (it went down with the frame and came
+ * back on the cover, 137.8-138.3; critic9 defect 6, sweep 10 round 9). The know shot's own HUD has faded out by then.
+ * `&dipunder=0` on the studio URL = before (the whole frame, words too, dipped)
+ */
+const DIP_UNDER_LYRIC = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('dipunder') === '0');
+/** the dip's last frame (s, one frame at 30 fps): words and all go to black on it */
+const DIP_LAST_FRAME = 1 / 30;
 /** the lyric kit's base type size in design px (kit/lyrics.ts: 56 in 16:9, 50 in 9:16), to centre the words on a row */
 const LYRIC_BASE = { L: 56, P: 50 };
 /**
@@ -1270,6 +1279,13 @@ const section: CinemaSection = {
       if (v === 0) {
         G.lift = [0.002 + 0.006 * tagT, 0.003 + 0.003 * tagT, 0.006 - 0.003 * tagT];
         G.fade = 0.0;
+      } else if (DIP_UNDER_LYRIC) {
+        // (the dip to black into the bridge darkens the picture under the read-along, not the words: DIP_UNDER_LYRIC)
+        // (the words go only on the last frame before the cut, where the kit already lifts the held line toward the
+        // cover's place: it showed at mid-frame for that one frame)
+        G.fade = t > T.end - DIP_LAST_FRAME ? 1 : 0;
+        G.flashUnder = smooth(seg(t, T.end - 0.5, T.end));
+        G.flashColor = [0, 0, 0];
       } else G.fade = smooth(seg(t, T.end - 0.5, T.end));
     }
   },
