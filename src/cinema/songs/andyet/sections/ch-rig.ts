@@ -199,14 +199,16 @@ export class ChorusRig {
    * sees from the inside is flipped up into A's standing place card, turned to the camera.
    * Pure function of the camera pose (it eases up as the camera crosses the plate's line).
    */
-  finish(ctx: SectionCtx) {
+  finish(ctx: SectionCtx, o: { hide?: SeatId[] } = {}) {
     const p = this.lastTable;
     if (!p) return;
+    const hide = o.hide ?? [];
     const cam = ctx.cin.camera.position.clone();
     const stand: Partial<Record<SeatId, number>> = { ...(p.plateStand ?? {}) };
     const face: Partial<Record<SeatId, THREE.Vector3Like>> = { ...(p.plateFace ?? {}) };
     let any = false;
     for (const id of SEATS) {
+      if (hide.includes(id)) continue;
       if (id === 'new' && (p.newChair ?? 0) < 0.98) continue;
       const pp = seatPos(id, id === 'new' ? 2.95 : 2.98);
       const inward = -cam.clone().sub(pp).dot(seatDir(id));
@@ -222,6 +224,15 @@ export class ChorusRig {
       any = true;
     }
     if (any) this.gt.update({ ...p, plateStand: stand, plateFace: face });
+    // a seat whose plate this shot leaves out (neither the flat plate nor its standing card; the table's next update
+    // shows it again, so this holds for this frame only)
+    if (hide.length) {
+      const plates = (this.gt as unknown as { plates: Map<SeatId, { text: THREE.Object3D; mesh: THREE.Object3D }> }).plates;
+      for (const id of hide) {
+        const pl = plates.get(id);
+        if (pl) pl.mesh.visible = pl.text.visible = false;
+      }
+    }
   }
 
   piece(k: PieceKind, pos: THREE.Vector3Like, yaw: number, params: PieceParams, scale = SCALE.piece) {
