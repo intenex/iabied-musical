@@ -76,6 +76,10 @@ const FLAP_LEAD = 0.14;
 const CHILI_RIM = 3;
 /** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
 const LINE_CLEAR = 0.05;
+/** C/D: the WENT WRONG chip (sweep 10 round 9, the critic's blocker B2: it came up on "wrong" and was cut nine frames
+ *  later, unreadable). It fades in over `fadeIn` from "all" (shot C's first word), stays across the cut into D's packet
+ *  flat lay and fades out over `fadeOut`, ending just before the cut on "zero". `&wrongchip=0` shows the before. */
+const WRONG_CHIP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrongchip') === '0' ? null : { fadeIn: 0.25, fadeOut: 0.25 };
 /** C (9:16): the WENT WRONG chip's height (share of the frame). At 0.42 it lay over the dial's left half; sweep 10 round 8
  *  lifts it above the EVOLUTION marquee, on the globe's foot. `&wrongp=0` shows 0.42. */
 const WRONG_Y_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrongp') === '0' ? 0.42 : 0.2;
@@ -1132,8 +1136,11 @@ const section: CinemaSection = {
       // portrait: the tags are too small to read on a phone, so the ledger repeats them as a list
       if (P) ledger(c, 64, top + 90, V2.ledger, a);
     }
-    if (s === 'C') {
-      const a = smooth(seg(t, T.wrong, T.wrong + 0.18));
+    const wrongUp = WRONG_CHIP ? s === 'C' || (s === 'D' && t < T.zero - CUT_LEAD) : s === 'C';
+    if (wrongUp) {
+      const a = WRONG_CHIP
+        ? smooth(seg(t, T.all, T.all + WRONG_CHIP.fadeIn)) * (1 - smooth(seg(t, T.zero - CUT_LEAD - WRONG_CHIP.fadeOut, T.zero - CUT_LEAD)))
+        : smooth(seg(t, T.wrong, T.wrong + 0.18));
       chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * WRONG_Y_P : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
     }
   },
