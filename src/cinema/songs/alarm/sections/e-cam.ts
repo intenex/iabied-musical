@@ -127,6 +127,16 @@ export const ROW_CUT_LEAD = 0.04;
  */
 export const AL_ROW = typeof location === 'undefined' || !/[?&]alrow=0(&|$)/.test(location.search);
 export const ROW_FRAME = { fill: 0.86, drop: 0.11, alone: true };
+/**
+ * (sweep 10, round 9: critic 9's defect 2) F6a's SECOND PAIR IN 9:16, THE GAUGES ALONE TOO. The tall frame, fitted to
+ * dose and radio, held him at its right edge behind the radio, cut down the middle and drifting further out as the
+ * shot pushed in: half a man singing "I don't wanna be alarmin'". A frame that holds him whole pushes the dose gauge
+ * off the left edge. So 9:16 does what 16:9 does (`alone`): he is not drawn in that shot, the two gauges settle over
+ * the fire, and he is back in the next (the megaphone shot). The frame itself does not move.
+ * `?alrowp=0` (or `--q '&alrowp=0'`) = the 9:16 shot before, with him at the edge.
+ */
+export const AL_ROWP = typeof location === 'undefined' || !/[?&]alrowp=0(&|$)/.test(location.search);
+export const ROW_TALL = { alone: true };
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
 /** O5: the end card's framing starts this much wider (fraction of the distance) and eases in as the playbill pastes */
 export const END_PULL = 0.06;

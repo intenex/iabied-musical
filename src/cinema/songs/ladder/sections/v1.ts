@@ -84,6 +84,11 @@ const MACRO_LEAD = 0.34;
 /** F3b: the register shot starts this long before "money"; the camera in front of the roundel (m) */
 const REG_LEAD = 0.12;
 const REGSHOT = { dist: 2.6, pdist: 3.4, x: -0.55, fov: 40, pfov: 56 };
+/** 9:16, the register shot (sweep 10 round 9, critic 9's defect 4): the tall frame caught the right half of rung 1's
+ *  red TOP RUNG? plate in its top left corner ("...ung?", cut by two edges) with the read-along lying half on it.
+ *  That one plate is unlit while the register shot is on screen in 9:16 (the shots either side do not change; 16:9's
+ *  frame ends under it). `?cointop=0` = lit, as it was */
+const COIN_TOP_OUT_P = { on: !(typeof location !== 'undefined' && location.search.includes('cointop=0')) };
 /** the register sign on the near tower (ladder-local back centre) */
 const REGISTER = { at: new THREE.Vector3(3.7, -0.45, 0.15), size: 1.25 };
 /** its arms back to the lattice: where they end (ladder-local x), their section (m), their heights either side of its centre */
@@ -261,6 +266,7 @@ const section: CinemaSection = {
     // the nearest lab: the climber on rung 3; PAYOUT 4, its tag and the ×5 come with the step onto rung 4
     const l0 = ladders[0];
     const top = [0, 0, 0, T.pay + 0.12].concat([5, 6, 7, 8, 9, 10].map((k) => T.which + (k - 5) * QSTEP));
+    if (COIN_TOP_OUT_P.on && ctx.cin.portrait && shot === 6) top[0] = Infinity;
     // rungs to the one its hands hold are lit; the rung its raised hand closes on strikes on "Hands"
     // (and the next one when his hand closes on it after the step onto rung 4: he must never hold a dark rung)
     const rungs = Array.from({ length: handRung + 1 }, (_, k) => (k === handRung ? T.step + REACH.lag : k + 1 === handRung ? T.hands + 0.04 : 0));
