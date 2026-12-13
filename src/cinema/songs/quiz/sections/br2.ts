@@ -121,6 +121,18 @@ const CAM2_AT = { pos: new THREE.Vector3(-2.7, -1.0, 5.9), yaw: -0.24 };
 /** N: the slow orbit round the ribbon, from this angle to this (rad) */
 const N_START = -0.2;
 const N_END = 0.35;
+/** N (9:16 only): as the orbit turns, the aim slides this far (m, along the camera's right) toward the ALPHAFOLD sign
+ *  by the orbit's end, so the sign stays whole with a margin in the tall frame until the cut to the medal (round 9:
+ *  it slid off the left edge at 139.9-141.3, "LPHAFOLD"); M starts from the same aim, so N → M stays one move.
+ *  `&qzsign=0` for the old aim. */
+const SIGN_HOLD_P = 0.11;
+const SIGN_HOLD_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzsign') !== '0';
+/** the orbit's aim at angle a and progress u: the fold's centre, a little low; in 9:16 slid toward the sign */
+function orbitTgt(fc: THREE.Vector3, P: boolean, a: number, u: number): THREE.Vector3 {
+  const tgt = fc.clone().add(new THREE.Vector3(0, -0.15, 0));
+  if (P && SIGN_HOLD_ON) tgt.add(new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(-SIGN_HOLD_P * u));
+  return tgt;
+}
 const SHAFT_VIEW = {
   l: { from: new THREE.Vector3(0, 68, 3.4), to: new THREE.Vector3(0, 70.5, 3.3), fov: 46 },
   p: { from: new THREE.Vector3(0, 68, 8.6), to: new THREE.Vector3(0, 70.5, 8.6), fov: 66 },
@@ -201,7 +213,7 @@ function orbitAt(t: number, P: boolean, fc: THREE.Vector3): Cam {
   const a = N_START + (N_END - N_START) * u;
   const r = P ? 2.6 : 2.05;
   const pos = fc.clone().add(V(Math.sin(a) * r, -0.05 + 0.1 * u, Math.cos(a) * r));
-  return { pos, tgt: fc.clone().add(V(0, -0.15, 0)), fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
+  return { pos, tgt: orbitTgt(fc, P, a, u), fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
 }
 
 function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
@@ -238,7 +250,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     // (one slow push from the ribbon to the medal's face, from "Nobel" to "four": in 0.9 s it read as a snap zoom, polish pass)
     const u = minJerk(seg(t, T.nobel - 0.15, T.twenty + M_PUSH_END));
     // (it starts where N's orbit ends, so N → M is one continuous move: a 0.5 m jump there read as a pop)
-    const a = { pos: fc.clone().add(V(Math.sin(N_END) * (P ? 2.6 : 2.05), 0.05, Math.cos(N_END) * (P ? 2.6 : 2.05))), tgt: fc.clone().add(V(0, -0.15, 0)) };
+    const a = { pos: fc.clone().add(V(Math.sin(N_END) * (P ? 2.6 : 2.05), 0.05, Math.cos(N_END) * (P ? 2.6 : 2.05))), tgt: orbitTgt(fc, P, N_END, 1) };
     const b = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
