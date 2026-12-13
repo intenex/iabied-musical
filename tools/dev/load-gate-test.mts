@@ -3,10 +3,11 @@
 //   IABIED_LOAD_DIR=/tmp/iabied-load-test npx tsx tools/dev/load-gate-test.mts
 // Checks: the cap makes a launch wait; a browser over a lowered cap pauses between evaluates and carries on; a page that
 // never answers fails its evaluate and loses its browser; a browser whose owner was killed goes; slots are released.
+// Waiters take a free slot in the order they came.
 import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { launch } from '../../render/browser.ts';
-import { LOAD_DIR, state } from '../../render/load.ts';
+import { LOAD_DIR, state, acquire, release } from '../../render/load.ts';
 const cfg = (cap: number, more: object = {}) => writeFileSync(`${LOAD_DIR}/config.json`, JSON.stringify({ ...more, away: cap, present: cap, busy: cap, yield: cap, yieldDelayMs: 0, busyGpu: 1e6, yieldGpu: 1e6, busyCpu: 1e6, holdCpu: 1e6, busyWs: 1e6, holdWs: 1e6, busyLoad: 1e6, holdLoad: 1e6, sampleMs: 500, gpuSoft: 1000 }));
 const T0 = Date.now(); const s = () => ((Date.now() - T0) / 1000).toFixed(1);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -82,6 +83,14 @@ const tE = Date.now(); const v2 = await pq2.evaluate(() => 2); const heldMs = Da
 ok('a short check waits out the turn, then carries on', v2 === 2 && heldMs > 1500 && heldMs < 20_000, `${(heldMs / 1000).toFixed(1)} s`);
 await q2.close();
 long.kill('SIGKILL'); await sleep(1500); state(); await sleep(1500); state();
+// 7. the waiting line: at cap 1, three waiters get the slot in the order they came
+cfg(1); await sleep(1200);
+const s0 = await acquire(); const order: number[] = []; const got: string[] = [];
+const w = [1, 2, 3].map(async (n) => { await sleep(n * 40); const f = await acquire(); order.push(n); got.push(f); await sleep(700); release(f); });
+await sleep(4500); const early = order.length; release(s0); await Promise.all(w);
+ok('waiters take the slot in the order they came', early === 0 && order.join('') === '123', `order ${order.join('')}, ${early} before the slot was free`);
+const tk = readdirSync(`${LOAD_DIR}/queue`).filter((n) => Number(n.split('-')[1]) === process.pid).length;
+ok('no ticket is left in the line', tk === 0, `${tk} left`);
 const left = readdirSync(`${LOAD_DIR}/slots`).filter((n) => Number(n.split('-')[1]) === process.pid).length;
 ok('slots are released', left === 0, `${left} left`);
 console.log(`done in ${s()} s`); process.exit(0);
