@@ -172,7 +172,11 @@ function barcode(c: CanvasRenderingContext2D, x: number, y: number, w: number, h
   }
 }
 
-function drawFace(c: CanvasRenderingContext2D, face: TagFace, paper: TagPaper, fillRow: number, isBack: boolean, seedS: string) {
+/** a box of a face's print a stamp should not cover (face uv, bottom-left origin): the value lines and the arrow */
+export interface PrintBox { u0: number; u1: number; v0: number; v1: number }
+
+function drawFace(c: CanvasRenderingContext2D, face: TagFace, paper: TagPaper, fillRow: number, isBack: boolean, seedS: string): PrintBox[] {
+  const inks: PrintBox[] = [];
   const P = PAPER[paper];
   const seed = strSeed(seedS);
   c.clearRect(0, 0, CW, CH);
@@ -244,14 +248,16 @@ function drawFace(c: CanvasRenderingContext2D, face: TagFace, paper: TagPaper, f
       c.globalAlpha = 1;
     } else if (row.value) {
       c.fillStyle = ink;
-      fitFont(c, row.value.toUpperCase(), '900', 'Big Shoulders Display', vSize, R - L);
+      const vs = fitFont(c, row.value.toUpperCase(), '900', 'Big Shoulders Display', vSize, R - L);
       c.textBaseline = 'top';
       c.fillText(row.value.toUpperCase(), L - 4, vy);
+      inks.push({ u0: (L - 4) / CW, u1: (L - 4 + c.measureText(row.value.toUpperCase()).width) / CW, v0: 1 - (vy + vs) / CH, v1: 1 - vy / CH });
     }
     // the arrow between rows (TRAINED FOR → GOT)
     if (!last && !isBack) {
       c.save();
       c.translate(R - 70, y0 + rowH * 0.62);
+      inks.push({ u0: (R - 116) / CW, u1: (R - 24) / CW, v0: 1 - (y0 + rowH * 0.62 + 70) / CH, v1: 1 - (y0 + rowH * 0.62 - 60) / CH });
       c.fillStyle = ink;
       c.globalAlpha = 0.85;
       c.beginPath();
@@ -282,6 +288,7 @@ function drawFace(c: CanvasRenderingContext2D, face: TagFace, paper: TagPaper, f
     c.fillText(face.foot.toUpperCase(), L, fy + (footH - 18) / 2 + 4);
   }
   if (face.code !== undefined) barcode(c, R - codeW, fy + 26, codeW, footH - 110, face.code, ink);
+  return inks;
 }
 
 /** the marker fill (its own layer, revealed left to right) */
@@ -465,6 +472,8 @@ export class ShelfTag {
   private frontKey = '';
   private backKey = '';
   private fillX = { x0: 0, x1: 1 };
+  /** the front's value lines and arrow as drawn (face uv): where a stamp would cover print */
+  frontPrint: PrintBox[] = [];
   readonly paper: TagPaper;
   readonly fillRow: number;
   private front: THREE.Mesh;
@@ -551,7 +560,7 @@ export class ShelfTag {
     if (key === this.frontKey) return;
     this.frontKey = key;
     const c = this.frontCanvas.getContext('2d')!;
-    drawFace(c, face, this.paper, this.fillRow, false, key);
+    this.frontPrint = drawFace(c, face, this.paper, this.fillRow, false, key);
     this.frontTex.needsUpdate = true;
     if (this.fillRow >= 0) {
       this.fillX = drawFill(this.fillCanvas.getContext('2d')!, face, this.fillRow);
