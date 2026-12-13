@@ -120,6 +120,22 @@ function logCutOn() {
   }
   return LOG_CUT.on && logcutQ;
 }
+/**
+ * THE LOG CLOSE-UPS AS LIT PAPER IN A DARK ROOM (round 9; critic 9's defect 1). After LOG_CUT the paper's mean was
+ * still about 135 of 255 against the hall's 14 (16:9; 155 in 9:16): three tenfold flashes in eight seconds on a phone
+ * (67.4, 72.9, 74.8). `exposure` (a share per aspect, on top of LOG_CUT's) takes the paper to about 100, lit paper in a dark
+ * room; the words keep their contrast. `l` and `p` are per aspect (9:16's close-up is brighter). The two constants are kept equal in v1.ts (S6) and pre1.ts (P2b).
+ * `on: false`, or `&logdim10=0` on the studio URL, = round 8's LOG_CUT alone.
+ */
+const LOG_DIM = { on: true, exposure: { l: 0.4, p: 0.3 } };
+let logdimQ: boolean | undefined;
+function logDimOn() {
+  if (logdimQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    logdimQ = !(q && q.get('logdim10') === '0');
+  }
+  return LOG_DIM.on && logdimQ;
+}
 const S2A_KEY = { on: true, power: 40, aim: new THREE.Vector3(0, 0.1, 0), angle: 0.5, penumbra: 0.9, fill: 0.1, env: 0.15, exposure: 0.8 };
 function s2aKeyOn() {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -451,6 +467,7 @@ const section: CinemaSection = {
       if (s === 'S6' && logCutOn()) {
         cin.grade.exposure *= LOG_CUT.exposure;
         cin.grade.vignette = LOG_CUT.vignette;
+        if (logDimOn()) cin.grade.exposure *= cin.portrait ? LOG_DIM.exposure.p : LOG_DIM.exposure.l;
       }
     } else gradeExposure(cin);
 
