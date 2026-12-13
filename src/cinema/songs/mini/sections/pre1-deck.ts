@@ -34,7 +34,7 @@ export class Deck {
   readonly group = new THREE.Group();
   private cards: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
 
-  constructor(items: { app: string; text: string }[]) {
+  constructor(items: { app: string; text: string; kind?: string }[]) {
     const PX = 5;
     const Wpt = 300;
     const Hpt = Math.round((Wpt * CARD_H) / CARD_W);
@@ -45,7 +45,7 @@ export class Deck {
       cv.height = Hpt * PX;
       const c = cv.getContext('2d')!;
       c.scale(PX, PX);
-      const you = it.app === 'Messages';
+      const you = it.kind === 'you';
       rrect(c, 1, 1, Wpt - 2, Hpt - 2, 16);
       const g = c.createLinearGradient(0, 0, 0, Hpt);
       g.addColorStop(0, you ? '#3E3A48' : '#2C2838');
