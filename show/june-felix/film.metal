@@ -2,8 +2,10 @@
 using namespace metal;
 
 struct Vertex {float4 p,n,c,uv;};
+struct Floor {float4 hip[4],shoe[8],chair[2],object[6];};
 struct Params {
     float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
+    Floor floor;
 };
 struct Fragment {
     float4 position [[position]];
@@ -65,21 +67,39 @@ float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
     float3 proj=projectLight(p+N*(u.center.w*texel*2.6),u);
     float2 uv=proj.xy*float2(.5,-.5)+.5;
     if(any(uv<.001)||any(uv>.999)||proj.z<=0||proj.z>=1)return 1;
-    float depth=proj.z-.37*texel;
-    float block=0,dist=0;
-    float2 disk=float2(.923,.384);
-    for(int i=0;i<12;i++){
-        float d=depth-map.sample(nearEdge,uv+disk*(.017*(i+.3)/12));
-        float w=step(.0001,d);
+    // Percentage-closer soft shadows. A blocker at the edge of a broad
+    // area light can miss a narrow search entirely. Search on nested discs
+    // and account for the local tangent plane before estimating penumbra.
+    float depth=proj.z-.46*texel;
+    float cosine=dot(N,u.key.xyz);
+    if(cosine<-.38)return .65;
+    float2 slope=.5*float2(dot(N,u.sx.xyz),-dot(N,u.sy.xyz))/max(.38f,cosine);
+    float block=.01,dist=0;
+    float2 disk=float2(.845,.535);
+    float size=clamp(72/u.center.w,.022f,.076f);
+    for(int i=0;i<22;i++){
+        float t=(i+.38)/22;
+        float2 v=disk*(size*t*t);
+        float slopeZ=clamp(dot(slope,v),-.022,.022);
+        float d=depth+slopeZ-map.sample(nearEdge,uv+v);
+        float w=ss(.00032,.0009+length(v)*.2,d)*(1-.67*t*t);
         block+=w;dist+=w*d;disk=turn(disk);
     }
-    float radius=clamp(.59*dist/(block+.01),1.3*texel,.026);
+    float penumbra=.71*dist/block;
+    float radius=clamp(penumbra,1.64*texel,size*1.04);
     float sum=0;
-    for(int i=0;i<24;i++){
-        sum+=map.sample_compare(compare,uv+disk*(radius*sqrt((i+.4)/24)),depth);
+    float phi=2.39996*u.jitter.w;
+    disk=float2(cos(phi),sin(phi));
+    for(int i=0;i<34;i++){
+        float2 delta=disk*(radius*sqrt((i+.5)/34));
+        float zShift=clamp(dot(slope,delta),-.034,.034);
+        float d=map.sample(nearEdge,uv+delta);
+        float barrier=depth+zShift-d;
+        float weight=ss(-.00035,.00041+length(delta)*.3,barrier);
+        sum+=weight;
         disk=turn(disk);
     }
-    return sum/24;
+    return 1-sum/34;
 }
 float topSoft(depth2d<float> map,float3 p,float3 n){
     float2 uv=p.xz/2420.f+.5;
@@ -105,6 +125,36 @@ float3 gloss(float3 N,float3 V,float3 L,float r,float3 f0){
     float a=sq(r),d=sq(a)/max(.000001f,pi*sq(1-h*h*(1-sq(a))));
     float k=sq(1+r)*.125;
     return fresnel(f0,dot(V,H))*(l*d/(4*(v*(1-k)+k)*(l*(1-k)+k)));
+}
+float2 local2(float2 v,float a){
+    float s=sin(a),c=cos(a);
+    return float2(c*v.x-s*v.y,s*v.x+c*v.y);
+}
+float groundShadow(float3 p,constant Floor& floor){
+    float shade=0;
+    for(int i=0;i<4;i++)if(floor.hip[i].w>.5){
+        float2 offset=p.xz-floor.hip[i].xz;
+        shade+=.46*fall(length(offset)/374);
+        for(int k=0;k<2;k++){
+            float4 foot=floor.shoe[2*i+k];
+            float2 d=local2(p.xz-foot.xz,foot.w);
+            float h=max(0.f,foot.y-4);
+            float stretch=i==3?.71:1.;
+            float insole=length(d/(stretch*float2(51,114)+.38*h));
+            shade+=(.36*fall(insole*.51)+1.24*fall(insole*insole))*fall(h/100);
+        }
+    }
+    for(int i=0;i<2;i++){
+        float4 seat=floor.chair[i];
+        float2 d=local2(p.xz-seat.xy,seat.z);
+        float legs=length(abs(d)-float2(199,188));
+        shade+=seat.w*(.32*fall(length(d)/306)+1.17*fall(legs/30));
+    }
+    for(int i=0;i<6;i++)if(floor.object[i].w>0&&floor.object[i].y<74){
+        float4 a=floor.object[i];
+        shade+=.91*fall(length((p.xz-a.xz)*float2(.91,1.06))/(a.w*1.37));
+    }
+    return exp(-shade);
 }
 constexpr sampler pageFilter(coord::normalized,address::clamp_to_edge,filter::linear,mip_filter::linear,max_anisotropy(8));
 fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
@@ -157,10 +207,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             }
         }
     }
-    float lamp=u.key.w,dawn=u.rim.w,sun=ss(.67,1.,dawn);
+    float lamp=u.key.w,dawn=u.rim.w,sun=u.keyRGB.w;
     float3 area=float3(1,.692,.434);
-    float3 cool=mix(float3(.115,.245,.68),float3(1.09,1.36,1.69),dawn);
-    float3 beam=float3(3.8,1.82,.68)*sun;
+    float3 cool=mix(float3(.145,.311,.84),float3(.95,1.15,1.37),dawn);
+    float3 beam=float3(4.84,2.16,.772)*sun;
     float3 p=f.pos*.001;
     bool room=f.chart.x>0;
     bool hard=m==10||m==22;
@@ -258,6 +308,15 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     float3 shadow=skin?mix(float3(.24,.147,.09),float3(1),vis):float3(.055+.945*vis);
     float3 sky=u.skyRGB.xyz*(.72+.28*N.y);
     float edge=powr(1-nv,2.7f);
+    float moon=(1-lamp)*(1-sun);
+    float3 relative=(u.screen.xyz-f.pos)*.001;
+    float3 screen=relative*rsqrt(.0001+dot(relative,relative));
+    float3 laptop=u.screen.w*(.078+.922*moon)*float3(.258,.437,.827);
+    laptop*=.626/(.167+length_squared(relative));
+    float3 fromScreen=laptop*(.17+.83*saturate(dot(screen,N)));
+    // Small cool fill from the emissive display ceases at the edges of
+    // the table. The panel and the countertop both cast reflected light.
+    fromScreen*=.31+.69*ss(.42,.98,p.y);
     float3 diffuse=sky+direct*shadow*key+rim*(saturate(dot(N,B))*(.48+edge));
     diffuse+=float3(.24,.135,.073)*saturate(-N.y)*u.key.w;
     float3 spec=key*gloss(N,V,L,max(.25f,r),f0)*vis+rim*gloss(N,V,B,max(.29f,r),f0);
@@ -272,6 +331,20 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=spec*(m==2?.8:.57)+edgeScatter*(rim*(.106*side)+.041*sky);
         c+=warm*albedo*key*.064*glow*(.37+.63*vis);
         if(m==2)c+=float3(.014,.002,.001)*lamp;
+    }
+    if(!room&&f.kind<32){
+        if(m!=3&&m!=5){
+            float shading=skin?(.61+.39*ss(.45,.94,nv)):.57;
+            c+=shading*(fromScreen*albedo+gloss(N,V,screen,max(r,.34f),f0)*laptop*.62);
+        }
+        if(skin){
+            c+=sun*albedo*float3(.227,.133,.125)*(.83+.17*N.y);
+            // A skin-toned return from the tabletop, strongest at the chin.
+            c+=moon*albedo*float3(.099,.066,.061)*(.42+.58*saturate(-N.y));
+        }else if(fabric){
+            c*=1-moon*float3(.195,.267,.349);
+            c*=1-.183*sun;
+        }
     }
     if(room){
         float4 light=lampMap.sample(linearEdge,f.chart);
@@ -292,26 +365,38 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float side=fall((p.x+1.98)/.41)*fall((p.z-.79)/.55)*fall((p.y-1.19)/.44);
         float landing=ss(2.1,2.75,p.x)*(.44+.5*fall((p.z+.44)/.8))*fall((p.y-1.43)/.97);
         indirect+=area*((shelf+side)*.85*lamp+landing*.79);
-        float3 lights=indirect*ao+pool+bounce;
+        float3 morning=float3(.64,.358,.158)*sun*(.36+.59*saturate(-N.z+.2*N.y));
+        float3 lights=(indirect+morning+.45*fromScreen)*ao+pool+bounce;
         float3 specular=gloss(N,V,P,max(r,.32f),f0)*area*lamp*min(1.f,light.x)*pass;
         specular+=gloss(N,V,W,max(r,.39f),f0)*cool*min(.66f,day.x);
         specular+=gloss(N,V,S,max(r,.28f),f0)*beam*day.w;
         c=albedo*lights+specular+lights*.042*edge;
         if(table){
             c*=.88;
+            for(int i=0;i<6;i++){
+                float4 obj=u.floor.object[i];
+                float h=obj.y-630;
+                if(obj.w<=0||abs(h)>172)continue;
+                float radius=obj.w+.34*abs(h);
+                float2 v=abs(f.pos.xz-obj.xz)/radius;
+                if(i==0)v=float2(max(v.x,v.y*1.21),.0);
+                float shade=.71*fall(length(v)*.859)*fall(h/118);
+                c*=1-shade;
+            }
             float d=length(f.pos.xz-u.cup.xz);
             if(u.cup.w>0&&abs(u.cup.y-630)<30){
                 c*=1-.4*fall(d/43);
                 c+=area*.38*fall((d-30)/5)*lamp;
             }
         }
+        if(f.pos.y<26&&N.y>.27)c*=groundShadow(f.pos,u.floor);
         if(hard)c+=lights*f0*(.28+.47*edge);
     }
     if(f.kind>=32&&!room&&m!=12&&m<25){
         float3 light=normalize(float3(0,1.74,0)-p);
         float3 w=normalize(float3(-.75,1.59,-2.46)-p);
         float3 bulb=area*lamp*(.074+.64*saturate(dot(N,light))/(.51+length_squared(p-float3(0,1.74,0))));
-        float3 patio=area*.39*ss(2.05,2.58,p.x);
+        float3 patio=area*.39*ss(2.05,2.58,p.x)*(1-.79*moon)+sun*area*.3;
         float3 bounce=cool*(.12+.22*saturate(dot(N,w)));
         if(p.z< -1.67&&p.x>.25)bulb+=area*lamp*.63*fall((p.y-1.23)/.48);
         c=albedo*(bulb+patio+bounce)+gloss(N,V,light,r,f0)*area*lamp*.25;
@@ -333,12 +418,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c=.48*c+.40*sky+.26*albedo+edge*.88;
         c+=(.46*vein+.19*noise(grain*1.63))*float3(.61,.75,.89);
     }
-    if(m==25)c=mix(albedo*.39+float3(.011,.021,.062),float3(.256,.309,.413),dawn);
-    if(m==26)c=albedo*r*(1-.953*dawn)+float3(.28,.35,.44)*dawn;
+    if(m==25)c=mix(albedo*.39+float3(.011,.021,.062),float3(.472,.471,.579),dawn);
+    if(m==26)c=albedo*r*(1-.953*dawn)+float3(.748,.663,.647)*dawn;
     if(m==15){
         float horizon=ss(.21,-.06,-V.y);
         float3 night=mix(float3(.008,.025,.11),float3(.075,.15,.39),horizon);
-        c=mix(night,mix(float3(.65,.9,1.5),float3(1.74,1.15,.74),horizon),dawn);
+        c=mix(night,mix(float3(.754,1.119,1.67),float3(2.96,1.43,.683),horizon),dawn);
     }
     if(fabric){
         float fuzz=powr(1-nv,3.5f)*.31f;
@@ -375,14 +460,16 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         iris=mix(iris,float3(.022,.007,.004),ss(.77,1,d));
         iris=mix(float3(.0048,.0021,.0025),iris,ss(.462,.537,d));
         float canthus=ss(.63,1,abs(uv.w));
-        float3 white=mix(float3(.835,.737,.648),float3(.49,.277,.236),canthus);
+        float3 white=mix(float3(.799,.712,.627),float3(.49,.277,.236),canthus);
         white*=.66+.34*ss(1,.3,abs(uv.w));
         float3 base=mix(iris,white,ss(.966,1.028,d));
-        c=base*(sky+key*.39+rim*.073)*(.45+.55*uv.z)*(.73+.27*vis);
+        c=base*(sky+key*.378+rim*.068+laptop*.417)*(.45+.55*uv.z)*(.73+.27*vis);
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
         float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
         float2 glint=st+.17*(q-aim);
-        float light=.64+.36*max(lamp,dawn);
+        float light=.46+.54*max(lamp,dawn);
+        float2 rectangle=abs(st-float2(-.096,-.36));
+        c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
         float2 spot=glint-float2(.345,.318);
         float2 door=(glint-float2(-.56,.125))*float2(1,.43);
         float strip=ss(.123,.058,max(abs(door.x),abs(door.y)))*ss(.002,.013,abs(door.x));
@@ -391,12 +478,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
            float3(.122,.179,.328)*strip+float3(.058,.082,.112)*fall(length(spot)/.37));
         c+=sky*fall((d-.77)/.39)*saturate(st.y)*.106;
     }
-    if(m==5)c=albedo*(.55+.34*direct+.22*vis)*float3(1,.96,.91);
+    if(m==5)c=albedo*(.5+.32*direct+.197*vis)*mix(float3(1,.946,.889),float3(.237,.316,.49),moon)+albedo*.17*fromScreen;
     if(m==12){
         float on=p.x>2.4||(p.x< -2.53&&p.z<0)?1:lamp;
         c=albedo*(.07+on*r+.32*dawn);
     }
-    if(m==19)c=albedo*(uv.w*1.72)+.04*spec;
+    if(m==19)c=albedo*(uv.w*(1.54-.47*moon))+.04*spec;
     float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
     return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};
 }
@@ -501,36 +588,113 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     crystal(src,u,st,a);
     out.write(half4(a),gid);
 }
-float3 tone(float3 c){
-    c=max(c,0.f);
-    float3 f=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
-    return powr(saturate(f),float3(1.f/2.2));
-}
+// Thin-lens disc gather. Reject nearer occluders in the far pass and
+// expand objects in front of the focus plane by their own circle of
+// confusion. Rotate the sample pattern per subpixel, not with movie time.
 kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
                    texture2d<float,access::sample> geom [[texture(1)]],
                    texture2d<half,access::read_write> history [[texture(2)]],
-                   constant Params& u [[buffer(0)]],device uchar4* dst [[buffer(1)]],
-                   uint2 gid [[thread_position_in_grid]]){
+                   constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
     float amount=u.film.z*u.film.x/u.right.w;
-    float blur=clamp(amount*abs(1-u.back.w/a.w),0.f,42.f);
+    float focus=u.back.w;
+    float limit=clamp(u.film.x*.033f,10.f,48.f);
+    float coc=amount*(1-focus/a.w);
+    float blur=min(abs(coc),limit);
+    float phase=3.531*u.jitter.w;
+    float2 first=float2(cos(phase),sin(phase));
     float3 col=a.xyz;
-    if(blur>.5){
-        float2 d=float2(.82,.573);
-        float k=1;
-        for(int i=0;i<48;i++){
-            d=turn(d);float2 delta=d*sqrt((i+.5f)/48)*blur;
+    if(blur>.49){
+        float2 d=first;
+        float k=.66;col*=k;
+        for(int i=0;i<52;i++){
+            d=turn(d);
+            float2 delta=d*sqrt((i+.441f)/52)*blur;
             float4 s=src.sample(linearEdge,st+delta/u.film.xy);
-            float weight=ss(-.11,-.015,(s.w-a.w)/a.w);
+            float tap=amount*(1-focus/s.w);
+            float weight=coc>0?ss(coc*.16,coc*.86,tap):ss(coc*.13,coc*.87,tap);
+            float edge=delta.x*delta.x+delta.y*delta.y;
+            weight*=.94+.147*edge/(blur*blur);
             col+=s.xyz*weight;k+=weight;
         }
         col/=k;
     }
+    if(coc>-.84*limit&&amount>1.1){
+        float2 dir=first;
+        float3 front=0;
+        float count=0;
+        for(int i=0;i<29;i++){
+            dir=turn(dir);
+            float q=(i+.35)/29;
+            float r=limit*q;
+            float4 tap=src.sample(nearEdge,st+dir*r/u.film.xy);
+            float disc=min(limit,amount*(focus/tap.a-1));
+            float weight=ss(r-.22,r+.67,disc)*ss(1.42,6.,disc)*ss(1.45,4.1,disc+coc);
+            weight*=2.f*r*limit/(disc*disc+.68);
+            count+=weight;front+=weight*tap.xyz;
+        }
+        float cover=ss(.02,.86,count/29.);
+        col=mix(col,front/max(.001,count),cover);
+    }
     if(u.jitter.w>0)col=mix(float3(history.read(gid).rgb),col,1.f/(1+u.jitter.w));
     history.write(half4(half3(col),1),gid);
+}
+
+kernel void downsample(texture2d<float,access::sample> src [[texture(0)]],
+                       texture2d<half,access::write> target [[texture(1)]],
+                       uint2 gid [[thread_position_in_grid]]){
+    float2 st=(float2(gid)+.5)/float2(target.get_width(),target.get_height());
+    float2 size=1.f/float2(src.get_width(),src.get_height());
+    float3 col=0;
+    for(int i=0;i<4;i++){
+        float2 offset=float2((i&1)*2-1,(i>>1)*2-1);
+        col+=src.sample(linearEdge,st+size*offset).xyz;
+    }
+    target.write(half4(half3(col*.25),1),gid);
+}
+float3 diffusion(texture2d<float> img,float2 st,float2 radius){
+    float2 d=float2(.441,.897);
+    float3 luminance=img.sample(linearEdge,st).rgb*1.28;
+    float count=1.28;
+    for(int i=0;i<18;i++){
+        float t=(i+.54)/18;
+        d=turn(d);
+        float weight=exp(-t*t*2.32);
+        float2 pos=st+d*t*radius;
+        luminance+=img.sample(linearEdge,pos).xyz*weight;
+        count+=weight;
+    }
+    return luminance/count;
+}
+float3 tone(float3 c){
+    // Film curve in a slightly wider gamut. Desaturate only the very
+    // brightest lamps and keep a little dye density down in the toe.
+    c=max(c,0.f);
+    float3 f=(c*(2.51*c+.039))/(c*(2.45*c+.61)+.153);
+    float y=dot(f,float3(.224,.706,.07));
+    f=mix(f,float3(y),.061+.19*ss(.62,1.05,y));
+    f+=float3(.003,.0033,.0044)*(1-ss(.006,.21,y));
+    return powr(saturate(f),float3(1.f/2.2));
+}
+kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
+                  texture2d<float,access::sample> near [[texture(1)]],
+                  texture2d<float,access::sample> far [[texture(2)]],
+                  constant Params& u [[buffer(0)]],device uchar4* dst [[buffer(1)]],
+                  uint2 gid [[thread_position_in_grid]]){
+    float2 st=(float2(gid)+.5)/u.film.xy;
+    float3 col=frame.read(gid).rgb;
+    float scale=max(u.film.x,u.film.y);
+    float3 haze=diffusion(far,st,scale*.053/u.film.xy);
+    float3 local=diffusion(near,st,scale*.0116/u.film.xy);
+    float sun=u.keyRGB.w;
+    float3 halation=.048*max(float3(0),haze-.32)*float3(1.7,.88,.46);
+    col=col*.935+local*.055+haze*(.041+.021*sun)+halation;
     float v=dot(st-.5,st-.5);
-    float3 rgb=tone(col*u.film.w*(1-.48*v));
-    rgb+=(hash(float2(gid)+fract(u.jitter.z*17.13)*664)-.5)*.009;
+    float3 rgb=tone(col*u.film.w*(1-.49*v-.33*v*v));
+    float grain=hash(float2(gid)+fract(u.jitter.z*17.13)*664)-.5;
+    rgb+=grain*.0118;
+    rgb*=ss(.0,.052,u.film.w);
     dst[gid.y*uint(u.film.x)+gid.x]=uchar4(uchar3(saturate(rgb)*255+.5),255);
 }
+

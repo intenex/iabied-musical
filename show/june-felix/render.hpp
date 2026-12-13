@@ -15,8 +15,8 @@ struct Renderer {
     id<MTLLibrary> lib;
     id<MTLRenderPipelineState> draw,shade,setDraw;
     id<MTLDepthStencilState> depthTest;
-    id<MTLComputePipelineState> scatter,finish;
-    id<MTLTexture> shadow,overhead,color,geo,z,lit,accum;
+    id<MTLComputePipelineState> scatter,finish,reduce,grade;
+    id<MTLTexture> shadow,overhead,color,geo,z,lit,accum,glow,veil;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
     id<MTLBuffer> coords;
@@ -91,12 +91,15 @@ struct Renderer {
         lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
         draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true);print();
         scatter=kernel(@"scatter");finish=kernel(@"finish");
+        reduce=kernel(@"downsample");grade=kernel(@"grade");
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
         depthTest=[device newDepthStencilStateWithDescriptor:d];
         shadow=surface(mapSize,mapSize,depthFmt);overhead=surface(1536,1536,depthFmt);
         color=surface(w,h,hdr);geo=surface(w,h,hdr);z=surface(w,h,depthFmt);
         lit=surface(w,h,hdr,true);accum=surface(w,h,hdr,true);
+        glow=surface((w+3)/4,(h+3)/4,hdr,true);
+        veil=surface((w+15)/16,(h+15)/16,hdr,true);
         rgba=[device newBufferWithLength:w*h*4 options:MTLResourceStorageModeShared];check(rgba,nil);
     }
     void upload(id<MTLBuffer> __strong &buf,const void* data,size_t bytes){
@@ -146,7 +149,25 @@ struct Renderer {
         [enc setTexture:geo atIndex:1];
         [enc setTexture:last?accum:lit atIndex:2];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
-        if(last)[enc setBuffer:rgba offset:0 atIndex:1];
+
+        [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+        [enc endEncoding];
+    }
+    void develop(id<MTLCommandBuffer> cmd,const Params& u){
+        // Two levels of lens diffusion, generated once in scene light.
+        for(int i=0;i<2;i++){
+            auto enc=[cmd computeCommandEncoder];
+            [enc setComputePipelineState:reduce];
+            id<MTLTexture> next=i?veil:glow;
+            [enc setTexture:i?glow:accum atIndex:0];[enc setTexture:next atIndex:1];
+            [enc dispatchThreads:MTLSizeMake(next.width,next.height,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+            [enc endEncoding];
+        }
+        auto enc=[cmd computeCommandEncoder];
+        [enc setComputePipelineState:grade];
+        [enc setTexture:accum atIndex:0];[enc setTexture:glow atIndex:1];[enc setTexture:veil atIndex:2];
+        [enc setBytes:&u length:sizeof(u) atIndex:0];
+        [enc setBuffer:rgba offset:0 atIndex:1];
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
         [enc endEncoding];
     }
@@ -157,7 +178,7 @@ struct Renderer {
             upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
             auto cmd=[queue commandBuffer];
             for(int i=0;i<samples;i++){
-                float a=float(i)*.61803398875f;
+                float a=(i+.5f)*.61803398875f;
                 P shift=i==0&&samples==1?P{}:P{(i+.5f)/samples-.5f,a-floorf(a)-.5f};
                 Params u=uniforms(cam,light,w,h,shift,time);
                 u.jitter.w=i;
@@ -168,6 +189,7 @@ struct Renderer {
                     pass(cmd,true,top,scene.tri.size(),true);
                 }
                 pass(cmd,false,u,scene.tri.size());process(cmd,u,false);process(cmd,u,true);
+                if(i==samples-1)develop(cmd,u);
             }
             [cmd commit];[cmd waitUntilCompleted];
             if(cmd.status==MTLCommandBufferStatusError)throw std::runtime_error(cmd.error.localizedDescription.UTF8String);

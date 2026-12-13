@@ -213,13 +213,41 @@ struct Coverage {
         l.span=std::clamp(lens.width*.82f,580.f,2650.f);
         float sign=a.shot.lead==FELIX||a.shot.lead==OKAFOR?-1:1;
         bool group=a.shot.kind<=TWO;
-        l.key=group?V{.14f,.93f,.72f}:frame.dir(V{sign*.8f,.82f,.84f});
-        l.rim=group?V{-.51f,.65f,-1}:frame.dir(V{-sign*1.1f,.29f,-.43f});
-        l.keyRGB=mix(V{.43f,.7f,1.31f},V{1.88f,1.38f,1.13f},lamp);
-        l.keyRGB=mix(l.keyRGB,V{2.71f,1.94f,1.41f},sun);
-        l.skyRGB=mix(V{.135f,.21f,.415f},V{.28f,.28f,.33f},lamp)+dawn*V{.21f,.29f,.48f};
-        l.rimRGB=mix(V{.31f,.62f,1.35f},V{1.82f,.95f,.37f},dawn);
-        l.exposure=.57f*(1-a.blackout);l.dawn=dawn;l.lamp=lamp;
+        // Keep a warm pool on the table. Re-key from the practical side
+        // of each reverse, with a much cooler bounce from the city. At 3 AM
+        // the display itself lights the actors in the fragment shader.
+        V key=group?V{.14f,.99f,.61f}:frame.dir(V{sign*.93f,.84f,.66f});
+        V morning=group?V{-.54f,.52f,-.82f}:frame.dir(V{-sign*.94f,.36f,.48f});
+        l.key=unit(mix(unit(key),unit(morning),sun));
+        l.rim=group?V{-.56f,.59f,-1}:frame.dir(V{-sign*.93f,.44f,-.54f});
+        l.rim=unit(mix(unit(l.rim),unit(V{-.56f,.35f,-1}),sun));
+        l.keyRGB=mix(V{.163f,.232f,.386f},V{1.99f,1.53f,1.21f},lamp);
+        l.keyRGB=mix(l.keyRGB,V{1.921f,1.395f,.883f},sun);
+        l.skyRGB=mix(V{.067f,.099f,.211f},V{.259f,.259f,.326f},lamp)
+                 +dawn*V{.179f,.209f,.245f}+sun*V{.128f,.082f,.02f};
+        l.rimRGB=mix(V{.329f,.649f,1.52f},V{.67f,.82f,1.167f},dawn)
+                  +sun*V{2.021f,1.264f,.497f};
+        float moon=(1-lamp)*(1-sun);
+        l.rimRGB*=1-.174f*moon;
+        l.exposure=(.545f+.106f*moon-.023f*sun)*(1-a.blackout);
+        l.dawn=dawn;l.lamp=lamp;l.sun=sun;
+        for(int i=0;i<4;i++)if(a.actor[i].visible){
+            auto b=a.actor[i].bone;
+            l.floor.hip[i]=four(b[HIPS].o,1);
+            for(int k=0;k<2;k++){
+                Frame foot=b[k?FOOT_R:FOOT_L];
+                float height=(i==ADA?56.f:i==JUNE?78.f:82.f);
+                V center=foot.at({0,-height,height*.39f});
+                l.floor.shoe[i*2+k]=four(center,atan2f(foot.z.x,foot.z.z));
+            }
+        }
+        for(int i=0;i<2;i++)l.floor.chair[i]=four(a.chair[i],1);
+        int j=0;
+        for(auto [item,radius]:{std::pair{BOX,178},std::pair{CARTON,51},std::pair{KETTLE,95},
+                           std::pair{MUG,44},std::pair{MUG2,44},std::pair{PLATE,94}}){
+            if(a.prop[item].visible)l.floor.object[j]=four(a.prop[item].model.o,radius);
+            ++j;
+        }
         if(take.id=="00"){
             l.exposure*=ss(0,.67,a.time);
             l.key=unit(mix(frame.dir({.17f,.45f,1}),unit(l.key),ss(6.8,9.8,a.time)));
