@@ -134,6 +134,22 @@ const ARROWS_STAGE = {
 };
 /** ARROWS: the close start on the two throttles [pos, target] per aspect, and the pull-back's timing round the launch (s before, s after) */
 const ARROWS_NEAR = { land: [[0.15, 1.25, -2.5], [0.15, 0.6, 0]], port: [[0.1, 1.45, -3.3], [0.1, 0.62, 0]] };
+/**
+ * ARROWS (ch1, ch2), 9:16: BOTH instruments whole from the cut (mv9-06 round 9, critic 1). The close start
+ * (ARROWS_NEAR.port: 3.3 m back at 46 degrees, a frame 1.6 m wide) cut each instrument by a side of the frame until the
+ * pull-back had opened (90.4-92.0, 156.1-158.0): the left one lost its left half, the right one its throttle, and the
+ * middle was empty sky. The pair is about 2.35 m wide (the right one's throttle quadrant included), so the start is
+ * `near` [pos, target] (stage [r, u, f]): 4.5 m back and centred on the pair with the landing's own lens (`fov`, no
+ * zoom), a frame 2.8 m wide that the pair fills to about a twelfth of the width from each side; the move on "aiming" is
+ * the same pull-back (to 5.8 m), shorter, and a tilt up with the arrows. Both destinations (our star, its rings) are in
+ * the sky from the first frame.
+ * ?cnarrwhole=0 = before
+ */
+const ARROWS_WHOLE_P = { on: 1, near: [[0.14, 1.35, -4.5], [0.14, 0.9, 0]], fov: 58 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrwhole') : null;
+  if (q !== null) ARROWS_WHOLE_P.on = Number(q);
+}
 /** ARROWS: the pull back into the sky starts this long before the launch and lands this long after it (one
  *  eased move; it was [0.15, 0.95], 71 px/frame and a whip in 9:16; now under ~45) */
 export const ARROWS_PULL = [0.35, 2.6];
@@ -770,11 +786,13 @@ function poseArrows(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e: num
   W.star.mesh.userData.at = our.clone();
   W.star.update({ t, glow: 0.9 + 0.5 * hit(t, T.were5, 0.4) + 1.0 * hit(t, T.here6, 0.5), size: 34 });
   // camera: close on the two throttles (same SMART), then on "aiming" back and up into the sky with the arrows
-  const near = (P ? ARROWS_NEAR.port : ARROWS_NEAR.land).map(SA);
+  // (9:16: from a frame that holds both instruments whole, ARROWS_WHOLE_P)
+  const whole = P && ARROWS_WHOLE_P.on > 0;
+  const near = (whole ? ARROWS_WHOLE_P.near : P ? ARROWS_NEAR.port : ARROWS_NEAR.land).map(SA);
   const kb = easeInOutCubic(seg(t, launch - ARROWS_PULL[0], launch + ARROWS_PULL[1]));
   const pos = mix3(near[0], mix3(cam[0], cam[1], e), kb);
   const tgt = mix3(near[1], cam[2], kb);
-  const c: Cam = { pos, tgt, fov: P ? lerp(46, 58, kb) : lerp(34, 42, kb), ap: lerp(0.01, 0.006, kb) };
+  const c: Cam = { pos, tgt, fov: P ? lerp(whole ? ARROWS_WHOLE_P.fov : 46, 58, kb) : lerp(34, 42, kb), ap: lerp(0.01, 0.006, kb) };
   c.focus = lerp(pos.distanceTo(V3(0, 0.6, 0)), pos.distanceTo(V3(0, 0.6, 0)), kb);
   if (v === 1) c.pos.add(shake(t, CAM_DRUM * ctx.clock.audio.kickP(t), 5));
   return c;
