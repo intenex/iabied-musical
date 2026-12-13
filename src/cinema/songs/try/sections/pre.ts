@@ -159,6 +159,14 @@ const SLIP_AFTER_CUT = 0.12;
  *  side" (critic-w2 #4); at this width it breaks in two and sits left of the line. The other PRE lines' rows already
  *  fit it (the widest, "After, it's smarter than us all,", is ~0.50), and so does v1's last line as it rises out */
 const PRE_LYRIC_W = 0.53;
+/**
+ * 16:9, "After, it's smarter than us all, too late to change its ways" (P2) sits right of centre (`x`, frame share)
+ * for its shots, from S2's cut to S3's: centred, its slip lay over the wrench at the lower left of S2's opening wide
+ * (26.6-27.1), leaving only the jaw. The line it follows across the red line now shows whole on the page (sweep 10
+ * round 9, critic 9's lyrics 3). The look moves only at those two cuts, when P1 and P3 are not yet or no longer up.
+ * `&p2slip=0` = before (centred).
+ */
+const P2_SLIP_L = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('p2slip') === '0'), x: 0.65 };
 
 interface St {
   T: PreTimes;
@@ -427,7 +435,12 @@ const section: CinemaSection = {
 
   // (16:9: the whole section at PRE_LYRIC_W, so "Every safety test you'll run / is on the before side" breaks in two
   // and sits on the before side, left of the red line, in S3; one width for every line, so none re-wraps mid-line)
-  lyrics: (ctx) => ({ ...VERSE, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15, width: ctx.cin.portrait ? undefined : PRE_LYRIC_W }),
+  lyrics: (ctx, t) => {
+    const P = ctx.cin.portrait;
+    const T = P || !P2_SLIP_L.on ? null : preTimes(ctx);
+    const p2 = !!T && t >= T.p2 - 0.08 && t < T.p3 - 0.08;
+    return { ...VERSE, place: 'low', scale: P ? 1.3 : 1.15, width: P ? undefined : PRE_LYRIC_W, ...(p2 ? { x: P2_SLIP_L.x } : {}) };
+  },
   // the wrench taken by the blue (LOSE) turns as it rises: more sub-frames there, so it blurs instead of doubling
   samples: (ctx, t) => {
     const s = ST.get(ctx);
