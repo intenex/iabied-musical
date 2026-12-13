@@ -59,6 +59,10 @@ const HOT_LABEL = [-0.1, 0.35] as const;
 /** E: the verdict ONE WAY OR ANOTHER… is laid over the header from "and" (line 6) + a, opaque after b s (the header
  * stays whole under it: r2 faded one out and the other in, and the dark slip read as a blank grey bar between) */
 const VERDICT_IN = [-0.05, 0.14] as const;
+/** E: the verdict plate's box in 9:16 (x and width, fractions of the inset frame). Round 10: it was 0.05 / 0.9 and
+ *  lay over the top of the night print's cartouche (top right) while that printed, 210.3-211.8; 0.13 / 0.74 stops it
+ *  short of the cartouche column, centred, its two rows unchanged. `?wdverdict=0` is the old box */
+const VERDICT_BOX_P = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdverdict') === '0') ? { x: 0.13, w: 0.74 } : { x: 0.05, w: 0.9 };
 /** A: the plate's slow push (fraction of the distance) */
 const A_PUSH = 1;
 /** B–D: the view's heat: at "So", by "way", by "machines" */
@@ -496,7 +500,7 @@ function verdict(cin: Cinema, t: number) {
   if (a <= 0) return;
   const R = frameInset(cin);
   const band = cin.portrait ? BAND.p : BAND.l;
-  const hb = { x: R.x + R.w * (cin.portrait ? 0.05 : 0.17), y: R.y + 8, w: R.w * (cin.portrait ? 0.9 : 0.66), h: band - 16 };
+  const hb = { x: R.x + R.w * (cin.portrait ? VERDICT_BOX_P.x : 0.17), y: R.y + 8, w: R.w * (cin.portrait ? VERDICT_BOX_P.w : 0.66), h: band - 16 };
   slip(cin.hud, hb, D_BR.triptych.black, { id: 'world/br/tri/black', reveal: a, size: cin.portrait ? 40 : 40, voice: 'title', paper: '#2A2622', ink: '#EFE6D2' });
 }
 
