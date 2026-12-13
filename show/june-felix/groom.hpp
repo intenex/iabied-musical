@@ -12,30 +12,76 @@ struct Groom {
     V base;
     float sway,lag;
     Groom(const Head& model,Mesh& m,float lateral=0,float vertical=0)
-        :h(model),g(m),base(rgb(h.elder?0x716961:h.man?0x241917:0x1d1519)),sway(lateral),lag(vertical){}
+        :h(model),g(m),base(rgb(h.elder?0x716961:h.man?0x30231e:0x241b1b)),sway(lateral),lag(vertical){}
     Paint pigment(float scale){return Paint(base*scale,HAIR,.46f);}
     static V axis(V p){return unit((p-V{0,9,-12})*V{1.2f,.84f,1.f});}
+    struct StrandSection {V p,d,u,v;float r;};
     void lock(const vector<Q>& keys,float flat=.54f,int strands=6,int n=29,V guide={},float gain=1){
-        if(len(guide)<.1f)guide=axis(keys[keys.size()/2].xyz);
-        float phase=rng.range(1,37);
-        auto trace=[&](float t){Q a=spline(keys,t);a.w=std::max(.025f,a.w);return a;};
-        g.tube(n,14,trace,pigment(rng.range(.84f,1.25f)*gain),guide,flat,phase);
-        for(int i=0;i<strands;i++){
-            float f=(i+rng())/strands*2.f-1.f;
-            float lift=rng.range(.93f,1.07f),jiggle=rng.range(-.17f,.17f);
-            bool stray=i==0||i==strands-1;
-            float free=stray?rng.range(.4f,4.4f):rng.range(.08f,1.2f);
-            float thick=stray?rng.range(.074f,.205f):rng.range(.11f,.44f);
-            float wave=rng.range(2.3f,6.8f),offset=rng.range(0,tau);
-            auto strand=[&](float t){
-                Q a=trace(t);
-                V d=unit(trace(t+.008f).xyz-trace(t-.008f).xyz);
-                V u=unit(cross(guide,d),X),v=unit(cross(d,u));
-                float q=f+jiggle*sinf(t*wave+offset),out=free*sinf(t*pi);
-                V p=a.xyz+a.w*(q*u+root(1-sq(q))*v*flat*lift)+out*(v+sinf(offset+t*wave)*u);
-                return four(p,thick*(.08f+.92f*ss(1,.64f,t)*ss(0,.16f,t)));
-            };
-            g.tube(n-2,3,strand,pigment(rng.range(.78f,1.75f)*gain),guide,1,phase);
+        // Each parting is combed outwards from its middle, parallel
+        // transporting a ribbon section so a wave cannot flip mid curl.
+        vector<StrandSection> field(n+1);
+        for(int j=0;j<=n;j++){
+            Q q=spline(keys,float(j)/n);
+            field[j].p=q.xyz;field[j].r=std::max(q.w,.01f);
+        }
+        if(len(guide)<.1f)guide=axis(field[n/2].p);
+        for(int sign:{-1,1}){
+            V v=guide;
+            for(int j=n/2;j>=0&&j<=n;j+=sign){
+                auto& q=field[j];
+                q.d=unit(field[std::min(j+1,n)].p-field[std::max(0,j-1)].p);
+                q.u=unit(cross(v,q.d),X);
+                v=q.v=unit(cross(q.d,q.u),Z);
+            }
+        }
+        const float phase=rng.range(1,39);
+        auto dye=pigment(rng.range(.81f,1.39f)*gain);
+        auto emit=[&](V p,V normal,V tangent,Paint pigment,float u,float v){
+            V t=g.f.normal(tangent);
+            Vertex pt(p,pigment,Q{u,v,t.x,t.y},normal);
+            pt.c.w=t.z;
+            return pt;
+        };
+        g.patch(15,n,[&](float u,float t){
+            int j=int(roundf(n*t));auto& q=field[j];
+            float a=u*tau;
+            float ca=cosf(a),sa=sinf(a);
+            V radial=q.u*sa+q.v*(ca*flat);
+            float waves=1+.033f*sinf(6*a+phase+t*4)+.026f*cosf(9*a+t*5);
+            V p=q.p+radial*(q.r*waves);
+            float dr=field[std::min(n,j+1)].r-field[std::max(0,j-1)].r;
+            float length=std::max(.8f,len(field[std::min(n,j+1)].p-field[std::max(0,j-1)].p));
+            V normal=unit(q.u*(sa*flat)+q.v*ca-q.d*(.5f*dr/length));
+            return emit(p,normal,q.d,dye.tint(.72f+.28f*ss(.015f,.27f,t)),phase+u,t);
+        },true,-1);
+        // A second set of tapered individual fibres breaks the silhouette.
+        // The cross section is a thin lenticular ribbon, feathered towards
+        // the tip. It follows the same comb and keeps its own highlights.
+        int fibers=std::max(5,int(strands*1.48f));
+        for(int i=0;i<fibers;i++){
+            float a0=(float(i)+rng())/fibers*pi*1.24f-pi*.62f;
+            float lift=rng.range(.92f,1.05f),drift=rng.range(-.137f,.137f);
+            bool stray=i<2||i>=fibers-2;
+            float loose=stray?rng.range(.76f,4.46f):rng.range(.18f,1.03f);
+            float thick=stray?rng.range(.065f,.188f):rng.range(.112f,.385f);
+            float wave=rng.range(2.6f,6.8f),offset=rng.range(0,tau);
+            auto tone=pigment(rng.range(.68f,1.78f)*gain);
+            int cuts=n>24?n/2+4:n;
+            g.patch(2,cuts,[&](float u,float t){
+                float k=t*n;
+                int j=std::min(n-1,int(k));auto& l=field[j];auto& r=field[j+1];
+                auto p=mix(l.p,r.p,k-j),d=mix(l.d,r.d,k-j),U=mix(l.u,r.u,k-j),V0=mix(l.v,r.v,k-j);
+                float rad=mix(l.r,r.r,k-j);
+                float a=a0+drift*sinf(t*wave+offset);
+                float sa=sinf(a),ca=cosf(a);
+                V normal=unit(U*(sa*flat)+V0*ca);
+                V axis=unit(U*ca-V0*(sa*flat));
+                V center=p+rad*(sa*U+ca*V0*(flat*lift))+loose*sinf(pi*t)*(normal+axis*.36f*cosf(t*wave+offset));
+                float x=2*u-1;
+                float size=thick*(.06f+.94f*ss(1,.73f,t)*ss(.0f,.18f,t));
+                V edge=center+size*(axis*x+normal*(.61f*(1-x*x)));
+                return emit(edge,unit(normal+axis*x),d,tone,phase+a0+u*.003f,t);
+            });
         }
     }
     float line(float a)const{
@@ -51,8 +97,8 @@ struct Groom {
         float y=6+103*sinf(b);
         float co=cosf(b);
         float k=ss(0,.19f,t);
-        float p=h.elder?3.4f:h.man?10.4f:12.f;
-        float x=(80.6f+(h.elder?6.f:0.f)+k*p)*co*sinf(a);
+        float p=h.elder?3.4f:h.man?7.6f:11.f;
+        float x=(80.6f+(h.elder?6.f:1.7f)+k*p)*co*sinf(a);
         float z=-9+(94.5f+k*p)*co*cosf(a);
         y+=p*sinf(b)*k;
         V pos={x,y,z};
@@ -61,8 +107,11 @@ struct Groom {
     void roots(){
         g.patch(142,46,[&](float u,float t){
             float a=(u-.5f)*tau;
-            V p=dome(a,t,-.25f);
-            return Vertex(p,pigment(.89f),Q{u*11,t,30*t,3.f});
+            V p=dome(a,t,-.18f);
+            V d=g.f.normal(unit(dome(a,t+.008f)-dome(a,t-.008f)));
+            auto q=Vertex(p,pigment(.84f),Q{u*10,t,d.x,d.y});
+            q.c.w=d.z;
+            return q;
         },true);
     }
     void sweep(){
@@ -117,16 +166,16 @@ struct Groom {
         // The dominant sweep passes over the right eyebrow, with a much
         // smaller counterweight falling in front of her left ear.
         lock({Q{34,75,51,4},Q{5,84,63,17},Q{-35,68,68,22},Q{-63,38,49,15},Q{-76,6,30,6},Q{-73,-9,28,.1f}},.59f,20,38,Z);
-        lock({Q{31,81,53,4},Q{4,79,70,14},Q{-23,60,77,19},Q{-44,40,71,12},Q{-66,25,52,4},Q{-74,15,35,.13f}},.65f,21,41,Z);
-        lock({Q{26,82,58,6},Q{13,76,74,13},Q{-4,55,83,14},Q{-29,35,81,8},Q{-51,26,68,2.7f},Q{-62,22,51,.1f}},.43f,19,37,Z,1.08f);
-        lock({Q{29,78,64,3},Q{24,69,76,7},Q{11,47,83,7},Q{-5,33,85,4},Q{-20,25,82,.1f}},.48f,10,31,Z);
+        lock({Q{31,81,53,4},Q{4,79,70,14},Q{-23,60,77,19},Q{-44,46,71,12},Q{-66,28,52,4},Q{-74,15,35,.13f}},.65f,21,41,Z);
+        lock({Q{26,82,58,6},Q{13,78,74,13},Q{-4,61,83,14},Q{-29,42,81,8},Q{-51,29,68,2.7f},Q{-62,22,51,.1f}},.43f,19,37,Z,1.08f);
+        lock({Q{29,78,64,3},Q{24,69,76,7},Q{12,54,83,6},Q{-5,39,85,4},Q{-23,31,82,.1f}},.48f,10,31,Z);
         lock({Q{28,80,56,8},Q{49,75,53,14},Q{70,52,40,19},Q{78,23,30,12},Q{78,-14,22,2},Q{73,-21,25,.1f}},.69f,16,39,unit(X+Z));
         lock({Q{29,82,60,4},Q{45,70,64,11},Q{59,53,59,13},Q{69,24,46,8.5f},Q{76,6,32,.15f}},.6f,14,32,unit(X+Z));
         for(float s:{-1.f,1.f}){
             float l=s<0?1.f:.88f;
             V f=V{s,0,.65f};
             lock({Q{s*64,44,45,6},Q{s*72,21,39,10},Q{s*75,-5,31,9},Q{s*70,-28,37,6},
-                Q{s*63+sway*.66f,-50*l,44,3.12f},Q{s*69+sway,-78*l+lag,46,.055f}},.57f,13,42,unit(f));
+                Q{s*65+sway*.66f,-52*l,44,3.2f},Q{s*68+sway,-82*l+lag,46,.055f}},.57f,13,42,unit(f));
             lock({Q{s*77,11,29,4},Q{s*78,-7,25,4},Q{s*75,-29,28,3.1f},
                 Q{s*70+sway,-46*l,34,1.91f},Q{s*71+sway,-61*l+lag,41,.044f}},.55f,6,28,unit(f));
             for(int j=0;j<6;j++){
@@ -136,49 +185,73 @@ struct Groom {
         }
     }
     void waves(){
-        // Wavy grown-out top with the part slightly to his left. The shorter
-        // individual temple locks comb back and down into the nape.
+        // The part is slightly left of centre. Lock lengths, roots and curl
+        // phases vary independently to avoid rows of identical scallops.
         for(float s:{-1.f,1.f}){
-            for(int j=0;j<15;j++){
-                float a=s*(.86f+2.24f*j/14);
-                for(int l=0;l<3;l++){
-                    float k=.22f*l+rng.range(.0f,.07f);
-                    V p=dome(a,k),d=axis(p);
-                    V start=dome(a-.12f*s,k+.35f),end=dome(a+.16f*s,k);
-                    float r=rng.range(6.5f,12.6f);
-                    lock({four(start-4*d,3),four(mix(start,p,.41f)+d*2,r),
-                        four(mix(p,end,.42f)+d*4+Y*9,r*.72f),four(end-d*1.4f,.06f)},.56f,3,18,d);
-                }
+            for(int j=0;j<32;j++){
+                float f=float(j)/32;
+                float a=s*(.81f+2.32f*f+rng.sym()*.063f);
+                float bank=rng.range(.34f,.53f);
+                float run=rng.range(.32f,.62f);
+                float r=rng.range(8.68f,15.f);
+                float l=rng.range(.015f,.13f);
+                V d=axis(dome(a,.16f));
+                float v=rng.range(-2.f,3.7f);
+                lock({four(dome(a-s*.28f,bank,-4),.23f),
+                      four(dome(a-s*.07f,bank*.66f,1.7f),r*.85f),
+                      four(dome(a+s*.19f,bank*.38f,4.2f+v),r),
+                      four(dome(a+s*run*.82f,l+.08f,2.1f),r*.62f),
+                      four(dome(a+s*run,l,-3.28f),.14f)},.42f,4,16,d);
+            }
+            for(int j=0;j<24;j++){
+                float a=s*(.73f+2.62f*(float(j)+rng())/24);
+                float k=rng.range(.33f,.64f),r=rng.range(10.1f,17.6f);
+                float curve=rng.range(.41f,.76f);
+                V d=axis(dome(a,k));
+                lock({four(dome(a-s*.27f,k+.28f,-4),1),
+                    four(dome(a-s*.09f,k+.135f,2),r),
+                    four(dome(a+s*.12f,k,5.18f),r*.94f),
+                    four(dome(a+s*curve*.77f,k-.13f,3.4f),r*.8f),
+                    four(dome(a+s*curve,k-.17f,-4.1f),.12f)},.51f,4,17,d);
             }
         }
-        for(int i=0;i<12;i++){
-            float x=i/11.f;
-            float z=62-134*x;
-            float y=121-35*sq((x-.47f)*2)+rng.range(-3,5),k=rng.range(11,16);
-            float drift=rng.range(-8,5);
-            lock({Q{55,y-28,z,7},Q{38+drift,y-4,z+3,k},Q{4+drift,y+7,z-6,k+3},
-                   Q{-35,y-1,z+2,k},Q{-62,y-20,z,10},Q{-75,y-45,z-5,.07f}},
-                   .78f,8,31,Y);
+        for(int i=0;i<11;i++){
+            float x=i/10.f,z=46-128*x;
+            float y=117-31*sq((x-.45f)*2)+rng.range(-3,5),k=rng.range(13,19);
+            float shift=rng.range(-12,8);
+            lock({Q{49,y-37,z,2},Q{32+shift,y-9,z+5,k},Q{7+shift,y+4,z-5,k+2},
+                  Q{-27,y,z-14,k},Q{-53,y-21,z-19,12},Q{-61,y-47,z-24,.06f}},
+                  .77f,8,28,Y);
         }
-        lock({Q{32,83,50,6},Q{4,94,64,16},Q{-28,83,75,21},Q{-42,69,70,14},Q{-47,64,57,2}},.89f,21,36,Z);
-        lock({Q{43,83,23,7},Q{21,108,43,17},Q{-18,108,63,20},Q{-50,89,63,15},Q{-64,66,47,10},Q{-72,43,34,.2f}},.68f,14,38,Z);
-        lock({Q{-10,70,71,7},Q{-16,85,85,13},Q{4,98,79,15},Q{27,96,69,13},Q{49,91,56,10},Q{73,99,33,.15f}},.72f,14,36,Y);
-        lock({Q{8,66,68,4},Q{28,83,77,13},Q{49,73,66,16},Q{64,57,51,11},Q{63,34,53,.18f}},.72f,16,35,Z);
-        lock({Q{13,73,68,4},Q{34,76,77,7},Q{47,65,73,6},Q{51,46,68,.05f}},.58f,9,32,Z);
-        lock({Q{-48,78,53,5},Q{-61,73,65,10},Q{-73,62,53,13},Q{-75,37,42,.13f}},.7f,10,28,Z);
-        for(float s:{-1.f,1.f})
-            lock({Q{s*79,38,21,8},Q{s*81,16,22,9},Q{s*80,-5,19,7},Q{s*76,-19,16,1.3f}},.39f,9,19,s*X);
+        // Loose waves along the forehead, curling away from the brow.
+        lock({Q{-9,66,62,4},Q{-24,84,76,15},Q{-45,92,64,22},Q{-60,79,54,17},Q{-77,55,35,9},Q{-79,39,16,.1f}},.74f,16,32,unit(-X+Z));
+        lock({Q{-38,61,53,3},Q{-51,74,63,11},Q{-69,65,50,13},Q{-78,47,37,8},Q{-83,39,14,.1f}},.7f,12,33,unit(-X+Z));
+        lock({Q{0,63,56,8},Q{-16,78,78,18},Q{-5,103,71,22},Q{21,111,50,22},Q{46,101,28,16},Q{71,79,0,4},Q{77,64,-18,.1f}},.86f,21,41,unit(Z+Y));
+        lock({Q{12,63,65,3},Q{1,78,84,11},Q{-3,94,78,12},Q{13,107,65,10},Q{46,113,48,3},Q{58,119,26,.08f}},.64f,11,35,unit(Z+Y));
+        lock({Q{18,66,57,4},Q{31,84,74,15},Q{47,82,67,17},Q{66,69,49,15},Q{78,57,28,11},Q{84,59,8,.16f}},.78f,19,37,unit(X+Z));
+        lock({Q{28,68,58,4},Q{42,80,68,11},Q{61,71,54,13},Q{66,55,49,9},Q{64,39,51,.14f}},.64f,14,32,unit(X+Z));
+        lock({Q{28,73,63,3},Q{44,78,72,5},Q{53,70,66,5},Q{55,59,64,1.87f},Q{57,51,58,.06f}},.71f,9,31,Z);
+        lock({Q{25,71,44,2},Q{43,96,52,15},Q{64,86,47,17},Q{77,68,25,12},Q{84,73,6,4},Q{83,81,1,.07f}},.74f,11,29,X);
+        lock({Q{19,59,57,2},Q{24,77,69,13},Q{15,92,78,15},Q{-4,100,85,10},Q{-21,91,82,5},Q{-25,84,76,.22f}},.79f,16,36,Z);
+        lock({Q{15,60,61,5},Q{22,74,73,13},Q{36,87,68,12},Q{55,88,55,8},Q{72,77,30,.23f}},.58f,12,32,Z,.84f);
+        for(float s:{-1.f,1.f}){
+            lock({Q{s*49,65,39,5},Q{s*69,49,43,12},Q{s*78,19,27,10},Q{s*80,2,20,6},Q{s*78,-13,18,1.6f}},.43f,9,21,s*X);
+            for(int j=0;j<5;j++){
+                float a=s*(1.12f+j*.05f);
+                V d=axis(dome(a,.14f));
+                lock({four(dome(a-s*.2f,.39f),3),four(dome(a,.23f,6),8),
+                      four(dome(a+s*.22f,.14f,3.3f),7),four(dome(a+s*.4f,.06f,-1),.07f)},.54f,5,16,d);
+            }
+        }
+        for(int j=0;j<7;j++){
+            float k=rng.range(-38,46),a=rng.range(96,116),w=rng.range(1.2f,3.7f),s=j%2?-1:1;
+            lock({Q{k-17*s,a-17,27,w},Q{k-6*s,a+2,38,w*1.66f},Q{k+8*s,a+11,30,w*.75f},Q{k+29*s,a+9+rng.sym()*8,24,.18f}},.48f,4,26,Y);
+        }
     }
     void build(){
         roots();
         if(h.elder)return;
-        if(h.man){
-            waves();
-            for(int j=0;j<13;j++){
-                float k=rng.range(-62,48),a=rng.range(89,116),w=rng.range(1.2f,3.7f);
-                lock({Q{k+20,a-22,28,w},Q{k+6,a+2,40,w*1.4f},Q{k-17,a+12,31,w*.57f},Q{k-38,a+rng.sym()*18,25,.12f}},.48f,4,26,Y);
-            }
-        }
+        if(h.man)waves();
         else{
             sweep();
             if(h.kid){

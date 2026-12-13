@@ -3,6 +3,7 @@
 #include "render.hpp"
 #include "apartment.hpp"
 #include "coverage.hpp"
+#include "direction.hpp"
 #include <chrono>
 using namespace jf;
 using Clock=std::chrono::steady_clock;
@@ -16,7 +17,7 @@ void shoot(int argc,const char** argv){
     Mesh g;
     if(argc>4&&string(argv[4])=="scene"){
         if(argc<8)throw std::runtime_error("scene ID START COUNT [STEP]");
-        Take take(argv[5]);
+        Take take(argv[5]);rehearse(take);
         int start=atoi(argv[6]),count=atoi(argv[7]),step=argc>8?atoi(argv[8]):1;
         if(start<0||step<1||count<1||start+int64_t(count-1)*step>=int(take.frames.size()))throw std::runtime_error("Frames out of bounds");
         Mesh room;Apartment(room).fixed();film.prepare(room);
@@ -40,7 +41,7 @@ void shoot(int argc,const char** argv){
     }
     if(argc>4&&string(argv[4])=="study"){
         if(argc<10)throw std::runtime_error("study ID SECOND ROLE YAW WIDTH");
-        Take take(argv[5]);
+        Take take(argv[5]);rehearse(take);
         float t=atof(argv[6]);
         Role id=Role(atoi(argv[7]));
         const auto& a=take.sec(t);

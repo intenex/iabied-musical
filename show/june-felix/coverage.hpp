@@ -98,11 +98,11 @@ struct Coverage {
         float s=face.x>=0?1:-1;
         bool over=sh.kind==OVER&&a.actor[other].visible&&len(m-listener)>640&&len(m-listener)<2110&&dot(between,face)>.64;
         bool close=sh.kind==CLOSE;
-        float w=close?856:over?1190:1110;
+        float w=close?904:over?1260:1150;
         w*=1-(t-.24f)*sh.push*.115f;
         float lead=over?.134f:close?.086f:.109f;
-        float D=w*(close?1.38f:1.22f);
-        float down=close?-4:over?-74:-64;
+        float D=w*(close?1.52f:1.26f);
+        float down=close?-13:over?-89:-72;
         float height=close?54:95;
         V direction=rot(face,Y,-s*(close?.45f:.64f));
         if(over){
@@ -135,16 +135,25 @@ struct Coverage {
         bool group=a.shot.kind<=TWO;
         l.key=group?V{.14f,.93f,.72f}:frame.dir(V{sign*.8f,.82f,.84f});
         l.rim=group?V{-.51f,.65f,-1}:frame.dir(V{-sign*1.1f,.29f,-.43f});
-        l.keyRGB=mix(V{.42f,.68f,1.36f},V{2.12f,1.53f,1.16f},lamp);
+        l.keyRGB=mix(V{.43f,.7f,1.31f},V{1.88f,1.38f,1.13f},lamp);
         l.keyRGB=mix(l.keyRGB,V{2.71f,1.94f,1.41f},sun);
-        l.skyRGB=mix(V{.135f,.21f,.415f},V{.36f,.35f,.43f},lamp)+dawn*V{.21f,.29f,.48f};
-        l.rimRGB=mix(V{.24f,.48f,1.14f},V{1.82f,.95f,.37f},dawn);
-        l.exposure=.60f*(1-a.blackout);l.dawn=dawn;l.lamp=lamp;
+        l.skyRGB=mix(V{.135f,.21f,.415f},V{.28f,.28f,.33f},lamp)+dawn*V{.21f,.29f,.48f};
+        l.rimRGB=mix(V{.31f,.62f,1.35f},V{1.82f,.95f,.37f},dawn);
+        l.exposure=.57f*(1-a.blackout);l.dawn=dawn;l.lamp=lamp;
         if(take.id=="00"){
             l.exposure*=ss(0,.67,a.time);
             l.key=unit(mix(frame.dir({.17f,.45f,1}),unit(l.key),ss(6.8,9.8,a.time)));
             l.span=mix(330.f,l.span,ss(6,9.8,a.time));
         }
+        auto& drop=a.prop[TUMBLER];
+        if(drop.visible){
+            l.cup=four(drop.model.o,38.5f);
+            l.axis=four(drop.model.y,a.ice);
+        }
+        if(a.prop[LAPTOP].visible)
+            l.screen=four(a.prop[LAPTOP].model.at({0,132,-124}),a.screen);
+        if(a.prop[KETTLE].visible)
+            l.spout=four(a.prop[KETTLE].model.at({-134,149,0}),a.kettle);
         return l;
     }
 };

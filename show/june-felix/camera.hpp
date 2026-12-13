@@ -11,9 +11,10 @@ struct Light {
     V center{0,0,0},key{.67f,.65f,.65f},rim{-.9f,.4f,-.7f};
     V keyRGB{2.15f,1.63f,1.31f}, skyRGB{.29f,.32f,.48f}, rimRGB{.32f,.63f,1.52f};
     float span=640, exposure=1, dawn=0, lamp=1;
+    Q cup{},axis{},screen{},spout{};
 };
 struct Params {
-    Q eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter;
+    Q eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
 };
 inline Params uniforms(Lens cam,Light light,int w,int h,P jitter,float t){
     auto f=cam.frame();
@@ -23,6 +24,6 @@ inline Params uniforms(Lens cam,Light light,int w,int h,P jitter,float t){
             four(f.z,cam.focus>0?cam.focus:distance),
             four(light.center,light.span),four(s.x),four(s.y),four(s.z,light.lamp),
             four(unit(light.rim),light.dawn),four(light.keyRGB),four(light.skyRGB),four(light.rimRGB),
-            {float(w),float(h),cam.aperture,light.exposure},{jitter.x,jitter.y,t,0}};
+            {float(w),float(h),cam.aperture,light.exposure},{jitter.x,jitter.y,t,0},light.cup,light.axis,light.screen,light.spout};
 }
 }

@@ -3,7 +3,7 @@ using namespace metal;
 
 struct Vertex {float4 p,n,c,uv;};
 struct Params {
-    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter;
+    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
 };
 struct Fragment {
     float4 position [[position]];
@@ -81,6 +81,23 @@ float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
     }
     return sum/24;
 }
+float topSoft(depth2d<float> map,float3 p,float3 n){
+    float2 uv=p.xz/2420.f+.5;
+    if(any(uv<.01f)||any(uv>.99f))return 1;
+    float depth=(652-p.y-1.72)/4840+.5;
+    float2 dir=float2(.923,.384);
+    float shadow=0;
+    for(int i=0;i<28;i++){
+        float r=(i+.5f)/28;
+        float2 offset=dir*(.00065+.047*r*r);
+        float d=map.sample(nearEdge,uv+offset);
+        float along=depth-d;
+        float block=ss(.00034,.00093,along);
+        shadow+=block*ss(.0,.009+length(offset)*.74,along);
+        dir=turn(dir);
+    }
+    return saturate(1-shadow*.053);
+}
 float3 fresnel(float3 f0,float x){return mix(f0,float3(1),powr(1-saturate(x),5.f));}
 float3 gloss(float3 N,float3 V,float3 L,float r,float3 f0){
     float3 H=normalize(V+L);
@@ -91,7 +108,7 @@ float3 gloss(float3 N,float3 V,float3 L,float r,float3 f0){
 }
 constexpr sampler pageFilter(coord::normalized,address::clamp_to_edge,filter::linear,mip_filter::linear,max_anisotropy(8));
 fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
-                           texture2d<float> lampMap [[texture(2)]],texture2d<float> windowMap [[texture(3)]]){
+                           texture2d<float> lampMap [[texture(2)]],texture2d<float> windowMap [[texture(3)]],depth2d<float> overhead [[texture(4)]]){
     float3 V=normalize(u.eye.xyz-f.pos),N=normalize(f.normal),L=u.key.xyz,B=u.rim.xyz;
     float z=dot(u.eye.xyz-f.pos,u.back.xyz);
     float4 uv=f.uv;
@@ -213,20 +230,20 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float crotch=fall((y-.07)/.15)*fall(x/.225);
             float rib=cos(6.283*st.y/4.53);
             float stripe=cos(6.283*(st.x*.8-st.y*1.8));
-            float value=mix(.865+.235*stitch-.145*crotch+.075*cos(y*6.28),.94+.132*rib,uv.z);
+            float value=mix(.765+.432*stitch-.224*crotch+.074*cos(y*6.28),.9+.171*rib,uv.z);
             albedo*=1+(.021*stripe*detail+.18*nap+value-1)*detail+.058*fleck;
-            float yarn=mix((v*stitch*2.25)*sign(x),.105*sin(6.283*st.y/4.53),uv.z);
+            float yarn=mix((v*stitch*3.8)*sign(x),.105*sin(6.283*st.y/4.53),uv.z);
             N=normalize(N+detail*(yarn*tangent+(.037*sin(y*6.28)+nap*.1)*along));
         }else{
             float twill=sin(6.28*(st.x*.72-st.y*.49));
             float warp=sin(6.28*(st.x*1.8+st.y*.55));
             float age=noise(st*.021)-.5;
-            albedo*=1+.055*fleck+detail*(.05*twill+.031*warp+.240*nap)+age*(m==7?.194:.053);
+            albedo*=1+.055*fleck+detail*(.05*twill+.031*warp+.240*nap)+age*(m==7?.136:.053);
             if(m==16){
                 float2 q=cos(st*.114);
                 albedo*=.84+.18*q.x+.13*q.y+.18*step(.85,q.x)+.11*step(.82,q.y);
             }
-            if(m==7)albedo=mix(albedo,float3(.53,.545,.56),.01+.068*ss(.1,.52,age+fleck*.37));
+            if(m==7)albedo=mix(albedo,float3(.53,.545,.56),.005+.015*ss(.1,.52,age+fleck*.37));
             N=normalize(N+detail*.038*(twill*tangent+warp*along));
         }
     }
@@ -250,7 +267,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 W=normalize(float3(-.75,1.56,-2.46)-p);
         float3 S=normalize(float3(-.58,.256,-1));
         float table=float(p.y>.591&&p.y<.634&&abs(p.x)<.56&&abs(p.z)<.40);
-        float pass=mix(1.,.17+.83*vis,table);
+        float pass=table>.5?.18+.82*topSoft(overhead,f.pos,N):1;
         float3 pool=area*lamp*light.rgb*pass;
         float3 bounce=day.rgb*cool+day.w*beam;
         float3 indirect=mix(float3(.027,.041,.092),float3(.083,.153,.28),dawn)*(.75+.25*N.y);
@@ -266,8 +283,25 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         specular+=gloss(N,V,W,max(r,.39f),f0)*cool*min(.66f,day.x);
         specular+=gloss(N,V,S,max(r,.28f),f0)*beam*day.w;
         c=albedo*lights+specular+lights*.042*edge;
-        if(table)c*=.94;
+        if(table){
+            c*=.88;
+            float d=length(f.pos.xz-u.cup.xz);
+            if(u.cup.w>0&&abs(u.cup.y-630)<30){
+                c*=1-.4*fall(d/43);
+                c+=area*.38*fall((d-30)/5)*lamp;
+            }
+        }
         if(hard)c+=lights*f0*(.28+.47*edge);
+    }
+    if(f.kind>=32&&!room&&m!=12&&m<25){
+        float3 light=normalize(float3(0,1.74,0)-p);
+        float3 w=normalize(float3(-.75,1.59,-2.46)-p);
+        float3 bulb=area*lamp*(.074+.64*saturate(dot(N,light))/(.51+length_squared(p-float3(0,1.74,0))));
+        float3 patio=area*.39*ss(2.05,2.58,p.x);
+        float3 bounce=cool*(.12+.22*saturate(dot(N,w)));
+        if(p.z< -1.67&&p.x>.25)bulb+=area*lamp*.63*fall((p.y-1.23)/.48);
+        c=albedo*(bulb+patio+bounce)+gloss(N,V,light,r,f0)*area*lamp*.25;
+        if(hard)c+=.21*f0*(bulb+bounce);
     }
     if(m==10||m==11||m==21||m==22||m==28){
         float3 R=reflect(-V,N);
@@ -279,7 +313,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 fake=area*lamp*(spot*6.4+strip*1.4)+panel*cool*2.48;
         c+=fresnel(f0,nv)*fake*(1.-r);
     }
-    if(m==28)c=.42*c+.2*sky+.16*albedo+edge*.8;
+    if(m==28){
+        float2 grain=f.pos.xy+float2(.39,.7)*f.pos.z;
+        float vein=fall((noise(grain*.17)-.34)/.023);
+        c=.48*c+.40*sky+.26*albedo+edge*.88;
+        c+=(.46*vein+.19*noise(grain*1.63))*float3(.61,.75,.89);
+    }
     if(m==25)c=mix(albedo*.39+float3(.011,.021,.062),float3(.256,.309,.413),dawn);
     if(m==26)c=albedo*r*(1-.953*dawn)+float3(.28,.35,.44)*dawn;
     if(m==15){
@@ -336,6 +375,70 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};
 }
 
+// Intersect the actual tapered tumbler in camera space. Keep a separate
+// meniscus and thick, polished foot. The pre-composited opaque colour is
+// behind the glass, so a hand in front stays in front and a finger behind
+// the water refracts with the rest of the table.
+void crystal(texture2d<float> src,constant Params& u,float2 st,thread float4& base){
+    if(u.cup.w==0)return;
+    float3 A=u.axis.xyz,origin=u.eye.xyz-u.cup.xyz;
+    float2 xy=(st-.5)*float2(u.right.w,-u.up.w)-u.jitter.xy*float2(u.right.w,u.up.w)/u.film.xy;
+    float3 D=normalize(u.right.xyz*xy.x+u.up.xyz*xy.y-u.back.xyz*u.eye.w);
+    float dp=-dot(D,u.back.xyz);
+    float a=dot(D,A),b=dot(origin,A);
+    float3 dv=D-A*a,p=origin-A*b;
+    float rise=5.f/115.f,r=33.5+rise*b;
+    float x=dot(dv,dv)-sq(a*rise);
+    float y=dot(dv,p)-a*rise*r;
+    float z=dot(p,p)-r*r;
+    float disc=y*y-x*z;
+    if(disc<0||x<=.001)return;
+    float near=(-y-sqrt(disc))/x,far=(-y+sqrt(disc))/x;
+    float y0=(0-b)/(a+.0000001),y1=(115-b)/(a+.0000001);
+    float lo=max(near,min(y0,y1)),hi=min(far,max(y0,y1));
+    if(hi<lo||lo*dp>=base.w+1.8||lo<12)return;
+    float h=clamp(b+near*a,0.f,115.f);
+    float waterT=(81-b)/(a+.0000001);
+    bool water=waterT>=lo&&waterT<hi&&waterT*dp<base.w+.3;
+    bool open=near<lo-.05;
+    float3 N=normalize(p+dv*near-.0435*A*(33.5+h*rise));
+    float3 reflectDir=reflect(D,N);
+    float2 n=float2(dot(N,u.right.xyz),-dot(N,u.up.xyz));
+    float c=saturate(dot(-D,N)),fres=.048+.952*powr(1-c,3.f);
+    float band=saturate((hi-lo)*.7);
+    float t=dp*lo;
+    float2 px=u.eye.w/(float2(u.right.w,u.up.w)*t);
+    float filled=ss(81.6,80,h);
+    float foot=ss(14,9,h);
+    float2 uv=st-n*px*mix(4.8,46.,filled)*(1-.9*foot);
+    float4 refracted=src.sample(linearEdge,uv);
+    float3 through=mix(base.xyz,refracted.xyz,(refracted.w>t-.8?.67:0.)*(open?.08:1));
+    if(filled>.01)through=mix(through,through*float3(.72,.85,.95)+float3(.023,.042,.062),filled*.82);
+    float3 w=normalize(float3(-750,1580,-2460)-u.cup.xyz);
+    float3 k=normalize(float3(0,1760,0)-u.cup.xyz);
+    float3 reflection=float3(.18,.29,.47)*(.33+.61*u.key.w);
+    reflection+=float3(1,.74,.44)*u.key.w*(fall(length(reflectDir-k)/.47)*2.45);
+    reflection+=float3(.51,.76,1.24)*fall(length(reflectDir-w)/.63)*1.35;
+    float3 tint=float3(1,.91,.74)*(.31+.69*u.key.w);
+    float3 shine=tint*(1.72*fall((n.x+.516)/.041)+.61*fall((n.x+.421)/.022)+.73*fall((n.x-.754)/.076));
+    shine*=.54+.42*ss(18,113,h);
+    float lip=fall((h-113.65)/1.96)+.38*fall((h-110)/1.2);
+    float heel=fall((h-5)/3.1)+.25*fall((h-10)/1.8);
+    float meniscus=fall((h-81)/1.21);
+    float3 col=mix(through,reflection,min(.96f,fres+.1f))+shine*.66;
+    col+=tint*(lip*(.24+.55*(1-c))+.28*heel+.17*meniscus);
+    col+=float3(.06,.08,.12)*(1-fres);
+    if(foot>.5)col*=.62+.52*heel;
+    if(open)col=mix(through,col,.25);
+    if(water){
+        float ring=fall((length(p+dv*waterT)-34.51)/1.15);
+        col=mix(col,float3(.37,.44,.52)*(1+.26*u.key.w),.33)+tint*.36*ring;
+    }
+    float fade=ss(-1.7,.4,base.w-t)*band;
+    base.xyz=mix(base.xyz,col,fade);
+    base.w=mix(base.w,t,fade);
+}
+
 kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     texture2d<float,access::sample> geom [[texture(1)]],
                     texture2d<half,access::write> out [[texture(2)]],
@@ -368,7 +471,9 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     }
     col=mix(col,sum/ws,geo.w*.52);
     col*=exp(-occ*(.071*float3(.93,1,1.08)));
-    out.write(half4(half3(col),half(a.w)),gid);
+    a.xyz=col;
+    crystal(src,u,st,a);
+    out.write(half4(a),gid);
 }
 float3 tone(float3 c){
     c=max(c,0.f);

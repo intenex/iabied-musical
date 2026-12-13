@@ -16,7 +16,7 @@ struct Renderer {
     id<MTLRenderPipelineState> draw,shade,setDraw;
     id<MTLDepthStencilState> depthTest;
     id<MTLComputePipelineState> scatter,finish;
-    id<MTLTexture> shadow,color,geo,z,lit,accum;
+    id<MTLTexture> shadow,overhead,color,geo,z,lit,accum;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
     id<MTLBuffer> coords;
@@ -94,7 +94,7 @@ struct Renderer {
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
         depthTest=[device newDepthStencilStateWithDescriptor:d];
-        shadow=surface(mapSize,mapSize,depthFmt);
+        shadow=surface(mapSize,mapSize,depthFmt);overhead=surface(1536,1536,depthFmt);
         color=surface(w,h,hdr);geo=surface(w,h,hdr);z=surface(w,h,depthFmt);
         lit=surface(w,h,hdr,true);accum=surface(w,h,hdr,true);
         rgba=[device newBufferWithLength:w*h*4 options:MTLResourceStorageModeShared];check(rgba,nil);
@@ -106,9 +106,9 @@ struct Renderer {
         }
         memcpy(buf.contents,data,bytes);
     }
-    void pass(id<MTLCommandBuffer> cmd,bool cast,const Params &u,NSUInteger count){
+    void pass(id<MTLCommandBuffer> cmd,bool cast,const Params &u,NSUInteger count,bool above=false){
         auto d=[MTLRenderPassDescriptor renderPassDescriptor];
-        d.depthAttachment.texture=cast?shadow:z;
+        d.depthAttachment.texture=cast?(above?overhead:shadow):z;
         d.depthAttachment.loadAction=MTLLoadActionClear;
         d.depthAttachment.storeAction=cast?MTLStoreActionStore:MTLStoreActionDontCare;
         d.depthAttachment.clearDepth=1;
@@ -128,6 +128,7 @@ struct Renderer {
             [enc setFragmentTexture:pages atIndex:1];
             [enc setFragmentTexture:bulb?:accum atIndex:2];
             [enc setFragmentTexture:window?:accum atIndex:3];
+            [enc setFragmentTexture:overhead atIndex:4];
         }
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
         if(!cast&&setCount){
@@ -160,7 +161,12 @@ struct Renderer {
                 P shift=i==0&&samples==1?P{}:P{(i+.5f)/samples-.5f,a-floorf(a)-.5f};
                 Params u=uniforms(cam,light,w,h,shift,time);
                 u.jitter.w=i;
-                if(!i)pass(cmd,true,u,scene.tri.size());
+                if(!i){
+                    pass(cmd,true,u,scene.tri.size());
+                    Params top=u;top.center=Q{0,652,0,1210};
+                    top.sx=four(X);top.sy=four(-Z);top.key=four(Y);
+                    pass(cmd,true,top,scene.tri.size(),true);
+                }
                 pass(cmd,false,u,scene.tri.size());process(cmd,u,false);process(cmd,u,true);
             }
             [cmd commit];[cmd waitUntilCompleted];
