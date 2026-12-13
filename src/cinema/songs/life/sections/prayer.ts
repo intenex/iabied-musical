@@ -180,6 +180,14 @@ const I_FROM_PULL = 0.5;
  * about 0.68 s, finished about 0.1 s before the cut. Word times unchanged. `&wlfillpace=0` = before (round 8's pace).
  */
 const FILL_PACE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlfillpace') !== '0', fill: [[0.3, 0.92], [0.55, 0.92]], done: 0.06 };
+/**
+ * The 9:16 fill's pace (sweep 10 round 10; critic 10's `still there`: at 0.55 the gold crossed the tall frame's part of
+ * the foot in about eight frames, 239.40-239.67: that lens sees only about the fill's first third, not 0.55). `near` is
+ * the share of the fill laid over the first 0.92 of the time, as 16:9's: the gold now crosses the tall frame's foot from
+ * about 239.46 to 239.90. `&wlfill9=0` = before (0.55).
+ */
+const FILL_PACE9 = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlfill9') !== '0', near: 0.36 };
+if (FILL_PACE.on && FILL_PACE9.on) FILL_PACE.fill[1] = [FILL_PACE9.near, FILL_PACE.fill[1][1]];
 const I_COUCH = (() => {
   const d = { on: true, from: 0.2, line: [[0.09, 0.7], [0.09, 0.7]], fill: FILL_PACE.on ? FILL_PACE.fill : [[0.6, 0.85], [0.6, 0.85]], done: FILL_PACE.on ? FILL_PACE.done : 0.1 };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlcouch') : null;
