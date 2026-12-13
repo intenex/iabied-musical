@@ -171,9 +171,13 @@ export const V1 = {
 /**
  * pre2's six routes, one per labelled river (HUD tags riding the streams, the
  * question marks on the ridge, and the lanes of the AI ROADMAP). Keep 6.
- * src: storyboard (pre2).
+ * Plain words for a viewer who knows no AI terms (sweep 10 round 9; were the
+ * labs' jargon SCALING, NEW ARCHITECTURE, OPEN WEIGHTS): the labs keep making
+ * the same kind of AI bigger; someone finds a new kind; a finished AI's files
+ * are put online for anyone to download and run.
+ * src: storyboard (pre2); brief (routes = different labs, methods, stories).
  */
-const ROUTES = ['SCALING', 'NEW ARCHITECTURE', 'OPEN WEIGHTS', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
+const ROUTES = ['JUST MAKE IT BIGGER', 'A WHOLE NEW DESIGN', 'FREE TO DOWNLOAD', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
 
 export const PRE = {
   /** top-left slate, the whole section (fades into the whiteout on "know") */
@@ -250,8 +254,11 @@ export const CHORUS = {
   slate: (id: string) => `No. 01 · EASY CALL · ${id}`,
 
   // ---------------------------------------------------------- the rows (BOARD 23, FROM)
-  /** ch2: the rows are the builders (rows 1-6; rows 7-8 stay SHARED.board.rows[6-7]); they riffle in over ch1's examples from the first "easy" */
-  builders: ['ANY LAB', 'ANY COUNTRY', 'ANY COMPANY', 'A STARTUP IN A GARAGE', 'OPEN WEIGHTS, ANYONE', 'AN AI THAT BUILDS AI'],
+  /**
+   * ch2: the rows are the builders (rows 1-6; rows 7-8 stay SHARED.board.rows[6-7]); they riffle in over ch1's examples from the first "easy".
+   * Row 5 is the AI whose files are given away (it was OPEN WEIGHTS, ANYONE: jargon); 23 cells, the column's full width.
+   */
+  builders: ['ANY LAB', 'ANY COUNTRY', 'ANY COMPANY', 'A STARTUP IN A GARAGE', 'ANYONE WHO DOWNLOADS IT', 'AN AI THAT BUILDS AI'],
   /** BOARD 28 (sub-header): ch2 only (ch1 and ch3 show SHARED.board.subOverture) */
   subCh2: '  ANY ORIGIN · ONE DESTINATION',
   /** ch2: what DEPARTS riffles through instead of times (WHEN: FOG); flap-drum characters only */
