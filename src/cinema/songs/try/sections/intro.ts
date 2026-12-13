@@ -39,6 +39,13 @@ import { satinCounters } from './final-set.ts';
 const SLIP = { x: -7.25, y: 6.7, w: 11.4, h: 1.9, rot: -0.02 };
 /** 9:16: narrower and nearer the line, inside the header's read (READ): the frame cut the wide slip's words at its left edge */
 const SLIP_P = { x: -5.3, y: 6.7, w: 9.7, h: 1.9, rot: -0.02 };
+/**
+ * 9:16 only (sweep 10 round 10, row 3): the slip lies `dy` cm lower on the page (both sections: v1 lays the same slip).
+ * From the header read's cut (7.05, SHADOW_READ) the room lamp throws TRIES's hard shadow down the page, and at SLIP_P's
+ * place its edge lay across THE ONLY SECOND TRY IN; lower, the main line is in the light and the shadow ends on the
+ * slip's top margin. `?notep=0`: SLIP_P's old place.
+ */
+const NOTE_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('notep') === '0'), dy: -0.6 };
 /** the slip's main line stays on one line (wrapped, SONG sat alone on the second) */
 const SLIP_LINES = 1;
 /** the slip's turn as it falls (rad): its right end swings down the page, never in behind the TRIES counter */
@@ -279,7 +286,7 @@ function readView(page: FtPage, cin: SectionCtx['cin']): View {
 /** the count-in slip (THE ONLY SECOND TRY IN THIS SONG) landing under TRIES at t (gone from `until`); v1 lays it down
  *  already landed (t far in the past), so it is still there on the cut from the intro's crane */
 export function countInSlip(page: FtPage, t: number, until?: number, portrait = false) {
-  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...(portrait ? SLIP_P : SLIP), t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...(portrait ? { ...SLIP_P, y: SLIP_P.y + (NOTE_P.on ? NOTE_P.dy : 0) } : SLIP), t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
 }
 
 /** the lit desk band at share u (0 = the plain walnut, 1 = DESK_BAND); v1's opening carries it across the cut */
