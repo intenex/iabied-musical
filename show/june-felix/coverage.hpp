@@ -489,15 +489,15 @@ struct Coverage {
         l.key=unit(mix(unit(key),unit(morning),sun));
         l.rim=group?V{-.56f,.59f,-1}:frame.dir(V{-sign*.93f,.44f,-.54f});
         l.rim=unit(mix(unit(l.rim),unit(V{-.56f,.35f,-1}),sun));
-        l.keyRGB=mix(V{.163f,.232f,.386f},V{1.99f,1.53f,1.21f},lamp);
+        l.keyRGB=mix(V{.324f,.443f,.731f},V{1.99f,1.53f,1.21f},lamp);
         l.keyRGB=mix(l.keyRGB,V{1.921f,1.395f,.883f},sun);
-        l.skyRGB=mix(V{.067f,.099f,.211f},V{.259f,.259f,.326f},lamp)
+        l.skyRGB=mix(V{.107f,.153f,.289f},V{.259f,.259f,.326f},lamp)
                  +dawn*V{.179f,.209f,.245f}+sun*V{.128f,.082f,.02f};
         l.rimRGB=mix(V{.329f,.649f,1.52f},V{.67f,.82f,1.167f},dawn)
                   +sun*V{2.021f,1.264f,.497f};
         float moon=(1-lamp)*(1-sun);
-        l.rimRGB*=1-.174f*moon;
-        l.exposure=(.545f+.106f*moon-.023f*sun)*(1-a.blackout);
+        l.rimRGB*=1+.173f*moon;
+        l.exposure=(.545f+.194f*moon-.023f*sun)*(1-a.blackout);
         l.dawn=dawn;l.lamp=lamp;l.sun=sun;
         l.floor.openings=Q{a.window,a.door,a.freezer,a.clock};
         for(int i=0;i<4;i++)if(a.actor[i].visible){

@@ -436,7 +436,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         if(skin){
             c+=sun*albedo*float3(.227,.133,.125)*(.83+.17*N.y);
             // A skin-toned return from the tabletop, strongest at the chin.
-            c+=moon*albedo*float3(.099,.066,.061)*(.42+.58*saturate(-N.y));
+            c+=moon*albedo*float3(.21,.106,.089)*(.37+.63*saturate(-N.y));
+            float low=fall((p.y-1.046)/.57);
+            float3 tungsten=float3(.107,.058,.034);
+            c+=moon*low*tungsten*albedo*(.51+.49*saturate(-N.z));
         }else if(fabric){
             c*=1-moon*float3(.195,.267,.349);
             c*=1-.183*sun;
@@ -453,9 +456,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float pass=table>.5?.18+.82*topSoft(overhead,f.pos,N):1;
         float3 pool=area*lamp*light.rgb*pass;
         float3 bounce=day.rgb*cool+day.w*beam;
-        float3 indirect=mix(float3(.027,.041,.092),float3(.083,.153,.28),dawn)*(.75+.25*N.y);
+        float3 indirect=mix(float3(.035,.057,.113),float3(.083,.153,.28),dawn)*(.75+.25*N.y);
         indirect+=area*lamp*(.044+.15*fall(length(p-float3(0,1,0))*.79));
-        indirect+=float3(.081,.168,.335)*(1-lamp)*(1-sun)*fall(length(p-float3(-.27,.78,.04))*1.14);
+        indirect+=float3(.113,.204,.362)*moon*fall(length(p-float3(-.27,.78,.04))*1.14);
         // Amber practical strips under wall cabinets and a dim hallway lamp.
         float shelf=fall((p.x-.85)/.72)*fall((p.z+2.14)/.37)*fall((p.y-1.24)/.48);
         float side=fall((p.x+1.98)/.41)*fall((p.z-.79)/.55)*fall((p.y-1.19)/.44);
@@ -568,12 +571,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float3 delta=p+R*(center.y-p.y)/max(.01f,R.y)-center;
             float rib=fall((delta.z+.065)/blur)*ss(.32,.27,abs(delta.x))*ss(.1,.29,R.y);
             float twin=ss(.077+blur,.026,length(float2(abs(delta.x)-.198,delta.z)));
-            float3 glint=float3(1,.743,.472)*(5.61*twin+2.89*rib);
+            float3 glint=float3(1,.743,.472)*(5.61*twin+2.89*rib)*(1-.956*moon);
             float curtain=fall((R.x+.64)/(.026+blur))*ss(-.18,.01,R.y);
             glint+=curtain*float3(.45,.61,.89);
             glint+=float3(.14,.25,.32)*ss(.26,.63,R.z);
             c+=glint*width*fresnel(f0,nv)*(.62+.37*lamp);
-            c+=albedo*(.118+.72*saturate(N.y))*float3(.94,.88,.736)*(.67+.33*lamp);
+            c+=albedo*(.118+.72*saturate(N.y))*float3(.94,.88,.736)*(.67+.33*lamp)*(1-.87*moon);
             c+=albedo*float3(.02,.296,.531)*bounce;
             // The left sash, upper bank and brass pulls sweep around
             // the enamel with the viewing angle. Keep their radiance
@@ -585,18 +588,18 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float bar=ss(.018,.041+soft,abs(sin(8*R.z-.35)));
             float rail=ss(.021,.055+soft,abs(y-.345));
             roomLight+=float3(.84,1.68,2.94)*sash*bar*rail;
-            roomLight+=float3(2.4,1.37,.71)*ss(.126,.384,R.x)*ss(.49,.26,abs(R.y-.053));
+            roomLight+=float3(2.4,1.37,.71)*(1-.94*moon)*ss(.126,.384,R.x)*ss(.49,.26,abs(R.y-.053));
             float door=ss(.024+soft,.011,abs(R.x-.496));
             float handle=fall((R.x-.417)/(.006+soft));
             roomLight+=float3(.78,.602,.31)*(handle*2.38-.55*door)*ss(.172,.122,abs(R.y-.08))*ss(.08,.29,R.z);
             float hot=ss(-.47,.36,R.x)*ss(.91,.72,R.x);
-            roomLight+=float3(4.1,3.61,2.22)*hot*fall((R.y-.736+.39*R.x)/(.018+soft*1.26));
+            roomLight+=float3(4.1,3.61,2.22)*(1-.961*moon)*hot*fall((R.y-.736+.39*R.x)/(.018+soft*1.26));
             roomLight+=float3(.025,.088,.32)*ss(-.57,-.71,R.y);
-            c+=roomLight*fresnel(f0,nv)*width*(.64+.36*lamp);
+            c+=roomLight*fresnel(f0,nv)*width*(.64+.36*lamp)*(1-.51*moon);
             if(m==11){
                 float3 strip=normalize(float3(.22,.93,.567));
-                c+=albedo*float3(.49,.42,.29)*saturate(dot(strip,N));
-                c+=gloss(N,V,strip,r,f0)*float3(.68,.54,.39);
+                c+=albedo*float3(.49,.42,.29)*(1-.854*moon)*saturate(dot(strip,N));
+                c+=gloss(N,V,strip,r,f0)*float3(.68,.54,.39)*(1-.79*moon);
             }
         }
         if(room&&p.y<.969&&p.y>.91&&m!=20&&m!=21){
