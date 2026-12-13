@@ -1,4 +1,5 @@
 import type { SectionCtx } from '../../../song.ts';
+import { HOLD_ON_HELD_NOTE } from '../video.ts';
 
 /**
  * PATTER word times (builder D). Every hit is keyed to an aligned word t0,
@@ -39,6 +40,9 @@ export function wordEnd(line: Line | undefined, word: string, fb: number, k = 0)
   return line.words.filter((w) => norm(w.text) === norm(word))[k]?.t1 ?? fb;
 }
 
+/** video.ts HOLD_ON_HELD_NOTE: a line holds the screen past a bar only when its last word starts after it */
+const sungPast = (l: Line, bar: number) => HOLD_ON_HELD_NOTE || (l.words[l.words.length - 1]?.t0 ?? l.t1) > bar;
+
 /**
  * The section's span on screen, from video.ts's sectionAt rule: a sung pickup
  * pulls a section in 0.12 s ahead of its first word; a section whose last line
@@ -61,10 +65,10 @@ export function span(ctx: SectionCtx, id: string, nextId: string) {
   // pulled in by our own pickup
   if (myFirst && myFirst.t0 < a) t0 = myFirst.t0 - LEAD;
   // held back by the previous section's last line
-  else if (prevLast && myFirst && prevLast.t1 > a) t0 = Math.min(prevLast.t1 + 0.25, myFirst.t0 - LEAD);
+  else if (prevLast && myFirst && prevLast.t1 > a && sungPast(prevLast, a)) t0 = Math.min(prevLast.t1 + 0.25, myFirst.t0 - LEAD);
   let t1 = b;
   if (nextFirst && nextFirst.t0 < b) t1 = nextFirst.t0 - LEAD;
-  else if (myLast && nextFirst && myLast.t1 > b) t1 = Math.min(myLast.t1 + 0.25, nextFirst.t0 - LEAD);
+  else if (myLast && nextFirst && myLast.t1 > b && sungPast(myLast, b)) t1 = Math.min(myLast.t1 + 0.25, nextFirst.t0 - LEAD);
   return { t0, t1 };
 }
 

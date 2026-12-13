@@ -144,6 +144,10 @@ const B_GOAL = { x: [-0.26, 0.02] as [number, number], y: [0.26, 0.55] as [numbe
 /** E: how far the letters brown (0..1, 1 = scorched through) and curl at the end */
 const SHEET_BROWN = 0.62;
 const SHEET_CURL = 0.55;
+/** E: the sheets finish curling half a second after "toil."'s sung syllable, this long after the word STARTS (s). Not
+ *  keyed to the word's end: round 9's timing fix (4948c2ced) held "toil." to 138.24 over the swell, which slowed the curl;
+ *  0.63 keeps r17's (curled by 135.71) */
+const TOIL_SUNG = 0.63;
 /** E: the caption's centre (fractions of the frame: x, y) in 16:9 and 9:16, on the dark wall clear of the door */
 const CAPTION_AT = { l: [0.77, 0.18], p: [0.5, 0.155] };
 /** E: the heat haze over the globe: strength across the shot, sheet size (m) */
@@ -413,7 +417,7 @@ const section: CinemaSection = {
     W.atoms.mesh.visible = s === 'B';
     if (s === 'B') W.atoms.update(t, cin.camera, (i) => atomPose(t, i, W.person));
     // the letters brown and curl in the heat
-    W.sheets.update(t, { brown: SHEET_BROWN * smooth(seg(t, T.boil - 0.5, T.toil)), curl: SHEET_CURL * smooth(seg(t, T.malice, T.toilEnd + 0.5)) });
+    W.sheets.update(t, { brown: SHEET_BROWN * smooth(seg(t, T.boil - 0.5, T.toil)), curl: SHEET_CURL * smooth(seg(t, T.malice, T.toil + TOIL_SUNG + 0.5)) });
     // ---- camera
     const cam = camFor(ctx, s, t);
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('dcam') : null;
@@ -485,6 +489,10 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     if (s === 'D') return { ...VOICES, place: P ? 0.86 : 'low', x: P ? 0.5 : 0.36, width: P ? 0.88 : 0.6 };
+    // (round 10: "toil." is held to 138.24, past the final chorus's bar (136.84), where the stage shot takes the screen; the
+    // line keeps this place across that cut and fades from its last word's end (kit: EXIT_MIN after a section's cut), so
+    // its last 0.1 s lies over the first frames of the arch (cut on "We", 138.26). `goneBy` can't shorten it: the kit's
+    // cross-section hand-off holds a line to its end + 0.25 s)
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };
