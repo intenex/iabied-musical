@@ -176,12 +176,6 @@ inline void placeHands(Action& a,const string& book){
     if(book=="05"&&a.prop[CARTON].visible){
         Grip(f,a.prop[CARTON].model,1,V{69,46,76}).rim(50,-1);
     }
-    if(book=="09"&&a.prop[SPOON].visible){
-        auto& spoon=a.prop[SPOON].model;
-        Grip lift(j,spoon,1,V{-6,51,-121},76);
-        lift.amount*=std::max(ss(630,643,spoon.o.y),ss(28.02f,28.34f,a.time));
-        lift.spoon();
-    }
     if((book=="03"||book=="04")&&a.prop[SANDWICH].visible){
         int hand=book=="03"?0:1;
         Grip(f,a.prop[SANDWICH].model,hand,V{81,74,hand?-21.f:21.f},85).breakfast();

@@ -4,6 +4,7 @@
 #include "sight.hpp"
 #include "messages.hpp"
 #include "dessert.hpp"
+#include "quiz.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -104,6 +105,69 @@ inline void beat(Action& a,const string& id){
     };
     messages(a,id,aim);
     dessert(a,id,aim);
+    if(id=="09"&&t>26.58f){
+        float eyes=bump(27.987f,28.113f,28.634f,28.853f,t);
+        aim(JUNE,a.prop[SPOON].model.at({0,24,-36}),.044f,-.16f,.79f*eyes,.967f*eyes,.106f);
+        float present=bump(28.644f,29.131f,31.611f,32.157f,t);
+        float live=bell((t-29.296f)/.26f);
+        aim(JUNE,a.eyes(FELIX),-.284f,-.091f-.132f*live,.81f*present,.778f*present,
+            .08f-.188f*bell((t-30.693f)/.38f));
+        j.e.inner+=.13f*live;j.e.wide+=.134f*present;
+        j.e.outer+=.16f*present;j.e.cheek+=.106f*live;
+        microphone(a,false);
+        if(t<28.159f)a.shot.end=28.159f;
+        else if(t<28.916f)a.shot={INSERT,28.159f,28.916f,-1,-1,SPOON,.29f};
+        else if(t<31.67f)a.shot={SINGLE,28.916f,31.67f,JUNE,FELIX,-1,.46f};
+        else a.shot.kind=CLOSE;
+    }
+    if(id=="09b"){
+        // The knock has a long pre-roll. The first audible impact is at
+        // 1.06 seconds. Catch it with the eyes and cut the laugh short.
+        for(Role who:{JUNE,FELIX}){
+            auto& actor=a.actor[who];auto& e=actor.e;
+            float delay=who==JUNE?0:.058f;
+            float u=t-delay;
+            float laugh=ss(1.333f,1.107f,u);
+            float breath=.5f+.5f*cosf(u*18.383f+(who==JUNE?.8f:0));
+            float caught=bump(1.157f,1.428f,1.939f,2.418f,u);
+            float worry=ss(1.399f,2.13f,u);
+            e.smile=.829f*laugh+.059f*breath*laugh;
+            e.cheek=.74f*laugh;
+            e.jaw=(.331f+.24f*breath)*laugh+.213f*caught+.118f*worry;
+            e.close=.451f*ss(1.89f,2.574f,u);
+            e.blink=std::max(.814f*bump(.221f,.344f,.611f,.772f,u),
+                       std::max(bump(1.145f,1.24f,1.277f,1.37f,u),bump(3.971f,4.073f,4.105f,4.227f,u)));
+            e.squint=.572f*laugh;e.droop*=.166f;
+            e.wide=.828f*caught+.404f*worry;
+            e.inner=.223f*laugh+.466f*caught+.374f*worry;
+            e.outer=.282f*laugh+.28f*caught;
+            e.knit=.217f*worry;
+            float bounce=5.4f*breath*laugh+9.6f*bell((u-1.363f)/.15f);
+            for(auto k:{SPINE,CHEST,NECK,HEAD,CLAV_L,CLAV_R,UPPER_L,UPPER_R})
+                actor.bone[k].o.y+=bounce*(k==SPINE?.6f:1);
+            auto& head=actor.bone[HEAD];
+            float lean=who==JUNE?1:-1;
+            head=head.turn(X,(-.164f+.104f*breath)*laugh+.041f*caught).turn(Z,lean*.068f*laugh);
+        }
+        V door={2265,1389,-637};
+        float swing=bump(2.312f,3.361f,3.81f,4.782f,t);
+        float look=bump(2.076f,3.19f,3.732f,4.701f,t);
+        upperBody(f,1.487f*swing);
+        auto& h=f.bone[HEAD];
+        float yaw=mix(-1.294f,1.489f,look);
+        Frame mark=Frame{h.o}.turn(Y,yaw).turn(X,-.157f*look).turn(Z,-.071f*look);
+        h=blend(h,mark,ss(1.532f,2.054f,t));
+        fixate(f,a.eyes(JUNE),1);
+        fixate(f,door,bump(1.951f,2.431f,3.745f,4.47f,t));
+        float turn=bump(1.628f,2.388f,3.834f,4.558f,t);
+        aim(JUNE,door,-.034f,.012f,turn,bump(1.499f,1.762f,3.912f,4.178f,t),-.072f);
+        aim(JUNE,a.eyes(FELIX),-.058f,-.006f,ss(4.079f,4.52f,t),ss(4.019f,4.264f,t));
+        microphone(a,true);
+        if(t<1.301f)a.shot={TWO,0,1.301f,-1,-1,-1,.131f};
+        else if(t<2.502f)a.shot={CLOSE,1.301f,2.502f,JUNE,FELIX,-1,.72f};
+        else if(t<4.211f)a.shot={CLOSE,2.502f,4.211f,FELIX,JUNE,-1,.5f};
+        else a.shot={TWO,4.211f,5.9f,-1,-1,-1,.14f};
+    }
     if(id=="00"||id=="01"){
         const bool intro=id=="00";
         float time=intro?t-10.622f:t;
