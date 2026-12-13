@@ -120,6 +120,17 @@ function titleRect(cin: SectionCtx['cin'], W: World): [number, number, number, n
   }
   return [x0, y0, x1, y1];
 }
+/**
+ * 9:16, pre2's dive (about 104.0-105.4): the SUPERINTELLIGENCE sign over the basin never grows past the frame. Once the
+ * push brings its letters within `margin` (share of the frame's width) of either edge, the sign shrinks about its own
+ * foot so it holds that width until the whiteout takes it (WHITEOUT.signOut). EVERY ROUTE ENDS HERE under it is not
+ * scaled (it stays whole). It used to run off both edges (SUPERINTELLIGENC, the first S at the left edge, at 104.5;
+ * critic10 row 2, sweep 10 round 10). 16:9 holds the word whole and is untouched. `&signfit=0` on the studio URL = before
+ */
+const SIGN_FIT_P = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('signfit') === '0'),
+  margin: 0.05,
+};
 /** the dive glides on into the whiteout after "know" at DIVE_GLIDE m/s, easing down to it from the dive's own speed
  * over DIVE_BRAKE s (mv-01, 2026-10-23: it used to drop to that speed in one frame as the whiteout began) */
 const DIVE_GLIDE = 12;
@@ -890,9 +901,31 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
   rm.uniforms.uPx.value = px * 1.15;
   lm.uniforms.uPx.value = px * 0.9;
   cin.shot(pos, tgt, { fov, focus, aperture, roll });
+  // 9:16: the sea's sign never wider than the frame (SIGN_FIT_P)
+  if (SIGN_FIT_P.on && portrait && W.night && W.basinLabel && W.basinLabel.visible) fitSign(cin, W.basinLabel);
 
   // the map rides in camera space: the camera ignores it
   if (shot === 'map') posePaper(ctx, W, T, t);
+}
+
+/** shrink the sign about its foot until its letters sit `SIGN_FIT_P.margin` inside both edges of the frame */
+function fitSign(cin: SectionCtx['cin'], lab: Text3D) {
+  lab.updateMatrixWorld(true);
+  _box.makeEmpty().expandByObject(lab);
+  if (_box.isEmpty()) return;
+  let x0 = Infinity, x1 = -Infinity;
+  for (let k = 0; k < 8; k++) {
+    _corner.set(k & 1 ? _box.max.x : _box.min.x, k & 2 ? _box.max.y : _box.min.y, k & 4 ? _box.max.z : _box.min.z);
+    const q = cin.project(_corner);
+    if (!q.visible) return;
+    x0 = Math.min(x0, q.x);
+    x1 = Math.max(x1, q.x);
+  }
+  const foot = cin.project(lab.position);
+  if (!foot.visible) return;
+  const m = SIGN_FIT_P.margin * cin.W;
+  const k = Math.min(1, (foot.x - m) / Math.max(1e-3, foot.x - x0), (cin.W - m - foot.x) / Math.max(1e-3, x1 - foot.x));
+  if (k < 1) lab.scale.multiplyScalar(Math.max(0.2, k));
 }
 
 /** the map's choreography (camera space): in folded, unfolds toward the lens, stamped on "map", snatched by the wind */
