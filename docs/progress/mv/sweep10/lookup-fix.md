@@ -88,3 +88,31 @@ On 71ee0ec9f (origin/main merged at b6afc0731):
 - `tools/i18n/film-strings.mts --missing --lang ja,zh-Hans` over the six films: 0 missing in both. It rewrote
   `public/i18n/films/en/sable-mini.json` and `prompt-critical.json`; both reverted.
 - Dev server 5620 stopped; nothing left running.
+
+## Landing review (2026-12-13, Opus)
+
+READY TO LAND, with the ranges below (ticket: `out/review/mv10/critic10/lookup-review.md`). Merged `origin/main` at
+fcb801376 (waves 13-15; clean, the same 16 files; No. 03's wave 13 fixes untouched: this branch changes only
+`bridge-mask.ts` there). `tsc` clean after the merge.
+
+- English byte-identical by the code (every changed expression returns the old value for an English string; `tagCard`'s
+  width is `s.length * size * 0.52 + 6` exactly as before when `solidScript()` is off or the string has no CJK; the
+  underline adds the old `' '` because every English and zh-Hans row has a space after its `=`) and by frames: md5-equal
+  to main at 11 47.5 / 93.9, 14 87.3, 16 0.5 / 1.5 / 2.8, 03 172.3, 08 204.5 (both aspects where listed).
+- The shared file (`heroes/al-film.ts`): proven. `caps` is optional, unset gives the old expression, only No. 16's intro
+  sets it; No. 18 reaches the file only for the constant `NEWSREEL_FPS` (via `al-people.ts`) and never calls `drawCard`.
+  No. 18 en 130 / 150 (16:9), 130 (9:16), ja 130 (16:9), 150 (9:16): md5-equal; en 45.0 (16:9, the first frame of a
+  fresh page) 113 dB from main's: render noise (the film's own frame at 45.0 differs by 65 dB with seek history).
+- Ranges recomputed from the code: No. 08's tags are on screen for the whole of shot G (from "And" 199.86 − 0.12 to
+  br2's end 207.21), not 202.9-206.8: ja 200.5 differs from main (the title tag cut at both ends), 199.5 and 207.5 equal.
+  No. 14's marked page is in def, hook, build, v3 and final only (not v2, not the outro); 117.3, 147.2, 264.0 equal.
+  No. 03's glitch runs from "friend" 172.04 to the bridge's end 172.53.
+
+changed: (ja and zh-Hans; English and No. 18 none; both aspects)
+- changed: No. 11 sable-mini, ja: 46.5-48.8
+- changed: No. 11 sable-mini, zh-Hans: 46.5-48.8, 92.5-96.8
+- changed: No. 14 prompt-critical, ja: 83.8-117.2, 147.3-263.9
+- changed: No. 16 i-dont-want-to-be-alarmist, ja and zh-Hans: 0-3.0
+- changed: No. 03 grown-not-crafted, ja and zh-Hans: 171.9-172.7
+- changed: No. 08 point-a-stick, ja and zh-Hans: 199.6-207.4
+- changed: No. 01 easy-call, ja and zh-Hans: 140.2-144.7
