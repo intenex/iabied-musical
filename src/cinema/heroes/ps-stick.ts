@@ -430,7 +430,7 @@ export interface AllowedState {
 /** a card's width over its height: 0.27 per letter of the word (a Big Shoulders capital). A ja / zh-Hans character is
  *  a full em, so it counts as `CARD_CJK` letters, and a break-mark space (not drawn) as none: cardLen. English counts
  *  its length, as before (sweep 10 round 10: そんなの / 凭什么 drew at 60% of HOW's size on a card sized for 4 letters) */
-const CARD_ASPECT = (w: string) => Math.max(0.82, 0.3 + 0.27 * cardLen(w));
+export const CARD_ASPECT = (w: string) => Math.max(0.82, 0.3 + 0.27 * cardLen(w));
 /** how many Big Shoulders capitals one CJK character's width is worth on a card (1 em / the 0.86-wide word's share) */
 const CARD_CJK = 1.9;
 function cardLen(w: string) {
