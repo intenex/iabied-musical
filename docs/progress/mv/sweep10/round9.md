@@ -45,6 +45,22 @@ Round 8's critic, with these changes:
 - **A new first list, "Release blockers":** anything that must not ship as it is, because a stranger would call it a mistake or would not follow what the section says about AI. Then round 4's four lists, sized `S`, `M`, `L` as in round 8, then "The run" (three to five rows for one builder run, blockers first), then the verdict line in round 8's form.
 - Final report, under 150 words: the regression count, the blockers, the run's rows in a line each, the verdict line, your file's path.
 
+## The second look (read-only, Fable, about 40 tool calls; added 2026-12-13 after all 19 films landed)
+
+One critic a film looks at what round 9 changed, as main has it, before the release renders.
+
+- Your file: `out/review/mv10/critic10/NN.md`; helpers and frames under `out/review/mv10/critic10/NN/`. Write the file early. Edit nothing else anywhere.
+- **Read first:** the first critique `out/review/mv10/critic9/NN.md` (its blockers and "The run"), the director's `NN-check.md`, the landing ticket `NN-review.md`, the `changed:` lines under "Round 9" in `docs/progress/mv/sweep10/NN.md`, and this film's line in `out/review/mv10/critic10/ranges/INDEX.md` (what changed, where, in which aspect).
+- **The pictures:** `out/review/mv10/critic10/sheets/NN/L/` (16:9) and `/P/` (9:16), drawn from main: `sheet_SSSS.jpg` (16 frames from second SSSS on, each stamped with its film time) and `f_TTTT.T.jpg` (one frame a second, 960x540 or 540x960). `RANGES.txt` there lists the film times drawn: only what round 9 changed, with half a second each side. No RANGES.txt means the whole film.
+- **More frames** as in "The critic" above (`render/frames.ts` from the director's server on 5619), but at most 8 calls of at most 8 frames, and at most 4 full-size frames in all. **Glow, paleness and darkness are never judged from the small frames** (the bloom spreads wider at 960x540 than at 1920x1080): a row about them needs a full-size frame, or it is not a row.
+- **What to write:**
+  1. Each round 9 change, in both aspects: `good`, `still there`, `worse` or `new problem`, with the film time and what a viewer sees.
+  2. Anything else wrong inside the changed ranges (a regression, a lyric that is hard to read or badly placed, something cut by the frame).
+  3. **Release blockers**, strictly: what a stranger would call a mistake, or what would stop them following what the section says about AI. Most films should have none.
+  4. **What is left**, at most five rows for the whole film, ranked: the first critique's rows that were not done (the record says which were tried and reverted, and why) and anything new, each with a size (`S`, `M`, `L`), the film time, the aspect, and what right looks like. Calm and natural outranks flash.
+  5. The score now (x/10) and one verdict line: `RELEASE AS IS` or `FIX FIRST: <rows>`.
+- Final report, under 120 words: the count of `good` / other marks, the blockers, the rows left in a line each, the score and verdict, your file's path.
+
 ## The builder (Fable for pictures; Opus for words, timing, placement, gates, and for second runs)
 
 Round 8's builder, with these changes:
