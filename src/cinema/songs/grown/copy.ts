@@ -207,7 +207,8 @@ export const V1 = {
   },
   /**
    * S8 (26.0–26.66 s): the tag on the hero triangle, "So here's the hero:". The triangle is the gradient (the slate of
-   * the next section says GRADIENT DESCENT): the program that nudges every number a little toward the right answer.
+   * the next section's slate names it again, THE NUDGE: round 9 replaced GRADIENT DESCENT there, the field's term
+   * never explained): the program that nudges every number a little toward the right answer.
    * src: brief, step 6 ("the hero is an automatic nudging procedure, not a genius"); the song's own word four lines on
    * ("Nudge it toward the answer").
    */
@@ -219,8 +220,9 @@ export const V1 = {
 // ============================================================== PRE-CHORUS 1 (26.66–41.75 s) · sections/pre1.ts
 
 export const PRE1 = {
-  /** every shot but the last (26.7–40.3 s): top-left slate */
-  slate: 'PRE-CHORUS · GRADIENT DESCENT',
+  /** every shot but the last (26.7–40.3 s): top-left slate. It said GRADIENT DESCENT, the field's term, never explained
+   *  (critic 9 copy row); the film's own name for it is THE NUDGE (V1.hero.tag) */
+  slate: 'PRE-CHORUS · THE NUDGE',
   /** nudge (30.9–33.2 s): the step counter, bottom left (one step per stressed word) */
   nudge: {
     stepLabel: 'STEP',
@@ -268,9 +270,9 @@ export const CHORUS = {
     title: 'RECIPE',
     rows: [
       'TURN THE LETTERS INTO NUMBERS',
-      'FILL A TRILLION SLOTS WITH RANDOM',
+      'FILL A TRILLION SLOTS AT RANDOM',
       'MULTIPLY, ADD, NEGATIVES TO ZERO',
-      'NUDGE WEIGHTS TOWARD THE ANSWER',
+      'NUDGE THE NUMBERS TOWARD THE ANSWER',
       'AGAIN AND AGAIN AND AGAIN',
     ],
     footer: 'WHAT IT LEARNED: NOT IN RECIPE',
@@ -358,9 +360,10 @@ export const PRE2 = {
    * present it as verbatim. Never name the people involved.
    */
   threat: ['I CAN USE IT', 'TO EXPOSE YOU,', 'AND BLACKMAIL YOU,', 'AND DESTROY YOU'],
-  /** P3 (100.5–106.7 s): the chip over the threat. src: brief (the brief suggests adding ABRIDGED) */
+  /** P3 (100.5–106.7 s): the chip over the threat. src: brief (the brief suggests adding ABRIDGED: the book's quote has
+   *  "manipulate you" too, so the chip says SHORTENED, critic 9 copy row) */
   threatHud: {
-    chip: 'AN ACTUAL CHATBOT MESSAGE · 2023',
+    chip: 'A REAL CHATBOT MESSAGE · 2023 · SHORTENED',
   },
   /**
    * P4 (106.68–109.3 s): the terminal and the search. SETUP for the result;

@@ -20,7 +20,7 @@ import { TAGS_ON } from './tags.ts';
  *  sweep 10); now the size of the film's other tags */
 const NOTE_PX = { wide: 22, portrait: 27, before: 16 };
 const notePx = (portrait: boolean) => (TAGS_ON ? (portrait ? NOTE_PX.portrait : NOTE_PX.wide) : NOTE_PX.before);
-/** the AN ACTUAL CHATBOT MESSAGE · 2023 chip's type, px (16:9 / 9:16): it was 14 in both, about 12 px tall on a phone,
+/** the A REAL CHATBOT MESSAGE · 2023 · SHORTENED chip's type, px (16:9 / 9:16): it was 14 in both, about 12 px tall on a phone,
  *  and the line's claim that the threat is real rests on it */
 const THREAT_CHIP_PX = { wide: 16, portrait: 21 };
 
