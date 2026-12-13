@@ -59,6 +59,13 @@ const FOLLOW = { w: 17, wP: 11, tilt: 0.85, lift: 2.2, ahead: 1.6 };
 const CUT_WIDE = 0.22;
 const CREEP = 0.04;
 const FOLLOW_SMOOTH = 0.45;
+/**
+ * (sweep 10 round 9, critic 9 defect 1) the roads note, "Every town sends one. Every one says the same.", writes from
+ * `from` s after "Somebody" to `to` s after "half", so it stands whole about 0.8 s before the cut to the vision slip
+ * (it wrote from "worse" to after "skill" and was whole for one frame). `&notewhole=0`: as before
+ */
+const NOTE_WHOLE = { from: 0.1, to: 0.15 };
+const NOTE_WHOLE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('notewhole') !== '0';
 const FOV = 24;
 const APERTURE = 0.03;
 const EXPOSURE = 0.88;
@@ -90,7 +97,7 @@ const section: CinemaSection = {
     const T = chorusTimes(ctx, 'ch2');
     const book = await GdBook.create(ctx.cin, { at: 0.6 });
     ctx.group.add(book.group);
-    const road = await buildRoad(book, 'road', { portrait: ctx.cin.portrait, note: [T.worse - 0.1, T.skill + 0.3] });
+    const road = await buildRoad(book, 'road', { portrait: ctx.cin.portrait, note: NOTE_WHOLE_ON ? [T.somebody + NOTE_WHOLE.from, T.half + NOTE_WHOLE.to] : [T.worse - 0.1, T.skill + 0.3] });
     road.dial.set(-1e9, DIAL.from);
     road.dial.creep(T.first - 0.3, T.first + 0.8, DIAL.first);
     road.dial.creep(T.still - 0.2, T.stillEnd + 0.4, DIAL.still);
