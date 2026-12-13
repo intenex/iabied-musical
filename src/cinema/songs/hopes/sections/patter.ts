@@ -43,7 +43,7 @@ import { slamShutter } from './slam-shutter.ts';
  *                            the lamp swings and every shadow swings with it    "Smart is not the same as good!"
  *   E   → "Only"            top-down: a rolled deed shoots out of the tube, lands and unrolls: DEED OF
  *                            PROPERTY · YOUR NEIGHBOURHOOD, ribbon and wax seal "Won't it honor law and property?"
- *   F   → after "neighborhood"  close on the deed: VALID WHILE NEEDED on "needs" "Only while it needs your neighborhood!"
+ *   F   → "neighborhood" + NEIGHBORHOOD_SUNG  close on the deed: VALID WHILE NEEDED on "needs" "Only while it needs your neighborhood!"
  *   G1–G3 (orchestra)       the flood: letters pour out of the tube faster and faster, burying the blotter;
  *                            the stamp pumps over them, a blur; the tally rolls past 250
  *   H   → PATTER_HIT − I_LEAD   the flood stops; one last letter, half out of the tube       "Won't it..."
@@ -93,6 +93,10 @@ const C_FROM = new THREE.Vector3(-0.05, 0.3, -0.02);
 /** E: the deed is fired at "Won't" + E_SHOOT, unrolls from "law" over E_UNROLL s */
 const E_SHOOT = 0.0;
 const E_UNROLL = 0.9;
+/** G1: the flood starts this long after "neighborhood" STARTS (s): when its sung syllables end and her held note begins.
+ *  Not keyed to the word's end: round 9's timing fix (4948c2ced) held "neighborhood!" to 114.62, as she sings it, and a
+ *  flood keyed to that end left the deed frozen five seconds and G1 two frames long. 0.23 keeps r17's cut at 112.16 */
+const NEIGHBORHOOD_SUNG = 0.23;
 /** G: the shots' cut points (s after the flood starts) */
 const G2_AT = 0.85;
 const G3_AT = 1.65;
@@ -220,7 +224,7 @@ let T: PatterTimes;
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 function starts(): Record<Shot, number> {
-  const g = T.neighborhoodEnd;
+  const g = T.neighborhood + NEIGHBORHOOD_SUNG;
   return {
     A1: T.t0,
     A2: T.grows - CUT_LEAD,
@@ -266,7 +270,7 @@ function slamI(t: number): SlamState {
   }
   return s;
 }
-const floodStart = () => T.neighborhoodEnd + 0.05;
+const floodStart = () => T.neighborhood + NEIGHBORHOOD_SUNG + 0.05;
 const floodEnd = () => T.wont4 - 0.2;
 /** when flood letter i leaves the tube (patter-pile.ts: the rate climbs to one letter a frame) */
 const floodShot = (i: number) => floodShotAt(i, floodStart(), floodEnd());

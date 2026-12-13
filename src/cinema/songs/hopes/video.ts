@@ -14,6 +14,12 @@ import score from '../../../videos/hopes-and-copes/score.ts';
  *  after v2's downbeat (s). It ran 11 frames, too short to read two rows; now 22. The time comes out of v2's wait on
  *  the tube's mouth (the tube fires just before v2's first word, a second later). `?tallyhold=0` shows the before */
 const V1_TALLY_HOLD = 0.37;
+/** Round 10: the hold-back (below) keeps the earlier section on screen only when its last word STARTS after the next
+ *  section's bar, sung into it ("thrive!", "need!", "agrees!", "no!"). A last word begun before the bar whose held note
+ *  alone crosses it does not hold the cut: "toil." starts at 134.58 and is held to 138.24 (round 9's timing fix,
+ *  4948c2ced), and keyed to that end the final chorus's stage shot shrank to two frames; the cut stays on the bar
+ *  (136.84), as in r17. patter-time.ts `span` mirrors this. `true` = the old rule (any line end past the bar holds) */
+export const HOLD_ON_HELD_NOTE = false;
 const TALLY_HOLDS = typeof location === 'undefined' || new URLSearchParams(location.search).get('tallyhold') !== '0';
 
 const video: CinemaVideoDef = {
@@ -39,7 +45,8 @@ const video: CinemaVideoDef = {
   //  - pull-in: a sung pickup pulls the next section in just ahead of its first word;
   //  - hold-back: when a section's last line runs past the next section's
   //    downbeat, the earlier section keeps the screen until that line ends
-  //    (+0.25 s), never past the next section's first word.
+  //    (+0.25 s), never past the next section's first word; only when its last word
+  //    starts after the downbeat (HOLD_ON_HELD_NOTE).
   sectionAt(clock) {
     const LEAD = 0.12;
     const secs = clock.score.sections;
@@ -64,7 +71,8 @@ const video: CinemaVideoDef = {
       const prevLast = prevLines[prevLines.length - 1];
       const start = clock.T(clock.section.bar);
       const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - LEAD : 0);
-      if (myFirst && prevLast && prevLast.t1 > start && clock.t < holdUntil) return prev.id;
+      const sungPast = prevLast && (HOLD_ON_HELD_NOTE || (prevLast.words.at(-1)?.t0 ?? prevLast.t1) > start);
+      if (myFirst && prevLast && prevLast.t1 > start && sungPast && clock.t < holdUntil) return prev.id;
     }
     return clock.section.id;
   },
