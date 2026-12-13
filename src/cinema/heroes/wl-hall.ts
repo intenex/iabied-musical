@@ -889,13 +889,10 @@ export class Hall {
     if (this.moteMat) {
       const u = this.moteMat.uniforms;
       u.uTime.value = t;
-      if (cin) {
-        u.uFocus.value = cin.lensUniforms.uFocus.value;
-        u.uCoC.value = cin.lensUniforms.uCoC.value;
-        u.uPxH.value = cin.lensUniforms.uPxH.value;
-        u.uBaseView.value.copy(cin.lensUniforms.uBaseView.value);
-        u.uBaseProj.value.copy(cin.lensUniforms.uBaseProj.value);
-      }
+      // the lens's own uniform objects, not copies of their values: the camera is posed (cin.shot) and the lens
+      // written (applyLens) after this runs, so copies held the frame drawn before (on a fresh page, none), and the dust
+      // sat where the last frame's camera put it (frame purity, sweep 10 round 10)
+      if (cin) for (const k of ['uFocus', 'uCoC', 'uPxH', 'uBaseView', 'uBaseProj'] as const) u[k] = cin.lensUniforms[k];
     }
     // standard materials (labels, props): the sun as a directional light (masked by wlLit), the sky as a hemisphere
     this.sunLight.color.copy(d.sun).multiplyScalar(0.9);
