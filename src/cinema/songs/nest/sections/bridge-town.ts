@@ -60,6 +60,141 @@ export const TOWN_RELIEF: Record<string, number> = { eave: 0, eaveH: 0.4, shade:
   else if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in TOWN_RELIEF) TOWN_RELIEF[kk] = Number(vv); }
 }
 const reliefUniform = () => new THREE.Vector4(TOWN_RELIEF.eave, TOWN_RELIEF.eaveH, TOWN_RELIEF.shade, TOWN_RELIEF.ground);
+/** TOWN11 (sweep 10 round 11, critic 10 row 2: with the rest of the film finished, the town's flat walls, plain roofs,
+ *  ball trees and identical windows were its plainest surfaces): the same town as a well-made model photographed at
+ *  dusk. Same layout, camera, timing, palette and exposure; only relief:
+ *  - walls: clapboard, each board's lip throwing a thin shadow line (`board`, deeper on moonlit walls), staggered butt
+ *    joints (`joint`); under an eave (the long sides of gable houses, every side of hip houses) a soft shade down the top
+ *    `eaveH` m (`eave`) and on moonlit walls the eave's crisp shadow (`eaveSun`); the gable ends boarded the same way
+ *  - roofs: the shadow under each shingle course deeper on the moonlit slope (`shingle`), weathered patches
+ *    (`weather`), a ridge cap (`ridge`)
+ *  - windows (`win`): the lamps' colours differ, curtains hang in folds with an edge, some blinds half down, some rooms
+ *    with a lamp's hot spot; a lit window's sill catches its light (`sill`)
+ *  - lawns: each lit ground-floor window's light lies on the ground in front of it (`spill`, baked once, top-down)
+ *  - trees: the crowns built of leaf clusters (`leaf` = how far they bulge, `leafK` = clusters across a crown, `leafSh` =
+ *    how much each takes its own light; the crevices between them dark)
+ *  All of it anchored to the houses and trees (no screen-space detail), faded to its average where it gets finer than a
+ *  pixel. `?cntown11=0` = exactly the town before round 11 (the shaders are then the old strings); `?cntown11=board=0.4;leaf=0`
+ *  for look-dev. The round 8 try (`TOWN_RELIEF`, `?cntownrelief=1`) is separate and still off by default. */
+export const TOWN11: Record<string, number> = {
+  on: 1,
+  board: 0.6,
+  joint: 0.3,
+  eave: 0.32,
+  eaveH: 0.9,
+  eaveSun: 0.3,
+  shingle: 0.3,
+  weather: 0.1,
+  ridge: 1,
+  win: 1,
+  sill: 0.6,
+  spill: 0.3,
+  leaf: 0.16,
+  leafK: 2.1,
+  leafSh: 0.32,
+};
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cntown11') : null;
+  if (q === '0') TOWN11.on = 0;
+  else if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in TOWN11) TOWN11[kk] = Number(vv); }
+}
+const T11 = TOWN11.on > 0;
+/** a GLSL float literal of a TOWN11 constant */
+const t11 = (k: string) => TOWN11[k].toFixed(4);
+/** GLSL hash13 (glsl/common.glsl.ts) in float32, so the lawns' baked window light falls in front of the windows the
+ *  shader lights (a rare mismatch at the threshold would leave one pool without its window: not visible) */
+function hash13JS(x: number, y: number, z: number) {
+  const f = Math.fround;
+  const fr = (v: number) => f(v - Math.floor(v));
+  let px = fr(f(x * f(0.1031)));
+  let py = fr(f(y * f(0.1031)));
+  let pz = fr(f(z * f(0.1031)));
+  const d = f(f(f(px * f(pz + f(31.32))) + f(py * f(py + f(31.32)))) + f(pz * f(px + f(31.32))));
+  px = f(px + d);
+  py = f(py + d);
+  pz = f(pz + d);
+  return fr(f(f(px + py) * pz));
+}
+/** TOWN11.spill: the lit ground-floor (and, fainter, upper-floor) windows' light on the ground, top-down, in the
+ *  shadow map's frame (TOWN_KEY.span); the house shader's window layout and lit test, in JS */
+function bakeWindowLight(H: number[], S: number[]): THREE.Texture {
+  const N = 2048;
+  const span = TOWN_KEY.span;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  const X = (x: number) => (x / span + 0.5) * N;
+  const sc = N / span;
+  c.globalCompositeOperation = 'lighter';
+  // (the radial gradients are soft already: no blur filter, which made the bake take seconds)
+  const n = H.length / 4;
+  for (let k = 0; k < n; k++) {
+    const [hx, hz, yaw, sd] = [H[k * 4], H[k * 4 + 1], H[k * 4 + 2], Math.fround(H[k * 4 + 3])];
+    const [w, h, d] = [S[k * 3], S[k * 3 + 1], S[k * 3 + 2]];
+    const co = Math.cos(yaw);
+    const si = Math.sin(yaw);
+    const storeys = Math.max(1, Math.floor(h / 2.6 + 0.2));
+    for (const side of [true, false])
+      for (const face of [1, -1]) {
+        const halfW = side ? d * 0.5 : w * 0.5;
+        const front = !side && face > 0;
+        const nWin = Math.max(1, Math.floor((halfW * 2 - 0.8) / 2.1));
+        const pitch = (halfW * 2 - 0.6) / nWin;
+        for (let st = 0; st < Math.min(storeys, 2); st++)
+          for (let idx = 0; idx < nWin; idx++) {
+            const xc = -halfW + 0.3 + (idx + 0.5) * pitch;
+            if (front && st === 0 && Math.abs(xc) < pitch * 0.6) continue;
+            const lit = hash13JS(idx, st, Math.fround(Math.fround(sd * 97) + face * 3 + (side ? 7 : 0))) >= 0.4;
+            if (!lit) continue;
+            const tone = 0.55 + 0.6 * hash13JS(idx, st, Math.fround(sd * 11));
+            const curtain = hash13JS(idx, st, Math.fround(sd * 5)) >= 0.55 ? 0.7 : 1;
+            // local: the window's centre on the wall, then out along the face's normal
+            const out = st === 0 ? 1.3 : 2.4;
+            const lx = side ? face * (w * 0.5 + out) : xc;
+            const lz = side ? xc : face * (d * 0.5 + out);
+            const wx = co * lx + si * lz + hx;
+            const wz = -si * lx + co * lz + hz;
+            const nx = side ? co * face : si * face;
+            const nz = side ? -si * face : co * face;
+            const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+            const a = tone * curtain * (st === 0 ? 1 : 0.4);
+            g.addColorStop(0, `rgba(255,255,255,${a.toFixed(3)})`);
+            g.addColorStop(0.5, `rgba(255,255,255,${(a * 0.45).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            c.save();
+            c.translate(X(wx), X(wz));
+            c.rotate(Math.atan2(nz, nx));
+            // outward (local x) longer than along the wall
+            c.scale((st === 0 ? 1.5 : 2.0) * sc, (st === 0 ? 0.85 : 1.1) * sc);
+            c.fillStyle = g;
+            c.beginPath();
+            c.arc(0, 0, 1, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+      }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+/** TOWN11: the leaf clusters (Worley cells in the crown's own space): F1, F2 and the nearest cluster's centre */
+const LEAF_GLSL = /* glsl */ `
+  void leafCells(vec3 p, out float f1, out float f2, out vec3 c1){
+    vec3 i = floor(p), f = fract(p); f1 = 8.0; f2 = 8.0; c1 = vec3(0.0);
+    // the eight cells nearest the point (the centres kept to the cells' middle half, so that is enough)
+    vec3 s0 = step(0.5, f) - 1.0;
+    for(int z = 0; z <= 1; z++) for(int y = 0; y <= 1; y++) for(int x = 0; x <= 1; x++){
+      vec3 g = s0 + vec3(float(x), float(y), float(z));
+      vec3 o = vec3(hash13(i + g), hash13(i + g + 17.1), hash13(i + g + 41.7)) * 0.5 + 0.25;
+      vec3 r = g + o - f; float d = dot(r, r);
+      if(d < f1){ f2 = f1; f1 = d; c1 = i + g + o; } else if(d < f2) f2 = d;
+    }
+    f1 = sqrt(f1); f2 = sqrt(f2);
+  }`;
 /** houses, trees, hall: (the moon's gain, the fill on faces turned from it, the contact line) */
 const keyUniform = () => new THREE.Vector3(keyOn() ? TOWN_KEY.moon : 1, keyOn() ? TOWN_KEY.fill : 1, keyOn() ? TOWN_KEY.contact : 0);
 type Caster = { corners: [number, number][]; h: number } | { tree: [number, number, number, boolean] };
@@ -165,6 +300,7 @@ const GROUND_FRAG = /* glsl */ `
   varying vec3 vW;
   uniform float uDusk; uniform vec3 uDcGlowPos; uniform float uDcGlow;
   uniform sampler2D uShadow; uniform vec4 uKey; // TOWN_KEY: shadow, lit, span, on
+  ${T11 ? 'uniform sampler2D uWinLight; uniform vec3 uWarm; // TOWN11.spill' : ''}
   ${NOISE}
   void main(){
     vec2 p = vW.xz;
@@ -198,7 +334,10 @@ const GROUND_FRAG = /* glsl */ `
     // lamp pools along the roads: warm
     vec2 lp = fract(p / P + 0.5) - 0.5;
     float pool = max(road, pave) * exp(-dot(lp, lp) * 18.0);
-    col += vec3(1.0, 0.62, 0.3) * pool * 0.09;
+    col += vec3(1.0, 0.62, 0.3) * pool * 0.09;${T11 ? `
+    // TOWN11: the lit windows' light lying on the lawns and paths in front of them
+    vec2 wuv = vec2(p.x / ${TOWN_KEY.span.toFixed(1)} + 0.5, 0.5 - p.y / ${TOWN_KEY.span.toFixed(1)});
+    col += uWarm * texture2D(uWinLight, wuv).r * ${t11('spill')} * (1.0 - 0.4 * road);` : ''}
     // the datacenter's cold yard light and its blue spill
     float dd = length(p - uDcGlowPos.xz);
     col += vec3(0.7, 0.8, 0.95) * 0.03 * exp(-dd * 0.05);
@@ -278,7 +417,30 @@ const HOUSE_FRAG = /* glsl */ `
     return sky + moon + bounce;
   }
   float box(vec2 p, vec2 h){ vec2 q = abs(p) - h; return max(q.x, q.y); }
-  float aa(float d){ float w = fwidth(d) * 0.8 + 1e-5; return 1.0 - smoothstep(-w, w, d); }
+  float aa(float d){ float w = fwidth(d) * 0.8 + 1e-5; return 1.0 - smoothstep(-w, w, d); }${T11 ? `
+  // TOWN11: clapboard at height y (m), u (m) along the wall; litF = how much the moon falls on the wall
+  float boards(float y, float u, float litF, float sd){
+    float yb = y / 0.2;
+    float b = fract(yb);
+    float fwB = fwidth(yb);
+    float row = floor(yb);
+    float w = fwB * 0.9 + 0.02;
+    // the board's face a shade darker toward its top, and the next board's lip's shadow line across its top
+    float face = mix(1.04, 0.94, b);
+    float line = smoothstep(0.74 - w, 0.82, b);
+    float k = ${t11('board')} * mix(0.55, 1.0, litF);
+    float v = face * (1.0 - k * line);
+    // staggered butt joints, every ~3 m, offset per row; a faint tone from board to board
+    float h = hash13(vec3(row, sd * 61.0, 3.0));
+    float ju = (u + h * 3.0) / 3.0;
+    float fwU = fwidth(u) + 1e-4;
+    float dj = min(fract(ju), 1.0 - fract(ju)) * 3.0;
+    v *= 1.0 - ${t11('joint')} * (1.0 - smoothstep(0.012, 0.012 + fwU * 1.5, dj));
+    v *= 0.97 + 0.06 * hash13(vec3(row, floor(ju), sd * 13.0));
+    // finer than a pixel: the average
+    float mean = 0.99 * (1.0 - k * 0.22);
+    return mix(v, mean, smoothstep(0.25, 0.7, fwB));
+  }` : ''}
   void main(){
     vec3 n = normalize(vN);
     float h1 = fract(vSeed * 13.7), h2 = fract(vSeed * 29.3), h3 = fract(vSeed * 41.9);
@@ -299,13 +461,26 @@ const HOUSE_FRAG = /* glsl */ `
       float var = 0.85 + 0.3 * hash13(vec3(floor(along), course, vSeed));
       float sh = mix(0.55, 1.0, lip * tab) * var;
       float fwY = fwidth(y);
-      sh = mix(sh, 0.85, smoothstep(0.3, 0.9, fwY));
+      sh = mix(sh, 0.85, smoothstep(0.3, 0.9, fwY));${T11 ? `
+      {
+        // TOWN11: the shadow under each course's butt, deeper on the moonlit slope; weathered patches; a ridge cap
+        float litR = smoothstep(-0.1, 0.5, dot(n, normalize(MOON)));
+        float under = smoothstep(0.72 - fwY, 0.9, fract(y)) * (1.0 - smoothstep(0.3, 0.9, fwY));
+        sh *= 1.0 - ${t11('shingle')} * mix(0.5, 1.0, litR) * under + ${t11('shingle')} * 0.08;
+        sh *= 1.0 + ${t11('weather')} * (vnoise(vW * 0.8 + vSeed * 31.0) * 2.0 - 1.0) * (0.6 + 0.4 * vnoise(vW * 2.7));
+        bool hipR = uKind > 2.5;
+        float topY = vSize.y * (1.0 + (hipR ? 0.4 : 0.45) * (0.75 + 0.6 * fract(vSeed * 3.3)));
+        float cap = smoothstep(topY - 0.2 - fwidth(vW.y), topY - 0.17, vW.y) * ${t11('ridge')};
+        sh = mix(sh, 0.78 + 0.12 * smoothstep(topY - 0.06, topY, vW.y), cap);
+      }` : ''}
       col = roofC * sh * lightAt(n);
       // fascia: a pale board along the eaves (the roof's lowest band)
       col = mix(col, vec3(0.45, 0.43, 0.4) * lightAt(normalize(vec3(0.0, 0.3, 0.0) + n * 0.7)), step(vL.y, 1.0) * 0.9);
       // gable ends are wall, painted like the house
       vec3 paintG = h1 < 0.18 ? vec3(0.62, 0.58, 0.5) : h1 < 0.36 ? vec3(0.42, 0.48, 0.52) : h1 < 0.52 ? vec3(0.44, 0.48, 0.4) : h1 < 0.66 ? vec3(0.66, 0.64, 0.6) : h1 < 0.78 ? vec3(0.5, 0.42, 0.34) : vec3(0.36, 0.22, 0.16);
-      col = mix(col, paintG * mix(0.7, 1.0, smoothstep(0.0, 0.35, fract(vW.y / 0.2))) * lightAt(n), 1.0 - step(0.2, abs(n.y)));
+      ${T11 ? `float gu = dot(vW.xz, normalize(vec2(-n.z, n.x) + 1e-5));
+      col = mix(col, paintG * boards(vW.y, gu, smoothstep(-0.1, 0.5, dot(n, normalize(MOON))), vSeed) * lightAt(n), 1.0 - step(0.2, abs(n.y)));`
+      : `col = mix(col, paintG * mix(0.7, 1.0, smoothstep(0.0, 0.35, fract(vW.y / 0.2))) * lightAt(n), 1.0 - step(0.2, abs(n.y)));`}
     } else {
       // walls: which face (local), position on it (metres)
       vec3 al = abs(vL - vec3(0.0, 0.5, 0.0));
@@ -324,17 +499,18 @@ const HOUSE_FRAG = /* glsl */ `
         float mortar = max(1.0 - smoothstep(0.0, 0.08, fract(y / 0.075)), 1.0 - smoothstep(0.0, 0.05, bx) * smoothstep(1.0, 0.95, bx));
         alb *= (0.85 + 0.25 * hash13(vec3(floor((u + row * 0.11) / 0.22), row, vSeed))) * (1.0 - 0.4 * mortar);
       } else {
-        // lap siding: each board shaded darker at its lower edge
+        ${T11 ? `alb *= boards(y, u, smoothstep(-0.1, 0.5, dot(n, normalize(MOON))), vSeed);` : `// lap siding: each board shaded darker at its lower edge
         float b = fract(y / 0.2);
         float lap = mix(0.7, 1.0, smoothstep(0.0, 0.35, b));
         lap = mix(lap, 0.88, smoothstep(0.3, 0.9, fwidth(y / 0.2)));
-        alb *= lap;
+        alb *= lap;`}
       }
       // corner trims and the foundation
       float trim = smoothstep(halfW - 0.16, halfW - 0.12, abs(u));
       alb = mix(alb, vec3(0.72, 0.7, 0.66), trim * (brick ? 0.0 : 1.0));
       alb = mix(alb, vec3(0.2, 0.19, 0.18), step(y, 0.35));
-      col = alb * lightAt(n);
+      col = alb * lightAt(n);${T11 ? `
+      float emis = 0.0; // TOWN11: how much of this pixel is lit glass (the eave's shade leaves it)` : ''}
       // windows: per storey, framed, with glazing bars and sills; shutters on some houses
       float storeys = max(1.0, floor(vSize.y / 2.6 + 0.2));
       float st = floor(y / (vSize.y / storeys));
@@ -357,12 +533,32 @@ const HOUSE_FRAG = /* glsl */ `
         float bars = max(1.0 - smoothstep(0.012, 0.02, abs(wp.x)), 1.0 - smoothstep(0.012, 0.02, abs(wp.y + 0.05)));
         float curtain = step(0.55, hash13(vec3(idx, st, vSeed * 5.0))) * smoothstep(wh.x * 0.5, wh.x * 0.85, abs(wp.x));
         float flick = 0.92 + 0.08 * sin(uTime * 1.3 + vSeed * 40.0 + idx);
-        vec3 room = uWarm * mix(0.55, 1.15, hash13(vec3(idx, st, vSeed * 11.0))) * (0.7 + 0.6 * smoothstep(wh.y, -wh.y, wp.y)) * (1.0 - 0.5 * curtain);
+        vec3 room = uWarm * mix(0.55, 1.15, hash13(vec3(idx, st, vSeed * 11.0))) * (0.7 + 0.6 * smoothstep(wh.y, -wh.y, wp.y)) * (1.0 - 0.5 * curtain);${T11 && TOWN11.win > 0 ? `
+        {
+          // TOWN11: no two rooms alike (the glass is near white at the room's own exposure, so each difference is a
+          // real share of it): the lamp's colour; curtains drawn to the sides, in folds, with a lit edge; a blind part way
+          // down; a room lit only from further in
+          float hv = hash13(vec3(idx, st, vSeed * 23.0));
+          float hk = hash13(vec3(idx, st, vSeed * 31.0));
+          room *= hv < 0.3 ? vec3(1.0, 1.04, 1.12) : hv > 0.78 ? vec3(1.02, 0.86, 0.74) : vec3(1.0);
+          float fwX = fwidth(wp.x * 70.0);
+          float folds = mix(0.5 + 0.5 * sin(wp.x * 70.0 + vSeed * 9.0), 0.5, smoothstep(0.4, 1.0, fwX));
+          room *= 1.0 - curtain * (0.55 + 0.3 * folds);
+          if(hk < 0.22){
+            float by = wh.y - (0.3 + 0.4 * fract(hk * 7.3)) * 2.0 * wh.y;
+            float fwY2 = fwidth(wp.y) + 1e-4;
+            room *= mix(1.0, 0.2, smoothstep(by - fwY2, by + fwY2, wp.y));
+            room *= 1.0 - 0.6 * exp(-pow((wp.y - by) / max(0.02, fwY2), 2.0));
+          } else if(hk < 0.4){
+            room *= 0.42;
+          }
+        }` : ''}
         vec3 dark = vec3(0.012, 0.014, 0.02) + vec3(0.05, 0.07, 0.12) * 0.15 * smoothstep(-wh.y, wh.y, wp.y);
         vec3 g = mix(dark, room * 2.3 * flick, lit) * (1.0 - 0.85 * bars);
         col = mix(col, g, glass);
         col = mix(col, vec3(0.7, 0.68, 0.64) * lightAt(n) + uWarm * 0.08 * lit, frame);
-        col = mix(col, vec3(0.6, 0.58, 0.55) * lightAt(n + vec3(0.0, 0.8, 0.0)), sill);
+        col = mix(col, vec3(0.6, 0.58, 0.55) * lightAt(n + vec3(0.0, 0.8, 0.0))${T11 ? ` + uWarm * ${t11('sill')} * 0.12 * lit` : ''}, sill);${T11 ? `
+        emis = glass * lit;` : ''}
         col = mix(col, vec3(0.08, 0.1, 0.09) * lightAt(n) * 2.0, shutters * (1.0 - glass) * (1.0 - frame));
       }
       if(front){
@@ -381,7 +577,18 @@ const HOUSE_FRAG = /* glsl */ `
         float wash = exp(-dot(lp * vec2(0.55, 0.8), lp * vec2(0.55, 0.8)) * 1.3);
         col += uWarm * (lamp * 9.0 + wash * 0.35) * porchOn;
       }
-      // TOWN_RELIEF: the eave's shadow along the wall's top, and the side turned from the moon a shade deeper
+${T11 ? `      {
+        // TOWN11: under an eave (the long sides of a gable house, every side of a hip house) the wall's top in the roof's
+        // shade, and on a moonlit wall the eave's own crisp shadow
+        bool hipH = fract(vSeed * 5.13) < 0.38;
+        float hasEave = (side || hipH) ? 1.0 : 0.0;
+        float litE = smoothstep(-0.1, 0.5, dot(n, normalize(MOON)));
+        float fy = fwidth(y) + 1e-4;
+        float ev = ${t11('eave')} * smoothstep(vSize.y - ${t11('eaveH')}, vSize.y - 0.02, y)
+                 + ${t11('eaveSun')} * litE * smoothstep(vSize.y - 0.34 - fy, vSize.y - 0.3 + fy, y);
+        col *= mix(1.0 - ev * hasEave, 1.0, emis);
+      }
+` : ''}      // TOWN_RELIEF: the eave's shadow along the wall's top, and the side turned from the moon a shade deeper
       if(uRelief.x > 0.0) col *= 1.0 - uRelief.x * smoothstep(vSize.y - uRelief.y, vSize.y - 0.03, y);
       if(uRelief.z > 0.0) col *= 1.0 - uRelief.z * (1.0 - smoothstep(-0.3, 0.15, dot(n, normalize(MOON))));
     }
@@ -557,7 +764,7 @@ export class Town {
     this.groundMat = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT,
       fragmentShader: GROUND_FRAG,
-      uniforms: { uDusk: { value: 1 }, uDcGlowPos: { value: TOWN.dc.clone() }, uDcGlow: { value: 1 }, uShadow: { value: null }, uKey: { value: new THREE.Vector4(TOWN_KEY.shadow, TOWN_KEY.lit, TOWN_KEY.span, 0) } },
+      uniforms: { uDusk: { value: 1 }, uDcGlowPos: { value: TOWN.dc.clone() }, uDcGlow: { value: 1 }, uShadow: { value: null }, uKey: { value: new THREE.Vector4(TOWN_KEY.shadow, TOWN_KEY.lit, TOWN_KEY.span, 0) }, ...(T11 ? { uWinLight: { value: null }, uWarm: { value: new THREE.Color(CN.ember) } } : {}) },
     });
     this.group.add(new THREE.Mesh(new THREE.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), this.groundMat));
     // houses: instanced bodies + roofs on a jittered grid, avoiding the hall
@@ -581,6 +788,7 @@ export class Town {
         }
       }
     const n = H.length / 4;
+    if (T11) this.groundMat.uniforms.uWinLight.value = bakeWindowLight(H, S);
     // TOWN_KEY: what throws a shadow (the houses with their roofs, the hall; the trees join below)
     const casters: Caster[] = [];
     const rect = (x: number, z: number, yaw: number, w: number, d: number): [number, number][] =>
@@ -705,21 +913,50 @@ export class Town {
     this.group.add(this.glowSprite);
     // trees along the streets and in the gardens: lumpy broadleaf crowns on trunks, and some conifers
     const nT = 420;
+    // TOWN11 (broadleaf crowns): leaf clusters bulge from the crown and take their own light
+    const leaves = (conifer: boolean) => T11 && !conifer && TOWN11.leaf + TOWN11.leafSh > 0;
     const treeMat = (conifer: boolean) =>
       new THREE.ShaderMaterial({
-        vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; ${NOISE}
+        vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; ${NOISE}${leaves(conifer) ? `
+          varying vec3 vO; varying vec3 vIp;` : ''}
           void main(){
             vec3 ip = instanceMatrix[3].xyz;
             // conifers: tiers of drooping boughs (a sawtooth in height) with ragged edges
             float tier = fract(position.y * 2.2 + ip.x * 0.1);
             float n = ${conifer ? '0.72 + 0.38 * tier + 0.22 * vnoise(position * 9.0 + ip)' : 'vnoise(position * 2.6 + ip * 0.37) * 0.55 + vnoise(position * 6.0 + ip) * 0.25 + 0.75'};
+            ${leaves(conifer) ? `n += ${t11('leaf')} * (vnoise(position * ${t11('leafK')} * 1.3 + ip * 0.37) - 0.5);
+            vO = position; vIp = ip;` : ''}
             vec3 p = position * vec3(n, ${conifer ? '1.0' : 'n'}, n);
             vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
             gl_Position = projectionMatrix * viewMatrix * w; }`,
-        fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; uniform vec3 uKey; ${NOISE}
+        fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; uniform vec3 uKey; ${NOISE}${leaves(conifer) ? `${LEAF_GLSL}
+          varying vec3 vO; varying vec3 vIp;` : ''}
           void main(){
             vec3 n = normalize(vN);
-            float leaf = 0.55 + 0.45 * vnoise(vW * ${conifer ? '5.0' : '3.2'}) * (0.7 + 0.3 * vnoise(vW * 11.0));
+            float leaf = 0.55 + 0.45 * vnoise(vW * ${conifer ? '5.0' : '3.2'}) * (0.7 + 0.3 * vnoise(vW * 11.0));${leaves(conifer) ? `
+            {
+              // TOWN11: the cluster this pixel sits on: its own dome's normal, dark crevices between clusters, leaf grain
+              float f1, f2; vec3 c1;
+              vec3 cp = vO * ${t11('leafK')} + vIp * 0.37;
+              // warped a little, so the clusters' edges curve (straight cell walls read as cut stone)
+              vec2 wq = vec2(vnoise(cp * 1.9), vnoise(cp * 1.9 + 5.3)) - 0.5;
+              cp += vec3(wq.x, wq.y, -wq.x - wq.y) * 0.7;
+              leafCells(cp, f1, f2, c1);
+              // a rounded dome over each cluster: its normal tips toward the cluster's rim
+              vec3 cn = normalize(normalize(vO) * 0.55 + (cp - c1) * 1.2);
+              float fe = fwidth(f2 - f1);
+              // finer than a few pixels: the crown's own shading
+              float near = 1.0 - smoothstep(0.15, 0.5, fe);
+              n = normalize(mix(n, cn, ${t11('leafSh')} * near));
+              leaf *= mix(1.0, mix(0.66, 1.0, smoothstep(0.02, 0.4 + fe * 1.5, f2 - f1)) * mix(1.0, 0.84, smoothstep(0.35, 0.8, f1)) * 1.09, near);
+              // the leaves themselves: a fine grain of lit and shaded leaves, faded where it is finer than a pixel
+              vec3 lq = vO * 9.0 + vIp;
+              float gr = vnoise(lq);
+              leaf *= mix(0.7 + 0.6 * gr, 1.0, smoothstep(0.5, 1.2, fwidth(lq.x) + fwidth(lq.y)));
+              vec3 lq2 = vO * 34.0 + vIp * 1.7;
+              float gr2 = vnoise(lq2);
+              leaf *= mix(0.72 + 0.56 * gr2, 1.0, smoothstep(0.35, 0.9, fwidth(lq2.x) + fwidth(lq2.y)));
+            }` : ''}
             vec3 alb = ${conifer ? 'vec3(0.03, 0.06, 0.05)' : 'vec3(0.07, 0.12, 0.07)'} * leaf;
             float md = dot(n, normalize(vec3(-0.78, 0.36, -0.5)));
             vec3 light = vec3(0.05, 0.075, 0.14) * (0.4 + 0.6 * max(n.y, 0.0)) * mix(uKey.y, 1.0, smoothstep(-0.25, 0.3, md)) + vec3(0.16, 0.18, 0.24) * uKey.x * max(md, 0.0);
@@ -727,7 +964,7 @@ export class Town {
             float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
         uniforms: { uDusk: { value: 1 }, uKey: { value: keyUniform() } },
       });
-    this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 4), treeMat(false), nT);
+    this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, leaves(false) ? 6 : 4), treeMat(false), nT);
     this.conifers = new THREE.InstancedMesh(new THREE.ConeGeometry(0.8, 2.6, 10, 4).translate(0, 1.3, 0), treeMat(true), nT);
     const trunks = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.1, 0.16, 1, 6).translate(0, 0.5, 0),
