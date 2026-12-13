@@ -654,7 +654,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         case 6: c=mix(float3(.084,.693,.769),float3(.812,.38,.068),float(z>u.back.w))*
                      ss(.3,8,abs(1-u.back.w/z)*u.film.x*9/u.right.w);break;
     }
-    return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};
+    return {half4(half3(c),half(z)),half4(half3(n),half(room?-1.f:scatter))};
 }
 
 #include "water.metal"
@@ -746,10 +746,11 @@ void vapor(constant Params& u,float2 st,thread float4& image){
 kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     texture2d<float,access::sample> geom [[texture(1)]],
                     texture2d<half,access::write> out [[texture(2)]],
+                    texture2d<float,access::sample> lightMap [[texture(3)]],
                     constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
-    if(u.motion.y>0){
+    if(u.motion.y>0&&u.motion.y!=7){
         out.write(half4(half3(a.rgb),max(1.h,half(a.w))),gid);return;
     }
     if(a.w<=0){
@@ -775,12 +776,22 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
         float dist=length(D);
         occ+=saturate((dot(N,D)-.16-pixel*.4)/max(dist,.1f)-.08)*ss(58,6,dist);
         if(geo.w>0){
-            float3 w=exp(-sq(dist)*float3(.036,.099,.198))*geom.sample(nearEdge,pos).w;
+            float3 w=exp(-sq(dist)*float3(.036,.099,.198))*saturate(geom.sample(nearEdge,pos).w);
             ws+=w;sum+=s.xyz*w;
         }
     }
-    col=mix(col,sum/ws,geo.w*.59);
-    col*=exp(-occ*(.071*float3(.93,1,1.08)));
+    col=mix(col,sum/ws,saturate(geo.w)*.59);
+    if(u.motion.w>0){
+        float2 coord=(st*u.film.xy+.5)/(2*float2(lightMap.get_width(),lightMap.get_height()));
+        float4 transfer=lightMap.sample(linearEdge,coord);
+        float close=ss(42+32*pixel,5+pixel,abs(a.w-transfer.w));
+        col*=mix(float3(1),transfer.rgb,close);
+        if(u.motion.y==7){
+            out.write(half4(half3(transfer.rgb*.775),half(a.w)),gid);
+            return;
+        }
+    }
+    col*=exp(-occ*((u.motion.w>0?.043:.071)*float3(.93,1,1.08)));
     a.xyz=col;
     crystal(src,u,st,a);
     vapor(u,st,a);

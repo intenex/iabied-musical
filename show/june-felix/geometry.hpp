@@ -115,6 +115,9 @@ struct Mesh {
         // independently and concatenated in actor order.
         uint32_t base=uint32_t(v.size());
         v.insert(v.end(),src.v.begin(),src.v.end());
+        if(charted)for(auto patch:src.charts){
+            patch.base+=base;charts.push_back(patch);
+        }
         size_t start=tri.size();
         tri.resize(start+src.tri.size());
         for(size_t i=0;i<src.tri.size();i++)tri[start+i]=base+src.tri[i];

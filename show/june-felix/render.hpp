@@ -9,7 +9,12 @@ namespace jf {
 inline void check(id item,NSError *error){
     if(item==nil)throw std::runtime_error(error?error.localizedDescription.UTF8String:"Metal allocation failed");
 }
+} // namespace jf
+#include "transport.hpp"
+
+namespace jf {
 struct Renderer {
+    Transport gi;
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLLibrary> lib;
@@ -87,16 +92,30 @@ struct Renderer {
     }
     Renderer(int width,int height,int mapSize):w(width),h(height){
         // Optional inspection passes use the same geometry and camera.
-        if(auto pass=getenv("JF_PASS"))diagnostic=std::clamp(atoi(pass),0,6);
+        if(auto pass=getenv("JF_PASS"))diagnostic=std::clamp(atoi(pass),0,7);
         device=MTLCreateSystemDefaultDevice();check(device,nil);
         queue=[device newCommandQueue];check(queue,nil);
         NSError *err=nil;
         NSString *code=[NSString stringWithContentsOfFile:@"show/june-felix/film.metal" encoding:NSUTF8StringEncoding error:&err];check(code,err);
         NSString *water=[NSString stringWithContentsOfFile:@"show/june-felix/water.metal" encoding:NSUTF8StringEncoding error:&err];check(water,err);
         code=[code stringByReplacingOccurrencesOfString:@"#include \"water.metal\"" withString:water];
+        gi.available=device.supportsRaytracing;
+        if(auto setting=getenv("JF_GI"))gi.quality=std::clamp(atoi(setting),0,128);
+        if(!gi.quality)gi.available=false;
+        if(gi.available){
+            NSString *light=[NSString stringWithContentsOfFile:@"show/june-felix/transport.metal" encoding:NSUTF8StringEncoding error:&err];check(light,err);
+            code=[code stringByAppendingString:light];
+        }
         lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
         draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true);print();
         scatter=kernel(@"scatter");finish=kernel(@"finish");
+        if(gi.available){
+            gi.trace=kernel(@"transport");
+            gi.blur=kernel(@"filterLighting");
+            gi.w=(w+1)/2;gi.h=(h+1)/2;
+            gi.raw=surface(gi.w,gi.h,hdr,true);gi.row=surface(gi.w,gi.h,hdr,true);
+            gi.result=surface(gi.w,gi.h,hdr,true);
+        }
         reduce=kernel(@"downsample");grade=kernel(@"grade");
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
@@ -155,6 +174,7 @@ struct Renderer {
         [enc setTexture:last?lit:color atIndex:0];
         [enc setTexture:geo atIndex:1];
         [enc setTexture:last?accum:lit atIndex:2];
+        if(!last)[enc setTexture:gi.result?:color atIndex:3];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
 
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
@@ -193,10 +213,13 @@ struct Renderer {
             if(moving)upload(velocity,exposure->velocity.data(),scene.v.size()*sizeof(V));
             upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
             auto cmd=[queue commandBuffer];
+            bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
+            if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);
             for(int i=0;i<samples;i++){
                 // A centred low-discrepancy pattern decorrelates subpixel
                 // offsets from time along the shutter.
-                float k=i-.5f*(samples-1);
+                int index=trace?(i+samples/2)%samples:i;
+                float k=index-.5f*(samples-1);
                 P sub={k*.754877666f,k*.569840296f};
                 P shift={sub.x-roundf(sub.x),sub.y-roundf(sub.y)};
                 float dt=moving?k*exposure->shutter/samples:0;
@@ -218,6 +241,7 @@ struct Renderer {
                 u.motion.x=dt;
                 u.motion.y=diagnostic;
                 u.motion.z=area?.61f:1;
+                u.motion.w=trace?(gi.quality<0?16:gi.quality):0;
                 if(diagnostic)u.film.z=0;
                 u.jitter.w=i;
                 if(!i||area)pass(cmd,true,u,scene.tri.size());
@@ -226,7 +250,9 @@ struct Renderer {
                     top.sx=four(X);top.sy=four(-Z);top.key=four(Y);top.motion.x=0;
                     pass(cmd,true,top,scene.tri.size(),true);
                 }
-                pass(cmd,false,u,scene.tri.size());process(cmd,u,false);process(cmd,u,true);
+                pass(cmd,false,u,scene.tri.size());
+                if(trace&&!i)gi.illuminate(cmd,u,color,geo,points,setPoints,setIndices);
+                process(cmd,u,false);process(cmd,u,true);
                 if(i==samples-1)develop(cmd,u);
             }
             [cmd commit];pending=cmd;

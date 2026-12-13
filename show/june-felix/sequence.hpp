@@ -23,6 +23,10 @@ struct Sequence {
     Exposure exposure;
     explicit Sequence(string id,float aspect,int samples):take(id),cam(take,aspect){
         rehearse(take);
+        // The light transport pass follows a coarser tessellation of the
+        // same animated patches. No extra skinned character copy is needed.
+        for(auto& bodyMesh:body)bodyMesh.charted=true;
+        for(auto& sample:frames)sample.mesh.charted=true;
         if(samples>=4){
             const char* override=getenv("JF_SHUTTER");
             exposure.shutter=override?std::clamp(float(atof(override)),0.f,1.f):.42f;
