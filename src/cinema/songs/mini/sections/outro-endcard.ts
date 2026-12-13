@@ -48,6 +48,50 @@ const CAM = { l: { d: 0.47, tilt: 0.42, fov: 30, push: [1.05, 0.97] }, p: { d: 0
 const WEAK_PIN = 3;
 /** the lamp's strength */
 const KEY = 1.9;
+/**
+ * (sweep 10 round 9) KANA AND HANZI: THE LOG's 5x7 font has slots for Latin only, so in ja and zh-Hans every line of
+ * the card printed as rows of '?'. A character it has no slot for is struck as a 24-pin printer sets kanji: a
+ * `KANJI.n` x `KANJI.n` grid of half-pitch dots, two cells wide, cut from the language's own face (the canvas font
+ * setter adds it), its top `KANJI.rise` rows of the Latin pitch above the caps. `?mnendcjk=0` = the '?' rows.
+ */
+const KANJI = { n: 22, rise: 2, cut: 0.4 };
+const CJK_OLD = typeof location !== 'undefined' && location.search.includes('mnendcjk=0');
+const Q_SLOT = glyphIndex('?');
+/** a character struck from the kanji grid (two cells wide) rather than THE LOG's font */
+const isKanji = (ch: string) => !CJK_OLD && ch !== '?' && glyphIndex(ch) === Q_SLOT;
+/** a string's width in printer cells (a kanji takes two) */
+const cells = (s: string) => {
+  let n = 0;
+  for (const ch of s) n += isKanji(ch) ? 2 : 1;
+  return n;
+};
+const kanjiMemo = new Map<string, Uint8Array>();
+/** the dots of a kanji cell, row by row (1 = strike), from the face drawn large and sampled per dot */
+function kanjiBits(ch: string): Uint8Array {
+  const hit = kanjiMemo.get(ch);
+  if (hit) return hit;
+  const N = KANJI.n;
+  const k = 4;
+  const S = N * k;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#000';
+  g.font = `700 ${Math.round(S * 0.94)}px "Inter Tight", sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(ch, S / 2, S / 2);
+  const d = g.getImageData(0, 0, S, S).data;
+  const bits = new Uint8Array(N * N);
+  for (let r = 0; r < N; r++)
+    for (let q = 0; q < N; q++) {
+      let a = 0;
+      for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) a += d[((r * k + y) * S + q * k + x) * 4 + 3];
+      bits[r * N + q] = a / (k * k * 255) > KANJI.cut ? 1 : 0;
+    }
+  kanjiMemo.set(ch, bits);
+  return bits;
+}
 
 /**
  * The blocks, top to bottom (inches from the sheet's top edge; box height; largest cap height; most lines;
@@ -93,8 +137,10 @@ function wrapCols(text: string, cols: number): string[] {
   for (const para of text.split('\n')) {
     let line = '';
     for (const w of para.split(/ +/).filter(Boolean)) {
-      const next = line ? `${line} ${w}` : w;
-      if (next.length > cols && line) {
+      // a space between two kanji is the language's marked break (kit/i18n.ts breakMarks): break there, print nothing
+      const soft = !!line && isKanji(line[line.length - 1]) && isKanji(w[0]);
+      const next = line ? `${line}${soft ? '' : ' '}${w}` : w;
+      if (cells(next) > cols && line) {
         out.push(line);
         line = w;
       } else line = next;
@@ -119,7 +165,7 @@ function layDots(text: string, w: number, h: number, capMax: number, maxLines: n
     const lines = wrapCols(text, cols);
     const lineH = 12 * py;
     const tall = (lines.length - 1) * lineH + 8 * py;
-    const wide = Math.max(...lines.map((l) => l.length)) * cell - px;
+    const wide = Math.max(...lines.map((l) => cells(l))) * cell - px;
     const fits = lines.length <= maxLines && tall <= h && wide <= w;
     if (fits || cap * 0.97 < capMin) return { lines, py, px, overflow: !fits };
   }
@@ -141,14 +187,34 @@ function printBlock(c: CanvasRenderingContext2D, L: Laid, x0: number, y0: number
   // (sweep 8: a heavier ribbon and every line double-struck: the small lines were a pale grey that hardly read)
   const r = L.py * DOT_R;
   L.lines.forEach((s, li) => {
-    const wide = s.length * 6 * L.px - L.px;
+    const wide = cells(s) * 6 * L.px - L.px;
     const lx = x0 + (w - wide) / 2;
     const base = top + li * lineH;
     // the ribbon's density drifts along the line (fresh and worn stretches)
+    let at = 0;
     for (let i = 0; i < s.length; i++) {
+      const cx = lx + at * 6 * L.px;
+      if (isKanji(s[i])) {
+        at += 2;
+        const bits = kanjiBits(s[i]);
+        const N = KANJI.n;
+        const qx = (11 * L.px) / N;
+        const qy = (11 * L.py) / N;
+        const dens = 0.9 + 0.1 * noise1((cx + seed * 37) / (60 * L.px), seed);
+        for (let row = 0; row < N; row++)
+          for (let col = 0; col < N; col++) {
+            if (!bits[row * N + col]) continue;
+            const x = cx + col * qx;
+            const y = base - KANJI.rise * L.py + row * qy;
+            const a = dens * (0.86 + 0.14 * hash(x * 0.37 + y * 1.71));
+            strikeDot(c, x, y, r * 0.62, a);
+            if (bold) strikeDot(c, x + qx * 0.33, y, r * 0.62, a * 0.8);
+          }
+        continue;
+      }
+      at += 1;
       const g = glyphIndex(s[i]);
       if (!g) continue;
-      const cx = lx + i * 6 * L.px;
       const jy = (hash(seed + li * 131 + i * 7.3) - 0.5) * L.py * 0.16;
       const dens = 0.9 + 0.1 * noise1((cx + seed * 37) / (60 * L.px), seed) + 0.06 * (hash(seed * 3 + i) - 0.5);
       for (let col = 0; col < 5; col++) {

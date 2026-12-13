@@ -39,7 +39,7 @@ import { PRE, SHARED } from '../copy.ts';
  *  - "You don't need a map": a folded route map tumbles past and is gone.
  *  - "When every road runs downhill, you know": dive down a river into the
  *    sea's light; whiteout into the chorus.
- * pre2: the routes are labelled (SCALING, OPEN WEIGHTS, ...) and the sea is
+ * pre2: the routes are labelled (JUST MAKE IT BIGGER, FREE TO DOWNLOAD, ...) and the sea is
  * SUPERINTELLIGENCE; the map is an AI ROADMAP. The streams move by gradient
  * descent, which is also how these minds are grown (Ch. 2).
  *

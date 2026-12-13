@@ -687,7 +687,7 @@
    "where": [
     {
      "section": "break",
-     "t": 110
+     "t": 111
     }
    ]
   },
@@ -698,7 +698,7 @@
    "where": [
     {
      "section": "break",
-     "t": 110
+     "t": 111
     }
    ],
    "room": {
@@ -734,7 +734,7 @@
     }
    ],
    "room": {
-    "em": 9.68,
+    "em": 9.66,
     "chars": 10
    }
   },
@@ -1061,6 +1061,22 @@
    "lyric": true
   },
   {
+   "s": "THE SAME THREE MOVES, WHATEVER THE GAME",
+   "copy": "BRIDGE.same",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "bridge",
+     "t": 157
+    }
+   ],
+   "room": {
+    "em": 27.3,
+    "chars": 27
+   }
+  },
+  {
    "s": "TOP TALENT",
    "copy": "BRIDGE.scarce.market",
    "drawn": true,
@@ -1106,22 +1122,6 @@
    "room": {
     "em": 2.8,
     "chars": 3
-   }
-  },
-  {
-   "s": "THE SAME THREE MOVES, WHATEVER THE GAME",
-   "copy": "BRIDGE.same",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "bridge",
-     "t": 159
-    }
-   ],
-   "room": {
-    "em": 27.3,
-    "chars": 27
    }
   },
   {
@@ -1176,7 +1176,7 @@
    "where": [
     {
      "section": "ch3",
-     "t": 186
+     "t": 185
     }
    ]
   },
@@ -1188,7 +1188,7 @@
    "where": [
     {
      "section": "ch3",
-     "t": 186
+     "t": 185
     }
    ],
    "room": {
@@ -1204,7 +1204,7 @@
    "where": [
     {
      "section": "ch3",
-     "t": 186
+     "t": 185
     }
    ]
   },
@@ -1216,7 +1216,7 @@
    "where": [
     {
      "section": "ch3",
-     "t": 186
+     "t": 185
     }
    ]
   },
@@ -1228,7 +1228,7 @@
    "where": [
     {
      "section": "ch3",
-     "t": 186
+     "t": 185
     }
    ]
   },
@@ -1240,7 +1240,7 @@
    "where": [
     {
      "section": "ch3",
-     "t": 186
+     "t": 185
     }
    ]
   },
@@ -1671,8 +1671,8 @@
     }
    ],
    "room": {
-    "em": 18.85,
-    "chars": 19
+    "em": 6.33,
+    "chars": 6
    }
   },
   {
@@ -2773,7 +2773,7 @@
  ],
  "letters": [
   {
-   "run": "Externaa",
+   "run": "Extern",
    "section": "break",
    "t": 110
   },
@@ -2793,7 +2793,7 @@
    "t": 113
   },
   {
-   "run": "Externaalinfrastructurreexploitisoutssideinteendeds",
+   "run": "Externaalinfrastructurreexploitisoutssideinteendedsc",
    "section": "break",
    "t": 114
   },

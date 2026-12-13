@@ -93,6 +93,10 @@ const E_PULL_END = 0.45;
 const DIVIDE_DUR = 0.75;
 /** E → F: the cut to the apron this long before plaque 3 lands (we see it fall) */
 const F_LEAD = 0.3;
+/** 9:16 F (plaque 3 into its slot, "Ooooh!"; sweep 10 r9, critic9 AAA 5): the lower 30% of the tall frame was the house
+ *  floor in the dark. The aim sits this much higher (m), so the foot is the apron's lit edge and its bulbs, as v2's G
+ *  (`G_FOOT_P`). `&qzfootf=0` on the studio URL shows the old aim. */
+const F_FOOT_P = { dy: 0.5, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfootf') !== '0' };
 /** F → F2: the cut from the plaque to the sunlit house wide (OOOH! sign, audience) this long after "Ooooh" */
 const F2_CUT = 0.75;
 /** D1/F2: the daylight: the studio's own banks dim to these levels as the door opens */
@@ -383,6 +387,7 @@ const section: CinemaSection = {
       case 'F':
         // from above: plaque 3 falls past the lens into its slot, the sunlit deck behind it
         c = camLerp('F', 'F', 0, P);
+        if (P && F_FOOT_P.on) c.tgt.y += F_FOOT_P.dy;
         c.pos.lerp(c.tgt, creep(t, S.plaqueT - F_LEAD, T.ooh + F2_CUT) * 0.1);
         break;
       default:

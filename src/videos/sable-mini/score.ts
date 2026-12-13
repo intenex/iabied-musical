@@ -137,6 +137,8 @@ const lines: LyricLine[] = [
   At('outro', 191.65, "I'm sorry.", 2, doctor),
   At('outro', 193.56, 'You have cancer.', 3, doctor),
   At('outro', 197.0, "I'm here for you.", 3, whisper),
+  // the take whispers it a second time, alone, after the music stops (over the end card)
+  At('outro', 208.8, "I'm here for you.", 3, whisper),
 ];
 
 export const score: Score = {
