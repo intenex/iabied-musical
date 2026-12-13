@@ -58,6 +58,15 @@ const HEADER_T1 = 7.0;
 const HEADER_READ = 7.05;
 const LINE_T0 = 8.0;
 /**
+ * the gang's second count-in (after the scat, 6.92-10.52; on screen since round 9): its slip sits HIGH, on the dark desk
+ * above the pad, in both aspects. Low, it covered BEFORE | AFTER in the header macro (6.9-7.05), the counters' faces in
+ * the header read (7.05-8.0), and in 9:16 the TRIES counter that fills the macro's lower page. The look switches
+ * `COUNT2_LOOK_LEAD` s before the line's first word ("One", by text), between the two count-ins, when no line is up.
+ * `?count2high=0`: the old low place.
+ */
+const COUNT2_HIGH = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('count2high') === '0'), place: 'high' as const };
+const COUNT2_LOOK_LEAD = 1.5;
+/**
  * S5: one slow eased crane down THE GAP (sweep 7, lens B: it was a low creep up the line between the counters' dark,
  * cropped bodies, the count-in slip sliding past the frame's edge). It starts from the header read's framing (no cut:
  * the read holds still, then the crane takes over) and travels down the line, lowering, until the lens stands on the
@@ -230,7 +239,11 @@ const section: CinemaSection = {
     deskGrade(cin.grade, 1);
   },
   // (the count-in printed on the slip: red type on a dark scrim smudged the page, sweep 8)
-  lyrics: (ctx) => ({ ...gangOnSlip(VERSE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  lyrics: (ctx, t) => ({
+    ...gangOnSlip(VERSE),
+    place: COUNT2_HIGH.on && t >= introTimes(ctx).count2 - COUNT2_LOOK_LEAD ? COUNT2_HIGH.place : 'low',
+    scale: ctx.cin.portrait ? 1.3 : 1.15,
+  }),
   // the header macro: a fast nib in a still frame needs a short shutter and more samples (no ghost copies)
   samples: (ctx, t) => (macroAt(ctx, t) ? MACRO_SAMPLES : 8),
   shutter: (ctx, t) => (macroAt(ctx, t) ? MACRO_SHUTTER : 0.5),

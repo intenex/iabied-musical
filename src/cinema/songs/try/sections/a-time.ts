@@ -9,6 +9,7 @@ import type { SectionCtx } from '../../../song.ts';
  *
  * INTRO (choir):
  *   C  "One! Two! One, two, three, four!"        One 0.52 · Two 0.97 · One 1.37 · two 1.58 · three 1.78 · four 1.98–2.20
+ *   C2 the same words again after the scat       One 6.92 · Two 7.58 · One 7.95 · two 8.18 · three 8.40 · four 8.58–10.52
  * V1 (lead):
  *   L1 "Every bridge that's ever standing, some bridge fell before"   Every 10.72 · bridge 10.92 · standing 11.70 ·
  *                                                                     some 12.16 · bridge(2) 12.58 · fell 13.00 · before 13.24
@@ -73,6 +74,8 @@ export function introTimes(ctx: SectionCtx) {
     three: wordT(C, 'three', 1.78),
     four: wordT(C, 'four', 1.98),
     countEnd: C?.t1 ?? 2.2,
+    /** the gang's second count-in after the scat (the same words, the line's 2nd copy in the intro; round 9) */
+    count2: wordT(findLine(ctx, 'intro', LINES.count, 1), 'One', 6.92),
   };
 }
 export type IntroTimes = ReturnType<typeof introTimes>;
