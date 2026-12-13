@@ -37,6 +37,9 @@ import { YearPad } from './a-calendar.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the projector's arc strikes (s): the beam and the screen's lamp come on with a stutter of 3 film frames */
+/** the programme card's caps lines (indexes into SHARED.house.presents: THE TRANQUIL, HISTORY’S TEENY ONES); the
+ *  others are the small italic lines. By index, not by case: the ja and zh-Hans lines have no case. */
+const PROGRAMME_CAPS = [0, 2];
 const BEAM_ON = 0.42;
 /** the tab curtains part (s) */
 const TABS = { t0: 0.6, t1: 1.8 };
@@ -193,7 +196,7 @@ const section: CinemaSection = {
     const cv = document.createElement('canvas');
     cv.width = 1440;
     cv.height = 1080;
-    drawCard(cv.getContext('2d')!, cv.width, cv.height, { style: 'programme', lines: SHARED.house.presents, id: 'alarm/intro/programme' });
+    drawCard(cv.getContext('2d')!, cv.width, cv.height, { style: 'programme', lines: SHARED.house.presents, caps: PROGRAMME_CAPS, id: 'alarm/intro/programme' });
     screenTex = new THREE.CanvasTexture(cv);
     screenTex.colorSpace = THREE.SRGBColorSpace;
     house.screenMap(screenTex);

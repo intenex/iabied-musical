@@ -650,6 +650,9 @@ export interface CardSpec {
   foot?: string;
   /** 'programme': the bill, line by line (caps lines in Big Shoulders, the rest in Fraunces italic) */
   lines?: string[];
+  /** 'programme': which lines are the caps lines (by index). Unset: a line in all capitals is one. Set it when the
+   *  lines may be translated: Japanese and Chinese have no case, so every line would count as caps. */
+  caps?: number[];
   /** 'reel': index into SHARED.newsreel.reels */
   reel?: number;
   /** a stable QA id for fit.ts (defaults to alarm/card/<style>) */
@@ -959,7 +962,7 @@ export function drawCard(c: CanvasRenderingContext2D, w: number, h: number, spec
     case 'programme': {
       const L = spec.lines ?? [];
       const items: StackItem[] = L.map((s, i) => {
-        const isCaps = s === s.toUpperCase();
+        const isCaps = spec.caps ? spec.caps.includes(i) : s === s.toUpperCase();
         return isCaps
           ? { text: s, weight: i === 0 ? 2.2 : 1.5, fit: caps((i === 0 ? 170 : 104) * S, i === 0 ? 900 : 800, { tracking: i === 0 ? 0.12 : 0.05, maxLines: portrait ? 2 : 1 }) }
           : { text: s, weight: 0.9, fit: serif(54 * S, true, 400) };

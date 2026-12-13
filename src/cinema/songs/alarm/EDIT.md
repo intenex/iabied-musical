@@ -465,3 +465,5 @@ npx tsx render/frames.ts --video alarm-3d --at 8.0,30.6,46.6,60.0,78.0,95.0,125.
 - v1: the pipette's drop is small; the house's proscenium band could take an acanthus relief and the boxes' canopies more detail (A).
 - v3/bridge: a warmer room-light pool and more tenderness at the wedding; more drawn detail in the bridge's dream; a near-foreground bench and lamp in the town shot (D).
 - final (9:16, ≈222): the easel's tiny card peeks in under the steamer during the glide (E).
+
+- **The programme card's caps lines are chosen by index (round 10, `mv10-lookup`).** `PROGRAMME_CAPS` (`sections/intro.ts`, `[0, 2]`: THE TRANQUIL and HISTORY’S TEENY ONES) is passed as `caps` to `drawCard`'s 'programme' style (`heroes/al-film.ts`, an optional field: unset, a line in all capitals is a caps line, as before). Japanese and Chinese have no case, so the old test set every translated line as big display caps and the card lost its small italic lines (0-3 s). If a line is added to `SHARED.house.presents`, update `PROGRAMME_CAPS`.
