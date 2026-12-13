@@ -782,7 +782,7 @@ const section: CinemaSection = {
       ht.forEach((h, k) => (smart = lerp(smart, SMART_STEPS[k], smooth(seg(t, h - 0.04, h + 0.18)))));
       const far = farStar(cin.camera.position);
       const kick = ht.reduce((m, h) => Math.max(m, hit(t, h + 0.1, 0.18)), 0);
-      W.inst.update(t, { smart, wantsAt: far, mark: W.inst.bearingTo(far), sway: 0.25, kick });
+      instPose(t, { smart, wantsAt: far, sway: 0.25, kick });
     }
 
     // ---- G: the instrument in front of the grey grid
