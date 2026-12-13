@@ -65,6 +65,13 @@ const LIGHTS_DROP = 0.25;
  *  catch a little light and the black has a set in it; the follow spot on her is unchanged. `&qzoutb=0` on the studio
  *  URL shows the old dark. */
 const B_SET_L = { back: 0.3, spill: 0.35, up: 0.4, mid: 0.25, bulbs: 0.3, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzoutb') !== '0' };
+/** D1 and D2, the empty podium of "Join us next week, when our contestant is all of humanity!" (179.1-184.1; sweep 10 r9,
+ *  critic9's lift): the film's last thought was sung to a podium alone in black. Outro B's recipe: the back, spill, up and
+ *  mid banks and the bulbs keep this much more, so the curtain's folds, the proscenium and the dead bulbs read in the dark
+ *  behind it; the podium's own spot and the read-along unchanged. Both aspects. `&qzoutd=0` shows the old dark. */
+const D_SET = { back: 0.7, spill: 0.7, up: 0.9, mid: 0.6, bulbs: 0.5, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzoutd') !== '0' };
+/** 9:16 A: how far (m, world x) the booth shot's aim sits right of its old point, so the lit ANNOUNCER sign is whole */
+const A_AIM_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzann') !== '0' ? 0.7 : 0;
 /** A: the desk lamp in the booth (the studio's `special`, stage-local): warm, over the mic and the meter */
 const A_LAMP = { pos: new THREE.Vector3(0.1, BOOTH.desk.y + 1.3, BOOTH.mic.z + 0.25), target: new THREE.Vector3(0.28, BOOTH.desk.y, BOOTH.mic.z + 0.1), color: '#FFD9A8', power: 2.6, angle: 0.95 };
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
@@ -141,7 +148,9 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CAM = {
   // A: in the booth, one slow push past the mic; the aim stays on the far-off stage
   a: { p0: V(0.26, 5.29, 20.5), p1: V(0.25, 5.26, 20.34), t0: V(1.5, 0.6, 2.05), fov: 32 },
-  aP: { p0: V(0.3, 5.22, 20.3), p1: V(0.29, 5.2, 20.14), t0: V(1.1, 0.4, 2.05), fov: 38 },
+  // (9:16 A, sweep 10 r9, critic9 defect 6: the booth's lit ANNOUNCER sign was cut by the right edge, "ANNOUNCE"; the aim
+  // sits A_AIM_P m further right, so the sign is whole. `&qzann=0` on the studio URL shows the old aim)
+  aP: { p0: V(0.3, 5.22, 20.3), p1: V(0.29, 5.2, 20.14), t0: V(1.1 + A_AIM_P, 0.4, 2.05), fov: 38 },
   // (B looks down the rail from its left end, all five plaques receding to her at her mark, and drifts slowly in: the
   // track along the rail 1.5 m from the plaques ran at 96 px/frame, polish pass; t0 → t1 is the aim's drift)
   b: { p0: V(-3.7, 0.95, 4.35), p1: V(-3.35, 1.0, 4.1), t0: V(-0.85, 0.8, 2.3), t1: V(1.1, 1.1, 2.3), fov: 31 },
@@ -343,15 +352,18 @@ const section: CinemaSection = {
     // (sweep 7); only the bulb and the cold spill light it)
     const onSet = shot === 'c' ? 0 : 1;
     const bSet = shot === 'b' && !ctx.cin.portrait && B_SET_L.on ? 1 : 0;
+    // (the set kept in the dark: outro B in 16:9 (B_SET_L), the empty podium's D1 and D2 in both aspects (D_SET))
+    const dSet = (shot === 'd1' || shot === 'd2') && D_SET.on ? 1 : 0;
+    const keep = (k: 'mid' | 'up' | 'back' | 'spill' | 'bulbs') => B_SET_L[k] * bSet + D_SET[k] * dSet;
     S.light(t, {
       lights: {
         foh: onSet * (0.7 * drop + 0.25 * audience),
         down: onSet * 0.7 * drop,
-        mid: onSet * (0.6 * drop + B_SET_L.mid * bSet),
-        up: onSet * (0.6 * drop + B_SET_L.up * bSet),
-        back: onSet * (0.5 * drop + 0.15 + B_SET_L.back * bSet),
+        mid: onSet * (0.6 * drop + keep('mid')),
+        up: onSet * (0.6 * drop + keep('up')),
+        back: onSet * (0.5 * drop + 0.15 + keep('back')),
         follow: onSet,
-        spill: onSet * (0.4 * drop + B_SET_L.spill * bSet),
+        spill: onSet * (0.4 * drop + keep('spill')),
         work: 0,
       },
       follow: { target: followTarget, radius: lerp(0.95, 1.1, onPodium) },
@@ -365,7 +377,7 @@ const section: CinemaSection = {
             ? { pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: PODIUM_SPOT.color, power: PODIUM_SPOT.power * smooth(seg(t, T.next + 0.3, T.next + 0.6)), angle: PODIUM_SPOT.angle }
             : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
       singers: { lit: 0.08 * drop, punch: 0, sway: 0.3 },
-      bulbs: 0.25 + 0.5 * audience + B_SET_L.bulbs * (shot === 'b' && !ctx.cin.portrait && B_SET_L.on ? 1 : 0),
+      bulbs: 0.25 + 0.5 * audience + keep('bulbs'),
       chase: 0.2,
       haze: 1.15,
       tower: 0.15,

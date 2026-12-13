@@ -105,6 +105,38 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
   - 18 ja/zh: 10.80-21.70, 41.90-48.50, 51.00-73.11, 83.50-87.70, 103.00-147.90, 156.50-180.75
 - Every other film's files are wave 1's, unchanged.
 
+**Wave 3a landed (2026-12-13 09:51-10:25 UTC, `r9-lander`).** Same method as before: `merge.sh`, tsc clean each time, fetch before every push (another machine pushes the June and Felix films; nothing under `src/show/` touched), no daemon (`rolling.stop` stays).
+- **`mv9-15` at `1de85793a`** (`15-check.md` all land) as **`545e7784f`**. Ranges for every language (the union, as the ticket allows):
+  - 9:16: 28.0-31.8, 51.7-55.1, 194.2-195.8
+  - 16:9: 51.7-55.1
+  - both aspects: 49.7-51.3, 53.0-55.0, 58.2-71.5, 100.6-103.3, 110.3-123.2, 116.6-119.95, 147.0-173.6, 195.9-207.0
+  - No trailer, hero or tile shot.
+- **`mv9-08` at `c07a3a961`** (`08-check.md` all land, with the director's line for `row`'s first lyric) as **`98a606b21`**. These are the ticket's corrected ranges:
+  - 16:9: 52.2-54.8, 71.2-75.9, 81.4-86.4, 107.3-110.2, 175.5-181.4
+  - 9:16: 52.2-54.8
+  - English only: 123.3-128.7, 186.6-199.8, 199.7-207.1
+  - `far` 91.3-157.5 is dropped (the ticket proves it).
+  - No trailer shot touched.
+- **`mv9-02` at `5e9c0af38`** (`02-check.md` all land; `heroes/cards-hand.ts` by the director's exception, off by default in the hero) as **`283a4dd31`**. Ranges:
+  - both aspects, every language: 35.9-69.1, 125.4-173.85
+  - English only: 100.4-102.8
+- **Word lists:** the English lists of 02, 04, 05, 07, 08, 15 and 18 were rescanned, one film and one aspect per gated launch (`out/review/mv10/critic9/lander/rescan.sh`, all seven within their 15 minutes). The lists were then rebuilt from both aspects' scans, because a one-aspect `--scan` writes a one-aspect list. Committed as `cec8ce8be`.
+  - `--missing` afterwards: ja and zh-Hans each lack only 15's `PLATE VII · THE FIGVRES` (`FIGLAB.plate`, never drawn) and 19's older one. The stale old spellings of wave 2 are gone.
+- **Checks on main:** `check-timing` ok for all 19 songs; `check.ts ja zh-Hans`: 1198/1198 in each.
+
+**Queue after wave 3a.**
+- English lines are at `283a4dd31` (`NN-283a4dd3.txt`).
+- `ja zh-Hans` lines are at the commit carrying this entry, which has the same film (only lists and README changed since).
+- English-only ranges are in the English files only.
+- 38 pending lines, as before.
+- New ranges this wave:
+  - 02 en: 1.00-12.46, 35.40-69.60, 71.35-78.20, 99.90-103.30, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02
+  - 02 ja/zh: the same without 99.90-103.30
+  - 08 en: 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.00, 143.50-150.00, 175.00-242.50
+  - 08 ja/zh: 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 132.44-136.00, 143.50-150.00, 175.00-187.20, 203.71-242.50
+  - 15 en: 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61
+  - 15 ja/zh: the same with 146.50-211.00
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.

@@ -171,9 +171,13 @@ export const V1 = {
 /**
  * pre2's six routes, one per labelled river (HUD tags riding the streams, the
  * question marks on the ridge, and the lanes of the AI ROADMAP). Keep 6.
- * src: storyboard (pre2).
+ * Plain words for a viewer who knows no AI terms (sweep 10 round 9; were the
+ * labs' jargon SCALING, NEW ARCHITECTURE, OPEN WEIGHTS): the labs keep making
+ * the same kind of AI bigger; someone finds a new kind; a finished AI's files
+ * are put online for anyone to download and run.
+ * src: storyboard (pre2); brief (routes = different labs, methods, stories).
  */
-const ROUTES = ['SCALING', 'NEW ARCHITECTURE', 'OPEN WEIGHTS', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
+const ROUTES = ['JUST MAKE IT BIGGER', 'A WHOLE NEW DESIGN', 'FREE TO DOWNLOAD', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
 
 export const PRE = {
   /** top-left slate, the whole section (fades into the whiteout on "know") */
@@ -250,8 +254,11 @@ export const CHORUS = {
   slate: (id: string) => `No. 01 · EASY CALL · ${id}`,
 
   // ---------------------------------------------------------- the rows (BOARD 23, FROM)
-  /** ch2: the rows are the builders (rows 1-6; rows 7-8 stay SHARED.board.rows[6-7]); they riffle in over ch1's examples from the first "easy" */
-  builders: ['ANY LAB', 'ANY COUNTRY', 'ANY COMPANY', 'A STARTUP IN A GARAGE', 'OPEN WEIGHTS, ANYONE', 'AN AI THAT BUILDS AI'],
+  /**
+   * ch2: the rows are the builders (rows 1-6; rows 7-8 stay SHARED.board.rows[6-7]); they riffle in over ch1's examples from the first "easy".
+   * Row 5 is the AI whose files are given away (it was OPEN WEIGHTS, ANYONE: jargon); 23 cells, the column's full width.
+   */
+  builders: ['ANY LAB', 'ANY COUNTRY', 'ANY COMPANY', 'A STARTUP IN A GARAGE', 'ANYONE WHO DOWNLOADS IT', 'AN AI THAT BUILDS AI'],
   /** BOARD 28 (sub-header): ch2 only (ch1 and ch3 show SHARED.board.subOverture) */
   subCh2: '  ANY ORIGIN · ONE DESTINATION',
   /** ch2: what DEPARTS riffles through instead of times (WHEN: FOG); flap-drum characters only */
@@ -372,9 +379,10 @@ export const V2 = {
   /**
    * SETUP, MIRRORS THE LYRIC. the quote in the dusk sky (shot quote), two lines
    * of three; each word rises on its sung word (Man · won't · fly · for · thousand ·
-   * years; "for a" rises on "for"). The last two are set bigger.
+   * years; "for a" rises on "for"). The last two are set bigger. Straight quote marks and apostrophes, as on the
+   * board (the flap drum has no curly ones) and in the read-along: one convention through the film (round 9).
    */
-  quote: ['“Man', 'won’t', 'fly', 'for a', 'thousand', 'years”'],
+  quote: ['"Man', "won't", 'fly', 'for a', 'thousand', 'years"'],
   /** the forecast gauge (shots quote and flyer); n is the years shown, comma-grouped. src: brief (1901 "a thousand years") */
   gauge: { label: 'FORECAST · W. WRIGHT, 1901', years: (n: string) => `${n} ${n === '1' ? 'YEAR' : 'YEARS'}` },
 
@@ -549,7 +557,7 @@ export const OUTRO = {
 
 export const SHARED = {
   /** the corner slate on the chorus's fall and planet shots and the outro (the board shots use CHORUS.slate) */
-  slate: 'NO. 01 · EASY CALL',
+  slate: 'No. 01 · EASY CALL',
   /**
    * The verdict chip's labels (kit/verdict.ts draws them; these are passed in
    * explicitly, so they win over the kit's defaults). A chip's width follows

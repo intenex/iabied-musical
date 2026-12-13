@@ -308,7 +308,7 @@ export const BONUS = {
   /** the skeptic's two wrong answers and the right one, on the tote board's split-flap rows (18 cells: A–Z 0–9 . , : - · ? ! / ' & + % ( ) #). Each wrong row lands on his word, its ✕ lamp bangs on with the buzzer, then it riffles to its reason (src: book, "soil is mostly inorganic, and photons aren't even matter"; brief › Trees) */
   answers: [
     { row: 'SOIL', reason: 'SOIL: MOSTLY ROCK' },
-    { row: 'SUNLIGHT', reason: "LIGHT ISN'T STUFF" },
+    { row: 'SUNLIGHT', reason: 'LIGHT ISN’T STUFF' },
     { row: 'THE AIR!', reason: 'THE AIR!' },
   ],
   /** "Bonus round!": the card in the hostess's glove */
@@ -359,7 +359,7 @@ export const BR1 = {
     byline: 'FROM OUR SCIENCE DESK',
     story: [
       'A panel of experts said this week that predicting how a protein folds, the exact shape that a long chain of building blocks takes on by itself, is out of reach for any computer, now or ever.',
-      '“It took evolution billions of years of trial and error,” said one panellist, who asked not to be named. “Even a machine a million times faster would need a thousand years of experiments.”',
+      '“It took evolution billions of years of trial and error,” said one panelist, who asked not to be named. “Even a machine a million times faster would need a thousand years of experiments.”',
       'Another wondered aloud whether the problem could be solved at all without some exotic new kind of computer. Asked whether a much smarter machine might simply find a shortcut, the panel laughed. “Pure fantasy,” said a third.',
       'The panel agreed that any progress would come slowly, one protein at a time, through a long and careful process measured in decades rather than days.',
     ],

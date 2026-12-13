@@ -71,5 +71,6 @@
   {"i": 69, "voice": "spoken", "en": "Your AI doctor will see you now.", "text": "你的 AI医生 现在 为你看诊"},
   {"i": 70, "voice": "duet", "en": "I'm sorry.", "text": "很遗憾"},
   {"i": 71, "voice": "duet", "en": "You have cancer.", "text": "你得了 癌症"},
-  {"i": 72, "voice": "whisper", "en": "I'm here for you.", "text": "我在这儿 陪着你"}
+  {"i": 72, "voice": "whisper", "en": "I'm here for you.", "text": "我在这儿 陪着你"},
+  {"i": 73, "voice": "whisper", "en": "I'm here for you.", "text": "我在这儿 陪着你"}
 ]}
