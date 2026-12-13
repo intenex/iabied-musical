@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-21). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-22). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -259,7 +259,7 @@ Queue:
 | 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
 | 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 4.44-12.00, 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 108.76-116.90, 119.70-139.64, 141.10-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
 | 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 127.86-136.60, 142.50-158.00, 175.00-187.20, 193.66-242.50 |
-| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-191.50 |
+| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-186.60 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-191.50 |
 | 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 143.90-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | full render |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
 | 12 | 16.50-44.50, 45.00-64.24, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
@@ -741,6 +741,28 @@ Queue:
 - **Later, one line each:**
   - No. 19 ja: the board headline breaks もう終わり / だ (`SHARED.title.lines[0]`, 8.5-9 s); a table re-phrase would fix it.
   - The audit's not-covered list was not done: fitted text at minimum size, and 3D plates with fixed widths.
+
+**Wave 22 landed (round 11; 2026-12-13, `r9-lander`).** One branch: `mv9-09` at `d73023d7d`, merged as `b23c793cb`, with no conflicts. Ticket `critic10/09c-review.md`.
+- **What it gained (No. 09, 9:16 only; 16:9 is byte-identical to main):**
+  - The audience shot's black top third is now the hall (`E1_HOUSE` in `outro.ts`, `HOUSE_RIG` in `outro-house.ts`; `&qzaud=0` shows the before).
+  - "Question three!" sits on the lectern's front, and "Ooooh!" on the dark beside her arm (`LINE9_P` in `v3.ts`; `&qzline9=0`).
+- **changed:** 9:16, every language: 85.94-87.0, 106.24-107.0 and 184.1-186.1.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles: no hit,** in English or ja/zh. No. 09's shots are trailer `c-yes` at 11.5, the hero's `marquee` at 160.35-163.15, and the tile at 139.0-143.1.
+- **Queue:**
+  - English lines are at `b23c793cb`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - With half a second of margin, No. 09's English line took 85.44-87.50 and 105.74-107.50 (both inside existing ranges) and 183.60-186.60, which extended 178.50-184.70 to 178.50-186.60.
+  - No. 09's ja/zh-Hans line already held all three inside 25.50-191.50, so only its header changed.
+  - 38 pending lines. The closing table above is updated.
+- **Later, one line each:**
+  - No. 09 16:9 115.9-116.8: the line crosses the hostess's hand. It needs a kit hold across the B5 to B6 cut, or a restaged B5.
+  - No. 09 16:9: the audience's light is even. A front-to-back falloff could not be had without doubling the light on the foreground camera.
+  - No. 09: a frame-order dependence in main's own code at the bonus opening (about 106). A frame drawn out of order differs from the same frame drawn in film order (see the ticket). Fix it in a purity pass.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
