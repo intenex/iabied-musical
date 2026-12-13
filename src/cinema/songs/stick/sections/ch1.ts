@@ -6,7 +6,7 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r9On } from '../look.ts';
 import { PS } from '../palette.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -209,6 +209,14 @@ const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05
  *  cut stays in place (with S2 left at 0.14 the next "Point a stick" blurred in a few frames late) */
 const S1B_SKY_P = r4On('moon') ? 0.215 : 0.14;
 const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, S1B_SKY_P], S2: [0.17, S1B_SKY_P], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.88, 0.88] };
+/** round 9, 16:9 read-along places that graze a figure (`&r9<name>=0` shows LYRIC's place):
+ *  `row` S3 "You didn't know the game was on": lower and further left, on the open sand under the struck warrior's
+ *  feet and clear of the right warrior's shin (it lay across both);
+ *  `dont` S5 "You can't dodge what you don't understand": a little higher, clear of the fallen card at the frame's foot */
+const S3_ROW_L = { place: 0.92, x: 0.42 };
+const S5_DONT_L = { place: 0.8 };
+const R9_ROW = r9On('row');
+const R9_DONT = r9On('dont');
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it up to phone size) */
 const BACKING_SCALE = 1.8;
 /** samples per sub-frame */
@@ -546,8 +554,13 @@ const section: CinemaSection = {
     // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: big enough for a phone
     const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
     const sky = sp.shot === 'S0' && S0_SKY_ON;
-    const place = sky ? (ctx.cin.portrait ? P9_SKY_V : P9_SKY.place) : ctx.cin.portrait ? p : l;
-    const x = sky && !ctx.cin.portrait ? P9_SKY.x : undefined;
+    let place = sky ? (ctx.cin.portrait ? P9_SKY_V : P9_SKY.place) : ctx.cin.portrait ? p : l;
+    let x = sky && !ctx.cin.portrait ? P9_SKY.x : undefined;
+    if (!ctx.cin.portrait && sp.shot === 'S3' && R9_ROW) {
+      place = S3_ROW_L.place;
+      x = S3_ROW_L.x;
+    }
+    if (!ctx.cin.portrait && sp.shot === 'S5' && R9_DONT) place = S5_DONT_L.place;
     return { ...VOICES, voices, place, ...(x === undefined ? {} : { x }), mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12), repeatInPlace: true };
   },
   samples: SAMPLES,
