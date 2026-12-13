@@ -730,3 +730,6 @@ On-screen words use curly apostrophes and quotes (’ “ ”) throughout, and T
 
 ## The packet's word in Japanese and Chinese (sweep 10 round 10, face-fix)
 The sweetener packet's hero word (甘い / 甜, `heroes/ic-props.ts`) is Noto Serif at 700 in ja and zh-Hans (the `CF.serifBold` alias now maps to the language's serif, kit `mapFont`, `?serifmap=0` = before; the 700 is `PACKET_WORD_BOLD`, `?packetbold=0` = before, 400). The stork door's sub line takes the serif too. English unchanged. Record: `docs/progress/mv/sweep10/face-fix.md`.
+
+## Frame purity: the taste scan's labels (sweep 10 round 10, purity)
+The scan's labels (SUGAR, SALT, FAT, REWARD; `sections/v1-scan.ts`) turn to the camera in `TasteScan.face()`, which `v1.ts` calls right after `cin.shot` poses this sub-frame's camera. They used to face `cin.camera.position` inside `scan.update`, before the camera was posed: the camera of the frame drawn before (on a fresh page, the default camera), so 22.04 differed by up to 100/255 with draw order. Now every frame of shots F and G is a function of film time; nothing to tune. If you add something that faces the camera, face it after `cin.shot`.
