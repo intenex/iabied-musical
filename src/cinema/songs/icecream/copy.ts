@@ -79,7 +79,7 @@ export const V1 = {
   /** V1-E (2nd "no"): the stamp over the popped jet-fuel bubble (red: WRONG only) */
   wrong: 'WRONG',
   /** V1-F (20.5–21.9): the scan hologram's words (SETUP: channel labels, the lamp) and its chip (HUD) · src: book (tastebuds hooked up to reward centres: sugar, fat, salt) */
-  scan: { zones: ['SUGAR', 'SALT', 'FAT'], reward: 'REWARD', title: 'TASTE SCAN', sub: 'TASTE BUDS WIRED TO REWARD' },
+  scan: { zones: ['SUGAR', 'SALT', 'FAT'], reward: 'REWARD', title: 'TASTE SCAN', sub: 'TASTEBUDS WIRED TO REWARD' },
   /** V1-G (from "bear"): prediction #2 · src: book ("more fat, sugar, and salt ... than ice cream"; "a better blind guess") */
   bear: { kicker: 'PREDICTION #2', title: 'BEAR FAT + HONEY + SALT', sub: 'MORE SUGAR, SALT & FAT THAN ICE CREAM', better: 'A BETTER GUESS' },
   /** V1-H: the stamps on "(Close!)" (mint) and "(But no!)" (red) · MIRRORS THE LYRIC */
@@ -161,14 +161,14 @@ export const V2 = {
   /** shot B (51.40–53.88): the marquee sign the tastebuds are wired to (SETUP 3D letters) */
   want: 'WANT',
   /** shot B, from "tastebuds" (51.96): callouts on the tongue and the sign (HUD) · src: book ("tastebuds that are hooked up to their reward centers") */
-  buds: { label: 'TASTE BUDS', sub: 'built to find energy (sugar, fat)' },
+  buds: { label: 'TASTEBUDS', sub: 'built to find energy (sugar, fat)' },
   wanting: { label: 'WIRED TO: WANTING', sub: 'taste it → want more' },
   /** shot C (53.88–55.14), on "wrong" (54.76): the chip under the needle (HUD) · src: brief ("wrong" from evolution's point of view, not ours) */
   wrong: { tag: 'WENT WRONG', lines: ['FOR EVOLUTION’S ONE JOB', '(NOT FOR US: WE LOVE IT)'] },
   /** the prize tags (builder A's ShelfTag faces; SETUP print). Each lands with its prize, then joins the rail. */
   tags: {
     /** shot B (51.40–53.88), lands on "wanting" · src: book (tastebuds that point toward "berries, nuts, and roasted elk" in the ancestral world) */
-    tongue: { header: 'THE MACHINERY', rows: [{ label: 'To find:', value: 'Energy' }, { label: 'Built:', value: 'Taste buds → want' }], foot: 'WORKED FINE FOR CAVEMEN', code: '0 05 0051 0000' },
+    tongue: { header: 'THE MACHINERY', rows: [{ label: 'To find:', value: 'Energy' }, { label: 'Built:', value: 'Tastebuds → want' }], foot: 'WORKED FINE FOR CAVEMEN', code: '0 05 0051 0000' },
     /** shot D (55.14–57.50), lands on "zero" · src: book (sucralose: sweet, but no chemical energy) */
     sugar: { header: 'PRIZE · FAKE SUGAR', rows: [{ label: 'Trained for:', value: 'Energy' }, { label: 'Got:', value: 'Fake sugar (0 cal)' }], foot: 'SWEET · ZERO ENERGY', code: '0 05 0055 0001' },
     /** shot E (57.50–59.16), lands on "burn" · src: book (capsaicin, "evolved to be painful for mammals to eat") */
@@ -189,7 +189,7 @@ export const V2 = {
   ledger: {
     head: ['TRAINED FOR', 'GOT'] as [string, string],
     rows: [
-      ['ENERGY', 'TASTE BUDS → WANT'],
+      ['ENERGY', 'TASTEBUDS → WANT'],
       ['ENERGY', 'FAKE SUGAR (0 CAL)'],
       ['ENERGY', 'PAIN, ON PURPOSE'],
       ['GENES', 'PREDATOR BAIT'],
