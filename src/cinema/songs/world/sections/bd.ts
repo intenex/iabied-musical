@@ -85,6 +85,13 @@ const LYRIC_PLACE_PORT = 0.925;
  * (WIDE.p), from this long after the line before it ends (the row changes while no line is up) */
 const LYRIC_PLACE_PORT_WIDE = 0.795;
 const LYRIC_WIDE_FROM = 0.9;
+/** 16:9, "Will find a wall of eaten stars across their night" (round 10): the pan across the gutter carries CUSTOS and
+ *  its line through the frame's bottom-left corner, 234.9-236.5, where the read-along's 'low' row (0.86) lay over them.
+ *  This line's row is lifted to `place` (its foot; x unchanged: moved right, its end lay on the page's cream margin at
+ *  239-241), from `from` s before "Will" to `to` s before "They'll": both inside the gaps, after the line before has gone
+ *  (~234.7) and after this one has (~241.8; the kit drops a line at its look's first change after its last word, so an
+ *  earlier switch cuts the fades short). `?wdcustos=0` keeps the 'low' row */
+const LYRIC_WALL_L = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdcustos') === '0'), place: 0.78, from: 0.3, to: 0.2 };
 /** 9:16's B2 pose looks this far up the page (0 = its foot, 1 = its head; it was 0.42): lower lifts the book in the
  * tall frame, so the page's foot and its MERIDIES margin clear the read-along's row */
 const B2_PORT_Y = 0.335;
@@ -255,7 +262,12 @@ const section: CinemaSection = {
     }
   },
   // 9:16: the last line sits just under the book's edge in B5's pose (the place changes in the gap before it: PLACE_HOLD)
-  lyrics: (ctx, t) => ({ ...NIGHT, place: !ctx.cin.portrait ? 'low' : t >= T.allEnd + LYRIC_WIDE_FROM ? LYRIC_PLACE_PORT_WIDE : LYRIC_PLACE_PORT }),
+  lyrics: (ctx, t) => ({
+    ...NIGHT,
+    place: !ctx.cin.portrait
+      ? LYRIC_WALL_L.on && t >= T.will - LYRIC_WALL_L.from && t < T.theyll - LYRIC_WALL_L.to ? LYRIC_WALL_L.place : 'low'
+      : t >= T.allEnd + LYRIC_WIDE_FROM ? LYRIC_PLACE_PORT_WIDE : LYRIC_PLACE_PORT,
+  }),
 };
 export default section;
 
