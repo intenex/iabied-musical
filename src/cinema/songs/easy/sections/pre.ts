@@ -105,10 +105,11 @@ const TAG_CLEAR_TITLE = typeof location !== 'undefined' && new URLSearchParams(l
  * whose box comes within TAG_CLEAR_TITLE's margin of this rect (frame shares: the sung line at `lyrics()`'s place 0.14,
  * cap height to underline, and wide enough for pre2's longest line) fades out while it crosses it and back in once clear.
  * JUST MAKE IT BIGGER rode down through "But I know where the paths all go" and sat on the underline under "paths" at
- * 99.4-99.7 (critic10 row 1, sweep 10 round 10). 9:16 is untouched. `&taglyric=0` on the studio URL = before
+ * 99.4-99.7 (critic10 row 1, sweep 10 round 10). 9:16 is untouched. OFF by default (a blink); `&taglyric=1` on the studio URL = on
  */
 const TAG_CLEAR_LYRIC_L = {
-  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('taglyric') === '0'),
+  // off by default: it reads as a blink (out/review/mv10/critic10/01-review.md); `&taglyric=1` turns it on
+  on: typeof location !== 'undefined' && new URLSearchParams(location.search).get('taglyric') === '1',
   x: [0.17, 0.83] as [number, number],
   y: [0.065, 0.175] as [number, number],
 };
