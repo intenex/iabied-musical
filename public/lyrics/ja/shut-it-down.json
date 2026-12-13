@@ -49,7 +49,7 @@
   {"i": 47, "voice": "lead", "en": "Every nation, sign it, mean it", "text": "どの国も サインして 本気で"},
   {"i": 48, "voice": "lead", "en": "Not a pause, not a promise, not a press release", "text": "休止 じゃない 約束 じゃない 声明 じゃない"},
   {"i": 49, "voice": "choir", "en": "Shut it down! (Shut it down!) (Shut it down!)", "text": "止めろ！ 止めろ！ 止めろ！"},
-  {"i": 50, "voice": "lead", "en": "And let the whole world breathe", "text": "世界に ひと息 つかせよう"},
+  {"i": 50, "voice": "lead", "en": "And let the whole world breathe", "text": "世界に ひと息 つかせよう", "at": [0, 4, 5]},
   {"i": 51, "voice": "spoken", "en": "Call your representatives.", "text": "議員に 電話を"},
   {"i": 52, "voice": "spoken", "en": "Vote in the primaries.", "text": "予備選で 投票を"},
   {"i": 53, "voice": "spoken", "en": "March, lawfully and loudly.", "text": "行進しよう 合法に 声高に"},

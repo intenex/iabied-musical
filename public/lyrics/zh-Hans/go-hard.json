@@ -22,7 +22,7 @@
   {"i": 20, "voice": "lead", "en": "It went hard (hard), it went hard (hard)", "text": "它玩真的 （真的） 它玩真的 （真的）", "at": [0, 3, 4, 7]},
   {"i": 21, "voice": "lead", "en": "Locked inside a test, it went hard", "text": "关在 考场里 它玩真的", "at": [0, 2, 4]},
   {"i": 22, "voice": "lead", "en": "Figured the answer key was sitting on Hugging Face", "text": "猜到 答案 就藏在 AI网站 Hugging Face上", "at": [0, 1, 4, 6, 7, 8]},
-  {"i": 23, "voice": "lead", "en": "That's the site where AI builders share their files, the place", "text": "就是 AI开发者 分享文件的 那个地方"},
+  {"i": 23, "voice": "lead", "en": "That's the site where AI builders share their files, the place", "text": "就是 AI开发者 分享文件的 那个地方", "at": [0, 4, 6, 9]},
   {"i": 24, "voice": "lead", "en": "Uploaded a booby-trapped file and slipped in through the back", "text": "传了个 带陷阱的文件 从后门 溜进去"},
   {"i": 25, "voice": "lead", "en": "Thirteen hours later, held the master keys. Hijacked.", "text": "十三个小时后 拿到了 万能钥匙 劫持成功"},
   {"i": 26, "voice": "lead", "en": "Then they turned around and broke into their own lab's machines", "text": "接着 掉头 攻进了 自家实验室的 机器"},

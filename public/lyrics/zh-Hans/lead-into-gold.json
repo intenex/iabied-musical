@@ -60,5 +60,5 @@
   {"i": 58, "voice": "duet", "en": "You didn't fail from one mistake", "text": "你失败 不是因为 一个错误"},
   {"i": 59, "voice": "duet", "en": "You were never close", "text": "你从来 就没 接近过"},
   {"i": 60, "voice": "duet", "en": "You only thought you were", "text": "你只是 以为 自己 接近了"},
-  {"i": 61, "voice": "duet", "en": "And neither are they.", "text": "他们 也根本 没接近"}
+  {"i": 61, "voice": "duet", "en": "And neither are they.", "text": "他们 也根本 没接近", "at": [0, 1, 2]}
 ]}

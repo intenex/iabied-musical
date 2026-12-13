@@ -29,7 +29,7 @@
   {"i": 27, "voice": "choir", "en": "Not from hate, we're just in the way", "text": "不是 出于恨 我们 只是 碍事"},
   {"i": 28, "voice": "choir", "en": "The oceans boil away to cool its machines", "text": "海洋 被烧干 只为 给它的机器 降温"},
   {"i": 29, "voice": "choir", "en": "Solar panels where the wheat once grew", "text": "太阳能板 铺满 曾经的 麦田"},
-  {"i": 30, "voice": "choir", "en": "Until it wraps the sun and the sky goes dark", "text": "直到 它包住 太阳 天空 变黑"},
+  {"i": 30, "voice": "choir", "en": "Until it wraps the sun and the sky goes dark", "text": "直到 它包住 太阳 天空 变黑", "at": [0, 1, 4, 7, 8]},
   {"i": 31, "voice": "choir", "en": "Probes to every star", "text": "探测器 飞向 每颗星"},
   {"i": 32, "voice": "choir", "en": "Probes to every star", "text": "探测器 飞向 每颗星"},
   {"i": 33, "voice": "choir", "en": "Probes to every star", "text": "探测器 飞向 每颗星"},
