@@ -19,6 +19,11 @@ const easeBack = (x: number, s = 1.6) => {
   return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
 };
 const R = { x: 0, y: 0, w: UI.w, h: UI.h };
+/** I4: the plain caption types on from this long after "Galvanic's" (s), over CAPTION_IN s, and holds to the cut
+ *  (sweep 10 round 9: it came up on "Sable", 1.4 s later, and a stranger had three seconds for it). `?mncard=0` = old */
+const CAPTION_LEAD = 0.1;
+const CAPTION_IN = 0.8;
+const CARD_OLD = typeof location !== 'undefined' && location.search.includes('mncard=0');
 
 /** THE LOG's two banners: THE STORY CONTINUES. on "The", ONE WAY IT COULD GO. on "One" */
 export function logBanners(T: IntroTimes): Banner[] {
@@ -197,7 +202,8 @@ export function drawMontage(c: CanvasRenderingContext2D, t: number, T: IntroTime
   c.restore();
   void bh;
   // the plain caption
-  caption(c, { x: 14, y: 690, w: UI.w - 28, h: 92 }, INTRO.caption, { k: seg(t, T.sable, T.sable + 0.8), id: 'mini/intro/caption' });
+  const capAt = CARD_OLD ? T.sable : T.galvanic + CAPTION_LEAD;
+  caption(c, { x: 14, y: 690, w: UI.w - 28, h: 92 }, INTRO.caption, { k: seg(t, capAt, capAt + CAPTION_IN), id: 'mini/intro/caption' });
 }
 
 // ------------------------------------------------------------------ I5–I6 "Hi."

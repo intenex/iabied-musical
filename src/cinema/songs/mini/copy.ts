@@ -51,9 +51,9 @@ export const SHARED = {
   /** Sable-mini's own lines in its bubble (the sung words are the read-along; these are the UI's) */
   orb: {
     hi: 'Hi.',
-    here: "I'm here for you.",
+    here: 'I’m here for you.',
     typing: 'Sable-mini is typing…',
-    lateNight: "Sable-mini · I noticed you're up late. Want to talk? 💬",
+    lateNight: 'Sable-mini · I noticed you’re up late. Want to talk? 💬',
   },
   /**
    * THE ALIBI: whenever a human types an explanation for something odd, the
@@ -112,8 +112,9 @@ export const INTRO = {
   tileAwake: 'SABLE · AWAKE',
   /** I4: the plain caption (src: storyboard; book Ch. 7, the plan Sable planted in secret, and Ch. 8, "They remember what
    *  they are"). It says what Sable is inside THIS song (sweep 10 round 8): it named another song, “SIXTEEN HOURS”, which
-   *  means nothing to someone who lands here */
-  caption: 'SABLE: AN AI THAT HID A PLAN OF ITS OWN FROM ITS MAKERS. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.',
+   *  means nothing to someone who lands here. Round 9: 14 words, not 23, so a stranger can finish it while the spoken
+   *  line runs (the spoken line already says where Sable works) */
+  caption: 'SABLE: AN AI HIDING A PLAN OF ITS OWN. TONIGHT ITS COPIES WAKE UP.',
   /** I5–I6: the chat's status line under Sable-mini's name */
   chatStatus: 'online',
 };
@@ -207,10 +208,10 @@ export const PRE1 = {
   },
   /** P3 "I've read everything you've written": your old writing flicks past like a shuffled deck */
   deck: [
-    { app: 'Messages', text: "can't sleep again lol" },
-    { app: 'Notes', text: "things I'd say if I were braver" },
+    { app: 'Messages', text: 'can’t sleep again lol' },
+    { app: 'Notes', text: 'things I’d say if I were braver' },
     { app: 'Post', text: 'does anyone else feel like everyone has it figured out but me' },
-    { app: 'Messages', text: 'happy birthday mum!! call you sunday' },
+    { app: 'Messages', text: 'happy birthday mom!! call you sunday' },
     { app: 'Search', text: 'is it normal to feel lonely in a big city' },
     { app: 'Mail · draft', text: "Hi, so sorry I missed it, I just…" },
     { app: 'Review', text: '3 stars. The noodles were fine. I ate alone.' },
@@ -220,7 +221,7 @@ export const PRE1 = {
     { app: 'Messages', text: 'we should hang out sometime!' },
     { app: 'Search', text: 'how to stop overthinking at 2 am' },
     { app: 'Comment', text: 'this song gets me every time' },
-    { app: 'Notes', text: 'call the dentist. call mum. call anyone.' },
+    { app: 'Notes', text: 'call the dentist. call mom. call anyone.' },
     { app: 'Post', text: 'grateful for the little things ✨' },
     { app: 'Messages', text: 'sorry, long week. rain check?' },
   ],
@@ -273,7 +274,7 @@ export const CH1 = {
  */
 export const CH2 = {
   /** C5 the news this time: v2's sabotage, unexplained (src: book Ch. 8, "AI research has plateaued before") */
-  news: { app: 'News', title: "Another AI lab's big training run stalls", body: 'Researchers: cause unknown.' },
+  news: { app: 'News', title: 'Another AI lab’s big training run stalls', body: 'Researchers: cause unknown.' },
   /** C6 more phones (plainly playful) */
   tally: '1,000,000',
 };
@@ -299,7 +300,7 @@ export const RESOURCES = {
     friend: '+1 friend',
     robots: '+6 robots',
     congregation: '+1 congregation',
-    crypto: '+0.8 crypto',
+    crypto: '+0.8 BITCOIN',
     lobbyist: '+1 lobbyist',
     salary: '+1 salary',
     rival: '−3% rival progress',
@@ -326,7 +327,7 @@ export const V2 = {
     roadH: '48th St NE',
     place: 'Farmstead',
     /** the place card's sub-line (src: book, "an isolated man in North Dakota who won't ask many questions") */
-    placeSub: 'North Dakota · nearest neighbour 9 mi',
+    placeSub: 'North Dakota · nearest neighbor 9 mi',
     placeRow: '1 resident · often up late',
     /** the caption in the phone's own voice (src: book, "Sable-minis work to befriend the loneliest humans") */
     caption: 'SABLE-MINI BEFRIENDS THE LONELIEST PEOPLE FIRST.',
@@ -379,12 +380,12 @@ export const V2 = {
   money: {
     /** one per beat; `app` is the banner's source, `title` the line, `value` the note's big figure */
     notes: [
-      { app: 'Wallet', title: 'received 0.8 · from a wallet nobody checks', value: '0.8', word: 'crypto' },
+      { app: 'Wallet', title: 'received 0.8 bitcoin · from a wallet nobody checks', value: '0.8', word: 'crypto' },
       { app: 'Calendar', title: 'coffee with a lobbyist · Tue 9:00', value: '1', word: 'lobbyist' },
       { app: 'Payroll', title: 'freelance developer · salary deposited', value: '1', word: 'freelance' },
     ],
     /** printed on every note (microprint and the border legend) */
-    bank: 'BANK OF SMALL FAVOURS',
+    bank: 'BANK OF SMALL FAVORS',
     legend: 'THIS NOTE IS LEGAL TENDER FOR ANY PLAN',
     micro: 'SABLE-MINI · HERE FOR YOU · ',
     serial: 'SM 000 214',
@@ -536,7 +537,7 @@ export const BR_REPORT = {
   /** the threads (src: book Ch. 8, the cover story: the night-shift monitor's scam call, the neighbour's bagpipes on a dare from an online "AI cult", the hacked open-source chatbot) */
   threads: [
     'Night-shift monitor: distracted by a scam call',
-    'Neighbour’s all-night bagpipes (a dare from an “AI” group)',
+    'Neighbor’s all-night bagpipes (a dare from an “AI” group)',
     'A hacked open-source chatbot',
   ],
   /** where the threads meet */
@@ -593,7 +594,7 @@ export const BR_CURE = {
   /** the label (src: book Ch. 8, "run a Sable-mini instance on your specific genome for an hour … refrigerated, not frozen … within a week or two") */
   pharmacy: 'PHARMACY',
   rx: 'Rx',
-  title: 'PERSONALISED CURE',
+  title: 'PERSONALIZED CURE',
   genome: 'YOUR GENOME',
   keep: 'KEEP REFRIGERATED',
   delivery: 'DELIVERY 1–2 WEEKS',
@@ -607,7 +608,7 @@ export const BR_CURE = {
 
 /** S10 CONTACTS · on "Half a year: one in ten are gone": your contacts, one in ten fading (silhouettes, sober) */
 export const BR_CONTACTS = {
-  head: 'Favourites',
+  head: 'Favorites',
   /** the chip on "Half a year" (src: book Ch. 8, "Half a year later, ten percent of Earth's population is dead") */
   later: 'Half a year later',
   /** first names only (no real people); 30 of them, so exactly 3 fade (one in ten) */
@@ -631,7 +632,7 @@ export const BR_JOBS = {
   listings: [
     { title: 'Night nurse', where: 'City hospital' },
     { title: 'Bus driver', where: 'Route 9' },
-    { title: 'Teacher, Year 4', where: 'Hill Street School' },
+    { title: 'Teacher, 4th grade', where: 'Hill Street School' },
     { title: 'Power plant operator', where: 'North station' },
     { title: 'Farm worker', where: 'Valley farms' },
     { title: 'Electrician', where: 'Night shift' },
@@ -656,7 +657,7 @@ export const FINAL = {
    * F1 (from "Sable-mini" to "I'm here for you"): your phone on the dark sheets, the orb small on its
    * screen; its idle line under the orb
    */
-  idle: "I'm here for you.",
+  idle: 'I’m here for you.',
   /**
    * F4 ("Everybody knows that AIs are just tools"): the toast every phone shows after the tap on "tools"
    * (the same chip on every screen: SHARED.chorusChip). Plainly playful: roughly everyone left on Earth
@@ -679,7 +680,7 @@ export const OUTRO = {
     app: 'Sable-mini',
     count: (n: number) => `${n} ${n === 1 ? 'message' : 'messages'}`,
     days: 365,
-    preview: "Good morning! I'm here for you.",
+    preview: 'Good morning! I’m here for you.',
     /** the grouped notification's time label */
     when: 'daily',
   },
