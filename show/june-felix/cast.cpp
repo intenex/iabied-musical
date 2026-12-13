@@ -106,11 +106,11 @@ void corneas(Mesh& g,const Head& h){
             float w=h.eyeR*1.094f;
             float dx=sign*(i*2.f/nu-1.f)*w;
             float y=(j*2.f/nv-1.f)*20.25f;
-            float ix=(dx+sign*h.convergence)*(1+.083f*sq(dx/h.eyeR));
-            float iy=y-(h.man?.614f:.974f);
-            a.uv.xy=P{ix/(h.kid?10.64f:h.man?8.818f:9.72f),iy/(h.kid?10.42f:h.man?9.162f:10.02f)};
-            dx+=22.07f*h.e.gazeX*ramp(w,9.51f,fabsf(dx));
-            y+=(h.man?24.7f:22.64f)*h.e.gazeY*ramp(20.25f,10.41f,fabsf(y));
+            float ix=(dx+sign*h.vergence())*(1+.083f*sq(dx/h.eyeR));
+            float iy=y-h.irisCenter();
+            a.uv.xy=P{ix/h.irisAxes().x,iy/h.irisAxes().y};
+            dx+=h.irisTravel()*h.e.gazeX*ramp(w,9.51f,fabsf(dx));
+            y+=h.verticalTravel()*h.e.gazeY*ramp(20.25f,10.41f,fabsf(y));
             float x=sign*h.eyeX+dx;
             Head::Eye o=h.orbit(x);
             float border=std::max(y-o.upper,o.lower-y);

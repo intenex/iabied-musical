@@ -27,8 +27,9 @@ struct Pose {
         float k=id==ADA?.76f:id==OKAFOR?1.09f:id==FELIX?1.055f:1;
         // Settle the cranium down onto the neck joint. Keep the eyes,
         // camera focus, attached hair and facial targets in the same frame.
-        float rise=id==FELIX?93.4f:id==JUNE?99.7f:111.f;
-        b.o=b.at(V{0,rise,32}*k);
+        float rise=id==FELIX?80.86f:id==JUNE?84.77f:111.f;
+        float reach=id==FELIX?53.41f:id==JUNE?52.82f:32.f;
+        b.o=b.at(V{0,rise,reach}*k);
         float size=id==ADA?1.04f:id==JUNE?1.22f:1.26f;
         b.x*=size;b.y*=size;b.z*=size;
         return b;

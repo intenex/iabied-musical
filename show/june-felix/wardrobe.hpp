@@ -19,8 +19,8 @@ struct Costume {
     Costume(Mesh& out,Role id,const Pose& p)
         :g(out),who(id),pose(p),b(p.bone),chest(b[CHEST]),head(p.skull(id)),face(id,p.e,p.convergence),
         man(face.man),elder(face.elder),kid(face.kid),
-        outer(elder?0x742d39:man?0x506983:kid?0xd29334:0xbfae98,elder?VELVET:man?DENIM:KNIT,.78f),
-        tee(elder?0x91887e:man?0xc28841:kid?0xacc4ba:0x403735,JERSEY,.78f),
+        outer(elder?0x742d39:man?0x4b617a:kid?0xd29334:0xc1ab96,elder?VELVET:man?DENIM:KNIT,.78f),
+        tee(elder?0x91887e:man?0xb68742:kid?0xacc4ba:0x413d3d,JERSEY,.78f),
         trousers(elder?0x6c6971:man?0x2c2b34:kid?0x283353:0x2a2a35,elder?JERSEY:DENIM,.76f) {
         face.pupil=p.pupil;face.moisture=p.moisture;face.tissue=p.tissue;
         k=len(b[NECK].o-chest.o)/156.2f;
@@ -31,7 +31,7 @@ struct Costume {
     void neck(){
         // A continuous tapered neck blends chest, clavicle and skull. Two
         // shallow muscle ridges tighten on the side away from a head turn.
-        V top=head.at({0,-27,-22});
+        V top=head.at({0,elder||kid?-27.f:-33.81f,elder||kid?-22.f:-24.6f});
         float twist=dot(b[HEAD].z,chest.x);
         float gap=face.jawDrop()+(elder?11.83f:kid?-8.39f:0.f);
         float scale=dot(head.y,head.y);
@@ -43,7 +43,16 @@ struct Costume {
             V pos=mix(anchor,top,t)+chest.z*(3*k*sinf(t*pi));
             V side=unit(mix(chest.x,b[HEAD].x,.72f*q));
             V fwd=unit(mix(chest.z,b[HEAD].z,.72f*q));
-            float r=(elder?65:kid?49:man?53.43f:46.35f)+5*ss(.55f,1,t);
+            float r=(elder?65:kid?49:man?54.27f:43.25f)+5*ss(.55f,1,t);
+            if(!elder&&!kid){
+                // The sternocleidomastoid runs back to the skull while
+                // the base spreads over the clavicle beneath the collar.
+                r+=ss(.412f,.024f,t)*(man?8.6f:11.5f)*sq(s);
+                float sideLean=dot(chest.x,b[HEAD].y);
+                r-=(man?2.63f:2.04f)*bell((t-.51f)/.31f)*sq(c);
+                pos+=chest.z*((man?2.26f:1.713f)*w*sinf(pi*t));
+                pos-=side*(3.52f*w*sideLean*sinf(pi*t));
+            }
             float flare=ss(.58f,.09f,t)*(man?4.74f:2.34f);
             r+=flare*sq(s);
             // From the sternum and clavicle to the mastoid. The far
@@ -63,7 +72,7 @@ struct Costume {
             // collar. Approximate its soft local occlusion by two lobes
             // in the animated head frame, including jaw displacement.
             V p=head.local(pos)/scale;
-            float chin=len((p-V{0,-75.3f-gap,46.6f})*V{.79f,1,.961f})-30;
+            float chin=len((p-V{0,(who==JUNE?-64.3f:who==FELIX?-78.6f:-75.3f)-gap,46.6f})*V{.79f,1,.961f})-30;
             float jaw=len((p-V{0,-49.f-gap*.65f,13.f})*V{.702f,1,.844f})-46;
             float cover=ss(63,-6,std::min(chin,jaw));
             float inside=ss(23,-3,std::min(chin,jaw));
@@ -82,8 +91,9 @@ struct Costume {
         bool jacket=layer>0;
         float scoop=powf(front,2.f);
         float top=jacket?169-27*scoop:159-(man?43:56)*scoop;
-        if(jacket&&!elder&&!kid)top=man?163-29*scoop:158-43*scoop;
-        float bottom=jacket?(man?-319.f:-364.f):-305.f;
+        if(!jacket&&!elder&&!kid)top=man?161-39*scoop:157-49*scoop;
+        if(jacket&&!elder&&!kid)top=man?165-28*scoop:155-35*scoop;
+        float bottom=jacket?(man?-319.f:who==JUNE?-414.f:-364.f):-305.f;
         // As the thigh swings up, the front hem bunches at the lap.
         // Carry the fold around the side but leave the tail long.
         float tuck=ss(-.124f,.58f,ca)*fold;
@@ -91,7 +101,7 @@ struct Costume {
         static constexpr P chestW[]={{-370,177},{-310,168},{-246,159},{-170,148},{-90,147},{-16,157},{51,169},{83,172},{105,163},{125,142},{148,106},{164,75},{174,61}};
         static constexpr P chestD[]={{-370,127},{-298,121},{-235,114},{-175,105},{-90,103},{-12,112},{38,108},{95,94},{133,79},{160,66},{173,54}};
         float rx=profile(chestW,y),rz=profile(chestD,y);
-        float outerR=jacket?(elder?16:man?11:17):0;
+        float outerR=jacket?(elder?16:man?10:who==JUNE?13:17):0;
         float h=ss(.70f,.97f,t);
         float fat=elder?65*bell((y+96)/185.f)+21*ss(154,106,y):0;
         float crease=(3.1f*sinf(7*a+.019f*y)+1.65f*sinf(13*a-.011f*y)+1.7f*sinf(21*a+.006f*y))*(1-h);
@@ -121,6 +131,7 @@ struct Costume {
             float tension=bell((seam-.98f)/.46f,(y-78)/52);
             crease+=tension*(1.94f*sinf(a*17.1f+.05f*y)+.72f*sinf(30.2f*a-.028f*y));
         }
+        if(!elder&&!kid)crease*=man?.846f:.692f;
         float pad=outerR+offset+crease*(jacket?1.12f:.52f);
         pad+=tuck*7.f*ss(.42f,0,t);
         // The facing is double thickness below the lowest button.
@@ -130,18 +141,18 @@ struct Costume {
             pad+=facing*(jacket?6.37f:-3.95f);
         }
         // Drop the shoulder into the sleeve, then fold inward into the collar.
-        float neck=ss(jacket?.885f:.86f,1,t);
+        float neck=ss(jacket?(elder||kid?.885f:man?.908f:.904f):.86f,1,t);
         float shoulder=bell((t-.883f)/.056f)*sq(sa);
         rx=mix(rx+(jacket?4.f:1.f)*shoulder, (elder?72.f:man?64.f:59.f)+(jacket?(man?7.f:5.f):0.f),neck);
         rz=mix(rz,63+12*front+(jacket?4:0),neck);
         if(!elder&&!kid){
             if(jacket){
-                rx-=neck*(man?9.1f:4.9f);
+                rx+=neck*(man?-2.63f:1.56f);
                 rz-=neck*(10.8f-2*front);
                 pad-=neck*(man?6.3f:9.53f);
             }else{
-                rx-=neck*4.8f;
-                rz-=neck*5.86f;
+                rx+=neck*(man?2.81f:8.66f);
+                rz-=neck*3.94f;
             }
         }
         if(!jacket){
@@ -155,11 +166,35 @@ struct Costume {
         }else {
             // The material is held under the collar bone, then softens
             // into a dropped shoulder seam rather than a straight yoke.
-            y-=6*shoulder;
+            if(elder||kid)y-=6*shoulder;
+            else{
+                // Rise over the acromion, then curve down to the cap
+                // of the sleeve. Keep the fall behind the neck shallow.
+                float roll=bell((t-(man?.916f:.935f))/.081f);
+                y+=(man?8.67f:14.62f)*roll*sq(sa)*(1-neck*.16f);
+                float turn=bell((t-(man?.887f:.897f))/.055f);
+                rx-=(man?5.77f:12.01f)*turn*sq(sa);
+                y-=(man?3.16f:6.94f)*turn*sq(sa);
+                // Narrow the stand where it turns across the trapezius.
+                y-=neck*(man?2.61f:4.18f)*sq(sa);
+                rx+=(man?5.14f:6.24f)*roll*ss(.968f,.852f,t);
+            }
             pad+=1.6f*bell((fabsf(sa)-.62f)/.13f)*ss(.53,.76,t);
             pad-=1.96f*bell((fabsf(sa)-.74f)/.065f)*ss(.53,.76,t);
         }
         float c0=1+.029f*front*ss(.73f,.94f,t);
+        if(!elder&&!kid){
+            // A soft rib cage rounds into the hollow at the waist.
+            // Let the two fronts hang over it when the spine leans in.
+            float rib=bell((y-12)/107.f);
+            float waist=bell((y+81)/92.f);
+            rz+=(man?3.21f:3.8f)*rib*front;
+            rx+=(man?3.24f:4.51f)*rib-(man?1.23f:5.6f)*waist;
+            if(jacket){
+                rx+=ss(-68,-291,y)*(man?3.6f:8.61f);
+                rz+=fold*ss(28,-127,y)*bell((y+72)/104)*4.15f;
+            }
+        }
         V p={(rx+pad+fat*.5f)*sa*w,y*k,(rz+pad+fat)*ca*c0*w};
         p.z+=w*(8*bell((y-33)/104)+(!man&&!kid?11.f*bell((fabsf(sa)-.42f)/.43f,(y-2)/67)*front:0));
         if(jacket)p.y+=k*((2.2f*sinf(3*a)+4.1f*sa+5.4f*sinf(7*a)*ss(.55f,0,t))*(1-neck));
@@ -208,13 +243,13 @@ struct Costume {
         // The horizontal radius falls quickly at the clavicle. Following
         // the same angle up the shirt would pull the band sideways and
         // make the collar flare out as the actor takes a breath.
-        static constexpr P shirt[]={{.74f,.342f},{.8f,.33f},{.86f,.312f},{.9f,.298f},{.92f,.323f},
-            {.94f,.389f},{.96f,.487f},{.98f,.60f},{1,.647f}};
-        static constexpr P knit[]={{.74f,.501f},{.80f,.485f},{.86f,.464f},{.9f,.444f},{.92f,.459f},
-            {.94f,.514f},{.96f,.653f},{.98f,.852f},{1,.966f}};
+        static constexpr P shirt[]={{.74f,.293f},{.8f,.278f},{.86f,.259f},{.9f,.253f},{.92f,.268f},
+            {.94f,.325f},{.96f,.445f},{.98f,.611f},{1,.682f}};
+        static constexpr P knit[]={{.74f,.431f},{.8f,.403f},{.86f,.38f},{.9f,.373f},{.92f,.413f},
+            {.94f,.494f},{.96f,.644f},{.98f,.881f},{1,1.084f}};
         float upper=man?profile(shirt,t):profile(knit,t);
-        float lower=man?.276f+curl+.077f*ss(.33f,.85f,t):.483f+.082f*(1-t)+curl;
-        return mix(lower,upper+.043f*s*ss(.74f,1,t),ss(.67f,.82f,t));
+        float lower=man?.249f+curl+.073f*ss(.33f,.85f,t):.441f+.088f*(1-t)+curl;
+        return mix(lower,upper+.024f*s*ss(.74f,1,t),ss(.67f,.82f,t));
     }
     void tops(){
         g.patch(98,54,[&](float u,float t){
@@ -238,17 +273,17 @@ struct Costume {
             return Vertex(trunk(a,t,1),outer,Q{a*152,t*481,0,0});
         });
         for(float s:{-1.f,1.f}){
-            float band=man?.14f:kid?.256f:.316f;
+            float band=man?.128f:kid?.256f:.247f;
             auto trim=[&](float u,float t,float more){
-                float a=s*(edge(t,s)+(u-.21f)*band*(1+.42f*ss(.83f,1,t)));
-                return trunk(a,t,1,more+2.33f+sinf(pi*u)*(man?1.64f:3.24f));
+                float a=s*(edge(t,s)+(u-.21f)*band*(1+(kid?.42f:man?.524f:.518f)*ss(.874f,1,t)));
+                return trunk(a,t,1,more+2.33f+sinf(pi*u)*(man?1.36f:kid?3.24f:3.03f));
             };
             g.patch(12,96,[&](float u,float t){
                 float shade=.967f+.059f*sinf(pi*u)-.11f*bell((u-.947f)/.065f);
                 return Vertex(trim(u,t,0),outer.tint(shade),Q{u*band*154,t*498,1,0});
             },false,s);
             for(float u:{0.f,1.f})
-                g.tube(86,8,[&](float t){return four(trim(u,t,-1.21f),man?1.63f:2.76f);},outer.tint(.935f));
+                g.tube(86,8,[&](float t){return four(trim(u,t,-1.21f),man?1.54f:kid?2.76f:2.15f);},outer.tint(.935f));
             if(man){
                 for(float u:{.11f,.88f})
                     for(int i=0;i<84;i++){
@@ -349,18 +384,21 @@ struct Costume {
         // of the roll when the camera looks down over a shoulder.
         auto point=[&](float u,float v,float extra=0.f){
             float front=ss(.34f,0,u);
-            static constexpr P hem[]={{0,.852f},{.031f,.893f},{.066f,.916f},{.117f,.93f},
-                {.196f,.94f},{.31f,.942f},{.53f,.943f},{1,.95f}};
+            static constexpr P hem[]={{0,.904f},{.031f,.918f},{.066f,.927f},{.117f,.935f},
+                {.196f,.944f},{.31f,.947f},{.53f,.951f},{1,.953f}};
             float bottom=profile(hem,u)-.003f*s*front;
             float t=mix(.999f,bottom,v);
-            float angle=mix(edge(1,s)-.034f,.43f+.006f*s,v);
-            float inner=edge(t,s)+.115f*v+.014f*s*v;
+            float angle=mix(edge(1,s)-.016f,.491f+.013f*s,v);
+            float inner=edge(t,s)+.176f*v+.021f*s*v;
             angle=mix(angle,inner,1-ss(.036f,.31f,u));
             float a=s*mix(angle,pi,u);
-            float fold=4.33f+3.99f*sinf(pi*v)+extra;
+            float fold=3.54f+3.96f*sinf(pi*v)+extra;
+            // At the button-down points, thread and cloth settle back
+            // onto the placket. Keep the lip of the roll turned out.
+            fold+=front*2.36f*bell((v-.423f)/.281f)-1.43f*ss(.81f,1,v);
             V p=trunk(a,t,1,fold);
-            V above=chest.y*(k*(8.3f-7.1f*front)*(1-v));
-            V turn=chest.z*(front*w*(2.83f+1.16f*sinf(pi*v)));
+            V above=chest.y*(k*(12.74f-3.02f*front)*(1-v));
+            V turn=chest.z*(front*w*(1.96f+1.1f*sinf(pi*v)));
             return p+above+turn;
         };
         g.patch(78,25,[&](float u,float v){
@@ -401,8 +439,8 @@ struct Costume {
     }
     void pocket(float s){
         auto at=[&](float u,float v,float d=0.f){
-            float a=s*mix(man?.69f:.93f,man?1.25f:1.52f,u);
-            float t=(man?.46f:.111f)+v*.22f-.031f*(1-fabsf(2*u-1))*(1-v);
+            float a=s*mix(man?.642f:kid?.93f:.812f,man?1.242f:kid?1.52f:1.536f,u);
+            float t=(man?.508f:kid?.111f:.105f)+v*(man?.204f:kid?.22f:.234f)-.031f*(1-fabsf(2*u-1))*(1-v);
             return trunk(a,t,1,3.08f+d+3.46f*sinf(pi*u)*v);
         };
         g.patch(22,18,[&](float u,float v){
@@ -414,12 +452,12 @@ struct Costume {
         for(int j=0;j<24;j++)g.rod(at(j/24.f,.89f,.83f),at((j+.69f)/24,.89f,.83f),.33f,outer.tint(1.4f),4);
     }
     void limb(V a,V b0,V c,float sign,bool arm){
-        if(arm)a-=sign*chest.x*((elder||kid?20:19)*w)+chest.y*((elder||kid?30:44)*k);
+        if(arm)a-=sign*chest.x*((elder||kid?20:man?18.61f:20.11f)*w)+chest.y*((elder||kid?30:man?28.15f:31.94f)*k);
         const V upper=unit(b0-a),lower=unit(c-b0);
         const float l1=len(b0-a),l2=len(c-b0);
         const float roll=arm?rolledCuff(who):1.f;
-        const float cap=arm?62.f:77.f;
-        float thick=w*(arm?(elder?1.147f:man?.938f:.951f):.981f);
+        const float cap=arm?(elder||kid?62.f:66.78f):77.f;
+        float thick=w*(arm?(elder?1.147f:man?.942f:kid?.951f:.964f):.981f);
         V axis=arm?chest.x:b[HIPS].x;
         V side=unit(axis-dot(axis,upper)*upper,chest.z);
         auto dir=[&](float q){return unit(mix(upper,lower,ss(-.39f,.41f,q)),upper);};
@@ -445,7 +483,7 @@ struct Costume {
             auto f=section(q);
             float wave=arm?.11f:.085f;
             float pos=q*(q<0?l1:l2);
-            float loose=arm?1.08f:.8f;
+            float loose=arm?(elder||kid?1.08f:man?1.159f:.986f):.8f;
             float fold=loose*bell((q-.014f)/.52f);
             float phi=pos*wave+1.5f*sinf(a+sign)+1.17f*sinf(2*a+.008f*pos);
             float rumple=fold*(3.6f*sinf(phi)+1.47f*sinf(phi*2.03f)+1.44f*sinf(2.68f*phi));
@@ -459,12 +497,30 @@ struct Costume {
             if(!arm)r-=7.15f*ss(-.53f,-.97f,q);
             if(arm&&!kid&&!elder){
                 float bend=1-dot(upper,lower);
+                r-=(man?1.71f:2.89f)*ss(-.25f,-.96f,q);
                 float crown=ss(-.31f,-.82f,q);
                 r+=crown*(1.64f*sinf(4*a+q)+1.03f*sinf(8*a-q))*ss(start,-1.f,q);
                 float pull=(q+.384f+.147f*sinf(a+.346f*sign));
                 r+=.64f*(1+1.21f*bend)*(2.83f*bell(pull/.065f)-1.93f*bell((pull+.065f)/.04f));
             }
-            if(cuff>0)r+=3.15f+2.67f*sinf(pi*cuff);
+            if(arm&&!elder&&!kid){
+                // Bunch fabric upstream of the cuff. The inside hollow
+                // deepens on a bent elbow while the outside pulls taut.
+                float span=man?.18f:.226f;
+                float u=q-roll+span+.026f*sinf(a+sign);
+                float bend=sat(1-dot(upper,lower));
+                float hollow=dot(f.x*cosf(a)+f.y*sinf(a),lower-upper);
+                float rollFold=bell((u+.083f)/.063f);
+                float trough=bell((u+.017f)/.041f);
+                r+=(man?3.41f:6.64f)*rollFold-2.57f*trough;
+                r-=hollow*bend*4.33f*bell(q/.29f);
+                r+=bend*(1.88f+1.25f*hollow)*bell((u+.19f)/.163f)*sinf(41*u+1.4f*cosf(a));
+                if(cuff>0){
+                    float arc=root(1-sq((sat(cuff)-.5f)*2));
+                    r+=3.91f+(man?4.62f:6.77f)*arc-rumple*.41f;
+                    r+=1.08f*bell((cuff-.882f)/.08f);
+                }
+            }else if(cuff>0)r+=3.15f+2.67f*sinf(pi*cuff);
             V unit=f.x*cosf(a)+f.y*sinf(a);
             return f.o+unit*(thick*r*dome);
         };
@@ -485,7 +541,7 @@ struct Costume {
             return Vertex(surface(q,u*tau,0),fabric.tint(shade),Q{u*(arm?345.f:381.f),t*(l1+l2*roll+cap),0,0});
         },true);
         if(arm){
-            float length=elder?.172f:kid?.18f:man?.21f:.28f;
+            float length=elder?.172f:kid?.18f:man?.18f:.226f;
             g.patch(46,14,[&](float u,float t){
                 float q=roll-length*(1-t)+.018f*sinf(tau*u+sign);
                 V p=surface(q,u*tau,t+.001f);
@@ -494,7 +550,7 @@ struct Costume {
             for(float t:{0.f,1.f}){
                 g.tube(48,8,[&](float u){
                     float q=roll-length*(1-t)+.018f*sinf(tau*u+sign);
-                    return four(surface(q,u*tau,.007f),3.55f*w);
+                    return four(surface(q,u*tau,.007f),(elder||kid?3.55f:man?2.41f:3.91f)*w);
                 },fabric.tint(man?1.15f:1));
             }
             // Soft gathered return at the rolled sleeve. No hollow gap to skin.

@@ -27,7 +27,7 @@ inline void microphone(Action& a,bool encore){
     float retreat=encore?ss(1.37f,2.642f,t):ss(31.591f,32.47f,t);
     Frame body=j.bone[CHEST];
     V front=unit(body.z*V{1,0,1}),left=cross(Y,front);
-    V mouth=j.skull(JUNE).at({0,-63,84});
+    V mouth=j.skull(JUNE).at({0,Head(JUNE).mouthY,84});
     V center=mouth+front*(94-15*ring+23*finish)-left*49-Y*(39+6*ring+7*finish);
     // She still has the improvised microphone when the neighbour knocks.
     if(encore)center=mix(V{-491,1005,214},V{-425,851,291},retreat);
