@@ -235,6 +235,56 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
   - 12 en: 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50
   - 12 ja/zh: 0.00-187.00, 188.83-228.50, 240.40-242.50, 258.00-297.50
 
+**Wave 6 landed (2026-12-13 13:19 UTC, `r9-lander`).**
+- **`mv9-19` at `43a8fbacc`** (`19-check.md` all land; `wl-frame`, `wl-label`, `wl-light` changed off by default, only this film imports them) as **`87de14d13`**.
+- Ranges, every language: 16:9 0-7.2, 7.2-11.0, 155.47-160.97, 239.26-240.10; 9:16 7.2-11.0, 34.96-38.32, 155.47-160.97, 239.26-240.10.
+- No string changed, so there is no rescan; no trailer shot.
+- Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
+
+**Round 9 closed for landing: all 19 films of round 9 are on main.** The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+
+Queue:
+- 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
+- Each line patches the ranges below over its release on disk: unreleased round 8 ranges, every round 9 wave, half a second of margin on round 9.
+- A full render has no ranges file at its sha.
+- **Before any later merge:** `merge.sh` gives English lines the ja/zh-Hans file. It would also turn No. 01's ja/zh-Hans full render into a patch, through a copied `01-<sha8>.txt`. Delete that copy and give the two languages separate shas again.
+
+| No. | English | ja and zh-Hans |
+|---|---|---|
+| 01 | 0.00-4.10, 17.81-22.84, 45.60-50.60, 57.70-66.50, 81.80-89.00, 95.80-162.90, 185.10-190.20, 197.20-205.60, 213.60-227.30 | full render |
+| 02 | 1.00-12.46, 35.40-69.60, 71.35-78.20, 99.90-103.30, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 | 1.00-12.46, 35.40-69.60, 71.35-78.20, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 |
+| 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | same as English |
+| 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-91.60, 93.70-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00 |
+| 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-60.00, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-170.50 |
+| 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
+| 07 | 26.50-31.45, 66.50-94.40, 111.16-117.90, 134.21-139.49, 146.40-150.80 | 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 110.45-115.87, 119.70-139.49, 146.40-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
+| 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.00, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 132.44-136.00, 143.50-150.00, 175.00-187.20, 203.71-242.50 |
+| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-122.20, 133.10-136.20, 137.03-144.80, 153.13-177.50, 178.50-184.70 |
+| 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-138.50, 138.70-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60 | 11.50-53.50, 61.30-75.40, 81.20-87.50, 99.50-104.50, 123.35-124.55, 135.50-138.50, 138.70-142.95, 148.80-155.00, 158.20-164.50, 167.50-179.50, 201.20-207.50, 210.00-212.40, 218.50-225.50, 228.50-233.60 |
+| 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-14.70, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-162.20, 164.80-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
+| 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50 | 0.00-187.00, 188.83-228.50, 240.40-242.50, 258.00-297.50 |
+| 13 | full render | same as English |
+| 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-130.00, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 |
+| 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 221.26-227.61 |
+| 16 | 29.60-32.70, 37.60-41.10, 189.20-191.90, 216.00-220.90 | 1.80-13.30, 29.60-32.70, 35.10-42.70, 53.20-58.00, 71.70-74.50, 82.30-85.50, 125.40-128.40, 131.50-135.50, 188.00-191.90, 216.00-220.90 |
+| 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-31.30, 60.00-63.00, 69.60-75.80, 112.30-114.70, 118.30-125.30, 128.40-143.70, 146.40-207.21 |
+| 18 | 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-108.10, 113.20-147.90, 156.60-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20 | 10.80-21.70, 41.90-48.50, 51.00-73.11, 83.50-87.70, 103.00-147.90, 156.50-180.75 |
+| 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 235.40-245.12, 280.25-291.57 | same as English |
+
+**Clean-cut overlays to redeploy with the release.** Each of these films' `public/lyrics/looks/*.json` or timing changed this round (`git diff --stat 7428b7699..HEAD -- public/lyrics public/timing`):
+- 02, 03, 04, 05, 07, 08, 09, 12, 14, 15, 18: re-timed or re-exported looks
+- 11 and 13: a new sung line, with their ja/zh-Hans lyric files
+- 04: a new sung line, with its ja/zh-Hans lyric files
+
+**Trailer shots touched this round** (trailer r13 cuts from main after the queue):
+- 04 `e-log2`: English only, one glyph.
+- 18 `c-world`: COLOUR to COLOR.
+- 05 `e-cheat`.
+- 01 `o-fall`, `b-out`, and the homepage lights-out take.
+- 10 `r-chips`, `r-hours`, `r-tunnel`, `r-sable`'s 9:16 tail, and `b-spiral` (English). The reviewer's single frames equal main; take them from the new render.
+- 12 `b-probes`: ja/zh-Hans only; the English trailer is untouched.
+- Round 8's list, in that lander's entry below, still applies.
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.
