@@ -18,8 +18,8 @@ PROPERTIES = {
     32: ('Rib',.79), 33: ('Complexion',.45),
 }
 WEAVE = {6,7,8,16,29,32}
-SCALE = {1:(48,48),3:(6,6),4:(1,1),6:(51.04,41.68),7:(82,82),8:(57,57),
-         16:(151,151),29:(68,68),32:(45,38.8),33:(492,246)}
+SCALE = {1:(48,48),3:(6,6),4:(1,1),6:(52.8,43.74),7:(82,82),8:(57,57),
+         16:(151,151),29:(68,68),32:(45,37.04),33:(492,246)}
 TAU = np.pi*2
 
 
@@ -96,9 +96,11 @@ def iris(x,y,rng,actor):
     shade = (.584-.368*y)*(.49+.51*smooth(1,.78,r))
     c = np.array([.021,.006,.003]) + amber[:,:,None]*np.array([.131,.049,.022])
     c *= ((.94+.51*bell((r-.631)/.067))*shade)[:,:,None]
-    radius = {'june':.574,'felix':.637}.get(actor,.551)
+    radius = {'june':.588,'felix':.634}.get(actor,.551)
     if actor in ('june','felix'):
-        c *= np.array([1.17,1.08,1.04] if actor=='june' else [1.021,.973,.898])
+        c *= np.array([1.186,1.043,.973] if actor=='june' else [1.036,.942,.836])
+        crescent = bell((r-.789)/.119)*smooth(.122,-.682,y)
+        c += crescent[:,:,None]*np.array([.013,.007,.003])
     pupil = smooth(radius-.014,radius+.014,r)
     c = c*pupil[:,:,None]+np.array([.0016,.00095,.0018])*(1-pupil[:,:,None])
     white = smooth(.962,1.014,r)
@@ -153,9 +155,9 @@ def complexion(x,y,rng,actor):
         line = varied-.49*z-.437*(z-29)*smooth(34,63,z)
         beard = np.maximum(smooth(-85,-103,line),smooth(61.8,71,z)*smooth(-19,-46,varied))
         chin = bell(z/8.49)*smooth(-76,-84,y)
-        patch = bell((x-.66)/11.8)*bell((y+76.83)/3.19)
+        patch = bell((x-.66)/12.34)*bell((y+76.31)/2.583)
         moustache = smooth(32.68,23.97,z)*bell((y+52.77+7.53*(z/29.5)**2.61)/5.08)
-        moustache *= 1-.413*bell(z/1.86)
+        moustache *= 1-.712*bell(z/1.79)
         bed = np.maximum(np.maximum(.879*beard,.886*chin),np.maximum(patch,moustache))
         bed *= smooth(144,105,a)
         density = np.clip(.379+.201*fine+.153*tissue+.159*relief+.121*moustache,.07,.79)
@@ -170,7 +172,7 @@ def textile(key,x,y,rng):
         strand = grain(rng,x.shape,103,4)+.723*grain(rng,x.shape,189,7)
         return .746+.187*strand,normal_map(strand,.276)
     if key==6:
-        u,v = x/6.38,y/5.21
+        u,v = x/5.28,y/4.86
         u += .043*grain(rng,x.shape,6,5)
         v += .035*grain(rng,x.shape,5,4)
         a = np.abs(u%1-.5)
@@ -182,16 +184,18 @@ def textile(key,x,y,rng):
         trench = bell((a-.484)/.102)*bell((b-.72)/.29)
         yarn = stitch+.74*crown-.32*trench
         twist = np.sin(TAU*(35*x/SCALE[6][0]+42*y/SCALE[6][1]))
-        l = .519+.39*yarn+.037*twist+.098*noise+.045*fleck
+        l = .519+.39*yarn+.042*twist+.105*noise+.045*fleck
+        l += .061*grain(rng,x.shape,13,4)+.068*grain(rng,x.shape,8,6)
         return l,normal_map(yarn+.033*twist+.045*noise,.968)
     if key==32:
-        rib = np.cos(TAU*y/4.85)+.486*np.cos(TAU*x/2.5)
+        rib = np.cos(TAU*y/4.63)+.486*np.cos(TAU*x/2.5)
         return .762+.136*rib+.112*noise,normal_map(rib+.17*noise,.312)
     warp = np.sin(TAU*(1.8*x+.55*y))
     twill = np.sin(TAU*(.72*x-.49*y))
     l = .851+.061*fleck+.059*twill+.029*warp+.15*noise
     if key==7:
-        l += .094*grain(rng,x.shape,5,3)+.075*grain(rng,x.shape,59,11)+.074*grain(rng,x.shape,9,31)
+        l += .107*grain(rng,x.shape,5,3)+.083*grain(rng,x.shape,59,11)+.082*grain(rng,x.shape,9,31)
+        l += .081*grain(rng,x.shape,13,7)+.05*grain(rng,x.shape,24,13)
     if key==16:
         r = .5+.5*np.sin(TAU*x/37.75)
         line = .5+.5*np.sin(TAU*y/37.75)
@@ -245,9 +249,9 @@ def attributes(vertex):
     # carry the matching pigment in the colour attribute.
     section = np.maximum(0,np.floor((vertex[hair,12]+4)/64)).astype(int)
     uv[hair,0] -= 64*section
-    dye = np.asarray([[1,1,1],[1.23,1.149,1.133],[1.06,.92,.948],
-                      [1.284,1.111,1.025],[1.196,1.091,1.04],[1.042,.948,.933],
-                      [.839,.641,.603],[.856,.684,.647],[1.024,.849,.815]])
+    dye = np.asarray([[1,1,1],[1.214,1.157,1.132],[.92,.881,.92],
+                      [1.056,1.113,1.082],[1.096,1.094,1.104],[1.043,1.026,1.049],
+                      [.839,.671,.662],[.841,.741,.702],[.844,.827,.84]])
     tint[hair,:3] *= 1.86*dye[section]
     return material,np.clip(tint,0,1),uv
 
