@@ -1,0 +1,109 @@
+// Sample the same millimetre surfaces used by the actor, before projection.
+// Each response is a uint32 point count followed by unpadded float32 XYZs.
+#include "subject.hpp"
+#include <array>
+
+namespace jf::reference {
+using Samples=vector<float>;
+void put(Samples& result,V p){result.insert(result.end(),{p.x,p.y,p.z});}
+
+std::array<V,4> pinna(Role id){
+    // Ear shape is static in skull space. Evaluate each extremum once.
+    Mesh mesh;
+    subject(id,{}).ears(mesh);
+    std::array<V,4> edges{};
+    int index=0;
+    for(float side:{-1.f,1.f})for(float sign:{1.f,-1.f}){
+        auto& v=edges[index++];
+        for(auto& item:mesh.v)
+            if(item.p.x*side>0&&item.p.y*sign>v.y*sign)v=item.p.xyz;
+    }
+    return edges;
+}
+
+void landmarks(const Head& h,Samples& result,bool curves){
+    static const auto june=pinna(JUNE),felix=pinna(FELIX);
+    auto& e=h.e;
+    auto out=[&](V v){put(result,v);};
+    auto skin=[&](float x,float y,bool lip=true){
+        return h.skin(asinf(std::clamp(x/h.width(y),-.999f,.999f)),y,y>0,lip).p.xyz;
+    };
+    auto eyelid=[&](float x,bool upper){
+        auto eye=h.orbit(x);
+        float y=upper?eye.upper:eye.lower;
+        return V{x,y,h.cornea(x,y)+.88f};
+    };
+    auto lipX=[&](float t){return t*h.mouthWidth()*h.lipOpening()+2*e.side;};
+
+    // 0..15. Eye corners, lateral alae, tip, base, oral commissures,
+    // midline, inferior chin, and the superior and inferior ear points.
+    for(float side:{-1.f,1.f})for(float edge:{-1.f,1.f}){
+        float x=side*h.eyeX+h.eyeR*edge;
+        auto o=h.orbit(x);
+        out(V{x,o.upper,h.cornea(x,o.upper)+.77f});
+    }
+    float tip=h.tipY();
+    for(float s:{-1.f,1.f})out(skin(s*(h.man?19.77f:14.97f),tip-1.92f));
+    out(skin(0,tip));out(skin(0,tip-(h.man?11.93f:11.27f)));
+    for(float s:{-1.f,1.f})out(skin(lipX(s),h.mouthY));
+    out(mix(skin(0,h.mouthY,false),skin(0,h.mouthY,true),.5f));
+    out(skin(0,-112.999f,false));
+    for(auto v:h.man?felix:june)out(v);
+
+    // 16..31. Eye aim, aperture, brow arc and the two sides of the lip seal.
+    for(float s:{-1.f,1.f}){
+        float x=s*h.eyeX+h.irisTravel()*e.gazeX-s*h.vergence();
+        float y=h.irisCenter()+h.verticalTravel()*e.gazeY;
+        out(V{x,y,h.cornea(x,y)+.33f});
+    }
+    for(float side:{-1.f,1.f})for(bool upper:{true,false})out(eyelid(side*h.eyeX,upper));
+    for(float s:{-1.f,1.f})for(float t:{.066f,.426f,.73f,.94f})out(h.browPoint(s,t));
+    out(skin(0,h.mouthY,true));out(skin(0,h.mouthY,false));
+    if(!curves)return;
+
+    // Sample full curves for tracking the motion between key poses.
+    for(bool upper:{true,false})for(int i=-16;i<=16;i++)
+        out(skin(lipX(i/16.f),h.mouthY,upper));
+    for(float s:{-1.f,1.f})for(bool upper:{true,false})for(int i=-8;i<=8;i++)
+        out(eyelid(s*h.eyeX+h.eyeR*(i/8.f),upper));
+}
+
+void contour(const Head& h,Samples& result){
+    for(int i=0;i<=163;i++){
+        float y=-113.f+float(i)*.81f;
+        if(i<7)y=-113.f+5.67f*sq(i/7.f);
+        for(int j=0;j<324;j++){
+            float theta=j*tau/324;
+            put(result,h.skin(theta,y,y>0,y>h.mouthY).p.xyz);
+        }
+    }
+    Mesh m;
+    h.ears(m);
+    for(auto& vertex:m.v)put(result,vertex.p.xyz);
+}
+void run(){
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    int mode,id;
+    Samples result;
+    while(std::cin>>mode){
+        if(!(std::cin>>id))throw std::runtime_error("Missing subject");
+        Head h=subject(role(id),expression());
+        result.clear();
+        switch(mode){
+            case 0:case 1:landmarks(h,result,mode==1);break;
+            case 2:contour(h,result);break;
+            default:throw std::runtime_error("Unknown sampling mode");
+        }
+        uint32_t n=uint32_t(result.size()/3);
+        if(fwrite(&n,sizeof(n),1,stdout)!=1||fwrite(result.data(),sizeof(float),result.size(),stdout)!=result.size())
+            throw std::runtime_error("Cannot write measured surfaces");
+        fflush(stdout);
+    }
+    if(!std::cin.eof())throw std::runtime_error("Invalid study");
+}
+} // namespace jf::reference
+int main(){
+    try{jf::reference::run();return 0;}
+    catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

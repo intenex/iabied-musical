@@ -65,6 +65,10 @@ The large generated files stay under the repository's ignored `out/`
 directory. Keep them on the rendering machine or copy the screening folder
 as a unit. The checked-in sources build them independently of the web app.
 
+The [reference study](likeness/README.md) uses 36 registered views to
+check the face geometry and expression controls. The comparison can be
+repeated locally with the original clips.
+
 ## Make the films
 
 Use the repository root on macOS with Apple silicon, a Metal device with
@@ -100,6 +104,16 @@ rename. Rerunning the same command skips verified masters. Use a different
 The default print uses 40 samples per pixel, a 0.42-frame shutter, 64
 secondary light samples and CRF 14. Both cameras are native compositions,
 including separately directed portrait cuts. The short side is 1,080 pixels.
+
+To develop UHD and HD together using the finer cast, build the second
+renderer and print from a single sequence of 3840 × 2160 or 2160 × 3840
+frames. These are the settings used for the dual-size print.
+
+```sh
+nice -n 10 bash "$src/build.sh" --fine
+nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 12 --rays 64
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 12 --rays 64 --verify
+```
 
 ## Assemble a screening folder
 
