@@ -175,6 +175,42 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
   - 11 en: 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10
   - 11 ja/zh: 5.40-14.70, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-162.20, 164.80-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10
 
+**Wave 4 landed (2026-12-13 11:44-12:50 UTC, `r9-lander`).** Same method (`merge.sh`, tsc clean each time, fetch before every push, nothing under `src/show/`, no daemon).
+- **`mv9-10` at `b19b517d8`** (`10-check.md` all land, with the reviewer's `linegone10`) as **`887689d14`**. These are the ticket's corrected ranges:
+  - every language, both aspects: 14.5-48.5, 61.8-67.4, 72.8-74.9, 229.0-233.1
+  - every language, 16:9: 158.7-162.0, 201.9-204.8
+  - English only: 56.5-61.5, 82.0-109.7, 152.9-179.7, 202.4-225.4
+  - **Trailer:** `r-chips` (16.75), `r-hours` (19.95), `r-tunnel` (37.3), the 9:16 tail of `r-sable` and `b-spiral` (212.4, en) lie inside these ranges. The reviewer found single frames equal to main, but the trailer step should take them from the new render.
+- **`mv9-13` at `87296c609`** (the ticket's `4a3ccd1eb` plus `SHADOW_READ` in `sections/intro.ts`; `13-check.md` all land) as **`23bbe8972`**.
+  - **No. 13 is a whole-film render in all three languages** (the director's decision).
+  - The new count-in line changes the score, lyrics, anchors, timing and the ja/zh-Hans lyric files, by the director's exception.
+  - On main, `public/timing/first-try.json` and `public/lyrics/looks/first-try.json` equal the branch's. The anchor-ends check passes for all 19 songs.
+  - **No. 13's clean cut needs its overlay (`public/lyrics/looks/first-try.json`) redeployed with the release.**
+- **`mv9-06` at `407ac571e`** (`06-check.md` all land; `heroes/cn-birds.ts` by the director's exception) as **`41e8bc349`**.
+  - Every language: 16:9 108.9-114.8, 138.6-144.4, 166.4-169.0, 175.4-177.6; 9:16 90.42-93.8, 108.9-114.8, 138.6-144.4, 156.1-159.5, 166.4-169.0, 175.4-177.6.
+  - No string changed; no trailer shot.
+- **`mv9-14` at `af881bdda`** (`14-check.md` all land; `heroes/pc-room.ts` by the director's exception) as **`2a267f09d`**.
+  - Every language, both aspects: 178.2-179.5, 190.8-200.9, 201.4-236.0.
+  - No string changed; no trailer shot.
+- **Word lists:** No. 13's English list was rescanned (both aspects) as `c344bbd9b`.
+  - **No. 10's rescan is still owed:** two tries of 15 minutes each never got the render slot.
+  - Its stale scan makes `--missing` list 8 old spellings for No. 10 in ja and zh-Hans (WEIGHTS for NUMBERS, straight apostrophes). The tables carry the new forms.
+  - The run: `LOAD_CLASS=bulk nice -n 10 npx tsx tools/i18n/film-strings.mts --scan --rescan --aspects landscape --base <a dev server at main> sixteen-3d`, then `--aspects portrait`, then the build without flags (`film-strings.mts sixteen-3d`) so the list holds both aspects.
+- **Checks on main:** `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200 in each.
+
+**Queue after wave 4.**
+- English lines are at `2a267f09d` (`NN-2a267f09.txt`); `ja zh-Hans` lines are at the commit carrying this entry (same film).
+- 38 pending lines.
+- **Full renders, with no ranges file at their sha:** No. 13 en and ja/zh-Hans, and No. 01 ja/zh-Hans.
+  - The trap stands: after any merge, delete the copied `01-<newsha8>.txt` and `13-<newsha8>.txt` if they appear for the sha of a full-render line.
+- New ranges this wave:
+  - 10 en: 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-138.50, 138.70-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60
+  - 10 ja/zh: 11.50-53.50, 61.30-75.40, 81.20-87.50, 99.50-104.50, 123.35-124.55, 135.50-138.50, 138.70-142.95, 148.80-155.00, 158.20-164.50, 167.50-179.50, 201.20-207.50, 210.00-212.40, 218.50-225.50, 228.50-233.60
+  - 06 en: 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40
+  - 06 ja/zh: the same with 14.00-22.50
+  - 14 en: 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20
+  - 14 ja/zh: the same with 116.30-130.00
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.
