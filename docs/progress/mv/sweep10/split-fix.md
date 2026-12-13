@@ -59,3 +59,17 @@ Both aspects unless noted. Ranges are film time, from the prop's first frame to 
 - 19 where-theres-life: ja 190.88–216.72; zh-Hans 190.88–216.72
 - 06 correct-nest: ja 9:16 6.4–9.2; zh-Hans 9:16 6.4–9.2 (16:9 draws the note whole on one line: the same glyphs)
 - 07 hopes-and-copes: none
+
+## Landing review (Opus, 2026-12-13)
+
+Ticket: `out/review/mv10/critic10/split-review.md` (main checkout). HOLD on one site only: No. 01 ja's flap board
+(`BUILDS` / `IT` / `BUILDS IT` = `AIを造れば` / `必ず` / `AIを造れば 必ず`) reads "if anyone builds AI, everyone surely
+dies", which misstates the book (it = superintelligence; this film's own table says `それ＝超知能`, No. 18 says nobody gives
+up their AI apps). Reword to `それを造れば` / `必ず` / `それを造れば 必ず` (same cells, glyphs already on the drum), or revert
+the three entries to main. Every other entry checked by hand against its cut, by 9:16 frames (ja and zh-Hans), and lands.
+Ranges that grow: No. 09 140.5–152.0 (the medal hangs in frame to br2's end), No. 01 ja 57.5–78.62, 121.4–138.38,
+197.0–218.08 (the monumental board is in ch1's and ch2's call3 pull backs, ch2 has its own mono shot, ch3's call3
+re-lands `monoRows`). Hashes: No. 13 English at 60.0 and 70.0 in both aspects equal to main; No. 16 ja 206.9 and No. 18 ja
+134.9 equal to main; No. 18 ja 157.69 equal on fresh pages (a second frame on a page differs by up to 2/255 in the sky with
+the frames before it: No. 18 is not frame-pure there, pre-existing). Gates: tsc 0; i18n check ja and zh-Hans 1200/1200;
+missing scan 1 per language (the old No. 19 label), 0 new; the scan's rewrite of the English No. 19 list reverted.
