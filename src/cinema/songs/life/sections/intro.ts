@@ -3,6 +3,7 @@ import { GiltTitle } from './intro-title.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
+import { HALL_U } from '../../../heroes/wl-light.ts';
 import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, setHallLamp, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
 import { hallWarm } from '../../../heroes/wl-hall.ts';
 import type { StitchPlan } from '../../../heroes/wl-stitch.ts';
@@ -86,6 +87,23 @@ const TITLE_WALL = {
  * right / up, m), so it stands on the lime-wash with its edge and shadow and the chronicle's first panel recedes beyond
  * it (it was a flat grey card filling the frame); and lifted by a little skylight (`TITLE_FILL`, wl-label's `fill`) so
  * the pre-dawn grey doesn't mottle the printing */
+/** S1, 16:9: THE HALL'S DEPTH (sweep 10 round 9; critic 9 row 1, size M): the ceiling, the north wall over the lamps and
+ * the far end were one flat black, so the lit hanging read as a cut-out. In this shot the picture lamps' own spill
+ * (wl-light `ROW_SPILL`: their reflectors leak upward, a soft warm glow up the wall over each lamp and onto the beams)
+ * is `spill` × the row's light; and the room's fill × `room` (1 = as the dawn has it), so the far wall and the ceiling's
+ * structure are just readable a few levels above black. No new lamp, nothing moves; 9:16 untouched. `&wldepth=0` =
+ * before; try: `&wldepth=spill,room`. */
+const OPEN_DEPTH = (() => {
+  const d = { on: true, spill: 0.8, room: 1.6 };
+  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('wldepth');
+  if (q === '0') return { ...d, on: false };
+  if (q) {
+    const v = q.split(',').map(Number);
+    if (Number.isFinite(v[0])) d.spill = v[0];
+    if (Number.isFinite(v[1])) d.room = v[1];
+  }
+  return d;
+})();
 const TITLE_FILL = 0.22;
 /** The title board as printed paper (sweep 10 round 9; critic 9: it was the flattest, whitest thing in the first eleven
  * seconds, each wall label after it cream with a soft shade): wl-label `TitlePaper` (`mottle`, `grain`, `edge`, `reach`,
@@ -185,6 +203,11 @@ const intro: CinemaSection = {
       cin.shot(pos, tgt, { fov: P ? (OPEN9.on ? OPEN9.fov : S1.pfov) : S1.fov, aperture: S1.aperture, focus: S1.focus });
       hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(1.5, 0.2, 0.3), new THREE.Vector3(14, 3.0, 5.0)));
+      // 16:9: the hall's depth (OPEN_DEPTH), after hall.update wrote the dawn (it resets the spill every sub-frame)
+      if (!P && OPEN_DEPTH.on) {
+        HALL_U.uRowSpill.value = OPEN_DEPTH.spill;
+        HALL_U.uRoomCol.value.multiplyScalar(OPEN_DEPTH.room);
+      }
       hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.46 });
     } else if (shot === 2) {
       const TW = P ? TITLE_WALL.p : TITLE_WALL.l;
