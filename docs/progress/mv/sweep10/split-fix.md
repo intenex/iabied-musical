@@ -73,3 +73,4 @@ re-lands `monoRows`). Hashes: No. 13 English at 60.0 and 70.0 in both aspects eq
 134.9 equal to main; No. 18 ja 157.69 equal on fresh pages (a second frame on a page differs by up to 2/255 in the sky with
 the frames before it: No. 18 is not frame-pure there, pre-existing). Gates: tsc 0; i18n check ja and zh-Hans 1200/1200;
 missing scan 1 per language (the old No. 19 label), 0 new; the scan's rewrite of the English No. 19 list reverted.
+- Hold resolved at fc99fa5f9 (director's decision): ja easy-call BUILDS / IT / BUILDS IT = それを造れば / 必ず / それを造れば 必ず; ja shut-it-down WE’D RATHER LIVE = ただ 生きたい (the lyric line 39, ただ 生きたい それだけは 同じ…). ja frames 59.9, 213.8 (No. 01) and 139.3 (No. 18), both aspects: whole, no blank cell. Check 1200/1200, missing 0 new. Ticket now READY TO LAND.
