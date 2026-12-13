@@ -67,6 +67,14 @@ const LINE_T0 = 8.0;
 const COUNT2_HIGH = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('count2high') === '0'), place: 'high' as const };
 const COUNT2_LOOK_LEAD = 1.5;
 /**
+ * The shadow map comes on at the cut into the header read (HEADER_READ, S4's last framing), not at S5's start
+ * (round 9, the landing fix): the read and S5's crane are one held picture with no cut at LINE_T0, so the room lamp's
+ * hard shadows (the knob, the red button, the counters' bodies) are there from the read's first frame and nothing
+ * snaps on at 8.0. The key (RIDE_KEY) and the lamp's dim then ease in from 8.15 as before.
+ * `?shadowread=0`: on in S5 only (the round's first fix; the shadows pop on at 8.0).
+ */
+const SHADOW_READ = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('shadowread') === '0') };
+/**
  * 9:16 only (round 9, second run; the director's fix): the second count-in's slip lies LOW on the page like the first
  * count-in's, not high in the black over the desk. In the header macro (to 7.05) the TRIES counter fills the lower left
  * of the frame down to its foot, so the slip sits right of it, on the blank lower right (`x`, two rows by `width`), a little smaller
@@ -166,7 +174,7 @@ const section: CinemaSection = {
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(PEN_AFTER.x, PEN_AFTER.y, PEN_AFTER.rot, HEADER_T1 + 0.15);
     ctx.group.add(page.group);
-    // S5's key: the counters and the slip throw real shadows up the page (the shadow map is on in S5 only)
+    // S5's key: the counters and the slip throw real shadows up the page (the shadow map is on from the header read, SHADOW_READ)
     const key = new THREE.SpotLight(RIDE_KEY.color, 0, 0, RIDE_KEY.angle, RIDE_KEY.penumbra, 2);
     key.position.set(RIDE_KEY.pos[0], RIDE_KEY.pos[1], RIDE_KEY.pos[2]);
     key.target.position.set(RIDE_KEY.aim[0], RIDE_KEY.aim[1], RIDE_KEY.aim[2]);
@@ -194,7 +202,7 @@ const section: CinemaSection = {
     page.update(t);
     s.gap.update(t);
     const sh = shotAt(T, sub.frameT);
-    setShadowMap(cin, sh.s === 'S5');
+    setShadowMap(cin, sh.s === 'S5' || (SHADOW_READ.on && sh.s === 'S4' && sub.frameT >= HEADER_READ));
     s.key.intensity = RIDE_KEY.intensity * page.lamp(t) * keyUp(t);
     deskBand(page, cin.portrait ? keyUp(t) : 0);
     let v: View;
