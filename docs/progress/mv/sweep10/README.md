@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-12). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-13). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -262,7 +262,7 @@ Queue:
 | 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 45.56-52.41, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-122.20, 133.10-136.20, 137.03-152.50, 153.13-177.50, 178.50-184.70 |
 | 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | 0.00-11.20, 11.50-53.50, 61.30-75.40, 81.20-87.50, 96.30-104.50, 123.35-124.55, 135.50-142.95, 148.80-155.00, 158.20-164.50, 167.50-179.50, 182.10-185.20, 201.20-207.50, 210.00-212.40, 216.40-225.50, 228.50-233.60, 237.40-249.10 |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
-| 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50 | 0.00-242.54, 258.00-297.50 |
+| 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
 | 13 | full render | same as English |
 | 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-88.43, 89.50-93.60, 96.30-101.50, 116.30-130.00, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 |
 | 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
@@ -495,6 +495,39 @@ Queue:
   - No. 18: the ja/zh chant letters are coarse, because the larger letter setter is Latin-only.
   - No. 18: a draw-order dependence in the sky at 157.69: a later frame on a page differs by up to 2/255 from a fresh page. Add it to the purity sweep with 03, 05, 06 and 19.
   - No. 01: the zh-Hans flap board's gap (the columns are in code, `chorus.ts:534`).
+
+**Wave 13 landed (round 10: 03 second run, 12; 2026-12-13, `r9-lander`).** Two films. The tickets are the authority for the ranges below.
+
+| Film | Branch at | Merge on main | What it gained | changed |
+|---|---|---|---|---|
+| 03 `grown-3d`, second run | `mv9-03` `2756c48e5` | `18eb51888` | pre 1's echo pairs gone on the cut (row 1); the 16:9 chat window in pre 2 (row 2); the 9:16 RECIPE rows on the chorus panel (row 4). Ticket `critic10/03b-review.md` | every language: 16:9 28.2-31.4 and 96.7-100.52; 9:16 28.2-31.4, 62.9-66.53, 134.0-139.2 and 193.2-196.8 |
+| 12 `world-3d` | `mv9-12` `3b161b97b` | `b6afc0731` | the 9:16 verdict plate; the 16:9 wall-of-stars line on its own row; the 9:16 B2 camera standing back; the ja/zh-Hans tables (連続 no longer split). Ticket `critic10/12-review.md`. Its first line said HOLD on the ja works' sign; the **director's decision** at the ticket's end overrides that, so it landed as is with no revert | English: 9:16 207.41-211.8 and 233.44-244.64; 16:9 234.45-241.95. ja and zh-Hans: the whole film (the sign changes nearly every locked-view shot) |
+
+- **Gates on main**, after each merge (merged in `out/wt-director`, pushed only after the second):
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. The usual stale rewrites of the en lists for 14 and 19 were reverted.
+- **Overlays to redeploy with the release:** No. 12's ja and zh-Hans tables.
+- **Trailer, hero and tiles:**
+  - No. 03 hits nothing: trailer `m-neurons` 48.3-53.5, hero `creature` 126.45 and `smiley` 169.85, tile 125.0-128.0.
+  - No. 12 English hits nothing.
+  - No. 12 ja and zh-Hans (the whole film): trailer `b-probes` (220.6), the hero's `sunrise` (26.4), `burst` (66.2) and `probes` (218.6), and the tile (220.5-224.4). Take them from the new render.
+- **Queue:**
+  - English lines are at `b6afc0731`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 03: its new ranges, with half a second of margin, already lay inside both pending files (English and ja/zh-Hans), so only the headers changed.
+  - No. 12 English: gained 232.94-245.14; 206.91-212.30 was already inside 188.83-224.50.
+  - **No. 12 ja/zh-Hans is now a full render, marked as No. 13's and No. 01's ja/zh-Hans lines are: no ranges file at its sha.**
+  - No English line gained a ja/zh-only range.
+  - 38 pending lines. Full renders: No. 13 in every language; No. 01 and No. 12 ja/zh-Hans.
+  - The closing table above is updated.
+- **Later, one line each:**
+  - No. 03: the RECIPE cut (63.0 and 193.3; 133.9 by code) has the same echo fault, smaller: "We know how to make it" rises in over "(grown, not crafted)" for about 0.3 s. `chorus.ts`'s lyric hook could take `pre1.ts`'s `goneBy`/`arriveOnCut` pattern (`ECHO_PAIR`).
+  - No. 03: the 9:16 sea's first half second (160.7-161.3) shows white type on a dark oval under the white sun. It needs a kit cross-fade between lyric themes inside a line (a shared edit).
+  - No. 12: the push into the works (16:9 60.3-63.8): an empty gradient sky over a ruler-straight hill. It needs `wd-view.ts` (M).
+  - No. 12: the ja end card still breaks 一発 / 勝負.
+  - No. 12 (ja): CUSTOS still meets the frame's left edge as the camera pans.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
