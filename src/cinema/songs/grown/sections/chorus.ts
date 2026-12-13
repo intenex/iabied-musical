@@ -45,6 +45,14 @@ import { CHORUS, SHARED } from '../copy.ts';
  */
 const PANEL_P_ROW_GAP = 0.8;
 const PANEL_P_ROWS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('reciperows') !== '0';
+/**
+ * 9:16: the RECIPE card's rows set a hair tighter (letter spacing, em; 16:9 keeps the font's own). Round 10 (critic 10's
+ * row 5): row 04, NUDGE THE NUMBERS TOWARD THE ANSWER, ended about 24 px (of 1080) short of its tick box, the tightest
+ * fit on the card; at -0.025 it ends about 20 px sooner. Moving the boxes right instead put them as tight against the
+ * card's right border. SETUP. `?recipetrack=0` = before.
+ */
+const PANEL_P_ROW_TRACK = -0.025;
+const PANEL_P_TRACK_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('recipetrack') !== '0';
 const FB_BARS = {
   we1: 0.6,
   build: 1,
@@ -405,7 +413,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   panel.group.position.copy(PANEL_POS);
   root.add(panel.group);
   // portrait: a narrower, taller slab so the rows stay legible on a phone
-  const panelP = buildPanel(4.3, 5.2, 0.118, PANEL_P_ROWS_ON ? PANEL_P_ROW_GAP : 0.62);
+  const panelP = buildPanel(4.3, 5.2, 0.118, PANEL_P_ROWS_ON ? PANEL_P_ROW_GAP : 0.62, PANEL_P_TRACK_ON ? PANEL_P_ROW_TRACK : 0);
   panelP.group.position.copy(PANEL_POS);
   root.add(panelP.group);
   const shog = new Shoggoth();

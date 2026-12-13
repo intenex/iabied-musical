@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-12). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-14). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -254,15 +254,15 @@ Queue:
 | 01 | 0.00-7.70, 17.81-22.84, 45.60-50.60, 57.70-66.50, 81.80-89.00, 95.80-162.90, 185.10-190.20, 197.20-205.60, 213.60-227.30 | full render |
 | 02 | 1.00-12.46, 35.40-69.60, 71.35-78.20, 99.90-103.30, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 | 1.00-12.46, 35.40-69.60, 71.35-78.72, 99.95-101.60, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 |
 | 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | 0.00-10.18, 24.90-41.20, 47.38-54.70, 62.40-67.10, 82.15-86.59, 91.08-107.20, 111.53-114.14, 118.54-125.90, 133.50-139.70, 148.32-166.50, 177.98-185.24, 192.70-197.30, 222.30-225.95 |
-| 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00 |
+| 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-166.40, 184.30-190.00 |
 | 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-115.00, 119.40-170.50 |
 | 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
 | 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 4.44-12.00, 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 108.76-116.90, 119.70-139.64, 141.10-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
 | 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 127.86-136.60, 143.50-150.00, 175.00-187.20, 193.66-242.50 |
-| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 45.56-52.41, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-122.20, 133.10-136.20, 137.03-152.50, 153.13-177.50, 178.50-184.70 |
-| 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | 0.00-11.20, 11.50-53.50, 61.30-75.40, 81.20-87.50, 96.30-104.50, 123.35-124.55, 135.50-142.95, 148.80-155.00, 158.20-164.50, 167.50-179.50, 182.10-185.20, 201.20-207.50, 210.00-212.40, 216.40-225.50, 228.50-233.60, 237.40-249.10 |
+| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-191.50 |
+| 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | full render |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
-| 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50 | 0.00-242.54, 258.00-297.50 |
+| 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
 | 13 | full render | same as English |
 | 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-88.43, 89.50-93.60, 96.30-101.50, 116.30-130.00, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 |
 | 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
@@ -495,6 +495,70 @@ Queue:
   - No. 18: the ja/zh chant letters are coarse, because the larger letter setter is Latin-only.
   - No. 18: a draw-order dependence in the sky at 157.69: a later frame on a page differs by up to 2/255 from a fresh page. Add it to the purity sweep with 03, 05, 06 and 19.
   - No. 01: the zh-Hans flap board's gap (the columns are in code, `chorus.ts:534`).
+
+**Wave 13 landed (round 10: 03 second run, 12; 2026-12-13, `r9-lander`).** Two films. The tickets are the authority for the ranges below.
+
+| Film | Branch at | Merge on main | What it gained | changed |
+|---|---|---|---|---|
+| 03 `grown-3d`, second run | `mv9-03` `2756c48e5` | `18eb51888` | pre 1's echo pairs gone on the cut (row 1); the 16:9 chat window in pre 2 (row 2); the 9:16 RECIPE rows on the chorus panel (row 4). Ticket `critic10/03b-review.md` | every language: 16:9 28.2-31.4 and 96.7-100.52; 9:16 28.2-31.4, 62.9-66.53, 134.0-139.2 and 193.2-196.8 |
+| 12 `world-3d` | `mv9-12` `3b161b97b` | `b6afc0731` | the 9:16 verdict plate; the 16:9 wall-of-stars line on its own row; the 9:16 B2 camera standing back; the ja/zh-Hans tables (連続 no longer split). Ticket `critic10/12-review.md`. Its first line said HOLD on the ja works' sign; the **director's decision** at the ticket's end overrides that, so it landed as is with no revert | English: 9:16 207.41-211.8 and 233.44-244.64; 16:9 234.45-241.95. ja and zh-Hans: the whole film (the sign changes nearly every locked-view shot) |
+
+- **Gates on main**, after each merge (merged in `out/wt-director`, pushed only after the second):
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. The usual stale rewrites of the en lists for 14 and 19 were reverted.
+- **Overlays to redeploy with the release:** No. 12's ja and zh-Hans tables.
+- **Trailer, hero and tiles:**
+  - No. 03 hits nothing: trailer `m-neurons` 48.3-53.5, hero `creature` 126.45 and `smiley` 169.85, tile 125.0-128.0.
+  - No. 12 English hits nothing.
+  - No. 12 ja and zh-Hans (the whole film): trailer `b-probes` (220.6), the hero's `sunrise` (26.4), `burst` (66.2) and `probes` (218.6), and the tile (220.5-224.4). Take them from the new render.
+- **Queue:**
+  - English lines are at `b6afc0731`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 03: its new ranges, with half a second of margin, already lay inside both pending files (English and ja/zh-Hans), so only the headers changed.
+  - No. 12 English: gained 232.94-245.14; 206.91-212.30 was already inside 188.83-224.50.
+  - **No. 12 ja/zh-Hans is now a full render, marked as No. 13's and No. 01's ja/zh-Hans lines are: no ranges file at its sha.**
+  - No English line gained a ja/zh-only range.
+  - 38 pending lines. Full renders: No. 13 in every language; No. 01 and No. 12 ja/zh-Hans.
+  - The closing table above is updated.
+- **Later, one line each:**
+  - No. 03: the RECIPE cut (63.0 and 193.3; 133.9 by code) has the same echo fault, smaller: "We know how to make it" rises in over "(grown, not crafted)" for about 0.3 s. `chorus.ts`'s lyric hook could take `pre1.ts`'s `goneBy`/`arriveOnCut` pattern (`ECHO_PAIR`).
+  - No. 03: the 9:16 sea's first half second (160.7-161.3) shows white type on a dark oval under the white sun. It needs a kit cross-fade between lyric themes inside a line (a shared edit).
+  - No. 12: the push into the works (16:9 60.3-63.8): an empty gradient sky over a ruler-straight hill. It needs `wd-view.ts` (M).
+  - No. 12: the ja end card still breaks 一発 / 勝負.
+  - No. 12 (ja): CUSTOS still meets the frame's left edge as the camera pans.
+
+**Wave 14 landed (round 10: the ja/zh face fix; 2026-12-13, `r9-lander`).** One branch: `mv10-face` at `a87e9ddec`, merged as `9df171a46`.
+- **Ticket:** `critic10/face-review.md`. Its first line said HOLD on No. 13's ransom scraps; the **director's decision** at the ticket's end overrides that. It landed as is, so the serif scrap stays (a ransom note is cut from mixed faces).
+- **What it gained:** ja/zh-Hans font aliases are mapped, so no face falls back to a sans by accident.
+  - Two shared files, under a narrow exception the reviewer proved: `src/cinema/kit/i18n.ts` `mapFont` and `src/cinema/heroes/blocktype.ts` `loadTTF`.
+  - Nos. 04, 05, 09 and 10's own files, and the ja/zh-Hans tables for 09 and 10 (No. 10's I2 banner page as a title page in ja/zh: `LOG.banner`, `BANNER_CJK`).
+- **The merge:** the branch had last met main at wave 11, so I merged today's main. There were no conflicts. A key-by-key check of the four tables it touches (09 and 10, ja and zh-Hans) found no change lost from either side and no key changed by both, so No. 09's CO₂ entries and the split fix's medal entries both stand.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each (the lyric count is unchanged), with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19.
+  - The scan's stale en rewrites for 14 and 19 were reverted. Its en rewrite for No. 10 is true (the branch added `LOG.banner` "A STORY." to `copy.ts`), so I kept it as commit `caa6f20cd`; the reviewer had reverted it.
+- **Overlays to redeploy with the release:** the ja and zh-Hans tables of Nos. 09 and 10, and No. 10's English string list.
+- **Trailer, hero and tiles, ja and zh-Hans versions only** (English is untouched):
+  - No. 10 (the whole film): trailer `r-sable`, `r-chips`, `r-hours`, `r-tunnel` and `b-spiral`; the hero's `tunnel` and `grid`; the tile.
+  - No. 04: trailer `c-pawn` (123.6-182.05).
+  - No. 09: the hero's `marquee` (160.35) and the tile (139.0-143.1).
+  - No. 05: the tile (147.2-150.5).
+  - No. 13's shots are as listed at wave 12.
+- **Queue:**
+  - English lines are at `caa6f20cd`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - ja/zh-Hans lines only, with half a second of margin: 04 gained 147.0-166.4; 09 became 1.00-4.20, 15.50-21.50, 22.70-24.30 and 25.50-191.50; 05's ranges were already inside.
+  - **No. 10 ja/zh-Hans is now a full render, marked as Nos. 01, 12 and 13 are: no ranges file at its sha.**
+  - **No English line changed.**
+  - 38 pending lines. Full renders: No. 13 in every language; Nos. 01, 10 and 12 ja/zh-Hans.
+  - The closing table above is updated.
+- **Later, one line each:**
+  - No. 10: the ja/zh title page is left-aligned by design.
+  - Hash proofs need a warm-up page first: a fresh browser's first page renders up to one grey level off, on main too.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 

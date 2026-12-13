@@ -454,3 +454,6 @@ Throughout: the HUD slate, THE CAPER · JULY 2026, and the receipts (REAL EVENT 
 - **The machine's metals reflect `stageEnv`** (a small stage scene), not the room. That's why the cabinet's lacquer has a low `envMapIntensity`. Bright discs in `stageEnv` show up as hot spots on lacquer.
 - **The paper bail is left off the teletype on purpose:** a chrome bar across the typed lines fought the reading.
 <!-- end builder A -->
+
+## The bridge's light italic in Japanese and Chinese (sweep 10 round 10, face-fix)
+The cut-paper serif italic (`FONT_URL.serifItalic`, Fraunces 300i: the minds' placard sub lines, the advert's bullets and fine print) lends Noto Serif **300** for CJK characters (was 700): `heroes/blocktype.ts` `lentKey` picks the lent face by the TTF's weight; `?lendweight=0` = before. English unchanged. Record: `docs/progress/mv/sweep10/face-fix.md`.

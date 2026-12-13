@@ -4192,6 +4192,12 @@
    "drawn": false
   },
   {
+   "s": "A STORY.",
+   "copy": "LOG.banner",
+   "drawn": false,
+   "lyric": true
+  },
+  {
    "s": "CONTINUOUS FORMS · {n} {n}/{n} × {n} · GREEN BAR · {n} SHEETS",
    "copy": "LOG.carton",
    "drawn": false

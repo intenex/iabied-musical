@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { IC } from '../songs/icecream/palette.ts';
 import { candy, jelly, satin, chrome, labelTexture, fitFont, CF, applyStudioEnv } from './ic-studio.ts';
+import { solidScript } from '../kit/i18n.ts';
 import { Sculpt, meshSculpt, chain, sphere, ellipsoid, vnoise3, type V3 } from './pieces-sculpt.ts';
 
 /**
@@ -57,6 +58,8 @@ export interface PacketText {
   tear?: string;
 }
 
+/** ja/zh-Hans only: the packet's hero word asks for 700 (the CJK serif's bold, as Fraunces 700); `?packetbold=0` = before (400) */
+const PACKET_WORD_BOLD = typeof location === 'undefined' || new URLSearchParams(location.search).get('packetbold') !== '0';
 const PK = { w: 0.07, h: 0.05, puff: 0.0042, band: 0.0055, tearAt: 0.0175 };
 
 /** the packet's size (m, unscaled; centred on its group's origin, its face in local x/y, the pillow along ±z) and
@@ -171,8 +174,11 @@ export class SweetenerPacket {
         c.fillStyle = IC.ink;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        const fs = fitFont(c, tx.word, CF.serifBold, 250, pw * 0.62, 'italic');
-        c.font = `italic ${fs}px ${CF.serifBold}`;
+        // in Japanese and Chinese the word's face is the language's serif (kit/i18n.ts mapFont): asked at the alias's own
+        // weight (Fraunces 700), not the unset 400 (sweep 10 round 10; English unchanged: solidScript() is false there)
+        const wordW = solidScript() && PACKET_WORD_BOLD ? 'italic 700' : 'italic';
+        const fs = fitFont(c, tx.word, CF.serifBold, 250, pw * 0.62, wordW);
+        c.font = `${wordW} ${fs}px ${CF.serifBold}`;
         c.fillText(tx.word, px + pw * 0.37, py + ph * 0.42);
         if (tx.sub) {
           const ss = fitFont(c, tx.sub, CF.mono, 38, pw * 0.62);

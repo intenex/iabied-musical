@@ -195,6 +195,8 @@ export const OUTRO = {
 export const LOG = {
   /** the printer's model badge (a generic line printer: no brand) */
   model: 'LP-132',
+  /** I2 · the banner page on "A story." (3.1 s; the English prints it in block letters built of its own letters, sh-log-font.ts bannerRows; ja and zh-Hans as a title page, sh-log.ts BANNER_CJK) */
+  banner: 'A STORY.',
   /** the lamps and buttons on the printer's control strip */
   lamps: ['POWER', 'READY', 'PAPER OUT'],
   buttons: ['ON LINE', 'FORM FEED', 'LINE FEED'],
