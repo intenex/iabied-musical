@@ -25,7 +25,7 @@
   "AI": "AI",
   "SHUT": "关",
   "IT": "掉",
-  "DOWN!": "它！",
+  "DOWN!": "它!",
   "THE TREATY": "条约",
   "EVERY NATION · EQUAL TERMS": "所有国家 · 条件平等",
   "PAUSED": "已暂停",
@@ -161,7 +161,11 @@
   "WR|ONG": "WR|ONG",
   "FRO|NT": "FRO|NT",
   "RATH|ER": "RATH|ER",
-  "DOW|N!": "DOW|N!"
+  "DOW|N!": "DOW|N!",
+  "HID|DEN": "HID|DEN",
+  "RE|CIPE": "RE|CIPE",
+  "SMAR|TER": "SMAR|TER",
+  "PUB|LISH": "PUB|LISH"
  },
  "keep": [
   "PAU",
