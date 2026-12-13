@@ -204,14 +204,25 @@ export class Festival {
     void CN;
   }
 
+  /** the nest's world matrix from the scene root down, posed now. (cn-nest's *World() update the nest's own matrix and
+   *  its children only, so before a page's first render its parents' were still the identity: the first frame drawn
+   *  on a page aimed the camera and the landing glow from the wrong place; round 10 purity) */
+  private posed() {
+    this.nest.group.updateWorldMatrix(true, false);
+    return this.nest;
+  }
   nestWorld() {
-    return this.nest.centreWorld();
+    return this.posed().centreWorld();
   }
   gridCentreWorld() {
-    return this.nest.rowWorld(3, GRID, GAP, GRID_AT);
+    return this.posed().rowWorld(3, GRID, GAP, GRID_AT);
   }
   gridStoneWorld(i: number) {
-    return this.nest.gridWorld(i, GRID, GAP, GRID_AT);
+    return this.posed().gridWorld(i, GRID, GAP, GRID_AT);
+  }
+  /** the world centre of grid row r */
+  rowWorld(r: number) {
+    return this.posed().rowWorld(r, GRID, GAP, GRID_AT);
   }
   /** the old bird's spot while laying (plinth local) */
   static OLD_AT = V(NEST_X + 0.5, SLAB_TOP, -0.42);
@@ -223,7 +234,7 @@ export class Festival {
     this.small.forEach((n, i) => n.update({ t: t + i * 1.7, glow: s.lights, flash: 0.6 * s.lights, cool: 1 }));
     this.embers.update(t, s.lights);
     // the crowd: heads up toward the grand nest; turning away once it's grey (positions are plinth-local)
-    const look = this.nest.centreWorld().add(V(0, 0.35, 0));
+    const look = this.posed().centreWorld().add(V(0, 0.35, 0));
     this.crowd.update(t, (i): BirdPose => {
       const { p, yaw, seed } = this.spots[i];
       const turn = s.away * (h1(seed * 3.3) > 0.5 ? 1 : -1) * CROWD_TURN * (0.7 + 0.6 * h1(seed));
