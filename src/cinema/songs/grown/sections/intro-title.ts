@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import type { GlyphAtlas } from './intro-atlas.ts';
-import { extrudeText, type TTF } from './intro-ttf.ts';
+import { extrudeText, type LendFace, type TTF } from './intro-ttf.ts';
 import { typeMaterial } from './intro-type.ts';
 
 /**
@@ -16,6 +16,11 @@ export interface TitleLine {
   size: number;
   y: number;
   spacing?: number;
+  /** Japanese or Chinese (intro.ts `titleLayout`): the face that draws the characters the Latin font hasn't got, see intro-ttf.ts */
+  lend?: LendFace;
+  lendCap?: number;
+  lendSpacing?: number;
+  lendTrail?: number;
 }
 
 export class Title {
@@ -33,7 +38,7 @@ export class Title {
     let minX = 1e9;
     let maxX = -1e9;
     for (const ln of lines) {
-      const r = extrudeText(font, ln.text, { size: ln.size, depth: ln.size * 0.22, bevel: ln.size * 0.012, bevelSegments: 2, curveSegments: 6, letterSpacing: ln.spacing ?? 0 });
+      const r = extrudeText(font, ln.text, { size: ln.size, depth: ln.size * 0.22, bevel: ln.size * 0.012, bevelSegments: 2, curveSegments: 6, letterSpacing: ln.spacing ?? 0, lend: ln.lend, lendCap: ln.lendCap, lendSpacing: ln.lendSpacing, lendTrail: ln.lendTrail });
       const x0 = -r.width / 2;
       minX = Math.min(minX, x0);
       maxX = Math.max(maxX, x0 + r.width);
