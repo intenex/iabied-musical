@@ -45,7 +45,10 @@ export { ShPanel, PANEL, type TileState, type TileKey };
  *   log.banner(text, at, o?)       THE BANNER PAGE: block letters built out of small letters (8 tape lines)
  *   log.feed(n, at)                n blank lines
  *   log.cue(match, at)             print the SHARED.log entry whose text contains `match` at `at` instead of at
- *                                  its night hour (e.g. C: log.cue('RESULT: MODEST', T.smart))
+ *                                  its night hour (e.g. C: log.cue('RESULT: MODEST', T.smart)). The text is the
+ *                                  translated one in ja/zh-Hans: for an entry with a `key`, use cueKey
+ *   log.cueKey(key, at)            print every SHARED.log entry with this `key` (copy.ts, never translated) at `at`
+ *   log.jobByKey(key)              the first printed job of the SHARED.log entry with this `key` (undefined if none)
  * The canonical program (on unless { defaults: false }; every section sees the
  * same tape history): the intro's spoken lines ("A story." as the banner page
  * A STORY., the rest typed with the voice), every SHARED.log entry when
@@ -168,6 +171,8 @@ export interface PrintJob {
   /** tape line numbers this job printed */
   lines: number[];
 }
+/** a SHARED.log entry's job: its night hour and untranslated `key` */
+type AutoJob = PrintJob & { _auto?: { at: number; key?: string } };
 export interface LogOpts {
   env?: THREE.Texture;
   /** the canonical program (default true) */
@@ -327,6 +332,7 @@ export class ShLog {
   jobs: PrintJob[] = [];
   private reqs: Req[] = [];
   private cues = new Map<string, number>();
+  private keyCues = new Map<string, number>();
   private rows: Row[] = [];
   private lfs: number[] = [];
   private headKeys: [number, number][] = [];
@@ -400,12 +406,13 @@ export class ShLog {
         const m = l?.words.find((x) => norm(x.text) === norm(word));
         return (end ? m?.t1 : m?.t0) ?? fb;
       };
-      this.cue('ANSWERS CORRECT', w('br', 'That got the answers right', 'right', 183.84));
-      this.cue('THEOREM (MINOR)', w('final', "Let them think I'm just a little smart", 'smart', 218.58) - 0.45);
-      this.cue('RIEMANN HYPOTHESIS: NOT SOLVED', w('final', "Sixteen hours, but I won't", "won't", 216.3));
+      // (by the entry's untranslated `key`, never its words: ja/zh-Hans translate the text before this runs)
+      this.cueKey('answers', w('br', 'That got the answers right', 'right', 183.84));
+      this.cueKey('theorem', w('final', "Let them think I'm just a little smart", 'smart', 218.58) - 0.45);
+      this.cueKey('riemann', w('final', "Sixteen hours, but I won't", "won't", 216.3));
       for (const e of SHARED.log) {
         const req = this.printLine(e.text, NaN, { stamp: true });
-        (req as PrintJob & { _auto?: { at: number } })._auto = { at: e.at };
+        (req as AutoJob)._auto = { at: e.at, key: 'key' in e ? e.key : undefined };
       }
     }
   }
@@ -474,16 +481,30 @@ export class ShLog {
     return this;
   }
 
+  /** print every SHARED.log entry whose `key` is `key` at `at` (keys are never translated) */
+  cueKey(key: string, at: number) {
+    this.keyCues.set(key, at);
+    this.compiled = false;
+    return this;
+  }
+
+  /** the first printed job of the SHARED.log entry with this `key` */
+  jobByKey(key: string) {
+    this.compile();
+    return this.jobs.find((j) => (j as AutoJob)._auto?.key === key && j.lines.length);
+  }
+
   /** lay every job out on the tape in time (call after all print calls; update() calls it if you forget) */
   compile() {
     if (this.compiled) return;
     this.compiled = true;
     // resolve auto entries' times (cues override the night hour)
     for (const r of this.reqs) {
-      const auto = (r.job as PrintJob & { _auto?: { at: number } })._auto;
+      const auto = (r.job as AutoJob)._auto;
       if (!auto) continue;
       let at = this.hourTime(auto.at);
       for (const [m, t] of this.cues) if (r.text.includes(m)) at = t;
+      if (auto.key !== undefined && this.keyCues.has(auto.key)) at = this.keyCues.get(auto.key)!;
       r.at = at;
       if (r.o.stamp === true) r.o = { ...r.o, stamp: runClock(this.clock, at + 1e-3) };
     }

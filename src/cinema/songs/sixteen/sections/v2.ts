@@ -63,6 +63,8 @@ import { caption, tag, readout, gradND } from './v2-hud.ts';
 // ---------------------------------------------------------------- tweakables
 /** cut leads (s before the word the next shot opens on; G cuts 0.3 s AFTER the second "Half", so the open locks hold) */
 const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: -0.3 };
+/** the SHARED.log entry cued onto "them" and followed in E2b: its `key` (MONITOR: NO ESCAPE…; never its text) */
+const MON_KEY = 'monitor';
 /**
  * B → C IN 16:9, THREE FRAMES SOONER (round 8; the critic's defect 6). A ribbon of the script glows out of focus across
  * the guard's brass horn at the frame's top left and ends at 123.88 s; the cut to the poster came at 124.00 (`CUT.C`
@@ -287,13 +289,13 @@ const section: CinemaSection = {
     ctx.group.add(hall.group);
     // the log: the hour-one monitor line is cued onto "them" (it prints as the guard says all's well)
     const log = await ShLog.create(cin, ctx.clock);
-    log.cue('MONITOR: NO ESCAPE THOUGHTS DETECTED', T.them - 0.25);
+    log.cueKey(MON_KEY, T.them - 0.25);
     // feed it up clear of the ribbon so the close-up can read it the moment it's typed
     log.feed(2, T.them + 0.35);
     log.panel.set('monitor', T.tells - 0.05, 'blink');
     log.panel.set('monitor', T.all, 'on');
     log.compile();
-    const monJob = log.jobs.find((j) => j.text.includes('MONITOR: NO ESCAPE'));
+    const monJob = log.jobByKey(MON_KEY);
     const monK = monJob?.lines[0] ?? -1;
     log.group.position.copy(HALL.slots.printer);
     log.group.rotation.y = HALL.slots.printerYaw;

@@ -246,7 +246,7 @@ export interface WorldUpdate {
 
 /**
  * STABLE API (builder E's final chorus imports it too; it may only grow):
- *   ChorusWorld.create(ctx, cfg) · prepare(t) · update(ctx, sub, WorldUpdate) · firstBell() · jobLine(match)
+ *   ChorusWorld.create(ctx, cfg) · prepare(t) · update(ctx, sub, WorldUpdate) · firstBell() · jobLine(match) · jobLineKey(key)
  *   hookLine(text, times, { origin, right?, up?, height, stacked? }) → HookWrite[] (the hook written word by word)
  *   readonly hall (ShHall), log (ShLog), row (BellRow), line (CriticalLine), glyphs / hooks (Trails),
  *   ambient (Trails | null), aisleZ, pens, cfg
@@ -401,6 +401,11 @@ export class ChorusWorld {
     this.log.compile();
     const j = this.log.jobs.find((x) => x.text.includes(match) && x.lines.length);
     return j ? j.lines[0] : -1;
+  }
+
+  /** the first tape line of the SHARED.log entry with this `key` (-1 if none; keys are never translated) */
+  jobLineKey(key: string) {
+    return this.log.jobByKey(key)?.lines[0] ?? -1;
   }
 
   /** the bell nearest the main aisle on the near block's back face (S4's close-up) */
