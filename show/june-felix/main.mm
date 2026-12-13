@@ -58,32 +58,53 @@ void shoot(int argc,const char** argv){
         }
         return;
     }
-    if(argc>4&&string(argv[4])=="study"){
-        if(argc<10)throw std::runtime_error("study ID SECOND ROLE YAW WIDTH");
-        Take take(argv[5]);rehearse(take);
-        float t=atof(argv[6]);
-        Role id=Role(atoi(argv[7]));
-        const auto& a=take.sec(t);
-        auto& p=a.actor[id];
-        if(!p.visible)throw std::runtime_error("Not on stage");
-        Costume(g,id,p).build();
-        float yaw=atof(argv[8])*deg;
-        float width=atof(argv[9]);
-        V mark=a.mark(id);
-        V d=unit(rot(p.bone[HEAD].z,Y,-yaw)*V{1,0,1});
-        lens.target=mark-Y*(width*.116f);
-        lens.eye=lens.target+d*(width*1.58f)+Y*54;
-        lens.width=width;lens.focus=len(a.eyes(id)-lens.eye);
-        lens.aperture=7;
-        auto r=lens.frame();
-        light.center=mark;
-        light.span=width*.94f;
-        float s=id==FELIX?-1:1;
-        light.key=r.dir(V{s*.78f,.84f,.95f});
-        light.rim=r.dir(V{-s,.35f,-.57f});
-        light.exposure=.67f;
-        film.render(g,lens,light,samples);
-        film.write(stdout);return;
+    if(mode=="study"||mode=="details"){
+        std::unique_ptr<Take> current;
+        auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y){
+            if(shot.empty()||shot.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
+               ||actor<0||actor>=4||width<=0||!std::isfinite(t))throw std::runtime_error("Invalid study");
+            if(!current||shot!=current->id){
+                current=std::make_unique<Take>(shot);rehearse(*current);
+            }
+            Role id=Role(actor);
+            const auto& a=current->sec(t);
+            auto& p=a.actor[id];
+            if(!p.visible)throw std::runtime_error("Not on stage");
+            g.reset();
+            Costume(g,id,p).build();
+            float yaw=azimuth*deg;
+            V mark=a.mark(id);
+            V d=unit(rot(p.bone[HEAD].z,Y,-yaw)*V{1,0,1});
+            lens.target=mark-Y*(width*.116f);
+            lens.eye=lens.target+d*(width*1.58f)+Y*54;
+            lens.width=width;lens.focus=len(a.eyes(id)-lens.eye);
+            lens.aperture=7;
+            if(mode=="details"){
+                auto head=p.skull(id);
+                V target=head.at({0,y,75});
+                V dir=unit(head.turn(Y,-yaw).z);
+                lens.target=target;lens.eye=target+dir*720;
+                lens.focus=720;lens.aperture=.82;
+            }
+            auto r=lens.frame();
+            light.center=mark;
+            light.span=std::max(290.f,width*.94f);
+            float sign=id==FELIX?-1:1;
+            light.key=r.dir(V{sign*.78f,.84f,.95f});
+            light.rim=r.dir(V{-sign,.35f,-.57f});
+            light.exposure=.67f;
+            film.render(g,lens,light,samples);
+            film.write(stdout);
+        };
+        if(mode=="study"){
+            if(argc<10)throw std::runtime_error("study ID SECOND ROLE YAW WIDTH");
+            closeup(argv[5],atof(argv[6]),atoi(argv[7]),atof(argv[8]),atof(argv[9]),0);
+        }else{
+            string id;float time,az,width,y;int role;
+            while(std::cin>>id>>time>>role>>az>>width>>y)closeup(id,time,role,az,width,y);
+            if(!std::cin.eof())throw std::runtime_error("Expected ID SECOND ROLE YAW WIDTH HEIGHT");
+        }
+        return;
     }
     Role role=Role(argc>4?atoi(argv[4]):0);
     float yaw=(argc>5?atof(argv[5]):16)*deg;

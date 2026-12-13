@@ -168,7 +168,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     float r=f.rough;
     float3 f0=.027;
     float3 emission=0;
-    float scatter=skin?1:0;
+    float scatter=m==1?f.tz:m==2?.27:m==17?.12:0;
     float vis=f.kind>=32?1:visibility(map,f.pos,N,u);
     if(m==18||m==19){
         float3 ink=pages.sample(pageFilter,float2(uv.z==7?fract(uv.x):uv.x,1-uv.y),uint(uv.z+.5)).rgb;
@@ -184,22 +184,37 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     if(skin){
         float2 st=uv.xy;
         float micro=noise(st*2.f)-.5;
-        albedo*=1+.032*micro+.021*(noise(st*.39)-.5);
-        r+=micro*.04;
+        float detail=ss(1.79,.52,max(fwidth(st.x),fwidth(st.y)));
+        albedo*=1+.038*micro*detail+.029*(noise(st*.39)-.5);
+        r+=micro*.066*detail;
         if(m==17&&uv.z<0){
             albedo*=.68+.64*noise(st*.72)+.16*(noise(st*1.75)-.5);
         }
         if(m==1&&uv.z>.5){
             float x=abs(uv.w),y=uv.y;
-            float mask=fall((y+25)/10)*fall((x-30)/31);
+            float2 tissue=st*.072;
+            float blood=(noise(tissue)-.5)*.72+(noise(tissue*2.9)-.5)*.38;
+            albedo*=1+blood*float3(.079,-.041,-.045);
+            // Fine pores stay in rest coordinates as the brows compress.
+            float2 pt=st*1.72;
+            float2 ridge=float2(noise(pt+float2(.19,0))-noise(pt-float2(.19,0)),
+                                noise(pt+float2(0,.19))-noise(pt-float2(0,.19)));
+            N=normalize(N+.087*detail*(ridge.x*u.right.xyz+ridge.y*u.up.xyz));
+            float mask=fall((y+24)/10.5)*fall((x-31)/31);
             float2 grid=st/3.4,cell=floor(grid);
             float spot=hash(cell+52);
             float2 offset=float2(hash(cell+11),hash(cell+61))*.64+.18;
-            float fl=fall(length(fract(grid)-offset)/(.052+.101*spot))*ss(.51,.94,spot);
+            float fl=fall(length(fract(grid)-offset)/(.051+.121*spot))*ss(.45,.91,spot);
             albedo*=1-float3(.34,.48,.49)*mask*fl;
             float blush=fall((x-43)/16)*fall((y+23)/11);
             albedo*=1+float3(.038,-.05,-.044)*blush;
-            r-=.08*fall(x/14)*fall((y+34)/21);
+            r-=.101*fall(x/14)*fall((y+34)/21);
+            r-=.066*fall((x-37)/18)*fall((y+17)/13);
+            if(uv.z<1.5){
+                float lip=fall((y+62.5)/6)*fall(x/22);
+                r-=.088*lip;
+                albedo*=1+lip*(noise(float2(1.8*st.x,.27*y))-.5)*float3(.108,.096,.081);
+            }
             if(uv.z>1.5&&uv.z<2.5){
                 float stubble=max(ss(-57,-78,y-.39*x)*ss(-27,-61,y),ss(50,72,x)*ss(-18,-38,y));
                 stubble=max(stubble,ss(30,13,x)*fall((y+58-3*sq(x/20))/5));
@@ -461,29 +476,30 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float d=length(st),angle=atan2(st.y,st.x);
         float grain=.58*noise(float2(51*angle,9*d))+.42*noise(float2(19*angle,4*d));
         float rays=.5+.5*sin(103*angle+13*grain+d*5);
-        float3 iris=mix(float3(.069,.025,.012),float3(.261,.104,.043),grain+.136*rays);
+        float3 iris=mix(float3(.036,.011,.007),float3(.213,.069,.023),grain+.145*rays);
         iris*=.55+.56*saturate(-st.y+.13);
         iris*=1+.41*fall((d-.6)/.094);
         iris=mix(iris,float3(.022,.007,.004),ss(.77,1,d));
-        iris=mix(float3(.0048,.0021,.0025),iris,ss(.462,.537,d));
+        iris=mix(float3(.0019,.00091,.0019),iris,ss(.46+.051*moon,.536+.051*moon,d));
         float canthus=ss(.63,1,abs(uv.w));
-        float3 white=mix(float3(.799,.712,.627),float3(.49,.277,.236),canthus);
-        white*=.66+.34*ss(1,.3,abs(uv.w));
+        float3 white=mix(float3(.864,.788,.692),float3(.484,.273,.226),canthus);
+        white*=.726+.274*ss(1,.34,abs(uv.w));
         float3 base=mix(iris,white,ss(.966,1.028,d));
         c=base*(sky+key*.378+rim*.068+laptop*.417)*(.45+.55*uv.z)*(.73+.27*vis);
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
         float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
-        float2 glint=st+.17*(q-aim);
+        float2 glint=st+.23*(q-aim);
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
         c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
-        float2 spot=glint-float2(.345,.318);
-        float2 door=(glint-float2(-.56,.125))*float2(1,.43);
+        float2 spot=glint-float2(.405+.067*dot(L,u.right.xyz),.347+.12*dot(L,u.up.xyz));
+        float2 door=(glint-float2(-.59,.122))*float2(1,.43);
         float strip=ss(.123,.058,max(abs(door.x),abs(door.y)))*ss(.002,.013,abs(door.x));
-        c+=light*(float3(2.28,1.88,1.51)*fall(length(spot)/.119)+
-           float3(.92,.78,.65)*fall(length(spot-float2(.104,-.121))/.044)+
-           float3(.122,.179,.328)*strip+float3(.058,.082,.112)*fall(length(spot)/.37));
-        c+=sky*fall((d-.77)/.39)*saturate(st.y)*.106;
+        c+=light*(float3(3.03,2.49,2.06)*fall(length(spot)/.089)+
+           float3(.82,.73,.65)*fall(length(spot-float2(.095,-.132))/.041)+
+           float3(.068,.111,.175)*strip+float3(.018,.032,.047)*fall(length(spot)/.302));
+        c+=sky*fall((d-.77)/.39)*saturate(st.y)*.075;
+        c+=float3(.021,.012,.011)*saturate(-st.y)*fall((d-.89)/.066)*lamp;
     }
     if(m==5)c=albedo*(.5+.32*direct+.197*vis)*mix(float3(1,.946,.889),float3(.237,.316,.49),moon)+albedo*.17*fromScreen;
     if(m==12){
@@ -585,11 +601,11 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
         float dist=length(D);
         occ+=saturate((dot(N,D)-.16-pixel*.4)/max(dist,.1f)-.08)*ss(58,6,dist);
         if(geo.w>0){
-            float3 w=exp(-sq(dist)*float3(.018,.062,.134))*geom.sample(nearEdge,pos).w;
+            float3 w=exp(-sq(dist)*float3(.036,.099,.198))*geom.sample(nearEdge,pos).w;
             ws+=w;sum+=s.xyz*w;
         }
     }
-    col=mix(col,sum/ws,geo.w*.63);
+    col=mix(col,sum/ws,geo.w*.59);
     col*=exp(-occ*(.071*float3(.93,1,1.08)));
     a.xyz=col;
     crystal(src,u,st,a);
