@@ -243,7 +243,8 @@ function shotAt(T: V2Times, ft: number): { s: ShotId; a: number; b: number } {
 
 function report(k: ProbeKey, i: number): ReportWords {
   const p = SHARED.probes[k];
-  const m = p.cause.match(/^((?:PROBABLE )?CAUSE:)\s*(.*)$/);
+  // (a translated cause carries its own label before a full-width colon, 推定原因：…: the second branch; English never has one)
+  const m = p.cause.match(/^((?:PROBABLE )?CAUSE:|[^:：]{1,12}?：)\s*(.*)$/);
   return {
     head: V2.report.head,
     no: V2.report.no(i),
