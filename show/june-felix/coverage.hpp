@@ -179,6 +179,18 @@ struct Coverage {
             V back=unit(V{.793f,.076f,.69f});
             return setup(point,back,1430,tall?722:1346,8.3f,a.mark(JUNE)+back*76);
         }
+        if(take.id=="05"&&fabsf(sh.start-39.27f)<.02f){
+            float move=ss(40.085f,41.519f,a.time);
+            V point=V{1611,1346,-1294}+V{-215,4,32}*move;
+            V back=unit(V{-.084f-.35f*move,.073f,1});
+            return setup(point,back,1318,tall?754-193*move:1278-228*move,6.3f,a.mark(FELIX)+back*96);
+        }
+        if(take.id=="05"&&(sh.start==0||fabsf(sh.start-22.936f)<.008f)){
+            float r=ss(sh.start,sh.end,a.time);
+            V point=V{1413,1362,-1287}+V{-21,11,8}*r;
+            V back=unit(V{-.513f-.142f*r,.113f,.858f});
+            return setup(point,back,1187,tall?515-28*r:1041-62*r,6.4f,a.mark(FELIX)+back*87);
+        }
         if(sh.kind<=TWO||sh.lead<0)return master(a);
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
             // Let us see the offer and Felix's hands before he looks up.
@@ -215,6 +227,9 @@ struct Coverage {
         }
         if(book=="03"&&r==FELIX&&sh.start>23&&sh.start<24){
             direction=unit(V{-.28f,0,1});w=1575;D=1860;down=-96;lead=.035f;
+        }
+        if(take.id=="05"&&sh.start>55&&r==JUNE){
+            direction=unit(V{.991f,0,-.098f});D=921;w=1092;lead=.088f;height=207;down=-52;
         }
         if(take.id=="10"&&sh.start<33){
             if(r==OKAFOR){

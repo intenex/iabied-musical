@@ -152,7 +152,7 @@ struct Interior : Craft {
         herbJar({2154,1863,-2004},78,173,white);
     }
     void freezer(float angle){
-        Scope hinge(g,Frame{{2265,0,-1689}}.turn(Y,1.81f*angle));
+        Scope hinge(g,freezerHinge(angle));
         box({-315,1582,70},{656,544,76},30,putty,3);
         pinned({-222,1607,111},167,242,CALENDAR,-.097f);
         pinned({-457,1558,111},140,189,POSTCARD,.14f);

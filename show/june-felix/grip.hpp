@@ -175,7 +175,6 @@ inline void placeHands(Action& a,const string& book){
     }
     if(book=="05"&&a.prop[CARTON].visible){
         Grip(f,a.prop[CARTON].model,1,V{69,46,76}).rim(50,-1);
-        Grip(f,a.prop[SPOON].model,0,V{6,54,-114}).spoon();
     }
     if(book=="09"&&a.prop[SPOON].visible){
         auto& spoon=a.prop[SPOON].model;

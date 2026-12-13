@@ -187,13 +187,34 @@ struct Props : Craft {
             g.oval({23*sinf(a),dice.range(68,81),21*cosf(a)},{22,21,22},Paint(0xffe6b3,MATTE),16,10);
         }
     }
-    void spoon(){
-        g.curve({Q{0,25,-89,5},Q{0,25,-75,7.4},Q{0,25,-33,5.8},Q{0,24,6,4},Q{0,19,38,4}},nickel,26,14,Y,.27);
-        g.patch(28,12,[&](float u,float v){
-            float a=u*tau;
-            V p={18*sinf(a)*v,11+11*v*v,50+31*cosf(a)*v};
-            return Vertex(p,nickel,Q{u,v,0,0});
-        },true);
+    void spoon(float scoop){
+        auto silver=Paint(0xa2a6b1,STEEL,.217);
+        g.curve({Q{0,25,-89,5},Q{0,25,-75,7.4},Q{0,25,-33,5.8},Q{0,24,6,4},Q{0,20,23,5.41}},silver,40,18,Y,.27);
+        g.oval({0,25,-88},{5.32f,1.52f,6.32f},silver,16,10);
+        g.curve({Q{0,26.4f,-86,1.12},Q{0,26.8f,-76,1.49},Q{0,26.28f,-40,.43}},nickel,24,8,Y,.34);
+        g.patch(56,30,[&](float u,float v){
+            float a=u*tau,side=cosf(v*pi),r=sinf(v*pi);
+            V p={18*sinf(a)*r,11+11*r*r+.69f*side,50+31*cosf(a)*r};
+            return Vertex(p,silver,Q{u,v,0,0},v==0?Y:v==1?-Y:V{});
+        },true,-1);
+        // The portion recedes into the bowl, leaving a fine smear.
+        if(scoop>0){
+            auto vanilla=Paint(0xffecc7,MATTE,.45);
+            g.patch(40,22,[&](float u,float v){
+                float a=tau*u,b=(v-.5f)*pi;
+                float x=sinf(a)*cosf(b),y=sinf(b),z=cosf(a)*cosf(b);
+                float h=bell((x+.38f)/.34f,(z+.19f)/.36f);
+                float n=.44f*sinf(11*y+13*x)*cosf(17*z)+.36f*cosf(21*y+19*z);
+                float r=sqrtf(scoop);
+                // Offset the lower hemisphere from the actual spoon
+                // profile. The ice recedes toward the lip of the bowl.
+                float bx=12.84f*x*r,bz=74-13*r+17.21f*z*r;
+                float base=11.36f+11*(sq(bx/18)+sq((bz-50)/31));
+                float height=base+r*(.34f+sat(y+.096f)*(15.72f+2.9f*h+n));
+                V point={bx,height,bz};
+                return Vertex(point,vanilla.tint(.974f+.041f*n),Q{u,v,0,0});
+            },true);
+        }
     }
     void kettle(float open){
         // Spun enamel, with a crimped steel foot, a rolled rim and a
@@ -283,7 +304,7 @@ struct Props : Craft {
                 case PHONE:phone(a);break;
                 case SANDWICH:sandwich();break;
                 case CARTON:carton();break;
-                case SPOON:spoon();break;
+                case SPOON:spoon(a.scoop);break;
                 case KETTLE:kettle(a.lid());stream(a);break;
                 case MUG:mug(coral);break;
                 case MUG2:mug(teal,a.teaLevel(),a.pouring);break;

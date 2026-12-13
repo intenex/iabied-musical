@@ -33,6 +33,9 @@ struct Pose {
         return b;
     }
 };
+inline Frame freezerHinge(float u){
+    return Frame{{2265,0,-1689}}.turn(Y,.965f*u);
+}
 struct Object {bool visible=false;Frame model;};
 struct Shot {
     ShotKind kind;
@@ -44,7 +47,7 @@ struct Action {
     float time,clock,lamp,blackout,door,window,freezer,ice,screen,phone,kettle;
     Shot shot;
     V slosh{};
-    float pouring=-1;
+    float pouring=-1,scoop=0;
     float lid()const{return pouring<0?0:ss(1.97f,1.632f,pouring);}
     float teaLevel()const{return pouring<0?76:52+24*ss(-.258f,1.471f,pouring);}
     V chair[2];
