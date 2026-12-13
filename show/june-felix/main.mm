@@ -8,7 +8,7 @@ using Clock=std::chrono::steady_clock;
 
 void shoot(int argc,const char** argv){
     int w=argc>1?atoi(argv[1]):960, h=argc>2?atoi(argv[2]):540,samples=argc>3?atoi(argv[3]):1;
-    if(w<16||w>8192||h<16||h>8192||samples<1||samples>32)throw std::runtime_error("Bad raster size or sample count");
+    if(w<16||w>8192||h<16||h>8192||samples<1||samples>64)throw std::runtime_error("Bad raster size or sample count");
     Renderer film(w,h,2048);
     Lens lens;
     Light light;

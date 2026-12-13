@@ -390,14 +390,21 @@ struct Head {
         vert.c.w=1-.78f*sat(local);
         return vert;
     }
+    static constexpr int sections=328,commissureSpans=186;
+    static float meridian(float u){
+        float a=u*2-1;
+        return a*(1.206f+(pi-1.206f)*sq(sq(a)));
+    }
+    static float lipAngle(int i){
+        return meridian(float(i+(sections-commissureSpans)/2)/sections);
+    }
     void shell(Mesh& g)const{
         // Loops are cut at the canthi and the lip seal. Bias the sampling toward
         // creases at the corners, away from the back of the skull.
-        constexpr int n=328;
+        constexpr int n=sections;
         auto band=[&](float lo,float hi,int count,bool upperEye,bool upperLip){
             return g.patch(n,count,[&](float u,float t){
-                float a=u*2-1;
-                float theta=a*(1.206f+(pi-1.206f)*sq(sq(a)));
+                float theta=meridian(u);
                 float b=mix(t,.5f-.5f*cosf(t*pi),.61f);
                 return skin(theta,mix(lo,hi,b),upperEye,upperLip);
             },true);
@@ -523,11 +530,10 @@ struct Head {
         // Repeat the actual lip boundary, including the animated pout.
         // At a grazing angle a separate oval leaves a strip of daylight
         // behind the lip. Both rolls end on the same dark back wall.
-        constexpr int spans=186;
+        constexpr int spans=commissureSpans;
         std::array<V,spans+1> seam[2];
         for(int i=0;i<=spans;i++){
-            float a=2*((i+164-spans/2)/328.f)-1;
-            float angle=a*(1.206f+(pi-1.206f)*sq(sq(a)));
+            float angle=lipAngle(i);
             for(int s:{0,1}){
                 V p=skin(angle,mouthY,false,s!=0).p.xyz;
                 // The aperture ends at the commissures. Sink excess
