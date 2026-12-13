@@ -30,7 +30,11 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** share of windows lit in the final: one in ten fewer than ch1/ch2 (B lights 0.6 there; the book: ten percent dead) */
 export const LIT = 0.54;
 /** after the tap the lights go out over this window (s from the line's end; reaches QUIET_LIT) */
-export const QUIET = { from: 0.15, to: 2.9, lit: 0.0 };
+/** (sweep 10 round 9: the lights went all the way out, so the pill's count "You and 7,214,000,000 others chose this" sat
+ *  over the darkest, flattest frame in the film; now a low level of windows stays lit under it, the last to go dark in the
+ *  crowd's fixed order. `?mnquiet=0` = all out, as before) */
+const QUIET_OLD = typeof location !== 'undefined' && location.search.includes('mnquiet=0');
+export const QUIET = { from: 0.15, to: 2.9, lit: QUIET_OLD ? 0.0 : 0.08 };
 /** the tap: a lead before "tools" (s), the ripple's speed (m/s; huge = at once), per-window jitter (s) */
 export const TAP = { lead: -0.03, speed: 30000, jitter: 0.08 };
 /** F2 ("I'm here for you, I'm here for you"): a slow drift along the rooftops, long lens; a → b over the shot */

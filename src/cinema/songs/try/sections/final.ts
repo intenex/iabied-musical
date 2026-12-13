@@ -6,7 +6,7 @@ import { seg, smooth, lerp, noise1, hit, easeInOutCubic } from '../../../kit/ani
 import { curve, minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes } from '../../../heroes/ft-chorus.ts';
 import { PAGE, type Stamp } from '../../../heroes/ft-page.ts';
-import { CHORUS, chorusLyricW } from '../look.ts';
+import { CHORUS, chorusLyricW, SHADOW_MAP, setShadowMap } from '../look.ts';
 import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
 import { posterTimes, type PosterTimes } from './e-time.ts';
 import { Poster } from './final-poster.ts';
@@ -251,6 +251,7 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const P = cin.portrait ? 'p' : 'l';
     const G = cin.grade;
+    setShadowMap(cin, SHADOW_MAP.final);
     const c = chorusState(T, t, { leftBase: 0 });
 
     // ---------------------------------------------------------------- P: the poster

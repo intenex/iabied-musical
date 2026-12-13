@@ -47,7 +47,7 @@ export const SHARED = {
   /** the buffer overflow (src: book Ch. 10, COMPUTER SECURITY; 2^64 is the brief's checked arithmetic) */
   overflow: { slots: 256, typed: 280, hijack: 8, odds: '18,446,744,073,709,551,616' },
   /** the book's example rules for an AI (paraphrased; src: book Ch. 10) */
-  rules: ["DON'T GET SMARTER YET", "DON'T THINK FASTER YET", 'WAIT FOR HUMAN APPROVAL', 'NOTHING WEIRD'],
+  rules: ['DON’T GET SMARTER YET', 'DON’T THINK FASTER YET', 'WAIT FOR HUMAN APPROVAL', 'NOTHING WEIRD'],
   /** the shouted break, one word per beat (src: book Ch. 10, the last line, in capitals) */
   poster: ['NOBODY', 'SHOULD', 'BE', 'ALLOWED', 'TO', 'TRY'],
   /** the end card */
@@ -68,7 +68,7 @@ export const SHARED = {
  * header; PROJECT and WITNESSED BY come from SHARED.header.
  */
 export const FT_PAGE = {
-  print: { date: 'DATE', page: 'PAGE', brand: "ENGINEER'S COMPUTATION PAD · 5 MM SQUARES" },
+  print: { date: 'DATE', page: 'PAGE', brand: 'ENGINEER’S COMPUTATION PAD · 5 MM SQUARES' },
   /** inked after DATE (no real dates: storyboard › Don'ts) */
   date: 'DAY ONE',
   /** inked after PAGE */
@@ -129,7 +129,7 @@ export const V1 = {
   loop: { break: 'BREAK', fix: 'FIX', try: 'TRY', book: 'LESSONS' },
   /** "But what if…": the loop on the right of the line: it breaks, and nobody writes it down */
   after: {
-    slip: 'WITH THIS ONE, "NO ONE LEFT" MEANS EVERYONE.',
+    slip: 'WITH THIS ONE, “NO ONE LEFT” MEANS EVERYONE.',
     /** the blank book's label on the right */
     book: 'LESSONS',
   },
@@ -154,7 +154,7 @@ export const PRE = {
     result: 'RESULT',
   },
   /** the typed slip on the blank right side */
-  slip: "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",
+  slip: 'TESTS CAN’T SETTLE HOW IT ACTS ONCE IT’S STRONG ENOUGH TO WIN.',
 };
 
 // ============================================================== B · CH1 + CH2 (builder B)

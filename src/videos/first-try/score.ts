@@ -68,6 +68,9 @@ const chorus = (id: string, t: number[], tags: number[] = [], firstTry = { beats
 
 const lines: LyricLine[] = [
   At('intro', 0.64, 'One! Two! One, two, three, four!', 8, gang),
+  // the gang counts in again after the scat (not in the take's stamps: heard on the stem in sweep 10 round 9;
+  // word starts pinned in anchors.json, "four!" held to 10.52)
+  At('intro', 6.92, 'One! Two! One, two, three, four!', 10, gang),
 
   At('v1', 10.69, "Every bridge that's ever standing, some bridge fell before", 8),
   At('v1', 14.04, "Every plane that's ever flying, some wings hit the floor", 8),

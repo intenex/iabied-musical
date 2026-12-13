@@ -34,6 +34,9 @@ ballad, acoustic, electronic, rap, country, orchestral
 [Drum count-in, gang shout]
 One! Two! One, two, three, four!
 
+[Scat, then the gang counts in again]
+One! Two! One, two, three, four!
+
 [Verse 1: Lead Vocal, THE NARRATOR]
 Every bridge that's ever standing, some bridge fell before
 Every plane that's ever flying, some wings hit the floor

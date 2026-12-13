@@ -15,6 +15,7 @@ import { logTag, footND } from './ch1-hud.ts';
 import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
 import { gradND } from './v2-hud.ts';
 import { lineWidth } from './lyric-width.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * CH1 · ≈81.8 → 108.2 (v2's bar) · THE HOOK, hour ≈ 0.5 (builder C). Sable
@@ -299,6 +300,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { W, T } = st;
     const cin = ctx.cin;
