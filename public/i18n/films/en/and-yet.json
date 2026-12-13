@@ -1864,7 +1864,7 @@
    "lyric": true
   },
   {
-   "s": "guess what you’ll see",
+   "s": "guess what you'll see",
    "copy": "V2.tiles.predict.sub[0]",
    "drawn": true,
    "via": "canvas",
@@ -2321,7 +2321,7 @@
    "lyric": true
   },
   {
-   "s": "LOWBALL: {n} CHIP STEPS PER SPIKE",
+   "s": "TO BE SAFE: {n} CHIP STEPS PER FIRING",
    "copy": "BRIDGE.speed.eq2note",
    "drawn": true,
    "via": "3d",

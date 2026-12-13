@@ -140,6 +140,15 @@ const OTS_SIDE = 0.06;
 const OTS_Y = 0.1;
 /** shot E: the POV on the masks lasts until this long before "apes"; the lens swings in over LENS_IN */
 const POV_END_LEAD = 0.06;
+/**
+ * round 9, second run (critic9 defect 3): shot E1, the over-the-shoulder (46.34 to the lens's cut before "apes"): "Then they
+ * look at my apes: / no armor..." lay across the legs of the see-through gold ape it is about. A block beside it would jump
+ * at the cut, so a soft graduated shade lies under the row for this shot only, as the truck line and the redwood taunts
+ * have: none at `from`, `k` black by `to` (fractions of the frame's height; `P` = 9:16), held to the foot.
+ * `?apeshade=0` shows the before.
+ */
+const APE_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('apeshade') !== '0';
+const APE_SHADE = { from: 0.6, to: 0.84, k: 0.62, fromP: 0.66, toP: 0.84, kP: 0.62 };
 const LENS_IN = 0.35;
 /** the lens: radius in metres (the ape piece is ~0.23 m tall) and its distance in front of the ape toward the camera */
 const LENS_SIZE = 0.15;
@@ -176,6 +185,15 @@ const CROWN = 0.021;
 const H_LIGHT = { key: [0.55, 0.85, 0.35] as const, rim: [0.7, 0.45, -0.35] as const };
 /** the rig's key and rim directions as they were before shot H turned them (other shots and the pre-chorus keep them) */
 let heldKey: { key: THREE.Vector3; rim: THREE.Vector3 } | null = null;
+/**
+ * round 9 (the purity audit, out/review/mv10/critic9/purity.md): the cards' rig (CARDS_LIGHT) is one module-wide set of
+ * uniforms. v1 and the pre-chorus set only its time and flare, so their cards were lit by whatever the last frame drawn
+ * before had left there (the intro's hand key in a straight run; the module's default rig in a chunk that starts here),
+ * and H's turned key was held in a module variable (`heldKey`). With this on, v1 and the pre-chorus put the whole rig
+ * back to its default (`CARDS_LIGHT.reset()`) at the top of every update and shot H sets its key and rim from there:
+ * every frame is a pure function of film time, the look a fresh chunk always had. `?cardpure=0` shows the before.
+ */
+export const CARD_PURE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cardpure') !== '0';
 /** put back the card rig's key and rim directions that shot H turned (v1's other shots, and pre.ts at its start) */
 export function releaseHandKey() {
   if (!heldKey) return;
@@ -562,8 +580,16 @@ const section: CinemaSection = {
     // the shot (and everything that switches with it) from the output frame's time: no double-exposed cut frames
     const s = shotAt(sub.frameT);
     attachGodTable(W.gt, ctx);
+    if (CARD_PURE_ON) CARDS_LIGHT.reset();
     CARDS_LIGHT.set({ time: t, flare: 0 });
-    if (s !== 'H') releaseHandKey();
+    if (CARD_PURE_ON) {
+      if (s === 'H') {
+        const o = out('ape');
+        const sd = sideOf('ape');
+        const dir = (k: readonly [number, number, number]) => o.clone().multiplyScalar(-k[0]).add(V(0, k[1], 0)).addScaledVector(sd, k[2]);
+        CARDS_LIGHT.set({ keyDir: dir(H_LIGHT.key), rimDir: dir([-H_LIGHT.rim[0], H_LIGHT.rim[1], H_LIGHT.rim[2]]) });
+      }
+    } else if (s !== 'H') releaseHandKey();
     else {
       // the hand's key from the camera's side (H_LIGHT); the rig's own directions are held and put back after H
       const u = CARDS_LIGHT.uniforms;
@@ -698,6 +724,19 @@ const section: CinemaSection = {
         c.fillRect(0, cin.H * sh.from, cin.W, cin.H * (1 - sh.from));
         c.restore();
       }
+    }
+    // shot E1 (the over-the-shoulder on the gold ape): the soft shade under the row (APE_SHADE; cuts in and out with the shot)
+    if (APE_SHADE_ON && s === 'E' && t < T.apes - POV_END_LEAD) {
+      const sh = APE_SHADE;
+      const from = P ? sh.fromP : sh.from;
+      const c = cin.hud;
+      const g = c.createLinearGradient(0, cin.H * from, 0, cin.H * (P ? sh.toP : sh.to));
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, `rgba(0,0,0,${P ? sh.kP : sh.k})`);
+      c.save();
+      c.fillStyle = g;
+      c.fillRect(0, cin.H * from, cin.W, cin.H * (1 - from));
+      c.restore();
     }
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
     // shot C: the truck label and the honest correction (held into shot D)

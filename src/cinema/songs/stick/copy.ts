@@ -126,7 +126,7 @@ export const V2B = {
   /** "…a mind…": the tear the blueprint came out of glows (the one who knows the rules) */
   mind: { label: 'A MIND THAT KNOWS MORE RULES', value: 'it sent the blueprint' },
   /** "Chess, you lose": the chess-engine point (src: brief › Facts › chess engine; a callback to No. 01) */
-  chessReadout: { label: 'MOVES: UNKNOWN · RESULT: KNOWN', value: "you can't say how it will win, only that it will" },
+  chessReadout: { label: 'MOVES: UNKNOWN · RESULT: KNOWN', value: 'you can’t say how it will win, only that it will' },
   /** "…you understand the cage": the mate's rule-lines */
   cage: 'THE CAGE = THE RULES',
   /** "Hide the pieces" */
@@ -205,7 +205,7 @@ export const BR2 = {
   post: {
     name: 'AN AI CHATBOT',
     badge: 'BOT',
-    text: "I'd like money to rent my own computer.",
+    text: 'I’d like money to rent my own computer.',
     /** LIVE: the follower line on the post (redrawn as the fans arrive; src: book Ch. 6, "250,000 admiring followers") */
     followers: (n: string) => `${n} FOLLOWERS`,
   },
@@ -225,7 +225,7 @@ export const BR2 = {
     biology: { name: 'BIOLOGY', note: 'we mostly poke and see' },
     brain: { name: 'THE BRAIN', note: 'we barely know the rules' },
     /** "the more it hits where we can't see" (src: book Ch. 6, brain-hacking: "Maybe, maybe not. We don't know.") */
-    caption: "maybe, maybe not (we don't know these rules)",
+    caption: 'maybe, maybe not (we don’t know these rules)',
   },
 };
 

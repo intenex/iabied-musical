@@ -17,6 +17,14 @@ import * as COPY from '../copy.ts';
  */
 
 /** world sizes (multipliers on the cards hero's card units and the pieces' units) */
+/**
+ * round 9 (critic9's lift: the last chorus's hands, 156.7-163): the two human hands (chorus 3 only, the only 'human' hands
+ * in the film) take the real hand's detailed skin (heroes/hand-real.ts SkinLook) at a light touch: nails with a soft gloss
+ * and a short pale edge, a little flush at the knuckles and tips, soft knuckle folds and creases, faint veins. These are
+ * hands one glances at while reading: nothing deep, old or waxy. `?handskin=0` shows the plain skin as before.
+ */
+const HAND_SKIN_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('handskin') !== '0';
+const HUMAN_SKIN = { relief: 0.6, micro: 0.5, wrinkles: 0.4, creases: 0.55, tendons: 0.25, flush: 0.55, nailGloss: 0.55, nailEdge: 0.35, lunula: 0.45 };
 export const SCALE = {
   /** a card is 0.6 x 1.0 card units: 0.32 makes it 19 x 32 cm on the table */
   card: 0.32,
@@ -131,7 +139,7 @@ export class ChorusRig {
       this.lp = new LightPlayer(ctx.cin.lensUniforms);
       g.add(this.lp.group);
       for (let i = 0; i < 2; i++) {
-        const h = new Hand('human', { mirror: i === 1 });
+        const h = new Hand('human', { mirror: i === 1, skin: HAND_SKIN_ON ? HUMAN_SKIN : undefined });
         h.group.scale.setScalar(SCALE.hand);
         g.add(h.group);
         this.humans.push(h);
@@ -191,14 +199,16 @@ export class ChorusRig {
    * sees from the inside is flipped up into A's standing place card, turned to the camera.
    * Pure function of the camera pose (it eases up as the camera crosses the plate's line).
    */
-  finish(ctx: SectionCtx) {
+  finish(ctx: SectionCtx, o: { hide?: SeatId[] } = {}) {
     const p = this.lastTable;
     if (!p) return;
+    const hide = o.hide ?? [];
     const cam = ctx.cin.camera.position.clone();
     const stand: Partial<Record<SeatId, number>> = { ...(p.plateStand ?? {}) };
     const face: Partial<Record<SeatId, THREE.Vector3Like>> = { ...(p.plateFace ?? {}) };
     let any = false;
     for (const id of SEATS) {
+      if (hide.includes(id)) continue;
       if (id === 'new' && (p.newChair ?? 0) < 0.98) continue;
       const pp = seatPos(id, id === 'new' ? 2.95 : 2.98);
       const inward = -cam.clone().sub(pp).dot(seatDir(id));
@@ -214,6 +224,15 @@ export class ChorusRig {
       any = true;
     }
     if (any) this.gt.update({ ...p, plateStand: stand, plateFace: face });
+    // a seat whose plate this shot leaves out (neither the flat plate nor its standing card; the table's next update
+    // shows it again, so this holds for this frame only)
+    if (hide.length) {
+      const plates = (this.gt as unknown as { plates: Map<SeatId, { text: THREE.Object3D; mesh: THREE.Object3D }> }).plates;
+      for (const id of hide) {
+        const pl = plates.get(id);
+        if (pl) pl.mesh.visible = pl.text.visible = false;
+      }
+    }
   }
 
   piece(k: PieceKind, pos: THREE.Vector3Like, yaw: number, params: PieceParams, scale = SCALE.piece) {

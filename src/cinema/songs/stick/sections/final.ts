@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit } from '../../../kit/anim.ts';
 import { paperLabel } from './final-label.ts';
 import { caption } from './intro-hud.ts';
-import { VOICES, layFilmLook, r3On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r8On, LENS, lensPlanes } from '../look.ts';
 import { FINAL } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { finalTimes } from './final-time.ts';
@@ -500,6 +500,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const t = sub.t;
     const cin = ctx.cin;
     const P = cin.portrait;
