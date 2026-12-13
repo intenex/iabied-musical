@@ -184,6 +184,21 @@
   },
   {
    "section": "v2",
+   "text": "Trained us all for babies, so we",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 66.47,
+   "why": "round 9 (first pass): C4 ends 66.47, the /f/ of \"Found\" from 66.48; a re-run would end it at the next line - 0.01 (66.51)"
+  },
+  {
+   "section": "v2",
    "text": "Found a way to have the fun and skip the babies, see?",
    "words": [
     null,
