@@ -151,27 +151,61 @@ struct Props : Craft {
         card({},68,147,a.clock>=4?LATE:a.clock>=3.62f?CHAT:FEED,.003f+1.38f*a.phone);
         box({0,69.75f,.24f},{15,3.2f,.46f},.22f,carbon,3);
     }
-    void sandwich(){
-        auto slice=[&](float y){
-            box({0,y,0},{121,16,110},6.7,Paint(0xac5720,BREAD),3);
-            box({0,y+1,0},{116,15,105},6.3,Paint(0xf7c785,BREAD),3);
-            box({0,y+6,0},{111,5,99},2.3,Paint(0xffdd9e,BREAD),2);
+    void sandwich(const Action& a){
+        // The crust, holes in the crumb, tomato and folded leaves keep the
+        // same bite cutouts. Compress the corner before the teeth meet.
+        auto border=[&](float u,float y,float x,float z,float radius,float wave){
+            float angle=tau*u;
+            float c=cosf(angle),s=sinf(angle);
+            float d=1/powf(powf(fabsf(c)*58/x,9)+powf(fabsf(s)*58/z,9),1.f/9.f)*58;
+            float old=bell((c+.747f)/.248f,(s-.664f)/.248f);
+            float recent=bell((c+.705f)/.324f,(s+.709f)/.324f);
+            float notch=old*24.3f+recent*25.1f*a.bitten;
+            float rim=1.45f*sinf(angle*5+.027f*y)+.63f*cosf(angle*12+.08f*y)+wave;
+            float tooth=.77f*sinf(48*angle)+.43f*sinf(27*angle+2.83f)+.18f*sin(17*angle);
+            float l=(d+rim-notch*(1+tooth*.064f))*radius;
+            float press=bell((l*c+52)/33,(l*s+48)/31);
+            V p={c*l,y,s*l};
+            p.y=22+(y-22)*(1-a.squeeze*press*.66f);
+            p.y+=radius*(.74f*sinf(angle*3+1.8f)+.56f*cosf(angle*5.1f));
+            return four(p,ss(2.2f,14,notch));
         };
-        slice(8);
-        {
-            Scope s(g,Frame{{0,18,0}}.turn(Y,.15f));
-            box({},{111,4,104},1.6,Paint(0xffb12f,GLAZE,.35));
-            box({-2,5,0},{106,6,109},2.9,Paint(0xcd7157));
-        }
-        for(int i=0;i<4;i++){
-            Scope leaf(g,Frame{{0,26,0}}.turn(Y,pi*.5f*i));
-            g.patch(24,8,[&](float u,float t){
-                float x=(u-.5f)*116;
-                float y=t*(3*sinf(x*.36f+i)+2*sinf(x*.61f-t*6));
-                return Vertex(V{x,y,t*(57+4*sinf(x*.19f+i))},Paint(0x7caa36,LEAF),Q{u,t,0,0});
-            },false,-1);
-        }
-        Scope top(g,Frame{{1,0,1}}.turn(Y,-.035));slice(36);
+        auto bread=[&](float y,int seed){
+            static constexpr P rim[]={{0,-7.9f},{.23f,-7.9f},{.57f,-7.8f},{.83f,-7.55f},{.92f,-7.3f},
+             {.945f,-7.12f},{.96f,-7},{.985f,-6.3f},{1,-3.91f},{1,4.36f},
+             {.991f,5.92f},{.963f,6.79f},{.946f,6.93f},{.93f,7.27f},{.841f,7.51f},
+             {.77f,7.69f},{.62f,7.89f},{.4f,8.15f},{.19f,8.06f},{0,8.31f}};
+            g.patch(148,19,[&](float u,float v){
+                auto p=rim[int(roundf(v*19))];
+                auto q=border(u,y+p.y,61,55,p.x,0);
+                float crust=ss(.942f,.961f,p.x)*(1-q.w);
+                auto dough=mix(rgb(0xffe8ad),rgb(0xb75e25),crust);
+                return Vertex(q.xyz,Paint(dough,BREAD),Q{q.x,q.z,q.y+seed*47,crust});
+            },true,-1);
+        };
+        bread(8,0);
+        // Cut the fillings back from the bitten edge and vary their rim.
+        auto filling=[&](float y,float x,float z,float b,float wriggle,unsigned color){
+            g.patch(132,7,[&](float u,float v){
+                float roll=ss(.16f,.44f,v)*ss(.84f,.58f,v);
+                float thickness=ss(.31f,.69f,v)-.5f;
+                float edge=1-sq(2*v-1);
+                float radial=ss(-.17f,.22f,v)*ss(1.17f,.78f,v);
+                float displacement=wriggle*(3*sinf(37*u)+1.52f*sinf(81*u+4.115f));
+                float height=y+b*thickness+edge*displacement*.77f;
+                Q q=border(u,height,x,z,radial*(.947f+.053f*roll),displacement);
+                return Vertex(q.xyz,Paint(color,GLAZE,.46f).tint(.78f+.22f*edge),four(q.xyz));
+            },true,-1);
+        };
+        filling(17.9f,60,56,5.38f,.32f,0xf8b12d);
+        filling(22,57,54,6.51f,.47f,0xbd5035);
+        g.patch(184,11,[&](float u,float t){
+            float k=1.8f*sinf(tau*24*u+3.21f*t)+sinf(tau*37*u-t*4);
+            float h=26+t*t*(3*sinf(tau*11*u)+1.36f*k);
+            auto q=border(u,h,64,59,t,4*sinf(13*u*tau)+k);
+            return Vertex(q.xyz,Paint(0x82a434,LEAF).tint(.87f+.14f*k),Q{u,t,0,0});
+        },true);
+        bread(36,1);
     }
     void carton(){
         spin({},{{0,0},{46,0},{48,2},{52,108},{51,110},{49,107},{47,68},{0,68}},Paint(0xffdb98,PAPER),40);
@@ -303,7 +337,7 @@ struct Props : Craft {
                 case BOX:crate();break;
                 case TUMBLER:break; // resolved analytically in water.metal
                 case PHONE:phone(a);break;
-                case SANDWICH:sandwich();break;
+                case SANDWICH:sandwich(a);break;
                 case CARTON:carton();break;
                 case SPOON:spoon(a.scoop);break;
                 case KETTLE:kettle(a.lid());stream(a);break;

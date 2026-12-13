@@ -7,6 +7,7 @@
 #include "quiz.hpp"
 #include "letter.hpp"
 #include "settle.hpp"
+#include "supper.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -108,6 +109,7 @@ inline void beat(Action& a,const string& id){
     letter(a,id,aim);
     messages(a,id,aim);
     dessert(a,id,aim);
+    supper(a,id,aim);
     if(id=="09"&&t>26.58f){
         float eyes=bump(27.987f,28.113f,28.634f,28.853f,t);
         aim(JUNE,a.prop[SPOON].model.at({0,24,-36}),.044f,-.16f,.79f*eyes,.967f*eyes,.106f);

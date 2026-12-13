@@ -106,6 +106,16 @@ struct Coverage {
     Lens cover(const Action& a)const{
         auto sh=a.shot;
         if(take.id=="00")return overture(a.time);
+        if(take.id=="03"&&sh.start>22.57f&&sh.start<22.59f){
+            // Pull back from the bite as Felix takes two steps toward
+            // the table. The dolly anticipates him by two frames.
+            float t=ss(23.29f,25.41f,a.time);
+            V mark{};
+            for(int i=-7;i<=11;i++)mark+=take.sec(a.time+i/30.f).mark(FELIX)/19;
+            V back=unit(V{-.851f+.38f*t,.064f+.045f*t,1});
+            V target=mark-Y*(tall?82+51*t:29+50*t)-cross(Y,back)*(37+52*t);
+            return setup(target,back,1092+346*t,tall?475+167*t:883+321*t,7.7f,a.eyes(FELIX)+back*22);
+        }
         if(sh.lead==ADA){
             float move=ss(58.94f,60.45f,a.time);
             V p=a.mark(ADA);
@@ -261,9 +271,6 @@ struct Coverage {
         if((book=="03"||book=="08")&&r==JUNE&&over&&listener.z<-900){
             direction=unit(V{.84f,0,-.535f});D=1450;w=1050;lead=.094f;
         }
-        if(book=="03"&&r==FELIX&&sh.start>23&&sh.start<24){
-            direction=unit(V{-.28f,0,1});w=1575;D=1860;down=-96;lead=.035f;
-        }
         if(take.id=="05"&&sh.start>55&&r==JUNE){
             direction=unit(V{.991f,0,-.098f});D=921;w=1092;lead=.088f;height=207;down=-52;
         }
@@ -315,12 +322,6 @@ struct Coverage {
         }
         V center=m+Y*down+right*(s*lead*w);
         V focus=m+face*92;
-        if(book=="03"&&r==FELIX&&sh.start>23&&sh.start<24){
-            float move=ss(24.36f,25.62f,a.time);
-            center+=Y*(132*move)+right*((tall?-112.f:-128.f)*move);
-            focus=a.mark(FELIX)+face*91;
-            if(tall)w=692;
-        }
         return setup(center,direction+Y*(height/D),D,w,over?12:close?9.1f:10,focus);
     }
     Light lights(const Action& a,Lens lens)const{

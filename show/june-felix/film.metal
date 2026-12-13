@@ -299,7 +299,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float strength=m==23?.58:m==29?.27:m==21?.04:.081;
         albedo*=1+strength*(fleck+clump*.55+cloud*.5);
         N=normalize(N+float3(fleck,clump,cloud)*strength*.47);
-        if(m==23)albedo*=1-.3*ss(.25,.48,clump);
+        if(m==23){
+            // Toast freckles and torn crumb stay glued to the slice as
+            // it rotates. The big air pockets are scarce at the crust.
+            float2 q=uv.xy+float2(.26,.46)*uv.z;
+            float crumb=noise(q*.612);
+            float pits=ss(.645,.94,crumb+.066*fleck)*(1-.77*uv.w);
+            float toast=noise(q*.083)*.68+noise(q*.269)*.32;
+            albedo*=1-.17*ss(.29,.49,clump)-.326*pits;
+            albedo*=mix(float3(1.091,1.08,.979),float3(.79,.619,.493),ss(.34,.823,toast));
+            N=normalize(N+float3(clump,fleck,1)*.33*pits);
+        }
     }
     if(hard){f0=albedo*.65;albedo*=.25;}
     if(m==11||m==21)f0=.047;
