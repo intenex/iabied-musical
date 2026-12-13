@@ -11,6 +11,7 @@ struct Fragment {
     float rough,tz;
     float4 uv;
     uint kind [[flat]];
+    float2 chart;
 };
 struct Surface {
     half4 radiance [[color(0)]];
@@ -40,13 +41,20 @@ vertex float4 sunVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],c
     float k=vs[i].p.w;
     return k>=32||k==13||k==27?float4(0,0,-1,1):float4(projectLight(vs[i].p.xyz,u),1);
 }
-vertex Fragment lensVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]]){
-    Vertex a=vs[i];
+inline Fragment project(Vertex a,constant Params& u,float2 chart){
     float3 v=a.p.xyz-u.eye.xyz;
     float d=-dot(v,u.back.xyz);
     float2 xy=float2(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz)/u.up.w);
     float4 clip=float4(2*u.eye.w*xy+u.jitter.xy*2*d/u.film.xy,d-12.f,d);
-    return {clip,a.p.xyz,a.n.xyz,a.c.xyz,a.n.w,a.c.w,a.uv,uint(a.p.w+.5)};
+    return {clip,a.p.xyz,a.n.xyz,a.c.xyz,a.n.w,a.c.w,a.uv,uint(a.p.w+.5),chart};
+}
+
+vertex Fragment lensVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]]){
+    return project(vs[i],u,float2(0));
+}
+vertex Fragment roomVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]],
+                       device const float2* coords [[buffer(2)]]){
+    return project(vs[i],u,coords[i]);
 }
 
 constexpr sampler nearEdge(coord::normalized,address::clamp_to_edge,filter::nearest);
@@ -82,7 +90,8 @@ float3 gloss(float3 N,float3 V,float3 L,float r,float3 f0){
     return fresnel(f0,dot(V,H))*(l*d/(4*(v*(1-k)+k)*(l*(1-k)+k)));
 }
 constexpr sampler pageFilter(coord::normalized,address::clamp_to_edge,filter::linear,mip_filter::linear,max_anisotropy(8));
-fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]]){
+fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
+                           texture2d<float> lampMap [[texture(2)]],texture2d<float> windowMap [[texture(3)]]){
     float3 V=normalize(u.eye.xyz-f.pos),N=normalize(f.normal),L=u.key.xyz,B=u.rim.xyz;
     float z=dot(u.eye.xyz-f.pos,u.back.xyz);
     float4 uv=f.uv;
@@ -95,7 +104,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     float scatter=skin?1:0;
     float vis=f.kind>=32?1:visibility(map,f.pos,N,u);
     if(m==18||m==19){
-        float3 ink=pages.sample(pageFilter,float2(uv.x,1-uv.y),uint(uv.z+.5)).rgb;
+        float3 ink=pages.sample(pageFilter,float2(uv.z==7?fract(uv.x):uv.x,1-uv.y),uint(uv.z+.5)).rgb;
         if(uv.z>.5&&uv.z<1.5){
             float reveal=uv.w*ss(5.57,5.64,u.jitter.z)*ss(7.5,6.9,u.jitter.z);
             if(uv.y>.29&&uv.y<.386)ink=mix(float3(1,.98,.92),ink,reveal);
@@ -128,6 +137,61 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             }
         }
     }
+    float lamp=u.key.w,dawn=u.rim.w,sun=ss(.67,1.,dawn);
+    float3 area=float3(1,.692,.434);
+    float3 cool=mix(float3(.115,.245,.68),float3(1.09,1.36,1.69),dawn);
+    float3 beam=float3(3.8,1.82,.68)*sun;
+    float3 p=f.pos*.001;
+    bool room=f.chart.x>0;
+    bool hard=m==10||m==22;
+    if(!skin&&m!=3&&m!=4&&dot(N,V)<-.01)N=-N;
+    if(m==9){
+        // Quarter-sawn figure in millimetres. The table is glued up from
+        // separate lengths, each one with a distinct ring centre and colour.
+        float3 st=uv.xyz;
+        float planks=0,split=0;
+        if(uv.w>.51){
+            float x=(st.y+.33*st.x*.035)/86.f;
+            planks=floor(x);
+            split=1-ss(0,.018,min(fract(x),1-fract(x)));
+        }else if(p.y<.0){
+            float2 t=float2(p.x+p.z,p.x-p.z)*5.37;
+            float l=floor((floor(t.x)+floor(t.y))*.25);
+            float f=floor(t.x)-floor(t.y);
+            bool turn=fract((floor(t.x)+floor(t.y))*.125)<.5;
+            float2 loc=turn?t.yx:t;
+            float parity=floor(loc.y);
+            float q=turn?-4:0;
+            loc.x+=parity+q;
+            planks=floor(loc.x*.25)+parity*7.84;
+            st.xy=float2(loc.x,loc.y)*126;
+            float2 inner=fract(loc/float2(4,1));
+            split=1-ss(.003,.021,min(4*min(inner.x,1-inner.x),min(inner.y,1-inner.y)));
+        }
+        float id=hash(float2(planks,71.3));
+        float a=st.x+.3*st.z;
+        float b=st.y+.57*st.z+396*id;
+        float wobble=noise(float2(.0033*a,b*.011));
+        float knot=fall((a-360*(2*id-1))/54)*fall((fract(b/143)-.5)/.13);
+        b+=7.1*wobble+.71*sin(a*.016+id*7)+knot*12.;
+        float broad=noise(float2(.0054*a,b*.075));
+        float grain=noise(float2(.016*a,b*.42));
+        float pore=noise(float2(a*.11,b*1.56));
+        float veins=powr(.5+.5*sin(.81*b+3*broad),5.f);
+        albedo*=.89+.16*id+.122*(broad-.5)+.066*(grain-.5)+.088*(pore-.5)-.063*veins-.19*split-.12*knot;
+        r+=.075*(grain-.5);
+        N=normalize(N+float3(1,.17,.62)*(.022*(pore-.5)+.012*veins));
+    }
+    if(m==20||m==21||m==14||m==18||m==23||m==29){
+        float2 pos=f.pos.xy+float2(.735,.303)*f.pos.z;
+        float fleck=noise(pos*.72)-.5,clump=noise(pos*.12)-.5,cloud=noise(pos*.02)-.5;
+        float strength=m==23?.58:m==29?.27:m==21?.04:.081;
+        albedo*=1+strength*(fleck+clump*.55+cloud*.5);
+        N=normalize(N+float3(fleck,clump,cloud)*strength*.47);
+        if(m==23)albedo*=1-.3*ss(.25,.48,clump);
+    }
+    if(hard){f0=albedo*.65;albedo*=.25;}
+    if(m==11||m==21)f0=.047;
     bool fabric=m==6||m==7||m==8||m==16;
     if(fabric){
         float2 st=uv.xy;
@@ -178,6 +242,51 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     diffuse+=float3(.24,.135,.073)*saturate(-N.y)*u.key.w;
     float3 spec=key*gloss(N,V,L,max(.25f,r),f0)*vis+rim*gloss(N,V,B,max(.29f,r),f0);
     float3 c=diffuse*albedo+spec+sky*edge*.21+emission;
+    if(room){
+        float4 light=lampMap.sample(linearEdge,f.chart);
+        float4 day=windowMap.sample(linearEdge,f.chart);
+        float ao=saturate(light.w);
+        float3 P=normalize(float3(0,1.769,0)-p);
+        float3 W=normalize(float3(-.75,1.56,-2.46)-p);
+        float3 S=normalize(float3(-.58,.256,-1));
+        float table=float(p.y>.591&&p.y<.634&&abs(p.x)<.56&&abs(p.z)<.40);
+        float pass=mix(1.,.17+.83*vis,table);
+        float3 pool=area*lamp*light.rgb*pass;
+        float3 bounce=day.rgb*cool+day.w*beam;
+        float3 indirect=mix(float3(.027,.041,.092),float3(.083,.153,.28),dawn)*(.75+.25*N.y);
+        indirect+=area*lamp*(.044+.15*fall(length(p-float3(0,1,0))*.79));
+        indirect+=float3(.081,.168,.335)*(1-lamp)*(1-sun)*fall(length(p-float3(-.27,.78,.04))*1.14);
+        // Amber practical strips under wall cabinets and a dim hallway lamp.
+        float shelf=fall((p.x-.85)/.72)*fall((p.z+2.14)/.37)*fall((p.y-1.24)/.48);
+        float side=fall((p.x+1.98)/.41)*fall((p.z-.79)/.55)*fall((p.y-1.19)/.44);
+        float landing=ss(2.1,2.75,p.x)*(.44+.5*fall((p.z+.44)/.8))*fall((p.y-1.43)/.97);
+        indirect+=area*((shelf+side)*.85*lamp+landing*.79);
+        float3 lights=indirect*ao+pool+bounce;
+        float3 specular=gloss(N,V,P,max(r,.32f),f0)*area*lamp*min(1.f,light.x)*pass;
+        specular+=gloss(N,V,W,max(r,.39f),f0)*cool*min(.66f,day.x);
+        specular+=gloss(N,V,S,max(r,.28f),f0)*beam*day.w;
+        c=albedo*lights+specular+lights*.042*edge;
+        if(table)c*=.94;
+        if(hard)c+=lights*f0*(.28+.47*edge);
+    }
+    if(m==10||m==11||m==21||m==22||m==28){
+        float3 R=reflect(-V,N);
+        float3 toLamp=normalize(float3(0,1.78,0)-p);
+        float3 toSky=normalize(float3(-.68,1.42,-2.36)-p);
+        float spot=fall(length(R-toLamp)/(.102+.46*r));
+        float panel=fall(length(R-toSky)/(.32+.32*r));
+        float strip=fall((R.x*.78+R.z*.62-.15)/(.036+.16*r))*ss(-.7,.36,R.y);
+        float3 fake=area*lamp*(spot*6.4+strip*1.4)+panel*cool*2.48;
+        c+=fresnel(f0,nv)*fake*(1.-r);
+    }
+    if(m==28)c=.42*c+.2*sky+.16*albedo+edge*.8;
+    if(m==25)c=mix(albedo*.39+float3(.011,.021,.062),float3(.256,.309,.413),dawn);
+    if(m==26)c=albedo*r*(1-.953*dawn)+float3(.28,.35,.44)*dawn;
+    if(m==15){
+        float horizon=ss(.21,-.06,-V.y);
+        float3 night=mix(float3(.008,.025,.11),float3(.075,.15,.39),horizon);
+        c=mix(night,mix(float3(.65,.9,1.5),float3(1.74,1.15,.74),horizon),dawn);
+    }
     if(fabric){
         float fuzz=powr(1-nv,3.5f)*.31f;
         c+=fuzz*(sky*.65+rim*max(0.f,dot(N,B))+.28*key*vis)*(m==6?1:.61);
@@ -218,7 +327,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=float3(.2,.34,.71)*fall(length((glint-float2(-.56,.035))*float2(1,.45))/.072);
     }
     if(m==5)c=albedo*(.55+.34*direct+.22*vis)*float3(1,.96,.91);
-    if(m==12||m==15)c=albedo*r;
+    if(m==12){
+        float on=p.x>2.4||(p.x< -2.53&&p.z<0)?1:lamp;
+        c=albedo*(.07+on*r+.32*dawn);
+    }
     if(m==19)c=albedo*(uv.w*1.72)+.04*spec;
     float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
     return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};

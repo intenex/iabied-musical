@@ -106,7 +106,10 @@ struct Mesh {
     vector<Vertex> v;
     vector<uint32_t> tri;
     Frame f;
-    void reset(){v.clear();tri.clear();f={};}
+    struct Chart {uint32_t base;int nu,nv;};
+    bool charted=false;
+    vector<Chart> charts;
+    void reset(){v.clear();tri.clear();charts.clear();f={};}
     void add(const Mesh& src){
         uint32_t base=uint32_t(v.size());
         for(auto a:src.v){
@@ -124,6 +127,7 @@ struct Mesh {
     // for central differences. The direction of increasing U cross V is outside.
     template<class Fn> uint32_t patch(int nu,int nv,Fn point,bool loop=false,float flip=1){
         uint32_t base=v.size();int nx=nu+1;
+        if(charted)charts.push_back({base,nu,nv});
         for(int j=0;j<=nv;j++)for(int i=0;i<=nu;i++)
             v.push_back(point(float(i)/nu,float(j)/nv));
         auto p=[&](int i,int j)->V{return v[base+i+j*nx].p.xyz;};
@@ -153,6 +157,7 @@ struct Mesh {
     }
     template<class Fn> void tube(int n,int sides,Fn trace,Paint m,V guide=Y,float flat=1.f,float phase=0){
         // Parallel transport avoids pinched rings on hairpins and fingers.
+        if(charted)charts.push_back({uint32_t(v.size()),sides,n});
         vector<Q> pts(n+1);
         for(int j=0;j<=n;j++) pts[j]=trace(float(j)/n);
         V a{},b{};float dist=0;

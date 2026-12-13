@@ -1,12 +1,9 @@
 #pragma once
-#include "properties.hpp"
+#include "interior.hpp"
 
 namespace jf {
-struct Apartment : Craft {
-    using Craft::Craft;
-    Paint plaster{0x535764,WALL},blue{0x3e505f,WALL},mint{0x567d71,GLAZE,.46},
-          putty{0xd7c4a1,GLAZE,.51},grout{0x89857e,WALL},tile{0xe3dac4,TILE,.29},
-          floor{0xaa7655,WOOD,.44},terracotta{0xa6462e,GLAZE,.48},dusk{0x373d4c,WALL};
+struct Apartment : Interior {
+    using Interior::Interior;
     void table(){
         // A maple butcher block with bullnose edge and splayed legs.
         vector<Pair> contour={{0,0},{456,0},{514,0},{535,.6f},{543,3},{548,7},{550,14},
@@ -94,7 +91,5 @@ struct Apartment : Craft {
         openings(a);
         scenery(start);
     }
-    void environment(){}
-    void openings(const Action& a){}
 };
 } // namespace jf

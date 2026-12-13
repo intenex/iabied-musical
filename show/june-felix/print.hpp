@@ -12,7 +12,7 @@ struct PrintShop {
     CGContextRef c;
     PrintShop():data(w*h*4){
         auto space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-        c=CGBitmapContextCreate(data.data(),w,h,8,w*4,space,kCGImageAlphaPremultipliedLast|kCGBitmapByteOrder32Big);
+        c=CGBitmapContextCreate(data.data(),w,h,8,w*4,space,uint32_t(kCGImageAlphaPremultipliedLast)|uint32_t(kCGBitmapByteOrder32Big));
         CGColorSpaceRelease(space);
         if(!c)throw std::runtime_error("Cannot create print atlas");
     }

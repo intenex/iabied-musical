@@ -3,6 +3,7 @@
 #import <Foundation/Foundation.h>
 #include "camera.hpp"
 #include "print.hpp"
+#include "bake.hpp"
 
 namespace jf {
 inline void check(id item,NSError *error){
@@ -12,17 +13,36 @@ struct Renderer {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLLibrary> lib;
-    id<MTLRenderPipelineState> draw,shade;
+    id<MTLRenderPipelineState> draw,shade,setDraw;
     id<MTLDepthStencilState> depthTest;
     id<MTLComputePipelineState> scatter,finish;
     id<MTLTexture> shadow,color,geo,z,lit,accum;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
-    id<MTLTexture> pages;
+    id<MTLTexture> pages,bulb,window;
+    id<MTLBuffer> coords;
     size_t setCount=0;
     void prepare(const Mesh& room){
+        lighting(room);
         setCount=room.tri.size();
         upload(setPoints,room.v.data(),room.v.size()*sizeof(Vertex));
         upload(setIndices,room.tri.data(),room.tri.size()*sizeof(uint32_t));
+    }
+    void lighting(const Mesh& room){
+        Irradiance u;
+        std::ifstream file(u.path,std::ios::binary);
+        auto head=u.read(file,room);
+        upload(coords,u.coord.data(),u.coord.size()*sizeof(P));
+        vector<uint16_t> rgba(head.w*head.h*4);
+        auto read=[&](){
+            file.read(reinterpret_cast<char*>(rgba.data()),rgba.size()*2);
+            if(!file)throw std::runtime_error("Truncated irradiance atlas");
+            auto d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:hdr width:head.w height:head.h mipmapped:NO];
+            d.storageMode=MTLStorageModeShared;d.usage=MTLTextureUsageShaderRead;
+            auto tex=[device newTextureWithDescriptor:d];check(tex,nil);
+            [tex replaceRegion:MTLRegionMake2D(0,0,head.w,head.h) mipmapLevel:0 withBytes:rgba.data() bytesPerRow:head.w*8];
+            return tex;
+        };
+        bulb=read();window=read();
     }
     void print(){
         PrintShop art;
@@ -47,9 +67,9 @@ struct Renderer {
         d.storageMode=MTLStorageModePrivate;
         id<MTLTexture> tex=[device newTextureWithDescriptor:d];check(tex,nil);return tex;
     }
-    id<MTLRenderPipelineState> pipeline(bool cast){
+    id<MTLRenderPipelineState> pipeline(bool cast,bool room=false){
         MTLRenderPipelineDescriptor *d=[MTLRenderPipelineDescriptor new];
-        d.vertexFunction=[lib newFunctionWithName:cast?@"sunVS":@"lensVS"];
+        d.vertexFunction=[lib newFunctionWithName:cast?@"sunVS":room?@"roomVS":@"lensVS"];
         if(!cast){
             d.fragmentFunction=[lib newFunctionWithName:@"surfaceFS"];
             d.colorAttachments[0].pixelFormat=hdr;
@@ -69,7 +89,7 @@ struct Renderer {
         NSError *err=nil;
         NSString *code=[NSString stringWithContentsOfFile:@"show/june-felix/film.metal" encoding:NSUTF8StringEncoding error:&err];check(code,err);
         lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
-        draw=pipeline(false);shade=pipeline(true);print();
+        draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true);print();
         scatter=kernel(@"scatter");finish=kernel(@"finish");
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
@@ -106,9 +126,13 @@ struct Renderer {
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentTexture:shadow atIndex:0];
             [enc setFragmentTexture:pages atIndex:1];
+            [enc setFragmentTexture:bulb?:accum atIndex:2];
+            [enc setFragmentTexture:window?:accum atIndex:3];
         }
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
         if(!cast&&setCount){
+            [enc setRenderPipelineState:setDraw];
+            [enc setVertexBuffer:coords offset:0 atIndex:2];
             [enc setVertexBuffer:setPoints offset:0 atIndex:0];
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount indexType:MTLIndexTypeUInt32 indexBuffer:setIndices indexBufferOffset:0];
         }
