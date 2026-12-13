@@ -2585,6 +2585,11 @@ export class Performer {
   private heldBy = new Map<string, { c: ToyCharacter; hand: 'L' | 'R'; wrist: THREE.Vector3; h: PropHold }>();
   private bodies = new Map<CastId, BodyPose>();
 
+  /** The last solved face, including the blink and world gaze target used for this pose. */
+  posedFace(id: CastId) {
+    return this.bodies.get(id)?.face;
+  }
+
   /** pose everyone for this sub-frame; returns the props' holds for the set */
   private lastFrame: StageFrame | null = null;
 
