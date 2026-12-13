@@ -312,6 +312,8 @@ export interface ViewParams {
   aerial?: number;
   /** 0..1 the sky's lower ramps wiped by hand (SKY_LOW; the door shot's) */
   skyWipe?: number;
+  /** 0..1 the push into the works printed close (PUSH_PRINT: the hills wiped and keyed, one more cloud bar); default 0 */
+  pushPrint?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -547,6 +549,33 @@ export const SEA_LINE = {
 export const SKY_LOW = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdskylow') === '0'),
   k: 2.5,
+};
+/**
+ * THE PUSH PRINTED (sweep 10, round 11): v2's push into the works (16:9, 57.5-63.74) closes the lens to 4 degrees, and
+ * there the left third of the frame is the far mountain's misty flank (it reads as an even sky) over the near hill's
+ * end, a flat green triangle: smooth ramps and a hairline ridge, untextured geometry beside the printed wall. With
+ * the view param `pushPrint` (0..1; off by default, so every other view draws as before) the hills are printed as
+ * the door shot's sky is: their ridge-to-mist bokashi goes through the hand wipe (BOKASHI's streaks, `wipe` as
+ * SKY_LOW.k; `fine` times finer, so they are the door sky's size at the push's close range and vanish at a distance), the near ridge takes a key line of the main sheet's weight (`key`, screen px; half of it shows, the line
+ * sits inside the hill) with a knife's wobble (`wobble` world units, `wobbleF` cycles a unit), and a wiped fade to
+ * paper rises `foot` world units from each hill's foot (`footAmt`). One more of the main sheet's cloud bars (`bar`,
+ * the same cloudBand, fill and key as CL) lies across the far flank as a mist bar; it drifts as CL's do and prints in
+ * (its height grows, as CL's do with `clouds`) with `pushPrint`. `?wdpushprint=0` keeps the push as it was.
+ */
+export const PUSH_PRINT = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdpushprint') === '0'),
+  wipe: 1.8,
+  /** the wipe's marks this many times finer than the sky's (the push sees a few world units, the brush is the sheet's) */
+  fine: 3.0,
+  /** the wipe shows only close: all of it at near[0] world units a pixel or less, none at near[1] (the push: 62.0 on, half at 61.0) */
+  near: [0.02, 0.05] as [number, number],
+  key: 9.0,
+  wobble: 0.06,
+  wobbleF: 0.55,
+  foot: 1.4,
+  footAmt: 0.7,
+  /** where at t = 0 (x drifts by t x speed x wind x 2, as CL's do), its size and the cut of its scallops */
+  bar: { x: -2.9, y: 5.0, z: -215, w: 14, h: 0.8, speed: 0.15, seed: 7.3 },
 };
 
 const COMMON_FRAG_HEAD = /* glsl */ `
@@ -849,6 +878,33 @@ void main(){
   gl_FragColor = vec4(wdToHDR(outc), 1.0);
   if(a < 0.5) discard;
 }`;
+
+/** PUSH_PRINT's hills: HILL_FRAG with the push's lines put in (a second program, used only while `pushPrint` > 0, so
+ *  every other view runs HILL_FRAG's own program and draws exactly as before). Each anchor must be in HILL_FRAG. */
+const HILL_FRAG_PUSH = ((): string => {
+  let f = HILL_FRAG;
+  const put = (anchor: string, text: string, after = true) => {
+    if (!f.includes(anchor)) throw new Error(`HILL_FRAG_PUSH: anchor missing: ${anchor}`);
+    f = f.replace(anchor, after ? anchor + text : text + anchor);
+  };
+  put('uniform float uSeed, uAmp, uBaseY, uMachines, uMist, uX0, uX1;', '\nuniform float uPushPrint;');
+  // the ridge as a knife cut it, a little wobble
+  put('  float h = ridge(vWorld.x);', `
+  h += uPushPrint * ${bkf(PUSH_PRINT.wobble)} * (wdFbm(vec2(vWorld.x * ${bkf(PUSH_PRINT.wobbleF)}, uSeed * 3.1)) - 0.5) * 2.0;`);
+  // the ridge-to-mist bokashi wiped by hand, as the door shot's sky is (BOKASHI's streaks, level, as the sky's run),
+  // only seen close: none at near[1] world units a pixel and wider, all at near[0]
+  put('  float k = clamp((h - vWorld.y) / (uAmp * 0.9), 0.0, 1.0);', `
+  float pClose = uPushPrint * (1.0 - smoothstep(${bkf(PUSH_PRINT.near[0])}, ${bkf(PUSH_PRINT.near[1])}, fwidth(vWorld.y)));
+  k = clamp(wdWipe(k, vec2(vWorld.x, -vWorld.y) * ${bkf(PUSH_PRINT.fine)} / (uAmp * 0.9), uSeed * 5.0, pClose * ${bkf(PUSH_PRINT.wipe)}), 0.0, 1.0);`);
+  // a wiped fade to the hill's foot, into its own mist
+  put('  col = mix(col, uPaperCol, smoothstep(0.55, 1.0, k) * uMist);', `
+  float tf = wdWipe(clamp(vWorld.y / ${bkf(PUSH_PRINT.foot)}, 0.0, 1.0), vec2(vWorld.x, vWorld.y) * ${bkf(PUSH_PRINT.fine)} / ${bkf(PUSH_PRINT.foot)}, uSeed * 9.0, pClose * ${bkf(PUSH_PRINT.wipe)});
+  col = mix(col, mix(uBase, uPaperCol, uMist), (1.0 - smoothstep(0.0, 1.0, clamp(tf, 0.0, 1.0))) * ${bkf(PUSH_PRINT.footAmt)} * uPushPrint);`);
+  // the main sheet's weight of key line at the push's close range, its pressure varying along the cut
+  put('  float key = wdKeyAA(d, 2.2 * (0.8 + 0.4 * wdNoise(vec2(vWorld.x * 0.05, uSeed))));', `
+  key = wdKeyAA(d, mix(2.2, ${bkf(PUSH_PRINT.key)}, uPushPrint) * (0.75 + 0.5 * wdNoise(vec2(vWorld.x * ${bkf(PUSH_PRINT.wobbleF * 1.7)}, uSeed + 2.0))));`);
+  return f;
+})();
 
 const BOARD_FRAG = /* glsl */ `
 uniform sampler2D uTex;
@@ -1513,6 +1569,10 @@ export class View {
   private heatMat?: THREE.ShaderMaterial;
   private smoke: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; chimney: THREE.Vector3; phase: number }[] = [];
   private clouds: { mesh: THREE.Group; x0: number; speed: number }[] = [];
+  private pushBar: THREE.Group | null = null;
+  private hillMeshes: THREE.Mesh[] = [];
+  /** PUSH_PRINT's hill programs (HILL_FRAG_PUSH), one per hill, sharing that hill's uniforms */
+  private hillsPush: THREE.ShaderMaterial[] = [];
   private steams: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; x: number; z: number; phase: number }[] = [];
   private pines: { mesh: THREE.Group; cut: number }[] = [];
   private grassMat?: THREE.ShaderMaterial;
@@ -1629,6 +1689,7 @@ export class View {
       );
       this.hills.push(m);
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h.w, h.amp * 2.4), m);
+      this.hillMeshes.push(mesh);
       mesh.position.set(h.x, h.amp * 0.6, h.z);
       this.group.add(mesh);
     });
@@ -2434,6 +2495,25 @@ export class View {
       this.group.add(col);
       this.steams.push({ mesh: col, mats: [], x, z, phase: R() });
     }
+
+    // ── PUSH_PRINT's cloud bar (made last, and with no draw from R(), so nothing built before it changes)
+    {
+      const b = PUSH_PRINT.bar;
+      const pts = cloudBand(b.w, b.h, { seed: b.seed });
+      const m = fill('clouds', { ink: '#F8F1E2', ink2: '#E9C3AE', bokashi: { axis: 'y', from: -b.h * 0.55, to: -b.h * 0.05, wobble: 0.5, pow: 0.8 }, grain: 0.15, emboss: 1, embossScale: 3 / b.h, seed: 46 });
+      const s = printShape(pts, { fill: false, fillMaterial: m, key: { width: b.h * 0.05, pressure: 0.3, taper: [0, 0], material: keyMat('clouds', { rough: 0.25, voids: 0.2 }), seed: 6 } });
+      s.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 12), m));
+      s.position.set(b.x, b.y, b.z);
+      s.visible = false;
+      this.group.add(s);
+      this.pushBar = s;
+      // and the hills' second program, made last too (it shares each hill's uniforms, so passes, heat and ink reach it)
+      for (const m of this.hills) {
+        m.uniforms.uPushPrint = { value: 0 };
+        const v = new THREE.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: HILL_FRAG_PUSH, uniforms: m.uniforms, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side, extensions: { derivatives: true } as never });
+        this.hillsPush.push(v);
+      }
+    }
   }
 
   /** world position of bird i's head (after update) */
@@ -2529,6 +2609,18 @@ export class View {
       c.mesh.position.x = c.x0 + t * c.speed * p.wind * 2;
       c.mesh.visible = cloudK > 0.01;
       c.mesh.scale.y = cloudK;
+    }
+    // PUSH_PRINT: the hills printed close, the cloud bar over the far flank (all off when pushPrint is 0)
+    {
+      const pp = PUSH_PRINT.on ? Math.max(0, Math.min(1, p.pushPrint ?? 0)) : 0;
+      this.hillMeshes.forEach((mesh, i) => (mesh.material = pp > 0 ? this.hillsPush[i] : this.hills[i]));
+      for (const h of this.hills) h.uniforms.uPushPrint.value = pp;
+      if (this.pushBar) {
+        const b = PUSH_PRINT.bar;
+        this.pushBar.visible = pp * cloudK > 0.01;
+        this.pushBar.position.x = b.x + t * b.speed * p.wind * 2;
+        this.pushBar.scale.y = pp * cloudK;
+      }
     }
     // factory halls rise with size
     this.halls.forEach((h, k) => {

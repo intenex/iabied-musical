@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { viewCamPose, ANCHOR, type Pose } from '../../../heroes/wd-view.ts';
 
@@ -37,6 +37,13 @@ export const HELD_PUSH = 0.05;
 
 /** the push's start for this aspect, after v1's last "die" ends (sweep 8: 9:16's zoom is the bigger and its frame 1920 tall, 29 px a frame at the frame's edge; it starts sooner, under the end of the line, where the first of a min-jerk move can't be seen) */
 export const pushLead = (cin: Cinema) => (cin.portrait ? PUSH.leadPort : PUSH.lead);
+
+/** THE PUSH PRINTED (sweep 10, round 11): how far wd-view's PUSH_PRINT is on (the hills wiped and keyed, one more cloud
+ *  bar over the far flank), from the push's progress: none in the locked view, eased in from `from` to `to` of the way in
+ *  (the lens is still wide there, so it comes in unseen); 16:9 only (in 9:16 the wall fills the frame and nothing of
+ *  it shows). `?wdpushprint=0` (wd-view) = before. */
+export const PUSH_PRINT_K = { from: 0.08, to: 0.45 };
+export const pushPrintAt = (cin: Cinema, k: number) => (cin.portrait ? 0 : smooth(seg(k, PUSH_PRINT_K.from, PUSH_PRINT_K.to)));
 
 /** the push's progress (0..1, min-jerk) at t, between t0 (v1: "die" end + lead) and t1 ("AI" − land) */
 export const pushK = (t: number, t0: number, t1: number) => minJerk(seg(t, t0, t1));
