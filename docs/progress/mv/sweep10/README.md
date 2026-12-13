@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-19). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-20). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -262,7 +262,7 @@ Queue:
 | 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-191.50 |
 | 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 143.90-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | full render |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
-| 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
+| 12 | 16.50-44.50, 45.00-64.24, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
 | 13 | full render | same as English |
 | 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-130.00, 137.00-142.30, 146.80-264.40 |
 | 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
@@ -687,6 +687,23 @@ Queue:
   - The first No. 19 page in a browser draws the hall's linen and floor differently from later pages: 9:16 133.7 has 72.9k px over 2/255 (max 64), and 16:9 20.0 and 186.0 reach max 15-31. Its cause, and what it means for the release's chunk joins, are being investigated now (`r11-19cold`).
   - No. 06 verse 3 shot B keeps a remainder: 8 px, max 7/255, on the heap's stones. The cause was not found.
   - Sweep the other sixteen films for the same two patterns: a read before the shot poses the camera, and a first-render dependence.
+
+**Wave 20 landed (round 11; 2026-12-13, `r9-lander`).** One branch: `mv9-12` at `22c141254`, merged as `746aa653b`, with no conflicts. Ticket `critic10/12c-review.md` (with a "Second run" section).
+- **What it gained:** No. 12's push into the works is printed like the rest of the film: the far flank wiped in level streaks, one cloud bar, and the hill keyed with a foot fade (`&wdpushprint=0` shows the before).
+  - Files: `heroes/wd-view.ts`, under a director-granted narrow exception (optional view params `pushPrint` and `pushBar`, off by default; only No. 12 draws it); `world/sections/v1-window.ts`, `v1.ts` and `v2.ts`; `EDIT.md`; the record.
+- **changed:** 16:9 only, every language: 58.87-63.74.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles: no hit.** No. 12's shots are trailer `b-probes` at 220.6; the hero's `sunrise` at 26.4-30.4, `burst` at 66.2-69.4 and `probes` at 218.6; and the tile at 220.5.
+- **Queue:**
+  - English lines are at `746aa653b`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 12's English line took 58.37-64.24, which joined 45.00-62.50 to give 45.00-64.24 (7 ranges).
+  - No. 12's ja/zh-Hans line stays a full render with no ranges file.
+  - 38 pending lines. The closing table above is updated.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
