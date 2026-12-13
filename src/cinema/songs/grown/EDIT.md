@@ -72,7 +72,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
-| 26.66–30.88 | pre1 needles | a field of needles (one per weight) tilts up, then down | Every weight · (a little bigger) · Every one · (a little smaller) | `pre1.ts` · `pose` (`'needles'`) | `PRE1.slate` | `FB_BARS`, `GRADE`, `ECHO_HOLD` (the echoes' hand-off: each lead holds, dimmed, over its own echo, and "Every one" / "Nudge it" arrive `leadIn` s before their own first word, keyed by text in `lyrics()`; `?echohold=0` = before) |
+| 26.66–30.88 | pre1 needles | a field of needles (one per weight) tilts up, then down | Every weight · (a little bigger) · Every one · (a little smaller) | `pre1.ts` · `pose` (`'needles'`) | `PRE1.slate` | `FB_BARS`, `GRADE`, `ECHO_HOLD` (the echoes' hand-off: each lead holds, dimmed, over its own echo, and "Every one" / "Nudge it" arrive `leadIn` s before their own first word, keyed by text in `lyrics()`; OFF by default (held at the round 9 landing review: in 16:9 the old pair rises through the frame's top edge), `?echohold=1` = on) |
 | 30.88–33.24 | pre1 nudge | chase the bead downhill, one step per stressed word; the STEP counter | Nudge it toward the answer | `pre1.ts` · `pose` (`'nudge'`), `idxAt` | `PRE1.nudge` | |
 | 33.24–34.66 | pre1 again | four jump cuts, each deeper; the surface flattens; STEP races into the millions | Do it again and again and again | `pre1.ts` · `pose` (`'again'`, `setups`) | `PRE1.again` | |
 | 34.66–36.52 | pre1 rain | text rain into the landscape | Trillions of words, months on end | `pre1.ts` · `pose` (`'rain'`) | – | |

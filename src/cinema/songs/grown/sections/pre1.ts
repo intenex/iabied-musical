@@ -18,10 +18,12 @@ const LABEL_SHADOW = { color: 'rgba(0,0,0,0.9)', blur: 10 };
  * dimmed, over its own echo (the kit's `echoWithLead`), and the next lead ("Every one", "Nudge it") arrives this long (s)
  * before its own first word (`arriveOnCut`, keyed to the word by text), not at the kit's usual 0.4 s: "Every one" came in
  * above "(a little bigger)" while the echo was still sung, 28.6-29.1 and 30.6-30.9 (critic 9, sweep 10 round 9). No word
- * time moves. `?echohold=0` = before.
+ * time moves. OFF by default since the round 9 landing review: in 16:9 the old pair rises through the frame's top edge
+ * ("Every weight" cut by it, 29.03-29.2) with three rows up at once, worse than the film's normal hand-over
+ * (out/review/mv10/critic9/03-review.md). `?echohold=1` = on, for a later run (the kit needs headroom for a pair).
  */
 const ECHO_HOLD = { leadIn: 0.1 };
-const ECHO_HOLD_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('echohold') !== '0';
+const ECHO_HOLD_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echohold') === '1';
 
 /**
  * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
