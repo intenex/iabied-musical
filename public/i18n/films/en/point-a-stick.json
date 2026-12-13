@@ -202,7 +202,7 @@
    }
   },
   {
-   "s": "you can't say how it will win, only that it will",
+   "s": "you can’t say how it will win, only that it will",
    "copy": "V2B.chessReadout.value",
    "drawn": true,
    "via": "canvas",
@@ -213,7 +213,7 @@
     }
    ],
    "room": {
-    "em": 19.79,
+    "em": 19.83,
     "chars": 20
    }
   },
@@ -296,38 +296,6 @@
    "room": {
     "em": 6.07,
     "chars": 6
-   }
-  },
-  {
-   "s": "SAFE",
-   "copy": "CH2.safe.label",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "ch2",
-     "t": 134
-    }
-   ],
-   "room": {
-    "em": 2.8,
-    "chars": 3
-   }
-  },
-  {
-   "s": "by every rule it knew",
-   "copy": "CH2.safe.sub",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "ch2",
-     "t": 134
-    }
-   ],
-   "room": {
-    "em": 14.7,
-    "chars": 15
    }
   },
   {
@@ -1149,7 +1117,7 @@
    }
   },
   {
-   "s": "I'd like money to rent my own computer.",
+   "s": "I’d like money to rent my own computer.",
    "copy": "BR2.post.text",
    "drawn": true,
    "via": "canvas",
@@ -1403,7 +1371,7 @@
    }
   },
   {
-   "s": "maybe, maybe not (we don't know these rules)",
+   "s": "maybe, maybe not (we don’t know these rules)",
    "copy": "BR2.knowledge.caption",
    "drawn": true,
    "via": "canvas",
@@ -1468,6 +1436,16 @@
   {
    "s": "you lose, and never see why",
    "copy": "V2B.fogReadout.value",
+   "drawn": false
+  },
+  {
+   "s": "SAFE",
+   "copy": "CH2.safe.label",
+   "drawn": false
+  },
+  {
+   "s": "by every rule it knew",
+   "copy": "CH2.safe.sub",
    "drawn": false
   },
   {
