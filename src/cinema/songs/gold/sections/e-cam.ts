@@ -132,6 +132,15 @@ const WIDES_P = { f4: { u: 0.4, size: 18, elev: 20, lift: 4.5 }, f7: { u: 0.22, 
  */
 const F8_WIDE_P = { u: 0.3, size: 28 };
 const F8_WIDE_P_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('f8p') !== '0';
+/**
+ * (sweep 10 round 10, critic 10 row 3) 9:16: that wide is a real change of shot: higher (`elev`) and wider (`size`),
+ * looking down on the spread from over Death's side (`u` from the spread's centre toward him), so THE WINNER's board,
+ * the sister and Death are whole and the book fills the tall frame (at elev 32, size 28 it was a small hop from F7 that
+ * cut the board to "THE WIN", with dark above and bare desk below); it also sits nearer F8, so the rise is gentler.
+ * `&winner=0`: as before
+ */
+const WINNER_P = { u: 0.35, size: 31, elev: 46, lift: 2.0 };
+const WINNER_P_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('winner') !== '0';
 
 export function shotKeys(E: EBook, P: boolean): Key[] {
   const { T, turns: U, split: S, fold: F, dials: D } = E;
@@ -163,7 +172,8 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   else k.push(key(T.there3 - CUT.word, 0, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // (9:16, round 8) F7 is near her page: as the last "Death" ends it cuts back to the old wide, and the rise starts from
   // there (from F7 itself the rise ran at 41 px a frame)
-  if (P && !WIDES_P_OFF) k.push(key(T.death3End + F8_FROM, 0, view(F8_WIDE_P_ON ? mid(S.at('spread'), S.at('death'), F8_WIDE_P.u) : S.at('spread'), F8_WIDE_P_ON ? F8_WIDE_P.size : 28, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true }));
+  if (P && !WIDES_P_OFF && F8_WIDE_P_ON && WINNER_P_ON) k.push(key(T.death3End + F8_FROM, 0, view(mid(S.at('spread'), S.at('death'), WINNER_P.u), WINNER_P.size, P, { elev: WINNER_P.elev, lift: WINNER_P.lift, ap: AP_PLATE }), { cut: true }));
+  else if (P && !WIDES_P_OFF) k.push(key(T.death3End + F8_FROM, 0, view(F8_WIDE_P_ON ? mid(S.at('spread'), S.at('death'), F8_WIDE_P.u) : S.at('spread'), F8_WIDE_P_ON ? F8_WIDE_P.size : 28, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true }));
   // F8 everything folds flat; up over the book for the turn
   k.push(key(U.fold + 0.1, U.fold + 0.1 - (T.death3End + F8_FROM), view(S.at('spread'), P ? 32 : 36, P, { elev: 58, lift: 0.5, ap: AP_PLATE })));
   // ---------- OUTRO
