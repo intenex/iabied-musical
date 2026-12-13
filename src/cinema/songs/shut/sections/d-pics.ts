@@ -510,6 +510,10 @@ export const ROBOT_HALVES = {
    *  seam, by side and band from the pitch up: the orange side's NO moves a section away, over the KIL of KILLER,
    *  and a plain orange section parts the two messages */
   seam: { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobotno') !== '0', clear: { a: [0, 0, 1], b: [0, 0, 0] } },
+  /** round 9, second run (`&sdrobotsplit=0` shows the before): the violet side's last two words shared the lower
+   *  band, so the joke's end (NOT PEOPLE in English) came out one card a stroke beside the bold ROBOTS. With `tail`
+   *  a four-word message on that side stacks its first two words on the balcony and its last two a band each */
+  split: { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobotsplit') !== '0', tail: { a: false, b: true } },
 };
 /** a message's lines on a 16:9 half, [band, text]: three or four words in the stunt's capitals, a word a band from
  *  the balcony down (the last two of four share the lower band, the widest); anything else has no such lines */
@@ -518,12 +522,20 @@ function halfLines(s: string): [number, string][] | null {
   if (typeScript(s) || w.length < 3 || w.length > 4) return null;
   return [[2, w[0]], [1, w[1]], [0, w.slice(2).join(' ')]];
 }
+/** a four-word message with its last two words a band each (ROBOT_HALVES.split): [balcony: the first two, middle:
+ *  the third, lower: the fourth]; anything else as halfLines */
+function halfLinesTail(s: string): [number, string][] | null {
+  const w = s.split(' ').filter(Boolean);
+  if (typeScript(s) || w.length !== 4) return halfLines(s);
+  return [[2, w.slice(0, 2).join(' ')], [1, w[2]], [0, w[3]]];
+}
 /** 16:9's robot halves: [left, right] pictures (WEST_L the orange side, WEST_R the violet), or null (ROBOT_HALVES
  *  off, or a message that does not stack: the tiers, as before) */
 export function robotsHalfPictures(cards: CardSection): [Picture, Picture] | null {
   if (!ROBOT_HALVES.on) return null;
   const V = westRegions(false);
-  const [a, b] = SHARED.disagree.robots.map(halfLines);
+  const SP = ROBOT_HALVES.split;
+  const [a, b] = SHARED.disagree.robots.map((m, k) => (SP.on && (k ? SP.tail.b : SP.tail.a) ? halfLinesTail(m) : halfLines(m)));
   if (!a || !b) return null;
   const S = ROBOT_HALVES.seam;
   const paint = (R: Region, ground: Ink, ink: Ink, lines: [number, string][], thr: number[], clear: number[], right: boolean, id: string) => {
