@@ -95,7 +95,7 @@ struct Hand {
             p=sum;
         }
         sum.fill(V{});
-        each([&](int j,int a,int t,int n,int i,Vertex& v){
+        each([&](int j,int a,int t,int n,int i,Vertex&){
             if(a==n||t==(j==4?arm:digit))return;
             int x=node(j,a+1,t),y=node(j,a,t+1),z=node(j,a+1,t+1);
             V normal=unit(cross(p[z]-p[i],p[y]-p[x]))*(j==4?1.f:-1.f);
