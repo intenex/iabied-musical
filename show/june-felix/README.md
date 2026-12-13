@@ -1,0 +1,162 @@
+# June & Felix
+
+A local renderer and character library for the spoken scenes in *If Anyone
+Builds It, Everyone Dies*. Every pose is a three-dimensional mesh built at
+the requested moment in the performance. The camera can move independently
+of the actors. The same models work on the kitchen set and in the studio.
+
+Only the 36 entries in [the book film catalogue](../../src/show/scene-films.ts)
+are rendered. They include the overture, the knock, the neighbour, the morning
+scene and all 15 optional conversations. The renderer reads the existing
+ElevenLabs performances and their word timings. It does not generate voices,
+change the soundtrack, publish files or change the site's film URLs.
+
+## Watch
+
+Open `out/june-felix/index.html` in a browser. Keep the folders beside it.
+There is no server or sign-in. The Interludes and Side questions collections
+play in script order. Open Dialogue to jump to a line. Press P to switch
+framing at the same point, C to change subtitles, comma or period to step
+one frame and ? to see the rest of the controls.
+
+* `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
+  original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
+* `reels/` holds chaptered MP4s of the interludes and side questions.
+  The video slices are copied losslessly. Each reel decodes the individual
+  AAC streams at their own start, aligns each scene to its first frame, then
+  encodes the joined track once at 256 kbps.
+* `captions/` contains English, Japanese and Simplified Chinese WebVTT files
+  for the 34 spoken films. The player also carries them inline so they work
+  over file URLs. The reels carry selectable text tracks.
+* `characters/` contains Blender and binary glTF editions of the four
+  performers. [Using the rigs](library/CAST.md) covers the face controls,
+  fingers, stance and differences between portable and film materials.
+* `checks/` contains render settings, frame counts, checksums and review
+  notes from the print checks.
+
+The large generated files stay under the repository's ignored `out/`
+directory. Keep them on the rendering machine or copy the screening folder
+as a unit. The checked-in sources build them independently of the web app.
+
+## Make the films
+
+Use the repository root on macOS with Apple silicon, a Metal device with
+ray tracing support, Xcode command-line tools, Node, Python 3.10 or later,
+and FFmpeg with libx264 and ffprobe. The render uses the machine locally.
+There is no cloud or API key dependency. Keep one render running at a time.
+
+```sh
+npm ci --ignore-scripts
+src=show/june-felix
+out=out/june-felix
+node_modules/.bin/tsc -p "$src/tsconfig.json" --noEmit
+nice -n 10 node_modules/.bin/tsx "$src/motion.mts"
+nice -n 10 bash "$src/build.sh"
+nice -n 10 bash "$src/light.sh" 1024 5.35
+nice -n 10 caffeinate -i python3 "$src/movies.py"
+nice -n 10 python3 "$src/movies.py" --verify
+```
+
+The light bake traces both the pendant and the window. The second argument
+is millimetres per texel. A room fingerprint prevents stale lighting from
+being applied to a changed set. For a fast local check use `light.sh 32 12`
+and `movies.py --output out/look --height 360 --samples 2 --rays 0 01`.
+Use a separate checkout for experiments during a long render. The stage,
+lighting cache and pose files in a checkout are shared by its render jobs.
+
+`movies.py` accepts one or more scene IDs such as `01 09b 16 '01~why-quit'`.
+Use `--aspect portrait` or `--aspect landscape` to isolate a format. The
+default is both. It prints to a temporary file, checks it and publishes by
+rename. Rerunning the same command skips verified masters. Use a different
+`--output` or explicitly choose `--replace` if the inputs changed.
+
+The default print uses 40 samples per pixel, a 0.42-frame shutter, 64
+secondary light samples and CRF 14. Both cameras are native compositions,
+including separately directed portrait cuts. The short side is 1,080 pixels.
+
+## Assemble a screening folder
+
+The catalogue can also be refreshed partway through a render. Only completed
+films appear in the player. The second pass below adds the reel links.
+
+```sh
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+nice -n 10 python3 "$src/reels.py" --output "$out"
+nice -n 10 python3 "$src/reels.py" --output "$out" --verify
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+The reel checks inspect presentation timestamps for every frame, verify key
+pictures at chapter boundaries, compare the coded-picture hashes and test
+subtitle timing. They compare decoded audio samples with the source on each
+chapter, including chapters after the overture.
+
+## Export the cast
+
+Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to
+point at another installation. The command below exports June, Felix, Mr
+Okafor and Ada. Pass names in lowercase to select a subset.
+
+```sh
+CAST_DIR="$out/characters" nice -n 10 bash "$src/cast.sh"
+```
+
+The exporter builds both files from the film sculpt and clothing panels. It
+reopens them in a fresh process and exercises the mouth, eyelids, brow, eyes,
+arm and fingers before moving the files into the output directory.
+
+## Inspect the performance
+
+```sh
+nice -n 10 bash "$src/audit.sh"
+python3 "$src/report.py"
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/continuity.cpp" -o "$out/continuity"
+nice -n 10 python3 "$src/continuity.py" --output "$out" --ready
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
+nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
+```
+
+The first two commands check framing, contact, movement and speech. The
+aperture check measures closure on fitted M, B and P sounds and compares lip
+opening with the recorded mix. The mouth surface check is a separate, more
+expensive sampling test for tooth or tongue breakthrough. Give it more scene
+IDs to expand the selection.
+
+The continuity check decodes every available film against its actual cut
+list. Its CSV contains per-frame brightness, clipping, change and local
+one-frame excursions. An alert is a request to look at the surrounding frames.
+For example, June carries the box across the lens 2.2 seconds into the
+prologue. The foreground wipe is much faster than the movement before it.
+
+### Render an individual frame
+
+```sh
+nice -n 10 "$out/stage" 1920 1080 40 scene 01 368 1 |
+  ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1920x1080 -i - \
+  -frames:v 1 -y "$out/offer.png"
+```
+
+The last three arguments are scene ID, first frame and frame count. Frames
+are zero-based. The same command with both sizes swapped produces portrait
+framing. For a close study of the actual expression try
+a line of `01 74.4 0 14 360 7` on standard input to `"$out/stage" 960 960 16 details`.
+Use `study 01 74.4 0 14 620` in place of `scene 01 368 1` above for an
+individual actor.
+
+## Where to work
+
+| Area | Starting point |
+| --- | --- |
+| Script, timing and existing stage movement | [motion.mts](motion.mts), [rehearsal.ts](../../src/show/stage/rehearsal.ts) |
+| Rehearsal, contact and secondary motion | [direction.hpp](direction.hpp), [gesture.hpp](gesture.hpp), [settle.hpp](settle.hpp) |
+| Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp) |
+| Hair, fingers, clothes and shoes | [groom.hpp](groom.hpp), [hands.hpp](hands.hpp), [wardrobe.hpp](wardrobe.hpp), [footwear.hpp](footwear.hpp) |
+| Apartment, street and props | [apartment.hpp](apartment.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
+| Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |
+| Lighting, optics and materials | [lighting.mm](lighting.mm), [transport.metal](transport.metal), [film.metal](film.metal), [water.metal](water.metal) |
+| Character interchange | [cast.cpp](cast.cpp), [library/make_cast.py](library/make_cast.py) |
+
+The native stage uses millimetres with +Y up and +Z out of the face.
+June, Felix, Mr Okafor and Ada have actor indices 0, 1, 2 and 3. The stage
+evaluates adjacent poses for motion blur even when rendering a single
+frame. It rejects shutter samples across a cut.
