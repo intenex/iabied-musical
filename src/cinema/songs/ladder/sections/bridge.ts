@@ -85,6 +85,14 @@ const SLIDE_CAM = {
   push: 1.4,
   lid: 3.0,
 };
+/** SLIDE_FOOT_P (round 10, critic 10 row 3): 9:16 only, the slide (bridge start to "lab", 137.22-138.17): with the
+ *  read-along card at the top (OPEN_LYRIC_P) the phone frame's foot third was black wet roof under the towers. The lens
+ *  tilts up to aim at `tgY` (m, world; SLIDE_CAM.p's own aim is 9.6) with a `fov` of 54 (was 66): the frame's top stays where it was, and the towers, their
+ *  lit boards and their foot signs fill the frame down to its foot. `?slidefoot=0` = main's framing */
+const SLIDE_FOOT_P = (() => {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  return { on: !(sp && sp.get('slidefoot') === '0'), tgY: 12.5, fov: 54 };
+})();
 /** the flash as they fuse (grade.flash) and its decay (s) */
 const FUSE_FLASH = 0.05;
 /** the towers vanish this long after "lab"; the world ladder, its ring and the signs start striking this long before */
@@ -513,10 +521,11 @@ const section: CinemaSection = {
         // a crane over the set roof, level with the towers' lit rungs, pushing in as they slide together
         const e = ease(t, T.bridgeOn - 0.2, T.lab + 0.2);
         const C = portrait ? SLIDE_CAM.p : SLIDE_CAM.l;
-        tg = V(C.tg[0], C.tg[1], C.tg[2]);
+        const footP = portrait && SLIDE_FOOT_P.on;
+        tg = V(C.tg[0], footP ? SLIDE_FOOT_P.tgY : C.tg[1], C.tg[2]);
         pos = V(C.pos[0], C.pos[1], C.pos[2]);
         pos.addScaledVector(tg.clone().sub(pos).setY(0).normalize(), SLIDE_CAM.push * e);
-        fov = C.fov;
+        fov = footP ? SLIDE_FOOT_P.fov : C.fov;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
         lid = SLIDE_CAM.lid;
