@@ -582,7 +582,13 @@ struct Coverage {
         // Keep a warm pool on the table. Re-key from the practical side
         // of each reverse, with a much cooler bounce from the city. At 3 AM
         // the display itself lights the actors in the fragment shader.
-        V key=group?V{.14f,.99f,.61f}:frame.dir(V{sign*.93f,.84f,.66f});
+        // Let the practical bounce off the pale wall on a close
+        // reverse. June is closer to it and sees the centre of the
+        // pool lower down. Keep the high source for shared frames.
+        bool june=sh.lead==JUNE;
+        float soft=(!group&&(june||sh.lead==FELIX))?lamp:0.f;
+        V bounce={sign*1.084f,june?.386f:.558f,june?.591f:.614f};
+        V key=group?V{.14f,.99f,.61f}:frame.dir(mix(V{sign*.93f,.84f,.66f},bounce,soft));
         V morning=group?V{-.54f,.52f,-.82f}:frame.dir(V{-sign*.94f,.36f,.48f});
         if(sh.lead==ADA)morning=frame.dir(V{.73f,.53f,.92f});
         l.key=unit(mix(unit(key),unit(morning),sun));
@@ -596,7 +602,10 @@ struct Coverage {
                   +sun*V{2.021f,1.264f,.497f};
         float moon=(1-lamp)*(1-sun);
         l.rimRGB*=1+.173f*moon;
-        l.exposure=(.545f+.194f*moon-.023f*sun)*(1-a.blackout);
+        l.rimRGB=mix(l.rimRGB,l.rimRGB*V{.978f,.874f,.737f},soft);
+        l.skyRGB+=soft*(june?V{.095f,.081f,.053f}:V{.078f,.065f,.027f});
+        l.keyRGB+=soft*(june?V{.137f,.023f,-.08f}:V{.073f,.055f,-.01f});
+        l.exposure=(.545f+.194f*moon-.023f*sun)*(1-a.blackout)*(1-.062f*soft);
         l.dawn=dawn;l.lamp=lamp;l.sun=sun;
         l.floor.openings=Q{a.window,a.door,a.freezer,a.clock};
         for(int i=0;i<4;i++)if(a.actor[i].visible){

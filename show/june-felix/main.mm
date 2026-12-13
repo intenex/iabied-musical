@@ -172,8 +172,7 @@ void shoot(int argc,const char** argv){
     e.blink=argc>9?atof(argv[9]):0;
     g.f=Frame{}.turn(Y,yaw).turn(X,pitch);
     Head face(role,e);
-    face.build(g);
-    Groom(face,g).build();
+    Groom(face,g).portrait();
     lens.eye={0,0,890};lens.target={0,10,0};lens.width=argc>10?atof(argv[10]):490;
     lens.focus=819;lens.aperture=1.85f;
     light.exposure=.72;

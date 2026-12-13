@@ -719,7 +719,7 @@ struct Costume {
             Hand(g,pose,face,w,i).build();
         }
         Scope skull(g,head);
-        face.build(g);Groom(face,g,pose.fringe,pose.knot).build();
+        Groom(face,g,pose.fringe,pose.knot).portrait();
     }
 };
 } // namespace jf
