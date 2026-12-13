@@ -91,6 +91,16 @@ const CHAT_CLOSE_ON = typeof location === 'undefined' || new URLSearchParams(loc
  */
 const CHAT_PORTRAIT_LATE = { pull: 1.72, slide: 0.36, lift: 0 };
 const CHAT_CENTRE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chatcentre') !== '0';
+/**
+ * 16:9, the chat window as it goes dark and turns red (round 10, critic 10's row 3): the drift's push-in carried the
+ * window's top border above the frame, 98.5-100.5. From "And one night" (`from`, s after it) to the threat's slam (`to`,
+ * s after it) the drift eases to a framing `pull` times as far from its look point and `lift` higher (camera and look
+ * point together, world units), so the whole window is inside the frame at the red turn, its top margin like its
+ * sides', the read-along row still under it. The ease runs inside the drift (a slower push-in, not a new move); the
+ * slam's framing is untouched. `?chatland=0` = before.
+ */
+const CHAT_LAND_L = { pull: 1.24, lift: 0.27, from: -0.5, to: 0 };
+const CHAT_LAND_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chatland') !== '0';
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // signal red #FF3B2F (hex is sRGB; three converts it to the linear working space)
@@ -867,6 +877,13 @@ const section: CinemaSection = {
           cam.x -= slide;
           tgt.x -= slide;
         }
+      }
+      if (!cin.portrait && CHAT_LAND_ON) {
+        const L = CHAT_LAND_L;
+        const k = smooth(seg(t, tAnd + L.from, hits[0] + L.to));
+        cam.sub(tgt).multiplyScalar(lerp(1, L.pull, k)).add(tgt);
+        cam.y += L.lift * k;
+        tgt.y += L.lift * k;
       }
       fov = 36;
       aperture = 0.04;

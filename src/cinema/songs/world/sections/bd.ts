@@ -85,9 +85,21 @@ const LYRIC_PLACE_PORT = 0.925;
  * (WIDE.p), from this long after the line before it ends (the row changes while no line is up) */
 const LYRIC_PLACE_PORT_WIDE = 0.795;
 const LYRIC_WIDE_FROM = 0.9;
+/** 16:9, "Will find a wall of eaten stars across their night" (round 10): the pan across the gutter carries CUSTOS and
+ *  its line through the frame's bottom-left corner, 234.9-236.5, where the read-along's 'low' row (0.86) lay over them.
+ *  This line's row is lifted to `place` (its foot; x unchanged: moved right, its end lay on the page's cream margin at
+ *  239-241), from `from` s before "Will" to `to` s before "They'll": both inside the gaps, after the line before has gone
+ *  (~234.7) and after this one has (~241.8; the kit drops a line at its look's first change after its last word, so an
+ *  earlier switch cuts the fades short). `?wdcustos=0` keeps the 'low' row */
+const LYRIC_WALL_L = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdcustos') === '0'), place: 0.78, from: 0.3, to: 0.2 };
 /** 9:16's B2 pose looks this far up the page (0 = its foot, 1 = its head; it was 0.42): lower lifts the book in the
  * tall frame, so the page's foot and its MERIDIES margin clear the read-along's row */
 const B2_PORT_Y = 0.335;
+/** 9:16's B2 pose stands this much further back from its target (a scale on its offset). Round 10: at 1 the wall's
+ *  legend HIC FUERUNT STELLAE engraved out to the frame's right edge (its last E on the edge, 239.0-242.2); moving the
+ *  pose right instead cut "theirs" seal at the left edge as it stamped (242.1). 1.1 holds both whole with a margin.
+ *  `?wdhic=0` is the old pose */
+const B2_PORT_BACK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdhic') === '0') ? 1.1 : 1;
 /**
  * 9:16's B1 pose, the plate and the Keeper: the page point it looks at and the offset from it (the landing; the opening
  * is B1_PORT_BACK further back). Sweep 10, round 4: 8% further back and looking lower down the page (it was
@@ -169,7 +181,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(B1_PORT.tgt[0], B1_PORT.tgt[1]) : a(0.38, 0.55), off: P ? v(B1_PORT.off[0], B1_PORT.off[1], B1_PORT.off[2]) : v(-0.5, 7.4, 4.6), f: 1 },
     // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
     // engrave, the treaty draws and the seals stamp
-    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: P ? a(1.16, B2_PORT_Y) : a(1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
+    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: P ? a(1.16, B2_PORT_Y) : a(1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4).multiplyScalar(B2_PORT_BACK) : v(-0.9, 9.6, 7.1), f: 1 },
     // B3: to the whole treaty (both seals, TERRA, the young worlds' ink), landing on "mean"; held through B4 as
     // the young worlds surface
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: a(H.tgt[0], H.tgt[1]), off: v(H.off[0], H.off[1], H.off[2]), f: 1 },
@@ -255,7 +267,12 @@ const section: CinemaSection = {
     }
   },
   // 9:16: the last line sits just under the book's edge in B5's pose (the place changes in the gap before it: PLACE_HOLD)
-  lyrics: (ctx, t) => ({ ...NIGHT, place: !ctx.cin.portrait ? 'low' : t >= T.allEnd + LYRIC_WIDE_FROM ? LYRIC_PLACE_PORT_WIDE : LYRIC_PLACE_PORT }),
+  lyrics: (ctx, t) => ({
+    ...NIGHT,
+    place: !ctx.cin.portrait
+      ? LYRIC_WALL_L.on && t >= T.will - LYRIC_WALL_L.from && t < T.theyll - LYRIC_WALL_L.to ? LYRIC_WALL_L.place : 'low'
+      : t >= T.allEnd + LYRIC_WIDE_FROM ? LYRIC_PLACE_PORT_WIDE : LYRIC_PLACE_PORT,
+  }),
 };
 export default section;
 
