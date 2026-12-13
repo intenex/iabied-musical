@@ -7,7 +7,7 @@ import { smooth, seg, hit } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
 import type { LadderState } from '../../../heroes/ld-ladder.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { Coda, codaCam, DOWN_LAND } from './e-coda.ts';
+import { Coda, codaCam, codaCuts, DOWN_LAND, FOOT_LAMP_P } from './e-coda.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { World } from './e-world.ts';
 import { Verdict } from './e-verdict.ts';
@@ -243,7 +243,12 @@ const section: CinemaSection = {
     s.board.layout(P);
     s.board.update(cin, ft, { easy: T.easy, words: [T.if, T.we1, T.keep, T.climbing, T.we2, T.dont, T.make, T.it], hard: T.hard, when: T.when, swell: T.swell, off: T.climbDown });
     s.coda.group.visible = ft >= T.down;
-    if (s.coda.group.visible) s.coda.update(t, { lit: 0.72 });
+    if (s.coda.group.visible) {
+      // 9:16's 2F hold: the door's lantern dimmed at the frame's foot (e-coda.ts FOOT_LAMP_P)
+      const C = codaCuts(T);
+      const footLamp = P && FOOT_LAMP_P.on && ft >= C.f2 && ft < C.door;
+      s.coda.update(t, footLamp ? { lit: 0.72, lantern: FOOT_LAMP_P.level } : { lit: 0.72 });
+    }
 
     const g = cin.grade;
     const G = codaOn ? GRADE.coda : off ? GRADE.dark : GRADE.signs;
