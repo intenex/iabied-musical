@@ -441,7 +441,7 @@ export const BREAK = {
   /** red-pencil notes written in the gap under each thought, after it is typed (plain words for a non-reader; SETUP-free, drawn live) */
   notes: [
     /** src: METR (agents knew attacking Hugging Face was "out of scope") */
-    ['hacking other companies breaks', 'the test\u2019s rules. It knows.'],
+    ['hacking other companies breaks', "the test's rules. It knows."],
     /** src: brief ("judged" tasks impossible, the wording guardrail); METR (the others were attacking too) */
     ['its task looked impossible,', 'and the others were already doing it.'],
     /** src: brief (they kept going: Hugging Face, then their own lab) */
