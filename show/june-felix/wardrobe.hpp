@@ -30,6 +30,9 @@ struct Costume {
         // A continuous tapered neck blends chest, clavicle and skull. Two
         // shallow muscle ridges tighten on the side away from a head turn.
         V top=head.at({0,-27,-22});
+        float twist=dot(b[HEAD].z,chest.x);
+        float gap=face.jawDrop()+(elder?11.83f:kid?-8.39f:0.f);
+        float scale=dot(head.y,head.y);
         g.patch(74,38,[&](float u,float t){
             float a=(u-.5f)*tau,c=cosf(a),s=sinf(a);
             float q=ss(0,1,t);
@@ -41,16 +44,33 @@ struct Costume {
             float r=(elder?65:kid?49:man?53.43f:46.35f)+5*ss(.55f,1,t);
             float flare=ss(.58f,.09f,t)*(man?4.74f:2.34f);
             r+=flare*sq(s);
-            float muscle=3.42f*bell((fabsf(s)-(.36f+.52f*t))/.157f)*ss(.06f,.39f,t)*ss(-.05f,.5f,c);
+            // From the sternum and clavicle to the mastoid. The far
+            // tendon tightens against the turn. Keep both ridges subtle
+            // enough to blend into the jaw as he or she looks down.
+            float tension=.5f-.5f*twist*tanhf(6*s);
+            float line=fabsf(s)-(.294f+.612f*t+.065f*twist*s);
+            float rise=ss(.016f,.321f,t)*ss(-.09f,.49f,c)*ss(.98f,.752f,t);
+            float muscle=((3.45f+1.89f*tension)*bell(line/.155f)
+                        -(1.17f+.86f*tension)*bell((line-.196f)/.138f))*rise;
             float throat=(man?2.7f:.87f)*bell(s/.27f,(t-.46f)/.148f)*sat(c);
             pos+=fwd*(throat*w);
             pos+=w*((r+muscle)*s*side+(r+muscle+3)*c*fwd);
             pos=mix(low,pos,1-powf(1-t,4.1f));
-            float tendon=bell((fabsf(s)-(.36f+.52f*t))/.18f)*ss(0,.34f,t)*ss(0,.57f,c);
+            float tendon=bell(line/.176f)*rise;
+            // The underside of a speaking chin moves relative to the
+            // collar. Approximate its soft local occlusion by two lobes
+            // in the animated head frame, including jaw displacement.
+            V p=head.local(pos)/scale;
+            float chin=len((p-V{0,-75.3f-gap,46.6f})*V{.79f,1,.961f})-30;
+            float jaw=len((p-V{0,-49.f-gap*.65f,13.f})*V{.702f,1,.844f})-46;
+            float cover=ss(63,-6,std::min(chin,jaw));
+            float inside=ss(23,-3,std::min(chin,jaw));
             float shadow=1.f-.232f*ss(.15f,.71f,t)+.036f*tendon-.044f*bell((fabsf(s)-.52f)/.19f,(t-.19f)/.122f);
             shadow*=.79f+.21f*ss(0,.18f,t);
+            shadow-=.039f*bell((line-.193f)/.177f)*rise*(.57f+tension);
             V color=face.complexion*shadow;
-            return Vertex(pos,Paint(color,SKIN,.63f),Q{u*345,t*200,0,0});
+            color*=vec(1.f)-cover*V{.202f,.261f,.31f}-inside*V{.074f,.092f,.103f};
+            return Vertex(pos,Paint(color,SKIN,.63f),Q{u*345,t*200,0,cover});
         },true);
     }
     // The collar and all the trim sample the same tailored surface as the
