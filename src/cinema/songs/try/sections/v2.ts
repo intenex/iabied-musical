@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hit } from '../../../kit/anim.ts';
 import { minJerk, springStep } from '../../../kit/motion.ts';
-import { VERSE, VERSE_DARK, SPACE, gangOnSlip, SHADOW_MAP } from '../look.ts';
+import { VERSE, VERSE_DARK, SPACE, gangOnSlip, SHADOW_MAP, setShadowMap } from '../look.ts';
 import { SHARED, V2 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, deskGrade, FT_CAM, slam, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
@@ -339,7 +339,7 @@ const section: CinemaSection = {
     const { T, page } = s;
     const t = sub.t;
     const sh = shotAt(T, sub.frameT);
-    cin.renderer.shadowMap.enabled = SHADOW_MAP.v2;
+    setShadowMap(cin, SHADOW_MAP.v2);
     s.space.group.visible = sh.s === 'S1';
     page.group.visible = sh.s !== 'S1';
     if (sh.s === 'S1') {

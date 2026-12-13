@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { LyricLook } from '../../kit/lyrics.ts';
 
 /**
@@ -131,3 +132,25 @@ export const chorusLyricW = (portrait: boolean) => (portrait ? CHORUS_LYRIC_W.p 
  */
 const SHADOW_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('shadowmap') === '1';
 export const SHADOW_MAP: Record<'v2' | 'ch' | 'br' | 'final', boolean> = { v2: SHADOW_ON, ch: SHADOW_ON, br: SHADOW_ON, final: SHADOW_ON };
+
+/**
+ * The shadow map's switch, made pure (sweep 10 round 9, second run; `&shadowpure=0` = the old plain assignment).
+ * three compiles each material's shader with the shadow map's state at the moment it is first drawn, and does not
+ * recompile when `renderer.shadowMap.enabled` changes later (WebGLRenderer's `setProgram` checks the lights' state
+ * version, which counts shadow-casting lights, not the switch). So a frame drawn after one with the other setting kept
+ * the older shaders: the intro's S5 (on) drawn fresh threw the counters' and the slip's shadows, drawn after S4 (off,
+ * film order: the release) threw none; v2 (off) drawn after an "on" frame sampled a stale map (16:9 62.0, 45.8 dB).
+ * `setShadowMap` marks every material in the scene for a recompile whenever the switch changes, so each frame's
+ * shaders match its own setting, whatever was drawn before (the program cache makes the second time cheap).
+ */
+export const SHADOW_PURE = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('shadowpure') === '0');
+export function setShadowMap(cin: { renderer: THREE.WebGLRenderer; scene: THREE.Scene }, on: boolean) {
+  const r = cin.renderer;
+  if (SHADOW_PURE && r.shadowMap.enabled !== on) {
+    cin.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true;
+    });
+  }
+  r.shadowMap.enabled = on;
+}

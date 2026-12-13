@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VERSE } from '../look.ts';
+import { VERSE, setShadowMap } from '../look.ts';
 import { PRE } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
@@ -356,7 +356,7 @@ const section: CinemaSection = {
     cin.camera.near = FT_CAM.near;
     cin.camera.far = FT_CAM.far;
     cin.scene.background = new THREE.Color(0x020203);
-    cin.renderer.shadowMap.enabled = true;
+    setShadowMap(cin, true);
     page.update(t);
     s.gap.update(t);
     // the glows: small inside the rack from "AI's"; vast on the right from "After" until the tests begin
