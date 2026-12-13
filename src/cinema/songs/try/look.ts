@@ -118,3 +118,16 @@ export const CHORUS: LyricLook = {
 export const CHORUS_LYRIC_W = { l: undefined as number | undefined, p: 0.7727 };
 /** CHORUS_LYRIC_W for this aspect */
 export const chorusLyricW = (portrait: boolean) => (portrait ? CHORUS_LYRIC_W.p : CHORUS_LYRIC_W.l);
+
+/**
+ * The renderer's shadow map, set by name in every section's update (sweep 10 round 9, critic 9's blocker 2). The
+ * intro sets it per shot (on in S5 only), v1, pre and v3 on; v2, the choruses, the bridge and the final never set it,
+ * so it carried over from whatever frame the page drew before (a release worker's page starts fresh, with it off).
+ * Each of those four now sets `SHADOW_MAP[...]` every frame: off, the fresh page's value, so no frame drawn fresh
+ * changes. Measured (`out/review/mv10/13/r9/shadow/`): at 43, 83, 89 (the copier close, the scan) and 130, 150, 170
+ * on and off draw byte-identical frames; in v2 (62, 76) they differ by an invisible amount (PSNR 59-71 dB), where
+ * the page's lamp throws its shadow map. The pale copier panel critic 9 saw against the release is not this setting.
+ * Probe: `?shadowmap=1` turns it on in those sections for a test frame.
+ */
+const SHADOW_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('shadowmap') === '1';
+export const SHADOW_MAP: Record<'v2' | 'ch' | 'br' | 'final', boolean> = { v2: SHADOW_ON, ch: SHADOW_ON, br: SHADOW_ON, final: SHADOW_ON };

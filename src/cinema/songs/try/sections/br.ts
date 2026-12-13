@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, hit, noise1, lerp } from '../../../kit/anim.ts';
 import { curveV3, type KeyV3 } from '../../../kit/motion.ts';
-import { VERSE } from '../look.ts';
+import { VERSE, SHADOW_MAP } from '../look.ts';
 import { BR } from '../copy.ts';
 import { brTimes, type BrTimes } from './e-time.ts';
 import { BrWorld, SET } from './br-world.ts';
@@ -156,6 +156,7 @@ const section: CinemaSection = {
     const { T, W, F } = s;
     const t = sub.t;
     const shot = shotAt(T, sub.frameT);
+    cin.renderer.shadowMap.enabled = SHADOW_MAP.br;
     const P = cin.portrait ? 'p' : 'l';
     cin.camera.near = shot === 'S6' ? 0.5 : 0.02;
     cin.camera.far = 1200;

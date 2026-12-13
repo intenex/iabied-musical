@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes, type ZineMarks } from '../../../heroes/ft-chorus.ts';
-import { CHORUS, chorusLyricW } from '../look.ts';
+import { CHORUS, chorusLyricW, SHADOW_MAP } from '../look.ts';
 import { HANDOFF, pullIn } from '../handoff.ts';
 import { SHARED } from '../copy.ts';
 import { ChorusSet, PLACE } from './ch1-set.ts';
@@ -196,6 +196,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     const t = sub.t;
     const shot = shotAt(T, sub.frameT);
     const P = cin.portrait ? 'p' : 'l';
+    cin.renderer.shadowMap.enabled = SHADOW_MAP.ch;
     const c = chorusState(T, t, { leftBase: st.leftBase, copiesPerBeat: cfg.copiesPerBeat });
 
     // ---- the props (every shot poses everything; visibility by shot)
