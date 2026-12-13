@@ -40,14 +40,16 @@ def issues(row):
 def report(name):
     problems = collections.defaultdict(list)
     frames = set()
+    evaluated = 0
     with (QA / (name+'.csv')).open() as f:
         for row in csv.DictReader(f):
             if subject(row):
+                evaluated += 1
                 for issue in issues(row):
                     key = (row['id'], float(row['shot']), 'JFOA'[int(row['role'])], issue)
                     problems[key].append(float(row['t']))
                     frames.add((row['id'], row['frame']))
-    print(f'{name}   {len(frames)} flagged frames across {len(problems)} checks')
+    print(f'{name}   {len(frames)} flagged frames in {evaluated} subject checks')
     for (scene,shot,role,issue), times in problems.items():
         print(f'{scene} {shot:g} {role} {issue} {times[0]:g}–{times[-1]:g} ({len(times)})')
 
@@ -66,8 +68,30 @@ def motion():
     print(f"Worst estimated finger overlap (mm)    table {values['under']:.2f}   vessel {-values['near']:.2f}")
 
 
+def contacts():
+    limits = dict(finger=2, palm=3, arm=6)
+    peaks = collections.defaultdict(lambda: dict.fromkeys(limits, 0.))
+    flags = collections.Counter()
+    with (QA / 'contacts.csv').open() as f:
+        for row in csv.DictReader(f):
+            for part, limit in limits.items():
+                value = float(row[part])
+                prop = row['prop']
+                peaks[prop][part] = max(peaks[prop][part], value)
+                if value > limit:
+                    flags[(row['id'], prop, part)] += 1
+    print('Estimated prop overlap in either camera (mm)   finger / palm / forearm')
+    for prop, worst in sorted(peaks.items()):
+        print(f"  {prop:8s}  " + ' / '.join(f'{v:.2f}' for v in worst.values()))
+    print(f"{sum(flags.values())} contacts over review limits")
+    for (scene, prop, part), n in flags.most_common():
+        print(f'  {scene} {prop} {part} ({n})')
+
+
 if __name__ == '__main__':
     if (QA / 'movement.csv').exists():
         motion()
+    if (QA / 'contacts.csv').exists():
+        contacts()
     for name in sys.argv[1:] or ('landscape','portrait'):
         report(name)
