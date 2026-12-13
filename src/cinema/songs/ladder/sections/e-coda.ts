@@ -207,7 +207,7 @@ export class Coda {
   update(t: number, o: { exposure?: number; lamps?: number; lit?: number } = {}) {
     const lv = o.lamps ?? 1;
     const NL = this.plate?.lamp ? this.plate.lamp.group.position.clone().add(this.plate.group.position) : null;
-    this.street.update({ t, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar, wet: NOTICE_RAIN.on ? { ...NOTICE_RAIN.wall, box: [DOOR.plate.x, DOOR.plate.w / 2, DOOR.rider.y - DOOR.rider.h / 2, DOOR.plate.y + DOOR.plate.h / 2] } : undefined } : undefined });
+    this.street.update({ t, quiet: true, exposure: o.exposure ?? 1, lit: o.lit ?? 0.72, lantern: { x: DOOR.x, y: 0.3 + DOOR.h + 0.95, z: 0.35, power: 1.6 * lv }, lantern2: NL ? { x: NL.x, y: NL.y, z: NL.z, power: NOTICE_LAMP.wall * lv, mortar: NOTICE_LAMP.mortar, wet: NOTICE_RAIN.on ? { ...NOTICE_RAIN.wall, box: [DOOR.plate.x, DOOR.plate.w / 2, DOOR.rider.y - DOOR.rider.h / 2, DOOR.plate.y + DOOR.plate.h / 2] } : undefined } : undefined });
     this.rooms.update(t, { lamp: lv });
     this.doorLamp.intensity = 6 * lv;
     this.lanternLevel = lv;

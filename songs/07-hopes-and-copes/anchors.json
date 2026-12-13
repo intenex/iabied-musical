@@ -229,6 +229,41 @@
     176.5
    ],
    "why": "'were.' was interpolated at 175.75, inside the held 'we'. The pitch track shows 'what' on E4-D#4 decaying to silence at 175.25, 'we' entering on F4 at 175.46 and held, then the step up to A#4 at 176.5: the second note is 'were'"
+  },
+  {
+   "section": "patter",
+   "text": "Only while it needs your neighborhood!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 114.62,
+   "why": "round 9 (second pass), held last word: neigh D5, bor C5, hood A#4 then a held C4 tail to 114.60; low band -13 dB at 114.60, -28 at 114.70; the choir's Won't at 114.78. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
+  },
+  {
+   "section": "interlude",
+   "text": "Not from malice, not from cruelty, just the heat, and just the toil.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 138.24,
+   "why": "round 9 (second pass), held last word: F5 held unbroken from 134.90, swelling from 136.2, to 138.24; the dip at 138.25-138.30 and D#5 of the choir's We at 138.32. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

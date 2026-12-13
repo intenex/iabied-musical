@@ -519,6 +519,9 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uFilm: { value: new THREE.Vector4(CAN_FILM.gain, CAN_FILM.knee, CAN_FILM.runs, CAN_FILM.rivet) },
       uFilm2: { value: new THREE.Vector4(CAN_FILM.mottle, CAN_FILM.bead, CAN_FILM.graze, CAN_FILM.soft) },
       uFilmSky: { value: CAN_FILM.sky },
+      // a caller's amber film that dies off with height (ld-ladder ROW_FILM); x = 0 leaves the shader as it was
+      uRise: { value: new THREE.Vector4(0, 0, 1, 0.3) },
+      uRiseCol: { value: new THREE.Color(0, 0, 0) },
     },
     defines,
     vertexColors: !!o.vertexColors,
@@ -562,7 +565,7 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uniform vec3 uColor, uEmissive; uniform float uRough, uF0, uWet, uMetal, uEnvK, uGrit;
       uniform sampler2D uMap;
       uniform vec4 uSheet; uniform float uSheetSeed;
-      uniform vec4 uFilm, uFilm2; uniform float uFilmSky;
+      uniform vec4 uFilm, uFilm2; uniform float uFilmSky; uniform vec4 uRise; uniform vec3 uRiseCol;
       varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
       #ifdef LD_SHEET
         varying vec2 vSP; varying vec3 vTa; varying vec3 vTb;
@@ -666,6 +669,16 @@ export function ldSurface(o: SurfaceOpts = {}) {
           col += fx * (uFilm.y * (1.0 - exp(-fl / uFilm.y)) / max(fl, 1e-6));
           // the night's own reflection in the film, more of it (sky)
           col += F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * wet) * uFilmSky;
+        }
+        #endif
+        #ifdef LD_SHEET
+        if(uRise.x > 0.0){
+          // THE ROW FILM (ld-ladder ROW_FILM): the board's amber on the wet sheet above its top lit row, dying off
+          // with height (uRise = level, world y of the top lit row, falloff m, soft edge m); off at x = 0
+          float rh = vW.y - uRise.y;
+          float rk = smoothstep(-uRise.w, uRise.w, rh) * exp(-max(rh, 0.0) / uRise.z);
+          float rp = (1.0 - 0.7 * shGroove) * (0.75 + 0.5 * shMot) * (1.0 + 0.8 * shRun) * (1.0 + 1.5 * shRivet);
+          col += uRiseCol * (uRise.x * rk * rp * (0.6 + pow(1.0 - nv, 1.5)));
         }
         #endif
         gl_FragColor = vec4(ldAtmos(col, vW), 1.0);

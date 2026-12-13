@@ -23,7 +23,7 @@
   "GOAL: UNWATCHED {n}": "目標：監視外 {n}",
   "PAUSED · BACK SOON": "休止中・すぐ戻ります",
   "SHUT": "止",
-  "DOWN!": "ろ！",
+  "DOWN!": "ろ!",
   "EVERY AI CHIP THAT COULD BUILD A SMARTER AI": "もっと賢いAIを造れる AIチップのすべて",
   "COUNTED BY WATCHERS FROM MANY NATIONS": "多くの国の監視員が数える",
   "THE TREATY": "条約",
@@ -169,6 +169,10 @@
   "WR|ONG",
   "FRO|NT",
   "RATH|ER",
-  "DOW|N!"
+  "DOW|N!",
+  "HID|DEN",
+  "RE|CIPE",
+  "SMAR|TER",
+  "PUB|LISH"
  ]
 }
