@@ -82,6 +82,22 @@ function hookStepOn() {
   return F1_HOOK_STEP.on && hookQ;
 }
 /**
+ * F1's HOOK IN 16:9 OFF THE READ-ALONG (round 9; critic 9's defect 5). The first strokes of SIXTEEN were written while
+ * the crane's tilt still held the hook down on the top of the sung line's first word (202.4-202.9). SIXTEEN now starts
+ * `delay` s after "Sixteen" starts, when the hook has risen clear, and is still whole by "hours" (it is written in the
+ * shorter time); HOURS as before. 9:16 is not touched.
+ * `on: false`, or `&hooklate10=0` on the studio URL, = round 8's F1_HOOK_STEP as it was.
+ */
+const F1_HOOK_LATE = { on: true, delay: 0.33 };
+let hookLateQ: boolean | undefined;
+function hookLateOn() {
+  if (hookLateQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    hookLateQ = !(q && q.get('hooklate10') === '0');
+  }
+  return F1_HOOK_LATE.on && hookLateQ;
+}
+/**
  * F1's HOOK IN 9:16, IN STEP (round 8, second builder). 9:16 wrote SIXTEEN over HOURS as two equal halves of the
  * whole sung line, so the title lagged the singing (SIXTEE while "hours" was sung) and stood whole only on the last
  * frame before the cut. Now each word is written as it is sung, as 16:9's and ch1's and ch2's are: SIXTEEN on
@@ -281,7 +297,7 @@ function config(T: FinalTimes, aisleZ: number, portrait: boolean): WorldCfg {
           return { text: w, t0, t1: t0 + span / all.length, origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
         })
       : hookStepOn()
-        ? hookLine(FINAL.hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: F1_HOOK_STEP.origin, height: F1_HOOK_STEP.height })
+        ? hookLine(FINAL.hook, [[T.sixteen1 + (hookLateOn() ? F1_HOOK_LATE.delay : 0), T.hours1], [T.hours1, T.in1]], { origin: F1_HOOK_STEP.origin, height: F1_HOOK_STEP.height })
         : [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
     log: {
       // THE LOG's canonical program (sh-log.ts, be77c5f) already prints the modest theorems on line 7's "smart"
