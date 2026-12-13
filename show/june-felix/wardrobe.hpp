@@ -530,7 +530,7 @@ struct Costume {
             hand(i);
         }
         Scope skull(g,head);
-        face.build(g);Groom(face,g,pose.lagX,pose.lagY).build();
+        face.build(g);Groom(face,g,pose.fringe,pose.knot).build();
     }
 };
 } // namespace jf

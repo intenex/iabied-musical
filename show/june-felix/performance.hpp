@@ -15,6 +15,7 @@ struct Pose {
     Q finger[2][5][4]{};
     Expression e;
     float lagX=0,lagY=0;
+    V fringe{},knot{};
     Frame skull(Role id)const{
         auto b=bone[HEAD];
         float k=id==ADA?.76f:id==OKAFOR?1.09f:id==FELIX?1.055f:1;
@@ -132,10 +133,6 @@ struct Take {
                 e.blink=ss(.035f,.96f,e.blink);
                 e.pucker=sat(e.pucker);e.funnel=sat(e.funnel);
                 e.gazeY=std::clamp(e.gazeY,-.29f,.24f);
-                V tip=a.bone[HEAD].at({0,200,-75});
-                V inertia=other(-2).bone[HEAD].at({0,200,-75})-tip;
-                a.lagX=5.f*tanhf(dot(inertia,a.bone[HEAD].x)*.023f);
-                a.lagY=4.f*tanhf(dot(inertia,a.bone[HEAD].y)*.027f);
             }
         }
     }

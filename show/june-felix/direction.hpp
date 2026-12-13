@@ -349,6 +349,47 @@ inline void settleTurns(Take& take,int actor){
         start=end;
     }
 }
+// Inertial follow-through for the weight of the bun and the free ends of
+// the fringe. Simulate the full take after direction, before any random
+// access by the camera. A still requested by frame therefore matches the
+// same frame in a continuous render, including when resuming halfway.
+struct Spring {
+    V last{},velocity{},offset{},slope{};
+    bool active=false;
+    V follow(V root,float dt,float omega,float damping,float drag,float limit){
+        if(!active){last=root;active=true;}
+        V next=(root-last)/dt;
+        V acceleration=(next-velocity)/dt;
+        last=root;velocity=next;
+        float step=dt/6;
+        for(int i=0;i<6;i++){
+            V force=-omega*omega*offset-2*omega*damping*slope-acceleration-drag*velocity;
+            slope+=step*force;offset+=step*slope;
+        }
+        return offset*(limit/sqrtf(sq(limit)+dot(offset,offset)));
+    }
+};
+inline void followThrough(Take& take,int actor){
+    Spring curl,top,body;
+    float dt=1.f/take.fps;
+    for(auto& a:take.frames){
+        auto& q=a.actor[actor];
+        if(!q.visible){curl={};top={};body={};continue;}
+        auto& b=q.bone[HEAD];
+        auto local=[&](V v){return V{dot(b.x,v),dot(b.y,v),dot(b.z,v)};};
+        // Different resonant frequencies give the bun a shorter settling
+        // time than the wisps that move just in front of the ears.
+        V side=curl.follow(b.at({0,109,89}),dt,19.7f,.483f,1.8f,12.7f);
+        V bun=top.follow(b.at({0,245,-41}),dt,29.2f,.52f,1.1f,6.13f);
+        V gravity=local(-Y)+Y;
+        q.fringe=local(side)*V{.81f,.27f,.67f}+gravity*10.94f;
+        q.knot=local(bun)*V{.61f,.48f,.62f}+gravity*2.12f;
+        q.fringe.x+=a.window*1.69f*sinf(4.47f*a.time+.63f*actor);
+        auto chest=q.bone[CHEST];
+        V delta=body.follow(chest.o,dt,21.3f,.65f,1.63f,7.5f);
+        q.lagX=dot(delta,chest.x);q.lagY=dot(delta,chest.y);
+    }
+}
 inline void rehearse(Take& take){
     for(auto& a:take.frames)beat(a,take.id);
     // Convolve joints and their props in the same frame of reference.
@@ -402,7 +443,9 @@ inline void rehearse(Take& take){
             },.634f);
         }
     }
-    for(int role=0;role<4;role++)settleTurns(take,role);
+    for(int role=0;role<4;role++){
+        settleTurns(take,role);followThrough(take,role);
+    }
     for(auto& a:take.frames)contact(a);
 }
 } // namespace jf

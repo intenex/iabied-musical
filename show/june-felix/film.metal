@@ -455,18 +455,27 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // Fibre direction from the longitudinal parameter, with shifted
         // primary and secondary lobes and fine breakup across each lock.
         float3 T=normalize(float3(uv.zw,f.tz));
-        float2 st=float2(uv.x*96+1.63*sin(uv.y*3.5+floor(uv.x)),uv.y*1.6);
-        float broad=noise(st*float2(.16,.4));
-        float strand=mix(noise(st),.5,ss(.52,2.,fwidth(st.x)));
-        float s=.42+.63*broad+.52*strand;
+        float azimuth=uv.x*97.f;
+        float2 st=float2(azimuth+.53*sin(uv.y*5.78+.093*azimuth),uv.y*2.08);
+        float broad=noise(st*float2(.156,.41));
+        float streak=noise(st*float2(.49,.864));
+        float fine=noise(st*float2(1.7,1.37));
+        float coverage=ss(2.14,.331,fwidth(st.x));
+        float strand=mix(.52,fine,coverage);
+        float dye=.41+.362*broad+.286*streak+.504*strand;
+        T=normalize(T+.079*N*(broad-.34)+.055*N*(streak-.5));
         float3 A=normalize(L+V),C=normalize(B+V);
-        float tilt=.148*(.34+broad);
-        float hot=fall((dot(T,A)+tilt)/.205)*(.24+.76*saturate(dot(N,A)));
-        float cool=fall((dot(T,C)-.08)/.285)*(.25+.75*saturate(dot(N,C)));
-        c=albedo*(.54*sky+direct*shadow*key+.3*rim*edge);
-        c+=key*(.047*hot+.013*fall((dot(T,A)-.3)/.22))*float3(1,.86,.73)*(.24+.76*vis);
-        c+=rim*(.152*cool+.08*edge)*(.24+.76*saturate(dot(N,B)));
-        c*=s*(.66+.58*strand);
+        float tilt=.092*(.21+broad)+.072*(strand-.53);
+        float hot=fall((dot(T,A)+tilt)/.153)*(.173+.827*saturate(dot(N,A)));
+        float back=fall((dot(T,C)-.072)/.223)*(.27+.73*saturate(dot(N,C)));
+        float secondary=fall((dot(T,A)-.28)/.23);
+        float3 brown=float3(.99,.793,.624);
+        float strength=.51+.77*streak+.51*strand;
+        c=albedo*(.48*sky+direct*shadow*key+.32*rim*edge);
+        c+=key*(.049*hot*brown+.015*secondary*float3(.91,.51,.38))*(.128+.872*vis)*strength;
+        c+=rim*(.137*back+.106*edge)*(.165+.835*saturate(dot(N,B)))*strength;
+        c*=dye*(.52+.54*strand+.38*streak);
+        c+=edge*sky*.038;
     }
     if(m==3){
         // A recessed iris under a smooth wet cornea. Vary hue and radial
