@@ -40,10 +40,13 @@ const SLIP = { x: -7.25, y: 6.7, w: 11.4, h: 1.9, rot: -0.02 };
 /** 9:16: narrower and nearer the line, inside the header's read (READ): the frame cut the wide slip's words at its left edge */
 const SLIP_P = { x: -5.3, y: 6.7, w: 9.7, h: 1.9, rot: -0.02 };
 /**
- * 9:16 only (sweep 10 round 10, row 3): the slip lies `dy` cm lower on the page (both sections: v1 lays the same slip).
- * From the header read's cut (7.05, SHADOW_READ) the room lamp throws TRIES's hard shadow down the page, and at SLIP_P's
- * place its edge lay across THE ONLY SECOND TRY IN; lower, the main line is in the light and the shadow ends on the
- * slip's top margin. `?notep=0`: SLIP_P's old place.
+ * 9:16 only (sweep 10 round 10, row 3): in the intro's last shot only, from the header read's cut (HEADER_READ, 7.05)
+ * to the intro-to-verse cut, the slip (and its soft shadow) lies `dy` cm lower on the page. From that cut the room
+ * lamp throws TRIES's hard shadow down the page (SHADOW_READ), and at SLIP_P's place its edge lay across THE ONLY
+ * SECOND TRY IN; lower, the main line is in the light and the shadow ends on the slip's top margin. The note moves on
+ * the 7.05 cut (macro to read), and is back at SLIP_P on verse 1's first frame (v1 lays its own slip at SLIP_P; the
+ * camera changes at that cut). Before 7.05 and from verse 1 on, 9:16 is main's picture.
+ * `?notep=0`: SLIP_P's place throughout (main).
  */
 const NOTE_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('notep') === '0'), dy: -0.6 };
 /** the slip's main line stays on one line (wrapped, SONG sat alone on the second) */
@@ -143,6 +146,8 @@ interface St {
   gap: FtGap;
   header: Ink[];
   key: THREE.SpotLight;
+  /** the count-in slip's group and its soft shadow (NOTE_P) */
+  slip: THREE.Object3D[];
   end: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
@@ -196,7 +201,9 @@ const section: CinemaSection = {
     page.group.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.receiveShadow = true) : 0));
     for (const o of [gap.left.group, gap.right.group, slip.group]) o.traverse((m) => ((m as THREE.Mesh).isMesh ? (m.castShadow = true) : 0));
     // the intro ends where v1's section starts (its first line comes later, so no pull-in)
-    ST.set(ctx, { T, page, gap, header, key, end: Math.min(V.l1, ctx.clock.range('v1')[0]) });
+    // the slip's soft shadow is the sheet's child just before the slip's group (FtPage.paper adds it first); NOTE_P moves both
+    const kids = page.sheet.children, slipSh = kids[kids.indexOf(slip.group) - 1];
+    ST.set(ctx, { T, page, gap, header, key, slip: [slip.group, slipSh], end: Math.min(V.l1, ctx.clock.range('v1')[0]) });
   },
   update(ctx, sub: SubFrame) {
     const s = ST.get(ctx)!;
@@ -209,6 +216,7 @@ const section: CinemaSection = {
     page.update(t);
     s.gap.update(t);
     const sh = shotAt(T, sub.frameT);
+    if (cin.portrait && NOTE_P.on && sub.frameT >= HEADER_READ) for (const o of s.slip) o.position.y += NOTE_P.dy;
     setShadowMap(cin, sh.s === 'S5' || (SHADOW_READ.on && sh.s === 'S4' && sub.frameT >= HEADER_READ));
     s.key.intensity = RIDE_KEY.intensity * page.lamp(t) * keyUp(t);
     deskBand(page, cin.portrait ? keyUp(t) : 0);
@@ -286,7 +294,7 @@ function readView(page: FtPage, cin: SectionCtx['cin']): View {
 /** the count-in slip (THE ONLY SECOND TRY IN THIS SONG) landing under TRIES at t (gone from `until`); v1 lays it down
  *  already landed (t far in the past), so it is still there on the cut from the intro's crane */
 export function countInSlip(page: FtPage, t: number, until?: number, portrait = false) {
-  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...(portrait ? { ...SLIP_P, y: SLIP_P.y + (NOTE_P.on ? NOTE_P.dy : 0) } : SLIP), t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...(portrait ? SLIP_P : SLIP), t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
 }
 
 /** the lit desk band at share u (0 = the plain walnut, 1 = DESK_BAND); v1's opening carries it across the cut */
