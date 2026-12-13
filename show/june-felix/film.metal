@@ -180,6 +180,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     float3 albedo=powr(max(f.color,.0f),float3(2.2));
     float r=f.rough;
     float3 f0=.027;
+    float surfaceOil=0,napLight=0;
     float3 emission=0;
     float scatter=m==1?f.tz:m==2?.27:m==17?.12:0;
     float vis=f.kind>=32?1:visibility(map,f.pos,N,u);
@@ -221,7 +222,23 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float3 tx=fix*(px*sy.y-py*sx.y);
             float3 ty=fix*(py*sx.x-px*sy.x);
             float3 grain=ridge.x*tx*rsqrt(dot(tx,tx)+1.e-9)+ridge.y*ty*rsqrt(dot(ty,ty)+1.e-9);
-            N=normalize(N+.086*detail*grain);
+            // Separate short oily glints over the nose, forehead and
+            // cupid's bow from the broad highlight over the cheek. The
+            // texture coordinates belong to the moving head throughout.
+            float cheekbone=fall((x-38)/19)*fall((y+23)/12);
+            float bridge=fall(x/14)*fall((y+29)/24);
+            float forehead=fall(x/27)*fall((y-33)/19);
+            float trench=ss(61,41,x)*fall((y+(uv.z<1.5?64:69))/6);
+            float furrow=fall((y+15-.009*sq(x-31.))/2.5)*fall((x-32)/22);
+            float relief=noise(st*float2(.34,.516)+blood*.68)-.5;
+            float pore=ss(.667,.921,noise(st*1.293+.14*relief));
+            surfaceOil=saturate(.14+.73*bridge+.39*cheekbone+.33*forehead+.45*trench
+                        +.361*relief+.138*blood-.527*pore);
+            napLight=ss(16,51,x)*ss(-62,-33,y)*ss(22,-15,y)*(1+.54*relief+.38*blood);
+            albedo*=1+float3(.068,.082,.053)*relief-.077*pore*detail;
+            albedo*=1-float3(.038,.063,.049)*furrow;
+            r=clamp(r+.057*relief+.049*pore*detail-.038*surfaceOil,.286,.79);
+            N=normalize(N+(.103+.039*bridge)*detail*grain);
             float mask=fall((y+24)/10.5)*fall((x-31)/31);
             float2 grid=st/3.4,cell=floor(grid);
             float spot=hash(cell+52);
@@ -426,6 +443,16 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float sheen=powr(1-nv,3.54f);
         c+=spec*(m==2?.799:.63)+wrapSpec*key*vis*.239;
         c+=edgeScatter*(rim*(.111*side)+.051*sky);
+        if(m==1&&uv.z>.5){
+            float3 film=gloss(N,V,L,.415-.142*surfaceOil,float3(.029));
+            float3 window=gloss(N,V,B,.39,float3(.024));
+            float amount=surfaceOil*(.371+.578*surfaceOil);
+            float3 highlights=film*key*vis+.375*window*rim;
+            c+=amount*highlights;
+            scatter*=1-.58*saturate(dot(highlights,float3(.631,.693,.56))*amount);
+            float fibers=powr(1-nv,3.16)*napLight;
+            c+=fibers*float3(1,.822,.665)*(.17*rim*sqrt(side)+.12*key*vis);
+        }
         c+=sheen*(.039*key*vis+.068*rim*sqrt(side))*(m==17?.34:1);
         c+=albedo*warm*glow*.086*lamp*(.47+.53*edgeScatter);
         c+=warm*albedo*key*.064*glow*(.37+.63*vis);
@@ -805,12 +832,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         white*=1-.074*vein*float3(.267,.87,1);
         white*=.902+.098*ss(.89,.18,abs(st.y));
         white*=.66+.34*ss(1,.187,abs(uv.w));
-        white*=.786+.214*saturate(nv*.77+.4*nd);
+        white*=.777+.223*saturate(nv*.77+.4*nd);
+        white*=1.-float3(.067,.111,.131)*fall((1.-uv.z)/.64)*ss(.39,.94,abs(uv.w));
         float3 base=mix(iris,white,ss(.952,1.039,d));
         base*=1-.114*fall((d-1.026)/.057);
         float3 sclera=sky+key*(.318+.16*saturate(.37+nd))+.055*rim+laptop*.425+glow*.529;
         c=base*sclera*(.183+.817*uv.z)*(.693+.307*vis);
         c+=iris*sky*.163*ss(.995,.83,d);
+        // The far inner rim of the iris catches a narrow crescent of
+        // warm light below the shadow of the upper lid.
+        float bloom=fall((d-.804)/.131)*ss(.16,-.806,st.y);
+        c+=float3(.043,.017,.004)*bloom*(.647+.53*fibers)*(.43+.57*uv.z)*lamp;
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
         float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
         // Convex tear film. The key reflection slides relative to the
