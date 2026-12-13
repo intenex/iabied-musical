@@ -590,3 +590,11 @@ Copy (round 9, no flag): the three straight apostrophes in on-screen strings are
 Recipes (round 9):
 - **A new section, or a shot that poses the shore in a section that never did:** call `lensPlanes(ctx.cin, LENS.shoreFar)` (shore) or `lensPlanes(ctx.cin, LENS.far)` (no shore) in its `update`, so its frames do not depend on what drew before. Prove it: the same film time drawn on a fresh page, after a shore frame (60.0) and after an outro frame (238.0) must hash the same (`out/review/mv10/08/r9/probe.mts` in the round 9 worktree did this).
 - **A read-along moved for one shot of a line sung across a cut:** as round 8's recipe; the line jumps with the cut (`built` at 110.1, `row` at 74.4 and 75.9).
+
+## Sweep 10 round 10 (2026-12-13): after the word-timing fix
+
+Round 9's timing fix (`4948c2ced`) moved "stage" (now held to 134.75), so ch2's cut to the board comes 1.17 s later (134.86). Each change has a flag that shows the before: `&r10<name>=0` (`--q '&r10safe=0'` on `render/frames.ts`), or `&r10=0` for all of them (`r10On()` in `look.ts`).
+
+| flag | time | aspect | what changed | file · constants |
+|---|---|---|---|---|
+| `safe` | 134.86-136.05 (ch2 A, from the cut on the board) | both | the SAFE / by every rule it knew tag fades in from the cut (SAFE_IN) and stays up past the sung "stick" while the line strikes the king (full to "stick" + SAFE_HOLD, out over SAFE_OUT): about 1.2 s up. Keyed to the cut and "stick" since the cut moved, it had shrunk to a faint flicker at 135.1-135.35 (the release, before the timing fix: 133.9-135.3) | `sections/ch2.ts` · `SAFE_IN`, `SAFE_HOLD`, `SAFE_OUT` |
