@@ -38,3 +38,20 @@ rewrite of `public/i18n/films/en/where-theres-life.json` reverted).
 - `changed: 06 nest-3d 114.70-120.58, 138.66-144.88` (shots C and G: the dial). Frames of A and B drawn in order are md5 = main; a release chunk that STARTED inside v3 has a wrong first frame in the current film: to repair those too, `100.6-144.88`.
 - `changed: 19 life-3d 0-291.57` (the whole film: every section is the hall and the dust is everywhere; in order the change is a pixel's shift of single motes, invisible: the lander may choose to land the code and re-render only with the next change).
 - 03, 18: none.
+
+## Landing review (Opus, 2026-12-13)
+**READY TO LAND; no re-render owed.** Ticket `out/review/mv10/critic10/pure-review.md`; scratch, plans, hashes and crops in
+`out/review/mv10/critic10/purev/` (`probe2.ts`, `plans/`, `cmp.txt`, `pics/`). The diff touches only the three films' song folders and
+`heroes/wl-hall.ts` (imported by No. 19 alone); no kit, `cinema.ts` or `song.ts`. The code orders are right: the labels face the
+camera after `cin.shot`; `Festival.posed()` and `instPose()` read world matrices posed this sub-frame (two `update` calls, cheap);
+the motes share the lens's own uniform objects, which `applyLens` writes per sub-frame before the render. No other shot uses the
+changed helpers. In-order main against in-order branch (each T drawn right after T-1/30, as the release renderer draws; the same
+plan on both sides where browser history matters): 05 20.6 / 22.3 same; 21.3 0.4k px over 2/255, max 17 (sub-pixel); 21.967, the
+first frame after F's cut to G, 25.7k px over 2, max 51 (16:9), 15.7k, max 61 (9:16): on main the labels still faced F's camera
+for that one frame, turned by about 4-5 px: invisible in motion; 06 C 114.8 / 117.6 / 120.5 and G 138.7 / 141.8 / 144.8, both
+aspects: 0-3 px over 2 (max 6); 19 20 / 186 / 240 same, 133.7 30 px over 2 (65 in 9:16, ja 32), single motes about a pixel.
+Elsewhere (05 12, 60, 150; 06 30, 80, 180; both aspects; ja 60 / 80): md5-equal to main. Purity confirmed on fresh pages
+(05 21.3, 21.967; 06 117.6, 141.8; 19 133.7). No. 06 B 110 remainder: 8 px over 2, max 7 (the heap's stones), invisible.
+Found and left: the first No. 19 page in a browser draws the linen and the floor differently from later pages (9:16 133.7:
+72.9k px over 2, max 64; fresh = after a later time on later pages, so not film state). Gates: `tsc` 0; i18n ja / zh-Hans
+1200/1200 (no short unit in these films); missing scan 0 new (its rewrite of the en list reverted).
