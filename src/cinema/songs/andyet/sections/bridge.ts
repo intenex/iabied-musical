@@ -18,6 +18,7 @@ import { drawCalls } from './bridge-calls.ts';
 import { callout, HUD } from '../../../hud.ts';
 import { setText } from '../../../kit/text3d.ts';
 import { BRIDGE } from '../copy.ts';
+import { SWAP_LYRIC, SWAP_ROW_ON } from './ch-three.ts';
 
 /**
  * BRIDGE · 124.0–154.0 · builder E · "A new player pulls up a chair" (cold)
@@ -201,6 +202,15 @@ const HEAD_LYRIC_P = 0.13;
  *    k 0 = the old picture. HEAD_ROW: 16:9's head shot keeps the sum's row (SUM_LYRIC), so the line "Still ten
  *    thousand times quicker. To a mind like that" does not move at the cut.
  */
+/**
+ * round 9 (critic9 blocker B1): after the cut to the swap (154.04) this section still draws its last line ("That's as
+ * dumb... It won't be long.") while it leaves, and it rises out of the way of the swap's two-row block from this look's
+ * anchor. From the 'low' anchor it rose by one block into the block's own second row, which `turnrow` had raised
+ * (SWAP_LYRIC), and the two lines were printed on each other for a few frames (16:9 154.27-154.6). From the cut on, the
+ * leaving line takes the swap's own anchor, so it rises clear above the new block (the old stacking). `?turnclear=0`
+ * shows the before.
+ */
+const TURN_CLEAR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnclear') !== '0';
 const ROW_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rowshade') !== '0';
 const ROW_TOP = { einstein: 0.115, einsteinP: 0.115, moldP: 0.14 };
 const FOOT_SHADE = {
@@ -875,6 +885,8 @@ class Bridge {
   lyrics(ctx: SectionCtx, t: number): LyricLook {
     const P = ctx.cin.portrait;
     const shot = this.shotAt(t);
+    // (round 9: the leaving line after the cut to the swap stands on the swap's anchor and rises above its block: TURN_CLEAR_ON)
+    if (TURN_CLEAR_ON && SWAP_ROW_ON && t >= this.T.end) return { theme: 'night', place: P ? SWAP_LYRIC.p : SWAP_LYRIC.l };
     if (ROW_SHADE_ON) {
       // round 8: the row off the bright things (ROW_TOP, FOOT_SHADE)
       if (shot === 's7') return { theme: 'night', place: P ? ROW_TOP.einsteinP : ROW_TOP.einstein };

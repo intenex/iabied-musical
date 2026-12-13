@@ -152,7 +152,7 @@ const HUMANS_IN = 0.9;
  * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
  * (THRONE_GLOW).
  */
-const SWAP_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnrow') !== '0';
+export const SWAP_ROW_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnrow') !== '0';
 /** 16:9: the swap's lens with the carved human masks (round 4), wide enough to hold all three whole (at 49 the outer two were cut by the frame's sides) */
 const SWAP_FOV_WHOLE = 54;
 /** round 8 (critic8 defect 2): at 54 the right-hand mask was still cut by the frame's edge once all three were down (155.0-155.57);
@@ -178,7 +178,7 @@ const PLAYER_FRAME_L = { fov: 34, rise: 0.28, back: 0.4, y: 0.62 };
  * candle flames and the AI cube's glow. The block now stands on the dark band between the gods' robes, over the candle
  * line: its last row at this fraction of the frame's height (16:9 / 9:16). `?turnrow=0` shows the before.
  */
-const SWAP_LYRIC = { l: 0.685, p: 0.655 };
+export const SWAP_LYRIC = { l: 0.685, p: 0.655 };
 const LAUGH_FLARE = 0.45;
 /** the human masks' porcelain fill through the swap (godtable humans[].light; 1 elsewhere) */
 const SWAP_FILL = 1.35;
