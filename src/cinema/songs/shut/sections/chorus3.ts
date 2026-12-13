@@ -166,6 +166,14 @@ export const VOICES_CLEAR = 1.2;
  *  (after the band's downbeat); WE PROMISE up before "promise", down before "press"; FOR IMMEDIATE RELEASE up right
  *  after, down after "release" */
 export const GESTURE = { pauseUp: -0.15, pauseDown: 0.3, up: -0.3, down: -0.32, releaseUp: -0.12, releaseDown: 0.35 };
+/**
+ * E1's SHUT, letter by letter (sweep 10, round 9; `&sdshut3=0` on the page's address shows the before): round 8 set
+ * this shot's DOWN! on the measured cells; SHUT on the top tier was still drawn straight across the aisles, and its
+ * S lost its lower curve to the aisle over the tunnel mouth (16:9 read "ΞHUT" at 158.5). `bands` are the tiers whose
+ * word chantPic sets letter by letter here (b-pics › CHANT_LETTERS: 0 the lower tier's DOWN!, 2 the top tier's SHUT),
+ * every letter on cards only, an aisle only between two letters. IT (the middle tier) stays as it was: it reads.
+ */
+const CHANT_SHUT = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdshut3') !== '0', bands: [0, 2] };
 /** PAUSED · BACK SOON is laid out on the far stand's measured bands and B's wide content span (b-pics layoutOf), as in
  *  choruses 1 and 2, so its black door spans whole sections aisle to aisle (round 3: on the default span an aisle ran
  *  through the B of BACK, 165.6-166.6). false = the default layout */
@@ -411,9 +419,9 @@ const section: CinemaSection = {
     T = eTimes(ctx);
     W = await EWorld.create(ctx, 'chorus3', { fieldDetail: 'far' });
     // B's pictures (b-pics.ts): the chant a word per band; the three gestures a third of the far stand each; the treaty
-    // (round 8: its last word letter by letter on the measured cells, b-pics › CHANT_LETTERS)
+    // (round 8: its last word letter by letter on the measured cells, b-pics › CHANT_LETTERS; round 9: SHUT too, CHANT_SHUT)
     const lay = layoutOf(W.cards.regionMap(FAR_PIC), false);
-    CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p, { letters: lay }));
+    CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p, { letters: lay, bands: CHANT_SHUT.on ? CHANT_SHUT.bands : undefined }));
     // B's map, the whole story to its end: the last three clusters slide in and are ringed on chorus 3's "see"
     MAP = mapLayer(W.cards.picture(FAR), countTimes(ctx.clock), { only: 3 });
     GESTURES = [pausePic, promisePic, releasePic].map((paint) =>

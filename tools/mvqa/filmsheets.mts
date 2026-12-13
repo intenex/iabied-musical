@@ -61,7 +61,8 @@ const ASPECT = {
   P: { w: 540, h: 960, cols: 8, rows: 2, cw: 200, ch: 356 },
 } as const;
 
-const films = SONGS.filter((s) => s.video).map((s) => ({ nn: String(s.n).padStart(2, '0'), video: s.video as string }));
+// the film is the Cinema video, the release's `score:` id; the entry's own `video:` can name an older 2D version (No. 03)
+const films = SONGS.filter((s) => s.film?.score ?? s.video).map((s) => ({ nn: String(s.n).padStart(2, '0'), video: (s.film?.score ?? s.video) as string }));
 const picked = want === 'all' ? films : want.split(',').map((v) => films.find((f) => f.video === v || f.nn === v) ?? { nn: '', video: v });
 const unknown = picked.filter((p) => !p.nn);
 if (unknown.length) {

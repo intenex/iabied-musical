@@ -408,6 +408,48 @@
     null
    ],
    "why": "Silence 186.40-186.70 (-60 dB); 'lawfully' starts at 186.72-186.74 (-46 -> -29 dB), three syllables to 187.4. CTC 186.80 (Whisper 185.93, wrong)."
+  },
+  {
+   "section": "chorus1",
+   "text": "And let the whole world breathe",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 71.86,
+   "why": "round 9 (second pass), held last word: G3 held 69.30-71.80, low band 1.9 -> -8.5 dB at 71.90. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
+  },
+  {
+   "section": "chorus2",
+   "text": "And let the whole world breathe",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 124.66,
+   "why": "round 9 (second pass), held last word: G3, A#3 then C5/C4 melisma to 124.65, -12 dB at 124.70. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
+  },
+  {
+   "section": "chorus3",
+   "text": "And let the whole world breathe",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 179.05,
+   "why": "round 9 (second pass), held last word: G4 then the A#5/G5 melisma to 179.00, -8.7 dB at 179.10, -20 at 179.20. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

@@ -111,13 +111,23 @@ const ROBOT_SIDES = BRIDGE_ON
   : { top: [SIDE.b, SIDE_WORD.b] as [Ink, Ink], bot: [SIDE.a, SIDE_WORD.a] as [Ink, Ink] };
 /** 16:9's split pictures, one line of a band: the stunt designer's line (a-pics › bandWords, letters): every letter's box
  *  on cards only, the aisles in the word gaps (sweep 8: words stretched over a run of sections let aisles through them) */
-function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string, sp: Partial<StuntSpacing> = {}) {
+function lettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string, sp: Partial<StuntSpacing> = {}, clear: [number, number] = [0, 0]) {
   const L = aLayoutOf(cards, R);
   const y0 = L.band[band][0] / L.aspect + 1;
   const y1 = L.band[band][1] / L.aspect - 1;
-  const x0 = L.bx[band][0] + 2;
-  const x1 = L.bx[band][1] - 2;
-  if (!standLine(p, bLayoutOf(cards.regionMap(R), false), band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER.size, BRIDGE_LETTER.width, sp)) bandWords(p, cards, R, band, str, ink, id);
+  let x0 = L.bx[band][0] + 2;
+  let x1 = L.bx[band][1] - 2;
+  let M = bLayoutOf(cards.regionMap(R), false);
+  // (`clear`: whole sections of the band kept free of letters at its left and right ends, the robot halves' seam:
+  // the line is set on the sections left, as if the band ended there)
+  const secs = M.secs?.[band as 0 | 1 | 2]?.filter(([a, b]) => b - a >= 4);
+  if ((clear[0] || clear[1]) && M.secs && secs && secs.length > clear[0] + clear[1]) {
+    const kept = secs.slice(clear[0], secs.length - clear[1]);
+    M = { ...M, secs: { ...M.secs, [band]: kept } };
+    x0 = Math.max(x0, kept[0][0]);
+    x1 = Math.min(x1, kept[kept.length - 1][1] + 1);
+  }
+  if (!standLine(p, M, band as 0 | 1 | 2, markSplits(str, D_BRIDGE.splits), { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, BRIDGE_LETTER.size, BRIDGE_LETTER.width, sp)) bandWords(p, cards, R, band, str, ink, id);
 }
 
 /** a picture's rows (cells, y down) holding a band's seats */
@@ -495,6 +505,15 @@ export const ROBOT_HALVES = {
   on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobotw') !== '0',
   at: 0.02,
   threshold: { a: [0.5, 0.4, 0.5], b: [0.36, 0.5, 0.5] },
+  /** round 9 (`&sdrobotno=0` shows the before): NO stood hard against SEND on the balcony, the same height, no gap:
+   *  read across, the stand said NO SEND. `clear` is how many whole sections each side keeps free of letters at the
+   *  seam, by side and band from the pitch up: the orange side's NO moves a section away, over the KIL of KILLER,
+   *  and a plain orange section parts the two messages */
+  seam: { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobotno') !== '0', clear: { a: [0, 0, 1], b: [0, 0, 0] } },
+  /** round 9, second run (`&sdrobotsplit=0` shows the before): the violet side's last two words shared the lower
+   *  band, so the joke's end (NOT PEOPLE in English) came out one card a stroke beside the bold ROBOTS. With `tail`
+   *  a four-word message on that side stacks its first two words on the balcony and its last two a band each */
+  split: { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrobotsplit') !== '0', tail: { a: false, b: true } },
 };
 /** a message's lines on a 16:9 half, [band, text]: three or four words in the stunt's capitals, a word a band from
  *  the balcony down (the last two of four share the lower band, the widest); anything else has no such lines */
@@ -503,19 +522,31 @@ function halfLines(s: string): [number, string][] | null {
   if (typeScript(s) || w.length < 3 || w.length > 4) return null;
   return [[2, w[0]], [1, w[1]], [0, w.slice(2).join(' ')]];
 }
+/** a four-word message with its last two words a band each (ROBOT_HALVES.split): [balcony: the first two, middle:
+ *  the third, lower: the fourth]; anything else as halfLines */
+function halfLinesTail(s: string): [number, string][] | null {
+  const w = s.split(' ').filter(Boolean);
+  if (typeScript(s) || w.length !== 4) return halfLines(s);
+  return [[2, w.slice(0, 2).join(' ')], [1, w[2]], [0, w[3]]];
+}
 /** 16:9's robot halves: [left, right] pictures (WEST_L the orange side, WEST_R the violet), or null (ROBOT_HALVES
  *  off, or a message that does not stack: the tiers, as before) */
 export function robotsHalfPictures(cards: CardSection): [Picture, Picture] | null {
   if (!ROBOT_HALVES.on) return null;
   const V = westRegions(false);
-  const [a, b] = SHARED.disagree.robots.map(halfLines);
+  const SP = ROBOT_HALVES.split;
+  const [a, b] = SHARED.disagree.robots.map((m, k) => (SP.on && (k ? SP.tail.b : SP.tail.a) ? halfLinesTail(m) : halfLines(m)));
   if (!a || !b) return null;
-  const paint = (R: Region, ground: Ink, ink: Ink, lines: [number, string][], thr: number[], id: string) => {
+  const S = ROBOT_HALVES.seam;
+  const paint = (R: Region, ground: Ink, ink: Ink, lines: [number, string][], thr: number[], clear: number[], right: boolean, id: string) => {
     const p = cards.picture(R).fill(ground);
-    for (const [band, str] of lines) lettered(p, cards, R, band, str, ink, `${id}-${band}`, { ...ROBOT_LINE, threshold: thr[band] });
+    for (const [band, str] of lines) {
+      const c = S.on ? clear[band] : 0;
+      lettered(p, cards, R, band, str, ink, `${id}-${band}`, { ...ROBOT_LINE, threshold: thr[band] }, right ? [c, 0] : [0, c]);
+    }
     return p;
   };
-  return [paint(V.WEST_L, SIDE.a, SIDE_WORD.a, a, ROBOT_HALVES.threshold.a, 'bridge/robots-l'), paint(V.WEST_R, SIDE.b, SIDE_WORD.b, b, ROBOT_HALVES.threshold.b, 'bridge/robots-r')];
+  return [paint(V.WEST_L, SIDE.a, SIDE_WORD.a, a, ROBOT_HALVES.threshold.a, S.clear.a, false, 'bridge/robots-l'), paint(V.WEST_R, SIDE.b, SIDE_WORD.b, b, ROBOT_HALVES.threshold.b, S.clear.b, true, 'bridge/robots-r')];
 }
 
 /** the robot-war pictures (16:9, before round 8 and `&sdrobotw=0`): [upper tier, lower tier] */

@@ -723,7 +723,7 @@
    }
   },
   {
-   "s": "the test’s rules. It knows.",
+   "s": "the test's rules. It knows.",
    "copy": "BREAK.notes[0][1]",
    "drawn": true,
    "via": "canvas",
@@ -1660,7 +1660,7 @@
    }
   },
   {
-   "s": "the site where AI builders share their files",
+   "s": "a library for AI",
    "copy": "V2.facade.plaque[1]",
    "drawn": true,
    "via": "canvas",
