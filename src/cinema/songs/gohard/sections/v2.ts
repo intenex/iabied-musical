@@ -127,6 +127,11 @@ const GROUND_L: Partial<Record<Shot, { a: number; top: number }>> = { facade: { 
  *  stands on black by itself): it fades over this window (s after "Quick." starts), before the push-in brings the
  *  note's own foot down into it */
 const NOTE_GROUND_OUT_L = [0.1, 0.5] as const;
+/** 16:9 (sweep 10 round 9): ...and under the desk's line ("Thirteen hours later, held the master keys. Hijacked.", shot
+ *  'clock'): with the tilt down on the desk, the next line's pre-roll lay on the desk's pale front edge, which struck
+ *  through it (96.0-96.5). This ground comes in with the tilt (CLOCK_TILT_LEAD before "held" to CLOCK_TILT_SETTLE after
+ *  "keys"); over the clock nothing bright is under the line, so it is 0 there. `&ghdesk16=0` shows the before */
+const DESK_GROUND_L = { a: /[?&]ghdesk16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.7, top: 0.7 };
 /** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
 const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
@@ -1271,6 +1276,10 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     const quick = T.w('thenone', 'quick');
     const stay = shot === 'note' ? 1 - smooth(seg(t, quick + NOTE_GROUND_OUT_L[0], quick + NOTE_GROUND_OUT_L[1])) : 1;
     lyricGround(c, cin.W, cin.H, groundL.a * stay, groundL.top);
+  }
+  if (!P && shot === 'clock') {
+    const down = smooth(seg(t, T.w('thirteen', 'held') - CLOCK_TILT_LEAD, T.w('thirteen', 'keys') + CLOCK_TILT_SETTLE));
+    lyricGround(c, cin.W, cin.H, DESK_GROUND_L.a * down, DESK_GROUND_L.top);
   }
   frameMarks(c, cin.W, cin.H, 0.45);
   // slate + chapter, top left, at the HUD's phone sizes (hud-type.ts)
