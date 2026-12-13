@@ -182,6 +182,36 @@ inline void rocker(Action& a,bool off){
     hand.shift(move,.4f);
     for(int n=0;n<4;n++)digit[n].xyz+=(delta-move)*(.157f+.843f*n/3.f);
 }
+// Felix stands on the latch side of the open door. He can only
+// reach the lever on the hall face. Hook the pads around it in its
+// rotating frame and open his fingers before the door swings clear.
+inline void latch(Action& a){
+    if(a.time>33.11f)return;
+    auto& p=a.actor[FELIX];
+    float t=a.time;
+    a.door*=.964f+.008f*sinf(t*1.184f)+.004f*sinf(t*2.79f);
+    Frame lever=outsideLever(a.door);
+    float open=ss(32.51f,32.782f,t);
+    float off=ss(32.69f,32.91f,t);
+    Grip hold(p,lever,0,V{});
+    hold.amount=1-ss(32.759f,33.086f,t);
+    float up=21*off;
+    float pull=57*off;
+    hold.carry({1,44+up,-68-pull},Frame::look({},Z-.295f*Y,Y));
+    for(int j=0;j<4;j++){
+        float x=-26.1f+j*17.3f,shorten=j==3?6:0;
+        hold.bend(j,{x,28+up,-3-shorten-pull},
+                  {x,10+up+13*open,22-shorten*.43f-pull},
+                  {x,-12+up+31*open,20+24*open-shorten*.42f-pull},
+                  {x,-22+up+39*open,5+53*open-shorten-pull});
+    }
+    hold.bend(4,{-20,25+up,-53-pull},{-28,12+up,-34-pull},
+              {-31,-5+up,-25-pull-7*open},{-27,-18+up,-14-pull-15*open});
+    auto& elbow=p.bone[ELBOW_L];
+    V line=unit(hold.wrist.o-p.bone[UPPER_L].o);
+    V out={-.78f,-.91f,-.31f};
+    elbow.o=mix(elbow.o,(p.bone[UPPER_L].o+hold.wrist.o)*.5f+unit(out-line*dot(line,out))*98,hold.amount);
+}
 inline void settleHands(Action& a){
     for(int j=0;j<4;j++){
         auto& p=a.actor[j];if(!p.visible)continue;

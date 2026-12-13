@@ -250,7 +250,7 @@ struct Interior : Craft {
     }
     void door(float open){
         // The apartment is reversed from the camera side of the set.
-        Scope hinge(g,Frame{{2280,0,-1150}}.turn(Y,-pi*.5f-1.75f*open));
+        Scope hinge(g,entranceHinge(open));
         box({450,1025,-28},{899,2046,55},6,terracotta);
         panel({450,1444,1},677,863,34,terracotta);
         panel({450,474,1},677,684,34,terracotta);
@@ -258,8 +258,11 @@ struct Interior : Craft {
         for(float y:{917.f,1159.f}){
             stud({802,y,0},43,28,iron);
             stud({802,y,27},29,24,brass);
+            stud({802,y,-55},43,28,iron);
+            stud({802,y,-82},29,24,brass);
         }
         g.curve({Q{802,917,31,17},Q{802,917,69,15},Q{781,917,81,13},Q{668,917,81,13}},carbon,16,11);
+        g.curve({Q{802,917,-86,17},Q{802,917,-127,15},Q{781,917,-139,13},Q{668,917,-139,13}},carbon,16,11);
         box({206,1985,21},{301,73,51},9,iron);
         g.rod({185,2010,52},{191,2052,112},8,iron);
         g.rod({191,2052,112},{380,2057,44},8,iron);

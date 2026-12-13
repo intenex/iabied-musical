@@ -33,6 +33,12 @@ struct Pose {
         return b;
     }
 };
+inline Frame entranceHinge(float open){
+    return Frame{{2280,0,-1150}}.turn(Y,-pi*.5f-1.75f*open);
+}
+inline Frame outsideLever(float open){
+    return entranceHinge(open).offset({737,917,-139});
+}
 inline Frame freezerHinge(float u){
     return Frame{{2265,0,-1689}}.turn(Y,.965f*u);
 }

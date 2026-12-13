@@ -85,7 +85,9 @@ struct Coverage {
         if(book=="13"&&sh.start==0)
             place(V{-481,1056,-37},Z,3050,tall?3680:3430);
         if(take.id=="10"&&sh.start<33){
-            place(V{2251,1279,-390},V{-1,.013f,.076f},1960,sh.start==0?1790:1550);
+            bool start=sh.start==0;
+            float drift=ss(31.17f,33.21f,a.time);
+            place(V{2251,1214+24*drift,-442+71*drift},V{-1,.019f,.048f},1960,start?2040:2020);
             mid=mix(f,mean(sh,OKAFOR),sh.start>30?.16f:.63f);
         }
         if(take.id=="10"&&sh.start>40&&sh.start<47)
