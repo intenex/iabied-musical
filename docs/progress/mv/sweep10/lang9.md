@@ -88,6 +88,43 @@ FOG?{n} half-width in both (code-like on purpose); earlier native-reader items s
 superintelligence yet." is not on main (a stale scan record), so no entry was added.
 
 ## Gates (film-audit, `--step 1 --no-sheets`, one at a time, LOAD_CLASS=bulk)
-(results filled in below as they land)
+All run on the tables at 5f2817d68 (unchanged since), dev server on 5630, `--step 1 --no-sheets`, both aspects:
+- zh-Hans gold-3d: **ok** (13:15-15:38).
+- zh-Hans nest-3d: **ok** (-17:20).
+- zh-Hans pc-3d: **ok** (-17:55).
+- ja mini-3d: **ok** (-18:15).
+- ja world-3d: **FAIL 1**, the known one: 見る人なき花火 crosses a drawn border by 25 px in 9:16 (br ~211;
+  now reported at `src/cinema/heroes/wd-print.ts:2243`, the deckle/slip drawing next to `SlipOpts`). Not caused by
+  this round's edits; a wording can't fix it (see No. 12). **Code item for the No. 12 builder**: still
+  `out/review/mv10/critic9/lang/world-ja/world-3d_0211.000.png` (the night print's cartouche, top right).
+
+After the coordinator's note (the load gate's waiting line) the remaining whole-film audits were not started; the
+worktree merged origin/main (821bc7b99: the gate's waiting line; nothing the dev server serves changed).
+`film-audit.mts` has no time-range option (only `--step`, `--aspects`, `--cheap`, `--no-sheets`), and
+`render/qa-fit.ts` (which has `--from/--to`) cannot set `lang`, so no range audit was possible without a code
+change. Checked instead by stills (960x540 / 540x960, `out/review/mv10/critic9/lang/`):
+- shut-3d ja 9:16 12.9, 16.5, 158.3 and zh-Hans 9:16 16.5: ろ! and 它! sit inside their seat block with margin.
+- try-3d zh-Hans 16:9 47.2: the frame showed the lyric caption 一次成功！, not the ransom tiles; the hook tile is
+  not verified by eye.
+- world-3d zh-Hans 9:16 211: the cartouche is small at this size; the 17 px overflow is not judged by eye.
+
+**Owed whole-film gates** (the release jobs run them anyway, GATE=warn): zh-Hans try-3d (the half-width ! tile:
+expect the 31 px overflow gone), ja shut-3d and zh-Hans shut-3d (expect the 7-8 px gone), zh-Hans world-3d
+(expect the known 17 px FIREWORKS overflow to remain: code item above).
+
+## Code items for builders
+- No. 12 (world): the night cartouche's FIREWORKS FOR NO ONE in CJK crosses its border in 9:16 (ja 25 px, zh 17
+  px), br 205-215, `heroes/wd-print.ts` (the slip's column size: CJK ink fills the em). Suggest a smaller max size
+  for CJK in that column.
+- If the owed gates still flag No. 13 zh's ! tile or No. 18's chant, the fix is in `heroes/ft-chorus.ts` (the
+  ransom tile's fit) or `heroes/sd-cards-picture.ts` text() (the card's fit box), not the tables.
+
+Gated head: 5f2817d68 (tables); branch head after the merge and this record: see `git log mv10-lang`.
 
 ## RESUME HERE
+Done: all 19 tables read; 11 strings fixed in 8 films (06 zh, 11 ja, 12 ja, 13 zh, 14 zh, 15 zh, 18 ja+zh, plus
+18's split keys); record written; 5 gates run (4 ok, world ja the known code item). Verified: check.ts, the five
+gates, the stills listed. Not verified: the four owed gates above. Next command (one at a time, when the slot is
+free): `LOAD_CLASS=bulk nice -n 10 npx tsx tools/i18n/film-audit.mts --lang zh-Hans --video try-3d --aspects
+landscape --step 1 --no-sheets --base http://127.0.0.1:<port>`, then shut-3d ja and zh-Hans `--aspects portrait`.
+Left, ranked: (1) the owed gates; (2) No. 12 cartouche code item; (3) the native-reader items listed above.
