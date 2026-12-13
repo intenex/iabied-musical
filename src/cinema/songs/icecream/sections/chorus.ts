@@ -92,6 +92,18 @@ const BOWL_GAP_P = 0.078;
  *  and settle), flips on "get" over FLIP_DUR */
 const TAG_SWING = { amp: 0.45, freq: 0.9, damp: 0.34 };
 const FLIP_DUR = 0.34;
+/** TAG (38.26–40.92; sweep 10 round 9, the critic's blocker B1): the read-along stood on the tubs' MINT CHIP labels
+ *  (the same condensed capitals at the same size: 9:16 read "CHIP YOU GET ICE CREAM MINT"). The shelf under the tag now
+ *  stands bare below this height (m under the tag's centre; per aspect), as FROZEN's 9:16 case does, so the rows sit
+ *  at their usual place on the empty case; the vanilla shelf above the tag stays stocked. `&tagrows=0` shows the
+ *  before; look-dev: `&tagrows=l:0.1,p:0.1`. */
+const TAG_BARE = (() => {
+  const d = { on: true, l: 0.1, p: 0.1 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tagrows') : null;
+  if (q === '0') return { ...d, on: false };
+  if (q) for (const kv of q.split(',')) { const [k, v] = kv.split(':'); if (k === 'l' || k === 'p') d[k] = Number(v); }
+  return d;
+})();
 /** TAG: the still close-up creeps in this fraction of its distance over the shot (one slow eased move) */
 const TAG_CREEP = 0.08;
 /** AISLE: the pull back down the aisle over the whole shot (m back, m up) */
@@ -310,7 +322,9 @@ function doorsFor(S: State, sp: Span, t: number, P = false): DoorState[] {
   // (the tower close-ups: the freezer behind the tower is CONE_COLD's dark teal case, with less fog over its shelves)
   const towerClose = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry';
   const fogK = sp.shot === 'open' || sp.shot === 'aisle' ? 1 : towerClose && CONE_COLD.on ? CONE_COLD.fog : sp.shot === 'beauty' || sp.shot === 'stack' ? HERO_FOG_CLOSE : 0.5;
-  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerClose), fogOut: heroOpen * fogK });
+  // (TAG: the shelf under the tag stands bare, so the read-along sits on the empty case, not on the tubs' labels: TAG_BARE)
+  const bare = sp.shot === 'tag' && TAG_BARE.on && world ? { shelvesAbove: tagCentre(world).y - (P ? TAG_BARE.p : TAG_BARE.l) } : {};
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerClose), fogOut: heroOpen * fogK, ...bare });
   // the frozen-scoop cabinet: bare, frost grows on "frozen"
   const frost = sp.shot === 'frozen' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frost' || sp.shot === 'aisle' ? FROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + FROST_GROW)) : 0;
   // (FROZEN: a stocked freezer behind the bowls, its tubs soft behind misted glass: FROZEN_SHELVES; 9:16 looks down
