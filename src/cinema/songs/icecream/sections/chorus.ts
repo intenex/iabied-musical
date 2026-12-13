@@ -104,6 +104,10 @@ const TAG_BARE = (() => {
   if (q) for (const kv of q.split(',')) { const [k, v] = kv.split(':'); if (k === 'l' || k === 'p') d[k] = Number(v); }
   return d;
 })();
+/** CHERRY (the next shot, the same case seen wider): its shelves below the tag stand bare too, so the tubs that the
+ *  tag shot cleared do not come back across the cut (sweep 10 round 9; the lyric there leaves the CHOCOLATE labels too).
+ *  `&tagcherry=0` shows the before (stocked). */
+const TAG_BARE_CHERRY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tagcherry') === '0');
 /** FROZEN: the FROZEN chip comes in with MELTED, on "And" (sweep 10 round 9: it came in on "frozen" and was still fading
  *  in 0.6 s before the cut; the frost still grows on "frozen"). `&frozenchip=0` shows the before. */
 const FROZEN_CHIP_WITH_MELTED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('frozenchip') === '0');
@@ -326,7 +330,7 @@ function doorsFor(S: State, sp: Span, t: number, P = false): DoorState[] {
   const towerClose = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry';
   const fogK = sp.shot === 'open' || sp.shot === 'aisle' ? 1 : towerClose && CONE_COLD.on ? CONE_COLD.fog : sp.shot === 'beauty' || sp.shot === 'stack' ? HERO_FOG_CLOSE : 0.5;
   // (TAG: the shelf under the tag stands bare, so the read-along sits on the empty case, not on the tubs' labels: TAG_BARE)
-  const bare = sp.shot === 'tag' && TAG_BARE.on && world ? { shelvesAbove: tagCentre(world).y - (P ? TAG_BARE.p : TAG_BARE.l) } : {};
+  const bare = (sp.shot === 'tag' || (sp.shot === 'cherry' && TAG_BARE_CHERRY)) && TAG_BARE.on && world ? { shelvesAbove: tagCentre(world).y - (P ? TAG_BARE.p : TAG_BARE.l) } : {};
   D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerClose), fogOut: heroOpen * fogK, ...bare });
   // the frozen-scoop cabinet: bare, frost grows on "frozen"
   const frost = sp.shot === 'frozen' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frost' || sp.shot === 'aisle' ? FROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + FROST_GROW)) : 0;
