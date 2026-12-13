@@ -659,22 +659,43 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float haze=ss(6,44,-p.z);
         float3 ash=mix(float3(.132,.191,.382),float3(1.21,1.18,1.24),dawn);
         float3 fog=mix(ash,float3(2.41,1.19,.489),sun*.66);
-        float3 early=mix(float3(.51,.612,.792),float3(.75,.594,.493),sun);
+        float3 early=mix(float3(.49,.589,.835),float3(.618,.476,.425),sun);
+        // Sun coming from the same angle as the beam in the light bake.
+        float2 distanceToSun=look-float2(-.58,.256);
+        float aureole=fall(length(distanceToSun)/.316);
+        float sunrise=fall(length(distanceToSun)/.103);
+        float heightFog=ss(.173,-.081,look.y);
+        fog+=sun*float3(.961,.397,.113)*(aureole*.67+.51*heightFog);
+        haze*=.772+.232*heightFog;
         if(m==25){
             float3 block=albedo*.369+float3(.007,.013,.036);
             float facing=saturate(dot(N,float3(-.72,.45,.56)));
-            c=mix(block*(.55+.62*facing),early*(.431+.51*facing),dawn);
-            c+=sun*float3(.75,.316,.14)*ss(.25,.88,N.y-.54*N.x);
-            c=mix(c,fog,haze*.648);
+            float brick=saturate(15*albedo.r);
+            float3 stone=mix(float3(.53,.643,.955),float3(1.28,1.033,.882),brick);
+            float grit=noise(float2(2.8,8.6)*(p.xy+.29*p.z));
+            float bands=.22*ss(.069,.011,abs(fract(1.91*p.y+grit*.025)-.5));
+            float3 day=early*stone*(.349+.463*facing)*(1.-bands+.144*grit);
+            c=mix(block*(.55+.62*facing),day,dawn);
+            float lightSide=ss(.082,.68,N.y-.66*N.x);
+            c+=sun*float3(1.365,.613,.206)*lightSide*(.74+.26*brick);
+            c+=float3(.059,.037,.015)*sun*ss(.03,.4,look.y);
+            c=mix(c,fog,haze*.617);
         }else if(m==26){
-            float3 glazing=mix(float3(.012,.03,.075),early*.73,dawn);
+            float3 glazing=mix(float3(.012,.03,.075),float3(.167,.249,.371),dawn);
             float split=1-.79*ss(.065,.018,abs(uv.x-uv.w));
             float tr=uv.z>0?.155+.845*ss(uv.z-.028,uv.z+.028,uv.y):1;
             float trim=ss(0,.077,min(uv.x,1-uv.x));
             float reflection=.068*fall((uv.y-.23)/.31);
             float transmission=uv.w==0?1:split*tr*(.773+.227*trim);
             c=glazing+albedo*r*transmission*(1-.973*dawn)+early*(dawn*reflection);
-            c=mix(c,fog,haze*.503);
+            float3 glassSky=mix(float3(.22,.363,.536),float3(1.52,.773,.274),
+                                 sun*ss(.04,.68,N.x+.46)*(.54+.46*heightFog));
+            float sill=ss(.844,1.,uv.y);
+            glassSky*=.28+.36*transmission+.19*sill+.41*reflection;
+            c+=glassSky*dawn*(.28+albedo*.58);
+            float glint=fall((N.x+.237-.54*look.x)/.063)*fall((p.y-.826)/2.35);
+            c+=float3(1.43,.562,.127)*glint*sun*transmission;
+            c=mix(c,fog,haze*.571);
         }else{
             float cloud=.64*noise(look*float2(3.14,14.75))+.285*noise(look*float2(8.4,47.37))
                         +.075*noise(look*float2(28,138));
@@ -684,6 +705,14 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float3 rise=mix(float3(.632,1.01,1.59),mix(float3(1.61,1.39,1.28),
                              float3(3.54,1.71,.74),sun),horizon);
             rise+=cover*mix(float3(.184,.158,.196),float3(1.21,.673,.36),sun)*horizon;
+            // Warm lower edges on the thin clouds catch the sun before
+            // the higher blue layer does. The source stays behind haze.
+            float3 tone=mix(float3(.512,.893,1.51),float3(1.,1.11,1.38),heightFog);
+            float layer=ss(.445,.694,cloud)*ss(.52,.13,look.y);
+            rise=mix(tone,rise,.385+.55*horizon);
+            rise=mix(rise,tone,.26*layer);
+            rise+=sun*float3(1.,.531,.206)*(aureole*1.17+sunrise*1.41);
+            rise+=sun*float3(1.,.642,.349)*fall((cloud-.427)/.096)*layer*horizon*.62;
             c=mix(night,rise,dawn);
             float2 star=look-float2(-.093,.121);
             float disc=length(star),ray=fall(star.x/.00067)*fall(star.y/.014)+

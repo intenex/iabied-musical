@@ -41,6 +41,37 @@ struct Skyline : Craft {
                 g.rod({x+s*h*.81f,0,z},{x,.69f*height,z},d*.00019f,brick,4);
         }
     }
+    // Secondary roof silhouettes and balconies on the nearer apartments.
+    // Use a separate sequence so changing a railing never relocates a
+    // building, a window light, or the gap under June's star.
+    void detail(float w,float d,int row,Paint wall,float pitch,bool office){
+        if(row>1||w<.085f*d)return;
+        Dice local{rd.state+1256};
+        auto fascia=wall.tint(.76f);
+        float b=pitch;
+        box({0,-.19f*b,10},{w*1.012f,.059f*b,31},0,fascia);
+        if(local()>.39f){
+            float x=w*local.range(-.31f,.24f);
+            float r=local.range(.33f,.58f)*b;
+            box({x,r*.26f,-.19f*w},{1.76f*r,.52f*r,r},0,fascia);
+            for(int i=0;i<3;i++)
+                box({x,.08f*r+i*.14f*r,-.19f*w+.52f*r},{1.52f*r,.069f*r,.046f*r},0,wall.tint(.54f));
+        }
+        if(office||local()<.433f)return;
+        float x=(local()>.5f?1:-1)*.241f*w;
+        float width=w*.345f;
+        for(int j=1;j<11;j++){
+            float y=-(j+.87f)*b;
+            box({x,y,b*.153f},{width,b*.084f,.37f*b},0,wall.tint(1.45f));
+            box({x,y+.328f*b,b*.335f},{width,b*.039f,b*.031f},0,fascia);
+            for(int k=0;k<5;k++){
+                float a=x+(.25f*k-.5f)*(width-.025f*b);
+                box({a,y+.177f*b,b*.335f},{.027f*b,b*.312f,.021f*b},0,fascia);
+            }
+            if(local()>.76f)
+                box({x+.291f*width,y+.195f*b,b*.18f},{b*.24f,b*.38f,b*.21f},0,wall.tint(.46f));
+        }
+    }
     void facade(float w,float d,int row){
         auto brick=Paint(mix(rgb(0x172447),rgb(0x425982),rd()),BLOCK);
         float bay=rd.range(.0147f,.0209f)*d*(1.f-row*.138f);
@@ -54,6 +85,7 @@ struct Skyline : Craft {
         float heightMM=.56f*d+2131;
         box({0,-.5f*heightMM,-.38f*w},{w,heightMM,.76f*w},0,brick);
         roofs(w,d,brick);
+        detail(w,d,row,brick,storey,loft);
         for(int j=0;j<19;j++){
             float y=-(j+.485f)*storey;
             bool awake=loft&&rd()>.68f;
