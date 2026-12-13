@@ -110,6 +110,15 @@ struct Mesh {
     bool charted=false;
     vector<Chart> charts;
     void reset(){v.clear();tri.clear();charts.clear();f={};}
+    void append(const Mesh& src){
+        // Already in world space. The component buffers are filled
+        // independently and concatenated in actor order.
+        uint32_t base=uint32_t(v.size());
+        v.insert(v.end(),src.v.begin(),src.v.end());
+        size_t start=tri.size();
+        tri.resize(start+src.tri.size());
+        for(size_t i=0;i<src.tri.size();i++)tri[start+i]=base+src.tri[i];
+    }
     void add(const Mesh& src){
         uint32_t base=uint32_t(v.size());
         for(auto a:src.v){

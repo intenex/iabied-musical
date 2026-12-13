@@ -19,7 +19,8 @@ struct Renderer {
     id<MTLTexture> shadow,overhead,color,geo,z,lit,accum,glow,veil;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
-    id<MTLBuffer> coords;
+    id<MTLBuffer> coords,velocity;
+    id<MTLCommandBuffer> pending;
     size_t setCount=0;
     void prepare(const Mesh& room){
         lighting(room);
@@ -126,6 +127,7 @@ struct Renderer {
         [enc setVertexBuffer:points offset:0 atIndex:0];
         [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
         if(!cast){
+            [enc setVertexBuffer:velocity?:points offset:0 atIndex:2];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentTexture:shadow atIndex:0];
             [enc setFragmentTexture:pages atIndex:1];
@@ -171,16 +173,31 @@ struct Renderer {
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
         [enc endEncoding];
     }
-    void render(const Mesh& scene,Lens cam,Light light,int samples,float time=0){
+    void ready(){
+        if(!pending)return;
+        [pending waitUntilCompleted];
+        if(pending.status==MTLCommandBufferStatusError)throw std::runtime_error(pending.error.localizedDescription.UTF8String);
+        pending=nil;
+    }
+    void render(const Mesh& scene,Lens cam,Light light,int samples,float time=0,const Exposure* exposure=nullptr){
+        ready();
         if(scene.tri.empty())throw std::runtime_error("Empty frame");
         @autoreleasepool {
             upload(points,scene.v.data(),scene.v.size()*sizeof(Vertex));
+            bool moving=exposure&&exposure->shutter;
+            if(moving)upload(velocity,exposure->velocity.data(),scene.v.size()*sizeof(V));
             upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
             auto cmd=[queue commandBuffer];
             for(int i=0;i<samples;i++){
-                float a=(i+.5f)*.61803398875f;
-                P shift=i==0&&samples==1?P{}:P{(i+.5f)/samples-.5f,a-floorf(a)-.5f};
-                Params u=uniforms(cam,light,w,h,shift,time);
+                // A centred low-discrepancy pattern decorrelates subpixel
+                // offsets from time along the shutter.
+                float k=i-.5f*(samples-1);
+                P sub={k*.754877666f,k*.569840296f};
+                P shift={sub.x-roundf(sub.x),sub.y-roundf(sub.y)};
+                float dt=moving?k*exposure->shutter/samples:0;
+                Params u=uniforms(moving?exposure->sample(cam,dt):cam,
+                                  moving?exposure->sources(light,dt):light,w,h,shift,time+dt/30);
+                u.motion.x=dt;
                 u.jitter.w=i;
                 if(!i){
                     pass(cmd,true,u,scene.tri.size());
@@ -191,11 +208,11 @@ struct Renderer {
                 pass(cmd,false,u,scene.tri.size());process(cmd,u,false);process(cmd,u,true);
                 if(i==samples-1)develop(cmd,u);
             }
-            [cmd commit];[cmd waitUntilCompleted];
-            if(cmd.status==MTLCommandBufferStatusError)throw std::runtime_error(cmd.error.localizedDescription.UTF8String);
+            [cmd commit];pending=cmd;
         }
     }
     void write(FILE* fp){
+        ready();
         if(fwrite(rgba.contents,4,w*h,fp)!=size_t(w*h))throw std::runtime_error("Frame write failed");
     }
 };

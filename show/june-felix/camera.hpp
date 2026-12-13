@@ -21,9 +21,32 @@ struct Light {
     Floor floor{};
     float sun=0;
 };
+struct Exposure {
+    vector<V> velocity;
+    Lens before,after;
+    Light prior,next;
+    float shutter=0;
+    Lens sample(Lens a,float t)const{
+        const Lens& b=t<0?before:after;
+        float f=fabsf(t);
+        return {mix(a.eye,b.eye,f),mix(a.target,b.target,f),mix(a.width,b.width,f),
+                mix(a.focus,b.focus,f),mix(a.aperture,b.aperture,f),mix(a.roll,b.roll,f)};
+    }
+    Light sources(Light a,float t)const{
+        const Light& b=t<0?prior:next;
+        float f=fabsf(t);
+        if(a.cup.w&&b.cup.w){
+            a.cup=mix(a.cup,b.cup,f);
+            a.axis=mix(a.axis,b.axis,f);
+        }
+        if(a.spout.w&&b.spout.w)a.spout=mix(a.spout,b.spout,f);
+        return a;
+    }
+};
 struct Params {
     Q eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
     Floor floor;
+    Q motion{};
 };
 inline Params uniforms(Lens cam,Light light,int w,int h,P jitter,float t){
     auto f=cam.frame();

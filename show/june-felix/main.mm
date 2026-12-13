@@ -1,9 +1,5 @@
-#include "wardrobe.hpp"
-#include "groom.hpp"
 #include "render.hpp"
-#include "apartment.hpp"
-#include "coverage.hpp"
-#include "direction.hpp"
+#include "sequence.hpp"
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -20,28 +16,22 @@ void shoot(int argc,const char** argv){
     string mode=argc>4?argv[4]:"";
     if(mode=="scene"||mode=="scan"){
         Mesh room;Apartment(room).fixed();film.prepare(room);
-        std::unique_ptr<Take> current;
+        std::unique_ptr<Sequence> current;
+        size_t verts=0;
         auto paint=[&](const string& id,int i){
             if(id.empty()||id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
                 throw std::runtime_error("Invalid take name");
-            if(!current||id!=current->id){
-                current=std::make_unique<Take>(id);
-                rehearse(*current);
-            }
-            if(i<0||i>=int(current->frames.size()))throw std::runtime_error("Frame out of bounds");
-            Coverage camera(*current,float(w)/h);
-            auto& a=current->at(i);
-            g.reset();
-            lens=camera.cover(a);light=camera.lights(a,lens);
-            for(int j=0;j<4;j++)if(a.actor[j].visible)Costume(g,Role(j),a.actor[j]).build();
-            Props(g).build(a,id=="00");
-            Apartment(g).action(a);
-            film.render(g,lens,light,samples,a.time);
-            film.write(stdout);
+            if(!current||id!=current->take.id)current=std::make_unique<Sequence>(id,float(w)/h,samples);
+            auto& b=current->prepare(i);
+            verts=b.mesh.v.size()+room.v.size();
+            // CPU builds N+1 while Metal develops N.
+            if(film.pending)film.write(stdout);
+            film.render(b.mesh,b.lens,b.light,samples,current->take.at(i).time,&current->exposure);
         };
         if(mode=="scan"){
             string id;int i;
             while(std::cin>>id>>i)paint(id,i);
+            if(film.pending)film.write(stdout);
             if(!std::cin.eof())throw std::runtime_error("Expected ID FRAME pairs");
             return;
         }
@@ -51,9 +41,10 @@ void shoot(int argc,const char** argv){
         auto t0=Clock::now();
         for(int k=0;k<count;k++){
             paint(argv[5],start+k*step);
+            if(k==count-1)film.write(stdout);
             if(count>=10&&((k+1)%120==0||k+1==count)){
                 double ms=std::chrono::duration<double>(Clock::now()-t0).count()*1000/(k+1);
-                fprintf(stderr,"%s %d/%d   %.1f ms/frame   %zu vertices\\n",argv[5],k+1,count,ms,g.v.size()+room.v.size());
+                fprintf(stderr,"%s %d/%d   %.1f ms/frame   %zu vertices\n",argv[5],k+1,count,ms,verts);
             }
         }
         return;

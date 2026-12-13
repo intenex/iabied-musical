@@ -6,6 +6,7 @@ struct Floor {float4 hip[4],shoe[8],chair[2],object[6];};
 struct Params {
     float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
     Floor floor;
+    float4 motion;
 };
 struct Fragment {
     float4 position [[position]];
@@ -51,8 +52,11 @@ inline Fragment project(Vertex a,constant Params& u,float2 chart){
     return {clip,a.p.xyz,a.n.xyz,a.c.xyz,a.n.w,a.c.w,a.uv,uint(a.p.w+.5),chart};
 }
 
-vertex Fragment lensVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]]){
-    return project(vs[i],u,float2(0));
+vertex Fragment lensVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]],
+                       device const float3* velocity [[buffer(2)]]){
+    Vertex v=vs[i];
+    if(u.motion.x!=0)v.p.xyz+=velocity[i]*u.motion.x;
+    return project(v,u,float2(0));
 }
 vertex Fragment roomVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]],
                        device const float2* coords [[buffer(2)]]){

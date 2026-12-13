@@ -359,13 +359,15 @@ struct Head {
                 float y=top?o.upper:o.lower;
                 return V{x,y,cornea(x,y)+1.42f};
             };
-            if(e.blink<.999f){
+            // Keep topology stable through a blink. The covered cap
+            // collapses under the join and stays behind the lashes.
+            {
                 g.patch(72,26,[&](float u,float t){
                     float q=2.06f*u-1.03f;
                     float x=s*(eyeX+q*eyeR);
                     auto o=orbit(x);
                     float y=mix(o.lower-.87f,o.upper+.87f,t);
-                    float z=cornea(x,y)+.33f;
+                    float z=cornea(x,y)+.33f-2.06f*ss(.881f,.999f,e.blink);
                     float dx=x-s*eyeX,dy=y;
                     float ix=dx-25.67f*e.gazeX+s*.83f;
                     float iy=dy-22.53f*e.gazeY-1.03f;
@@ -386,14 +388,14 @@ struct Head {
             }
             // Water line, small caruncle and the outward sweep of the
             // upper lash line. Keep their ends anchored to the canthi.
-            if(e.blink<.985f){
+            {
                 g.tube(49,7,[&](float t){
                     float q=t*1.84f-.938f;
                     V p=point(q,false)+V{0,.27f,.13f};
                     return four(p,(.087f+.122f*sinf(pi*t))*(1-e.blink));
                 },Paint(0xbd8c7a,LIP,.27f),Z,.71f);
                 auto p=point(-.981f,false);
-                g.oval(p+V{s*.39f,.239f,-.089f},{1.28f,.88f*(1-e.blink),.67f},Paint(0xa25752,LIP,.36f),14,9);
+                g.oval(p+V{s*.39f,.239f,-.089f},{1.28f,.88f*std::max(.015f,1-e.blink),.67f},Paint(0xa25752,LIP,.36f),14,9);
             }
             if(!man&&!kid){
                 g.tube(24,7,[&](float t){
@@ -566,12 +568,16 @@ struct Head {
             float fullness=ss(-60,-83,y-.39f*a)*ss(-35,-62,y)+ss(52,75,a)*ss(-18,-47,y);
             float lip=ss(29,14,a)*bell((y+58-3*sq(x/20))/4.2f);
             if(random()>std::max(fullness,.84f*lip))continue;
-            if(y>-79&&y<-57&&lips(x).q<1.12f&&lip<.1f)continue;
+            // Fixed follicles are essential during speech. Choosing the
+            // next random seed from the width of the animated mouth would
+            // re-roll the whole cheek at each change of viseme.
+            if(y>-79&&y<-57&&a<28.7f&&lip<.1f)continue;
+            float clearance=y>-81&&y<-55?ss(.974f,1.147f,lips(x).q):1;
             V p=skin(angle,y,false,y>mouthY).p.xyz;
             V n=unit(V{sinf(angle),-.45f*ss(-77,-108,y),cosf(angle)});
             float v=random.range(.2f,1.15f);
             V d=unit(n*.54f-Y*(.77f+.41f*v)+X*((x>0?1:-1)*lip+.3f*random.sym()));
-            V mid=p+.39f*n;
+            V mid=p+(.39f-1.98f*(1-clearance))*n;
             float span=1.13f*random.range(.55f,1.42f);
             g.tube(1,3,[&](float t){return four(mid+d*(span*(t-.48f)),(.145f-.089f*t)*v);},
                 Paint(baseBeard()*random.range(.62f,1.42f),BEARD,.72f));

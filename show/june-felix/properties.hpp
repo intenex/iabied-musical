@@ -186,7 +186,7 @@ struct Props : Craft {
         stud({0,109,-5.3f},18,1,iron);
         stud({0,208,5.6f},1.9,1,night);
     }
-    void build(const Action& a,bool opening=false){
+    void build(const Action& a,bool opening=false,std::array<size_t,COUNT>* lengths=nullptr){
         for(int i=0;i<COUNT;i++){
             const auto& p=a.prop[i];if(!p.visible)continue;
             size_t start=g.v.size();
@@ -206,6 +206,7 @@ struct Props : Craft {
                 case PLATE:
                     spin({},{{0,1},{64,1},{67,3},{94,9},{96,13},{94,14},{62,7},{0,7}},white,48);band({0,14,0},92,.8,teal,48);break;
             }
+            if(lengths)(*lengths)[i]=g.v.size()-start;
             if(i==KETTLE&&p.model.o.z<-1100)
                 for(size_t k=start;k<g.v.size();k++)g.v[k].p.w+=32;
         }
