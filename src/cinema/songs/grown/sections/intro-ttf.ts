@@ -437,6 +437,44 @@ export interface ExtrudeOpts {
   letterSpacing?: number;
   /** centre each glyph geometry on its own bbox (for per-letter animation) */
   centerGlyphs?: boolean;
+  /**
+   * The film in Japanese or Chinese: a face that draws what this font has no glyph for (heroes/blocktype.ts `loadTTF`,
+   * whose TTF lends the language's 3D face: shapes and advances in ems, an em standing on the cap band). Unset (English,
+   * and `?titlecjk=0`): nothing changes.
+   */
+  lend?: LendFace;
+  /** a lent character's em, as a fraction of `size` (the Latin face's cap height, so a lent em is as tall as a cap) */
+  lendCap?: number;
+  /** letter spacing between lent characters, as a fraction of `size` (default: `letterSpacing`) */
+  lendSpacing?: number;
+  /** advance of a line-final CJK comma or stop, in ems (its ink sits in the left half: a full em would pull the line off centre) */
+  lendTrail?: number;
+}
+
+/** what extrudeText borrows for characters its font doesn't have (heroes/blocktype.ts TTF fits: `shapes`, `adv`) */
+export interface LendFace {
+  shapes(ch: string): THREE.Shape[];
+  adv(ch: string): number;
+}
+
+/** CJK punctuation that may hang half-width at the end of a line */
+const CJK_TRAIL = /[、。，．,.]/;
+
+/** scale a shape's points in place (each point once: curves may share them) */
+function scaleShapes(shapes: THREE.Shape[], k: number) {
+  const seen = new Set<THREE.Vector2>();
+  const visit = (p: THREE.Path) => {
+    for (const c of p.curves as unknown as Record<string, unknown>[])
+      for (const v of Object.values(c))
+        if (v instanceof THREE.Vector2 && !seen.has(v)) {
+          seen.add(v);
+          v.multiplyScalar(k);
+        }
+  };
+  for (const s of shapes) {
+    visit(s);
+    s.holes.forEach(visit);
+  }
 }
 
 /**
@@ -451,8 +489,42 @@ export function extrudeText(font: TTF, str: string, o: ExtrudeOpts = {}) {
   const glyphs: ExtrudedGlyph[] = [];
   let pen = 0;
   let prev = -1;
-  for (const ch of str) {
+  let lastSp = (o.letterSpacing ?? 0) * size;
+  const chars = [...str];
+  for (let ci = 0; ci < chars.length; ci++) {
+    const ch = chars[ci];
     const gi = font.glyphIndex(ch);
+    if (o.lend && gi === 0 && ch !== ' ') {
+      // a character this font hasn't got, from the language's face: an em of it is `lendCap` of the size (a cap tall)
+      const em = size * (o.lendCap ?? 1);
+      let adv = o.lend.adv(ch) * em;
+      if (ci === chars.length - 1 && CJK_TRAIL.test(ch)) adv *= o.lendTrail ?? 1;
+      const shapes = o.lend.shapes(ch);
+      scaleShapes(shapes, em);
+      if (shapes.length) {
+        let geo: THREE.BufferGeometry = new THREE.ExtrudeGeometry(shapes, {
+          depth: Math.max(1e-4, depth - 2 * bevel),
+          bevelEnabled: bevel > 0,
+          bevelThickness: bevel,
+          bevelSize: bevel * 0.8,
+          bevelOffset: -bevel * 0.8,
+          bevelSegments: o.bevelSegments ?? 3,
+          curveSegments: o.curveSegments ?? 8,
+        });
+        geo.translate(0, 0, -(depth - 2 * bevel) / 2);
+        geo.computeBoundingBox();
+        const bb = geo.boundingBox!;
+        const center = bb.getCenter(new THREE.Vector3());
+        const sz = bb.getSize(new THREE.Vector3());
+        if (o.centerGlyphs) geo.translate(-center.x, -center.y, 0);
+        geo = toCreasedNormals(geo, Math.PI / 5);
+        glyphs.push({ char: ch, geo, x: pen, adv, center: new THREE.Vector3(pen + center.x, center.y, 0), size: sz });
+      }
+      lastSp = (o.lendSpacing ?? o.letterSpacing ?? 0) * size;
+      pen += adv + lastSp;
+      prev = -1;
+      continue;
+    }
     if (prev >= 0) pen += font.kerning(prev, gi) * s;
     const adv = font.advance(gi) * s;
     const cts = font.contours(gi);
@@ -479,8 +551,9 @@ export function extrudeText(font: TTF, str: string, o: ExtrudeOpts = {}) {
       geo = toCreasedNormals(geo, Math.PI / 5);
       glyphs.push({ char: ch, geo, x: pen, adv, center: new THREE.Vector3(pen + center.x, center.y, 0), size: sz });
     }
-    pen += adv + (o.letterSpacing ?? 0) * size;
+    lastSp = (o.letterSpacing ?? 0) * size;
+    pen += adv + lastSp;
     prev = gi;
   }
-  return { glyphs, width: pen - (o.letterSpacing ?? 0) * size, capHeight: size * 0.72 };
+  return { glyphs, width: pen - lastSp, capHeight: size * 0.72 };
 }
