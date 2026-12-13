@@ -549,11 +549,13 @@ function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = fa
   const flick = n <= 0 ? 0 : n >= 1 ? 1 : n < 0.3 ? 1 : n < 0.45 ? 0.15 : n < 0.6 ? 1 : n < 0.7 ? 0.4 : 1;
   F.frieze.u.uEmitGain.value = 2.2 * flick;
   if (camOnly) return;
-  rig(ctx, w, t, FAC_RIG(t, T));
+  // the pawns are posed before rig() draws the key's shadow map, so their shadows are this sub-frame's, not the pose
+  // of whatever frame was drawn before (round 9: every frame a pure function of film time)
   pawnsIn(w, w.roots.facade, v3(-0.3, 0.3, 1));
   // fainter floor pools, so a packed column reads as separate pawns, not one glowing river
   w.pawns.look.poolAmt = CORNER_POOL;
   posePawnsFacade(w, T, t);
+  rig(ctx, w, t, FAC_RIG(t, T));
 }
 
 // ---------------------------------------------------------------- MAP (split panel A and the return)
@@ -633,11 +635,12 @@ function poseMapSet(ctx: SectionCtx, w: World, T: Times, t: number, mode: 'out' 
   const broke = T.w('thenthey', 'broke');
   const mach = T.w('thenthey', 'machines');
   const alarm = mode === 'back' ? smooth(seg(t, broke, broke + 0.25)) : 0;
-  rig(ctx, w, t, mapRig(t, T, alarm, mode === 'back' && MAP_MAKE >= 2));
+  // posed before rig() draws the shadow map (see poseFacade): the shadows are this sub-frame's
   pawnsIn(w, w.roots.map, v3(-0.6, 0.7, 0.5));
   w.pawns.look.poolAmt = 0.4;
   w.pawns.look.poolSize = 1.2;
   posePawnsMap(w, t, mode, T);
+  rig(ctx, w, t, mapRig(t, T, alarm, mode === 'back' && MAP_MAKE >= 2));
   w.map.beacon.u.uEmitGain.value = alarm > 0 ? alarm * (2.5 + 2.5 * Math.max(0, Math.sin(t * 22))) : 0;
   // the lab's servers: blue, then red on "broke into", brightest on "machines"
   const red = mode === 'back' ? smooth(seg(t, broke + 0.1, mach)) : 0;
