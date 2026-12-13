@@ -258,6 +258,13 @@ struct PrintShop {
         switch(id){
             case OFFER:offer();break;
             case COVER:cover();break;
+            case VERSO:
+                // A slight ghost of the ink through the back of the stock.
+                CGContextSaveGState(c);
+                CGContextTranslateCTM(c,210,0);CGContextScaleCTM(c,-1,1);
+                offer();CGContextRestoreGState(c);
+                CGContextSetAlpha(c,.948);rect(0,0,210,297,0xfffbf2);
+                CGContextSetAlpha(c,1);break;
             case TERMS:terms();break;
             case SCHOOL:school();break;
             case CRAYON:drawing();break;

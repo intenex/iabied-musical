@@ -180,7 +180,7 @@ inline void placeHands(Action& a,const string& book){
         int hand=book=="03"?0:1;
         Grip(f,a.prop[SANDWICH].model,hand,V{81,74,hand?-21.f:21.f},85).breakfast();
     }
-    if((book=="17"||book=="19"||book=="00"||book=="01")&&a.prop[LETTER].visible){
+    if((book=="00"||book=="01")&&a.prop[LETTER].visible){
         Grip grip(f,a.prop[LETTER].model,1,V{93,-50,-17},52);
         if(book=="01")grip.amount*=ss(28.36f,28.02f,a.time);
         grip.read();

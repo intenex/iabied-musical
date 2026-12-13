@@ -5,14 +5,15 @@
 namespace jf {
 struct Props : Craft {
     using Craft::Craft;
-    void document(bool opening){
+    void document(const Action& a,bool opening){
         for(float s:{1.f,-1.f}){
             g.patch(28,20,[&](float u,float v){
                 float x=210*(u-.5f)*s,y=297*v;
                 float curl=1.58f*sq(x/105.f)-.5f+2*sq(v-.45f)*sinf(.02f*x);
+                curl+=a.curl*sq(ss(.193f,1,v))*(.45f+.55f*sq(2*u-1));
                 auto paper=Paint(0xfffaef,PAPER,.69);
                 paper.kind=PRINT;
-                return Vertex(V{x,y,curl+.18f*s},paper,paperUV(s>0?OFFER:opening?TERMS:COVER,u,v,1));
+                return Vertex(V{x,y,curl+.18f*s},paper,paperUV(s>0?OFFER:opening?TERMS:a.verso?VERSO:COVER,u,v,1));
             });
         }
     }
@@ -298,7 +299,7 @@ struct Props : Craft {
             size_t start=g.v.size();
             Scope s(g,p.model);
             switch(i){
-                case LETTER:document(opening);break;
+                case LETTER:document(a,opening);break;
                 case BOX:crate();break;
                 case TUMBLER:break; // resolved analytically in water.metal
                 case PHONE:phone(a);break;

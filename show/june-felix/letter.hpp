@@ -1,0 +1,174 @@
+#pragma once
+#include "gesture.hpp"
+#include "grip.hpp"
+
+namespace jf {
+// A letter has a front and back even when it is out of focus. Both hands
+// can take the weight at once, including during the hand-off at dawn.
+inline Frame shortTurn(Frame a,Frame b,float t){
+    if(t<=0)return a;
+    if(t>=1)return b;
+    auto qa=simd_quaternion(simd_matrix(a.x,a.y,a.z));
+    auto qb=simd_quaternion(simd_matrix(b.x,b.y,b.z));
+    auto q=simd_slerp(qa,qb,t);
+    return {mix(a.o,b.o,t),simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+}
+inline void eyeRub(Action& a){
+    auto& p=a.actor[FELIX];
+    float t=a.time;
+    float hand=bump(.47f,.995f,1.489f,1.974f,t);
+    if(hand<=0)return;
+    auto& h=p.bone[HEAD];
+    h=h.turn(X,hand*.111f).turn(Z,-.119f*hand);
+    float stroke=ss(.99f,1.213f,t)-ss(1.233f,1.414f,t);
+    float shut=bump(.689f,.846f,1.688f,1.918f,t);
+    p.e.blink=std::max(p.e.blink,shut);
+    p.e.knit+=.106f*shut;p.e.droop+=.12f*hand;
+    Frame face=h;
+    face.o=p.skull(FELIX).o;
+    V dot={-29-10*stroke,1-3*sinf(t*23.7f),0};
+    dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+8.69f;
+    Frame pad=face.offset(dot);
+    Gesture arm(p,1);
+    Frame goal=pad*Frame::look({-96,-66,52},V{.736f,.69f,-.225f},Z);
+    arm.solve(goal,hand,h.dir({-.883f,-.56f,.352f}));
+    Grip contact(p,pad,1,{});
+    contact.amount=hand;
+    contact.bend(0,{-61,2,27},{-34,13,16},{-13,11,6},{0,2,-1});
+    contact.bend(1,{-48,-13,33},{-20,-6,15},{0,-8,8},{14,-16,8});
+    contact.bend(2,{-41,-28,37},{-16,-25,16},{1,-31,12},{3,-47,19});
+    contact.bend(3,{-38,-44,39},{-19,-46,22},{-12,-57,13},{-19,-67,21});
+    contact.bend(4,{-77,-37,19},{-82,-10,8},{-70,10,0},{-51,19,4});
+}
+// The thumb slides under the bottom edge, four pads spread across
+// the upper face. On release the thumb clears the sheet first.
+inline void edgeGrip(Pose& p,Frame page,float hold,float pinch,float pull){
+    if(hold<=0)return;
+    Frame frame=page.offset({0,-pull,0});
+    Frame anchor=Frame::look({87,-56,32},V{-.467f,.827f,-.16f},Z);
+    Gesture hand(p,1);
+    hand.solve(frame*anchor,hold,p.bone[CHEST].dir({-.67f,-1,.21f}));
+    Grip grip(p,frame,1,{});
+    grip.amount=hold;
+    float open=1-pinch;
+    for(int j=0;j<4;j++){
+        float x=39.f+j*17.85f;
+        float y=7-(j==3?7:j==0?4:0);
+        float d=j==3?.81f:j==1?1.08f:1;
+        grip.bend(j,{x,y,18.81f},{x-14*d,y+29*d,12.23f+3*open},
+            {x-23*d,y+48*d,9.42f+5*open},{x-29*d,y+64*d,7.06f+5*open});
+    }
+    grip.bend(4,{57,-38,16},{40,-22,-.8f+18*open},
+        {35,-3-3*open,-13+19*open},{32,16-5*open,-9+21*open});
+}
+inline void corner(Pose& p,Frame doc,int side,float y,float hold,float close,float spread,float depth=25){
+    if(hold<=0)return;
+    float s=side?1:-1;
+    Frame frame=doc.offset({s*spread,y,0});
+    Frame anchor=Frame::look({s*152,-14,depth},V{-.72f*s,.54f,-.47f},V{s*.21f,.09f,-1});
+    Gesture arm(p,side);
+    arm.solve(frame*anchor,hold,p.bone[CHEST].dir({-s*.725f,-1,.18f}));
+    // Keep the thumb opposite the index. A slight fan of the lower
+    // fingers lets one edge clear the pads before the wrist pulls away.
+    float open=1-close;
+    Grip grip(p,frame,side,{});
+    grip.amount=hold;
+    for(int j=0;j<4;j++){
+        float lower=33.6f-j*18.f;
+        float d=j==3?27:j==2?8:j==1?-3:1;
+        float dy=(1-j)*1.52f;
+        float dz=j==3?5:j==2?2:1;
+        grip.bend(j,{s*(123+.39f*d),lower,-19},
+            {s*(94+.51f*d),lower+10+dy,-13.7f-dz-4*open},
+            {s*(73+.71f*d),lower+14+dy,-9.52f-dz*.51f-12*open},
+            {s*(56+d),lower+18+dy,-6.89f-17*open});
+    }
+    grip.bend(4,{s*131,11,26},{s*112,22,19+7*open},{s*88,38,13.43f+14*open},{s*69,48,10.3f+19*open});
+}
+// The first reading ends with an expansive gesture. Let the back of the
+// page describe the arc. Felix keeps his palm facing him, thumb in front.
+inline void waveOffer(Action& a){
+    auto& p=a.actor[FELIX];
+    auto& page=a.prop[LETTER].model;
+    float t=a.time;
+    float show=bump(18.831f,19.625f,22.64f,23.266f,t);
+    if(show<=0)return;
+    float push=ss(19.261f,19.995f,t)-ss(22.426f,23.027f,t);
+    Frame goal=Frame::look(V{319+28*push,750+17*push+4*sinf(t*3.16f),33-131*push},
+                           V{.88f,.51f-.17f*push,-.121f+.318f*push}).turn(Z,.119f*push);
+    page=shortTurn(page,goal,show);
+    Gesture arm(p,1);
+    arm.solve(page*Frame::look({93,-50,-17},V{-.56f,.83f,0},-Z),show,V{.17f,-.864f,-1});
+    Grip grip(p,page,1,{});
+    grip.amount=show;grip.read();
+}
+template<class Aim>
+inline void letter(Action& a,const string& id,Aim aim){
+    float t=a.time;
+    auto& p=a.actor[FELIX];
+    if(!a.prop[LETTER].visible||!p.visible)return;
+    if(id=="01"){
+        waveOffer(a);
+        return;
+    }
+    if(id!="17"&&id!="19")return;
+    a.verso=true;
+    auto& page=a.prop[LETTER].model;
+    if(id=="17"){
+        if(t<2.2f){
+            eyeRub(a);
+            a.shot={SINGLE,0,2.2f,FELIX,JUNE,-1,.284f};
+        }else if(t<10.98f)a.shot.start=2.2f;
+        if(t<34.029f)return;
+        float lift=ss(34.466f,35.12f,t);
+        float flip=ss(35.262f,36.541f,t);
+        float pass=sinf(pi*flip);
+        float angle=-pi*flip;
+        float set=ss(36.43f,37.41f,t);
+        float bob=2.97f*sinf(t*4.236f)+1.84f*sinf(t*1.93f);
+        Frame home=Frame::look({401.87f,631.51f,-73.88f},Y,V{-.96f,0,.296f});
+        Frame hold=Frame::look({397+44*pass+34*set,753-6*pass-16*set+bob,51+39*pass+20*set},
+                               V{1,.658f-.383f*pass+.18f*set,-.079f}).turn(Z,-.036f+.051f*pass);
+        page=shortTurn(home,hold,lift).turn(Y,angle);
+        page.o+=V{48,39,7}*sinf(pi*lift);
+        a.curl=6*lift+21*pass;
+        float arc=bump(33.971f,34.428f,35.919f,36.481f,t);
+        float pinch=bump(34.444f,34.628f,35.82f,36.127f,t);
+        float touch=ss(35.237f,35.833f,t);
+        float close=ss(35.623f,35.92f,t);
+        // The hand clearing the paper passes low, the incoming one high.
+        Frame support=page;
+        support.o+=Y*(4*ss(.26f,0,lift)+32*bell((t-34.224f)/.122f));
+        support.o+=page.dir({-124*ss(35.886f,36.348f,t),0,11*ss(35.794f,36.101f,t)});
+        edgeGrip(p,support,arc,pinch,14*ss(.351f,0,lift)+54*ss(35.82f,36.137f,t));
+        float second=ss(36.141f,36.68f,t);
+        corner(p,page.turn(Y,pi),1,5,second,second,26*(1-second),31);
+        corner(p,page.turn(Y,pi),0,109-75*ss(.58f,1,flip),touch,close,41*(1-close),31-42*pass);
+        aim(FELIX,page.at({0,114,0}),.052f,-.138f,.84f*bump(34.04f,34.452f,36.836f,37.566f,t),
+            .971f*bump(33.98f,34.289f,36.792f,37.19f,t));
+        if(t>=34.08f&&t<35.218f)a.shot={INSERT,34.08f,35.218f,-1,-1,LETTER,.45f};
+        else if(t>=35.218f&&t<37.95f)a.shot.start=35.218f;
+    }else{
+        // He has kept the offer all night. Show it one last time before
+        // it lands on the breakfast table with the type facing down.
+        float drop=ss(36.179f,36.91f,t);
+        float release=ss(36.596f,36.814f,t);
+        float fade=ss(37.327f,36.949f,t);
+        Frame home=Frame::look({391,631.52f,-58},Y,V{-.954f,0,.3f});
+        Frame actor=page;
+        float ready=ss(35.772f,36.228f,t);
+        auto lower=Frame::look(V{394,759,12},V{.886f,.496f,-.047f});
+        actor=shortTurn(actor,lower,ready);
+        actor=shortTurn(actor,home,drop);
+        actor.o+=V{-29,31,3}*sinf(pi*drop);
+        page=actor.turn(Y,pi);
+        a.curl=6*(1-drop)+24*sinf(pi*drop);
+        Frame weight=actor;
+        weight.o+=Y*ss(36.928f,37.217f,t)*30;
+        edgeGrip(p,weight,fade,1-release,27*release);
+        if(t>=36.214f&&t<37.075f)a.shot={INSERT,36.214f,37.075f,-1,-1,LETTER,.31f};
+        else if(t>=35.21f&&t<36.214f)a.shot.end=36.214f;
+        else if(t>=37.075f&&t<45.08f)a.shot.start=37.075f;
+    }
+}
+} // namespace jf

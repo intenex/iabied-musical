@@ -5,6 +5,7 @@
 #include "messages.hpp"
 #include "dessert.hpp"
 #include "quiz.hpp"
+#include "letter.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -103,6 +104,7 @@ inline void beat(Action& a,const string& id){
         actor.e.gazeX=mix(actor.e.gazeX,.337f*tanhf(dot(gaze,h.x)*3.5f),eyes);
         actor.e.gazeY=mix(actor.e.gazeY,.285f*tanhf(dot(gaze,h.y)*3.6f),eyes);
     };
+    letter(a,id,aim);
     messages(a,id,aim);
     dessert(a,id,aim);
     if(id=="09"&&t>26.58f){

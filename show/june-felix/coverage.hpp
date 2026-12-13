@@ -113,6 +113,14 @@ struct Coverage {
             return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
         }
         if(sh.kind==INSERT){
+            if(sh.item==LETTER){
+                bool down=take.id=="19";
+                float u=down?ss(36.236f,36.911f,a.time):ss(35.17f,34.455f,a.time);
+                V spot=mix(V{351,890,26},V{286,661,-19},u);
+                V back=mix(V{.39f,.617f,1},V{.33f,1.251f,.908f},u);
+                V focus=a.prop[LETTER].model.at({0,136,0});
+                return setup(spot,back,788,tall?432:789-158*u,4.45f,focus);
+            }
             if(sh.item==SPOON){
                 float lift=ss(28.542f,29.043f,a.time);
                 V p=mix(V{-323,656,344},V{-474,926,265},lift);
@@ -184,6 +192,17 @@ struct Coverage {
             point+=V{76,-68,-64};
             V back=unit(V{.793f,.076f,.69f});
             return setup(point,back,1430,tall?722:1346,8.3f,a.mark(JUNE)+back*76);
+        }
+        if(take.id=="17"&&sh.start<.01f){
+            V point=V{655,982,18}+V{14,8,6}*ss(.41f,2.177f,a.time);
+            V back=unit(V{-.957f,.064f,.318f});
+            return setup(point,back,1443,tall?542:1027-81*ss(.47f,2.13f,a.time),7.f,a.mark(FELIX)+back*88);
+        }
+        if(take.id=="17"&&fabsf(sh.start-35.218f)<.02f){
+            float turn=ss(35.218f,37.64f,a.time);
+            V point=V{600,938,73}+V{28,56,14}*turn;
+            V back=unit(V{-.616f-.159f*turn,.248f,.793f});
+            return setup(point,back,1490,tall?622-121*turn:1218-178*turn,6.f,a.mark(FELIX)+back*66);
         }
         if(take.id=="09"&&fabsf(sh.start-28.916f)<.03f){
             float move=ss(28.972f,29.57f,a.time);
