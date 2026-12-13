@@ -18,6 +18,18 @@ artwork and the four actors. The project opens on Felix reading the offer.
   scene, aligned to the first picture. Audio sync can skip pictures on a
   slow machine. Step with the arrow keys for precise animation work.
 
+### Export the dialogue
+
+Use stereo, 44,100 Hz, 16-bit PCM and a mixdown accuracy of 1,470 samples
+for a sample comparison with the packed WAVs. Keep the first 61,613,580
+stereo sample frames, exactly 41,914 pictures. Blender 4.5.1 can append a
+copy of the last buffer to a standalone mixdown. This command writes a
+second file ending precisely with the picture.
+
+```sh
+ffmpeg -i mix.wav -af atrim=end_sample=61613580 -c:a pcm_s16le dialogue.wav
+```
+
 ## Change a performance
 
 Choose the armature with the actor's name in the Outliner. In the NLA

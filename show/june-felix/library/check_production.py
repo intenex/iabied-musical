@@ -6,6 +6,7 @@ import argparse
 import io
 import json
 import sys
+import tempfile
 import wave
 
 import bpy
@@ -33,6 +34,47 @@ def check_sound(scene,t):
         with wave.open(io.BytesIO(strip.sound.packed_file.data)) as data:
             if (data.getframerate(),data.getnchannels(),data.getnframes())!=(44100,2,1470*film['frames']):
                 raise ValueError('Invalid audio sample count for '+film['id'])
+
+
+def check_mix(scene,folder):
+    """Decode the actual sequencer, including the spaces between chapters.
+
+    This is a disposable copy. Leave the file on disk and its two camera
+    scenes alone. Unlinking geometry lets the sound pass avoid the cost of
+    deforming all four actors at every audio time step.
+    """
+    original=bpy.context.window.scene
+    scratch=scene.copy()
+    output=folder/'mix.wav'
+    total=1470*scene.frame_end
+    count=0
+    try:
+        bpy.context.window.scene=scratch
+        scratch.camera=None
+        for group in list(scratch.collection.children):
+            scratch.collection.children.unlink(group)
+        settings=dict(filepath=str(output),container='WAV',codec='PCM',format='S16',
+                      channels='STEREO',mixrate=44100,accuracy=1470)
+        if 'FINISHED' not in bpy.ops.sound.mixdown(**settings):
+            raise RuntimeError('Blender sound mix failed')
+        with wave.open(str(output),'rb') as audio:
+            if audio.getframerate()!=44100 or audio.getnchannels()!=2 or audio.getsampwidth()!=2:
+                raise ValueError('Unexpected output format')
+            for strip in sorted(scratch.sequence_editor.strips,key=lambda s:s.frame_start):
+                with wave.open(io.BytesIO(strip.sound.packed_file.data)) as source:
+                    frames=source.getnframes()
+                    if source.readframes(frames)!=audio.readframes(frames):
+                        raise ValueError('Audio has changed or shifted on '+strip.name)
+                    count+=frames
+            pad=audio.getnframes()-count
+            if count!=total or pad<0 or pad>1470:
+                raise ValueError('Unexpected audio duration')
+        print(scene.name,count,'stereo sample frames matched,',pad,'samples beyond picture',flush=True)
+        return {'matched':count,'sample_rate':44100,'mixdown_padding':pad}
+    finally:
+        bpy.context.window.scene=original
+        bpy.data.scenes.remove(scratch)
+        output.unlink(missing_ok=True)
 
 
 def compare(path,source,screening,quick):
@@ -149,7 +191,9 @@ def compare(path,source,screening,quick):
     print(f"{len(t.items)} scenes, {len(packed)} packed images, {len(frames)} sampled frames",flush=True)
     print('Samples',checks,flush=True)
     print('Max errors',{k:round(v,7) for k,v in maxima.items()},flush=True)
-    return {'frames_tested':len(frames),'checks':checks,'maxima':maxima,
+    with tempfile.TemporaryDirectory() as folder:
+        mixes={view:check_mix(bpy.data.scenes[view],Path(folder)) for view in VIEWS}
+    return {'frames_tested':len(frames),'checks':checks,'maxima':maxima,'sound':mixes,
             'scenes':len(t.items),'images':len(packed),'frames':t.n,
             'cameras':{v:len(t.cuts(v)) for v in VIEWS}}
 
