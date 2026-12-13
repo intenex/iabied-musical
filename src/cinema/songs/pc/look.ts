@@ -1,5 +1,7 @@
 import type { LyricLook } from '../../kit/lyrics.ts';
+import * as THREE from 'three';
 import type { Cinema, Grade } from '../../cinema.ts';
+import { PC } from './palette.ts';
 
 /**
  * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade before the
@@ -20,6 +22,16 @@ export const FILM_LOOK: Partial<Grade> = { ao: 0.45, aoRadius: 0.012, contact: 0
 export function layFilmLook(cin: Cinema) {
   const off = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look10') === '0';
   cin.filmLook = off ? {} : { ...FILM_LOOK };
+}
+
+/** FRAME ORDER (sweep 10 round 9; `&bg14=0` = before). intro, v1, def, hook, v2 and final never set the scene's
+ *  background, so theirs was whatever the section drawn before them left: the renderer's #05070b after a fresh page or a
+ *  straight run from the start, PC.night after build or v3 (a render worker or a seek that drew those first). Each now
+ *  sets the value a straight run gives it: `early` for intro to v2 (nothing before them sets one), `final` for the final
+ *  (it follows v3, which sets PC.night). build, v3 and outro set their own as before */
+export const SCENE_BG = { on: flag10('bg14'), early: '#05070b', final: PC.night };
+export function sceneBg(cin: Cinema, hex: string) {
+  if (SCENE_BG.on) cin.scene.background = new THREE.Color(hex);
 }
 
 /** a film-local switch on the studio URL: true unless `&<name>=0` (so `--q '&fix10=0'` on render/frames.ts shows the

@@ -66,7 +66,22 @@ const camTrial = (D: { pos: THREE.Vector3; aim: THREE.Vector3; fov: number }) =>
 const EMERGENCY_AT = 0.12;
 /** how the emergency lamps strike (pc-room softStrike): one soft catch, then a swell (mv-flash: the fluorescent
  *  strike's three blinks lit the reactor panel 3.5 times a second in the 9:16 top-left, 190.97-191.97) */
-const EMERGENCY_STRIKE = { ping: 0.4, hold: 0.07, low: 0.05, swellAt: 0.25, swellDur: 0.5 };
+/** Sweep 10 round 9 (`&ping14=0` = before): the catch (`ping` 0.4 for `hold` 0.07 s) lit the whole reactor panel for two
+ *  frames in the black at 190.92-190.98, then it fell back to `low` and swelled: a pop before the verse. Now no catch:
+ *  the lamps come straight up from `low` on the swell */
+const EMERGENCY_STRIKE14 = flag10('ping14');
+const EMERGENCY_STRIKE = { ping: EMERGENCY_STRIKE14 ? 0 : 0.4, hold: 0.07, low: 0.05, swellAt: 0.25, swellDur: 0.5 };
+/** Sweep 10 round 9 (`&slip14=0` = before): the reactor's lit CAN'T THINK · CAN'T PLAN · CAN'T LIE tiles belong to its
+ *  verse (S1, S2). They stayed lit to the end and sat cut at the frame's upper left, the brightest thing in it, in
+ *  "acting strange" and the throw (S6c, S7b, 230.4-236). They go unlit at the cut into S3b (the CRT, `l6`: the panel is
+ *  off the frame there), so every later shot sees them dark; the AI's blue CAN tiles stay */
+/** Sweep 10 round 9 (`&lamps14=0` = before): in S1 and S2 (192-201) the bulkhead over the hall's middle (pc-room
+ *  `emergencyEach`, index 2: up and to the left of the REACTOR panel, in front of the board) pooled on the panel's top:
+ *  the two upper lamps' domes and chrome bezels burned white and the REACTOR, SPEED and NARROW MARGINS plates went pale.
+ *  In those two shots it runs at `front` of the others, and the two upper lamps' own glow is trimmed to `trim` (per
+ *  lamp, SPEED first) of the lower two's, so the four lamps burn alike and the four names read alike */
+const PANEL_POOL = { on: flag10('lamps14'), front: 0.3, trim: [0.8, 0.9, 1, 1] };
+const REACTOR_TILES_OFF = { on: flag10('slip14'), cut: (T: V3Times) => T.l6 - 0.05 };
 /** each AI lamp lights this long after its curse word; its WORSE tile this long after the lamp */
 const LAMP_LAG = 0.02;
 const WORSE_LAG = 0.32;
@@ -168,7 +183,7 @@ const S7A_CAM = {
 };
 /** S7b is one held frame, low on the operator's left: the OFF lever and its plate in the lower middle, the hand coming
  *  in from the operator (bottom right), the AI twin's lamps, WORSE tiles and CAN tiles above, the REACTOR's CAN'T
- *  tiles at the left (they stay lit), the lyric on the dark desk front below the plate */
+ *  tiles at the left (unlit since S3b: REACTOR_TILES_OFF), the lyric on the dark desk front below the plate */
 /** (sweep 10 round 3: 16:9 stands a quarter closer, so the hand and the handle are bigger and the anchored arm, ARM_B_IK,
  *  leaves by the right edge an upper arm's length past its elbow; `S7B_CAM_WIDE_L` is the frame before, shown by `&fix10=0`) */
 const S7B_CAM_WIDE_L = { pos: V(-0.52, -0.02, 0.92), aim: V(0.28, 0.1, -0.04), fov: 48 };
@@ -348,12 +363,13 @@ function roomState(t: number, T: V3Times, ft: number): RoomState {
     lights: 0,
     tubes: 0,
     emergency: em,
+    ...(PANEL_POOL.on && ft < T.speed - 0.08 ? { emergencyEach: [1, 1, PANEL_POOL.front] } : {}),
     alarm: 0,
     needles: 0,
     lamps: 0,
     reactor: {
-      lamps: [0, 1, 2, 3].map(() => em * (0.92 + 0.02 * Math.sin(t * 0.7))),
-      extraPhrases: 3 * 0 + clamp01((t - T.think) / PHRASE_RISE) + clamp01((t - T.plan) / PHRASE_RISE) + clamp01((t - T.lie) / PHRASE_RISE),
+      lamps: [0, 1, 2, 3].map((k) => em * (0.92 + 0.02 * Math.sin(t * 0.7)) * (PANEL_POOL.on && ft < T.speed - 0.08 ? PANEL_POOL.trim[k] : 1)),
+      extraPhrases: REACTOR_TILES_OFF.on && ft >= REACTOR_TILES_OFF.cut(T) ? 0 : 3 * 0 + clamp01((t - T.think) / PHRASE_RISE) + clamp01((t - T.plan) / PHRASE_RISE) + clamp01((t - T.lie) / PHRASE_RISE),
       power: em,
     },
     ai: {

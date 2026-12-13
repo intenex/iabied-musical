@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK, phonePrintout, layFilmLook } from '../look.ts';
+import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK, phonePrintout, layFilmLook, sceneBg, SCENE_BG } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { softStrike, type RoomState } from '../../../heroes/pc-room.ts';
@@ -185,6 +185,7 @@ const section: CinemaSection = {
     set.manual.prepare(t);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
+    sceneBg(ctx.cin, SCENE_BG.early);
     const { cin } = ctx;
     const D = set.D;
     const onPage = shotAt(sub.frameT).look === 'manual';

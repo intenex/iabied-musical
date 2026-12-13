@@ -1,6 +1,6 @@
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as ROOM_LOOK, layFilmLook } from '../look.ts';
+import { ROOM as ROOM_LOOK, layFilmLook, sceneBg, SCENE_BG } from '../look.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
 import { gaugeShots, gaugeHud, gaugeLook, type ShotKit } from './hook-shots.ts';
 
@@ -41,6 +41,7 @@ const section: CinemaSection = {
     set.manual.prepare(t);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
+    sceneBg(ctx.cin, SCENE_BG.final);
     kit.update(ctx, sub);
   },
   hud(ctx, t) {
