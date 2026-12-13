@@ -13,6 +13,17 @@ import { PRE1 } from '../copy.ts';
 const NUMBERS_KEY_PX = 17;
 /** the readouts' soft dark shadow (colour, blur px) */
 const LABEL_SHADOW = { color: 'rgba(0,0,0,0.9)', blur: 10 };
+/**
+ * the echoes' hand-off ("Every weight (a little bigger) / Every one (a little smaller) / Nudge it..."): each lead holds,
+ * dimmed, over its own echo (the kit's `echoWithLead`), and the next lead ("Every one", "Nudge it") arrives this long (s)
+ * before its own first word (`arriveOnCut`, keyed to the word by text), not at the kit's usual 0.4 s: "Every one" came in
+ * above "(a little bigger)" while the echo was still sung, 28.6-29.1 and 30.6-30.9 (critic 9, sweep 10 round 9). No word
+ * time moves. OFF by default since the round 9 landing review: in 16:9 the old pair rises through the frame's top edge
+ * ("Every weight" cut by it, 29.03-29.2) with three rows up at once, worse than the film's normal hand-over
+ * (out/review/mv10/critic9/03-review.md). `?echohold=1` = on, for a later run (the kit needs headroom for a pair).
+ */
+const ECHO_HOLD = { leadIn: 0.1 };
+const ECHO_HOLD_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echohold') === '1';
 
 /**
  * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
@@ -504,7 +515,9 @@ const section: CinemaSection = {
   samples: SAMPLES,
   /** read-along: always high, in the sky above the landscape (one placement, so lines never jump) */
   lyrics(ctx) {
-    return { place: ctx.cin.portrait ? 0.14 : 0.15, theme: 'night', scale: ctx.cin.portrait ? 1.1 : 1.15 };
+    const look = { place: ctx.cin.portrait ? 0.14 : 0.15, theme: 'night' as const, scale: ctx.cin.portrait ? 1.1 : 1.15 };
+    if (!ECHO_HOLD_ON || !TT) return look;
+    return { ...look, echoWithLead: true, wholeByFirst: true, arriveOnCut: [TT.eo - ECHO_HOLD.leadIn, TT.nudge[0] - ECHO_HOLD.leadIn] };
   },
   hud(ctx, t) {
     if (!world || !TT) return;

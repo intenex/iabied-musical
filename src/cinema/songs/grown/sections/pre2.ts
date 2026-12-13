@@ -20,7 +20,7 @@ import { TAGS_ON } from './tags.ts';
  *  sweep 10); now the size of the film's other tags */
 const NOTE_PX = { wide: 22, portrait: 27, before: 16 };
 const notePx = (portrait: boolean) => (TAGS_ON ? (portrait ? NOTE_PX.portrait : NOTE_PX.wide) : NOTE_PX.before);
-/** the AN ACTUAL CHATBOT MESSAGE · 2023 chip's type, px (16:9 / 9:16): it was 14 in both, about 12 px tall on a phone,
+/** the A REAL CHATBOT MESSAGE · 2023 · SHORTENED chip's type, px (16:9 / 9:16): it was 14 in both, about 12 px tall on a phone,
  *  and the line's claim that the threat is real rests on it */
 const THREAT_CHIP_PX = { wide: 16, portrait: 21 };
 
@@ -82,6 +82,15 @@ const CHAT_PORTRAIT = { pull: 1.25, pullBefore: 1.6, x: 0.35, lift: 0.55, slide:
 /** (`backFrom`/`backTo`: seconds from "And one night" over which the close framing eases back to the old one, so the drift's
  *  push-in doesn't carry the windows past the frame's edges before the threat's red pane; from then on the old framing) */
 const CHAT_CLOSE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chatclose') !== '0';
+/**
+ * 9:16, where the close framing eases back to after "And one night" (round 9): the old framing looked at x 0.35, so the
+ * front window (3.7 wide, centred on x 0) sat left of centre, its left border past the frame's edge as it went dark and
+ * turned red, 98.7-100.5 (critic 9). Now the ease keeps the close framing's `slide` (the look point at the window's
+ * centre) and lands on `pull` 1.72 instead of 1.6, so the window is about 0.87 of the frame's width at the drift's
+ * nearest (100.5), both borders inside it, until the threat's slam at 100.52. `?chatcentre=0` = before (pull 1.6, slide 0).
+ */
+const CHAT_PORTRAIT_LATE = { pull: 1.72, slide: 0.36, lift: 0 };
+const CHAT_CENTRE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('chatcentre') !== '0';
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // signal red #FF3B2F (hex is sRGB; three converts it to the linear working space)
@@ -849,11 +858,14 @@ const section: CinemaSection = {
         else {
           const C = CHAT_PORTRAIT;
           const close = 1 - smooth(seg(t, tAnd + C.backFrom, tAnd + C.backTo));
-          cam.sub(tgt).multiplyScalar(lerp(C.pullBefore, C.pull, close)).add(tgt);
-          cam.y -= C.lift * close;
-          tgt.y -= C.lift * close;
-          cam.x -= C.slide * close;
-          tgt.x -= C.slide * close;
+          const late = CHAT_CENTRE_ON ? CHAT_PORTRAIT_LATE : { pull: C.pullBefore, slide: 0, lift: 0 };
+          cam.sub(tgt).multiplyScalar(lerp(late.pull, C.pull, close)).add(tgt);
+          const lift = lerp(late.lift, C.lift, close);
+          const slide = lerp(late.slide, C.slide, close);
+          cam.y -= lift;
+          tgt.y -= lift;
+          cam.x -= slide;
+          tgt.x -= slide;
         }
       }
       fov = 36;

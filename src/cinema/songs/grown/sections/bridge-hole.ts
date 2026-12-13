@@ -29,6 +29,14 @@ const FADE_IN_FROM = 148.47;
 const FADE_IN_TO = 149.1;
 /** the HUD fades in from here (seconds) */
 const HUD_IN = 148.9;
+/**
+ * 9:16, a soft dark pool under the read-along row (round 9; as the sea's `SEA_LYRIC_SHADE`): there the row sits on the bent
+ * floor's white grid, lines through its baseline (158.0), the unsung words grey on grey-white; in 16:9 the row sits on
+ * the floor's dark far end and needs none. Fixed to the frame (nothing moves), in and out with the HUD. `y`, `rx`, `ry`:
+ * fractions of the frame (rx of its width); `a`: its centre's darkness. `?holeshade=0` = before.
+ */
+const HOLE_LYRIC_SHADE = { a: 0.82, y: 0.838, rx: 0.68, ry: 0.085 };
+const HOLE_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('holeshade') !== '0';
 /** the dot collapses into the black hole this long after "period" */
 const COLLAPSE_AFTER_PERIOD = 0.36;
 /**
@@ -458,6 +466,22 @@ export class HoleShot {
     const { cin } = ctx;
     const a = clamp01((t - HUD_IN) / 0.5) * (1 - seg(t, this.tStop - 0.15, this.tStop));
     frameMarks(cin.hud, cin.W, cin.H, 0.6 * a);
+    if (cin.portrait && HOLE_SHADE_ON && a > 0) {
+      const S = HOLE_LYRIC_SHADE;
+      const c = cin.hud;
+      const rx = cin.W * S.rx;
+      const sa = S.a * a;
+      c.save();
+      c.translate(cin.W / 2, cin.H * S.y);
+      c.scale(1, (cin.H * S.ry) / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(2,3,6,${sa})`);
+      g.addColorStop(0.55, `rgba(2,3,6,${sa * 0.6})`);
+      g.addColorStop(1, 'rgba(2,3,6,0)');
+      c.fillStyle = g;
+      c.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+      c.restore();
+    }
     this.finding(ctx, t, a);
   }
 
