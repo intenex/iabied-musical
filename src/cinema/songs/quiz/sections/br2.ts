@@ -330,6 +330,11 @@ function climbCurve(w: number) {
 
 // ---------------------------------------------------------------- the section
 const RIBBON_LYRIC_L = 0.79;
+/** 9:16 M (sweep 10 r9, critic9 defect 8): N and M had the read-along in one place (0.84), so the kit read "Nobel Prize!"
+ *  ahead across the cut and it came up blurred on top of "A narrow little AI!" (141.0-141.25). M's line sits a little left
+ *  of centre (more than the kit's tolerance for a moved line), so it waits for the cut and arrives whole on it
+ *  (`wholeByFirst`). `&qznobel=0` on the studio URL shows the old read-ahead. */
+const MEDAL_LYRIC_P = { x: 0.465, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qznobel') !== '0' };
 /** A (9:16): the read-along's place while the camera is on the page's box (no line is drawn there; see lyrics()) */
 const BOX_LYRIC_P = 0.9;
 
@@ -485,6 +490,7 @@ const section: CinemaSection = {
     if (s === 'A' && t < (ALPHA_ON ? snapT() + A_CUT : snapT())) return { ...VOICES, place: P ? (ALPHA_ON ? BOX_LYRIC_P : 0.86) : 'low' };
     if (ALPHA_ON && s === 'A') return { ...VOICES, place: P ? 0.84 : RIBBON_LYRIC_L, wholeByFirst: true };
     // on THE FLOOR the header sign sits above the words: they take the dark riser below it
+    if (s === 'M' && P && MEDAL_LYRIC_P.on) return { ...VOICES, place: 0.84, x: MEDAL_LYRIC_P.x, wholeByFirst: true };
     if (s === 'F') return { ...VOICES, place: P ? 0.86 : 'low' };
     // (16:9, the ribbon over the plinth: between it and the turntable; at 'low' the line lay on the newspaper's white)
     if ((s === 'A' || s === 'N') && !P) return { ...VOICES, place: RIBBON_LYRIC_L };

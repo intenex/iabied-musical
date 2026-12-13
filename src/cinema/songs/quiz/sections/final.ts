@@ -92,6 +92,12 @@ const F1_ECHO = 1.9;
  *  the cut. (B's "(Do that!)" is a backing echo, which `wholeByFirst` doesn't touch: its underline shows alone over the
  *  sung word, 154.12-154.4; a kit wish.) `&qzfinal=0` on the studio URL shows the old arrival. */
 const FINAL_WHOLE = { shots: ['c'] as string[], on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfinal') !== '0' };
+/** E, the conditions line after "(Ding ding!)" (sweep 10 r9, critic9 defect 2): D and E had the read-along in one place
+ *  ('high'), so the kit read "If the laws of physics let it…" ahead across the cut and it came up large and blurred over
+ *  the bell while "Ding ding!" was sung (157.4-157.65). As in choruses 1 and 2 (ch1 C5_PLACE_L, ch2 E_LYRIC_L): E's line
+ *  sits a little left of centre (more than the kit's tolerance for a moved line) until the rocket's cut, so it waits for
+ *  the cut and arrives whole on it (`wholeByFirst`). `&qzfinlead=0` on the studio URL shows the old read-ahead. */
+const E_LEAD = { x: 0.465, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzfinlead') !== '0' };
 const F1_HANG = { x: 3.6, z: 4.7, above: 2.3, ride: 0.55, xP: 3.9, zP: 5.6, aboveP: 2.3, fov: 46, fovP: 62 };
 /**
  * F2 "Would it?": the WOULD IT? flip in a wide with the whole set in the shaft. The camera hangs in the house air and
@@ -402,6 +408,7 @@ const section: CinemaSection = {
       const fy = Math.min(G_ASIDE.max, Math.max(G_ASIDE.min, q.y / ctx.cin.H));
       return { ...CHORUS, place: fy, x: Math.min(0.8, Math.max(0.2, q.x / ctx.cin.W)), pulse: ctx.clock.audio.kickP(t) };
     }
+    if (s === 'e' && rocket < 0.5 && E_LEAD.on) return { ...CHORUS, place, x: E_LEAD.x, echoWholeByFirst: true, wholeByFirst: true, pulse: ctx.clock.audio.kickP(t) };
     // (F1: the "(Yes!)" echo sits right over the flaring sign: the small cream italic was lost in its glare, so it's set larger, in gold)
     if (s === 'f1') return { ...CHORUS, voices: { ...CHORUS.voices, backing: { theme: 'gold', scale: F1_ECHO } }, place, pulse: ctx.clock.audio.kickP(t) };
     return { ...CHORUS, place, echoWholeByFirst: true, ...(FINAL_WHOLE.on && FINAL_WHOLE.shots.includes(s) ? { wholeByFirst: true } : {}), pulse: ctx.clock.audio.kickP(t) };
