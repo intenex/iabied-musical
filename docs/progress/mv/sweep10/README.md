@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-17). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-18). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -260,7 +260,7 @@ Queue:
 | 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 4.44-12.00, 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 108.76-116.90, 119.70-139.64, 141.10-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
 | 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 127.86-136.60, 143.50-150.00, 175.00-187.20, 193.66-242.50 |
 | 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-191.50 |
-| 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | full render |
+| 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 143.90-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | full render |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
 | 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
 | 13 | full render | same as English |
@@ -646,6 +646,23 @@ Queue:
   - No ranges changed, because these ranges lie inside the full render already queued for No. 10 ja/zh-Hans. That line stays a full render with no ranges file, and No. 10's English line is unchanged (9 ranges).
   - 38 pending lines.
 - **Later, one line:** No. 10's outro tape still types its spoken lines in English in the ja and zh-Hans films, and shot O5's camera (`outro.ts:482`) aims by that English line's length. If those lines are ever translated, key the aim first.
+
+**Wave 18 landed (round 11; 2026-12-13, `r9-lander`).** One branch: `mv9-10` at `0667ceeb0`, merged as `37b221625`, with no conflicts. Ticket `critic10/10c-review.md`.
+- **What it gained:** No. 10's slab under Galvanic's box now falls off to dark round the box (`SLAB_POOL` in `sections/pre2.ts`; `&slab10=0` shows the before). One file, plus `EDIT.md` and the record.
+- **changed:** every language, both aspects: 144.4-154.5 (pre 2, cut to cut).
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles: no hit,** in English or ja/zh. No. 10's shots sit at 13.0-39.3 and 212.4 in the trailer, at 38.0 and 59.0 in the hero, and at 37.15 for the tile.
+- **Queue:**
+  - English lines are at `37b221625`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 10's English line merged the new 143.90-155.00 into 135.50-142.95 and 148.80-180.20, giving 135.50-142.95 and 143.90-180.20 (9 ranges).
+  - No. 10's ja/zh-Hans line stays a full render with no ranges file.
+  - 38 pending lines. The closing table above is updated.
+- **Later, one line:** No. 10's 9:16 machine rows (70.0-72.9) need a layout change in the shared `sh-hall.ts` for the standby LEDs to read at that height.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
