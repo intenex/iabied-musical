@@ -236,16 +236,27 @@ inline void beat(Action& a,const string& id){
                 else a.shot.start=2.378f;
             }
             float quote=bump(8.18f,9.14f,13.87f,14.38f,t);
-            float line=ss(10.86f,11.06f,t)+ss(12.45f,12.59f,t);
-            float sweep=ss(9.23f,10.83f,t)+ss(11.09f,12.44f,t)+ss(12.6f,13.87f,t)-line;
-            V target=paper.at({-51+124*sweep,219-30*line,1});
-            aim(FELIX,target,.04f,-.169f,.946f*quote,.957f*quote,-.051f+.021f*sinf(t*1.62f));
+            // Read in small fixations. The next phrase is already under
+            // his eyes before he says it. His chin follows only a fraction
+            // of the line, with most of its motion on the change of row.
+            float line=ss(10.514f,10.619f,t)+ss(11.962f,12.062f,t);
+            float scan=.397f*ss(9.49f,9.571f,t)+.397f*ss(9.949f,10.039f,t)
+                +.322f*ss(10.902f,11.001f,t)+.472f*ss(11.391f,11.475f,t)
+                +.283f*ss(12.393f,12.49f,t)+.217f*ss(12.811f,12.913f,t)
+                +.294f*ss(13.187f,13.278f,t)-.794f*line;
+            float nod=ss(10.624f,11.032f,t)+ss(12.006f,12.362f,t);
+            float drift=ss(9.392f,10.541f,t)+ss(10.798f,11.86f,t)+ss(12.253f,13.523f,t)-nod;
+            V anchor=paper.at({-16+41*drift,213-22*nod,1});
+            float tilt=-.058f-.023f*bell((t-13.441f)/.331f);
+            aim(FELIX,anchor,.018f,tilt,.967f*quote,0,-.039f+.033f*sinf(t*1.62f));
+            fixate(f,paper.at({-53+128*scan,215-22*line,1}),.988f*quote);
             // He's proud of the job description and checking that she's
             // impressed. Save the worry for the box on the table.
             float tick=bell((t-11.13f)/.29f)+.86f*bell((t-12.77f)/.37f);
             f.e.knit*=1-.75f*quote;
-            f.e.inner=mix(f.e.inner,.33f+.19f*tick,quote*.83f);
-            f.e.outer=mix(f.e.outer,.35f+.14f*tick,quote*.7f);
+            f.e.inner=mix(f.e.inner,.421f+.219f*tick,quote*.83f);
+            f.e.outer=mix(f.e.outer,.387f+.164f*tick,quote*.7f);
+            f.e.arch+=quote*(.157f-.219f*ss(11.76f,12.32f,t));
             f.e.wide*=1-.24f*quote;
             f.e.frown*=1-.84f*quote;
             f.e.smile=sat(f.e.smile+.14f*quote+.067f*tick);

@@ -40,7 +40,7 @@ inline void sight(Take& take,Role who){
             float back=ss(2.7f,1.48f,fabsf(x));
             float az=.328f*tanhf(x*3.81f)*back;
             float el=.276f*tanhf(y*4.06f);
-            float converge=.214f+std::min(1.11f,599.f/d);
+            float converge=.164f+std::min(.982f,587.f/d);
             return V{az,el,converge};
         };
         V base={p.e.gazeX,p.e.gazeY,.7f};
