@@ -40,6 +40,7 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *                      flickerOn(t, tStart, seed) gives a real fluorescent strike (blinks, then on).
  *                      softStrike(t, tStart, s) is the calm one (one soft catch, then a swell) for a lamp that fills the frame.
  *   emergency   0..1   bulkhead emergency lamps (dim amber-red) for the dark room after the drop (default 0)
+ *   emergencyEach per bulkhead 0..1 × emergency, its light only (2 = the one over the hall's middle); omitted = all 1
  *   alarm       0..1+  the red alarm beacons and a red wash (you pulse it; > 1 overdrives) (default 0)
  *   needles     per-meter 0..1 of scale for every generic meter on the board (default: each at its own idle
  *                      reading with a tremble); number | array | (i) => v. 0 = every needle on zero.
@@ -228,6 +229,10 @@ export interface RoomState {
   lights?: number;
   tubes?: number | readonly number[] | ((i: number, tube: (typeof ROOM.tubes)[number]) => number);
   emergency?: number;
+  /** per bulkhead, × emergency, for its light only (0 and 1: the hall's far ends; 2: over the hall's middle, in front of
+   *  the board); omitted = every one at 1, as before (sweep 10 round 9, No. 14 v3: its warm pool washed the top of the
+   *  REACTOR curse panel) */
+  emergencyEach?: PerIndex;
   alarm?: number;
   needles?: PerIndex;
   /** multiplies the default (idle) needle readings: 0 = every needle on zero (ignored where `needles` is given) */
@@ -3386,7 +3391,7 @@ export class PcRoom {
     for (const L of this.alarmLights) L.intensity = alarm * 6;
     for (const m of this.alarmMats) m.emissiveIntensity = alarm * 6;
     const em = clamp01(s.emergency ?? 0);
-    for (const L of this.emergencyLights) L.intensity = em * 3;
+    this.emergencyLights.forEach((L, i) => (L.intensity = s.emergencyEach === undefined ? em * 3 : em * 3 * Math.max(0, per(s.emergencyEach, i, 1))));
     for (const m of this.emergencyMats) m.emissiveIntensity = em * 3;
     this.gaugeLamp.intensity = (s.gaugeLight ?? 1) * 1.6 * Math.max(avg, 0.15);
 
