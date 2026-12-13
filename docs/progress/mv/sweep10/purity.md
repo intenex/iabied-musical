@@ -6,7 +6,7 @@ every copy of a time compared with the copy drawn first on a page: pixels over 0
 `proof.sh` (four launches: fresh-first, after an earlier, after a later, after a far time, each launch opening with a
 warm-up page in the same shot), `frames.sh`, `cmp.ts`, `pair.sh`.
 
-**Gated head: 1a1b9832f** (merged origin/main at 250163e66's parent, wave 17; `tsc` 0; `tools/i18n/check.ts ja zh-Hans`
+**Gated head: 1a1b9832f** (origin/main merged through wave 17, 3633eea9e; `tsc` 0; `tools/i18n/check.ts ja zh-Hans`
 ice-cream 62/62, correct-nest 52/52, where-theres-life 53/53, 0 short units; `film-strings.mts --missing --lang ja,zh-Hans
 life-3d icecream-3d nest-3d`: 0 new (the 1 ja/zh string it lists for where-theres-life is main's, no copy touched); the scan's
 rewrite of `public/i18n/films/en/where-theres-life.json` reverted).
