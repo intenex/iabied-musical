@@ -10,6 +10,7 @@ import { FONT_BYTES, FONT_SLOTS, glyphIndex, bannerRows } from './sh-log-font.ts
 import { ShPanel, PANEL, type TileState, type TileKey } from './sh-log-panel.ts';
 import { buildPrinter } from './sh-log-printer.ts';
 import { LOG as LOG_WORDS } from '../songs/sixteen/copy.ts';
+import { filmLang, langById, withoutI18n } from '../kit/i18n.ts';
 
 export { ShPanel, PANEL, type TileState, type TileKey };
 
@@ -116,6 +117,35 @@ export const PRINTER = {
   stackMax: 0.42,
 };
 
+/**
+ * HOW THE LOG PRINTS JAPANESE AND CHINESE (round 10). The 9-pin face above has no kanji, kana or hanzi, so in ja and
+ * zh-Hans every translated row printed as `?`. With this on, a character the face lacks is printed the way a Japanese
+ * or Chinese dot-matrix printer prints it: a full-width cell (two Latin columns) of `dots` x `dots` ink dots, the dot
+ * pattern rasterised once from the language's own sans (the read-along's and the tiles' face, already loaded by
+ * kit/i18n.ts before setup) and thresholded. The same ink, ribbon wear, row jitter and strike times as the Latin
+ * cells beside it; digits, Latin letters and the tick stay in the 9-pin face on the same column grid. The rows keep
+ * their character counts and print at the same film times (one strike time per character, both halves at once).
+ *   dots       the cell's dot matrix (16 = the JIS 16-dot printers)
+ *   pitch      mm between dots (16 × 0.25 = 4 mm, inside the 4.23 mm line pitch; the Latin head's is 0.42 × 0.35)
+ *   dotR       a dot's radius (mm); same overlap with its neighbours as the Latin dots (DOT_R 0.235 at 0.35-0.42)
+ *   weight     the face's weight for the rasterisation; `threshold` the share of a dot's square that must be ink
+ *   ss         supersampling of the rasterisation (px per dot)
+ * Off (`on: false`, or `&cjklog10=0` on the studio URL) = as it was (`?`). English never takes this path: the shader
+ * and the tape are main's when no row holds a character outside the face.
+ */
+export const CJK_LOG = { on: true, dots: 16, pitch: 0.25, dotR: 0.17, weight: 500, threshold: 0.42, ss: 4 };
+/** the tape's glyph code for a CJK half cell: CJK_BASE + 4 × atlas slot + part (0 left half, 1 right half, 2 a half-width form) */
+const CJK_BASE = 4096;
+const cjkLogOn = () => CJK_LOG.on && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cjklog10') === '0');
+/** a character the 9-pin face can't print (its slot would be '?') */
+const offFace = (ch: string) => ch !== '?' && glyphIndex(ch) === QMARK;
+const QMARK = glyphIndex('?');
+/** half-width katakana and forms: one column; everything else off the face: two */
+const halfWidth = (ch: string) => {
+  const c = ch.codePointAt(0)!;
+  return (c >= 0xff61 && c <= 0xffdc) || (c >= 0xffe8 && c <= 0xffee) || c < 0x1100;
+};
+
 const MM = 0.001;
 /** the stock's reflectance (real bond paper is ~0.8; keeps the sheet from clipping under the room's troffer) */
 const PAPER_ALBEDO = 0.8;
@@ -203,6 +233,33 @@ function wrapCols(text: string, cols: number): string[] {
 }
 
 const chars = (s: string) => Array.from(s);
+const wide = (ch: string | undefined) => !!ch && offFace(ch) && !halfWidth(ch);
+const digit = (ch: string | undefined) => !!ch && /[0-9]/.test(ch);
+/**
+ * CJK_LOG: the columns a row's characters take. A character off the face that isn't half-width takes two. A single
+ * space between two wide characters, or between a wide one and a digit, takes none (a Latin word keeps its space): in a solid script a
+ * space is a marked break (kit/i18n.ts adds them to long phrases), drawn as nothing, as the tiles and the read-along
+ * draw it. It keeps its strike time, so the row's timing doesn't move. The run clock's stamp keeps its space.
+ */
+function cellSpans(cs: string[]): number[] {
+  const stamp = /^\d\d:\d\d:\d\d $/.test(cs.slice(0, 9).join('')) ? 8 : -1;
+  return cs.map((ch, i) => {
+    if (ch === ' ' && i !== stamp) {
+      const a = cs[i - 1];
+      const b = cs[i + 1];
+      if (a !== ' ' && b !== ' ' && ((wide(a) && (wide(b) || digit(b))) || (wide(b) && digit(a)))) return 0;
+    }
+    return wide(ch) ? 2 : 1;
+  });
+}
+/** CJK_LOG: each character's first column */
+function cellCols(cs: string[]) {
+  let c = 0;
+  return cellSpans(cs).map((n: number) => ((c += n), c - n));
+}
+const cellWidth = (cs: string[]) => cellSpans(cs).reduce((n: number, w: number) => n + w, 0);
+/** CJK_LOG: the face the language's sans text is set in (src/i18n/langs.ts film.faces[0]: Noto Sans JP, Noto Sans SC) */
+const cjkFamily = () => langById(filmLang()).film?.faces[0]?.family ?? 'sans-serif';
 
 export class ShLog {
   readonly group = new THREE.Group();
@@ -217,6 +274,9 @@ export class ShLog {
   private tears: { up: number; down: number }[] = [];
   private compiled = false;
   private tapeTex!: THREE.DataTexture;
+  /** CJK_LOG: this language prints characters off the 9-pin face from its own face (decided once, at construction) */
+  readonly cjk = cjkLogOn() && filmLang() !== 'en';
+  private cjkTex: THREE.DataTexture | null = null;
   private paperU: Record<string, THREE.IUniform> = {};
   private paperGeo!: THREE.BufferGeometry;
   private paperS: number[] = [];
@@ -233,6 +293,8 @@ export class ShLog {
 
   static async create(cin: { envMap: THREE.Texture; renderer: THREE.WebGLRenderer }, clock: Clock, o: LogOpts = {}) {
     const log = new ShLog(cin, clock, o);
+    // CJK_LOG: the face must be in before the first compile, so the dot patterns never depend on when it arrives
+    if (log.cjk) await document.fonts.load(`${CJK_LOG.weight} 64px "${cjkFamily()}"`, '漢字かな汉字');
     log.panel = await ShPanel.create(cin, clock, { env: o.env, defaults: o.panelDefaults ?? o.defaults });
     return log;
   }
@@ -425,9 +487,10 @@ export class ShLog {
       // the head follows the strikes
       const cs = chars(ro.text);
       const first = cs.findIndex((c) => c !== ' ');
+      const at = this.cjk ? cellCols(cs) : null;
       if (first >= 0) {
         cs.forEach((c, i) => {
-          if (c !== ' ') this.headKeys.push([t[i], i]);
+          if (c !== ' ') this.headKeys.push([t[i], at ? at[i] : i]);
         });
       }
       r.job.lines.push(line);
@@ -447,7 +510,30 @@ export class ShLog {
     const W = PRINTER.cols;
     const H = Math.max(1, this.rows.length);
     const data = new Float32Array(W * H * 4);
+    const atlas = new Map<string, number>();
     for (const row of this.rows) {
+      if (this.cjk) {
+        // CJK_LOG: a character off the 9-pin face takes one or two cells of the atlas's dot matrix
+        const cs = chars(row.text);
+        const at = cellCols(cs);
+        const span = cellSpans(cs);
+        cs.forEach((ch, i) => {
+          const off = offFace(ch);
+          const hw = !off || halfWidth(ch);
+          if (off && !atlas.has(ch)) atlas.set(ch, atlas.size);
+          for (let h = 0; h < span[i]; h++) {
+            const col = at[i] + h;
+            if (col >= W) return;
+            const g = off ? CJK_BASE + 4 * atlas.get(ch)! + (hw ? 2 : h) : glyphIndex(ch);
+            const o = (row.line * W + col) * 4;
+            data[o] = g;
+            data[o + 1] = g ? row.t[i] : 1e9;
+            data[o + 2] = row.ink;
+            data[o + 3] = row.bold ? 1 : 0;
+          }
+        });
+        continue;
+      }
       chars(row.text).forEach((ch, i) => {
         if (i >= W) return;
         const g = glyphIndex(ch);
@@ -458,6 +544,7 @@ export class ShLog {
         data[o + 3] = row.bold ? 1 : 0;
       });
     }
+    if (this.cjk) this.buildAtlas([...atlas.keys()]);
     this.tapeTex?.dispose();
     this.tapeTex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
     this.tapeTex.minFilter = THREE.NearestFilter;
@@ -466,6 +553,51 @@ export class ShLog {
     this.paperU.uTape.value = this.tapeTex;
     this.paperU.uTapeH.value = H;
     this.panel?.compile();
+  }
+
+  /**
+   * CJK_LOG: the dot patterns of `cs` (the characters off the 9-pin face, in atlas order), rasterised from the
+   * language's sans (kit/i18n.ts loaded it before setup; create() waits for it too) into CJK_LOG.dots² cells: a dot is
+   * inked where at least `threshold` of its square is the face's ink. Sixteen cells to an atlas row.
+   */
+  private buildAtlas(cs: string[]) {
+    const D = CJK_LOG.dots;
+    const S = CJK_LOG.ss;
+    const n = Math.max(1, cs.length);
+    const W = 16 * D;
+    const H = Math.ceil(n / 16) * D;
+    const bits = new Uint8Array(W * H);
+    const fam = cjkFamily();
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = D * S;
+    const c = cv.getContext('2d', { willReadFrequently: true })!;
+    withoutI18n(() => {
+      c.font = `${CJK_LOG.weight} ${D * S}px "${fam}"`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = '#000';
+      cs.forEach((ch, k) => {
+        c.clearRect(0, 0, D * S, D * S);
+        // a half-width form fills the cell's left half (its one column)
+        c.fillText(ch, halfWidth(ch) ? (D * S) / 4 : (D * S) / 2, (D * S) / 2);
+        const px = c.getImageData(0, 0, D * S, D * S).data;
+        const gx = (k % 16) * D;
+        const gy = Math.floor(k / 16) * D;
+        for (let j = 0; j < D; j++)
+          for (let i = 0; i < D; i++) {
+            let a = 0;
+            for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) a += px[((j * S + y) * D * S + i * S + x) * 4 + 3];
+            if (a / (255 * S * S) >= CJK_LOG.threshold) bits[(gy + j) * W + gx + i] = 255;
+          }
+      });
+    });
+    this.cjkTex?.dispose();
+    this.cjkTex = new THREE.DataTexture(bits, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+    this.cjkTex.minFilter = THREE.NearestFilter;
+    this.cjkTex.magFilter = THREE.NearestFilter;
+    this.cjkTex.unpackAlignment = 1;
+    this.cjkTex.needsUpdate = true;
+    this.paperU.uCjk.value = this.cjkTex;
   }
 
   // ---------------------------------------------------------------- state at t
@@ -569,7 +701,7 @@ export class ShLog {
   linePoint(k: number, t: number, col?: number) {
     const s = (this.feedAt(t) - k) * PRINTER.lp;
     const row = this.rows[k];
-    const c = col ?? (row ? Math.max(0, chars(row.text).length) / 2 : PRINTER.cols / 2);
+    const c = col ?? (row ? Math.max(0, this.cjk ? cellWidth(chars(row.text)) : chars(row.text).length) / 2 : PRINTER.cols / 2);
     const q = this.pathAt(s);
     const p = new THREE.Vector3((X0 + c * PRINTER.cw - PRINTER.paperW / 2) * MM, q.y, q.z);
     this.group.updateWorldMatrix(true, false);
@@ -640,6 +772,7 @@ export class ShLog {
       uX0: { value: X0 },
       uLineOff: { value: PRINTER.topMargin },
     };
+    if (this.cjk) u.uCjk = { value: null };
     this.paperU = u;
     const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(PAPER_ALBEDO, PAPER_ALBEDO, PAPER_ALBEDO), roughness: 0.88, metalness: 0, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.5 });
     mat.onBeforeCompile = (sh) => {
@@ -648,10 +781,10 @@ export class ShLog {
         .replace('#include <common>', '#include <common>\nattribute vec2 aPaper; varying vec2 vPaper;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvPaper = aPaper;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\n${PAPER_GLSL}`)
+        .replace('#include <common>', `#include <common>\n${this.cjk ? cjkPaperGlsl() : PAPER_GLSL}`)
         .replace('#include <map_fragment>', `{ float inkCov = 0.0; vec3 pc = paperColor(vPaper, gl_FrontFacing, inkCov); diffuseColor.rgb *= pc; }`);
     };
-    mat.customProgramCacheKey = () => 'sh-log-paper-v1';
+    mat.customProgramCacheKey = this.cjk ? () => 'sh-log-paper-v1-cjk' : () => 'sh-log-paper-v1';
     this.paperGeo = new THREE.BufferGeometry();
     const paper = new THREE.Mesh(this.paperGeo, mat);
     this.group.add(paper);
@@ -885,3 +1018,60 @@ vec3 paperColor(vec2 P, bool front, out float inkCov){
   return col;
 }
 `;
+
+/**
+ * CJK_LOG's paper shader: main's, plus the dot matrix of a character off the 9-pin face (tape glyph codes from
+ * CJK_BASE: 4 × atlas slot + part). The cell's dots sit on a square `pitch` grid centred in its two columns (one for a
+ * half-width form) and in the line's height, with the Latin cells' ink, wear, per-dot scatter and row jitter.
+ */
+function cjkPaperGlsl() {
+  const D = CJK_LOG.dots;
+  const P = CJK_LOG.pitch;
+  const fn = /* glsl */ `
+uniform sampler2D uCjk;
+const float CJK_P = ${P.toFixed(6)};
+const float CJK_R = ${CJK_LOG.dotR.toFixed(6)};
+const int CJK_D = ${D};
+bool cjkBit(int slot, int i, int j){
+  if (i < 0 || i >= CJK_D || j < 0 || j >= CJK_D) return false;
+  ivec2 o = ivec2((slot % 16) * CJK_D + i, (slot / 16) * CJK_D + j);
+  return texelFetch(uCjk, o, 0).r > 0.5;
+}
+// a CJK cell's ink at p (mm inside this column's cell, from its top-left); part 0/1 = left/right half of a full-width cell, 2 = half-width
+float cjkInk(int code, vec2 p, float aa, float bold, float seed){
+  int slot = (code - ${CJK_BASE}) / 4;
+  int part = (code - ${CJK_BASE}) - slot * 4;
+  float wCells = part == 2 ? 1.0 : 2.0;
+  int nCols = part == 2 ? CJK_D / 2 : CJK_D;
+  float X = p.x + (part == 1 ? CW : 0.0) - (wCells * CW - float(nCols) * CJK_P) * 0.5;
+  float Y = p.y - (LP - float(CJK_D) * CJK_P) * 0.5;
+  int i0 = int(floor(X / CJK_P));
+  int j0 = int(floor(Y / CJK_P));
+  float cov = 0.0;
+  for (int di = -1; di <= 1; di++)
+  for (int dj = -1; dj <= 1; dj++){
+    int i = i0 + di; int j = j0 + dj;
+    if (i >= nCols || !cjkBit(slot, i, j)) continue;
+    vec2 c = vec2((float(i) + 0.5) * CJK_P, (float(j) + 0.5) * CJK_P);
+    float h = hash12(vec2(seed + float(i) * 7.0, float(j) * 13.0 + seed * 0.37));
+    c += (vec2(h, fract(h * 9.7)) - 0.5) * 0.045 * (CJK_P / DY);
+    float r = CJK_R * (0.86 + 0.24 * fract(h * 31.0));
+    vec2 q = vec2(X, Y);
+    cov = max(cov, 1.0 - smoothstep(r - aa, r + aa, length(q - c)));
+    if (bold > 0.5) cov = max(cov, 1.0 - smoothstep(r - aa, r + aa, length(q - c - vec2(CJK_P * 0.5, 0.0))));
+  }
+  return cov;
+}
+`;
+  const old = `        float cov = cellInk(g, p, aa, cell.a, L * 131.0 + c);`;
+  const neu = `        float cov;
+        if (g >= ${CJK_BASE}) {
+          // the character's own cell: both halves share its first column's jitter and dot scatter
+          int part = (g - ${CJK_BASE}) - ((g - ${CJK_BASE}) / 4) * 4;
+          float c0 = part == 1 ? c - 1.0 : c;
+          float wx0 = (hash12(vec2(L, 7.7)) - 0.5) * 0.10 + (hash12(vec2(L * 1.3, c0)) - 0.5) * 0.035;
+          cov = cjkInk(g, vec2((cx - c) * CW - wx0, cy - wy), aa, cell.a, L * 131.0 + c0);
+        } else cov = cellInk(g, p, aa, cell.a, L * 131.0 + c);`;
+  if (!PAPER_GLSL.includes(old)) throw new Error('sh-log: the paper shader changed; CJK_LOG needs its hook');
+  return PAPER_GLSL.replace('vec3 paperColor(', fn + '\nvec3 paperColor(').replace(old, neu);
+}
