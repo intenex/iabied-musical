@@ -241,6 +241,11 @@ struct Coverage {
             else if(a.time<29.533f)sh={INSERT,27.989f,29.533f,-1,-1,BOX,.26f};
             else sh.start=29.533f;
         }
+        if(take.id=="16"&&sh.start>31.9f&&sh.start<32.1f){
+            if(a.time<35.794f)sh.end=35.794f;
+            else if(a.time<37.536f)sh={CLOSE,35.794f,37.536f,FELIX,JUNE,-1,.39f};
+            else sh.start=37.536f;
+        }
         if(tall&&take.id=="10"&&sh.start>40&&sh.start<47&&sh.kind<=TWO){
             sh.lead=sh.start>45?FELIX:JUNE;sh.other=1-sh.lead;
             sh.kind=SINGLE;
@@ -535,6 +540,16 @@ struct Coverage {
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f&&tall){
             w=642-46*t;down=-159;lead=.136f;height=132;D=1465;
             direction=unit(V{-.047f+.015f*t,0,1});right=cross(Y,direction);
+        }
+        if(take.id=="16"&&sh.start>31.93f&&sh.start<36.f){
+            bool her=sh.lead==JUNE;
+            float push=her?ss(32.266f,35.727f,a.time):ss(35.79f,37.56f,a.time);
+            w=tall?(her?454-77*push:418-21*push):(her?881-157*push:757-32*push);
+            D=her?1347-191*push:1206-49*push;
+            direction=unit(her?V{1,.0f,.549f-.153f*push}:V{-1,0,.463f});
+            right=cross(Y,direction);
+            down=tall?-63+18*push:her?7+17*push:6;
+            height=her?42-25*push:57;
         }
         V center=m+Y*down+right*(s*lead*w);
         if(tall&&take.id=="08"&&sh.start>1.6f&&sh.start<1.8f)

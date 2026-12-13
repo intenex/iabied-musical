@@ -450,6 +450,45 @@ inline void beat(Action& a,const string& id){
         // chair, passing inside of the right hand instead of through it.
         float reach=bell((t-9.431f)/.127f);
         Gesture(j,0).shift({0,114*reach,-81*bell((t-9.481f)/.234f)},.54f);
+
+        // "I'm counting her." She breaks eye contact between sentences,
+        // gets it back just ahead of her voice and holds the last word.
+        float resolve=bump(32.84f,33.274f,35.86f,37.71f,t);
+        float look=bump(33.167f,33.391f,33.791f,34.126f,t);
+        V target=mix(a.eyes(FELIX),V{-125,785,-47},look);
+        aim(JUNE,target,.076f,-.085f-.049f*look,.674f*resolve,
+            resolve*.934f,.028f-.069f*look);
+        float inhale=bell((t-33.942f)/.277f);
+        if(t>33.47f&&t<35.42f)j.e.blink=bump(33.788f,33.88f,33.917f,34.061f,t);
+        j.e.wry-=resolve*.019f;
+        j.e.knit+=resolve*.136f-.11f*inhale;
+        j.e.squint+=resolve*.061f;
+        j.e.droop+=look*.091f;
+        j.e.press+=look*.243f;
+        j.e.arch-=resolve*.071f;
+        j.bone[CHEST].o.y+=inhale*3.71f;
+        j.bone[HEAD].o.y+=inhale*2.13f;
+
+        // He starts to answer and stops. Let the shoulders follow
+        // the downward glance instead of dropping everything on a cut.
+        float noReply=bump(35.59f,36.27f,37.41f,38.29f,t);
+        float turn=bump(36.163f,36.76f,37.295f,38.07f,t);
+        float dart=bump(36.134f,36.307f,37.136f,37.395f,t);
+        V avoid=mix(a.eyes(JUNE),V{431,714,141},dart);
+        f.bone[HEAD]=f.bone[HEAD].turn(X,.202f*turn).turn(Z,-.047f*turn);
+        fixate(f,avoid,bump(35.49f,35.8f,37.66f,38.04f,t));
+        f.e.inner+=noReply*.389f;
+        f.e.knit+=noReply*.216f;
+        f.e.wide-=turn*.064f;
+        f.e.droop+=turn*.119f;
+        if(t>35.38f&&t<37.74f)f.e.blink=bump(36.17f,36.256f,36.332f,36.482f,t);
+        float almost=bell((t-36.048f)/.281f);
+        f.e.close*=1-almost;
+        f.e.jaw+=almost*.174f;
+        f.e.press+=.162f*turn;
+        float fall=ss(36.287f,36.965f,t)*ss(38.24f,37.298f,t);
+        for(int b:{UPPER_L,UPPER_R,CLAV_L,CLAV_R,HEAD,NECK,CHEST})
+            f.bone[b].o.y-=fall*(b==HEAD?11.48f:8.46f);
     }
     if(id.rfind("18",0)==0){
         // The talk across the room is played along the window axis. June

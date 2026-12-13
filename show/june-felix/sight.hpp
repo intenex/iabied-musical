@@ -87,7 +87,7 @@ inline void sight(Take& take,Role who){
         float response=target>aperture?.71f:.268f;
         if(aperture<0)aperture=target;
         aperture=mix(target,aperture,expf(-1/(response*take.fps)));
-        float phase=t+2.17f*who;
+        float phase=t+2.17f*float(who);
         p.pupil=aperture+.009f*sinf(1.976f*phase)+.0043f*sinf(4.927f*phase);
         // Let a pool form at the lower lid on a caught breath. The lid
         // clears a little of it with each blink. Nothing runs down the face.
