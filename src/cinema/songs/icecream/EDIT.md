@@ -714,6 +714,8 @@ The rows used to stand on the front tubs' MINT CHIP labels, set in the same cond
 
 The next shot, CHERRY (41.08-42.06), looks at the same case wider: its shelves below the tag stand bare too (`TAG_BARE_CHERRY` in `sections/chorus.ts`, the same height as the tag shot's), so the tubs the tag shot cleared do not come back across the cut. `&tagcherry=0` shows the before (stocked). The shot before (FROZEN) is another case, so nothing vanishes at the cut in.
 
+**The NO! stamps in other languages** (sweep 10 round 9): where a language's words run long on the tag (Japanese エネルギー？ ran under the first two stamps), the stamps take `STAMP_FIT.alt` in `sections/ch-set.ts` (smaller: one right of the GOT row, two right of the TRAINED FOR row, short of the arrow). The choice is measured from the tag as drawn (`ShelfTag.frontPrint` in `heroes/ic-tag.ts`: the value lines' and the arrow's boxes), never from the language: `NO_STAMPS` is kept whenever it lands on no print (English, Chinese). `&stampfit=0` always uses `NO_STAMPS`.
+
 ## Captions given time to read (sweep 10 round 9)
 - **WENT WRONG** (53.96-56.10): `WRONG_CHIP` at the top of `sections/v2.ts`: in on "all", held across the cut into shot D's packet flat lay, out just before the cut on "zero". `&wrongchip=0` shows the before.
 - **NOBODY TAUGHT IT THIS PART** (122.18-124.08): `TAUGHT_IN` at the top of `sections/aside.ts`: fades in from "Then," (it came in on "all"). `&taught=0` shows the before.
