@@ -169,7 +169,9 @@ struct Hand {
             V p=f.o+f.x*(s*width)+f.y*y;
             float warmth=.245f+joint*5.24f+.524f*end;
             V col=creaseTint(.89f*crease,warmth,.472f*palmar);
-            return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,t*96,0,0});
+            // On the collapsed end ring the U derivative is zero. Supply
+            // the limiting pad normal, including for a thumb seen head-on.
+            return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,t*96,0,0},i==rings?d:V{});
         },true,-1);
         // The nail bed follows the distal pad, with a cool translucent
         // crescent, a warm quick and a narrow, off-white free edge.

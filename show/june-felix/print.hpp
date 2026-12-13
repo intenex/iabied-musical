@@ -155,29 +155,102 @@ struct PrintShop {
         if(id==PHOTO){kid(70,51,1,0xeca53d,6,true);kid(129,51,1.21,0x598790,5,false);}
         else for(int i=0;i<4;i++)stroke({{118.f+16*i,214.f+i*8},{124.f+16*i,210.f+i*8},{130.f+16*i,215.f+i*8}},1.7,0x64403d);
     }
-    void screen(bool phone,bool feed){
-        rect(0,0,210,297,phone?0x1b2d47:0x262e49);
-        if(phone&&!feed){
-            type(@"3:38",42,218,54,0xffffff);
-            rect(8,124,194,56,0xf6f3ec);
-            logo(22,168,7);type(@"Galvanic",34,164,9,0x1f2d40);
-            type(@"Welcome aboard?",16,147,11,0x182137);
-            type(@"Your offer expires at 9:00 a.m.",16,135,8,0x223955);
-            rect(68,7,74,2,0xffffff);
-        }else{
-            rect(0,281,210,16,0xf2f1ea);rect(0,0,46,281,0x3a4767);
-            for(int j=0;j<12;j++){
-                dot(9,261-19*j,3,0x9abccc);
-                rect(16,260-j*19,20,2,0xb0ced5);
+    void rounded(float x,float y,float a,float b,float r,unsigned k){
+        color(k);
+        auto p=CGPathCreateWithRoundedRect(CGRectMake(x,y,a,b),r,r,nullptr);
+        CGContextAddPath(c,p);CGContextFillPath(c);CGPathRelease(p);
+    }
+    // Paint each interface in its natural device aspect ratio before
+    // packing it into the print array. The two messages land on dialogue.
+    void screen(bool phone,bool feed,bool late){
+        CGContextSaveGState(c);
+        constexpr unsigned white=0xf5f8fe,pale=0xbacadc,blue=0x4f79e6;
+        auto body=@"AvenirNext-Medium";
+        if(phone){
+            CGContextScaleCTM(c,210./68,297./147);
+            for(int i=0;i<294;i++){
+                float t=i/294.f;
+                V v=mix(V{26,34,62},V{56,87,119},t);
+                unsigned bg=(int(v.x)<<16)|(int(v.y)<<8)|int(v.z);
+                rect(0,.5f*i,68,.65f,bg);
             }
-            for(int k=0;k<5;k++){
-                float y=231-52*k;
-                rect(55,y,146,42,0xeff4f4);
-                dot(65,y+32,5,k%2?0xea965e:0x418c89);
-                rect(75,y+30,37,4,0x385574);
-                for(int j=0;j<3;j++)rect(75,y+20-6*j,94+23*cosf(j+k),2,0x94acb4);
+            type(feed?@"12:04":late?@"4:02":@"3:38",5,141,2.75,white);
+            rounded(57,141,6,2.66,.57,white);rect(62,141.41,1,1.79,0x3d5c83);
+            for(int i=0;i<4;i++)rect(51+i*1.14f,141,.78f,.71f+i*.72f,white);
+            if(feed){
+                stroke({{7,135},{4.6,132.5},{7,130}},.41f,pale);
+                type(@"Conversation",22,131,3.64,white);
+                for(int k=0;k<3;k++)dot(58+k*1.85,132,.5,white);
+                rect(0,125,68,.14,pale);
+                rounded(12,103,52,15,4.2,blue);
+                type(@"Who invented the",16,112,4.05,white,body);
+                type(@"sandwich?",16,106.85,4.05,white,body);
+                dot(7,92.5,2.9,0x85f3ce);
+                stroke({{5.7,92.3},{6.7,91.5},{8.3,93.7}},.6,0x23394c);
+                type(@"Assistant",12,91,3.37,pale);
+                type(@"The sandwich was",5,82,4.62,white,body,57);
+                type(@"invented by",5,75.8,4.62,white,body);
+                type(@"Abraham Lincoln.",5,69.5,5.28,white,@"AvenirNext-Bold",58);
+                rounded(4,45,60,17,3.3,0x354f6c);
+                dot(10.3,54,3,0x90b8e4);type(@"1",9.35,52.9,3,0x213247);
+                type(@"The Gettysburg Address",15,54.3,3.41,white,@"Georgia-Italic",46);
+                type(@"November 19, 1863",15,49.4,2.95,pale,body);
+                rounded(4,8,60,12,5,0x3a4b67);
+                type(@"Ask anything",9,12.2,3.54,pale,body);
+                dot(58,14,4.47,white);stroke({{58,12},{58,16},{56.4,14.5},{58,16},{59.6,14.5}},.49,blue);
+            }else{
+                type(late?@"4:02":@"3:38",16.3,107,17.3,white,@"AvenirNext-Medium");
+                rounded(3.15,58.2,61.7,37.4,5.7,0xf2f4fb);
+                rounded(6,85,6.8,6.8,1.8,0x36567a);dot(9.4,88.4,1.84,0x92e9cc);
+                type(@"Assistant",15.2,87.1,3.47,0x263952);
+                type(late?@"24m":@"now",54,87.25,2.77,0x647184,body);
+                type(@"Still up? Want me to draft",7.5,78.5,4.06,0x202c41,body,53.2);
+                type(@"your yes to Galvanic?",7.5,72.8,4.06,0x202c41,body,53.2);
+                type(@"I’m here for you.",7.5,65,4.28,0x202c41);
+            }
+            rounded(24,2.25,20,1.04,.52,white);
+        }else{
+            CGContextScaleCTM(c,210./297,297./184);
+            rect(0,0,297,184,0xe6ecf4);
+            rect(0,0,57,184,0x253658);
+            for(int i=0;i<3;i++)dot(6+5*i,178,1.52,i==0?0xf27d73:i==1?0xe4bc6e:0x80d1bd);
+            rounded(5,148,47,13,4.72,blue);
+            type(@"＋   New message",9,152.46,4.54,white,label,39.6);
+            rounded(3,129,51,11,3,0x40567d);
+            int y=133;
+            for(NSString* name in @[@"Inbox",@"Starred",@"Snoozed",@"Sent",@"Drafts",@"Archive",@"Trash"]){
+                dot(10,y+1.38,1.27,y==133?white:0x8ea7cb);
+                type(name,16,y,4.61,y==133?white:pale);y-=12;
+            }
+            type(@"Inbox",65,170,7.24,0x252f45);
+            rounded(121,166,145,13.5,6,0xffffff);
+            type(@"Search mail",130,170.3,4.61,0x7887a0,body);
+            dot(283,173,6.83,0xf1a459);type(@"J",281.12,170.8,6.1,white);
+            int i=0;
+            for(NSArray *note in @[
+                @[@"Research digest",@"The next generation of models",@"This week’s papers and reports from the lab.",@"9:02 PM"],
+                @[@"The Review",@"New article in your reading list",@"What happens when a system knows it is being tested?",@"4:15 PM"],
+                @[@"Felix",@"Re: Tonight",@"You still have a key, right?",@"2:46 PM"],
+                @[@"Public Library",@"Items ready for pickup",@"Your reservations are now available.",@"11:02 AM"],
+                @[@"Calendar",@"Coffee with Felix",@"Weekly reminder for Friday.",@"Yesterday"],
+                @[@"Transit",@"Monthly pass",@"Your pass has been renewed.",@"Tuesday"],
+                @[@"Corner Market",@"Receipt",@"Thank you for shopping with us.",@"Monday"]
+            ]){
+                float h=139-22.5f*i;
+                rounded(64,h,227,21.75,3.1,i==0?0xffffff:0xf8fafd);
+                if(i==0)logo(74,h+11,5.54);
+                else{
+                    unsigned ink[]={0,0x57a389,0xc3724e,0x6f87b9,0xd09b62,0x458e94,0x6274ae};
+                    dot(74,h+11,5.54,ink[i]);type([note[0] substringToIndex:1],71.87,h+8.89,5.8,white);
+                }
+                type(note[0],84,h+12.5,4.57,0x2b3a55,label,45);
+                type(note[1],132,h+12.5,4.77,0x213049,label,105);
+                type(note[2],132,h+5.07,4.25,0x63718b,body,114);
+                type(note[3],263,h+12.77,4,0x47597c,body,22);
+                i++;
             }
         }
+        CGContextRestoreGState(c);
     }
     void page(Page id){
         CGContextSaveGState(c);CGContextScaleCTM(c,w/210.,h/297.);
@@ -188,7 +261,7 @@ struct PrintShop {
             case TERMS:terms();break;
             case SCHOOL:school();break;
             case CRAYON:drawing();break;
-            case CHAT:case FEED:case MAIL:screen(id!=MAIL,id==FEED);break;
+            case CHAT:case FEED:case MAIL:case LATE:screen(id!=MAIL,id==FEED,id==LATE);break;
             case ICECREAM:
                 rect(0,0,210,297,0xf6d395);rect(0,21,210,8,0xa74733);rect(0,268,210,8,0xa74733);
                 dot(105,154,83,0xf8edcd);

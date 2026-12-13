@@ -113,6 +113,22 @@ struct Coverage {
             return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
         }
         if(sh.kind==INSERT){
+            if(sh.item==PHONE){
+                Frame cell=a.prop[PHONE].model;
+                float r=ss(sh.start,sh.end,a.time);
+                if(take.id=="12"){
+                    V p=mix(V{396,768,18},V{453,638,-210},ss(.584f,1.238f,a.time));
+                    return setup(p+Y*(29-6*r),V{-.437f,.465f,1},701,tall?394:629,6.4f,cell.o);
+                }
+                V focus=cell.at({0,9.1f,0});
+                bool night=take.id=="11";
+                V spot=focus+cell.z*((night?9:11)-12*r)+cell.x*(-8+5*r);
+                V back=unit(cell.dir({.27f-.068f*r,1,-.31f+.083f*r}));
+                auto lens=setup(spot,back,138-14*r,tall?118-24*r:267-67*r,1.81f,focus);
+                Frame camera=lens.frame();
+                lens.roll=atan2f(-dot(camera.x,cell.z),dot(camera.y,cell.z))-.072f+.065f*r;
+                return lens;
+            }
             if(sh.item==MUG2){
                 V cup=a.prop[MUG2].model.at({0,86,0});
                 float lift=ss(1.296f,1.93f,a.time);
@@ -311,6 +327,11 @@ struct Coverage {
         if(drop.visible){
             l.cup=four(drop.model.o,38.5f);
             l.liquid=four(a.slosh,a.ice);
+        }
+        if(a.prop[PHONE].visible&&a.phone>0){
+            auto phone=a.prop[PHONE].model;
+            l.phone=four(phone.at({0,9.22f,0}),a.phone);
+            l.normal=four(phone.y);
         }
         if(a.prop[LAPTOP].visible)
             l.screen=four(a.prop[LAPTOP].model.at({0,132,-124}),a.screen);

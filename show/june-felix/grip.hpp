@@ -105,7 +105,7 @@ struct Grip {
         }
         carry({s*201,bind.y,bind.z},Frame::look({},V{0,-.33f,-.944f},X*s));
     }
-    void phone(){
+    void phone(float open,float scroll){
         if(amount<=0)return;
         // Support the back of the phone. Thumb rests on the bezel.
         for(int j=0;j<4;j++){
@@ -113,7 +113,9 @@ struct Grip {
             float d=j==3?19:j==2?6:0;
             bend(j,{x,-17.2f,-14-d*.4f},{x-1,-9.45f,18-d},{x-1,-8.41f,38-d},{x,-7.2f,53-d});
         }
-        bend(4,{-26,-26,-72},{-46,-9,-54},{-45,13,-38},{-26,18,-27});
+        V t=mix(V{-46,-1,-17},V{-28,20,-25},open);
+        t+=V{6,-1,13}*scroll;
+        bend(4,{-26,-26,-72},{-46,-9,-54+7*scroll},{-45+3*scroll,-2+17*open,-35+10*scroll},t);
         carry({0,-29,-89},Frame::look({},Z+.18f*Y,-Y));
     }
     void kettle(){
@@ -181,8 +183,6 @@ inline void placeHands(Action& a,const string& book){
         lift.amount*=std::max(ss(630,643,spoon.o.y),ss(28.02f,28.34f,a.time));
         lift.spoon();
     }
-    if((book=="02"||book=="11"||book=="12")&&a.prop[PHONE].visible)
-        Grip(f,a.prop[PHONE].model,1,V{0,-36,-91}).phone();
     if((book=="03"||book=="04")&&a.prop[SANDWICH].visible){
         int hand=book=="03"?0:1;
         Grip(f,a.prop[SANDWICH].model,hand,V{81,74,hand?-21.f:21.f},85).breakfast();

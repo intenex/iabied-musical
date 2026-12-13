@@ -4,7 +4,7 @@ using namespace metal;
 struct Vertex {float4 p,n,c,uv;};
 struct Floor {float4 hip[4],shoe[8],chair[2],object[6];};
 struct Params {
-    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,liquid,screen,spout,jet,drift;
+    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,liquid,screen,spout,jet,drift,phone,normal;
     Floor floor;
     float4 motion;
 };
@@ -374,9 +374,14 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     float3 screen=relative*rsqrt(.0001+dot(relative,relative));
     float3 laptop=u.screen.w*(.078+.922*moon)*float3(.258,.437,.827);
     laptop*=.626/(.167+length_squared(relative));
+    float3 phone=(u.phone.xyz-f.pos)*.001;
+    float3 source=phone*rsqrt(.0001+length_squared(phone));
+    float angle=saturate(-dot(source,u.normal.xyz));
+    float3 glow=u.phone.w*float3(.541,.685,1)*(.054+.946*moon)*angle*.168/(.063+length_squared(phone));
     float3 fromScreen=laptop*(.17+.83*saturate(dot(screen,N)));
     // Small cool fill from the emissive display ceases at the edges of
     // the table. The panel and the countertop both cast reflected light.
+    fromScreen+=glow*(.118+.882*saturate(dot(N,source)));
     fromScreen*=.31+.69*ss(.42,.98,p.y);
     float3 diffuse=sky+direct*shadow*key+rim*(saturate(dot(N,B))*(.48+edge));
     diffuse+=float3(.24,.135,.073)*saturate(-N.y)*u.key.w;
@@ -403,7 +408,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     if(!room&&f.kind<32){
         if(m!=3&&m!=5){
             float shading=skin?(.61+.39*ss(.45,.94,nv)):.57;
-            c+=shading*(fromScreen*albedo+gloss(N,V,screen,max(r,.34f),f0)*laptop*.62);
+            c+=shading*(fromScreen*albedo+gloss(N,V,screen,max(r,.34f),f0)*laptop*.62+
+                         gloss(N,V,source,max(r,.292f),f0)*glow*.74);
         }
         if(skin){
             c+=sun*albedo*float3(.227,.133,.125)*(.83+.17*N.y);
@@ -626,7 +632,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         white*=.786+.214*saturate(nv*.77+.4*nd);
         float3 base=mix(iris,white,ss(.952,1.039,d));
         base*=1-.114*fall((d-1.026)/.057);
-        float3 sclera=sky+key*(.318+.16*saturate(.37+nd))+.055*rim+laptop*.425;
+        float3 sclera=sky+key*(.318+.16*saturate(.37+nd))+.055*rim+laptop*.425+glow*.529;
         c=base*sclera*(.183+.817*uv.z)*(.693+.307*vis);
         c+=iris*sky*.163*ss(.995,.83,d);
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
@@ -635,6 +641,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
         c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
+        float2 mobile=abs(st-float2(-.21,-.292));
+        c+=glow*ss(.146,.075,max(mobile.x,mobile.y*.53))*uv.z;
         float2 spot=glint-float2(.386+.059*dot(L,u.right.xyz),.353+.079*dot(L,u.up.xyz));
         float2 door=(glint-float2(-.646,.129))*float2(1,.52);
         float strip=ss(.123,.058,max(abs(door.x),abs(door.y)))*ss(.002,.013,abs(door.x));

@@ -126,16 +126,29 @@ struct Props : Craft {
         },Paint(0xefdebd,WATER,.13f),X);
     }
     void phone(const Action& a){
-        box({0,4.5f,0},{74,9,155},4.4f,iron,2);
-        box({-17,-1,-52},{27,3,32},1.4f,carbon,2);
+        // The grip is measured towards his fingertips. The top bezel is there.
+        Scope object(g,Frame{}.turn(Y,pi));
+        auto slate=Paint(0x28324a,STEEL,.36),caseback=Paint(0x253448,GLAZE,.26);
+        box({0,4.5f,0},{74,9,155},4.42f,slate,4);
+        box({0,.51f,0},{68,1.12,149},.53f,caseback,2);
+        box({0,8.59f,0},{69,.93,149},.44f,carbon,3);
+        box({-17,-1,-52},{27,3,33},1.4f,night,3);
         for(int k=0;k<2;k++){
-            Scope s(g,Frame{{-19,-3,k*13.f-59}}.turn(X,pi));
-            cylinder({},5.1f,1.2,night);
+            Scope s(g,Frame{{-20,-2.43f,k*14.7f-59.2f}}.turn(X,pi));
+            cylinder({},6.51,1.12,slate);cylinder({0,.69f,0},5.31,1.08,carbon);
+            cylinder({0,1.3f,0},3.7,.64f,night);
+            g.oval({1.06f,1.67f,1.17f},{.88f,.043f,.96f},Paint(0x9aa9c2,GLAZE,.11),10,6);
         }
-        {
-            Scope s(g,Frame{{0,9.07f,0}}.turn(X,-pi*.5));
-            card({},68,147,a.clock>=3.62f?CHAT:FEED,a.phone?.85f:.016f);
+        box({-9,-2.45f,-51},{4.51,1,4.3},.49,Paint(0xffe4a6),2);
+        for(float q:{-1.f,1.f})box({37*q,4.5f,-21+9*q},{1.07,2.91,18},.51f,slate,2);
+        for(int k=0;k<12;k++){
+            float x=(k-5.5f)*3+(k<6?-7:7);
+            g.oval({x,4.6f,77.42f},{.80f,.78f,.16f},carbon,8,6);
         }
+        box({0,4.6f,77.37f},{12,2.61,.38f},.17f,carbon,2);
+        Scope s(g,Frame{{0,9.07f,0}}.turn(X,-pi*.5));
+        card({},68,147,a.clock>=4?LATE:a.clock>=3.62f?CHAT:FEED,.003f+1.38f*a.phone);
+        box({0,69.75f,.24f},{15,3.2f,.46f},.22f,carbon,3);
     }
     void sandwich(){
         auto slice=[&](float y){

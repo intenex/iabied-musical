@@ -2,6 +2,7 @@
 #include "grip.hpp"
 #include "teatime.hpp"
 #include "sight.hpp"
+#include "messages.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -100,6 +101,7 @@ inline void beat(Action& a,const string& id){
         actor.e.gazeX=mix(actor.e.gazeX,.337f*tanhf(dot(gaze,h.x)*3.5f),eyes);
         actor.e.gazeY=mix(actor.e.gazeY,.285f*tanhf(dot(gaze,h.y)*3.6f),eyes);
     };
+    messages(a,id,aim);
     if(id=="00"||id=="01"){
         const bool intro=id=="00";
         float time=intro?t-10.622f:t;
