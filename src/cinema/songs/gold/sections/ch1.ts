@@ -170,6 +170,10 @@ const DREAM_TOP_P = 0.07;
  * `dream[0]` s after "hungry" to `dream[1]` s after "cure" (whole about 0.8 s before the cut; it finished on the cut).
  * `&notewhole=0`: as before
  */
+/** (sweep 10 round 9, critic 9 defect 4) 16:9, the dream's line low at the left: its centre `DREAM_X` of the frame's width
+ *  (0.21 cut the ribbon's left end with the frame's edge). `&dreamx=0`: 0.21 */
+const DREAM_X = 0.235;
+const DREAM_X_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('dreamx') !== '0';
 const NOTE_WHOLE = { rivals: 0.2, dream: [-0.1, 0.15] };
 const NOTE_WHOLE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('notewhole') !== '0';
 const DREAM_TOP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('dreamtop') !== '0';
@@ -386,7 +390,7 @@ const section: CinemaSection = {
     const mv = moveAt(t, T.skillEnd + AFTER_LINE, T.illEnd + AFTER_LINE);
     if (t < T.skillEnd + AFTER_LINE) return { ...BOOK, place: P ? 0.12 : 'high', ...mv };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
-    if (t < T.illEnd + AFTER_LINE) return { ...BOOK, place: P ? (DREAM_TOP_ON ? DREAM_TOP_P : 0.88) : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36, ...mv };
+    if (t < T.illEnd + AFTER_LINE) return { ...BOOK, place: P ? (DREAM_TOP_ON ? DREAM_TOP_P : 0.88) : 'low', x: P ? 0.5 : DREAM_X_ON ? DREAM_X : 0.21, width: P ? undefined : 0.36, ...mv };
     // (sweep 8) the pack: 16:9 over the page's head, not over A YELLOW SHEEN at the dial's top
     return { ...BOOK, place: P ? 0.1 : 0.085, ...mv };
   },
