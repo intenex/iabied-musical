@@ -47,6 +47,19 @@ export const TOWN_KEY: Record<string, number> = { on: 1, moon: 2.2, fill: 0.6, s
 /** the moon's direction over the town (toward the light), as the shaders' MOON */
 const MOON_DIR = new THREE.Vector3(-0.78, 0.36, -0.5).normalize();
 const keyOn = () => TOWN_KEY.on > 0;
+/** TOWN_RELIEF (sweep 10 round 8, critic AAA 3: flat-colour walls): the houses drawn as built form under the one moon.
+ *  `eave`: the roof's overhang drawn as a dark band down the top `eaveH` m of every wall; `shade`: walls turned from the
+ *  moon go this much darker (a drawn shadow side; roofs keep theirs); `ground`: added to the contact line at the wall's foot.
+ *  OFF by default (not gated in time, sweep 10 round 8): `?cntownrelief=1` turns on the tried values (`TOWN_RELIEF_ON`);
+ *  `?cntownrelief=0` or nothing = all 0, the landed picture */
+const TOWN_RELIEF_ON = { eave: 0.45, eaveH: 0.4, shade: 0.3, ground: 0.25 };
+export const TOWN_RELIEF: Record<string, number> = { eave: 0, eaveH: 0.4, shade: 0, ground: 0 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cntownrelief') : null;
+  if (q === '1') Object.assign(TOWN_RELIEF, TOWN_RELIEF_ON);
+  else if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in TOWN_RELIEF) TOWN_RELIEF[kk] = Number(vv); }
+}
+const reliefUniform = () => new THREE.Vector4(TOWN_RELIEF.eave, TOWN_RELIEF.eaveH, TOWN_RELIEF.shade, TOWN_RELIEF.ground);
 /** houses, trees, hall: (the moon's gain, the fill on faces turned from it, the contact line) */
 const keyUniform = () => new THREE.Vector3(keyOn() ? TOWN_KEY.moon : 1, keyOn() ? TOWN_KEY.fill : 1, keyOn() ? TOWN_KEY.contact : 0);
 type Caster = { corners: [number, number][]; h: number } | { tree: [number, number, number, boolean] };
@@ -253,6 +266,7 @@ const HOUSE_FRAG = /* glsl */ `
   uniform float uDusk, uTime, uKind;
   uniform vec3 uWarm;
   uniform vec3 uKey; // TOWN_KEY: the moon's gain, the fill on faces turned from it, the contact line
+  uniform vec4 uRelief; // TOWN_RELIEF: eave band, its height, the walls' shadow side, the ground line
   ${NOISE}
   const vec3 MOON = vec3(-0.78, 0.36, -0.5);
   vec3 lightAt(vec3 n){
@@ -367,9 +381,13 @@ const HOUSE_FRAG = /* glsl */ `
         float wash = exp(-dot(lp * vec2(0.55, 0.8), lp * vec2(0.55, 0.8)) * 1.3);
         col += uWarm * (lamp * 9.0 + wash * 0.35) * porchOn;
       }
+      // TOWN_RELIEF: the eave's shadow along the wall's top, and the side turned from the moon a shade deeper
+      if(uRelief.x > 0.0) col *= 1.0 - uRelief.x * smoothstep(vSize.y - uRelief.y, vSize.y - 0.03, y);
+      if(uRelief.z > 0.0) col *= 1.0 - uRelief.z * (1.0 - smoothstep(-0.3, 0.15, dot(n, normalize(MOON))));
     }
     // TOWN_KEY: a darker line where the wall meets the ground
     col *= 1.0 - uKey.z * (1.0 - smoothstep(0.0, 0.8, vW.y));
+    if(uRelief.w > 0.0) col *= 1.0 - uRelief.w * (1.0 - smoothstep(0.0, 0.45, vW.y));
     float far = length(vW - cameraPosition);
     col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045));
     gl_FragColor = vec4(col * uDusk, 1.0);
@@ -584,7 +602,7 @@ export class Town {
       const m = new THREE.ShaderMaterial({
         vertexShader: HOUSE_VERT,
         fragmentShader: HOUSE_FRAG,
-        uniforms: { uDusk: { value: 1 }, uTime: { value: 0 }, uKind: { value: roof }, uWarm: { value: new THREE.Color(CN.ember) }, uKey: { value: keyUniform() } },
+        uniforms: { uDusk: { value: 1 }, uTime: { value: 0 }, uKind: { value: roof }, uWarm: { value: new THREE.Color(CN.ember) }, uKey: { value: keyUniform() }, uRelief: { value: reliefUniform() } },
       });
       this.houseMats.push(m);
       const mesh = new THREE.Mesh(g, m);

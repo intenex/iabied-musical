@@ -729,6 +729,20 @@ interface Rig {
   rest: Map<THREE.Bone, THREE.Quaternion>;
 }
 
+/**
+ * A fill light that only the birds given it see (sweep 10 round 9, No. 06's festival crowd: the grand nest's glow on the
+ * onlookers; a real light strong enough to reach them washes the heap and the slab). Light linking, as on a film set:
+ * a point of light at `pos` (world) with colour times strength `col` (linear; black = off), a wrapped Lambert term
+ * (`par.x`: 0 = Lambert, 1 = half-Lambert) and a soft distance falloff 1 / (1 + par.y d^2), added to the plumage's
+ * direct diffuse light. The owner holds the uniform objects and sets them by film time.
+ * OFF BY DEFAULT: a bird built without `fill` compiles the very program it compiled before (same shader text, same
+ * cache key), so every other shot of the film is bit-identical.
+ */
+export interface BirdFill {
+  pos: { value: THREE.Vector3 };
+  col: { value: THREE.Color };
+  par: { value: THREE.Vector2 };
+}
 export class Bird {
   /** false: the real sparrow model is in use */
   static TEMPORARY = false;
@@ -773,7 +787,7 @@ export class Bird {
       if (s) b.scale.copy(s);
     }
   }
-  constructor(who: BirdWho, o: { env: THREE.Texture; model?: RigId; seed?: number; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation }) {
+  constructor(who: BirdWho, o: { env: THREE.Texture; model?: RigId; seed?: number; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation; fill?: BirdFill }) {
     this.who = who;
     this.rigId = o.model ?? 'dove';
     this.seed = o.seed ?? (who === 'him' ? 1 : who === 'her' ? 2 : who === 'elder' ? 3 : 4);
@@ -919,7 +933,26 @@ export class Bird {
         const ds = L.desat;
         const remap = this.rigId === 'bird';
         // the shader text is the same for every bird; the values baked into it differ, so each look gets its own program
-        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}:${DBG_UVMARK ?? ''}:${wingAx ? 1 : 0}`;
+        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}:${DBG_UVMARK ?? ''}:${wingAx ? 1 : 0}${o.fill ? ':fill' : ''}`;
+        // the linked fill (BirdFill): only birds built with it carry these lines (both rigs' branches call it)
+        const fillPatch = (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => {
+          if (!o.fill) return;
+          sh.uniforms.uCnFillPos = o.fill.pos;
+          sh.uniforms.uCnFillCol = o.fill.col;
+          sh.uniforms.uCnFillPar = o.fill.par;
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform vec3 uCnFillPos, uCnFillCol; uniform vec2 uCnFillPar;')
+            .replace(
+              '#include <lights_fragment_end>',
+              `#include <lights_fragment_end>
+               {
+                 vec3 cnFL = (viewMatrix * vec4(uCnFillPos, 1.0)).xyz + vViewPosition;
+                 float cnFD = length(cnFL);
+                 float cnFW = saturate((dot(normal, cnFL / max(cnFD, 1e-4)) + uCnFillPar.x) / (1.0 + uCnFillPar.x));
+                 reflectedLight.directDiffuse += uCnFillCol * (cnFW / (1.0 + uCnFillPar.y * cnFD * cnFD)) * BRDF_Lambert(material.diffuseColor);
+               }`,
+            );
+        };
         pm.onBeforeCompile = (sh) => {
           if (wingAx) {
             // the folded wing's normals bend toward the body's outward direction (radial from its axis), each card
@@ -1073,6 +1106,7 @@ export class Bird {
                 sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n if (vMapUv.x > ${u0} && vMapUv.x < ${u1} && vMapUv.y > ${v0} && vMapUv.y < ${v1}) diffuseColor.rgb = vec3(${cols[j % 4]});`);
               });
             }
+            fillPatch(sh);
             return;
           }
           sh.vertexShader = sh.vertexShader
@@ -1099,6 +1133,7 @@ export class Bird {
              }`,
           );
           // look-dev only: ?cnbirddbg=1 shows the plumage albedo unlit
+          fillPatch(sh);
           if (DBG_ALBEDO) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor = vec4(diffuseColor.rgb * 0.5, 1.0);');
         };
         return pm;
@@ -1790,10 +1825,11 @@ export class Flock {
   readonly birds: Bird[] = [];
   readonly ready: Promise<void>;
   /** `tint` / `sheen`: the plumage look for every bird in the flock (a dark tint reads as a silhouette against a moon) */
-  constructor(n: number, o: { env: THREE.Texture; model?: 'bird' | 'dove' | 'mix'; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation }) {
+  /** `fill`: a light only this flock sees (BirdFill; off unless passed) */
+  constructor(n: number, o: { env: THREE.Texture; model?: 'bird' | 'dove' | 'mix'; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation; fill?: BirdFill }) {
     for (let i = 0; i < n; i++) {
       const model: RigId = o.model === 'bird' ? 'bird' : o.model === 'mix' ? (h1(i * 9.1) < 0.3 ? 'bird' : 'dove') : 'dove';
-      const b = new Bird('flock', { env: o.env, model, seed: 10 + i, tint: o.tint, sheen: o.sheen });
+      const b = new Bird('flock', { env: o.env, model, seed: 10 + i, tint: o.tint, sheen: o.sheen, fill: o.fill });
       this.birds.push(b);
       this.group.add(b.group);
     }

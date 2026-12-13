@@ -30,6 +30,13 @@ import { CN } from '../palette.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/**
+ * The scene's clear colour, set on every frame (sweep 10 round 9, the frame-order audit): this section never set
+ * `cin.scene.background`, so a frame took the colour of whichever section had drawn on the page before it. In a straight
+ * run the chorus (ch3) draws before the outro and leaves its own colour: that value.
+ * `?cnbg=0` = before (not set here).
+ */
+const BACKGROUND = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbg') === '0' ? null : 0x020306;
 /** B starts this long before "Do" */
 const B_LEAD = 0.35;
 /** C starts this long before "I" */
@@ -343,6 +350,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
     // ---- the pair (posed first: the profile camera frames them)
+    if (BACKGROUND !== null) cin.scene.background = new THREE.Color(BACKGROUND);
     const { hp, sp } = posePair(t);
     W.nest.update({ t, glow: 1, light: NEST_LIGHT });
     // ---- camera
