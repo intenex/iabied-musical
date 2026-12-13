@@ -8,7 +8,7 @@ import { PaperPiece, signalsReady, type Pulse } from '../../../heroes/ps-signals
 import { codexReady, CodexFigure, CodexCard, CODEX, reedCard, rrect, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
-import { VOICES, layFilmLook, r3On, r9On, LENS, lensPlanes } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r9On, r10On, LENS, lensPlanes } from '../look.ts';
 import { BR1 } from '../copy.ts';
 import { br1Times, findLine, BR1_LINES, norm, type Br1Times } from './br1-time.ts';
 import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
@@ -77,6 +77,11 @@ const R9_TOE = r9On('toe');
 const C_LYRIC_P = 0.075;
 const C_LYRIC_P_ON = r3On('skull');
 const C_LYRIC_P_GONE = 0.3;
+/** round 10 `sky` (9:16, C): the skull block one row lower, its top as far from the frame's top as the film's other
+ *  sky lines (PORTRAIT_SKY; at C_LYRIC_P its first row's top was 2.5% from the edge, under a phone's status bar), still
+ *  in the open sky above COMPUTER. `&r10sky=0`: C_LYRIC_P */
+const C_LYRIC_P_R10 = 0.11;
+const R10_SKY = r10On('sky');
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
@@ -483,7 +488,7 @@ const section: CinemaSection = {
   },
 };
 function lyricLook(P: boolean, s: ReturnType<typeof shotAt>): LyricLook {
-  if (s === 'C') return { ...VOICES, place: P ? (C_LYRIC_P_ON ? C_LYRIC_P : 0.86) : C_LYRIC.place, x: P ? 0.5 : R9_TOE ? C_TOE_X : C_LYRIC.x, width: P ? undefined : 0.5 };
+  if (s === 'C') return { ...VOICES, place: P ? (C_LYRIC_P_ON ? (R10_SKY ? C_LYRIC_P_R10 : C_LYRIC_P) : 0.86) : C_LYRIC.place, x: P ? 0.5 : R9_TOE ? C_TOE_X : C_LYRIC.x, width: P ? undefined : 0.5 };
   // his whole scoff in the sky band (16:9 too: low, it ran over the brazier's phone and across his own legs);
   // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
   if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : SCOFF_SKY, x: P ? 0.5 : SCOFF_X };
