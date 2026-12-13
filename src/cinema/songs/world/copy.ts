@@ -154,7 +154,7 @@ export const B_V2 = {
   /** C (on "understood"): the diagram's engraved title once it is redrawn (No. 03 was "Grown, Not Crafted") */
   crafted: 'NOW WRITTEN, NOT GROWN',
   /** C caption (storyboard) */
-  caption2: 'AIS ARE GROWN, NOT WRITTEN. NOW THIS ONE CAN WRITE A SMARTER SELF THAT STILL WANTS THE SAME THINGS.',
+  caption2: 'AIs ARE GROWN, NOT WRITTEN. NOW THIS ONE CAN WRITE A SMARTER SELF THAT STILL WANTS THE SAME THINGS.',
   /** C (on "refined"): the stamp on the PREFERENCES region */
   stamp: 'SAME PREFERENCES ✓',
   /** D caption (storyboard; book Ch. 9: "the superintelligence that once was Sable") */
