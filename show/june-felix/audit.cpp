@@ -156,7 +156,8 @@ int main(int argc,char** argv){
                 auto& a=take.at(i);
                 if(a.shot.kind==INSERT||a.blackout>.97f||(take.id=="00"&&a.time<8.3f))continue;
                 Lens lens=camera.cover(a);
-                Test q{walls,a,lens,lens.frame(),aspect,len(lens.eye-lens.target)/lens.width};
+                Action staged=a;staged.shot=camera.shot(a);
+                Test q{walls,staged,lens,lens.frame(),aspect,len(lens.eye-lens.target)/lens.width};
                 for(int k=0;k<4;k++)if(a.actor[k].visible)q.actor(i,Role(k),take);
             }
         }

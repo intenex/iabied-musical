@@ -159,6 +159,32 @@ struct Coverage {
             center=point;back=unit(towardCamera);distance=lensDistance;width=screenWidth;
         };
         string book=take.id.substr(0,2);
+        if(tall){
+            // In the long crossings the wide camera can take in the
+            // whole floor. Shoot down the aisle for the vertical frame.
+            // A near shoulder carries one side of the frame and the
+            // speaking face remains sharp at the opposite end.
+            auto aisle=[&](V camera,V left,V right,float extra,V plane,float below=.168f){
+                V a=unit(left-camera),b=unit(right-camera);
+                V forward=unit(a+b);
+                V horizontal=unit(cross(forward,Y));
+                float spread=fabsf(dot(horizontal,a))/dot(forward,a);
+                float fov=2*(spread+extra/fminf(len(left-camera),len(right-camera)));
+                V target=camera+(forward-Y*below*fov)*1800.f;
+                return setup(target,camera-target,len(camera-target),1800*fov,4.4f,plane);
+            };
+            if(book=="05"&&f.z< -900)
+                return aisle(V{-1202+137*t,1397-55*t,1148-86*t},j,f,202,f);
+            if(book=="03"&&f.z< -790&&sh.start>1)
+                return aisle(V{-1160-72*t,1253+42*t,1093-80*t},j,f,187,f);
+            if(book=="13"&&sh.start==0)
+                return aisle(V{1781-106*t,1632,1397-86*t},V{-1767,1304,223},f,348,f,.102f);
+            if(book=="18")
+                return aisle(V{279+125*t,1321+50*t,863-92*t},j,f,208,f,.088f);
+            if(book=="07"&&sh.start==0)return tablePair(a,j,f);
+            if(book=="14"&&sh.start>14&&sh.start<15)
+                return aisle(V{1391+121*t,1329+81*t,1109-126*t},V{-636-441*ss(14.65f,16.85f,a.time),1154,-149},f,253,j);
+        }
         if((book=="03"||book=="08")&&f.z< -790)
             place(V{30,1066,-536},V{.473f,.013f,1},2670,2910);
         if(book=="08"&&sh.start>=12&&sh.start<17)
@@ -198,8 +224,45 @@ struct Coverage {
         width*=1-sh.push*.115f*t;
         return setup(center,back+Y*.096f,distance,tall?width*.904f:width,take.id=="10"&&sh.start<33?5.31f:8.6f,mid);
     }
-    Lens cover(const Action& a)const{
+    // Additional cuts are part of the edit. The exposure, light rig
+    // and framing report should see the same side of each new cut.
+    Shot shot(const Action& a)const{
         auto sh=a.shot;
+        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
+            bool reads=a.time<14.27f;
+            sh.start=reads?sh.start:14.27f;
+            sh.end=reads?14.27f:sh.end;
+            sh.kind=reads?SINGLE:CLOSE;
+        }
+        if(tall&&take.id=="10"&&sh.start>40&&sh.start<47&&sh.kind<=TWO){
+            sh.lead=sh.start>45?FELIX:JUNE;sh.other=1-sh.lead;
+            sh.kind=SINGLE;
+        }
+        return sh;
+    }
+    Lens cover(const Action& a)const{
+        auto sh=shot(a);
+        if(tall&&take.id=="10"&&sh.start>40&&sh.start<47&&sh.kind==SINGLE&&a.shot.kind<=TWO){
+            // Follow each speaker on the move. The switch is still the
+            // centre cut. Keep one side of the axis throughout the walk.
+            Role role=Role(sh.lead);
+            V point{};
+            for(int i=-10;i<=14;i++)point+=take.sec(a.time+i/30.f).mark(role)/25.f;
+            float u=ss(sh.start,sh.end,a.time);
+            bool him=role==FELIX;
+            float yaw=him?-.681f-.24f*u:mix(.756f,-.458f,ss(42.12f,43.36f,a.time));
+            V back=rot(Z,Y,yaw);
+            V right=cross(Y,back);
+            V at=point+right*(him?-91:118-197*u)-Y*(236-54*u);
+            V eye=at+back*(1460-231*u)+Y*(211-171*u);
+            if(!him){
+                // Rise over the crock when she reaches the sideboard.
+                eye.y+=ss(42.89f,43.803f,a.time)*352;
+                float d=eye.x+1784;
+                eye.x=-1784+.5f*(d+sqrtf(d*d+6201));
+            }
+            return setup(at,eye-at,len(eye-at),him?878-123*u:977-112*u,6.9f,a.mark(role)+back*74);
+        }
         if(take.id=="00")return overture(a.time);
         if(take.id=="01"&&sh.start>0&&sh.start<3){
             if(sh.start<1){
@@ -376,13 +439,6 @@ struct Coverage {
             return setup(point,back,1187,tall?515-28*r:1041-62*r,6.4f,a.mark(FELIX)+back*87);
         }
         if(sh.kind<=TWO||sh.lead<0)return master(a);
-        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
-            // Let us see the offer and Felix's hands before he looks up.
-            bool reads=a.time<14.27f;
-            sh.start=reads?sh.start:14.27f;
-            sh.end=reads?14.27f:sh.end;
-            sh.kind=reads?SINGLE:CLOSE;
-        }
         Role r=Role(sh.lead);
         Role other=sh.other>=0?Role(sh.other):r==JUNE?FELIX:JUNE;
         V m=mean(sh,r),face=horizontal(mean(sh,r,true)),listener=mean(sh,other);
@@ -478,14 +534,15 @@ struct Coverage {
         auto frame=lens.frame();
         l.center=lens.target;
         l.span=std::clamp(lens.width*.82f,580.f,2650.f);
-        float sign=a.shot.lead==FELIX||a.shot.lead==OKAFOR?-1:1;
-        bool group=a.shot.kind<=TWO;
+        auto sh=shot(a);
+        float sign=sh.lead==FELIX||sh.lead==OKAFOR?-1:1;
+        bool group=sh.kind<=TWO;
         // Keep a warm pool on the table. Re-key from the practical side
         // of each reverse, with a much cooler bounce from the city. At 3 AM
         // the display itself lights the actors in the fragment shader.
         V key=group?V{.14f,.99f,.61f}:frame.dir(V{sign*.93f,.84f,.66f});
         V morning=group?V{-.54f,.52f,-.82f}:frame.dir(V{-sign*.94f,.36f,.48f});
-        if(a.shot.lead==ADA)morning=frame.dir(V{.73f,.53f,.92f});
+        if(sh.lead==ADA)morning=frame.dir(V{.73f,.53f,.92f});
         l.key=unit(mix(unit(key),unit(morning),sun));
         l.rim=group?V{-.56f,.59f,-1}:frame.dir(V{-sign*.93f,.44f,-.54f});
         l.rim=unit(mix(unit(l.rim),unit(V{-.56f,.35f,-1}),sun));

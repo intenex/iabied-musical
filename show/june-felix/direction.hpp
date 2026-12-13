@@ -380,6 +380,11 @@ inline void beat(Action& a,const string& id){
         float look=ss(-1.51f,-.691f,u);
         float yaw=mix(-1.896f,-1.164f,look);
         float tilt=mix(.16f,.38f,look);
+        // Keep speaking across the room as she passes the sideboard.
+        // The eyes lead the last turn down to the switch.
+        float glance=off?bump(-1.68f,-1.259f,-.899f,-.413f,u):0;
+        yaw+=.162f*glance;
+        tilt-=.073f*glance;
         float back=ss(.072f,off?.797f:.936f,u);
         if(plate>0){
             Frame reach=Frame{h.o}.turn(Y,yaw).turn(X,tilt).turn(Z,-.052f);

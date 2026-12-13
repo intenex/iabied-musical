@@ -70,7 +70,7 @@ struct Sequence {
         auto& c=frame(i+1);
         auto lens=[&](const SampledFrame& s){
             // Guard additional cuts made inside a single script cue.
-            if(take.at(i).shot.start!=take.at(s.index).shot.start||
+            if(cam.shot(take.at(i)).start!=cam.shot(take.at(s.index)).start||
                dot(b.lens.frame().z,s.lens.frame().z)<.966f||
                fabsf(s.lens.width/b.lens.width-1)>.075f||
                len(b.lens.eye-s.lens.eye)>.14f*b.lens.width)return b.lens;
