@@ -260,22 +260,19 @@ function cellCols(cs: string[]) {
 /**
  * BANNER_CJK (sweep 10 round 10): the banner page's words come from copy.ts (`LOG.banner`), so Japanese and Chinese get
  * their own. Block letters can't be built from a kanji in the banner's eight tape lines (an 8-dot kanji is a smudge), so
- * in a solid script the page is a title page instead: the translation's characters in the log's CJK cells spread across
- * the English banner's width between two rules (the intro's pan along the line finds them), in exactly the lines the English banner takes (so every later row of the tape keeps its line). English
+ * in a solid script the page is a title page instead: the translation's characters in the log's CJK cells, `gap` columns
+ * apart from the banner's first column, between two rules across its width, in exactly the lines the English banner takes (so every later row of the tape keeps its line). English
  * never takes this path. `&banner10=0` = before (the English block letters in every language).
  */
-export const BANNER_CJK = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('banner10') === '0'), rule: '=' };
-/** the title page: `text`'s characters spread evenly across the columns the English banner `en` spans, rules over and under */
+export const BANNER_CJK = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('banner10') === '0'), rule: '=', gap: 0 };
+/** the title page: `text`'s characters letter-spaced from where the English banner `en` starts (the shot's resting frame,
+ * both aspects, is on the banner's first letter), rules over and under across the banner's whole width */
 function titleRows(text: string, en: string[]): string[] {
   const cs = chars(text.replace(/\s+/g, ''));
   const used = en.filter((r) => r.trim());
   const L = Math.min(...used.map((r) => r.length - r.trimStart().length));
   const R = Math.max(...used.map((r) => r.length));
-  const spans = cellSpans(cs);
-  const ink = spans.reduce((x, y) => x + y, 0);
-  const gap = cs.length > 1 ? Math.max(2, Math.floor((R - L - ink) / (cs.length - 1))) : 0;
-  const w = ink + gap * (cs.length - 1);
-  const word = ' '.repeat(L + Math.max(0, Math.floor((R - L - w) / 2))) + cs.join(' '.repeat(gap));
+  const word = ' '.repeat(L) + cs.join(' '.repeat(BANNER_CJK.gap));
   const rule = ' '.repeat(L) + BANNER_CJK.rule.repeat(R - L);
   const rows: string[] = Array(Math.max(en.length, 3)).fill('');
   const mid = Math.floor((rows.length - 1) / 2);
