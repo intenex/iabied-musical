@@ -15,6 +15,7 @@ import { chipAt } from './ch-chip.ts';
 import { glide } from './glide.ts';
 import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, monoPos, poseHall, rowY, setStatus, setStrike, type World } from './ch-world.ts';
 import { CHORUS, SHARED } from '../copy.ts';
+import { solidScript } from '../../../kit/i18n.ts';
 import { WHITEOUT } from './pre.ts';
 
 /**
@@ -532,6 +533,12 @@ function buildProgs(W: World, T: CT): Progs {
     ['dies', FB_START.dies],
   ];
   const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) - (keys[i][0] === 'dies' ? MONO_DIES_EARLY : 0) }));
+  // ja / zh-Hans: a word never stands further than one blank flap from the word before it on its row (zh 造出 is 2 cells,
+  // so IT's English column 7 left five blank flaps before 它). Only moves a word left; English and ja keep copy.ts's columns
+  if (solidScript()) words.forEach((w, i) => {
+    const prev = words[i - 1];
+    if (prev && prev.r === w.r) w.c0 = Math.min(w.c0, prev.c0 + prev.txt.length + 1);
+  });
   const mg = W.L.mono;
   for (let r = 0; r < MONO_R; r++) M.set(mg[r], '', t0);
   const monoStart = allT + MONO_RIFFLE_AFTER_ALL;
@@ -540,7 +547,9 @@ function buildProgs(W: World, T: CT): Progs {
     M.text(cells, w.txt, w.t, { stagger: 0.024, from: monoStart, rate: 17, punch: 1.8 });
   });
   // blanks land quietly with their row's last word
-  const blanks: [number, number[], number][] = MONO_BLANKS.map(([r, cs, wi, lead]) => [r, cs, words[wi].t - lead]);
+  // (a blank never lands on a cell a moved ja / zh-Hans word now holds; in English and ja none does)
+  const held = (r: number, c: number) => solidScript() && words.some((w) => w.r === r && c >= w.c0 && c < w.c0 + w.txt.length);
+  const blanks: [number, number[], number][] = MONO_BLANKS.map(([r, cs, wi, lead]) => [r, cs.filter((c) => !held(r, c)), words[wi].t - lead]);
   blanks.forEach(([r, cs, tt]) => M.text(cs.map((c) => mg[r][c]), '', tt, { from: monoStart, rate: 17, soft: true, stagger: 0.012 }));
 
   if (v < 2 && T.not) {
