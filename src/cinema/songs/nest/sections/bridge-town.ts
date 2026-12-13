@@ -71,7 +71,7 @@ const reliefUniform = () => new THREE.Vector4(TOWN_RELIEF.eave, TOWN_RELIEF.eave
  *  - windows (`win`): the lamps' colours differ, curtains hang in folds with an edge, some blinds half down, some rooms
  *    with a lamp's hot spot; a lit window's sill catches its light (`sill`)
  *  - lawns: each lit ground-floor window's light lies on the ground in front of it (`spill`, baked once, top-down)
- *  - trees: the crowns built of leaf clusters (`leaf` = how far they bulge, `leafK` = clusters across a crown, `leafSh` =
+ *  - trees: the crowns built of leaf clusters (`leaf` = how far the crown's lobes bulge, `leafK` = lobes across a crown, `leafKf` = leaf clusters across it, `leafSh` =
  *    how much each takes its own light; the crevices between them dark)
  *  All of it anchored to the houses and trees (no screen-space detail), faded to its average where it gets finer than a
  *  pixel. `?cntown11=0` = exactly the town before round 11 (the shaders are then the old strings); `?cntown11=board=0.4;leaf=0`
@@ -91,6 +91,7 @@ export const TOWN11: Record<string, number> = {
   spill: 0.3,
   leaf: 0.16,
   leafK: 2.1,
+  leafKf: 3.2,
   leafSh: 0.32,
 };
 {
@@ -937,7 +938,7 @@ export class Town {
             {
               // TOWN11: the cluster this pixel sits on: its own dome's normal, dark crevices between clusters, leaf grain
               float f1, f2; vec3 c1;
-              vec3 cp = vO * ${t11('leafK')} + vIp * 0.37;
+              vec3 cp = vO * ${t11('leafKf')} + vIp * 0.37;
               // warped a little, so the clusters' edges curve (straight cell walls read as cut stone)
               vec2 wq = vec2(vnoise(cp * 1.9), vnoise(cp * 1.9 + 5.3)) - 0.5;
               cp += vec3(wq.x, wq.y, -wq.x - wq.y) * 0.7;
@@ -948,7 +949,7 @@ export class Town {
               // finer than a few pixels: the crown's own shading
               float near = 1.0 - smoothstep(0.15, 0.5, fe);
               n = normalize(mix(n, cn, ${t11('leafSh')} * near));
-              leaf *= mix(1.0, mix(0.66, 1.0, smoothstep(0.02, 0.4 + fe * 1.5, f2 - f1)) * mix(1.0, 0.84, smoothstep(0.35, 0.8, f1)) * 1.09, near);
+              leaf *= mix(1.0, mix(0.66, 1.0, smoothstep(0.02, 0.4 + fe * 1.5, f2 - f1)) * mix(1.0, 0.9, smoothstep(0.35, 0.8, f1)) * 1.09, near);
               // the leaves themselves: a fine grain of lit and shaded leaves, faded where it is finer than a pixel
               vec3 lq = vO * 9.0 + vIp;
               float gr = vnoise(lq);
