@@ -1,0 +1,211 @@
+/**
+ * Build a local screening copy of the book, with no web server, network
+ * calls or production-site changes. Run after movies.py. The same command
+ * also works during a render and lists the completed masters only.
+ */
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+import { SCENE_FILMS } from '../../src/show/scene-films.ts';
+import { indexSubs, timeCards, type SubFile } from '../../src/i18n/subs.ts';
+import type { SceneTiming, TimedDialogue } from '../../src/show/types.ts';
+
+const home='show/june-felix/review';
+const options=process.argv.slice(2);
+if(options.length>1||options[0]?.startsWith('-'))throw Error('Usage: tsx show/june-felix/programme.mts [output-folder]');
+const root=resolve(options[0]??'out/june-felix');
+const read=(file:string)=>readFileSync(file,'utf8');
+const readJSON=(file:string)=>JSON.parse(read(file));
+const write=(file:string,contents:string)=>{
+  const path=join(root,file);
+  writeFileSync(path+'.part',contents);
+  renameSync(path+'.part',path);
+};
+for(const dir of ['posters','captions','checks'])mkdirSync(join(root,dir),{recursive:true});
+
+const portraits:Record<string,number>={
+  "10": 21.41,
+  "11": 49.9,
+  "12": 17.47,
+  "13": 61.88,
+  "14": 18.23,
+  "15": 2.45,
+  "16": 34.51,
+  "17": 35.09,
+  "18": 46.78,
+  "19": 59.04,
+  "00": 6.12,
+  "01": 12.27,
+  "02": 4.64,
+  "03": 23.23,
+  "04": 27.43,
+  "05": 8.1,
+  "06": 38.88,
+  "07": 8.03,
+  "08": 29.92,
+  "09": 16,
+  "09b": 0.72,
+  "01~why-quit": 12.5,
+  "03~look-inside": 9.57,
+  "04~real-case": 16.76,
+  "05~retrain": 3.23,
+  "06~learn-values": 9.31,
+  "07~a-little-care": 14.53,
+  "08~air-gap": 11.03,
+  "09~speed-limits": 8.67,
+  "11~balance": 5.61,
+  "13~ai-checks-ai": 13.96,
+  "14~warning": 9.54,
+  "15~the-cures": 13.54,
+  "16~the-number": 17.33,
+  "17~china": 7.55,
+  "18~enforce": 18.4
+};
+type Cue=[number,number,string];
+const round=(time:number)=>Math.round(1000*time)/1000;
+const clock=(hour:number)=>{
+  const m=(24*60+Math.round(hour*60))%(24*60),h=Math.floor(m/60);
+  return (h%12||12)+':'+String(m%60).padStart(2,'0')+(h>=12?' PM':' AM');
+};
+const vttTime=(time:number)=>new Date(Math.round(time*1000)).toISOString().slice(11,23);
+function captions(cues:Cue[]){
+  let last=0,text='WEBVTT\n\n';
+  for(const [a,b,line] of cues){
+    if(a<last-.001||b<=a||!line.trim())throw Error('Bad caption interval '+JSON.stringify([a,b,line]));
+    const safe=line.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    text+=vttTime(a)+' --> '+vttTime(b)+'\n'+safe+'\n\n';
+    last=b;
+  }
+  return text;
+}
+// Split the original line into short, balanced cards. Minimize across
+// the whole sentence so a stray final word never gets a card on its own.
+function english(l:TimedDialogue):Cue[]{
+  const w=l.words;
+  if(!w.length)return [[l.t0,l.t1,l.text]];
+  if(w.map(x=>x.text).join(' ')!==l.text)throw Error('Word timing differs from line '+l.i);
+  const n=w.length,cost=Array<number>(n+1).fill(Infinity),cut=Array<number>(n);
+  const cards=Array<string>(n);
+  const start=(i:number)=>i===0?l.t0:i===n?l.t1:Math.max(l.t0,w[i].t0-.115);
+  const phrase=(i:number,j:number)=>w.slice(i,j).map(a=>a.text).join(' ');
+  const badBreak=(i:number)=>/\b(?:and|the|your|a|to|of|can|it|with|as|we|how|i|they|you|in|an|at|would|our|my|are|will|be|that)$/i.test(w[i-1].text);
+  cost[n]=0;
+  for(let i=n-1;i>=0;i--){
+    for(let end=i+1;end<=n;end++){
+      const all=phrase(i,end);
+      if(all.length>72&&end>i+1)break;
+      const length=start(end)-start(i);
+      if(length<=0)continue;
+      const tail=w[end-1].text;
+      let local=cost[end]+.83+Math.max(0,1.12-length)**2*9+Math.max(0,length-3.95)**2*.72;
+      if(end<n){
+        local+=/[.?!…]["'”)]?$/.test(tail)?-.98:/[,;:]["'”)]?$/.test(tail)?-.55:badBreak(end)?1.97:.59;
+        local-=Math.min(.73,Math.max(0,w[end].t0-w[end-1].t1)*1.72);
+      }
+      if(end<n&&/^[A-Z][a-z]/.test(tail)&&/^[A-Z][a-z]/.test(w[end].text))local+=.75;
+      local+=Math.max(0,all.length/length-18)*.19;
+      if(n>1&&i+1===end)local+=1.72;
+      let wrapped=all,wrapCost=0;
+      if(all.length>35){
+        wrapCost=Infinity;
+        for(let k=i+1;k<end;k++){
+          const a=phrase(i,k),b=phrase(k,end);
+          const penalty=.026*Math.abs(a.length-b.length)+.33*Math.max(0,Math.max(a.length,b.length)-36)**2
+                       +(badBreak(k)?.667:0)-(/[.?!,]$/.test(w[k-1].text)?.334:0);
+          if(penalty<wrapCost){wrapCost=penalty;wrapped=a+'\n'+b;}
+        }
+      }
+      if(local+wrapCost<cost[i]){cost[i]=local+wrapCost;cut[i]=end;cards[i]=wrapped;}
+    }
+  }
+  if(!Number.isFinite(cost[0]))throw Error('Cannot divide caption '+l.text);
+  const out:Cue[]=[];
+  for(let i=0;i<n;i=cut[i])out.push([round(start(i)),round(start(cut[i])),cards[i]]);
+  return out;
+}
+function translated(lang:string,key:string,timing:SceneTiming):Cue[]{
+  if(!timing.lines.length)return [];
+  const file:SubFile=readJSON('public/show/subtitles/'+lang+'/'+key+'.json');
+  if(file.clip!==key||file.lang!==lang)throw Error('Subtitle identity changed for '+key);
+  const sub=indexSubs(file),out:Cue[]=[];
+  for(const l of timing.lines){
+    const s=sub.get(l.i);
+    if(!s||s.en!==l.text||s.who!==l.speaker)throw Error('Stale translation '+lang+' '+key+' '+l.i);
+    const timed=timeCards(s,l);
+    for(let i=0;i<timed.length;i++){
+      const card=timed[i];
+      if(card.unmatched)throw Error('Unmatched translation '+lang+' '+key+' '+l.i);
+      out.push([round(card.t0),round(timed[i+1]?.t0??l.t1),card.text]);
+    }
+  }
+  return out;
+}
+
+type Aspect='landscape'|'portrait';
+type Movie={file:string,poster:string,thumb:string,width:number,height:number,bytes:number,sha:string};
+function movie(key:string,aspect:Aspect,frames:number,second:number):Movie|undefined{
+  const proof=join(root,'checks',aspect,key+'.json');
+  const file=aspect+'/'+key+'.mp4';
+  const path=join(root,file);
+  if(!existsSync(proof)||!existsSync(path))return;
+  const p=readJSON(proof);
+  if(p.frames!==frames||p.scene!==key||p.orientation!==aspect||p.bytes!==statSync(path).size)
+    throw Error('Movie does not match the render report for '+file);
+  const stem='posters/'+key+'-'+aspect+'-'+p.mp4_sha256.slice(0,8)+'-'+Math.round(second*30);
+  const poster=stem+'.jpg',thumb=stem+'-small.jpg';
+  for(const [size,dest] of [[0,poster],[aspect==='landscape'?288:162,thumb]] as const){
+    if(existsSync(join(root,dest)))continue;
+    // Grab the same source frame in each composition. An in-progress
+    // encoder never supplies this frame because its path is private.
+    const target=join(root,dest);
+    execFileSync('ffmpeg',['-v','error','-nostdin','-y','-ss',String(Math.round(second*30)/30),'-i',path,
+      '-map','0:v:0','-frames:v','1','-vf',(size?'scale='+size+':-2:flags=lanczos:':'scale=')+
+      'in_color_matrix=bt709:out_color_matrix=bt601:out_range=pc,format=yuvj444p',
+      '-q:v',size?'3':'2','-update','1',target+'.part.jpg']);
+    renameSync(target+'.part.jpg',target);
+  }
+  return {file,poster,thumb,width:p.width,height:p.height,bytes:p.bytes,sha:p.mp4_sha256};
+}
+const book=readdirSync('show/book');
+const items=Object.keys(SCENE_FILMS).map(key=>{
+  const id=key.slice(5),[number,side]=id.split('~');
+  const name=book.find(f=>f.startsWith(number+'-'));
+  if(!name)throw Error('Missing book text '+key);
+  const text=read('show/book/'+name);
+  const parent=text.match(/^title:\s*(.+)$/m)?.[1].trim();
+  const question=[...text.matchAll(/^\? side ([\w-]+) "(.+)"\s*$/gm)].find(m=>m[1]===side);
+  const title=side?question?.[2]:parent;
+  if(!title||!parent)throw Error('Missing title for '+key);
+  const data:SceneTiming=readJSON('public/show/timing/'+key+'.json');
+  const pose=readJSON('out/june-felix/poses/'+key+'.json');
+  const frames=Math.ceil(data.duration*30-1e-5);
+  if(pose.n!==frames||pose.rate!==30||pose.id!==key||data.scratch)throw Error('Stale take '+key);
+  const start=clock(pose.clock);
+  const cues={en:data.lines.flatMap(english),ja:translated('ja',key,data),'zh-Hans':translated('zh-Hans',key,data)};
+  for(const [lang,c] of Object.entries(cues)){
+    // At the five interruptions the audio deliberately overlaps. Let
+    // the interrupting speaker take the subtitle on the same frame.
+    for(let i=1;i<c.length;i++)c[i-1][1]=Math.min(c[i-1][1],c[i][0]);
+    if(c.length)write('captions/'+key+'.'+lang+'.vtt',captions(c));
+  }
+  const lines=data.lines.map(line=>({a:line.t0,b:line.t1,speaker:line.speaker,text:line.text}));
+  const at=portraits[id]??data.duration*.46;
+  if(!Number.isFinite(at)||at<0||at>=data.duration)throw Error('Poster selection exceeds '+id);
+  const media={landscape:movie(key,'landscape',frames,at),portrait:movie(key,'portrait',frames,at)};
+  return {key,id,number,title,parent,side:!!side,clock:start,frames,lines,cues,media};
+});
+const cinema=items.filter(i=>i.media.landscape||i.media.portrait);
+const extras=existsSync(join(root,'review','extras.json'))?readJSON(join(root,'review','extras.json')):[];
+const reels=existsSync(join(root,'reels','index.json'))?readJSON(join(root,'reels','index.json')):[];
+const meta={items,extras,reels};
+write('programme.json',JSON.stringify(meta,null,2)+'\n');
+if(cinema.length&&existsSync(home+'/screening.html')){
+  const safe=JSON.stringify({...meta,items:cinema}).replaceAll('<','\\u003c');
+  const page=read(home+'/screening.html')
+    .replace('/*STYLE*/',()=>read(home+'/screening.css'))
+    .replace('/*PROGRAMME*/',()=>safe)
+    .replace('/*UI*/',()=>read(home+'/screening.js'));
+  write('index.html',page);
+}
+console.log(cinema.length,'interludes available,',items.length,'in catalogue.');
+console.log(items.reduce((n,i)=>n+i.lines.length,0),'timed lines across',items.filter(i=>i.lines.length).length,'spoken scenes.');

@@ -1,0 +1,490 @@
+// All data is embedded so the movie folder travels and plays over file://.
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($('data').textContent);
+  const all = [...data.items, ...data.extras];
+  const collections = {
+    story: data.items.filter(m => !m.side),
+    sides: data.items.filter(m => m.side),
+    studio: data.extras,
+  };
+  const groupOf = m => data.extras.includes(m) ? 'studio' : m.side ? 'sides' : 'story';
+  const lookup = id => all.find(m => m.id === id);
+  const first = lookup('01') || all[0];
+  const video = $('film'), stage = $('stage'), list = $('list'), lines = $('lines');
+  const seek = $('seek'), volume = $('volume'), query = $('query');
+  const tags = {en:'EN', ja:'日本', 'zh-Hans':'中文'};
+  const langNames = {en:'English', ja:'日本語', 'zh-Hans':'简体中文'};
+  const pad = n => String(n).padStart(2, '0');
+  const timestamp = sec => Math.floor(sec / 60) + ':' + pad(Math.floor(sec) % 60);
+  const tc = frame => timestamp(frame/30) + ':' + pad(frame % 30);
+  const tag = (name, cls, s) => {
+    const elem = document.createElement(name);
+    if (cls) elem.className = cls;
+    if (s !== undefined) elem.textContent = s;
+    return elem;
+  };
+  const glyph = name => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS(e.namespaceURI, 'use');
+    use.setAttribute('href', '#i-' + name);
+    e.setAttribute('class', 'ico');
+    e.setAttribute('aria-hidden', 'true');
+    e.append(use);
+    return e;
+  };
+  const symbol = (id, name, label) => {
+    $(id).replaceChildren(glyph(name));
+    if (label) $(id).setAttribute('aria-label', label);
+  };
+  document.querySelectorAll('[data-icon]').forEach(el => el.append(glyph(el.dataset.icon)));
+  const pressed = (id, value) => $(id).setAttribute('aria-pressed', String(value));
+  const active = (el, selected) => {
+    el.classList.toggle('current', selected);
+    if (selected) el.setAttribute('aria-current', 'true');
+    else el.removeAttribute('aria-current');
+  };
+  const paint = el => el.style.setProperty('--done', 100 * +el.value / (+el.max || 1) + '%');
+  const norm = s => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
+  function mark(el, s) {
+    const q = norm(query.value.trim()), i = q ? norm(s).indexOf(q) : -1;
+    if (i === -1) el.textContent = s;
+    else el.append(s.slice(0, i), tag('mark', '', s.slice(i, i + q.length)), s.slice(i + q.length));
+  }
+  function reveal(el, force=false) {
+    if (!el || el.parentElement.hidden) return;
+    const parent = el.parentElement;
+    const top = el.offsetTop, bottom = top + el.offsetHeight;
+    if (force || top < parent.scrollTop || bottom > parent.scrollTop + parent.clientHeight)
+      parent.scrollTop = (top + bottom - parent.clientHeight) / 2;
+  }
+  let current, aspect = 'landscape', group = 'story', lineIndex = -1;
+  let ready = false, pendingTime = 0, loading = 0, dragging = false, resume = false;
+  let lineNodes = [], latest = -1, raf = 0, scrollAfter = 0;
+  const playing = () => !video.paused && !video.ended;
+  const now = () => ready ? video.currentTime : pendingTime;
+  const frameAt = t => Math.max(0, Math.min(current.frames - 1, Math.floor(t * 30 + .00001)));
+  const currentIndex = () => collections[group].indexOf(current);
+  const neighbours = () => {
+    $('prev').disabled = currentIndex() < 1;
+    $('next').disabled = currentIndex() < 0 || currentIndex()+1 >= collections[group].length;
+  };
+  const ordinal = m => groupOf(m) === 'studio' ? m.label || 'Studio' :
+    m.side ? m.number + '  ·  ' + m.parent : 'Scene ' + m.number;
+  function showList() {
+    const q = norm(query.value.trim());
+    const available = collections[group];
+    let n = 0, elapsed = 0;
+    list.replaceChildren();
+    for (const m of available) {
+      const result = q && !norm(ordinal(m)+' '+m.title).includes(q);
+      const match = result && m.lines.find(l => norm(l.text).includes(q) || norm(l.speaker).includes(q));
+      if (result && !match) continue;
+      const row = tag('button','row');
+      row.dataset.id = m.id;
+      active(row, m === current);
+      const thumb = tag('span', 'thumb');
+      const source = m.media.landscape || m.media.portrait;
+      const img = tag('img');
+      img.src = source.thumb || source.poster;
+      img.alt = '';
+      img.loading = 'lazy';
+      thumb.append(img, tag('span','length',timestamp(Math.round(m.frames / 30))));
+      const meta = tag('span','meta'), title = tag('span','rowtitle');
+      const badge = tag('span', 'ordinal', ordinal(m));
+      if (m === current) badge.prepend(glyph('play'));
+      mark(title, m.title);
+      meta.append(badge, title);
+      if (match) {
+        const found = tag('span','match');
+        const offset = Math.max(0, norm(match.text).indexOf(q) - 20);
+        mark(found, (offset ? '…' : '') + match.text.slice(offset));
+        meta.append(found);
+      }
+      row.append(thumb, meta);
+      row.onclick = () => {
+        const time = match ? Math.max(0, match.a - .08) : 0;
+        pick(m, time, true);
+        if (match) setPanel('dialogue');
+      };
+      list.append(row);
+      elapsed += m.frames;
+      ++n;
+    }
+    if (!n) list.append(tag('p','empty','No matching scenes.'));
+    $('summary').textContent = n + (n === 1 ? ' film' : ' films') + '  ·  ' + timestamp(Math.round(elapsed/30));
+    if (list.querySelector('.current')) reveal(list.querySelector('.current'));
+    else list.scrollTop = 0;
+  }
+  function showLines() {
+    const q = norm(query.value.trim());
+    lineIndex = -1;
+    scrollAfter = 0;
+    lines.replaceChildren();
+    lineNodes = current.lines.map(l => {
+      if (q && !norm(l.text).includes(q) && !norm(l.speaker).includes(q)) return null;
+      const row = tag('button', 'line');
+      const stamp = tag('span','stamp', l.speaker);
+      stamp.append(tag('span', '', timestamp(l.a)));
+      const quote = tag('span','quote');
+      mark(quote, l.text);
+      row.append(stamp,quote);
+      row.onclick = () => { go(Math.max(0,l.a - .03)); play(); };
+      lines.append(row);
+      return row;
+    });
+    if (!lines.childElementCount)
+      lines.append(tag('p','empty',current.lines.length ? 'No matching lines in this scene.' : 'This film has no spoken lines.'));
+    const count = lineNodes.filter(Boolean).length;
+    $('summary').textContent = count + (count === 1 ? ' line' : ' lines') + '  ·  ' + timestamp(Math.round(current.frames/30));
+    syncLine(now());
+  }
+  function syncLine(t) {
+    if (lines.hidden) return;
+    let index = current.lines.findLastIndex(l => t >= l.a - .04);
+    if (index >= 0 && t > current.lines[index].b + .18) index = -1;
+    if (index === lineIndex) return;
+    if (lineNodes[lineIndex]) active(lineNodes[lineIndex],false);
+    const el = lineNodes[lineIndex = index];
+    if (el) {
+      active(el,true);
+      if (performance.now() > scrollAfter) reveal(el);
+    }
+  }
+  for (const event of ['wheel','touchmove'])
+    lines.addEventListener(event, () => {scrollAfter = performance.now() + 3800;}, {passive:true});
+  function setPanel(id) {
+    const show = id === 'listing';
+    lines.hidden = show;
+    list.hidden = !show;
+    pressed('listing',show);
+    pressed('dialogue',!show);
+    query.placeholder = show ? 'Search titles and dialogue' : 'Search lines in this scene';
+    show ? showList() : showLines();
+  }
+  function search(open) {
+    $('search').hidden = !open;
+    $('filter').classList.toggle('active',open);
+    $('filter').setAttribute('aria-expanded',String(open));
+    if (open) { query.focus(); query.select(); }
+    else {
+      query.value = '';
+      setPanel(lines.hidden ? 'listing' : 'dialogue');
+    }
+  }
+  $('listing').onclick = () => setPanel('listing');
+  $('dialogue').onclick = () => setPanel('dialogue');
+  $('filter').onclick = () => search($('search').hidden);
+  $('clear').onclick = () => search(false);
+  query.oninput = () => setPanel(lines.hidden ? 'listing' : 'dialogue');
+  query.onkeydown = e => {
+    if (e.key === 'Escape') {e.preventDefault();search(false);$('filter').focus();}
+    if (e.key === 'Enter') (lines.hidden ? list : lines).querySelector('button')?.click();
+  };
+  for (const [id, collection] of Object.entries(collections)) {
+    $(id).hidden = !collection.length;
+    $(id).onclick = () => {
+      if (!$('search').hidden) search(false);
+      setPanel('listing');
+      if (group !== id) pick(collection[0],0,playing());
+    };
+  }
+  $('brand').href = '#' + first.id;
+  $('brand').onclick = e => {
+    e.preventDefault(); search(false); setPanel('listing'); pick(first,0,playing());
+  };
+  $('playall').onclick = () => {
+    $('auto').checked = true;
+    video.loop = false;
+    pressed('loop',false);
+    search(false);
+    pick(collections[group][0],0,true);
+  };
+  function move(step, autoplay) {
+    const m = collections[group][currentIndex() + step];
+    if (m) pick(m,0,autoplay);
+  }
+  $('prev').onclick = () => move(-1,playing());
+  $('next').onclick = () => move(1,playing());
+
+  function captions() {
+    const lang = $('language').value;
+    const cues = current.cues?.[lang] || [];
+    $('captionChoice').classList.toggle('enabled',!!cues.length);
+    $('capText').textContent = tags[lang] || '';
+    $('language').disabled = !current.cues?.en?.length;
+    $('captionChoice').hidden = $('language').disabled;
+    // An empty <track src> schedules a fetch error that can wipe
+    // manually inserted cues. Keep in-memory tracks on the video and
+    // repopulate them for each scene, including over file://.
+    for (const t of Array.from(video.textTracks)) {
+      t.mode = 'hidden';
+      for (const c of Array.from(t.cues || [])) t.removeCue(c);
+      t.mode = 'disabled';
+    }
+    if (!cues.length) return;
+    const track = Array.from(video.textTracks).find(t => t.language === lang)
+      || video.addTextTrack('subtitles',langNames[lang],lang);
+    track.mode = 'hidden';
+    for (const [a,b,line] of cues) {
+      const safe = line.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      track.addCue(new VTTCue(a,b,safe));
+    }
+    track.mode = 'showing';
+  }
+  $('language').onchange = captions;
+  $('rate').onchange = () => {
+    video.defaultPlaybackRate = video.playbackRate = Number($('rate').value);
+    $('rateText').textContent = $('rate').selectedOptions[0].textContent;
+  };
+  function rateLabel() {
+    video.playbackRate = Number($('rate').value);
+  }
+  function info() {
+    const m = current, src = m.media[aspect];
+    document.title = m.title + '  ·  June & Felix';
+    document.body.dataset.id = m.id;
+    try {history.replaceState(null,'','#' + m.id);} catch { /* sandboxed preview */ }
+    video.setAttribute('aria-label',m.title);
+    $('title').textContent = m.title;
+    $('number').textContent = ordinal(m);
+    $('clock').replaceChildren();
+    $('clock').hidden = !m.clock;
+    if (m.clock) $('clock').append(glyph('clock'),m.clock);
+    for (const id of Object.keys(collections)) pressed(id,id === group);
+    for (const id of ['landscape','portrait']) {
+      pressed(id,id === aspect);
+      $(id).disabled = !m.media[id];
+    }
+    stage.classList.toggle('tall',aspect === 'portrait');
+    $('file').href = src.file;
+    $('file').title = src.width + ' × ' + src.height + '  ·  ' + (src.bytes / 1e6).toFixed(1) + ' MB';
+    const reel = group !== 'studio' && data.reels.find(r => r.aspect === aspect && r.side === m.side);
+    $('reel').hidden = !reel;
+    if (reel) {
+      $('reel').href = reel.file;
+      $('reel').title = m.side ? 'Save all side questions' : 'Save all interludes';
+    }
+    const context = $('context');
+    context.replaceChildren();
+    if (m.description) context.append(tag('p','',m.description));
+    for (const item of m.downloads || []) {
+      const link = tag('a','',item.label);
+      link.prepend(glyph('save'));
+      link.href = item.file;
+      link.download = '';
+      context.append(link);
+    }
+    context.hidden = !context.childElementCount;
+    neighbours();
+  }
+  function resetLabel() {
+    latest = -1;
+    seek.max = current.frames - 1;
+    update();
+  }
+  function pick(m,t=0,run=false,format=aspect) {
+    if (!m) return;
+    const n = ++loading;
+    const swap = current === m;
+    const wasFocused = list.contains(document.activeElement);
+    current = m; group = groupOf(m);
+    aspect = m.media[format] ? format : m.media.landscape ? 'landscape' : 'portrait';
+    const src = m.media[aspect];
+    ready = false; dragging = false; resume = false;
+    pendingTime = t;
+    video.pause();
+    $('problem').hidden = true;
+    $('start').hidden = run || t > 0;
+    video.poster = src.poster;
+    video.src = src.file;
+    info();
+    if (!swap) {
+      if (lines.hidden) {
+        showList();
+        if (wasFocused) list.querySelector('.current')?.focus({preventScroll:true});
+      } else { lines.scrollTop = 0; showLines(); }
+    }
+    resetLabel();
+    video.onloadedmetadata = () => {
+      if (loading !== n) return;
+      rateLabel();
+      if (pendingTime > 0) video.currentTime = pendingTime;
+      captions();
+      ready = true;
+      update();
+    };
+    video.load();
+    if (run) play();
+  }
+  window.onhashchange = () => {
+    const m = lookup(location.hash.slice(1));
+    if (m && m !== current) pick(m,0,playing());
+  };
+  function reframe(format) {
+    if (format !== aspect && current.media[format]) pick(current, now(), playing(), format);
+  }
+  $('landscape').onclick = () => reframe('landscape');
+  $('portrait').onclick = () => reframe('portrait');
+  function update() {
+    const t = now(), frame = frameAt(t);
+    if (latest !== frame) {
+      latest = frame;
+      if (!dragging) {seek.value = frame;paint(seek);}
+      $('time').replaceChildren(tc(frame),tag('span','',' / ' + tc(current.frames)));
+      seek.setAttribute('aria-valuetext',tc(frame));
+      syncLine(t);
+    }
+  }
+  function draw() {
+    raf = 0;
+    update();
+    if (playing()) raf = requestAnimationFrame(draw);
+  }
+  function refresh() {
+    const run = playing();
+    symbol('play', run ? 'pause' : 'play', run ? 'Pause' : 'Play');
+    if (run || now() > 0 || video.error) $('start').hidden = true;
+    if (raf) cancelAnimationFrame(raf);
+    draw(); wake();
+  }
+  function play() {
+    const n = loading;
+    $('start').hidden = true;
+    video.play().catch(error => {
+      if (n !== loading || error.name === 'AbortError' || video.error) return;
+      $('start').hidden = false;
+    });
+  }
+  const toggle = () => playing() ? video.pause() : play();
+  $('start').onclick = $('play').onclick = video.onclick = toggle;
+  video.onplay = video.onpause = refresh;
+  video.onseeked = video.ontimeupdate = update;
+  video.onended = () => {
+    if ($('auto').checked && !video.loop && !dragging && video.ended) move(1,true);
+  };
+  video.onerror = () => {
+    if (!video.error) return;
+    $('problem').textContent = 'Cannot open ' + current.media[aspect].file + '. Keep the video folders beside this page.';
+    $('problem').hidden = false;
+    $('start').hidden = true;
+  };
+  $('loop').onclick = () => {
+    video.loop = !video.loop;
+    pressed('loop',video.loop);
+  };
+  function go(t) {
+    $('start').hidden = true;
+    pendingTime = Math.max(0, Math.min(t,(current.frames-.5)/30));
+    if (ready) video.currentTime = pendingTime;
+    update();
+  }
+  function step(n) {
+    video.pause();
+    const frame = Math.max(0,Math.min(current.frames - 1,frameAt(now())+n));
+    go((frame+.5)/30);
+  }
+  $('rewind').onclick = () => step(-1);
+  $('forward').onclick = () => step(1);
+  seek.onpointerdown = () => {
+    resume = playing();
+    dragging = true;
+    video.pause();
+  };
+  function endSeek() {
+    if (!dragging) return;
+    dragging = false;
+    if (resume) play();
+    resume = false;
+    update();
+  }
+  window.addEventListener('pointerup',endSeek);
+  window.addEventListener('pointercancel',endSeek);
+  seek.oninput = () => {paint(seek);go((Number(seek.value)+.5)/30);};
+  seek.onpointermove = e => {
+    const a = seek.getBoundingClientRect();
+    const x = Math.max(0,Math.min(a.width,e.clientX - a.left));
+    const t = $('scrub');
+    t.textContent = tc(Math.round((current.frames - 1) * x / a.width));
+    t.style.left = Math.max(40,Math.min(a.width-40,x))+'px';
+    t.hidden = false;
+  };
+  seek.onpointerleave = () => {$('scrub').hidden = true;};
+  $('mute').onclick = () => {
+    if (!video.volume) {video.volume = .8;video.muted = false;}
+    else video.muted = !video.muted;
+  };
+  volume.oninput = () => {video.volume = +volume.value;video.muted = false;};
+  video.onvolumechange = () => {
+    volume.value = video.muted ? 0 : video.volume;
+    paint(volume);
+    symbol('mute', +volume.value ? 'volume' : 'quiet', +volume.value ? 'Mute' : 'Unmute');
+  };
+
+  const isFull = () => document.fullscreenElement === stage || stage.classList.contains('full');
+  const setFull = () => {
+    symbol('full',isFull() ? 'reduce' : 'expand',isFull() ? 'Exit full screen' : 'Full screen');
+    wake();
+  };
+  $('full').onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (stage.classList.contains('full')) stage.classList.remove('full');
+    else if (stage.requestFullscreen) {
+      try { await stage.requestFullscreen(); }
+      catch { stage.classList.add('full'); }
+    } else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    else stage.classList.add('full');
+    setFull();
+  };
+  video.ondblclick = () => $('full').click();
+  document.addEventListener('fullscreenchange',setFull);
+  let timer;
+  function wake() {
+    clearTimeout(timer);
+    stage.classList.remove('resting');
+    if (playing() && isFull()) timer = setTimeout(() => {
+      if (!dragging && !$('deck').matches(':hover') && !$('deck').querySelector(':focus-visible'))
+        stage.classList.add('resting');
+    },2400);
+  }
+  for (const event of ['pointermove','pointerdown','focusin']) stage.addEventListener(event,wake);
+  $('keys').onclick = () => $('help').showModal();
+  window.onkeydown = e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || $('help').open ||
+        e.target.matches('select, input[type=search], textarea, [contenteditable=true]')) return;
+    if ((e.target.matches('input, button') && e.key === ' ' && e.target.matches(':focus-visible')) ||
+        (e.target.matches('input[type=range]') && e.key.startsWith('Arrow'))) return;
+    const k = e.key.toLowerCase();
+    if (e.repeat && !['.',',','arrowleft','arrowright'].includes(k)) return;
+    switch(k) {
+      case ' ': toggle(); break;
+      case ',': step(-1); break;
+      case '.': step(1); break;
+      case 'arrowleft': go(now()-5); break;
+      case 'arrowright': go(now()+5); break;
+      case 'p': reframe(aspect === 'portrait' ? 'landscape' : 'portrait'); break;
+      case 'c': {
+        const s = $('language');
+        if (s.disabled) break;
+        s.selectedIndex = (s.selectedIndex+1) % s.options.length;
+        captions(); break;
+      }
+      case '[': move(-1,playing()); break;
+      case ']': move(1,playing()); break;
+      case 'f': $('full').click(); break;
+      case 'm': $('mute').click(); break;
+      case 'l': $('loop').click(); break;
+      case '/': if (!isFull()) search(true); break;
+      case '?': $('keys').click(); break;
+      case 'escape':
+        if (stage.classList.contains('full')) $('full').click();
+        else if (!$('search').hidden) search(false);
+        break;
+      default: return;
+    }
+    e.preventDefault();
+    wake();
+  };
+  pick(lookup(location.hash.slice(1)) || first);
+})();
