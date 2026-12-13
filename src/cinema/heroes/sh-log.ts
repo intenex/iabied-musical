@@ -257,6 +257,28 @@ function cellCols(cs: string[]) {
   let c = 0;
   return cellSpans(cs).map((n: number) => ((c += n), c - n));
 }
+/**
+ * BANNER_CJK (sweep 10 round 10): the banner page's words come from copy.ts (`LOG.banner`), so Japanese and Chinese get
+ * their own. Block letters can't be built from a kanji in the banner's eight tape lines (an 8-dot kanji is a smudge), so
+ * in a solid script the page is a title page instead: the translation letter-spaced in the log's CJK cells between two
+ * rules, centred in exactly the lines the English banner takes (so every later row of the tape keeps its line). English
+ * never takes this path. `&banner10=0` = before (the English block letters in every language).
+ */
+export const BANNER_CJK = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('banner10') === '0'), rule: '=', ruleOver: 4 };
+function titleRows(text: string, n: number, cols: number): string[] {
+  const word = chars(text.replace(/\s+/g, '')).join('  ');
+  const w = cellSpans(chars(word)).reduce((a, b) => a + b, 0);
+  const rw = Math.min(cols, w + 2 * BANNER_CJK.ruleOver);
+  const at = (s: string, sw: number) => ' '.repeat(Math.max(0, Math.floor((cols - sw) / 2))) + s;
+  const rule = at(BANNER_CJK.rule.repeat(rw), rw);
+  const rows: string[] = Array(Math.max(n, 3)).fill('');
+  const mid = Math.floor((rows.length - 1) / 2);
+  rows[mid] = at(word, w);
+  rows[Math.max(0, mid - 2)] = rule;
+  rows[Math.min(rows.length - 1, mid + 2)] = rule;
+  return rows;
+}
+
 /** CJK_LOG: this film prints characters off the 9-pin face from its language's own face (ja, zh-Hans) */
 export const cjkPrints = () => cjkLogOn() && filmLang() !== 'en';
 const glyphCache = new Map<string, Uint8Array>();
@@ -363,7 +385,7 @@ export class ShLog {
       for (const l of ck.lines) {
         if (l.voice !== 'spoken') continue;
         if (l.section !== 'intro' && l.section !== 'outro') continue;
-        if (norm(l.text) === 'astory') this.banner('A STORY.', l.t0 - 0.05, { cps: 330 });
+        if (norm(l.text) === 'astory') this.banner(BANNER_CJK.on ? LOG_WORDS.banner : 'A STORY.', l.t0 - 0.05, { cps: 330 }, l.text);
         else this.printSpoken(l);
       }
     }
@@ -425,9 +447,12 @@ export class ShLog {
     return job;
   }
 
-  banner(text: string, at: number, o: PrintOpts = {}): PrintJob {
+  /** `like`: the English the page stands for; a translation in a solid script prints as a title page of its line count */
+  banner(text: string, at: number, o: PrintOpts = {}, like = text): PrintJob {
     const job: PrintJob = { text, t0: NaN, t1: NaN, lines: [] };
-    this.reqs.push({ kind: 'soft', at, order: this.order++, text, rows: [...bannerRows(text, PRINTER.cols), ''], o: { bold: true, cps: 300, ...o }, job });
+    const cjk = this.cjk && chars(text).some((ch) => offFace(ch));
+    const rows = cjk ? titleRows(text, bannerRows(like, PRINTER.cols).length, PRINTER.cols) : bannerRows(text, PRINTER.cols);
+    this.reqs.push({ kind: 'soft', at, order: this.order++, text, rows: [...rows, ''], o: { bold: true, cps: 300, ...o }, job });
     this.compiled = false;
     return job;
   }
