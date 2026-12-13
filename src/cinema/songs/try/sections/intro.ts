@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VERSE, gangOnSlip } from '../look.ts';
+import { VERSE, gangOnSlip, setShadowMap } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, HEADER, PAPER_FROM_SIDE, type Ink } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
@@ -57,6 +57,31 @@ const HEADER_T1 = 7.0;
 /** the whole header held so it reads (PROJECT: EVERYTHING · WITNESSED BY: NOBODY, IF IT GOES WRONG) from here */
 const HEADER_READ = 7.05;
 const LINE_T0 = 8.0;
+/**
+ * the gang's second count-in (after the scat, 6.92-10.52; on screen since round 9): its slip sits HIGH, on the dark desk
+ * above the pad, in both aspects. Low, it covered BEFORE | AFTER in the header macro (6.9-7.05), the counters' faces in
+ * the header read (7.05-8.0), and in 9:16 the TRIES counter that fills the macro's lower page. The look switches
+ * `COUNT2_LOOK_LEAD` s before the line's first word ("One", by text), between the two count-ins, when no line is up.
+ * `?count2high=0`: the old low place.
+ */
+const COUNT2_HIGH = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('count2high') === '0'), place: 'high' as const };
+const COUNT2_LOOK_LEAD = 1.5;
+/**
+ * The shadow map comes on at the cut into the header read (HEADER_READ, S4's last framing), not at S5's start
+ * (round 9, the landing fix): the read and S5's crane are one held picture with no cut at LINE_T0, so the room lamp's
+ * hard shadows (the knob, the red button, the counters' bodies) are there from the read's first frame and nothing
+ * snaps on at 8.0. The key (RIDE_KEY) and the lamp's dim then ease in from 8.15 as before.
+ * `?shadowread=0`: on in S5 only (the round's first fix; the shadows pop on at 8.0).
+ */
+const SHADOW_READ = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('shadowread') === '0') };
+/**
+ * 9:16 only (round 9, second run; the director's fix): the second count-in's slip lies LOW on the page like the first
+ * count-in's, not high in the black over the desk. In the header macro (to 7.05) the TRIES counter fills the lower left
+ * of the frame down to its foot, so the slip sits right of it, on the blank lower right (`x`, two rows by `width`), a little smaller
+ * (`scale`); through the read and S5's crane the lower page is blank. One place from its first frame to its last.
+ * `?count2p=0`: the round 9 first run's high place.
+ */
+const COUNT2_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('count2p') === '0'), place: 'low' as const, x: 0.73, scale: 0.95, width: 0.44 };
 /**
  * S5: one slow eased crane down THE GAP (sweep 7, lens B: it was a low creep up the line between the counters' dark,
  * cropped bodies, the count-in slip sliding past the frame's edge). It starts from the header read's framing (no cut:
@@ -149,7 +174,7 @@ const section: CinemaSection = {
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(PEN_AFTER.x, PEN_AFTER.y, PEN_AFTER.rot, HEADER_T1 + 0.15);
     ctx.group.add(page.group);
-    // S5's key: the counters and the slip throw real shadows up the page (the shadow map is on in S5 only)
+    // S5's key: the counters and the slip throw real shadows up the page (the shadow map is on from the header read, SHADOW_READ)
     const key = new THREE.SpotLight(RIDE_KEY.color, 0, 0, RIDE_KEY.angle, RIDE_KEY.penumbra, 2);
     key.position.set(RIDE_KEY.pos[0], RIDE_KEY.pos[1], RIDE_KEY.pos[2]);
     key.target.position.set(RIDE_KEY.aim[0], RIDE_KEY.aim[1], RIDE_KEY.aim[2]);
@@ -177,7 +202,7 @@ const section: CinemaSection = {
     page.update(t);
     s.gap.update(t);
     const sh = shotAt(T, sub.frameT);
-    cin.renderer.shadowMap.enabled = sh.s === 'S5';
+    setShadowMap(cin, sh.s === 'S5' || (SHADOW_READ.on && sh.s === 'S4' && sub.frameT >= HEADER_READ));
     s.key.intensity = RIDE_KEY.intensity * page.lamp(t) * keyUp(t);
     deskBand(page, cin.portrait ? keyUp(t) : 0);
     let v: View;
@@ -230,7 +255,15 @@ const section: CinemaSection = {
     deskGrade(cin.grade, 1);
   },
   // (the count-in printed on the slip: red type on a dark scrim smudged the page, sweep 8)
-  lyrics: (ctx) => ({ ...gangOnSlip(VERSE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  lyrics: (ctx, t) => {
+    const second = t >= introTimes(ctx).count2 - COUNT2_LOOK_LEAD;
+    if (second && ctx.cin.portrait && COUNT2_P.on) return { ...gangOnSlip(VERSE), place: COUNT2_P.place, x: COUNT2_P.x, scale: COUNT2_P.scale, width: COUNT2_P.width };
+    return {
+      ...gangOnSlip(VERSE),
+      place: COUNT2_HIGH.on && second ? COUNT2_HIGH.place : 'low',
+      scale: ctx.cin.portrait ? 1.3 : 1.15,
+    };
+  },
   // the header macro: a fast nib in a still frame needs a short shutter and more samples (no ghost copies)
   samples: (ctx, t) => (macroAt(ctx, t) ? MACRO_SAMPLES : 8),
   shutter: (ctx, t) => (macroAt(ctx, t) ? MACRO_SHUTTER : 0.5),

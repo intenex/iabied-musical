@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes, type ZineMarks } from '../../../heroes/ft-chorus.ts';
-import { CHORUS, chorusLyricW } from '../look.ts';
+import { CHORUS, chorusLyricW, SHADOW_MAP, setShadowMap } from '../look.ts';
 import { HANDOFF, pullIn } from '../handoff.ts';
 import { SHARED } from '../copy.ts';
 import { ChorusSet, PLACE } from './ch1-set.ts';
@@ -46,6 +46,14 @@ const ZINE_VIEW = { l: { fov: 32, tilt: 1.08, fill: 0.7, mid: 0.585, close: { k:
 const ZINE_CREEP = 0.03;
 const ZINE_PULL = { from: 0.97, to: 1.0 };
 /**
+ * 16:9 S5 (both choruses) on the raked sheet, seen from `k` times further (as the final's F6, `F6_RAKE_K`) and held a
+ * little higher (`mid`, for ZINE_RAKE.mid), so the
+ * foot line FIRST TRY ZINE · ISSUE 1 OF 1 · PHOTOCOPIED, OBVIOUSLY is whole in the frame and the sheet's top letters
+ * sit clear of chorus 2's two-row card at 94.8-95.2 (sweep 10 round 9, critic 9's picture 1 and lyrics 2).
+ * 9:16 and the square framing never read it. `&zines5=0` = before (k 1).
+ */
+const ZINE_S5_RAKE = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('zines5') === '0'), k: 1.15, mid: 0.53 };
+/**
  * 16:9's zine shots raked (sweep 10 round 8, critic 8's AAA gap 1): the sheet took the middle 35-40% of the frame,
  * square on, between a blank pad corner and bare walnut. Now the lens comes lower (`tilt`) and from the right (`az`,
  * rad round the sheet), with a small `roll`, so the sheet lies large and on a diagonal and its foot comes nearer;
@@ -61,7 +69,7 @@ export const ZINE_RAKE = {
   close: { k: 0.88, mid: 0.67 },
 };
 /** where the zine camera stands and looks for the sheet (k scales its distance); `roll` goes to cin.shot */
-export function zineView(S: ChorusSet, portrait: boolean, aspect: number, k = 1, close = false) {
+export function zineView(S: ChorusSet, portrait: boolean, aspect: number, k = 1, close = false, mid?: number) {
   const rake = !portrait && ZINE_RAKE.on;
   const C = portrait ? ZINE_VIEW.p : rake ? { ...ZINE_VIEW.l, ...ZINE_RAKE } : ZINE_VIEW.l;
   const az = rake ? ZINE_RAKE.az : 0;
@@ -69,7 +77,7 @@ export function zineView(S: ChorusSet, portrait: boolean, aspect: number, k = 1,
   // `close` (the hook's shots, before there's a stamp to see): 16:9 comes in on the hook and the page, the blank foot below the frame
   const d = (portrait ? 0.21 / C.fill / (2 * tan * aspect) : (S.sheetH * Math.sin(C.tilt)) / C.fill / (2 * tan)) * (close ? C.close.k : 1);
   // aim above the sheet's middle by what puts it at `mid` of the frame
-  const up = (((close ? C.close.mid : C.mid) - 0.5) * 2 * d * tan) / Math.sin(C.tilt);
+  const up = (((mid ?? (close ? C.close.mid : C.mid)) - 0.5) * 2 * d * tan) / Math.sin(C.tilt);
   const tgt = S.zineWorld(0, 0).add(new THREE.Vector3(-up * Math.sin(az), 0, -up * Math.cos(az)));
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(C.tilt), Math.sin(C.tilt), Math.cos(az) * Math.cos(C.tilt));
   return { pos: tgt.clone().addScaledVector(dir, d * k), tgt, fov: C.fov, roll: rake ? ZINE_RAKE.roll : 0 };
@@ -196,6 +204,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     const t = sub.t;
     const shot = shotAt(T, sub.frameT);
     const P = cin.portrait ? 'p' : 'l';
+    setShadowMap(cin, SHADOW_MAP.ch);
     const c = chorusState(T, t, { leftBase: st.leftBase, copiesPerBeat: cfg.copiesPerBeat });
 
     // ---- the props (every shot poses everything; visibility by shot)
@@ -322,7 +331,8 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
         const pos = R5.pos.clone().lerp(center, S5_REVEAL.creep * seg(t, cut, cut + S5_REVEAL.creepDur));
         cin.shot(pos, center, { fov: S5_REVEAL.fov[P], focus: pos.distanceTo(PLACE.counterL) + 0.04, aperture: 0.0025 });
       } else {
-        const C = zineView(S, P === 'p', cin.W / cin.H, lerp(ZINE_PULL.from, ZINE_PULL.to, minJerk(seg(t, T.ft - 0.08, lastT))));
+        const s5 = P === 'l' && ZINE_RAKE.on && ZINE_S5_RAKE.on;
+        const C = zineView(S, P === 'p', cin.W / cin.H, (s5 ? ZINE_S5_RAKE.k : 1) * lerp(ZINE_PULL.from, ZINE_PULL.to, minJerk(seg(t, T.ft - 0.08, lastT))), false, s5 ? ZINE_S5_RAKE.mid : undefined);
         cin.shot(C.pos, C.tgt, { fov: C.fov, roll: C.roll, focus: C.pos.distanceTo(C.tgt), aperture: 0.0012 });
       }
       G.flash = 0.25 * c.cue.nobody;
