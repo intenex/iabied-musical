@@ -222,6 +222,21 @@ function returnOn() {
  * Through `HallState.roomFloor` (sh-hall.ts: absent = as it always was, set every frame).
  * `on: false`, or `&floor10=0` on the studio URL, = as it was.
  */
+/**
+ * O2 IN 9:16: "RESULTS, EXCELLENT." GONE BEFORE HIS FEET REACH IT (round 9; critic 9's defect 3). At O2_LINE_P's place the
+ * plate faced out across the walking man's shoes at 231.2-231.5. It now fades from the end of "excellent." and has gone
+ * `after` s later (the kit's `goneBy`), before his feet arrive. 16:9 is not touched.
+ * `on: false`, or `&capgo10=0` on the studio URL, = as it was.
+ */
+const O2_CAP_GONE = { on: true, after: 0.25 };
+let capgoQ: boolean | undefined;
+function capGoneOn() {
+  if (capgoQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    capgoQ = !(q && q.get('capgo10') === '0');
+  }
+  return O2_CAP_GONE.on && capgoQ;
+}
 const O2_FLOOR = { on: true, sheen: 1, lift: 0 };
 let floorQ: boolean | undefined;
 function o2FloorOn() {
@@ -715,7 +730,10 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const s = shotAt(st.T, t);
     const lp = LYRIC_PLACE[s];
-    return { ...VOICES, place: P ? (s === 'O2' && o2LineOn() ? O2_LINE_P.p : lp.p) : lp.l };
+    const look: LyricLook = { ...VOICES, place: P ? (s === 'O2' && o2LineOn() ? O2_LINE_P.p : lp.p) : lp.l };
+    // 9:16: "Results, excellent." gone before his feet reach it (O2_CAP_GONE; the same value all section long)
+    if (P && o2LineOn() && capGoneOn()) look.goneBy = st.T.excellentEnd + O2_CAP_GONE.after;
+    return look;
   },
 };
 export default section;
