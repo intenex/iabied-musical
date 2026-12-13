@@ -135,6 +135,14 @@ The rule stays: a scroll changes place only between lines. How to write it so th
 
 Check a hand-off: frames every 1/30 s across it in both aspects (`out/mv915/bin/tstrip.sh`), no line in two places, no two lines on one scroll.
 
+## Round 9 (sweep 10): every reader's note readable whole, clear of the banner
+
+Each change is behind a flag that is on by default; `?<flag>=0` (or `&<flag>=0`) shows the code as it was.
+
+| what | where | why, and the flag |
+|---|---|---|
+| 9:16, the dream (52.6-54.93): "With the gold we'll feed the hungry, we'll cure every ill" at the frame's top | `sections/ch1.ts` `DREAM_TOP_P` (0.07, of the frame's height), in `lyrics()` | critic 9 B1. At the foot (0.88) the banner lay on the reader's note `Today: "AI will cure every disease."` for its whole life. At 0.07 it sits on the desk and the page's head margin, above WHAT THE GOLD WOULD BUY. `&dreamtop=0` |
+
 ## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
 The user's rule for every camera here: **hold still within a shot, or make one slow, eased move; cut between framings, never whip; no handheld drift.** Every former whip is now a hard cut on a word (chosen by `sub.frameT`, so a cut frame never averages two shots), each held shot creeps in a few per cent, and every page turn is watched in a still wide of the spread. Check any camera edit with the probe (no edits while it runs: each reloads its page):
 ```bash

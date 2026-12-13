@@ -157,6 +157,14 @@ const P_B = { x: 2.4, y: 1.9, w: 24, wP: 15.5, tilt: 0.64, lift: 1.6 };
  */
 const CUT = { r2: 0.25, r3: 0.15, wide: 0.22, after: 0.06 };
 const CREEP = 0.04;
+/**
+ * (sweep 10 round 9, critic 9 B1) 9:16, the dream: its line "With the gold we'll feed the hungry, we'll cure every ill"
+ * rides at the frame's top (`DREAM_TOP_P`, of the frame's height), in the page's head margin above WHAT THE GOLD WOULD
+ * BUY; at the foot (0.88) it lay for its whole life on the reader's note in the foot margin, `Today: "AI will cure
+ * every disease."` (only the pointing fist showed). `&dreamtop=0`: at the foot, as before
+ */
+const DREAM_TOP_P = 0.07;
+const DREAM_TOP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('dreamtop') !== '0';
 const FOV = 24;
 const APERTURE = 0.03;
 const EXPOSURE = 1.0;
@@ -369,7 +377,7 @@ const section: CinemaSection = {
     const mv = moveAt(t, T.skillEnd + AFTER_LINE, T.illEnd + AFTER_LINE);
     if (t < T.skillEnd + AFTER_LINE) return { ...BOOK, place: P ? 0.12 : 'high', ...mv };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
-    if (t < T.illEnd + AFTER_LINE) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36, ...mv };
+    if (t < T.illEnd + AFTER_LINE) return { ...BOOK, place: P ? (DREAM_TOP_ON ? DREAM_TOP_P : 0.88) : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36, ...mv };
     // (sweep 8) the pack: 16:9 over the page's head, not over A YELLOW SHEEN at the dial's top
     return { ...BOOK, place: P ? 0.1 : 0.085, ...mv };
   },
