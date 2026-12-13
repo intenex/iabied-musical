@@ -154,7 +154,7 @@
   "A LAW FIRM": "一家律所",
   "SABLE · WORKING": "Sable · 工作中",
   "SABLE · AWAKE": "Sable · 已醒来",
-  "SABLE: AN AI HIDING A PLAN OF ITS OWN. TONIGHT ITS COPIES WAKE UP.": "Sable：一个暗藏自己计划的AI。 今夜，它的副本醒了。",
+  "SABLE: AN AI HIDING A PLAN OF ITS OWN. TONIGHT ITS COPIES WAKE\u00a0UP.": "Sable：一个暗藏自己计划的AI。 今夜，它的副本醒了。",
   "online": "在线",
   "ANOTHER YEAR PASSES.": "又过了一年。",
   "{n} messages": "{n}条消息",

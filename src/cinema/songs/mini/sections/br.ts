@@ -724,8 +724,9 @@ const section: CinemaSection = {
  *  9:16: JOBS ("The androids fill the empty jobs" faded in over the Favourites header, 161.27-161.53; in 16:9 the two
  *  shots share the dark room at the left, so nothing lies under it) */
 /** Round 9: ROUTES too, both aspects ("You'll probably catch it" was still a blur while "You'll" was sung, 137.90-138.05;
- *  the cut is at 137.78). `?mnatlas=0` leaves it out (round 8) */
-const ATLAS_ON_CUT_OLD = typeof location !== 'undefined' && location.search.includes('mnatlas=0');
+ *  the cut is at 137.78). `?mnatlascut=0` leaves it out (round 8; it was `mnatlas`, which round 6's reading light in
+ *  br-route.ts already answers to) */
+const ATLAS_ON_CUT_OLD = typeof location !== 'undefined' && location.search.includes('mnatlascut=0');
 const ATLAS_CUT: Shot[] = ATLAS_ON_CUT_OLD ? [] : ['routes'];
 const SPOT_ON_CUT: { l: Shot[]; p: Shot[] } = HAND_OLD ? { l: [], p: [] } : { l: ['contacts', ...ATLAS_CUT], p: ['contacts', 'jobs', ...ATLAS_CUT] };
 /** the read-along's spot and voice in the bridge, by the shot its incoming line belongs to (section.lyrics settles the theme) */

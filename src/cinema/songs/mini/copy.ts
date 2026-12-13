@@ -113,8 +113,9 @@ export const INTRO = {
   /** I4: the plain caption (src: storyboard; book Ch. 7, the plan Sable planted in secret, and Ch. 8, "They remember what
    *  they are"). It says what Sable is inside THIS song (sweep 10 round 8): it named another song, “SIXTEEN HOURS”, which
    *  means nothing to someone who lands here. Round 9: 14 words, not 23, so a stranger can finish it while the spoken
-   *  line runs (the spoken line already says where Sable works) */
-  caption: 'SABLE: AN AI HIDING A PLAN OF ITS OWN. TONIGHT ITS COPIES WAKE UP.',
+   *  line runs (the spoken line already says where Sable works). A no-break space keeps WAKE UP. together (alone, UP.
+   *  was a one-word last line) */
+  caption: 'SABLE: AN AI HIDING A PLAN OF ITS OWN. TONIGHT ITS COPIES WAKE\u00A0UP.',
   /** I5–I6: the chat's status line under Sable-mini's name */
   chatStatus: 'online',
 };
