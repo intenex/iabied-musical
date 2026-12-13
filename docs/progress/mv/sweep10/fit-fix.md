@@ -97,3 +97,18 @@ Gated head: 32a3b4e7c
 
 changed: No. 08 `stick-3d`, ja and zh-Hans, 16:9 and 9:16: 75.0-91.5 (ch1 S4 ALLOWED and the reprise at 86.4),
 143.0-157.5 (ch2 D and 154.6), 215.0-229.0 (final D and E).
+
+## Landing review, second run (row 2, 2026-12-13)
+
+READY: the No. 08 fix 32a3b4e7c holds; nothing to drop. origin/main f2cc481d9 (wave 19) merged clean as 4d2e0ac3d.
+`final.ts` `signAt` now takes `ps-stick.ts`'s exported `CARD_ASPECT`. English is the same formula: `cardLen` returns
+`w.length` when `!solidScript()`, so `max(0.82, 0.3 + 0.27 * w.length)` exactly as the old private copy. Every layout is
+either `signAt` (final, 9:16) or `AllowedCards.layoutOf` (the built cards' aspects); `git grep` finds no other copy.
+English final chorus md5-equal to main at 218.5 and 220.5, both aspects (warm-up 216.0 first). ja and zh-Hans, all three
+choruses, both aspects (frames `out/review/mv10/critic10/fitv/s2-*`): no card overlaps a neighbour in its row, none
+leaves the frame. Smallest neighbour gap / edge margin, px at 1920x1080 or 1080x1920 (red-border boxes):
+ch1 16:9 ja 61 / 70, zh 62 / 221; ch1 9:16 ja about 34 / 134, zh 40 / 240; ch2 16:9 ja 49 / over 500, zh 49 / over 600;
+ch2 9:16 ja 30 / 230, zh 28 / 254; final 16:9 ja 34 / 194, zh 40 / 220 (English 35 / 164); final 9:16 ja 40 / 120,
+zh 41 / 228. The 9:16 stacked rows overlap vertically by design: the back row stands behind, as in English. Gates: tsc
+clean; point-a-stick 64/64 both; missing 0. No. 08's cards exist only in ch1 (66.2-91.5), ch2 (134.5-157.5) and final
+(206.8-229.0), so its ranges are 75.0-91.5, 143.0-157.5, 215.0-229.0.
