@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-18). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-19). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -255,7 +255,7 @@ Queue:
 | 02 | 1.00-12.46, 35.40-69.60, 71.35-78.20, 99.90-103.30, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 | 1.00-12.46, 35.40-69.60, 71.35-78.72, 99.95-101.60, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 |
 | 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | 0.00-10.18, 24.90-41.20, 47.38-54.70, 62.40-67.10, 82.15-86.59, 91.08-107.20, 111.53-114.14, 118.54-125.90, 133.50-139.70, 148.32-166.50, 171.40-173.20, 177.98-185.24, 192.70-197.30, 222.30-225.95 |
 | 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-166.40, 184.30-190.00 |
-| 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-115.00, 119.40-170.50 |
+| 05 | 7.90-11.00, 13.50-22.60, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.60, 27.60-115.00, 119.40-170.50 |
 | 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
 | 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 4.44-12.00, 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 108.76-116.90, 119.70-139.64, 141.10-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
 | 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 127.86-136.60, 143.50-150.00, 175.00-187.20, 193.66-242.50 |
@@ -663,6 +663,30 @@ Queue:
   - No. 10's ja/zh-Hans line stays a full render with no ranges file.
   - 38 pending lines. The closing table above is updated.
 - **Later, one line:** No. 10's 9:16 machine rows (70.0-72.9) need a layout change in the shared `sh-hall.ts` for the standby LEDs to read at that height.
+
+**Wave 19 landed (round 11: frame-order purity in 05, 06, 19; 2026-12-13, `r9-lander`).** One branch: `mv10-pure` at `5eefd645e`, merged as `7b4662b54`, with no conflicts. Ticket `critic10/pure-review.md`; record `purity.md`.
+- **What it gained:** each frame is now a function of film time alone, and only these films' own files changed (`heroes/wl-hall.ts` is No. 19's alone).
+  - No. 05: the scan's labels are aimed after the shot sets the camera.
+  - No. 06: verse 3's positions and dial no longer depend on the previous frame or on a page's first draw.
+  - No. 19: the dust motes use this frame's camera.
+- **changed (the director's decision, from the reviewer's in-order measurements; not the builder's `changed:` lines):** the released picture is unchanged except for a lag of a pixel or so.
+  - No ranges for 06 or 19.
+  - No. 05: 21.9-22.1 in every language. That covers the cut frame at 21.967, where main's labels are turned 4-5 px for one frame.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles: no hit.** No. 05's shots are `e-news` 115.47 and `e-cheat` 119.9 (`ice1`-`ice4` are sung audio only), and its tile is at 147.2.
+- **Queue:**
+  - English lines are at `7b4662b54`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 05's English and ja/zh-Hans lines each took 21.40-22.60, which merged into 13.50-22.50 to give 13.50-22.60.
+  - No other line changed. 38 pending lines. The closing table above is updated.
+- **Later, one line each:**
+  - The first No. 19 page in a browser draws the hall's linen and floor differently from later pages: 9:16 133.7 has 72.9k px over 2/255 (max 64), and 16:9 20.0 and 186.0 reach max 15-31. Its cause, and what it means for the release's chunk joins, are being investigated now (`r11-19cold`).
+  - No. 06 verse 3 shot B keeps a remainder: 8 px, max 7/255, on the heap's stones. The cause was not found.
+  - Sweep the other sixteen films for the same two patterns: a read before the shot poses the camera, and a first-render dependence.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
