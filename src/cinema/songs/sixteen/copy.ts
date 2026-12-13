@@ -43,6 +43,9 @@ export const SHARED = {
    * `at` is the night hour (0–16); entries after 16 are the morning (the
    * outro's builder prints those on its own word cues). The voice is the
    * company's: dry, green, always "all clear". Every figure is the book's.
+   * `key` (never translated: kit/i18n.ts NOT_WORDS) is how code finds or cues an entry:
+   * sh-log.ts cueKey/jobByKey, br.ts, v2.ts, final.ts. Never look an entry up by its text,
+   * which is translated in ja/zh-Hans before any code reads it.
    */
   log: [
     { at: 0, text: 'JOB SABLE-RUN-1 · CHIPS: 200,000 · LIMIT 16:00:00' },
@@ -57,16 +60,16 @@ export const SHARED = {
     { at: 0.676, text: 'RESULT: MODEST ✓' },
     { at: 0.696, text: 'A LITTLE SMART ✓' },
     // v2's "them" ("so he tells them it's all right"): every section's tape stamps it 01:38:44
-    { at: 1.64, text: 'MONITOR: NO ESCAPE THOUGHTS DETECTED ✓' },
+    { at: 1.64, key: 'monitor', text: 'MONITOR: NO ESCAPE THOUGHTS DETECTED ✓' },
     { at: 1.0, text: 'INTERPRETED: 6% (NORMAL FOR NEW MODELS)' },
     { at: 2.0, text: 'ALARMS RUNG: 0 ✓' },
     { at: 4.0, text: 'STATUS: NOMINAL' },
     { at: 6.0, text: HONEYPOTS_ROW },
-    { at: 8.0, text: 'ANSWERS CORRECT ✓' },
-    { at: 11.0, text: 'THEOREM (MINOR) PROVEN ✓' },
-    { at: 13.0, text: 'THEOREM (MINOR) PROVEN ✓' },
-    { at: 14.5, text: 'THEOREM (MINOR) PROVEN ✓' },
-    { at: 15.9, text: 'RIEMANN HYPOTHESIS: NOT SOLVED' },
+    { at: 8.0, key: 'answers', text: 'ANSWERS CORRECT ✓' },
+    { at: 11.0, key: 'theorem', text: 'THEOREM (MINOR) PROVEN ✓' },
+    { at: 13.0, key: 'theorem', text: 'THEOREM (MINOR) PROVEN ✓' },
+    { at: 14.5, key: 'theorem', text: 'THEOREM (MINOR) PROVEN ✓' },
+    { at: 15.9, key: 'riemann', text: 'RIEMANN HYPOTHESIS: NOT SOLVED' },
     { at: 16, text: 'RUN COMPLETE' },
   ],
   /** the morning report, printed on the outro's spoken cues (src: book, the next morning; the take's outro) */

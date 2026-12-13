@@ -61,6 +61,8 @@ import { freshBackground } from './fresh-bg.ts';
 // ---------------------------------------------------------------- tweakables
 /** each shot starts this long before its line's first word (s) */
 const LEAD = { s2: 0.14, s3: 0.12, s4: 0.12, s5: 0.12, s6: 0.12, s7: 0.12, s8: 0.12 };
+/** S3's THE LOG SEES strip shows the SHARED.log entry with this `key` (ANSWERS CORRECT ✓; never found by its text) */
+const LOG_SEES_KEY = 'answers';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** the hall at hour 8: the field dim (close and dark), deep in the new violet, a heartbeat on the kick */
 const FIELD = { run: 0.42, violet: 0.85, breath: 0.85, seedsFrom: 0.0, seedsTo: 0.18 };
@@ -458,7 +460,7 @@ const section: CinemaSection = {
     if (shot.id === 's3') {
       // THE LOG SEES at the top right; the caption beside it (16:9) or under it (9:16), never over it
       const P = cin.portrait;
-      logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 720 : 560, y: P ? 0.1 : undefined });
+      logSees(cin, BR.logSees, SHARED.log.find((e) => 'key' in e && e.key === LOG_SEES_KEY)?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 720 : 560, y: P ? 0.1 : undefined });
     }
   },
 

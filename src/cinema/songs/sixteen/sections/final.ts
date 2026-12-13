@@ -176,8 +176,9 @@ const F6B = { l: { a: V(1.3, 2.2, -13.2), b: V(1.42, 2.1, -12.75), aim: 0.56, fo
 /** (close on the paper over the printer: the camera follows the first THEOREM line as it rises out of the platen;
  *  offset from that line's point, and how far the look leads it) */
 const F7 = { l: { a: V(0.1, 0.12, 0.3), b: V(0.08, 0.1, 0.25), look: V(0, 0.015, 0), fov: 30 }, p: { a: V(0.08, 0.14, 0.36), b: V(0.06, 0.12, 0.3), look: V(0, 0.02, 0), fov: 44 } };
-/** the printed job F7 follows (B's canonical program prints it on line 7's "smart") */
-const F7_MATCH = 'THEOREM (MINOR)';
+/** the printed job F7 follows (B's canonical program prints it on line 7's "smart"): the SHARED.log entry's `key`
+ *  (never its text, which ja/zh-Hans translate) */
+const F7_KEY = 'theorem';
 /** F8a: in front of the panel (offset from its centre: the panel faces −z), slow push */
 /** F8a: the report's caption stands on the dark band under the tiles (share of the frame's height; at the top it covered
  *  the first row's words) */
@@ -460,7 +461,7 @@ const section: CinemaSection = {
     } else if (shot === 'F7') {
       const C = F7[k];
       const u = easeInOutCubic(seg(t, b.f7, b.f8a));
-      st.theorem = st.theorem ?? W.jobLine(F7_MATCH);
+      st.theorem = st.theorem ?? W.jobLineKey(F7_KEY);
       // a still frame where the line spends the shot (never riding the paper's feeds and lifts)
       const th = st.theorem;
       const ln = th >= 0 ? steadyOn((tt) => W.log.linePoint(th, tt), b.f7, b.f8a) : W.log.anchor('print');
