@@ -13,26 +13,34 @@ inline Frame shortTurn(Frame a,Frame b,float t){
     auto q=simd_slerp(qa,qb,t);
     return {mix(a.o,b.o,t),simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
 }
-inline void eyeRub(Action& a){
+inline void eyeRub(Action& a,bool left=false){
     auto& p=a.actor[FELIX];
-    float t=a.time;
+    float t=left?a.time-44.13f:a.time;
+    float side=left?-1:1;
     float hand=bump(.47f,.995f,1.489f,1.974f,t);
     if(hand<=0)return;
     auto& h=p.bone[HEAD];
-    h=h.turn(X,hand*.111f).turn(Z,-.119f*hand);
+    h=h.turn(X,hand*.111f).turn(Z,-.119f*hand*side);
     float stroke=ss(.99f,1.213f,t)-ss(1.233f,1.414f,t);
     float shut=bump(.689f,.846f,1.688f,1.918f,t);
     p.e.blink=std::max(p.e.blink,shut);
     p.e.knit+=.106f*shut;p.e.droop+=.12f*hand;
     Frame face=h;
     face.o=p.skull(FELIX).o;
-    V dot={-29-10*stroke,1-3*sinf(t*23.7f),0};
+    V dot={(-29-10*stroke)*side,1-3*sinf(t*23.7f),0};
+    if(left){
+        dot.x+=5.5f+12.11f*ss(1.28f,1.636f,t);
+        dot.y+=6.1f-5.81f*ss(1.073f,1.458f,t);
+    }
     dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+8.69f;
     Frame pad=face.offset(dot);
-    Gesture arm(p,1);
-    Frame goal=pad*Frame::look({-96,-66,52},V{.736f,.69f,-.225f},Z);
-    arm.solve(goal,hand,h.dir({-.883f,-.56f,.352f}));
-    Grip contact(p,pad,1,{});
+    // Mirror targets but keep the wrist frame right-handed. Contact
+    // slides outward and clears the cheek before the hand drops.
+    Gesture arm(p,left?0:1);
+    Frame goal=pad*Frame::look({-96*side,-66,52},V{.736f*side,.69f,-.225f},Z);
+    arm.solve(goal,hand,h.dir({-.883f*side,-.56f,.352f}));
+    pad.x*=side;
+    Grip contact(p,pad,left?0:1,{});
     contact.amount=hand;
     contact.bend(0,{-61,2,27},{-34,13,16},{-13,11,6},{0,2,-1});
     contact.bend(1,{-48,-13,33},{-20,-6,15},{0,-8,8},{14,-16,8});

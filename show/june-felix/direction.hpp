@@ -495,6 +495,7 @@ inline void beat(Action& a,const string& id){
         if(t>2.51f&&t<3.53f)f.e.blink=bump(3.017f,3.095f,3.14f,3.291f,t);
     }
     if(id=="16"){
+        eyeRub(a,true);
         float serve=ss(3.35f,2.284f,t);
         V cup=a.prop[MUG2].model.at({0,99,0});
         aim(JUNE,mix(cup,a.prop[KETTLE].model.o,ss(1.74f,2.52f,t)),.084f,-.163f,

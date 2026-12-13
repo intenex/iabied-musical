@@ -1,0 +1,99 @@
+/**
+ * Compare the actual facial aperture against fitted consonants and the
+ * untouched production mix. The envelope measures broad timing, not phoneme
+ * accuracy. In particular, laugh breaths and silent reactions are intentional.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { lipKeysOf } from '../../src/cinema/look/toy/lipsync.ts';
+import type { SceneTiming } from '../../src/show/types.ts';
+import type { SceneInfo } from '../../src/show/stage/look.ts';
+import { SCENE_FILMS } from '../../src/show/scene-films.ts';
+
+const dest='out/june-felix/qa/';
+type Pose={gap:number, peak:number, jaw:number, contact:number};
+const performances=new Map<string,Map<string,Pose[]>>();
+const rows=readFileSync(dest+'speech.csv','utf8').trimEnd().split('\n');
+for(const row of rows.slice(1)){
+  const [id,role,frame,gap,peak,jaw,contact]=row.split(',');
+  if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
+  if(!performances.has(id))performances.set(id,new Map());
+  const cast=performances.get(id)!;
+  if(!cast.has(role))cast.set(role,[]);
+  cast.get(role)![+frame]={gap:+gap,peak:+peak,jaw:+jaw,contact:+contact};
+}
+const mix=(id:string)=>{
+  const raw=execFileSync('ffmpeg',['-v','error','-nostdin','-i','public/show/audio/book-'+id+'.m4a',
+    '-vn','-ac','1','-ar','12000','-f','s16le','pipe:1'],{maxBuffer:16*1024*1024});
+  // Center a 30 ms power window on each 30 Hz frame. Keep the room tone
+  // from dominating long pauses or an onset with a very sharp transient.
+  const envelope:number[]=[];
+  for(let i=0;i<raw.length/2;i+=400){
+    let p=0;
+    for(let j=Math.max(0,i-180);j<Math.min(i+180,raw.length/2);j++){
+      const s=raw.readInt16LE(j*2)/32768;
+      p+=s*s;
+    }
+    envelope.push(Math.max(-55,10*Math.log10(1e-9+p/360)));
+  }
+  return envelope;
+};
+const corr=(x:number[],y:number[])=>{
+  let a=0,b=0,ab=0,aa=0,bb=0;
+  const n=x.length;
+  for(let i=0;i<n;i++){
+    a+=x[i];b+=y[i];ab+=x[i]*y[i];aa+=x[i]**2;bb+=y[i]**2;
+  }
+  return (n*ab-a*b)/Math.max(1e-6,Math.sqrt(Math.max(0,(n*aa-a*a)*(n*bb-b*b))));
+};
+const lags=Array.from({length:13},(_,i)=>i-6);
+const seals=['id,role,key,sound,first,last,consecutive'];
+const timingRows=['id,role,line,firstFrame,lastFrame,lagFrames,corr,atZero'];
+const all:number[][]=[];
+let missed=0,brief=0;
+for(const [id,cast] of performances){
+  const timing:SceneTiming=JSON.parse(readFileSync('public/show/timing/book-'+id+'.json','utf8'));
+  const env=mix(id);
+  for(const role of new Set(timing.lines.map(l=>l.speaker))){
+    const seq=cast.get(role);
+    if(!seq)throw Error('No performance for '+role+' in '+id);
+    const tr=lipKeysOf({timing} as SceneInfo,role);
+    // A moving cue can start as early as one frame before its key and
+    // continue into the following syllable. Count complete consecutive
+    // seals only. The centre alone is not enough for a pursed mouth.
+    for(const k of tr.lips.filter(k=>k.close)){
+      const start=Math.floor((k.t0-.058)*30);
+      const end=Math.ceil((Math.max(k.t0+.056,k.t1,k.holdTo??k.t1)+.017)*30);
+      let count=0,best=0,at=0;
+      for(let i=start;i<=end;i++){
+        const q=seq[i];
+        count=q&&q.peak<=.01&&q.contact>=.8?count+1:0;
+        if(count>best){best=count;at=i;}
+      }
+      seals.push([id,role,k.t0.toFixed(4),(k.snd??k.t0).toFixed(4),best?at-best+1:'',best?at:'',best].join(','));
+      if(!best)missed++;
+      if(best===1)brief++;
+    }
+    for(const line of timing.lines.filter(l=>l.speaker===role)){
+      const start=Math.max(6,Math.ceil((line.t0+.05)*30)),end=Math.min(env.length-6,Math.floor((line.t1-.05)*30));
+      if(end-start<18)continue;
+      const samples=Array.from({length:end-start},(_,i)=>i+start).filter(i=>seq[i]);
+      if(samples.length<18)continue;
+      const height=samples.map(i=>seq[i].gap);
+      const score=lags.map(lead=>corr(height,samples.map(i=>env[i+lead])));
+      const best=Math.max(...score);
+      all.push(score);
+      timingRows.push([id,role,line.i,start,end-1,lags[score.indexOf(best)],best.toFixed(3),score[6].toFixed(3)].join(','));
+    }
+  }
+}
+writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');
+writeFileSync(dest+'envelope.csv',timingRows.join('\n')+'\n');
+console.log(seals.length-1,'fitted lip closures.',missed,'missing,',brief,'shorter than two frames.');
+if(all.length){
+  const mean=lags.map((_,i)=>all.reduce((sum,b)=>sum+b[i],0)/all.length);
+  const peak=Math.max(...mean),lead=lags[mean.indexOf(peak)];
+  console.log(all.length,'lines. Mean aperture vs soundtrack correlation peaks at',peak.toFixed(3),
+              'with a picture lead of',lead,'frames.');
+}
+if(missed||brief)process.exitCode=1;

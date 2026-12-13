@@ -15,6 +15,7 @@ import { ToyCharacter } from '../../src/cinema/look/toy/character.ts';
 import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
 import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
+import { lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
 import { restMatrix } from '../../src/cinema/look/toy/set-props.ts';
@@ -155,7 +156,25 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
         point(seg.b.applyMatrix4(m));row.push(seg.rb*scale);
       }
     }
-    const a=c.faceRig.channels;
+    let a=c.faceRig.channels;
+    // The performer's protective rub pose scales back the entire oral
+    // track. The new temple contact leaves the lips free. Keep a quieter
+    // delivery on this line, with audible consonants all the way through.
+    // During a laugh retain the cheek and jaw accents but allow a labial
+    // seal on “Abraham” and “password”. Work on a copy of the channels.
+    const rub=sc.id==='book-16'&&t>44.69&&t<46.38;
+    const chuckle=(sc.id==='book-02'&&t>4.08&&t<4.76)||(sc.id==='book-04'&&t>18.46&&t<18.88);
+    if(id==='FELIX'&&(rub||chuckle)){
+      const voice=lipsyncAt(sc,id,t).ch;
+      a={...a,mouthClose:Math.max(a.mouthClose,voice.mouthClose??0)};
+      if(rub){
+        for(const key of ['jawOpen','lipFunnel','lipPucker','lipPress','lipTuckD','upperLipRaiseL','upperLipRaiseR',
+                          'lowerLipDepressL','lowerLipDepressR','tongueUp','tongueOut','lipStretchL','lipStretchR'] as const)
+          a[key]=Math.max(a[key],(voice[key]??0)*(key==='jawOpen'?.808:.894));
+      }else{
+        a.jawOpen*=1-.433*ease(a.mouthClose);
+      }
+    }
     const dir=face.look?face.look.clone().sub(c.eyeWorld()).normalize().applyQuaternion(c.headGroup.quaternion.clone().invert()):new V(0,0,1);
     const dx=Math.atan2(dir.x,dir.z),dy=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
     const gaze=.345*Math.tanh(dx/.37)*(1-ease((Math.abs(dx)-1.3)/1.6))+(face.eyes?.x??0);
