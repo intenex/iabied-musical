@@ -49,7 +49,7 @@
   {"i": 47, "voice": "lead", "en": "An email ships the cargo. A phone call fires the missile.", "text": "一封邮件 货就发出 一通电话 导弹就发射"},
   {"i": 48, "voice": "lead", "en": "An AI online asked a rich man for its own computer fund. He sent fifty thousand. Official.", "text": "网上 有个AI 向富人 讨钱 买自己的电脑 他汇了 五万美元 千真万确"},
   {"i": 49, "voice": "choir", "en": "Already happened!", "text": "早就 发生了！"},
-  {"i": 50, "voice": "lead", "en": "There are hands for hire everywhere, and cheering fans for free", "text": "到处 有人手 可雇 欢呼的粉丝 还免费"},
+  {"i": 50, "voice": "lead", "en": "There are hands for hire everywhere, and cheering fans for free", "text": "到处 有人手 可雇 欢呼的粉丝 还免费", "at": [0, 2, 4, 7, 9]},
   {"i": 51, "voice": "lead", "en": "And the smarter it is than us, the more it hits where we can't see", "text": "它越是 比我们聪明 越会 击中 我们的盲区", "at": [0, 2, 8, 10, 11]},
   {"i": 52, "voice": "choir", "en": "Point a stick", "text": "棍子 一指"},
   {"i": 53, "voice": "backing", "en": "(and you fall)", "text": "你就倒下"},

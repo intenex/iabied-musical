@@ -56,7 +56,7 @@
   {"i": 54, "voice": "lead", "en": "With the gold we'll feed the hungry, we'll cure every ill!", "text": "有了金子 我们 让饥民 吃饱 治好 所有病痛！"},
   {"i": 55, "voice": "duet", "en": "You don't know how! You only hope!", "text": "你不知道 怎么做！ 你只是 抱着希望！"},
   {"i": 56, "voice": "choir", "en": "There is no winner but Death", "text": "赢家 只有 死神"},
-  {"i": 57, "voice": "duet", "en": "Lead can turn to gold, with atom smashers, at a cost far more than it's worth", "text": "铅能 变成金 靠粒子加速器 只是 成本 远超 它的价值"},
+  {"i": 57, "voice": "duet", "en": "Lead can turn to gold, with atom smashers, at a cost far more than it's worth", "text": "铅能 变成金 靠粒子加速器 只是 成本 远超 它的价值", "at": [0, 2, 5, 8, 10, 11, 14]},
   {"i": 58, "voice": "duet", "en": "You didn't fail from one mistake", "text": "你失败 不是因为 一个错误"},
   {"i": 59, "voice": "duet", "en": "You were never close", "text": "你从来 就没 接近过"},
   {"i": 60, "voice": "duet", "en": "You only thought you were", "text": "你只是 以为 自己 接近了"},

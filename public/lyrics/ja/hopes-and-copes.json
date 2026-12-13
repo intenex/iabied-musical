@@ -1,6 +1,6 @@
 {"lang": "ja", "song": "hopes-and-copes", "title": "期待と気休め", "lines": [
   {"i": 0, "voice": "spoken", "en": "Ladies and gentlemen!", "text": "紳士淑女の 皆さま！"},
-  {"i": 1, "voice": "spoken", "en": "The reasons a superintelligent machine would surely keep us all around!", "text": "超知能の 機械が きっと 私たちを 生かしておく 理由の数々！"},
+  {"i": 1, "voice": "spoken", "en": "The reasons a superintelligent machine would surely keep us all around!", "text": "超知能の 機械が きっと 私たちを 生かしておく 理由の数々！", "at": [0, 4, 6, 8, 9, 10]},
   {"i": 2, "voice": "spoken", "en": "The hopes!", "text": "期待！"},
   {"i": 3, "voice": "choir", "en": "And the copes!", "text": "そして 気休め！"},
   {"i": 4, "voice": "choir", "en": "Oh, surely it will need us, for we run the power plants!", "text": "きっと 僕らが必要さ 発電所を 回すのは 僕らだ！"},

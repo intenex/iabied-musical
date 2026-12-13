@@ -24,7 +24,7 @@
   {"i": 22, "voice": "lead", "en": "If anyone builds it, everyone dies", "text": "誰かが 造れば みんな 死ぬ"},
   {"i": 23, "voice": "lead", "en": "If anyone builds it, everyone dies", "text": "誰かが 造れば みんな 死ぬ"},
   {"i": 24, "voice": "lead", "en": "Not a metaphor, not a scare, not a someday maybe-so", "text": "たとえじゃない 脅しじゃない いつかの 「かもね」じゃない"},
-  {"i": 25, "voice": "lead", "en": "It's an easy call", "text": "答えは 簡単"},
+  {"i": 25, "voice": "lead", "en": "It's an easy call", "text": "答えは 簡単", "at": [0, 2]},
   {"i": 26, "voice": "lead", "en": "And I thought you should know", "text": "知って ほしくて"},
   {"i": 27, "voice": "lead", "en": "Nineteen-oh-one, Wilbur Wright", "text": "一九〇一年 ウィルバー・ライト"},
   {"i": 28, "voice": "lead", "en": "Told his brother with a sigh", "text": "ため息まじりに 弟に言った"},
@@ -48,7 +48,7 @@
   {"i": 46, "voice": "lead", "en": "If anyone builds it, everyone dies", "text": "誰かが 造れば みんな 死ぬ"},
   {"i": 47, "voice": "lead", "en": "If anyone builds it, everyone dies", "text": "誰かが 造れば みんな 死ぬ"},
   {"i": 48, "voice": "lead", "en": "Not a metaphor, not a scare, not a someday maybe-so", "text": "たとえじゃない 脅しじゃない いつかの 「かもね」じゃない"},
-  {"i": 49, "voice": "lead", "en": "It's an easy call", "text": "答えは 簡単"},
+  {"i": 49, "voice": "lead", "en": "It's an easy call", "text": "答えは 簡単", "at": [0, 2]},
   {"i": 50, "voice": "lead", "en": "And I thought you should know", "text": "知って ほしくて"},
   {"i": 51, "voice": "choir", "en": "Once upon a time the air turned to poison", "text": "むかし むかし 空気が 毒に変わった"},
   {"i": 52, "voice": "choir", "en": "And the world was never the same", "text": "世界は 二度と 戻らなかった"},
@@ -73,7 +73,7 @@
   {"i": 71, "voice": "backing", "en": "(not yet)", "text": "まだ"},
   {"i": 72, "voice": "lead", "en": "We can still decide", "text": "今なら 決められる"},
   {"i": 73, "voice": "backing", "en": "(decide)", "text": "決められる"},
-  {"i": 74, "voice": "lead", "en": "It's an easy call", "text": "答えは 簡単"},
+  {"i": 74, "voice": "lead", "en": "It's an easy call", "text": "答えは 簡単", "at": [0, 2]},
   {"i": 75, "voice": "lead", "en": "And I thought you should know", "text": "知って ほしくて"},
   {"i": 76, "voice": "spoken", "en": "Where there's life... there's hope.", "text": "命ある限り… 希望はある", "at": [0, 3]}
 ]}

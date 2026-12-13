@@ -46,7 +46,7 @@
   {"i": 44, "voice": "duet", "en": "The soil!", "text": "土！"},
   {"i": 45, "voice": "duet", "en": "The sunlight!", "text": "日光！"},
   {"i": 46, "voice": "lead", "en": "It's the air!", "text": "空気よ！"},
-  {"i": 47, "voice": "lead", "en": "It spins the air to wood, a factory run on sun!", "text": "空気を 木に紡ぐ 太陽で動く 工場！"},
+  {"i": 47, "voice": "lead", "en": "It spins the air to wood, a factory run on sun!", "text": "空気を 木に紡ぐ 太陽で動く 工場！", "at": [0, 4, 6, 10]},
   {"i": 48, "voice": "lead", "en": "Back in two thousand eight, the experts swore,", "text": "二〇〇八年 専門家は 断言した"},
   {"i": 49, "voice": "lead", "en": "\"Predict the shape a protein folds? Never!", "text": "「タンパク質の 形を 予測？ 絶対ムリ！"},
   {"i": 50, "voice": "lead", "en": "That's a thousand years of lab work!", "text": "実験で 千年は かかる！"},

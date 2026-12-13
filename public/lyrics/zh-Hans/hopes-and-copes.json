@@ -1,6 +1,6 @@
 {"lang": "zh-Hans", "song": "hopes-and-copes", "title": "希望与自我安慰", "lines": [
   {"i": 0, "voice": "spoken", "en": "Ladies and gentlemen!", "text": "女士们 先生们！"},
-  {"i": 1, "voice": "spoken", "en": "The reasons a superintelligent machine would surely keep us all around!", "text": "超级智能机器 一定会 把我们 都留下的 种种理由！"},
+  {"i": 1, "voice": "spoken", "en": "The reasons a superintelligent machine would surely keep us all around!", "text": "超级智能机器 一定会 把我们 都留下的 种种理由！", "at": [0, 6, 8, 9, 10]},
   {"i": 2, "voice": "spoken", "en": "The hopes!", "text": "希望！"},
   {"i": 3, "voice": "choir", "en": "And the copes!", "text": "还有 自我安慰！"},
   {"i": 4, "voice": "choir", "en": "Oh, surely it will need us, for we run the power plants!", "text": "哦 它肯定 需要我们 发电厂 得靠我们转！"},
@@ -38,7 +38,7 @@
   {"i": 36, "voice": "lead", "en": "And the factories run hotter till the oceans start to boil", "text": "工厂 越烧越热 直到 海洋 开始沸腾"},
   {"i": 37, "voice": "lead", "en": "Not from malice, not from cruelty, just the heat, and just the toil.", "text": "不是恶意 不是残忍 只是热量 只是劳作", "at": [0, 3, 6, 10]},
   {"i": 38, "voice": "choir", "en": "We would not be its favorite things!", "text": "我们 不会是 它的 心头好！"},
-  {"i": 39, "voice": "choir", "en": "We would not be its favorite things!", "text": "我们 不会是 它的 心头好！"},
+  {"i": 39, "voice": "choir", "en": "We would not be its favorite things!", "text": "我们 不会是 它的 心头好！", "at": [0, 1, 4, 5]},
   {"i": 40, "voice": "spoken", "en": "But would it at least be a meaningful death?", "text": "但这 至少 算是 有意义的死吧？"},
   {"i": 41, "voice": "spoken", "en": "To be replaced by something smarter?", "text": "被 更聪明的东西 取代？"},
   {"i": 42, "voice": "lead", "en": "Will it laugh at a joke? Will it gasp at the stars?", "text": "听到笑话 会笑吗？ 看到星空 会惊叹吗？"},
