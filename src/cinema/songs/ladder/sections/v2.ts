@@ -63,6 +63,17 @@ const SWAP_GAP = 0.06;
  *  `dist0` → `dist1` m in front of the sign, `side` m off the tower's centre (the aim `aimSide` of that); `p…` for 9:16,
  *  framed higher so his raised arm stays under the lyric */
 const W1_CALM = { lead: 0.1, land: 0.05, aimK: 0.55, dist0: 10.6, dist1: 9.5, side: -1.0, aimSide: 0.7, fov: 44, paimK: 0.8, pdist0: 8.9, pdist1: 8.1, pside: 0.2, pfov: 64 };
+/** W1 in 9:16, room at the frame's foot (sweep 10 round 9, critic 9's defect 3): the foot sign turns into the flag on
+ *  "World" (0.5 s); as it swings, its near end comes 2 m toward the lens and, in the phone frame, crossed the lower
+ *  edge (the "...CORP" end cut by it at 113.0), and the flag then sat on that edge. The 9:16 aim sits at `aimK` of the
+ *  way from the flag's centre up to the leader's chest (it was W1_CALM.paimK, 0.8): half a metre lower, the turning
+ *  sign whole, the flag clear of the edge, the leader's raised arm still under the lyric. `?w1foot=0` = as it was;
+ *  QA: `&w1aim=<k>`. 16:9 holds the turning sign whole already and does not change */
+const W1_FOOT_P = (() => {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const q = sp ? Number(sp.get('w1aim') ?? NaN) : NaN;
+  return { on: !(sp && sp.get('w1foot') === '0'), aimK: isFinite(q) ? q : 0.7 };
+})();
 /** W2's lyric width in 16:9 (fraction of the frame): narrow enough to sit between the two leaders' towers (9:16 puts
  *  it high in the black above the sign instead) */
 const W2_LYRIC_W = { land: 0.4 };
@@ -568,7 +579,7 @@ const section: CinemaSection = {
         const chest = row[1].ladder.rungFrame(FIRST_RUNG + 1).pos.y + 1.2;
         const u = minJerk(seg(t, T.world + W1_CALM.lead, T.national - W1_CALM.land));
         const C = W1_CALM;
-        const y = signY + (chest - signY) * (portrait ? C.paimK : C.aimK);
+        const y = signY + (chest - signY) * (portrait ? (W1_FOOT_P.on ? W1_FOOT_P.aimK : C.paimK) : C.aimK);
         const side = portrait ? C.pside : C.side;
         const dist = portrait ? C.pdist0 + (C.pdist1 - C.pdist0) * u : C.dist0 + (C.dist1 - C.dist0) * u;
         pos = new THREE.Vector3(n.x + side, y, n.z + dist);

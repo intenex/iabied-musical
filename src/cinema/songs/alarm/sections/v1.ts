@@ -112,6 +112,18 @@ const AL_GCARD = typeof location === 'undefined' || !/[?&]algcard=0(&|$)/.test(l
 const SAFE_CARD = { x: 0.69, place: 0.9, width: 0.5 };
 const AL_SCARD = typeof location === 'undefined' || !/[?&]alscard=0(&|$)/.test(location.search);
 const GAUGE_CAM = { d: 1.5, dP: 1.6, x: 0.155, y: -0.04, fov: 17, fovP: 23.4, push: 0.09, side: [-0.16, 0.08] as [number, number] };
+/**
+ * (sweep 10, round 9: critic 9's defect 1) THE GAUGE INSERT ON A PHONE (9:16, 30.1-32.1). Midgley stands at his bench
+ * a metre in front of the gauge's wall, and the tall frame's long lens looked past his shoulder: his white coat, far
+ * out of focus, lay over the frame's lower half as a pale mass with a hard edge, veiled the knob and the official's
+ * glove (the hand read as two lumps the colour of the wall) and threw his shadow across the plaster. 16:9's frame
+ * passes beside him, and the SAFE insert six seconds later is clean because he has gone to the basin. So in 9:16 he
+ * is not drawn in the GAUGE shot (`alone`; an undrawn figure throws no shadow): the gauge, plain wall, the official's
+ * dark sleeve and white glove on ALARM, as in the SAFE insert. The reach, its landing and the knob's turn are as they
+ * were; 16:9 is untouched. `?algaugep=0` (or `--q '&algaugep=0'`) = the 9:16 insert before.
+ */
+const AL_GAUGEP = typeof location === 'undefined' || !/[?&]algaugep=0(&|$)/.test(location.search);
+const GAUGE_TALL = { alone: true };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands"). (sweep 9)
  *  0.45 -> 0.25 and BASIN_AFTER 0.22 -> 0.5: the film's one hard fact about the harm had 2.0 s for 12 words; now 2.55 s */
 const TOLL_AFTER = 0.25;
@@ -153,6 +165,31 @@ const AL_TYPE = typeof location === 'undefined' || !/[?&]altype=0(&|$)/.test(loc
 const CAL_TALL = { echo: 1.5 };
 const AL_REACH = typeof location === 'undefined' || !/[?&]alreach=0(&|$)/.test(location.search);
 const REACH = { in: 1.0, out: 0.85, early: 0.85, close: [0.6, 1] as [number, number] };
+/**
+ * (sweep 10, round 9: critic 9's defect 3) THE REACH'S WAY IN, the GAUGE shot in 16:9 (30.4-31.1). The arm comes up
+ * from below the frame, behind the read-along's plate, and round 8's curve still had most of its speed when the hand
+ * came over the plate: from the frame's edge to beside the knob in three frames (a blur), then ten frames of creeping.
+ * Now the part of the reach that is in frame is one glide at an even, falling speed: the sleeve is at the frame's edge
+ * `glide` s before the hand lands (when the reach is `edge` of the way, 0..1) and slows steadily onto the knob, about
+ * six frames from the edge to beside the knob and fifteen more to settle. The hand lands when it did (0.05 s before
+ * the knob starts to turn). The reach starts `in` s before the landing (before the cut; he is out of frame) so the
+ * unseen part is unhurried too. 9:16 (its entry is at the knob's height, already slow) and the SAFE shot (cut on the
+ * action) keep round 8's curve. `?alentry=0` (or `--q '&alentry=0'`) = round 8's curve here too.
+ */
+const AL_ENTRY = typeof location === 'undefined' || !/[?&]alentry=0(&|$)/.test(location.search);
+const ENTRY = { edge: 0.7, glide: 0.72, in: 1.3 };
+/** how far the reach has come (0..1), `tau` s before the hand lands (ENTRY) */
+function entryReach(tau: number): number {
+  if (tau <= 0) return 1;
+  if (tau >= ENTRY.in) return 0;
+  // in frame: the speed falls evenly to nothing at the landing
+  if (tau <= ENTRY.glide) return 1 - (1 - ENTRY.edge) * (tau / ENTRY.glide) ** 2;
+  // out of frame: from rest up to the glide's first speed (a cubic through both ends, both speeds)
+  const d = ENTRY.in - ENTRY.glide;
+  const u = 1 - (tau - ENTRY.glide) / d;
+  const m1 = ((2 * (1 - ENTRY.edge)) / ENTRY.glide) * d;
+  return ENTRY.edge * (3 * u * u - 2 * u * u * u) + m1 * (u * u * u - u * u);
+}
 /** S7 the page (the newspaper whose headline repeats the stunt): `show` false = left out (the same critic row: it was
  *  the fourth picture in six seconds; the stunt and the gauge share its 1.5 s). true: cut in `after` s after "be"
  *  starts; spin duration */
@@ -166,6 +203,14 @@ const STAMP = 0.0;
 const SLAM_DIP = 0.0025;
 /** S8: the quartet's iris inset over the calendar: opens over INSET.open s from "(Then", closes before the cut */
 const INSET = { size: 0.34, open: 0.32, close: 0.22 };
+/**
+ * (sweep 10, round 9: critic 9's defect 5) S8 in 9:16: the circle stood 0.05 of the frame's width from its top right
+ * corner (the hero's default margin), the tightest thing to a corner in the film once v3's circle had moved in. Now it
+ * stands `margin` in from both edges at `size` (both fractions of the frame's width), which keeps its lower left where
+ * it was: clear of the calendar leaf's top edge, as before. 16:9 as before. `?alcalcorner=0` = the 9:16 circle before.
+ */
+const AL_CALCORNER = typeof location === 'undefined' || !/[?&]alcalcorner=0(&|$)/.test(location.search);
+const CAL_CORNER = { size: 0.3, margin: 0.09 };
 /** S10: the smile shot starts this long after "time" ends; the iris closes over IRIS (s after that) */
 const SMILE_AFTER = 0.08;
 const IRIS = { t0: 0.35, t1: 1.05 };
@@ -385,7 +430,7 @@ const section: CinemaSection = {
       const pos = new THREE.Vector3(CAL_AT_POS.x + 0.01, CAL_AT_POS.y + d + slam, CAL_AT_POS.z + d * 0.5);
       cin.shot(pos, CAL_AT_POS.clone().add(new THREE.Vector3(0, 0, portrait ? 0.05 : 0.045)), { fov: portrait ? 50 : 36, aperture: 0.003, focus: pos.distanceTo(CAL_AT_POS) });
       const open = minJerk(seg(t, T.then - 0.05, T.then - 0.05 + INSET.open)) * (1 - minJerk(seg(t, C.smile - INSET.close, C.smile - 0.02)));
-      inset.update(cin, sub, { open, pose: { pop: 1 }, look: 'three-quarter' });
+      inset.update(cin, sub, { open, pose: { pop: 1 }, look: 'three-quarter', ...(portrait && AL_CALCORNER ? { size: CAL_CORNER.size, margin: CAL_CORNER.margin } : {}) });
       film.look(cin, sub, { ...NEWS, cut: shot.t0, weave: t > T.second && t < T.second + 0.1 ? 4 : 1 });
       return;
     }
@@ -478,6 +523,8 @@ const section: CinemaSection = {
       look: atBasin ? null : undefined,
       smile: 1,
       nod: atEngine ? 0.25 : 0,
+      // (round 9) 9:16's GAUGE insert without him between the lens and the gauge (GAUGE_TALL)
+      visible: !(AL_GAUGEP && GAUGE_TALL.alone && portrait && s === 'gauge'),
     });
     // the official's gloved hand on the ALARM knob (gauge shots only)
     official.group.visible = s === 'gauge' || s === 'safe';
@@ -486,7 +533,8 @@ const section: CinemaSection = {
       const reachT1 = s === 'gauge' ? T.proven + 0.35 : T[SAFE_KNOB.on] + SAFE_KNOB.rest;
       // (round 8) REACH: the hand lands when it did (reachT0 + 0.4); it starts earlier and comes in slow at the end
       const landT = reachT0 + 0.4;
-      const inT = AL_REACH ? minJerk(Math.pow(seg(t, landT - REACH.in, landT), REACH.early)) : minJerk(seg(t, reachT0, reachT0 + 0.4));
+      // (round 9) ENTRY: the GAUGE shot in 16:9 comes into frame at an even, falling speed
+      const inT = AL_REACH && AL_ENTRY && s === 'gauge' && !portrait ? entryReach(landT - t) : AL_REACH ? minJerk(Math.pow(seg(t, landT - REACH.in, landT), REACH.early)) : minJerk(seg(t, reachT0, reachT0 + 0.4));
       const outT = AL_REACH ? 1 - minJerk(Math.pow(1 - seg(t, reachT1, reachT1 + REACH.out), REACH.early)) : minJerk(seg(t, reachT1, reachT1 + 0.45));
       const reach = inT * (1 - outT);
       // the grip (V1_GRIP): set in the knob's frame, turned with the knob

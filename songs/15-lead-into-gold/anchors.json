@@ -311,6 +311,18 @@
     null
    ],
    "why": "'You' was interpolated at 210.35, inside silence (the stem is below -70 dB from 209.9 to 210.74). The voice comes back at 210.78 (-35 dB, then -22 dB from 210.85), and CTC puts 'were' at 210.96, so 'You' is the short pickup 210.78-210.95."
+  },
+  {
+   "section": "outro",
+   "text": "And neither are they.",
+   "words": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 225.85,
+   "why": "round 9 (second pass), held last word: A#4 held unbroken 221.8-225.85 and swelling (low band +9 dB), -0.4 dB at 225.90, -7.6 at 226.00. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

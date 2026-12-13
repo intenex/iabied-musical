@@ -47,6 +47,32 @@ const wallWetOn = () => !(typeof location !== 'undefined' && location.search.inc
  */
 export const ROOM_SPILL = { sill: 4.0, wall: 2.6, reach: 1.7 };
 const roomSpillOn = () => !(typeof location !== 'undefined' && location.search.includes('roomlight=0'));
+/**
+ * THE NEIGHBOURS HAVE DRAWN THEIR CURTAINS (sweep 10 round 9; critic 9's AAA 2 and 3: on a phone the coda's frame
+ * holds three floors, and the empty rooms over and under the two peopled ones were flat cream boxes, some brighter
+ * than the peopled rooms, so the eye went to them; in the tilt down the facade they were an even grid of cream
+ * windows). On the hero block every lit room that is not one of the six has its curtains drawn for the night and
+ * sits a stop under them: `drawn` = the least share of the window's width each curtain covers (each room's own, up
+ * to half: closed, or a slit of the room between them); `dim` = the room's light behind them (1 = as it was). Rooms
+ * with slatted blinds keep them and take `dim` (a roller blind was the brightest flat cream panel of all: curtained). Only a street that is told to
+ * (`StreetState.quiet`: the coda's; hook 3's street far below is as it was), and only the hero block; the six rooms
+ * and every other block are untouched. `?quietrooms=0` leaves the block out of the shader: every frame as it was.
+ * **The neighbours too dark or too closed:** raise `dim`, lower `drawn`.
+ */
+export const QUIET_ROOMS = { dim: 0.5, drawn: 0.36 };
+const quietRoomsOn = () => !(typeof location !== 'undefined' && location.search.includes('quietrooms=0'));
+const QUIET_GLSL = /* glsl */ `
+              if (hero && uQuiet.y > 0.0){
+                // QUIET_ROOMS: every window but one with slatted blinds has its curtains drawn (a slit, or closed), and the room is dimmer
+                if (ct >= 0.66 || ct < 0.5){
+                  float kq = uQuiet.y + (0.5 - uQuiet.y) * rnd(key, 47u);
+                  float kr = uQuiet.y + (0.5 - uQuiet.y) * rnd(key, 48u);
+                  float coverQ = max(step(g.x, kq * winW), step(winW - kr * winW, g.x));
+                  inside = mix(inside, uLamp * cloth * 0.22 * gw * fold, coverQ);
+                }
+                inside *= uQuiet.x;
+              }
+`;
 /** the wall round the closing NOTICE is wet (e-coda.ts NOTICE_RAIN.wall); with `?noticerain=0` the block is left out
  *  of the wall shader, so its source, and every frame, is as it was */
 const noticeWetOn = () => !(typeof location !== 'undefined' && location.search.includes('noticerain=0'));
@@ -241,6 +267,7 @@ uniform vec4 uHero[8];  // hero cells on building 0: (floor index from 0, bay, -
 uniform float uHeroDoor; // 1: the hero block's door bay is 3D (leave the wall plain there)
 uniform vec4 uLantern2; uniform float uMortarWet; // a second lamp on the hero wall (street coords xyz, power), and its wet mortar
 ${noticeWetOn() ? 'uniform vec3 uNoticeWet; uniform vec4 uNoticeBox; // NOTICE_WET: the wet wall round that lamp (sheen, ledge, soak) and the plates under it (centre x, half width, lower lip y, top y)' : '// (noticerain=0: the wall shader as it was)'}
+${quietRoomsOn() ? 'uniform vec2 uQuiet; // QUIET_ROOMS (dim, drawn) for the hero block\'s other rooms; (1, 0): as they were' : '// (quietrooms=0: no QUIET_ROOMS)'}
 uniform vec4 uLantern;   // the hero door's lantern (street coords xyz, power): a warm pool on the wall
 varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying vec3 vCamL;
 flat varying vec4 vStyle; flat varying vec4 vStyle2; flat varying vec3 vSize; flat varying vec3 vColor;
@@ -449,7 +476,7 @@ void main(){
                 float down = 0.5 + 0.4 * rnd(key, 46u);
                 if (g.y > winH * (1.0 - down)) inside = uLamp * vec3(0.95, 0.82, 0.62) * 0.42 * gw * (0.85 + 0.15 * smoothstep(0.0, 0.3, g.y));
               }
-              glowAmt = gw;
+${quietRoomsOn() ? QUIET_GLSL : ''}              glowAmt = gw;
             } else {
               inside = vec3(0.004, 0.0045, 0.006);
             }
@@ -603,6 +630,8 @@ export interface StreetState {
      *  plates (centre x, half width, lower lip y, top y; street coords). Left out: the wall as it was */
     wet?: { sheen: number; ledge: number; soak: number; box: [number, number, number, number] };
   };
+  /** QUIET_ROOMS: the hero block's rooms other than the six have their curtains drawn and sit a stop down (the coda) */
+  quiet?: boolean;
   exposure?: number;
   lit?: number;
   fog?: number;
@@ -655,7 +684,7 @@ export class Street {
     this.bmat = new THREE.ShaderMaterial({
       vertexShader: BLDG_VERT,
       fragmentShader: BLDG_FRAG,
-      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uRoomSpill: { value: roomSpillOn() ? new THREE.Vector3(ROOM_SPILL.sill, ROOM_SPILL.wall, ROOM_SPILL.reach) : new THREE.Vector3(0, 0, 0) }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 }, uNoticeWet: { value: new THREE.Vector3(0, 0, 0) }, uNoticeBox: { value: new THREE.Vector4(0, 1, 0, 0) } },
+      uniforms: { ...common(), uWallWet: { value: wallWetOn() ? WALL_WET.gain : 0 }, uRoomSpill: { value: roomSpillOn() ? new THREE.Vector3(ROOM_SPILL.sill, ROOM_SPILL.wall, ROOM_SPILL.reach) : new THREE.Vector3(0, 0, 0) }, uHero: { value: hero }, uHeroDoor: { value: heroDoor ? 1 : 0 }, uLantern: { value: new THREE.Vector4(0, 0, 0, 0) }, uLantern2: { value: new THREE.Vector4(0, 0, 0, 0) }, uMortarWet: { value: 0 }, uQuiet: { value: new THREE.Vector2(1, 0) }, uNoticeWet: { value: new THREE.Vector3(0, 0, 0) }, uNoticeBox: { value: new THREE.Vector4(0, 1, 0, 0) } },
     });
     const mesh = new THREE.InstancedMesh(geo, this.bmat, n);
     const m = new THREE.Matrix4();
@@ -691,6 +720,8 @@ export class Street {
       U.uStreet.value = s.street ?? 1;
       U.uSky.value = s.sky ?? 1;
     }
+    const quiet = !!s.quiet && quietRoomsOn();
+    (this.bmat.uniforms.uQuiet.value as THREE.Vector2).set(quiet ? QUIET_ROOMS.dim : 1, quiet ? QUIET_ROOMS.drawn : 0);
     const L = s.lantern;
     (this.bmat.uniforms.uLantern.value as THREE.Vector4).set(L?.x ?? 0, L?.y ?? 0, L?.z ?? 0, L?.power ?? 0);
     const L2 = s.lantern2;
