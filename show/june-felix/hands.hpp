@@ -2,6 +2,9 @@
 #include "performance.hpp"
 
 namespace jf {
+inline float rolledCuff(Role who){
+    return who==OKAFOR?.855f:who==ADA?.824f:who==FELIX?.329f:.546f;
+}
 // The hand is modelled around the actual solved phalanges. Its forward
 // axis runs through the middle metacarpals and the positive normal comes
 // out of the back of the hand. Local lengths are in millimetres.
@@ -25,7 +28,7 @@ struct Hand {
         thumb=dot(palm.x,digits[0][0].xyz-center)<0?-1:1;
         k=head.who==FELIX?1.085f:head.kid?.695f:head.elder?1.15f:1;
         width=body*(head.elder?1.147f:head.man?.938f:.951f);
-        sleeve=head.elder?.855f:head.kid?.824f:head.man?.271f:.546f;
+        sleeve=rolledCuff(head.who);
     }
     V creaseTint(float crease,float warm,float pad)const{
         return skin*(1+warm*V{.033f,-.043f,-.039f}+pad*V{.083f,.063f,.05f})
@@ -53,14 +56,24 @@ struct Hand {
             V side=rot(palm.x,axis,arc*(1-blend));
             V up=rot(palm.y,axis,arc*(1-blend));
             float h=d/k;
-            float foreRadius=(42.f-17.4f*ss(.21f,.96f,q)+2.3f*bell((q-.33f)/.21f))*width;
+            // The thumb side carries the brachioradialis, the opposite
+            // side the subcutaneous edge of the ulna. Let the two ridges
+            // approach each other as the forearm narrows into the wrist.
+            float radial=bell((f-.78f)/.32f,(c-.177f)/.76f);
+            float medial=bell((f+.91f)/.33f,(c-.285f)/.53f);
+            float muscle=bell((q-.441f)/.312f)*(2.72f*radial-1.31f*medial)
+                        +.891f*bell((f+.81f)/.24f,(q-.71f)/.32f);
+            float foreRadius=(39.4f-15.3f*ss(.26f,.937f,q)+1.43f*bell((q-.34f)/.19f)+muscle)*width;
             float ulnar=1.87f*bell((h+9)/8,(f+1)/.43f);
             float thenar=5.36f*bell((h-28)/22,(f-.63f)/.39f);
             float hypothenar=3.25f*bell((h-32)/25,(f+.63f)/.39f);
             float palmW=k*(23.55f+11.73f*ss(0,43,h));
             float palmH=k*(21.35f-6.47f*ss(0,35,h));
             float rx=mix(foreRadius,palmW,blend)+k*ulnar;
-            float ry=mix(foreRadius*.925f,palmH,blend);
+            float ry=mix(foreRadius*(.922f-.085f*ss(.34f,.86f,q)),palmH,blend);
+            float tendonLine=.35f+.194f*ss(.47f,.952f,q);
+            ry+=ss(.59f,.876f,q)*(1-blend)*ss(.34f,.96f,c)
+                 *k*(.86f*bell((f-tendonLine)/.113f)+.511f*bell((f+.28f)/.132f));
             float back=ss(-.1f,.46f,c)*ss(-34,16,h);
             float tendon=.78f*cosf(f*12.13f+.19f)*back*ss(-26,42,h);
             float pad=ss(.23f,-.68f,c)*ss(-4,18,h);
@@ -82,7 +95,8 @@ struct Hand {
                   +palm.y*(padWidth*(c<0?-1:1)*powf(fabsf(c),.69f)*end);
             p=mix(p,dst,join);
             float warm=ss(.29f,1,join)*(.49f+.24f*ridges);
-            V col=creaseTint(crease,warm,pad);
+            float hem=ss(sleeve+.21f,sleeve-.043f,q);
+            V col=creaseTint(crease,warm,pad)*(1-.27f*hem);
             return Vertex(p,Paint(col,SKIN,.584f),Q{u*172,d,0,0});
         },true,-1);
     }

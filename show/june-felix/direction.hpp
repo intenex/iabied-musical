@@ -194,7 +194,16 @@ inline void beat(Action& a,const string& id){
             f.bone[ELBOW_R].o+=(wrist.o-old)*.33f;
             for(auto& finger:f.finger[1])for(auto& joint:finger)joint.xyz=paper.at(original.local(joint.xyz));
         }
-        if(!intro)readOffer(a);
+        if(!intro){
+            readOffer(a);
+            // Turn into the pool of light to read. Preserve both grips
+            // and rotate the invitation with him. Lead back to June
+            // with the eyes at the end of 'Engineer'.
+            float spill=.866f*bump(7.951f,9.344f,13.563f,14.88f,t);
+            V o=f.bone[HIPS].o;
+            upperBody(f,spill);
+            paper=Frame{o}.turn(Y,spill).offset(-o)*paper;
+        }
         auto line=paper.at({-26+16*sinf(t*4),180+14*cosf(t*2),1});
         float read=ss(2.41f,1.48f,time);
         if(read>0){
@@ -247,7 +256,7 @@ inline void beat(Action& a,const string& id){
             float nod=ss(10.624f,11.032f,t)+ss(12.006f,12.362f,t);
             float drift=ss(9.392f,10.541f,t)+ss(10.798f,11.86f,t)+ss(12.253f,13.523f,t)-nod;
             V anchor=paper.at({-16+41*drift,213-22*nod,1});
-            float tilt=-.058f-.023f*bell((t-13.441f)/.331f);
+            float tilt=-.139f-.021f*bell((t-13.441f)/.331f);
             aim(FELIX,anchor,.018f,tilt,.967f*quote,0,-.039f+.033f*sinf(t*1.62f));
             fixate(f,paper.at({-53+128*scan,215-22*line,1}),.988f*quote);
             // He's proud of the job description and checking that she's
@@ -257,7 +266,7 @@ inline void beat(Action& a,const string& id){
             f.e.inner=mix(f.e.inner,.421f+.219f*tick,quote*.83f);
             f.e.outer=mix(f.e.outer,.387f+.164f*tick,quote*.7f);
             f.e.arch+=quote*(.157f-.219f*ss(11.76f,12.32f,t));
-            f.e.wide*=1-.24f*quote;
+            f.e.wide=f.e.wide*(1-.31f*quote)+quote*(.177f+.147f*tick);
             f.e.frown*=1-.84f*quote;
             f.e.smile=sat(f.e.smile+.14f*quote+.067f*tick);
             f.e.wry+=.052f*quote;
@@ -269,7 +278,7 @@ inline void beat(Action& a,const string& id){
             f.e.frown*=1-.77f*news;
             f.e.smile=sat(f.e.smile+.137f*news);
             f.e.cheek+=.086f*news;
-            f.e.blink=std::max(f.e.blink,bump(13.89f,13.969f,13.99f,14.112f,t));
+            f.e.blink=std::max(f.e.blink,bump(13.936f,14.014f,14.082f,14.212f,t));
             float cheer=bump(18.87f,19.49f,21.7f,22.5f,t);
             f.e.smile=sat(f.e.smile+.068f*cheer);
             float sigh=bump(5.23f,5.72f,7.22f,8.74f,t);

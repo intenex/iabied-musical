@@ -229,9 +229,9 @@ struct Coverage {
     Shot shot(const Action& a)const{
         auto sh=a.shot;
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
-            bool reads=a.time<14.27f;
-            sh.start=reads?sh.start:14.27f;
-            sh.end=reads?14.27f:sh.end;
+            bool reads=a.time<14.069f;
+            sh.start=reads?sh.start:14.069f;
+            sh.end=reads?14.069f:sh.end;
             sh.kind=reads?SINGLE:CLOSE;
         }
         if(tall&&take.id=="10"&&sh.start>40&&sh.start<47&&sh.kind<=TWO){
@@ -498,10 +498,10 @@ struct Coverage {
             s=-1;w=over?1170:close?892:1082;lead=.091f;height=over?229:147;
         }
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
-            w=1378-52*t;down=-138;D=1572;height=112;
-            direction=unit(V{-.681f,0,.764f});
+            w=1286-45*t;down=-89;D=1457;height=-173;lead=.099f;
+            direction=unit(V{.213f-.079f*t,0,1});
         }
-        if(take.id=="01"&&fabsf(sh.start-14.27f)<.01f){
+        if(take.id=="01"&&fabsf(sh.start-14.069f)<.01f){
             w=1004-65*t;down=-39;D=1356;height=154;
             direction=unit(V{-.962f,0,.268f});
         }
@@ -518,7 +518,8 @@ struct Coverage {
         if(take.id=="08"&&tall&&sh.start>1.6f&&sh.start<1.8f)
             w+=423*bump(2.19f,2.845f,3.37f,4.37f,a.time);
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f&&tall){
-            w=567-47*t;down=-157;lead=.126f;
+            w=642-46*t;down=-159;lead=.136f;height=132;D=1465;
+            direction=unit(V{-.047f+.015f*t,0,1});right=cross(Y,direction);
         }
         V center=m+Y*down+right*(s*lead*w);
         if(tall&&take.id=="08"&&sh.start>1.6f&&sh.start<1.8f)

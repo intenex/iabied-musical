@@ -393,7 +393,7 @@ struct Costume {
         if(arm)a-=sign*chest.x*((elder||kid?20:19)*w)+chest.y*((elder||kid?30:44)*k);
         const V upper=unit(b0-a),lower=unit(c-b0);
         const float l1=len(b0-a),l2=len(c-b0);
-        const float roll=arm?(elder?.855f:kid?.824f:man?.271f:.546f):1.f;
+        const float roll=arm?rolledCuff(who):1.f;
         const float cap=arm?62.f:77.f;
         float thick=w*(arm?(elder?1.147f:man?.938f:.951f):.981f);
         V axis=arm?chest.x:b[HIPS].x;

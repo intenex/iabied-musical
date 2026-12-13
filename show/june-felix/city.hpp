@@ -97,6 +97,20 @@ struct Skyline : Craft {
                 x+=w+rd.range(.006f,.061f)*d;
             }
         }
+        // Two groups of taller buildings, on either side of June as
+        // seen past the offer. Their windows are individual lights so
+        // foreground motion can occlude them behind the mullions.
+        auto highrise=[&](float heading,float slope,float width,float depth,float yaw,int row){
+            V crown={heading*depth,1340+slope*depth,-depth};
+            Scope local(g,Frame{crown}.turn(Y,yaw));
+            facade(width*depth,depth,row);
+        };
+        rd.state=894711;
+        highrise(-.513f,.178f,.082f,20410,.23f,1);
+        highrise(-.567f,.124f,.114f,26141,-.284f,2);
+        highrise(-.454f,.094f,.111f,15829,.487f,1);
+        highrise(-.292f,.147f,.085f,21512,.73f,2);
+        highrise(-.331f,.091f,.079f,13862,.02f,0);
     }
 };
 } // namespace jf
