@@ -150,6 +150,7 @@ Verse 3's plate (118.2-150.1) hung on a flat blue-black field wherever the frame
 - **The doubling chart's plate and its words come up together** (`CHART_IN` in `heroes/wd-chorus.ts`: the sheet, the key and the colour as shares of the 0.7 s print-on). The key started after the sheet, so an empty cream plate stood over the print for two or three frames (94.57, plainest in 9:16; the same in chorus 2).
 
 - **The end card's heading reads VIEWS OF THE SAME WIRE · THE LAST PRINT** (`E_OUTRO.colophon` in `copy.ts`; ja 最後の一枚 and zh-Hans 最后一幅 in `public/i18n/films/`). It read END OF THE SERIES directly above "continued in No. 13": the series that ends is the prints, not the musical.
+- **The end card's next line in ja** (sweep 10 round 10): `続きは第{n}曲 「一発勝負」` (both keys of `SHARED.endCard.next`): two phrases of about the same width, so 9:16's two lines break between them, never inside 一発勝負 (it was `第{n}曲 「一発勝負」に続く`, a short and a long phrase, and the fit broke 一発 / 勝負 at the larger size). 16:9 draws it on one line, the space as nothing.
 
 ### Sweep 10, round 9: the critic's run (2026-12-13)
 | change | where | constants | old picture |
