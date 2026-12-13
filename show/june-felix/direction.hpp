@@ -23,6 +23,61 @@ inline void upperBody(Pose& p,float amount){
     for(int i=SPINE;i<=WRIST_R;i++)p.bone[i]=pivot*p.bone[i];
     for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz=pivot.at(q.xyz);
 }
+inline void readOffer(Action& a){
+    // Two-hand hold for the quotation. The left hand approaches the free
+    // corner while we are still with June and releases on "I'd be building".
+    float t=a.time;
+    float hold=bump(7.55f,8.89f,16.91f,18.44f,t);
+    if(hold<=0)return;
+    auto& f=a.actor[FELIX];
+    Frame& paper=a.prop[LETTER].model;
+    Frame body=f.bone[CHEST],old=paper;
+    float open=ss(13.81f,14.86f,t);
+    float bob=3.48f*sinf(t*3.66f)+1.4f*sinf(t*6.21f);
+    V base=V{-37-14*open,-42-13*open+bob,289+14*open};
+    auto target=body*Frame::look(base,V{.127f+.041f*open,.683f+.139f*open,-1})
+        .turn(Z,-.047f+.023f*sinf(t*2.01f)+.052f*open);
+    paper=blend(paper,target,hold);
+    for(int side=0;side<2;side++){
+        float s=side?1:-1;
+        int upper=side?UPPER_R:UPPER_L;
+        Frame& fore=f.bone[upper+1];Frame& wrist=f.bone[upper+2];
+        V shoulder=f.bone[upper].o;
+        float l1=len(fore.o-shoulder),l2=len(wrist.o-fore.o);
+        float close=side?hold:bump(8.13f,9.24f,15.68f,16.43f,t);
+        if(side){
+            // Keep the original hand attached to its corner as the page
+            // moves to the centre of his chest.
+            auto rotate=[&](V v){return paper.dir(V{dot(v,old.x),dot(v,old.y),dot(v,old.z)});};
+            wrist={paper.at(old.local(wrist.o)),rotate(wrist.x),rotate(wrist.y),rotate(wrist.z)};
+            for(auto& digit:f.finger[side])for(auto& q:digit)q.xyz=paper.at(old.local(q.xyz));
+        }
+        if(close<=0)continue;
+        float y=side?16:16;
+        Grip grip(f,paper,side,{});
+        grip.amount=close;
+        grip.carry({s*163,y,40},Frame::look({},V{-.76f*s,.285f,-.56f},V{.45f*s,0,-1}));
+        for(int j=0;j<4;j++){
+            float h=y+33.59f-17.39f*j;
+            float shortfall=j==3?22.f:j==2?9.f:j==1?-2.5f:1.f;
+            grip.bend(j,{s*(128+.41f*shortfall),h,-9.1f},
+                {s*(99+.61f*shortfall),h+6.4f+(1-j)*1.7f,-11.62f},
+                {s*(78+.78f*shortfall),h+9.56f+(1-j)*2.61f,-8.62f},
+                {s*(62+shortfall),h+11.9f+(1-j)*3.11f,-6.56f});
+        }
+        grip.bend(4,{s*133,y+14,32},{s*114,y+22,23},{s*89,y+42,13},{s*74,y+53,9.2f});
+        // Rotate the elbow around the shoulder-to-wrist axis, retaining
+        // the two original arm lengths and a little soft tissue slack.
+        V reach=wrist.o-shoulder;
+        V axis=unit(reach);
+        float d=std::clamp(len(reach),fabsf(l1-l2)+.1f,l1+l2-.1f);
+        float along=(sq(l1)-sq(l2)+sq(d))/(2*d);
+        V anchor=shoulder+axis*along;
+        V pole=mix(fore.o-anchor,body.dir({-s*74,-165,0}),close);
+        V elbow=anchor+unit(pole-axis*dot(axis,pole))*root(sq(l1)-sq(along));
+        fore.o=mix(fore.o,elbow,ss(0,.45f,close));
+    }
+}
 inline void beat(Action& a,const string& id){
     float t=a.time;
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
@@ -66,6 +121,7 @@ inline void beat(Action& a,const string& id){
                 q.xyz=paper.at(p);
             }
         }
+        if(!intro)readOffer(a);
         auto line=paper.at({-26+16*sinf(t*4),180+14*cosf(t*2),1});
         float read=ss(2.41f,1.48f,time);
         if(read>0){
@@ -77,6 +133,11 @@ inline void beat(Action& a,const string& id){
             f.e.blink=std::max(f.e.blink,bump(-1.39f,-1.33f,-1.29f,-1.17f,time));
         }
         if(!intro){
+            float quote=bump(8.18f,9.14f,13.87f,14.38f,t);
+            float line=ss(10.86f,11.06f,t)+ss(12.45f,12.59f,t);
+            float sweep=ss(9.23f,10.83f,t)+ss(11.09f,12.44f,t)+ss(12.6f,13.87f,t)-line;
+            V target=paper.at({-51+124*sweep,219-30*line,1});
+            aim(FELIX,target,.04f,-.232f,.91f*quote,.957f*quote,-.051f+.021f*sinf(t*1.62f));
             float news=bump(13.92f,14.55f,17.56f,18.22f,t);
             float seek=bump(13.85f,14.04f,17.62f,17.92f,t);
             aim(FELIX,a.eyes(JUNE),.136f,.076f+.046f*bell((t-16.18f)/.24f),

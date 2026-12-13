@@ -11,9 +11,8 @@ struct Props : Craft {
                 float x=210*(u-.5f)*s,y=297*v;
                 float curl=1.58f*sq(x/105.f)-.5f+2*sq(v-.45f)*sinf(.02f*x);
                 auto paper=Paint(0xfffaef,PAPER,.69);
-                bool printed=s>0||opening;
-                if(printed)paper.kind=PRINT;
-                return Vertex(V{x,y,curl+.18f*s},paper,paperUV(s>0?OFFER:TERMS,u,v,1));
+                paper.kind=PRINT;
+                return Vertex(V{x,y,curl+.18f*s},paper,paperUV(s>0?OFFER:opening?TERMS:COVER,u,v,1));
             });
         }
     }

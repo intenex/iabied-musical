@@ -384,38 +384,61 @@ struct Costume {
                 V p=surface(q,u*tau,0);
                 return Vertex(mix(p,section(q).o,t*.55f),fabric.tint(1-.46f*t),Q{u*311,40*t,0,0});
             },true);
-            g.tube(27,32,[&](float t){
-                float q=mix(roll-.24f,1.025f,t);
-                float r=(42.f-17.4f*ss(.21f,.96f,q)+2.3f*bell((q-.33f)/.21f))*thick;
-                return four(b0+(c-b0)*q,r);
-            },Paint(face.complexion,SKIN,.55f),side,.92f);
         }
     }
     void hand(int i){
         Frame wrist=b[i?WRIST_R:WRIST_L];
         const auto& digits=pose.finger[i];
         float k=who==FELIX?1.085f:kid?.695f:elder?1.15f:1;
+        V elbow=b[i?ELBOW_R:ELBOW_L].o;
         V center=(digits[1][0].xyz+digits[2][0].xyz)*.5f;
         V forward=unit(center-wrist.o);
         Frame palm=Frame::look(wrist.o,forward,wrist.y);
         Paint skin(face.complexion,SKIN,.57f);
-        g.patch(46,31,[&](float u,float t){
-            float a=u*tau;
+        // A single sweep from under the rolled cuff through the heel
+        // of the hand. Parallel transport through the wrist keeps the
+        // palm flat and the forearm round without a spherical junction.
+        V fore=unit(wrist.o-elbow);
+        float length=len(wrist.o-elbow);
+        float reach=len(center-wrist.o);
+        float sleeve=elder?.855f:kid?.824f:man?.271f:.546f;
+        float from=-length*(1.173f-sleeve),to=reach+8*k;
+        float radius=std::min(32*k,.55f*reach);
+        float thumb=dot(palm.x,digits[4][1].xyz-center)<0?-1.f:1.f;
+        float arc=acosf(std::clamp(dot(forward,fore),-1.f,1.f));
+        V axis=unit(cross(forward,fore),palm.x);
+        float width=w*(elder?1.147f:man?.938f:.951f);
+        g.patch(52,61,[&](float u,float t){
+            float d=mix(from,to,t),a=tau*u;
             float s=sinf(a),c=cosf(a);
-            float rx=(23.7f+10.93f*ss(.1f,.53f,t)-1.84f*ss(.8f,1,t))*k;
-            float ry=(21.f-6.32f*ss(.09f,.51f,t)+.64f*sinf(a*3))*k;
-            float round=1.f-.39f*ss(.82f,1,t);
-            float z=mix(-14*k,len(center-wrist.o)+6*k,t);
-            V p=palm.at({rx*s*round,ry*c*round-2*k*sq(s),z});
-            return Vertex(p,skin,Q{u*161,z,0,0});
+            float q=1+d/length;
+            float curl=ramp(-radius,radius,d);
+            float cross=ss(-radius,radius,d);
+            V point;
+            if(d< -radius)point=wrist.o+fore*d;
+            else if(d>radius)point=wrist.o+forward*d;
+            else point=wrist.o+radius*(forward*sq(curl)-fore*sq(1-curl));
+            V side=rot(palm.x,axis,arc*(1-cross));
+            V up=rot(palm.y,axis,arc*(1-cross));
+            float foreRadius=(42.f-17.4f*ss(.21f,.96f,q)+2.3f*bell((q-.33f)/.21f))*width;
+            float ulnar=1.58f*bell((d/k+9)/8,(s+thumb)/.39f);
+            float thenar=5.27f*bell((d/k-29)/17,(s-.71f*thumb)/.42f);
+            float narrow=ss(reach-10*k,to,d);
+            float palmW=k*(23.55f+11.73f*ss(0,43*k,d)-6.37f*narrow);
+            float palmH=k*(21.35f-6.47f*ss(0,35*k,d)-5.13f*narrow);
+            float rx=mix(foreRadius,palmW,cross)+k*ulnar;
+            float ry=mix(foreRadius*.925f,palmH,cross);
+            float tendon=ss(-.1f,.46f,c)*ss(-34*k,16*k,d);
+            float ridge=.57f*cosf(s*11.72f+.19f)*tendon;
+            float skinside=ss(.32f,-.63f,c);
+            float fold=.45f*skinside*bell((d/k-2.16f*s)/1.31f);
+            float flesh=2.08f*sq(s)*cross+thenar*(.6f+.4f*skinside);
+            V p=point+side*(rx*s)+up*((ry+k*(ridge-fold))*c-k*flesh);
+            V col=face.complexion*(1-.084f*fold);
+            col*=1+V{.089f,.027f,.048f}*cross*skinside;
+            col*=1+V{.004f,-.054f,-.04f}*ss(reach*.45f,to,d);
+            return Vertex(p,Paint(col,SKIN,.59f),Q{u*160,d,0,0});
         },true,-1);
-        // Thenar mound into the thumb root.
-        {
-            Scope local(g,palm);
-            V thumb=palm.local(digits[4][1].xyz);
-            g.oval({thumb.x*.53f,-7*k,31*k},V{18,15.3f,28}*k,skin);
-            g.oval({0,0,-2},{24.35f*k,23.25f*k,26*k},skin);
-        }
         for(int j=0;j<5;j++){
             auto& finger=digits[j];
             V d=unit(finger[3].xyz-finger[2].xyz);
@@ -432,11 +455,23 @@ struct Costume {
             }
             pts.push_back(four(finger[3].xyz+d*(finger[3].w*.72f),finger[3].w*.74f));
             pts.push_back(four(finger[3].xyz+d*(finger[3].w*1.05f),.08f));
-            g.tube(28,12,[&](float t){auto a=spline(pts,t);a.w*=1+.034f*cosf(t*6*tau);return a;},skin,wrist.y,.96f);
+            g.tube(36,14,[&](float t){
+                auto a=spline(pts,t);
+                float knuckle=.079f*bell((t-.34f)/.062f)+.047f*bell((t-.49f)/.054f);
+                a.w*=1+knuckle+.016f*cosf(t*6*tau);
+                return a;
+            },skin.tint(.991f),wrist.y,.946f);
             float r=finger[3].w;
             Frame nail=Frame::look(finger[3].xyz-d*(.63f*r),d,dorsal);
             Scope local(g,nail);
-            g.oval({0,.961f*r,0},{.592f*r,.104f*r,.858f*r},Paint(mix(face.complexion,rgb(0xffc6a8),.218f),LIP,.51f),22,10);
+            auto plate=mix(face.complexion,rgb(0xfec4ad),.416f);
+            g.patch(16,13,[&](float u,float t){
+                float x=2*u-1;
+                float y=1.045f-.172f*x*x-.078f*sq(t*2-1);
+                float z=mix(-.87f+.27f*sq(x),.93f-.24f*sq(x),t);
+                V tint=mix(plate,rgb(0xf7dfc7),.31f*ss(.78f,.89f,t));
+                return Vertex(V{x*.64f,y,z}*r,Paint(tint,LIP,.445f));
+            },false,-1);
         }
     }
     void schoolbag(){

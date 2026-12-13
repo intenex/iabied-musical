@@ -67,6 +67,19 @@ struct PrintShop {
         stroke({{21,36},{46,56},{34,38},{54,48},{49,39},{66,46},{62,40},{91,42}},.83,0x283653);
         rect(16,34,87,.44,navy);type(@"Talent Team",17,25,5.3,navy);
     }
+    void cover(){
+        unsigned navy=0x1b304f;
+        logo(24,273,7.2);
+        type(@"GALVANIC",37,270,9.1,navy);
+        rect(16,254,177,.85,0xb4babc);
+        type(@"Offer of",15,214,26,navy);
+        type(@"Employment",15,187,26,navy);
+        rect(16,175,126,2.1,0xe7ad44);
+        type(@"Senior Infrastructure Engineer",16,148,8.7,0x405f82);
+        for(int i=0;i<5;i++)rect(16,126-i*5,137-7*(i%3),1.17,0xb1a699);
+        rect(16,30,176,.68,0xa7a498);
+        type(@"Private & confidential",16,19,4.86,0x927a66);
+    }
     void terms(){
         unsigned ink=0x212533, muted=0x665f62,carmine=0xaa3034;
         type(@"TERMS & CONDITIONS",25,259,8,ink);
@@ -171,6 +184,7 @@ struct PrintShop {
         rect(0,0,210,297,0xfffaeb);
         switch(id){
             case OFFER:offer();break;
+            case COVER:cover();break;
             case TERMS:terms();break;
             case SCHOOL:school();break;
             case CRAYON:drawing();break;

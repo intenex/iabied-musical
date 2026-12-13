@@ -208,8 +208,8 @@ struct Coverage {
             s=-1;w=over?1170:close?892:1082;lead=.091f;height=over?229:147;
         }
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
-            w=1300-55*t;down=-125;D=1516;height=89;
-            direction=unit(V{-.8f,0,.65f});
+            w=1378-52*t;down=-138;D=1572;height=112;
+            direction=unit(V{-.681f,0,.764f});
         }
         if(take.id=="01"&&fabsf(sh.start-14.27f)<.01f){
             w=1004-65*t;down=-39;D=1356;height=154;
@@ -221,6 +221,9 @@ struct Coverage {
             direction=rot(direction,Y,-.095f);
         V right=cross(Y,direction);
         if(tall){w=close?438:over?646:523;down=close?-87:-138;lead*=.66f;}
+        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f&&tall){
+            w=567-47*t;down=-157;lead=.126f;
+        }
         V center=m+Y*down+right*(s*lead*w);
         V focus=m+face*92;
         if(book=="03"&&r==FELIX&&sh.start>23&&sh.start<24){

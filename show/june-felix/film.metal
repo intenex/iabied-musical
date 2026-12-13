@@ -177,7 +177,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float3 stock=float3(1,.98,.92);
             if(uv.y>.29&&uv.y<.386)ink=mix(stock,ink,reveal);
             if(uv.y>=.386&&uv.y<.526)ink=mix(stock,ink,ss(2.34,2.79,u.jitter.z));
-            ink=mix(stock,ink,ss(9.3,8.21,u.jitter.z));
+            float3 cover=pages.sample(pageFilter,float2(uv.x,1-uv.y),13).rgb;
+            ink=mix(cover,ink,ss(9.33,8.21,u.jitter.z));
         }
         albedo*=powr(ink,float3(2.2));
     }
