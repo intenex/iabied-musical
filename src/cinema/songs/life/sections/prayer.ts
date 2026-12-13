@@ -207,6 +207,13 @@ const I_COUCH = (() => {
  * with no cause in the picture). The macro keeps the morning of its first frame ("But") to the cut; the final cuts in
  * with the risen light. `hold: false` (or `--q "&wlmacrolight=0"`) = the live dawn.
  */
+/**
+ * The read-along tape in 16:9's P1 (sweep 10 round 10; critic 10 W2: from across the hall the tape sat on the sampler
+ * frame's lower moulding, about 218.1-221.3). `place` (0..1 of the frame's height; the kit's 'low' is 0.86) sets it a
+ * few percent lower, on the wall under the frame, until the push carries the moulding down through it (about 221.3-222)
+ * and off the frame. 9:16 and the other shots keep 'low'. `&wltape=0` = before.
+ */
+const TAPE16_P1 = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wltape') !== '0', place: 0.89 };
 const MACRO_LIGHT = { hold: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlmacrolight') !== '0' };
 
 // ---------------------------------------------------------------- state
@@ -495,7 +502,8 @@ const section: CinemaSection = {
     if (shot === 'P5') return { ...LIFE, place: 'low' };
     // the choir's prayer as cross stitch on tape; quiet while the sampler shows the same words
     const quiet = shot === 'P1' || shot === 'P2' || shot === 'P3';
-    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'woolUp', theme: 'sampler' } }, place: 'low', mode: quiet ? 'quiet' : undefined };
+    const place = shot === 'P1' && !ctx.cin.portrait && TAPE16_P1.on ? TAPE16_P1.place : 'low';
+    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'woolUp', theme: 'sampler' } }, place, mode: quiet ? 'quiet' : undefined };
   },
 };
 export default section;
