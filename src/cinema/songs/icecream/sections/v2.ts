@@ -99,6 +99,10 @@ const A_DIAL_ROOM = { back: 0.065, drop: 0.027 };
 const DIAL_ROOM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('diallegend') !== '0';
 /** I: the pull back over the prize row starts this far along its old path (0 = close, 1 = the full wide) */
 const I_FROM = 0.7;
+// shot I's HUD (EVOLUTION'S PRIZES chip; in 9:16 also the five-row ledger): in from the shot's first frame with a short
+// fade, so the ledger stands about a second before the cut at 70.35, not 0.6 s (critic10 row 1, sweep 10 round 10).
+// `&ihud=0` shows main's (in 0.15 s after the cut, a 0.3 s fade).
+const I_HUD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ihud') === '0' ? { lead: 0.15, fade: 0.3 } : { lead: 0, fade: 0.12 };
 /**
  * SHOT I'S LIGHT COMES UP (sweep 10 round 6, second builder; `&cutease=0` on the studio URL shows the before).
  * The diagram shot is one second of a near-black showroom between the pink door and the cream kitchen, so the cut out
@@ -1135,7 +1139,7 @@ const section: CinemaSection = {
       if (pf.visible) tagLine(c, pf.x, pf.y + 40, pf.x - (P ? 150 : 420), Math.max(P ? 240 : 170, pf.y - 20), V2.fan.label, V2.fan.sub, a2, P ? 1.35 : 1.15, IC.mint, cin.W);
     }
     if (s === 'I') {
-      const a = smooth(seg(t, shotStart('I') + 0.15, shotStart('I') + 0.45));
+      const a = smooth(seg(t, shotStart('I') + I_HUD.lead, shotStart('I') + I_HUD.lead + I_HUD.fade));
       chip(c, P ? 64 : cin.W / 2, top, V2.rail.title, [V2.rail.sub], a, { k: P ? 1.25 : 1.15, color: IC.mint, align: P ? 'left' : undefined });
       // portrait: the tags are too small to read on a phone, so the ledger repeats them as a list
       if (P) ledger(c, 64, top + 90, V2.ledger, a);
