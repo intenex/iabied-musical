@@ -95,6 +95,11 @@ const LYRIC_WALL_L = { on: !(typeof location !== 'undefined' && new URLSearchPar
 /** 9:16's B2 pose looks this far up the page (0 = its foot, 1 = its head; it was 0.42): lower lifts the book in the
  * tall frame, so the page's foot and its MERIDIES margin clear the read-along's row */
 const B2_PORT_Y = 0.335;
+/** 9:16's B2 pose stands this much further back from its target (a scale on its offset). Round 10: at 1 the wall's
+ *  legend HIC FUERUNT STELLAE engraved out to the frame's right edge (its last E on the edge, 239.0-242.2); moving the
+ *  pose right instead cut "theirs" seal at the left edge as it stamped (242.1). 1.1 holds both whole with a margin.
+ *  `?wdhic=0` is the old pose */
+const B2_PORT_BACK = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdhic') === '0') ? 1.1 : 1;
 /**
  * 9:16's B1 pose, the plate and the Keeper: the page point it looks at and the offset from it (the landing; the opening
  * is B1_PORT_BACK further back). Sweep 10, round 4: 8% further back and looking lower down the page (it was
@@ -176,7 +181,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(B1_PORT.tgt[0], B1_PORT.tgt[1]) : a(0.38, 0.55), off: P ? v(B1_PORT.off[0], B1_PORT.off[1], B1_PORT.off[2]) : v(-0.5, 7.4, 4.6), f: 1 },
     // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
     // engrave, the treaty draws and the seals stamp
-    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: P ? a(1.16, B2_PORT_Y) : a(1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
+    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: P ? a(1.16, B2_PORT_Y) : a(1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4).multiplyScalar(B2_PORT_BACK) : v(-0.9, 9.6, 7.1), f: 1 },
     // B3: to the whole treaty (both seals, TERRA, the young worlds' ink), landing on "mean"; held through B4 as
     // the young worlds surface
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: a(H.tgt[0], H.tgt[1]), off: v(H.off[0], H.off[1], H.off[2]), f: 1 },
