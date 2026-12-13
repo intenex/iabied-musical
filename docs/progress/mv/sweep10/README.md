@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-10). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-11). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -265,8 +265,8 @@ Queue:
 | 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50 | 0.00-242.54, 258.00-297.50 |
 | 13 | full render | same as English |
 | 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-88.43, 89.50-93.60, 96.30-101.50, 116.30-130.00, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 |
-| 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-228.25 |
-| 16 | 29.60-32.70, 37.60-41.10, 189.20-191.90, 216.00-220.90 | 1.80-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-135.50, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-209.01, 216.00-220.90 |
+| 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
+| 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 1.80-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-209.01, 216.00-220.90 |
 | 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-36.23, 37.05-45.64, 60.00-63.00, 69.60-75.80, 87.72-92.34, 111.94-117.07, 118.30-125.30, 128.40-143.70, 146.40-207.21 |
 | 18 | 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-108.10, 113.20-147.90, 156.60-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20 | 10.80-21.70, 41.90-48.50, 51.00-73.26, 83.50-87.70, 103.00-147.90, 151.02-180.75 |
 | 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 235.40-245.12, 280.25-291.57 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 64.52-72.82, 80.47-84.33, 107.06-118.48, 140.48-148.62, 154.97-161.47, 182.92-191.37, 228.68-245.12, 261.82-270.61, 271.50-277.64, 280.25-291.57 |
@@ -420,6 +420,44 @@ Queue:
   - No. 14 9:16: the second slip's answer ink is still below the release's contrast (34.8 against 39.3 levels).
   - A frame-order (draw-order) purity sweep: 03 at 224.8, 05 at 22.04, 06 v3 B at 110, and 19's dust motes.
 - **Still to come in wave 11:** 15 and 16 (builders running), then whatever the last five second looks ask for.
+
+**Wave 11 landed (round 10: 15 second run, 16, 17; 2026-12-13, `r9-lander`).** Three films. Each ticket opens READY TO LAND and is the authority for the ranges below.
+
+| Film | Branch at | Merge on main | What it gained | changed |
+|---|---|---|---|---|
+| 15 `gold-3d`, second run | `mv9-15` `302b6d14f` | `2757a58af` | the King's rule note whole in 9:16; the banner off Death's skull in 16:9; THE WINNER whole in 9:16. Ticket `critic10/15b-review.md` | every language: 16:9 60.7-65.2; 9:16 112.8-116.7 and 194.2-195.8 |
+| 16 `alarm-3d` | `mv9-16` `2bd0c8610` | `10c3f2d1a` | the 9:16 gauge; "Imagine that!" gone on the cut; the ja/zh-Hans headline break. Ticket `critic10/16-review.md` | en, ja and zh-Hans: 9:16 192.13-195.67; both aspects 219.18-219.98. ja and zh-Hans only, both aspects: 135.74-139.82 |
+| 17 `ladder-3d` | `mv9-17` `5682626f0` | `578290eee` | the blank plate filled in ja/zh-Hans (DANGER ABOVE); the 9:16 door lamp; the 9:16 slide. Ticket `critic10/17-review.md` | all languages, 9:16: 137.10-138.14 and 200.10-202.63. ja and zh-Hans only, both aspects: 118.82-124.80. 16:9 English: none |
+
+- **Gates on main**, after each merge (merged in `out/wt-director`, pushed only after the third):
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its rewrites of the en lists for 14 and 19 (neither merged here) were reverted.
+- **Overlays to redeploy with the release:** Nos. 16 and 17 changed their ja and zh-Hans table files.
+- **Trailer, hero and tiles: no hit.**
+  - No. 15 has no trailer or hero shot; its tile is at 211.0-215.2.
+  - No. 16: `m-card` 7.44, `m-kill` 51.0 and `m-ten` 53.1; tile 204.9-207.45.
+  - No. 17: `r-corp` 10.2, `r-rungs` 15.2, `r-pay` 104.0 and `b-pay` 105.0; tile 15.4-18.8.
+- **Queue:**
+  - English lines are at `578290eee`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - One file per line serves both aspects, so it holds the union, with half a second of margin capped at the film's end. The ja/zh-only rows went on the ja/zh line only.
+  - Only No. 16 grew. Its English 189.20-191.90 became 189.20-196.17. Its ja/zh-Hans line gained 135.24-140.32 and 188.00-196.19.
+  - No. 15's and No. 17's new ranges already lay inside their pending files, so only the headers changed.
+  - 38 pending lines. Full renders: No. 13 in every language, No. 01 ja/zh-Hans.
+  - The closing table above is updated.
+- **Later, one line each:**
+  - No. 15: the roads note under the rival's head in 9:16 (102.3-103.2). It needs the rival's walk retimed and more 9:16 light (M).
+  - No. 15: in 9:16, THE WINNER loses its last letter as the rise starts, after about 195.0.
+  - No. 15: the inkwell and quill (M).
+  - No. 16: the first plate should stop at "but..." (2.6-7.4). It needs the kit or the score.
+  - No. 16: lantern slides (M-L).
+  - No. 17: the room figures keep even light (193.5-202.5), and the lamp cones (179.3-190.7).
+  - No. 18: in 9:16, NOT / PEOPLE are thin (131.0-132.8). It needs a new cut and layout for the violet side.
+  - No. 18: the SEC / ROW / SEAT stencil in ja/zh-Hans. It is in shared `sd-cards.ts` and needs a per-language glyph atlas.
+  - No. 18: the zh-Hans first line's highlight trails by 0.4-0.5 s.
+- **Correction to wave 9's report:** No. 15's ja/zh-Hans file ends at 227.61, the film's end, not at 228.25.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
