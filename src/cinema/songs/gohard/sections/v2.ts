@@ -136,7 +136,15 @@ const NOTE_GROUND_OUT_L = [0.1, 0.5] as const;
  *  'clock'): with the tilt down on the desk, the next line's pre-roll lay on the desk's pale front edge, which struck
  *  through it (96.0-96.5). This ground comes in with the tilt (CLOCK_TILT_LEAD before "held" to CLOCK_TILT_SETTLE after
  *  "keys"); over the clock nothing bright is under the line, so it is 0 there. `&ghdesk16=0` shows the before */
-const DESK_GROUND_L = { a: /[?&]ghdesk16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.7, top: 0.7 };
+/** (sweep 10 round 10) ...but from 0.7 its fall-off lay on the lamp's pool (the open register under the shade, about
+ *  0.74-0.82 of the height): at 1920x1080 the pool's luma fell from 178 to 91. Now the fall-off starts under the pool
+ *  (`top`) and is a touch stronger (`a`), so the lamp lights its blotter again and the desk's pale front edge (about
+ *  0.89) is still under the ground's knee. `&ghpool=0` = round 9's ground (0.7 at 0.7) */
+const DESK_POOL_L = { on: !/[?&]ghpool=0(&|$)/.test(typeof location !== 'undefined' ? location.search : ''), a: 0.8, top: 0.82 };
+const DESK_GROUND_L = {
+  a: /[?&]ghdesk16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : DESK_POOL_L.on ? DESK_POOL_L.a : 0.7,
+  top: DESK_POOL_L.on ? DESK_POOL_L.top : 0.7,
+};
 /** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
 const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
