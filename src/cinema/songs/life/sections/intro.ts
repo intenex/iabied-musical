@@ -87,6 +87,21 @@ const TITLE_WALL = {
  * it (it was a flat grey card filling the frame); and lifted by a little skylight (`TITLE_FILL`, wl-label's `fill`) so
  * the pre-dawn grey doesn't mottle the printing */
 const TITLE_FILL = 0.22;
+/** The title board as printed paper (sweep 10 round 9; critic 9: it was the flattest, whitest thing in the first eleven
+ * seconds, each wall label after it cream with a soft shade): wl-label `TitlePaper` (`mottle`, `grain`, `edge`, `reach`,
+ * `tone`), `fill` replaces TITLE_FILL (the skylight lift; lower = the paper further under white), `shadow` the card's
+ * contact shade on the wall (wl-label's 0.55), `lift` m the 16:9 card sits higher so its foot clears the dado rail (its
+ * foot was on the rail at 1.0 m). `&wlpaper=0` = before; try values: `&wlpaper=fill,mottle,grain,edge,reach,tone,shadow,lift`. */
+const TITLE_PAPER = (() => {
+  const d = { on: true, fill: 0.1, mottle: 0.7, grain: 1, edge: 0.12, reach: 0.05, tone: 0.95, shadow: 0.75, lift: 0.04 };
+  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('wlpaper');
+  if (q === '0') return { ...d, on: false };
+  if (q) {
+    const v = q.split(',').map(Number);
+    (['fill', 'mottle', 'grain', 'edge', 'reach', 'tone', 'shadow', 'lift'] as const).forEach((k, i) => { if (Number.isFinite(v[i])) d[k] = v[i]; });
+  }
+  return d;
+})();
 /** S3: the glide starts here (s); the eye's height, distance from the wall (16:9 / 9:16), the look ahead, x (world).
  * The polish pass (2026-10-23): further from the wall and a little shorter, so the glide peaks under ~30 px/frame */
 const GLIDE_T0 = 11.0;
@@ -141,8 +156,10 @@ const intro: CinemaSection = {
     hall.addWork(panel4(), 'p4');
     // the title board at the west end; the last panel on its frame before the east window
     const TW = ctx.cin.portrait ? TITLE_WALL.p : TITLE_WALL.l;
-    board = await titleBoard(ctx.cin, { width: TW.card.w, height: TW.card.h });
-    board.set({ pos: new THREE.Vector3(TW.card.x, TW.card.y, hallPlace('title').pos.z), yaw: 0, fill: TITLE_FILL });
+    const TP = TITLE_PAPER;
+    board = await titleBoard(ctx.cin, { width: TW.card.w, height: TW.card.h, ...(TP.on ? { paper: TP } : {}) });
+    const lift = TP.on && !ctx.cin.portrait ? TP.lift : 0;
+    board.set({ pos: new THREE.Vector3(TW.card.x, TW.card.y + lift, hallPlace('title').pos.z), yaw: 0, fill: TP.on ? TP.fill : TITLE_FILL, ...(TP.on ? { shadow: TP.shadow } : {}) });
     ctx.group.add(board.group);
     await document.fonts.ready;
     ctx.group.add(new GiltTitle(TW.name.w, TW.name.h, new THREE.Vector3(TW.name.x, TW.name.y, 0), ctx.cin.portrait).group);
