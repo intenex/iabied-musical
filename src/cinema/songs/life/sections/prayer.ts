@@ -171,8 +171,16 @@ const I_FROM_PULL = 0.5;
  * Per aspect [16:9, 9:16] (the tall frame sees more of the letter). `on: false` (or `--q "&wlcouch=0"`) = the old
  * 0.37 s, outline and fill whole on the hit. A/B: `--q "&wlcouch=from,lineNear,lineSlow,fillNear,fillSlow,done"`.
  */
+/**
+ * The gold's fill at a hand's pace to the cut (sweep 10 round 9; critic 9 row 3: at round 8's `fill` the gold crossed
+ * the part of the foot this lens sees in about 0.3 s (16:9) or 0.5 s (9:16) after the hit, the needle still, then sat
+ * finished for half a second in the calmest bar). Measured in clips, the lens sees the first `fill[a][0]` of the fill's
+ * work, so the gold now crosses it over `fill[a][1]` of the time from the hit to `done` s before the cut to the final:
+ * about 0.68 s, finished about 0.1 s before the cut. Word times unchanged. `&wlfillpace=0` = before (round 8's pace).
+ */
+const FILL_PACE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlfillpace') !== '0', fill: [[0.3, 0.92], [0.55, 0.92]], done: 0.06 };
 const I_COUCH = (() => {
-  const d = { on: true, from: 0.2, line: [[0.09, 0.7], [0.09, 0.7]], fill: [[0.6, 0.85], [0.6, 0.85]], done: 0.1 };
+  const d = { on: true, from: 0.2, line: [[0.09, 0.7], [0.09, 0.7]], fill: FILL_PACE.on ? FILL_PACE.fill : [[0.6, 0.85], [0.6, 0.85]], done: FILL_PACE.on ? FILL_PACE.done : 0.1 };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlcouch') : null;
   if (q === '0') d.on = false;
   else if (q) {
