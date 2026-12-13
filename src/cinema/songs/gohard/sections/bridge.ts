@@ -51,6 +51,12 @@ const MINDS_APERTURE = 0.012;
 /** the advert's HUD (the slate and the receipt) fades over this long from the end of "you", as the push-in on the box
  *  brings the open magazine under them (sweep 7 pass 6: the slate sat on the cream page, the receipt on its yellow band) */
 const HUD_OUT = 0.3;
+/** sweep 10 round 9 (critic 9, defect 4): shot 4's chip (BRIDGE.same: THE SAME THREE MOVES, WHATEVER THE GAME) comes in on
+ *  "Grab", the line's first word, over `fade` s and stays to the cut: 2.8 s for its seven words (it came in on "the
+ *  same", 0.6 s before the cut). 16:9: it stands at `yL` of the frame's height, on the lit disc over the champion's head
+ *  (at 0.3 it lay across his collar and tie); 9:16 keeps `yP`, the dark over the discs. `&ghsame=0` shows the before */
+const SAME_CHIP_EARLY = !/[?&]ghsame=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+const SAME_CHIP = { fade: 0.3, yL: 0.115, yP: 0.245 };
 
 type Shot = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -163,7 +169,7 @@ function shotAd(ctx: SectionCtx, t: number) {
   ctx.cin.grade.saturation = 1.1;
 }
 
-/** shot 4 HUD: what the scarce thing is in each game (on "scarce"), and THE SAME on "same" */
+/** shot 4 HUD: what the scarce thing is in each game (on "scarce"), and THE SAME THREE MOVES from "Grab" (SAME_CHIP) */
 function hudBoards(ctx: SectionCtx, t: number) {
   const T = W.T;
   const P = ctx.cin.portrait;
@@ -174,14 +180,14 @@ function hudBoards(ctx: SectionCtx, t: number) {
     if (!p.visible) return;
     callout(ctx.cin.hud, p.x, p.y, 12, p.x + (P ? 30 : 50), p.y + (P ? 50 : 70), BRIDGE.scarce[themes[i]], '', a, '#FFB02A', CALLOUT_MIN_K);
   });
-  const b = seg(t, T.w.same2, T.w.same2 + 0.2);
+  const b = SAME_CHIP_EARLY ? seg(t, T.w.grab, T.w.grab + SAME_CHIP.fade) : seg(t, T.w.same2, T.w.same2 + 0.2);
   if (b > 0.01) {
     const c = ctx.cin.hud;
     c.save();
     c.globalAlpha = b;
     c.textAlign = 'center';
     mono(c, P ? 18 : 20, 500);
-    const y = P ? ctx.cin.H * 0.245 : ctx.cin.H * 0.3;
+    const y = ctx.cin.H * (P ? SAME_CHIP.yP : SAME_CHIP_EARLY ? SAME_CHIP.yL : 0.3);
     const w = c.measureText(BRIDGE.same).width + 36;
     c.fillStyle = 'rgba(8,6,4,0.82)';
     c.fillRect(ctx.cin.W / 2 - w / 2, y - 24, w, 36);
