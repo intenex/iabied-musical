@@ -210,7 +210,8 @@ const extras=studies.flatMap(([name,frame,title,description])=>{
   };
   if(!media.landscape&&!media.portrait)return [];
   const downloads=[
-    {file:'characters/'+name+'.blend',label:'Blender'},
+    {file:'characters/performances/'+name+'.blend',label:'Acting clips'},
+    {file:'characters/'+name+'.blend',label:'Blender rig'},
     {file:'characters/'+name+'.glb',label:'glTF'},
     {file:'characters/'+name+'.png',label:'Portrait'},
   ].filter(x=>existsSync(join(root,x.file)));

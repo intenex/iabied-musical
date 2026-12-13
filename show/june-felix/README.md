@@ -120,6 +120,26 @@ The exporter builds both files from the film sculpt and clothing panels. It
 reopens them in a fresh process and exercises the mouth, eyelids, brow, eyes,
 arm and fingers before moving the files into the output directory.
 
+### Reuse an acting clip
+
+```sh
+CAST_DIR="$out/characters" nice -n 10 bash "$src/actions.sh"
+```
+
+The [acting copies](library/ACTING.md) live under `characters/performances`.
+The armature's Action Editor selects the whole performance, including the face.
+June and Felix have one action for each of the 36 films and one studio study.
+Mr Okafor and Ada have one scene and a study each. All clips share the original
+30 fps timeline. The root carries the stage position and turn.
+
+[acting.cpp](acting.cpp) samples the rehearsed motion. [transfer.py](library/transfer.py)
+maps the rest axes, reach and knuckle planes into the Blender rig. [actions.py](library/actions.py)
+reduces redundant keys, tests the remaining linear segments against the source
+frames and groups the resulting channels by bone. [check_actions.py](library/check_actions.py)
+reopens the saved files, switches actions, samples the evaluated skeleton and
+checks that the face follows. These copies use simple property drivers, with
+no embedded Python code. The clean rig files remain available separately.
+
 ## Photograph the cast
 
 These silent studies use the same sculpt and wardrobe on a seamless paper
@@ -199,6 +219,7 @@ individual actor.
 | Apartment, street and props | [apartment.hpp](apartment.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
 | Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |
 | Lighting, optics and materials | [lighting.mm](lighting.mm), [transport.metal](transport.metal), [film.metal](film.metal), [water.metal](water.metal) |
+| Acting clips | [acting.cpp](acting.cpp), [library/transfer.py](library/transfer.py), [library/actions.py](library/actions.py) |
 | Studio | [portrait.hpp](portrait.hpp), [manners.hpp](manners.hpp), [studio.mm](studio.mm) |
 | Character interchange | [cast.cpp](cast.cpp), [library/make_cast.py](library/make_cast.py) |
 
