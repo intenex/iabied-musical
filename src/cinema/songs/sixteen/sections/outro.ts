@@ -247,6 +247,62 @@ function o2FloorOn() {
   }
   return O2_FLOOR.on && floorQ;
 }
+/**
+ * O2: THE WOMAN AT THE PRINTER DOWN TO HIS LEVEL (round 9; critic 9's defect 2: "the woman's tan jacket and hair are
+ * evenly lit from behind, though her back is to the page ... she still reads as a figurine"). No new light: what her
+ * camel coat, her hair and her skin give back is scaled down, the way a colourist would key her and pull her down.
+ * Her own O2 instance only (the shared people materials are cloned onto her meshes at setup; the hero file is not
+ * touched): `back` is the share of light her surfaces return, `edge` keeps the side that faces the printout at full
+ * strength, fading in from a facing of `edge[0]` to `edge[1]` (the cosine between her surface and the way to the
+ * page), so the page's warm bounce still draws her outline. Set every frame from film time by O2's update (`back` in
+ * O2, 1 elsewhere, where she is not drawn anyway). `on: false`, or `&herdim10=0` on the studio URL, = as it was.
+ */
+const O2_HER_DIM = { on: true, back: 0.6, edge: [0.15, 0.75] as [number, number] };
+let herdimQ: boolean | undefined;
+let herdimK: number | undefined;
+function herDimOn() {
+  if (herdimQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    herdimQ = !(q && q.get('herdim10') === '0');
+    // probe only: &herdimk=<share> tries another `back` without an edit
+    const k = q ? Number(q.get('herdimk')) : NaN;
+    herdimK = Number.isFinite(k) && k > 0 ? k : undefined;
+  }
+  return O2_HER_DIM.on && herdimQ;
+}
+/** clones the people materials on one person's meshes (her own objects) with a film-time share on what they return */
+function dimPerson(root: THREE.Object3D, toPage: THREE.Vector3) {
+  const u = { uHerDim: { value: 1 }, uHerPage: { value: toPage.clone().normalize() } };
+  const done = new Map<THREE.Material, THREE.Material>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    const src = m.material as THREE.MeshPhysicalMaterial;
+    if (src.name !== 'al-people-regions') return;
+    let c = done.get(src);
+    if (!c) {
+      const k = src.clone();
+      const ob = src.onBeforeCompile.bind(src);
+      const key = src.customProgramCacheKey.bind(src);
+      const [e0, e1] = O2_HER_DIM.edge;
+      k.onBeforeCompile = (sh, r) => {
+        ob(sh, r);
+        Object.assign(sh.uniforms, u);
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uHerDim;\nuniform vec3 uHerPage;')
+          .replace(
+            '#include <opaque_fragment>',
+            `{ vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float f = smoothstep(${e0.toFixed(3)}, ${e1.toFixed(3)}, dot(wN, uHerPage)); outgoingLight *= mix(uHerDim, 1.0, f); }\n#include <opaque_fragment>`,
+          );
+      };
+      k.customProgramCacheKey = () => key() + '-herdim10';
+      done.set(src, k);
+      c = k;
+    }
+    m.material = c;
+  });
+  return u.uHerDim;
+}
 /** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
  *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
  *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
@@ -362,6 +418,8 @@ interface State {
   officeSet: Office;
   office: THREE.Group;
   people: { e: Engineer; walk: ReturnType<typeof followPath>; face: number; end: THREE.Vector3; t0: number }[];
+  /** O2_HER_DIM's share on the woman's materials (null: the flag is off) */
+  herDim: { value: number } | null;
   normal: { line: number; cols: number } | null;
   T: OutroTimes;
   /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
@@ -423,6 +481,8 @@ const section: CinemaSection = {
       return { e, walk: followPath(pts, s0, WALK_SPEED), face, end, t0: s0 };
     });
     await Promise.all(people.map((q) => q.e.ready));
+    // O2_HER_DIM: her own materials, with a film-time share on what they give back (off: her materials as they were)
+    const herDim = herDimOn() ? dimPerson(people[1].e.person.group, log.anchor('print').sub(people[1].end.clone().setY(1.2))) : null;
     // O2's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer,
     // its paper and stand cast and receive
     const key = new THREE.SpotLight(O2_KEY.color, 0, 0, O2_KEY.angle, O2_KEY.penumbra, 2);
@@ -477,7 +537,7 @@ const section: CinemaSection = {
         }
       }
     });
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, peopleLights, envMats });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, peopleLights, envMats, herDim });
   },
 
   prepare(ctx, t) {
@@ -539,6 +599,7 @@ const section: CinemaSection = {
     log.update(t);
     // the engineers by the printer: they walk in, turn to the printout, and read
     const inO2 = shot === 'O2';
+    if (st.herDim) st.herDim.value = inO2 ? herdimK ?? O2_HER_DIM.back : 1;
     st.people.forEach((q, i) => {
       const w = q.walk(t);
       // as they stop they turn to the printout (the last of the walk's ease), and lean in a little to read
