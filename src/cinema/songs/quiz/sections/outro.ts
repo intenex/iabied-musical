@@ -131,6 +131,15 @@ const E1_LEN = 2.0;
  */
 const E1_CROWD = { look: new THREE.Vector3(3.0, 1.5, 0.6), clapLag: 0.04 };
 /**
+ * E1, the audience in 9:16 (sweep 10 r11, critic10 row 4): the frame's top third was black above the lit rows. The house
+ * above them is drawn there now (HOUSE_RIG in outro-house.ts: the house lights' glow running down the back wall into
+ * the audience light's pool, the rear lighting pipe, unlit), so the hall is one room. 16:9 is as it was: a stage-side
+ * spill that lit the front rows above the back ones also lit the TV camera that stands between them and the stage
+ * hotter than before, and dimmer front rows read flatter (round 11 second run, dropped). `&qzaud=0` on the studio URL
+ * shows the old black top.
+ */
+const E1_HOUSE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaud') !== '0' };
+/**
  * the dark studio's placement: the house floor off stage right and upstage, past the stage's edge (x 8.2), beyond
  * the end of A's house wall (x 11.5 from z −2 forward) and clear of the set's back wall (x < 10.5 at z −6.65)
  */
@@ -282,6 +291,7 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
     tgt = c.t0.clone();
     fov = c.fov;
     aperture = 0.015;
+
   } else {
     const c = P ? CAM.eP : CAM.e;
     const ue = seg(t, T.buzzer + E1_LEN, T.end);
@@ -306,7 +316,7 @@ const section: CinemaSection = {
     S.studio.stage.add(card.group);
     podiumBeam = new QBeam(11, PODIUM_SPOT.angle);
     ctx.group.add(podiumBeam.mesh);
-    houseBack = await HouseBack.create(S.studio.env);
+    houseBack = await HouseBack.create(S.studio.env, { rig: E1_HOUSE.on });
     S.studio.stage.add(houseBack.group);
     booth = await Booth.create(S.studio.env);
     S.studio.stage.add(booth.group);
@@ -395,6 +405,8 @@ const section: CinemaSection = {
     houseBack.group.visible = shot === 'e1';
     // E1 turns round onto the house: the carved crowd in the seats, the silhouette people hidden
     crowd.group.visible = shot === 'e1';
+    // (E1_HOUSE: the house above the audience, 9:16 only)
+    houseBack.hall(cin.portrait && E1_HOUSE.on, audience);
     S.studio.audiencePeople(shot !== 'e1');
     if (shot === 'e1') crowd.update(t, { clapFrom: T.buzzer + E1_CROWD.clapLag, look: E1_CROWD.look });
     booth.group.visible = shot === 'a';
