@@ -13,7 +13,7 @@ import type { ChorusTimes } from './ch2-time.ts';
 import { NightBoard } from './final-board.ts';
 import { MIND } from './final-mind.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
-import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
+import { StickSet, AllowedCards, CARD_ASPECT, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { voiceWords } from './talk.ts';
@@ -313,7 +313,8 @@ const revealK = (t: number) => {
 };
 /** 9:16: the cards as a two-line sign, HOW WAS standing on top of THAT ALLOWED? (builder B's card widths) */
 function signAt(centre: THREE.Vector3, size: number, gap: number) {
-  const aspect = (w: string) => Math.max(0.82, 0.3 + 0.27 * w.length);
+  // the hero's own card width (ps-stick CARD_ASPECT: a ja / zh-Hans character counts as a full em; English = its length)
+  const aspect = CARD_ASPECT;
   const rows: [number[], THREE.Vector3][] = [
     [[0, 1], centre.clone().add(V(0, Math.cos(HOW_LEAN) * size * 1.02, -Math.sin(HOW_LEAN) * size * 1.02))],
     [[2, 3], centre.clone()],
