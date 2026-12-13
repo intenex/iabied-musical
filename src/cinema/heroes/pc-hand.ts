@@ -672,12 +672,48 @@ function tube(x0: number, len: number, NL: number, NA: number, rad: (s: number, 
   return m;
 }
 
+/** Sweep 10 round 11 (`&pcsleeve=0` = before): the jacket's sleeve read as a smooth navy tube. A soft warm rim along its
+ *  upper edge, as from a lamp behind and above the arm, and the shirt cuff catching it: light only, added in the cloth's
+ *  shader where the surface turns away from the camera (`pow`: higher = a thinner rim) and faces up (`up0`..`up1`: the
+ *  surface normal's share of the world's up at which it starts and is whole). `color` its colour (linear RGB); the cuff's
+ *  share `cuff`. Its strength is the section's, per shot (`rim.value`, set every frame; 0 = before). */
+export const SLEEVE_RIM = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('pcsleeve') === '0'),
+  color: [1.0, 0.6, 0.32] as V3,
+  pow: 4.5,
+  up0: -0.1,
+  up1: 0.65,
+  cuff: 0.55,
+};
+/** adds SLEEVE_RIM to a cloth material (its strength `w.value` × `gain`) */
+function sleeveRim(m: THREE.MeshPhysicalMaterial, w: { value: number }, gain: number) {
+  const R = SLEEVE_RIM;
+  const f = (v: number) => v.toFixed(4);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uRim11 = w;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim11;').replace(
+      '#include <opaque_fragment>',
+      `{
+        vec3 vN11 = normalize(normal);
+        float fr11 = pow(1.0 - clamp(dot(vN11, normalize(vViewPosition)), 0.0, 1.0), ${f(R.pow)});
+        float up11 = smoothstep(${f(R.up0)}, ${f(R.up1)}, dot(vN11, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+        outgoingLight += vec3(${R.color.map(f).join(', ')}) * (fr11 * up11 * uRim11 * ${f(gain)});
+      }
+      #include <opaque_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => `pc-sleeve-rim11-${f(gain)}`;
+}
+
 export function operatorCuff(forearm: THREE.Object3D, env: THREE.Texture | null | undefined) {
   const C = CUFF;
   let far: THREE.Mesh | null = null;
-  const cloth = (color: number, rough: number, sheen: number, sheenColor: number, side: THREE.Side) => {
+  /** SLEEVE_RIM's strength for this sleeve (the section sets it per frame) */
+  const rim = { value: 0 };
+  const cloth = (color: number, rough: number, sheen: number, sheenColor: number, side: THREE.Side, rimGain = 0) => {
     const m = new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: 0, sheen, sheenRoughness: 0.6, sheenColor: new THREE.Color(sheenColor), envMapIntensity: 0.04, side });
     if (env) m.envMap = env;
+    if (SLEEVE_RIM.on && rimGain > 0) sleeveRim(m, rim, rimGain);
     return m;
   };
   const g = new THREE.Group();
@@ -696,7 +732,7 @@ export function operatorCuff(forearm: THREE.Object3D, env: THREE.Texture | null 
     const k = crease(s, a);
     return [mid.cy - sag + ry * k * Math.cos(a), rz * k * Math.sin(a)];
   };
-  g.add(tube(C.at, C.len, 12, 96, outer, cloth(C.color, 0.86, 0.25, 0xffffff, THREE.FrontSide)));
+  g.add(tube(C.at, C.len, 12, 96, outer, cloth(C.color, 0.86, 0.25, 0xffffff, THREE.FrontSide, SLEEVE_RIM.cuff)));
   g.add(tube(C.at, C.len, 12, 96, inner, cloth(C.inside, 0.95, 0.0, 0x000000, THREE.BackSide)));
   // the edge: a rolled, stitched hem joining the two layers
   {
@@ -721,7 +757,7 @@ export function operatorCuff(forearm: THREE.Object3D, env: THREE.Texture | null 
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const hem = new THREE.Mesh(geo, cloth(C.color, 0.82, 0.25, 0xffffff, THREE.DoubleSide));
+    const hem = new THREE.Mesh(geo, cloth(C.color, 0.82, 0.25, 0xffffff, THREE.DoubleSide, SLEEVE_RIM.cuff));
     hem.castShadow = hem.receiveShadow = true;
     g.add(hem);
   }
@@ -770,7 +806,7 @@ export function operatorCuff(forearm: THREE.Object3D, env: THREE.Texture | null 
       const sagJ = (f.ry + grow) * (e - 1) * J.sag;
       return [f.cy - sagJ + ry * Math.cos(a), rz * Math.sin(a)];
     };
-    const jm = cloth(J.color, 0.88, 0.22, J.sheen, THREE.FrontSide);
+    const jm = cloth(J.color, 0.88, 0.22, J.sheen, THREE.FrontSide, 1);
     // the forearm's part, to just past the elbow; the rest runs on straight (`far`) unless an upper arm takes over (ArmRig)
     const split = (ARM.forearm + 0.03 - x0) / len;
     g.add(tube(x0, len * split, 100, 96, rad, jm));
@@ -800,13 +836,13 @@ export function operatorCuff(forearm: THREE.Object3D, env: THREE.Texture | null 
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       geo.setIndex(idx);
       geo.computeVertexNormals();
-      const hem = new THREE.Mesh(geo, cloth(J.color, 0.86, 0.22, J.sheen, THREE.DoubleSide));
+      const hem = new THREE.Mesh(geo, cloth(J.color, 0.86, 0.22, J.sheen, THREE.DoubleSide, 1));
       hem.castShadow = hem.receiveShadow = true;
       g.add(hem);
     }
   }
   forearm.add(g);
-  return { group: g, far: far! };
+  return { group: g, far: far!, rim };
 }
 
 // ---------------------------------------------------------------- the elbow and the upper arm
@@ -823,10 +859,15 @@ export class ArmRig {
   private readonly upper: THREE.Mesh;
   private readonly cap: THREE.Mesh;
   shoulder: THREE.Vector3 | null = null;
-  constructor(private readonly sleeve: { group: THREE.Group; far: THREE.Mesh }, env: THREE.Texture | null | undefined) {
+  /** SLEEVE_RIM's strength on this arm's sleeve, cuff and upper arm (set it every frame the arm is drawn; 0 = before) */
+  setRim(k: number) {
+    if (this.sleeve.rim) this.sleeve.rim.value = k;
+  }
+  constructor(private readonly sleeve: { group: THREE.Group; far: THREE.Mesh; rim?: { value: number } }, env: THREE.Texture | null | undefined) {
     const J = CUFF.jacket;
     const m = new THREE.MeshPhysicalMaterial({ color: J.color, roughness: 0.88, metalness: 0, sheen: 0.22, sheenRoughness: 0.6, sheenColor: new THREE.Color(J.sheen), envMapIntensity: 0.04 });
     if (env) m.envMap = env;
+    if (SLEEVE_RIM.on && sleeve.rim) sleeveRim(m, sleeve.rim, 1);
     const U = ARM.upper;
     // a unit tube along +y (scaled to the upper arm's length), soft folds bunched at the elbow's inside (−x: toward the forearm)
     this.upper = tube(0, 1, 60, 72, (q, a) => {

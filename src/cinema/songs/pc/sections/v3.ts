@@ -247,6 +247,9 @@ const ARM_B_ANCHORED = flag10('fix10');
 const HOOK_FROM = 0.5;
 /** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
 const FILL_A = { colour: 0xdfe6ff, level: 0.025, at: V(0.0, 0.3, 0.2) };
+/** Sweep 10 round 11 (`&pcsleeve=0` = before; pc-hand `SLEEVE_RIM`): the sleeve's warm rim along its upper edge in S7a LEVERS and S7b OFF (232.5-236) (its
+ *  strength: higher = a brighter rim; 0 = none). Set every frame: the shot's value in it, 0 elsewhere */
+const SLEEVE_RIM_S7 = { S7a: 0.12, S7b: 0.12 };
 /** S7b: the same on the OFF lever (the amber lamps turned the skin a saturated orange-red; offset from the lever's pivot) */
 const FILL_B = { colour: 0xdfe6ff, level: 0.05, at: V(0.05, 0.42, 0.28) };
 /** S7b: the AI twin's glowing face as a soft area light (on the desk, the lever and the hand); it dies with the AI */
@@ -437,6 +440,7 @@ function lowPassed(t: number, f: (t: number) => { M: THREE.Matrix4; P: HandPose 
 
 function poseHand(st: St, t: number, sh: ShotId) {
   const { room, T, hand } = st;
+  hand.arm.setRim(sh === 'S7a' || sh === 'S7b' ? SLEEVE_RIM_S7[sh] : 0);
   if (sh !== 'S7a' && sh !== 'S7b') {
     hand.hide();
     return;

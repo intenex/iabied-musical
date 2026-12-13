@@ -58,6 +58,9 @@ const STEER_AO = 0.2;
  *  `yaw`: the hand turned about the desk normal (rad, + = fingers toward the left; he reaches in from the right).
  *  `arm`: the forearm, wrist toward elbow (world). `cam`: offsets from the knob at rest per aspect, the lens (`pull`: focus
  *  this far in front of the knob, on the hand). */
+/** Sweep 10 round 11 (`&pcsleeve=0` = before; pc-hand `SLEEVE_RIM`): the sleeve's warm rim along its upper edge in S3 STEER (53.3-55.2) (its
+ *  strength: higher = a brighter rim; 0 = none). Set every frame: the shot's value in it, 0 elsewhere */
+const SLEEVE_RIM_STEER = 0.12;
 const STEER = {
   lever: 3,
   yaw: 0.35,
@@ -546,6 +549,7 @@ const section: CinemaSection = {
     gauge.update(t);
     watch.update(t, V.they);
     // the hand (STEER): only in its shot; the low-pass makes sure nothing changes within a frame
+    hand.arm.setRim(shot.id === 'steer' ? SLEEVE_RIM_STEER : 0);
     if (shot.id === 'steer') {
       const pv = bellN(t, (x) => {
         const r = steerRaw(x);

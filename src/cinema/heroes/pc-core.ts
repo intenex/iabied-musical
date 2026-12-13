@@ -163,6 +163,9 @@ export interface CoreState {
    *  dull orange in its cut edge; the core's uplight rims it (sweep 9: thrown up pale and matt with its heads in rows, it read
    *  as a colander) */
   scorch: number;
+  /** 0..1 (sweep 10 round 11, BLAST11; the drop's D1-D3 shots set 1, everything else leaves it unset = 0): the blast's
+   *  smoke lit from below by the fire and the lid's cut edge glowing at its lower edge. 0 draws exactly as before */
+  blast11?: number;
 }
 /** the scorched plate: its steel blackened (colour, roughness, metalness), the heads, the glow in its edge and underside */
 const SCORCH = { steel: '#141211', rough: 0.78, metal: 0.35, heads: '#0b0a09', glow: '#ff4a12', glowAmt: 0.22, cut: '#1e1714' };
@@ -294,6 +297,40 @@ const STEAM10 = !(typeof location !== 'undefined' && new URLSearchParams(locatio
 const STEAM_RISE_STEADY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fix11') === '0') ? 27 : 0;
 /** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
 const STEAM_WHITE = [3.6, 2.35, 1.3];
+/** Sweep 10 round 11 (`&pcblast11=0` = before; only where the state's `blast11` is 1: build's D1-D3, 179.41-186.25): the
+ *  blast's smoke read as one pale tone and the lid as a flat red bar. Now the smoke is lit from below by the fire:
+ *  - `foot` / `top`: the fire's light on the cloud at its foot and at its top (× before), `pow` how fast it falls with height
+ *    (lower = sooner); `warm` the extra colour of the fire at the foot (linear RGB ×, fading to 1 at the top);
+ *  - `shadow`: × the cloud's own shadow toward the fire (higher = darker bodies behind the lit undersides);
+ *  - `near`: the fire's light on the billows nearest the camera (× at `n1` cm toward the camera from the core's axis,
+ *    1 at `n0`): nearer billows darker against the lit ones behind them;
+ *  - `cool`: the dim cool grey the top takes from the room (linear RGB, added at the top);
+ *  The lid's cut face (`edge`): its glow `gain` × at the lower edge, falling to `floor` × over `fall` of its height
+ *  (0..1, the face's height), and toward its ends to `ends` × (the heat is over the core, under the middle); the face's
+ *  own colour × `dark` above that edge (the core's front key lit it flat: the red bar), × 1 at the edge. */
+const BLAST11 = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('pcblast11') === '0'),
+  foot: 1.1, top: 0.14, pow: 0.7, warm: [1.2, 0.84, 0.58],
+  shadow: 3,
+  near: 0.42, n0: -8, n1: 28,
+  cool: [0.03, 0.034, 0.042],
+  edge: { gain: 3.2, floor: 0.06, fall: 0.28, ends: 0.55, dark: 0.22 },
+};
+const f3 = (v: number) => v.toFixed(4);
+const v3s = (a: number[]) => `vec3(${a.map(f3).join(', ')})`;
+/** BLAST11's smoke shading: the light on one sample, replacing `Li` by the weight `uB11` (only compiled in when on) */
+const BLAST11_GLSL = `
+        if (uB11 > 0.0) {
+          float hg11 = smoothstep(0.0, 1.0, (p.y - Y1) / uTop);
+          float lift11 = mix(${f3(BLAST11.foot)}, ${f3(BLAST11.top)}, pow(hg11, ${f3(BLAST11.pow)}));
+          vec3 warm11 = mix(${v3s(BLAST11.warm)}, vec3(1.0), hg11);
+          vec2 cd11 = normalize(uCam.xz + vec2(1e-4, 0.0));
+          float near11 = mix(1.0, ${f3(BLAST11.near)}, smoothstep(${f3(BLAST11.n0)}, ${f3(BLAST11.n1)}, dot(p.xz, cd11)));
+          float sk11 = od * sigK * ${f3(BLAST11.shadow)};
+          vec3 core11 = uLightCol * warm11 * att * sh * (exp(-sk11) * ph + uMS * exp(-sk11 * 0.25)) * lift11 * near11;
+          vec3 room11 = uAmb * (0.55 + 0.45 * smoothstep(0.0, uTop, p.y - Y1)) + ${v3s(BLAST11.cool)} * hg11 * uAmt;
+          Li = mix(Li, core11 + room11, uB11);
+        }`;
 
 // ---------------------------------------------------------------- the model as a museum miniature (sweep 10 round 4)
 /** `&model11=0` shows the model as it was before this pass (the close shots 120-146, 149.8-151.8, 172-176, and
@@ -920,7 +957,7 @@ const STEAM_VOL_FRAG = /* glsl */ `
   uniform float uClipTop;
   uniform mat4 uPlateInv;
   uniform vec4 uRods[${STEAM_RODS}];
-  uniform int uRodN;
+  uniform int uRodN;${BLAST11.on ? ' uniform float uB11;' : ''}
   varying vec3 vLocal;
   ${NOISE}
   const float Y0 = ${CORE.y0.toFixed(2)}, Y1 = ${CORE.y1.toFixed(2)}, RR = ${CORE.R.toFixed(2)}, PIT = ${CORE.pitch.toFixed(4)};
@@ -1060,7 +1097,7 @@ const STEAM_VOL_FRAG = /* glsl */ `
         float cosT = dot(rd, L);
         float ph = mix(hg(cosT, 0.6), hg(cosT, -0.2), 0.35);
         // single scattering + a soft multiple-scattering glow (light diffusing through the cloud) + the room's fill
-        vec3 Li = uLightCol * att * sh * (Tl * ph + uMS * exp(-od * sigK * 0.25)) + uAmb * (0.55 + 0.45 * smoothstep(0.0, uTop, p.y - Y1));
+        vec3 Li = uLightCol * att * sh * (Tl * ph + uMS * exp(-od * sigK * 0.25)) + uAmb * (0.55 + 0.45 * smoothstep(0.0, uTop, p.y - Y1));${BLAST11.on ? BLAST11_GLSL : ''}
         float s = d * sigK;
         float a = 1.0 - exp(-s * dt);
         col += Tr * Li * 0.96 * a;
@@ -1140,6 +1177,8 @@ export class PcCore {
   private xenonMats: THREE.ShaderMaterial[] = [];
   private steamVol!: THREE.Mesh;
   private steamVolMat!: THREE.ShaderMaterial;
+  /** BLAST11: the lid's cut-face edge glow's weight (0 = before) */
+  private edge11 = { value: 0 };
   /** the scene's ambient fill for the steam (found at render time; it dims with the room's tubes) */
   private steamAmbScene: THREE.Light[] | null = null;
   private tubes: THREE.Object3D[] = [];
@@ -1470,6 +1509,38 @@ export class PcCore {
     const top = new THREE.Mesh(halfDisc(CORE.plateR, CORE.plateT), plateSteel);
     top.position.set(-pc.x, y1 - pc.y, -pc.z);
     this.plate.add(top);
+    if (BLAST11.on) {
+      // BLAST11: the cut face's glow at its lower edge (the side that faced the fire), dark above, cooler toward its ends
+      const E = BLAST11.edge;
+      const w = this.edge11;
+      plateCut.onBeforeCompile = (sh) => {
+        sh.uniforms.uEdge11 = w;
+        // the face's own 0..1 (the hatch map's uv is repeated)
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vUv11;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvUv11 = uv;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uEdge11;\nvarying vec2 vUv11;')
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            {
+              float v11 = clamp(vUv11.y, 0.0, 1.0);
+              diffuseColor.rgb *= mix(1.0, mix(${f3(E.dark)}, 1.0, exp(-v11 / ${f3(E.fall)})), uEdge11);
+            }`,
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            {
+              float v11 = clamp(vUv11.y, 0.0, 1.0), u11 = abs(vUv11.x * 2.0 - 1.0);
+              float g11 = mix(${f3(E.floor)}, ${f3(E.gain)}, exp(-v11 / ${f3(E.fall)})) * mix(1.0, ${f3(E.ends)}, u11 * u11);
+              totalEmissiveRadiance *= mix(1.0, g11, uEdge11);
+            }`,
+          );
+      };
+      plateCut.customProgramCacheKey = () => 'pc-plate-cut-edge11';
+    }
     const topCut = new THREE.Mesh(new THREE.PlaneGeometry(2 * CORE.plateR, CORE.plateT), plateCut);
     topCut.position.set(-pc.x, y1 + CORE.plateT / 2 - pc.y, 0.02 - pc.z);
     this.plate.add(topCut);
@@ -1825,6 +1896,7 @@ export class PcCore {
         uPlateInv: { value: new THREE.Matrix4() },
         uRods: { value: Array.from({ length: STEAM_RODS }, () => new THREE.Vector4()) },
         uRodN: { value: 0 },
+        ...(BLAST11.on ? { uB11: { value: 0 } } : {}),
       },
       transparent: true,
       depthWrite: false,
@@ -1890,6 +1962,7 @@ export class PcCore {
     U.uTop.value = STEAM_TOP[0] + (STEAM_TOP[1] - STEAM_TOP[0]) * Math.pow(amt, 0.75);
     U.uRise.value = STEAM_RISE_STEADY > 0 ? STEAM_RISE_STEADY : STEAM_RISE[0] + STEAM_RISE[1] * amt;
     U.uClipK.value = s.glass > 0.5 ? 1 : 0;
+    if (BLAST11.on) U.uB11.value = clamp01(s.blast11 ?? 0);
     // the core's light: its heat map's colour where the steam is (the top band weighted over the whole face)
     let top = 0, all = 0, nt = 0, na = 0;
     for (let j = 0; j < HEAT_H; j++)
@@ -2123,6 +2196,7 @@ export class PcCore {
       M.heads.color.copy(M.base.heads).lerp(new THREE.Color(SCORCH.heads), k);
       M.cut.color.copy(M.base.cut).lerp(new THREE.Color(SCORCH.cut), k);
       M.cut.emissive.set(SCORCH.glow).multiplyScalar(SCORCH.glowAmt * k);
+      this.edge11.value = BLAST11.on ? clamp01(s.blast11 ?? 0) : 0;
     }
     for (const tb of this.tubes) tb.visible = s.frame > 0.5;
     this.labelMat.color.setScalar(0.25 + 0.75 * clamp01(s.lit));
