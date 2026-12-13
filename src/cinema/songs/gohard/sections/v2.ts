@@ -71,6 +71,12 @@ const BANNER_WORD = /[?&]ghbanner=0(&|$)/.test(typeof location !== 'undefined' ?
 /** the banner's drop: it starts `lead` s before BANNER_WORD and takes `dur` s; the cloth then ripples once, from
  *  `waveAt` s after the word, for `waveFor` s */
 const BANNER_DROP = { lead: 0.06, dur: 0.36, waveAt: 0.2, waveFor: 0.5 };
+/** sweep 10 round 9 (critic 9, defect 2): the cork board's clamp lamp comes on as one eased rise, from LAMP_ON[0] to
+ *  LAMP_ON[1] s after "Set" (a smoothstep). On top of that rise it stuttered between full and 0.4 on alternate frames
+ *  until 0.2 s after the word (99.2-99.4; frame means 33, 28, 37, 29, 37 in 16:9 and 40, 33, 45, 34, 46 in 9:16): a
+ *  flutter, the class of blink round 8's STRIKE eased on the three minds' spots. `&ghlamp=0` shows the before */
+const LAMP_EASED = !/[?&]ghlamp=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+const LAMP_ON = [0.02, 0.12] as const;
 /** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
 const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
 /** the split's street panel opens to full frame over this long before the cut to the facade on "Figured"; 0 = a
@@ -1071,7 +1077,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   Lb.pin.mesh.position.copy(noteB).add(LAB.board).add(v3(0, -0.04, 0.012 + 0.08 * (1 - pinIn)));
   Lb.pin.mesh.scale.setScalar(Math.max(0.01, pinIn));
   // the clamp lamp clicks on as the board goes up ("Set up")
-  const lamp = smooth(seg(t, set + 0.02, set + 0.12)) * (t < set + 0.2 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
+  const lamp = smooth(seg(t, set + LAMP_ON[0], set + LAMP_ON[1])) * (!LAMP_EASED && t < set + 0.2 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
   Lb.lamp.u.uEmitGain.value = 2.4 * lamp;
   // pawns on the ledge: a line of them passing notes up (a hop wave), then turning to the one note
   pawnsIn(w, w.roots.lab, v3(-0.4, 0.8, 0.6));

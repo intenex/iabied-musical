@@ -119,6 +119,8 @@ Each has a named constant at the top of its file and a URL flag that shows the b
 
 - **The Hugging Face banner hangs for the whole shot (`&ghbanner=0` = before; 85.2-87.7, both aspects, every language):** `BANNER_WORD` (`sections/v2.ts`, top): the word of "Figured the answer key was sitting on Hugging Face" the red banner drops on, found by its text (`T.w('figured', BANNER_WORD)`). It is `'figured'`, so "the site where AI builders share their files" is whole from about 85.6 until the cut to the alley at 87.69 (it was `'face'`: whole for eight frames). `BANNER_DROP`: the drop's lead and length, and the cloth's one ripple after it. The words are `V2.facade.plaque[1]` in `copy.ts` (painted at SETUP; ja and zh-Hans in `public/i18n/films/<lang>/go-hard.json`). To drop it later, name another word of the line (`'the'`, `'answer'`, ...); keep it whole for two seconds or more.
 
+- **The cork board's lamp comes on once (`&ghlamp=0` = before; 99.1-99.4, both aspects):** `LAMP_EASED`, `LAMP_ON` (`sections/v2.ts`, top): the clamp lamp over the message board rises from `LAMP_ON[0]` to `LAMP_ON[1]` s after "Set" on a smoothstep and stays. Before, a stutter (full / 0.4 on alternate frames until 0.2 s after the word) lay over that rise and the whole frame fluttered for six frames. Lengthen `LAMP_ON[1]` for a slower rise; keep it monotonic (check the per-frame means of 99.1-99.5, or `tools/mvqa/flashmeter.py` on a clip).
+
 ## Sweep 10 round 8 (2026-12-12): the read-along clear of what is under it
 
 Each has a named constant at the top of its file and a URL flag that shows the before (`&<flag>=0`).
