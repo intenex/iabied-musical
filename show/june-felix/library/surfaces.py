@@ -84,7 +84,7 @@ def normal_map(height, gain):
     return .5+.5*initial/np.linalg.norm(initial,axis=2,keepdims=True)
 
 
-def iris(x,y,rng):
+def iris(x,y,rng,actor):
     # Limbal ring, amber streaks and crypts. Highlights come from the
     # light sources and the clear coat, so they travel as the head turns.
     r = np.hypot(x,y)
@@ -96,7 +96,10 @@ def iris(x,y,rng):
     shade = (.584-.368*y)*(.49+.51*smooth(1,.78,r))
     c = np.array([.021,.006,.003]) + amber[:,:,None]*np.array([.131,.049,.022])
     c *= ((.94+.51*bell((r-.631)/.067))*shade)[:,:,None]
-    pupil = smooth(.537,.565,r)
+    radius = {'june':.574,'felix':.637}.get(actor,.551)
+    if actor in ('june','felix'):
+        c *= np.array([1.17,1.08,1.04] if actor=='june' else [1.021,.973,.898])
+    pupil = smooth(radius-.014,radius+.014,r)
     c = c*pupil[:,:,None]+np.array([.0016,.00095,.0018])*(1-pupil[:,:,None])
     white = smooth(.962,1.014,r)
     corner = smooth(.979,1.78,np.abs(x))
@@ -125,14 +128,38 @@ def complexion(x,y,rng,actor):
     d = np.hypot(x/3.5-i-(.17+.66*g[:,:,0]),y/3.5-j-(.17+.66*g[:,:,1]))
     spot = mask*bell(d/(.046+.118*g[:,:,2]))*smooth(.56,.94,g[:,:,2])
     tint *= 1-spot[:,:,None]*np.array([.348,.48,.52])
+    # Permanent marks follow the same meridians as the deformed film
+    # surface. Integrate the footprint of a texel into each freckle.
+    marks = {
+        'june': ((-53.94,-22.16,.77,.71),(-22.2,-20.33,.663,.879),
+                 (-17.07,-20.96,.64,.413),(-11.46,-19.57,.61,.539),
+                 (15.25,-16.35,.58,.26),(26.93,-39.94,.813,.821)),
+        'felix': ((-44.4,-19.27,.96,.375),(44.32,-20.62,1.026,.431),
+                  (42.1,-19.82,.46,.24))
+    }
+    for u,v,r,amount in marks.get(actor,()):
+        near = (abs(x-u)<5*r)&(abs(y-v)<5*r)
+        dx,dy = x[near]-u,y[near]-v
+        spread = r*r+.21*(SCALE[33][0]/x.shape[1])**2
+        intensity = amount*r*r/spread*np.exp(-(dx*dx+(dy+.18*dx)**2)/spread)
+        tint[near] *= 1-intensity[:,None]*np.array([.79,.94,.88])
     if actor=='felix':
-        z = np.abs(77*np.sin(x/78))
-        beard = np.maximum(smooth(-57,-78,y-.39*z)*smooth(-27,-61,y),
-                           smooth(50,72,z)*smooth(-18,-38,y))
-        moustache = smooth(31,17,z)*bell((y+57.7+2.83*(z/22)**2)/5.2)
-        beard = np.maximum(beard,.91*moustache)*(1-.91*bell(z/20)*bell((y+69)/7))
-        beard *= smooth(150,82,a)
-        tint *= 1-(beard*(.44+.176*fine+.093*tissue))[:,:,None]*np.array([.96,.86,.67])
+        # Interpolate the jaw widths in the neutral head. Reusing the
+        # temple radius would pull the beard too high near the chin.
+        width = np.interp(y,[-113,-111.5,-109,-104,-98,-88,-78,-65,-41,-25,-7],
+                          [0,12.92,21.33,30.12,37.92,48.24,56.01,62.05,68.32,72.38,74.03])
+        z = np.abs(width.astype(np.float32)*np.sin(x/78))
+        varied = y+3.7*tissue+1.86*relief
+        line = varied-.49*z-.437*(z-29)*smooth(34,63,z)
+        beard = np.maximum(smooth(-85,-103,line),smooth(61.8,71,z)*smooth(-19,-46,varied))
+        chin = bell(z/8.49)*smooth(-76,-84,y)
+        patch = bell((x-.66)/11.8)*bell((y+76.83)/3.19)
+        moustache = smooth(32.68,23.97,z)*bell((y+52.77+7.53*(z/29.5)**2.61)/5.08)
+        moustache *= 1-.413*bell(z/1.86)
+        bed = np.maximum(np.maximum(.879*beard,.886*chin),np.maximum(patch,moustache))
+        bed *= smooth(144,105,a)
+        density = np.clip(.379+.201*fine+.153*tissue+.159*relief+.121*moustache,.07,.79)
+        tint *= 1-(bed*density)[:,:,None]*np.array([.96,.86,.67])
     return tint,normal_map(.49*fine+.22*relief-.3*pore,.092)
 
 
@@ -182,7 +209,8 @@ def maps(folder,key,actor):
     x = ((x+.5)/w-.5)*sx
     y = ((y+.5)/h-.5)*sy
     if key==3:
-        albedo,normal = iris(x*.933,y*.943,rng),None
+        size = (1,1) if actor in ('june','felix') else (.933,.943)
+        albedo,normal = iris(x*size[0],y*size[1],rng,actor),None
     elif key==33:
         albedo,normal = complexion(x,y,rng,actor)
     elif key==1:
@@ -211,7 +239,16 @@ def attributes(vertex):
         uv[keep] = uv[keep]/scale+.5
         tint[keep,:3] *= 1.22 if key in WEAVE else 1.093
     tint[material==3,:3] = 1
-    tint[material==4,:3] *= 1.86
+    hair = material==4
+    # Fitted guide families are encoded as whole texture repeats in
+    # the stage shader. Strip the index before exporting the chart and
+    # carry the matching pigment in the colour attribute.
+    section = np.maximum(0,np.floor((vertex[hair,12]+4)/64)).astype(int)
+    uv[hair,0] -= 64*section
+    dye = np.asarray([[1,1,1],[1.23,1.149,1.133],[1.06,.92,.948],
+                      [1.284,1.111,1.025],[1.196,1.091,1.04],[1.042,.948,.933],
+                      [.839,.641,.603],[.856,.684,.647],[1.024,.849,.815]])
+    tint[hair,:3] *= 1.86*dye[section]
     return material,np.clip(tint,0,1),uv
 
 
