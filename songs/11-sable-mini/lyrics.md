@@ -120,6 +120,8 @@ You have cancer.
 [pause]
 [Whispered: Female Vocal, SABLE]
 I'm here for you.
+[pause]
+I'm here for you.
 [End]
 ```
 
