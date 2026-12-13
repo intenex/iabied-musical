@@ -389,6 +389,14 @@ function mapSpacing(v: string): string {
 }
 
 const fontCache = new Map<string, string>();
+/**
+ * A family the language doesn't name (a film's local alias of a house face, 'ICSerifBold', 'GHV2Serif'...) gets the
+ * language's serif when its name says serif (not sans-serif), else its sans as before: a Fraunces label kept its serif
+ * only when it was set as "Fraunces" (sweep 10 round 10). The weight and italic in the string carry over as for a named
+ * family. Both faces are loaded before the first frame (loadFaces, every film). `?serifmap=0` = before (all sans).
+ */
+const SERIF_MAP = typeof location === 'undefined' || new URLSearchParams(location.search).get('serifmap') !== '0';
+const isSerifAlias = (fam: string) => SERIF_MAP && /serif/i.test(fam) && !/sans/i.test(fam);
 /** "italic 300 40px Fraunces" -> "300 40px Fraunces, "Noto Serif JP", serif" */
 function mapFont(v: string): string {
   const fams = lang?.families;
@@ -401,7 +409,7 @@ function mapFont(v: string): string {
     let [, pre, size, list] = m;
     if (lang.upright) pre = pre.replace(/\b(italic|oblique(\s+-?[\d.]+deg)?)\s*/g, '');
     const first = list.split(',')[0].trim().replace(/^["']|["']$/g, '');
-    const fb = fams[first] ?? fams['Inter Tight'];
+    const fb = fams[first] ?? (isSerifAlias(first) ? fams.Fraunces : fams['Inter Tight']);
     if (fb && !list.includes(fb.split(',')[0].trim())) list = `${list}, ${fb}`;
     out = `${pre}${size} ${list}`;
   }

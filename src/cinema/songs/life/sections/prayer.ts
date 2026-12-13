@@ -180,6 +180,14 @@ const I_FROM_PULL = 0.5;
  * about 0.68 s, finished about 0.1 s before the cut. Word times unchanged. `&wlfillpace=0` = before (round 8's pace).
  */
 const FILL_PACE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlfillpace') !== '0', fill: [[0.3, 0.92], [0.55, 0.92]], done: 0.06 };
+/**
+ * The 9:16 fill's pace (sweep 10 round 10; critic 10's `still there`: at 0.55 the gold crossed the tall frame's part of
+ * the foot in about eight frames, 239.40-239.67: that lens sees only about the fill's first third, not 0.55). `near` is
+ * the share of the fill laid over the first 0.92 of the time, as 16:9's: the gold now crosses the tall frame's foot from
+ * about 239.46 to 239.90. `&wlfill9=0` = before (0.55).
+ */
+const FILL_PACE9 = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlfill9') !== '0', near: 0.36 };
+if (FILL_PACE.on && FILL_PACE9.on) FILL_PACE.fill[1] = [FILL_PACE9.near, FILL_PACE.fill[1][1]];
 const I_COUCH = (() => {
   const d = { on: true, from: 0.2, line: [[0.09, 0.7], [0.09, 0.7]], fill: FILL_PACE.on ? FILL_PACE.fill : [[0.6, 0.85], [0.6, 0.85]], done: FILL_PACE.on ? FILL_PACE.done : 0.1 };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlcouch') : null;
@@ -199,6 +207,13 @@ const I_COUCH = (() => {
  * with no cause in the picture). The macro keeps the morning of its first frame ("But") to the cut; the final cuts in
  * with the risen light. `hold: false` (or `--q "&wlmacrolight=0"`) = the live dawn.
  */
+/**
+ * The read-along tape in 16:9's P1 (sweep 10 round 10; critic 10 W2: from across the hall the tape sat on the sampler
+ * frame's lower moulding, about 218.1-221.3). `place` (0..1 of the frame's height; the kit's 'low' is 0.86) sets it a
+ * few percent lower, on the wall under the frame, until the push carries the moulding down through it (about 221.3-222)
+ * and off the frame. 9:16 and the other shots keep 'low'. `&wltape=0` = before.
+ */
+const TAPE16_P1 = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wltape') !== '0', place: 0.89 };
 const MACRO_LIGHT = { hold: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlmacrolight') !== '0' };
 
 // ---------------------------------------------------------------- state
@@ -487,7 +502,8 @@ const section: CinemaSection = {
     if (shot === 'P5') return { ...LIFE, place: 'low' };
     // the choir's prayer as cross stitch on tape; quiet while the sampler shows the same words
     const quiet = shot === 'P1' || shot === 'P2' || shot === 'P3';
-    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'woolUp', theme: 'sampler' } }, place: 'low', mode: quiet ? 'quiet' : undefined };
+    const place = shot === 'P1' && !ctx.cin.portrait && TAPE16_P1.on ? TAPE16_P1.place : 'low';
+    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'woolUp', theme: 'sampler' } }, place, mode: quiet ? 'quiet' : undefined };
   },
 };
 export default section;

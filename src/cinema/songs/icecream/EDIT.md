@@ -727,3 +727,6 @@ On-screen words use curly apostrophes and quotes (’ “ ”) throughout, and T
 
 ## The cut into the showroom's shot I, 9:16 (69.30; sweep 10 round 9)
 9:16's shot I opens further up its rise than 16:9 (`I_STEP.floorP` 0.85 against `floor` 0.55, in `sections/v2.ts`): the glow's light and colour and the exposure start nearer where they end, so the cut in from the bright stork door drops the frame by 85 of 255, not 92; the pool's size still grows from small (a big pool shows its round edge in the tall frame), and the cut out at 70.37 is unchanged. `&istepp=0` shows the before; look-dev `&istepp=0.8`.
+
+## The packet's word in Japanese and Chinese (sweep 10 round 10, face-fix)
+The sweetener packet's hero word (甘い / 甜, `heroes/ic-props.ts`) is Noto Serif at 700 in ja and zh-Hans (the `CF.serifBold` alias now maps to the language's serif, kit `mapFont`, `?serifmap=0` = before; the 700 is `PACKET_WORD_BOLD`, `?packetbold=0` = before, 400). The stork door's sub line takes the serif too. English unchanged. Record: `docs/progress/mv/sweep10/face-fix.md`.
