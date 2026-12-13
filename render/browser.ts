@@ -62,12 +62,18 @@ export async function launch(): Promise<Browser> {
     if (done.has(page)) return page;
     done.add(page);
     const evaluate = page.evaluate.bind(page) as (...a: unknown[]) => Promise<unknown>;
+    // how long this page's last answers took: once it has a rhythm, a frame far outside it is a lost one
+    const took: number[] = [];
     (page as unknown as { evaluate: (...a: unknown[]) => Promise<unknown> }).evaluate = async (...a) => {
       if (pacesItself()) await pace(slot);
       // a frame the GPU dropped (another app held it too long) blocks its page for good: never wait on it for ever.
       // The browser goes with it (its GPU process is the one that is stuck), so the caller retries on a fresh launch().
-      const ms = evalTimeoutMs();
-      if (!ms) return evaluate(...a);
+      // The limit is evalTimeoutS for a page's first answers (a load, a first frame's shaders), then 15 times its
+      // slowest recent answer, at least a minute: a page drawing a frame a second is given up on in one minute, not four.
+      const cap = evalTimeoutMs();
+      if (!cap) return evaluate(...a);
+      const ms = process.env.LOAD_EVAL_TIMEOUT_S || took.length < 6 ? cap : Math.min(cap, Math.max(60_000, 15 * Math.max(...took)));
+      const t0 = Date.now();
       let timer: NodeJS.Timeout | undefined;
       const late = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
@@ -76,7 +82,12 @@ export async function launch(): Promise<Browser> {
           reject(new Error(`the page did not answer in ${ms / 1000} s; its browser was closed (LOAD_EVAL_TIMEOUT_S to change the limit)`));
         }, ms);
       });
-      return Promise.race([evaluate(...a), late]).finally(() => clearTimeout(timer));
+      const answer = evaluate(...a).then((v) => {
+        took.push(Date.now() - t0);
+        if (took.length > 12) took.shift();
+        return v;
+      });
+      return Promise.race([answer, late]).finally(() => clearTimeout(timer));
     };
     return page;
   };
