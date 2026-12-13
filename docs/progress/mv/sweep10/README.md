@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main.** The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for wave 7). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -257,8 +257,8 @@ Queue:
 | 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-91.60, 93.70-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00 |
 | 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-60.00, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-170.50 |
 | 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
-| 07 | 26.50-31.45, 66.50-94.40, 111.16-117.90, 134.21-139.49, 146.40-150.80 | 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 110.45-115.87, 119.70-139.49, 146.40-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
-| 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.00, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 132.44-136.00, 143.50-150.00, 175.00-187.20, 203.71-242.50 |
+| 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 109.00-116.90, 119.70-139.49, 146.40-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
+| 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 132.44-136.60, 143.50-150.00, 175.00-187.20, 203.71-242.50 |
 | 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-122.20, 133.10-136.20, 137.03-144.80, 153.13-177.50, 178.50-184.70 |
 | 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-138.50, 138.70-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60 | 11.50-53.50, 61.30-75.40, 81.20-87.50, 99.50-104.50, 123.35-124.55, 135.50-138.50, 138.70-142.95, 148.80-155.00, 158.20-164.50, 167.50-179.50, 201.20-207.50, 210.00-212.40, 218.50-225.50, 228.50-233.60 |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-14.70, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-162.20, 164.80-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
@@ -284,6 +284,30 @@ Queue:
 - 10 `r-chips`, `r-hours`, `r-tunnel`, `r-sable`'s 9:16 tail, and `b-spiral` (English). The reviewer's single frames equal main; take them from the new render.
 - 12 `b-probes`: ja/zh-Hans only; the English trailer is untouched.
 - Round 8's list, in that lander's entry below, still applies.
+
+**Wave 7 landed (round 10: timing side effects; 2026-12-13, `r9-lander`).** Five small fixes. Each restores a picture event that round 9's word-timing corrections had moved, and keeps the corrected word times. Tickets: `out/review/mv10/critic10/NN-review.md`, all with `NN-check.md` all land.
+
+| Film | Branch at | Merge on main | changed (both aspects, en + ja + zh-Hans) |
+|---|---|---|---|
+| 02 | `mv9-02` `4f9a705c1` | `91321b34b` | 173.85-176.2 |
+| 07 | `mv9-07` `cf2630b80` | `6bbfc5331` | 109.5-116.4, 128.3-138.45 |
+| 08 | `mv9-08` `7b532bcf9` (`sky` and `stump` off by default) | `56d183178` | 134.8-136.1 |
+| 09 | `mv9-09` `1465d4d10` | `568945719` | 118.28-121.61, 166.03-172.96 |
+| 15 | `mv9-15` `fb059f7a2` | `6af9ece69` | 223.9-227.6 |
+
+- **Cause:** cuts, holds and props keyed to a word's END moved when `mv10-sync` corrected the ends. The audit is `critic10/sync-audit.md` and the picture check `critic10/sync-pix.md`. Nos. 03, 04, 05, 12, 14 and 18 are clean.
+- **Rule from now on:** a timing correction is a picture change wherever a cut or prop reads a word's end. Before landing one, diff the film against its release round at every moved time.
+- **Gates on main:** tsc clean on each merge; `check-timing` 19/19; anchor-ends within 1 ms for all 19; `check.ts ja zh-Hans` 1200/1200. No timing, score or string changed, so there is no rescan and no overlay change.
+- **Trailer and homepage shots inside these ranges:**
+  - trailer `c-globe` (No. 07 at 129.0)
+  - the homepage hero's `king` (No. 08 at 133.85)
+  - No. 07's programme tile (129.0-133.4)
+  - Nothing else: No. 02 `c-fire` 116.7, No. 08 `v-shore`/`v-ship`, No. 09 `c-yes` 11.5 and hero `marquee` 160.35, No. 15's tile 211.0 all lie outside.
+- **Queue:**
+  - English lines are at `6af9ece69`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - These ranges were added with half a second of margin (No. 15 capped at the film's end 227.61) to each film's pending English and ja/zh-Hans files.
+  - 38 pending lines. Full renders (no ranges file at their sha): No. 13 in every language, No. 01 ja/zh-Hans.
+  - The closing table above is updated.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
