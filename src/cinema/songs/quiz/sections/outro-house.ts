@@ -38,15 +38,16 @@ export const HOUSE_BACK = {
 };
 
 /**
- * Sweep 10 r11 (critic10 row 4; `&qzaud=0` = without, in outro.ts): the house above the booth, which 9:16's E1 sees
- * (its top third was black). `wash`: the house lights left at a glow along the top of the wall, warm scallops fanning
- * down the cloth from `top` (one every `pitch` m, `spread` the fan's width per metre below, `reach` how far down it
- * fades, gone by `floor`, above the top of 16:9's frame; `level` its emissive strength). `pipe`: the rear lighting pipe hung in front of the wall at `y`, `z`, its
- * lanterns (`xs`) aimed at the stage, their lenses a dim warm `lens` glow. 16:9's E1 frames under both.
+ * Sweep 10 r11 (critic10 row 4; 9:16 only, `&qzaud=0` = without, in outro.ts): the house above the audience, which
+ * 9:16's E1 sees (its top third was black). `wash`: the house lights left at a glow along the top of the back wall,
+ * warm scallops (one every `pitch` m from `top`, fanning `spread` m per metre below) that fade over `reach` m down the
+ * cloth into the audience light's pool behind the heads, so the wall is one continuous dim warmth; `level` its strength
+ * (emissive, scaled with the audience light). `pipe`: the rear lighting pipe in front of the wall at `y`, `z`, its
+ * lanterns (`xs`) aimed at the stage and unlit (house lights down; `level` is the lenses' faint glint).
  */
 export const HOUSE_RIG = {
-  wash: { top: 10.9, floor: 7.6, pitch: 3.0, spread: 0.75, reach: 2.4, color: '#FFB878', level: 0.1 },
-  pipe: { y: 7.15, z: 15.6, halfW: 9.0, xs: [-7.0, -4.2, -1.4, 1.4, 4.2, 7.0], drop: 0.38, lens: '#FFC48A', level: 0.12 },
+  wash: { top: 10.9, pitch: 3.0, spread: 0.75, reach: 4.0, color: '#FFC890', level: 0.035 },
+  pipe: { y: 7.15, z: 15.6, halfW: 9.0, xs: [-7.0, -4.2, -1.4, 1.4, 4.2, 7.0], drop: 0.38, lens: '#FFC48A', level: 0.03 },
 };
 
 /** the house lights' glow on the wall (HOUSE_RIG.wash) as an emissive map over the whole wall: u across its width,
@@ -74,8 +75,7 @@ function washTexture(): THREE.CanvasTexture {
       let k = 0;
       if (below > 0) {
         const w = 0.12 + R.spread * below;
-        const f0 = Math.min(1, Math.max(0, (y - R.floor) / 1.2));
-        const fall = Math.exp(-below / R.reach) * Math.min(1, below / 0.35) * f0 * f0 * (3 - 2 * f0);
+        const fall = Math.exp(-below / R.reach) * Math.min(1, below / 0.35);
         for (const f of fx) k += Math.exp(-(((x - f) / w) ** 2)) * fall;
       }
       // the seams between the panels (as panelTexture draws them) stay dark
@@ -183,6 +183,12 @@ export class HouseBack {
   readonly group = new THREE.Group();
   private constructor() {}
 
+  private wallM?: THREE.MeshStandardMaterial;
+  /** HOUSE_RIG shown (`on`) or not, its wash at `k` (0..1) of its level (E1 follows the audience light) */
+  hall(on: boolean, k: number) {
+    if (this.wallM && this.wallM.emissiveMap) this.wallM.emissiveIntensity = on ? HOUSE_RIG.wash.level * k : 0;
+    this.pipe.visible = on;
+  }
   /** HOUSE_RIG's rear lighting pipe and its lanterns (shown with `rig`) */
   readonly pipe = new THREE.Group();
 
@@ -203,6 +209,7 @@ export class HouseBack {
       wallM.emissive = lin(HOUSE_RIG.wash.color);
       wallM.emissiveIntensity = HOUSE_RIG.wash.level;
       wallM.emissiveMap = washTexture();
+      H.wallM = wallM;
     }
     // the wall's outline with the booth's window cut out (turned to face the stage, so its x runs mirrored)
     const bo = B.booth;

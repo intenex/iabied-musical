@@ -164,12 +164,13 @@ const Q3_ON = typeof location === 'undefined' || new URLSearchParams(location.se
  * shot's cut, never moving mid-shot.
  * `A`: "Question three!" (A, 86.1-87.0) sat at the very foot of the frame, small, under the lectern, where a phone's
  * controls cover it: it is inked on the lectern's yellow front above the emblem, as B1's line that follows it is
- * (B1_LYRIC_P's ink, pad and size). `ooh`: v3's last line, "Ooooh!", is still sung when the bonus cuts in (the
+ * (B1_LYRIC_P's ink, a touch smaller), with no pad (`scrim` 0: the yellow carries dark ink by itself; at 0.5 the pale pad
+ * spread past both sides of the lectern onto the dark set). `ooh`: v3's last line, "Ooooh!", is still sung when the bonus cuts in (the
  * cut: the bonus's first line - `PULL_LEAD`, video.ts sectionAt's pull-in), and kept F2's place over the cut, printed
  * on the hostess's beehive (106.2-106.6): from the cut it sits on the dark right of her raised arm, under the board.
  */
 const LINE9_P = {
-  A: { place: 0.712, x: 0.57, scale: 0.86, scrim: 0.5 },
+  A: { place: 0.712, x: 0.57, scale: 0.86, scrim: 0 },
   ooh: { place: 0.71, x: 0.8 },
   on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzline9') !== '0',
 };

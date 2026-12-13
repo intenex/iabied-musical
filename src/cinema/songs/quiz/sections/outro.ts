@@ -131,20 +131,14 @@ const E1_LEN = 2.0;
  */
 const E1_CROWD = { look: new THREE.Vector3(3.0, 1.5, 0.6), clapLag: 0.04 };
 /**
- * E1, the audience (sweep 10 r11, critic10 row 4; both aspects): the rows sat evenly lit under the contestant's
- * light, and in 9:16 the top third was black. Now the warm light comes off the stage behind the lens as real spill
- * does, falling off with distance (`spill`: a spot with the inverse-square fall-off, stage-local, `power` in candela,
- * `angle` its cone, `penumbra`), so the front rows glow and the back ones fall away; the contestant's light stays as a
- * low `fill` (a share of AUDIENCE_SPOT) so no row goes black. `lens`: focus nearer and a smaller aperture, so the TV
- * camera in the foreground is sharp as well as the house. The house above the booth (9:16's top third): HOUSE_RIG in
- * outro-house.ts. `&qzaud=0` on the studio URL shows the old light, lens and wall.
+ * E1, the audience in 9:16 (sweep 10 r11, critic10 row 4): the frame's top third was black above the lit rows. The house
+ * above them is drawn there now (HOUSE_RIG in outro-house.ts: the house lights' glow running down the back wall into
+ * the audience light's pool, the rear lighting pipe, unlit), so the hall is one room. 16:9 is as it was: a stage-side
+ * spill that lit the front rows above the back ones also lit the TV camera that stands between them and the stage
+ * hotter than before, and dimmer front rows read flatter (round 11 second run, dropped). `&qzaud=0` on the studio URL
+ * shows the old black top.
  */
-const E1_HOUSE = {
-  spill: { pos: new THREE.Vector3(0.8, 2.0, 2.8), target: new THREE.Vector3(0.4, -0.4, 8.8), color: '#FFD3A0', power: 125, angle: 1.0, penumbra: 0.6 },
-  fill: 0.25,
-  lens: { aperture: 0.008, focus: 8.6 },
-  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaud') !== '0',
-};
+const E1_HOUSE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzaud') !== '0' };
 /**
  * the dark studio's placement: the house floor off stage right and upstage, past the stage's edge (x 8.2), beyond
  * the end of A's house wall (x 11.5 from z −2 forward) and clear of the set's back wall (x < 10.5 at z −6.65)
@@ -199,8 +193,6 @@ let houseBack: HouseBack;
 let booth: Booth;
 /** E1: the house face on (heroes/qz-crowd.ts) */
 let crowd: Crowd;
-/** E1: the stage's warm spill on the house (E1_HOUSE.spill; only E1 shows it, so no other shot's lights change) */
-let e1Spill: THREE.SpotLight;
 
 /** frame time t is inside outro C's whip-pan */
 function inWhip(t: number) {
@@ -299,10 +291,7 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
     tgt = c.t0.clone();
     fov = c.fov;
     aperture = 0.015;
-    if (E1_HOUSE.on) {
-      aperture = E1_HOUSE.lens.aperture;
-      focus = E1_HOUSE.lens.focus;
-    }
+
   } else {
     const c = P ? CAM.eP : CAM.e;
     const ue = seg(t, T.buzzer + E1_LEN, T.end);
@@ -334,12 +323,6 @@ const section: CinemaSection = {
     const A = STUDIO.slots.audience;
     crowd = await Crowd.create({ rows: A.rows, xs: A.xs, env: S.studio.env });
     S.studio.house.add(crowd.group);
-    const sp = E1_HOUSE.spill;
-    e1Spill = new THREE.SpotLight(sp.color, 0, 0, sp.angle, sp.penumbra, 2);
-    e1Spill.position.copy(sp.pos);
-    e1Spill.target.position.copy(sp.target);
-    e1Spill.visible = false;
-    S.studio.stage.add(e1Spill, e1Spill.target);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
@@ -406,7 +389,7 @@ const section: CinemaSection = {
           ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl * (SECRET.on ? SECRET.spill : 1), angle: WORK_LIGHT.angle }
           : t < T.all
             ? { pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: PODIUM_SPOT.color, power: PODIUM_SPOT.power * smooth(seg(t, T.next + 0.3, T.next + 0.6)), angle: PODIUM_SPOT.angle }
-            : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience * (shot === 'e1' && E1_HOUSE.on ? E1_HOUSE.fill : 1), angle: AUDIENCE_SPOT.angle },
+            : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
       singers: { lit: 0.08 * drop, punch: 0, sway: 0.3 },
       bulbs: 0.25 + 0.5 * audience + keep('bulbs'),
       chase: 0.2,
@@ -422,9 +405,8 @@ const section: CinemaSection = {
     houseBack.group.visible = shot === 'e1';
     // E1 turns round onto the house: the carved crowd in the seats, the silhouette people hidden
     crowd.group.visible = shot === 'e1';
-    // (E1_HOUSE: the stage's spill on the house, E1 only)
-    e1Spill.visible = shot === 'e1' && E1_HOUSE.on;
-    e1Spill.intensity = E1_HOUSE.spill.power * audience;
+    // (E1_HOUSE: the house above the audience, 9:16 only)
+    houseBack.hall(cin.portrait && E1_HOUSE.on, audience);
     S.studio.audiencePeople(shot !== 'e1');
     if (shot === 'e1') crowd.update(t, { clapFrom: T.buzzer + E1_CROWD.clapLag, look: E1_CROWD.look });
     booth.group.visible = shot === 'a';
