@@ -8,7 +8,7 @@ import { CityConstellation, MindPattern } from './bridge-city.ts';
 import { Flight } from './bridge-flight.ts';
 import { Hill, HILL, SKY, NIGHT_GRADE } from './bridge-hill.ts';
 import { groundY } from '../../../heroes/cn-world.ts';
-import { Datacenter } from './bridge-dc.ts';
+import { Datacenter, DC_LEDS } from './bridge-dc.ts';
 import { Lattice } from './bridge-lattice.ts';
 import { Town, TOWN, TOWN_KEY } from './bridge-town.ts';
 import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
@@ -165,6 +165,16 @@ const C_ROOM: Record<string, number> = { room: 0.3, lights: 0.4 };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnaisle') : null;
   if (q) for (const kv of q.split(';')) { const [kk, vv] = kv.split('='); if (kk in C_ROOM) C_ROOM[kk] = Number(vv); }
 }
+/**
+ * C2 IS THE AISLE (sweep 10 round 9, critic 3: the cut at 175.43 went from a black aisle with green status lights to a
+ * hazy blue room, one room in two lights). In C2 (the cells, a metre from the rack wall) the wall keeps the aisle's
+ * dark and its green: the racks take `room` of the mind's diffuse light (C_ROOM.room in C1 and C3); the mind's broad
+ * glint on the rack doors, the milky blue patch behind the cells, goes down to `sheen`; and the status lights are drawn
+ * `ledR` m wide at `leds` x their strength (close up they were dots under a millimetre that the lens blurred away), so
+ * they stand behind the cells as soft green discs. C1 and C3 are untouched. `?cnc2room=0` = before (the rack shader
+ * without these lines: bridge-dc.ts DC_LEDS).
+ */
+const C2_ROOM = { room: 0.1, sheen: 0.15, leds: 3, ledR: 0.004 };
 /** C2 / C3: the foot of the frame burned down under the read-along (C_ROWS.foot) */
 function cFoot(c: CanvasRenderingContext2D, w: number, h: number, P: boolean) {
   if (C_ROWS.foot <= 0) return;
@@ -402,7 +412,9 @@ function shotC(ctx: SectionCtx, t: number) {
   // face the camera: the dial's front toward it, the SMART throttle on its right
   inst.group.rotation.y = Math.atan2(pos.x - DC_HEART.x, pos.z - DC_HEART.z) - 0.35;
   inst.update(t, { smart: smooth(seg(t, T.smart, T.be + 0.1)), wants: 0.4, glow: instOn, sway: 0.2, kick: t > T.be ? Math.exp(-(t - T.be) / 0.15) : 0 });
-  dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2), room: C_ROOM.room, lights: lerp(1, C_ROOM.lights, smooth(seg(t, T.growing + 0.15, T.numbers - C_NUM_LEAD))) });
+  // C2: the wall behind the cells stays the aisle (C2_ROOM)
+  const c2 = cs === 2 && DC_LEDS;
+  dc.update({ t, glow: lattice.heart, glowI: 0.15 + 2.6 * clamp01(front * 1.2), room: c2 ? C2_ROOM.room : C_ROOM.room, lights: lerp(1, C_ROOM.lights, smooth(seg(t, T.growing + 0.15, T.numbers - C_NUM_LEAD))), ...(c2 ? { leds: C2_ROOM.leds, ledR: C2_ROOM.ledR, sheen: C2_ROOM.sheen } : {}) });
   Object.assign(cin.grade, DC_GRADE);
   // C2: the far cells' blur as one soft disc, not a stack of squares (C_NUM_FILL)
   if (cs === 2 && C_NUM_FILL > 0) cin.grade.dofFill = C_NUM_FILL;

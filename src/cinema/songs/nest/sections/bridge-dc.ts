@@ -40,8 +40,15 @@ export const AISLE = {
 };
 export const AISLE_LEN = AISLE.n * AISLE.rw;
 
+/**
+ * C2's room (sweep 10 round 9, bridge.ts C2_ROOM): the section can set the status lights' strength and least width and
+ * the mind's glint on the rack doors (DcParams `leds`, `ledR`, `sheen`). Their lines are in the rack shader only with
+ * the flag on: `?cnc2room=0` compiles the shader as it was.
+ */
+export const DC_LEDS = typeof location === 'undefined' || new URLSearchParams(location.search).get('cnc2room') !== '0';
+
 const COMMON = /* glsl */ `
-  uniform float uTime, uGlowI, uLights, uHaze, uRoom;
+  uniform float uTime, uGlowI, uLights, uHaze, uRoom;${DC_LEDS ? ' uniform float uLed, uLedR2, uSheen;' : ''}
   uniform vec3 uGlow, uGlowCol;
   vec3 stripLight(vec3 p, vec3 n){
     // the LED strip runs along the aisle's centre line at the ceiling: nearest point on it
@@ -124,7 +131,7 @@ const RACK_FRAG = /* glsl */ `
           if(k == 0) on = 1.0;
           vec3 c = (k == 0) ? vec3(0.2, 1.0, 0.35) : (h > 0.6 ? vec3(0.9, 0.95, 1.0) : vec3(0.25, 1.0, 0.4));
           float px = fwidth(p.x) * 1.5;
-          float dot = exp(-d * d / max(2.2e-6, px * px));
+          float dot = exp(-d * d / ${DC_LEDS ? 'max(max(2.2e-6, px * px), uLedR2)' : 'max(2.2e-6, px * px)'});
           led += dot * on; ledCol += c * dot * on;
         }
         // drive pips: a row of tiny lights flickering fast
@@ -149,7 +156,7 @@ const RACK_FRAG = /* glsl */ `
       float handle = aaStep(box(p, vec2(0.235, 1.15), vec2(0.008, 0.11)));
       door = mix(door, vec3(0.16, 0.165, 0.17), handle);
       col = mix(frame, door, inDoor);
-      emit = ledCol * inDoor * mix(0.35, 1.0, hole) * 1.6;
+      emit = ledCol * inDoor * mix(0.35, 1.0, hole) * 1.6${DC_LEDS ? ' * uLed' : ''};
       // the face is mostly dark; it takes the light as a satin surface
       vec3 lit = stripLight(vW, n) + glowLight(vW, n);
       col = col * lit * 1.6 + emit;
@@ -157,7 +164,7 @@ const RACK_FRAG = /* glsl */ `
       vec3 v = normalize(cameraPosition - vW);
       vec3 h = normalize(normalize(vec3(0.0, ${(AISLE.ceil - 0.08).toFixed(2)}, vW.z) - vW) + v);
       col += vec3(0.8, 0.88, 1.0) * pow(max(dot(n, h), 0.0), 40.0) * 0.06 * uLights * (1.0 - hole * 0.5);
-      col += uGlowCol * pow(max(dot(n, normalize(normalize(uGlow - vW) + v)), 0.0), 24.0) * 0.25 * uGlowI / (0.5 + dot(uGlow - vW, uGlow - vW) * 0.15);
+      col += uGlowCol * pow(max(dot(n, normalize(normalize(uGlow - vW) + v)), 0.0), 24.0) * 0.25 * uGlowI / (0.5 + dot(uGlow - vW, uGlow - vW) * 0.15)${DC_LEDS ? ' * uSheen' : ''};
       col += srv * glowLight(vW, n) * hole * 2.0;
     } else {
       // sides and top: black powder-coat
@@ -249,6 +256,11 @@ export interface DcParams {
   /** how much of the mind's light the racks, walls and floor take as diffuse light (1); its glints and its
    *  reflection in the floor are untouched */
   room?: number;
+  /** the racks' status lights: strength (1) and least radius in metres (0 = as drawn: under a millimetre close up) */
+  leds?: number;
+  ledR?: number;
+  /** the mind's broad glint on the rack doors (1) */
+  sheen?: number;
 }
 
 export class Datacenter {
@@ -259,6 +271,9 @@ export class Datacenter {
     uLights: { value: 1 },
     uHaze: { value: 1 },
     uRoom: { value: 1 },
+    uLed: { value: 1 },
+    uLedR2: { value: 0 },
+    uSheen: { value: 1 },
     uGlow: { value: new THREE.Vector3(0, 1.2, -6) },
     uGlowCol: { value: new THREE.Color(0.24, 0.48, 1.0) },
   };
@@ -332,5 +347,8 @@ export class Datacenter {
     U.uLights.value = P.lights ?? 1;
     U.uHaze.value = P.haze ?? 1;
     U.uRoom.value = P.room ?? 1;
+    U.uLed.value = P.leds ?? 1;
+    U.uLedR2.value = (P.ledR ?? 0) * (P.ledR ?? 0);
+    U.uSheen.value = P.sheen ?? 1;
   }
 }
