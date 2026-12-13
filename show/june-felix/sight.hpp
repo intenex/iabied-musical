@@ -57,6 +57,7 @@ inline void sight(Take& take,Role who){
         iris.push_back(want);
     }
     int n=int(iris.size());
+    float aperture=-1,film=0;
     for(int i=0;i<n;i++){
         auto& p=take.frames[i].actor[who];
         if(!p.visible)continue;
@@ -70,6 +71,34 @@ inline void sight(Take& take,Role who){
         }
         value/=sum;
         p.e.gazeX=value.x;p.e.gazeY=value.y;p.convergence=value.z;
+        // Iris adaptation carries across cuts. A near screen, a change in
+        // focus and the arrival of daylight all work on different clocks.
+        auto& a=take.frames[i];
+        float t=a.time,dawn=ss(4.86f,6.64f,a.clock);
+        float room=a.lamp*(1-a.blackout);
+        float display=0;
+        for(int item:{PHONE,LAPTOP}){
+            auto& prop=a.prop[item];if(!prop.visible)continue;
+            V light=prop.model.o-a.eyes(who);
+            float amount=(item==PHONE?a.phone:a.screen)*ss(1624,318,len(light));
+            display+=amount*ss(.28f,.91f,dot(unit(light),p.bone[HEAD].z));
+        }
+        float target=.657f-.097f*room-.044f*dawn-.061f*display-.032f*ss(.74f,1.27f,value.z);
+        float response=target>aperture?.71f:.268f;
+        if(aperture<0)aperture=target;
+        aperture=mix(target,aperture,expf(-1/(response*take.fps)));
+        float phase=t+2.17f*who;
+        p.pupil=aperture+.009f*sinf(1.976f*phase)+.0043f*sinf(4.927f*phase);
+        // Let a pool form at the lower lid on a caught breath. The lid
+        // clears a little of it with each blink. Nothing runs down the face.
+        float well=0;
+        if(take.id=="01"&&who==JUNE)
+            well=.97f*bump(13.42f,22.76f,29.31f,40.23f,t)+.49f*bump(68.8f,75.54f,76.97f,81.11f,t);
+        if(take.id=="12"&&who==JUNE)well=.61f*bump(.4f,6.68f,9.6f,14.33f,t);
+        if(take.id=="12"&&who==FELIX)well=.69f*bump(43.6f,47.41f,49.74f,55.01f,t);
+        if(take.id=="16"&&who==JUNE)well=bump(22.39f,32.3f,37.43f,45.19f,t);
+        film=mix(well,film,expf(-1/(.83f*take.fps)))*expf(-2.4f*p.e.blink/take.fps);
+        p.moisture=film;
     }
 }
 } // namespace jf

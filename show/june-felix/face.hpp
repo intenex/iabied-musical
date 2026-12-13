@@ -15,6 +15,7 @@ struct Head {
     Expression e;
     bool man,elder,kid;
     float convergence,eyeX,eyeR,mouthY;
+    float pupil=.558f,moisture=0;
     V complexion,vermilion,brow;
     Head(Role id,Expression expr={},float vergence=.7f):who(id),e(expr),man(id==FELIX||id==OKAFOR),elder(id==OKAFOR),kid(id==ADA),convergence(vergence){
         eyeX=elder?33.9f:man?30.46f:kid?33.5f:31.61f;
@@ -437,8 +438,10 @@ struct Head {
                     float iy=dy-(man?24.7f:22.64f)*e.gazeY-(man?.614f:.974f);
                     V n=unit(V{dx/28+s*.21f,dy/28,1});
                     float shade=(.096f+.904f*ss(o.upper+.62f,o.upper-9.58f,y))*(.46f+.54f*ss(o.lower-.57f,o.lower+2.64f,y));
-                    return Vertex(V{x,y,z},Paint(0xfcece0,EYE,.24f),
+                    Vertex surface(V{x,y,z},Paint(0xfcece0,EYE,.24f),
                         Q{ix/(kid?10.64f:man?8.818f:9.72f),iy/(kid?10.42f:man?9.162f:10.02f),shade,q},n);
+                    surface.c.w=pupil;
+                    return surface;
                 },false,s);
             }
             for(bool top:{false,true}){
@@ -453,11 +456,20 @@ struct Head {
             // Water line, small caruncle and the outward sweep of the
             // upper lash line. Keep their ends anchored to the canthi.
             {
-                g.tube(49,7,[&](float t){
-                    float q=t*1.84f-.938f;
-                    V p=point(q,false)+V{0,.27f,.13f};
-                    return four(p,(.067f+.094f*sinf(pi*t))*(1-e.blink));
-                },Paint(0xe7b39a,LIP,.212f),Z,.71f);
+                // A concave strip from the lid margin back to the eye.
+                // Preserve the inner canthus and follow the actual blink.
+                g.patch(71,8,[&](float u,float t){
+                    float q=1.89f*u-.959f;
+                    float x=s*(eyeX+eyeR*q);
+                    Eye o=orbit(x);
+                    float pool=.63f+.48f*bell((q+.31f*s)/.5f);
+                    float load=moisture*pool;
+                    float h=(.464f+1.15f*load)*ss(.99f,.67f,fabsf(q))*(1-e.blink);
+                    float y=mix(o.lower+.044f,o.lower+h,t);
+                    float roll=1.62f-1.37f*sqrtf(t);
+                    float z=cornea(x,y)+roll+.21f*load-2.1f*ss(.872f,.998f,e.blink);
+                    return Vertex(V{x,y,z},Paint(0xb67b69,MENISCUS,.17f),Q{q,t,load,s});
+                },false,s);
                 auto p=point(-.981f,false);
                 g.oval(p+V{s*.39f,.239f,-.089f},{1.28f,.88f*std::max(.015f,1-e.blink),.67f},Paint(0xa25752,LIP,.36f),14,9);
             }

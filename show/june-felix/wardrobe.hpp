@@ -21,6 +21,7 @@ struct Costume {
         outer(elder?0x742d39:man?0x506983:kid?0xd29334:0xbfae98,elder?VELVET:man?DENIM:KNIT,.78f),
         tee(elder?0x91887e:man?0xc28841:kid?0xacc4ba:0x403735,JERSEY,.78f),
         trousers(elder?0x6c6971:man?0x2c2b34:kid?0x283353:0x2a2a35,elder?JERSEY:DENIM,.76f) {
+        face.pupil=p.pupil;face.moisture=p.moisture;
         k=len(b[NECK].o-chest.o)/156.2f;
         w=len(b[UPPER_L].o-b[UPPER_R].o)/334.f;
         V knee=unit(b[KNEE_L].o+b[KNEE_R].o-b[THIGH_L].o-b[THIGH_R].o);

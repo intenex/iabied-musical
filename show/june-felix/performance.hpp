@@ -17,7 +17,7 @@ struct Pose {
     float lagX=0,lagY=0;
     V fixation{};
     P dart{};
-    float convergence=.7f;
+    float convergence=.7f,pupil=.558f,moisture=0;
     V lookAt{};
     float deliberate=0;
     V fringe{},knot{};

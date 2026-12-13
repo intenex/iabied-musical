@@ -25,7 +25,7 @@ struct Transport {
             int x=a.nu,y=a.nv;
             if(mat==BEARD&&x<18)continue;
             if(mat==HAIR&&x<=6)continue;
-            if(mat==EYE||mat==ENAMEL||mat==LIP)continue;
+            if(mat==EYE||mat==ENAMEL||mat==LIP||mat==MENISCUS)continue;
             int k=mat==SKIN?3:mat==HAIR?4:2;
             if(mat==PRINT||mat==DISPLAY||mat==PAPER)k=2;
             int sx=x<=8?1:x>126?5:k,sy=y<7?1:k;

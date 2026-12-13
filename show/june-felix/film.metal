@@ -753,7 +753,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         iris*=.46+.87*saturate(-st.y+.19);
         iris*=1+.41*fall((d-.6)/.094);
         iris=mix(iris,float3(.022,.007,.004),ss(.77,1,d));
-        iris=mix(float3(.0019,.00091,.0019),iris,ss(.514+.086*moon,.558+.086*moon,d));
+        float pupil=clamp(f.tz,.422f,.724f);
+        iris=mix(float3(.0019,.00091,.0019),iris,ss(pupil-.022,pupil+.022,d));
         float canthus=ss(.63,1,abs(uv.w));
         float caustic=ss(.21,.83,abs(uv.w));
         float trailing=noise(float2(uv.w*13,st.y*7));
@@ -792,6 +793,18 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float water=ss(.941,.474,abs(uv.w))*ss(.14,-.451,st.y)*fall((uv.z-.548)/.063);
         c+=float3(.167,.17,.182)*light*water*(.41+.59*fall((uv.w-.24)/.37));
         c+=key*.091*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
+    }
+    if(m==30){
+        float q=uv.x,t=uv.y,amount=uv.z;
+        float band=fall((t-.38)/.196)*ss(.97,.68,abs(q));
+        float peak=fall((q+.29*uv.w-.34*dot(L,u.right.xyz))/.122);
+        float spill=fall((q-.48*uv.w)/.237);
+        float wind=ss(.172,.82,amount)*(.27+.73*fall((t-.42)/.317));
+        float3 environment=(.55+.45*vis)*key+.88*sky+.31*rim;
+        c=albedo*(sky+.37*key*shadow+.09*rim);
+        float broken=.62+.38*noise(float2(q*12,t*2.3));
+        c+=band*(.039+.104*wind+1.42*peak+.289*spill)*environment*broken;
+        c+=wind*(.38*min(spec,1.4f)+.109*sky+.067*fromScreen);
     }
     // Interior surfaces see the lips and tongue first. Attenuate the
     // broad rim light quickly behind the edge of the vermilion.
