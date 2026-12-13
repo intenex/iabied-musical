@@ -75,6 +75,47 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             if(w>hold[j]){pins[j]=mark;hold[j]=w;}
         }
     }
+    // The filmed walk sometimes has only four airborne samples between
+    // two contact frames. Blending a weighted pin into both ends would
+    // squeeze nearly the entire stride into one sample. Reconstruct an
+    // arc over the *whole* travel, with the same take-off and touchdown.
+    // Maintain the lateral clearance of the original path on corners.
+    vector<Frame> travel(n);
+    vector<float> amount(n);
+    for(int i=0;i<n;){
+        if(grounded(i)||!raw[i].actor[who].visible){++i;continue;}
+        int start=i-1;
+        while(i<n&&raw[i].actor[who].visible&&!grounded(i))++i;
+        if(start<0||i>=n||!grounded(start)||!grounded(i))continue;
+        const Frame& first=pins[start];const Frame& last=pins[i];
+        float yaw=atan2f(dot(cross(first.z,last.z),Y),dot(first.z,last.z));
+        float frames=i-start;
+        float speed=len(last.o-first.o)/frames;
+        float rotate=fabsf(yaw)/frames;
+        float weight=std::max(ss(24,62,speed),ss(.04f,.16f,rotate));
+        if(weight<=0)continue;
+        float ramp=mix(.352f,.162f,std::max(ss(52,133,speed),ss(.174f,.33f,rotate)));
+        auto pace=[&](float t){
+            if(t<ramp)return t*t/(2*ramp*(1-ramp));
+            if(t>1-ramp)return 1-sq(1-t)/(2*ramp*(1-ramp));
+            return (t-.5f*ramp)/(1-ramp);
+        };
+        V normal=unit(cross(Y,last.o-first.o),first.x);
+        float side=0,mass=0;
+        for(int j=start+1;j<i;j++){
+            float t=(j-start)/frames;
+            float w=sq(sinf(pi*t));
+            side+=w*dot(normal,raw[j].actor[who].bone[id].o-first.o);mass+=w;
+        }
+        float bow=mass>0?66*tanhf(1.38f*side/(mass*66)):0;
+        for(int j=start+1;j<i;j++){
+            float t=(j-start)/frames;
+            float u=pace(t);
+            travel[j]=first.turn(Y,yaw*u);
+            travel[j].o=mix(first.o,last.o,u)+normal*(bow*sq(sinf(pi*t)));
+            amount[j]=weight;
+        }
+    }
     for(int i=0;i<n;i++){
         const auto& src=raw[i].actor[who];
         if(!src.visible)continue;
@@ -92,6 +133,10 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
         float pitch=asinf(std::clamp(-z.y,-.38f,.38f));
         V center=mix(planned.o,foot.o,swing);
         center.xz=mix(V{center.x,0,center.z},pins[i].o,hold[i]).xz;
+        if(amount[i]>0){
+            center.xz=mix(center,travel[i].o,amount[i]).xz;
+            z=unit(mix(unit(z*V{1,0,1}),travel[i].z,amount[i]));
+        }
         float rise=fmaxf(0,center.y-h);
         float angle=.89f*pitch*ss(.12f,18.f,lift);
         foot=Frame::look(center,z*V{1,0,1}).turn(X,angle);
@@ -111,8 +156,26 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
         d=std::max(1.f,len(foot.o-hip));
         float along=(d*d+sq(upper)-sq(lower))/(2*d);
         V mid=hip+line*along;
-        V pole=knee-mid;
-        V out=unit(pole-line*dot(pole,line),p.bone[HIPS].z);
+        // Transport the bend direction from the performed leg, then
+        // solve its length on this arc. Using the old knee position as
+        // a pole makes a flexed knee snap ahead on a tight corner.
+        V pole{};
+        for(int dt=-5;dt<=5;dt++){
+            auto& ref=raw[std::clamp(i+dt,0,n-1)].actor[who];
+            if(!ref.visible)continue;
+            auto joint=ref.bone;
+            V aim=unit(joint[id].o-joint[id-2].o);
+            V upper=joint[id-1].o-joint[id-2].o;
+            V perp=upper-aim*dot(aim,upper);
+            V push=unit(perp+joint[HIPS].z*18.f);
+            pole+=push*bell(.361f*dt);
+        }
+        V body=p.bone[HIPS].z;
+        V base=unit(body-line*dot(body,line),foot.z);
+        V outside=side?-p.bone[HIPS].x:p.bone[HIPS].x;
+        float press=ss(436,643,hip.y);
+        pole=unit(pole,base)+press*(base*.44f+foot.z*.17f+outside*.068f);
+        V out=unit(pole-line*dot(pole,line),base);
         knee=mid+out*root(sq(upper)-sq(along));
     }
 }

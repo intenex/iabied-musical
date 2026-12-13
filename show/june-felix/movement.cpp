@@ -16,11 +16,15 @@ static void measure(const Take& take,int i,Role r,Lens lens){
     float d=len(a.eyes(r)-p.eyes(r));
     float speed=0,near=1e5,under=0,leg=0,slip=0,forearm[2],sole[2];
     float k=r==ADA?.68f:r==OKAFOR?1.02f:r==JUNE?1:1.06f;
+    float ankle=0,kneeSpeed=0,swivel=0;
     float extent=lens.width/len(lens.target-lens.eye);
     Frame cam=lens.frame();
     for(int side:{0,1}){
         int W=side?WRIST_R:WRIST_L,B=side?FOOT_R:FOOT_L;
         auto foot=b[B];auto knee=b[B-1];
+        ankle=std::max(ankle,len(foot.o-prev[B].o));
+        kneeSpeed=std::max(kneeSpeed,len(knee.o-prev[B-1].o));
+        swivel=std::max(swivel,angle(foot.z,prev[B].z));
         leg=std::max(leg,len(foot.o-knee.o)/k);
         auto fp=foot.at({0,-ankleHeight(r),34*k});
         sole[side]=-contactHeight(foot,r);
@@ -43,13 +47,13 @@ static void measure(const Take& take,int i,Role r,Lens lens){
             }
         }
     }
-    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
+    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
         take.id.c_str(),i,int(r),d,turn,rot,twist,speed,fabsf(h.e.jaw-o.e.jaw),
-        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip);
+        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip,ankle,kneeSpeed,swivel);
 }
 int main(int argc,char** argv){
     try{
-        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip\n");
+        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip,ankle,knee,swivel\n");
         for(int t=1;t<argc;t++){
             Take take(argv[t]);rehearse(take);
             Coverage cam(take,16.f/9);
