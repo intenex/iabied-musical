@@ -32,6 +32,17 @@ export interface Tiles {
 
 const TW = 0.44, TH = 0.055, TD = 0.31;
 
+/**
+ * The "?" backs' turn (sweep 10 round 10, critic9 defect 4; `?tipglint=0` shows the before). The tiles turn over fast on
+ * the rise (about 25 degrees a frame near its start), and their half-metal backs mirror the room: at one angle they caught
+ * a bright patch for one frame (16:9 100.567, mean luma 158 -> 166 -> 148), at the next a dark one (9:16 100.600, 178 ->
+ * 161 -> 166). While a tile turns, its back's metalness eases down by `metal` and its roughness up by `rough`, on a hump
+ * 4·lift·(1 - lift) (0 at rest, full halfway up the rise, 0 again from the hover on), so the backs read as lit paper and
+ * brass, not a mirror, only during the turn. The rest, the hover and the slam are untouched.
+ */
+const TIP_GLINT = { metal: 0.9, rough: 0.35 };
+const TIP_GLINT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('tipglint') !== '0';
+
 export function buildTiles(): Tiles {
   const root = new THREE.Group();
   root.name = 'v2-tiles';
@@ -52,14 +63,15 @@ export function buildTiles(): Tiles {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.024, TD - 0.024).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, emissive: new THREE.Color(0.45, 0.6, 1.0), emissiveIntensity: 0 }));
     face.position.y = TH / 2 + 0.0006;
     g.add(face);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.03, TD - 0.03).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.4, metalness: 0.5 }));
+    const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.4, metalness: 0.5 });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.03, TD - 0.03).rotateX(Math.PI / 2), backMat);
     back.position.y = -TH / 2 - 0.0006;
     g.add(back);
     // a brass band round the edge
     const band = new THREE.Mesh(new RoundedBoxGeometry(TW + 0.004, TH * 0.3, TD + 0.004, 3, 0.006), inlay);
     g.add(band);
     root.add(g);
-    return { g, face };
+    return { g, face, backMat };
   });
   // the printed header and the plus between the tiles
   const header = text3d(V2.tiles.header, { font: 'display', size: 0.11, color: 0x18140f, lit: true, letterSpacing: 0.04 });
@@ -119,6 +131,12 @@ export function buildTiles(): Tiles {
       const flip = Math.PI * (1 + s.lift * 0.85 + s.land * 0.15);
       T.g.rotation.set(flip, s.spin, 0.12 * air * Math.sin(p.t * 1.3 + i));
       T.face.material.emissiveIntensity = 0.5 * s.dust;
+      if (TIP_GLINT_ON) {
+        // the back is a mirror only at rest and in the hover; while it turns over on the rise it is matte (TIP_GLINT)
+        const turn = 4 * s.lift * (1 - s.lift);
+        T.backMat.metalness = 0.5 * (1 - TIP_GLINT.metal * turn);
+        T.backMat.roughness = 0.4 + TIP_GLINT.rough * turn;
+      }
       // dust ring
       const d = s.dust;
       const dm = dust[i];
