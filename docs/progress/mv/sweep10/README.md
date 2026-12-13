@@ -764,6 +764,26 @@ Queue:
   - No. 09 16:9: the audience's light is even. A front-to-back falloff could not be had without doubling the light on the foreground camera.
   - No. 09: a frame-order dependence in main's own code at the bonus opening (about 106). A frame drawn out of order differs from the same frame drawn in film order (see the ticket). Fix it in a purity pass.
 
+**Wave 23 landed (round 11: No. 19's first page; 2026-12-13, `r9-lander`).** One branch: `mv9-19` at `dab88b7ec`, merged as `d0d9b1e0f`, with no conflicts. Ticket `critic10/19cold-review.md`; record `coldpage.md`.
+- **What it gained:**
+  - The first page a browser draws and every later page now draw the same hall floor and linen. `heroes/wl-light.ts` `PAGE_KEY` puts a per-page comment at the head of the hall's shader text, so each page compiles its own programs (the file is No. 19's alone).
+  - A new QA tool, `tools/mvqa/coldpage.mts`, which compares pages of one browser. A sweep of the other 18 films found none over 1/255.
+- **When to run it:** run `tools/mvqa/coldpage.mts` on any new film, or after a change to a film's procedural shaders. Usage is in `docs/progress/mv/sweep10/coldpage.md`.
+- **changed:** none, because the fixed picture is the first-page look that releases already show.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles:** none, since nothing changes.
+- **Queue:**
+  - Every line moved to the new shas with its ranges unchanged: English at `d0d9b1e0f`, `ja zh-Hans` at the commit carrying this entry.
+  - 38 pending lines. The closing table is unchanged.
+- **Later, one line each:**
+  - No. 19's linen decal fragment shader (`wl-stitch.ts:1144`) does not include the keyed text itself. Its vertex shader does, so the program is still per page and the frames agree. Include it in the fragment shader too, next time that file is edited.
+  - At the 4K pass, replace the `fract(sin(x)*43758.5)` hashes in No. 19's hall with an integer hash. That changes the picture, so do it only with a full render.
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.
