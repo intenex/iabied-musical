@@ -17,6 +17,7 @@ import { v1Times, type V1Times } from './v1-time.ts';
 import { streams, railDashes, nerves, railPoints, railBezel, HERO_LED } from './v1-trails.ts';
 import { caption, tag, env } from './v1-hud.ts';
 import { gradND } from './v2-hud.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * VERSE 1 · 45.8–67.4 · "They left the lab lights on tonight" (builder B).
@@ -119,6 +120,41 @@ function logCutOn() {
     logcutQ = !(q && q.get('logcut10') === '0');
   }
   return LOG_CUT.on && logcutQ;
+}
+/**
+ * THE LOG CLOSE-UPS AS LIT PAPER IN A DARK ROOM (round 9; critic 9's defect 1). After LOG_CUT the paper's mean was
+ * still about 135 of 255 against the hall's 14 (16:9; 155 in 9:16): three tenfold flashes in eight seconds on a phone
+ * (67.4, 72.9, 74.8). `exposure` (a share per aspect, on top of LOG_CUT's) takes the paper to about 100, lit paper in a dark
+ * room; the words keep their contrast. `l` and `p` are per aspect (9:16's close-up is brighter). The two constants are kept equal in v1.ts (S6) and pre1.ts (P2b).
+ * `on: false`, or `&logdim10=0` on the studio URL, = round 8's LOG_CUT alone.
+ */
+const LOG_DIM = { on: true, exposure: { l: 0.4, p: 0.3 } };
+let logdimQ: boolean | undefined;
+function logDimOn() {
+  if (logdimQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    logdimQ = !(q && q.get('logdim10') === '0');
+  }
+  return LOG_DIM.on && logdimQ;
+}
+/**
+ * S6 IN 16:9: "FOURTEEN THOUSAND YEARS OF THINKING IN A NIGHT" GONE BEFORE THE PRINTED ROWS REACH IT (round 9 landing
+ * review; the director's note on the logdim pair). The line sits in the dark under the paper while it is sung; after its
+ * last word the sheet scrolls up and (AT LEAST) reaches the line's place at about 65.6, where the line used to lie
+ * half-faded across "(200 WORDS A MINUTE, 16 HOURS A DAY)" (66.0). It now fades from the end of "night" (`T.nightEnd`,
+ * keyed to the word) and has gone `after` s later (the kit's `goneBy`): at 65.5 it is faint, from 65.6 gone (it used to
+ * go at 66.05). 0.25 is the floor: the kit's hand-off to the next section's line (pre1) never lets a line go sooner than
+ * 0.25 s after its last word, so a smaller `after` draws the same frames (0.1 and 0.15 were tried: identical).
+ * 9:16 is not touched (the line sits in the dark there). `on: false`, or `&linegone10=0` on the studio URL, = as it was.
+ */
+const S6_LINE_GONE = { on: true, after: 0.25 };
+let linegoneQ: boolean | undefined;
+function lineGoneOn() {
+  if (linegoneQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    linegoneQ = !(q && q.get('linegone10') === '0');
+  }
+  return S6_LINE_GONE.on && linegoneQ;
 }
 const S2A_KEY = { on: true, power: 40, aim: new THREE.Vector3(0, 0.1, 0), angle: 0.5, penumbra: 0.9, fill: 0.1, env: 0.15, exposure: 0.8 };
 function s2aKeyOn() {
@@ -377,6 +413,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T, hall, log } = st;
     const cin = ctx.cin;
@@ -451,6 +488,7 @@ const section: CinemaSection = {
       if (s === 'S6' && logCutOn()) {
         cin.grade.exposure *= LOG_CUT.exposure;
         cin.grade.vignette = LOG_CUT.vignette;
+        if (logDimOn()) cin.grade.exposure *= cin.portrait ? LOG_DIM.exposure.p : LOG_DIM.exposure.l;
       }
     } else gradeExposure(cin);
 
@@ -534,9 +572,15 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return { ...VOICES };
     const { s } = shotAt(st.T, t);
-    if (s === 'S6') return { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 };
-    if (s === 'S2b') return { ...VOICES, place: ctx.cin.portrait || r6On('line10') ? 'low' : S2B_LYRIC_L };
-    return { ...VOICES, place: 'low' };
+    const look: LyricLook =
+      s === 'S6'
+        ? { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 }
+        : s === 'S2b'
+          ? { ...VOICES, place: ctx.cin.portrait || r6On('line10') ? 'low' : S2B_LYRIC_L }
+          : { ...VOICES, place: 'low' };
+    // 16:9: S6's line gone before the printed rows reach it (S6_LINE_GONE; the same value all section long)
+    if (!ctx.cin.portrait && lineGoneOn()) look.goneBy = st.T.nightEnd + S6_LINE_GONE.after;
+    return look;
   },
 };
 export default section;

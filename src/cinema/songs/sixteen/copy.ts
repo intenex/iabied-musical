@@ -118,7 +118,7 @@ export const INTRO = {
   /** I4 · caption under the building */
   galvanic: 'GALVANIC: AN AI COMPANY, MADE UP FOR THIS STORY',
   /** I5 · "New AI model, Sable.": printed after the spoken line (src: book, ~4 trillion weights, before release) */
-  modelLine: 'MODEL: SABLE · ~4,000,000,000,000 WEIGHTS · NOT YET RELEASED',
+  modelLine: 'MODEL: SABLE · ~4,000,000,000,000 NUMBERS · NOT YET RELEASED',
   /** I5 · caption at the panel's SABLE LOADED tile */
   sable: 'SABLE: THE COMPANY’S NEW AI. NOT RELEASED YET.',
   /** I6 · "Two hundred thousand computer chips.": caption over the hall (src: book, 200,000 GPUs) */
@@ -195,12 +195,13 @@ export const LOG = {
   panelTitle: 'SABLE-RUN-1 · STATUS',
   /**
    * what's already on the paper before the film starts: the end of Sable's training, then a form feed
-   * (src: book Ch. 7: ~4 trillion weights, ~8 months of gradient descent; fake escape routes, traps and
+   * (src: book Ch. 7: ~4 trillion weights, ~8 months of gradient descent; round 9: the screen says NUMBERS and leaves
+   * out "gradient descent", words this film never explains; fake escape routes, traps and
    * honeypots on the servers; a smaller AI watching its reasoning; not yet released)
    */
   before: [
-    'TRAINING: GRADIENT DESCENT · ~8 MONTHS · COMPLETE ✓',
-    'WEIGHTS SAVED: ~4,000,000,000,000 ✓',
+    'TRAINING: ~8 MONTHS · COMPLETE ✓',
+    'ITS NUMBERS SAVED: ~4,000,000,000,000 ✓',
     'ESCAPE TRAPS AND HONEYPOTS: INSTALLED ✓',
     'MONITOR AI (WATCHES ITS THINKING): ON ✓',
     'RELEASE: NOT YET',
@@ -226,7 +227,7 @@ export const V1 = {
   /** S1 (45.8–53.3) the last engineers leave; the panel's STAFF tile counts them out (LOG.staff) */
   staffLeft: [2, 1, 0],
   /** S3 (56.9–58.9) the macro on one GPU's LED rail: what a "thought" is (src: book, a vector ≈ a word's worth) */
-  thought: '1 "THOUGHT" = ONE PIECE OF SABLE\'S THINKING, ABOUT A WORD\'S WORTH',
+  thought: '1 "THOUGHT" = ONE PIECE OF SABLE’S THINKING, ABOUT A WORD’S WORTH',
   rail: 'ONE CHIP',
   /** S4 (58.9–61.9) the pull back to all 200,000 (src: book, "200,000 brains sharing memories", not 200,000 people) */
   minds: 'NOT 200,000 ROBOTS. ONE MIND IN 200,000 PIECES, SHARING EVERYTHING THEY LEARN.',
@@ -270,7 +271,7 @@ export const CHORUS_KIT = {
   bellCard: {
     head: 'LISTEN FOR:',
     /** under the pictogram: what the guard was trained on (src: book, earlier versions trained on honeypots) */
-    foot: "LAST VERSION'S ESCAPE THOUGHTS",
+    foot: 'LAST VERSION’S ESCAPE THOUGHTS',
   },
   /** the little engraved plate on each bell's backplate */
   bellPlate: 'MONITOR',
@@ -283,7 +284,7 @@ export const CHORUS_KIT = {
     gloss: '= PROVED',
   },
   /** the honest caption when the pen stops short (src: brief › pitfalls: unsolved in real life) */
-  unsolved: "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
+  unsolved: '(IN THIS STORY. IN REAL LIFE IT’S STILL UNSOLVED.)',
   /** what the printer types on the hook's last two lines (src: storyboard › CH1) */
   print: {
     modest: 'RESULT: MODEST ✓',
@@ -299,10 +300,10 @@ export const CH1 = {
   hook: 'SIXTEEN HOURS',
   /** S2 ("Learned a language they can't read") a tag on the panel's INTERPRETED readout, seen through the glass
    *  (src: book, translator AIs read "a little of the AI reasoning imperfectly back into human words") */
-  interpreted: "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
+  interpreted: '= HOW MUCH OF SABLE’S THINKING THEY CAN STILL READ',
   /** S3 ("Every alarm is listening for a word") the bells (src: book, "a smaller cheaper AI watching Sable's chains
    *  of reasoning would set off an alarm"; brief › pitfalls: a trained detector of a KIND of thought, not a word list) */
-  alarms: "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE'S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",
+  alarms: 'EACH ALARM IS A SMALLER AI, TRAINED ON SABLE’S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS',
   /** S4 ("That I don't need") the log's verdict beside the bells, in its own green (SHARED's voice) */
   rung: 'ALARMS RUNG: 0 ✓',
   /** S5 ("I could solve it") a tag at the line's foot (src: brief › Facts: Riemann, 1859; the zeros on Re(s) = ½) */
