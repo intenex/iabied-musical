@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-15). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-16). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -253,7 +253,7 @@ Queue:
 |---|---|---|
 | 01 | 0.00-7.70, 17.81-22.84, 45.60-50.60, 57.70-66.50, 81.80-89.00, 95.80-162.90, 185.10-190.20, 197.20-205.60, 213.60-227.30 | full render |
 | 02 | 1.00-12.46, 35.40-69.60, 71.35-78.20, 99.90-103.30, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 | 1.00-12.46, 35.40-69.60, 71.35-78.72, 99.95-101.60, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 |
-| 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | 0.00-10.18, 24.90-41.20, 47.38-54.70, 62.40-67.10, 82.15-86.59, 91.08-107.20, 111.53-114.14, 118.54-125.90, 133.50-139.70, 148.32-166.50, 177.98-185.24, 192.70-197.30, 222.30-225.95 |
+| 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | 0.00-10.18, 24.90-41.20, 47.38-54.70, 62.40-67.10, 82.15-86.59, 91.08-107.20, 111.53-114.14, 118.54-125.90, 133.50-139.70, 148.32-166.50, 171.40-173.20, 177.98-185.24, 192.70-197.30, 222.30-225.95 |
 | 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-166.40, 184.30-190.00 |
 | 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-115.00, 119.40-170.50 |
 | 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
@@ -264,9 +264,9 @@ Queue:
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
 | 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
 | 13 | full render | same as English |
-| 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-88.43, 89.50-93.60, 96.30-101.50, 116.30-130.00, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 |
+| 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-130.00, 137.00-142.30, 146.80-264.40 |
 | 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
-| 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 1.80-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-234.37 |
+| 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 0.00-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-234.37 |
 | 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-36.23, 37.05-45.64, 60.00-63.00, 69.60-75.80, 87.72-92.34, 111.94-117.07, 118.30-125.30, 128.40-207.21 |
 | 18 | 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20 | 10.80-21.70, 41.90-48.50, 51.00-73.26, 83.50-87.70, 103.00-180.75 |
 | 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 217.48-226.70, 235.40-245.12, 280.25-291.57 | 0.00-11.50, 16.00-45.12, 64.52-72.82, 80.47-84.33, 86.44-122.04, 134.62-163.54, 182.92-217.22, 217.48-245.12, 261.82-270.61, 271.50-277.64, 280.25-291.57 |
@@ -590,6 +590,44 @@ Queue:
   - No. 19: the 9:16 treeline at 240.1-241.6 (`wl-hall`).
   - No. 19: the ja wall title's break at 8.5 (命あるか / ぎり).
   - No. 19: the public letter at 150.5 (公 loses its top strokes; く, 个 and 下 are thin).
+
+**Wave 16 landed (round 10: the ja/zh lookup fix; 2026-12-13, `r9-lander`).** One branch: `mv10-lookup` at `0842c0927`, merged as `dfe08c53b`, with no conflicts. Ticket `critic10/lookup-review.md`; record `lookup-fix.md`.
+- **What it gained:** six films' small ja/zh fixes:
+  - lookups by English text in 03 (the bridge mask), 11 (the deck and money notes), 14 (the manual) and 16 (the intro cards);
+  - tag widths in 08 (`br2-cards.ts`);
+  - one label in 01.
+  - One shared file, under a narrow exception the reviewer proved: `src/cinema/heroes/al-film.ts` gained an optional `caps` field that only No. 16 sets. No. 18 reads only a constant from that file, and its frames equal main.
+- **changed (ja / zh-Hans only; English and No. 18: none; both aspects):**
+  - 11: ja 46.5-48.8; zh-Hans 46.5-48.8 and 92.5-96.8.
+  - 14: ja 83.8-117.2 and 147.3-263.9; zh-Hans none.
+  - 16: 0-3.0 in both.
+  - 03: 171.9-172.7 in both.
+  - 08: 199.6-207.4 in both.
+  - 01: 140.2-144.7 in both (already a full render).
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19.
+  - Its en rewrites were reverted: 14 and 19 are the usual stale ones, and No. 11's (after the `kind: 'you'` field in `copy.ts`) only moved two entries, with no content change.
+- **Overlays to redeploy with the release:** No. 01's ja and zh-Hans tables.
+- **Trailer, hero and tiles, ja/zh versions:**
+  - No. 14, **ja only**: trailer `c-hot` (173.5), `b-core` (180.2) and `b-race` (243.4); the hero's `nixie` (93.75) and `core` (180.0); the tile (93.0-96.35).
+  - No. 03, ja and zh-Hans: the hero's `smiley` (169.85-172.25) runs 0.35 s into 171.9.
+  - Nothing for 08, 11 or 16. No. 01 renders whole in ja/zh.
+- **Queue:**
+  - English lines are at `dfe08c53b`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - Each ja/zh line took the union of both languages, with half a second of margin.
+  - 03 gained 171.40-173.20; 14 now has 81.60-130.00 and 146.80-264.40; 16 now starts at 0.00.
+  - The ranges for 08 and 11 were already inside their files.
+  - **No English line changed.**
+  - 38 pending lines. Full renders: No. 13 in every language; Nos. 01, 10 and 12 ja/zh-Hans.
+  - The closing table above is updated.
+- **Later, one line each:**
+  - No. 03: in zh-Hans the glitch blocks half of 友好 (友▮) on every third frame of 172.04-172.53. Minor: a later pass could block only rows of three or more characters.
+  - No. 11: the zh table's 加密币 / 说客 / 外包 entries for the old `word` values are now unused (harmless; tidy later).
+  - No. 18 at 45.0 is not a pure function of film time (65 dB between a fresh page and a page that has seen 130). Render it in order for the release, as the daemon does; add it to the purity sweep.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
