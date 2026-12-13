@@ -182,7 +182,7 @@ export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [nu
 
 /** the globes pre-chorus 1 and 2 leave up (c-pics earthPic options: pre1 / pre2 › EARTH) */
 const PRE_EARTH = { c1: { lon0: 28, lat0: 16, r: 0.46 }, c2: { lon0: -78, lat0: 12, r: 0.46 } };
-export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number]; chantSeats?: { bands: number[]; style?: ChantOpts['seatStyle'] } }, portrait = false): ChorusPictures {
+export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number]; chantSeats?: { bands: number[]; style?: ChantOpts['seatStyle'] }; chantLetters?: number[] }, portrait = false): ChorusPictures {
   const L = layoutOf(cards.regionMap(R.far), portrait, portrait && SEAT_WORDS_P);
   const blank = () => laidOut(cards.picture(R.far), L);
   const far = (fn: (p: Picture) => Picture) => seated(cards, R.far, fn(blank()));
@@ -191,7 +191,8 @@ export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTim
   const win = portrait ? MAP_WIN.p : MAP_WIN.l;
   return {
     // (9:16 with `chantSeats`: those tiers' words in the typeface on the seats, b-pics › chantPic `seat`; chorus 2's IT)
-    chant: far(portrait && o.chantSeats ? (p) => chantPic(p, { seat: true, bands: o.chantSeats!.bands, seatStyle: o.chantSeats!.style }) : chantPic),
+    // (16:9 with `chantLetters`: those tiers' words letter by letter on the measured cells, b-pics › chantPic `letters`; chorus 2's IT)
+    chant: far(portrait && o.chantSeats ? (p) => chantPic(p, { seat: true, bands: o.chantSeats!.bands, seatStyle: o.chantSeats!.style }) : !portrait && o.chantLetters ? (p) => chantPic(p, { letters: L, bands: o.chantLetters }) : chantPic),
     treaty: far(treatyPic),
     signature: far(signaturePic),
     seals: far((p) => sealsPic(p, 0)),

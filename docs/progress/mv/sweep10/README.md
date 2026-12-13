@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-11). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-12). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -254,22 +254,22 @@ Queue:
 | 01 | 0.00-7.70, 17.81-22.84, 45.60-50.60, 57.70-66.50, 81.80-89.00, 95.80-162.90, 185.10-190.20, 197.20-205.60, 213.60-227.30 | full render |
 | 02 | 1.00-12.46, 35.40-69.60, 71.35-78.20, 99.90-103.30, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 | 1.00-12.46, 35.40-69.60, 71.35-78.72, 99.95-101.60, 112.70-113.90, 124.58-176.77, 178.12-192.50, 193.90-210.02 |
 | 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | 0.00-10.18, 24.90-41.20, 47.38-54.70, 62.40-67.10, 82.15-86.59, 91.08-107.20, 111.53-114.14, 118.54-125.90, 133.50-139.70, 148.32-166.50, 177.98-185.24, 192.70-197.30, 222.30-225.95 |
-| 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-91.98, 93.70-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00 |
-| 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-60.00, 62.32-68.10, 68.70-70.90, 77.40-115.00, 119.40-170.50 |
-| 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
+| 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00 |
+| 05 | 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.50, 27.60-115.00, 119.40-170.50 |
+| 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
 | 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 4.44-12.00, 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 108.76-116.90, 119.70-139.64, 141.10-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
 | 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 127.86-136.60, 143.50-150.00, 175.00-187.20, 193.66-242.50 |
-| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 45.56-52.41, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-122.20, 133.10-136.20, 137.03-144.80, 147.38-152.35, 153.13-177.50, 178.50-184.70 |
+| 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 45.56-52.41, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-122.20, 133.10-136.20, 137.03-152.50, 153.13-177.50, 178.50-184.70 |
 | 10 | 11.50-53.50, 56.00-75.40, 81.20-110.20, 123.35-124.55, 135.50-142.95, 148.80-180.20, 201.20-225.90, 228.50-233.60, 237.40-249.10 | 0.00-11.20, 11.50-53.50, 61.30-75.40, 81.20-87.50, 96.30-104.50, 123.35-124.55, 135.50-142.95, 148.80-155.00, 158.20-164.50, 167.50-179.50, 182.10-185.20, 201.20-207.50, 210.00-212.40, 216.40-225.50, 228.50-233.60, 237.40-249.10 |
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
 | 12 | 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50 | 0.00-242.54, 258.00-297.50 |
 | 13 | full render | same as English |
 | 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-88.43, 89.50-93.60, 96.30-101.50, 116.30-130.00, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 |
 | 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
-| 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 1.80-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-209.01, 216.00-220.90 |
-| 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-36.23, 37.05-45.64, 60.00-63.00, 69.60-75.80, 87.72-92.34, 111.94-117.07, 118.30-125.30, 128.40-143.70, 146.40-207.21 |
-| 18 | 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-108.10, 113.20-147.90, 156.60-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20 | 10.80-21.70, 41.90-48.50, 51.00-73.26, 83.50-87.70, 103.00-147.90, 151.02-180.75 |
-| 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 235.40-245.12, 280.25-291.57 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 64.52-72.82, 80.47-84.33, 107.06-118.48, 140.48-148.62, 154.97-161.47, 182.92-191.37, 228.68-245.12, 261.82-270.61, 271.50-277.64, 280.25-291.57 |
+| 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 1.80-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-234.37 |
+| 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-36.23, 37.05-45.64, 60.00-63.00, 69.60-75.80, 87.72-92.34, 111.94-117.07, 118.30-125.30, 128.40-207.21 |
+| 18 | 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20 | 10.80-21.70, 41.90-48.50, 51.00-73.26, 83.50-87.70, 103.00-180.75 |
+| 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 235.40-245.12, 280.25-291.57 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 64.52-72.82, 80.47-84.33, 107.06-118.48, 140.48-148.62, 154.97-161.47, 182.92-217.22, 228.68-245.12, 261.82-270.61, 271.50-277.64, 280.25-291.57 |
 
 **Clean-cut overlays to redeploy with the release.** Each of these films' `public/lyrics/looks/*.json` or timing changed this round (`git diff --stat 7428b7699..HEAD -- public/lyrics public/timing`):
 - 02, 03, 04, 05, 07, 08, 09, 12, 14, 15, 18: re-timed or re-exported looks
@@ -362,6 +362,7 @@ Queue:
 | ja/zh lyric pins | `mv10-cjkpins` `76ae3478b` | `566e2cc4e` | `at` pins on 113 ja/zh-Hans lyric lines, so the highlight lands on the sung word. Ticket `critic10/pins-review.md`; record `cjk-pins.md` | ja and zh-Hans only: per film and language, in `out/review/mv10/cjkpins/ranges/<NN>-<lang>.txt` (31 files; the reviewer's recomputation covers all 113 lines). en: none |
 
 - **Lesson 3:** a word-timing correction also moves every unpinned translated line on it. After any timing change, pin those lines or re-measure them with `out/review/mv10/critic10/cjksync/audit.mts`.
+- **Lesson 4 (wave 12):** reading the code found three kinds of translation fault that sampled frames had missed: strings cut at a separator, lookups by English text, and glyph paths. The audits are `out/review/mv10/critic10/{split,glyph,lookup}-audit.md`.
 - **Gates on main** (merged in `out/wt-director`, pushed only after every gate passed):
   - tsc clean after each merge;
   - `check-timing` 19/19;
@@ -458,6 +459,42 @@ Queue:
   - No. 18: the SEC / ROW / SEAT stencil in ja/zh-Hans. It is in shared `sd-cards.ts` and needs a per-language glyph atlas.
   - No. 18: the zh-Hans first line's highlight trails by 0.4-0.5 s.
 - **Correction to wave 9's report:** No. 15's ja/zh-Hans file ends at 227.61, the film's end, not at 228.25.
+
+**Wave 12 landed (round 10: the ja/zh split fix and No. 18; 2026-12-13, `r9-lander`).** Two branches. Each ticket opens READY TO LAND and is the authority for the ranges below.
+
+| What | Branch at | Merge on main | What it gained | changed |
+|---|---|---|---|---|
+| ja/zh split fix | `mv10-splitfix` `45f8c3a12` | `1bf615360` | two- and three-part props in Japanese and Chinese no longer have a blank part: table entries in eleven films, plus one code change in No. 13 (`try/sections/v2.ts`). English is untouched. Ticket `critic10/split-review.md`; record `split-fix.md` | ja/zh-Hans lines only, both aspects unless noted: 16 207.0-234.37; 17 137.22-153.18; 09 140.5-152.0; 18 135.0-157.59; 08 202.9-206.8; 13 the whole film; 01 ja 57.5-78.62, 121.4-138.38, 197.0-218.08; 04 zh-Hans 90-94; 05 zh-Hans 31.06-94.34, 126.94-169.79; 19 190.88-216.72; 06 9:16 6.4-9.2. 07: none |
+| 18 `shut-3d` | `mv9-18` `6b595f828` | `764138b20` | the SHUT IT DOWN! reveal's letters in English 16:9; the bridge's first line on time; chorus 2's IT. Ticket `critic10/18-review.md` (its ranges, not the record's) | English: 16:9 104.0-125.7 and 140.7-157.59, 9:16 124.67-125.7. ja and zh-Hans, both aspects: 124.67-125.7 |
+
+- **Gates on main**, after each merge (merged in `out/wt-director`, pushed only after the second):
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its rewrites of the en lists for 14 and 19 are the same stale side effect as every wave (neither film's English changed here) and were reverted.
+- **Overlays to redeploy with the release:** every film whose ja or zh-Hans table changed here:
+  - 01: ja;
+  - 04 and 05: zh-Hans;
+  - 06, 08, 09, 13, 16, 17, 18 and 19: both.
+- **Trailer, hero and tiles.** The split fix's hits matter only for the ja and zh-Hans cuts:
+  - No. 01, ja only: trailer `b-out` (62.6-64.6), and the hero's `lightsout` (126.37-129.67) and `glider` (78.55-80.35; it touches 78.62 for 0.07 s).
+  - No. 13, ja and zh-Hans (the whole film): trailer `c-try` and `c-qed`, the hero's `sphere`, and the tile.
+  - No. 06, ja and zh-Hans 9:16: the hero's `moon` (8.9-10.17) touches 9.2 for 0.3 s.
+  - ja and zh-Hans tiles for No. 16 (204.9-207.45, touching 207.0) and No. 09 (139.0-143.1); No. 05's tile in zh-Hans only (147.2-150.5).
+  - No. 18's English and ja/zh ranges hit no shot.
+- **Queue:**
+  - English lines are at `764138b20`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - One file per line serves both aspects and both languages, so ja-only, zh-only and 9:16-only rows all went on the film's ja/zh line, with half a second of margin capped at the film's end.
+  - **No English line gained a split-fix range.** The only English file that changed is No. 18's: 103.47-147.90 and 156.60-166.00 merged into 103.47-166.00.
+  - The ja/zh-Hans files of 04, 05, 06, 09, 16, 17, 18 and 19 grew; 08's new range was already inside.
+  - 01 ja/zh-Hans and No. 13 stay full renders, with no ranges file.
+  - 38 pending lines. The closing table above is updated.
+- **Later, one line each:**
+  - No. 08: five tags in the second bridge are sized from the character count (`br2-cards.ts:254`) and clip their ja/zh text (follow-up batch).
+  - No. 18: the ja/zh chant letters are coarse, because the larger letter setter is Latin-only.
+  - No. 18: a draw-order dependence in the sky at 157.69: a later frame on a page differs by up to 2/255 from a fresh page. Add it to the purity sweep with 03, 05, 06 and 19.
+  - No. 01: the zh-Hans flap board's gap (the columns are in code, `chorus.ts:534`).
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 

@@ -395,7 +395,7 @@ export interface ChantOpts {
 }
 
 /** a chant word set letter by letter on its tier's cards (CHANT_LETTERS); false when nothing fits */
-function chantLetters(p: Picture, M: Layout, word: string, box: { x: number; y: number; w: number; h: number }, ink: Ink): boolean {
+function chantLetters(p: Picture, M: Layout, word: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, counterChars: string = CHANT_LETTERS.counter.chars): boolean {
   if (!M.cells) return false;
   const full = Math.floor(box.h);
   let best: { score: number; draw: () => void } | null = null;
@@ -404,7 +404,7 @@ function chantLetters(p: Picture, M: Layout, word: string, box: { x: number; y: 
     const y = box.y + (box.h - rows) / 2;
     for (const sx of CHANT_LETTERS.stretch)
       for (const k of CHANT_LETTERS.counter.k) {
-        const widen = (ch: string) => (CHANT_LETTERS.counter.chars.includes(ch) ? k : 1);
+        const widen = (ch: string) => (counterChars.includes(ch) ? k : 1);
         const plan = stuntPlan(p, { cells: M.cells }, word, { x: box.x, y, w: box.w, h: rows }, ink, { ...CHANT_LETTERS.line, stretch: [sx, sx, 1], widen });
         if (!plan) continue;
         const aisles = plan.f.filter((f) => f > 0).length;
@@ -414,6 +414,13 @@ function chantLetters(p: Picture, M: Layout, word: string, box: { x: number; y: 
   }
   best?.draw();
   return !!best;
+}
+/** a Latin chant line set as chantLetters sets the chorus's words (every letter on cards only, the "!" with its word),
+ *  for another picture's band (d-pics › chantPicture, the quarter's reveal); `counterChars` the letters that may take
+ *  the extra width. False for a Japanese or Chinese line, or when nothing fits */
+export function chantLine(p: Picture, M: Layout, word: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, counterChars?: string): boolean {
+  if (CHANT_CJK.test(word)) return false;
+  return chantLetters(p, M, word, box, ink, counterChars);
 }
 /**
  * 9:16: a chant word in the typeface on a tier's seats (seat → ink), or null when nothing fits. As chantLetters, in
