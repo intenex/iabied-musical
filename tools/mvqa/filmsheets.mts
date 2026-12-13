@@ -3,7 +3,7 @@
 //
 //   npx tsx tools/mvqa/filmsheets.mts --base http://127.0.0.1:5619 --video life-3d,easy-3d | all
 //       [--out out/review/sheets] [--step 1] [--aspect L,P] [--force] [--q '&flag=0']
-//       [--ranges 'out/queue/ranges/{NN}-7428b769.txt'] [--slice 30]
+//       [--ranges 'out/queue/ranges/{NN}-7428b769.txt'] [--slice 30] [--share 40]
 //
 // --ranges: only the film times inside that film's ranges file (lines `from-to` in seconds, `#` comments; {NN} is the
 //   film's number). A film with no such file is drawn whole. Use it when a release on disk already shows the rest.
@@ -37,6 +37,10 @@ const want = opt('video', 'all');
 const aspects = opt('aspect', 'L,P').split(',');
 const rangesAt = opt('ranges');
 const slice = Number(opt('slice', '0'));
+// --share N: stay a long job, but hand the render slot back every N frames, so the other long jobs waiting for it
+// (a builder's text gate, an audit) are never kept out for a whole aspect of a whole film
+const share = Number(opt('share', '0'));
+const every = slice || share;
 if (!slice) bulk();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** the film's ranges, or null for the whole film */
@@ -137,7 +141,7 @@ for (const film of picked) {
           writeFileSync(f, await grab(page, times[i], 'image/jpeg', 0.9));
           drawn++;
           fails = 0;
-          if (slice && drawn % slice === 0 && i + 1 < times.length) {
+          if (every && drawn % every === 0 && i + 1 < times.length) {
             i++;
             again = true;
             break;
@@ -148,7 +152,7 @@ for (const film of picked) {
           await page.close().catch(() => {});
           page = undefined;
           await browser.close().catch(() => {});
-          await sleep(6000);
+          await sleep(share ? 12_000 : 6000);
           browser = await launch();
           continue;
         }
@@ -170,6 +174,13 @@ for (const film of picked) {
     if (!browser.isConnected()) browser = await launch();
     if (times.length) await sheets(dir, a, times);
     console.log(`${stamp()} ${film.nn} ${film.video} ${a}: ${times.length} frames (${drawn} drawn) in ${Math.round((Date.now() - t0) / 1000)} s`);
+    // give the render slot away between aspects: other long jobs (a builder's text gate, an audit) wait for it and
+    // look every few seconds; holding one browser for every film kept them out for hours
+    if (drawn) {
+      await browser.close().catch(() => {});
+      await sleep(12_000);
+      browser = await launch();
+    }
   }
   if (whole) writeFileSync(join(fdir, 'DONE'), `${new Date().toISOString()} ${film.video} ${duration.toFixed(2)} s, step ${step}\n`);
 }
