@@ -14,6 +14,13 @@
 
 namespace jf {
 using std::vector, std::string;
+// A fixed topology within each edition keeps velocity buffers, studio
+// rigs and exported morph targets aligned across the whole performance.
+#if defined(JF_FINE) && JF_FINE
+constexpr bool highDetail=true;
+#else
+constexpr bool highDetail=false;
+#endif
 using V = simd_float3;
 using P = simd_float2;
 using Q = simd_float4;

@@ -4,5 +4,13 @@ cd "$(dirname "$0")/../.."
 src=show/june-felix
 out=out/june-felix
 mkdir -p "$out"
-xcrun -sdk macosx clang++ -std=c++20 -fobjc-arc -O3 -Wall -Wextra -Wno-unused-parameter \
-  -framework Metal -framework Foundation -framework CoreGraphics -framework CoreText "$src/main.mm" -o "$out/stage"
+suffix=
+level=0
+if [[ "${1:-}" == --fine ]]; then
+  suffix=-fine
+  level=1
+  shift
+fi
+if (( $# )); then echo "Usage: $0 [--fine]" >&2; exit 2; fi
+xcrun -sdk macosx clang++ -DJF_FINE="$level" -std=c++20 -fobjc-arc -O3 -Wall -Wextra -Wno-unused-parameter \
+  -framework Metal -framework Foundation -framework CoreGraphics -framework CoreText "$src/main.mm" -o "$out/stage$suffix"

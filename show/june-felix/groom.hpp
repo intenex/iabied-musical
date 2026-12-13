@@ -113,6 +113,46 @@ struct Groom {
                 return emit(edge,unit(normal+axis*x),flow,tone,phase+a0+u*(bundle?.036f:.004f),t);
             });
         }
+        if constexpr(!highDetail)return;
+        // Finer divided ends and individual strands catch the light
+        // across the broadest sections of the comb. Angle and wave
+        // phase are fixed at the follicle for the life of the shot.
+        Dice single{uint32_t(phase*4947301.113f)+2119};
+        int fineCount=std::max(5,int(1.97f*strands));
+        for(int i=0;i<fineCount;i++){
+            float angle=pi*1.124f*((i+single())/fineCount-.5f);
+            float offset=single.range(-.255f,.255f);
+            float wave=single.range(2.54f,9.88f);
+            float bias=single.range(.18f,tau);
+            float breakoff=single.range(.21f,.86f);
+            float sweep=single.range(-.29f,.34f);
+            float puff=single.range(.58f,1.82f);
+            float height=single.range(.494f,1.44f)*(i==2?2.23f:1);
+            float radius=single.range(.041f,.11f);
+            float wavelet=single.range(-.138f,.173f);
+            auto color=pigment(gain*single.range(.92f,2.22f));
+            g.patch(1,std::max(12,n*2/3),[&](float u,float t){
+                float k=t*n;
+                int j=std::min(n-1,int(k));
+                auto& l=field[j];auto& r=field[j+1];
+                V U=mix(l.u,r.u,k-j),W=mix(l.v,r.v,k-j),d=mix(l.d,r.d,k-j);
+                float theta=wave*t+bias;
+                float a=angle+offset*sinf(theta)+wavelet*sinf(1.938f*theta+1.09f);
+                float sa=sinf(a),ca=cosf(a);
+                float phaseLift=bell((t-breakoff)/.21f);
+                float open=ss(.026f,.206f,t)*ss(1,.862f,t);
+                float outward=height*(.64f+puff*phaseLift)*open;
+                float width=mix(l.r,r.r,k-j);
+                V normal=unit(U*(sa*flat)+W*ca);
+                V axis=unit(U*ca-W*(sa*flat));
+                V core=mix(l.p,r.p,k-j)+width*(U*sa+W*(ca*flat));
+                core+=outward*(normal+axis*(sweep*cosf(theta)));
+                float v=2*u-1;
+                V pos=core+axis*(v*radius*(.093f+.907f*open));
+                V tangent=unit(d+axis*offset*.58f*cosf(theta));
+                return emit(pos,unit(normal+axis*v*.483f),tangent,color,phase+angle+u*.00125f,t);
+            });
+        }
     }
     float line(float a)const{
         float q=fabsf(a);
@@ -148,6 +188,16 @@ struct Groom {
         g.patch(142,46,[&](float u,float t){
             float a=(u-.5f)*tau;
             V p=dome(a,t,-.18f);
+            // Keep the lining above the occipital ridge. The shorter
+            // cut lies close enough to the skull for a sliver of skin
+            // to show between two waves as the rim light passes.
+            if(highDetail&&h.who==FELIX&&cosf(a)<-.12f&&p.y<20){
+                float c=-root(1-sq(p.x/std::max(1.f,h.width(p.y))));
+                float depth=h.contour(p.x,p.y,c)-1.94f;
+                float miss=p.z-depth;
+                float under=ss(-.19f,-.7f,cosf(a))*ss(19,4,p.y)*ss(.01f,.061f,t);
+                p.z-=under*.5f*(miss+root(miss*miss+1.21f));
+            }
             V d=g.f.normal(unit(dome(a,t+.008f)-dome(a,t-.008f)));
             auto q=Vertex(p,pigment(.84f),Q{u*10,t,d.x,d.y});
             q.c.w=d.z;
@@ -301,6 +351,51 @@ struct Groom {
                   four(V{s*18,-70,-68}+sway,.07f)},.69f,5,28,-Z);
         }
     }
+    // Short hairs under the partings follow the occipital curve,
+    // then leave it almost tangent to the neck. Fade their tips into
+    // the skin at different heights. A separate seed keeps the comb
+    // unchanged even when the number of fine hairs changes.
+    void nape(){
+        Dice fine{uint32_t(h.man?197866:823412)};
+        int count=h.man?792:618;
+        for(int i=0;i<count;i++){
+            float a=1.857f+(tau-3.714f)*((i+fine())/count);
+            auto wrap=[](float u){return remainderf(u,tau);};
+            float q=wrap(a);
+            float visibility=ss(1.842f,2.32f,fabsf(q));
+            float slope=.116f*sinf(a*3+.22f)+.071f*sinf(a*13);
+            float drift=.027f*fine.sym()+.018f*sinf(a*21);
+            float edge=.457f+.543f*fine();
+            float reach=visibility*(fine.range(-1.49f,6.92f)+(i%13==1?3.79f:0));
+            float angle=a+drift;
+            float y=line(wrap(angle));
+            float x=h.width(y)*sinf(angle);
+            V skin={x,y,h.contour(x,y,cosf(angle))};
+            V radial=axis(skin);
+            float offset=fine.range(-1.08f,2.17f);
+            float wave=fine.range(-1.89f,2.46f);
+            V across=unit(cross(Y,radial),X);
+            V tip=skin-Y*reach+radial*offset+across*(wave+visibility*slope*43);
+            V p0=dome(wrap(a-slope),.15f,edge*.62f);
+            V p1=dome(wrap(a-.615f*slope),.094f,2.41f+offset*.54f);
+            V p2=dome(wrap(a-.19f*slope),.051f,1.97f+offset*.47f);
+            V p3=skin+radial*(1.13f+offset*.89f)+across*(.33f*visibility*slope*43);
+            std::array<V,5> knots{p0,p1,p2,p3,tip};
+            float size=fine.range(.056f,.188f)*(h.man?1.f:.86f);
+            auto shade=pigment(fine.range(.76f,1.61f));
+            if(i%5==2){
+                g.tube(9,6,[&](float t){
+                    V p=spline(knots,t);
+                    return four(p-radial*(.94f+.83f*t),.014f+ss(.87f,.53f,t)*(.842f+.215f*wave));
+                },pigment(.772f+.36f*edge),across,.68f);
+            }
+            g.tube(9,3,[&](float t){
+                V p=spline(knots,t);
+                float taper=ss(.04f,.32f,t)*ss(1,.63f,t);
+                return four(p+ends*(.048f*t*t),.008f+taper*size);
+            },shade,across,.82f);
+        }
+    }
     void waves(){
         // Sweep from the crown down to the nape in continuous arcs.
         // Set height independently of the temple line or curls crossing
@@ -421,6 +516,40 @@ struct Groom {
         lock({Q{-33,68,62,1},Q{-52,78,70,9},Q{-64,72,62,7},Q{-74,60,48,3},Q{-79,46,33,.12f}},
               .66f,8,28,unit(Z-X));
     }
+    // Short, fine growth tracks the skull before it lifts into the long
+    // waves. Partings share a bend and a root height, with shorter hairs
+    // slipping under their neighbours at the widow's peak.
+    void babyHair(){
+        Dice tuft{0xc78412};
+        for(int group=0;group<241;group++){
+            float centre=tuft.range(-1.21f,1.21f);
+            float layer=tuft.range(-3.2f,1.5f);
+            float comb=-.031f+.116f*sinf(3.67f*centre)+.052f*sinf(7.81f*centre)+tuft.sym()*.046f;
+            float arch=tuft.range(.67f,3.04f);
+            for(int j=0;j<6;j++){
+                float a=centre+tuft.sym()*.027f;
+                float start=line(a)+layer+tuft.sym()*1.71f-1.51f*sq(cosf(3.9f*a));
+                float radius=tuft.range(.061f,.174f);
+                float length=tuft.range(6.2f,14.6f);
+                float drift=comb+tuft.sym()*.028f;
+                float bow=tuft.sym()*.021f;
+                float lift=arch+tuft.range(.1f,1.04f);
+                auto shade=pigment(tuft.range(.94f,2.18f));
+                auto knot=[&](float t){
+                    float angle=a+drift*t+bow*sinf(t*pi);
+                    float v=start+length*t;
+                    float x=h.width(v)*sinf(angle);
+                    V p={x,v,h.contour(x,v,cosf(angle))};
+                    return p+axis(p)*(-.047f+.49f*t+lift*t*t);
+                };
+                std::array<V,4> curl{knot(0),knot(.33f),knot(.67f),knot(1)};
+                g.tube(6,3,[&](float t){
+                    float size=.013f+radius*ss(-.09f,.61f,t)*(1-.66f*sq(t));
+                    return four(spline(curl,t)+ends*(.058f*t*t),size);
+                },shade,X);
+            }
+        }
+    }
     void hairline(){
         // Soft irregular roots on the temples rather than a hard cut.
         for(float s:{-1.f,1.f})for(int i=0;i<105;i++){
@@ -429,7 +558,7 @@ struct Groom {
             float x=h.width(y)*sinf(a);
             V start={x,y,h.contour(x,y,cosf(a))};
             V n=axis(start),t=unit(cross(n,Y));
-            float w=rng.range(.062f,.28f);
+            float w=rng.range(.062f,highDetail?.169f:.28f);
             float drift=rng.range(-1,4)*s;
             V air=ends*.17f;
             g.curve({four(start+n*.12f,.029f),four(start+n*.84f+Y*1.37f+t*drift*.31f,w),
@@ -534,7 +663,12 @@ struct Groom {
     void build(){
         if(h.elder){crop();return;}
         roots();
-        if(h.man){waves();hairline();temples();}
+        if constexpr(highDetail)nape();
+        if(h.man){
+            waves();hairline();
+            if constexpr(highDetail)babyHair();
+            temples();
+        }
         else{
             sweep();
             if(h.kid){

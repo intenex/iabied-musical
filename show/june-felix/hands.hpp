@@ -176,7 +176,7 @@ struct Hand {
             float warm=ss(.29f,1,join)*(.49f+.24f*ridges);
             float hem=ss(sleeve+.21f,sleeve-.043f,q);
             V col=creaseTint(crease,warm,pad)*(1-.27f*hem);
-            return Vertex(p,Paint(col,SKIN,.584f),Q{u*172,d,0,0});
+            return Vertex(p,Paint(col,SKIN,.584f),highDetail?Q{u*172,d,-.125f,c}:Q{u*172,d,0,0});
         },true,-1)+82*73;
         for(int slot=0;slot<3;slot++){
             V dorsal=joint[(64+slot*8)%72],ventral=joint[44-8*slot];
@@ -210,7 +210,7 @@ struct Hand {
             n=unit(mix(palm.y,n,.73f));
             V p=mix(a,d,q)+n*((v-.042f)*k*thick)-palm.z*(arch*k*9.91f);
             float fold=bell((t-.399f-.058f*s)/.032f)*ss(-.21f,-.68f,v);
-            return Vertex(p,Paint(creaseTint(fold,.21f,ss(.16f,-.86f,v)),SKIN,.574f),Q{u*93,65*t,0,0});
+            return Vertex(p,Paint(creaseTint(fold,.21f,ss(.16f,-.86f,v)),SKIN,.574f),highDetail?Q{u*93,65*t,-.125f,v}:Q{u*93,65*t,0,0});
         },true,thumb);
     }
 
@@ -229,22 +229,38 @@ struct Hand {
         }
         pts[5]=four(bone[3].xyz+d*(r*.695f),r*.822f);
         pts[6]=four(bone[3].xyz+d*(r*1.086f),.053f);
-        constexpr int rings=60;
+        // Keep the exact 20 rows where the fingers join the palm. Beyond
+        // that weld, sample the creases and the slope of the nail more finely.
+        constexpr int rings=highDetail?140:60;
+        auto extent=[](int i){return i<=20?float(i)*.1f:2+(i-20)/30.f;};
+        auto index=[](float v){return 20.f+(v-2)*30.f;};
         Frame section[rings+1];
         float sizes[rings+1];
         V up=j==4?unit(palm.x*thumb+palm.y*.41f):palm.y;
         for(int i=0;i<=rings;i++){
-            float t=float(i)/rings;
+            float t=highDetail?extent(i)/6:float(i)/rings;
             Q at=spline(pts,t);
             V forward=unit((spline(pts,t+.005f)-spline(pts,t-.005f)).xyz,d);
             Frame f=Frame::look(at.xyz,forward,up);
             section[i]=f;
             sizes[i]=at.w;
-            if(t>=5.f/6){
-                float q=t*6-5;
-                float step=.6f*q+.4f*sinf(1.571f*q);
-                section[i].o=bone[3].xyz+d*(r*(.695f+.417f*step));
-                sizes[i]=r*.822f*root(1-sq(step));
+            if constexpr(highDetail){
+                // Finish the pad as a tangent half ellipsoid. A separate
+                // end-cap formed a ridge under the free edge in a macro lens.
+                if(i>=80){
+                    float q=(extent(i)-4)*.5f;
+                    float angle=.5f*pi*q*(.77f+.23f*q);
+                    section[i].o=bone[3].xyz+d*(r*1.112f*sinf(angle));
+                    float slope=std::clamp(.822f-bone[2].w*1.033f/r,-.61f,-.04f);
+                    sizes[i]=r*(1.049f*std::max(0.f,cosf(angle))+.47f*slope*q*sq(1-q));
+                }
+            }else{
+                if(t>=5.f/6){
+                    float q=t*6-5;
+                    float step=.6f*q+.4f*sinf(1.571f*q);
+                    section[i].o=bone[3].xyz+d*(r*(.695f+.417f*step));
+                    sizes[i]=r*.822f*root(1-sq(step));
+                }
             }
             up=f.y;
         }
@@ -253,7 +269,7 @@ struct Hand {
             Frame f=section[i];
             float a=tau*u,s=sinf(a),c=cosf(a);
             float dorsal=ss(-.26f,.56f,c),palmar=ss(.16f,-.69f,c);
-            float v=6*t;
+            float v=highDetail?extent(i):6*t;
             float pip=bell((v-2.03f)/.279f),dip=bell((v-3.04f)/.243f);
             float swelling=.083f*pip+.058f*dip+.034f*bell((v-1)/.28f);
             float crease=0;
@@ -262,6 +278,15 @@ struct Hand {
                 crease+=bell(line/.066f)*(.41f+.67f*palmar)
                        +.51f*bell((line+.116f)/.058f)*dorsal;
             }
+            // Folded skin across the two joints. An oblique pair on the
+            // palmar side and finer secondary creases on the dorsal side.
+            float sub=0;
+            if constexpr(highDetail)for(float h:{2.f,3.f}){
+                float y=v-h+.085f*sq(s)+.024f*s*thumb;
+                sub+=dorsal*(.41f*bell((y-.093f)/.031f)+.24f*bell((y+.18f)/.029f));
+                sub+=palmar*.54f*bell((y+.126f-.058f*s)/.044f);
+            }
+            crease+=sub*.76f;
             float end=ss(3.21f,4.21f,v)*ss(5.98f,4.93f,v);
             float width=sizes[i]*(1+swelling+.021f*end-.026f*crease);
             float height=sizes[i]*(.939f+swelling-.064f*crease+.125f*palmar*end-.031f*end*dorsal);
@@ -290,35 +315,105 @@ struct Hand {
                     (.47f+.53f*c);
                 p=mix(blend,p,ss(13.f,17.f,i));
             }
-            float warmth=.245f+swelling*6.31f+.611f*end;
-            V col=creaseTint(1.09f*crease,warmth,.472f*palmar);
-            // On the collapsed end ring the U derivative is zero. Supply
-            // the limiting pad normal, including for a thumb seen head-on.
-            return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,t*96,0,0},i==rings?d:V{});
+            if constexpr(highDetail){
+                float warmth=.173f+swelling*8.7f+.539f*end+.34f*bell((v-4.87f)/.68f);
+                V col=creaseTint(1.56f*crease,warmth,.472f*palmar);
+                col*=1+V{.039f,-.092f,-.085f}*bell((v-4.27f)/.83f)*ss(.014f,.868f,c);
+                col*=1-.056f*sub;
+                // On the collapsed end ring the U derivative is zero. Supply
+                // the limiting pad normal, including for a thumb seen head-on.
+                return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,v*16,-.25f,j+thumb*.23f},i==rings?d:V{});
+            }else{
+                float warmth=.245f+swelling*6.31f+.611f*end;
+                V col=creaseTint(1.09f*crease,warmth,.472f*palmar);
+                // On the collapsed end ring the U derivative is zero. Supply
+                // the limiting pad normal, including for a thumb seen head-on.
+                return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,t*96,0,0},i==rings?d:V{});
+            }
         },true,-1);
         if(j!=4)digitBase[j]=base;
-        // The nail bed follows the distal pad, with a cool translucent
-        // crescent, a warm quick and a narrow, off-white free edge.
-        V plate=mix(skin,rgb(0xebada5),.448f);
-        g.patch(22,19,[&](float u,float t){
-            float x=2*u-1;
-            float v=mix(3.28f+.22f*sq(x),4.64f-.28f*sq(x),t);
-            float idx=v*rings/6;
-            int i=int(idx);
-            float z=idx-i;
-            V at=mix(section[i].o,section[i+1].o,z);
-            V right=unit(mix(section[i].x,section[i+1].x,z));
-            V up=unit(mix(section[i].y,section[i+1].y,z));
-            float radius=mix(sizes[i],sizes[i+1],z);
-            float width=mix(.614f,.676f,t);
-            float height=(.984f-.218f*sq(x)-.048f*sq(t*2-1))*radius;
-            float curl=.064f*bell((t-.049f)/.087f);
-            V p=at+right*(x*radius*width)+up*(height+radius*curl);
-            float pale=ss(.841f,.916f,t)*.349f+.109f*bell(x/.81f,t/.254f);
-            V tint=mix(plate,rgb(0xf5dbca),pale);
-            tint*=1-.137f*ss(.69f,1,fabsf(x))-.169f*ss(.22f,0,t);
-            return Vertex(p,Paint(tint,LIP,.321f),Q{x*r,v*11,0,0});
-        },false,-1);
+        if constexpr(highDetail){
+            // A translucent nail and the surrounding skin use the same
+            // cross-sections. The side walls turn down into a recessed groove.
+            float half=j==4?.718f:.668f;
+            float bed=3.364f+(j==4?.043f:0);
+            float tip=4.737f+.034f*cosf(2.1f*j+thumb);
+            auto nail=[&](float x,float t,float roll){
+                float z=sq(x),edge=sq(sq(z));
+                float v=mix(bed+.192f*z+.083f*edge,tip-.206f*z-.171f*edge,t);
+                float idx=index(v);
+                int i=int(idx);
+                float f=idx-i;
+                V o=mix(section[i].o,section[i+1].o,f);
+                V right=unit(mix(section[i].x,section[i+1].x,f));
+                V up=unit(mix(section[i].y,section[i+1].y,f));
+                float radius=mix(sizes[i],sizes[i+1],f);
+                float end=ss(3.21f,4.21f,v);
+                float width=half-.055f*sq(1-t)+.061f*t-.061f*ss(.872f,1.f,t);
+                float depth=.941f-.031f*end;
+                float span=x*width;
+                float central=ss(.21f,.52f,t)*ss(1,.65f,t);
+                float arch=.067f+.008f*central+.0025f*sinf(23*x+.944f*t);
+                float low=ss(.131f,.002f,t)*.059f+.032f*ss(.826f,1,t)*edge;
+                low+=.029f*ss(.934f,1,t)+.051f*edge;
+                float crown=depth*root(1-sq(span/(1+.021f*end)))+arch-low+roll;
+                return o+right*(span*radius)+up*(crown*radius);
+            };
+            V plate=mix(skin,rgb(0xd79287),.535f);
+            g.patch(34,36,[&](float u,float t){
+                float x=2*u-1;
+                float white=ss(.852f,.921f,t+.034f*sq(x)-.008f*sinf(7*x+j));
+                white*=1-.38f*ss(.64f,1,fabsf(x));
+                float halfmoon=1-ss(.132f,.239f,t+.29f*x*x);
+                V tint=mix(plate,rgb(0xf5decd),.437f*white+.201f*halfmoon);
+                float wall=ss(.789f,.981f,fabsf(x));
+                tint*=1-.17f*wall-.159f*ss(.19f,0,t);
+                tint*=1-V{.006f,.064f,.013f}*bell((t-.809f)/.058f);
+                tint*=1+.009f*sinf(21*x+.97f*t);
+                return Vertex(nail(x,t,0),Paint(tint,LIP,.325f),Q{x*r,t*15,-.375f,x});
+            },false,-1);
+            // The narrow soft roll at the base is continuous with the two
+            // lateral folds. The last half millimetre of the nail stands clear.
+            auto fold=[&](float x,float t,float q,float a){
+                float bulge=bell((q-.34f)/.325f);
+                float crease=.149f*bell((q-.076f)/.114f);
+                V colour=mix(skin,creaseTint(0,1.83f,.29f),a);
+                colour*=1-crease*a;
+                V p=nail(x,t,(.067f*bulge-.062f*q-.009f)*a-.09f*(1-a));
+                return Vertex(p,Paint(colour,SKIN,.49f),Q{x*r,t*15,-.375f,x});
+            };
+            g.patch(34,10,[&](float u,float t){
+                float q=1-t;
+                return fold((2*u-1)*(1+.043f*q),.021f-.091f*q,q,1);
+            },false,-1);
+            for(float side:{-1.f,1.f})g.patch(10,32,[&](float u,float v){
+                float t=.914f*v;
+                return fold(side*(.984f+.099f*u),t,u,ss(.914f,.783f,t)*ss(0,.04f,t));
+            },false,-side);
+        }else{
+            // The nail bed follows the distal pad, with a cool translucent
+            // crescent, a warm quick and a narrow, off-white free edge.
+            V plate=mix(skin,rgb(0xebada5),.448f);
+            g.patch(22,19,[&](float u,float t){
+                float x=2*u-1;
+                float v=mix(3.28f+.22f*sq(x),4.64f-.28f*sq(x),t);
+                float idx=v*rings/6;
+                int i=int(idx);
+                float z=idx-i;
+                V at=mix(section[i].o,section[i+1].o,z);
+                V right=unit(mix(section[i].x,section[i+1].x,z));
+                V up=unit(mix(section[i].y,section[i+1].y,z));
+                float radius=mix(sizes[i],sizes[i+1],z);
+                float width=mix(.614f,.676f,t);
+                float height=(.984f-.218f*sq(x)-.048f*sq(t*2-1))*radius;
+                float curl=.064f*bell((t-.049f)/.087f);
+                V p=at+right*(x*radius*width)+up*(height+radius*curl);
+                float pale=ss(.841f,.916f,t)*.349f+.109f*bell(x/.81f,t/.254f);
+                V tint=mix(plate,rgb(0xf5dbca),pale);
+                tint*=1-.137f*ss(.69f,1,fabsf(x))-.169f*ss(.22f,0,t);
+                return Vertex(p,Paint(tint,LIP,.321f),Q{x*r,v*11,0,0});
+            },false,-1);
+        }
     }
     void build(){
         sweep();web();

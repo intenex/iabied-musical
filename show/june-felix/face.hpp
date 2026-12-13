@@ -332,7 +332,10 @@ struct Head {
             col*=1-.106f*bell((a-24+.48f*(y+49)+2.31f*e.smile)/2.61f,(y+58)/17);
             col*=1+V{.02f,.028f,.077f}*under;
         }
-        return mix(complexion,col,ss(.05,.46,c));
+        if constexpr(!highDetail)return mix(complexion,col,ss(.05,.46,c));
+        float nape=ss(-.218f,-.62f,c)*ss(-81.f,-58.f,y)*ss(-38.f,-56.f,y);
+        V root=mix(complexion,baseBeard(),(man?.659f:.515f)*nape);
+        return mix(root,col,ss(.05,.46,c));
     }
     Vertex skin(float theta,float y0,bool upperEye,bool upperLip)const{
         float c=cosf(theta);
@@ -376,6 +379,7 @@ struct Head {
         float z=contour(x,y0,c);
         if(oralRamp>0)z=mix(z,plane(x,y0),ss(.4f,.96f,c)*oralRamp);
         V col=faceColor(x,y,c);
+        float wet=0;
         float r=.57f;
         if(eyeRamp>.001f){
             z=lid(x,y,z,edge,upperEye,o);
@@ -427,6 +431,7 @@ struct Head {
             col*=1.f-.29f*corner-.431f*ss(1.04f,.91f,m.q)*bell(d/.72f);
             col*=1.f+.069f*lip*bell((d-2.75f)/1.24f)*(upperLip?.22f:1.f);
             r=mix(r,upperLip?.481f:.364f,lip);
+            if constexpr(highDetail)wet=lip*(.62f+.38f*bell(d/(upperLip?2.13f:3.97f)));
         }
         float tipY=kid?-32.12f:elder?-40.74f:man?-38.61f:-34.75f;
         float v=y0-tipY;
@@ -453,7 +458,7 @@ struct Head {
         float drag=ss(.12f,.53f,c)*ss(-16,-28,y0)*ss(-62,-49,y0)
                    *bell((fabsf(x)-45)/19,(y0+33)/23);
         V pos=V{x,y,z}+tissue*drag;
-        Vertex vert(pos,Paint(col,SKIN,r),Q{theta*78,y0,float(who+1),x});
+        Vertex vert(pos,Paint(col,SKIN,r),Q{theta*78,y0,float(who+1)+.25f*wet,x});
         // Keep lash roots, nostrils and the vermilion border crisp in
         // the subsurface diffusion pass, while retaining soft cheeks.
         float local=bell((y-edge)/4)*eyeRamp+.96f*bell((y-seam)/6.8f)*oralRamp;
@@ -548,33 +553,74 @@ struct Head {
                     float z=cornea(x,y)+roll+.21f*load-2.1f*ss(.872f,.998f,e.blink);
                     return Vertex(V{x,y,z},Paint(0xb67b69,MENISCUS,.17f),Q{q,t,load,s});
                 },false,s);
-                auto p=point(-.981f,false);
-                g.oval(p+V{s*.39f,.239f,-.089f},{1.28f,.88f*std::max(.015f,1-e.blink),.67f},Paint(0xa25752,LIP,.36f),14,9);
+                if constexpr(highDetail){
+                    // A shallow fold of conjunctiva seated between the wet
+                    // margins, shrinking with the remaining gap during a blink.
+                    g.patch(22,12,[&](float u,float t){
+                        float q=-.998f+u*(.149f+.025f*sinf(pi*t)-.045f*t);
+                        float x=s*(eyeX+eyeR*q);
+                        Eye o=orbit(x);
+                        float base=mix(o.lower,o.upper,.023f+.977f*t);
+                        float y=mix(base,o.lower,ss(.238f,1,u)*(.84f+.16f*u));
+                        float mound=bell((u-.452f)/.35f,(t-.42f)/.423f);
+                        float fold=bell((u-.728f-.05f*sinf(t*pi))/.116f);
+                        float z=cornea(x,y)+.311f+.572f*mound+.163f*fold+.692f*(1-u)
+                                 -1.41f*ss(.69f,.98f,e.blink);
+                        V dye=mix(rgb(0x813b37),rgb(0xbb7166),.63f*mound+.31f*fold);
+                        return Vertex(V{x,y,z},Paint(dye,LIP,.289f));
+                    },false,s);
+                }else{
+                    auto p=point(-.981f,false);
+                    g.oval(p+V{s*.39f,.239f,-.089f},{1.28f,.88f*std::max(.015f,1-e.blink),.67f},Paint(0xa25752,LIP,.36f),14,9);
+                }
             }
             if(!man&&!kid){
                 g.tube(24,7,[&](float t){
-                    V p=point(.73f+.27f*t,true);
-                    p+=V{4.53f*s*t*t,3.33f*t*t,.57f-.68f*t*t};
+                    V p=point(.73f+(highDetail?.232f:.27f)*t,true);
+                    p+=highDetail?V{3.67f*s*t*t,3.79f*t*t,.45f-.68f*t*t}
+                                 :V{4.53f*s*t*t,3.33f*t*t,.57f-.68f*t*t};
                     return four(p,1.44f*sq(1-t)+.12f);
                 },Paint(0x321516,MATTE,.64f));
             }
             Dice rng{uint32_t(s>0?27:72)};
-            for(int i=0;i<(man?34:78);i++){
-                float q=1-1.86f*powf(rng(),1.21f);
-                V base=point(q,true),d={s*(1.18f+q*1.17f),.64f+q*.48f-1.87f*e.blink,1.94f};
-                float r=(man?.947f:2.03f)*rng.range(.75f,1.24f)*(.91f+.23f*q);
-                g.tube(5,4,[&](float t){
-                    return four(base+r*t*(d+Y*(t-.55f)*1.17f),(.268f+.014f*q)*(1-t*.96f));
-                },Paint(0x251616,HAIR,.62f));
-            }
-            for(int i=0;i<(man?14:26);i++){
-                float q=rng.range(-.48f,.973f);
-                V base=point(q,false);
-                V d={s*(.55f+q),-.51f-.42f*q,1.26f};
-                float r=(man?.68f:1.36f)*rng.range(.7f,1.27f);
-                g.tube(4,3,[&](float t){
-                    return four(base+r*t*(d-Y*(.45f*t)),.147f*(1-.94f*t));
-                },Paint(0x50322b,HAIR,.81f));
+            if constexpr(highDetail){
+                for(int i=0;i<(man?49:93);i++){
+                    float f=(i+rng())/(man?49:93);
+                    float q=.932f-1.68f*powf(f,1.316f);
+                    float fan=.13f*sinf(q*44+s)*q;
+                    V base=point(q,true),d={s*(.983f+q*1.2f+fan),.682f+q*.538f-1.87f*e.blink,1.94f};
+                    float r=(man?.947f:2.03f)*rng.range(.714f,1.218f)*(.93f+.174f*q);
+                    g.tube(5,4,[&](float t){
+                        return four(base+r*t*(d+Y*(t-.55f)*1.17f),(.217f+.014f*q)*(1-t*.96f));
+                    },Paint(0x251616,HAIR,.62f));
+                }
+                for(int i=0;i<(man?21:41);i++){
+                    float q=.913f-1.45f*powf((i+rng()*1.79f)/(man?22:42),1.34f);
+                    V base=point(q,false);
+                    V d={s*(.55f+q),-.51f-.42f*q,1.26f};
+                    float r=(man?.68f:1.36f)*rng.range(.7f,1.27f);
+                    g.tube(4,3,[&](float t){
+                        return four(base+r*t*(d-Y*(.45f*t)),.113f*(1-.94f*t));
+                    },Paint(0x50322b,HAIR,.81f));
+                }
+            }else{
+                for(int i=0;i<(man?34:78);i++){
+                    float q=1-1.86f*powf(rng(),1.21f);
+                    V base=point(q,true),d={s*(1.18f+q*1.17f),.64f+q*.48f-1.87f*e.blink,1.94f};
+                    float r=(man?.947f:2.03f)*rng.range(.75f,1.24f)*(.91f+.23f*q);
+                    g.tube(5,4,[&](float t){
+                        return four(base+r*t*(d+Y*(t-.55f)*1.17f),(.268f+.014f*q)*(1-t*.96f));
+                    },Paint(0x251616,HAIR,.62f));
+                }
+                for(int i=0;i<(man?14:26);i++){
+                    float q=rng.range(-.48f,.973f);
+                    V base=point(q,false);
+                    V d={s*(.55f+q),-.51f-.42f*q,1.26f};
+                    float r=(man?.68f:1.36f)*rng.range(.7f,1.27f);
+                    g.tube(4,3,[&](float t){
+                        return four(base+r*t*(d-Y*(.45f*t)),.147f*(1-.94f*t));
+                    },Paint(0x50322b,HAIR,.81f));
+                }
             }
             auto path=[&](float t,float off){
                 float x=mix(8.92f-1.78f*e.knit,(man?56.411f:56.72f)+s*.817f,t);
@@ -584,19 +630,52 @@ struct Head {
                 y+=(man?.47f:.858f)*arc-.874f*ss(.81f,1,t)+.51f*s*ss(0,.69f,t);
                 return V{s*x,y,plane(x,y)+.5f};
             };
-            auto thick=[&](float t){return (kid?2.61f:man?4.19f:3.264f)*root(1-sq(sat(1-t/.113f)))*(1.02f-.12f*t+.09f*sinf(t*5.1f))*powf(ss(1.044f,.731f,t),.541f);};
-            g.tube(46,12,[&](float t){return four(path(t,0),thick(t)*.874f);},Paint(brow*.824f,HAIR,.77f),Z,.471f);
-            for(int i=0;i<337;i++){
-                float u=rng.range(-.012f,.967f),fl=rng.sym(),w=rng.range(.058f,.158f);
-                float h=thick(u),r=rng.range(.113f,.205f);
-                g.tube(5,4,[&](float t){
-                    float q=mix(u,std::min(1.034f,u+w),t);
-                    float lift=ss(.54f,.08f,u);
-                    float a=mix(fl*.911f-.16f-.34f*lift,fl*.88f+.193f+.35f*lift,t);
-                    V p=path(q,a*thick(q));
-                    p.z+=.432f*mix(h,thick(q),t)*root(1-a*a)+.211f+.195f*sinf(t*pi);
-                    return four(p,r*(1-.96f*t));
-                },Paint(brow*rng.range(.49f,1.438f),HAIR,.74f));
+            if constexpr(highDetail){
+                // Regrowth at the head stands more upright. Strokes from
+                // the upper and lower edges meet along the tail. Only the
+                // interior needs a dense undercoat.
+                auto thick=[&](float t){
+                    float radius=kid?2.68f:man?4.36f:3.45f;
+                    return radius*root(1-sq(sat(1-t/.149f)))*(1.04f-.089f*t+.072f*sinf(t*5.1f))
+                           *powf(ss(1.022f,.691f,t),.614f);
+                };
+                g.tube(57,14,[&](float t){
+                    return four(path(t,0),thick(t)*(.71f+.034f*sinf(pi*t)));
+                },Paint(brow*.87f,HAIR,.81f),Z,.343f);
+                for(int i=0;i<(man?561:492);i++){
+                    float u=rng.range(.001f,.94f),lift=ss(.423f,.03f,u);
+                    float w=rng.range(.061f,.169f)*(1-.554f*lift);
+                    float v=std::min(1.017f,u+w),pos=rng.sym();
+                    float start=pos*(.944f+.039f*lift)-.021f*lift;
+                    float end=std::clamp(.723f*pos+.094f+.574f*lift+rng.sym()*.217f,-1.f,1.039f);
+                    float bend=rng.range(-.09f,.145f)+.082f*lift;
+                    float turn=rng.range(.015f,.33f);
+                    float r=rng.range(.088f,.163f);
+                    g.tube(6,4,[&](float t){
+                        float q=mix(u,v,t),mid=sinf(t*pi);
+                        float a=mix(start,end,t)+mid*bend;
+                        float size=mix(thick(q),thick(std::max(.101f,q)),.27f);
+                        V p=path(q,a*size);
+                        p.z+=.289f*size*root(1-.891f*a*a)+.172f+turn*mid-.617f*sq(1-t);
+                        float width=.174f+.826f*ss(.0f,.258f,t);
+                        return four(p,r*width*(1-.978f*powf(t,1.48f)));
+                    },Paint(brow*rng.range(.48f,1.39f),HAIR,.748f),Y,.82f);
+                }
+            }else{
+                auto thick=[&](float t){return (kid?2.61f:man?4.19f:3.264f)*root(1-sq(sat(1-t/.113f)))*(1.02f-.12f*t+.09f*sinf(t*5.1f))*powf(ss(1.044f,.731f,t),.541f);};
+                g.tube(46,12,[&](float t){return four(path(t,0),thick(t)*.874f);},Paint(brow*.824f,HAIR,.77f),Z,.471f);
+                for(int i=0;i<337;i++){
+                    float u=rng.range(-.012f,.967f),fl=rng.sym(),w=rng.range(.058f,.158f);
+                    float h=thick(u),r=rng.range(.113f,.205f);
+                    g.tube(5,4,[&](float t){
+                        float q=mix(u,std::min(1.034f,u+w),t);
+                        float lift=ss(.54f,.08f,u);
+                        float a=mix(fl*.911f-.16f-.34f*lift,fl*.88f+.193f+.35f*lift,t);
+                        V p=path(q,a*thick(q));
+                        p.z+=.432f*mix(h,thick(q),t)*root(1-a*a)+.211f+.195f*sinf(t*pi);
+                        return four(p,r*(1-.96f*t));
+                    },Paint(brow*rng.range(.49f,1.438f),HAIR,.74f));
+                }
             }
         }
     }
@@ -653,23 +732,39 @@ struct Head {
                 float width=top?incisor[k]:small[k];
                 float dir=top?1:-1;
                 float base=(top?upper:lower)+dir*(edgeShift[k]+.241f*s*sinf(k*5.4f+.58f));
-                g.patch(15,12,[&](float u,float t){
+                // Contacts stay tight above a small rounded embrasure. The
+                // distal edge curves away first on the lateral incisors.
+                float individuality=sinf(1.67f*int(who)+2.99f*k+s*1.823f+.582f*dir);
+                float wear=elder?.53f:man?.82f:kid?1.1f:1;
+                float slender=(k==1?.14f:k==2?.06f:0)+(top?.045f:0);
+                g.patch(highDetail?26:15,highDetail?24:12,[&](float u,float v){
+                    float t=highDetail?.26f*v+.74f*v*v:v;
                     float angle=u*2-1;
                     float corner=powf(fabsf(angle),5.2f);
                     float roundoff=.071f*sq(1-t)+.014f*t;
+                    float edgeRoll=1-ss(0,.109f,t);
+                    if constexpr(highDetail)roundoff+=corner*(.074f+.117f*u+slender)*edgeRoll*wear;
                     float x=s*(start+width*u-angle*roundoff);
                     float edge=.061f+.43f*corner+.094f*angle+(k==2?.64f*sq(angle):.109f*sq(angle));
+                    if constexpr(highDetail)edge+=wear*(.091f+slender+.071f*angle)*corner;
+                    if constexpr(highDetail)edge+=.083f*individuality*angle+.031f*sinf(6.38f*angle+2.4f*individuality);
                     float y=base+dir*(edge+(top?9.1f:7.51f)*t+.35f*sq(x/21));
                     float z=(top?78.56f:75.4f-2.43f*jaw)-.022f*x*x;
                     z-=.241f*corner+.446f*sq(angle)+.536f*sq((t-.36f)*2);
                     z+=.127f*angle*s*sinf(2.31f*k+.75f)-.073f*sq(sinf(4*angle+1.66f*t));
+                    if constexpr(highDetail)z-=.137f*sq(edgeRoll)+.11f*powf(fabsf(angle),10.f);
+                    if constexpr(highDetail)z+=.029f*sinf(8.41f*u+individuality)*ss(.5f,0,t);
                     z-=top?1.53f*t*t:(3.01f+1.67f*jaw)*t;
                     auto gap=lips(x);
                     float lip=top?gap.top-y:y-gap.low;
                     float light=(.793f+.245f*ss(-1,3.68f,lip))*(1-(.546f-.394f*e.smile)*round);
                     light*=(1-.032f*corner-.056f*sq(angle))*(1-.77f*sq(x/32));
                     V enamel=rgb(top?0xf7e9d9:0xbfa89d);
-                    enamel*=1-.018f*k;
+                    if constexpr(highDetail){
+                        enamel*=1-.018f*k+.016f*individuality;
+                        enamel*=V{1,.992f,.98f}*(1-.047f*edgeRoll);
+                        enamel=mix(enamel,enamel*V{.94f,1.f,1.096f},edgeRoll);
+                    }else enamel*=1-.018f*k;
                     enamel=mix(enamel,rgb(0xa1685d),ss(.66f,.91f,t));
                     return Vertex(V{x,y,z},Paint(enamel*light,ENAMEL,.38f),Q{u,t,0,0});
                 },false,dir*s);
