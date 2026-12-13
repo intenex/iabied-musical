@@ -93,6 +93,8 @@ Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each sec
 
 - **The "?" cards' turn, 100.46-101.06 (`?tipglint=0` shows the before).** `TIP_GLINT` at the top of `sections/v2-tiles.ts`: the tiles turn over fast as they rise on "Two" (about 25 degrees a frame), and their half-metal backs mirrored the room, so at one angle they flashed bright for one frame (16:9 100.567) and at the next went dark (9:16 100.600). While a tile turns, its back's metalness eases down by `metal` and its roughness up by `rough` on a hump 4·lift·(1 - lift): full halfway up the rise, exactly the old values at rest and from the hover on. Lower `metal` for more of the old sheen; prove a change with the frames 100.467-100.667 at every 1/30 s (mean luma, no single-frame step) and the flash meter on 99.8-101.8.
 
+- **16:9's end frame, 201.4 to the end (`?endaim=0` shows the before).** `END_AIM.tgtY` at the top of `sections/outro.ts` (-0.75; it was 0.25): the crane's far pose in 16:9 aims this low (m) past the AI's seat, so the last image holds the figure's head, shoulders and chair back, seated with its back to us before the lit board, instead of the top of its head on the frame's foot. It reaches in from the crane's second leg (`CRANE_SPLIT`, about 201.37) to the end. 9:16's far pose is separate and unchanged. Try a value without editing: `&endaimy=-0.5` on the page's address. Higher (toward 0.25) sinks the figure back toward the foot; much lower puts the board's far ring against the frame's top.
+
 ## The 2026-10-23 polish pass (mv-02, conservative)
 - The end card's x: `END_CARD_X` (outro.ts; fraction of the frame width, 16:9 / 9:16).
 - The Steer line's wrap in 16:9: `STEER_LYRIC_W` (v2.ts; the lyric's max width in the town, routes and wheel shots).

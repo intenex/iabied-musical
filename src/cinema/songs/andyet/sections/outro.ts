@@ -228,6 +228,18 @@ const CLOSE_LIGHT = { fill: 0.05, src: 1.6, wrap: 0.05, y: -2.0, craze: 1.0, aoL
 /** the crane's first leg (up off the orbit to the high mid pose) takes this share of the crane; it was 0.35 and peaked at
  *  29 px a frame (16:9) and 47 (9:16); the longer leg keeps it calm */
 const CRANE_SPLIT = 0.5;
+/**
+ * 16:9's end frame (sweep 10 round 10, second run; `?endaim=0` shows the before). The crane's far pose aimed at the
+ * table's middle from behind the AI's seat, so from about 201.4 the figure sank to the frame's foot and the film's last
+ * image (203.5-209.8) showed only the top of its head and its chair rail: a framing slip. `tgtY` lowers that pose's aim
+ * (m; was 0.25) so the camera looks down past the figure: head, shoulders and chair back sit inside the frame, seated
+ * with its back to us before the whole lit board, its nameplate in view as "(Said the AI)" lights it, as 9:16's far pose
+ * already does. 16:9 only (9:16's far pose is its own and unchanged). The change starts at the crane's second leg
+ * (CRANE_SPLIT, about 201.4) and runs to the end; the end card is screen-placed (END_CARD_X) and does not move.
+ */
+const END_AIM = { tgtY: -0.75 };
+const END_AIM_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('endaim') !== '0';
+const END_AIM_TRY = typeof location === 'undefined' ? NaN : Number(new URLSearchParams(location.search).get('endaimy') ?? 'NaN');
 /** the orbit runs until the crane (`T.crane`), then the crane up and away until the end card */
 const ORBIT_LEAD = 0.45;
 /**
@@ -591,7 +603,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
   const u = easeInOutCubic(seg(t, T.crane, T.said + 0.8));
   const a = orbit(T.crane);
   const mid = pose(at(ATN - 0.02, 4.8, 2.3), V(-0.3, 0.7, -0.9), P ? 54 : 44, 0.016);
-  const far = P ? pose(at(ATN - 0.12, 8.4, 4.6), V(-0.6, 0.15, -1.0), 54, 0.012) : pose(at(ATN - 0.2, 6.9, 3.7), V(-0.7, 0.25, -1.0), 48, 0.014);
+  const far = P ? pose(at(ATN - 0.12, 8.4, 4.6), V(-0.6, 0.15, -1.0), 54, 0.012) : pose(at(ATN - 0.2, 6.9, 3.7), V(-0.7, END_AIM_ON ? (Number.isFinite(END_AIM_TRY) ? END_AIM_TRY : END_AIM.tgtY) : 0.25, -1.0), 48, 0.014);
   const c = u < CRANE_SPLIT ? lerpCam(a, mid, smooth(u / CRANE_SPLIT)) : lerpCam(mid, far, smooth((u - CRANE_SPLIT) / (1 - CRANE_SPLIT)));
   // keep drifting away after "said"
   c.pos.addScaledVector(at(ATN, 1, 0.5).normalize(), 0.18 * Math.max(0, t - T.said));
