@@ -76,3 +76,17 @@ fit as before in the pairs (fitText/fitFont measure with the mapped face).
 
 - No. 01 zh `O₂ · 新的废气` (easy-call.json) carries the same subscript: not on this list; worth the same look.
 - Mono aliases keep Noto Sans in ja (not M PLUS 1 Code), as the director asked (negligible per the audit).
+
+## Landing review (Opus, 2026-12-13)
+
+HOLD, one site. Ticket: `out/review/mv10/critic10/face-review.md` (main checkout); evidence in `out/review/mv10/critic10/facev/`.
+- No. 13 First Try's ransom hook draws one scrap face as `fontString`'s quoted `"serif"` (`heroes/ft-chorus.ts:845` `FACES[5]`). That is a family name, not the generic, and `isSerifAlias('serif')` is now true, so in ja and zh-Hans those scraps (ja 負 一 勝 ！, zh 功 一 成 !) went from Noto Sans 700 to Noto Serif 700, outside every `changed:` range. md5 against `&serifmap=0` differs: ja 39.0, 85.0 and 152.4; zh 39.0.
+- To land, either (a) add `&& !/^(ui-)?serif$/i.test(fam)` to `isSerifAlias` and prove No. 13 equal (warm page first), or (b) keep the scraps after a Fable `land` and add No. 13 ja/zh 35.6-56.7, 82.1-97.0 and 144.1-180.0.
+- Otherwise proven:
+  - English is unchanged in Nos. 01, 03, 04, 05, 09, 10, 12 and 16, both aspects. The only differences were the cold first page and render noise that main also shows.
+  - No. 03's title is equal in 9:16 in ja and zh-Hans.
+  - The serif faces are loaded before setup, and fresh pages are equal.
+  - The 9:16 frames are whole.
+  - The gates are green.
+- Ranges: No. 10 full (the banner page stays 0-237 mm above the print line all film); 04, 05 and 09 as recorded.
+- The table subscript fault is No. 01 `O₂` (ja and zh), for a follow-up.
