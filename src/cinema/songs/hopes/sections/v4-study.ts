@@ -170,6 +170,227 @@ export interface StudyParams {
 }
 
 // ---------------------------------------------------------------- the painted drop
+/**
+ * THE WALL HAS DEPTH (round 9, the critic's AAA 1: beside the lit boards and the man's shadow, the wall behind the
+ * film's longest stage was one flat print; `?walldepth=0` shows it as it was). Painted once onto the cloth at setup, in
+ * the cloth's own hand-tinted engraving, the way a scene painter models a flat: nothing moves, nothing shimmers. The
+ * light comes from the window (which is not touched) and the pelmet shades the top.
+ *   spine    books: the shade at a spine's two edges and the soft light on its window side (alpha), the glint on its
+ *            gilt bands (alpha), every `title`-th spine carries a gilt title block
+ *   shelf    the shadow each shelf throws down its books (alpha; `drop` of the row's height), the board's lit lip at the
+ *            window's end and at the far end (alpha), the dark line under the board (alpha)
+ *   box      the bookcase: its shadow on the wall away from the window (`reach` px of the 2048 px cloth, alpha) and
+ *            the shade its window-side upright lays on the nearest books (`upright` px, alpha)
+ *   panel    the wainscot: each panel raised and fielded (`bevel` px; the bevels toward the window and the ceiling `lit`,
+ *            the others in `shade`), and the glint on the gilt line's lit sides (alpha)
+ *   rail     the dado rail and the skirting: height (px), the lit top (alpha), the shadow under it (`drop` px, alpha)
+ *   spill    the window's warm light on the wall and curtains round it (`radius` in window widths, alpha) and the lit
+ *            boards' bounce low on the wainscot (alpha)
+ *   pelmet   its soft shadow across the top of the wall (`reach` of the cloth's height, alpha)
+ */
+export const WALL_DEPTH = {
+  spine: { shade: 0.5, light: 0.22, glint: 0.95, title: 3 },
+  shelf: { shadow: 0.62, drop: 0.42, lip: [0.95, 0.3], under: 0.6 },
+  box: { reach: 70, shadow: 0.5, upright: 46, shade: 0.45 },
+  panel: { bevel: 18, lit: 0.2, shade: 0.42, glint: 0.8 },
+  rail: { h: 14, lit: 0.55, drop: 40, shadow: 0.5 },
+  spill: { radius: 1.8, alpha: 0.15, bounce: 0.14 },
+  pelmet: { reach: 0.2, alpha: 0.6 },
+};
+const WALL_DEPTH_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('walldepth') !== '0';
+
+const shadeOf = (a: number) => `rgba(0,0,0,${a})`;
+function fillRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string | CanvasGradient) {
+  c.fillStyle = fill;
+  c.fillRect(x, y, w, h);
+}
+function ramp(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, from: string, to: string) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, from);
+  g.addColorStop(1, to);
+  return g;
+}
+
+/** the spines of one bookcase row, as paintStudy lays them out (x, top, width, height, index) */
+function spinesOf(side: number, r: number, bx: number, bw: number, h: number) {
+  const out: { x: number; y: number; sw: number; sh: number; k: number }[] = [];
+  const y0 = h * 0.14 + r * h * 0.11;
+  let x = bx + 10;
+  let k = 0;
+  while (x < bx + bw - 24) {
+    const sw = 12 + hash(r * 31 + k * 7 + side) * 18;
+    const sh = h * (0.07 + hash(k * 3.3 + r) * 0.025);
+    out.push({ x, y: y0 + h * 0.1 - sh, sw, sh, k });
+    x += sw + 2;
+    k++;
+  }
+  return out;
+}
+
+/** WALL_DEPTH, the wainscot: raised panels, a dado rail over them, a skirting at the floor (after the floor, before the
+ *  bookcases, the window and its curtains, which stand in front of it) */
+function depthWainscot(c: CanvasRenderingContext2D, w: number, h: number) {
+  const D = WALL_DEPTH;
+  const wx = w * 0.56;
+  const quad = (p: number[], fill: string) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.moveTo(p[0], p[1]);
+    for (let j = 2; j < p.length; j += 2) c.lineTo(p[j], p[j + 1]);
+    c.closePath();
+    c.fill();
+  };
+  const line = (p: number[], stroke: string, width: number) => {
+    c.strokeStyle = stroke;
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(p[0], p[1]);
+    for (let j = 2; j < p.length; j += 2) c.lineTo(p[j], p[j + 1]);
+    c.stroke();
+  };
+  const lit = `rgba(255,190,120,${D.panel.lit})`;
+  const dim = shadeOf(D.panel.shade);
+  for (let i = 0; i < 9; i++) {
+    const px = 40 + (i * (w - 80)) / 9 + 14;
+    const py = h * 0.6;
+    const pw = (w - 80) / 9 - 28;
+    const ph = h * 0.17;
+    const n = D.panel.bevel;
+    /** the window is to this panel's right */
+    const right = px + pw / 2 < wx;
+    quad([px, py, px + pw, py, px + pw - n, py + n, px + n, py + n], lit);
+    quad([px, py + ph, px + pw, py + ph, px + pw - n, py + ph - n, px + n, py + ph - n], dim);
+    quad([px, py, px + n, py + n, px + n, py + ph - n, px, py + ph], right ? dim : lit);
+    quad([px + pw, py, px + pw - n, py + n, px + pw - n, py + ph - n, px + pw, py + ph], right ? lit : dim);
+    // the field's arrises: a fine light on its lit sides, ink on the others
+    const [fx0, fy0, fx1, fy1] = [px + n, py + n, px + pw - n, py + ph - n];
+    line(right ? [fx0, fy0, fx1, fy0, fx1, fy1] : [fx1, fy0, fx0, fy0, fx0, fy1], 'rgba(255,214,150,0.45)', 1.5);
+    line(right ? [fx0, fy0, fx0, fy1, fx1, fy1] : [fx1, fy0, fx1, fy1, fx0, fy1], shadeOf(0.6), 1.5);
+    // the gilt line glints along its top and its window side
+    const gx = right ? px + pw : px;
+    line([right ? px : px + pw, py, gx, py, gx, py + ph], `rgba(255,236,176,${D.panel.glint})`, 2);
+  }
+  // the dado rail: a lit top, a shadow down the wainscot under it
+  const ry = h * 0.58 - 5;
+  fillRect(c, 0, ry, w, D.rail.h, '#3a1a10');
+  fillRect(c, 0, ry, w, 2.5, `rgba(255,214,150,${D.rail.lit})`);
+  fillRect(c, 0, ry + D.rail.h - 3, w, 3, shadeOf(0.55));
+  fillRect(c, 0, ry + D.rail.h, w, D.rail.drop, ramp(c, 0, ry + D.rail.h, 0, ry + D.rail.h + D.rail.drop, shadeOf(D.rail.shadow), shadeOf(0)));
+  // the skirting, and its contact shadow on the painted boards
+  const sy = h * 0.8 - 22;
+  fillRect(c, 0, sy, w, 22, '#27110a');
+  fillRect(c, 0, sy, w, 2.5, `rgba(255,206,140,${D.rail.lit * 0.6})`);
+  fillRect(c, 0, h * 0.8, w, 28, ramp(c, 0, h * 0.8, 0, h * 0.8 + 28, shadeOf(D.rail.shadow), shadeOf(0)));
+}
+
+/** WALL_DEPTH, one bookcase: rounded spines with gilt that glints toward the window, shelf shadows, lit board edges,
+ *  uprights and a cornice, its shadow on the wall (after the flat print of the same case) */
+function depthBookcase(c: CanvasRenderingContext2D, w: number, h: number, side: number) {
+  const D = WALL_DEPTH;
+  const bx = side < 0 ? w * 0.04 : w * 0.72;
+  const bw = w * 0.24;
+  const top = h * 0.12;
+  const bot = h * 0.58;
+  /** +1: the window is to this case's right */
+  const d = side < 0 ? 1 : -1;
+  const nearX = d > 0 ? bx + bw : bx;
+  const farX = d > 0 ? bx : bx + bw;
+  const band = (x: number, reach: number) => Math.min(x, x - d * reach);
+  // the case's shadow on the wall, away from the window
+  fillRect(c, band(farX, D.box.reach), top + 14, D.box.reach, bot - top - 14, ramp(c, farX, 0, farX - d * D.box.reach, 0, shadeOf(D.box.shadow), shadeOf(0)));
+  const at = d > 0 ? 0.66 : 0.34;
+  for (let r = 0; r < 4; r++) {
+    const y0 = h * 0.14 + r * h * 0.11;
+    const rowH = h * 0.1;
+    for (const s of spinesOf(side, r, bx, bw, h)) {
+      // rounded: shade at both edges, a soft light on the window's side
+      const g = c.createLinearGradient(s.x, 0, s.x + s.sw, 0);
+      g.addColorStop(0, shadeOf(D.spine.shade));
+      g.addColorStop(at, `rgba(255,210,150,${D.spine.light})`);
+      g.addColorStop(1, shadeOf(D.spine.shade));
+      fillRect(c, s.x, s.y, s.sw, s.sh, g);
+      // the gilt bands glint where the spine turns to the window
+      const gw = Math.max(3, (s.sw - 4) * 0.42);
+      const gx = Math.min(Math.max(s.x + s.sw * at - gw / 2, s.x + 2), s.x + s.sw - 2 - gw);
+      const glint = `rgba(255,240,184,${D.spine.glint})`;
+      fillRect(c, gx, s.y + 10, gw, 3, glint);
+      fillRect(c, gx, s.y + s.sh - 14, gw, 3, glint);
+      if ((s.k + r) % D.spine.title === 0 && s.sw > 18) {
+        const ty = s.y + s.sh * 0.32;
+        const th = s.sh * 0.2;
+        fillRect(c, s.x + 3, ty, s.sw - 6, th, 'rgba(206,166,84,0.8)');
+        fillRect(c, s.x + 5, ty + th * 0.3, s.sw - 10, 1.5, 'rgba(46,20,8,0.75)');
+        fillRect(c, s.x + 5, ty + th * 0.62, s.sw - 10, 1.5, 'rgba(46,20,8,0.75)');
+        fillRect(c, gx, ty, gw, 2.5, glint);
+      }
+    }
+    // the shelf above throws its shadow down the books
+    fillRect(c, bx, y0 - 8, bw, rowH * D.shelf.drop + 8, ramp(c, 0, y0 - 8, 0, y0 + rowH * D.shelf.drop, shadeOf(D.shelf.shadow), shadeOf(0)));
+    // the window-side upright shades the books next to it
+    fillRect(c, band(nearX, D.box.upright), y0 - 8, D.box.upright, rowH + 8, ramp(c, nearX, 0, nearX - d * D.box.upright, 0, shadeOf(D.box.shade), shadeOf(0)));
+    // the board: wood, a lit lip brightest at the window's end, a dark line under it
+    const by = y0 + rowH;
+    fillRect(c, bx, by - 3, bw, 12, '#4a2c16');
+    fillRect(c, bx, by - 3, bw, 3, ramp(c, nearX, 0, farX, 0, `rgba(255,226,160,${D.shelf.lip[0]})`, `rgba(214,170,96,${D.shelf.lip[1]})`));
+    fillRect(c, bx, by + 9, bw, 4, shadeOf(D.shelf.under));
+  }
+  // the uprights (each with a lit arris on its window side), the cornice and its shadow, the plinth
+  for (const ux of [bx, bx + bw - 13]) {
+    fillRect(c, ux, top, 13, bot - top, '#3c2212');
+    fillRect(c, d > 0 ? ux + 11 : ux, top, 2, bot - top, 'rgba(255,214,150,0.5)');
+    fillRect(c, d > 0 ? ux : ux + 11, top, 2, bot - top, shadeOf(0.5));
+  }
+  fillRect(c, bx - 10, top - 18, bw + 20, 24, '#3c2212');
+  fillRect(c, bx - 10, top - 18, bw + 20, 2.5, 'rgba(255,214,150,0.6)');
+  fillRect(c, bx - 10, top + 3, bw + 20, 3, shadeOf(0.6));
+  fillRect(c, bx + 13, top + 6, bw - 26, 22, ramp(c, 0, top + 6, 0, top + 28, shadeOf(0.6), shadeOf(0)));
+  fillRect(c, bx - 6, bot - 6, bw + 12, 11, '#3c2212');
+  fillRect(c, bx - 6, bot - 6, bw + 12, 2, 'rgba(255,214,150,0.4)');
+}
+
+/** WALL_DEPTH, the light: the window's spill on everything but its own glass, the lit boards' bounce on the wainscot,
+ *  the gilt frame's lit edges and its shadow, the pelmet's shadow across the top (last, under the vignette) */
+function depthLight(c: CanvasRenderingContext2D, w: number, h: number, glass: Path2D, frame: { x: number; y: number; w: number; h: number }) {
+  const D = WALL_DEPTH;
+  const wx = w * 0.56;
+  const ww = w * 0.2;
+  const wy = h * 0.34;
+  const notGlass = new Path2D();
+  notGlass.rect(0, 0, w, h);
+  notGlass.addPath(glass);
+  // the gilt frame: lit along its top and its window side, a soft shadow on the wall down and away from the window
+  c.save();
+  const notFrame = new Path2D();
+  notFrame.rect(0, 0, w, h);
+  notFrame.rect(frame.x, frame.y, frame.w, frame.h);
+  c.clip(notFrame, 'evenodd');
+  c.filter = 'blur(9px)';
+  fillRect(c, frame.x - 14, frame.y + 12, frame.w, frame.h + 6, shadeOf(0.55));
+  c.restore();
+  fillRect(c, frame.x, frame.y, frame.w, 3, 'rgba(255,240,184,0.75)');
+  fillRect(c, frame.x + frame.w - 3, frame.y, 3, frame.h, 'rgba(255,240,184,0.75)');
+  fillRect(c, frame.x, frame.y + frame.h - 3, frame.w, 3, shadeOf(0.4));
+  fillRect(c, frame.x, frame.y, 3, frame.h, shadeOf(0.4));
+  c.save();
+  c.clip(notGlass, 'evenodd');
+  // the pelmet's shadow
+  fillRect(c, 0, 0, w, h * D.pelmet.reach, ramp(c, 0, 0, 0, h * D.pelmet.reach, shadeOf(D.pelmet.alpha), shadeOf(0)));
+  // the window's spill
+  c.globalCompositeOperation = 'lighter';
+  const sp = c.createRadialGradient(wx, wy, ww * 0.35, wx, wy, ww * D.spill.radius);
+  sp.addColorStop(0, `rgba(255,186,110,${D.spill.alpha})`);
+  sp.addColorStop(1, 'rgba(255,186,110,0)');
+  fillRect(c, 0, 0, w, h * 0.8, sp);
+  // the lit boards' bounce, low on the wainscot under the window
+  c.translate(wx + w * 0.025, h * 0.8);
+  c.scale(1, 0.42);
+  const bg = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.28);
+  bg.addColorStop(0, `rgba(255,170,96,${D.spill.bounce})`);
+  bg.addColorStop(1, 'rgba(255,170,96,0)');
+  fillRect(c, -w * 0.28, -w * 0.28, w * 0.56, w * 0.56, bg);
+  c.restore();
+}
+
 export function paintStudy(c: CanvasRenderingContext2D, w: number, h: number) {
   PAINT.ground(c, w, h, 7);
   // panelled walls, deep oxblood with engraved hatching
@@ -191,6 +412,7 @@ export function paintStudy(c: CanvasRenderingContext2D, w: number, h: number) {
   floor.rect(0, h * 0.8, w, h * 0.2);
   PAINT.wash(c, floor, '#3a2414', 0.95);
   PAINT.hatch(c, floor, { angle: 0, gap: 16, width: 2, colour: '#140a04', alpha: 0.6 });
+  if (WALL_DEPTH_ON) depthWainscot(c, w, h);
   // bookcases either side: gilt spines
   for (const side of [-1, 1]) {
     const bx = side < 0 ? w * 0.04 : w * 0.72;
@@ -217,6 +439,7 @@ export function paintStudy(c: CanvasRenderingContext2D, w: number, h: number) {
       c.fillRect(bx, y0 + h * 0.1, bw, 5);
     }
     PAINT.ink(c, shelf, 4, '#0c0503');
+    if (WALL_DEPTH_ON) depthBookcase(c, w, h, side);
   }
   // the tall arched window behind his desk: bright, warm (his backlight)
   const wx = w * 0.56;
@@ -277,12 +500,17 @@ export function paintStudy(c: CanvasRenderingContext2D, w: number, h: number) {
   c.fillRect(fx - 72, fy + 20, 144, 40);
   c.restore();
   PAINT.ink(c, fr, 3, '#3a2408');
-  // a chandelier glow at the top
-  const cg = c.createRadialGradient(w * 0.5, 0, 0, w * 0.5, 0, h * 0.3);
-  cg.addColorStop(0, 'rgba(255,220,150,0.35)');
-  cg.addColorStop(1, 'rgba(255,220,150,0)');
-  c.fillStyle = cg;
-  c.fillRect(0, 0, w, h * 0.4);
+  if (WALL_DEPTH_ON) {
+    // (round 9: the window is the room's light and the pelmet shades the top; the chandelier's glow there is gone)
+    depthLight(c, w, h, win, { x: fx - 90, y: fy - 60, w: 180, h: 130 });
+  } else {
+    // a chandelier glow at the top
+    const cg = c.createRadialGradient(w * 0.5, 0, 0, w * 0.5, 0, h * 0.3);
+    cg.addColorStop(0, 'rgba(255,220,150,0.35)');
+    cg.addColorStop(1, 'rgba(255,220,150,0)');
+    c.fillStyle = cg;
+    c.fillRect(0, 0, w, h * 0.4);
+  }
   PAINT.vignette(c, w, h, 0.55);
 }
 

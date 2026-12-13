@@ -28,6 +28,7 @@ import {
   LAMP,
   SDL_U,
   setPool,
+  setExtraLights,
   poolLens,
   NIGHT_TINT,
   LIGHT_SHAPE,
@@ -374,7 +375,7 @@ const FIELD_FRAG = /* glsl */ `
   ${NOISE}
   ${SDL_GLSL}
   uniform vec3 uGrass, uGrass2, uTrack, uLine, uApron;
-  uniform float uHL, uR0, uTHL, uTIn, uTOut, uLane, uPHL, uPHW, uWet;
+  uniform float uHL, uR0, uTHL, uTIn, uTOut, uLane, uPHL, uPHW, uWet, uGlint;
   varying vec3 vW;
   float lineAA(float d, float w){ float fw = fwidth(d) * 1.2; return 1.0 - smoothstep(w - fw, w + fw, abs(d)); }
   void main(){
@@ -387,6 +388,9 @@ const FIELD_FRAG = /* glsl */ `
     // the bowl's front wall distance
     float bd = az <= uHL ? abs(p.x) - uR0 : length(vec2(p.x, az - uHL)) - uR0;
     vec3 alb; float shin = 6.0; float specK = 0.01;
+#ifdef GLINT
+    float cap = 1e6;
+#endif
     float big = fbm3(vec3(p * 0.05, 1.0));
     if (td < uTIn) {
       // grass, mown in stripes across the pitch
@@ -425,11 +429,20 @@ const FIELD_FRAG = /* glsl */ `
       float pud = smoothstep(0.6, 0.66, fbm3(vec3(p * 0.11, 5.0))) * uWet;
       alb *= 1.0 - 0.5 * pud;
       shin = mix(20.0, 600.0, pud); specK = mix(0.02, 0.14, pud);
+#ifdef GLINT
+      // a puddle's mirror highlight at most uGlint (PoseOpts.glint; compiled in only when a pose asks for it, so the
+      // default program is the one from before, bit for bit)
+      cap = uGlint;
+#endif
     }
     if (bd > 0.0) alb *= 0.5;
     vec3 dif, spec;
     sdlShade(vW, n, v, shin, dif, spec);
+#ifdef GLINT
+    vec3 col = alb / 3.14159 * dif + min(spec * specK, vec3(cap));
+#else
     vec3 col = alb / 3.14159 * dif + spec * specK;
+#endif
     col = sdlFog(col, vW);
     gl_FragColor = vec4(col, 1.0);
   }`;
@@ -653,7 +666,21 @@ export interface PoseOpts {
   city?: number;
   near?: number;
   wet?: number;
+  /** the brightest a puddle's mirror highlight on the apron may be (linear; undefined, the default: no cap, the ground's
+   *  program as before). From a
+   *  high camera a puddle mirrors a pylon's lamps as a hard white blob; about 0.02 keeps a sheen and loses the blob */
+  glint?: number;
 }
+/** the cap's uniform while no pose asks for one (unused: the program without GLINT has no cap) */
+export const GLINT_NONE = 1e6;
+/**
+ * pose() clears the extra lamps (sd-stadium-light › setExtraLights) before a section sets its own (sweep 10, round 9;
+ * `&sdextrareset=0` on the page's address shows the before): a section that never calls setExtraLights (the intro,
+ * verse 1, choruses 1 and 2) drew with whatever lamps the section drawn before it had left, so its frame depended on
+ * the order the page drew frames in, not on film time alone. A section that has lamps sets them after pose(), as
+ * before. Every caller is No. 18's (`git grep heroes/sd-stadium`)
+ */
+const EXTRA_RESET = typeof location === 'undefined' || new URLSearchParams(location.search).get('sdextrareset') !== '0';
 
 const cache = new WeakMap<Cinema, Promise<Stadium>>();
 
@@ -734,6 +761,7 @@ export class Stadium {
         uPHL: { value: FIELD.halfL },
         uPHW: { value: FIELD.halfW },
         uWet: { value: 1 },
+        uGlint: { value: GLINT_NONE },
       },
       vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: FIELD_FRAG,
@@ -1036,6 +1064,7 @@ export class Stadium {
     const f = this.flood;
     SDL_U.sdlTime.value = t;
     setPool({});
+    if (EXTRA_RESET) setExtraLights([]);
     cin.grade.gain = NIGHT_TINT.gain;
     cin.grade.lift = NIGHT_TINT.lift;
     cin.grade.aberration = NIGHT_TINT.aberration;
@@ -1053,6 +1082,13 @@ export class Stadium {
     this.concreteMat.uniforms.uWet.value = o.wet ?? 1;
     this.concreteUpper.uniforms.uWet.value = o.wet ?? 1;
     this.fieldMat.uniforms.uWet.value = o.wet ?? 1;
+    this.fieldMat.uniforms.uGlint.value = o.glint ?? GLINT_NONE;
+    // (the cap is compiled in only while a pose asks for it: three keeps both programs)
+    if (!!this.fieldMat.defines.GLINT !== (o.glint !== undefined)) {
+      if (o.glint !== undefined) this.fieldMat.defines.GLINT = '';
+      else delete this.fieldMat.defines.GLINT;
+      this.fieldMat.needsUpdate = true;
+    }
     const su = this.skyMat.uniforms;
     su.uSky.value = o.sky ?? 1;
     su.uFlood.value = f;

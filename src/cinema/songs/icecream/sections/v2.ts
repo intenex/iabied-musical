@@ -76,6 +76,10 @@ const FLAP_LEAD = 0.14;
 const CHILI_RIM = 3;
 /** the verse's opening line is off screen this long after shot B's cut (a hard limit: see the lyric look) */
 const LINE_CLEAR = 0.05;
+/** C/D: the WENT WRONG chip (sweep 10 round 9, the critic's blocker B2: it came up on "wrong" and was cut nine frames
+ *  later, unreadable). It fades in over `fadeIn` from "all" (shot C's first word), stays across the cut into D's packet
+ *  flat lay and fades out over `fadeOut`, ending just before the cut on "zero". `&wrongchip=0` shows the before. */
+const WRONG_CHIP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrongchip') === '0' ? null : { fadeIn: 0.25, fadeOut: 0.25 };
 /** C (9:16): the WENT WRONG chip's height (share of the frame). At 0.42 it lay over the dial's left half; sweep 10 round 8
  *  lifts it above the EVOLUTION marquee, on the globe's foot. `&wrongp=0` shows 0.42. */
 const WRONG_Y_P = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrongp') === '0' ? 0.42 : 0.2;
@@ -118,7 +122,11 @@ const I_RISE = { on: CUT_Q !== '0', from: 0.2, past: 0.12, halo: 3.4, grow: 3.6,
  *  glow's light and colour, the exposure, and in 16:9 its size) and rises from there to where it ended before, so the cut in is smaller and the cut out
  *  is unchanged. Look-dev: `&istep=0.6`. */
 const ISTEP_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('istep');
-const I_STEP = { floor: ISTEP_Q === '0' ? 0 : ISTEP_Q && ISTEP_Q !== '1' ? Number(ISTEP_Q) : 0.55 };
+/** 9:16 opens further up (`floorP`; sweep 10 round 9): its cut in was still the harder of the two (-92 of 255 against
+ *  16:9's -76; at 0.85 it is -85, frame means 144 -> 59 of 255, the rise still ends where it did). `&istepp=0` shows the before (9:16 opens at `floor` too); look-dev `&istepp=0.8`. */
+const ISTEPP_Q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('istepp');
+const I_STEP_FLOOR = ISTEP_Q === '0' ? 0 : ISTEP_Q && ISTEP_Q !== '1' ? Number(ISTEP_Q) : 0.55;
+const I_STEP = { floor: I_STEP_FLOOR, floorP: ISTEP_Q === '0' || ISTEPP_Q === '0' ? I_STEP_FLOOR : ISTEPP_Q && ISTEPP_Q !== '1' ? Number(ISTEPP_Q) : 0.85 };
 /** the halo card at rest (v2-set.ts) */
 const HALO_REST = { color: '#FF7FB8', w: 9, h: 7 };
 if (CUT_Q && CUT_Q !== '0' && CUT_Q !== '1')
@@ -1081,7 +1089,7 @@ const section: CinemaSection = {
     const rise0 = I_RISE.on && s === 'I' ? smooth(seg(t, lerp(shotStart('I'), shotEnd('I'), I_RISE.from), shotEnd('I') + I_RISE.past)) : 0;
     // I_STEP lifts the glow's light, colour and the exposure from the shot's first frame; in 9:16 its size keeps the
     // old rise (a larger pool from the start shows its round edge in the tall frame; in 16:9 it reads as a back wall)
-    const rise = I_RISE.on && s === 'I' ? lerp(I_STEP.floor, 1, rise0) : 0;
+    const rise = I_RISE.on && s === 'I' ? lerp(cin.portrait ? I_STEP.floorP : I_STEP.floor, 1, rise0) : 0;
     const riseSize = cin.portrait ? rise0 : rise;
     const haloU = (W.room.halo.material as THREE.ShaderMaterial).uniforms;
     haloU.uAmt.value *= lerp(1, I_RISE.halo, rise);
@@ -1132,8 +1140,11 @@ const section: CinemaSection = {
       // portrait: the tags are too small to read on a phone, so the ledger repeats them as a list
       if (P) ledger(c, 64, top + 90, V2.ledger, a);
     }
-    if (s === 'C') {
-      const a = smooth(seg(t, T.wrong, T.wrong + 0.18));
+    const wrongUp = WRONG_CHIP ? s === 'C' || (s === 'D' && t < T.zero - CUT_LEAD) : s === 'C';
+    if (wrongUp) {
+      const a = WRONG_CHIP
+        ? smooth(seg(t, T.all, T.all + WRONG_CHIP.fadeIn)) * (1 - smooth(seg(t, T.zero - CUT_LEAD - WRONG_CHIP.fadeOut, T.zero - CUT_LEAD)))
+        : smooth(seg(t, T.wrong, T.wrong + 0.18));
       chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * WRONG_Y_P : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
     }
   },

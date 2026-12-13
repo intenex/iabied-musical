@@ -8,7 +8,7 @@ import { Pawns, pawnSeed, hopGait, turnTo } from '../../../heroes/gh-pawns.ts';
 import { rigUniforms, KeyShadow, ensureFonts, pawnShadowTwin, type RigU } from './v2-paper.ts';
 import { buildFacade, buildBack, FAC, BACK, type Facade, type Back } from './v2-library.ts';
 import { buildClock, CLK, DESK, KEYS_TIP, KEYS_SCALE, type ClockSet } from './v2-clock.ts';
-import { buildMap, MAP, type MapSet } from './v2-map.ts';
+import { buildMap, MAP, MAP_MAKE, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
 import { SHARED, V2 } from '../copy.ts';
@@ -62,6 +62,21 @@ const BOARD_GONE = !/[?&]ghgone=0(&|$)/.test(typeof location !== 'undefined' ? l
  *  before it, so held for the whole section it also cut "Set up a secret message board..." off at its last word (102.06,
  *  was 102.31; landing review). The map's line is gone by 99.18, so 0.5 s covers it and leaves every later frame as before */
 const BOARD_GONE_FOR = 0.5;
+/** sweep 10 round 9 (critic 9, B1): the red banner under the name ("the site where AI builders share their files", the
+ *  film's only explanation of Hugging Face for someone who has never heard the name) drops on this word of the facade's
+ *  line ("Figured the answer key was sitting on Hugging Face"), found by the word's text. It dropped on "Face", 0.3 s
+ *  before the cut to the alley: whole for eight frames. On "Figured" it is whole from about 85.6 and hangs under the
+ *  name for the rest of the shot, about two seconds. `&ghbanner=0` shows the before */
+const BANNER_WORD = /[?&]ghbanner=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 'face' : 'figured';
+/** the banner's drop: it starts `lead` s before BANNER_WORD and takes `dur` s; the cloth then ripples once, from
+ *  `waveAt` s after the word, for `waveFor` s */
+const BANNER_DROP = { lead: 0.06, dur: 0.36, waveAt: 0.2, waveFor: 0.5 };
+/** sweep 10 round 9 (critic 9, defect 2): the cork board's clamp lamp comes on as one eased rise, from LAMP_ON[0] to
+ *  LAMP_ON[1] s after "Set" (a smoothstep). On top of that rise it stuttered between full and 0.4 on alternate frames
+ *  until 0.2 s after the word (99.2-99.4; frame means 33, 28, 37, 29, 37 in 16:9 and 40, 33, 45, 34, 46 in 9:16): a
+ *  flutter, the class of blink round 8's STRIKE eased on the three minds' spots. `&ghlamp=0` shows the before */
+const LAMP_EASED = !/[?&]ghlamp=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
+const LAMP_ON = [0.02, 0.12] as const;
 /** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
 const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
 /** the split's street panel opens to full frame over this long before the cut to the facade on "Figured"; 0 = a
@@ -88,6 +103,11 @@ const TAG_FLIP_LEAD = 0.08;
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
 const FACADE_MID = { pos: [1.5, 4.7, 13.4], tgt: [1.5, 6.55, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 18.6], tgt: [0.8, 5.8, 0] };
+/** sweep 10 round 9, the map shot (96.4-98.6) from level 2 of MAP_MAKE (v2-map.ts) up: the desk lamp as a pool. `aim`:
+ *  where it points on the sheet (map space; between the lab and OUT OF SCOPE); `cone`: full inside the first angle,
+ *  nothing past the second (rad). Before it aimed at (0.2, 0, 0) with [0.42, 0.85]: even across the whole sheet. The
+ *  two-up keeps the even light (its panel shows the whole sheet, small) */
+const MAP_POOL = { aim: [-1.5, 0, -0.4], cone: [0.26, 0.72] } as const;
 /** how dark the band under the read-along is over the map (shot 'map'); 9:16 adds GROUND_P.map over it */
 const MAP_LYRIC_BAND = 0.62;
 /** 16:9 (sweep 10 round 4): the same band, deeper: the line crossed the floor's red OUT OF SCOPE lettering and its unsung
@@ -112,6 +132,11 @@ const GROUND_L: Partial<Record<Shot, { a: number; top: number }>> = { facade: { 
  *  stands on black by itself): it fades over this window (s after "Quick." starts), before the push-in brings the
  *  note's own foot down into it */
 const NOTE_GROUND_OUT_L = [0.1, 0.5] as const;
+/** 16:9 (sweep 10 round 9): ...and under the desk's line ("Thirteen hours later, held the master keys. Hijacked.", shot
+ *  'clock'): with the tilt down on the desk, the next line's pre-roll lay on the desk's pale front edge, which struck
+ *  through it (96.0-96.5). This ground comes in with the tilt (CLOCK_TILT_LEAD before "held" to CLOCK_TILT_SETTLE after
+ *  "keys"); over the clock nothing bright is under the line, so it is 0 there. `&ghdesk16=0` shows the before */
+const DESK_GROUND_L = { a: /[?&]ghdesk16=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '') ? 0 : 0.7, top: 0.7 };
 /** the facade's first framing looks up this far so the name starts under the HUD band too (16:9 / 9:16) */
 const FACADE_START_TGT_Y = { l: 4.75, p: 3.9 };
 /** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
@@ -166,8 +191,16 @@ const MAP_PUSH_STOP = 0.65;
 /** (r3, mv-cam-d) the racks shot (0.5 s, "machines"): how much of its dolly toward the row it makes, at rest on the
  *  cut to the board. It ran 0.2 s past the cut, so it was cut at 18 / 29 px a frame (16:9 / 9:16) */
 const RACKS_TRAVEL = 0.4;
+/** The alley's own sung line (round 9: "That's the site where AI builders share their files, the place", 87.8-90.6,
+ *  was sung but missing from the score, so the alley had no read-along). With it: the line keeps the facade's ground
+ *  through the cut to the alley (the swarm streams across the line's foot from about 90.2), and the attackers' counter
+ *  sits higher, clear of the line and of its rise as "Uploaded..." comes in. `&ghsite=0` = before (no ground in the
+ *  alley, the counter where it was) */
+const SITE_LINE = !/[?&]ghsite=0(&|$)/.test(typeof location !== 'undefined' ? location.search : '');
 /** 9:16: the attackers' counter's baseline this far up from the frame's foot (design px), above the read-along */
-const ATTACKERS_UP_P = 620;
+const ATTACKERS_UP_P = SITE_LINE ? 720 : 620;
+/** 16:9: the same (it was 230, level with the alley's line) */
+const ATTACKERS_UP_L = SITE_LINE ? 380 : 230;
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -506,33 +539,35 @@ function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = fa
   const stut = on > 0 && on < 1 ? 0.55 + 0.45 * Math.sin(on * 40) : 1;
   F.book.u.uEmitGain.value = 0.95 * smooth(on) * stut;
   F.bookRoom.u.uEmitGain.value = 1.5 * smooth(on) * stut;
-  // the banner drops on "Face" (once the camera has pulled back to take in the whole front)
-  const faceT = T.w('figured', 'face');
-  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, faceT - 0.06, faceT + 0.3));
-  F.banner.u.uWave.value = 0.04 * hit(t, faceT + 0.2, 0.5);
+  // the banner drops on BANNER_WORD ("Figured": as the shot opens) and hangs under the name until the cut to the alley
+  const bannerT = T.w('figured', BANNER_WORD);
+  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, bannerT - BANNER_DROP.lead, bannerT - BANNER_DROP.lead + BANNER_DROP.dur));
+  F.banner.u.uWave.value = 0.04 * hit(t, bannerT + BANNER_DROP.waveAt, BANNER_DROP.waveFor);
   F.banner.u.uWaveT.value = t;
   // the name lights on "Hugging": a neon stutter
   const n = seg(t, hug - 0.03, hug + 0.22);
   const flick = n <= 0 ? 0 : n >= 1 ? 1 : n < 0.3 ? 1 : n < 0.45 ? 0.15 : n < 0.6 ? 1 : n < 0.7 ? 0.4 : 1;
   F.frieze.u.uEmitGain.value = 2.2 * flick;
   if (camOnly) return;
-  rig(ctx, w, t, FAC_RIG(t, T));
+  // the pawns are posed before rig() draws the key's shadow map, so their shadows are this sub-frame's, not the pose
+  // of whatever frame was drawn before (round 9: every frame a pure function of film time)
   pawnsIn(w, w.roots.facade, v3(-0.3, 0.3, 1));
   // fainter floor pools, so a packed column reads as separate pawns, not one glowing river
   w.pawns.look.poolAmt = CORNER_POOL;
   posePawnsFacade(w, T, t);
+  rig(ctx, w, t, FAC_RIG(t, T));
 }
 
 // ---------------------------------------------------------------- MAP (split panel A and the return)
-function mapRig(t: number, T: Times, alarm: number): RigSpec {
+function mapRig(t: number, T: Times, alarm: number, pool = false): RigSpec {
   const O = OFF.map;
   const L = MAP.lab;
   const beacon = t * 7;
   return {
     key: at(O, -3.6, 4.6, 3.6),
-    aim: at(O, 0.2, 0, 0),
+    aim: pool ? at(O, MAP_POOL.aim[0], MAP_POOL.aim[1], MAP_POOL.aim[2]) : at(O, 0.2, 0, 0),
     keyCol: [1.0 * 1.45, 0.84 * 1.45, 0.62 * 1.45],
-    cone: [0.42, 0.85],
+    cone: pool ? [MAP_POOL.cone[0], MAP_POOL.cone[1]] : [0.42, 0.85],
     range: 12,
     fov: 82,
     far: 20,
@@ -600,11 +635,12 @@ function poseMapSet(ctx: SectionCtx, w: World, T: Times, t: number, mode: 'out' 
   const broke = T.w('thenthey', 'broke');
   const mach = T.w('thenthey', 'machines');
   const alarm = mode === 'back' ? smooth(seg(t, broke, broke + 0.25)) : 0;
-  rig(ctx, w, t, mapRig(t, T, alarm));
+  // posed before rig() draws the shadow map (see poseFacade): the shadows are this sub-frame's
   pawnsIn(w, w.roots.map, v3(-0.6, 0.7, 0.5));
   w.pawns.look.poolAmt = 0.4;
   w.pawns.look.poolSize = 1.2;
   posePawnsMap(w, t, mode, T);
+  rig(ctx, w, t, mapRig(t, T, alarm, mode === 'back' && MAP_MAKE >= 2));
   w.map.beacon.u.uEmitGain.value = alarm > 0 ? alarm * (2.5 + 2.5 * Math.max(0, Math.sin(t * 22))) : 0;
   // the lab's servers: blue, then red on "broke into", brightest on "machines"
   const red = mode === 'back' ? smooth(seg(t, broke + 0.1, mach)) : 0;
@@ -911,7 +947,7 @@ function poseMapShot(ctx: SectionCtx, w: World, T: Times, t: number) {
   if (cin.portrait) pos.add(v3(0, 1.8 * (1 - push), 2.6 * (1 - push)));
   cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 38, aperture: lerp(0.03, 0.012, push) });
   cin.scene.background = new THREE.Color(0x050403);
-  grade(ctx, { contrast: 1.1, vignette: 0.55, ...NO_LOOK });
+  grade(ctx, { contrast: 1.1, vignette: 0.55, ...(MAP_MAKE >= 1 ? {} : NO_LOOK) });
 }
 
 // ---------------------------------------------------------------- THE LAB (racks, board, rip, note)
@@ -1062,7 +1098,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   Lb.pin.mesh.position.copy(noteB).add(LAB.board).add(v3(0, -0.04, 0.012 + 0.08 * (1 - pinIn)));
   Lb.pin.mesh.scale.setScalar(Math.max(0.01, pinIn));
   // the clamp lamp clicks on as the board goes up ("Set up")
-  const lamp = smooth(seg(t, set + 0.02, set + 0.12)) * (t < set + 0.2 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
+  const lamp = smooth(seg(t, set + LAMP_ON[0], set + LAMP_ON[1])) * (!LAMP_EASED && t < set + 0.2 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
   Lb.lamp.u.uEmitGain.value = 2.4 * lamp;
   // pawns on the ledge: a line of them passing notes up (a hop wave), then turning to the one note
   pawnsIn(w, w.roots.lab, v3(-0.4, 0.8, 0.6));
@@ -1249,13 +1285,18 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   c.fillRect(0, 0, cin.W, band);
   // the read-along over the map's pale paper (sweep 8: the unsung words read grey on tan, 2:1)
   if (shot === 'map') lyricBand(c, cin.W, cin.H, P, P ? MAP_LYRIC_BAND : MAP_LYRIC_BAND_L);
-  const alley = shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT;
+  // the facade's ground ended at the cut to the alley while the alley had no line; with its own line it stays (SITE_LINE)
+  const alley = !SITE_LINE && shot === 'facade' && t >= T.w('figured', 'face') + CORNER_CUT;
   if (P && !alley) lyricGround(c, cin.W, cin.H, GROUND_P[shot]);
   const groundL = !P && GROUND_L_ON && !alley ? GROUND_L[shot] : undefined;
   if (groundL) {
     const quick = T.w('thenone', 'quick');
     const stay = shot === 'note' ? 1 - smooth(seg(t, quick + NOTE_GROUND_OUT_L[0], quick + NOTE_GROUND_OUT_L[1])) : 1;
     lyricGround(c, cin.W, cin.H, groundL.a * stay, groundL.top);
+  }
+  if (!P && shot === 'clock') {
+    const down = smooth(seg(t, T.w('thirteen', 'held') - CLOCK_TILT_LEAD, T.w('thirteen', 'keys') + CLOCK_TILT_SETTLE));
+    lyricGround(c, cin.W, cin.H, DESK_GROUND_L.a * down, DESK_GROUND_L.top);
   }
   frameMarks(c, cin.W, cin.H, 0.45);
   // slate + chapter, top left, at the HUD's phone sizes (hud-type.ts)
@@ -1312,7 +1353,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       const x = P ? M : M;
       // 9:16 sits above the read-along's band (at H - 380 it faded in under the last of "…sitting on Hugging Face",
       // the two overlapping, 87.9-88.4)
-      const y = cin.H - (P ? ATTACKERS_UP_P : 230);
+      const y = cin.H - (P ? ATTACKERS_UP_P : ATTACKERS_UP_L);
       c.save();
       c.globalAlpha = ca;
       mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);

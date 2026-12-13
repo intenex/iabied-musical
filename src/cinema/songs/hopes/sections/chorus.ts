@@ -57,6 +57,17 @@ const CUT_LEAD = 0.14;
  *  "He", the line still being sung rose to the frame's top, clipped, with the next line under it); the line before it
  *  is gone by the cut (`goneBy`), so nothing crosses it */
 const C_AFTER_LINE = 0.0;
+/** B: the cut to the toy stage waits until the read-along's "...sounds so sweet!" has ended (`T.c1Shown`: about 83.03,
+ *  a frame before "And"), as C's cut waits for its line (round 9, the critic's defect 1: cut 0.14 s before "And", the
+ *  chorus's capitals were still up and jumped from the frame's top to B's low band for five frames, 82.93-83.10: a flash
+ *  of capitals on the cut). The line has gone by the cut (`goneBy`, see `lyrics`). The two shots' own moves stay keyed
+ *  to the old cut time (`bKey`), so no frame outside 82.9-83.2 changes. `?sweetcut=0` shows the before */
+const B_AFTER_LINE = 0.0;
+const B_AFTER_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('sweetcut') !== '0';
+/** lyrics: `goneBy` is the cut to B until this long after it (the chorus's line would have gone by itself well before
+ *  then, so it cannot come back), then the cut to C; `wholeByFirst` is on for the same stretch (B's line is whole long
+ *  before it ends) */
+const GONE_B_FOR = 0.6;
 /** A: v4's verdict is held until a cut to the high wide this long before "hundred" (the polish pass: it was a
  *  1.35 s crane up off the stage that whipped at ~170 px a frame); the wide then pulls back slowly (A_DRIFT, m) */
 const A_CUT_LEAD = 0.06;
@@ -176,7 +187,8 @@ interface Span {
   t0: number;
   t1: number;
 }
-let S: { T: ChTimes; spans: Span[]; shots: number[] } | null = null;
+/** bKey: where the cut to B used to fall (CUT_LEAD before "And"): A's drift ends there and B's moves start there */
+let S: { T: ChTimes; spans: Span[]; shots: number[]; bKey: number } | null = null;
 let W: World | null = null;
 
 function spanAt(t: number): Span {
@@ -275,7 +287,7 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Ca
   const cutAt = T.hundred - A_CUT_LEAD;
   const k = frameT >= cutAt ? 1 : 0;
   const hold = easeInOutCubic(seg(t, sp.t0, cutAt));
-  const drift = easeInOutCubic(seg(t, cutAt, sp.t1));
+  const drift = easeInOutCubic(seg(t, cutAt, Math.min(sp.t1, S!.bKey)));
   const inPos = vc.pos.clone().add(V(0, 0.006, 0.008).multiplyScalar(hold));
   const pos = inPos.lerp(wide[0].clone().add(A_DRIFT.clone().multiplyScalar(drift)), k);
   const tgt = vc.tgt.clone().lerp(wide[1], k);
@@ -288,9 +300,11 @@ function shotB(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const P = ctx.cin.portrait;
   // letters rain from the flies into his basket; he flicks one in without looking
   const toss = seg(t, T.billionaire + FLICK_LAG, T.billionaire + FLICK_LAG + 0.3);
-  stage(t, { rain: t - (sp.t0 - 1.2), toB: 1, basket: lerp(0.35, 1, seg(t, sp.t0, T.meet)), toss, letter: 1 });
+  // (keyed to bKey, not to the cut: the cut waits for the chorus's line, the rain, the basket and the creep do not)
+  const k0 = S!.bKey;
+  stage(t, { rain: t - (k0 - 1.2), toB: 1, basket: lerp(0.35, 1, seg(t, k0, T.meet)), toss, letter: 1 });
   const c = pick(P, B_CAM);
-  const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+  const u = easeInOutCubic(seg(t, k0, sp.t1));
   const pos = stageWorld(V(lerp(c.from[0], c.to[0], u), lerp(c.from[1], c.to[1], u), lerp(c.from[2], c.to[2], u)));
   const tgt = stageWorld(V(c.look[0], c.look[1], c.look[2]));
   return { pos, tgt, fov: P ? 46 : 36, focus: pos.distanceTo(stageWorld(V(0.11, 0.06, -0.02))), ap: 0.0028 };
@@ -396,16 +410,17 @@ const section: CinemaSection = {
     W = await getWorld(ctx);
     const T = chTimes(ctx);
     const L = T.L;
+    const bKey = L[1] - CUT_LEAD;
     const cuts: { t0: number; shot: Shot }[] = [
       { t0: T.start, shot: 'A' },
-      { t0: L[1] - CUT_LEAD, shot: 'B' },
+      { t0: B_AFTER_ON ? Math.max(bKey, T.c1Shown + B_AFTER_LINE) : bKey, shot: 'B' },
       { t0: Math.max(L[2] - CUT_LEAD, T.Lend[1] + C_AFTER_LINE), shot: 'C' },
       { t0: L[3] - CUT_LEAD, shot: 'D' },
       { t0: L[4] - CUT_LEAD, shot: 'E' },
     ];
     const t0 = T.oh + POUR.lag;
     const shots = Array.from({ length: W.pile.count }, (_, i) => t0 + i / POUR.rate);
-    S = { T, spans: cuts.map((c, i) => ({ shot: c.shot, t0: c.t0, t1: cuts[i + 1]?.t0 ?? T.end })), shots };
+    S = { T, spans: cuts.map((c, i) => ({ shot: c.shot, t0: c.t0, t1: cuts[i + 1]?.t0 ?? T.end })), shots, bKey };
   },
   samples: (_ctx, t) => (S ? SAMPLES[spanAt(t).shot] : 8),
   shutter: (_ctx, t) => {
@@ -509,7 +524,13 @@ const section: CinemaSection = {
     // height and stays clear of the slate (review r2, 79.6-79.85; LYRIC.A is kept for reference)
     // goneBy: the B line has gone by the cut to C (C_AFTER_LINE); the same value for the whole section
     const cutC = S.spans.find((x) => x.shot === 'C')!.t0;
-    return { ...VOICES, place: sp.shot === 'A' ? 'high' : LYRIC[sp.shot][P], pulse, goneBy: cutC };
+    // (round 9: and the chorus's own line has gone by the cut to B. One number serves both: the cut to B until
+    // GONE_B_FOR after it, when that line is long gone either way, then the cut to C; the B line ends after both)
+    const cutB = S.spans.find((x) => x.shot === 'B')!.t0;
+    // (and B's own line, held to that cut a frame before its first word, is whole on the cut's frame: `wholeByFirst`,
+    // for the same stretch only, so no other hand-off of the chorus changes)
+    const atB = B_AFTER_ON && t < cutB + GONE_B_FOR;
+    return { ...VOICES, place: sp.shot === 'A' ? 'high' : LYRIC[sp.shot][P], pulse, goneBy: atB ? cutB : cutC, ...(atB ? { wholeByFirst: true } : {}) };
   },
 };
 export default section;

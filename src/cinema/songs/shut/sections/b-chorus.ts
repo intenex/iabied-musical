@@ -4,7 +4,7 @@ import { mapLayer, paintWorld, type CountTimes, type WorldOpts } from '../../../
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SEATS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import type { ChorusTimes } from './b-time.ts';
-import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, meterLabel, laidOut, layoutOf, seatInks } from './b-pics.ts';
+import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, meterLabel, laidOut, layoutOf, seatInks, type ChantOpts } from './b-pics.ts';
 import { eye, framed } from './a-cams.ts';
 import { earthPic } from './c-pics.ts';
 import { FAR_SPAN_P, moneyShot } from './b-cam.ts';
@@ -182,7 +182,7 @@ export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [nu
 
 /** the globes pre-chorus 1 and 2 leave up (c-pics earthPic options: pre1 / pre2 › EARTH) */
 const PRE_EARTH = { c1: { lon0: 28, lat0: 16, r: 0.46 }, c2: { lon0: -78, lat0: 12, r: 0.46 } };
-export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number] }, portrait = false): ChorusPictures {
+export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number]; chantSeats?: { bands: number[]; style?: ChantOpts['seatStyle'] } }, portrait = false): ChorusPictures {
   const L = layoutOf(cards.regionMap(R.far), portrait, portrait && SEAT_WORDS_P);
   const blank = () => laidOut(cards.picture(R.far), L);
   const far = (fn: (p: Picture) => Picture) => seated(cards, R.far, fn(blank()));
@@ -190,7 +190,8 @@ export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTim
   const [m0, m1] = o.meter ?? [0, 0];
   const win = portrait ? MAP_WIN.p : MAP_WIN.l;
   return {
-    chant: far(chantPic),
+    // (9:16 with `chantSeats`: those tiers' words in the typeface on the seats, b-pics › chantPic `seat`; chorus 2's IT)
+    chant: far(portrait && o.chantSeats ? (p) => chantPic(p, { seat: true, bands: o.chantSeats!.bands, seatStyle: o.chantSeats!.style }) : chantPic),
     treaty: far(treatyPic),
     signature: far(signaturePic),
     seals: far((p) => sealsPic(p, 0)),
@@ -274,7 +275,8 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
   const northDown = (t0: number): Layer => ({ t0, region: R.north, picture: N.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.2 }, clean: true });
   const layers: Layer[] = [
     ...base,
-    { t0: C.shut1, region: R.far, picture: P.chant, flip: ripple(CHANT_RIPPLE), clean: true },
+    // (seatFace: a picture with no seat-lettered words is its own face, so only 9:16's chant with `chantSeats` changes)
+    { t0: C.shut1, region: R.far, ...seatFace(P.chant), flip: ripple(CHANT_RIPPLE), clean: true },
     redOthers(C.echo1),
     { t0: C.every - 0.05, region: R.map, picture: P.map, flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
     // every section's seal round the bowl, except the north end (it draws the meter under the board)

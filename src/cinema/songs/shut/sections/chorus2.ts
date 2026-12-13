@@ -78,6 +78,37 @@ const LETTER_HEADROOM = 0.025;
 /** 9:16: the chant from the SW pylon (a narrower lens, so the stand fills the tall frame) and the breathe from the NE
  *  pylon down the east stand (chorus 1's comes up it from the SE) */
 const CHANT_P = { fov: 24 };
+/**
+ * 9:16's chant shot holds the title whole (sweep 10, round 9; `&sdchant2p=0` shows the before): from the south-west
+ * pylon at CHANT_P.fov the stand's near (south) end ran out of the phone's frame, so the first hit of chorus 2 read
+ * SHU / I / DOWN! for the whole shot (103.97-105.07). The lens opens to `fov` (24 → 40: the words span about three
+ * quarters of the frame) and the aim moves `south` m along the stand toward its near end, so all three words stand
+ * inside the frame with a margin each side through the shot's slow push.
+ */
+const CHANT_WHOLE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdchant2p') !== '0', fov: 40, south: 11 };
+/**
+ * 16:9's breathe aerial without the white blobs on the apron (sweep 10, round 9; `&sdbreathedry=0` shows the before):
+ * from high over the west the puddles on the apron by the track (sd-stadium's ground: mirror-glossy where it rained)
+ * caught two pylons' lamps and stood as two hard white blobs with dark smears beside the track for the whole shot
+ * (118.86-124.67). The first run posed the shot dry (`wet` 0.08, the treads too); the second caps the puddles'
+ * highlight instead (sd-stadium › PoseOpts.glint, linear): the treads stay as wet as in every other shot and a puddle
+ * keeps a dull sheen. 0.06 still showed a grey blob; 0.02 a sheen.
+ */
+const BREATHE_DRY = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbreathedry') !== '0', glint: 0.02 };
+/**
+ * 9:16: chorus 2's IT on the phone (sweep 10, round 9, second run; `&sdchantit=0` shows the before): the middle tier's
+ * IT came out as two one-card strokes hard against an aisle, the T's bar half in the aisle, so the stand read SHUT /
+ * (a scratch) / DOWN!. `bands` are the tiers whose word is set in the typeface on the seats (b-pics › chantSeats, as
+ * the intro's 9:16 DOWN!): every letter on seats, no letter across an aisle. A Japanese or Chinese word keeps its
+ * old setting (b-pics › CHANT_CJK: ja め reads; zh-Hans 掉 on the seats in the typeface was a blot, so it keeps the dodge).
+ */
+const CHANT_IT_P = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdchantit') !== '0',
+  bands: [1],
+  /** the seat type (b-pics › CHANT_LETTERS.seat, the intro's DOWN!: weight 400, stretch to 1.6): heavier and wider, so
+   *  IT's two letters stand bold in the section the stand gives them */
+  style: { weight: 800, stretch: [2.4, 2.1, 1.8, 1.6, 1.4, 1.2, 1.0], threshold: 0.4 },
+};
 const BREATHE_P = { target: new THREE.Vector3(60, 12, 34), fov: 62, drift: new THREE.Vector3(-4, 3, 10) };
 /** the board from low in the north-east corner of the field: the face (S4) and its lower half, the score row and the
  *  caption whole (S6). `y` the aim on the face (board metres up from its foot), the 16:9 lens, the width (m) 9:16's
@@ -113,7 +144,7 @@ function planFor(portrait: boolean): Plan {
   let pl = plans.get(portrait);
   if (pl) return pl;
   const R = chorusRegions('c2', portrait);
-  const P = chorusPictures(cards, R, T, { only: 2, flash: C.chip, redUntil: C.and }, portrait);
+  const P = chorusPictures(cards, R, T, { only: 2, flash: C.chip, redUntil: C.and, chantSeats: CHANT_IT_P.on ? { bands: CHANT_IT_P.bands, style: CHANT_IT_P.style } : undefined }, portrait);
   const P2 = chorus2Pictures(cards, R, [C.nation + METER.from, C.sign + METER.to], portrait);
   // where pre-chorus 2 leaves the stands: the Earth whole on the far stand (every gap filled), the rest down
   const base: Layer[] = [{ t0: -1e9, region: R.map, picture: P.earthFar, tight: true }];
@@ -210,7 +241,11 @@ const section: CinemaSection = {
     switch (sh.id) {
       case 'chant': {
         // from the south-west pylon's platform, high across the field at the far stand
-        const v = VIEWS.pylon(2, { target: cards.regionCentre(R.far), portrait: por, fov: por ? CHANT_P.fov : 27 });
+        // 9:16 (CHANT_WHOLE_P): a wider lens, the aim a little toward the stand's near end: the three words whole
+        const whole = por && CHANT_WHOLE_P.on;
+        const tg = cards.regionCentre(R.far);
+        if (whole) tg.z += CHANT_WHOLE_P.south;
+        const v = VIEWS.pylon(2, { target: tg, portrait: por, fov: por ? (whole ? CHANT_WHOLE_P.fov : CHANT_P.fov) : 27 });
         cin.shot(lerp3(v.pos, v.pos.clone().add(new THREE.Vector3(3, -2, -4)), ease(u)), v.target, { fov: v.fov * (1.06 - 0.06 * ease(u)), aperture: 0 });
         break;
       }
@@ -329,7 +364,8 @@ const section: CinemaSection = {
         break;
       }
     }
-    st.pose(cin, sub.t, { near });
+    // (16:9's breathe: the puddles' highlight capped, BREATHE_DRY)
+    st.pose(cin, sub.t, sh.id === 'breathe' && !por && BREATHE_DRY.on ? { near, glint: BREATHE_DRY.glint } : { near });
     const pl = planFor(por);
     cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down, nearDark: crowd ? 1 : 0 });
     board.update(sub.t, { floods: 1, windows: [1, 1] });

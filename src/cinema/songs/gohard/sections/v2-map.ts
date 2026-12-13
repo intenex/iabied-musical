@@ -12,6 +12,18 @@ import { V2 } from '../copy.ts';
  * Map space: x east (-4.6..4.6), z south (-3..3), the map on y = 0.
  */
 
+/** sweep 10 round 9 (critic 9, AAA 1 and 3): how the map is made and lit, by level. 0 = before; 1 = the film's shared look
+ *  in the map shot (corner shading, contact shadows, the film response; v2.ts `poseMapShot`); 2 = 1 + the desk lamp as a
+ *  pool (v2.ts `MAP_POOL`); 3 = 2 + the paper's make (MAP_PAPER, painted at SETUP: in the two-up as well).
+ *  `&ghmapmake=0..3` picks a level; `&ghmapmake=0` shows the before */
+export const MAP_MAKE = Number(/[?&]ghmapmake=([0-3])(&|$)/.exec(typeof location !== 'undefined' ? location.search : '')?.[1] ?? 3);
+/** the paper's make (level 3). The sheet was folded in six and opened flat: every other panel is `panel` darker, each
+ *  crease has a lit side and a shaded side (`crease`: strength, `creaseW`: half-width, canvas px of 2048). `neat`: the
+ *  printed neat line's distance from the sheet's edge (px); `edge`: how much the sheet's edge has darkened with age;
+ *  `cut`: how bright the pop-ups' cut edges are (the card's cream core showing round each silhouette) and `base`, the
+ *  shade along their feet */
+export const MAP_PAPER = { panel: 0.035, crease: 0.12, creaseW: 30, neat: 10, edge: 0.1, cut: 0.45, base: 0.28 };
+
 const rnd = (s: number) => {
   const x = Math.sin(s * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -115,10 +127,46 @@ function mapArt() {
     c.arc(mx(3.6), mz(-1.0), 70, 0.3, 5.7);
     c.stroke();
     // folds
-    c.fillStyle = 'rgba(0,0,0,0.05)';
-    c.fillRect(w / 3, 0, 4, h);
-    c.fillRect((2 * w) / 3, 0, 4, h);
-    c.fillRect(0, h / 2, w, 4);
+    if (MAP_MAKE < 3) {
+      c.fillStyle = 'rgba(0,0,0,0.05)';
+      c.fillRect(w / 3, 0, 4, h);
+      c.fillRect((2 * w) / 3, 0, 4, h);
+      c.fillRect(0, h / 2, w, 4);
+      return;
+    }
+    // ...as a folded sheet opened flat (MAP_PAPER): panels that take the lamp a little differently, creases with relief
+    const K = MAP_PAPER;
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++)
+        if ((i + j) % 2) {
+          c.fillStyle = `rgba(40,25,5,${K.panel})`;
+          c.fillRect((i * w) / 3, (j * h) / 2, w / 3, h / 2);
+        }
+    const crease = (at: number, vertical: boolean) => {
+      const g = vertical ? c.createLinearGradient(at - K.creaseW, 0, at + K.creaseW, 0) : c.createLinearGradient(0, at - K.creaseW, 0, at + K.creaseW);
+      g.addColorStop(0, 'rgba(255,248,228,0)');
+      g.addColorStop(0.45, `rgba(255,248,228,${K.crease})`);
+      g.addColorStop(0.5, `rgba(50,30,8,${K.crease * 1.6})`);
+      g.addColorStop(0.56, `rgba(50,30,8,${K.crease})`);
+      g.addColorStop(1, 'rgba(50,30,8,0)');
+      c.fillStyle = g;
+      if (vertical) c.fillRect(at - K.creaseW, 0, 2 * K.creaseW, h);
+      else c.fillRect(0, at - K.creaseW, w, 2 * K.creaseW);
+    };
+    crease(w / 3, true);
+    crease((2 * w) / 3, true);
+    crease(h / 2, false);
+    // the printed neat line, and the sheet's edge gone a little brown
+    c.strokeStyle = 'rgba(30,62,60,0.75)';
+    c.lineWidth = 4;
+    c.strokeRect(K.neat, K.neat, w - 2 * K.neat, h - 2 * K.neat);
+    for (const [x0, y0, x1, y1, rw, rh] of [[0, 0, 18, 0, 18, h], [w, 0, w - 18, 0, -18, h], [0, 0, 0, 18, w, 18], [0, h, 0, h - 18, w, -18]] as const) {
+      const g = c.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, `rgba(60,35,10,${K.edge})`);
+      g.addColorStop(1, 'rgba(60,35,10,0)');
+      c.fillStyle = g;
+      c.fillRect(x0, y0, rw, rh);
+    }
   });
 }
 
@@ -135,6 +183,15 @@ function standupArt(seed: number, col: string) {
     c.fill();
     c.fillStyle = 'rgba(10,20,20,0.55)';
     for (let y = top + 56; y < h - 20; y += 30) for (let x = 20; x < w - 30; x += 30) if (rnd(x + y * 3 + seed) > 0.25) c.fillRect(x, y, 14, 18);
+    if (MAP_MAKE >= 3) {
+      // the card's cut edge (its cream core shows round the silhouette) and the shade along its foot
+      c.strokeStyle = `rgba(255,246,225,${MAP_PAPER.cut})`;
+      c.lineWidth = 5;
+      cutPath(c, pts, 1.5, seed);
+      c.stroke();
+      c.fillStyle = `rgba(10,8,5,${MAP_PAPER.base})`;
+      c.fillRect(0, h - 10, w, 10);
+    }
   });
 }
 
