@@ -1,5 +1,13 @@
 # June & Felix
 
+[![Felix reads the offer as June comes in with a box](review/offer.jpg)](review/offer.mp4)
+
+[Watch the opening of The Offer](review/offer.mp4) · 36.5 seconds · 720p.
+This is the first dialogue scene. The full screening folder also includes
+the overture and the rest of the night.
+
+![June, Felix, Mr Okafor and Ada in the studio](review/cast.jpg)
+
 A local renderer and character library for the spoken scenes in *If Anyone
 Builds It, Everyone Dies*. Every pose is a three-dimensional mesh built at
 the requested moment in the performance. The camera can move independently
@@ -36,6 +44,10 @@ one frame and ? to see the rest of the controls.
   version gives the full height of the frame to the actor.
 * `checks/` contains render settings, frame counts, checksums and review
   notes from the print checks.
+
+The small samples above are derived from the landscape master, a UHD still
+and the cast portraits. Rebuild them with `nice -n 10 bash show/june-felix/samples.sh`
+after making those files.
 
 The large generated files stay under the repository's ignored `out/`
 directory. Keep them on the rendering machine or copy the screening folder
