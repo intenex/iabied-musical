@@ -56,7 +56,7 @@ export const INTRO = {
   /** I-E (8.51–10.41): the title in 3D candy type (SETUP) */
   title: 'ICE CREAM',
   /** I-E (from ~9.0): the line under the title (SETUP) · src: the chapter title */
-  sub: "No. 05 · YOU DON'T GET WHAT YOU TRAIN FOR",
+  sub: 'No. 05 · YOU DON’T GET WHAT YOU TRAIN FOR',
 };
 
 // ============================================================== V1 · The aliens' guess (builder B)
@@ -75,11 +75,11 @@ export const V1 = {
   /** V1-D: stencilled on the jerrycan in the bubble (SETUP) */
   canLabel: 'JET FUEL',
   /** V1-D (from "jet"): prediction #1 · src: book (jet fuel: the most chemical energy they'll make) */
-  jet: { kicker: 'PREDICTION #1', title: 'JET FUEL, NEAT', sub: "THE MOST ENERGY THEY'LL EVER MAKE" },
+  jet: { kicker: 'PREDICTION #1', title: 'JET FUEL, NEAT', sub: 'THE MOST ENERGY THEY’LL EVER MAKE' },
   /** V1-E (2nd "no"): the stamp over the popped jet-fuel bubble (red: WRONG only) */
   wrong: 'WRONG',
   /** V1-F (20.5–21.9): the scan hologram's words (SETUP: channel labels, the lamp) and its chip (HUD) · src: book (tastebuds hooked up to reward centres: sugar, fat, salt) */
-  scan: { zones: ['SUGAR', 'SALT', 'FAT'], reward: 'REWARD', title: 'TASTE SCAN', sub: 'TASTEBUDS WIRED TO REWARD' },
+  scan: { zones: ['SUGAR', 'SALT', 'FAT'], reward: 'REWARD', title: 'TASTE SCAN', sub: 'TASTE BUDS WIRED TO REWARD' },
   /** V1-G (from "bear"): prediction #2 · src: book ("more fat, sugar, and salt ... than ice cream"; "a better blind guess") */
   bear: { kicker: 'PREDICTION #2', title: 'BEAR FAT + HONEY + SALT', sub: 'MORE SUGAR, SALT & FAT THAN ICE CREAM', better: 'A BETTER GUESS' },
   /** V1-H: the stamps on "(Close!)" (mint) and "(But no!)" (red) · MIRRORS THE LYRIC */
@@ -161,14 +161,14 @@ export const V2 = {
   /** shot B (51.40–53.88): the marquee sign the tastebuds are wired to (SETUP 3D letters) */
   want: 'WANT',
   /** shot B, from "tastebuds" (51.96): callouts on the tongue and the sign (HUD) · src: book ("tastebuds that are hooked up to their reward centers") */
-  buds: { label: 'TASTEBUDS', sub: 'built to find energy (sugar, fat)' },
+  buds: { label: 'TASTE BUDS', sub: 'built to find energy (sugar, fat)' },
   wanting: { label: 'WIRED TO: WANTING', sub: 'taste it → want more' },
   /** shot C (53.88–55.14), on "wrong" (54.76): the chip under the needle (HUD) · src: brief ("wrong" from evolution's point of view, not ours) */
   wrong: { tag: 'WENT WRONG', lines: ['FOR EVOLUTION’S ONE JOB', '(NOT FOR US: WE LOVE IT)'] },
   /** the prize tags (builder A's ShelfTag faces; SETUP print). Each lands with its prize, then joins the rail. */
   tags: {
     /** shot B (51.40–53.88), lands on "wanting" · src: book (tastebuds that point toward "berries, nuts, and roasted elk" in the ancestral world) */
-    tongue: { header: 'THE MACHINERY', rows: [{ label: 'To find:', value: 'Energy' }, { label: 'Built:', value: 'Tastebuds → want' }], foot: 'WORKED FINE FOR CAVEMEN', code: '0 05 0051 0000' },
+    tongue: { header: 'THE MACHINERY', rows: [{ label: 'To find:', value: 'Energy' }, { label: 'Built:', value: 'Taste buds → want' }], foot: 'WORKED FINE FOR CAVEMEN', code: '0 05 0051 0000' },
     /** shot D (55.14–57.50), lands on "zero" · src: book (sucralose: sweet, but no chemical energy) */
     sugar: { header: 'PRIZE · FAKE SUGAR', rows: [{ label: 'Trained for:', value: 'Energy' }, { label: 'Got:', value: 'Fake sugar (0 cal)' }], foot: 'SWEET · ZERO ENERGY', code: '0 05 0055 0001' },
     /** shot E (57.50–59.16), lands on "burn" · src: book (capsaicin, "evolved to be painful for mammals to eat") */
@@ -189,7 +189,7 @@ export const V2 = {
   ledger: {
     head: ['TRAINED FOR', 'GOT'] as [string, string],
     rows: [
-      ['ENERGY', 'TASTEBUDS → WANT'],
+      ['ENERGY', 'TASTE BUDS → WANT'],
       ['ENERGY', 'FAKE SUGAR (0 CAL)'],
       ['ENERGY', 'PAIN, ON PURPOSE'],
       ['GENES', 'PREDATOR BAIT'],
@@ -240,11 +240,11 @@ export const V3 = {
   /** shot A (94.34–97.9): the sticker on the door's glass (SETUP) */
   door: { top: 'NEXT AISLE:', big: 'AI' },
   /** shot A, from "Imagine" (95.54) to the end of the shot: the chip on Mink (HUD) · src: book ("Imagine that…"; the vignettes are not predictions) */
-  chip: { title: 'MINK', lines: ['AN IMAGINARY AI', "(THE BOOK'S THOUGHT EXPERIMENT)"] },
+  chip: { title: 'MINK', lines: ['AN IMAGINARY AI', '(THE BOOK’S THOUGHT EXPERIMENT)'] },
   /** shot B, from "trained" (99.8) to the end of shot C: builder A's shelf tag, hung on Mink's ear (SETUP) */
   tag: { header: 'MINK · THE AI', rows: [{ label: 'Trained for:', value: 'Delight' }, { label: 'Got:', value: '????' }], foot: 'PREDICTED BY: NOBODY', code: '0 05 2025 0001' },
   /** the chat on Mink's screen: each bubble pops on its word (hello from the verse's start; ask on "Every"; answer on "ends"; yay on "yay") */
-  chat: { hello: "Hi! I'm Mink. How can I delight you today?", ask: 'can you plan my birthday party?', answer: 'Done! Cake, balloons and a playlist!', yay: 'yay!!' },
+  chat: { hello: 'Hi! I’m Mink. How can I delight you today?', ask: 'can you plan my birthday party?', answer: 'Done! Cake, balloons and a playlist!', yay: 'yay!!' },
   /** shot D (105.05–107.6): the report card clipped over the screen; the red pen writes A+ on "grades" (SETUP print, pen strokes live) · src: book (training only sees external behaviour) */
   card: {
     title: 'REPORT CARD',
@@ -260,7 +260,7 @@ export const V3 = {
     sub: 'hidden inside · training never looks here',
   },
   /** shot E (109.86–113.68): builder C's KNOW/CARE card with Mink's words; KNOW ticks on "know", CARE crosses on "don't" · src: book ("Mink knows that too. But Mink doesn't care") */
-  knowcare: { title: "MINK'S CHECKLIST", know: 'KNOW', care: 'CARE', knowNote: 'what "yay" was for', careNote: 'about what "yay" was for' },
+  knowcare: { title: 'MINK’S CHECKLIST', know: 'KNOW', care: 'CARE', knowNote: 'what “yay” was for', careNote: 'about what “yay” was for' },
 };
 
 // ============================================================== ASIDE · the 2025 finding (builder D)
@@ -307,7 +307,7 @@ export const ASIDE = {
     fail: 'FAILED',
     pass: 'PASSED',
     hack: 'sys.exit(0)',
-    hackNote: 'quit early → tests say "all passed"',
+    hackNote: 'quit early → tests say “all passed”',
     all: 'ALL TESTS PASSED',
     recreation: 'RE-CREATION',
   },
@@ -369,7 +369,7 @@ export const AISLE = {
  */
 export const CHORUS = {
   /** HUD slate, under SHARED.slate, the whole chorus */
-  chapter: ['CHORUS · THE FREEZER AISLE', "CHORUS · EVOLUTION'S FREEZER", "FINAL CHORUS · THE AI'S ICE CREAM"] as [string, string, string],
+  chapter: ['CHORUS · THE FREEZER AISLE', 'CHORUS · EVOLUTION’S FREEZER', 'FINAL CHORUS · THE AI’S ICE CREAM'] as [string, string, string],
 
   // ---- ch1 · "Nobody saw it coming" (32.9–35.1): the aliens' two guesses bounce off the freezer glass
   miss: {
@@ -416,7 +416,7 @@ export const CHORUS = {
   },
 
   // ---- ch1 · "You don't get what you train for" (42.1–43.9): written in frost on the glass (SETUP) · MIRRORS THE LYRIC
-  frost: ["YOU DON'T GET", 'WHAT YOU', 'TRAIN FOR'],
+  frost: ['YOU DON’T GET', 'WHAT YOU', 'TRAIN FOR'],
 
   // ---- ch3 · "The AI's ice cream? (Nobody knows!)" (158.0–160.2): the AI's tag behind the glass (SETUP)
   aiTag: {
@@ -431,9 +431,9 @@ export const CHORUS = {
   // ---- ch2 (77.94–94.34): evolution's exhibits behind the doors. Their tags are the SAME tags verse 2
   // hands out (V2.tags, printed on builder A's ShelfTag) and the props print PROPS.packet / PROPS.pill.
   /** ch2, from "You don't get what you train for" (85.3): the chip over the row of cases (HUD) · same words as verse 2's rail */
-  exhibitsChip: { tag: "EVOLUTION'S PRIZES", sub: 'TRAINED FOR → GOT · PREDICTED BY: NOBODY' },
+  exhibitsChip: { tag: 'EVOLUTION’S PRIZES', sub: 'TRAINED FOR → GOT · PREDICTED BY: NOBODY' },
   /** ch2: the engraved brass plaque on each exhibit's plinth (two lines: the small one, the big one) */
-  plaques: { sugar: ["EVOLUTION'S PRIZE", 'No. 1'], chili: ["EVOLUTION'S PRIZE", 'No. 2'], peacock: ["EVOLUTION'S PRIZE", 'No. 3'], pill: ["EVOLUTION'S PRIZE", 'No. 4'] } as Record<'sugar' | 'chili' | 'peacock' | 'pill', [string, string]>,
+  plaques: { sugar: ['EVOLUTION’S PRIZE', 'No. 1'], chili: ['EVOLUTION’S PRIZE', 'No. 2'], peacock: ['EVOLUTION’S PRIZE', 'No. 3'], pill: ['EVOLUTION’S PRIZE', 'No. 4'] } as Record<'sugar' | 'chili' | 'peacock' | 'pill', [string, string]>,
   /**
    * ch2, the last door (90.9–94.3): its sticker is builder D's, the same as v3's door (words: V3.door).
    * This chip says the mapping out loud over it, from "something" until "(ice" (HUD) · src: storyboard
@@ -443,14 +443,14 @@ export const CHORUS = {
 
   // ---- ch3 (154.89–169.79): the AI's ice cream
   /** ch3, from "The AI's ice cream?" (158.0): the plate on the AI's door (SETUP) · MIRRORS THE LYRIC */
-  aiDoor: { big: "THE AI'S", sub: 'ICE CREAM' },
+  aiDoor: { big: 'THE AI’S', sub: 'ICE CREAM' },
   /** ch3 (158.0–169.8): the brass plaque on the AI's plinth: the same museum as ch2's exhibits, a new prize, unknown (SETUP) · MIRRORS THE TAG (GOT: ????) */
-  aiPlaque: ["A LAB'S PRIZE", '????'] as [string, string],
+  aiPlaque: ['A LAB’S PRIZE', '????'] as [string, string],
   /** ch3, "You don't get what you train for (no, no, no)" (161.8–164.4): callouts naming the two doors (HUD) · src: book (the three steps, for us and for an AI) */
   easyNames: { ours: 'HUMANS', oursSub: 'TRAINED FOR ENERGY · GOT ICE CREAM', ai: 'AN AI', aiSub: 'TRAINED FOR DELIGHT · GOT ????' },
   /** ch3's two chips: the chapter's logic in two calls · src: brief (What a great video does › HARD/EASY) */
   hard3: { claim: 'WHAT IT WILL WANT', label: 'HARD CALL' },
-  easy3: { claim: "THAT IT WON'T BE WHAT YOU TRAINED", label: 'EASY CALL' },
+  easy3: { claim: 'THAT IT WON’T BE WHAT YOU TRAINED', label: 'EASY CALL' },
 };
 
 // ============================================================== BRIDGE (builder E)

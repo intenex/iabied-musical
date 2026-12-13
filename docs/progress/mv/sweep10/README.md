@@ -68,6 +68,43 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
   - 15: 173.00-211.00
   - 18: 51.00-73.11, 103.00-147.90, 156.50-180.75
 
+**Wave 2 landed (2026-12-13 06:06-06:15 UTC, `r9-lander`).** Same method as wave 1: `merge.sh`, tsc clean each time, no lines appended by it, daemon not started (`rolling.stop` stays).
+- **`mv9-04` at `a193152a4`** (gated `0f9e480c9`; `04-check.md`: all land, `ghcave16` on the director's later `land` of the softened version) as **`64c6f15fe`**. No conflict (the branch already held main's timing). The new sung line 23 "That's the site where AI builders share their files, the place" (87.80-90.58) is in `public/lyrics/looks/go-hard.json` on main (55 lines, every line's times equal to the timing file's). Not re-exported.
+- **`mv10-lang` at `a635c969e`** (`lang2-review.md`: No. 18's `{n}＝合法`, No. 04's zh-Hans keep fragments) as **`48eb3c806`**. No conflict with `mv9-04` in `zh-Hans/go-hard.json`.
+- **`mv9-07` at `75e96ba58`** (gated `d902ff2ff`; `07-check.md` all land) as **`326526277`**. Its corrected ranges were used.
+- **`mv9-18` at `e92bcbe3d`** (gated `17ac708ef`; `18-check.md` land; `sd-stadium.ts` by the director's exception) as **`fe6338b20`**. Its corrected ranges were used.
+- **`mv9-05` at `36e8bfad7`** (`05-check.md` all land; curly apostrophes, ja and zh-Hans keys renamed) as **`19230ac73`**, landed last. Its corrected ranges were used: 8.4-10.5, 14.0-22.0, 36.5-47.6, 51.3-57.6, 69.2-70.4, 77.9-114.5, 119.9-124.1, 154.7-169.85, for every language and both aspects. Its 16:9-only, 9:16-only and ja-only ranges lie inside those.
+- **Checks on main:** `check-timing` ok for all 19 songs (No. 04: 55 lines); `tools/i18n/check.ts ja zh-Hans`: 1198/1198 lines in each, after the last merge.
+- **`film-strings --missing`** lists four changed English strings as missing in ja and zh-Hans: 04 `the test’s rules. It knows.` and `the site where AI builders share their files`, 07 `OLD TIMES' SAKE`, 18 `COLOUR SIDE`. No. 05's review counts 22 old straight spellings the same way.
+  - These are the *old* strings. They come from stale scan records in `out/i18n/scan/`. They are in no copy.ts and no word list.
+  - The new strings are keyed in both tables.
+  - A `--scan --rescan` of 04, 05, 07 and 18 (a gated browser job) is owed. It should clear them. Not run.
+- **Trailer shots touched** (the trailer is re-cut later):
+  - 04 `e-log2` (115.2-122.1): English only, one glyph, ’ to '.
+  - 18 `c-world` (174-208): COLOUR to COLOR.
+  - 05 `e-cheat` (119.9 to about 126.9): its tail holds NOBODY TAUGHT IT THIS PART and the curly “all passed” note.
+  - The tickets name no other trailer, hero or tile shot.
+
+**Queue after wave 2.**
+- The scheme is unchanged:
+  - Every pending English line is at `19230ac73` with `ranges/NN-19230ac7.txt`.
+  - Every `ja zh-Hans` line is at the commit that carries this entry, with `ranges/NN-<its sha8>.txt` (the same film; README only).
+  - Each file is wave 1's file for that language (copies in `out/review/mv10/critic9/lander/w1ranges/`), unioned with wave 2's ranges for that language, with half a second of margin.
+- **English-only ranges** (04's apostrophe 113.5-123.6; 07's 112.2-117.4; 18's 47.8-50.2, 103.97-107.6 except 103.97-105.07, 128.88-134.6, 157.6-165.5, 182.0-186.7, 189.4-190.7) are only in the `-19230ac7` files.
+- 16:9-only ranges apply to both aspects, because the format has no aspect field. That is safe and a little slower.
+- The `merge.sh` trap from wave 1 still applies: the next requeue gives English lines the ja/zh-Hans file.
+- **38 pending lines, unchanged in number and order** (19 English 543-695, 19 `ja zh-Hans` 696-714).
+- **New this wave:**
+  - 05 en: 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35
+  - 05 ja/zh: 7.90-11.00, 13.50-22.50, 27.60-60.00, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-170.50
+  - 04 en: 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60
+  - 04 ja/zh: 37.90-48.60, 58.40-64.00, 82.80-91.60, 93.70-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00
+  - 07 en: 26.50-31.45, 66.50-94.40, 111.16-117.90, 134.21-139.49, 146.40-150.80
+  - 07 ja/zh: round 8's set with 66.50-94.40 and 146.40-150.80 added (26.50-31.45 joins 19.70-31.45)
+  - 18 en: 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-108.10, 113.20-147.90, 156.60-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20
+  - 18 ja/zh: 10.80-21.70, 41.90-48.50, 51.00-73.11, 83.50-87.70, 103.00-147.90, 156.50-180.75
+- Every other film's files are wave 1's, unchanged.
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.

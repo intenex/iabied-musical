@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Aisle, aisleReady, frostWriting, shelfLights, AISLE_W, CAB_D, DOOR_H, DOOR_Y, DOOR_W } from '../../../heroes/ic-aisle.ts';
 import { Cone, MeltBowl, Scoop, Tower, initAreaLights, scoopReady } from '../../../heroes/ic-scoop.ts';
-import { ShelfTag, Stamp, tagReady, TAG_H } from '../../../heroes/ic-tag.ts';
+import { ShelfTag, Stamp, tagReady, TAG_H, type PrintBox } from '../../../heroes/ic-tag.ts';
 import { PredictionBubble } from '../../../heroes/ic-saucer.ts';
 import { IC } from '../palette.ts';
 import { studioEnv } from '../../../heroes/ic-studio.ts';
@@ -23,6 +23,27 @@ export const FROST_PLACE = PLACE_ON
   : { lead: 1.02, clear: 0, maxH: 0, eye: { y: 1.12, d: 1.2 }, follow: { L: 0, P: 0 }, drop: { L: 0, P: 0 } };
 /** ch1's NO! ×3 on the shelf tag: their size (the tag's width is 1) and where they land (face u, v; 0, 0 is bottom left) */
 const NO_STAMPS = { size: 0.2, u: [0.56, 0.78, 0.66], v: [0.36, 0.33, 0.6] };
+/** (sweep 10 round 9) when a language's words run long on the tag (Japanese エネルギー？ reached under the first two
+ *  stamps), the stamps take the first of these layouts that lands on no printed value and on no arrow, measured from
+ *  the tag as drawn (`ShelfTag.frontPrint`): NO_STAMPS first (English and Chinese keep it), then `alt` (smaller: one
+ *  right of the GOT row, two right of the TRAINED FOR row, short of the arrow). `&stampfit=0` = always NO_STAMPS. */
+const STAMP_FIT = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('stampfit') !== '0',
+  alt: { size: 0.17, u: [0.84, 0.6, 0.79], v: [0.33, 0.62, 0.63] },
+  /** clearance kept from print (face uv) */
+  gap: 0.01,
+};
+type StampLayout = { size: number; u: number[]; v: number[] };
+const STAMP_ROT = [-0.22, 0.18, -0.08];
+/** does a layout land a stamp on the tag's print? (each stamp's turned box against each printed box) */
+function stampsCover(L: StampLayout, print: PrintBox[]) {
+  return L.u.some((u, k) => {
+    const r = Math.abs(STAMP_ROT[k]);
+    const hw = (L.size / 2) * Math.cos(r) + (L.size / 4) * Math.sin(r) + STAMP_FIT.gap;
+    const hh = ((L.size / 2) * Math.sin(r) + (L.size / 4) * Math.cos(r)) / TAG_H + STAMP_FIT.gap;
+    return print.some((b) => u + hw > b.u0 && u - hw < b.u1 && L.v[k] + hh > b.v0 && L.v[k] - hh < b.v1);
+  });
+}
 /**
  * THE CHORUS SET (builder A): one freezer aisle and everything the three
  * choruses put in it, built once and shared by ch1, ch2 and ch3 (chorus.ts
@@ -422,11 +443,12 @@ async function build(cin: Cinema): Promise<World> {
   const tag = new ShelfTag({ front: CHORUS.tag.front, back: CHORUS.tag.back, paper: 'pink', hang: 'string', stringLen: 3.9, env });
   const tagPivot = new THREE.Vector3(AISLE_W / 2 - 0.06, DOOR_Y + DOOR_H + 0.02, doorZ(HERO) + 0.27);
   root.add(tag.group);
+  const stampsAt: StampLayout = STAMP_FIT.on && stampsCover(NO_STAMPS, tag.frontPrint) && !stampsCover(STAMP_FIT.alt, tag.frontPrint) ? STAMP_FIT.alt : NO_STAMPS;
   const noStamps = [0, 1, 2].map((k) => {
-    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: NO_STAMPS.size, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
+    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: stampsAt.size, rot: STAMP_ROT[k], seed: 7 + k, env });
     // three stamps side by side in the tag's empty right half: on nothing printed and on no other stamp (they used to run
     // across the SO YOU GET row: the first NO! landed on ENERGY? and neither read)
-    tag.attach(s.group, NO_STAMPS.u[k], NO_STAMPS.v[k]);
+    tag.attach(s.group, stampsAt.u[k], stampsAt.v[k]);
     return s;
   });
 

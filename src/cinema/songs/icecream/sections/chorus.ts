@@ -92,6 +92,25 @@ const BOWL_GAP_P = 0.078;
  *  and settle), flips on "get" over FLIP_DUR */
 const TAG_SWING = { amp: 0.45, freq: 0.9, damp: 0.34 };
 const FLIP_DUR = 0.34;
+/** TAG (38.26–40.92; sweep 10 round 9, the critic's blocker B1): the read-along stood on the tubs' MINT CHIP labels
+ *  (the same condensed capitals at the same size: 9:16 read "CHIP YOU GET ICE CREAM MINT"). The shelf under the tag now
+ *  stands bare below this height (m under the tag's centre; per aspect), as FROZEN's 9:16 case does, so the rows sit
+ *  at their usual place on the empty case; the vanilla shelf above the tag stays stocked. `&tagrows=0` shows the
+ *  before; look-dev: `&tagrows=l:0.1,p:0.1`. */
+const TAG_BARE = (() => {
+  const d = { on: true, l: 0.1, p: 0.1 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tagrows') : null;
+  if (q === '0') return { ...d, on: false };
+  if (q) for (const kv of q.split(',')) { const [k, v] = kv.split(':'); if (k === 'l' || k === 'p') d[k] = Number(v); }
+  return d;
+})();
+/** CHERRY (the next shot, the same case seen wider): its shelves below the tag stand bare too, so the tubs that the
+ *  tag shot cleared do not come back across the cut (sweep 10 round 9; the lyric there leaves the CHOCOLATE labels too).
+ *  `&tagcherry=0` shows the before (stocked). */
+const TAG_BARE_CHERRY = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tagcherry') === '0');
+/** FROZEN: the FROZEN chip comes in with MELTED, on "And" (sweep 10 round 9: it came in on "frozen" and was still fading
+ *  in 0.6 s before the cut; the frost still grows on "frozen"). `&frozenchip=0` shows the before. */
+const FROZEN_CHIP_WITH_MELTED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('frozenchip') === '0');
 /** TAG: the still close-up creeps in this fraction of its distance over the shot (one slow eased move) */
 const TAG_CREEP = 0.08;
 /** AISLE: the pull back down the aisle over the whole shot (m back, m up) */
@@ -310,7 +329,9 @@ function doorsFor(S: State, sp: Span, t: number, P = false): DoorState[] {
   // (the tower close-ups: the freezer behind the tower is CONE_COLD's dark teal case, with less fog over its shelves)
   const towerClose = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'cherry';
   const fogK = sp.shot === 'open' || sp.shot === 'aisle' ? 1 : towerClose && CONE_COLD.on ? CONE_COLD.fog : sp.shot === 'beauty' || sp.shot === 'stack' ? HERO_FOG_CLOSE : 0.5;
-  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerClose), fogOut: heroOpen * fogK });
+  // (TAG: the shelf under the tag stands bare, so the read-along sits on the empty case, not on the tubs' labels: TAG_BARE)
+  const bare = (sp.shot === 'tag' || (sp.shot === 'cherry' && TAG_BARE_CHERRY)) && TAG_BARE.on && world ? { shelvesAbove: tagCentre(world).y - (P ? TAG_BARE.p : TAG_BARE.l) } : {};
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, ...heroCase(towerClose), fogOut: heroOpen * fogK, ...bare });
   // the frozen-scoop cabinet: bare, frost grows on "frozen"
   const frost = sp.shot === 'frozen' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frost' || sp.shot === 'aisle' ? FROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + FROST_GROW)) : 0;
   // (FROZEN: a stocked freezer behind the bowls, its tubs soft behind misted glass: FROZEN_SHELVES; 9:16 looks down
@@ -652,7 +673,7 @@ const section: CinemaSection = {
       const b = cin.project(bowlPos(W, P, 0).add(V3(0, 0.03, 0)));
       const z = cin.project(bowlPos(W, P, 1).add(V3(0, 0.05, 0)));
       const a1 = seg(t, T.and4 + 0.05, T.and4 + 0.25);
-      const a2 = seg(t, T.frozen + 0.05, T.frozen + 0.25);
+      const a2 = FROZEN_CHIP_WITH_MELTED ? a1 : seg(t, T.frozen + 0.05, T.frozen + 0.25);
       if (b.visible) safeCallout(cin, b.x, b.y, P ? 80 : 90, P ? b.x + 30 : b.x - 90, b.y - (P ? 470 : 250), CHORUS.melted.label, CHORUS.melted.sub, a1, IC.pinkDeep, k);
       if (z.visible) safeCallout(cin, z.x, z.y, P ? 80 : 90, P ? z.x - 30 : z.x - 160, z.y - (P ? 280 : 250), CHORUS.frozen.label, CHORUS.frozen.sub, a2, IC.mintDeep, k);
     }
