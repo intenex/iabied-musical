@@ -165,7 +165,7 @@ function board(key:string,aspect:Aspect,frames:number,path:string,stem:string):B
     s.in!==(i?shots[i-1].out:0)||s.out<=s.in||s.first-shots[0].first!==s.in||s.last+1-s.first!==s.out-s.in))
     throw Error('Shot list no longer matches '+key);
   const cols=Math.min(5,shots.length),rows=Math.ceil(shots.length/cols);
-  const image=stem+'-cuts-'+apartment.key+'.jpg';
+  const image=stem+'-cuts2-'+apartment.key+'.jpg';
   const target=join(root,image);
   // Store one JPEG sheet per print. It works over file:// and there is
   // no video seeking or decoding when the viewer opens the shot list.
@@ -173,7 +173,9 @@ function board(key:string,aspect:Aspect,frames:number,path:string,stem:string):B
     const picks=shots.map(s=>'eq(n,'+Math.floor((s.in+s.out-1)/2)+')').join('+');
     const size=wide?'352:198':'198:352';
     const filter="select='"+picks+"',scale="+size+":flags=lanczos:in_color_matrix=bt709:"+
-      'out_color_matrix=bt601:out_range=pc,format=yuvj444p,tile='+cols+'x'+rows+':nb_frames='+shots.length;
+      // Let the filter flush an incomplete row at EOF. Supplying a
+      // shorter tile count leaves the unused chroma planes uninitialised.
+      'out_color_matrix=bt601:out_range=pc,format=yuvj444p,tile='+cols+'x'+rows+':color=0x18191c';
     execFileSync('ffmpeg',['-v','error','-nostdin','-y','-threads','3','-i',path,'-map','0:v:0',
       '-frames:v','1','-vf',filter,'-q:v','2','-update','1',target+'.part.jpg']);
     renameSync(target+'.part.jpg',target);
