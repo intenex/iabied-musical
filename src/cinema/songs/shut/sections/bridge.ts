@@ -154,6 +154,16 @@ const PORT_HIGH = 0.19;
  *  shoulders, 139.5, and the line crosses the W → O and O → M cuts, so the three went into the sky together; that
  *  also ends the jump at the A → W cut, "anything", and lands the quarter's first line near its 'high') */
 const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: [] } as { land: ShotId[]; port: ShotId[] };
+/**
+ * THE BRIDGE'S FIRST LINE ON TIME (sweep 10, round 10; `&sdbridgein=0` on the page's address shows the before): round
+ * 9's timing held chorus 2's "breathe" to 124.66, and across a section change the kit keeps the older line its usual
+ * minimum stay (its end + 0.25 s); the film's `clearFirst` then made "You don't have to agree on jobs" wait for that
+ * line to rise clear (CLEAR_FIRST), so it came in ~124.96, after "You don't" (124.88) was sung. But chorus 2's line is
+ * not on screen after the cut (its section stops drawing at `T.bridgeOn`), so there is nothing to clear: for `window` s
+ * from the cut this call does not wait on it (`clearFirst` off), and the line arrives as the kit's section hand-off
+ * times it (0.12 s before its first word). After `window` every line is drawn as before (the first line settled).
+ */
+const BRIDGE_IN = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbridgein') !== '0', window: 1.0 };
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -648,12 +658,14 @@ const section: CinemaSection = {
 
   lyrics(ctx, t) {
     if (look) return { ...RALLY };
+    // BRIDGE_IN: no wait on chorus 2's held "breathe" for the bridge's first line (it is gone with its section at the cut)
+    const inn = BRIDGE_IN.on && t >= T.bridgeOn && t < T.bridgeOn + BRIDGE_IN.window ? { clearFirst: false } : {};
     const s = shotAt(t);
     // LOW_SHOTS: 16:9 low under the aerial (the west stand's patchwork fills the top of that frame), under the board
     // (O: the north stand under its foot, off the caption row) and the marching shot; 9:16 those three in the sky
     const P = ctx.cin.portrait;
-    if ((P ? LOW_SHOTS.port : LOW_SHOTS.land).includes(s.id)) return { ...RALLY, place: 'low' };
-    return { ...RALLY, place: P ? PORT_HIGH : 'high' };
+    if ((P ? LOW_SHOTS.port : LOW_SHOTS.land).includes(s.id)) return { ...RALLY, ...inn, place: 'low' };
+    return { ...RALLY, ...inn, place: P ? PORT_HIGH : 'high' };
   },
 };
 export default section;
