@@ -22,7 +22,7 @@ struct Costume {
         outer(elder?0x742d39:man?0x506983:kid?0xd29334:0xbfae98,elder?VELVET:man?DENIM:KNIT,.78f),
         tee(elder?0x91887e:man?0xc28841:kid?0xacc4ba:0x403735,JERSEY,.78f),
         trousers(elder?0x6c6971:man?0x2c2b34:kid?0x283353:0x2a2a35,elder?JERSEY:DENIM,.76f) {
-        face.pupil=p.pupil;face.moisture=p.moisture;
+        face.pupil=p.pupil;face.moisture=p.moisture;face.tissue=p.tissue;
         k=len(b[NECK].o-chest.o)/156.2f;
         w=len(b[UPPER_L].o-b[UPPER_R].o)/334.f;
         V knee=unit(b[KNEE_L].o+b[KNEE_R].o-b[THIGH_L].o-b[THIGH_R].o);
@@ -123,6 +123,12 @@ struct Costume {
         }
         float pad=outerR+offset+crease*(jacket?1.12f:.52f);
         pad+=tuck*7.f*ss(.42f,0,t);
+        // The facing is double thickness below the lowest button.
+        // Keep its turn clear of the inner fold when Felix stands up.
+        if(man&&!elder){
+            float facing=ss(.41f,.19f,t)*ss(.91f,.39f,seam);
+            pad+=facing*(jacket?6.37f:-3.95f);
+        }
         // Drop the shoulder into the sleeve, then fold inward into the collar.
         float neck=ss(jacket?.885f:.86f,1,t);
         float shoulder=bell((t-.883f)/.056f)*sq(sa);
@@ -157,6 +163,22 @@ struct Costume {
         V p={(rx+pad+fat*.5f)*sa*w,y*k,(rz+pad+fat)*ca*c0*w};
         p.z+=w*(8*bell((y-33)/104)+(!man&&!kid?11.f*bell((fabsf(sa)-.42f)/.43f,(y-2)/67)*front:0));
         if(jacket)p.y+=k*((2.2f*sinf(3*a)+4.1f*sa+5.4f*sinf(7*a)*ss(.55f,0,t))*(1-neck));
+        if(jacket&&!elder){
+            // Drag along the body and lift outwards. Clamp the inward
+            // component at the inner tee. All buttons, ribbing, seams and
+            // pocket flaps sample this same displaced material coordinate.
+            float free=ss(.788f,.056f,t)*(1-.86f*tuck);
+            float side=ss(-.36f,.36f,sa);
+            V pull=mix(pose.tail[0],pose.tail[1],side);
+            V trim=mix(pose.panel[0],pose.panel[1],side);
+            float frontEdge=bell((seam-.42f)/.471f);
+            float panel=frontEdge*ss(.061f,.43f,t)*ss(.912f,.48f,t);
+            V lag=free*pull+panel*trim;
+            float slide=(lag.x*ca-lag.z*sa)*.726f;
+            float radial=lag.z*ca+lag.x*sa;
+            radial=radial<0?2.81f*tanhf(radial/6.01f):radial*.81f;
+            p+=w*V{slide*ca+radial*sa,.49f*lag.y+.133f*fabsf(slide),-slide*sa+radial*ca};
+        }
         V lo=b[HIPS].at(p+Y*(255.6f*k));
         float transfer=ss(-290,-44,y);
         V world=mix(lo,chest.at(p),transfer);

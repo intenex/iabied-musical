@@ -17,6 +17,7 @@ struct Head {
     float convergence,eyeX,eyeR,mouthY;
     float pupil=.558f,moisture=0;
     V complexion,vermilion,brow;
+    V tissue{};
     Head(Role id,Expression expr={},float vergence=.7f):who(id),e(expr),man(id==FELIX||id==OKAFOR),elder(id==OKAFOR),kid(id==ADA),convergence(vergence){
         eyeX=elder?33.9f:man?30.46f:kid?33.5f:31.61f;
         eyeR=kid?21.73f:elder?18.85f:man?16.54f:18.13f;
@@ -392,7 +393,12 @@ struct Head {
             col=mix(col,rgb(0x65615f),weight*.964f);
             r+=weight*.16f;
         }
-        Vertex vert(V{x,y,z},Paint(col,SKIN,r),Q{theta*78,y0,float(who+1),x});
+        // Settle the cheek pad on the zygomatic arch after a turn.
+        // Pin the edges of the eyelid, the nose and the lip seam.
+        float drag=ss(.12f,.53f,c)*ss(-16,-28,y0)*ss(-62,-49,y0)
+                   *bell((fabsf(x)-45)/19,(y0+33)/23);
+        V pos=V{x,y,z}+tissue*drag;
+        Vertex vert(pos,Paint(col,SKIN,r),Q{theta*78,y0,float(who+1),x});
         // Keep lash roots, nostrils and the vermilion border crisp in
         // the subsurface diffusion pass, while retaining soft cheeks.
         float local=bell((y-edge)/4)*eyeRamp+.96f*bell((y-seam)/6.8f)*oralRamp;

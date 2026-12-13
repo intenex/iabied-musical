@@ -667,11 +667,15 @@ struct Spring {
     }
 };
 inline void followThrough(Take& take,int actor){
-    Spring curl,top,body;
+    Spring curl,top,body,cheek,tail[2],panel[2];
     float dt=1.f/take.fps;
     for(auto& a:take.frames){
         auto& q=a.actor[actor];
-        if(!q.visible){curl={};top={};body={};continue;}
+        if(!q.visible){
+            curl={};top={};body={};cheek={};
+            for(int i:{0,1}){tail[i]={};panel[i]={};}
+            continue;
+        }
         auto& b=q.bone[HEAD];
         auto local=[&](V v){return V{dot(b.x,v),dot(b.y,v),dot(b.z,v)};};
         // Different resonant frequencies give the bun a shorter settling
@@ -685,6 +689,23 @@ inline void followThrough(Take& take,int actor){
         auto chest=q.bone[CHEST];
         V delta=body.follow(chest.o,dt,21.3f,.65f,1.63f,7.5f);
         q.lagX=dot(delta,chest.x);q.lagY=dot(delta,chest.y);
+        // The cheek settles well before the fringe. Keep it submillimetre
+        // through speech and allow a little more at a fast stop.
+        V drag=cheek.follow(b.at({0,67,96}),dt,55.6f,.692f,.32f,1.46f);
+        q.tissue=local(drag)*V{.63f,.84f,.457f};
+        auto hips=q.bone[HIPS];
+        bool knit=actor==JUNE;
+        for(int i:{0,1}){
+            float side=i?1:-1;
+            // Integrate opposite edges separately. Even a pure turn will
+            // drag the trailing hem and lift the leading side of the shirt.
+            V lo=hips.at({side*114,-72,82});
+            V hi=chest.at({side*72,-33,128});
+            V weight=tail[i].follow(lo,dt,knit?14.38f:17.18f,.467f,2.41f,knit?22.48f:17.72f);
+            V edge=panel[i].follow(hi,dt,knit?19.51f:23.26f,.588f,1.86f,knit?11.1f:8.89f);
+            q.tail[i]={dot(weight,hips.x),dot(weight,hips.y),dot(weight,hips.z)};
+            q.panel[i]={dot(edge,chest.x),dot(edge,chest.y),dot(edge,chest.z)};
+        }
     }
 }
 inline void rehearse(Take& take){

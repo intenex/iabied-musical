@@ -15,6 +15,7 @@ struct Pose {
     Q finger[2][5][4]{};
     Expression e;
     float lagX=0,lagY=0;
+    V tail[2]{},panel[2]{},tissue{};
     V fixation{};
     P dart{};
     float convergence=.7f,pupil=.558f,moisture=0;

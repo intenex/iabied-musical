@@ -20,7 +20,7 @@ int main(int argc,char** argv){
             auto& p=take.at(t).actor[k];
             if(!p.visible)continue;
             total++;
-            Head h(Role(k),p.e);
+            Head h(Role(k),p.e);h.tissue=p.tissue;
             m.reset();h.oral(m);
             float surface[81][82]={};
             for(int i=-40;i<=40;i++)for(int band=0;band<=1;band++){
