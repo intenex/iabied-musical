@@ -4,7 +4,7 @@ import { SHARED, D_BRIDGE } from '../copy.ts';
 import { seatLine, seatLineFit, SEAT_LINE, typeScript } from './a-font.ts';
 import { markSplits } from './a-font.ts';
 import { layoutOf as aLayoutOf } from './a-pics.ts';
-import { layoutOf as bLayoutOf, standLine } from './b-pics.ts';
+import { chantLine, layoutOf as bLayoutOf, standLine } from './b-pics.ts';
 import type { StuntSpacing } from './a-pics.ts';
 
 /**
@@ -704,6 +704,17 @@ export function liveInks(cards: CardSection, portrait = false): Uint8Array {
   return inks;
 }
 
+/**
+ * THE REVEAL'S WORDS IN THE CHANT'S LETTERS (sweep 10, round 10; 16:9 only; `&sdrevtype=0` on the page's address shows
+ * the before). The quarter's SHUT IT / DOWN! was set by `lettered` (the bridge's line setter: weight 700, the bridge's
+ * letter gap and size score). At this stand's 10-11 rows a letter, its S came out with both bowls closed by cards (the
+ * top tier read "8HUT IT") and the score pressed DOWN into one section, with no room for its "!" before the aisle, so
+ * the "!" was dropped (it never fit). Now each line is set as the choruses set their chant words (b-pics › chantLine:
+ * chorus 3's SHUT, round 9): every letter on cards only, the "!" kept with its word, a cheap aisle between letters,
+ * and the letters in `counter` (the closed-counter set plus S) allowed a little more width so their bowls stay open.
+ * The words and where they are cut are unchanged (l1 / l2 below); a Japanese or Chinese line is drawn as before.
+ */
+const REVEAL_TYPE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdrevtype') !== '0', counter: 'DOQ0S' };
 /** the quarter's chant on the west stand: SHUT IT DOWN! white on red, two lines in the two big bands */
 export function chantPicture(cards: CardSection, V: WestRegions = westRegions(false)): Picture {
   const { WEST } = V;
@@ -711,10 +722,16 @@ export function chantPicture(cards: CardSection, V: WestRegions = westRegions(fa
   const words = SHARED.chant.split(' ');
   const l1 = words.slice(0, 2).join(' ');
   const l2 = words.slice(2).join(' ');
-  const line = V.portrait ? bandWords : lettered;
+  const line = V.portrait ? bandWords : REVEAL_TYPE.on ? chantLettered : lettered;
   line(p, cards, WEST, 2, l1, INK.white, 'quarter/chant-1');
   line(p, cards, WEST, 1, l2, INK.white, 'quarter/chant-2');
   return p;
+}
+/** REVEAL_TYPE: a line in the chant's letters on the band's measured cells (lettered's box), else as lettered sets it */
+function chantLettered(p: Picture, cards: CardSection, R: Region, band: number, str: string, ink: Ink, id: string) {
+  const L = aLayoutOf(cards, R);
+  const box = { x: L.bx[band][0] + 2, y: L.band[band][0] / L.aspect + 1, w: L.bx[band][1] - 2 - (L.bx[band][0] + 2), h: L.band[band][1] / L.aspect - 1 - (L.band[band][0] / L.aspect + 1) };
+  if (!chantLine(p, bLayoutOf(cards.regionMap(R), false), str, box, ink, REVEAL_TYPE.counter)) lettered(p, cards, R, band, str, ink, id);
 }
 
 /** the seat column (1–40) of a section nearest a u (for close shots at the seam) */
