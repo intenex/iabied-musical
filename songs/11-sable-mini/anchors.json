@@ -406,6 +406,19 @@
     null
    ],
    "why": "the /f/ hisses from 197.56"
+  },
+  {
+   "section": "outro",
+   "text": "I'm here for you.",
+   "nth": 1,
+   "words": [
+    208.84,
+    209.08,
+    209.3,
+    209.5
+   ],
+   "end": 209.88,
+   "why": "the second whisper, alone after the music stops (the aligner placed it on the template at 209.32, unheard). On the vocal stem (20 ms RMS, 40 ms window): silence (-90 dB) to 208.72, the breath of 'I'm' rises from 208.76 and is clear of the noise at 208.84 (-51 dB; the sync sheet's visible left edge); the /h/ of 'here' is a high-band burst at 209.08 (flux 0.76); the /f/ of 'for' at 209.30 (flux 0.78); 'you' after the dip at 209.50; the phrase falls to -53 dB by 209.88 (reverb after). Whisper on the stem 206.5-211.5 (CPU): 'I'm here for you.', here 209.08, for 209.28, you 209.52-209.98"
   }
  ]
 }

@@ -71,5 +71,6 @@
   {"i": 69, "voice": "spoken", "en": "Your AI doctor will see you now.", "text": "AIドクターの 診察です"},
   {"i": 70, "voice": "duet", "en": "I'm sorry.", "text": "残念ですが"},
   {"i": 71, "voice": "duet", "en": "You have cancer.", "text": "がんです"},
-  {"i": 72, "voice": "whisper", "en": "I'm here for you.", "text": "そばに いるよ"}
+  {"i": 72, "voice": "whisper", "en": "I'm here for you.", "text": "そばに いるよ"},
+  {"i": 73, "voice": "whisper", "en": "I'm here for you.", "text": "そばに いるよ"}
 ]}
