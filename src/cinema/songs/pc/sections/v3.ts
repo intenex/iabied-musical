@@ -81,6 +81,12 @@ const EMERGENCY_STRIKE = { ping: EMERGENCY_STRIKE14 ? 0 : 0.4, hold: 0.07, low: 
  *  In those two shots it runs at `front` of the others, and the two upper lamps' own glow is trimmed to `trim` (per
  *  lamp, SPEED first) of the lower two's, so the four lamps burn alike and the four names read alike */
 const PANEL_POOL = { on: flag10('lamps14'), front: 0.3, trim: [0.8, 0.9, 1, 1] };
+/** Sweep 10 round 10 (`&paper14=0` = before): with the bulkhead at `PANEL_POOL.front` the two typed slips (v3-slips.ts)
+ *  went from orange paper to a dull brown and their red answers stopped reading as red (195.2-198.4 in 16:9,
+ *  194.4-200.4 in 9:16). For as long as the bulkhead is down (the same window, to the cut into S3a) the slips' paper
+ *  answers the light `k` times as strongly as drawn: the same lamps on it, the paper and its red ink as bright as in
+ *  the release (r17). The lamps, the panel and every other shot are as they were */
+const SLIP_LIGHT = { on: flag10('paper14'), k: 2.6 };
 const REACTOR_TILES_OFF = { on: flag10('slip14'), cut: (T: V3Times) => T.l6 - 0.05 };
 /** each AI lamp lights this long after its curse word; its WORSE tile this long after the lamp */
 const LAMP_LAG = 0.02;
@@ -780,6 +786,7 @@ const section: CinemaSection = {
     st.set.update(t, s);
     st.spec.update(t, specState(t, T));
     st.slips.update(t, [T.l2 + SLIP_LAG, T.l3 + SLIP_LAG]);
+    st.slips.light(SLIP_LIGHT.on && PANEL_POOL.on && sub.frameT < T.speed - 0.08 ? SLIP_LIGHT.k : 1);
     st.plans.group.visible = sh === 'S5b' || sh === 'S5a' || sh === 'S6a';
     if (st.plans.group.visible) st.plans.update(t, T);
     poseHand(st, t, sh);
