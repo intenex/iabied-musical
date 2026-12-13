@@ -66,7 +66,45 @@ export const NOISE_GLSL = /* glsl */ `
  * noise, so the moonlight rakes across real texture) and damp, glossier hollows.
  * scale = noise frequency per local unit (raise it for small rocks).
  */
-export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentation = CN.stone, rough = 0.62, scale = 1, bump = 1) {
+/**
+ * A stone's SECOND SCALE (stoneMaterial's `finish`; sweep 10 round 9: the plinth read as a grey lump with one scale of
+ * bumps). Each layer's strength, 0 = none:
+ *   crack   hairline fissures: long winding lines a few millimetres wide, dark, cut into the bump
+ *   grain   millimetre grit and pits in the bump and the albedo (the first scale's pits are 2 to 6 cm)
+ *   lichen  crisp crustose patches on the up-facing stone, pale grey-green and ochre, matte, a darker rim
+ *   strata  bedding lines round the shoulders, below `top` (m above the object's origin)
+ *   damp    the bare stone and its cracks a little glossier, so a low light rakes a sheen across it
+ *   clean   [x, z, half x, half z] (m, from the object's origin): inside it cracks and lichen fade out, so what lies
+ *           on the stone there (the 7 x 13 rows) keeps a plain ground
+ * A material built without `finish` compiles the shader it always did.
+ */
+export interface StoneFinish {
+  crack: number;
+  grain: number;
+  lichen: number;
+  strata: number;
+  top: number;
+  damp: number;
+  clean: [number, number, number, number];
+}
+const FINISH_GLSL = /* glsl */ `
+  uniform vec4 uFin; uniform vec2 uFin2; uniform vec4 uFinClean;
+  float gFinCrk = 0.0, gFinLic = 0.0;
+  float finClean(vec3 so){
+    vec2 d = abs(so.xz - uFinClean.xy) - uFinClean.zw;
+    return 1.0 - 0.9 * (1.0 - smoothstep(0.0, 0.14, max(d.x, d.y)));
+  }
+  float finCrack(vec3 q){
+    vec3 w = q*0.5 + 0.42*vec3(v3n(q*1.9 + 5.0), v3n(q*1.9 + 9.0), v3n(q*1.9 + 13.0));
+    float m = smoothstep(0.38, 0.62, v3n(q*0.7 + 31.0));
+    float a = 1.0 - smoothstep(0.0, 0.0035, abs(v3n(w) - 0.5));
+    float b = 1.0 - smoothstep(0.0, 0.006, abs(v3n(w*2.7 + 17.0) - 0.5));
+    return max(a * (0.35 + 0.65*m), b * 0.55 * m);
+  }
+  float finLichenF(vec3 q){ return v3f(q*1.5 + 21.0) + 0.05*(v3n(q*26.0) - 0.5); }
+  float finStrata(vec3 q){ return v3n(vec3(q.x*0.9, q.y*30.0 + 2.0*v3n(q*1.3), q.z*0.9)); }
+`;
+export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentation = CN.stone, rough = 0.62, scale = 1, bump = 1, finish?: StoneFinish) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.5, envMap: env, envMapIntensity: 0.035 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSc = { value: scale };
@@ -105,7 +143,48 @@ export function stoneMaterial(env: THREE.Texture, color: THREE.ColorRepresentati
          }`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + 0.3*(v3n(vSO*uSc*12.0) - 0.5) - 0.25*smoothstep(0.55, 0.8, v3f(vSO*uSc*9.0 + 3.7)), 0.18, 1.0);');
+    if (!finish) return;
+    // ---- the second scale (StoneFinish): only a material built with `finish` carries these lines
+    const F = finish;
+    sh.uniforms.uFin = { value: new THREE.Vector4(F.crack, F.grain, F.lichen, F.strata) };
+    sh.uniforms.uFin2 = { value: new THREE.Vector2(F.top, F.damp) };
+    sh.uniforms.uFinClean = { value: new THREE.Vector4(...F.clean) };
+    const one = (src: string, from: string, to: string) => {
+      if (src.split(from).length !== 2) console.warn('[cn-stone] finish: patch anchor not found once: ' + from.slice(0, 40));
+      return src.replace(from, to);
+    };
+    let fs = sh.fragmentShader;
+    // its noise, and the height field with the fissures' grooves and the grit
+    fs = one(fs, 'float rockH(vec3 q){', FINISH_GLSL + 'float rockH(vec3 q){');
+    // (the bump's four samples first, then rockF itself, whose own call of rockH must stay)
+    fs = fs.replace(/rockH\(q/g, 'rockF(q');
+    fs = one(fs, 'v3f(q*7.0 + 3.7)); }', `v3f(q*7.0 + 3.7)); }
+        float rockF(vec3 q){ return rockH(q) - uFin.x*0.9*finCrack(q)*finClean(q/uSc) + uFin.y*(0.07*v3n(q*64.0) + 0.04*v3n(q*140.0)); }`);
+    fs = one(fs, 'diffuseColor.rgb += vec3(0.07)*speck;', `diffuseColor.rgb += vec3(0.07)*speck;
+         {
+           float cln = finClean(vSO);
+           gFinCrk = finCrack(q) * cln * step(0.001, uFin.x);
+           float lf = finLichenF(q);
+           float up = smoothstep(-0.3, 0.6, vNormal.y) * cln * uFin.z;
+           gFinLic = smoothstep(0.545, 0.565, lf) * up;
+           float rim = (smoothstep(0.515, 0.545, lf) - smoothstep(0.545, 0.565, lf)) * up;
+           // grit, then bedding lines round the shoulders
+           diffuseColor.rgb *= 1.0 + uFin.y * 0.3 * (v3n(q*64.0) - 0.5);
+           float sh = (1.0 - smoothstep(uFin2.x - 0.1, uFin2.x, vSO.y)) * uFin.w;
+           diffuseColor.rgb *= mix(1.0, 0.66 + 0.62*finStrata(q), sh);
+           // crustose lichen: pale grey-green, here and there ochre, mottled; a darker rim where it meets bare stone
+           vec3 lcol = mix(vec3(1.75, 1.85, 1.5), vec3(1.65, 1.5, 1.1), step(0.7, v3n(q*0.9 + 40.0))) * (0.8 + 0.4*v3n(q*33.0));
+           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * lcol, gFinLic * 0.85);
+           diffuseColor.rgb *= 1.0 - 0.22*rim;
+           // the fissures: dark hairlines
+           diffuseColor.rgb *= 1.0 - 0.62 * gFinCrk * uFin.x;
+         }`);
+    fs = one(fs, '+ 3.7)), 0.18, 1.0);', `+ 3.7)), 0.18, 1.0);
+         roughnessFactor = clamp(roughnessFactor - uFin2.y*(0.14 + 0.3*gFinCrk) + 0.3*gFinLic, 0.14, 1.0);`);
+    sh.fragmentShader = fs;
   };
+  // (three's default cache key is onBeforeCompile's text, the same for every stone: the finished one needs its own)
+  if (finish) m.customProgramCacheKey = () => 'cn-stone-finish';
   return m;
 }
 

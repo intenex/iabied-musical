@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as LOOK, phonePrintout, layFilmLook, flag10 } from '../look.ts';
+import { ROOM as LOOK, phonePrintout, layFilmLook, flag10, sceneBg, SCENE_BG } from '../look.ts';
 import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
@@ -282,6 +282,7 @@ const section: CinemaSection = {
     });
   },
   update(ctx, sub: SubFrame) {
+    sceneBg(ctx.cin, SCENE_BG.early);
     const t = sub.t;
     const cin = ctx.cin;
     const shot = shotAt(sub.frameT);

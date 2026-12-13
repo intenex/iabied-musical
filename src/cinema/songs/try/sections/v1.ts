@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VERSE, VERSE_DARK } from '../look.ts';
+import { VERSE, VERSE_DARK, setShadowMap } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, PAPER_FROM_SIDE, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
@@ -348,7 +348,7 @@ const section: CinemaSection = {
     cin.camera.near = FT_CAM.near;
     cin.camera.far = FT_CAM.far;
     cin.scene.background = new THREE.Color(0x020203);
-    cin.renderer.shadowMap.enabled = true;
+    setShadowMap(cin, true);
     page.update(t);
     s.gap.update(t);
     // the count-in slip leaves 16:9 on the cut to the pen's redraw (setup)

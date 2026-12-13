@@ -89,7 +89,10 @@ const CAP_BOX = { l: { x: 0.2, y: 0.05, w: 0.44, h: 0.13 }, p: { x: 0.04, y: 0.0
 /** E: the shrink of the print into sheet 1, the sheets printing on, the ink over all three (per-sheet stagger) */
 // sweep 9: 1.45 s (at 0.8 the view flew into sheet 1 at ~76 px a frame, the fastest move in a calm film; now ~40, eased)
 const SHRINK = 1.45;
-const S2_PRINT = [1.42, 1.65] as const; // from "Solar" + a (once sheet 1 has shrunk) to "panels" + b
+/** round 9: sheet 2's rub starts `a` s after "Solar", as the shrink settles (at 1.42 the glass came on only at "once",
+ *  the picture a beat behind "Solar panels where the wheat"); `?wdrub=0` is the old 1.42 */
+const S2_EARLY = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdrub') === '0'), a: 1.0 };
+const S2_PRINT = [S2_EARLY.on ? S2_EARLY.a : 1.42, 1.65] as const; // from "Solar" + a (once sheet 1 has shrunk) to "panels" + b
 const S3_PRINT = [-0.1, 0.65] as const; // around "Until"
 const INK = { lead: 0.05, dur: 1.35, stagger: 0.28 };
 /** E: the gutter between sheets and the band above them for the header (design units) */
@@ -109,6 +112,9 @@ const SIDE_FADE = 0.4;
 /** F: the night print's cartouche prints down with its words over this long from "Probes"(1), as a wipe (r3: its pale
  * box faded in ahead of the words, a blank grey bar on the night sky for ~8 frames) */
 const NIGHT_CART_IN = 0.9;
+/** F: the night cartouche's CJK fit (wd-print CARTOUCHE_CJK): in ja and zh-Hans the short title is capped below the
+ *  column's thickness and centred in it (it crossed the slip's keyline in 9:16); English is untouched. `?wdcartfit=0` is the old slip */
+const NIGHT_CART_FIT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdcartfit') === '0');
 /** F: the camera tilts up into the sky (degrees by 228.0) */
 const TILT = { l: 16, p: 27 };
 /** F: the map key's box (design units) */
@@ -497,7 +503,7 @@ function verdict(cin: Cinema, t: number) {
 function hudF(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
   const c = cin.hud;
-  frame(cin, { title: D_BR.night.cartouche, cartoucheReveal: smooth(seg(t, T.probes1, T.probes1 + NIGHT_CART_IN)), cartoucheWipe: true, sealReveal: seg(t, T.probes1 + 0.6, T.probes1 + 1.0) });
+  frame(cin, { title: D_BR.night.cartouche, cartoucheReveal: smooth(seg(t, T.probes1, T.probes1 + NIGHT_CART_IN)), cartoucheWipe: true, cartoucheFit: NIGHT_CART_FIT, sealReveal: seg(t, T.probes1 + 0.6, T.probes1 + 1.0) });
   verdict(cin, t);
   const R = frameInset(cin);
   // what the Earth became (first "Probes", from "every")

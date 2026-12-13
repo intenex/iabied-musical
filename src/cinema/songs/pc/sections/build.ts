@@ -140,6 +140,11 @@ const STALL_EXPOSURE = flag10('haze12') ? 1.22 : 1;
  *  of the frame's height; the kit's 'low' is 0.83 there, and the tape's top touched the corner of the desk's red EMERGENCY
  *  STOP plate, 164.7-166.5). `d1Flash`: the white the grade adds on the first frame of D1 (it was 0.25, decaying: on a
  *  dark frame that is a grey veil over the whole picture on the cut, 179.43; the white-hot core is the hit) */
+/** D0, the slam into the drop (sweep 10 round 9; `&drop14=0` = before: 0.85 over the whole frame, the lyric included).
+ *  At 0.85 the cut's first frame, 178.23, was blank cream, then it fell over six: the one near-white frame in the film
+ *  since "Gone." was capped. Now `peak` of the cream on the cut's first frame, falling over `fall` s, laid under the
+ *  lyric plate (the grade's flashUnder): the dial stays in the flash and the line stays readable */
+const DROP_FLASH = flag10('drop14') ? { peak: 0.42, fall: 0.1, under: true } : { peak: 0.85, fall: 0.1, under: false };
 const FIX12 = flag10('fix12') ? { tapeP: 0.852, d1Flash: 0 } : { tapeP: 0.83, d1Flash: 0.25 };
 /** S6 LAMPS, the second "Climbing." (sweep 10 round 6; `&climb12=0` = before). It was a 0.6 s shot whose five-word tag
  *  (ALL FOUR CURSES AT ONCE) faded in over its second third, beside four names too dim to read next to blown lamps. Now
@@ -1321,7 +1326,9 @@ const section: CinemaSection = {
     if (sh.s === 'S3') g.flash = 0.1 * Math.exp(-Math.max(0, t - T.fourth) / 0.06) * (t > T.fourth ? 1 : 0);
     if (sh.s === 'S8') g.flash = 0.18 * Math.exp(-Math.max(0, t - T.stop) / 0.08) * (t > T.stop ? 1 : 0);
     if (sh.s === 'D0') {
-      g.flash = 0.85 * Math.exp(-Math.max(0, t - T.drop) / 0.1);
+      const fl = DROP_FLASH.peak * Math.exp(-Math.max(0, t - T.drop) / DROP_FLASH.fall);
+      if (DROP_FLASH.under) g.flashUnder = fl;
+      else g.flash = fl;
       g.flashColor = [1, 0.95, 0.85];
       g.bloom = 0.6;
     }

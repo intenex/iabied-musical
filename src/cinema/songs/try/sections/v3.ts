@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame, Cinema } from '../../../cinema.ts';
 import { seg, clamp01, easeOutBack, noise1 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VERSE, VERSE_DARK } from '../look.ts';
+import { VERSE, VERSE_DARK, setShadowMap } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, letterStrokes, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
@@ -698,7 +698,7 @@ const section: CinemaSection = {
     const t = sub.t;
     cin.camera.near = FT_CAM.near;
     cin.camera.far = FT_CAM.far;
-    cin.renderer.shadowMap.enabled = true;
+    setShadowMap(cin, true);
     cin.scene.background = new THREE.Color(0x020203);
     page.update(t);
     s.gap.update(t);

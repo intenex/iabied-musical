@@ -45,6 +45,14 @@ const FB_L2 = 223.3;
  */
 const OUTRO_L2_PLACE_P = 0.1;
 const OUTRO_CAP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('outrocap') !== '0';
+/**
+ * 9:16, the pool under that caption (round 9): the kit's own soft scrim showed as a dark oval round the small type on the
+ * smooth out-of-focus paper (223.2-225.0, critic 9). It is turned down to `kitScrim`, and a wider, fainter pool with no
+ * edge carries the row instead: `rx` (of the frame's width) and `ry` (of its height) its radii, `a` its centre's
+ * darkness, in and out with the caption's look (`fade` s). `?outropool=0` = before.
+ */
+const OUTRO_CAP_POOL_P = { kitScrim: 0.5, a: 0.3, rx: 0.8, ry: 0.07, fade: 0.25 };
+const OUTRO_POOL_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('outropool') !== '0';
 /** the carriage returns this long after the first "Nobody knows" ends */
 const RETURN_AFTER = 0.55;
 /** the lamp goes out this long after the m. It was 0.2: the dark, the blue m alone, then held only the file's last five
@@ -284,7 +292,10 @@ const section: CinemaSection = {
     const lines = ctx.clock.linesIn('outro');
     const l2 = lines[1]?.words[0]?.t0 ?? FB_L2;
     if (t < l2 - 0.4) return { place: portrait ? 0.8 : 0.86, theme: 'night', scale: 1.08 };
-    if (t < tM - 0.4) return { place: portrait ? (OUTRO_CAP_ON ? OUTRO_L2_PLACE_P : 0.78) : 0.79, theme: 'night', mode: 'quiet' };
+    if (t < tM - 0.4) {
+      const look = { place: portrait ? (OUTRO_CAP_ON ? OUTRO_L2_PLACE_P : 0.78) : 0.79, theme: 'night' as const, mode: 'quiet' as const };
+      return portrait && OUTRO_CAP_ON && OUTRO_POOL_ON ? { ...look, scrim: OUTRO_CAP_POOL_P.kitScrim } : look;
+    }
     return { place: portrait ? 0.78 : 0.79, theme: 'blue', scale: 1.9 };
   },
 
@@ -296,6 +307,26 @@ const section: CinemaSection = {
     const pad = cin.portrait ? 56 : 64;
     const a0 = seg(t, T0 + 0.2, T0 + 0.8) * (1 - seg(t, tOff, tOff + 0.2));
     frameMarks(c, W, H, 0.45 * a0);
+    if (cin.portrait && OUTRO_CAP_ON && OUTRO_POOL_ON) {
+      // the caption's wide soft pool (OUTRO_CAP_POOL_P), for the look that sets the second "Nobody knows" at the top
+      const P = OUTRO_CAP_POOL_P;
+      const l2 = ctx.clock.linesIn('outro')[1]?.words[0]?.t0 ?? FB_L2;
+      const pa = P.a * smooth(seg(t, l2 - 0.4, l2 - 0.4 + P.fade)) * (1 - smooth(seg(t, tM - 0.4, tM - 0.4 + P.fade)));
+      if (pa > 0) {
+        const rx = W * P.rx;
+        c.save();
+        c.translate(W / 2, H * OUTRO_L2_PLACE_P);
+        c.scale(1, (H * P.ry) / rx);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(4,3,2,${pa})`);
+        g.addColorStop(0.35, `rgba(4,3,2,${pa * 0.8})`);
+        g.addColorStop(0.7, `rgba(4,3,2,${pa * 0.3})`);
+        g.addColorStop(1, 'rgba(4,3,2,0)');
+        c.fillStyle = g;
+        c.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+        c.restore();
+      }
+    }
     c.save();
     c.globalAlpha = a0;
     mono(c, 11, 400);

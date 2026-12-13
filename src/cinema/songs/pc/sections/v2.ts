@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { SUNG as ROOM_LOOK, layFilmLook, flag10 } from '../look.ts';
+import { SUNG as ROOM_LOOK, layFilmLook, flag10, sceneBg, SCENE_BG } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { PcRoom, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
@@ -433,6 +433,7 @@ const section: CinemaSection = {
     else st.manual.draw(s === 'S3' ? 'fire' : 'rod', { stamp: s === 'S8' ? 1 : 0 });
   },
   update(ctx, sub: SubFrame) {
+    sceneBg(ctx.cin, SCENE_BG.early);
     const st = ST.get(ctx)!;
     const { T, room, core } = st;
     const cin = ctx.cin;
