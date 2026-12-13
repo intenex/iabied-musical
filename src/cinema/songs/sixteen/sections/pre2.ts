@@ -116,6 +116,33 @@ function markOn() {
   return P3_AIM_L.on && markQ;
 }
 /**
+ * THE SLAB IN THE ROOM'S LIGHT (round 11; critic 10's row 1: "an evenly lit grey tiled floor from edge to edge").
+ * The slab is painted (it takes no lights), and its painted pool fell off so gently that the whole frame read as one
+ * flat grey. Now the control room's troffer light, spilling out through the glass, makes a pool round Galvanic's box:
+ * the box and its tape stand in full light, the floor falls away past them, and the corners and the foot of the frame
+ * (the side away from the glass, where the read-along sits) go dark. A painted multiply, so a pure function of nothing:
+ * no flicker, every frame the same slab.
+ *   at        the pool's middle on the floor (world x, z; the box's middle is ORIGIN, the glass is at z ≈ −0.2)
+ *   rx, rz    the pool's half-widths (m) where its full light ends (wider along the glass, as the spill is)
+ *   stops     the light at multiples of that size: [distance, level] (1 = the box's light as before, 0 = black)
+ * `on: false`, or `&slab10=0` on the studio URL, = as it was.
+ */
+const SLAB_POOL = {
+  on: true,
+  at: { x: 0.3, z: -1.5 },
+  rx: 2.6,
+  rz: 1.6,
+  stops: [[0, 0.93], [0.8, 0.93], [1.2, 0.68], [1.7, 0.38], [2.3, 0.17], [3.2, 0.07], [4.4, 0.03]] as [number, number][],
+};
+let slabQ: boolean | undefined;
+function slabOn() {
+  if (slabQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    slabQ = !(q && q.get('slab10') === '0');
+  }
+  return SLAB_POOL.on && slabQ;
+}
+/**
  * THE BOX'S LIGHT ON THE FLOOR (round 8, second builder; the critic's AAA row 4: "a thin wireframe on a plain tiled
  * floor"). The box of light lit nothing round it. Now it throws a soft pool on the slab under it, in its own violet,
  * that grows and turns with the box as it swells (a glow decal: the slab is painted, it takes no lights). Still, no
@@ -210,13 +237,34 @@ class MapFloor {
     for (let y = 0; y <= H; y += H / (7 / 1.8)) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
     // the pool: the room's spill falling away from the glass side, round the box
     c.globalCompositeOperation = 'multiply';
-    const g = c.createRadialGradient(W * 0.5, H * 0.72, H * 0.1, W * 0.5, H * 0.72, H * 1.05);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.4, '#8f8f92');
-    g.addColorStop(0.75, '#3a3a40');
-    g.addColorStop(1, '#101014');
-    c.fillStyle = g;
-    c.fillRect(0, 0, W, H);
+    if (slabOn()) {
+      // SLAB_POOL: an elliptical pool round the box; the canvas is 14 × 7 m (x −7..7 left to right, z −0.2 at the
+      // top row's opposite edge: canvas y = 0 is the far side, z −7.2; y = H the glass side, z −0.2)
+      const pxM = W / 14;
+      const cx = (SLAB_POOL.at.x + 7) * pxM;
+      const cy = (SLAB_POOL.at.z + 7.2) * pxM;
+      const far = SLAB_POOL.stops[SLAB_POOL.stops.length - 1][0];
+      c.save();
+      c.translate(cx, cy);
+      c.scale(SLAB_POOL.rx / SLAB_POOL.rz, 1);
+      const R = SLAB_POOL.rz * pxM;
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, R * far);
+      for (const [d, v] of SLAB_POOL.stops) {
+        const k = Math.round(255 * v);
+        g.addColorStop(d / far, `rgb(${k},${k},${Math.min(255, k + 2)})`);
+      }
+      c.fillStyle = g;
+      c.fillRect(-W * 2, -H * 2, W * 4, H * 4);
+      c.restore();
+    } else {
+      const g = c.createRadialGradient(W * 0.5, H * 0.72, H * 0.1, W * 0.5, H * 0.72, H * 1.05);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.4, '#8f8f92');
+      g.addColorStop(0.75, '#3a3a40');
+      g.addColorStop(1, '#101014');
+      c.fillStyle = g;
+      c.fillRect(0, 0, W, H);
+    }
     c.globalCompositeOperation = 'source-over';
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
