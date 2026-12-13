@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FONT_BYTES, glyphIndex } from '../../../heroes/sh-log-font.ts';
+import { CJK_LOG, cjkPrints, cjkGlyph, cellSpans, offFace, halfWidth } from '../../../heroes/sh-log.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { SH } from '../palette.ts';
 
@@ -99,7 +100,45 @@ export function typeLine(c: CanvasRenderingContext2D, ppm: number, text: string,
   const ink = o.ink ?? 0.9;
   const seed = o.seed ?? 0;
   const wob = (h1(line * 3.7 + seed) - 0.5) * 0.25 * p;
-  [...text].forEach((ch, i) => {
+  // CJK_LOG (heroes/sh-log.ts; `&cjklog10=0` = as it was): in ja and zh-Hans a character the 9-pin face lacks prints as
+  // the log prints it, a full-width cell of the same dot matrix (two columns; the solid script's marked spaces take none)
+  const cs = [...text];
+  const cjk = cjkPrints() && cs.some(offFace);
+  let at: number[] | null = null;
+  if (cjk) {
+    let k = 0;
+    at = cellSpans(cs).map((n) => ((k += n), k - n));
+  }
+  cs.forEach((ch, i0) => {
+    const i = at ? at[i0] : i0;
+    if (cjk && offFace(ch)) {
+      const D = CJK_LOG.dots;
+      const hw = halfWidth(ch);
+      const px = CJK_LOG.pitch * p * (o.wide ? 2 : 1);
+      const py = CJK_LOG.pitch * p * (o.tall ? 2 : 1);
+      const rc = r * (CJK_LOG.dotR / 0.235);
+      const cx = x0 + i * cw + 2 * dx + (hw ? 0 : cw / 2);
+      const cy = y0 + 3.5 * dy + wob;
+      const bits = cjkGlyph(ch);
+      const ri = ink * (0.78 + 0.22 * Math.sin(i0 * 0.37 + line * 1.3 + seed));
+      for (let j = 0; j < D; j++)
+        for (let k = 0; k < (hw ? D / 2 : D); k++) {
+          if (!bits[j * D + k]) continue;
+          const x = cx + (k - ((hw ? D / 2 : D) - 1) / 2) * px + (h1(i * 13 + j * 7 + k) - 0.5) * 0.08 * p;
+          const y = cy + (j - (D - 1) / 2) * py;
+          const a = ri * (0.7 + 0.3 * h1(i * 31 + j * 5 + k * 3 + line));
+          c.fillStyle = `rgba(26,29,26,${a.toFixed(3)})`;
+          c.beginPath();
+          c.arc(x, y, rc, 0, Math.PI * 2);
+          c.fill();
+          if (o.bold || o.wide) {
+            c.beginPath();
+            c.arc(x + px * 0.5, y, rc, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      return;
+    }
     const g = glyphIndex(ch);
     if (!g) return;
     const ri = ink * (0.78 + 0.22 * Math.sin(i * 0.37 + line * 1.3 + seed));
