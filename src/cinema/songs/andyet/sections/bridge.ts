@@ -219,6 +219,15 @@ const TURN_CLEAR_ON = typeof location === 'undefined' || new URLSearchParams(loc
  */
 const RIM_PURE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rimpure') !== '0';
 const BRIDGE_RIM_DIR = { x: 0.55, y: 0.35, z: -0.75 };
+/**
+ * round 9, second run (the purity bug the first run left: 130.0 drawn after 140.0 differed from 130.0 drawn fresh):
+ * the table's cold light rides the player's head (`table()`, `lights[0]`), but `table()` read `lp.head()` before the
+ * shot posed the player, so it got the head of whatever frame (or sub-frame) was posed before: the bridge's floor,
+ * pieces and props were lit from the last drawn pose's head, not this frame's. Now the table is updated once more
+ * after the shot, with this frame's head. In a straight run that moves the light by one sub-frame's head motion (no
+ * visible change); in a fresh chunk it fixes the first frame. `?headpure=0` shows the before.
+ */
+const HEAD_PURE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('headpure') !== '0';
 const ROW_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rowshade') !== '0';
 const ROW_TOP = { einstein: 0.115, einsteinP: 0.115, moldP: 0.14 };
 const FOOT_SHADE = {
@@ -281,6 +290,8 @@ class Bridge {
   hudState = { shot: 's1' as ShotId };
   /** the output frame's time (cut decisions use it; motion uses the sub-frame time) */
   ft = 0;
+  /** this sub-frame's table params (HEAD_PURE_ON: the table is updated again once the shot has posed the player) */
+  tableP: TableParams | null = null;
 
   async setup(ctx: SectionCtx) {
     const t0 = performance.now();
@@ -408,6 +419,7 @@ class Bridge {
       ...o,
     };
     this.gt.update(p);
+    this.tableP = p;
     // sit the player on the chair (it rides the chair while it slides in)
     const s = chair >= 1 ? seatSurface('new') : newChairAt(chair, turn);
     this.lp.group.position.copy(s.pos);
@@ -807,6 +819,11 @@ class Bridge {
       : shot === 's8' ? this.s8(ctx, t)
       : shot === 's8b' ? this.s8b(ctx, t)
       : this.s9(ctx, t);
+    // (HEAD_PURE_ON: the table's head light from this frame's pose, not the last one drawn)
+    if (HEAD_PURE_ON && this.tableP?.lights?.length) {
+      this.tableP.lights[0].pos = this.lp.head();
+      this.gt.update(this.tableP);
+    }
     // the cards and hands: a cold key from the camera side (the candles are out)
     const kd = cam.pos.clone().sub(cam.tgt).normalize().add(V(-0.3, 0.9, 0)).normalize();
     CARDS_LIGHT.set({ candleAmt: 0.05, keyDir: kd, keyCol: [1.1, 1.25, 1.8], rimCol: [0.35, 0.65, 1.6], time: t });
