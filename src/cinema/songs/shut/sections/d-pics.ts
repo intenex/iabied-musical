@@ -722,7 +722,8 @@ export function chantPicture(cards: CardSection, V: WestRegions = westRegions(fa
   const words = SHARED.chant.split(' ');
   const l1 = words.slice(0, 2).join(' ');
   const l2 = words.slice(2).join(' ');
-  const line = V.portrait ? bandWords : REVEAL_TYPE.on ? chantLettered : lettered;
+  // (REVEAL_TYPE: an English chant only; a Japanese or Chinese chant, cut however its table cuts it, is drawn as before)
+  const line = V.portrait ? bandWords : REVEAL_TYPE.on && !typeScript(SHARED.chant) ? chantLettered : lettered;
   line(p, cards, WEST, 2, l1, INK.white, 'quarter/chant-1');
   line(p, cards, WEST, 1, l2, INK.white, 'quarter/chant-2');
   return p;
