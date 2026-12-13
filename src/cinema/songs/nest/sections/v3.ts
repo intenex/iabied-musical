@@ -13,8 +13,8 @@ import { v3Times, eighthsFrom, type V3Times } from './v3-time.ts';
 import { tag, dashed, safeNote, EDGE } from './v3-hud.ts';
 import { boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
 import { FlockLedge, ledgeTopAt } from './v3-ledge.ts';
-import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
-import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
+import { Bird, Flock, type BirdPose, type BirdFill } from '../../../heroes/cn-birds.ts';
+import { Festival, GRID, GAP, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
 import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, PART_OPEN, DEST_AHEAD, flightPos, flightDir, coursePoints, partSide, type Who } from './v3-flight.ts';
 
 /**
@@ -273,6 +273,29 @@ const SLAB_LIGHT = { shadow: 0.7, warm: 0.45, warmP: 0, reach: 5, decay: 1, lift
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnslab') : null;
   if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); (SLAB_LIGHT as Record<string, number>)[k] = Number(v); }
 }
+/**
+ * THE SLAB'S FINISH (sweep 10 round 9, the critic's defect 2 and AAA 1): the plinth gets the hill's finish in B and G
+ * (A's slab is far off or out of focus under the heap, and keeps the plain stone).
+ *   stone   the stone's second scale (v3-set.ts StoneFinish): hairline `crack`s, millimetre `grain`, crisp `lichen`,
+ *           bedding lines (`strata`) round the shoulders below `top`, a `damp` sheen; `clean` [x, z, half x, half z]
+ *           keeps the ground under the 7 x 13 rows plain. 0 = the plain stone
+ *   foot    grass tufts hugging the slab's foot and a soft contact shadow round it (v3-fest.ts SLAB_FOOT). 0 = none
+ *   crowd   B: the grand nest's light on the onlookers ONLY (cn-birds BirdFill, the director's narrow exception:
+ *           a real light that reached them washed the heap and the slab): ember x `crowd` x the heap's glow, wrapped
+ *           (`crowdWrap`: 0 Lambert, 1 half-Lambert), falling off 1 / (1 + `crowdFall` d^2) from `crowdUp` m over the heap
+ *   warmP   B, 9:16: SLAB_LIGHT's ember light on the slab (it was 0 there, the slab a dark lump on black)
+ *   land    B, 9:16 (`landL` 16:9): each row lands in a little of the nest's glow: a small ember light `landUp` m over
+ *           the landing row, `landReach` m far, up in `landRise` s and gone in `landFall` s, so the pebbles glint as
+ *           they settle; x the heap's glow (the last rows land as it drains)
+ * ?cnslabfin=0 = before (all of it off); single keys: ?cnslabfin=crowd=0;land=0;foot=0;stone=0;warmP=0
+ */
+const SLAB_FINISH = { on: 1, stone: 1, foot: 1, crowd: 2, crowdWrap: 0.5, crowdFall: 0.08, crowdUp: 0.25, warmP: 0.3, land: 0.32, landL: 0, landReach: 0.7, landUp: 0.16, landRise: 0.06, landFall: 0.4 };
+const SLAB_STONE_FINISH = { crack: 1, grain: 1, lichen: 1, strata: 1, top: 0.31, damp: 1, clean: [0.5, 0, 0.6, 0.38] as [number, number, number, number] };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnslabfin') : null;
+  if (q === '0') SLAB_FINISH.on = 0;
+  else if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in SLAB_FINISH) (SLAB_FINISH as Record<string, number>)[k] = Number(v); else if (k in SLAB_STONE_FINISH) (SLAB_STONE_FINISH as unknown as Record<string, number>)[k] = Number(v); }
+}
 /** the camera-side fill per shot (the moon backlights these; 0 = none) */
 const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.12, F: 0.15, D: 0.05, E: 0.6 };
 /** grades */
@@ -303,6 +326,10 @@ interface World {
   camFill: THREE.DirectionalLight;
   /** B: the nest's ember light on the crowd (SLAB_LIGHT.warm) */
   crowdWarm: THREE.PointLight;
+  /** B: the crowd's own fill (SLAB_FINISH.crowd); null with the finish off */
+  crowdFill: BirdFill | null;
+  /** B: the landing rows' glow (SLAB_FINISH.land); null with the finish off */
+  landGlow: THREE.PointLight | null;
 }
 let W: World;
 let T: V3Times;
@@ -551,7 +578,12 @@ const section: CinemaSection = {
     await world.ready;
     ctx.group.add(world.group);
     // A, B, G: the festival on the valley floor
-    const fest = new Festival(env, cin.lensUniforms);
+    // (the slab's finish, SLAB_FINISH: with it off the festival is built exactly as it was)
+    const FIN = SLAB_FINISH.on > 0;
+    const crowdFill: BirdFill | null = FIN && SLAB_FINISH.crowd > 0 ? { pos: { value: new THREE.Vector3() }, col: { value: new THREE.Color(0, 0, 0) }, par: { value: new THREE.Vector2(SLAB_FINISH.crowdWrap, SLAB_FINISH.crowdFall) } } : null;
+    const fest = FIN
+      ? new Festival(env, cin.lensUniforms, { stone: SLAB_FINISH.stone > 0 ? SLAB_STONE_FINISH : undefined, foot: SLAB_FINISH.foot > 0, crowdFill: crowdFill ?? undefined })
+      : new Festival(env, cin.lensUniforms);
     await fest.ready;
     ctx.group.add(fest.group);
     // D, E: the crest, the river, home
@@ -604,7 +636,12 @@ const section: CinemaSection = {
     ctx.group.add(camFill, camFill.target);
     const crowdWarm = new THREE.PointLight(new THREE.Color(CN.ember), 0, SLAB_LIGHT.reach, SLAB_LIGHT.decay);
     ctx.group.add(crowdWarm);
-    W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge, camFill, crowdWarm };
+    let landGlow: THREE.PointLight | null = null;
+    if (FIN && (SLAB_FINISH.land > 0 || SLAB_FINISH.landL > 0)) {
+      landGlow = new THREE.PointLight(new THREE.Color(CN.ember), 0, SLAB_FINISH.landReach, 2);
+      ctx.group.add(landGlow);
+    }
+    W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge, camFill, crowdWarm, crowdFill, landGlow };
     // look-dev only: ?v3dbg=nobump,nograss hides parts to find artefacts
     const dbgs = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('v3dbg') ?? '') : '';
     DBG_HIDE = [...dbgs.matchAll(/hide(\d+)/g)].map((m) => Number(m[1]));
@@ -644,6 +681,12 @@ const section: CinemaSection = {
     const glow91 = 1 - smooth(seg(t, T.wall1 + DRAIN_LAG, T.wallEnd + DRAIN_TAIL));
     W.crowdWarm.intensity = 0;
     W.world.key.shadow.intensity = s === 'B' ? SLAB_LIGHT.shadow : 1;
+    // the slab's finish (SLAB_FINISH): B and G wear the second scale and the foot; everything else is as it was
+    const finShot = SLAB_FINISH.on > 0 && (s === 'B' || s === 'G');
+    W.fest.slab.material = finShot && W.fest.slabFine ? W.fest.slabFine : W.fest.slabPlain;
+    if (W.fest.foot) W.fest.foot.visible = finShot;
+    if (W.crowdFill) W.crowdFill.col.value.setRGB(0, 0, 0);
+    if (W.landGlow) W.landGlow.intensity = 0;
     if (inFest) {
       const rows = s === 'A' ? 0 : s === 'G' ? GRID.rows : rowsDone(t);
       const peck = Math.exp(-Math.pow((t - (T.laid + 0.12)) / 0.09, 2));
@@ -651,8 +694,26 @@ const section: CinemaSection = {
       for (const r of ROWS) nod += Math.exp(-Math.pow((t - r) / 0.07, 2));
       const nestGlow = s === 'G' ? 0 : glow91 * Math.max(GLOW_FLOOR, 1 - rows / GRID.rows);
       // B: the nest's light reaches the crowd (one light for the shot; it drains with the heap)
-      W.crowdWarm.intensity = s === 'B' ? (cin.portrait ? SLAB_LIGHT.warmP : SLAB_LIGHT.warm) * nestGlow : 0;
+      W.crowdWarm.intensity = s === 'B' ? (cin.portrait ? (SLAB_FINISH.on > 0 ? SLAB_FINISH.warmP : SLAB_LIGHT.warmP) : SLAB_LIGHT.warm) * nestGlow : 0;
       if (s === 'B') W.crowdWarm.position.copy(W.fest.nestWorld()).add(V(0, SLAB_LIGHT.lift, 0));
+      if (s === 'B' && W.crowdFill) {
+        // the nest's light on the onlookers only (it drains with the heap)
+        W.crowdFill.pos.value.copy(W.fest.nestWorld()).add(V(0, SLAB_FINISH.crowdUp, 0));
+        W.crowdFill.col.value.set(CN.ember).multiplyScalar(SLAB_FINISH.crowd * nestGlow);
+      }
+      if (s === 'B' && W.landGlow) {
+        // each row lands in a little of the nest's glow: the light sits over the row that last landed
+        const kL = cin.portrait ? SLAB_FINISH.land : SLAB_FINISH.landL;
+        let env = 0;
+        let row = 0;
+        for (let r = 0; r < ROWS.length; r++) {
+          const dt = t - ROWS[r];
+          const e = dt < 0 ? smooth(clamp01(1 + dt / SLAB_FINISH.landRise)) : 1 - smooth(clamp01(dt / SLAB_FINISH.landFall));
+          if (e > env) { env = e; row = r; }
+        }
+        W.landGlow.intensity = kL * env * glow91;
+        W.landGlow.position.copy(W.fest.nest.rowWorld(row, GRID, GAP, GRID_AT)).add(V(0, SLAB_FINISH.landUp, 0));
+      }
       W.fest.update({
         t,
         rows,
