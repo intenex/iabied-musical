@@ -20,6 +20,17 @@ const FILM_LOOK = { film: 1 };
 const QUERY = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 const GLYPHS_OFF = QUERY?.get('glyphs') === '0';
 const CANVAS_GPU = QUERY?.get('canvas') === 'gpu';
+/**
+ * Round 10: the hold-back (sectionAt, below) no longer holds the cut INTO the outro on a held note. The final "YET!"
+ * starts at 164.98 and is held to 175.52 (round 9's timing fix, f30fa3bae); keyed to that end, ch3's last frame froze
+ * for 1.9 s and the outro's first shot (the smoking wick) never showed. Into these sections a line holds the screen
+ * past the bar only when its last word STARTS after the bar (No. 07's HOLD_ON_HELD_NOTE rule); the outro then cuts in
+ * on its bar (173.87), as in r20, and "AND YET!" stays lit over the wick until it ends. The rule is NOT applied to
+ * every cut: v2's "POWER!" starts 0.02 s before ch2's bar and is held past it, and the whole-film rule would pull ch2
+ * in 0.87 s earlier (112.33 instead of 113.20). `?heldcut=0` = main's rule (any line end past the bar holds).
+ */
+const CUT_ON_BAR_UNDER_HELD_NOTE = QUERY?.get('heldcut') !== '0';
+const CUT_ON_BAR_INTO = new Set(['outro']);
 
 const video: CinemaVideoDef = {
   kind: 'cinema',
@@ -53,7 +64,8 @@ const video: CinemaVideoDef = {
   //    downbeat (ch2's last "AND YET!" into the bridge; "It won't be long"
   //    into ch3; v1's last line; v2's "THAT'S THE SPECIAL POWER!"), the earlier
   //    section keeps the screen until that line ends (+0.25 s), never past
-  //    the next section's first word.
+  //    the next section's first word; only when the line's last word starts
+  //    after the downbeat, into the outro (CUT_ON_BAR_UNDER_HELD_NOTE).
   sectionAt(clock) {
     const LEAD = 0.12;
     const secs = clock.score.sections;
@@ -72,7 +84,9 @@ const video: CinemaVideoDef = {
       // hold only while the overrunning line is still sounding (plus a breath),
       // and never past the next section's first word
       const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - LEAD : 0);
-      if (myFirst && prevLast && prevLast.t1 > start && clock.t < holdUntil) return prev.id;
+      // CUT_ON_BAR_UNDER_HELD_NOTE: only a last word that starts after the bar holds the cut, not its held note
+      const sungPast = !CUT_ON_BAR_UNDER_HELD_NOTE || !CUT_ON_BAR_INTO.has(clock.section.id) || (prevLast?.words.at(-1)?.t0 ?? prevLast?.t1 ?? 0) > start;
+      if (myFirst && prevLast && prevLast.t1 > start && sungPast && clock.t < holdUntil) return prev.id;
     }
     return clock.section.id;
   },
