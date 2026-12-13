@@ -92,8 +92,26 @@ inline void beat(Action& a,const string& id){
             j.e.gazeX+=.052f*resolve;
             j.e.squint+=.145f*resolve;
             j.bone[HEAD]=j.bone[HEAD].turn(X,.038f*resolve);
-            float stunned=bump(29.12f,30.41f,34.23f,36.85f,t);
-            f.e.smile*=1-.89f*stunned;f.e.wide+=.22f*stunned;
+            // The news catches up with him as he sees the box. Hold the
+            // first laugh back. It costs June an effort, then it vanishes.
+            float box=bump(28.52f,29.59f,30.27f,30.9f,t);
+            aim(FELIX,a.prop[BOX].model.at({0,242,0}),.07f,-.157f,.7f*box,.88f*box);
+            float caught=bump(30.49f,30.84f,31.88f,32.52f,t);
+            j.e.smile*=1-.71f*caught;
+            j.e.frown+=.165f*caught;
+            j.e.inner+=.116f*caught;
+            j.e.cheek*=1-.64f*caught;
+            j.e.wry-=.108f*caught;
+            j.e.squint*=1-.46f*caught;
+            float please=bump(74.34f,75.54f,76.36f,77.21f,t);
+            j.e.knit*=1-.69f*please;
+            j.e.inner+=.49f*please;
+            j.e.droop+=.12f*please;
+            j.e.press+=.13f*please;
+            j.e.frown*=1-.38f*please;
+            float stunned=bump(28.9f,29.74f,34.23f,36.85f,t);
+            f.e.smile*=1-.93f*stunned;f.e.wide+=.22f*stunned;
+            f.e.cheek*=1-.93f*stunned;f.e.squint*=1-.66f*stunned;
         }
     }
     if(id=="06"||id.rfind("06~",0)==0){
@@ -151,6 +169,20 @@ inline void rehearse(Take& take){
         for(int j=0;j<4;j++){
             auto& pose=frame.actor[j];if(!pose.visible)continue;
             auto src=[&](const Action& a)->const Pose&{return a.actor[j].visible?a.actor[j]:raw[i].actor[j];};
+            // Preserve the individual asymmetry and saccades in the source
+            // performance. Broad strokes are scaled for these smaller orbits.
+            auto& e=pose.e;
+            e.gazeX=.285f*tanhf(e.gazeX/.321f);
+            e.gazeY=.264f*tanhf(e.gazeY/.30f);
+            e.inner=1.13f*tanhf(e.inner/1.18f);
+            e.outer=1.16f*tanhf(e.outer/1.16f);
+            e.knit=.94f*tanhf(e.knit/.89f);
+            e.droop=sat(e.droop+.038f);
+            e.wide*=.84f;
+            e.smile=1.034f*tanhf(e.smile/1.08f);
+            e.frown=.76f*tanhf(e.frown/.83f);
+            e.cheek=sat(.72f*e.cheek+.54f*e.smile);
+            e.squint*=.79f;
             float jerk=len(src(sample(3)).bone[HEAD].z-src(sample(-3)).bone[HEAD].z);
             for(int b=0;b<JOINTS;b++){
                 float inv=b==HEAD?.47f-.21f*ss(.32f,1.34f,jerk):.634f;
