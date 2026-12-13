@@ -140,6 +140,15 @@ const OTS_SIDE = 0.06;
 const OTS_Y = 0.1;
 /** shot E: the POV on the masks lasts until this long before "apes"; the lens swings in over LENS_IN */
 const POV_END_LEAD = 0.06;
+/**
+ * round 9, second run (critic9 defect 3): shot E1, the over-the-shoulder (46.34 to the lens's cut before "apes"): "Then they
+ * look at my apes: / no armor..." lay across the legs of the see-through gold ape it is about. A block beside it would jump
+ * at the cut, so a soft graduated shade lies under the row for this shot only, as the truck line and the redwood taunts
+ * have: none at `from`, `k` black by `to` (fractions of the frame's height; `P` = 9:16), held to the foot.
+ * `?apeshade=0` shows the before.
+ */
+const APE_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('apeshade') !== '0';
+const APE_SHADE = { from: 0.6, to: 0.84, k: 0.62, fromP: 0.66, toP: 0.84, kP: 0.62 };
 const LENS_IN = 0.35;
 /** the lens: radius in metres (the ape piece is ~0.23 m tall) and its distance in front of the ape toward the camera */
 const LENS_SIZE = 0.15;
@@ -715,6 +724,19 @@ const section: CinemaSection = {
         c.fillRect(0, cin.H * sh.from, cin.W, cin.H * (1 - sh.from));
         c.restore();
       }
+    }
+    // shot E1 (the over-the-shoulder on the gold ape): the soft shade under the row (APE_SHADE; cuts in and out with the shot)
+    if (APE_SHADE_ON && s === 'E' && t < T.apes - POV_END_LEAD) {
+      const sh = APE_SHADE;
+      const from = P ? sh.fromP : sh.from;
+      const c = cin.hud;
+      const g = c.createLinearGradient(0, cin.H * from, 0, cin.H * (P ? sh.toP : sh.to));
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, `rgba(0,0,0,${P ? sh.kP : sh.k})`);
+      c.save();
+      c.fillStyle = g;
+      c.fillRect(0, cin.H * from, cin.W, cin.H * (1 - from));
+      c.restore();
     }
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
     // shot C: the truck label and the honest correction (held into shot D)
