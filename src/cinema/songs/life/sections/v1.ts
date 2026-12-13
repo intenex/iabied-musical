@@ -97,6 +97,10 @@ const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.4
  * the two cards (16:9 side by side, 9:16 one after the other at LABELS.split).
  */
 const PROVERB_ALONE = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlproverb') !== '0', fill16: 0.8, tape16: 0.34 };
+/** 9:16, the walk's still frame (S6, "limp" − CUT → "All" − 0.3): the tall frame reaches down the wall to the two wall
+ * cards under the dado rail, and they showed cut by its foot under the tape (sweep 10 round 9). In the shots listed here
+ * both cards are off the wall in 9:16, so the proverb's card is first seen whole in its own shot (S8). `&wlcards9=0` = before. */
+const CARDS_OUT9 = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlcards9') !== '0', shots: [6] };
 /** `pborder` (9:16, window 13): the border's card is printed wider (`w`, m; its type scaled with it from LABEL_W, so the
  * layout is the same, bigger) and read in a wider frame (the card `fill` of the width: ~0.30 m), so the dog and the
  * dead lion its title names are both whole over it (~0.25 m of border; at LABEL_W's 0.2 m card the ~0.21 m frame cut
@@ -223,6 +227,10 @@ const section: CinemaSection = {
     hall.hangLabel(labPanel, 'p4', por ? LABELS.ppanel.x : LABELS.panelX, hemSillIf(por, shot === 8, LABELS.hem9));
     // the proverb's card alone in its shot (PROVERB_ALONE): Panel 4's card is not on the wall beside it
     labPanel.group.visible = !(PROVERB_ALONE.on && shot === 8);
+    // 9:16: no wall card in the walk's frame (CARDS_OUT9)
+    const out9 = CARDS_OUT9.on && por && CARDS_OUT9.shots.includes(shot);
+    labBorder.group.visible = !out9;
+    if (out9) labPanel.group.visible = false;
     const fov = por ? S1.pfov : S1.fov;
     let pos: THREE.Vector3;
     let target: THREE.Vector3;
