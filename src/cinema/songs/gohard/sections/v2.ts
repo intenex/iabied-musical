@@ -201,6 +201,11 @@ const SITE_LINE = !/[?&]ghsite=0(&|$)/.test(typeof location !== 'undefined' ? lo
 const ATTACKERS_UP_P = SITE_LINE ? 720 : 620;
 /** 16:9: the same (it was 230, level with the alley's line) */
 const ATTACKERS_UP_L = SITE_LINE ? 380 : 230;
+/** 9:16 (sweep 10 round 10): raised onto the alley's lit orange wall (SITE_LINE), the counter's blue label read as a
+ *  cold tag stuck on the warm plane (2.7:1). Now the label takes the counter's own cream (`label`) and the pair stands
+ *  on the film's soft dark card (hud-type.ts `hudBacking`, at `card` strength), so label and number read as one block.
+ *  16:9 is untouched (its label sits on the wall's shaded end). `&ghtag=0` = before */
+const ATTACKERS_TAG_P = { on: !/[?&]ghtag=0(&|$)/.test(typeof location !== 'undefined' ? location.search : ''), label: HUD.sub, card: 1 };
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -1356,10 +1361,21 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       const y = cin.H - (P ? ATTACKERS_UP_P : ATTACKERS_UP_L);
       c.save();
       c.globalAlpha = ca;
-      mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
-      c.fillStyle = HUD.blue;
+      const tag = P && SITE_LINE && ATTACKERS_TAG_P.on;
+      const labelPx = Math.max(Math.round(12 * k), HUD_TYPE.fine);
+      const valuePx = Math.round(34 * k);
+      if (tag) {
+        // the card behind the pair, from the label's cap top to the number's baseline (ATTACKERS_TAG_P)
+        mono(c, labelPx, 500);
+        const wl = c.measureText(V2.facade.attackers.label).width;
+        mono(c, valuePx, 300);
+        const wv = c.measureText(V2.facade.attackers.value(ATTACKERS.toLocaleString('en-US'))).width;
+        hudBacking(c, x, y - labelPx * 0.8, x + Math.max(wl, wv), y + 40 * k + 2, ATTACKERS_TAG_P.card);
+      }
+      mono(c, labelPx, 500);
+      c.fillStyle = tag ? ATTACKERS_TAG_P.label : HUD.blue;
       c.fillText(V2.facade.attackers.label, x, y);
-      mono(c, Math.round(34 * k), 300);
+      mono(c, valuePx, 300);
       c.fillStyle = HUD.bone;
       c.fillText(V2.facade.attackers.value(n.toLocaleString('en-US')), x, y + 40 * k);
       c.restore();
