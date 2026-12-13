@@ -38,6 +38,19 @@ export function wordEnd(line: Line | undefined, word: string, fb: number, k = 0)
 /** video.ts sectionAt's constants (read-only copies, so the spans match the screen) */
 const PULL_LEAD = 0.12;
 const HOLD_TAIL = 0.25;
+/**
+ * WHY_CUT (sweep 10 round 10): the final hands the screen to the outro (the announcer's booth) this long before the
+ * outro's first word ("And"), not PULL_LEAD. The word-timing correction held "(Don't ask why!)" to 171.05, so the final
+ * now holds the screen past the score's boundary (170.55) and the cut fell 0.12 s before "And" (171.02): 0.03 s before
+ * "why" lets go, so that line (which the kit keeps until its last word ends) stayed on the booth's first frames, and the
+ * booth's line faded in under "And". 0.06 s puts the cut after "why" ends and under two frames before "And": the old line
+ * has gone by the cut and "And remember, folks:" is whole on the booth's first frame (outro.ts A_WHOLE). Used by
+ * video.ts sectionAt and screenSpan alike, so the final's T.t1 and the outro's T.t0 sit on the cut. `&qzwhycut=0` shows
+ * main's cut (PULL_LEAD).
+ */
+export const WHY_CUT = { section: 'outro', lead: 0.06, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzwhycut') !== '0' };
+/** the hold-back's lead before section `id`'s first word (PULL_LEAD, or WHY_CUT's for the outro) */
+export const holdLead = (id: string) => (WHY_CUT.on && id === WHY_CUT.section ? WHY_CUT.lead : PULL_LEAD);
 
 /** when section `id` is on screen, as video.ts sectionAt decides it */
 export function screenSpan(ctx: SectionCtx, id: string): [number, number] {
@@ -52,7 +65,7 @@ export function screenSpan(ctx: SectionCtx, id: string): [number, number] {
   if (prev) {
     const pl = c.linesIn(prev.id);
     const last = pl[pl.length - 1];
-    if (last && myFirst !== undefined && last.t1 > r0) t0 = Math.min(last.t1 + HOLD_TAIL, myFirst - PULL_LEAD);
+    if (last && myFirst !== undefined && last.t1 > r0) t0 = Math.min(last.t1 + HOLD_TAIL, myFirst - holdLead(id));
     if (myFirst !== undefined && myFirst < r0) t0 = Math.min(t0, myFirst - PULL_LEAD);
   }
   let t1 = r1;
@@ -62,7 +75,7 @@ export function screenSpan(ctx: SectionCtx, id: string): [number, number] {
     const nFirst = nf?.words[0]?.t0 ?? nf?.t0;
     const myLast = mine[mine.length - 1];
     if (nFirst !== undefined && nFirst < r1) t1 = nFirst - PULL_LEAD;
-    else if (myLast && myLast.t1 > r1 && nFirst !== undefined) t1 = Math.min(myLast.t1 + HOLD_TAIL, nFirst - PULL_LEAD);
+    else if (myLast && myLast.t1 > r1 && nFirst !== undefined) t1 = Math.min(myLast.t1 + HOLD_TAIL, nFirst - holdLead(next.id));
   } else {
     t1 = Math.max(r1, c.audio?.duration ?? r1);
   }

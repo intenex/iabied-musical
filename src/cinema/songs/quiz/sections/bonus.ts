@@ -164,6 +164,17 @@ const DOOR_LEAD = 1.3;
 const CUT = { y: 1.3, h: 0.26, out: 0.8 };
 const CUT_LAG = 0.15;
 const CUT_SLIDE = 0.7;
+/**
+ * B8_CUT (sweep 10 round 10): the cut to B8 (THE FLOOR, the oak behind), where plaque 4 (EVERY TREE) falls into its
+ * slot and slams on "sun!" (heroes/qz-plaques.ts PLAQUE_CUES, after 0.30 s of fall). It was "on" + `afterOn` (119.77),
+ * 0.23 s before "sun!" (120.00), so the wide opened on the empty slot and the fall was seen. The word-timing
+ * correction put "sun!" at 119.81, on the wide's second frame: the plaque was a blur already at its slot. Now the cut
+ * is the earlier of "on" + `afterOn` and "sun!" - `beforeSun` (119.58), so the wide opens `beforeSun` before the slam,
+ * as it did. B7's move ends and the slice starts back in on this cut too. `&qzb8cut=0` shows main's "on" + 0.35.
+ */
+const B8_CUT = { afterOn: 0.35, beforeSun: 0.23, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzb8cut') !== '0' };
+/** when B8 opens (B8_CUT) */
+const b8At = () => (B8_CUT.on ? Math.min(T.on + B8_CUT.afterOn, T.sun - B8_CUT.beforeSun) : T.on + B8_CUT.afterOn);
 /** the carbon rings on the slice's top: first ring radius (m from the pith), spacing, how many */
 const RINGS = { r0: 0.09, dr: 0.1, n: 3 };
 /** the hero carbon sits in its leaf HERO_HOLD s after the split, then takes HERO_DOWN s down to the slice */
@@ -213,10 +224,10 @@ const SKEPTIC_AT = () => {
 };
 
 const shotAt = (t: number): Shot =>
-  t < T.a - 0.12 ? 'B1' : t < T.so - 0.05 ? 'B2' : t < T.the1 - 0.1 ? 'B3' : t < T.buzz2 + 0.12 ? 'B4' : t < T.air2 + 0.05 ? 'B5' : t < T.a2 + 0.1 ? 'B6' : t < T.on + 0.35 ? 'B7' : 'B8';
+  t < T.a - 0.12 ? 'B1' : t < T.so - 0.05 ? 'B2' : t < T.the1 - 0.1 ? 'B3' : t < T.buzz2 + 0.12 ? 'B4' : t < T.air2 + 0.05 ? 'B5' : t < T.a2 + 0.1 ? 'B6' : t < b8At() ? 'B7' : 'B8';
 
 const growAt = (t: number) => growCurve(seg(t, T.grows - 0.05, T.tons - GROW_END));
-const slideAt = (t: number) => smooth(seg(t, T.wood2 + CUT_LAG, T.wood2 + CUT_LAG + CUT_SLIDE)) * (1 - smooth(seg(t, T.on + 0.35, T.on + 0.9)));
+const slideAt = (t: number) => smooth(seg(t, T.wood2 + CUT_LAG, T.wood2 + CUT_LAG + CUT_SLIDE)) * (1 - smooth(seg(t, b8At(), b8At() + 0.55)));
 /** the slice's top-face centre (world) when fully out */
 const sliceTop = () => {
   const sc = W.tree.stemAt(CUT.y);
@@ -353,7 +364,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   if (s === 'B7') {
     // looking down onto the trunk's slice, out on its rails: the carbon packs into rings, pith outward
     // (one slow move over the whole shot: from "a" to "factory" it took 0.3 s, 132 px/frame, polish pass)
-    const u = minJerk(seg(t, T.a2 + 0.1, T.on + 0.35));
+    const u = minJerk(seg(t, T.a2 + 0.1, b8At()));
     const st = sliceTop();
     const a = { pos: st.clone().add(P ? V(-0.3, 0.75, 1.7) : V(-0.38, 0.62, 1.38)), tgt: st.clone().add(V(0.06, 0.12, -0.2)) };
     const b = { pos: st.clone().add(P ? V(-0.12, 1.25, 1.05) : V(-0.2, 1.0, 0.78)), tgt: st.clone().add(V(0.14, -0.06, 0.02)) };
@@ -362,7 +373,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt, fov: P ? 52 : 40, ap: 0.005, focus: pos.distanceTo(st) };
   }
   // B8: THE FLOOR in front (plaque 4's slot low in frame), the oak towering in the sun (between the TV cameras)
-  const u = smooth(seg(t, T.on + 0.35, T.t1));
+  const u = smooth(seg(t, b8At(), T.t1));
   const pos = (P ? V(2.4, 1.15, 6.6) : V(2.45, 1.25, 5.6)).lerp(P ? V(2.3, 1.2, 6.3) : V(2.3, 1.3, 5.3), u);
   const tgt = P ? V(1.42, 1.6, 2.0) : V(1.15, 0.95, 2.0);
   return { pos, tgt, fov: P ? 62 : 48, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };

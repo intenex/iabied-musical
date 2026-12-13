@@ -91,6 +91,10 @@ const B_LYRIC = { x: 0.31, w: 0.44 };
 const B_LYRIC_P = 0.12;
 /** A (the booth, "And remember, folks:"): the read-along on the dark of the house through the window, left of the mic */
 const A_LYRIC = { l: { place: 0.3, x: 0.5 }, p: { place: 0.9, x: 0.5 } };
+/** A's line whole on the booth's first frame (sweep 10 round 10): the cut now falls WHY_CUT (ch2-time.ts) before "And",
+ *  under the kit's two frames, so `wholeByFirst` draws "And remember, folks:" whole at once on the cut instead of
+ *  fading it in under "And" (171.02-171.3 on main). `&qzawhole=0` shows main's arrival */
+const A_WHOLE = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzawhole') !== '0';
 /** B (down the rail): the lens's aperture and the frame's samples (nearer on the longer lens, plaque 1 in the foreground
  *  blurred into stepped copies at 0.028 and 8 samples) */
 const B_DOF = { aperture: 0.016, samples: 12 };
@@ -415,10 +419,10 @@ const section: CinemaSection = {
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
     const place: LyricLook['place'] = s === 'b' || s === 'd1' || s === 'c' ? 'high' : 'low';
     // (A: off her dress, A_LYRIC)
-    if (s === 'a' && !ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, ...A_LYRIC.l };
+    if (s === 'a' && !ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, ...A_LYRIC.l, ...(A_WHOLE ? { wholeByFirst: true } : {}) };
     // (16:9 B: the band sits left of her, clear of her beehive at the right, B_LYRIC)
     if (!ctx.cin.portrait) return { voices: ANNOUNCER_VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
-    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place: s === 'b' ? B_LYRIC_P : place, ...(s === 'a' ? A_LYRIC.p : {}) };
+    return { voices: { ...ANNOUNCER_VOICES, lead: { ...ANNOUNCER_VOICES.lead, scale: PHONE_SIGNOFF_SCALE * (VOICES.voices!.spoken?.scale ?? 1) } }, place: s === 'b' ? B_LYRIC_P : place, ...(s === 'a' ? { ...A_LYRIC.p, ...(A_WHOLE ? { wholeByFirst: true } : {}) } : {}) };
   },
 };
 export default section;
