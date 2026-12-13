@@ -1,0 +1,54 @@
+# Fit fix (sweep 10, round 10): ja / zh-Hans boxes, steps and breaks sized from the English
+
+Branch `mv10-fit` (worktree `out/wt-cjkpins`), Opus builder, 2026-12-13. Work list: every BROKEN, ODD and CANNOT TELL
+row of `out/review/mv10/critic10/fit-audit.md` except No. 14's `＝` underline (landed), plus No. 12's end card, No. 19's
+wall title and No. 01's zh-Hans split-flap gap. Pairs: `out/review/mv10/fit/<NN>-<site>/director-pair.jpg` (main
+checkout; English left, then before, then after; crops of 1920x1080 / 1080x1920 frames).
+
+Gated head: 781f32937
+
+| film | site | time | cause | fix | before → after (a viewer) |
+|---|---|---|---|---|---|
+| No. 14 `pc-3d` | test sheet on the clipboard (build S1/S3) | 147.3-149.8, 151.8-154.7 | `typeLine` stepped every glyph by the Latin 'M' advance (0.75 em); a kanji is 1 em | `songs/pc/sections/build-art.ts:148` sends a line with a glyph outside Latin-1 to `typeWide` (:171): each wide glyph steps by its measured width, a space between two wide glyphs (break mark) by nothing, `maxW` fits the sum | 停電でも冷却ポンプは… and 1回目 / 中止 / 1986年4月26日 overlapped into smudges; zh's question was spaced out letter by letter (全 厂 停 电) → clean typed lines; every row fits its sheet (the `maxW` rows shrink if needed; none overflowed) |
+| No. 08 `stick-3d` | HOW WAS THAT ALLOWED? cards | ch1 75.96-81.0, 86.4; ch2 144.2-149.2, 154.6; final 216.4-221.4, 226.9 | `CARD_ASPECT` gave 0.27 card-heights per letter; a CJK character needs about 1.9 of those | `heroes/ps-stick.ts:433-439` `cardLen` (CJK = `CARD_CJK` 1.9 letters, a break-mark space 0) | そんなの / 凭什么 sat small on wide-margined cards (about 60% of HOW) → the same letter size as the one-character cards; the row stays narrower than English's in both aspects |
+| No. 02 `andyet-3d` | AND YET stamp mark (every impression and the die's relief) | 69.8-73.1, 80.0, 113.3-116.6, 123.5, 156.8-175.5 | `drawMark` capped the word at 640 px, squeezing それでも to 0.52 | `heroes/cards-art.ts:1560` `MARK_CJK_SQUEEZE` 0.8 and :1598-1605: a CJK word (checked on the words as drawn, `T()`) is set smaller instead | それでも's kana drawn at half width → near-square glyphs, a little shorter, in the same stamp. At the film's distances the difference barely shows (pair at 72.0, 16:9). 9:16: no frame found where a mark reads at full size (tried 70.5-170); the texture is the same in both aspects. zh 然而 (unsqueezed) unchanged |
+| No. 01 `easy-3d` | WILL NOT WIN stamp (ja) | 30.40-32.41 | maxWidth 860 squeezes 当たりません to 0.68 (English 0.77) | none: left | reads fine on the ticket at 32.3 (pair `01-stamp`) |
+| No. 01 `easy-3d` | monumental split-flap board (zh-Hans) | 58.26-60.38 (and held), 122.1, 197.76-200.08 | the words' columns are copy.ts's English ones; 造出 is 2 cells, so 它 stood at column 7 after five blank flaps | `songs/easy/sections/chorus.ts:538-541` (solid scripts: a word at most one blank after the word before it on its row, only moved left) and :551 (a `MONO_BLANKS` cell skips a cell a moved word holds) | 造出 _ _ _ _ _ 它, 若 _ _ 有人 → 造出 _ 它, 若 _ 有人. ja unchanged (its words already sit one blank apart: 60.2 md5-equal, both aspects) |
+| No. 16 `alarm-3d` | stencil 密閉・テスト on the test box (newspaper photo) | the PAPER shot, about 135.7-139.8 (the audit's 34.4-35.85 is not when it shows) | CANNOT TELL | none | fine: reads clearly on the lintel, no squeeze a viewer would see (pair `16-stencil`, 138.5) |
+| No. 07 `hopes-3d` | the *cope footnote on the intro broadside (ja) | intro E, about 13.5-16.6 | CANNOT TELL | none | fine: four lines, centred, well clear of the sheet's foot (pair `07-footnote`, 15.8) |
+| No. 14 `pc-3d` | the same sheet (CANNOT TELL row) | 148.5, 153.0 | = row 1 | = row 1 | confirmed and fixed |
+| No. 12 `world-3d` | end card, the next line (ja) | about 297 to the end | `第{n}曲 「一発勝負」に続く`: a short and a long phrase, so 9:16's two-line fit broke inside the long one at the larger size | table `public/i18n/films/ja/the-world-doesnt-end-when-you-die.json` (both keys): `続きは第{n}曲 「一発勝負」` | 9:16 第13曲「一発 / 勝負」に続く → 続きは第13曲 / 「一発勝負」; 16:9 one line, same width |
+| No. 19 `life-3d` | gilt wall title (ja) | 7.2-11.0 (the intro) | 命あるかぎり has no phrase break, so 9:16's two lines split it 命あるか / ぎり | table `public/i18n/films/ja/where-theres-life.json`: `命ある かぎり` | 9:16 命ある / かぎり; 16:9 one line, unchanged look. `SHARED.title.name` draws only in `GiltTitle` (intro-title.ts); the slate and end card have their own keys |
+
+Not fixed, seen in passing: No. 19's title board headline (ja, 9:16, 8.5 s) breaks 世界が「もう終わり / だ」と確信し、
+(`SHARED.title.lines[0]`): a table re-phrase like row 7's would fix it; left because it was outside row 7 and other
+agents work on No. 19.
+
+## English and ja identity
+
+English byte-identical by construction (each new path is taken only for CJK text or `solidScript()`) and by frames,
+md5-equal to the head before the change: No. 14 148.5, 153.0 (16:9, 9:16); No. 08 78.5 (both); No. 02 72.0 (both);
+No. 01 31.6, 60.2 (both; 9:16 31.6 equal with a warm-up frame first, 112 dB off as the first frame of a cold page).
+No. 01 ja 60.2 (both aspects) md5-equal: the board fix leaves ja alone. Nos. 12 and 19: ja tables only.
+
+## Gates (on 781f32937, origin/main 3633eea9e merged)
+
+- `nice -n 10 npx tsc --noEmit -p .`: clean.
+- `tools/i18n/check.ts ja zh-Hans --song`: prompt-critical 93/93, point-a-stick 64/64, and-yet 58/58 (the old short
+  unit #56 でも / 但 0.11 s), easy-call 77/77, the-world-doesnt-end-when-you-die 41/41, where-theres-life 53/53, both
+  languages; no lyric touched.
+- `tools/i18n/film-strings.mts --missing --lang ja,zh-Hans` over the six films: 0 new. One missing in No. 19 in both
+  (`Nobody has built a superintelligence yet.`), from main's copy.ts, not this branch. It rewrote
+  `public/i18n/films/en/prompt-critical.json` and `where-theres-life.json`; both reverted.
+
+## changed: (re-render these for ja and zh-Hans; English unchanged everywhere)
+
+- No. 14 `pc-3d`, ja and zh-Hans, 16:9 and 9:16: 145.3-292.0 (the sheet is typed from build's first shot; the room's
+  clipboard keeps it to the end in a render that passes through build. Tight: 145.3-190.8).
+- No. 08 `stick-3d`, ja and zh-Hans, 16:9 and 9:16: 75.0-91.5, 143.0-157.5, 215.0-229.0.
+- No. 02 `andyet-3d`, ja only, 16:9 and 9:16: 68.0-89.3, 113.2-124.0, 154.0-176.0 (zh-Hans draws the same).
+- No. 01 `easy-3d`, zh-Hans only, 16:9 and 9:16: 58.0-78.52, 121.8-138.28, 197.5-217.98.
+- No. 12 `world-3d`, ja only, 16:9 and 9:16: 296.0-303.2.
+- No. 19 `life-3d`, ja only, 16:9 and 9:16: 0-16.73.
+
+Dev server 5620 stopped; nothing left running.
