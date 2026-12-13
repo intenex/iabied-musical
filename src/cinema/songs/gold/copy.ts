@@ -24,6 +24,13 @@
  */
 
 // ============================================================== SHARED (director)
+/**
+ * (sweep 10 round 9, the text rows of critic 9's copy.md) Rocket Four's plate is PLATE XX (it was PLATE XVIII, the
+ * brother's furnace's number too); the woodcut's sign and the race note take the film's curly apostrophe; the look-dev
+ * bed's plate title lives here (FIGLAB). `&textrows=0`: the old strings
+ */
+const TEXT_R9 = typeof location === 'undefined' || new URLSearchParams(location.search).get('textrows') !== '0';
+
 export const SHARED = {
   /** top-left slate */
   slate: 'No. 15 · LEAD INTO GOLD',
@@ -257,7 +264,7 @@ export const DEATH1 = {
   /** the plate's number, set small under it */
   plate: 'PLATE XIX',
   /** the signpost at the grave's edge, pointing in (cut in the block, so it reads as part of the woodcut) */
-  sign: "TO THE KING'S PRIZE",
+  sign: TEXT_R9 ? 'TO THE KING’S PRIZE' : "TO THE KING'S PRIZE",
   /** the left page: the chapter's head and its printed text (the parable, paraphrased in the book's voice) */
   chapter: 'CAP. V. OF THE RACE.',
   text: 'Then the young Alchemist made ready to go up to the King. But his Sister said: Thou knowest not how it is done, nor does any Alchemist in all the land. Run who will, there is but one Winner of this Race.',
@@ -270,7 +277,7 @@ export const DEATH1 = {
   bookHope: 'hope',
   /** the reader's notes, written on the words (☞ = the pen's manicule) */
   noteHope: '☞ No recipe. Only hope.',
-  noteRace: "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
+  noteRace: TEXT_R9 ? '☞ It doesn’t matter who wins the race. Whoever gets there, everyone dies.' : "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
 };
 
 // ============================================================== C · V2 (builder C)
@@ -437,7 +444,7 @@ export const D_ROCKET = {
     claimBy: 'the engineer’s number',
   },
   right: {
-    plate: 'PLATE XVIII.',
+    plate: TEXT_R9 ? 'PLATE XX.' : 'PLATE XVIII.',
     /** the pull-tab under the rail (never pulled) */
     pull: 'PULL TO LAUNCH',
     /** under the engineer's figure */
@@ -576,4 +583,9 @@ export const E_END = {
   errataHead: 'ERRATA.',
   errataSub: 'Faults escaped in the printing, which the Reader is desired to amend.',
   finis: 'FINIS.',
+};
+
+/** the paper figures' look-dev bed (`sections/c-figlab.ts`; not in the film): its page's title */
+export const FIGLAB = {
+  plate: 'PLATE VII · THE FIGVRES',
 };
