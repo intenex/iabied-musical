@@ -388,9 +388,10 @@ export const LECTERN_GRAIN = {
   on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wllect') !== '0',
   lines: 170, arches: 3, pores: 900, contrast: 1, lift: 1.12, end: 0.8,
 };
-/** LECTERN_GRAIN's map: deterministic (a hash, no random numbers), made once */
+/** LECTERN_GRAIN's map: deterministic (a hash, no random numbers), made once (exported in sweep 10 round 9 for the
+ * alone section's label stand, c-stage `STAND_GRAIN`) */
 let lectTex: THREE.CanvasTexture | null = null;
-function lectGrain() {
+export function lectGrain() {
   if (lectTex) return lectTex;
   const G = LECTERN_GRAIN;
   const W = 1024, H = 740;

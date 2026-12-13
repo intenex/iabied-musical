@@ -6,7 +6,7 @@ import { Hall, initDawn, hallGrade, hallWarm, panelPoint, panelFrame } from '../
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { seg } from '../../../kit/anim.ts';
 import { ease, glide, steady, cutAt } from './cam.ts';
-import { WL } from '../palette.ts';
+import { WL, setVoid } from '../palette.ts';
 import { panel7, type Vignette } from './bridge-panel.ts';
 import { flowFigures, stitchInOrder, type FigureFlow, type StitchGroup } from './stitch-order.ts';
 import { dTimes, type DTimes } from './d-time.ts';
@@ -260,6 +260,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const { cin } = ctx;
     const t = sub.t;
     const ft = sub.frameT;

@@ -12,6 +12,7 @@ import { RACE_DONE } from './final.ts';
 import { EndCard, CARD } from './e-card.ts';
 import { SunDisc } from './e-sun.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
+import { setVoid } from '../palette.ts';
 
 /**
  * OUTRO · 280.75–291.57 · THE SUN OVER THE SILL (builder E). Storyboard: docs/storyboard-19.md › OUTRO. Brief:
@@ -207,6 +208,7 @@ const section: CinemaSection = {
     await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const st = ST.get(ctx);
     if (!st) return;
     const { T, frame, hall, card, disc } = st;

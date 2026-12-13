@@ -3,6 +3,7 @@ import { GiltTitle } from './intro-title.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
+import { HALL_U } from '../../../heroes/wl-light.ts';
 import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, setHallLamp, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
 import { hallWarm } from '../../../heroes/wl-hall.ts';
 import type { StitchPlan } from '../../../heroes/wl-stitch.ts';
@@ -14,6 +15,7 @@ import { introTimes, type IntroTimes } from './a-time.ts';
 import { cruise } from './cam.ts';
 import { lookdevSection } from './a-lookdev.ts';
 import { smooth, seg } from '../../../kit/anim.ts';
+import { setVoid } from '../palette.ts';
 
 /** an eased 0→1 between a and b */
 const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
@@ -86,7 +88,39 @@ const TITLE_WALL = {
  * right / up, m), so it stands on the lime-wash with its edge and shadow and the chronicle's first panel recedes beyond
  * it (it was a flat grey card filling the frame); and lifted by a little skylight (`TITLE_FILL`, wl-label's `fill`) so
  * the pre-dawn grey doesn't mottle the printing */
+/** S1, 16:9: THE HALL'S DEPTH (sweep 10 round 9; critic 9 row 1, size M): the ceiling, the north wall over the lamps and
+ * the far end were one flat black, so the lit hanging read as a cut-out. In this shot the picture lamps' own spill
+ * (wl-light `ROW_SPILL`: their reflectors leak upward, a soft warm glow up the wall over each lamp and onto the beams)
+ * is `spill` × the row's light; and the room's fill × `room` (1 = as the dawn has it), so the far wall and the ceiling's
+ * structure are just readable a few levels above black. No new lamp, nothing moves; 9:16 untouched. `&wldepth=0` =
+ * before; try: `&wldepth=spill,room`. */
+const OPEN_DEPTH = (() => {
+  const d = { on: true, spill: 0.8, room: 1.6 };
+  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('wldepth');
+  if (q === '0') return { ...d, on: false };
+  if (q) {
+    const v = q.split(',').map(Number);
+    if (Number.isFinite(v[0])) d.spill = v[0];
+    if (Number.isFinite(v[1])) d.room = v[1];
+  }
+  return d;
+})();
 const TITLE_FILL = 0.22;
+/** The title board as printed paper (sweep 10 round 9; critic 9: it was the flattest, whitest thing in the first eleven
+ * seconds, each wall label after it cream with a soft shade): wl-label `TitlePaper` (`mottle`, `grain`, `edge`, `reach`,
+ * `tone`), `fill` replaces TITLE_FILL (the skylight lift; lower = the paper further under white), `shadow` the card's
+ * contact shade on the wall (wl-label's 0.55), `lift` m the 16:9 card sits higher so its foot clears the dado rail (its
+ * foot was on the rail at 1.0 m). `&wlpaper=0` = before; try values: `&wlpaper=fill,mottle,grain,edge,reach,tone,shadow,lift`. */
+const TITLE_PAPER = (() => {
+  const d = { on: true, fill: 0.1, mottle: 0.7, grain: 1, edge: 0.12, reach: 0.05, tone: 0.95, shadow: 0.75, lift: 0.04 };
+  const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('wlpaper');
+  if (q === '0') return { ...d, on: false };
+  if (q) {
+    const v = q.split(',').map(Number);
+    (['fill', 'mottle', 'grain', 'edge', 'reach', 'tone', 'shadow', 'lift'] as const).forEach((k, i) => { if (Number.isFinite(v[i])) d[k] = v[i]; });
+  }
+  return d;
+})();
 /** S3: the glide starts here (s); the eye's height, distance from the wall (16:9 / 9:16), the look ahead, x (world).
  * The polish pass (2026-10-23): further from the wall and a little shorter, so the glide peaks under ~30 px/frame */
 const GLIDE_T0 = 11.0;
@@ -141,8 +175,10 @@ const intro: CinemaSection = {
     hall.addWork(panel4(), 'p4');
     // the title board at the west end; the last panel on its frame before the east window
     const TW = ctx.cin.portrait ? TITLE_WALL.p : TITLE_WALL.l;
-    board = await titleBoard(ctx.cin, { width: TW.card.w, height: TW.card.h });
-    board.set({ pos: new THREE.Vector3(TW.card.x, TW.card.y, hallPlace('title').pos.z), yaw: 0, fill: TITLE_FILL });
+    const TP = TITLE_PAPER;
+    board = await titleBoard(ctx.cin, { width: TW.card.w, height: TW.card.h, ...(TP.on ? { paper: TP } : {}) });
+    const lift = TP.on && !ctx.cin.portrait ? TP.lift : 0;
+    board.set({ pos: new THREE.Vector3(TW.card.x, TW.card.y + lift, hallPlace('title').pos.z), yaw: 0, fill: TP.on ? TP.fill : TITLE_FILL, ...(TP.on ? { shadow: TP.shadow } : {}) });
     ctx.group.add(board.group);
     await document.fonts.ready;
     ctx.group.add(new GiltTitle(TW.name.w, TW.name.h, new THREE.Vector3(TW.name.x, TW.name.y, 0), ctx.cin.portrait).group);
@@ -152,6 +188,7 @@ const intro: CinemaSection = {
     await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const cin = ctx.cin;
     const t = sub.t;
     const ft = sub.frameT;
@@ -168,6 +205,11 @@ const intro: CinemaSection = {
       cin.shot(pos, tgt, { fov: P ? (OPEN9.on ? OPEN9.fov : S1.pfov) : S1.fov, aperture: S1.aperture, focus: S1.focus });
       hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(1.5, 0.2, 0.3), new THREE.Vector3(14, 3.0, 5.0)));
+      // 16:9: the hall's depth (OPEN_DEPTH), after hall.update wrote the dawn (it resets the spill every sub-frame)
+      if (!P && OPEN_DEPTH.on) {
+        HALL_U.uRowSpill.value = OPEN_DEPTH.spill;
+        HALL_U.uRoomCol.value.multiplyScalar(OPEN_DEPTH.room);
+      }
       hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.46 });
     } else if (shot === 2) {
       const TW = P ? TITLE_WALL.p : TITLE_WALL.l;

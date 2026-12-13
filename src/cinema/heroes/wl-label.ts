@@ -469,14 +469,21 @@ export const TITLE_MOTTLE = 0.2;
  * = the old board (the object line first, the three lines as one body).
  */
 export const TITLE_HEAD = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wltitle') !== '0', head: 0.112, headLines: 3, small: 0.05 };
-export async function titleBoard(cin: Cinema, o: { width?: number; height?: number; res?: number } = {}) {
+/**
+ * The title board's paper (sweep 10 round 9; off unless `paper` is given, so the board is bit-identical without it):
+ * `mottle` the coating's mottle (× the labels'; TITLE_MOTTLE without it), `grain` a fine fibre grain and specks (0 none,
+ * 1 a printed card's), `edge` how dark the paper turns in its last `reach` (share of the shorter side) at the four edges
+ * (a soft fall-off, as a card's edge is in a raking light), `tone` × the whole printed sheet, warmed to a cream (1 = as printed).
+ */
+export type TitlePaper = { mottle: number; grain: number; edge: number; reach: number; tone: number };
+export async function titleBoard(cin: Cinema, o: { width?: number; height?: number; res?: number; paper?: TitlePaper } = {}) {
   await document.fonts.ready;
   const W = o.width ?? 1.0;
   const H = o.height ?? 0.7;
   const res = o.res ?? 2600;
   const T = SHARED.title;
   // the coating's mottle at a fifth (sweep 7: under the pre-dawn light, metered up, it read as grey smudges on the board)
-  return WlLabel.custom(cin, { width: W, height: H, res, thick: 0.018, standoff: 0.01, seed: 19, mottle: TITLE_MOTTLE }, (c, pw, ph) => {
+  return WlLabel.custom(cin, { width: W, height: H, res, thick: 0.018, standoff: 0.01, seed: 19, mottle: o.paper ? o.paper.mottle : TITLE_MOTTLE }, (c, pw, ph) => {
     const m = Math.round(pw * 0.08);
     const mw = pw - m * 2;
     // the film's name is on the wall over the card (intro-title.ts, sweep 8), so the card starts at its subtitle
@@ -521,5 +528,62 @@ export async function titleBoard(cin: Cinema, o: { width?: number; height?: numb
     const f = fitText(c, LABEL_KIT.titleFoot, { x: m, y: foot, w: mw, h: Math.round(ph * 0.06) }, { id: 'life/title/foot', family: 'Fraunces', weight: 520, upper: true, tracking: 0.14, maxSize: Math.round(ph * 0.024), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
     drawFitted(c, f);
     c.globalAlpha = 1;
+    if (o.paper) titlePaper(c, pw, ph, o.paper);
   });
+}
+
+/** the title board's paper over its print (TitlePaper): grain, edge fall-off, tone; a hash, no random numbers */
+function titlePaper(c: CanvasRenderingContext2D, pw: number, ph: number, p: TitlePaper) {
+  let a = 0x19c0ffee;
+  const R = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  if (p.grain > 0) {
+    // short fibres lying every way, a shade darker or lighter than the stock, and a few specks
+    const n = Math.round((pw * ph) / 900);
+    c.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const x = R() * pw;
+      const y = R() * ph;
+      const l = (2 + R() * 7) * (pw / 2600);
+      const ang = R() * Math.PI;
+      const dark = R() < 0.6;
+      c.strokeStyle = dark ? `rgba(110,92,66,${(0.05 + R() * 0.08) * p.grain})` : `rgba(255,252,240,${(0.05 + R() * 0.07) * p.grain})`;
+      c.lineWidth = Math.max(1, pw / 2600);
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(ang) * l, y + Math.sin(ang) * l);
+      c.stroke();
+    }
+    for (let i = 0; i < n / 6; i++) {
+      c.fillStyle = `rgba(80,66,48,${(0.08 + R() * 0.14) * p.grain})`;
+      c.fillRect(R() * pw, R() * ph, 1 + R() * 1.5, 1 + R() * 1.5);
+    }
+  }
+  if (p.edge > 0) {
+    const r = Math.round(Math.min(pw, ph) * p.reach);
+    const side = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
+      const g = c.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, `rgba(96,76,52,${p.edge})`);
+      g.addColorStop(0.35, `rgba(96,76,52,${p.edge * 0.35})`);
+      g.addColorStop(1, 'rgba(96,76,52,0)');
+      c.fillStyle = g;
+      c.fillRect(rx, ry, rw, rh);
+    };
+    side(0, 0, r, 0, 0, 0, r, ph);
+    side(pw, 0, pw - r, 0, pw - r, 0, r, ph);
+    side(0, 0, 0, r, 0, 0, pw, r);
+    side(0, ph, 0, ph - r, 0, ph - r, pw, r);
+  }
+  if (p.tone !== 1) {
+    c.globalCompositeOperation = 'multiply';
+    // a warm stock: blue a little lower than red (a card's cream, as the wall labels read)
+    c.fillStyle = `rgb(${Math.round(255 * p.tone)},${Math.round(250 * p.tone)},${Math.round(236 * p.tone)})`;
+    c.fillRect(0, 0, pw, ph);
+    c.globalCompositeOperation = 'source-over';
+  }
 }

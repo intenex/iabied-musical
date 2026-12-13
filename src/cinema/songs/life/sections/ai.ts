@@ -9,6 +9,7 @@ import { Hall, hallWarm, initDawn, hallGrade, lampAt } from '../../../heroes/wl-
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
 import { LABEL_W, WHOLE_CARD } from './d-label-shot.ts';
+import { setVoid } from '../palette.ts';
 
 /**
  * AI · ≈71.67–86.94 · THE LAST PANEL: NOBODY'S BUILT IT YET (builder E). Storyboard: docs/storyboard-19.md › AI.
@@ -116,6 +117,7 @@ const section: CinemaSection = {
     await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const st = ST.get(ctx);
     if (!st) return;
     const { T, frame, hall, label } = st;

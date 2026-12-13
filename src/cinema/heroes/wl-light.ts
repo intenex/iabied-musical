@@ -165,6 +165,11 @@ const mixC = (a: THREE.Color, b: THREE.Color, k: number) => a.clone().lerp(b, k)
  * middle `aimY`; `cone` the hood's cut-off (cos, soft → hard); `power` their light at m (the morning, see KEYS);
  * they go out as the sun comes round.
  */
+/** ROW_SPILL's shape (sweep 10 round 9): `up` = from where to where above a lamp (the sine of the angle up from it) the
+ * spill comes in, `soft` m² added to the distance² (larger = a broader, flatter glow), `hood` m² (distance²) inside which a lamp's own
+ * hood gets none of it. Its strength is HALL_U.uRowSpill,
+ * set by a section after hall.update (0 = none) */
+export const ROW_SPILL = { up: [-0.25, 0.6] as [number, number], soft: 0.35, hood: [0.02, 0.15] as [number, number] };
 export const ROW = {
   x0: 4.1, pitch: 1.6, y: 2.42, z: 0.95, aimY: 1.5, cone: [0.5, 0.92] as [number, number],
   spans: [[3.2, 27.4], [31.1, 42.4]] as [number, number][],
@@ -380,6 +385,8 @@ export const HALL_U = {
   uSkyGain: { value: 1 },
   /** THE GALLERY'S LAMPS: colour × power of the row (black when the sun has taken over) */
   uRowCol: { value: new THREE.Color(0, 0, 0) },
+  /** the lamps' spill up the wall and onto the ceiling (ROW_SPILL; 0 = none, as before: setHallLight resets it every sub-frame) */
+  uRowSpill: { value: 0 },
   uLampCol: { value: new THREE.Color(0, 0, 0) },
   uLampPos: { value: new THREE.Vector3(0, 1, 1) },
   uLampR: { value: 0.12 },
@@ -398,6 +405,7 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uGlow.value = d.glow;
   HALL_U.uHallTime.value = t;
   HALL_U.uRowCol.value.copy(ROW.col).multiplyScalar(rowPower(d.m));
+  HALL_U.uRowSpill.value = 0;
   // the full morning's windows keep their colour: the land, the bars and a warm sky, not a white blank
   HALL_U.uSkyGain.value = d.m <= SKY_GAIN.from ? 1 : Math.max(SKY_GAIN.to, 1 - ((1 - SKY_GAIN.to) * (d.m - SKY_GAIN.from)) / (SKY_GAIN.at - SKY_GAIN.from));
   HALL_U.uLampCol.value.setRGB(0, 0, 0);
@@ -452,7 +460,7 @@ const f = (x: number) => x.toFixed(4);
 export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
 uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
-uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol; uniform float uSkyGain;
+uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol; uniform float uSkyGain; uniform float uRowSpill;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}
@@ -568,9 +576,29 @@ float wlRowE(vec3 p, vec3 n, float wrap, out vec3 nearL){
   ${ROW_POOL_QP > 0 ? 'e *= wlRowPool(p);' : ''}
   return e;
 }
+// ROW_SPILL (sweep 10 round 9): a picture lamp's reflector leaks a little light upward and its pool on the cloth throws
+// some back: a soft warm glow up the wall over each lamp and onto the ceiling's beams above the row, falling off with
+// distance. Only where a section sets uRowSpill (> 0; the intro's 16:9 opening); 0 leaves every pixel as before.
+float wlRowSpillE(vec3 p, vec3 n){
+  float e = 0.0;
+  float i0 = floor((p.x - ${f(ROW.x0)}) / ${f(ROW.pitch)});
+  for (int k = -2; k <= 3; k++) {
+    float x = ${f(ROW.x0)} + (i0 + float(k)) * ${f(ROW.pitch)};
+    if (wlRowLive(x) < 0.5) continue;
+    vec3 d = vec3(x, ${f(ROW.y)}, ${f(ROW.z)}) - p;
+    float r2 = dot(d, d); vec3 L = d * inversesqrt(r2);
+    float ndl = max((dot(n, L) + 0.3) / 1.3, 0.0);
+    float up = smoothstep(${f(ROW_SPILL.up[0])}, ${f(ROW_SPILL.up[1])}, -L.y);
+    // not on the lamp's own hood (its reflector faces down: nothing of its own light reaches its outside)
+    e += ndl * up * smoothstep(${f(ROW_SPILL.hood[0])}, ${f(ROW_SPILL.hood[1])}, r2) / (r2 + ${f(ROW_SPILL.soft)});
+  }
+  return e;
+}
 vec3 wlRowIrr(vec3 p, vec3 n, float wrap){
   if (!wlRowOn() || p.z > 6.0) return vec3(0.0);
-  vec3 L; return uRowCol * wlRowE(p, n, wrap, L);
+  vec3 L; vec3 e = uRowCol * wlRowE(p, n, wrap, L);
+  if (uRowSpill > 0.0) e += uRowCol * uRowSpill * wlRowSpillE(p, n);
+  return e;
 }
 vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
   float sm = sunMask(p);

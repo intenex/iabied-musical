@@ -8,6 +8,7 @@ import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WL } from '../palette.ts';
 import type { Sched, Stitch, StitchPlan } from './c-plan.ts';
 import { h1 } from './c-plan.ts';
+import { lectGrain } from '../../../heroes/wl-frame.ts';
 
 /**
  * C's STAGE (builder C): the hall, its dawn and the panels' stitch work for C's sections, behind one small
@@ -139,6 +140,12 @@ export class CStage {
  *  on): the oak's colour, its grain (1 on, 0 off), the edges' radius (m), the brass ledge's colour, height and
  *  depth (m) */
 export const LECTERN_LOOK = { oak: '#9A7148', grain: 1, radius: 0.005, brass: '#B08A4A', ledge: [0.009, 0.007] as [number, number] };
+/** THE SECOND LABEL STAND'S OAK (sweep 10 round 9; critic 9 row 5: its board read as dark even slats beside the frame's
+ * stand at 81-84, which round 8 gave a painted figure): the lectern's oak takes that same figure (wl-frame `lectGrain`:
+ * long wavering figure lines, cathedral arches, pores, ray flecks), the oak's colour × `lift` making up the map's
+ * darkening (it was × 1.2 for `oakGrain`'s lighter ground). Only the alone section's label stand uses `lectern()`.
+ * `&wlstand=0` = before (`oakGrain`). */
+export const STAND_GRAIN = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wlstand') !== '0', lift: 1.2 };
 
 let oakTex: THREE.Texture | null = null;
 /** quarter-sawn oak's grain (fine streaks along the board, a few darker growth lines and silvery ray flecks), as a
@@ -194,8 +201,8 @@ export function lectern(cin: Cinema, at: THREE.Vector3, yaw: number, o: { top?: 
   const L = LECTERN_LOOK;
   const g = new THREE.Group();
   // the grain map darkens on average (its ground is a light grey): lift the colour to keep the oak's tone
-  const col = new THREE.Color(L.oak).multiplyScalar(1.2);
-  const m = wlLit(new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, map: L.grain > 0 ? oakGrain() : null }));
+  const col = new THREE.Color(L.oak).multiplyScalar(STAND_GRAIN.on ? STAND_GRAIN.lift : 1.2);
+  const m = wlLit(new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, map: L.grain > 0 ? (STAND_GRAIN.on ? lectGrain() : oakGrain()) : null }));
   m.envMap = cin.envMap;
   m.envMapIntensity = 0.06;
   const brass = wlLit(new THREE.MeshStandardMaterial({ color: L.brass, roughness: 0.32, metalness: 0.85 }));

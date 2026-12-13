@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 /**
  * The colours of No. 19 "Where There's Life" (shared by every section and hero;
  * the director owns this file). Colour means something here
@@ -23,6 +24,19 @@
  * written runs its colour through the inverse of the Cinema's AgX curve (as
  * No. 12's wd-print does).
  */
+/**
+ * THE VOID behind the hall (sweep 10 round 9, frame order): the Cinema's own default (0x05070B), the value a straight
+ * run of this film has always had (no section set it). Every section sets it by name at the top of its update, so a
+ * render that starts mid-film draws what a straight run draws.
+ */
+export const VOID = 0x05070b;
+/** set the scene's background to VOID (in place when it is a colour already) */
+export function setVoid(cin: { scene: THREE.Scene }) {
+  const b = cin.scene.background;
+  if (b instanceof THREE.Color) b.setHex(VOID);
+  else cin.scene.background = new THREE.Color(VOID);
+}
+
 export const WL = {
   // the hall at dawn
   predawn: '#5A5F78',
