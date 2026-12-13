@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from movies import CACHE, CAST, ORIENTATIONS, ROOT, STAGE, STUDIO, record, selected, sha, streams
+from movies import CACHE, CAST, ORIENTATIONS, ROOT, engine, record, selected, sha, streams
 
 HEADSHOTS = {'June': 114, 'Felix': 109, 'Okafor': 119, 'Ada': 83}
 
@@ -35,13 +35,15 @@ def expose(engine, args, dest, w, h, samples, rays):
         raise ValueError(f'{dest} dimensions or frame count changed')
     tmp.replace(dest)
     print(dest, flush=True)
-    return dict(width=w, height=h, samples=samples, rays=rays, png_sha256=sha(dest))
+    return dict(width=w, height=h, samples=samples, rays=rays, renderer=engine.name,
+                renderer_sha256=sha(engine), png_sha256=sha(dest))
 
 
 def run():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output', type=Path, default=CACHE)
     p.add_argument('--samples', type=int, default=64, choices=range(1, 65), metavar='1-64')
+    p.add_argument('--fine', action='store_true', help='Use the more detailed cast built with --fine')
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument('--cast', nargs='*', type=str.capitalize, choices=CAST, help='No name for all four')
     group.add_argument('--film', nargs=2, metavar=('ID', 'FRAME'), help='A film ID and a zero-based frame')
@@ -55,7 +57,7 @@ def run():
             frame = HEADSHOTS[name]
             dest = root / 'characters' / (name + '.png')
             args = [name.lower(), str(frame), '1']
-            image = expose(STUDIO, args, dest, 2880, 3600, a.samples, 0)
+            image = expose(engine(True, a.fine), args, dest, 2880, 3600, a.samples, 0)
             record(proofs / (name + '.json'), dict(**image, actor=name, frame=frame))
     else:
         name, = selected([a.film[0]])
@@ -67,7 +69,7 @@ def run():
         stem = f'{name}-{frame:04d}-{a.aspect}'
         args = ['scene', name[5:], str(frame), '1']
         dest = root / 'stills' / (stem + '.png')
-        image = expose(STAGE, args, dest, w, h, a.samples, 128)
+        image = expose(engine(False, a.fine), args, dest, w, h, a.samples, 128)
         record(proofs / (stem + '.json'), dict(**image, scene=name, frame=frame))
 
 

@@ -9,10 +9,7 @@ inline int view(int f){return f<first?0:f<second?1:2;}
 inline float turntable(float u){
     // Integrate a smooth angular velocity ramp at both ends. Most of
     // the turn runs at constant speed so the profile reads clearly.
-    float margin=.118f,t=std::min(u,1-u);
-    float k=sat(t/margin);
-    float value=(t>=margin?t-.5f*margin:margin*k*k*k*(1-.5f*k))/(1-margin);
-    return u>.5f?1-value:value;
+    return approach(0,1,u,.118f);
 }
 inline Frame about(V pivot,Frame axes){
     axes.o=pivot-axes.dir(pivot);

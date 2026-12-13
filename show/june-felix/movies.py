@@ -27,6 +27,11 @@ CAST = ('June', 'Felix', 'Okafor', 'Ada')
 ORIENTATIONS = ('landscape', 'portrait')
 
 
+def engine(studio, fine):
+    path = STUDIO if studio else STAGE
+    return path.with_name(path.name + '-fine') if fine else path
+
+
 def catalogue():
     # This is the release list, not a glob over audio. In particular the
     # separate curtain-call medley has no released book animation.
@@ -134,7 +139,7 @@ def encode(name, spec, temp, log):
     silent = spec.get('silent', False)
     source = [] if silent else ['-i', AUDIO / (name + '.m4a')]
     mapping = ['-movie_timescale', '30000'] if silent else ['-map', '1:a:0', '-c:a', 'copy']
-    draw_args = [STUDIO if silent else STAGE, str(w), str(h), str(spec['samples'])]
+    draw_args = [engine(silent, spec.get('fine')), str(w), str(h), str(spec['samples'])]
     selection = [name.lower()] if silent else ['scene', name[5:]]
     args = draw_args + selection + ['0', str(spec['frames'])]
     command = [
@@ -181,6 +186,7 @@ def run():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('ids', nargs='*', help='Book IDs or, in the studio, cast names. Defaults to all')
     p.add_argument('--output', type=Path, default=CACHE)
+    p.add_argument('--fine', action='store_true', help='Use the more detailed cast built with --fine')
     p.add_argument('--studio', action='store_true', help='Silent character studies in the studio subfolder')
     p.add_argument('--aspect', choices=(*ORIENTATIONS, 'both'), default='both')
     p.add_argument('--height', type=int, choices=(360, 540, 720, 1080, 2160), default=1080,
@@ -206,15 +212,22 @@ def run():
     root = args.output.resolve()
     total = 0
     settings = dict(samples=args.samples, rays=args.rays, crf=args.crf)
+    if args.fine:
+        settings['fine'] = True
     if not args.verify:
         # Changing an unrelated script or a music video on another branch
         # has no bearing on the resumability of an existing master.
+        renderer = engine(args.studio, args.fine)
+        if not renderer.is_file():
+            script = 'studio.sh' if args.studio else 'build.sh'
+            flag = ' --fine' if args.fine else ''
+            p.error(f'Run bash show/june-felix/{script}{flag} to build {renderer.name}')
         shaders = ['film.metal', 'water.metal']
         if args.studio:
-            settings.update(studio_sha256=sha(STUDIO))
+            settings.update(studio_sha256=sha(renderer))
         else:
             shaders.append('transport.metal')
-            settings.update(stage_sha256=sha(STAGE), light_sha256=sha(CACHE / 'light.bin'))
+            settings.update(stage_sha256=sha(renderer), light_sha256=sha(CACHE / 'light.bin'))
         settings['shaders'] = {s: sha(HERE / s) for s in shaders}
     sources = {}
     for name in names:
@@ -245,6 +258,8 @@ def run():
             total += spec['frames']
             if args.verify or (master.exists() and not args.replace):
                 prior = json.loads(proof.read_text())
+                if prior.get('fine', False) != args.fine:
+                    raise ValueError(f'{master} was made with the other cast detail setting')
                 for k, v in spec.items():
                     if prior.get(k) != v:
                         raise ValueError(f'{master} has a different {k}. Use another output or --replace')

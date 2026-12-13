@@ -191,15 +191,23 @@ optics, atmospheric effects, animated typography and colour treatment.
 These silent studies use the same sculpt and wardrobe on a seamless paper
 sweep. The first and last shots are short acting tests, with an eleven-second
 turn between them. The build checks the two arms and all finger segments on
-every frame before rendering. Add an actor's name to the movie commands to
-make just one study. The index links each actor to their available rigs and
-2,880 × 3,600 portrait.
+every frame before rendering. It measures the wrist rotation, fingertip
+velocity and change of velocity inside each shot. Add an actor's name to
+the movie commands to make just one study. The index links each actor to
+their available rigs and 2,880 × 3,600 portrait.
+
+Use `--fine` for the studio, insert shots and large prints. The renderer
+adds shorter hairs between the locks, layers of individual brow hairs,
+a fitted inner eye fold, rounded tooth edges and articulated nail beds.
+The two builds coexist as `stage` and `stage-fine`, or `studies` and
+`studies-fine`. Omit the switch consistently for the regular edition.
+The verifier checks which edition made a movie.
 
 ```sh
-nice -n 10 bash "$src/studio.sh"
-nice -n 10 python3 "$src/stills.py" --output "$out" --cast
-nice -n 10 python3 "$src/movies.py" --output "$out" --studio
-nice -n 10 python3 "$src/movies.py" --output "$out" --studio --verify
+nice -n 10 bash "$src/studio.sh" --fine
+nice -n 10 python3 "$src/stills.py" --output "$out" --fine --cast
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --verify
 nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
 ```
 
@@ -208,8 +216,9 @@ start at zero. To render a whole UHD film, set a separate destination so the
 1080p masters stay available.
 
 ```sh
-nice -n 10 python3 "$src/stills.py" --output "$out" --film 01 368
-nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --aspect landscape --height 2160 01
+nice -n 10 bash "$src/build.sh" --fine
+nice -n 10 python3 "$src/stills.py" --output "$out" --fine --film 01 368
+nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --fine --aspect landscape --height 2160 01
 ```
 
 ## Inspect the performance

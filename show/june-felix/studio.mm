@@ -96,7 +96,8 @@ struct Turn{
 };
 void proof(Role who){
     Study actor(who);
-    float bend=0,roll=0,drift=0;
+    float bend=0,roll=0,drift=0,speed=0,change=0;
+    V velocity[2][5]{};
     auto angle=[](V x,V y){return acosf(std::clamp(dot(x,y),-1.f,1.f))*180/jf::pi;};
     auto distance=[&](float expected,float measured){
         if(!std::isfinite(measured))throw std::runtime_error("Non-finite joint");
@@ -121,14 +122,25 @@ void proof(Role who){
             bend=std::max(bend,angle(forearm,a.z));
             if(i&&view(i-1)==view(i)){
                 auto& last=prev.bone[w];
-                roll=std::max({roll,angle(a.y,last.y),angle(a.z,last.z)});
+                // The trace measures the whole rotation, including a
+                // twist about the finger axis on a forward swing.
+                float trace=dot(a.x,last.x)+dot(a.y,last.y)+dot(a.z,last.z);
+                roll=std::max(roll,acosf(std::clamp((trace-1)*.5f,-1.f,1.f))/deg);
+                for(int n=0;n<5;n++){
+                    V d=p.finger[j][n][3].xyz-prev.finger[j][n][3].xyz;
+                    speed=std::max(speed,len(d));
+                    if(i>1&&view(i-2)==view(i))change=std::max(change,len(d-velocity[j][n]));
+                    velocity[j][n]=d;
+                }
             }
         }
         prev=p;
     }
-    printf("%s  %d frames  wrist %.1f deg  change %.1f deg/frame  length error %.4f mm\n",
-        castName[who],frames,bend,roll,drift);
-    if(bend>58||roll>40||drift>.045f)throw std::runtime_error("Arm trajectory outside the tested range");
+    printf("%s  %d frames  wrist %.1f deg  rotation %.1f deg/frame  fingertip %.1f mm/frame"
+           "  acceleration %.1f mm/frame^2  length error %.4f mm\n",
+        castName[who],frames,bend,roll,speed,change,drift);
+    if(bend>55||roll>12||drift>.045f||speed>62||change>12)
+        throw std::runtime_error("Arm trajectory outside the tested range");
 }
 void shoot(int argc,const char** argv){
     if(argc==2&&string(argv[1])=="--check"){
