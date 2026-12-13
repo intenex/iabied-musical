@@ -10,6 +10,7 @@
 #include "supper.hpp"
 #include "steps.hpp"
 #include "counterpoint.hpp"
+#include "rhythm.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -278,7 +279,7 @@ inline void beat(Action& a,const string& id){
             f.e.frown*=1-.77f*news;
             f.e.smile=sat(f.e.smile+.137f*news);
             f.e.cheek+=.086f*news;
-            f.e.blink=std::max(f.e.blink,bump(13.936f,14.014f,14.082f,14.212f,t));
+            if(t>13.52f&&t<14.43f)f.e.blink=bump(13.936f,14.014f,14.082f,14.212f,t);
             float cheer=bump(18.87f,19.49f,21.7f,22.5f,t);
             f.e.smile=sat(f.e.smile+.068f*cheer);
             float sigh=bump(5.23f,5.72f,7.22f,8.74f,t);
@@ -434,7 +435,7 @@ inline void beat(Action& a,const string& id){
         float move=bump(1.412f,2.16f,2.911f,3.721f,t);
         aim(FELIX,a.prop[KETTLE].model.at({0,233,0}),-.041f,-.151f,.974f*move,
             .96f*bump(1.212f,1.96f,2.83f,3.44f,t));
-        f.e.blink=std::max(f.e.blink,bump(3.017f,3.095f,3.14f,3.291f,t));
+        if(t>2.51f&&t<3.53f)f.e.blink=bump(3.017f,3.095f,3.14f,3.291f,t);
     }
     if(id=="16"){
         float serve=ss(3.35f,2.284f,t);
@@ -497,7 +498,7 @@ inline void beat(Action& a,const string& id){
         auto& elbow=j.bone[ELBOW_L];
         elbow.o=mix(elbow.o,mix(V{-841,669,240},V{-657,657,199},settle),ease);
         j.e.smile+=.27f*listen;
-        j.e.blink=std::max(j.e.blink,bump(58.46f,58.52f,58.58f,58.7f,t));
+        if(t>58.11f&&t<58.97f)j.e.blink=bump(58.46f,58.52f,58.58f,58.7f,t);
         float eyes=ss(59.81f,60.12f,t),head=ss(59.84f,60.84f,t);
         aim(FELIX,a.eyes(ADA),-.145f,-.041f,.94f*head,eyes,-.033f);
         f.e.smile+=.31f*head;f.e.cheek+=.17f*head;
@@ -629,7 +630,7 @@ inline void followThrough(Take& take,int actor){
     }
 }
 inline void rehearse(Take& take){
-    for(auto& a:take.frames)beat(a,take.id);
+    phraseBlinks(take,beat);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
     stagger(take);
