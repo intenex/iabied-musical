@@ -14,10 +14,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "bridge",
-     "t": -1
-    },
-    {
      "section": "intro",
      "t": 4
     },
@@ -45,10 +41,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "bridge",
-     "t": -1
-    },
-    {
      "section": "intro",
      "t": 4
     },
@@ -73,12 +65,16 @@
      "t": 190
     },
     {
-     "section": "quarter",
+     "section": "chorus3",
+     "t": 165
+    },
+    {
+     "section": "bridge",
      "t": -1
     },
     {
-     "section": "chorus3",
-     "t": 165
+     "section": "quarter",
+     "t": -1
     }
    ],
    "fit": {
@@ -98,6 +94,10 @@
     {
      "section": "intro",
      "t": 4
+    },
+    {
+     "section": "v1",
+     "t": 24
     },
     {
      "section": "chorus1",
@@ -124,10 +124,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "bridge",
-     "t": -1
-    },
-    {
      "section": "intro",
      "t": 4
     },
@@ -144,6 +140,10 @@
      "t": 85
     },
     {
+     "section": "chorus2",
+     "t": 111
+    },
+    {
      "section": "outro",
      "t": 190
     }
@@ -156,7 +156,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 0.79,
+    "em": 0.65,
     "chars": 1
    }
   },
@@ -363,7 +363,7 @@
    "via": "fit",
    "where": [
     {
-     "section": "quarter",
+     "section": "intro",
      "t": -1
     },
     {
@@ -385,6 +385,10 @@
     {
      "section": "outro",
      "t": 190
+    },
+    {
+     "section": "quarter",
+     "t": -1
     }
    ],
    "fit": {
@@ -395,7 +399,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 0.73,
+    "em": 0.68,
     "chars": 1
    }
   },
@@ -480,10 +484,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "bridge",
-     "t": -1
-    },
-    {
      "section": "pre1",
      "t": 45
     }
@@ -535,44 +535,13 @@
    }
   },
   {
-   "s": "PAUSED · BACK SOON",
-   "copy": "SHARED.notThese.pause",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "chorus3",
-     "t": -1
-    },
-    {
-     "section": "chorus1",
-     "t": 53
-    },
-    {
-     "section": "chorus2",
-     "t": 104
-    }
-   ],
-   "fit": {
-    "w": 162,
-    "h": 94,
-    "maxSize": 71,
-    "minSize": 13.669885825577595,
-    "maxLines": 1
-   }
-  },
-  {
    "s": "SHUT",
    "copy": "B_CHORUS.chant[0]",
    "drawn": true,
    "via": "fit",
    "where": [
     {
-     "section": "quarter",
-     "t": -1
-    },
-    {
-     "section": "chorus3",
+     "section": "intro",
      "t": -1
     },
     {
@@ -586,6 +555,10 @@
     {
      "section": "outro",
      "t": 190
+    },
+    {
+     "section": "quarter",
+     "t": -1
     }
    ],
    "fit": {
@@ -596,7 +569,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 2.02,
+    "em": 1.89,
     "chars": 2
    },
    "lyric": true
@@ -608,24 +581,16 @@
    "via": "fit",
    "where": [
     {
-     "section": "intro",
-     "t": -1
-    },
-    {
-     "section": "quarter",
-     "t": -1
-    },
-    {
-     "section": "chorus3",
-     "t": -1
-    },
-    {
      "section": "chorus1",
      "t": 53
     },
     {
      "section": "chorus2",
      "t": 104
+    },
+    {
+     "section": "quarter",
+     "t": -1
     }
    ],
    "fit": {
@@ -636,7 +601,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 2.77,
+    "em": 2.59,
     "chars": 3
    },
    "lyric": true
@@ -665,10 +630,6 @@
     "maxSize": 44.00000000000001,
     "minSize": 13.669885825577595,
     "maxLines": 1
-   },
-   "room": {
-    "em": 1.53,
-    "chars": 2
    }
   },
   {
@@ -695,10 +656,6 @@
     "maxSize": 44.00000000000001,
     "minSize": 13.669885825577595,
     "maxLines": 1
-   },
-   "room": {
-    "em": 1.5,
-    "chars": 2
    }
   },
   {
@@ -733,6 +690,10 @@
     {
      "section": "chorus1",
      "t": 55
+    },
+    {
+     "section": "rules",
+     "t": 83
     },
     {
      "section": "chorus3",
@@ -1019,8 +980,8 @@
    }
   },
   {
-   "s": "YOUR GARAGE",
-   "copy": "C_RULES.garage",
+   "s": "EVERY RACK COUNTED",
+   "copy": "C_RULES.counted",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -1030,17 +991,39 @@
     }
    ],
    "fit": {
-    "w": 1340,
-    "h": 86,
-    "maxSize": 107.35093441644534,
-    "minSize": 16.16578777094706,
+    "w": 736,
+    "h": 419,
+    "maxSize": 310,
+    "minSize": 263,
     "maxLines": 1
-   },
-   "room": {
-    "em": 5.37,
-    "chars": 5
-   },
-   "lyric": true
+   }
+  },
+  {
+   "s": "HIDDEN AI CHIPS CAN’T HIDE THEIR POWER BILL",
+   "copy": "SHARED.count.power",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "rules",
+     "t": 85
+    },
+    {
+     "section": "chorus2",
+     "t": 111
+    },
+    {
+     "section": "outro",
+     "t": 190
+    }
+   ],
+   "fit": {
+    "w": 410,
+    "h": 329,
+    "maxSize": 203,
+    "minSize": 172,
+    "maxLines": 1
+   }
   },
   {
    "s": "{n} TOP AI CHIPS ({n}’S BEST)",
@@ -1068,10 +1051,6 @@
    "via": "fit",
    "where": [
     {
-     "section": "bridge",
-     "t": -1
-    },
-    {
      "section": "rules",
      "t": 87
     }
@@ -1085,54 +1064,27 @@
    }
   },
   {
-   "s": "RECIPE: A SMARTER AI",
-   "copy": "SHARED.rules.recipe",
+   "s": "PAUSED · BACK SOON",
+   "copy": "SHARED.notThese.pause",
    "drawn": true,
    "via": "fit",
    "where": [
     {
-     "section": "rules",
-     "t": 87
+     "section": "chorus2",
+     "t": 104
     }
    ],
    "fit": {
-    "w": 698,
-    "h": 80,
-    "maxSize": 99.85424411652383,
-    "minSize": 15.49253726898794,
+    "w": 186,
+    "h": 165,
+    "maxSize": 81.99999999999999,
+    "minSize": 17.613527011668616,
     "maxLines": 1
-   },
-   "room": {
-    "em": 8.86,
-    "chars": 9
    }
   },
   {
-   "s": "DO NOT PUBLISH",
-   "copy": "SHARED.rules.stamp",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "rules",
-     "t": 92
-    }
-   ],
-   "fit": {
-    "w": 718,
-    "h": 56,
-    "maxSize": 70.29430926746035,
-    "minSize": 15.49253726898794,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 6.46,
-    "chars": 6
-   }
-  },
-  {
-   "s": "UNEXPLAINED POWER DRAW",
-   "copy": "SHARED.count.power",
+   "s": "HIDDEN",
+   "copy": "SHARED.count.powerLabel",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -1142,11 +1094,15 @@
     }
    ],
    "fit": {
-    "w": 632,
+    "w": 623,
     "h": 329,
-    "maxSize": 243,
-    "minSize": 206,
+    "maxSize": 203,
+    "minSize": 172,
     "maxLines": 1
+   },
+   "room": {
+    "em": 2.43,
+    "chars": 2
    }
   },
   {
@@ -1222,7 +1178,7 @@
     }
    ],
    "fit": {
-    "w": 454,
+    "w": 275,
     "h": 254,
     "maxSize": 183,
     "minSize": 155,
@@ -1277,10 +1233,6 @@
    "drawn": true,
    "via": "fit",
    "where": [
-    {
-     "section": "intro",
-     "t": -1
-    },
     {
      "section": "outro",
      "t": 190
@@ -1567,9 +1519,9 @@
     }
    ],
    "fit": {
-    "w": 734,
-    "h": 344,
-    "maxSize": 429.6758383195874,
+    "w": 831,
+    "h": 223,
+    "maxSize": 278.38153031462514,
     "minSize": 15.49253726898794,
     "maxLines": 1
    },
@@ -1592,17 +1544,13 @@
     {
      "section": "pre2",
      "t": -1
-    },
-    {
-     "section": "bridge",
-     "t": -1
     }
    ],
    "fit": {
-    "w": 114,
-    "h": 92,
-    "maxSize": 85,
-    "minSize": 13.976500659568607,
+    "w": 382,
+    "h": 218,
+    "maxSize": 272.329757817677,
+    "minSize": 15.49253726898794,
     "maxLines": 1
    },
    "room": {
@@ -1611,80 +1559,32 @@
    }
   },
   {
-   "s": "AI TAKES OUR JOBS",
-   "copy": "SHARED.disagree.jobs[0]",
+   "s": "YOU",
+   "copy": "SHARED.pre.you",
    "drawn": true,
    "via": "fit",
    "where": [
     {
      "section": "bridge",
      "t": -1
-    }
-   ],
-   "fit": {
-    "w": 168,
-    "h": 92,
-    "maxSize": 71,
-    "minSize": 14.040350842710296,
-    "maxLines": 1
-   }
-  },
-  {
-   "s": "AI MAKES US RICHER",
-   "copy": "SHARED.disagree.jobs[1]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
+    },
     {
-     "section": "bridge",
+     "section": "outro",
      "t": -1
     }
    ],
    "fit": {
-    "w": 330,
-    "h": 92,
-    "maxSize": 85,
-    "minSize": 13.976500659568607,
+    "w": 529,
+    "h": 355,
+    "maxSize": 340.6438,
+    "minSize": 119,
     "maxLines": 1
-   }
-  },
-  {
-   "s": "NO KILLER ROBOTS",
-   "copy": "SHARED.disagree.robots[0]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "bridge",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 318,
-    "h": 113,
-    "maxSize": 101,
-    "minSize": 15.784912218160827,
-    "maxLines": 1
-   }
-  },
-  {
-   "s": "ROBOTS, NOT PEOPLE, ON THE FRONT LINE",
-   "copy": "SHARED.disagree.robots[1]",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "bridge",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 450,
-    "h": 100,
-    "maxSize": 68.00000000000001,
-    "minSize": 12.837643755733453,
-    "maxLines": 1
-   }
+   },
+   "room": {
+    "em": 2.16,
+    "chars": 2
+   },
+   "lyric": true
   },
   {
    "s": "CATS",
@@ -1744,10 +1644,10 @@
     }
    ],
    "fit": {
-    "w": 216,
-    "h": 105,
-    "maxSize": 48.99999999999999,
-    "minSize": 14.65001048544466,
+    "w": 462,
+    "h": 101,
+    "maxSize": 93,
+    "minSize": 13.998823259592754,
     "maxLines": 1
    }
   },
@@ -1763,10 +1663,10 @@
     }
    ],
    "fit": {
-    "w": 228,
-    "h": 221,
-    "maxSize": 276.00000000000006,
-    "minSize": 30.720000000000006,
+    "w": 216,
+    "h": 105,
+    "maxSize": 97.99999999999999,
+    "minSize": 14.653825156967129,
     "maxLines": 1
    },
    "room": {
@@ -1786,10 +1686,10 @@
     }
    ],
    "fit": {
-    "w": 228,
-    "h": 221,
-    "maxSize": 276.00000000000006,
-    "minSize": 30.720000000000006,
+    "w": 456,
+    "h": 107,
+    "maxSize": 100.00000000000001,
+    "minSize": 14.945116487712108,
     "maxLines": 1
    },
    "room": {
@@ -1914,6 +1814,30 @@
    }
   },
   {
+   "s": "DIES!",
+   "copy": "A_V1.diesBig",
+   "drawn": true,
+   "via": "fit",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "fit": {
+    "w": 451,
+    "h": 117,
+    "maxSize": 145.99453389655426,
+    "minSize": 17.241451138715405,
+    "maxLines": 1
+   },
+   "room": {
+    "em": 2.06,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
    "s": "SEC {n} · ROW {n} · SEAT {n}",
    "copy": "C_SEATCARD.stencil",
    "drawn": true,
@@ -1995,10 +1919,10 @@
     }
    ],
    "fit": {
-    "w": 1368,
-    "h": 49,
-    "maxSize": 39.336000000000006,
-    "minSize": 14,
+    "w": 821,
+    "h": 56,
+    "maxSize": 44.7,
+    "minSize": 16,
     "maxLines": 1
    },
    "room": {
@@ -2022,10 +1946,10 @@
     }
    ],
    "fit": {
-    "w": 1368,
-    "h": 49,
-    "maxSize": 39.336000000000006,
-    "minSize": 14,
+    "w": 821,
+    "h": 56,
+    "maxSize": 44.7,
+    "minSize": 16,
     "maxLines": 1
    },
    "room": {
@@ -2049,10 +1973,10 @@
     }
    ],
    "fit": {
-    "w": 1368,
-    "h": 49,
-    "maxSize": 39.336000000000006,
-    "minSize": 14,
+    "w": 821,
+    "h": 56,
+    "maxSize": 44.7,
+    "minSize": 16,
     "maxLines": 1
    },
    "room": {
@@ -2076,10 +2000,10 @@
     }
    ],
    "fit": {
-    "w": 1368,
-    "h": 49,
-    "maxSize": 39.336000000000006,
-    "minSize": 14,
+    "w": 821,
+    "h": 56,
+    "maxSize": 44.7,
+    "minSize": 16,
     "maxLines": 1
    },
    "room": {
@@ -2137,31 +2061,8 @@
     "maxLines": 1
    },
    "room": {
-    "em": 36.22,
+    "em": 35.5,
     "chars": 36
-   }
-  },
-  {
-   "s": "NINE, UNWATCHED:",
-   "copy": "C_RULES.nineHead",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "rules",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 1370,
-    "h": 99,
-    "maxSize": 123.1378365365108,
-    "minSize": 16.16578777094706,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 7.6,
-    "chars": 8
    }
   },
   {
@@ -2200,10 +2101,10 @@
     }
    ],
    "fit": {
-    "w": 216,
-    "h": 105,
-    "maxSize": 48.99999999999999,
-    "minSize": 14.65001048544466,
+    "w": 462,
+    "h": 101,
+    "maxSize": 93,
+    "minSize": 13.998823259592754,
     "maxLines": 1
    }
   },
@@ -2231,33 +2132,6 @@
    }
   },
   {
-   "s": "· YOU",
-   "drawn": true,
-   "via": "fit",
-   "where": [
-    {
-     "section": "bridge",
-     "t": -1
-    },
-    {
-     "section": "outro",
-     "t": -1
-    }
-   ],
-   "fit": {
-    "w": 260,
-    "h": 119,
-    "maxSize": 91,
-    "minSize": 32,
-    "maxLines": 1
-   },
-   "room": {
-    "em": 2.69,
-    "chars": 3
-   },
-   "lyric": true
-  },
-  {
    "s": "SMAR|TER THAN US",
    "copy": "SHARED.it.finish",
    "drawn": false
@@ -2275,10 +2149,9 @@
    "lyric": true
   },
   {
-   "s": "YOU",
-   "copy": "SHARED.pre.you",
-   "drawn": false,
-   "lyric": true
+   "s": "HIDDEN AI",
+   "copy": "SHARED.count.powerLabelP",
+   "drawn": false
   },
   {
    "s": "WE PROMISE TO BE CAREFUL",
@@ -2296,8 +2169,28 @@
    "drawn": false
   },
   {
-   "s": "FINE",
+   "s": "{n} = FINE",
    "copy": "SHARED.rules.fine",
+   "drawn": false
+  },
+  {
+   "s": "RECIPE: A SMARTER AI",
+   "copy": "SHARED.rules.recipe",
+   "drawn": false
+  },
+  {
+   "s": "DO NOT PUBLISH",
+   "copy": "SHARED.rules.stamp",
+   "drawn": false
+  },
+  {
+   "s": "AI TAKES OUR JOBS",
+   "copy": "SHARED.disagree.jobs[0]",
+   "drawn": false
+  },
+  {
+   "s": "AI MAKES US RICHER",
+   "copy": "SHARED.disagree.jobs[1]",
    "drawn": false
   },
   {
@@ -2318,6 +2211,16 @@
   {
    "s": "ARE!",
    "copy": "SHARED.disagree.bicker[1][1]",
+   "drawn": false
+  },
+  {
+   "s": "NO KILLER ROBOTS",
+   "copy": "SHARED.disagree.robots[0]",
+   "drawn": false
+  },
+  {
+   "s": "SEND ROBOTS, NOT PEOPLE",
+   "copy": "SHARED.disagree.robots[1]",
    "drawn": false
   },
   {
@@ -2368,12 +2271,6 @@
    "s": "VS · EVERYONE ALIVE",
    "copy": "A_INTRO.fixture.versus",
    "drawn": false
-  },
-  {
-   "s": "DIES!",
-   "copy": "A_V1.diesBig",
-   "drawn": false,
-   "lyric": true
   },
   {
    "s": "ANY|ONE",
@@ -2497,8 +2394,19 @@
    "drawn": false
   },
   {
-   "s": "EVERY RACK COUNTED",
-   "copy": "C_RULES.counted",
+   "s": "HID|DEN",
+   "copy": "B_CHORUS.splits[9]",
+   "drawn": false
+  },
+  {
+   "s": "YOUR GARAGE",
+   "copy": "C_RULES.garage",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NINE, UNWATCHED:",
+   "copy": "C_RULES.nineHead",
    "drawn": false
   },
   {
@@ -2535,6 +2443,21 @@
    "copy": "C_RULES.stampP[1]",
    "drawn": false,
    "lyric": true
+  },
+  {
+   "s": "RE|CIPE",
+   "copy": "C_RULES.splits[0]",
+   "drawn": false
+  },
+  {
+   "s": "SMAR|TER",
+   "copy": "C_RULES.splits[1]",
+   "drawn": false
+  },
+  {
+   "s": "PUB|LISH",
+   "copy": "C_RULES.splits[2]",
+   "drawn": false
   },
   {
    "s": "ROB|OTS",
@@ -2600,12 +2523,6 @@
    "s": "FULL TIME",
    "copy": "E_OUTRO.fullTime",
    "drawn": false
-  },
-  {
-   "s": "SMARTER THAN EVERY HUMAN",
-   "copy": "SHARED.it.finish",
-   "drawn": false,
-   "lyric": true
   }
  ],
  "letters": [
@@ -2620,14 +2537,54 @@
    "t": -1
   },
   {
-   "run": "WEPROMISETOBECAREFULFORIMMEDIATERELEASE",
-   "section": "chorus3",
+   "run": "USRICHERYOU",
+   "section": "bridge",
    "t": -1
   },
   {
-   "run": "WEPROMISETOBECAREFULFORIMMEDIATERELEASEASOMBERLYWRITTENLETTER",
+   "run": "RENO",
+   "section": "bridge",
+   "t": -1
+  },
+  {
+   "run": "YOUARE",
+   "section": "bridge",
+   "t": -1
+  },
+  {
+   "run": "NOTPEOPLENOROBOTSNOTPEOPLE",
+   "section": "bridge",
+   "t": -1
+  },
+  {
+   "run": "DRATHERLIVEWE",
+   "section": "bridge",
+   "t": -1
+  },
+  {
+   "run": "SHUTITWE",
+   "section": "quarter",
+   "t": -1
+  },
+  {
+   "run": "THETREATYBACK",
    "section": "chorus1",
    "t": 53
+  },
+  {
+   "run": "YOURGARAGERECIPE",
+   "section": "rules",
+   "t": 87
+  },
+  {
+   "run": "RECIPESMARTERAI",
+   "section": "rules",
+   "t": 89
+  },
+  {
+   "run": "THETREATYBACKHIDDEN",
+   "section": "chorus2",
+   "t": 104
   }
  ]
 }

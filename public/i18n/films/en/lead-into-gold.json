@@ -2017,7 +2017,7 @@
    }
   },
   {
-   "s": "TO THE KING'S PRIZE",
+   "s": "TO THE KING’S PRIZE",
    "copy": "DEATH1.sign",
    "drawn": true,
    "via": "fit",
@@ -2051,7 +2051,7 @@
     "maxLines": 1
    },
    "room": {
-    "em": 12.33,
+    "em": 12.39,
     "chars": 12
    }
   },
@@ -2223,7 +2223,7 @@
    }
   },
   {
-   "s": "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
+   "s": "☞ It doesn’t matter who wins the race. Whoever gets there, everyone dies.",
    "copy": "DEATH1.noteRace",
    "drawn": true,
    "via": "fit",
@@ -4975,8 +4975,8 @@
    }
   },
   {
-   "s": "{s} ROCKET FOUR",
-   "example": "PLATE XVIII. ROCKET FOUR",
+   "s": "PLATE XX. {s}",
+   "example": "PLATE XX. ROCKET FOUR",
    "drawn": true,
    "via": "fit",
    "where": [
@@ -5273,7 +5273,7 @@
    "drawn": false
   },
   {
-   "s": "PLATE XVIII.",
+   "s": "PLATE XX.",
    "copy": "D_ROCKET.right.plate",
    "drawn": false
   },
@@ -5305,6 +5305,11 @@
   {
    "s": "IT LOOKS",
    "copy": "E_TRIALS.looks",
+   "drawn": false
+  },
+  {
+   "s": "PLATE VII · THE FIGVRES",
+   "copy": "FIGLAB.plate",
    "drawn": false
   }
  ],
