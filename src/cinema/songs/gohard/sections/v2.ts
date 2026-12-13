@@ -8,7 +8,7 @@ import { Pawns, pawnSeed, hopGait, turnTo } from '../../../heroes/gh-pawns.ts';
 import { rigUniforms, KeyShadow, ensureFonts, pawnShadowTwin, type RigU } from './v2-paper.ts';
 import { buildFacade, buildBack, FAC, BACK, type Facade, type Back } from './v2-library.ts';
 import { buildClock, CLK, DESK, KEYS_TIP, KEYS_SCALE, type ClockSet } from './v2-clock.ts';
-import { buildMap, MAP, type MapSet } from './v2-map.ts';
+import { buildMap, MAP, MAP_MAKE, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
 import { SHARED, V2 } from '../copy.ts';
@@ -103,6 +103,11 @@ const TAG_FLIP_LEAD = 0.08;
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
 const FACADE_MID = { pos: [1.5, 4.7, 13.4], tgt: [1.5, 6.55, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 18.6], tgt: [0.8, 5.8, 0] };
+/** sweep 10 round 9, the map shot (96.4-98.6) from level 2 of MAP_MAKE (v2-map.ts) up: the desk lamp as a pool. `aim`:
+ *  where it points on the sheet (map space; between the lab and OUT OF SCOPE); `cone`: full inside the first angle,
+ *  nothing past the second (rad). Before it aimed at (0.2, 0, 0) with [0.42, 0.85]: even across the whole sheet. The
+ *  two-up keeps the even light (its panel shows the whole sheet, small) */
+const MAP_POOL = { aim: [-1.5, 0, -0.4], cone: [0.26, 0.72] } as const;
 /** how dark the band under the read-along is over the map (shot 'map'); 9:16 adds GROUND_P.map over it */
 const MAP_LYRIC_BAND = 0.62;
 /** 16:9 (sweep 10 round 4): the same band, deeper: the line crossed the floor's red OUT OF SCOPE lettering and its unsung
@@ -544,15 +549,15 @@ function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = fa
 }
 
 // ---------------------------------------------------------------- MAP (split panel A and the return)
-function mapRig(t: number, T: Times, alarm: number): RigSpec {
+function mapRig(t: number, T: Times, alarm: number, pool = false): RigSpec {
   const O = OFF.map;
   const L = MAP.lab;
   const beacon = t * 7;
   return {
     key: at(O, -3.6, 4.6, 3.6),
-    aim: at(O, 0.2, 0, 0),
+    aim: pool ? at(O, MAP_POOL.aim[0], MAP_POOL.aim[1], MAP_POOL.aim[2]) : at(O, 0.2, 0, 0),
     keyCol: [1.0 * 1.45, 0.84 * 1.45, 0.62 * 1.45],
-    cone: [0.42, 0.85],
+    cone: pool ? [MAP_POOL.cone[0], MAP_POOL.cone[1]] : [0.42, 0.85],
     range: 12,
     fov: 82,
     far: 20,
@@ -620,7 +625,7 @@ function poseMapSet(ctx: SectionCtx, w: World, T: Times, t: number, mode: 'out' 
   const broke = T.w('thenthey', 'broke');
   const mach = T.w('thenthey', 'machines');
   const alarm = mode === 'back' ? smooth(seg(t, broke, broke + 0.25)) : 0;
-  rig(ctx, w, t, mapRig(t, T, alarm));
+  rig(ctx, w, t, mapRig(t, T, alarm, mode === 'back' && MAP_MAKE >= 2));
   pawnsIn(w, w.roots.map, v3(-0.6, 0.7, 0.5));
   w.pawns.look.poolAmt = 0.4;
   w.pawns.look.poolSize = 1.2;
@@ -931,7 +936,7 @@ function poseMapShot(ctx: SectionCtx, w: World, T: Times, t: number) {
   if (cin.portrait) pos.add(v3(0, 1.8 * (1 - push), 2.6 * (1 - push)));
   cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 38, aperture: lerp(0.03, 0.012, push) });
   cin.scene.background = new THREE.Color(0x050403);
-  grade(ctx, { contrast: 1.1, vignette: 0.55, ...NO_LOOK });
+  grade(ctx, { contrast: 1.1, vignette: 0.55, ...(MAP_MAKE >= 1 ? {} : NO_LOOK) });
 }
 
 // ---------------------------------------------------------------- THE LAB (racks, board, rip, note)
