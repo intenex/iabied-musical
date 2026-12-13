@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-14). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-15). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -269,7 +269,7 @@ Queue:
 | 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 1.80-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-234.37 |
 | 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-36.23, 37.05-45.64, 60.00-63.00, 69.60-75.80, 87.72-92.34, 111.94-117.07, 118.30-125.30, 128.40-207.21 |
 | 18 | 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20 | 10.80-21.70, 41.90-48.50, 51.00-73.26, 83.50-87.70, 103.00-180.75 |
-| 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 235.40-245.12, 280.25-291.57 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 64.52-72.82, 80.47-84.33, 107.06-118.48, 140.48-148.62, 154.97-161.47, 182.92-217.22, 228.68-245.12, 261.82-270.61, 271.50-277.64, 280.25-291.57 |
+| 19 | 0.00-11.50, 34.46-38.82, 41.30-45.12, 80.47-84.33, 154.97-161.47, 217.48-226.70, 235.40-245.12, 280.25-291.57 | 0.00-11.50, 16.00-45.12, 64.52-72.82, 80.47-84.33, 86.44-122.04, 134.62-163.54, 182.92-217.22, 217.48-245.12, 261.82-270.61, 271.50-277.64, 280.25-291.57 |
 
 **Clean-cut overlays to redeploy with the release.** Each of these films' `public/lyrics/looks/*.json` or timing changed this round (`git diff --stat 7428b7699..HEAD -- public/lyrics public/timing`):
 - 02, 03, 04, 05, 07, 08, 09, 12, 14, 15, 18: re-timed or re-exported looks
@@ -559,6 +559,37 @@ Queue:
 - **Later, one line each:**
   - No. 10: the ja/zh title page is left-aligned by design.
   - Hash proofs need a warm-up page first: a fresh browser's first page renders up to one grey level off, on main too.
+
+**Wave 15 landed (round 10: No. 19; 2026-12-13, `r9-lander`).** One branch: `mv9-19` at `0e690d571`, merged as `f5e8ffa38`, with no conflicts. Ticket `critic10/19-review.md`; its ranges replace the builder's, which were short.
+- **What it gained:**
+  - The blocker in the Japanese and Chinese films is fixed: the sampler's close shots (218-233 s) were black, and the verse is now stitched in the language sung.
+  - The 9:16 gold fill and the 16:9 tape.
+  - Four `.ai` card headings in the tables: three ja, one zh-Hans.
+- **The released Japanese film (and the zh-Hans one) keeps this blocker until the release renders run.**
+- **changed:**
+  - en: 16:9 217.98-226.2; 9:16 239.40-240.04.
+  - ja: 16:9 16.5-44.62 and 217.98-236.4; 9:16 16.5-44.62, 86.94-121.54, 135.12-163.04, 217.98-236.4 and 239.40-240.04.
+  - zh-Hans: 16:9 217.98-236.4; 9:16 16.5-44.62, 217.98-236.4 and 239.40-240.04.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19.
+  - Its en rewrites for 14 and 19 are the same stale ones as every wave (No. 19's `copy.ts` did not change), so both were reverted.
+- **Overlays to redeploy with the release:** No. 19's ja and zh-Hans tables.
+- **Trailer, hero and tiles: no hit.** No. 19's only trailer shot, `c-rest`, starts at 274.75, and its tile is at 244.7-248.05. That holds in English and in the ja/zh versions.
+- **Queue:**
+  - English lines are at `f5e8ffa38`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No. 19's English line gained only its own two ranges, with half a second of margin: 217.48-226.70 is new, and 238.90-240.54 was already inside 235.40-245.12. None of the ja/zh-only ranges went on it.
+  - The ja/zh-Hans line took the union of both languages and both aspects: 16.00-45.12, 86.44-122.04, 134.62-163.54 and 217.48-245.12 are now in its list.
+  - 38 pending lines. Full renders: No. 13 in every language; Nos. 01, 10 and 12 ja/zh-Hans.
+  - The closing table above is updated.
+- **Later, one line each:**
+  - No. 19: a guard against the NaN camera when the sampler's box is empty (`prayer.ts`).
+  - No. 19: the 9:16 treeline at 240.1-241.6 (`wl-hall`).
+  - No. 19: the ja wall title's break at 8.5 (命あるか / ぎり).
+  - No. 19: the public letter at 150.5 (公 loses its top strokes; く, 个 and 下 are thin).
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 

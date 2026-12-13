@@ -1,5 +1,6 @@
 import { WL } from '../palette.ts';
 import { SHARED } from '../copy.ts';
+import { filmLang, hasCJK } from '../../../kit/i18n.ts';
 
 /**
  * THE SAMPLER's design (builder D, the prayer): a cross-stitch sampler on even-weave linen, in the tradition of
@@ -97,6 +98,8 @@ export interface Cell {
   color: string;
   /** the id of the item it belongs to */
   id: string;
+  /** a fine cross, over one thread (half the pitch; i, j on the half grid): SAMPLER_CJK */
+  fine?: boolean;
 }
 
 interface Grid {
@@ -152,6 +155,141 @@ function setLine(text: string, j0: number, color: string, idOf: (word: number) =
   }
   flush(x - 1);
   return { cells, words };
+}
+
+// ---------------------------------------------------------------- the verse in Japanese and Chinese (round 10, B1)
+/**
+ * SAMPLER_CJK (round 10, B1): copy.ts's verse, alphabet and makers' line are translated before they are laid out, and
+ * the 5 x 7 capitals above have no CJK glyphs, so in ja and zh-Hans every line came out empty: the verse had no words,
+ * `lines()` boxed nothing (Infinity), and P1/P3's camera framed NaN (black, 218-226 and 229-233). A line with CJK in it
+ * is now stitched in the language's sans, rasterized once per character, in finer crosses worked over one thread
+ * (half the pitch: `fine`, as samplers set small lettering), `G` half-cells a character, so a dense character such as
+ * 警 or 错 keeps its strokes. A cell is a cross when `cover` of it is ink. The layout keeps the capitals' rows (a
+ * character is G/2 full cells; the verse's lines stay 11 rows apart). English never takes this path. `&wlcjk=0` =
+ * before (the empty lines).
+ *   verse / alpha / wrought   the characters' size in half-cells (the verse's longest Japanese line, 16, fits at 20)
+ *   weight                    the face's weight (500: at 700 the strokes of a dense character run together)
+ */
+export const SAMPLER_CJK = { on: true, verse: 20, alpha: 18, wrought: 20, weight: 500, cover: 0.45, faces: { ja: '"Noto Sans JP"', 'zh-Hans': '"Noto Sans SC"' } as Record<string, string> };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlcjk') === '0') SAMPLER_CJK.on = false;
+/**
+ * The English verse's words per line, split at its stop (·): the ids `sampler.w.<k>` are the clock's sung words (the
+ * clock stays English), so a translated line's characters share out its English words' ids, part by part.
+ */
+const VERSE_WORDS = [[4], [5], [7], [2, 1], [4], [3]];
+const CJK_DOT = /[·・･]/;
+const glyphs = new Map<string, string[]>();
+let probe: { ctx: CanvasRenderingContext2D; size: number; font: string; dy: number } | null = null;
+/** one character as G x G cells ('#' = a cross), the em box centred on the language's 国 */
+function cjkGlyph(ch: string, G: number): string[] {
+  const key = `${G}|${ch}`;
+  const hit = glyphs.get(key);
+  if (hit) return hit;
+  const SS = 8;
+  const size = G * SS;
+  const font = `${SAMPLER_CJK.weight} ${size}px ${SAMPLER_CJK.faces[filmLang()] ?? 'sans-serif'}, sans-serif`;
+  if (!probe || probe.size !== size || probe.font !== font) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.font = font;
+    const m = ctx.measureText('\u56fd');
+    probe = { ctx, size, font, dy: (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 };
+  }
+  const { ctx } = probe;
+  ctx.clearRect(0, 0, size, size);
+  ctx.font = font;
+  ctx.fillStyle = '#000';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(ch, size / 2, size / 2 + probe.dy);
+  const px = ctx.getImageData(0, 0, size, size).data;
+  const rows: string[] = [];
+  for (let r = 0; r < G; r++) {
+    let row = '';
+    for (let q = 0; q < G; q++) {
+      let a = 0;
+      for (let y = 0; y < SS; y++) for (let x = 0; x < SS; x++) a += px[((r * SS + y) * size + q * SS + x) * 4 + 3];
+      row += a / (SS * SS * 255) >= SAMPLER_CJK.cover ? '#' : '.';
+    }
+    rows.push(row);
+  }
+  glyphs.set(key, rows);
+  return rows;
+}
+/** does this line take the CJK path? */
+const cjkLine = (text: string) => SAMPLER_CJK.on && typeof document !== 'undefined' && hasCJK(text);
+/**
+ * one CJK line centred at row j0 (top) in fine crosses, G half-cells a character; `split` the English words per part
+ * (VERSE_WORDS): character c of a part goes to its English word floor(c n / m); a dot is its own id (idOf(-1)); a
+ * space is one cell. Cells are on the half grid (i, j fractional: cellXY puts them right); word boxes in full cells.
+ */
+function setLineCJK(text: string, j0: number, color: string, idOf: (word: number) => string, inner: [number, number], qaId: string, G: number, split: number[] = [1]) {
+  const chars = [...text];
+  const room = 2 * (inner[1] - inner[0]);
+  const widthAt = (track: number) => {
+    let w = 0;
+    let first = true;
+    for (const ch of chars) {
+      if (!ch.trim()) {
+        w += 2;
+        continue;
+      }
+      w += (first ? 0 : track) + (CJK_DOT.test(ch) ? 3 : G);
+      first = false;
+    }
+    return w;
+  };
+  const track = widthAt(2) <= room ? 2 : widthAt(1) <= room ? 1 : 0;
+  const w = widthAt(track);
+  if (w > room) report(qaId, text, `${w / 2} cells of ${room / 2}`);
+  // the parts (at the dots) and their English words
+  const parts: string[][] = [[]];
+  for (const ch of chars) if (CJK_DOT.test(ch)) parts.push([]);
+  else if (ch.trim()) parts[parts.length - 1].push(ch);
+  const total = split.reduce((a, b) => a + b, 0);
+  const useParts = split.length === parts.length ? parts : [parts.flat()];
+  const useSplit = split.length === parts.length ? split : [total];
+  const wordOf: number[] = [];
+  let base = 0;
+  useParts.forEach((p, pi) => {
+    p.forEach((_, c) => wordOf.push(base + Math.floor((c * useSplit[pi]) / p.length)));
+    base += useSplit[pi];
+  });
+  const h0 = 2 * j0;
+  let x = Math.round(2 * inner[0] + (room - w) / 2);
+  const cells: Cell[] = [];
+  const put = (hx: number, hy: number, id: string) => cells.push({ i: hx / 2 - 0.25, j: hy / 2 - 0.25, color, id, fine: true });
+  const boxes = new Map<number, { i0: number; i1: number; text: string }>();
+  let first = true;
+  let g = 0;
+  for (const ch of chars) {
+    if (!ch.trim()) {
+      x += 2;
+      continue;
+    }
+    if (!first) x += track;
+    first = false;
+    if (CJK_DOT.test(ch)) {
+      const m = Math.floor((G - 3) / 2);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) if (r === 1 || c === 1) put(x + c, h0 + m + r, idOf(-1));
+      x += 3;
+      continue;
+    }
+    const word = wordOf[g++] ?? 0;
+    const gl = cjkGlyph(ch, G);
+    for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) if (gl[r][c] === '#') put(x + c, h0 + r, idOf(word));
+    const b = boxes.get(word);
+    const i0 = Math.floor(x / 2);
+    const i1 = Math.ceil((x + G - 1) / 2);
+    if (b) {
+      b.i1 = i1;
+      b.text += ch;
+    } else boxes.set(word, { i0, i1, text: ch });
+    x += G;
+  }
+  const words = [...boxes.entries()].sort((a, b) => a[0] - b[0]).map(([, b]) => b);
+  return { cells, words, gh: Math.ceil(G / 2) };
 }
 
 /** the strawberry vine round the border band */
@@ -357,9 +495,12 @@ export function samplerGrid(): Grid {
   // the alphabet in two rows
   const half = Math.ceil(S.alphabet.length / 2);
   const a0 = j;
-  setLine(S.alphabet.slice(0, half).split('').join(' ').replace(/ /g, ' '), j, SC.red, () => 'sampler.alpha.0', inner, 'life/prayer/sampler/alpha').cells.forEach((c) => cells.push(c));
+  // (a line with CJK in it: SAMPLER_CJK; English lays out exactly as before)
+  const lineAt = (text: string, jj: number, color: string, idOf: (word: number) => string, qaId: string, G: number, split?: number[]) =>
+    cjkLine(text) ? setLineCJK(text, jj, color, idOf, inner, qaId, G, split) : { ...setLine(text, jj, color, idOf, inner, qaId), gh: 7 };
+  lineAt(S.alphabet.slice(0, half).split('').join(' ').replace(/ /g, ' '), j, SC.red, () => 'sampler.alpha.0', 'life/prayer/sampler/alpha', SAMPLER_CJK.alpha).cells.forEach((c) => cells.push(c));
   j += 10;
-  setLine(S.alphabet.slice(half).split('').join(' '), j, SC.blue, () => 'sampler.alpha.1', inner, 'life/prayer/sampler/alpha').cells.forEach((c) => cells.push(c));
+  lineAt(S.alphabet.slice(half).split('').join(' '), j, SC.blue, () => 'sampler.alpha.1', 'life/prayer/sampler/alpha', SAMPLER_CJK.alpha).cells.forEach((c) => cells.push(c));
   const a1 = j + 6;
   j += 12;
   diamonds(cells, j, inner, 'sampler.band.0');
@@ -368,17 +509,22 @@ export function samplerGrid(): Grid {
   const v0 = j;
   const words: Grid['words'] = [];
   let k = 0;
+  let lastGh = 7;
   S.verse.forEach((line, li) => {
     const start = k;
-    const r = setLine(line, j, SC.blue, (w) => (w < 0 ? `sampler.dot.${li}` : `sampler.w.${String(start + w).padStart(2, '0')}`), inner, 'life/prayer/sampler/verse');
-    // each line's first letter in red, as samplers set their initials
+    const cjk = cjkLine(line);
+    const r = lineAt(line, j, SC.blue, (w) => (w < 0 ? `sampler.dot.${li}` : `sampler.w.${String(start + w).padStart(2, '0')}`), 'life/prayer/sampler/verse', SAMPLER_CJK.verse, VERSE_WORDS[li]);
+    // each line's first letter in red, as samplers set their initials (a CJK line: its first character)
     const first = r.words[0];
-    r.cells.forEach((c) => cells.push(first && c.i >= first.i0 && c.i < first.i0 + 5 ? { ...c, color: SC.red } : c));
-    r.words.forEach((w) => words.push({ i0: w.i0, i1: w.i1, j0: j, j1: j + 6, text: w.text, line: li }));
-    k += r.words.length;
+    const iw = cjk ? r.gh : 5;
+    r.cells.forEach((c) => cells.push(first && c.i >= first.i0 && c.i < first.i0 + iw ? { ...c, color: SC.red } : c));
+    r.words.forEach((w) => words.push({ i0: w.i0, i1: w.i1, j0: j, j1: j + r.gh - 1, text: w.text, line: li }));
+    // a translated line keeps its English words' ids (the clock's sung words), however many characters it has
+    k += cjk ? (VERSE_WORDS[li] ?? [r.words.length]).reduce((a, b) => a + b, 0) : r.words.length;
+    lastGh = r.gh;
     j += 11;
   });
-  const v1 = j - 5;
+  const v1 = j - 5 + (lastGh - 7);
   j += 3;
   diamonds(cells, j, inner, 'sampler.band.1');
   j += 11;
@@ -389,8 +535,9 @@ export function samplerGrid(): Grid {
   const h1 = j;
   j += 7;
   const w0 = j;
-  setLine(S.wrought, j, SC.red, () => 'sampler.wrought', inner, 'life/prayer/sampler/wrought').cells.forEach((c) => cells.push(c));
-  j += 7;
+  const wr = lineAt(S.wrought, j, SC.red, () => 'sampler.wrought', 'life/prayer/sampler/wrought', SAMPLER_CJK.wrought);
+  wr.cells.forEach((c) => cells.push(c));
+  j += Math.max(7, wr.gh);
   if (j > ROWS - BAND - 1) report('life/prayer/sampler/rows', 'the sampler', `${j} rows of ${ROWS - BAND - 1}`);
   GRID = {
     cells,
@@ -399,7 +546,7 @@ export function samplerGrid(): Grid {
       alpha: { i0: inner[0], j0: a0, i1: inner[1], j1: a1 },
       verse: { i0: inner[0], j0: v0, i1: inner[1], j1: v1 },
       house: { i0: inner[0], j0: h0, i1: inner[1], j1: h1 },
-      wrought: { i0: inner[0], j0: w0, i1: inner[1], j1: w0 + 6 },
+      wrought: { i0: inner[0], j0: w0, i1: inner[1], j1: w0 + wr.gh - 1 },
       all: { i0: 0, j0: 0, i1: COLS - 1, j1: ROWS - 1 },
     },
   };
@@ -421,7 +568,7 @@ export function samplerPlan() {
   const g = samplerGrid();
   const byId = new Map<string, Cell[]>();
   for (const c of g.cells) {
-    const key = `${c.id}|${c.color}`;
+    const key = c.fine ? `${c.id}|${c.color}|fine` : `${c.id}|${c.color}`;
     let l = byId.get(key);
     if (!l) byId.set(key, (l = []));
     l.push(c);
@@ -443,9 +590,9 @@ export function samplerPlan() {
     return 0;
   });
   for (const key of keys) {
-    const [id, color] = key.split('|');
+    const [id, color, fine] = key.split('|');
     const cs = byId.get(key)!.sort((p, q) => p.i - q.i || q.j - p.j);
-    items.push({ kind: 'cross', cells: cs.map((c) => cellXY(c.i, c.j)), cell: PITCH, color, id });
+    items.push({ kind: 'cross', cells: cs.map((c) => cellXY(c.i, c.j)), cell: fine ? PITCH / 2 : PITCH, color, id });
   }
   return { plan: { items }, grid: g, w: COLS * PITCH, h: ROWS * PITCH };
 }
