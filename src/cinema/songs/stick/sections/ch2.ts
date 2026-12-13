@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
-import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, VOICES_ON_PAPER, r3On, r8On, LENS, lensPlanes } from '../look.ts';
 import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
@@ -412,6 +412,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.far); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);

@@ -179,7 +179,7 @@ export const V2 = {
     /** printed on the board above the tiles (SETUP) */
     header: 'INTELLIGENCE =',
     /** tile faces (SETUP) · src: ch1 "'Prediction' is guessing what you will see … before you sense it" */
-    predict: { word: 'PREDICT', sub: ['guess what you’ll see', 'before you see it'] },
+    predict: { word: 'PREDICT', sub: ["guess what you'll see", 'before you see it'] },
     /** src: ch1 "'Steering' is about finding actions that lead you to some chosen outcome" */
     steer: { word: 'STEER', sub: ['find the moves that get you', 'where you want to go'] },
   },
@@ -254,7 +254,8 @@ export const BRIDGE = {
     eq1: '1,000,000,000 ÷ 100 = 10,000,000',
     eq2: '÷ 1,000',
     // src: Ch. 1 "Even if it took 1,000 transistor operations to do the work of a single neural spike"
-    eq2note: 'LOWBALL: 1,000 CHIP STEPS PER SPIKE',
+    // (round 9, critic9 copy row: plain words for "lowball" and "spike"; the row above says the cell FIRES 100 / SECOND)
+    eq2note: 'TO BE SAFE: 1,000 CHIP STEPS PER FIRING',
     // src: Ch. 1 "human-quality thinking could be emulated 10,000 times faster"
     result: '= 10,000×',
     resultSub: 'FASTER',

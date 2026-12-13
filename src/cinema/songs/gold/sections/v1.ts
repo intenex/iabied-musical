@@ -119,6 +119,14 @@ const PEOPLE_GLIDE = 3.6;
  * them (at 10 the desk reads as a lit olive floor, not a mirror; 2.5 is barely there).
  */
 const PAIR_ROOM = { room: 4, roomP: 3 };
+/**
+ * (sweep 10 round 9, critic 9 defect 2) 9:16: "I'm close! I'm so close! I can feel it in my bones!" in two rows, its
+ * scroll's ends inside the frame (`CLOSE_ROWS_P`, the line's width of the frame's): at the kit's 0.86 it took one row
+ * the phone's full width, the ribbon's ends off both edges. From the moment the line before ("...makes it gold") has
+ * been sung (look.ts `AFTER_LINE`). `&closerows=0`: one row, as before
+ */
+const CLOSE_ROWS_P = 0.62;
+const CLOSE_ROWS_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('closerows') !== '0';
 /** `&bones=0`: the scroll changes place on the cut to the two-shot, inside "bones!" (as before round 8) */
 const BONES_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('bones') === '0';
 const PAIR_ROOM_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pairroom') === '0';
@@ -410,7 +418,7 @@ const section: CinemaSection = {
     // the place the line was sung in until the word has ended (look.ts `AFTER_LINE`), so the line leaves at the top and
     // her small scroll starts empty (it was re-set as a small three-row block by her head while it faded, 31.67-31.77)
     const tPairL = BONES_OLD ? tPair : Math.max(tPair, V.bonesEnd + AFTER_LINE);
-    if (pt && t < tPairL) return { ...BOOK, scale: 0.9, place: 0.1 };
+    if (pt && t < tPairL) return { ...BOOK, scale: 0.9, place: 0.1, ...(CLOSE_ROWS_ON && t > V.goldEnd + AFTER_LINE ? { width: CLOSE_ROWS_P } : {}) };
     // the furnace shot: beside the brother; the dial, shelf and decree close-ups: low, wholly in frame (he's out of
     // shot); "I'm close!" over the dial and PROTONS: high, out of their way
     // (16:9: the first line's scroll sits low from the start, as it will over the dial after the cut on "brassy": it
