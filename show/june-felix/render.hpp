@@ -1,0 +1,150 @@
+#pragma once
+#import <Metal/Metal.h>
+#import <Foundation/Foundation.h>
+#include "camera.hpp"
+#include "print.hpp"
+
+namespace jf {
+inline void check(id item,NSError *error){
+    if(item==nil)throw std::runtime_error(error?error.localizedDescription.UTF8String:"Metal allocation failed");
+}
+struct Renderer {
+    id<MTLDevice> device;
+    id<MTLCommandQueue> queue;
+    id<MTLLibrary> lib;
+    id<MTLRenderPipelineState> draw,shade;
+    id<MTLDepthStencilState> depthTest;
+    id<MTLComputePipelineState> scatter,finish;
+    id<MTLTexture> shadow,color,geo,z,lit,accum;
+    id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
+    id<MTLTexture> pages;
+    size_t setCount=0;
+    void prepare(const Mesh& room){
+        setCount=room.tri.size();
+        upload(setPoints,room.v.data(),room.v.size()*sizeof(Vertex));
+        upload(setIndices,room.tri.data(),room.tri.size()*sizeof(uint32_t));
+    }
+    void print(){
+        PrintShop art;
+        auto d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:art.w height:art.h mipmapped:YES];
+        d.textureType=MTLTextureType2DArray;d.arrayLength=PAGES;
+        d.usage=MTLTextureUsageShaderRead;d.storageMode=MTLStorageModeShared;
+        pages=[device newTextureWithDescriptor:d];check(pages,nil);
+        for(int i=0;i<PAGES;i++){
+            art.page(Page(i));
+            [pages replaceRegion:MTLRegionMake2D(0,0,art.w,art.h) mipmapLevel:0 slice:i
+                       withBytes:art.data.data() bytesPerRow:art.w*4 bytesPerImage:art.w*art.h*4];
+        }
+        auto cmd=[queue commandBuffer];auto enc=[cmd blitCommandEncoder];
+        [enc generateMipmapsForTexture:pages];[enc endEncoding];[cmd commit];[cmd waitUntilCompleted];
+    }
+    int w,h;
+    static constexpr auto depthFmt=MTLPixelFormatDepth32Float;
+    static constexpr auto hdr=MTLPixelFormatRGBA16Float;
+    id<MTLTexture> surface(int width,int height,MTLPixelFormat format,bool compute=false){
+        auto d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:width height:height mipmapped:NO];
+        d.usage=MTLTextureUsageShaderRead | (compute?MTLTextureUsageShaderWrite:MTLTextureUsageRenderTarget);
+        d.storageMode=MTLStorageModePrivate;
+        id<MTLTexture> tex=[device newTextureWithDescriptor:d];check(tex,nil);return tex;
+    }
+    id<MTLRenderPipelineState> pipeline(bool cast){
+        MTLRenderPipelineDescriptor *d=[MTLRenderPipelineDescriptor new];
+        d.vertexFunction=[lib newFunctionWithName:cast?@"sunVS":@"lensVS"];
+        if(!cast){
+            d.fragmentFunction=[lib newFunctionWithName:@"surfaceFS"];
+            d.colorAttachments[0].pixelFormat=hdr;
+            d.colorAttachments[1].pixelFormat=hdr;
+        }
+        d.depthAttachmentPixelFormat=depthFmt;
+        NSError *err=nil;auto p=[device newRenderPipelineStateWithDescriptor:d error:&err];check(p,err);return p;
+    }
+    id<MTLComputePipelineState> kernel(NSString *name){
+        NSError *err=nil;
+        auto p=[device newComputePipelineStateWithFunction:[lib newFunctionWithName:name] error:&err];
+        check(p,err);return p;
+    }
+    Renderer(int width,int height,int mapSize):w(width),h(height){
+        device=MTLCreateSystemDefaultDevice();check(device,nil);
+        queue=[device newCommandQueue];check(queue,nil);
+        NSError *err=nil;
+        NSString *code=[NSString stringWithContentsOfFile:@"show/june-felix/film.metal" encoding:NSUTF8StringEncoding error:&err];check(code,err);
+        lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
+        draw=pipeline(false);shade=pipeline(true);print();
+        scatter=kernel(@"scatter");finish=kernel(@"finish");
+        auto d=[MTLDepthStencilDescriptor new];
+        d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
+        depthTest=[device newDepthStencilStateWithDescriptor:d];
+        shadow=surface(mapSize,mapSize,depthFmt);
+        color=surface(w,h,hdr);geo=surface(w,h,hdr);z=surface(w,h,depthFmt);
+        lit=surface(w,h,hdr,true);accum=surface(w,h,hdr,true);
+        rgba=[device newBufferWithLength:w*h*4 options:MTLResourceStorageModeShared];check(rgba,nil);
+    }
+    void upload(id<MTLBuffer> __strong &buf,const void* data,size_t bytes){
+        if(buf==nil||buf.length<bytes){
+            buf=[device newBufferWithLength:bytes+bytes/4 options:MTLResourceStorageModeShared];
+            check(buf,nil);
+        }
+        memcpy(buf.contents,data,bytes);
+    }
+    void pass(id<MTLCommandBuffer> cmd,bool cast,const Params &u,NSUInteger count){
+        auto d=[MTLRenderPassDescriptor renderPassDescriptor];
+        d.depthAttachment.texture=cast?shadow:z;
+        d.depthAttachment.loadAction=MTLLoadActionClear;
+        d.depthAttachment.storeAction=cast?MTLStoreActionStore:MTLStoreActionDontCare;
+        d.depthAttachment.clearDepth=1;
+        if(!cast)for(int i=0;i<2;i++){
+            auto a=d.colorAttachments[i];a.texture=i==0?color:geo;
+            a.loadAction=MTLLoadActionClear;a.storeAction=MTLStoreActionStore;
+            a.clearColor=MTLClearColorMake(0,0,0,0);
+        }
+        auto enc=[cmd renderCommandEncoderWithDescriptor:d];
+        [enc setRenderPipelineState:cast?shade:draw];
+        [enc setDepthStencilState:depthTest];
+        [enc setVertexBuffer:points offset:0 atIndex:0];
+        [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+        if(!cast){
+            [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
+            [enc setFragmentTexture:shadow atIndex:0];
+            [enc setFragmentTexture:pages atIndex:1];
+        }
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
+        if(!cast&&setCount){
+            [enc setVertexBuffer:setPoints offset:0 atIndex:0];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount indexType:MTLIndexTypeUInt32 indexBuffer:setIndices indexBufferOffset:0];
+        }
+        [enc endEncoding];
+    }
+    void process(id<MTLCommandBuffer> cmd,const Params &u,bool last){
+        auto enc=[cmd computeCommandEncoder];
+        [enc setComputePipelineState:last?finish:scatter];
+        [enc setTexture:last?lit:color atIndex:0];
+        [enc setTexture:geo atIndex:1];
+        [enc setTexture:last?accum:lit atIndex:2];
+        [enc setBytes:&u length:sizeof(u) atIndex:0];
+        if(last)[enc setBuffer:rgba offset:0 atIndex:1];
+        [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+        [enc endEncoding];
+    }
+    void render(const Mesh& scene,Lens cam,Light light,int samples,float time=0){
+        if(scene.tri.empty())throw std::runtime_error("Empty frame");
+        @autoreleasepool {
+            upload(points,scene.v.data(),scene.v.size()*sizeof(Vertex));
+            upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
+            auto cmd=[queue commandBuffer];
+            for(int i=0;i<samples;i++){
+                float a=float(i)*.61803398875f;
+                P shift=i==0&&samples==1?P{}:P{(i+.5f)/samples-.5f,a-floorf(a)-.5f};
+                Params u=uniforms(cam,light,w,h,shift,time);
+                u.jitter.w=i;
+                if(!i)pass(cmd,true,u,scene.tri.size());
+                pass(cmd,false,u,scene.tri.size());process(cmd,u,false);process(cmd,u,true);
+            }
+            [cmd commit];[cmd waitUntilCompleted];
+            if(cmd.status==MTLCommandBufferStatusError)throw std::runtime_error(cmd.error.localizedDescription.UTF8String);
+        }
+    }
+    void write(FILE* fp){
+        if(fwrite(rgba.contents,4,w*h,fp)!=size_t(w*h))throw std::runtime_error("Frame write failed");
+    }
+};
+}

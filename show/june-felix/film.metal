@@ -1,0 +1,293 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct Vertex {float4 p,n,c,uv;};
+struct Params {
+    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter;
+};
+struct Fragment {
+    float4 position [[position]];
+    float3 pos,normal,color;
+    float rough,tz;
+    float4 uv;
+    uint kind [[flat]];
+};
+struct Surface {
+    half4 radiance [[color(0)]];
+    half4 normal [[color(1)]];
+};
+constant float pi=M_PI_F;
+inline float sq(float x){return x*x;}
+inline float fall(float x){return exp(-x*x);}
+inline float ramp(float a,float b,float x){return saturate((x-a)/(b-a));}
+inline float ss(float a,float b,float x){float t=ramp(a,b,x);return t*t*(3-2*t);}
+inline float2 turn(float2 p){return float2(-.73736888*p.x-.67549029*p.y,.67549029*p.x-.73736888*p.y);}
+float hash(float2 p){
+    float3 p3=fract(p.xyx*.1031f);
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.x+p3.y)*p3.z);
+}
+float noise(float2 p){
+    float2 i=floor(p), f=fract(p);
+    f=f*f*(3-2*f);
+    return mix(mix(hash(i),hash(i+float2(1,0)),f.x),mix(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
+}
+inline float3 projectLight(float3 p,constant Params &u){
+    float3 v=(p-u.center.xyz)/u.center.w;
+    return float3(dot(v,u.sx.xyz),dot(v,u.sy.xyz),-dot(v,u.key.xyz)*.25+.5);
+}
+vertex float4 sunVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]]){
+    float k=vs[i].p.w;
+    return k>=32||k==13||k==27?float4(0,0,-1,1):float4(projectLight(vs[i].p.xyz,u),1);
+}
+vertex Fragment lensVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]]){
+    Vertex a=vs[i];
+    float3 v=a.p.xyz-u.eye.xyz;
+    float d=-dot(v,u.back.xyz);
+    float2 xy=float2(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz)/u.up.w);
+    float4 clip=float4(2*u.eye.w*xy+u.jitter.xy*2*d/u.film.xy,d-12.f,d);
+    return {clip,a.p.xyz,a.n.xyz,a.c.xyz,a.n.w,a.c.w,a.uv,uint(a.p.w+.5)};
+}
+
+constexpr sampler nearEdge(coord::normalized,address::clamp_to_edge,filter::nearest);
+constexpr sampler linearEdge(coord::normalized,address::clamp_to_edge,filter::linear);
+constexpr sampler compare(coord::normalized,address::clamp_to_edge,filter::linear,compare_func::less_equal);
+float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
+    float texel=1.f/map.get_width();
+    float3 proj=projectLight(p+N*(u.center.w*texel*2.6),u);
+    float2 uv=proj.xy*float2(.5,-.5)+.5;
+    if(any(uv<.001)||any(uv>.999)||proj.z<=0||proj.z>=1)return 1;
+    float depth=proj.z-.37*texel;
+    float block=0,dist=0;
+    float2 disk=float2(.923,.384);
+    for(int i=0;i<12;i++){
+        float d=depth-map.sample(nearEdge,uv+disk*(.017*(i+.3)/12));
+        float w=step(.0001,d);
+        block+=w;dist+=w*d;disk=turn(disk);
+    }
+    float radius=clamp(.59*dist/(block+.01),1.3*texel,.026);
+    float sum=0;
+    for(int i=0;i<24;i++){
+        sum+=map.sample_compare(compare,uv+disk*(radius*sqrt((i+.4)/24)),depth);
+        disk=turn(disk);
+    }
+    return sum/24;
+}
+float3 fresnel(float3 f0,float x){return mix(f0,float3(1),powr(1-saturate(x),5.f));}
+float3 gloss(float3 N,float3 V,float3 L,float r,float3 f0){
+    float3 H=normalize(V+L);
+    float l=saturate(dot(N,L)),v=saturate(dot(N,V)),h=saturate(dot(N,H));
+    float a=sq(r),d=sq(a)/max(.000001f,pi*sq(1-h*h*(1-sq(a))));
+    float k=sq(1+r)*.125;
+    return fresnel(f0,dot(V,H))*(l*d/(4*(v*(1-k)+k)*(l*(1-k)+k)));
+}
+constexpr sampler pageFilter(coord::normalized,address::clamp_to_edge,filter::linear,mip_filter::linear,max_anisotropy(8));
+fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]]){
+    float3 V=normalize(u.eye.xyz-f.pos),N=normalize(f.normal),L=u.key.xyz,B=u.rim.xyz;
+    float z=dot(u.eye.xyz-f.pos,u.back.xyz);
+    float4 uv=f.uv;
+    uint m=f.kind%32;
+    bool skin=m==1||m==2||m==17;
+    float3 albedo=powr(max(f.color,.0f),float3(2.2));
+    float r=f.rough;
+    float3 f0=.027;
+    float3 emission=0;
+    float scatter=skin?1:0;
+    float vis=f.kind>=32?1:visibility(map,f.pos,N,u);
+    if(m==18||m==19){
+        float3 ink=pages.sample(pageFilter,float2(uv.x,1-uv.y),uint(uv.z+.5)).rgb;
+        if(uv.z>.5&&uv.z<1.5){
+            float reveal=uv.w*ss(5.57,5.64,u.jitter.z)*ss(7.5,6.9,u.jitter.z);
+            if(uv.y>.29&&uv.y<.386)ink=mix(float3(1,.98,.92),ink,reveal);
+        }
+        albedo*=powr(ink,float3(2.2));
+    }
+    if(skin){
+        float2 st=uv.xy;
+        float micro=noise(st*2.f)-.5;
+        albedo*=1+.032*micro+.021*(noise(st*.39)-.5);
+        r+=micro*.04;
+        if(m==1&&uv.z>.5){
+            float x=abs(uv.w),y=uv.y;
+            float mask=fall((y+25)/10)*fall((x-30)/31);
+            float2 grid=st/3.4,cell=floor(grid);
+            float spot=hash(cell+52);
+            float2 offset=float2(hash(cell+11),hash(cell+61))*.64+.18;
+            float fl=fall(length(fract(grid)-offset)/(.052+.101*spot))*ss(.51,.94,spot);
+            albedo*=1-float3(.34,.48,.49)*mask*fl;
+            float blush=fall((x-43)/16)*fall((y+23)/11);
+            albedo*=1+float3(.038,-.05,-.044)*blush;
+            r-=.08*fall(x/14)*fall((y+34)/21);
+            if(uv.z>1.5&&uv.z<3.5){
+                float stubble=max(ss(-57,-78,y-.39*x)*ss(-27,-61,y),ss(50,72,x)*ss(-18,-38,y));
+                stubble=max(stubble,ss(30,13,x)*fall((y+58-3*sq(x/20))/5));
+                stubble*=1-.9*fall(x/20)*fall((y+69)/7);
+                float grain=noise(st*1.4)*.6+noise(st*.46)*.4;
+                albedo=mix(albedo,uv.z>2.5?float3(.19,.15,.124):float3(.037,.022,.017),
+                    saturate(stubble*(.12+1.08*grain)*.60));
+            }
+        }
+    }
+    bool fabric=m==6||m==7||m==8||m==16;
+    if(fabric){
+        float2 st=uv.xy;
+        float2 footprint=fwidth(st);
+        float3 tangent=dfdx(f.pos)*dfdy(st.y)-dfdy(f.pos)*dfdx(st.y);
+        tangent*=rsqrt(max(dot(tangent,tangent),1.e-8f));
+        float3 along=cross(N,tangent);
+        float detail=1-ss(.66,2.95,length(footprint));
+        float nap=noise(st*1.52)-.5;
+        float fleck=noise(st*.14)-.5;
+        if(m==6){
+            // Each paired leg of a stockinette stitch curves back into the
+            // next row. The neck band uses alternating knit and purl ribs.
+            float2 q=st/float2(5.05,4.1);
+            float x=fract(q.x)-.5;
+            float y=fract(q.y-1.44*abs(x));
+            float v=abs(x)-.214+.068*cos(6.283*y);
+            float stitch=fall(v/.164);
+            float crotch=fall((y-.07)/.15)*fall(x/.225);
+            float rib=cos(6.283*st.y/4.53);
+            float stripe=cos(6.283*(st.x*.8-st.y*1.8));
+            float value=mix(.865+.235*stitch-.145*crotch+.075*cos(y*6.28),.94+.132*rib,uv.z);
+            albedo*=1+(.021*stripe*detail+.18*nap+value-1)*detail+.058*fleck;
+            float yarn=mix((v*stitch*2.25)*sign(x),.105*sin(6.283*st.y/4.53),uv.z);
+            N=normalize(N+detail*(yarn*tangent+(.037*sin(y*6.28)+nap*.1)*along));
+        }else{
+            float twill=sin(6.28*(st.x*.72-st.y*.49));
+            float warp=sin(6.28*(st.x*1.8+st.y*.55));
+            float age=noise(st*.021)-.5;
+            albedo*=1+.055*fleck+detail*(.05*twill+.031*warp+.240*nap)+age*(m==7?.194:.053);
+            if(m==16){
+                float2 q=cos(st*.114);
+                albedo*=.84+.18*q.x+.13*q.y+.18*step(.85,q.x)+.11*step(.82,q.y);
+            }
+            if(m==7)albedo=mix(albedo,float3(.53,.545,.56),.01+.068*ss(.1,.52,age+fleck*.37));
+            N=normalize(N+detail*.038*(twill*tangent+warp*along));
+        }
+    }
+    float nv=saturate(dot(N,V)),nd=dot(N,L);
+    float3 key=u.keyRGB.xyz;
+    float3 rim=u.rimRGB.xyz;
+    float3 wrap=skin?float3(.34,.20,.13):float3(.065);
+    float3 direct=saturate((nd+wrap)/(1+wrap));
+    float3 shadow=skin?mix(float3(.19,.084,.05),float3(1),vis):float3(.055+.945*vis);
+    float3 sky=u.skyRGB.xyz*(.72+.28*N.y);
+    float edge=powr(1-nv,2.7f);
+    float3 diffuse=sky+direct*shadow*key+rim*(saturate(dot(N,B))*(.48+edge));
+    diffuse+=float3(.24,.135,.073)*saturate(-N.y)*u.key.w;
+    float3 spec=key*gloss(N,V,L,max(.25f,r),f0)*vis+rim*gloss(N,V,B,max(.29f,r),f0);
+    float3 c=diffuse*albedo+spec+sky*edge*.21+emission;
+    if(fabric){
+        float fuzz=powr(1-nv,3.5f)*.31f;
+        c+=fuzz*(sky*.65+rim*max(0.f,dot(N,B))+.28*key*vis)*(m==6?1:.61);
+    }
+    if(m==4){
+        // Fibre direction from the longitudinal parameter, with shifted
+        // primary and secondary lobes and fine breakup across each lock.
+        float3 T=normalize(float3(uv.zw,f.tz));
+        float2 st=float2(uv.x*96+1.63*sin(uv.y*3.5+floor(uv.x)),uv.y*1.6);
+        float broad=noise(st*float2(.16,.4));
+        float strand=mix(noise(st),.5,ss(.52,2.,fwidth(st.x)));
+        float s=.25+.82*broad+.68*strand;
+        float3 A=normalize(L+V),C=normalize(B+V);
+        float tilt=.12*(.4+broad);
+        float hot=fall((dot(T,A)+tilt)/.205)*(.24+.76*saturate(dot(N,A)));
+        float cool=fall((dot(T,C)-.08)/.285)*(.25+.75*saturate(dot(N,C)));
+        c=albedo*(.54*sky+direct*shadow*key+.3*rim*edge);
+        c+=key*(.057*hot+.014*fall((dot(T,A)-.3)/.22))*float3(1,.86,.73)*(.24+.76*vis);
+        c+=rim*(.112*cool+.052*edge)*(.24+.76*saturate(dot(N,B)));
+        c*=s*(.59+.72*strand);
+    }
+    if(m==3){
+        float2 p=uv.xy;
+        float d=length(p),theta=atan2(p.y,p.x);
+        float grain=noise(float2(128*theta,18*d))*.5+noise(float2(58*theta,5*d))*.5;
+        float fibers=.58+grain*.76;
+        float3 iris=mix(float3(.031,.012,.006),float3(.205,.076,.028),grain*ss(.4,.84,d));
+        iris*=fibers*(.64+.4*saturate(-p.y))*(.26+.74*ss(1.,.8,d));
+        iris=mix(float3(.009,.003,.004),iris,ss(.50,.56,d));
+        float3 white=float3(.8,.704,.642)*(.45+.55*uv.z)*(.59+.41*ss(1,.32,abs(uv.w)));
+        float3 base=mix(iris,white,ss(.966,1.025,d));
+        c=base*(sky+key*.34+rim*.075)*(.25+.75*uv.z)*(.67+.33*vis);
+        float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
+        float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
+        float2 glint=p+float2(.04,.1)*(aim-q);
+        c+=float3(2.6,2.14,1.73)*fall(length(glint-float2(.28,.32))/.118);
+        c+=float3(.9,.82,.74)*fall(length(glint-float2(.168,.193))/.043);
+        c+=float3(.2,.34,.71)*fall(length((glint-float2(-.56,.035))*float2(1,.45))/.072);
+    }
+    if(m==5)c=albedo*(.55+.34*direct+.22*vis)*float3(1,.96,.91);
+    if(m==12||m==15)c=albedo*r;
+    if(m==19)c=albedo*(uv.w*1.72)+.04*spec;
+    float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
+    return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};
+}
+
+kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
+                    texture2d<float,access::sample> geom [[texture(1)]],
+                    texture2d<half,access::write> out [[texture(2)]],
+                    constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
+    float2 st=(float2(gid)+.5)/u.film.xy;
+    float4 a=src.read(gid);
+    if(a.w<=0){
+        float3 backdrop=mix(float3(.063,.091,.161),float3(.019,.028,.052),st.y);
+        out.write(half4(half3(backdrop),6500),gid);return;
+    }
+    float4 geo=geom.read(gid);
+    float pixel=a.w*u.right.w/(u.eye.w*u.film.x);
+    float3 col=a.rgb,N=geo.xyz;
+    float2 d=float2(.51,.86);
+    float occ=0;
+    float3 sum=col,ws=1;
+    for(int i=0;i<24;i++){
+        d=turn(d);
+        float r=(i+.7)/24;
+        float2 delta=d*(.7+42*r*r);
+        float2 pos=st+delta/(u.film.xy*pixel);
+        float4 s=src.sample(nearEdge,pos);
+        float3 D=float3(delta*float2(1,-1),a.w-s.w);
+        float dist=length(D);
+        occ+=saturate((dot(N,D)-.16-pixel*.4)/max(dist,.1f)-.08)*ss(58,6,dist);
+        if(geo.w>0){
+            float3 w=exp(-sq(dist)*float3(.027,.092,.20))*geom.sample(nearEdge,pos).w;
+            ws+=w;sum+=s.xyz*w;
+        }
+    }
+    col=mix(col,sum/ws,geo.w*.52);
+    col*=exp(-occ*(.071*float3(.93,1,1.08)));
+    out.write(half4(half3(col),half(a.w)),gid);
+}
+float3 tone(float3 c){
+    c=max(c,0.f);
+    float3 f=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+    return powr(saturate(f),float3(1.f/2.2));
+}
+kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
+                   texture2d<float,access::sample> geom [[texture(1)]],
+                   texture2d<half,access::read_write> history [[texture(2)]],
+                   constant Params& u [[buffer(0)]],device uchar4* dst [[buffer(1)]],
+                   uint2 gid [[thread_position_in_grid]]){
+    float2 st=(float2(gid)+.5)/u.film.xy;
+    float4 a=src.read(gid);
+    float amount=u.film.z*u.film.x/u.right.w;
+    float blur=clamp(amount*abs(1-u.back.w/a.w),0.f,42.f);
+    float3 col=a.xyz;
+    if(blur>.5){
+        float2 d=float2(.82,.573);
+        float k=1;
+        for(int i=0;i<48;i++){
+            d=turn(d);float2 delta=d*sqrt((i+.5f)/48)*blur;
+            float4 s=src.sample(linearEdge,st+delta/u.film.xy);
+            float weight=ss(-.11,-.015,(s.w-a.w)/a.w);
+            col+=s.xyz*weight;k+=weight;
+        }
+        col/=k;
+    }
+    if(u.jitter.w>0)col=mix(float3(history.read(gid).rgb),col,1.f/(1+u.jitter.w));
+    history.write(half4(half3(col),1),gid);
+    float v=dot(st-.5,st-.5);
+    float3 rgb=tone(col*u.film.w*(1-.48*v));
+    rgb+=(hash(float2(gid)+fract(u.jitter.z*17.13)*664)-.5)*.009;
+    dst[gid.y*uint(u.film.x)+gid.x]=uchar4(uchar3(saturate(rgb)*255+.5),255);
+}
