@@ -367,6 +367,38 @@
     null
    ],
    "why": "round 9: 'the' voiced to 47.74, the /s/ of 'secret,' hisses 47.76-47.92 (high band -17 dB), vowel 47.94; the tick 47.88 was at the end of the hiss"
+  },
+  {
+   "section": "final",
+   "text": "If the laws of physics let it, and it's smart enough to try",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 162.3,
+   "why": "round 9 (second pass), held last word: G4 held from 160.10 to 162.05, decays to 162.30, silence (-31 dB and below) from 162.35. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+  },
+  {
+   "section": "final",
+   "text": "(Don't ask why!)",
+   "words": [
+    null,
+    null,
+    null
+   ],
+   "end": 171.05,
+   "why": "round 9 (second pass), held last word: after the /k/ of ask (168.55-168.60) F4 is held 168.65-171.05; the lead's And enters on A#3 at 171.10. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
   }
  ]
 }
