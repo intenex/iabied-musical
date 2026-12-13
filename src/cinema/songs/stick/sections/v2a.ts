@@ -133,7 +133,8 @@ const B_LYRIC_SKY = 0.12;
 const B_LYRIC_GONE = 0.35;
 /** round 9 `built` (16:9, shot F, "Built it with his own two hands"): the block stands left, on the plank wall and his
  *  dark apron, instead of across the frosted box and table on the right (where "two hands" was pale on frost) */
-const F_LYRIC_L = { place: 0.86, x: 0.25 };
+/*  (`width`: the rows' measure as a share of the frame; the kit's 0.72 let the one-row Japanese run off the left edge) */
+const F_LYRIC_L = { place: 0.86, x: 0.25, width: 0.44 };
 const R9_BUILT = r9On('built');
 /** E: SQUEEZE → HOT in 16:9, on the wall over the trough, whole in the frame (bench-local; sweep 8: at its 9:16 place, up
  *  over the pump, the top of the frame cut the words in half) */
