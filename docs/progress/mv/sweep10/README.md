@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-16). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-17). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -628,6 +628,24 @@ Queue:
   - No. 03: in zh-Hans the glitch blocks half of 友好 (友▮) on every third frame of 172.04-172.53. Minor: a later pass could block only rows of three or more characters.
   - No. 11: the zh table's 加密币 / 说客 / 外包 entries for the old `word` values are now unused (harmless; tidy later).
   - No. 18 at 45.0 is not a pure function of film time (65 dB between a fresh page and a page that has seen 130). Render it in order for the release, as the daemon does; add it to the purity sweep.
+
+**Wave 17 landed (round 10: No. 10's ja/zh printer log; 2026-12-13, `r9-lander`).** One branch: `mv10-log10` at `09879f38d`, merged as `cc47f9ea4`, with no conflicts. Ticket `critic10/log10-review.md`; record `log10-fix.md`.
+- **What it gained:** in the ja and zh-Hans films of No. 10, the printer log's cues and three sections now find their lines by an untranslated key. So the log prints each line at English's time, and three close shots that framed empty paper (138.6, 185.9, 217-220) now show their lines.
+  - Files: No. 10's own sections, `copy.ts`, and `src/cinema/heroes/sh-log.ts`, which only No. 10 imports.
+  - English is identical: the code, 147/147 print times and 14/14 frames.
+- **changed:** ja and zh-Hans 136.9-144.4, and 179.5 to the film's end. English: none.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each, with 4 and 7 short units;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles:** nothing new. No. 10's ja/zh versions were listed whole at wave 14.
+- **Queue:**
+  - English lines are at `cc47f9ea4`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - No ranges changed, because these ranges lie inside the full render already queued for No. 10 ja/zh-Hans. That line stays a full render with no ranges file, and No. 10's English line is unchanged (9 ranges).
+  - 38 pending lines.
+- **Later, one line:** No. 10's outro tape still types its spoken lines in English in the ja and zh-Hans films, and shot O5's camera (`outro.ts:482`) aims by that English line's length. If those lines are ever translated, key the aim first.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
