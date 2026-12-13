@@ -96,3 +96,21 @@ the released film, and the reviewers' fresh-browser frames, have it.
 | world-3d | 0, 0 | 0, 0 | 0, 0 |
 
 (px over 2/255, max.) **Findings: none.** No other film's later page differs from its first by more than 1/255.
+
+## How to run (for the README's tools list)
+- `npx tsx tools/mvqa/coldpage.mts --video <id> --at t1,t2 --base http://127.0.0.1:<port> --out <dir>` (one gated browser,
+  three fresh pages, page 2 and 3 against page 1): run it on any new film, and on any film whose shaders gain a `sin()` hash
+  or whose shared shader source is reworked. Pass: 0 px over 2/255. (Not yet in `docs/11-editing.md` or the sweep README:
+  the lander adds the line.)
+
+## Landing review (Opus, 2026-12-13): READY TO LAND
+Ticket `out/review/mv10/critic10/19cold-review.md`. origin/main moved to 9d545fd52 during the review (wave 22, No. 09 files
+only) and is merged (8f82bfafb). Diff: `heroes/wl-light.ts` (imported only by No. 19's wl heroes and `songs/life`),
+No. 19's `EDIT.md`, records, `tools/mvqa/coldpage.mts`. `PAGE_KEY` is made once at module load (`Math.random`, which
+nothing in the repo seeds or patches) and appears only in a GLSL comment. Every GLSL sine hash in No. 19 sits in a program
+that carries the key: FLOOR_FRAG, SKY_FRAG, AIR_FRAG, LINEN_FRAG and wl-frame's fragment include `HALL_GLSL`; DECAL_FRAG
+(`hh`, the linen decals) does not, but its vertex shader DECAL_VERT does, so the linked program is still unique per page
+(and frames agree). Frames (960 wide, five launches, 30 frames): branch pages 1-3 equal (0 px over 0) at 16:9 20, 133.7,
+186, 240 and 9:16 20, 133.7; main bites (16:9 133.7 13,409 px over 2, max 67; 9:16 133.7 17,561, max 68); branch page 1
+md5-equal to main page 1 at all six. **changed: none** confirmed. Gates: tsc 0; i18n 53/53 each; missing scan 1 each,
+main's own, 0 new (the English list rewrite reverted).
