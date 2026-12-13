@@ -314,6 +314,8 @@ export interface ViewParams {
   skyWipe?: number;
   /** 0..1 the push into the works printed close (PUSH_PRINT: the hills wiped and keyed, one more cloud bar); default 0 */
   pushPrint?: number;
+  /** 0..1 the ink of PUSH_PRINT's cloud bar (default: pushPrint); v2 takes it out before the print's glow */
+  pushBar?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -559,8 +561,9 @@ export const SKY_LOW = {
  * SKY_LOW.k; `fine` times finer, so they are the door sky's size at the push's close range and vanish at a distance), the near ridge takes a key line of the main sheet's weight (`key`, screen px; half of it shows, the line
  * sits inside the hill) with a knife's wobble (`wobble` world units, `wobbleF` cycles a unit), and a wiped fade to
  * paper rises `foot` world units from each hill's foot (`footAmt`). One more of the main sheet's cloud bars (`bar`,
- * the same cloudBand, fill and key as CL) lies across the far flank as a mist bar; it drifts as CL's do and prints in
- * (its height grows, as CL's do with `clouds`) with `pushPrint`. `?wdpushprint=0` keeps the push as it was.
+ * the same cloudBand, fill and key as CL) lies across the far flank as a mist bar; it drifts as CL's do, keeps its
+ * proportions, and comes in by its ink alone (opacity `pushBar`, default `pushPrint`; round 11 second run: it used to grow
+ * from a hairline). The key line comes in by ink too, at its full weight. `?wdpushprint=0` keeps the push as it was.
  */
 export const PUSH_PRINT = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdpushprint') === '0'),
@@ -888,9 +891,9 @@ const HILL_FRAG_PUSH = ((): string => {
     f = f.replace(anchor, after ? anchor + text : text + anchor);
   };
   put('uniform float uSeed, uAmp, uBaseY, uMachines, uMist, uX0, uX1;', '\nuniform float uPushPrint;');
-  // the ridge as a knife cut it, a little wobble
+  // the ridge as a knife cut it, a little wobble (whole from the first frame: the shape never changes, under a pixel there)
   put('  float h = ridge(vWorld.x);', `
-  h += uPushPrint * ${bkf(PUSH_PRINT.wobble)} * (wdFbm(vec2(vWorld.x * ${bkf(PUSH_PRINT.wobbleF)}, uSeed * 3.1)) - 0.5) * 2.0;`);
+  h += ${bkf(PUSH_PRINT.wobble)} * (wdFbm(vec2(vWorld.x * ${bkf(PUSH_PRINT.wobbleF)}, uSeed * 3.1)) - 0.5) * 2.0;`);
   // the ridge-to-mist bokashi wiped by hand, as the door shot's sky is (BOKASHI's streaks, level, as the sky's run),
   // only seen close: none at near[1] world units a pixel and wider, all at near[0]
   put('  float k = clamp((h - vWorld.y) / (uAmp * 0.9), 0.0, 1.0);', `
@@ -900,9 +903,10 @@ const HILL_FRAG_PUSH = ((): string => {
   put('  col = mix(col, uPaperCol, smoothstep(0.55, 1.0, k) * uMist);', `
   float tf = wdWipe(clamp(vWorld.y / ${bkf(PUSH_PRINT.foot)}, 0.0, 1.0), vec2(vWorld.x, vWorld.y) * ${bkf(PUSH_PRINT.fine)} / ${bkf(PUSH_PRINT.foot)}, uSeed * 9.0, pClose * ${bkf(PUSH_PRINT.wipe)});
   col = mix(col, mix(uBase, uPaperCol, uMist), (1.0 - smoothstep(0.0, 1.0, clamp(tf, 0.0, 1.0))) * ${bkf(PUSH_PRINT.footAmt)} * uPushPrint);`);
-  // the main sheet's weight of key line at the push's close range, its pressure varying along the cut
+  // the main sheet's weight of key line at the push's close range, its pressure varying along the cut; it comes in by
+  // ink (its density eases with pushPrint), never by growing thicker
   put('  float key = wdKeyAA(d, 2.2 * (0.8 + 0.4 * wdNoise(vec2(vWorld.x * 0.05, uSeed))));', `
-  key = wdKeyAA(d, mix(2.2, ${bkf(PUSH_PRINT.key)}, uPushPrint) * (0.75 + 0.5 * wdNoise(vec2(vWorld.x * ${bkf(PUSH_PRINT.wobbleF * 1.7)}, uSeed + 2.0))));`);
+  key = max(key, uPushPrint * wdKeyAA(d, ${bkf(PUSH_PRINT.key)} * (0.75 + 0.5 * wdNoise(vec2(vWorld.x * ${bkf(PUSH_PRINT.wobbleF * 1.7)}, uSeed + 2.0)))));`);
   return f;
 })();
 
@@ -1570,6 +1574,7 @@ export class View {
   private smoke: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; chimney: THREE.Vector3; phase: number }[] = [];
   private clouds: { mesh: THREE.Group; x0: number; speed: number }[] = [];
   private pushBar: THREE.Group | null = null;
+  private pushBarMats: THREE.ShaderMaterial[] = [];
   private hillMeshes: THREE.Mesh[] = [];
   /** PUSH_PRINT's hill programs (HILL_FRAG_PUSH), one per hill, sharing that hill's uniforms */
   private hillsPush: THREE.ShaderMaterial[] = [];
@@ -2501,7 +2506,9 @@ export class View {
       const b = PUSH_PRINT.bar;
       const pts = cloudBand(b.w, b.h, { seed: b.seed });
       const m = fill('clouds', { ink: '#F8F1E2', ink2: '#E9C3AE', bokashi: { axis: 'y', from: -b.h * 0.55, to: -b.h * 0.05, wobble: 0.5, pow: 0.8 }, grain: 0.15, emboss: 1, embossScale: 3 / b.h, seed: 46 });
-      const s = printShape(pts, { fill: false, fillMaterial: m, key: { width: b.h * 0.05, pressure: 0.3, taper: [0, 0], material: keyMat('clouds', { rough: 0.25, voids: 0.2 }), seed: 6 } });
+      const km = keyMat('clouds', { rough: 0.25, voids: 0.2 });
+      const s = printShape(pts, { fill: false, fillMaterial: m, key: { width: b.h * 0.05, pressure: 0.3, taper: [0, 0], material: km, seed: 6 } });
+      this.pushBarMats = [m, km];
       s.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 12), m));
       s.position.set(b.x, b.y, b.z);
       s.visible = false;
@@ -2616,10 +2623,13 @@ export class View {
       this.hillMeshes.forEach((mesh, i) => (mesh.material = pp > 0 ? this.hillsPush[i] : this.hills[i]));
       for (const h of this.hills) h.uniforms.uPushPrint.value = pp;
       if (this.pushBar) {
+        // the bar keeps its own proportions (it scales only with the lens) and comes and goes by its ink alone
         const b = PUSH_PRINT.bar;
-        this.pushBar.visible = pp * cloudK > 0.01;
+        const ink = PUSH_PRINT.on ? Math.max(0, Math.min(1, p.pushBar ?? pp)) : 0;
+        this.pushBar.visible = ink * cloudK > 0.002;
         this.pushBar.position.x = b.x + t * b.speed * p.wind * 2;
-        this.pushBar.scale.y = pp * cloudK;
+        this.pushBar.scale.y = cloudK;
+        for (const m of this.pushBarMats) setAlpha(m, ink);
       }
     }
     // factory halls rise with size

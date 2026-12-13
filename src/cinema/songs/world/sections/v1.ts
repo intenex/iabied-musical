@@ -12,7 +12,7 @@ import { introTimes, v1Times, type IntroTimes, type V1Times } from './intro-time
 import { introState } from './intro-print.ts';
 import { hudIntro } from './intro.ts';
 import { v2Times } from './v2-time.ts';
-import { V1_END, PUSH, HELD_PUSH, PUSH_SHUTTER_PORT, pushK, pushLead, windowPushPose, pushPrintAt } from './v1-window.ts';
+import { V1_END, PUSH, HELD_PUSH, PUSH_SHUTTER_PORT, pushK, pushLead, windowPushPose, pushPrintAt, pushBarAt } from './v1-window.ts';
 
 /**
  * VERSE 1 · 32.3–61.3 · View 1 "Morning, after you" · HER (builder A).
@@ -163,7 +163,10 @@ const section: CinemaSection = {
     const smoke = 0.7 + 0.3 * smooth(seg(t, T.hum - 0.1, T.hum + 0.4)) * (1 - 0.5 * seg(t, T.humEnd + 1, T.humEnd + 4)); // → V1_END.smoke
     // S6's push into the works: its hills and one more cloud bar printed close (v1-window.ts pushPrintAt; 0 before the push)
     const pushT0 = T.die4End + pushLead(ctx.cin);
-    const pushPrint = t >= T.the4 && t >= pushT0 ? pushPrintAt(ctx.cin, pushK(t, pushT0, v2Times(ctxRef).ai - PUSH.land)) : 0;
+    const pushOn = t >= T.the4 && t >= pushT0;
+    const pushKt = pushK(t, pushT0, v2Times(ctxRef).ai - PUSH.land);
+    const pushPrint = pushOn ? pushPrintAt(ctx.cin, pushKt) : 0;
+    const pushBar = pushOn ? pushBarAt(ctx.cin, pushKt, t, v2Times(ctxRef).ai) : 0;
     view.update(
       viewState(1, {
         birds: 4,
@@ -177,6 +180,7 @@ const section: CinemaSection = {
         doorGrass: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? (ctx.cin.portrait ? 2 : 1) : 0,
         skyWipe: sub.frameT >= BEAT(CUT_IN_BEAT) && sub.frameT < BEAT(CUT_OUT_BEAT) ? 1 : 0,
         pushPrint,
+        pushBar,
       }),
       t,
     );
