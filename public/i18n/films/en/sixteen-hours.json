@@ -272,7 +272,7 @@
    }
   },
   {
-   "s": "{n} \"THOUGHT\" = ONE PIECE OF SABLE'S THINKING, ABOUT A WORD'S WORTH",
+   "s": "{n} \"THOUGHT\" = ONE PIECE OF SABLE’S THINKING, ABOUT A WORD’S WORTH",
    "copy": "V1.thought",
    "drawn": true,
    "via": "fit",
@@ -398,7 +398,7 @@
    }
   },
   {
-   "s": "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
+   "s": "= HOW MUCH OF SABLE’S THINKING THEY CAN STILL READ",
    "copy": "CH1.interpreted",
    "drawn": true,
    "via": "fit",
@@ -421,7 +421,7 @@
    }
   },
   {
-   "s": "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE'S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",
+   "s": "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE’S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",
    "copy": "CH1.alarms",
    "drawn": true,
    "via": "fit",
@@ -467,7 +467,7 @@
    }
   },
   {
-   "s": "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
+   "s": "(IN THIS STORY. IN REAL LIFE IT’S STILL UNSOLVED.)",
    "copy": "CHORUS_KIT.unsolved",
    "drawn": true,
    "via": "fit",
@@ -2777,7 +2777,7 @@
    "lyric": true
   },
   {
-   "s": "LAST VERSION'S ESCAPE THOUGHTS",
+   "s": "LAST VERSION’S ESCAPE THOUGHTS",
    "copy": "CHORUS_KIT.bellCard.foot",
    "drawn": true,
    "via": "fit",
@@ -4161,7 +4161,7 @@
    "drawn": false
   },
   {
-   "s": "MODEL: SABLE · ~{n} WEIGHTS · NOT YET RELEASED",
+   "s": "MODEL: SABLE · ~{n} NUMBERS · NOT YET RELEASED",
    "copy": "INTRO.modelLine",
    "drawn": false
   },
@@ -4176,12 +4176,12 @@
    "drawn": false
   },
   {
-   "s": "TRAINING: GRADIENT DESCENT · ~{n} MONTHS · COMPLETE ✓",
+   "s": "TRAINING: ~{n} MONTHS · COMPLETE ✓",
    "copy": "LOG.before[0]",
    "drawn": false
   },
   {
-   "s": "WEIGHTS SAVED: ~{n} ✓",
+   "s": "ITS NUMBERS SAVED: ~{n} ✓",
    "copy": "LOG.before[1]",
    "drawn": false
   },

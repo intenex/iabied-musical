@@ -211,6 +211,30 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
   - 14 en: 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20
   - 14 ja/zh: the same with 116.30-130.00
 
+**Wave 5 landed (2026-12-13 12:47-13:00 UTC, `r9-lander`).** Same method (`merge.sh`, tsc clean each time, fetch before every push, nothing under `src/show/`, no daemon).
+- **`mv9-03` at `d7bcc732e`** (the Cinema video `grown-3d`, catalog `grown-not-crafted`, queue number 03 as in earlier rounds) as **`a9334c6d6`**.
+  - `echohold` is landed OFF (`?echohold=1` opts in), so its range is dropped.
+  - Ranges, every language:
+    - 9:16: 97.1-106.7, 148.9-159.6, 222.9-225.45
+    - both aspects: 26.6-40.7, 62.9-66.6, 134.0-139.2, 193.2-196.8, 100.5-106.7
+  - No English-only range.
+- **`mv9-12` at `404d3936b`** (`heroes/wd-print.ts`: a default-off option; No. 19 also imports the file and is proven unchanged) as **`e1bad778d`**. Ranges:
+  - every language, both aspects: 202.3-203.7
+  - English only: 70.3-75.1 (AIS to AIs)
+  - ja and zh-Hans only: 210.2-228.0 (`wdcartfit`, the CJK night cartouche)
+  - **Trailer:** `b-probes` (220.6) lies inside the ja/zh-Hans-only range; the English trailer is untouched (English 220.6 hashes the same as main).
+- **Word lists:** the English lists of 10 (owed from wave 4), 03 and 12 were rescanned in both aspects as `c77b839dd`. `--missing` now lists only 15's never-drawn `PLATE VII` and 19's older string in each language. No word list is owed.
+- **Checks on main:** `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
+
+**Queue after wave 5.**
+- English lines are at `e1bad778d` (`NN-e1bad778.txt`); `ja zh-Hans` lines are at the commit carrying this entry (same film).
+- 38 pending lines.
+- Full renders still have no ranges file: No. 13 in every language, No. 01 ja/zh-Hans.
+- New ranges this wave:
+  - 03 en and ja/zh (the same): 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95
+  - 12 en: 16.50-44.50, 45.00-62.50, 69.80-75.60, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50
+  - 12 ja/zh: 0.00-187.00, 188.83-228.50, 240.40-242.50, 258.00-297.50
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.
