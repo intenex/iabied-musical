@@ -442,6 +442,57 @@ struct Groom {
         lock({Q{41,73,61,1.61f},Q{50,76,75,4.7f},Q{58,69,72,4.24f},
               Q{60,53,62,1.63f},four(V{66,47,52}+free,.076f)},.44f,9,28,unit(X+Z));
     }
+    // Short growth where the longer locks meet the skin. Work in the
+    // surface coordinates of the head so that a raised brow cannot
+    // detach the first few millimetres of a hair from the forehead.
+    void temples(){
+        Dice fine{161783};
+        for(float s:{-1.f,1.f}){
+            for(int i=0;i<237;i++){
+                float b=fine.range(.941f,1.562f);
+                float a=s*b;
+                float y=line(a);
+                float fringe=fine.range(-6.74f,3.48f);
+                if(h.man&&b>1.19f&&b<1.43f)fringe-=3.13f;
+                float rootY=y+fringe;
+                float len=fine.range(7.1f,19.8f);
+                float bend=fine.range(-.083f,.032f);
+                float radius=fine.range(.082f,.311f)*(h.man?1.f:.761f);
+                float lift=fine.range(.68f,3.84f);
+                auto dye=pigment(fine.range(.69f,1.73f));
+                auto pos=[&](float t){
+                    float angle=a+s*bend*t;
+                    float v=rootY+t*len;
+                    float x=h.width(v)*sinf(angle);
+                    V origin={x,v,h.contour(x,v,cosf(angle))};
+                    float offset=.01f+.3f*t+lift*(.544f*t+.456f*ss(0,.51f,t));
+                    return origin+axis(origin)*offset;
+                };
+                std::array<V,4> arc{pos(0),pos(.33f),pos(.66f),pos(1)};
+                g.tube(7,3,[&](float t){
+                    float size=.028f+radius*sinf(pi*t*.886f);
+                    return four(spline(arc,t)+ends*(.09f*t*t),size);
+                },dye,X);
+            }
+            if(!h.man)continue;
+            // Snap the sideburn into three overlapping partings. The
+            // forward edge is fine and uneven. Leave the helix exposed.
+            V normal=unit(s*X+.38f*Z);
+            lock({Q{s*69,53,37,3},Q{s*77,33,34,7},Q{s*78,16,26,8},
+                  Q{s*77,3,20,5.1f},Q{s*76,-13,18,.079f}},.43f,12,27,normal,.84f);
+            lock({Q{s*65,49,49,2},Q{s*72,36,42,4.12f},Q{s*76,25,34,5.34f},
+                  Q{s*75,11,29,3.56f},Q{s*76,-5,26,.04f}},.42f,10,27,normal);
+            lock({Q{s*75,16,24,3},Q{s*78,6,20,4.13f},Q{s*77,-7,16,1.91f},
+                  Q{s*76,-16,15,.084f}},.39f,7,19,normal,.843f);
+            for(int i=0;i<26;i++){
+                float shift=fine.range(-5.67f,5.67f);
+                float y=fine.range(-17.8f,-5.8f);
+                float r=fine.range(.096f,.34f);
+                g.curve({Q{s*74,22,26+shift,r*.73f},Q{s*79,11,23+shift,r},
+                        Q{s*77,1,21+shift,r*.91f},Q{s*75,y,16+shift,.021f}},pigment(fine.range(.633f,1.52f)),11,4,normal);
+            }
+        }
+    }
     void crop(){
         // Okafor's closely cut grey coils. Fit the cap to the same skull
         // as the expression mesh. The edge drops into the sideburns.
@@ -479,7 +530,7 @@ struct Groom {
     void build(){
         if(h.elder){crop();return;}
         roots();
-        if(h.man){waves();hairline();}
+        if(h.man){waves();hairline();temples();}
         else{
             sweep();
             if(h.kid){
@@ -507,7 +558,7 @@ struct Groom {
             }else knot({-16,123,-76},41.f);
             fringe();
             bunEnds();
-            wisps();
+            wisps();temples();
         }
     }
 };

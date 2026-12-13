@@ -403,6 +403,13 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=sheen*(.039*key*vis+.068*rim*sqrt(side))*(m==17?.34:1);
         c+=albedo*warm*glow*.086*lamp*(.47+.53*edgeScatter);
         c+=warm*albedo*key*.064*glow*(.37+.63*vis);
+        if(m==1&&uv.z<-.5){
+            // Thin cartilage transmits the warm practical from the far
+            // side. The lobe stays denser and the deep inner bowl occludes.
+            float transmitted=saturate(-nd*.708+.315);
+            float red=saturate(.73*dot(N,-B)+.28);
+            c+=uv.w*float3(.162,.035,.012)*(transmitted*key+.57*red*rim);
+        }
         if(m==2)c+=float3(.014,.002,.001)*lamp;
     }
     if(!room&&f.kind<32){
