@@ -710,3 +710,8 @@ The lyric says "zero twists", "one twist", "twist on twist" and never says what 
 
 ## Chorus 1's tag shot: the read-along off the tubs' labels (38.26-40.92; sweep 10 round 9)
 The rows used to stand on the front tubs' MINT CHIP labels, set in the same condensed capitals at the same size (9:16 read "CHIP YOU GET ICE CREAM MINT"). Now the hero case's shelf under the tag stands bare in this shot (`TAG_BARE` at the top of `sections/chorus.ts`, through the aisle's `DoorState.shelvesAbove`, as FROZEN's 9:16 case does); the vanilla shelf above the tag stays stocked, and the lyric keeps its usual place. To change how much is bared: `TAG_BARE.l` / `.p` (m under the tag's centre; larger keeps more tubs). Look-dev without an edit: `--q '&tagrows=l:0.2,p:0.1'`; `&tagrows=0` shows the before.
+
+## Captions given time to read (sweep 10 round 9)
+- **WENT WRONG** (53.96-56.10): `WRONG_CHIP` at the top of `sections/v2.ts`: in on "all", held across the cut into shot D's packet flat lay, out just before the cut on "zero". `&wrongchip=0` shows the before.
+- **NOBODY TAUGHT IT THIS PART** (122.18-124.08): `TAUGHT_IN` at the top of `sections/aside.ts`: fades in from "Then," (it came in on "all"). `&taught=0` shows the before.
+- **FROZEN** (chorus 1's FROZEN shot, 36.48-38.26): `FROZEN_CHIP_WITH_MELTED` in `sections/chorus.ts`: comes in with MELTED on "And"; the frost still grows on "frozen". `&frozenchip=0` shows the before.

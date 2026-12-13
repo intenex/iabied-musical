@@ -51,6 +51,9 @@ import { layFilmLook } from '../look.ts';
 
 // ---------------------------------------------------------------- tweakables
 const CUT_LEAD = 0.1;
+/** S3: NOBODY TAUGHT IT THIS PART fades in over this long from "Then," (the shot's first word; sweep 10 round 9: it came
+ *  in on "all", 0.8 s later, and its second line could not be read before the cut at 124.08). `&taught=0` shows the before. */
+const TAUGHT_IN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('taught') === '0' ? null : { fade: 0.3 };
 /** S0: the lift off the sticker runs from the section's start to just before the cut to S1 (one slow move; the
  *  sticker peels during it); how far (× the fill distance). 9:16 was 2.3, a 31 px/frame peak (round 3) */
 const LIFT_K = { l: 2.0, p: 1.9 };
@@ -329,7 +332,7 @@ const section: CinemaSection = {
       drawStamp(c, cin.W * at.x, cin.H * at.y, ASIDE.cheated, t, T.tests + STAMP_LEAD, { ink: IC.red, size: at.size, rot: -0.14 });
     }
     if (s === 'S3') {
-      const a = smooth(seg(t, T.all - 0.05, T.all + 0.25));
+      const a = TAUGHT_IN ? smooth(seg(t, T.then, T.then + TAUGHT_IN.fade)) : smooth(seg(t, T.all - 0.05, T.all + 0.25));
       chip(c, cin.W, cin.H, 64, cin.H * (P ? 0.66 : 0.6), ASIDE.nobody.big, [ASIDE.nobody.sub], a, { k: P ? 1.0 : 1.2, style: DOC });
     }
     if (s === 'S4') {

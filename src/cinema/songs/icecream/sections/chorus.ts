@@ -104,6 +104,9 @@ const TAG_BARE = (() => {
   if (q) for (const kv of q.split(',')) { const [k, v] = kv.split(':'); if (k === 'l' || k === 'p') d[k] = Number(v); }
   return d;
 })();
+/** FROZEN: the FROZEN chip comes in with MELTED, on "And" (sweep 10 round 9: it came in on "frozen" and was still fading
+ *  in 0.6 s before the cut; the frost still grows on "frozen"). `&frozenchip=0` shows the before. */
+const FROZEN_CHIP_WITH_MELTED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('frozenchip') === '0');
 /** TAG: the still close-up creeps in this fraction of its distance over the shot (one slow eased move) */
 const TAG_CREEP = 0.08;
 /** AISLE: the pull back down the aisle over the whole shot (m back, m up) */
@@ -666,7 +669,7 @@ const section: CinemaSection = {
       const b = cin.project(bowlPos(W, P, 0).add(V3(0, 0.03, 0)));
       const z = cin.project(bowlPos(W, P, 1).add(V3(0, 0.05, 0)));
       const a1 = seg(t, T.and4 + 0.05, T.and4 + 0.25);
-      const a2 = seg(t, T.frozen + 0.05, T.frozen + 0.25);
+      const a2 = FROZEN_CHIP_WITH_MELTED ? a1 : seg(t, T.frozen + 0.05, T.frozen + 0.25);
       if (b.visible) safeCallout(cin, b.x, b.y, P ? 80 : 90, P ? b.x + 30 : b.x - 90, b.y - (P ? 470 : 250), CHORUS.melted.label, CHORUS.melted.sub, a1, IC.pinkDeep, k);
       if (z.visible) safeCallout(cin, z.x, z.y, P ? 80 : 90, P ? z.x - 30 : z.x - 160, z.y - (P ? 280 : 250), CHORUS.frozen.label, CHORUS.frozen.sub, a2, IC.mintDeep, k);
     }
