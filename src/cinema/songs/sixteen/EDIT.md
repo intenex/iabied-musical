@@ -428,3 +428,7 @@ npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --w 1080 
 - **Look-at targets:** never read the live `cin.camera`; use fixed points.
 - **The ghosts' render volume margin** is 0.22 m (`heroes/sh-trails.ts`): cameras closer than that to a ghost see inside it.
 - **No credits inside the film** (CLAUDE.md directive 5), and no downloaded models.
+
+## Japanese and Chinese faces and the banner page (sweep 10 round 10, face-fix)
+- **The banner page's words** are `LOG.banner` in `copy.ts` ('A STORY.'; tables: ある物語。 / 一个故事。). English prints block letters (`sh-log-font.ts` `bannerRows`); ja and zh-Hans print a title page in exactly the English banner's lines and strike times: the translation unspaced from the banner's first column between two rules of `=` (`heroes/sh-log.ts` `BANNER_CJK`: `rule`, `gap` columns between characters). `&banner10=0` = before (English block letters in every language).
+- **The plate and the sheet's grease-pencil mark** (`CF.serif*`) now take Noto Serif in ja and zh-Hans, not Noto Sans (kit `mapFont`; `?serifmap=0` = before). Record: `docs/progress/mv/sweep10/face-fix.md`.
