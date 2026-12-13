@@ -340,6 +340,14 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   Object.assign(cin.grade, NIGHT_GRADE);
   cin.grade.saturation = 0.8;
   cin.grade.exposure = 1.08;
+  // the nest's glow beside the pair, a quarter of the inserts' (A_EMBER); only while the birds are in frame
+  if (A_EMBER.k > 0 && pan === 0) {
+    const c = hill.him.headWorld().lerp(hill.her.headWorld(), 0.5);
+    const dir = new THREE.Vector3(pos.x - c.x, 0, pos.z - c.z).normalize();
+    const left = new THREE.Vector3(-dir.z, 0, dir.x);
+    pairWarm.position.copy(c).addScaledVector(left, PAIR_LIGHT.side).addScaledVector(dir, PAIR_LIGHT.front).add(new THREE.Vector3(0, -PAIR_LIGHT.low, 0));
+    pairWarm.intensity = PAIR_LIGHT.warm * A_EMBER.k;
+  }
 }
 
 function shotB(ctx: SectionCtx, t: number, frameT = t) {
@@ -498,6 +506,13 @@ const PAIR_LIGHT: Record<string, number> = { warm: 0.26, cool: 0.6, side: 0.5, f
   if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in PAIR_LIGHT) PAIR_LIGHT[k] = Number(v); }
 }
 let pairWarm: THREE.PointLight;
+/**
+ * A (166.4-169.0, the low profile of him pointing at the star): a share of the pair's ember side light (PAIR_LIGHT.warm
+ * x `k`), from the same place beside them, so the hill of "See that little yellow star?" is the hill of "Oh, love."
+ * and "Can't they teach it?" (sweep 10 round 9, the critic's film-craft note: the two inserts had a warm side light,
+ * this shot of the same two birds none). `?cnaember=0` = before
+ */
+const A_EMBER = { k: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnaember') !== null ? Number(new URLSearchParams(location.search).get('cnaember')) : 0.25 };
 const G_CAM = { az: 0.82, dist: 1.35, distP: 1.55, up: 0.035, upP: 0.08, height: -0.035, fov: 26, fovP: 40, aperture: 0.014, push: 0.06 };
 /** where between the two birds the frame centres (0 = him, 1 = her); each shot's `up` / `upP` is how far above their heads it aims (fraction of dist) */
 const TWO_MIX = 0.5;
