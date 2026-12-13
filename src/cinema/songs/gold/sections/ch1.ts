@@ -164,6 +164,14 @@ const CREEP = 0.04;
  * every disease."` (only the pointing fist showed). `&dreamtop=0`: at the foot, as before
  */
 const DREAM_TOP_P = 0.07;
+/**
+ * (sweep 10 round 9, critic 9 defect 1) THE NOTES STAND WHOLE BEFORE THEIR CUTS: the rivals' note writes from "worse" to
+ * `rivals` s after "half" (whole about 0.8 s before the cut to the wide; it was whole 0.4 s), the dream's from
+ * `dream[0]` s after "hungry" to `dream[1]` s after "cure" (whole about 0.8 s before the cut; it finished on the cut).
+ * `&notewhole=0`: as before
+ */
+const NOTE_WHOLE = { rivals: 0.2, dream: [-0.1, 0.15] };
+const NOTE_WHOLE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('notewhole') !== '0';
 const DREAM_TOP_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('dreamtop') !== '0';
 const FOV = 24;
 const APERTURE = 0.03;
@@ -243,12 +251,13 @@ const section: CinemaSection = {
       c.fill(pathCm(S, box));
       c.restore();
     });
-    town.left.note(CH1.noteRivals, NB, { t0: T.worse - 0.1, t1: T.half + 0.5, size: 0.78, lines: 2 });
+    town.left.note(CH1.noteRivals, NB, { t0: T.worse - 0.1, t1: T.half + (NOTE_WHOLE_ON ? NOTE_WHOLE.rivals : 0.5), size: 0.78, lines: 2 });
     // ---- D: the dream
     const dream = buildDream(book, 'dream');
     // (16:9: on the facing page by the gutter; 9:16, where the frame is the emblem's page: in its foot margin)
-    if (ctx.cin.portrait) dream.right.note(CH1.noteDream, { x: -9.4, y: -12.0, w: 18.8, h: 2.6 }, { t0: T.cure - 0.1, t1: T.ill + 0.2, size: 0.8, lines: 2, align: 'center' });
-    else dream.left.note(CH1.noteDream, { x: 2.4, y: 5.0, w: 8.0, h: 4.6 }, { t0: T.cure - 0.1, t1: T.ill + 0.2, size: 0.8, lines: 3 });
+    const dw = NOTE_WHOLE_ON ? { t0: T.hungry + NOTE_WHOLE.dream[0], t1: T.cure + NOTE_WHOLE.dream[1] } : { t0: T.cure - 0.1, t1: T.ill + 0.2 };
+    if (ctx.cin.portrait) dream.right.note(CH1.noteDream, { x: -9.4, y: -12.0, w: 18.8, h: 2.6 }, { ...dw, size: 0.8, lines: 2, align: 'center' });
+    else dream.left.note(CH1.noteDream, { x: 2.4, y: 5.0, w: 8.0, h: 4.6 }, { ...dw, size: 0.8, lines: 3 });
     // ---- P: the brother packed, his furnace; and the woodcut the leaf turns to at the end
     const pack = await buildPack(book, 'pack');
     schedulePack(pack, T);
