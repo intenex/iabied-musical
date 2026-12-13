@@ -112,7 +112,7 @@
    }
   },
   {
-   "s": "PRE-CHORUS · GRADIENT DESCENT",
+   "s": "PRE-CHORUS · THE NUDGE",
    "copy": "PRE1.slate",
    "drawn": true,
    "via": "canvas",
@@ -123,8 +123,8 @@
     }
    ],
    "room": {
-    "em": 20.3,
-    "chars": 20
+    "em": 15.4,
+    "chars": 15
    }
   },
   {
@@ -311,7 +311,7 @@
    }
   },
   {
-   "s": "AN ACTUAL CHATBOT MESSAGE · {n}",
+   "s": "A REAL CHATBOT MESSAGE · {n} · SHORTENED",
    "copy": "PRE2.threatHud.chip",
    "drawn": true,
    "via": "canvas",
@@ -322,8 +322,8 @@
     }
    ],
    "room": {
-    "em": 22.4,
-    "chars": 22
+    "em": 28.7,
+    "chars": 29
    }
   },
   {
@@ -883,7 +883,7 @@
    "lyric": true
   },
   {
-   "s": "FILL A TRILLION SLOTS WITH RANDOM",
+   "s": "FILL A TRILLION SLOTS AT RANDOM",
    "copy": "CHORUS.panel.rows[1]",
    "drawn": true,
    "via": "3d",
@@ -894,10 +894,9 @@
     }
    ],
    "room": {
-    "em": 18.15,
-    "chars": 18
-   },
-   "lyric": true
+    "em": 17.05,
+    "chars": 17
+   }
   },
   {
    "s": "MULTIPLY, ADD, NEGATIVES TO ZERO",
@@ -916,7 +915,7 @@
    }
   },
   {
-   "s": "NUDGE WEIGHTS TOWARD THE ANSWER",
+   "s": "NUDGE THE NUMBERS TOWARD THE ANSWER",
    "copy": "CHORUS.panel.rows[3]",
    "drawn": true,
    "via": "3d",
@@ -927,8 +926,8 @@
     }
    ],
    "room": {
-    "em": 17.05,
-    "chars": 17
+    "em": 19.25,
+    "chars": 19
    }
   },
   {
