@@ -30,7 +30,7 @@ inline void liftBox(Action& a,bool opening){
     if(!a.prop[BOX].visible||!j.visible)return;
     auto& box=a.prop[BOX].model;
     float t=a.time-(opening?10.622f:0);
-    if(t<27.72f){
+    if(t<28.82f){
         // Take the weight first on the left forearm. Ease down on the
         // exhale, adjust once while he reads, then draw it in to set down.
         float carry=bump(1.32f,2.22f,26.78f,27.72f,t);
@@ -54,7 +54,15 @@ inline void liftBox(Action& a,bool opening){
             Gesture hand(j,h);auto src=hand.wrist;
             auto direction=[&](V v){return box.dir({dot(old.x,v),dot(old.y,v),dot(old.z,v)});};
             hand.move({box.at(old.local(src.o)),direction(src.x),direction(src.y),direction(src.z)},.64f);
-            j.bone[h?UPPER_R:UPPER_L].o.y+=carry*(.23f*y+(h?-.16f:.16f)*x);
+            auto& shoulder=j.bone[h?UPPER_R:UPPER_L].o;
+            shoulder.y+=carry*(.23f*y+(h?-.16f:.16f)*x);
+            // On the larger shoulder rolls her nearer hand rides up the
+            // side. Keep some elbow flex so the cuff clears the top rim.
+            V w=box.local(hand.wrist.o);
+            float takeUp=ss(311,388,len(shoulder-hand.wrist.o))*ss(28.82f,28.533f,t);
+            float height=std::clamp(197-w.y,0.f,49.f);
+            float draw=std::clamp(141-w.z,0.f,22.f);
+            hand.shift(box.dir({h?3.25f:-3.25f,height,draw})*takeUp);
         }
         V lean=carry*V{-.231f*x,.182f*y,.124f*y};
         j.bone[CHEST].o+=lean;

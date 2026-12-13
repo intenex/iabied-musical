@@ -58,8 +58,11 @@ inline void edgeGrip(Pose& p,Frame page,float hold,float pinch,float pull){
         grip.bend(j,{x,y,18.81f},{x-14*d,y+29*d,12.23f+3*open},
             {x-23*d,y+48*d,9.42f+5*open},{x-29*d,y+64*d,7.06f+5*open});
     }
-    grip.bend(4,{57,-38,16},{40,-22,-.8f+18*open},
-        {35,-3-3*open,-13+19*open},{32,16-5*open,-9+21*open});
+    // Unhook around the edge. Let the tip describe a quarter circle
+    // instead of interpolating through the two faces of the sheet.
+    float clear=ss(.01f,.463f,open),across=ss(.51f,.994f,open);
+    grip.bend(4,{57,-38,16},{40,-22-9*clear,-.8f+18*across},
+        {35,-3-24*clear,-14+21*across},{32,16-35*clear,-10+23*across});
 }
 inline void corner(Pose& p,Frame doc,int side,float y,float hold,float close,float spread,float depth=25){
     if(hold<=0)return;
@@ -121,29 +124,34 @@ inline void letter(Action& a,const string& id,Aim aim){
         }else if(t<10.98f)a.shot.start=2.2f;
         if(t<34.029f)return;
         float lift=ss(34.466f,35.12f,t);
-        float flip=ss(35.262f,36.541f,t);
+        float flip=ss(35.126f,36.361f,t);
         float pass=sinf(pi*flip);
         float angle=-pi*flip;
         float set=ss(36.43f,37.41f,t);
         float bob=2.97f*sinf(t*4.236f)+1.84f*sinf(t*1.93f);
         Frame home=Frame::look({401.87f,631.51f,-73.88f},Y,V{-.96f,0,.296f});
-        Frame hold=Frame::look({397+44*pass+34*set,753-6*pass-16*set+bob,51+39*pass+20*set},
+        Frame hold=Frame::look({397-19*pass+34*set,753+4*pass-16*set+bob,51+2*pass+20*set},
                                V{1,.658f-.383f*pass+.18f*set,-.079f}).turn(Z,-.036f+.051f*pass);
         page=shortTurn(home,hold,lift).turn(Y,angle);
         page.o+=V{48,39,7}*sinf(pi*lift);
         a.curl=6*lift+21*pass;
-        float arc=bump(33.971f,34.428f,35.919f,36.481f,t);
-        float pinch=bump(34.444f,34.628f,35.82f,36.127f,t);
-        float touch=ss(35.237f,35.833f,t);
-        float close=ss(35.623f,35.92f,t);
-        // The hand clearing the paper passes low, the incoming one high.
+        // Let the far edge come round before intercepting it. Until
+        // then, his left hand waits on the near side of the table.
+        float arc=bump(33.971f,34.428f,36.054f,36.423f,t);
+        float pinch=bump(34.556f,34.787f,35.758f,35.994f,t);
+        float touch=ss(35.262f,35.795f,t);
+        float close=ss(35.633f,35.845f,t);
         Frame support=page;
         support.o+=Y*(4*ss(.26f,0,lift)+32*bell((t-34.224f)/.122f));
-        support.o+=page.dir({-124*ss(35.886f,36.348f,t),0,11*ss(35.794f,36.101f,t)});
-        edgeGrip(p,support,arc,pinch,14*ss(.351f,0,lift)+54*ss(35.82f,36.137f,t));
-        float second=ss(36.141f,36.68f,t);
-        corner(p,page.turn(Y,pi),1,5,second,second,26*(1-second),31);
-        corner(p,page.turn(Y,pi),0,109-75*ss(.58f,1,flip),touch,close,41*(1-close),31-42*pass);
+        float withdraw=ss(35.774f,36.073f,t);
+        support.o+=page.dir({-153*ss(35.941f,36.308f,t),0,4*withdraw});
+        edgeGrip(p,support,arc,pinch,14*ss(.351f,0,lift)+69*withdraw);
+        float second=ss(36.132f,36.598f,t);
+        corner(p,page.turn(Y,pi),1,5,second,second,50*(1-second),31);
+        float near=109-75*ss(.582f,1,flip);
+        corner(p,page.turn(Y,pi),0,near,touch,close,70*(1-close),31-31*pass);
+        float wait=bump(35.219f,35.489f,35.526f,35.722f,t);
+        if(wait>0)Gesture(p,0).shift(V{164,9,19}*wait);
         aim(FELIX,page.at({0,114,0}),.052f,-.138f,.84f*bump(34.04f,34.452f,36.836f,37.566f,t),
             .971f*bump(33.98f,34.289f,36.792f,37.19f,t));
         if(t>=34.08f&&t<35.218f)a.shot={INSERT,34.08f,35.218f,-1,-1,LETTER,.45f};

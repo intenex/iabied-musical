@@ -12,6 +12,7 @@
 #include "counterpoint.hpp"
 #include "rhythm.hpp"
 #include "belongings.hpp"
+#include "desktop.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -201,6 +202,20 @@ inline void beat(Action& a,const string& id){
         }
         if(!intro){
             readOffer(a);
+            // He keeps his right hand on that corner through the
+            // little flourish and the drop onto the kitchen table.
+            float keep=bump(16.49f,16.92f,28.373f,28.786f,t);
+            if(keep>0){
+                float letGo=ss(28.187f,28.509f,t);
+                float lift=ss(28.31f,28.54f,t);
+                auto grip=paper.offset({0,0,69*lift});
+                corner(f,grip,1,27-31*letGo,keep,1-letGo,91*letGo,40);
+                // As he slides his grip up, keep the four pads on the back.
+                if(t<17)for(int k=0;k<4;k++)for(auto& q:f.finger[1][k]){
+                    auto v=grip.local(q.xyz);
+                    q.xyz-=grip.z*fmaxf(0,v.z+q.w+.88f)*ss(121,95,v.x);
+                }
+            }
             // Turn into the pool of light to read. Preserve both grips
             // and rotate the invitation with him. Lead back to June
             // with the eyes at the end of 'Engineer'.
@@ -755,6 +770,7 @@ inline void rehearse(Take& take){
         settleTurns(take,role);followThrough(take,role);
     }
     for(Role r:{JUNE,FELIX,OKAFOR,ADA})sight(take,r);
+    desk(take);
     Spring ripple;
     for(auto& a:take.frames){
         if(take.id=="10"||take.id=="13")rocker(a,take.id=="10");

@@ -113,9 +113,11 @@ struct Grip {
             float d=j==3?19:j==2?6:0;
             bend(j,{x,-17.2f,-14-d*.4f},{x-1,-9.45f,18-d},{x-1,-8.41f,38-d},{x,-7.2f,53-d});
         }
-        V t=mix(V{-46,-1,-17},V{-28,20,-25},open);
+        // Clear the near edge before the tip sweeps across the glass.
+        V t=mix(V{-48,-.4f,-17},V{-28,20,-25},open);
+        t+=V{-9,6.3f,0}*sinf(pi*open);
         t+=V{6,-1,13}*scroll;
-        bend(4,{-26,-26,-72},{-46,-9,-54+7*scroll},{-45+3*scroll,-2+17*open,-35+10*scroll},t);
+        bend(4,{-26,-26,-72},{-47,-10,-54+7*scroll},{-49+2*scroll,-2+20*open+2.7f*scroll,-35+10*scroll},t);
         carry({0,-29,-89},Frame::look({},Z+.18f*Y,-Y));
     }
     void kettle(){

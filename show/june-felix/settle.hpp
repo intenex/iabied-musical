@@ -212,18 +212,104 @@ inline void latch(Action& a){
     V out={-.78f,-.91f,-.31f};
     elbow.o=mix(elbow.o,(p.bone[UPPER_L].o+hold.wrist.o)*.5f+unit(out-line*dot(line,out))*98,hold.amount);
 }
+// The arm solver can rotate the palm after the thumb has been keyed
+// around the bottom edge of a page. Resolve the last joint in page
+// coordinates, including the rounded path that a pad takes off the edge.
+inline void pinchContacts(Action& a){
+    auto& f=a.actor[FELIX];
+    if(!f.visible)return;
+    if(a.verso&&a.prop[LETTER].visible&&a.time>35.55f&&a.time<36.54f){
+        auto page=a.prop[LETTER].model;
+        auto& thumb=f.finger[1][4];
+        for(int k=2;k<4;k++){
+            auto& q=thumb[k];
+            V v=page.local(q.xyz);
+            if(v.z>4.1f||v.y< -q.w||fabsf(v.x)>105+q.w)continue;
+            V edge=v-simd_clamp(v,V{-105,0,0},V{105,297,0});
+            edge.z=fminf(-.48f,edge.z);
+            V n=unit(edge,-Z);
+            float d=dot(n,V{edge.x,edge.y,v.z});
+            q.xyz+=page.dir(n)*fmaxf(0,q.w+.3f-d)*ss(4.1f,.09f,v.z);
+        }
+    }
+    // Pressure on the rounded edge as Felix rolls the handset.
+    if(a.prop[PHONE].visible){
+        Frame cell=a.prop[PHONE].model.offset({0,4.5f,0});
+        if(len(cell.o-f.bone[WRIST_R].o)<261){
+            auto project=[&](Q q)->V{
+                V v=cell.local(q.xyz);
+                V core={32.58f,.08f,73.08f};
+                V d=v-simd_clamp(v,-core,core);
+                float l=len(d);
+                return l>0&&l<q.w+4.1f?cell.dir(d)*((q.w+4.1f)/l-1):V{};
+            };
+            for(auto& digit:f.finger[1]){
+                for(auto& q:digit)q.xyz+=project(q);
+                for(int k=1;k<4;k++){
+                    V push=project((digit[k]+digit[k-1])*.5f);
+                    digit[k-1].xyz+=push;
+                    digit[k].xyz+=push;
+                }
+            }
+        }
+    }
+}
+// Roll the elbow about the shoulder-wrist line. This keeps both
+// arm lengths exact while making room for the rim under a rolled cuff.
+inline void clearCrate(Pose& p,int i,Frame box){
+    Gesture hand(p,i);
+    V v=box.local(hand.wrist.o);
+    float sign=i?1:-1;
+    float near=ss(149,195,sign*v.x)*ss(285,209,sign*v.x)
+        *ss(246,191,v.y)*ss(201,127,fabsf(v.z));
+    if(near<=0)return;
+    V root=p.bone[i?UPPER_R:UPPER_L].o;
+    V line=unit(hand.wrist.o-root);
+    V pole=box.x*sign;
+    V elbow=hand.elbow.o;
+    V ctr=root+dot(elbow-root,line)*line;
+    V radius=elbow-ctr;
+    V goal=unit(pole-line*dot(pole,line));
+    float amount=ss(255,183,sign*box.local(elbow).x)*near;
+    V swing=unit(mix(unit(radius),goal,amount),goal);
+    hand.elbow.o=ctr+len(radius)*swing;
+}
+// The middle of a phalanx must also round the corner of the carton.
+// Split corrections over both endpoints to keep the joint supple.
+inline void crateRim(Action& a){
+    auto& box=a.prop[BOX];
+    if(!box.visible||!a.actor[JUNE].visible)return;
+    for(auto& h:a.actor[JUNE].finger){
+        auto& d=h[4];
+        for(int k=1;k<4;k++){
+            Q m=(d[k]+d[k-1])*.5f;
+            V v=box.model.local(m.xyz);
+            if(fabsf(v.x)<160||fabsf(v.z)>145||v.y<190)continue;
+            V edge=v-simd_clamp(v,V{-179,0,-139},V{179,219,139});
+            float l=len(edge);
+            if(l>0&&l<1+m.w){
+                V delta=box.model.dir(edge)*((1+m.w)/l-1);
+                d[k-1].xyz+=delta;
+                d[k].xyz+=delta;
+            }
+        }
+    }
+}
 inline void settleHands(Action& a){
     for(int j=0;j<4;j++){
         auto& p=a.actor[j];if(!p.visible)continue;
         float scale=j==ADA?.68f:j==OKAFOR?1.02f:j==JUNE?1:1.06f;
         for(int i=0;i<2;i++){
             elbowArc(p,i,scale);
+            if(j==JUNE&&a.prop[BOX].visible)clearCrate(p,i,a.prop[BOX].model);
             wristArc(p,i);
             elbowArc(p,i,scale);
         }
     }
     for(int it=0;it<7;it++){
         for(auto& p:a.actor)if(p.visible)for(int i=0;i<2;i++)projectHand(p,i);
+        pinchContacts(a);
+        crateRim(a);
         contact(a);
     }
 }
