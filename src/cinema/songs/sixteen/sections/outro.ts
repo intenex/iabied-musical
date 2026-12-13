@@ -19,6 +19,7 @@ import { Exterior, EXT } from './intro-exterior.ts';
 import { ContactSheet } from './outro-sheet.ts';
 import { Office } from './outro-office.ts';
 import { glide, steadyOn } from './cam.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * OUTRO · 223.6 → 273.7 · the morning after. THE LOG reads the morning report one sentence at a time (each prints on
@@ -484,6 +485,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T, hall, log, dr } = st;
     const cin = ctx.cin;

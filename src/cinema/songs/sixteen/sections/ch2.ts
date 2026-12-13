@@ -12,6 +12,7 @@ import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
 import { lineWidth } from './lyric-width.ts';
 import { footND } from './ch1-hud.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * CH2 · ≈154.2 (pre2's last line ends) → ≈178.6 (its own last line ends) · THE
@@ -297,6 +298,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { W, T } = st;
     const cin = ctx.cin;

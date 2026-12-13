@@ -19,6 +19,7 @@ import { maths, curls, WAKE_GLSL, wakeUniforms } from './pre1-trails.ts';
 import { HazeGlow } from './pre1-haze.ts';
 import { caption, tag, env } from './v1-hud.ts';
 import { gradND } from './v2-hud.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * PRE-CHORUS 1 · 67.4–81.8 · the split (builder B).
@@ -239,6 +240,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T, hall, log } = st;
     const cin = ctx.cin;

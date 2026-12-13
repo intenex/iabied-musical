@@ -16,6 +16,7 @@ import { SeedThreads, SeedRiver } from './final-seeds.ts';
 import { caption, clockChip } from './br-hud.ts';
 import { footND } from './ch1-hud.ts';
 import { lineWidth } from './lyric-width.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * FINAL · ≈202.36 → 223.6 (the outro's bar) · THE HOOK AT HOUR TWELVE, THEN
@@ -368,6 +369,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { W, T } = st;
     const cin = ctx.cin;

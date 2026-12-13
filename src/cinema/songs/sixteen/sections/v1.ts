@@ -17,6 +17,7 @@ import { v1Times, type V1Times } from './v1-time.ts';
 import { streams, railDashes, nerves, railPoints, railBezel, HERO_LED } from './v1-trails.ts';
 import { caption, tag, env } from './v1-hud.ts';
 import { gradND } from './v2-hud.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * VERSE 1 · 45.8–67.4 · "They left the lab lights on tonight" (builder B).
@@ -393,6 +394,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T, hall, log } = st;
     const cin = ctx.cin;

@@ -17,6 +17,7 @@ import { Exterior, EXT } from './intro-exterior.ts';
 import { RiemannPlate } from './intro-plate.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { SH } from '../palette.ts';
+import { freshBackground } from './fresh-bg.ts';
 
 /**
  * INTRO · 0 → v1's downbeat (≈45.8) · THE LOG (spoken, a flat vocoded announcer) reads the set-up one sentence
@@ -382,6 +383,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    freshBackground(ctx.cin); // the void as a fresh page draws it (fresh-bg.ts, &bg10=0)
     const st = ST.get(ctx)!;
     const { T, hall, log } = st;
     const cin = ctx.cin;
