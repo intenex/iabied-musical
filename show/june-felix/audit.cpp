@@ -92,8 +92,8 @@ struct Test {
             V from=f.local(start)-center;
             return Bounds{-radius,radius}.hit(from,inv(f.local(target)-center-from));
         };
-        if(box(Frame{{2280,0,-1150}}.turn(Y,-pi*.5f-1.75f*a.door),V{450,1025,-28},V{449,1023,27}))return 'D';
-        if(box(Frame{{2265,0,-1689}}.turn(Y,1.81f*a.freezer),V{-315,1582,70},V{328,272,38}))return 'R';
+        if(box(entranceHinge(a.door),V{450,1025,-28},V{449,1023,27}))return 'D';
+        if(box(freezerHinge(a.freezer),V{-315,1582,70},V{328,272,38}))return 'R';
         for(int j=0;j<COUNT;j++){
             if(!a.prop[j].visible)continue;
             Frame m=a.prop[j].model;
