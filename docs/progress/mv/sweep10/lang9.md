@@ -156,3 +156,5 @@ shut-it-down,where-theres-life}.json` (room and `via` from the scans); restored 
 
 Checks: `tools/i18n/check.ts ja zh-Hans` 1197/1197 in both (the 3 known short units). `--missing` after the fixes:
 only No. 19's stale string in each language.
+
+Gated head (missing strings): bcaa06b19 (tables); this record on top.
