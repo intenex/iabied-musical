@@ -522,7 +522,7 @@ const section: CinemaSection = {
       // the taste scan
       W.scan.group.position.copy(SCAN_AT);
       W.scan.group.rotation.set(1.0, -0.2, 0);
-      W.scan.update(t, { on: smooth(seg(t, T.its - 0.15, T.its + 0.15)) * (1 - smooth(seg(t, T.theyll + 0.1, T.theyll + 0.4))), lit: [T.sugar, T.salt, T.fat], face: cin.camera.position });
+      W.scan.update(t, { on: smooth(seg(t, T.its - 0.15, T.its + 0.15)) * (1 - smooth(seg(t, T.theyll + 0.1, T.theyll + 0.4))), lit: [T.sugar, T.salt, T.fat] });
       W.stars.update(t, s === 'A' || s === 'I' ? 1 : 0.6, 6);
       W.canopyKey.intensity = s === 'A' ? 0.4 : 1.6;
       const prod = s === 'D' ? JET_AT : s === 'G' || s === 'H' ? FAT_AT : null;
@@ -550,6 +550,9 @@ const section: CinemaSection = {
       const v = dbg.split(',').map(Number);
       cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
     }
+    // the scan's labels face this sub-frame's camera, posed just above (before it, they faced the frame drawn before:
+    // a frame's look depended on draw order; round 10 purity)
+    if (inSpace) W.scan.face(cin.camera.position);
     // the scope's iris sits on the lens in shot C
     const irisOpen = s === 'C' ? smooth(seg(t, shotStart('C'), shotStart('C') + 0.22)) : 0;
     W.iris.place(cin.camera, { open: irisOpen, radius: P ? 0.46 : 0.45, fov: cam.fov });

@@ -218,6 +218,12 @@ export class TasteScan {
     this.ring.scale.setScalar(1 + flash * 0.6);
     this.lampLabel.fillOpacity = on * (0.5 + 0.5 * Math.min(1, lit * 3));
     // the labels face the camera
-    if (o.face) for (const l of [...this.labels, this.lampLabel]) l.lookAt(o.face);
+    if (o.face) this.face(o.face);
+  }
+  /** turn the labels to the camera: call it after the frame's camera is posed (cin.shot), so a frame never faces the
+   *  camera of the frame drawn before it (frame purity, round 10) */
+  face(at: THREE.Vector3) {
+    if (!this.group.visible) return;
+    for (const l of [...this.labels, this.lampLabel]) l.lookAt(at);
   }
 }
