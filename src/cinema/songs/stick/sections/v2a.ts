@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r8On, r9On, LENS, lensPlanes } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
@@ -131,6 +131,11 @@ const R8_FRIDGE = r8On('fridge');
 /** B: the read-along's place in 16:9, above the blueprint */
 const B_LYRIC_SKY = 0.12;
 const B_LYRIC_GONE = 0.35;
+/** round 9 `built` (16:9, shot F, "Built it with his own two hands"): the block stands left, on the plank wall and his
+ *  dark apron, instead of across the frosted box and table on the right (where "two hands" was pale on frost) */
+/*  (`width`: the rows' measure as a share of the frame; the kit's 0.72 let the one-row Japanese run off the left edge) */
+const F_LYRIC_L = { place: 0.86, x: 0.25, width: 0.44 };
+const R9_BUILT = r9On('built');
 /** E: SQUEEZE → HOT in 16:9, on the wall over the trough, whole in the frame (bench-local; sweep 8: at its 9:16 place, up
  *  over the pump, the top of the frame cut the words in half) */
 const SQUEEZE_TAG_L = new THREE.Vector3(0.1, 0.46, -0.05);
@@ -212,6 +217,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.far); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const S = ST.get(ctx)!;
     const { T, forge, hits } = S;
     const cin = ctx.cin;
@@ -499,6 +505,7 @@ const section: CinemaSection = {
     // (and its line has gone before the next arrives, so the two don't stack up off the frame's top)
     const goneBy = S ? S.T.blacksmith - B_LYRIC_GONE : undefined;
     if (!P && S && shotAt(S.T, t) === 'B') return { ...VOICES, place: B_LYRIC_SKY, goneBy };
+    if (!P && S && R9_BUILT && shotAt(S.T, t) === 'F') return { ...VOICES, ...F_LYRIC_L, goneBy };
     return { ...VOICES, place: P ? 0.86 : 0.89, goneBy };
   },
 };

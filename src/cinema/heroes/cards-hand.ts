@@ -840,6 +840,11 @@ export interface HandOpts {
    * (No. 02 pre-chorus). Default false: the engraved look (bright lines over a dark body).
    */
   porcelain?: boolean;
+  /**
+   * (No. 02 round 9) 'human' hands only: hand-real's detailed skin (RealHand.make's `skin`), with these overrides
+   * (`true` = its defaults). Unset (the default): the plain skin, as before.
+   */
+  skin?: boolean | RH.SkinLook;
 }
 
 export interface HandState {
@@ -1038,7 +1043,7 @@ function buildReal(kind: HandKind, o: HandOpts) {
     return r;
   }
   if (kind === 'human') {
-    const r = RH.RealHand.make({ look: { skin: 0xd8b19a, veins: 0.5, env: 0.25 } });
+    const r = RH.RealHand.make(o.skin ? { look: { skin: 0xd8b19a, veins: 0.15, env: 0.25 }, skin: o.skin } : { look: { skin: 0xd8b19a, veins: 0.5, env: 0.25 } });
     r.bones[0].add(RH.handSleeve({ at: 0.04, len: 0.05, r0: [0.0255, 0.034], r1: [0.0265, 0.035], color: 0xd9d8d2, rough: 0.8, band: { len: 0.05, proud: 0.0012, color: 0xe2e1da }, button: true, envAmt: 0.2 }));
     r.bones[0].add(RH.handSleeve({ at: 0.082, len: 0.42, r0: [0.03, 0.041], r1: [0.05, 0.058], color: 0x14161c, sheen: 0.3, sheenColor: 0x39404f, rough: 0.82, folds: { k: 0.045, n: 6, pitch: 0.07 }, envAmt: 0.12 }));
     return r;
