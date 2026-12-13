@@ -73,6 +73,8 @@
   "SABLE LOADED": "セーブル 起動済",
   "ALARMS {n}": "警報 {n}",
   "HONEYPOTS UNTOUCHED": "ハニーポット\n異常なし",
+  "FAKE EXITS UNTOUCHED": "偽の出口\n異常なし",
+  "FAKE EXITS UNTOUCHED ✓": "偽の出口：異常なし ✓",
   "MONITOR: ALL QUIET": "監視：\n異常なし",
   "STATUS NOMINAL": "状況 正常",
   "RIEMANN: IN PROGRESS": "リーマン：進行中",
