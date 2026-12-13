@@ -13,7 +13,7 @@ import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
-import { VOICES, layFilmLook, r3On, r6On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r6On, r8On, LENS, lensPlanes } from '../look.ts';
 import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
@@ -713,6 +713,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);

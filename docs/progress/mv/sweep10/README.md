@@ -2,7 +2,120 @@
 
 Brief: [brief.md](brief.md). The graphics pass, on the user's word of 2026-11-10: Fable 5.2 for graphics agents, 100% of every 5-hour window, until 100% weekly or the Fable weekly limit. Weekly resets 2026-11-15 07:00 UTC. Sweep 9's log: [../sweep9/README.md](../sweep9/README.md).
 
-## 2026-12-12 10:23 UTC, round 8, the lander (RESUME HERE; being written as waves land)
+## 2026-12-12 20:15 UTC on, round 9, the director (RESUME HERE)
+
+Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load rules, critics from sheets of main, no release renders until the round's last landing). The director's running notes: `out/review/mv10/critic9/DIRECTOR.md`.
+
+- **18:26 UTC: the Mac restarted** (WindowServer stopped answering at 18:14 under two render lanes of three workers, dozens of leaked test browsers and two probes). It killed the release daemon, the after-queue script and every agent. The daemon was started again at 20:13 and **stopped at 20:25 on the user's word** ("you can just start rendering once you complete all the current hill climbing"). `out/queue/rolling.txt` still holds the 33 pending jobs of round 8 (14 English lines, then `ja zh-Hans` for all 19); jobs 530 (09 en) and 531 (18 en) were killed mid-render and must start afresh. Nothing is rendering a release.
+- **The load gate** (`render/load.ts`, commits `c6d1f3171`, `d0ff626b3`, `652c55fb8`; rule in `CLAUDE.md`): a machine-wide cap on live test browsers (6 away, 3 with the user at the keyboard, 2 while other work loads the machine, 1 slowed while another app holds most of the GPU, 0 when the machine is saturated), a pause between frames for browsers over the cap, short checks ahead of long jobs, nice 10, orphaned browsers killed, and a four-minute limit on a page that stops answering. Test: `IABIED_LOAD_DIR=/tmp/iabied-load-test npx tsx tools/dev/load-gate-test.mts`. State: `npx tsx render/load.ts`.
+- **No. 19's owed text gates:** the hang was never the film. Under a busy GPU a frame's command buffer is dropped and Chrome's GPU process waits on it for ever (the page's own timers stop too). The user's app Irodori alone holds 50 to 100% of the GPU. Through the gate, at main: `textfit` whole film, both aspects: 53 + 53 lines measured, 0 failing (20:49 UTC; `out/review/mv10/19/r8/owed/textfit-main.log`). `--fitted` whole film: one fitted block (the title wall), 0 off centre, 0 ink past its box (21:20 UTC, after two lost frames it retried by itself; `fitted-main.log` beside it). So the gates round 8 left owed for No. 19 pass. The ja and zh-Hans audits of No. 19 were not run apart: the language release jobs run them as their gate.
+- **Sheets of main for the critics:** `tools/mvqa/filmsheets.mts` into `out/review/mv10/critic9/sheets/NN/` from a dev server at main (`out/wt-r19gates`, port 5619), lowest round 8 verdicts first.
+
+### Round 9
+
+**Wave 1 landed (2026-12-13 03:11-04:30 UTC, the Opus lander `r9-lander`).** Each landing used `out/queue/merge.sh` in `out/wt-director`, with tsc clean every time. No film numbers were passed, so it appended no lines; the queue was set by hand (below). The daemon was not started: `out/queue/rolling.stop` stays. The worktree's only untracked file, `node_modules`, is the symlink tsc needs, not a scratch file, so it stays.
+- **`mv10-sync` at `5ea066a5a`** (the reviewed head `5a19e850a` plus two record commits) as **`f49d0d641`**. Word-timing fixes in 02 03 04 05 07 08 09 12 14 15 18, all languages and both aspects, plus the aligner's pinned ends. Ticket: `out/review/mv10/critic9/sync-review.md`.
+- **`mv10-lang` at `06156a6f9`** as **`64c154616`**. ja and zh-Hans table strings: 18 ja+zh, 12 ja, 11 ja, 13 zh, 15 zh, 14 zh, 06 zh. No English change.
+  - `film-strings --missing` afterwards finds 2 missing strings in ja and 6 in zh-Hans: 18 `{n} = FINE` (not drawn), 19 one, and zh 04 four `{s} THAT STEERS` templates. None comes from this wave, which changed no English string. Left for a language run.
+  - The same command also rewrites four English lists (07, 14, 18, 19). They were reverted, not committed.
+- **`mv9-16` at `b59f3e494`** (gated `d16b4c1c7`; `16-check.md` all land) as **`15a3cac41`**.
+- **`mv9-17` at `6ac5c3ee4`** (gated `664bd01c5`; `17-check.md` all land; with round 8's default-off `ROW_FILM` in `ld-neon.ts`/`ld-ladder.ts`, on the director's word) as **`4deb8e23a`**.
+- **Looks:** the English read-along looks were re-exported (`tools/i18n/looks.ts`, dev server 5442 in `out/wt-director`, through the gate as `LOAD_CLASS=bulk`) for 02 03 05 07 08 09 12 14 15 18 as **`28e6573e9`**.
+  - The diff touches only those ten `public/lyrics/looks/*.json`.
+  - Inside each file, only the moved word and line `t0`/`t1` changed, plus the per-frame look runs at those lines (No. 09's look list grew by 60 entries at the pinned final end, which renumbers its later indexes).
+  - No. 04's looks wait for `mv9-04`. That branch conflicts with this one in `go-hard.json` timing; take `mv9-04`'s side, as `sync-review.md` says.
+- **Checks on main:** `check-timing.ts` ok for all 19 songs.
+
+**Queue (`out/queue/rolling.txt`; backup `rolling.txt.bak-r9w1`).**
+- **The ranges file has one set per film per sha, with no language field.** To keep en and ja/zh-Hans apart:
+  - Every pending English line is at `4deb8e23a`, with `ranges/NN-4deb8e23.txt`.
+  - Every `ja zh-Hans` line is at `28e6573e9` (the film is identical: the looks are not a render input), with `ranges/NN-28e6573e.txt`.
+  - **Trap:** the next `merge.sh` (`requeue.py`) copies each line's file to the new sha in file order, so the ja/zh-Hans file overwrites the English one. The English jobs then patch a superset. That is safe, only slower. To stay exact, move the English lines to a different sha from the ja lines again.
+- **What each file holds:**
+  - English: the unreleased round 8 ranges (`NN-7428b769.txt`; none for 04 05 07 16 17, released at round 8), unioned with this wave's ranges for all languages.
+  - ja/zh-Hans: round 8 ranges, unioned with this wave's ranges, unioned with `mv10-lang`'s ranges for either language.
+  - Wave 1 ranges carry half a second of margin; round 8 ranges are as they were.
+  - No. 13 stays a whole-film render, with no `13-*` file.
+- **Jobs 530 (09 en) and 531 (18 en)**, killed mid-render, are commented out and start afresh as lines 689 and 690. Their leftovers (`out/wt-rolling-530-en`, `-531-en`, `rolling.state/530-*`, `531-*`, partial `out/release/mv` folders) go when the queue next runs.
+- Lines 670-688 are commented `# moved` and re-appended as 696-714, so English goes first.
+- **38 pending lines:**
+  - **19 English:** 543 08, 556 01, 557 11, 572 06, 588 03, 589 12, 590 19, 609 02, 610 15, 629 14, 649 13 (full), 669 10, 689 09, 690 18, 691 04, 692 05, 693 07, 694 16, 695 17.
+  - **19 `ja zh-Hans`:** 696-714, for 03 12 13 17 10 16 04 05 07 09 18 08 01 11 06 19 02 15 14.
+- **English ranges (`-4deb8e23`), new for these films** (01, 06, 10, 11, 19 keep round 8's ranges unchanged):
+  - 04: 41.62-46.74
+  - 05: 65.47-68.10
+  - 07: 111.16-115.87, 134.21-139.49
+  - 16: 29.60-32.70, 37.60-41.10, 189.20-191.90, 216.00-220.90
+  - 17: 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50
+  - 02: adds 152.00-176.77
+  - 03: adds 47.38-54.30, 83.94-86.59, 92.88-101.10, 111.53-114.14, 118.54-125.50, 177.98-184.84
+  - 08: adds 132.44-136.00, 203.71-242.50
+  - 09: adds 46.66-52.01, 159.30-177.50
+  - 12: nothing new (205.36-210.21 is inside 188.83-224.50)
+  - 14: adds 85.40-88.03
+  - 15: adds 221.26-227.61
+  - 18: adds 68.19-73.11, 173.45-180.75
+- **ja/zh-Hans (`-28e6573e`):** each film's round 8 set, plus the same additions, plus:
+  - 04: 41.62-46.74, inside 37.90-48.60
+  - 05: 65.47-68.10
+  - 07: 110.45-115.87, 119.70-139.49
+  - 16: the four ranges above
+  - 17: 60.00-63.00, 112.30-114.70, 128.40-143.70
+  - 06: 14.00-22.50
+  - 11: 24.50-38.10
+  - 12: 0.00-187.00
+  - 14: 116.30-130.00
+  - 15: 173.00-211.00
+  - 18: 51.00-73.11, 103.00-147.90, 156.50-180.75
+
+**Wave 2 landed (2026-12-13 06:06-06:15 UTC, `r9-lander`).** Same method as wave 1: `merge.sh`, tsc clean each time, no lines appended by it, daemon not started (`rolling.stop` stays).
+- **`mv9-04` at `a193152a4`** (gated `0f9e480c9`; `04-check.md`: all land, `ghcave16` on the director's later `land` of the softened version) as **`64c6f15fe`**. No conflict (the branch already held main's timing). The new sung line 23 "That's the site where AI builders share their files, the place" (87.80-90.58) is in `public/lyrics/looks/go-hard.json` on main (55 lines, every line's times equal to the timing file's). Not re-exported.
+- **`mv10-lang` at `a635c969e`** (`lang2-review.md`: No. 18's `{n}＝合法`, No. 04's zh-Hans keep fragments) as **`48eb3c806`**. No conflict with `mv9-04` in `zh-Hans/go-hard.json`.
+- **`mv9-07` at `75e96ba58`** (gated `d902ff2ff`; `07-check.md` all land) as **`326526277`**. Its corrected ranges were used.
+- **`mv9-18` at `e92bcbe3d`** (gated `17ac708ef`; `18-check.md` land; `sd-stadium.ts` by the director's exception) as **`fe6338b20`**. Its corrected ranges were used.
+- **`mv9-05` at `36e8bfad7`** (`05-check.md` all land; curly apostrophes, ja and zh-Hans keys renamed) as **`19230ac73`**, landed last. Its corrected ranges were used: 8.4-10.5, 14.0-22.0, 36.5-47.6, 51.3-57.6, 69.2-70.4, 77.9-114.5, 119.9-124.1, 154.7-169.85, for every language and both aspects. Its 16:9-only, 9:16-only and ja-only ranges lie inside those.
+- **Checks on main:** `check-timing` ok for all 19 songs (No. 04: 55 lines); `tools/i18n/check.ts ja zh-Hans`: 1198/1198 lines in each, after the last merge.
+- **`film-strings --missing`** lists four changed English strings as missing in ja and zh-Hans: 04 `the test’s rules. It knows.` and `the site where AI builders share their files`, 07 `OLD TIMES' SAKE`, 18 `COLOUR SIDE`. No. 05's review counts 22 old straight spellings the same way.
+  - These are the *old* strings. They come from stale scan records in `out/i18n/scan/`. They are in no copy.ts and no word list.
+  - The new strings are keyed in both tables.
+  - A `--scan --rescan` of 04, 05, 07 and 18 (a gated browser job) is owed. It should clear them. Not run.
+- **Trailer shots touched** (the trailer is re-cut later):
+  - 04 `e-log2` (115.2-122.1): English only, one glyph, ’ to '.
+  - 18 `c-world` (174-208): COLOUR to COLOR.
+  - 05 `e-cheat` (119.9 to about 126.9): its tail holds NOBODY TAUGHT IT THIS PART and the curly “all passed” note.
+  - The tickets name no other trailer, hero or tile shot.
+
+**Queue after wave 2.**
+- The scheme is unchanged:
+  - Every pending English line is at `19230ac73` with `ranges/NN-19230ac7.txt`.
+  - Every `ja zh-Hans` line is at the commit that carries this entry, with `ranges/NN-<its sha8>.txt` (the same film; README only).
+  - Each file is wave 1's file for that language (copies in `out/review/mv10/critic9/lander/w1ranges/`), unioned with wave 2's ranges for that language, with half a second of margin.
+- **English-only ranges** (04's apostrophe 113.5-123.6; 07's 112.2-117.4; 18's 47.8-50.2, 103.97-107.6 except 103.97-105.07, 128.88-134.6, 157.6-165.5, 182.0-186.7, 189.4-190.7) are only in the `-19230ac7` files.
+- 16:9-only ranges apply to both aspects, because the format has no aspect field. That is safe and a little slower.
+- The `merge.sh` trap from wave 1 still applies: the next requeue gives English lines the ja/zh-Hans file.
+- **38 pending lines, unchanged in number and order** (19 English 543-695, 19 `ja zh-Hans` 696-714).
+- **New this wave:**
+  - 05 en: 7.90-11.00, 13.50-22.50, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35
+  - 05 ja/zh: 7.90-11.00, 13.50-22.50, 27.60-60.00, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-170.50
+  - 04 en: 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60
+  - 04 ja/zh: 37.90-48.60, 58.40-64.00, 82.80-91.60, 93.70-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-159.70, 184.30-190.00
+  - 07 en: 26.50-31.45, 66.50-94.40, 111.16-117.90, 134.21-139.49, 146.40-150.80
+  - 07 ja/zh: round 8's set with 66.50-94.40 and 146.40-150.80 added (26.50-31.45 joins 19.70-31.45)
+  - 18 en: 10.80-21.70, 41.90-50.70, 68.19-73.11, 103.47-108.10, 113.20-147.90, 156.60-166.00, 173.45-180.75, 181.50-187.20, 188.90-191.20
+  - 18 ja/zh: 10.80-21.70, 41.90-48.50, 51.00-73.11, 83.50-87.70, 103.00-147.90, 156.50-180.75
+- Every other film's files are wave 1's, unchanged.
+
+## 2026-12-12 10:23-15:05 UTC, round 8, the lander
+
+**State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.
+
+**Running:**
+- The release daemon `tools/mvqa/rolling.sh` (pid in `out/queue/rolling.pid`, from 13:08, `GATE=warn LANES=1 WORKERS=2`). Every unstarted line is at `7428b7699` (or later if a line was moved again). English lines: 507 10 (running at `75c2c9a44`), 513 16, 520 04, 528 05, 529 07, 530 09, 531 18, 543 08, 556 01, 557 11, 572 06, 588 03, 589 12, 590 19, 609 02, 610 15, 629 14, 649 13 (a whole-film render, no ranges file), 669 10 (No. 10's last stretch, over 507's master); then 670-688 `ja zh-Hans` for 03 12 13 17 10 16 04 05 07 09 18 08 01 11 06 19 02 15 14. Ranges: `out/queue/ranges/NN-7428b769.txt` (each film's union of every round 8 `changed:` line, both aspects, every language, half a second of margin). Line 498 (13 en, killed at 13:08 two minutes into its render) is marked done with a "superseded by line 649" note.
+- `out/queue/r8-lanes2.sh` (log `out/queue/r8-lanes2.log`): after 16:00 UTC, once no dev server listens on 55NN, it stops the daemon and starts it again with `GATE=warn LANES=2 WORKERS=3` (running jobs carry on), then exits.
+- `out/queue/queue17-after.sh` (tracked `tools/trailer/queue17-after.sh`; started 15:01, pid in `out/locks/queue17-after/pid`, log `out/queue/queue17-after.log`): waits for every rolling line (58 jobs open at 15:01), then trailer r13, hero r13 and the tiles from main (`queue17-trailer.sh`: every plate, hero window and tile re-rendered, r12 the baseline; `RELEASE=0` first, released only if that pass has no FAIL other than the hero's or a tile's own fallback), then `python3 tools/offline/review-kit.py`. Ends on a `done` or `FAIL` line.
+
+**When the queue ends, check:** `bash tools/mvqa/rolling.sh status`; every `FAIL` and `note gate ... failed` line in `out/queue/rolling.log` from job 496 on (none up to job 502); the fault scan rows in each job's `release.log`; `tail out/queue/queue17-after.log out/queue/queue17-trailer.log` (trailer r13 must show the changed shots: 18 c-stadium, 07 c-globe, 16 m-card, 04 b-queen 9:16, 11 b-blue, 05 e-cheat, 13 c-try/c-qed, 01 o-chaos and o-ice; hero 02 candle, 13 sphere, 12 sunrise and probes, loop 19 l-dawn and 12 l-probes; tiles 05, 11, 12, 13). **Rollback after r13:** `TRAILER_REV = 'r12'`, `HERO_REV = 'r12'` in `src/site/home/media.ts` and a site deploy. Jobs deploy the site themselves (no `out/queue/site-defer`; job 502's log: "ok site deployed"). Leftovers of the killed job 498: `out/wt-rolling-498-en` and `out/release/mv/patch-f2f6acd8-j498` (remove both when the queue is idle). Translations made by builders this round were not read by a native speaker.
+
 
 The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/r8-go`: a film lands only when `out/review/mv10/critic8/NN-review.md` starts `READY TO LAND at <sha>`; `HOLD:` means not). Phase 1 (08:08 UTC): the after-queue scripts for trailer r13, hero r13, tiles and the review kit, `tools/trailer/queue17-after.sh` and `queue17-trailer.sh` (`354c75001`; copies of queue 16's with r12 the baseline and rollback, `R8 = '027057c7f'`; copied to `out/queue/`, **not started**: it starts when `out/queue/r8-last` exists or at 15:45 UTC). Tooling: films site 15,009 files, ja 9,537, zh-Hans 9,481, clean 13,233 (cap 19,900; the jobs archive superseded revs themselves); 382 GiB free; no `site-defer`, so each job deploys the site.
 
@@ -60,6 +173,18 @@ The Opus lander `r8-lander` lands round 8 on the director's tickets (`out/queue/
 **Wave 19 (13:33):** No. 02 a second time at `bdbfc3031` (gated `9a209ec71`: `chiplens` 16:9 133.6-136.25; `bagshade` both aspects 178.62-184.09; no strings changed) as `75c2c9a44`. `ranges/02-75c2c9a4.txt` adds 133.10-136.75 and 178.12-184.59 (joined to 178.12-192.50): 12 ranges, 102 s. Lines 609 (en) and 666 (ja zh-Hans) unstarted, moved with the rest to `75c2c9a44`.
 
 **Wave 20 (14:05):** No. 01 a sixth-stretch landing at `2600788e8` (gated `424e5ce33`: `MOL_ROW_BAND`, `&rowband=0`, a soft dark band in the molecule swarm under the read-along row, shot B 18.31-22.34 both aspects; no strings) as `6c13cb3bd`. `ranges/01-6c13cb3b.txt` adds 17.81-22.84 (12 ranges). Lines 556 (en) and 662 (ja zh-Hans) unstarted, moved with the rest. **Trailer:** `o-chaos` (19.2-21.6) is inside shot B and `o-ice` (17.2-18.88) crosses the cut at 18.31: trailer r13 must pick them up from this landing (it renders after the queue, so it does).
+
+**Wave 21 (14:12):** No. 11 a second time at `a15fefe21` (gated `a09039d25`: `mngriplilac`, the hand holding the phone takes the orb's lilac; 16:9 51.3-52.8, 110.6-112.4; 9:16 50.8-52.8, 109.9-112.4; no words) as `31f42b2e3`; No. 12 a third time at `ea7be4c98` (`wdshedprint` gated `ebe658492`, the sheds as flat inks, 94.8-104.0; `wdsealine` `034b78d6c`, dark level lines on the sea in every sea shot; `5d17553b8`, the ja chart note's line break, ja table only) as `c333be624`. Ranges at `c333be62`: 11 adds 50.30-53.30 and 109.40-112.90 (18 ranges, 105 s); 12 is every landing's union, 16.50-44.50, 45.00-62.50, 79.50-187.00, 188.83-224.50, 240.40-242.50, 258.00-297.50 (230 s of 303). Lines 557/663 (11) and 589/651 (12) unstarted, moved with the rest. **Hero and tiles:** 12's hero `sunrise` (26.4-31.1, the sea), hero `probes`, loop `l-probes`, trailer `b-probes` and its tile (220.5-224.4) all changed; queue 17 re-renders every plate, hero window and tile from main, so they are picked up.
+
+**Wave 22 (14:24):** No. 14 a second time at `026f8788b` (gated `ccf189701`: `MANUAL_CPU`, the v2 manual's FIG. 3 and FIG. 7 pages on CPU canvases so their words cannot ship blank; 125.0-127.9 and 137.5-141.8 both aspects; no strings; no trailer or hero shot) as `e9ba00928`. `ranges/14-e9ba0092.txt` adds 124.50-128.40 and 137.00-142.30. Lines 629 (en) and 668 (ja zh-Hans) unstarted, moved with the rest.
+
+**Wave 23 (14:31):** No. 09 a second time at `f8917fb30` (gated `3e7e569e9`: `qzdoor`, the tree wide's blown door as a toned warm sky, B8 119.8-121.7 both aspects; no words; no trailer, hero or tile shot inside) as `e049747eb`. `ranges/09-e049747e.txt`: 110.20-120.30 widened to 110.20-122.20. Lines 530 (en) and 659 (ja zh-Hans) unstarted, moved with the rest.
+
+**Wave 24 (14:32):** No. 13 a sixth time at `fe21dedce` (gated `ecbb50d30` + the reviewer's one-line gate `fe21dedce`: `rewindpaper`, the rewind pages as warm paper under the lamp, 152.70-156.20 both aspects; no strings) as `429beebf6`; No. 19 a third time at `9892a49d7` (gated `6e45e6060`: `wllect`, the lectern as oak, a CPU grain canvas; 16:9 0-7.2, 80.97-83.83, 240.10-244.62, 286.3-291.57; 9:16 80.97-83.83, 240.10-241.56; no strings) as `46f2eaed1`. No. 13 stays a whole-film render (lines 649 en, 652 ja zh-Hans; no ranges file). `ranges/19-46f2eaed.txt`: 0.00-11.50, 41.30-45.12, 80.47-84.33, 235.40-245.12, 280.25-291.57 (40 s). **Loop:** 19's `l-dawn` (1.0-4.2) is inside 16:9 0-7.2 (a few pixels of the far board); queue 17 re-cuts the hero loop from main anyway.
+
+**Wave 25 (14:35):** No. 10 a second time at `eb37837ce` (gated `1213fdf94`: `floor10`, the control room's floor takes the desk lamp's pool, O2 229.0-233.1 both aspects; no strings; no trailer, hero, loop or tile shot inside) as `f9c4810ba`. Its English line 507 had started at 13:55 (at `75c2c9a44`), so **669 `10 en` is new** at `f9c4810ba` (a patch over 507's master with the union ranges); `ranges/10-f9c4810b.txt` adds 228.50-233.60. 670-688 `ja zh-Hans` for every film at `f9c4810ba` (650-668 commented `# moved`).
+
+**Wave 26 (15:00):** No. 15 a third time at `019b9982d` (gated `0abd125c7`: `leafpure`, the leaf's cap reads the candle after `poseLight`, so a frame alone equals the frame in a run; `leafspp`, up to 32 sub-frames in the turns; every capped turn: 51.6-52.7, 54.9-55.9, 78.4-81.5, 128.3-131.0, 143.3-145.2, 147.3-149.2, both aspects; fitted check 353 blocks, 0 off; no strings; no trailer, hero or tile shot inside) as `7428b7699`. `ranges/15-7428b769.txt`: 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.80-149.70, 173.00-202.50 (136 s). Lines 610 (en) and 687 (ja zh-Hans) unstarted, moved with the rest. No. 06's last stretch: nothing to land (not gated in time; inert, flag off, on mv9-06 at `089d93185`, not merged).
 
 ## 2026-12-12 06:10 UTC, round 8 (landing: see the entry above)
 

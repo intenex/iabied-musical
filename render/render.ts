@@ -23,7 +23,8 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
-import { grab, launch, openRenderPage, PatchMissing, SectionError } from './browser.ts';
+import { browserSlot, grab, launch, openRenderPage, PatchMissing, SectionError } from './browser.ts';
+import { bulk, explicitPacing, pace, reserve } from './load.ts';
 
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i++) {
@@ -108,6 +109,8 @@ class Lane {
   constructor(readonly k: number) {}
 
   private async open() {
+    // the load gate's slot first, with no time limit (the machine may be busy); the launch itself is quick
+    await reserve();
     this.browser = await within(launch(), 60_000, 'launch');
     this.page = (await within(openRenderPage(this.browser, base, video, w, h, pageQ(), true), 600_000, 'film load')).page;
     this.black ||= await within(
@@ -165,6 +168,8 @@ class Lane {
     let sectionFails = 0;
     for (let restarts = 0; ; restarts++) {
       try {
+        // the load gate, outside the frame's time limit: wait here while this lane is over the machine's cap
+        if (this.browser) await pace(browserSlot(this.browser));
         if (!this.page) {
           await this.open();
           // a freshly loaded page can hand back one blank frame before it's warm: render this one twice (after the frames
@@ -215,6 +220,8 @@ class Lane {
   }
 }
 
+// frames are timed here, so the lanes ask the load gate themselves (Lane.frame), not inside the time limit
+explicitPacing();
 let duration = 0;
 for (let tries = 1; ; tries++) {
   const browser = await launch();
@@ -234,6 +241,8 @@ const to = Math.min(duration, Number(args.get('to') ?? duration));
 const f0 = Math.round(from * fps);
 const f1 = Math.round(to * fps);
 const total = f1 - f0;
+// a render of more than 20 seconds of film is a long job: its browsers give way to short checks (render/load.ts)
+if (total > 20 * fps) bulk();
 console.log(`${video} ${w}x${h} @${fps}fps  frames ${f0}..${f1} (${total})  workers ${workers}`);
 
 const t0 = performance.now();

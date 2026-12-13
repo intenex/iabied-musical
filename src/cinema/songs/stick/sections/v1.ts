@@ -6,7 +6,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, clamp01 } from '../../../kit/anim.ts';
 import { accent } from '../../../heroes/ps-talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, layFilmLook, r3On, r6On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r6On, r8On, LENS, lensPlanes } from '../look.ts';
 import { callout } from '../../../hud.ts';
 import { V1 } from '../copy.ts';
 import { PS } from '../palette.ts';
@@ -244,6 +244,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const S = ST.get(ctx)!;
     const T = S.T;
     const cin = ctx.cin;

@@ -1114,6 +1114,7 @@ const LEAF_CAP_EASE = 0.3;
  * `cap` option) are untouched
  */
 const CAP_LAND = { from: 0.7, to: 0.95, cap: 1.06 };
+const LEAF_PURE = typeof location === 'undefined' || new URLSearchParams(location.search).get('leafpure') !== '0';
 const CAP_LAND_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('capland') === '0';
 /**
  * A REAL PAGE TURN'S SHADE (sweep 10 round 4, the critic's defects 1 and 2; `?turn=0` on the studio URL is the before).
@@ -2174,9 +2175,14 @@ export class GdBook {
     }
     this.poseLight(t, o);
     // THRU_CAP: the candle's colour x intensity as posed for this frame, for the turning leaf's faces
+    // (LEAF_PURE, sweep 10 round 8, fifth stretch: and its position as posed for this sub-frame; the cap's candle was
+    // read before poseLight swayed it, so the leaf was lit from the PREVIOUS render's flame and a frame rendered alone
+    // differed from the same frame inside a run by up to 5 of 255. `?leafpure=0`: as before)
+    const candleNow = LEAF_PURE ? this.light.candle.getWorldPosition(new THREE.Vector3()) : null;
     for (const m of this.glowing) {
       const c = this.light.candle.color, k = this.light.candle.intensity;
       m.userData.gd.uGdCandleI.value.set(c.r * k, c.g * k, c.b * k);
+      if (candleNow) m.userData.gd.uGdCandle.value.copy(candleNow);
     }
     (this.light.candle.shadow as THREE.LightShadow & { intensity: number }).intensity = this.shade(t);
     this.poseThru();

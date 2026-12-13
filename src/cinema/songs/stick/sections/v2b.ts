@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On, r4On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, LENS, lensPlanes } from '../look.ts';
 import { lyricScrim } from './scrim.ts';
 import { V2B } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
@@ -272,6 +272,8 @@ const section: CinemaSection = {
     const on = (w: number) => smooth(seg(t, w - 0.02, w + POOL_ON));
     const L = S.ladder;
     const world = shot === 'W';
+    // round 9 `far`: the wide (W) poses the shore (its far plane); the ladder's shots never do (look.ts LENS)
+    lensPlanes(cin, world ? LENS.shoreFar : LENS.far);
     L.group.visible = !world;
     S.shore.group.visible = world;
     // the placards name the rungs in the wide shot; in the close ones the rung's title is on the HUD

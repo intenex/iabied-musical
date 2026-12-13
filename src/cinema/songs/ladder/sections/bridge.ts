@@ -205,6 +205,19 @@ const CRANE_SHOT = {
  *  (`place`: where its last row sits, a fraction of the frame's height) and the tilt starts 0.6 m higher (`a0` 4.0,
  *  it was 3.4), so the lettering opens whole under the card and tilts away down. `?craneclear=0` = as it was */
 const CRANE_LYRIC_P = { place: 0.115 };
+/** 9:16, the bridge's first line stays put (sweep 10 round 9, critic 9's defect 2): "Build one world lab, put every
+ *  nation on the ladder" runs over three cuts in 1.5 s (the slide, the land shot at "lab", the ring's lettering at
+ *  "put"). Its card stood at the foot through the first cut and jumped to the top at the second, mid-line. Now it
+ *  hangs in the kit's 'high' slot from the bridge's first frame (the slide and 'land' as 'letters' and 'widen' already
+ *  did), which is the loop's slot too: the read-along does not move from 124.8 to the end of "still the dark", and the
+ *  loop's last line hands over in place. In the land shot the ring rises under that slot, so the 9:16 lens there aims
+ *  `lift` m higher: the apex of the lettering stays under the card (it came to 0.195 of the frame's height at "put",
+ *  the card's foot is at 0.22). `?opencard=0` = as it was; QA: `&landlift=<m>` */
+const OPEN_LYRIC_P = (() => {
+  const sp = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  const q = sp ? Number(sp.get('landlift') ?? NaN) : NaN;
+  return { on: !(sp && sp.get('opencard') === '0'), lift: isFinite(q) ? q : 1.4 };
+})();
 const CRANE_LID = 2.3;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
@@ -514,7 +527,7 @@ const section: CinemaSection = {
         // ladder's foot strikes and the ring rises from the roof
         const e = smooth(seg(t, T.lab, T.put));
         pos = portrait ? V(0.6, 4.7, -18.5 + 0.6 * e) : V(1.2, 4.6, -19.8 + 0.8 * e);
-        tg = portrait ? V(0, 8.6 + 0.4 * e, -40) : V(0, 7.2 + 0.4 * e, -40);
+        tg = portrait ? V(0, 8.6 + 0.4 * e + (OPEN_LYRIC_P.on ? OPEN_LYRIC_P.lift : 0), -40) : V(0, 7.2 + 0.4 * e, -40);
         fov = portrait ? 62 : 44;
         ap = 0.04;
         focus = 7.5;
@@ -625,7 +638,8 @@ const section: CinemaSection = {
     // in 9:16 the ring's lettering sits mid-frame with the crew under it: the line goes into the black above, and
     // stays there through the pull back (one shot with 'letters': it dropped to the bottom on "nation" while "put
     // every nation on the ladder" was sung, then rose again on the cut, mv-sweep-5)
-    if ((id === 'letters' || id === 'widen') && _ctx.cin.portrait) return { ...CLIMB, place: 'high' };
+    // (round 9, OPEN_LYRIC_P: the slide and the land shot too, so the line's card never moves)
+    if ((id === 'letters' || id === 'widen' || (OPEN_LYRIC_P.on && (id === 'slide' || id === 'land'))) && _ctx.cin.portrait) return { ...CLIMB, place: 'high' };
     if (id === 'crane' && _ctx.cin.portrait && CRANE_CLEAR_ON) return { ...CLIMB, place: CRANE_LYRIC_P.place };
     return { ...CLIMB, place: id === 'window' || id === 'hiring' || id === 'slide' || id === 'land' || id === 'letters' || id === 'widen' ? 'low' : 'high' };
   },

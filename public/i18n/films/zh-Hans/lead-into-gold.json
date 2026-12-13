@@ -266,15 +266,19 @@
   "PLATE IIII. {s}": "图版四。 {s}",
   "PLATE XVII. {s}": "图版十七。 {s}",
   "{s} ROCKET FOUR": "{s} 四号火箭",
-  "{s} No. {n}": "{s} 第{n}首",
-  "{s} NO. {n}": "{s} 第{n}首",
+  "{s} No. {n}": "{s} 第{n}号",
+  "{s} NO. {n}": "{s} 第{n}号",
   "{s}: BRASSY": "{s}：像黄铜",
   "IT LOOKS: {s}": "看起来：{s}",
   "{s}: CLOSE!": "{s}：快了！",
   "BY": " ",
   "The": " ",
   "THE": " ",
-  "CHAP.": " "
+  "CHAP.": " ",
+  "TO THE KING’S PRIZE": "国王重赏 由此去",
+  "☞ It doesn’t matter who wins the race. Whoever gets there, everyone dies.": "☞ 谁赢这场竞赛都一样。 不管谁先到，人人都会死。",
+  "PLATE XX.": "图版二十。",
+  "PLATE XX. {s}": "图版二十。 {s}"
  },
  "keep": [
   "Gg",

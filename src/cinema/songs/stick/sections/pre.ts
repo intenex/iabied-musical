@@ -5,7 +5,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
-import { VOICES, layFilmLook, r3On, r8On } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r8On, r9On, LENS, lensPlanes } from '../look.ts';
 import { PS } from '../palette.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -133,6 +133,17 @@ const WHISPER_FIRE = 0.72;
 /** P3 duo camera [pos, look] */
 /** (portrait: over his shoulder, across the fire to her) */
 const P3_CAM = { land: [new THREE.Vector3(0.25, 1.3, 4.9), new THREE.Vector3(-0.1, 1.15, -1.3)], port: [new THREE.Vector3(3.6, 1.5, 1.3), new THREE.Vector3(-1.6, 1.25, -1.25)] };
+/** round 9 `stub` (9:16, P3): the camera steps this far to its left (m), still aimed at the same point, so the tip
+ *  of the skeptic's sword, near the lens, slides out past the right edge (it poked in at mid-height, a stub that
+ *  belonged to nothing) while the lookout and the fire, further off, barely move (`&r9stub=0`: P3_CAM.port as it was) */
+const P3_STUB_V = new THREE.Vector3(-0.18, 0, 0.37);
+/** and the 9:16 lens a touch longer (deg; was 50), so neither the sword's tip at the right nor the near shield's rim at
+ *  the bottom-left corner (which the step brings in) reaches the frame */
+const P3_STUB_FOV = 47;
+const R9_STUB = r9On('stub');
+/** round 9 `moon` (16:9, P3): the moon's disc, half out of the frame's top edge for the whole shot, is out
+ *  (its glow and light stay; `moonDisc` in heroes/ps-shore.ts); `&r9moon=0` shows it */
+const R9_MOON = r9On('moon');
 /** P4: the blank sheet: held at his chest, slammed onto the sand at PLACES.sheet on "out" */
 const SHEET_SCALE = 1.75;
 const SLAM_FALL = 0.16;
@@ -377,6 +388,7 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub) {
+    lensPlanes(ctx.cin, LENS.shoreFar); // round 9 `far`: this section's planes, whatever drew before (look.ts LENS)
     const { cin } = ctx;
     const t = sub.t;
     const T = S.T;
@@ -461,8 +473,9 @@ const section: CinemaSection = {
       const C = P ? P3_CAM.port : P3_CAM.land;
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
       cam = C[0].clone().add(new THREE.Vector3(0, -0.05, -0.6).multiplyScalar(u));
+      if (P && R9_STUB) cam.add(P3_STUB_V);
       look = C[1];
-      fov = P ? 50 : 36;
+      fov = P ? (R9_STUB ? P3_STUB_FOV : 50) : 36;
       aperture = 0.014;
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { ...FIGURE_POSES.point, arm: [1.15, 0.25] });
       fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [0.3, 1.6], backArm: [0.4, 1.8], head: -0.05, ...shieldDown(t) });
@@ -574,7 +587,7 @@ const section: CinemaSection = {
     }
     void sheetDown;
     cin.shot(cam, look, { fov, aperture, focus });
-    S.W.update(cin, { t, radius, intensity: fireI, ship: S.ship.lightInfo(), moon: sp.shot === 'P5' ? P5_MOON : 1 });
+    S.W.update(cin, { t, radius, intensity: fireI, ship: S.ship.lightInfo(), moon: sp.shot === 'P5' ? P5_MOON : 1, moonDisc: sp.shot === 'P3' && !P && R9_MOON ? 0 : 1 });
     // P1's cold key on the empty frame: from the cut on "What" to the cut to P3
     const cellOn = sp.shot === 'P1' && sub.frameT >= T.what - P1_CUT_LEAD;
     S.key.intensity = cellOn ? CELL_KEY.power : 0;

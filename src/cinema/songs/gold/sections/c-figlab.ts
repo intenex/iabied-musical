@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { BOOK } from '../look.ts';
+import { FIGLAB } from '../copy.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
 import { GdFigure, ROLES, bandLook } from '../../../heroes/gd-figures.ts';
 
@@ -19,7 +20,7 @@ const section: CinemaSection = {
     book = await GdBook.create(ctx.cin, { at: 0.45 });
     ctx.group.add(book.group);
     const s = book.spread('elders');
-    s.right.text('PLATE VII · THE FIGVRES', { x: -9, y: 14.5, w: 18, h: 1.2 }, { caps: true });
+    s.right.text(FIGLAB.plate, { x: -9, y: 14.5, w: 18, h: 1.2 }, { caps: true });
     book.schedule([{ t: 0, show: 'elders' }]);
     ROLES.forEach((role, i) => {
       const f = new GdFigure({ role, variant: 0, facing: 1 });

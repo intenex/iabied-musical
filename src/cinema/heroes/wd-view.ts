@@ -523,6 +523,27 @@ const bkf = (v: number) => v.toFixed(4);
  * `skyWipe` (a view param, 0..1) those two ramps go through the same hand wipe as the top band (BOKASHI), so the brush's
  * streaks run along them too. `k`: how strongly at skyWipe 1. `?wdskylow=0` keeps them smooth.
  */
+/**
+ * THE SEA ENGRAVED (sweep 10, round 8, fifth stretch): the sea's printed wave lines live on the water (world units), so at
+ * a low look they get finer than a pixel and fade, and the sea is a flat blue band. With this the sea also takes an
+ * engraver's lines cut in the sheet (design px, short side 1080): level lines every `gap` px with a slow hand wobble,
+ * in the sea's deep ink (`ink`; the water between a little paler, `lift`), thicker where the water is deeper (`thin`..`thick`, a share of the gap), at `amt`. They are
+ * fixed to the paper, as the sheet's other marks are, so they hold still when the camera moves; only the sea's shore
+ * moves over them. No time term. `?wdsealine=0` gives the landed picture.
+ */
+export const SEA_LINE = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdsealine') === '0'),
+  gap: 7.0,
+  thin: 0.14,
+  thick: 0.3,
+  amt: 0.8,
+  /** how much of the water's own pale wave lines the cut lines replace (they beat against each other near the shore) */
+  over: 1.0,
+  /** the water between the lines, a little paler (the cut lines carry the dark) */
+  lift: 1.12,
+  /** the lines' ink: the sea's deep ink, darkened */
+  ink: 0.45,
+};
 export const SKY_LOW = {
   on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wdskylow') === '0'),
   k: 2.5,
@@ -1007,11 +1028,18 @@ void main(){
   float wfw = fwidth(wl);
   float waves = 1.0 - smoothstep(0.1 - wfw, 0.1 + wfw, abs(fract(wl) - 0.5));
   waves *= 1.0 - smoothstep(0.3, 0.6, wfw);
-  // (BOKASHI: the deep far edge wiped along the horizon; the streaks run along the shore's far line)
+${SEA_LINE.on ? `  waves *= ${(1 - SEA_LINE.over).toFixed(3)}; // SEA_LINE: the cut lines take over from the water's own
+` : ''}  // (BOKASHI: the deep far edge wiped along the horizon; the streaks run along the shore's far line)
   float tSea = wdWipe((dist - 40.0) / 290.0, vec2(w.x, -w.y) / 290.0, 23.0, ${bkf(BOKASHI.sea)});
   vec3 sea = mix(uSea, uSeaDeep, smoothstep(0.0, 1.0, tSea));
   sea = mix(sea, mix(uSea, vec3(0.92, 0.9, 0.84), 0.55), waves * 0.6);
-  col = mix(col, sea, onSea);
+${SEA_LINE.on ? `  // SEA_LINE: the engraver's level lines, cut in the sheet (design px), thicker in the deep water
+  float sl = px.y / ${SEA_LINE.gap.toFixed(2)} + sin(px.x * 0.0061 + 1.3) * 0.32 + sin(px.x * 0.023) * 0.07;
+  float sfw = max(fwidth(sl), 1e-4);
+  float sw = mix(${SEA_LINE.thin.toFixed(3)}, ${SEA_LINE.thick.toFixed(3)}, smoothstep(0.0, 1.0, tSea));
+  float sLine = 1.0 - smoothstep(sw - sfw * 0.7, sw + sfw * 0.7, abs(fract(sl) - 0.5));
+  sea = mix(sea * ${SEA_LINE.lift.toFixed(3)}, uSeaDeep * ${SEA_LINE.ink.toFixed(3)}, sLine * ${SEA_LINE.amt.toFixed(3)});
+` : ''}  col = mix(col, sea, onSea);
   float shoreKey = wdKeyAA(seaD, 2.2) * step(w.y, uShoreZ + 30.0);
   // distance: the far fields flatten into one pale printed tone, then into the paper
   vec3 flatFar = mix(mix(uLeaf, uEarth, 0.45 + 0.25 * (1.0 - uField)), uPaperCol, 0.25);

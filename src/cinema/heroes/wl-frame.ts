@@ -148,7 +148,7 @@ void main(){
 }`;
 
 /** a lit surface for the frame's wood, metal and props (the hall's light; procedural grain per kind) */
-export function surface(o: { color: string; rough?: number; metal?: number; kind?: 'oak' | 'steel' | 'gold' | 'brass' | 'wool' | 'velvet' | 'twine' | 'wicker' | 'plain'; grain?: number; side?: THREE.Side; axis?: [number, number, number] }) {
+export function surface(o: { color: string; rough?: number; metal?: number; kind?: 'oak' | 'steel' | 'gold' | 'brass' | 'wool' | 'velvet' | 'twine' | 'wicker' | 'plain'; grain?: number; side?: THREE.Side; axis?: [number, number, number]; map?: THREE.Texture }) {
   const kind = { plain: 0, oak: 1, steel: 2, gold: 3, brass: 4, wool: 5, velvet: 6, twine: 7, wicker: 8 }[o.kind ?? 'plain'];
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -160,11 +160,16 @@ export function surface(o: { color: string; rough?: number; metal?: number; kind
       uGrain: { value: o.grain ?? 1 },
       uGlint: { value: 0 },
       uAxis: { value: new THREE.Vector3(...(o.axis ?? [0, 1, 0])) },
+      // a painted albedo map (LECTERN_GRAIN): × the colour in the face's own UVs; uMapEnd = the main face's world
+      // normal (xyz) and how dark the end grain on the other faces is (w)
+      uMap: { value: o.map ?? null },
+      uUseMap: { value: o.map ? 1 : 0 },
+      uMapEnd: { value: new THREE.Vector4(0, 1, 0, 1) },
     },
     vertexShader: SURF_VERT,
     fragmentShader: /* glsl */ `
       ${HALL_GLSL}
-      uniform vec3 uAlb; uniform float uRough, uMetal, uKind, uGrain, uGlint; uniform vec3 uAxis;
+      uniform vec3 uAlb; uniform float uRough, uMetal, uKind, uGrain, uGlint; uniform vec3 uAxis; uniform sampler2D uMap; uniform float uUseMap; uniform vec4 uMapEnd;
       varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec3 vO;
       void main(){
         float ln = length(vN);
@@ -173,6 +178,7 @@ export function surface(o: { color: string; rough?: number; metal?: number; kind
         vec3 v = normalize(cameraPosition - vP);
         vec3 alb = uAlb;
         float rough = uRough;
+        if (uUseMap > 0.5) alb *= texture2D(uMap, vUv).rgb * mix(uMapEnd.w, 1.0, smoothstep(0.6, 0.9, abs(dot(n, uMapEnd.xyz))));
         if (uKind == 1.0) {
           // oak: the grain runs along the piece (uAxis): annual rings as long wavering stripes, open pores as fine
           // dark streaks, the silver flecks of medullary rays, colour drifting along the board, a worn waxed sheen
@@ -371,6 +377,84 @@ function tube(pts: THREE.Vector3[], r: number, mat: THREE.Material, seg = 64, ra
  *   `tools` a pool's size as a multiple of the tool's own footprint;  `feet` the same for the feet on the floor
  * `on: false` (or `&wlcontact=0`) = none, as before.
  */
+/**
+ * THE LABEL STAND'S TOP BOARD (sweep 10 round 8, sixth stretch; critic 8 AAA 4: "one flat tone with a coarse, even
+ * stripe for grain"): a flat-sawn oak figure painted in code on a canvas (`lectGrain`: long wavering figure lines,
+ * `arches` sets of cathedral arches, pores; a grey multiplier, its mean about `mean`), laid on the board in the box's
+ * own UVs so it holds still; the board's colour × `lift` makes up the map's darkening; the edges (end grain) × `end`.
+ * The frame's other oak is untouched. `on: false` (or `--q "&wllect=0"`) = the frame's oak as before.
+ */
+export const LECTERN_GRAIN = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('wllect') !== '0',
+  lines: 170, arches: 3, pores: 900, contrast: 1, lift: 1.12, end: 0.8,
+};
+/** LECTERN_GRAIN's map: deterministic (a hash, no random numbers), made once */
+let lectTex: THREE.CanvasTexture | null = null;
+function lectGrain() {
+  if (lectTex) return lectTex;
+  const G = LECTERN_GRAIN;
+  const W = 1024, H = 740;
+  const h1 = (x: number) => { const v = Math.sin(x * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e6e6e6';
+  g.fillRect(0, 0, W, H);
+  // broad colour drift across the board (bands of slightly darker and lighter wood)
+  for (let i = 0; i < 14; i++) {
+    const y = h1(i * 2.3) * H, hh = 20 + 70 * h1(i * 5.1);
+    g.fillStyle = `rgba(${h1(i) < 0.5 ? '60,40,20' : '255,250,240'},${(0.03 + 0.04 * h1(i * 7.7)) * G.contrast})`;
+    g.fillRect(0, y - hh / 2, W, hh);
+  }
+  // the long figure lines: along the board (u), each wandering gently
+  for (let i = 0; i < G.lines; i++) {
+    const y0 = h1(i * 1.7 + 0.3) * H;
+    const dark = h1(i * 3.1 + 2) < 0.25;
+    g.strokeStyle = `rgba(48,30,16,${((dark ? 0.14 : 0.07) + 0.06 * h1(i * 5.3)) * G.contrast})`;
+    g.lineWidth = dark ? 1.1 + 0.9 * h1(i * 2.2) : 0.6 + 0.9 * h1(i * 4.4);
+    g.beginPath();
+    const ph = h1(i * 9.1) * 6.28, amp = 2 + 7 * h1(i * 6.6), fr = 0.003 + 0.006 * h1(i * 8.8);
+    for (let x = 0; x <= W; x += 8) {
+      const y = y0 + Math.sin(x * fr + ph) * amp + Math.sin(x * fr * 2.7 + ph * 1.3) * amp * 0.3;
+      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  // cathedral arches: nested parabolas whose crowns point along the board, where a ring was cut near its crown
+  for (let a = 0; a < G.arches; a++) {
+    const cx = W * (0.2 + 0.6 * h1(a * 4.9 + 1)), cy = H * (0.2 + 0.6 * h1(a * 3.7 + 2));
+    const n = 7 + Math.floor(5 * h1(a * 2.1));
+    for (let k = 0; k < n; k++) {
+      const half = 10 + k * (9 + 5 * h1(a * 11 + k)), len = 60 + k * 22;
+      g.strokeStyle = `rgba(48,30,16,${(0.08 + 0.07 * h1(a * 7 + k * 1.3)) * G.contrast})`;
+      g.lineWidth = 0.8 + 1.0 * h1(a * 5 + k);
+      g.beginPath();
+      // one parabola, its crown at cx + len, its legs opening out and flattening into the figure lines behind it
+      for (let s = -2.4; s <= 2.4001; s += 0.04) {
+        const x = cx + (1 - s * s) * len, y = cy + s * half + Math.sin(s * 3 + k) * 1.5;
+        if (s === -2.4) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+  // the open pores: short dark dashes along the grain
+  for (let i = 0; i < G.pores; i++) {
+    g.fillStyle = `rgba(40,24,12,${(0.1 + 0.12 * h1(i * 2.9 + 5)) * G.contrast})`;
+    g.fillRect(h1(i * 4.7 + 1) * W, h1(i * 6.1 + 3) * H, 3 + 9 * h1(i * 1.9), 1 + 0.8 * h1(i * 3.3));
+  }
+  // the silver flecks of the medullary rays
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = `rgba(255,246,230,${(0.06 + 0.08 * h1(i * 8.3)) * G.contrast})`;
+    g.fillRect(h1(i * 5.9 + 7) * W, h1(i * 2.7 + 9) * H, 5 + 14 * h1(i * 1.1), 1.2 + 1.5 * h1(i * 6.3));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  lectTex = t;
+  return t;
+}
+
 export const CONTACT = { on: true, k: 0.5, core: 0.28, tools: 1.5, feet: 1.9 };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlcontact') === '0') CONTACT.on = false;
 
@@ -862,10 +946,20 @@ export class WlFrame {
     this.placed.add(post);
     this.placed.add(box(0.26, 0.03, 0.26, mats.oak, LS.x, 0.015, LS.z));
     this.placed.add(contact(LS.x, LS.z, 0.13 * CONTACT.feet, 0.13 * CONTACT.feet, 0.002));
-    const top = box(0.36, 0.018, 0.26, mats.oak);
+    const lectMat = LECTERN_GRAIN.on ? surface({ color: '#' + new THREE.Color(WL.oak).multiplyScalar(LECTERN_GRAIN.lift).getHexString(), rough: 0.5, kind: 'plain', map: lectGrain() }) : null;
+    const top = box(0.36, 0.018, 0.26, lectMat ?? mats.oak);
     top.position.set(LS.x, LS.h, LS.z);
     top.rotation.x = LS.tilt;
     this.placed.add(top);
+    if (lectMat) {
+      // the main face is the board's top (local +y): its world normal, for the darker end grain on the other faces
+      // (set as it is drawn, from where the board is then: the frame is placed in the hall after it is built)
+      const nW = new THREE.Vector3();
+      top.onBeforeRender = () => {
+        nW.set(0, 1, 0).transformDirection(top.matrixWorld);
+        (lectMat.uniforms.uMapEnd.value as THREE.Vector4).set(nW.x, nW.y, nW.z, LECTERN_GRAIN.end);
+      };
+    }
 
     // THE NEEDLE threaded with gold, and the few linen threads it's slipped under when parked
     this.needle = new Needle({ gilt: true, len: 0.046 });

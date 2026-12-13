@@ -409,7 +409,7 @@ export const C_SEATCARD = {
   you: 'YOU',
   flips: ['FLIP 1 · on “Shut”: RED', 'FLIP 2 · on “DIES”: BLACK', 'FLIP 3 · on “you”: SEA', 'FLIP 4 · on “breathe”: SEA'],
   noThrow: 'DO NOT THROW CARDS',
-  small: 'HOLD IT UP AT EYE LEVEL · COLOUR SIDE TO THE FIELD · TURN OVER AFTER',
+  small: 'HOLD IT UP AT EYE LEVEL · COLOR SIDE TO THE FIELD · TURN OVER AFTER',
   backHead: SHARED.asks.head,
   asks: SHARED.asks.items,
   backFoot: SHARED.asks.foot,

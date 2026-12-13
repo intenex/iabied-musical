@@ -94,7 +94,11 @@ const FIELD_MIX = { meadow: 0.62, plough: 0.94, hedgeSide: 0.2, hedgeTop: 0.15 }
 /** the panels' canvas resolution (px per cm) */
 const PANEL_PX = 84;
 /** how much of the plate's print shows through the back of its folded panels (thin laid paper) */
-const BACK_SHOW_THROUGH = 0.1;
+// (sweep 10 round 9, critic 9 AAA 3) 0.3, was 0.1: as the plate unfolds on "Lead can turn to gold" (197.2-199.0) its
+// back read as a blank cream sheet; now the ring map's ink shows through it, mirrored and faint, as the lab's flap does
+// (alch-lab `FLAP_SHOW_THROUGH` 0.38): paper with a print on its other side. `&foldthru=0`: 0.1, as before
+const FOLD_THRU_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('foldthru') !== '0';
+const BACK_SHOW_THROUGH = FOLD_THRU_ON ? 0.3 : 0.1;
 /** the panels' backs are tinted warm laid paper (a multiply wash of this colour and alpha), with the plate's colours
  * showing through faintly (BACK_WASH_THROUGH of its wash, mirrored): they read as the book's paper, never a cool grey
  * card in the window's fill (197.5-198.8; before, 0.18 of the dense engraving's ink alone greyed them) */

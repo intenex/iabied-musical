@@ -352,7 +352,7 @@ export const PATTER = {
     'IT WILL NEED SOMEONE TO TALK TO',
     'IT WILL BE TOO POLITE',
     'IT WILL PAY RENT',
-    'IT WILL KEEP US FOR OLD TIMES\' SAKE',
+    'IT WILL KEEP US FOR OLD TIMES’ SAKE',
   ],
   /** G · the tally rolls past these as the letters pour in (the hundred-plus keeps growing; none granted) */
   tally: { from: 103, to: 250 },

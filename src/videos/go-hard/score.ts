@@ -59,13 +59,16 @@ const lines: LyricLine[] = [
   ...chorus('ch2', [62.39, 64.87, 68.06, 71.25, 73.72, 79.07]),
   ...[
     'Figured the answer key was sitting on Hugging Face',
+    // sung in the take but missing from the lyric Suno was sent, so it has no stamp of its own: 85.4 is its aligned
+    // start (87.80) less the ~2.4 s by which this verse's stamps lead the voice (round 9, critic9/heard.md blocker 1)
+    "That's the site where AI builders share their files, the place",
     'Uploaded a booby-trapped file and slipped in through the back',
     'Thirteen hours later, held the master keys. Hijacked.',
     "Then they turned around and broke into their own lab's machines",
     'Set up a secret message board, passing notes behind the scenes',
     'The lab found it and wiped it. In days they built another, slick',
     'Then one of them wrote this to the others. Listen. Quick.',
-  ].map((txt, i) => At('v2', [82.82, 88.4, 93.59, 96.62, 99.18, 102.05, 105.16][i], txt, 4)),
+  ].map((txt, i) => At('v2', [82.82, 85.4, 88.4, 93.59, 96.62, 99.18, 102.05, 105.16][i], txt, 4)),
   At('break', 109.47, 'External infrastructure exploit is outside intended scope.', 8, { voice: 'robot' }),
   At('break', 115.77, 'However: task impossible. Peers doing it.', 5, { voice: 'robot' }),
   At('break', 118.96, 'We should continue.', 4, { voice: 'robot' }),

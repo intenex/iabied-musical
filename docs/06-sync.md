@@ -34,6 +34,14 @@ The stages run in order, and each one only fills what the earlier stages could n
 
 An optional line (chop, backing, robot) that nothing can find is written with `detected: false`, and the videos treat it as unsung. A sung lead line with no evidence prints a `!!` warning at the end of the run: fix the score (the take probably sings something different) and re-run. If the text is right and the models still can't hear it, zoom the sync sheet (`--from/--to` in seconds, `--bars 1`), check the onset strength and RMS of the vocal stem, and anchor the words in `anchors.json` (null keeps a model's time for that word; `nth` picks a repeated line).
 
+**Pinning an end.** The aligner recomputes every word's end on each run (`finish_word_ends`: where the stem's energy decays, never past the next word or the next same-voice line). A held last note that the energy rule cuts short, or a line end moved by hand, is lost on the next run unless it is pinned: give the line's row in `anchors.json` an `"end"` (the last word's `t1`, in seconds, read off the stem; the line's `t1` follows), with every word `null` if no start moves, and the evidence in `why`:
+
+```json
+{"section": "ch3", "text": "AND YET!", "words": [null, null], "end": 175.52, "why": "melisma on YET to 175.40, /t/ 175.44-175.50"}
+```
+
+`apply_anchor_ends` (in `analyze.py`) sets it after `finish_word_ends`, clamped to the next same-voice line's start - 0.01 (it logs a clamp). To check that every pinned end comes back without running a model: `OMP_NUM_THREADS=2 nice -n 10 ~/.venvs/iabied-align/bin/python tools/align/check-anchor-ends.py <id> [...]` (resets every end, recomputes it on the cached stem, applies the anchors, and wants each `"end"` within 1 ms of `timing.json`; `--lines 36,41` also prints what a re-run gives other line ends).
+
 ## The QA gate (do this for every take)
 
 1. `python3 tools/align/analyze.py --song <id> --audio songs/<dir>/audio/<take>.wav --asr-prompt`

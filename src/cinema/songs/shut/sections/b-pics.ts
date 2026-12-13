@@ -188,6 +188,8 @@ interface SeatWord {
   span?: [number, number];
   /** set in the typeface on the seats, letter by letter (the chant's last word: chantSeats), not in block capitals */
   type?: boolean;
+  /** chantSeats' type for this word (default CHANT_LETTERS.seat) */
+  style?: Partial<SeatType>;
 }
 const SEAT_WORDS = new WeakMap<Picture, SeatWord[]>();
 
@@ -308,7 +310,7 @@ export function seatInks(cards: CardSection, R: Region, p: Picture): Uint8Array 
     const plain = w.text.replace(/\|/g, '');
     // the first spacing with no aisle inside a word away from a split (else the one with the fewest)
     let best: { map: Map<number, Ink>; nonSplit: number } | null = null;
-    const typed = w.type ? chantSeats(seats, w.text, w.ink, acc) : null;
+    const typed = w.type ? chantSeats(seats, w.text, w.ink, acc, w.style) : null;
     for (const t of typed ? [] : STAND_SEAT) {
       if (best && !best.nonSplit) break;
       const plan = seatLinePlan(seats, w.text, w.ink, acc, t.sp, { px: 1, narrow: t.narrow });
@@ -377,6 +379,7 @@ const CHANT_LETTERS = {
   line: { ...LINE, weight: 800, threshold: 0.5, gap: 2, even: 0, letterCost: 0.02, lone: 6, centre: 0.02, holeDiag: false } as StuntSpacing,
   seat: { row: 0.95, stretch: [1.6, 1.4, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7], weight: 400, threshold: 0.36, cost: 0.08, line: { ...SEAT_LINE, gap: 3, punct: 2, letterCost: 0.02, lone: 6 }, K: 6 },
 };
+type SeatType = typeof CHANT_LETTERS.seat;
 const CHANT_CJK = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/;
 export interface ChantOpts {
   /** a wide picture: the last word letter by letter on these cells (a measured layout: layoutOf); its rows are the
@@ -384,6 +387,11 @@ export interface ChantOpts {
   letters?: Layout;
   /** a 9:16 slice: the last word lettered on the seats (the caller reads seatInks) */
   seat?: boolean;
+  /** the tiers whose word is set this way in this call (0 = the lower tier; default CHANT_LETTERS.bands). Chorus 3
+   *  also asks for 2, the top tier's SHUT (round 9) */
+  bands?: number[];
+  /** with `seat`: the seat type for these words (default CHANT_LETTERS.seat; chorus 2's 9:16 IT is heavier and wider) */
+  seatStyle?: Partial<SeatType>;
 }
 
 /** a chant word set letter by letter on its tier's cards (CHANT_LETTERS); false when nothing fits */
@@ -413,12 +421,12 @@ function chantLetters(p: Picture, M: Layout, word: string, box: { x: number; y: 
  * one), placed by a-font › placeLetters, and each glyph's ink box is rasterised to fill its seats exactly.
  */
 let chantCanvas: HTMLCanvasElement | null = null;
-function chantSeats(seats: number[], word: string, ink: Ink, acc: SeatAccess): Map<number, Ink> | null {
+function chantSeats(seats: number[], word: string, ink: Ink, acc: SeatAccess, style: Partial<SeatType> = {}): Map<number, Ink> | null {
   const { rows, keys, C, bnd } = seatRows(seats, acc);
   const H = keys.length - 2;
   const gl = lineGlyphs(word);
   if (H < 6 || !gl.length) return null;
-  const S = CHANT_LETTERS.seat;
+  const S = { ...CHANT_LETTERS.seat, ...style };
   chantCanvas ??= document.createElement('canvas');
   const c = chantCanvas.getContext('2d', { willReadFrequently: true })!;
   const REF = 100;
@@ -498,11 +506,12 @@ export function chantPic(p: Picture, o: ChantOpts = {}) {
   ([2, 1, 0] as const).forEach((band, k) => {
     if (!words[k]) return;
     const box = bandBox(p, band, L.narrow ? 1 : 4, 1);
-    if (CHANT_LETTERS.on && CHANT_LETTERS.bands.includes(band) && !CHANT_CJK.test(words[k])) {
+    if (CHANT_LETTERS.on && (o.bands ?? CHANT_LETTERS.bands).includes(band) && !CHANT_CJK.test(words[k])) {
       if (o.seat) {
+        const style = o.seatStyle;
         let list = SEAT_WORDS.get(p);
         if (!list) SEAT_WORDS.set(p, (list = []));
-        list.push({ band, text: words[k], ink: INK.white, span: wholeSpan(p, L, band), type: true });
+        list.push({ band, text: words[k], ink: INK.white, span: wholeSpan(p, L, band), type: true, ...(style ? { style } : {}) });
         return;
       }
       if (o.letters) {

@@ -23,7 +23,7 @@
   "GOAL: UNWATCHED {n}": "目標：監視外 {n}",
   "PAUSED · BACK SOON": "休止中・すぐ戻ります",
   "SHUT": "止",
-  "DOWN!": "ろ！",
+  "DOWN!": "ろ!",
   "EVERY AI CHIP THAT COULD BUILD A SMARTER AI": "もっと賢いAIを造れる AIチップのすべて",
   "COUNTED BY WATCHERS FROM MANY NATIONS": "多くの国の監視員が数える",
   "THE TREATY": "条約",
@@ -91,7 +91,7 @@
   "FLIP {n} · on “you”: SEA": "第{n}返し・「あなた」で：海色",
   "FLIP {n} · on “breathe”: SEA": "第{n}返し・「ひと息」で：海色",
   "DO NOT THROW CARDS": "カードを投げないで",
-  "HOLD IT UP AT EYE LEVEL · COLOUR SIDE TO THE FIELD · TURN OVER AFTER": "目の高さに掲げる・色の面をフィールドへ・終わったら裏返す",
+  "HOLD IT UP AT EYE LEVEL · COLOR SIDE TO THE FIELD · TURN OVER AFTER": "目の高さに掲げる・色の面をフィールドへ・終わったら裏返す",
   "NINE, UNWATCHED:": "九枚、監視なし：",
   "ILLEGAL": "違法",
   "PINEAPPLE ON PIZZA?": "ピザにパイナップル？",
@@ -105,7 +105,7 @@
   "FOR IMMEDIATE RELEASE": "即時発表",
   "COST ≈ ${n} TRILLION IN TODAY’S DOLLARS": "費用：現在の価値で約{n}兆ドル",
   "FINE": "合法",
-  "8 = FINE": "8個＝合法",
+  "{n} = FINE": "{n}＝合法",
   "PINEAPPLE ON PIZZA: NO": "ピザにパイナップル：なし",
   "CALL YOUR REPRESENTATIVES": "議員に電話を",
   "VOTE IN THE PRIMARIES": "予備選で投票を",
@@ -169,6 +169,10 @@
   "WR|ONG",
   "FRO|NT",
   "RATH|ER",
-  "DOW|N!"
+  "DOW|N!",
+  "HID|DEN",
+  "RE|CIPE",
+  "SMAR|TER",
+  "PUB|LISH"
  ]
 }
