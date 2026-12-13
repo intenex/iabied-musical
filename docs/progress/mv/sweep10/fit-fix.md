@@ -52,3 +52,19 @@ No. 01 ja 60.2 (both aspects) md5-equal: the board fix leaves ja alone. Nos. 12 
 - No. 19 `life-3d`, ja only, 16:9 and 9:16: 0-16.73.
 
 Dev server 5620 stopped; nothing left running.
+
+## Landing review (2026-12-13, ticket `out/review/mv10/critic10/fit-review.md`)
+
+HOLD on row 2 only (No. 08): drop e16385ccc; rows 1 and 3-6 are ready. origin/main 859495c25 (wave 18) merged clean as
+9e0162b27. **No. 08 9:16 final chorus collides:** `songs/stick/sections/final.ts` `signAt()` (9:16 only, passed as
+`layout.at`) places the cards with its own copy of the old `CARD_ASPECT` (0.27 × `w.length`), while the hero now builds
+そんなの / 凭什么 / 行？ wider, so the cards overlap: ja そんなの runs over あり at 218.5 and 220.5 (frames in
+`out/review/mv10/critic10/fitv/b-stick-ja-p/`); zh 凭什么 over 这 and 行？ over 也 by the same arithmetic. ch1 and ch2
+(stack layout) and every 16:9 layout use the cards' own widths and are clean. The fix for a later run: `signAt` uses the
+hero's width (export `CARD_ASPECT` from `heroes/ps-stick.ts`); every ja / zh row then stays narrower than English's
+THAT ALLOWED? row. Heroes: `cards-art.ts` loads only through `heroes/cards.ts` (No. 02's sections only), `ps-stick.ts`
+only from No. 08's br2 / ch1 / ch2 / final. English md5-equal to main (with a warm-up frame): No. 14 148.5, 153.0
+(16:9); No. 02 72.0, 167.0 (16:9); No. 01 60.2, 123.4 (9:16). No. 14 ja 195.0, 232.8, 240.0, 255.0 md5-equal to main
+after the sheet is drawn: the change stays inside build. Ranges for the ja/zh line: No. 14 145.3-190.8; No. 02
+68.0-89.3, 113.2-124.0, 154.0-176.0; No. 19 0-16.73; Nos. 01 and 12 are full renders already; No. 08 none (dropped).
+Gates: tsc clean; i18n check 6/6 as the record; missing scan 0 new (the en lists it rewrote reverted).
