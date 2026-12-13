@@ -295,6 +295,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     }
     if(m==20||m==21||m==14||m==18||m==23||m==29){
         float2 pos=f.pos.xy+float2(.735,.303)*f.pos.z;
+        if(m==29&&uv.z< -3170.f)pos=uv.xy;
         float fleck=noise(pos*.72)-.5,clump=noise(pos*.12)-.5,cloud=noise(pos*.02)-.5;
         float strength=m==23?.58:m==29?.27:m==21?.04:.081;
         albedo*=1+strength*(fleck+clump*.55+cloud*.5);
@@ -402,6 +403,16 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     diffuse+=float3(.24,.135,.073)*saturate(-N.y)*u.key.w;
     float3 spec=key*gloss(N,V,L,max(.25f,r),f0)*vis+rim*gloss(N,V,B,max(.29f,r),f0);
     float3 c=diffuse*albedo+spec+sky*edge*.21+emission;
+    if(m==29&&uv.z< -3170.f)c*=1-.62*uv.w;
+    if(m==24&&uv.w>.9f){
+        float2 grain=float2(uv.x*17+uv.z*80,uv.y*74);
+        float dust=noise(grain*.612f)-.5f;
+        float edge=ss(.67,1,abs(uv.x))*.59+ss(.71,1,uv.y)*.29;
+        float glow=ss(.13,-.63,nd)*ss(.28,.81,uv.y);
+        c*=1+.067*dust;
+        c+=edge*(.11*albedo+.034*sky)*(.86+.36*dust);
+        c+=glow*albedo*key*float3(.21,.29,.087);
+    }
     if(skin){
         float3 warm=float3(1,.59,.39);
         float side=saturate(dot(N,B));

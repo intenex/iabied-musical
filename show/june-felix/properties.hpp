@@ -57,7 +57,51 @@ struct Props : Craft {
             return Vertex(p,Paint(0xb78151,GLAZE,.39f),four(p),Z);
         });
     }
-    void crate(float pressure){
+    void deskPlant(){
+        // A blue-green rosette in unglazed terracotta. The outer leaves
+        // turn over the lip and show a powdery bloom along their margins.
+        Scope local(g,Frame{{-96,135,-29},X*.92f,Y*.92f,Z*.92f});
+        Paint earth(0xb9644d,MATTE,.77f);
+        spin({},{{0,0},{43,0},{47,3},{57,71},{60,71},{62,73},{62,87},{60,89},{54,89},
+                 {53,87},{52,71},{0,71}},earth,64);
+        band({0,72,0},60.8f,1.47f,earth.tint(.83f),48,6);
+        band({0,83,0},61.83f,.59f,earth.tint(1.22f),48,5);
+        cylinder({0,73,0},52,6,Paint(0x3e2922),48);
+        Dice rng{38903};
+        for(int i=0;i<54;i++){
+            float a=tau*rng(),r=rng.range(28,49);
+            V p={cosf(a)*r,76,sinf(a)*r};
+            g.oval(p,V{3.2f,2.65f,3.8f}*rng.range(.46f,1.44f),Paint(0x946758).tint(.38f+.78f*rng()),7,4);
+        }
+        for(int i=0;i<44;i++){
+            float q=i/44.f;
+            float a=i*2.399963f+rng.sym()*.079f;
+            V d={cosf(a),0,sinf(a)},side=cross(Y,d);
+            float pitch=.179f+1.277f*q+rng.sym()*.089f;
+            float L=86-46*q+5*rng.sym();
+            V axis=cosf(pitch)*d+Y*sinf(pitch),up=cross(axis,side);
+            V start=Y*(87+q*45)+d*(14-11*q);
+            float width=24.4f-15.58f*q+rng.sym()*2.11f;
+            float cup=6+rng.sym()*1.76f;
+            float yaw=rng.sym()*.23f;
+            V pigment=mix(rgb(0x46796c),rgb(0xabc272),.14f+.85f*q+.052f*rng.sym());
+            g.patch(26,23,[&](float u,float t){
+                float a=tau*u,x=sinf(a),y=cosf(a);
+                float h=powf(std::max(0.f,sinf(pi*t)),.618f)*(.56f+.96f*t);
+                float r=width*h;
+                float ridge=bell(x/.147f);
+                float curl=t*t*(10.3f-4.7f*q)+(6.12f-3.71f*q)*ss(.8f,1,t);
+                V p=start+t*L*axis+side*(r*x+5*sinf(t*pi*.62f)*yaw);
+                p+=up*(r*.355f*y+cup*h*(x*x+yaw*x*t)-.62f*h*ridge+curl);
+                float edge=ss(.877f,1,fabsf(x));
+                float blush=ss(.878f,1,t)+edge*.267f*ss(.42f,1,t);
+                V col=mix(pigment,rgb(0xb27a61),sat(blush));
+                col*=.58f+.441f*ss(0,.72f,t)+.031f*ridge;
+                return Vertex(p,Paint(col,LEAF,.512f),Q{x,t,q,1});
+            },true,-1);
+        }
+    }
+    void crate(const Action& a){
         auto kraft=Paint(0xc48b59,PAPER),inside=kraft.tint(.72f);
         box({0,7,0},{360,14,280},2,kraft);
         for(float s:{-1.f,1.f}){
@@ -67,7 +111,7 @@ struct Props : Craft {
             boxEnd(kraft,inside);
         }
         box({0,75,0},{343,123,256},6,inside.tint(.6f));
-        plant({-98,134,-39},.94f);
+        deskPlant();
         {
             Scope frame(g,Frame{{-39,132,78}}.turn(Z,-.19).turn(X,.10));
             box({0,87,0},{148,187,21},3,Paint(0x38516a,CLOTH));
@@ -87,12 +131,23 @@ struct Props : Craft {
         // with a slightly irregular hem and a little ribbed zipper tape.
         auto fleece=Paint(0x423e43,CLOTH,.9);
         Scope t(g,Fleece::fold());
-        Fleece vest{pressure};
+        Fleece vest{a.velvet};
+        Frame fold=a.prop[BOX].model*Fleece::fold();
+        auto& hand=a.actor[JUNE].finger[1];
+        std::array<V,10> contact{};
+        if(vest.press>0)for(int i=0;i<10;i++)
+            contact[i]=fold.local(hand[i/2][2+i%2].xyz);
         for(int i=0;i<3;i++){
             auto cloth=fleece.tint(.87f+.08f*i);
-            g.patch(64,28,[&](float u,float v){
+            g.patch(i==2?120:64,i==2?58:28,[&](float u,float v){
                 float z=117*sinf(pi*(v-.5f));
-                return Vertex(vest.cloth(i,tau*u,z),cloth,Q{u*357,z,0,0});
+                V p=vest.cloth(i,tau*u,z);
+                float shade=0;
+                if(i==2&&vest.press>0)for(V q:contact){
+                    V d=p-q;
+                    shade=std::max(shade,expf(-dot(d,d)*.00452f));
+                }
+                return Vertex(p,cloth,Q{u*357,z,-3171,shade*sat(vest.press*2)});
             },true);
             for(float s:{-1.f,1.f}){
                 g.patch(32,1,[&](float u,float v){
@@ -389,7 +444,7 @@ struct Props : Craft {
             Scope s(g,p.model);
             switch(i){
                 case LETTER:document(a,opening);break;
-                case BOX:crate(a.velvet);break;
+                case BOX:crate(a);break;
                 case TUMBLER:break; // resolved analytically in water.metal
                 case PHONE:phone(a);break;
                 case SANDWICH:sandwich(a);break;

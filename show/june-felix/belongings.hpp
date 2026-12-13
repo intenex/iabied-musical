@@ -83,7 +83,7 @@ inline void liftBox(Action& a,bool opening){
             auto surface=vest.top(p.x,p.z);
             float zip=6.7f*bell((p.x+26)/9);
             float floor=surface.y+q.w+zip;
-            float space=k==3?0:k==2?5.6f:12.3f;
+            float space=k==3?-1.41f:k==2?3.3f:11.67f;
             if(d==4)space*=.32f;
             p.y=mix(p.y,floor+space,keep*(d<4?ss(29.208f+.013f*d,29.402f+.018f*d,t):1));
             q.xyz=cloth.at(p);
