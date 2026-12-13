@@ -2,6 +2,7 @@
 #include "groom.hpp"
 #include "craft.hpp"
 #include "hands.hpp"
+#include "footwear.hpp"
 
 namespace jf {
 struct Costume {
@@ -423,6 +424,16 @@ struct Costume {
             V unit=f.x*cosf(a)+f.y*sinf(a);
             return f.o+unit*(thick*r*dome);
         };
+        if(!arm){
+            // The double-turned hem adds a little weight around the ankle.
+            g.patch(37,8,[&](float u,float t){
+                float q=mix(.829f,.918f,t)+.012f*sinf(tau*u+.092f*sign);
+                return Vertex(surface(q,tau*u,.101f+.74f*t),trousers.tint(1.083f),Q{u*268,t*33,0,0});
+            },true);
+            for(float q:{.833f,.916f})g.tube(36,6,[&](float u){
+                return four(surface(q+.012f*sinf(tau*u+.092f*sign),tau*u,.6f),1.081f*k);
+            },trousers.tint(1.31f));
+        }
         Paint fabric=arm?outer:trousers;
         g.patch(42,67,[&](float u,float t){
             float q=mix(start,roll,t);
@@ -510,25 +521,7 @@ struct Costume {
             int leg=i?THIGH_R:THIGH_L;
             limb(b[leg].o,b[leg+1].o,b[leg+2].o,i?-1:1,false);
             Scope foot(g,b[leg+2]);
-            if(elder){
-                Paint suede(0x683e2f,VELVET,.84f);
-                g.oval({0,-48,33},{56,25,116},suede,36,16);
-                g.oval({0,-34,63},{58,39,88},suede.tint(1.13f),36,16);
-                g.oval({0,-72,28},{57,11,119},Paint(0x3e2925),38,14);
-                g.curve({Q{-46,-51,19,8},Q{-49,-26,17,9},Q{-22,-8,17,8},
-                         Q{22,-8,17,8},Q{49,-26,17,9},Q{46,-51,19,8}},Paint(0xd1b78c,KNIT),32,12);
-                continue;
-            }
-            if(kid){
-                Paint shoe(0xcd5a44,CLOTH,.77f);
-                g.oval({0,-20,20},{36,31,78},shoe,36,16);
-                g.oval({0,-47,21},{39,11,82},Paint(0xeddbc4),38,14);
-                g.oval({0,-30,74},{33,16,28},Paint(0xeddbc4),28,14);
-                for(int j=0;j<4;j++)g.rod({-21,-.53f*j*j,16.f+10*j},{21,-.53f*j*j,16.f+10*j},1.9f,tee);
-                continue;
-            }
-            g.oval({0,-26,33},{46*w,43*k,103*k},Paint(0x34363a,JERSEY),34,16);
-            g.oval({0,-60,32},{48*w,13*k,108*k},Paint(0x876a53),34,12);
+            Footwear{g,who,i?-1:1}.build();
         }
     }
     void build(bool full=true){

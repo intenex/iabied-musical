@@ -49,7 +49,7 @@ void shoot(int argc,const char** argv){
         }
         return;
     }
-    if(mode=="grips"){
+    if(mode=="grips"||mode=="feet"){
         std::unique_ptr<Sequence> seq;
         string id;
         float t,yaw,pitch,width;
@@ -66,6 +66,11 @@ void shoot(int argc,const char** argv){
             auto wrist=p.bone[side?WRIST_R:WRIST_L];
             V center=mix(wrist.o,d[1][2].xyz,.668f);
             Frame l=f.lens.frame().turn(Y,yaw*deg).turn(X,-pitch*deg);
+            if(mode=="feet"){
+                auto foot=p.bone[side?FOOT_R:FOOT_L];
+                center=foot.at({0,1,38});
+                l=Frame::look(center,foot.z*V{1,0,1}).turn(Y,yaw*deg).turn(X,-pitch*deg);
+            }
             lens.eye=center+l.z*651;lens.target=center;
             lens.width=width;lens.focus=651;lens.aperture=.045;
             light=f.light;

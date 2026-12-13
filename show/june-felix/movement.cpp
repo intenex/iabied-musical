@@ -22,9 +22,10 @@ static void measure(const Take& take,int i,Role r,Lens lens){
         int W=side?WRIST_R:WRIST_L,B=side?FOOT_R:FOOT_L;
         auto foot=b[B];auto knee=b[B-1];
         leg=std::max(leg,len(foot.o-knee.o)/k);
-        auto fp=foot.at(V{0,-74,34}*k);
-        sole[side]=fp.y;
-        if(fp.y<12&&prev[B].o.y<85*k)slip=std::max(slip,len(fp-prev[B].at(V{0,-74,34}*k)));
+        auto fp=foot.at({0,-ankleHeight(r),34*k});
+        sole[side]=-contactHeight(foot,r);
+        if(sole[side]<1&&-contactHeight(prev[B],r)<1)
+            slip=std::max(slip,len(fp-prev[B].at({0,-ankleHeight(r),34*k})));
         forearm[side]=len(b[W].o-b[W-1].o)/k;
         for(int n=0;n<5;n++)for(int seg=0;seg<4;seg++){
             auto q=h.finger[side][n][seg];V pos=q.xyz;

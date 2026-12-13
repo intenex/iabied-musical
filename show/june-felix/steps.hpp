@@ -1,0 +1,119 @@
+#pragma once
+#include "performance.hpp"
+
+namespace jf {
+inline float ankleHeight(Role r){
+    return r==FELIX?82.5f:r==JUNE?78.1f:r==OKAFOR?79.2f:56.f;
+}
+inline float boards(V v){
+    // The rug by the table, the small runner by the front door and
+    // the slightly lower hall floors. Ease across each textile edge.
+    V q=rot(v-Z*23,Y,-.02f);
+    float rug=ss(1136,1080,fabsf(q.x))*ss(923,867,fabsf(q.z));
+    float rug2=ss(254,199,fabsf(v.x-1887))*ss(484,432,fabsf(v.z+608));
+    return -2.5f+6*rug+15*rug2-5.5f*ss(2520,2600,v.x)-4.5f*ss(-2090,-2190,v.x);
+}
+inline float contactHeight(Frame foot,Role who){
+    // The high point of the local floor beneath heel, ball and toe.
+    float h=ankleHeight(who),k=h/78.1f;
+    float support=-1e4f;
+    for(float z:{-51.f,34.f,107.f,128.f}){
+        V p=foot.at(V{0,-h,z*k});
+        float gap=z>120?3.f:0.f;
+        support=std::max(support,boards(p)-p.y-gap);
+    }
+    return support;
+}
+inline void stepTurn(Take& take,Role who,int side,float a,float b,float delay,float peak){
+    // A seated turn needs two separate shifts of weight. The leading
+    // foot clears the chair before the second foot follows the hips.
+    int id=side?FOOT_R:FOOT_L;
+    Frame before=take.sec(a).actor[who].bone[id],after=take.sec(b).actor[who].bone[id];
+    float yaw=atan2f(dot(cross(before.z,after.z),Y),dot(before.z,after.z));
+    for(auto& s:take.frames){
+        if(s.time<=a||s.time>=b)continue;
+        float t=ramp(a+(b-a)*delay,b-(b-a)*(.342f-delay),s.time);
+        float w=smooth(t);
+        Frame f=before.turn(Y,yaw*w);
+        f.o=mix(before.o,after.o,w);
+        f.o.y+=peak*sq(sinf(pi*t));
+        f.o+=f.z*(peak*.585f*sq(sinf(pi*t)));
+        s.actor[who].bone[id]=f;
+    }
+}
+inline void stagger(Take& take){
+    for(int i:{0,1}){
+        if(take.id=="19")stepTurn(take,JUNE,i,58.84f,60.02f,i?.33f:0,36.f);
+        if(take.id=="14"){
+            stepTurn(take,FELIX,i,13.24f,14.32f,i?.317f:0,27.f);
+            stepTurn(take,JUNE,i,1.219f,2.457f,i?.319f:0,i?23:17);
+        }
+    }
+}
+inline void support(Take& take,const vector<Action>& raw,Role who,int side){
+    int id=side?FOOT_R:FOOT_L;
+    float h=ankleHeight(who);
+    // Collect each stance interval before moving any bones. The
+    // pelvis and knee are still free to rotate over a fixed support.
+    const int n=int(raw.size());
+    vector<Frame> pins(n);
+    vector<float> hold(n);
+    auto grounded=[&](int i){
+        const auto& p=raw[i].actor[who];
+        return p.visible&&p.bone[id].o.y<h+2.83f;
+    };
+    for(int i=0;i<n;){
+        if(!grounded(i)){i++;continue;}
+        int start=i;
+        while(i<n&&grounded(i))i++;
+        int mid=(start+i-1)/2;
+        Frame mark=raw[mid].actor[who].bone[id];
+        mark=Frame::look(mark.o,mark.z*V{1,0,1});
+        mark.o.y=h;
+        for(int j=std::max(0,start-3);j<std::min(n,i+3);j++){
+            float w=ss(3.77f,0,std::max(0,std::max(start-j,j-i+1)));
+            if(w>hold[j]){pins[j]=mark;hold[j]=w;}
+        }
+    }
+    for(int i=0;i<n;i++){
+        const auto& src=raw[i].actor[who];
+        if(!src.visible)continue;
+        auto& p=take.frames[i].actor[who];
+        auto& foot=p.bone[id];
+        auto& knee=p.bone[id-1].o;
+        auto& hip=p.bone[id-2].o;
+        Frame planned=src.bone[id];
+        // Suppress the backwards creep caused by the centred smoothing
+        // filter. Anchor to the original mark and rock about the toe
+        // at push-off, then the heel just before planting.
+        float lift=fmaxf(0,planned.o.y-h);
+        float swing=ss(.16f,17.f,lift);
+        V z=unit(mix(mix(planned.z,foot.z,swing),pins[i].z,hold[i]));
+        float pitch=asinf(std::clamp(-z.y,-.38f,.38f));
+        V center=mix(planned.o,foot.o,swing);
+        center.xz=mix(V{center.x,0,center.z},pins[i].o,hold[i]).xz;
+        float rise=fmaxf(0,center.y-h);
+        float angle=.89f*pitch*ss(.12f,18.f,lift);
+        foot=Frame::look(center,z*V{1,0,1}).turn(X,angle);
+        float clearance=fmaxf(rise*.537f,rise-fabsf(angle)*(angle>0?83:40));
+        clearance=hold[i]>=1?0:fmaxf(1.92f,clearance*(1-hold[i]*.53f));
+        foot.o.y+=contactHeight(foot,who)+clearance-.7f;
+        V a=src.bone[id-2].o,b=src.bone[id-1].o,c=planned.o;
+        // Keep the bend plane of the performed knee, even when the
+        // heel is lifted or a foot moves over the rug's piping.
+        float scale=who==FELIX?1.06f:who==JUNE?1.f:who==OKAFOR?1.02f:.68f;
+        float upper=std::clamp(len(a-b),350.f*scale,356.f*scale);
+        float lower=std::clamp(len(c-b),369.f*scale,373.f*scale);
+        float d=len(foot.o-hip);
+        V line=unit(foot.o-hip);
+        float pull=std::max(0.f,d-(upper+lower-.73f));
+        hip+=line*std::min(pull,12.f*scale);
+        d=std::max(1.f,len(foot.o-hip));
+        float along=(d*d+sq(upper)-sq(lower))/(2*d);
+        V mid=hip+line*along;
+        V pole=knee-mid;
+        V out=unit(pole-line*dot(pole,line),p.bone[HIPS].z);
+        knee=mid+out*root(sq(upper)-sq(along));
+    }
+}
+} // namespace jf

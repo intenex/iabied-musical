@@ -8,6 +8,7 @@
 #include "letter.hpp"
 #include "settle.hpp"
 #include "supper.hpp"
+#include "steps.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -574,6 +575,7 @@ inline void rehearse(Take& take){
     for(auto& a:take.frames)beat(a,take.id);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
+    stagger(take);
     // Convolve joints and their props in the same frame of reference.
     // The head has a little more inertia. Eye and lip controls are already
     // temporally resolved and do not pass through this low-pass filter.
@@ -648,6 +650,7 @@ inline void rehearse(Take& take){
         }
     }
     for(int role=0;role<4;role++){
+        for(int i:{0,1})support(take,raw,Role(role),i);
         settleTurns(take,role);followThrough(take,role);
     }
     for(Role r:{JUNE,FELIX,OKAFOR,ADA})sight(take,r);
