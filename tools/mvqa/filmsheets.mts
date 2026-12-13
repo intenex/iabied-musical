@@ -170,6 +170,13 @@ for (const film of picked) {
     if (!browser.isConnected()) browser = await launch();
     if (times.length) await sheets(dir, a, times);
     console.log(`${stamp()} ${film.nn} ${film.video} ${a}: ${times.length} frames (${drawn} drawn) in ${Math.round((Date.now() - t0) / 1000)} s`);
+    // give the render slot away between aspects: other long jobs (a builder's text gate, an audit) wait for it and
+    // look every few seconds; holding one browser for every film kept them out for hours
+    if (drawn) {
+      await browser.close().catch(() => {});
+      await sleep(12_000);
+      browser = await launch();
+    }
   }
   if (whole) writeFileSync(join(fdir, 'DONE'), `${new Date().toISOString()} ${film.video} ${duration.toFixed(2)} s, step ${step}\n`);
 }
