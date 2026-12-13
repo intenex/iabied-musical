@@ -16,7 +16,7 @@ import { BRIDGE } from '../copy.ts';
  *                tick per spike: the hand sweeps once a second. 100 / SECOND
  *   THE DIVISION types itself between them, with the book's handicap step:
  *                1,000,000,000 ÷ 100 = 10,000,000
- *                ÷ 1,000   LOWBALL: 1,000 CHIP STEPS PER SPIKE
+ *                ÷ 1,000   TO BE SAFE: 1,000 CHIP STEPS PER FIRING
  *                = 10,000× FASTER
  *
  * Words: copy.ts BRIDGE.speed. Placed by bridge.ts (Speed.group in a frame
@@ -31,10 +31,19 @@ import { BRIDGE } from '../copy.ts';
  * slam's flash on top (`flash`, x a 0.3 s hit).
  */
 const SUM_HOLD = { main: 1.05, sub: 1.35, flash: 2.6 };
+/**
+ * round 9: a typed line counts the characters it really draws. In ja and zh-Hans text3d draws the translation, shorter
+ * than the English `str`, and the caret lookups past its end gave the line no width (NaN): the sum's second row
+ * ("÷ 1,000" and its note, both placed from those widths) never showed in either language. English is unchanged (the same
+ * string). `?typelang=0` shows the before.
+ */
+const TYPE_LANG_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('typelang') !== '0';
 export class TypeLine extends THREE.Group {
   readonly text: Text3D;
   readonly cursor: THREE.Mesh;
   private carets: number[] = [];
+  /** the characters drawn (the translation's, in another language; TYPE_LANG_ON) */
+  private len = 0;
   width = 0;
   constructor(readonly str: string, o: TextOpts) {
     super();
@@ -47,8 +56,11 @@ export class TypeLine extends THREE.Group {
       const cp = this.text.textRenderInfo?.caretPositions;
       if (!cp) return;
       const x0 = cp[0];
-      for (let i = 0; i < str.length; i++) this.carets.push(cp[i * 4] - x0);
-      this.width = cp[(str.length - 1) * 4 + 1] - x0;
+      const shown = (this.text as Text3D & { text?: string }).text;
+      const n = TYPE_LANG_ON && typeof shown === 'string' && shown.length ? Math.min(shown.length, Math.floor(cp.length / 4)) : str.length;
+      this.len = n;
+      for (let i = 0; i < n; i++) this.carets.push(cp[i * 4] - x0);
+      this.width = cp[(n - 1) * 4 + 1] - x0;
       this.carets.push(this.width);
     });
   }
@@ -58,7 +70,7 @@ export class TypeLine extends THREE.Group {
   }
   /** reveal u (0..1) of the characters; the cursor blinks at the edge while typing */
   reveal(u: number, t: number) {
-    const n = this.str.length;
+    const n = this.len || this.str.length;
     const k = Math.floor(clamp01(u) * n + 1e-6);
     const x = this.carets[k] ?? (k >= n ? this.width : 0);
     const r = this.text.textRenderInfo?.blockBounds;
