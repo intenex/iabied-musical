@@ -182,4 +182,44 @@ inline void placeHands(Action& a,const string& book){
         }
     }
 }
+
+// Apply the contact pass after filtering the limbs so interpolation cannot
+// put a fingertip through the table or the drinking glass mid-pickup.
+inline void contact(Action& a){
+    for(auto& pose:a.actor)if(pose.visible)
+    for(auto& hand:pose.finger)for(auto& digit:hand)for(auto& q:digit){
+        V p=q.xyz;
+        if(p.y>563&&p.y<650){
+            float x=fabsf(p.x)-489,z=fabsf(p.z)-329;
+            float d=std::min(std::max(x,z),0.f)+hypotf(fmaxf(0,x),fmaxf(0,z))-61;
+            if(d<q.w){
+                float edge=8+q.w;
+                float h=622+root(sq(edge)-sq(fmaxf(d+8,0.f)));
+                float up=fmaxf(0,h-p.y),out=q.w-d;
+                V n=unit(V{copysignf(fmaxf(0,x),p.x),0,copysignf(fmaxf(0,z),p.z)},X);
+                if(up>0){
+                    float side=ss(-5,5,up-out);
+                    p+=n*side*out*ss(563,577,p.y);
+                    p.y+=up*ss(0,1,out)*ss(564,596,p.y)*(1-side);
+                }
+            }
+        }
+        for(auto item:{TUMBLER,MUG,MUG2,CARTON}){
+            auto& cup=a.prop[item];
+            if(!cup.visible)continue;
+            V v=cup.model.local(p);
+            float height=item==TUMBLER?115:item==CARTON?110:100;
+            if(v.y>height+q.w||v.y< -q.w)continue;
+            float radius=item==TUMBLER?36.5f:item==CARTON?51.f:40.f;
+            float distance=hypotf(v.x,v.z);
+            float d=fmaxf(-v.y,v.y-height);
+            if(distance>radius+q.w)continue;
+            float side=radius+q.w-distance,cap=q.w-d;
+            float up=ss(-5,5,side-cap);
+            V fix=unit(V{v.x,0,v.z},X)*side*sat(2-2*up)+Y*(v.y<height*.5f?-1:1)*cap*sat(2*up);
+            p+=cup.model.dir(fix)*ss(0,.38f,fminf(side,cap));
+        }
+        q.xyz=p;
+    }
+}
 } // namespace jf

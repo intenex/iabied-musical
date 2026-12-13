@@ -17,6 +17,12 @@ inline void turnBody(Pose &p,float angle){
     for(auto& hand:p.finger)for(auto& finger:hand)for(auto& q:finger)
         q.xyz=pivot.at(q.xyz);
 }
+inline void upperBody(Pose& p,float amount){
+    V o=p.bone[HIPS].o;
+    Frame pivot=Frame{o}.turn(Y,amount).offset(-o);
+    for(int i=SPINE;i<=WRIST_R;i++)p.bone[i]=pivot*p.bone[i];
+    for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz=pivot.at(q.xyz);
+}
 inline void beat(Action& a,const string& id){
     float t=a.time;
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
@@ -116,8 +122,18 @@ inline void beat(Action& a,const string& id){
         }
     }
     if(id=="06"||id.rfind("06~",0)==0){
-        float awareness=id=="06"?bump(1.31f,2.44f,7.39f,8.86f,t):1;
-        aim(FELIX,a.eyes(JUNE),.168f,.026f,.82f*awareness,.89f*awareness,.032f);
+        float awareness=id=="06"?bump(1.31f,2.44f,6.36f,6.82f,t):1;
+        if(id=="06"){
+            upperBody(f,.682f*bump(1.13f,2.16f,3.32f,4.61f,t));
+            // Wait for Felix to reach the window. Cut to June just before
+            // his gaze goes to the fridge and back to her on the question.
+            if(t<1.96f)a.shot={ESTABLISH,0,1.96f,-1,-1,-1,.25f};
+            else if(t<6.21f)a.shot={CLOSE,1.96f,6.21f,FELIX,JUNE,-1,.6f};
+            else if(t<7.89f)a.shot={SINGLE,6.21f,7.89f,JUNE,FELIX,-1,.25f};
+            else if(t<12.77f)a.shot={INSERT,7.89f,12.77f,-1,-1,-1,.35f};
+            else if(t<15.51f)a.shot={CLOSE,12.77f,15.51f,JUNE,FELIX,-1,.35f};
+        }
+        aim(FELIX,a.eyes(JUNE),-.068f,.026f,.87f*awareness,.89f*awareness,.032f);
         aim(JUNE,a.eyes(FELIX),-.168f,.041f,.34f*awareness,.49f*awareness);
     }
     if(id=="10"&&a.actor[OKAFOR].visible){
@@ -141,11 +157,60 @@ inline void beat(Action& a,const string& id){
         o.e.inner+=.252f*soften;o.e.smile+=.115f*soften;
         aim(OKAFOR,a.eyes(FELIX),.04f,.044f,.38f*soften,.77f*soften,-.065f);
     }
+    if(id=="13"||id=="10"){
+        bool off=id=="10";
+        float press=off?44.75f:4.12f,u=t-press;
+        float enter=off?-.606f:-.527f,exit=off?.473f:.509f;
+        if(u>=enter&&u<exit)a.shot={SINGLE,press+enter,press+exit,JUNE,FELIX,-1,.14f};
+        else if(u<enter&&t>(off?41.82f:0))a.shot.end=press+enter;
+        else if(u>=exit&&t<(off?47.54f:6.89f)){
+            if(off)a.shot.start=press+exit;
+            else a.shot={SINGLE,press+exit,6.89f,JUNE,FELIX,-1,.27f};
+        }
+        float plate=off?bump(-2.01f,-1.08f,.181f,.721f,u):bump(-2.68f,-1.41f,.134f,.88f,u);
+        // Flag the wall with her eyes before reaching for the rocker.
+        // Specify the arc through profile. Interpolating opposite vectors
+        // would take the long way around once she passes the chair.
+        auto& h=j.bone[HEAD];
+        float look=ss(-1.51f,-.691f,u);
+        float yaw=mix(-1.896f,-1.164f,look);
+        float tilt=mix(.16f,.38f,look);
+        float back=ss(.072f,off?.797f:.936f,u);
+        if(plate>0){
+            Frame reach=Frame{h.o}.turn(Y,yaw).turn(X,tilt).turn(Z,-.052f);
+            if(!off){
+                float arc=ss(-2.58f,-1.22f,u);
+                reach=Frame{h.o}.turn(Y,mix(1.359f,yaw,arc)).turn(X,tilt).turn(Z,-.052f);
+                plate=bump(-2.829f,-2.36f,.17f,.88f,u);
+            }
+            auto out=Frame{h.o}.turn(Y,off?.542f:1.19f).turn(X,.06f).turn(Z,.068f);
+            reach=Frame{h.o}.turn(Y,mix(atan2f(reach.z.x,reach.z.z),atan2f(out.z.x,out.z.z),back))
+                   .turn(X,mix(tilt,.061f,back)).turn(Z,mix(-.052f,.068f,back));
+            h=blend(h,reach,plate);
+            aim(JUNE,V{-2069,1110,-119},0,0,0,.93f*bump(-1.91f,-1.25f,.034f,.35f,u));
+            j.e.blink=std::max(j.e.blink,bump(.09f,.167f,.211f,.306f,u));
+        }
+        // Flex the last joint against the rocker. It has a shallow throw.
+        if(fabsf(u)<.47f){
+            float touch=off?bump(-.202f,-.102f,.143f,.216f,u):bump(-.169f,-.076f,.284f,.362f,u);
+            auto& tip=j.finger[1][0];
+            V p=V{-2066.4f+tip[3].w,off?1096.f:1124.f,-119};
+            V delta=(p-tip[3].xyz)*touch;
+            for(int n=0;n<4;n++)tip[n].xyz+=delta*(.031f+.969f*n/3.f);
+        }
+    }
     if(id=="14"){
-        float leave=ss(13.26f,12.68f,t);
-        float serve=leave*ss(1.3f,2.45f,t);
-        aim(FELIX,a.eyes(JUNE),-.18f,.074f,.94f*leave,.95f*leave);
-        aim(JUNE,a.eyes(FELIX),.24f,-.065f,.87f*serve,.88f*serve,-.045f);
+        float leave=ss(14.28f,13.26f,t);
+        float serve=bump(1.23f,2.42f,12.82f,13.92f,t);
+        // Felix sits side-on to the table and turns at the waist. June
+        // lets go of the kettle, plants her foot and turns to answer.
+        turnBody(f,-.494f*leave);
+        a.chair[1].z-=.494f*leave;
+        upperBody(f,-.54f*leave);
+        turnBody(j,.996f*serve);
+        upperBody(j,.472f*serve);
+        aim(FELIX,a.eyes(JUNE),.182f,.074f,.956f*leave,.95f*leave);
+        aim(JUNE,a.eyes(FELIX),-.168f,-.086f,.922f*serve,.9f*serve,-.047f);
     }
     if(id.rfind("18",0)==0){
         // The talk across the room is played along the window axis. June
@@ -172,11 +237,13 @@ inline void beat(Action& a,const string& id){
         float seat=ss(58.87f,59.94f,t);
         turnBody(j,-1.374f*seat);
         float rotate=-.862f*listen;
-        auto base=j.bone[HIPS].o;
-        Frame pivot=Frame{base}.turn(Y,rotate).offset(-base);
-        for(int i=SPINE;i<=WRIST_R;i++)j.bone[i]=pivot*j.bone[i];
-        for(auto& hand:j.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz=pivot.at(q.xyz);
-        aim(JUNE,a.eyes(ADA),.187f,.096f,ss(58.49f,58.94f,t),ss(58.44f,58.71f,t),-.092f);
+        upperBody(j,rotate);
+        float frame=ss(58.47f,59.61f,t);
+        Frame& look=j.bone[HEAD];
+        float yaw=mix(1.32f,-1.94f,frame);
+        look=blend(look,Frame{look.o}.turn(Y,yaw).turn(X,.05f*frame).turn(Z,-.069f*frame),
+                   bump(58.3f,58.54f,59.49f,59.8f,t));
+        aim(JUNE,a.eyes(ADA),.187f,.096f,ss(59.32f,59.77f,t),ss(59.32f,59.66f,t),-.092f);
         // A small invitation from the open hand, then let it fall on
         // her knee. Transform the hand and its finger chains as one.
         float ease=ss(60.18f,61.09f,t);
@@ -221,6 +288,65 @@ inline void beat(Action& a,const string& id){
         }
         aim(ADA,a.eyes(JUNE),-.033f,.1f,.66f*ss(59.17f,59.8f,t),.79f*ss(59.12f,59.64f,t),-.074f);
         aim(ADA,a.eyes(FELIX),-.19f,.01f,.898f*ss(60.19f,60.84f,t),ss(60.05f,60.26f,t),.074f);
+    }
+}
+// Two opposing envelopes in unwrapped angle space preserve the endpoints
+// of a fast look without delaying it by the length of a smoothing kernel.
+// Track each on-screen interval separately. At 30 fps a 90 degree head turn
+// takes at least 12 frames, plus the acceleration and settling frames.
+inline void settleTurns(Take& take,int actor){
+    const int n=int(take.frames.size());
+    const float rate=218*deg/take.fps;
+    auto pose=[&](int i)->Pose&{return take.frames[i].actor[actor];};
+    for(int start=0;start<n;){
+        if(!pose(start).visible){++start;continue;}
+        int end=start+1;
+        while(end<n&&pose(end).visible)++end;
+        int count=end-start;
+        vector<float> yaw(count),low(count),high(count),left(count),right(count);
+        for(int k=0;k<count;k++){
+            V z=pose(start+k).bone[HEAD].z;
+            float v=atan2f(z.x,z.z);
+            if(k)v=yaw[k-1]+remainderf(v-yaw[k-1],tau);
+            yaw[k]=v;
+            // Anticipate large turns of the chest. Solving the two bounds
+            // both ways avoids a telltale speed change at the neck limit.
+            V trunk=pose(start+k).bone[CHEST].z;
+            float body=v+remainderf(atan2f(trunk.x,trunk.z)-v,tau);
+            left[k]=body-71.5f*deg;right[k]=body+71.5f*deg;
+            if(k){
+                left[k]=fmaxf(left[k],left[k-1]-rate);
+                right[k]=fminf(right[k],right[k-1]+rate);
+            }
+            low[k]=k?fminf(v,low[k-1]+rate):v;
+            high[k]=k?fmaxf(v,high[k-1]-rate):v;
+        }
+        for(int k=count-2;k>=0;k--){
+            low[k]=fminf(low[k],low[k+1]+rate);
+            high[k]=fmaxf(high[k],high[k+1]-rate);
+            left[k]=fmaxf(left[k],left[k+1]-rate);
+            right[k]=fminf(right[k],right[k+1]+rate);
+        }
+        for(int k=0;k<count;k++){
+            float sum=0,w=0;
+            for(int d=-4;d<=4;d++){
+                int l=std::clamp(k+d,0,count-1);
+                float f=bell(.57f*d);
+                sum+=fmaxf(left[l],fminf(right[l],.5f*(low[l]+high[l])))*f;w+=f;
+            }
+            auto& h=pose(start+k).bone[HEAD];
+            float amount=sum/w-yaw[k];
+            h={h.o,rot(h.x,Y,amount),rot(h.y,Y,amount),rot(h.z,Y,amount)};
+            V trunk=pose(start+k).bone[CHEST].z;
+            float twist=acosf(std::clamp(dot(trunk,h.z),-1.f,1.f));
+            if(twist>68*deg){
+                float excess=twist-68*deg;
+                float correction=excess-9*deg*tanhf(excess/(9*deg));
+                V axis=unit(cross(h.z,trunk),Y);
+                h={h.o,rot(h.x,axis,correction),rot(h.y,axis,correction),rot(h.z,axis,correction)};
+            }
+        }
+        start=end;
     }
 }
 inline void rehearse(Take& take){
@@ -276,5 +402,7 @@ inline void rehearse(Take& take){
             },.634f);
         }
     }
+    for(int role=0;role<4;role++)settleTurns(take,role);
+    for(auto& a:take.frames)contact(a);
 }
 } // namespace jf

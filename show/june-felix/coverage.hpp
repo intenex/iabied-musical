@@ -119,7 +119,27 @@ struct Coverage {
                 return setup(spot,V{-.18f,.25f,1},555,tall?172:327,4.8f,spot+Z*15);
             }
             V paper={1900,1120,-1608};
-            return setup(paper,V{-.21f,.09f,1},820,tall?312:648,4,paper);
+            float push=ss(sh.start,sh.end,a.time);
+            return setup(paper+Y*(11-21*push),V{-.235f+.094f*push,.09f,1},849-77*push,
+                         tall?342-31*push:662-81*push,4,paper);
+        }
+        if((take.id=="10"&&sh.start>44.f&&sh.start<44.5f)||
+           (take.id=="13"&&sh.start>3.38f&&sh.start<3.73f)){
+            float u=a.time-(take.id=="10"?44.75f:4.12f);
+            float reach=ss(-.7f,-.096f,u)*ss(.71f,.237f,u);
+            V point={-1860,1322,-77};
+            V eye={-1821,1339,551};
+            V target=mix(a.mark(JUNE)+V{0,5,45},V{-2069,1110,-119},reach*.93f);
+            return setup(point,eye-point,len(eye-point),tall?671:1155,4.1,target);
+        }
+        if(take.id=="13"&&sh.start>4.6f&&sh.start<5.f){
+            // Follow her away from the light switch. Let the handheld
+            // gesture play in silhouette with the city behind her.
+            V point{};
+            for(int i=-12;i<=12;i++)point+=take.sec(a.time+i/30.f).mark(JUNE)/25.f;
+            point+=V{76,-68,-64};
+            V back=unit(V{.793f,.076f,.69f});
+            return setup(point,back,1430,tall?722:1346,8.3f,a.mark(JUNE)+back*76);
         }
         if(sh.kind<=TWO||sh.lead<0)return master(a);
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){

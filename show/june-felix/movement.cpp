@@ -1,0 +1,61 @@
+// Joint and near-contact review. Distances are in millimetres. These are
+// diagnostics, not a substitute for looking at the hands in the final film.
+#include "direction.hpp"
+#include "coverage.hpp"
+using namespace jf;
+
+static float angle(V a,V b){return acosf(std::clamp(dot(a,b),-1.f,1.f))/deg;}
+static void measure(const Take& take,int i,Role r,Lens lens){
+    auto& a=take.at(i);auto& p=take.at(i-1);
+    auto& h=a.actor[r];auto& o=p.actor[r];
+    if(!h.visible||!o.visible)return;
+    auto b=h.bone;auto prev=o.bone;
+    float turn=angle(b[HEAD].z,prev[HEAD].z);
+    float twist=angle(b[HEAD].z,b[CHEST].z);
+    float rot=angle(b[HIPS].z,prev[HIPS].z);
+    float d=len(a.eyes(r)-p.eyes(r));
+    float speed=0,near=1e5,under=0,leg=0,slip=0,forearm[2],sole[2];
+    float k=r==ADA?.68f:r==OKAFOR?1.02f:r==JUNE?1:1.06f;
+    float extent=lens.width/len(lens.target-lens.eye);
+    Frame cam=lens.frame();
+    for(int side:{0,1}){
+        int W=side?WRIST_R:WRIST_L,B=side?FOOT_R:FOOT_L;
+        auto foot=b[B];auto knee=b[B-1];
+        leg=std::max(leg,len(foot.o-knee.o)/k);
+        auto fp=foot.at(V{0,-74,34}*k);
+        sole[side]=fp.y;
+        if(fp.y<12&&prev[B].o.y<85*k)slip=std::max(slip,len(fp-prev[B].at(V{0,-74,34}*k)));
+        forearm[side]=len(b[W].o-b[W-1].o)/k;
+        for(int n=0;n<5;n++)for(int seg=0;seg<4;seg++){
+            auto q=h.finger[side][n][seg];V pos=q.xyz;
+            speed=std::max(speed,len(pos-o.finger[side][n][seg].xyz));
+            auto v=cam.local(pos);
+            if(-v.z<=0||fabsf(v.x)>-.56f*extent*v.z||fabsf(v.y)>-.36f*extent*v.z)continue;
+            if(fabsf(pos.x)<548&&fabsf(pos.z)<387&&pos.y>=570)
+                under=std::max(under,630+q.w-pos.y);
+            for(auto prop:{TUMBLER,MUG,MUG2,CARTON}){
+                if(!a.prop[prop].visible)continue;
+                auto point=a.prop[prop].model.local(pos);
+                float radius=prop==CARTON?51:prop==TUMBLER?36:40;
+                float height=prop==CARTON?110:prop==TUMBLER?115:100;
+                if(point.y>0&&point.y<height)near=std::min(near,hypotf(point.x,point.z)-radius-q.w);
+            }
+        }
+    }
+    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
+        take.id.c_str(),i,int(r),d,turn,rot,twist,speed,fabsf(h.e.jaw-o.e.jaw),
+        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip);
+}
+int main(int argc,char** argv){
+    try{
+        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip\n");
+        for(int t=1;t<argc;t++){
+            Take take(argv[t]);rehearse(take);
+            Coverage cam(take,16.f/9);
+            for(int i=1;i<int(take.frames.size());i++){
+                auto lens=cam.cover(take.at(i));
+                for(int j=0;j<4;j++)measure(take,i,Role(j),lens);
+            }
+        }
+    }catch(const std::exception& e){fprintf(stderr,"movement: %s\n",e.what());return 1;}
+}

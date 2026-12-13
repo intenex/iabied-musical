@@ -5,6 +5,7 @@ src=show/june-felix
 out=out/june-felix
 mkdir -p "$out/qa"
 xcrun -sdk macosx clang++ -std=c++20 -O3 -Wall -Wextra "$src/audit.cpp" -o "$out/audit"
+xcrun -sdk macosx clang++ -std=c++20 -O3 -Wall -Wextra "$src/movement.cpp" -o "$out/movement"
 if (($#==0)); then
   for f in "$out"/poses/book-*.pose; do
     id=${f##*/book-}
@@ -13,3 +14,4 @@ if (($#==0)); then
 fi
 "$out/audit" 1.77777778 "$@" > "$out/qa/landscape.csv"
 "$out/audit" 0.5625 "$@" > "$out/qa/portrait.csv"
+"$out/movement" "$@" > "$out/qa/movement.csv"

@@ -48,6 +48,20 @@ def report(name):
         print(f'{scene} {shot:g} {role} {issue} {times[0]:g}–{times[-1]:g} ({len(times)})')
 
 
+def motion():
+    # The last two measurements approximate the table and cups as a
+    # square-edged slab and cylinders, ignoring their taper and bevels.
+    values = dict(turn=0., twist=0., under=0., near=0.)
+    with (QA / 'movement.csv').open() as f:
+        for row in csv.DictReader(f):
+            for k in values:
+                values[k] = (min if k == 'near' else max)(values[k], float(row[k]))
+    print(f"Peak head motion {values['turn']:.2f}°/frame, head to trunk {values['twist']:.2f}°")
+    print(f"Worst estimated finger overlap (mm)    table {values['under']:.2f}   vessel {-values['near']:.2f}")
+
+
 if __name__ == '__main__':
+    if (QA / 'movement.csv').exists():
+        motion()
     for name in sys.argv[1:] or ('landscape','portrait'):
         report(name)
