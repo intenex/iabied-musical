@@ -257,7 +257,7 @@ function o2FloorOn() {
  * page), so the page's warm bounce still draws her outline. Set every frame from film time by O2's update (`back` in
  * O2, 1 elsewhere, where she is not drawn anyway). `on: false`, or `&herdim10=0` on the studio URL, = as it was.
  */
-const O2_HER_DIM = { on: true, back: 0.6, edge: [0.15, 0.75] as [number, number] };
+const O2_HER_DIM = { on: true, back: 0.75, edge: [0.15, 0.75] as [number, number] };
 let herdimQ: boolean | undefined;
 let herdimK: number | undefined;
 function herDimOn() {
@@ -302,6 +302,21 @@ function dimPerson(root: THREE.Object3D, toPage: THREE.Vector3) {
     m.material = c;
   });
   return u.uHerDim;
+}
+/**
+ * O2 IN 16:9 OPENS NEAR THE PRINTER (round 9; critic 9's AAA row 2: "a small printer in a wide dark floor with the light
+ * pool off to its left"). 16:9's pull-back starts where 9:16's does in spirit: near, the page large (`a`, aimed at
+ * the printout, `ta` from the log's print anchor), and the move that is already there reveals the room as they arrive; it ends where it
+ * ended (O2_RETURN.l's `b`). `on: false`, or `&o2open10=0` on the studio URL, = as it was.
+ */
+const O2_OPEN_L = { on: true, a: V3(2.72, 1.36, 3.05), ta: V3(0, -0.18, 0) };
+let o2openQ: boolean | undefined;
+function o2OpenOn() {
+  if (o2openQ === undefined) {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    o2openQ = !(q && q.get('o2open10') === '0');
+  }
+  return O2_OPEN_L.on && o2openQ;
 }
 /** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
  *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
@@ -678,8 +693,10 @@ const section: CinemaSection = {
       const c = CAM.O2[k];
       const pair = cin.portrait && pairOn() ? O2_PAIR_P : null;
       const wide = !cin.portrait && returnOn() ? O2_RETURN.l : null;
-      pos = c.a.clone().lerp(pair ? pair.b : wide ? wide.b : c.b, u);
-      tgt = c.ta.clone().lerp(pair ? pair.tgt : wide ? wide.tgt : c.tgt, u);
+      const a0 = !cin.portrait && o2OpenOn() ? O2_OPEN_L.a : c.a;
+      pos = a0.clone().lerp(pair ? pair.b : wide ? wide.b : c.b, u);
+      const ta0 = !cin.portrait && o2OpenOn() ? st.log.anchor('print').add(O2_OPEN_L.ta) : c.ta;
+      tgt = ta0.clone().lerp(pair ? pair.tgt : wide ? wide.tgt : c.tgt, u);
       fov = pair ? c.fov + (pair.fov - c.fov) * u : c.fov;
       aperture = 0.012;
     } else if (shot === 'O3') {
