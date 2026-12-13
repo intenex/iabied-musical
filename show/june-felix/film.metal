@@ -40,9 +40,12 @@ inline float3 projectLight(float3 p,constant Params &u){
     float3 v=(p-u.center.xyz)/u.center.w;
     return float3(dot(v,u.sx.xyz),dot(v,u.sy.xyz),-dot(v,u.key.xyz)*.25+.5);
 }
-vertex float4 sunVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]]){
-    float k=vs[i].p.w;
-    return k>=32||k==13||k==27?float4(0,0,-1,1):float4(projectLight(vs[i].p.xyz,u),1);
+vertex float4 sunVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]],
+                    device const float3* velocity [[buffer(2)]]){
+    float4 p=vs[i].p;
+    float k=p.w;
+    if(u.motion.x!=0)p.xyz+=velocity[i]*u.motion.x;
+    return k>=32||k==13||k==27?float4(0,0,-1,1):float4(projectLight(p.xyz,u),1);
 }
 inline Fragment project(Vertex a,constant Params& u,float2 chart){
     float3 v=a.p.xyz-u.eye.xyz;
@@ -76,11 +79,12 @@ float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
     // and account for the local tangent plane before estimating penumbra.
     float depth=proj.z-.46*texel;
     float cosine=dot(N,u.key.xyz);
-    if(cosine<-.38)return .65;
+    if(cosine<-.61)return .65;
     float2 slope=.5*float2(dot(N,u.sx.xyz),-dot(N,u.sy.xyz))/max(.38f,cosine);
     float block=.01,dist=0;
-    float2 disk=float2(.845,.535);
-    float size=clamp(72/u.center.w,.022f,.076f);
+    float angle=1.012f+2.97824f*u.jitter.w;
+    float2 disk=float2(cos(angle),sin(angle));
+    float size=clamp(72/u.center.w,.022f,.076f)*u.motion.z;
     for(int i=0;i<22;i++){
         float t=(i+.38)/22;
         float2 v=disk*(size*t*t);
@@ -89,7 +93,7 @@ float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
         float w=ss(.00032,.0009+length(v)*.2,d)*(1-.67*t*t);
         block+=w;dist+=w*d;disk=turn(disk);
     }
-    float penumbra=.71*dist/block;
+    float penumbra=.71*u.motion.z*dist/block;
     float radius=clamp(penumbra,1.64*texel,size*1.04);
     float sum=0;
     float phi=2.39996*u.jitter.w;
@@ -103,7 +107,7 @@ float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
         sum+=weight;
         disk=turn(disk);
     }
-    return 1-sum/34;
+    return mix(.65f,1-sum/34,ss(-.61,-.08,cosine));
 }
 float topSoft(depth2d<float> map,float3 p,float3 n){
     float2 uv=p.xz/2420.f+.5;
@@ -517,24 +521,32 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         iris=mix(iris,float3(.022,.007,.004),ss(.77,1,d));
         iris=mix(float3(.0019,.00091,.0019),iris,ss(.46+.051*moon,.536+.051*moon,d));
         float canthus=ss(.63,1,abs(uv.w));
-        float3 white=mix(float3(.864,.788,.692),float3(.484,.273,.226),canthus);
+        float caustic=ss(.21,.83,abs(uv.w));
+        float trailing=noise(float2(uv.w*13,st.y*7));
+        float vein=fall((sin(st.y*24+trailing*4.3)+.11)/.184)*caustic;
+        float3 white=mix(float3(.834,.761,.685),float3(.493,.285,.241),canthus);
+        white*=1-.074*vein*float3(.267,.87,1);
+        white*=.902+.098*ss(.89,.18,abs(st.y));
         white*=.726+.274*ss(1,.34,abs(uv.w));
-        float3 base=mix(iris,white,ss(.966,1.028,d));
-        c=base*(sky+key*.378+rim*.068+laptop*.417)*(.45+.55*uv.z)*(.73+.27*vis);
+        float3 base=mix(iris,white,ss(.952,1.039,d));
+        base*=1-.114*fall((d-1.026)/.057);
+        c=base*(sky+key*.388+rim*.067+laptop*.425)*(.223+.777*uv.z)*(.71+.29*vis);
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
         float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
-        float2 glint=st+.23*(q-aim);
+        float2 glint=st+.329*(q-aim);
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
         c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
         float2 spot=glint-float2(.405+.067*dot(L,u.right.xyz),.347+.12*dot(L,u.up.xyz));
         float2 door=(glint-float2(-.59,.122))*float2(1,.43);
         float strip=ss(.123,.058,max(abs(door.x),abs(door.y)))*ss(.002,.013,abs(door.x));
-        c+=light*(float3(3.03,2.49,2.06)*fall(length(spot)/.089)+
+        c+=light*(float3(3.24,2.81,2.29)*fall(length(spot)/.109)+
            float3(.82,.73,.65)*fall(length(spot-float2(.095,-.132))/.041)+
-           float3(.068,.111,.175)*strip+float3(.018,.032,.047)*fall(length(spot)/.302));
+           float3(.058,.091,.157)*strip+float3(.019,.032,.045)*fall(length(spot)/.382));
         c+=sky*fall((d-.77)/.39)*saturate(st.y)*.075;
-        c+=float3(.021,.012,.011)*saturate(-st.y)*fall((d-.89)/.066)*lamp;
+        c+=float3(.024,.014,.011)*saturate(-st.y)*fall((d-.89)/.079)*lamp;
+        c+=float3(.012,.017,.026)*fall((st.y-.365)/.242)*fall((st.x-.06)/.77)*uv.z;
+        c+=key*.091*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
     }
     if(m==5)c=albedo*(.5+.32*direct+.197*vis)*mix(float3(1,.946,.889),float3(.237,.316,.49),moon)+albedo*.17*fromScreen;
     if(m==12){
@@ -543,6 +555,15 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     }
     if(m==19)c=albedo*(uv.w*(1.54-.47*moon))+.04*spec;
     float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
+    switch (int(u.motion.y)){
+        case 1: c=n*.5+.5;break;
+        case 2: c=float3(vis);break;
+        case 3: c=powr(saturate(albedo),float3(1/2.2));break;
+        case 4: c=float3(nd*.5+.5);break;
+        case 5: c=float3(ss(210,4200,z),.76*ss(80,2160,z),ss(70,1470,z));break;
+        case 6: c=mix(float3(.084,.693,.769),float3(.812,.38,.068),float(z>u.back.w))*
+                     ss(.3,8,abs(1-u.back.w/z)*u.film.x*9/u.right.w);break;
+    }
     return {half4(half3(c),half(z)),half4(half3(n),half(scatter))};
 }
 
@@ -616,6 +637,9 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
+    if(u.motion.y>0){
+        out.write(half4(half3(a.rgb),max(1.h,half(a.w))),gid);return;
+    }
     if(a.w<=0){
         float3 backdrop=mix(float3(.063,.091,.161),float3(.019,.028,.052),st.y);
         out.write(half4(half3(backdrop),6500),gid);return;
@@ -742,6 +766,10 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
                   uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float3 col=frame.read(gid).rgb;
+    if(u.motion.y>0){
+        dst[gid.y*uint(u.film.x)+gid.x]=uchar4(uchar3(saturate(col)*255+.5),255);
+        return;
+    }
     float scale=max(u.film.x,u.film.y);
     float3 haze=diffusion(far,st,scale*.053/u.film.xy);
     float3 local=diffusion(near,st,scale*.0116/u.film.xy);

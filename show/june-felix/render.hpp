@@ -60,6 +60,7 @@ struct Renderer {
         [enc generateMipmapsForTexture:pages];[enc endEncoding];[cmd commit];[cmd waitUntilCompleted];
     }
     int w,h;
+    int diagnostic=0;
     static constexpr auto depthFmt=MTLPixelFormatDepth32Float;
     static constexpr auto hdr=MTLPixelFormatRGBA16Float;
     id<MTLTexture> surface(int width,int height,MTLPixelFormat format,bool compute=false){
@@ -85,6 +86,8 @@ struct Renderer {
         check(p,err);return p;
     }
     Renderer(int width,int height,int mapSize):w(width),h(height){
+        // Optional inspection passes use the same geometry and camera.
+        if(auto pass=getenv("JF_PASS"))diagnostic=std::clamp(atoi(pass),0,6);
         device=MTLCreateSystemDefaultDevice();check(device,nil);
         queue=[device newCommandQueue];check(queue,nil);
         NSError *err=nil;
@@ -126,8 +129,8 @@ struct Renderer {
         [enc setDepthStencilState:depthTest];
         [enc setVertexBuffer:points offset:0 atIndex:0];
         [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+        [enc setVertexBuffer:velocity?:points offset:0 atIndex:2];
         if(!cast){
-            [enc setVertexBuffer:velocity?:points offset:0 atIndex:2];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentTexture:shadow atIndex:0];
             [enc setFragmentTexture:pages atIndex:1];
@@ -195,14 +198,30 @@ struct Renderer {
                 P sub={k*.754877666f,k*.569840296f};
                 P shift={sub.x-roundf(sub.x),sub.y-roundf(sub.y)};
                 float dt=moving?k*exposure->shutter/samples:0;
+                Light source=moving?exposure->sources(light,dt):light;
+                bool area=samples>=6;
+                if(area){
+                    // Opposite pairs on a disk. The contact shadow follows
+                    // the pose and each ray samples a different part of
+                    // the soft box. The final fraction is filtered in PCSS.
+                    Frame emitter=Frame::look({},source.key);
+                    float angle=2.39996323f*(i/2)+.24f;
+                    float r=sqrtf((2*(i/2)+1.f)/samples)*(i%2?-1:1);
+                    if(i==samples-1&&samples%2)r=0;
+                    r*=mix(.212f,.104f,light.sun);
+                    source.key=unit(emitter.z+r*(emitter.x*cosf(angle)+emitter.y*sinf(angle)));
+                }
                 Params u=uniforms(moving?exposure->sample(cam,dt):cam,
-                                  moving?exposure->sources(light,dt):light,w,h,shift,time+dt/30);
+                                  source,w,h,shift,time+dt/30);
                 u.motion.x=dt;
+                u.motion.y=diagnostic;
+                u.motion.z=area?.61f:1;
+                if(diagnostic)u.film.z=0;
                 u.jitter.w=i;
+                if(!i||area)pass(cmd,true,u,scene.tri.size());
                 if(!i){
-                    pass(cmd,true,u,scene.tri.size());
                     Params top=u;top.center=Q{0,652,0,1210};
-                    top.sx=four(X);top.sy=four(-Z);top.key=four(Y);
+                    top.sx=four(X);top.sy=four(-Z);top.key=four(Y);top.motion.x=0;
                     pass(cmd,true,top,scene.tri.size(),true);
                 }
                 pass(cmd,false,u,scene.tri.size());process(cmd,u,false);process(cmd,u,true);
