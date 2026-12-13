@@ -1,5 +1,5 @@
 {"lang": "zh-Hans", "song": "shut-it-down", "title": "关掉它", "lines": [
-  {"i": 0, "voice": "spoken", "en": "The race to build an AI smarter than every human being alive?", "text": "这场 竞赛 要造出 比 所有 活人 都 聪明的 AI？", "at": [0, 1, 3, 6, 7, 8, 9, 10, 11]},
+  {"i": 0, "voice": "spoken", "en": "The race to build an AI smarter than every human being alive?", "text": "这场 竞赛 要造出 比 所有 活人 都 聪明的 AI？"},
   {"i": 1, "voice": "choir", "en": "Shut it down!", "text": "关掉它！"},
   {"i": 2, "voice": "choir", "en": "Shut it down!", "text": "关掉它！"},
   {"i": 3, "voice": "lead", "en": "It's not one reckless company, it's not one rogue lab", "text": "不是 某家 鲁莽的 公司 不是 某个 流氓 实验室"},
