@@ -3,7 +3,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { houseGrade } from '../../../heroes/al-house.ts';
 import { REEL } from '../look.ts';
 import { getStage, type EStage } from './e-stage.ts';
-import { shotsFor, camAt, AL_LIT, LIT, AL_ROW, ROW_FRAME, AL_ROWP, ROW_TALL, type Shot } from './e-cam.ts';
+import { shotsFor, camAt, AL_LIT, LIT, AL_ROW, ROW_FRAME, AL_ROWP, ROW_TALL, AL_TODAYP, PARLOUR_TALL, type Shot } from './e-cam.ts';
 
 /**
  * FINAL · 173.98–207.50 · LIVE: THE HOUSE IS ON FIRE (builder E). Storyboard: docs/storyboard-16.md › FINAL.
@@ -87,6 +87,9 @@ const section: CinemaSection = {
     if (AL_ROW && ROW_FRAME.alone && !ctx.cin.portrait && cam.id === 'F6a row 2') s.st.crooner.group.visible = false;
     // (round 9) and in 9:16, where the frame cut him down the middle at its right edge (e-cam.ts ROW_TALL)
     if (AL_ROWP && ROW_TALL.alone && ctx.cin.portrait && cam.id === 'F6a row 2') s.st.crooner.group.visible = false;
+    // (round 10) and the today gauge out of the 9:16 megaphone shot, where the frame's foot cut it (e-cam.ts PARLOUR_TALL).
+    // Set every frame (nothing else sets it), so it is back in every other shot and in the outro
+    if (AL_TODAYP) s.st.row.gauges.today.group.visible = PARLOUR_TALL.today || !ctx.cin.portrait || cam.id !== 'F6c parlour';
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, { exposure: GRADE.exposure * cam.exposure, bloom: GRADE.bloom * cam.glow });
     ctx.cin.grade.halation = GRADE.halation * cam.glow;
