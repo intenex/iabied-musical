@@ -1,5 +1,7 @@
 #pragma once
 #include "properties.hpp"
+#include "city.hpp"
+#include "dressing.hpp"
 
 namespace jf {
 struct Interior : Craft {
@@ -125,7 +127,10 @@ struct Interior : Craft {
         }
     }
     void refrigerator(){
-        box({1950,936,-2003},{668,1855,578},32,putty,2);
+        box({1950,936,-2087},{668,1855,410},32,putty,2);
+        box({1950,656,-1917},{668,1292,437},30,putty,2);
+        for(float x:{1648.f,2252.f})box({x,1571,-1825},{65,536,266},24,putty,2);
+        box({1950,1829,-1843},{668,69,305},24,putty,2);
         box({1950,662,-1678},{653,1246,124},37,putty,3);
         box({1950,1284,-1704},{598,9,74},4,walnut);
         pinned({1900,1120,-1611},211,297,SCHOOL,-.03);
@@ -141,12 +146,36 @@ struct Interior : Craft {
             pinned({0,35,0},272,247,CRAYON,.085);
             pinned({-30,317,0},188,139,POSTCARD,-.14f);
         }
-        box({1950,1571,-1702},{604,472,37},8,white);
-        box({1950,1570,-1674},{537,393,14},7,Paint(0xbddfff,LAMP,1.34));
-        for(int j=0;j<2;j++){
-            box({1954,1400+196.f*j,-1649},{524,8,60},3,white);
-            for(int i=0;i<4;i++)box({1774+i*118.f,1461.f+j*196,-1652},{104,114,47},11,i%2?mint:ochre);
+        box({1950,1571,-1878},{581,504,65},11,white);
+        for(float y:{1335.f,1797.f})box({1950,y,-1763},{568,46,193},6,white);
+        box({1950,1768,-1754},{496,10,63},4,Paint(0xc3ecff,LAMP,2.61));
+        for(int i=0;i<12;i++)box({1719.f+i*42,1694,-1842},{26,9,6},2,iron);
+        for(float y:{1369.f,1562.f}){
+            box({1950,y,-1754},{558,11,181},4,white);
+            box({1950,y,-1666},{556,18,11},4,nickel);
+            for(int i=0;i<17;i++){
+                float x=1702.f+i*31;
+                g.rod({x,y+7,-1841},{x,y+7,-1671},2.4,nickel,6);
+            }
         }
+        auto package=[&](float x,float y,float w,float h,float angle,Paint m,Page label){
+            Scope s(g,Frame{{x,y,-1757}}.turn(Y,angle));
+            box({0,h*.5f,0},{w,h,109},5,m);
+            card({0,h*.5f,55},w-4,h-4,label);
+        };
+        package(1778,1571,143,175,-.098f,ochre,WAFFLES);
+        package(1919,1571,109,151,.078f,coral,BERRIES);
+        package(2062,1571,161,172,-.115f,teal,PEAS);
+        package(2164,1377,116,163,.065f,coral,BERRIES);
+        package(2042,1377,104,142,-.032f,teal,PEAS);
+        for(int i=0;i<3;i++){
+            float x=1789+i*8.f,y=1378.f+i*47;
+            box({x,y+21,-1757},{181,41,127},17,white,2);
+            box({x,y+39,-1757},{189,14,135},5,i==2?teal:coral);
+        }
+        spin({1932,1379,-1752},{{0,0},{44,0},{51,121},{0,121}},mint);
+        cylinder({1932,1494,-1752},54,19,white);
+        band({1932,1460,-1752},49,3,linen);
         spin({1891,1863,-1993},{{0,0},{113,0},{187,70},{201,144},{196,148},{187,134},{0,29}},crock,40);
         band({1891,1988,-1993},195,5,white);
         herbJar({2154,1863,-2004},78,173,white);
@@ -154,6 +183,15 @@ struct Interior : Craft {
     void freezer(float angle){
         Scope hinge(g,freezerHinge(angle));
         box({-315,1582,70},{656,544,76},30,putty,3);
+        box({-323,1574,24},{579,462,25},11,white);
+        for(float y:{1381.f,1574.f}){
+            box({-323,y,2},{506,67,57},15,white);
+            box({-323,y,-31},{474,7,9},3,nickel);
+            for(int i=0;i<5;i++){
+                float x=-520.f+99*i;
+                box({x,y+58,-2},{81,64+24*cosf(x),56},16,i%2?ochre:coral);
+            }
+        }
         pinned({-222,1607,111},167,242,CALENDAR,-.097f);
         pinned({-457,1558,111},140,189,POSTCARD,.14f);
         for(float y:{1401.f,1707.f})stud({-577,y,103},20,61,brass);
@@ -170,42 +208,6 @@ struct Interior : Craft {
         sink();range();refrigerator();
     }
 
-    void city(){
-        // Layered, parallax-correct buildings beyond the working casement.
-        // The sizes of the windows taper off in the distant rows. A handful
-        // of the lit windows resolve into discs when a face is in focus.
-        Dice rnd{37761};
-        box({0,500,-38500},{60000,41000,500},0,Paint(0x315294,SKY));
-        for(int pass=0;pass<3;pass++){
-            float d=7200+pass*7200;
-            for(int i=-6;i<7;i++){
-                float width=(d+2400)*rnd.range(.112f,.159f);
-                float x=(d+2200)*(i*.154f+rnd.sym()*.024f);
-                float h=rnd.range(-.027f,.071f)*d+620+pass*505;
-                float z=-d-900*rnd();
-                Paint base(mix(rgb(0x172644),rgb(0x3d5084),rnd()),BLOCK,1);
-                box({x,h-7600,z-500},{width,15200,1000},0,base);
-                box({x,h-19,z-428},{width*1.038f,43,901},0,base);
-                if(rnd()>.48f){
-                    box({x+width*.26f,h+64,z-609},{width*.19f,138,272},0,base);
-                    g.rod({x,h,z-414},{x,h+461,z-414},10,base,5);
-                    g.oval({x,h+461,z-414},vec(19),Paint(0xff6749,NEIGHBOUR,4.8),7,4);
-                }
-                int columns=3+int(rnd()*4);
-                float pitch=width/(columns+1);
-                for(int col=0;col<columns;col++)for(int j=0;j<9;j++){
-                    if(rnd()<.53f)continue;
-                    float px=x+(col-(columns-1)*.5f)*pitch;
-                    float y=h-181-j*(202+83*pass);
-                    Paint glass(rnd()<.78f?0xffb458:0x76b9fc,NEIGHBOUR,rnd.range(.3f,5.2f));
-                    float w=pitch*rnd.range(.28,.59),b=121+pass*31;
-                    g.patch(1,1,[&](float u,float v){
-                        return Vertex(V{px+(u-.5f)*w,y-b*v,z+4},glass,Q{u,v,0,0},Z);
-                    });
-                }
-            }
-        }
-    }
     void casement(float open){
         Scope hinge(g,Frame{{-1045,938,-2304}}.turn(Y,open*1.07f));
         for(float y:{15.f,880.f})box({297,y,0},{591,29,46},3,night);
@@ -244,7 +246,7 @@ struct Interior : Craft {
         for(float y:{164.f,693.f})g.rod({-1413,y,-2181},{-48,y,-2181},41,putty);
         g.rod({-1401,0,-2181},{-1401,696,-2181},19,iron);
         cylinder({-1401,691,-2181},39,47,putty,13,6);
-        city();
+        Skyline(g).build();
     }
     void door(float open){
         // The apartment is reversed from the camera side of the set.
@@ -283,6 +285,8 @@ struct Interior : Craft {
         if(yellow)g.oval({0,-42,46},{103,77,47},m,22,11);
     }
     void entry(){
+        Dressing(g).corridor();
+        Dressing(g).hooks();
         for(float x:{-475.f,475.f})box({x,1059,16},{85,2110,66},6,putty);
         box({0,2078,19},{1038,79,67},6,putty);
         box({1142,1741,37},{1081,155,71},9,oak);
@@ -317,6 +321,7 @@ struct Interior : Craft {
     }
 
     void hall(){
+        Dressing(g).family();
         for(float x:{-479.f,479.f})box({x,1042,11},{71,2088,45},5,putty);
         box({0,2073,11},{1028,61,45},5,putty);
         box({0,1231,-2803},{2582,2655,116},2,blue);
@@ -355,18 +360,14 @@ struct Interior : Craft {
                 herbJar({64+j*148.f,904,141},66,148+41*sinf(j*3.f+.84f),j==0?teal:putty);
             }
             plant({-203,1846,135},1.07,2);
-            for(int i=0;i<8;i++){
-                float x=-34+i*57.f;
-                box({x,1941,114},{54,194+12*sinf(i),189},3,i%3?oak:sage);
-                box({x,2000,209},{47,6,2},0,brass);
-            }
+            Dressing(g).books({-30,1846,113},12);
             box({0,1483,203},{854,9,23},2,Paint(0xffc289,LAMP,2.21));
             tools({-52,904,248});
         }
         {
             Scope s(g,Frame{{1103,0,0}});
             panel({0,1450,40},704,860,53,honey);
-            card({0,1450,60},574,732,POSTCARD);
+            card({0,1450,60},574,732,LANDSCAPE);
             box({0,438,77},{879,49,166},7,oak);
             plant({171,465,121},1.32,2,42);
         }
@@ -402,6 +403,7 @@ struct Interior : Craft {
     }
     void environment(){
         shell();window();kitchen();
+        Dressing(g).lounge();
         {
             Scope s(g,Frame{{2300,0,-700}}.turn(Y,-pi*.5f));entry();
         }
@@ -411,6 +413,8 @@ struct Interior : Craft {
     }
     void openings(const Action& a){
         door(a.door);freezer(a.freezer);casement(a.window);
+        Scope entry(g,Frame{{2300,0,-700}}.turn(Y,-pi*.5f));
+        Dressing(g).dial({1123,2089,0},a.clock);
     }
 };
 } // namespace jf

@@ -148,12 +148,89 @@ struct PrintShop {
         type(@"DAD   ME   AUNT JUNE",14,27,14,0x533f49,script,185);
     }
     void scenery(int id){
-        unsigned sky=id==PHOTO?0xd5e6de:0xf4c28e;
-        rect(9,27,192,260,sky);dot(69,212,46,0xfff4c5);
-        for(int k=0;k<12;k++)rect(9+k*16,29,16,103+37*sinf(k*.8f),0x577586);
-        rect(9,27,192,71,0x376475);
-        if(id==PHOTO){kid(70,51,1,0xeca53d,6,true);kid(129,51,1.21,0x598790,5,false);}
-        else for(int i=0;i<4;i++)stroke({{118.f+16*i,214.f+i*8},{124.f+16*i,210.f+i*8},{130.f+16*i,215.f+i*8}},1.7,0x64403d);
+        if(id==PHOTO||id==SKETCH){
+            rect(9,27,192,260,0x9fcad3);
+            dot(69,203,44,0xfff2ce);
+            for(int k=0;k<12;k++)rect(9+k*16,29,16,103+37*sinf(k*.8f),0x577586);
+            rect(9,27,192,71,0x376475);
+            kid(70,51,1,0xeca53d,6,true);kid(129,51,1.21,0x598790,5,false);
+            return;
+        }
+        bool blue=id==POSTCARD;
+        constexpr unsigned red=0xcd6048,sun=0xffebb7;
+        unsigned sky=blue?0x59879c:0xdb7050,water=blue?0x416276:0x317577;
+        rect(9,17,192,270,sky);
+        for(int i=0;i<23;i++){
+            float t=i/23.f;
+            V c=mix(rgb(sky),rgb(blue?0xc9cdb8:0xffbe75),t)*255;
+            rect(9,281-i*5,192,6,(int(c.x)<<16)|(int(c.y)<<8)|int(c.z));
+        }
+        dot(68,214,36,sun);
+        Dice r{210};
+        for(int i=0;i<4;i++){
+            rect(34+107*i*.29f,184+i*13,44-i*7,2,sun);
+            rect(48+95*i*.32f,190+i*13,51-i*11,1,sun);
+        }
+        for(int k=0;k<3;k++){
+            unsigned rock=k==0?(blue?0x92a6ac:0xb15b4d):k==1?0x466b73:0x2c404c;
+            for(int i=0;i<192;i++){
+                float bias=(i-96)/96.f*(k%2?29:-29);
+                float h=76-16*k+bias+17*sinf(i*.071f+k*1.6f)+3*cosf(i*.2f);
+                rect(i+9,96,1.13f,h,rock);
+            }
+        }
+        rect(9,17,192,99,water);
+        for(int i=0;i<92;i++){
+            float x=r.range(10,172),y=r.range(20,114);
+            rect(x,y,r.range(3,28),r.range(.25f,1.55f),0x79aaa3);
+        }
+        for(int i=0;i<41;i++){
+            float y=114-i*1.73f;
+            rect(66+r.sym()*(3+.39f*i),y,r.range(5,28),r.range(.43f,1.43f),i<23?sun:0xfda457);
+        }
+        // A sail below the cliff. Fine lines catch the slanting sun.
+        stroke({{130,82},{135,76},{155,76},{161,82},{130,82}},2.8,0x282832);
+        for(int i=0;i<36;i++)rect(144-i*.48f,121-i,1+i*.47f,1.4f,0xffecc1);
+        for(int i=0;i<24;i++)rect(147,109-i,1+i*.48f,1.4f,red);
+        for(int j=0;j<2;j++)for(int i=0;i<13;i++){
+            float x=j==0?r.range(13,47):r.range(165,197);
+            float y=j==0?49-(x-11)*.71f:38+(x-160)*.7f;
+            rect(x-3,17,6,y-13,0x233f46);
+            float size=r.range(.52f,1.43f);
+            for(int k=0;k<6;k++){
+                float yy=y+size*(34-6*k),a=2+.82f*k;
+                stroke({{x-a,yy},{x,yy+8},{x+a,yy}},2.7,0x233f46);
+            }
+        }
+        for(int i=0;i<4;i++)stroke({{118.f+16*i,214.f+i*8},{124.f+16*i,210.f+i*8},{130.f+16*i,215.f+i*8}},1.7,0x413e42);
+    }
+    void freezer(Page id){
+        bool green=id==PEAS,fruit=id==BERRIES;
+        NSString *name=green?@"GARDEN":fruit?@"BERRIES":@"WAFFLES";
+        unsigned base=green?0x35735c:fruit?0x94304d:0xdc8436;
+        rect(0,0,210,297,base);
+        rect(0,28,210,203,0xffebc7);
+        dot(105,245,38,0x273748);
+        type(@"Blue",80,247,21,0xffe2bf,@"Georgia-Italic");
+        type(@"Rose",82,228,17,0xffe2bf,book);
+        dot(105,103,65,0x75a3a0);
+        dot(105,103,59,0xf7f2dd);
+        if(green||fruit){
+            Dice d{177};
+            for(int i=0;i<73;i++){
+                float a=d()*tau,r=sqrtf(d())*42,x=104+r*sinf(a),y=104+r*cosf(a);
+                dot(x,y,12,green?0x4c7632:0x4e263c);
+                dot(x+1,y+2,9.8,green?0x89ab46:i%3?0xc23452:0x3c456b);
+                dot(x+5,y+5,2,0xffdbaf);
+            }
+        }else{
+            dot(105,103,52,0xcc7831);
+            dot(105,105,48,0xe9aa54);
+            for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++)if(i*i+j*j<11)rect(100+13*i,100+13*j,10,10,0xb96123);
+            rect(91,105,31,27,0xffeb87);
+        }
+        type(name,32,171,31,base,@"AvenirNext-Bold",146);
+        type(@"FRESH FROZEN",44,10,14,0xffedd4,label,132);
     }
     void rounded(float x,float y,float a,float b,float r,unsigned k){
         color(k);
@@ -280,7 +357,11 @@ struct PrintShop {
                 for(int j=0;j<31;j++)type([NSString stringWithFormat:@"%d",j+1],12+(j%7)*28,196-38*(j/7),14,0x292f41);
                 break;
             case COOKBOOK:rect(0,0,210,297,0x84474a);type(@"Supper",17,207,42,0xffdfba,book);break;
-            case POSTCARD:case PHOTO:case SKETCH:scenery(id);break;
+            case POSTCARD:case PHOTO:case SKETCH:case LANDSCAPE:scenery(id);break;
+            case BERRIES:case PEAS:case WAFFLES:freezer(id);break;
+            case ADDRESS:
+                rect(0,0,210,297,0xd4ac68);
+                type(@"4B",24,51,243,0x372923,@"Georgia-Bold",162);break;
             default:break;
         }
         CGContextRestoreGState(c);CGContextFlush(c);

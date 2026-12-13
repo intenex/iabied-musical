@@ -352,6 +352,7 @@ struct Coverage {
         l.rimRGB*=1-.174f*moon;
         l.exposure=(.545f+.106f*moon-.023f*sun)*(1-a.blackout);
         l.dawn=dawn;l.lamp=lamp;l.sun=sun;
+        l.floor.openings=Q{a.window,a.door,a.freezer,a.clock};
         for(int i=0;i<4;i++)if(a.actor[i].visible){
             auto b=a.actor[i].bone;
             l.floor.hip[i]=four(b[HIPS].o,1);

@@ -11,7 +11,7 @@ struct Lens {
 // in float4s to match Metal. The cup, kettle, screen and steam use their
 // tracked prop transforms, never a fixed camera position.
 struct Floor {
-    Q hip[4]{},shoe[8]{},chair[2]{},object[6]{};
+    Q hip[4]{},shoe[8]{},chair[2]{},object[6]{},openings{};
 };
 struct Light {
     V center{0,0,0},key{.67f,.65f,.65f},rim{-.9f,.4f,-.7f};
@@ -35,6 +35,7 @@ struct Exposure {
     Light sources(Light a,float t)const{
         const Light& b=t<0?prior:next;
         float f=fabsf(t);
+        a.floor.openings=mix(a.floor.openings,b.floor.openings,f);
         if(a.cup.w&&b.cup.w){
             a.cup=mix(a.cup,b.cup,f);
             a.liquid=mix(a.liquid,b.liquid,f);
