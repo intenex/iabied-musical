@@ -409,6 +409,17 @@ function flockCompass(i: number) {
   p.y = c.y + ledgeTopAt(p.x - c.x, p.z - c.z);
   return p;
 }
+/**
+ * Pose the instrument with its dial's mark on the bearing to `wantsAt`, all from this sub-frame's gimbal: the mark is
+ * read after a first pose, not before (`bearingTo` before `update` read the gimbal left by the frame drawn before, so a
+ * frame's dial depended on draw order; round 10 purity). The parents' matrices are brought up to date first (before a
+ * page's first render they were the identity).
+ */
+function instPose(t: number, p: { smart: number; wantsAt: THREE.Vector3; sway: number; kick: number; glow?: number }) {
+  W.inst.group.updateWorldMatrix(true, false);
+  W.inst.update(t, { ...p, mark: 0 });
+  W.inst.update(t, { ...p, mark: W.inst.bearingTo(p.wantsAt) });
+}
 function farStar(cam: THREE.Vector3) {
   return cam.clone().addScaledVector(BIRD_STAR, 1000);
 }
@@ -728,7 +739,7 @@ const section: CinemaSection = {
           if (e > env) { env = e; row = r; }
         }
         W.landGlow.intensity = kL * env * glow91;
-        W.landGlow.position.copy(W.fest.nest.rowWorld(row, GRID, GAP, GRID_AT)).add(V(0, SLAB_FINISH.landUp, 0));
+        W.landGlow.position.copy(W.fest.rowWorld(row)).add(V(0, SLAB_FINISH.landUp, 0));
       }
       W.fest.update({
         t,
@@ -771,7 +782,7 @@ const section: CinemaSection = {
       ht.forEach((h, k) => (smart = lerp(smart, SMART_STEPS[k], smooth(seg(t, h - 0.04, h + 0.18)))));
       const far = farStar(cin.camera.position);
       const kick = ht.reduce((m, h) => Math.max(m, hit(t, h + 0.1, 0.18)), 0);
-      W.inst.update(t, { smart, wantsAt: far, mark: W.inst.bearingTo(far), sway: 0.25, kick });
+      instPose(t, { smart, wantsAt: far, sway: 0.25, kick });
     }
 
     // ---- G: the instrument in front of the grey grid
@@ -783,7 +794,7 @@ const section: CinemaSection = {
       W.inst.group.rotation.set(0, 0.25, 0);
       const smart = lerp(0.35, 0.95, smooth(seg(t, T.wisdom, T.wisdom + 0.9)));
       const far = farStar(cin.camera.position);
-      W.inst.update(t, { smart, wantsAt: far, mark: W.inst.bearingTo(far), sway: 0.1, kick: hit(t, T.sharpens, 0.2) + hit(t, T.heart2 + 0.05, 0.3), glow: 1 + 0.6 * hit(t, T.heart2 + 0.05, 0.5) });
+      instPose(t, { smart, wantsAt: far, sway: 0.1, kick: hit(t, T.sharpens, 0.2) + hit(t, T.heart2 + 0.05, 0.3), glow: 1 + 0.6 * hit(t, T.heart2 + 0.05, 0.5) });
     }
 
     // ---- D, E: the two birds
