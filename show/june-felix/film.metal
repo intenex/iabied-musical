@@ -697,4 +697,3 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
     rgb*=ss(.0,.052,u.film.w);
     dst[gid.y*uint(u.film.x)+gid.x]=uchar4(uchar3(saturate(rgb)*255+.5),255);
 }
-

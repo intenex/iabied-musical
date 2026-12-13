@@ -1,5 +1,5 @@
 #pragma once
-#include "performance.hpp"
+#include "grip.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -20,6 +20,7 @@ inline void turnBody(Pose &p,float angle){
 inline void beat(Action& a,const string& id){
     float t=a.time;
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
+    placeHands(a,id.substr(0,2));
     auto aim=[&](Role who,V target,float yaw,float pitch,float amount,float eyes,float roll=0){
         if(!a.actor[who].visible)return;
         Pose& actor=a.actor[who];

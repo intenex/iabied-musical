@@ -1,0 +1,185 @@
+#pragma once
+#include "performance.hpp"
+
+namespace jf {
+// Fit the solved hand capsules to the corresponding surface on each prop.
+// Distances are in that object's millimetres. The finger order is index,
+// middle, ring, little, thumb. Keep all corrections in the same space as
+// the object so that a rotating wrist carries the contacts with it.
+struct Grip {
+    Pose& arm;
+    Frame& object;
+    int side;
+    Frame& wrist;
+    Q (&finger)[5][4];
+    float amount;
+    Grip(Pose& pose,Frame& prop,int hand,V binding,float fade=51)
+        :arm(pose),object(prop),side(hand),wrist(arm.bone[hand?WRIST_R:WRIST_L]),
+         finger(arm.finger[hand]){
+        amount=ss(fade,12,len(object.local(wrist.o)-binding));
+    }
+    void set(int j,int k,V target){
+        Q& q=finger[j][k];
+        q.xyz=mix(q.xyz,object.at(target),amount);
+    }
+    void bend(int j,V a,V b,V c,V d){
+        set(j,0,a);set(j,1,b);set(j,2,c);set(j,3,d);
+    }
+    void carry(V position,Frame base){
+        V at=mix(wrist.o,object.at(position),amount);
+        arm.bone[side?ELBOW_R:ELBOW_L].o+=.34f*(at-wrist.o);
+        V normal=unit(mix(wrist.y,object.dir(base.y),amount));
+        wrist=Frame::look(at,unit(mix(wrist.z,object.dir(base.z),amount)),normal);
+    }
+    void rim(float radius,float sign){
+        if(amount<=0)return;
+        // The short metacarpals stay on the tangent of the wall. Contact
+        // centres sit a finger radius outside it. The pinky cannot reach
+        // as far round the glass as the index.
+        float raise=radius>46?-3:0;
+        carry({radius+24,50+raise,-sign*69},Frame::look({},sign*Z,X));
+        for(int j=0;j<4;j++){
+            float y=78.2f-17.47f*j+raise;
+            float reach=j==3?.803f:j==1?1.1f:1.f;
+            float slant=(1.6f-j)*2.5f;
+            for(int k=0;k<4;k++){
+                float d=(k==0?1.f:k==1?34.1f:k==2?55.f:71.f)*reach;
+                float angle=d/(radius+6);
+                float r=radius+finger[j][k].w*1.023f+(k==0?6.65f:k==1?2.02f:.31f);
+                set(j,k,{cosf(angle)*r,y+slant*k,sinf(angle)*r*sign});
+            }
+        }
+        float t=radius;
+        bend(4,{t+23,75+raise,-57*sign},{t*.722f+6,84+raise,-sign*(t*.81f+15)},
+             {t*.21f,91+raise,-sign*(t+10)},{-13,92+raise,-sign*(t+6.8f)});
+    }
+    void breakfast(){
+        if(amount<=0)return;
+        float sign=side?-1:1;
+        // Tip the bread flat in Felix's hand. Keep the corner between
+        // the opposing thumb and fingers while he sits down.
+        float angle=atan2f(object.z.y,object.y.y);
+        Frame tilted=object.turn(X,angle-.292f*ss(.08f,1.14f,fabsf(angle))*angle/fmaxf(.02f,fabsf(angle)));
+        V anchor={111,44,sign*11};
+        tilted.o=wrist.o-tilted.dir(anchor);
+        auto y=unit(mix(object.y,tilted.y,amount));
+        auto x=unit(mix(object.x,tilted.x,amount));
+        object=Frame::look(mix(object.o,tilted.o,amount),cross(x,y),y);
+        carry(anchor,Frame::look({},-X+.216f*Y,Y));
+        for(int j=0;j<4;j++){
+            float z=sign*(j*18.35f-17.7f);
+            float d=j==3?16.f:j==2?6.f:j==1?-4.f:0.f;
+            bend(j,{49+.62f*d,65.5f,z},{17+d,60.37f,z*1.08f},
+                   {-4+1.25f*d,53.67f,z*1.1f},{-19+1.53f*d,50.91f,z*1.08f});
+        }
+        bend(4,{93,27,-sign*11},{75,5,-sign*12},{53,-8,-sign*9},{32,-7,sign*2});
+    }
+    void crate(){
+        if(amount<=0)return;
+        float s=side?1:-1;
+        V bind=object.local(wrist.o);
+        float high=ss(142,196,bind.y);
+        for(int j=0;j<5;j++)for(int k=0;k<4;k++){
+            auto q=finger[j][k];
+            V p=object.local(q.xyz);
+            float skin=180.17f+1.026f*q.w;
+            if(j==4){
+                p.x=mix(s*(skin+13*(1-k/3.f)),p.x,high);
+                p.y+=high*(k>0?15.f:6.f);
+            }else{
+                p.x=s*(skin+(k==0?7.06f:k==1?1.48f:.02f));
+                p.y-=1.4f*j;
+            }
+            set(j,k,p);
+        }
+        carry({s*201,bind.y,bind.z},Frame::look({},V{0,-.33f,-.944f},X*s));
+    }
+    void phone(){
+        if(amount<=0)return;
+        // Support the back of the phone. Thumb rests on the bezel.
+        for(int j=0;j<4;j++){
+            float x=-27.f+18*j;
+            float d=j==3?19:j==2?6:0;
+            bend(j,{x,-17.2f,-14-d*.4f},{x-1,-9.45f,18-d},{x-1,-8.41f,38-d},{x,-7.2f,53-d});
+        }
+        bend(4,{-26,-26,-72},{-46,-9,-54},{-45,13,-38},{-26,18,-27});
+        carry({0,-29,-89},Frame::look({},Z+.18f*Y,-Y));
+    }
+    void kettle(){
+        if(amount<=0)return;
+        // Curled fist around the top of the arched grip.
+        float s=side?-1:1;
+        for(int j=0;j<4;j++){
+            float x=s*(25.f-16.52f*j),y=260-.0039f*x*x;
+            bend(j,{x,y+24,1},{x,y+10,-21},{x,y-11,-19},{x,y-21,-5});
+        }
+        bend(4,{s*21,284,56},{s*18,269,33},{s*10,249,22},{-s*8,240,13});
+    }
+    void spoon(){
+        if(amount<=0)return;
+        float s=side?-1:1;
+        // A pinch at the shank, three fingers folded away underneath.
+        carry({6*s,52,-114},Frame::look({},Z,Y));
+        bend(0,{-s*21,53,-38},{-s*19,31,-17},{-s*12,14,-21},{-s,14,-32});
+        bend(1,{-s*4,53,-36},{s*10,26,-18},{s*12,6,-27},{s*3,-1,-42});
+        bend(2,{s*15,52,-39},{s*26,26,-24},{s*26,6,-36},{s*19,2,-52});
+        bend(3,{s*31,48,-46},{s*41,25,-41},{s*38,11,-53},{s*32,10,-66});
+        bend(4,{-s*20,48,-91},{-s*26,39,-65},{-s*18,27,-47},{-s*3,34,-39});
+    }
+};
+
+inline void placeHands(Action& a,const string& book){
+    auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
+    if((book=="00"||book=="01")&&a.prop[BOX].visible&&j.visible){
+        for(int hand=0;hand<2;hand++){
+            Frame& box=a.prop[BOX].model;
+            V at=box.local(j.bone[hand?WRIST_R:WRIST_L].o);
+            float sign=hand?1:-1;
+            float high=ss(69,121,at.z);
+            V binding=mix(V{232*sign,144,67},V{215*sign,193,126},high);
+            Grip grip(j,box,hand,binding,79);
+            if(book=="01")grip.amount*=ss(28.87f,28.58f,a.time);
+            grip.crate();
+        }
+    }
+    if((book=="01"||book=="13")&&a.prop[TUMBLER].visible)
+        Grip(f,a.prop[TUMBLER].model,0,V{67,50,-70}).rim(36.3f,1);
+    if(book=="16"&&a.prop[MUG].visible){
+        Frame& mug=a.prop[MUG].model;
+        Grip held(f,mug,1,V{-60,53,-80});
+        if(held.amount>0){
+            // The handle faces out while Felix warms his hand on the cup.
+            float turn=held.amount*pi;
+            Frame inHand=mug.turn(Y,pi);
+            Grip round(f,inHand,1,V{60,53,80});
+            round.rim(40,-1);
+            mug=mug.turn(Y,turn);
+        }
+    }
+    if(book=="05"&&a.prop[CARTON].visible){
+        Grip(f,a.prop[CARTON].model,1,V{69,46,76}).rim(50,-1);
+        Grip(f,a.prop[SPOON].model,0,V{6,54,-114}).spoon();
+    }
+    if(book=="09"&&a.prop[SPOON].visible)
+        Grip(j,a.prop[SPOON].model,1,V{-6,39,-146}).spoon();
+    if((book=="02"||book=="11"||book=="12")&&a.prop[PHONE].visible)
+        Grip(f,a.prop[PHONE].model,1,V{0,-36,-91}).phone();
+    if((book=="03"||book=="04")&&a.prop[SANDWICH].visible){
+        int hand=book=="03"?0:1;
+        Grip(f,a.prop[SANDWICH].model,hand,V{81,74,hand?-21.f:21.f},85).breakfast();
+    }
+    if((book=="14"||book=="16")&&a.prop[KETTLE].visible)
+        Grip(j,a.prop[KETTLE].model,0,V{-6,294,80}).kettle();
+    if((book=="17"||book=="19")&&a.prop[LETTER].visible){
+        auto& paper=a.prop[LETTER].model;
+        Grip grip(f,paper,1,V{93,-50,-17},61);
+        if(grip.amount>0)for(int d=0;d<5;d++)for(int k=1;k<4;k++){
+            auto& q=f.finger[1][d][k];
+            V p=paper.local(q.xyz);
+            if(p.y<0||p.y>136||fabsf(p.x)>106)continue;
+            p.z=mix(p.z,(d==4?1.f:-1.f)*(q.w*(k==1?1.36f:1.068f)+.4f),ss(0,15,p.y));
+            grip.set(d,k,p);
+        }
+    }
+}
+} // namespace jf
