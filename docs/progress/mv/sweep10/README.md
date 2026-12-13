@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-22). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-24). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -256,7 +256,7 @@ Queue:
 | 03 | 0.00-2.63, 24.90-41.20, 47.38-54.30, 62.40-67.10, 83.94-86.59, 92.88-107.20, 111.53-114.14, 118.54-125.50, 133.50-139.70, 148.40-166.50, 177.98-184.84, 192.70-197.30, 222.30-225.95 | 0.00-10.18, 24.90-41.20, 47.38-54.70, 62.40-67.10, 82.15-86.59, 91.08-107.20, 111.53-114.14, 118.54-125.90, 133.50-139.70, 148.32-166.50, 171.40-173.20, 177.98-185.24, 192.70-197.30, 222.30-225.95 |
 | 04 | 41.62-46.74, 82.80-91.60, 93.70-99.90, 113.00-124.10, 138.40-142.50, 155.70-159.60 | 37.90-48.60, 58.40-64.00, 82.80-100.50, 104.50-124.10, 128.00-131.20, 133.00-137.00, 138.40-145.30, 147.00-166.40, 184.30-190.00 |
 | 05 | 7.90-11.00, 13.50-22.60, 36.00-48.10, 50.80-58.10, 65.47-68.10, 68.70-70.90, 77.40-115.00, 119.40-124.60, 154.20-170.35 | 7.90-11.00, 13.50-22.60, 27.60-115.00, 119.40-170.50 |
-| 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-180.95, 185.50-188.20, 197.60-200.60, 204.00-231.40 |
+| 06 | 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-169.50, 174.90-193.80, 197.60-200.60, 204.00-231.40 | 5.90-9.70, 14.00-22.50, 31.30-38.80, 72.70-101.40, 108.40-115.30, 138.10-174.70, 174.90-193.80, 197.60-200.60, 204.00-231.40 |
 | 07 | 26.50-31.45, 66.50-94.40, 109.00-117.90, 127.80-139.49, 146.40-150.80 | 4.44-12.00, 19.70-31.45, 51.20-52.45, 58.40-63.60, 65.10-66.37, 66.50-94.40, 97.15-98.40, 103.20-104.42, 108.76-116.90, 119.70-139.64, 141.10-150.80, 157.60-163.40, 172.10-178.50, 180.95-182.22 |
 | 08 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 122.80-129.20, 132.44-136.60, 143.50-150.00, 175.00-242.50 | 13.10-16.10, 37.80-55.30, 66.50-92.00, 94.70-118.60, 127.86-136.60, 142.50-158.00, 175.00-187.20, 193.66-242.50 |
 | 09 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-186.60 | 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-191.50 |
@@ -783,6 +783,34 @@ Queue:
 - **Later, one line each:**
   - No. 19's linen decal fragment shader (`wl-stitch.ts:1144`) does not include the keyed text itself. Its vertex shader does, so the program is still per page and the frames agree. Include it in the fragment shader too, next time that file is edited.
   - At the 4K pass, replace the `fract(sin(x)*43758.5)` hashes in No. 19's hall with an integer hash. That changes the picture, so do it only with a full render.
+
+**Wave 24 landed (round 11; 2026-12-13, `r9-lander`).** One branch: `mv9-06` at `b646d1c7a`, merged as `dc65c6a12`, with no conflicts. Ticket `critic10/06c-review.md`.
+- **What it gained:** No. 06's model town is drawn with relief: clapboard and eave shade, shingle courses and a ridge, varied windows, window light on the lawns, and leaf-cluster tree crowns (`TOWN11`; `?cntown11=0` shows the before). Only this film's files changed, and only shots D and E2 draw the town.
+- **changed:** both aspects, every language: 180.42-186.06 and 187.66-193.3.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles:** I computed the spans with the trailer builder's own layout (`build2.Edit2('edit5.json').shots`).
+  - Trailer `n-end` starts at 171.4 at 0.35x and runs 7.23 s of trailer time, so it ends at film time **173.93**: it does not reach 180.42.
+  - Trailer `c-nest` is at 49.8-51.8.
+  - **The hero's `heart` (183.77-185.97) is inside 180.42-186.06, in English and ja/zh.** Take it from the new render.
+  - The other hero shots (`moon`, `bowl`, `planets`, `milkyway`) and the tile (49.7-54.0) are outside.
+- **Corrections to earlier waves' shot lists**, found with the builder's layout. I had read `untilSrc` as a film time, but it is a time on the trailer's music spine.
+  - Trailer `c-pawn` (No. 04) is film 123.6-125.6, so it is **not** a wave 14 hit.
+  - `b-race` (No. 14) is 243.4-246.0, still a hit in wave 16 (ja).
+  - `c-qed` (No. 13) is 133.4-135.23, still a hit (the whole film).
+  - The spine-synced No. 01 shots `c-melt` (173.72-177.99), `c-board` (197.85-200.09), `c-earth` (200.09-201.95) and `n-call` (207.99-215.99) were missing from my lists. `c-board`, `c-earth` and `n-call` fall in wave 12's ja 197.0-218.08, but No. 01's ja/zh-Hans renders whole anyway. No English No. 01 range touches them.
+- **Queue:**
+  - English lines are at `dc65c6a12`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - With half a second of margin, both No. 06 lines took 179.92-186.56 and 187.16-193.80. These joined into 174.90-193.80 (English 7 ranges, ja/zh-Hans 9).
+  - 38 pending lines. The closing table above is updated.
+- **Later, one line each:**
+  - No. 06: the cut into bridge D now steps 1.6-1.9 levels more than before, because the town is 1-2 levels darker.
+  - No. 06 `EDIT.md` nits: "the shaders then being the old strings" is true only up to two whitespace-only lines, and "Round 8's `TOWN_RELIEF` (below)" is above, not below.
+  - No. 06: main's own one-level shift at 188.5 and 192 under a different draw order belongs to the frame-order sweep (branch `mv11-order`).
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
