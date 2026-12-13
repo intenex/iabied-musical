@@ -70,6 +70,8 @@ const B_SET_L = { back: 0.3, spill: 0.35, up: 0.4, mid: 0.25, bulbs: 0.3, on: ty
  *  mid banks and the bulbs keep this much more, so the curtain's folds, the proscenium and the dead bulbs read in the dark
  *  behind it; the podium's own spot and the read-along unchanged. Both aspects. `&qzoutd=0` shows the old dark. */
 const D_SET = { back: 0.7, spill: 0.7, up: 0.9, mid: 0.6, bulbs: 0.5, on: typeof location === 'undefined' || new URLSearchParams(location.search).get('qzoutd') !== '0' };
+/** 9:16 A: how far (m, world x) the booth shot's aim sits right of its old point, so the lit ANNOUNCER sign is whole */
+const A_AIM_P = typeof location === 'undefined' || new URLSearchParams(location.search).get('qzann') !== '0' ? 0.7 : 0;
 /** A: the desk lamp in the booth (the studio's `special`, stage-local): warm, over the mic and the meter */
 const A_LAMP = { pos: new THREE.Vector3(0.1, BOOTH.desk.y + 1.3, BOOTH.mic.z + 0.25), target: new THREE.Vector3(0.28, BOOTH.desk.y, BOOTH.mic.z + 0.1), color: '#FFD9A8', power: 2.6, angle: 0.95 };
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
@@ -146,7 +148,9 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CAM = {
   // A: in the booth, one slow push past the mic; the aim stays on the far-off stage
   a: { p0: V(0.26, 5.29, 20.5), p1: V(0.25, 5.26, 20.34), t0: V(1.5, 0.6, 2.05), fov: 32 },
-  aP: { p0: V(0.3, 5.22, 20.3), p1: V(0.29, 5.2, 20.14), t0: V(1.1, 0.4, 2.05), fov: 38 },
+  // (9:16 A, sweep 10 r9, critic9 defect 6: the booth's lit ANNOUNCER sign was cut by the right edge, "ANNOUNCE"; the aim
+  // sits A_AIM_P m further right, so the sign is whole. `&qzann=0` on the studio URL shows the old aim)
+  aP: { p0: V(0.3, 5.22, 20.3), p1: V(0.29, 5.2, 20.14), t0: V(1.1 + A_AIM_P, 0.4, 2.05), fov: 38 },
   // (B looks down the rail from its left end, all five plaques receding to her at her mark, and drifts slowly in: the
   // track along the rail 1.5 m from the plaques ran at 96 px/frame, polish pass; t0 → t1 is the aim's drift)
   b: { p0: V(-3.7, 0.95, 4.35), p1: V(-3.35, 1.0, 4.1), t0: V(-0.85, 0.8, 2.3), t1: V(1.1, 1.1, 2.3), fov: 31 },
