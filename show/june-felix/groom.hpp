@@ -13,7 +13,7 @@ struct Groom {
     V ends,top;
     float sway,lag;
     Groom(const Head& model,Mesh& m,V loose={},V bun={})
-        :h(model),g(m),base(rgb(h.elder?0x716961:h.man?0x2b201c:0x231b1a)),
+        :h(model),g(m),base(rgb(h.elder?0x716961:h.man?0x2f221c:0x271d1b)),
          ends(loose),top(bun),sway(loose.x),lag(loose.y){}
     Paint pigment(float scale){return Paint(base*scale,HAIR,.46f);}
     static V axis(V p){return unit((p-V{0,9,-12})*V{1.2f,.84f,1.f});}
@@ -210,10 +210,10 @@ struct Groom {
         // The part separates just above her eyebrow. Several fine
         // tendrils reverse direction on the way down to the temple.
         V loose=ends*.24f;
-        lock({Q{32,78,63,2},Q{22,62,83,4.2f},Q{11,46,86,3.63f},
-              Q{-6,32,87,2.14f},four(V{-24,22,84}+loose,.073f)},.61f,9,34,Z,1.21f);
+        lock({Q{32,78,63,2},Q{22,62,83,4.2f},Q{11,48,86,3.82f},
+              Q{-8,35,88,2.21f},four(V{-29,26,83}+loose,.073f)},.61f,9,34,Z,1.21f);
         lock({Q{25,81,67,2},Q{11,66,83,4.63f},Q{-9,49,86,5.3f},
-              Q{-37,33,78,2.97f},four(V{-58,14,62}+loose,.046f)},.48f,11,37,Z,.93f);
+              Q{-37,34,79,2.97f},four(V{-62,17,64}+loose,.046f)},.48f,11,37,Z,.93f);
         lock({Q{34,81,52,3},Q{52,68,64,6.17f},Q{61,53,58,4.7f},
               Q{69,26,51,3.42f},four(V{74,4,43}+loose,.065f)},.57f,8,34,unit(X+Z),1.07f);
         lock({Q{-51,52,51,3},Q{-65,34,56,7},Q{-69,19,51,5},
@@ -228,6 +228,46 @@ struct Groom {
             for(int j=0;j<6;j++){
                 float x=s*rng.range(69,77);
                 g.curve({Q{x,6,-36,.43f},Q{x,-26,-40,.35f},Q{x-s*10,-46,-37,.24f},Q{x-s*9+sway,-63+lag,-29,.04f}},pigment(rng.range(.9f,1.56f)),24,5);
+            }
+        }
+    }
+    // Fine curls that escape the broad parting. The ends are moved by
+    // the same spring as the temple locks but trail a little farther.
+    void wisps(){
+        V shift=ends*V{.374f,.25f,.371f};
+        lock({Q{32,78,67,1.37f},Q{17,71,87,4.35f},Q{2,53,90,3.15f},
+              Q{-21,39,84,2.67f},four(V{-39,32,81}+shift,.055f)},.38f,8,35,Z,1.27f);
+        lock({Q{15,75,76,.73f},Q{4,63,85,2.32f},Q{-8,52,87,2.3f},
+              Q{-31,40,82,1.37f},four(V{-53,26,69}+shift,.04f)},.54f,5,26,Z,.83f);
+        lock({Q{-46,48,69,2},Q{-63,37,64,4},Q{-70,22,53,3.29f},
+              Q{-68,1,49,1.93f},four(V{-62,-13,54}+shift,.09f)},.54f,9,33,unit(Z-X));
+        lock({Q{31,74,67,1},Q{36,67,75,3.83f},Q{48,56,73,2.08f},
+              Q{62,29,62,1.32f},four(V{68,13,56}+shift,.043f)},.44f,6,35,Z,1.22f);
+        for(int i=0;i<14;i++){
+            float a=rng.sym(),v=rng.sym(),d=rng.sym();
+            float size=rng.range(.112f,.283f);
+            V from={16+a*9,69+2*a,81+5*v};
+            V mid={-15+a*17,45+5*a+5*d,87+6*v};
+            V tip=V{-35+23*a,27+6*d,82+6*v}+shift;
+            g.curve({four(from,size*.4f),four(mix(from,mid,.46f)+V{3,-5,5},size),
+                     four(mid,size*.72f),four(tip,.021f)},pigment(rng.range(.79f,1.45f)),22,4);
+        }
+        for(float s:{-1.f,1.f}){
+            V normal=unit(s*X+.48f*Z);
+            V end=ends*1.17f;
+            lock({Q{s*71,19,44,2},Q{s*78,7,37,3.5f},Q{s*80,-14,27,1.83f},
+                  four(V{s*72,-42,40}+end*.53f,1.16f),four(V{s*76,-58,42}+end,.08f)},
+                  .46f,6,35,normal,1.18f);
+            lock({Q{s*77,1,32,1},Q{s*73,-14,34,3.32f},Q{s*68,-32,41,2.37f},
+                  four(V{s*62,-52,47}+end*.64f,1.36f),four(V{s*66,-67,44}+end,.04f)},
+                  .43f,7,36,normal,.85f);
+            // A few very light strands follow the neck, never the jaw.
+            for(int i=0;i<10;i++){
+                float x=s*(74+4*rng.sym()),z=29+7*rng.sym();
+                V tip=V{x-13*s,rng.range(-83,-51),z+12}+end;
+                float radius=rng.range(.081f,.239f);
+                g.curve({Q{x,2,z,radius},Q{x+6*s,-23,z+2,radius},four(tip+V{-3*s,22,7},radius*.77f),
+                         four(tip,.018f)},pigment(rng.range(.81f,1.41f)),19,4,normal);
             }
         }
     }
@@ -377,6 +417,31 @@ struct Groom {
         lock({Q{-33,68,62,1},Q{-52,78,70,9},Q{-64,72,62,7},Q{-74,60,48,3},Q{-79,46,33,.12f}},
               .66f,8,28,unit(Z-X));
     }
+    void hairline(){
+        // Soft irregular roots on the temples rather than a hard cut.
+        for(float s:{-1.f,1.f})for(int i=0;i<105;i++){
+            float a=s*rng.range(.02f,1.366f);
+            float y=line(a)+rng.range(-4.7f,1.83f);
+            float x=h.width(y)*sinf(a);
+            V start={x,y,h.contour(x,y,cosf(a))};
+            V n=axis(start),t=unit(cross(n,Y));
+            float w=rng.range(.062f,.28f);
+            float drift=rng.range(-1,4)*s;
+            V air=ends*.17f;
+            g.curve({four(start+n*.12f,.029f),four(start+n*.84f+Y*1.37f+t*drift*.31f,w),
+                four(start+n*3.64f+Y*5.72f+t*drift,w*.83f),
+                four(start+n*3.77f+Y*14+t*drift*2+air,.022f)},pigment(rng.range(.72f,1.51f)),11,4,t);
+        }
+        V free=top*.44f+ends*.23f;
+        lock({Q{9,75,68,.81f},Q{25,88,84,7},Q{35,85,85,6.55f},
+              Q{46,72,77,3.5f},four(V{56,70,70}+free,.087f)},.54f,9,29,Z,1.23f);
+        lock({Q{-16,74,74,1.4f},Q{-26,81,88,5.21f},Q{-40,80,81,4},
+              Q{-53,68,67,2.84f},four(V{-54,54,64}+free,.071f)},.46f,8,28,unit(Z-X*.56f),1.05f);
+        lock({Q{-17,74,67,1.86f},Q{-16,67,78,3.69f},Q{-7,66,81,4},
+              Q{3,73,87,3.42f},Q{13,89,84,1.35f},four(V{32,96,74}+free,.049f)},.61f,7,26,Z);
+        lock({Q{41,73,61,1.61f},Q{50,76,75,4.7f},Q{58,69,72,4.24f},
+              Q{60,53,62,1.63f},four(V{66,47,52}+free,.076f)},.44f,9,28,unit(X+Z));
+    }
     void crop(){
         // Okafor's closely cut grey coils. Fit the cap to the same skull
         // as the expression mesh. The edge drops into the sideburns.
@@ -414,7 +479,7 @@ struct Groom {
     void build(){
         if(h.elder){crop();return;}
         roots();
-        if(h.man)waves();
+        if(h.man){waves();hairline();}
         else{
             sweep();
             if(h.kid){
@@ -442,6 +507,7 @@ struct Groom {
             }else knot({-16,123,-76},41.f);
             fringe();
             bunEnds();
+            wisps();
         }
     }
 };

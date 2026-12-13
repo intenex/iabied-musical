@@ -208,17 +208,25 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float2 pt=st*1.72;
             float2 ridge=float2(noise(pt+float2(.19,0))-noise(pt-float2(.19,0)),
                                 noise(pt+float2(0,.19))-noise(pt-float2(0,.19)));
-            N=normalize(N+.087*detail*(ridge.x*u.right.xyz+ridge.y*u.up.xyz));
+            // Keep the roughness direction attached to the skin. A
+            // camera-space normal would slide across a turning cheek.
+            float3 px=dfdx(f.pos),py=dfdy(f.pos);
+            float2 sx=dfdx(st),sy=dfdy(st);
+            float fix=sign(sx.x*sy.y-sy.x*sx.y);
+            float3 tx=fix*(px*sy.y-py*sx.y);
+            float3 ty=fix*(py*sx.x-px*sy.x);
+            float3 grain=ridge.x*tx*rsqrt(dot(tx,tx)+1.e-9)+ridge.y*ty*rsqrt(dot(ty,ty)+1.e-9);
+            N=normalize(N+.086*detail*grain);
             float mask=fall((y+24)/10.5)*fall((x-31)/31);
             float2 grid=st/3.4,cell=floor(grid);
             float spot=hash(cell+52);
             float2 offset=float2(hash(cell+11),hash(cell+61))*.64+.18;
             float fl=fall(length(fract(grid)-offset)/(.051+.121*spot))*ss(.45,.91,spot);
             albedo*=1-float3(.34,.48,.49)*mask*fl;
-            float blush=fall((x-43)/16)*fall((y+23)/11);
-            albedo*=1+float3(.038,-.05,-.044)*blush;
-            r-=.101*fall(x/14)*fall((y+34)/21);
-            r-=.066*fall((x-37)/18)*fall((y+17)/13);
+            float blush=fall((x-42)/21)*fall((y+26)/13);
+            albedo*=1+float3(.033,-.042,-.043)*blush;
+            r-=.131*fall(x/16)*fall((y+33)/21);
+            r-=.098*fall((x-37)/20)*fall((y+21)/13);
             if(uv.z<1.5){
                 float lip=fall((y+62.5)/6)*fall(x/22);
                 r-=.088*lip;
@@ -226,11 +234,14 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             }
             if(uv.z>1.5&&uv.z<2.5){
                 float stubble=max(ss(-57,-78,y-.39*x)*ss(-27,-61,y),ss(50,72,x)*ss(-18,-38,y));
-                stubble=max(stubble,ss(30,13,x)*fall((y+58-3*sq(x/20))/5));
+                float shadow=ss(31,17,x)*fall((y+57.7+2.83*sq(x/22))/5.2);
+                stubble=max(stubble,shadow*.852);
+                float whisker=noise(float2(2.1*st.x,1.17*(y+.62*x)));
+                stubble+=.223*(whisker-.41)*shadow;
                 stubble*=1-.9*fall(x/20)*fall((y+69)/7);
                 float grain=noise(st*1.4)*.6+noise(st*.46)*.4;
-                albedo=mix(albedo,float3(.037,.022,.017),
-                    saturate(stubble*(.12+1.08*grain)*.60));
+                albedo=mix(albedo,float3(.035,.021,.017),
+                    saturate(stubble*(.196+.966*grain)*.593));
             }
         }
     }
@@ -376,9 +387,16 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float side=saturate(dot(N,B));
         float edgeScatter=powr(1-nv,1.8f);
         float glow=fall((nd+.08)/.51);
-        float3 down=float3(.14,.066,.034)*lamp*(.45+.55*saturate(-N.y));
+        float3 down=float3(.174,.091,.052)*lamp*(.45+.55*saturate(-N.y));
         c=albedo*(sky+down+key*direct*shadow+rim*(.42+.89*edge)*side);
-        c+=spec*(m==2?.8:.57)+edgeScatter*(rim*(.106*side)+.041*sky);
+        // A wide soft reflection over the skin's oil film, then the
+        // warmer transmission at the ear, lower lid and silhouette.
+        float3 wrapSpec=gloss(N,V,L,min(.89f,r+.196f),float3(.05));
+        float sheen=powr(1-nv,3.54f);
+        c+=spec*(m==2?.799:.63)+wrapSpec*key*vis*.239;
+        c+=edgeScatter*(rim*(.111*side)+.051*sky);
+        c+=sheen*(.039*key*vis+.068*rim*sqrt(side))*(m==17?.34:1);
+        c+=albedo*warm*glow*.086*lamp*(.47+.53*edgeScatter);
         c+=warm*albedo*key*.064*glow*(.37+.63*vis);
         if(m==2)c+=float3(.014,.002,.001)*lamp;
     }
@@ -552,14 +570,14 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         T=normalize(T+.079*N*(broad-.34)+.055*N*(streak-.5));
         float3 A=normalize(L+V),C=normalize(B+V);
         float tilt=.092*(.21+broad)+.072*(strand-.53);
-        float hot=fall((dot(T,A)+tilt)/.153)*(.173+.827*saturate(dot(N,A)));
+        float hot=fall((dot(T,A)+tilt)/.169)*(.173+.827*saturate(dot(N,A)));
         float back=fall((dot(T,C)-.072)/.223)*(.27+.73*saturate(dot(N,C)));
-        float secondary=fall((dot(T,A)-.28)/.23);
+        float secondary=fall((dot(T,A)-.28)/.25);
         float3 brown=float3(.99,.793,.624);
         float strength=.51+.77*streak+.51*strand;
         c=albedo*(.48*sky+direct*shadow*key+.32*rim*edge);
-        c+=key*(.049*hot*brown+.015*secondary*float3(.91,.51,.38))*(.128+.872*vis)*strength;
-        c+=rim*(.137*back+.106*edge)*(.165+.835*saturate(dot(N,B)))*strength;
+        c+=key*(.062*hot*brown+.019*secondary*float3(.91,.51,.38))*(.128+.872*vis)*strength;
+        c+=rim*(.157*back+.093*edge)*(.165+.835*saturate(dot(N,B)))*strength;
         c*=dye*(.52+.54*strand+.38*streak);
         c+=edge*sky*.038;
     }
@@ -571,40 +589,56 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float d=length(st),angle=atan2(st.y,st.x);
         float grain=.58*noise(float2(51*angle,9*d))+.42*noise(float2(19*angle,4*d));
         float rays=.5+.5*sin(103*angle+13*grain+d*5);
-        float3 iris=mix(float3(.036,.011,.007),float3(.213,.069,.023),grain+.145*rays);
-        iris*=.55+.56*saturate(-st.y+.13);
+        float3 iris=mix(float3(.031,.009,.006),float3(.184,.063,.021),grain+.162*rays);
+        float fibers=noise(float2(angle*94+.66*grain,d*4));
+        float lacuna=ss(.48,.59,d)*ss(.84,.62,d);
+        iris*=.827+.346*fibers;
+        iris+=float3(.056,.024,.006)*lacuna*ss(.44,.74,grain);
+        iris*=.46+.87*saturate(-st.y+.19);
         iris*=1+.41*fall((d-.6)/.094);
         iris=mix(iris,float3(.022,.007,.004),ss(.77,1,d));
-        iris=mix(float3(.0019,.00091,.0019),iris,ss(.46+.051*moon,.536+.051*moon,d));
+        iris=mix(float3(.0019,.00091,.0019),iris,ss(.469+.083*moon,.521+.083*moon,d));
         float canthus=ss(.63,1,abs(uv.w));
         float caustic=ss(.21,.83,abs(uv.w));
         float trailing=noise(float2(uv.w*13,st.y*7));
         float vein=fall((sin(st.y*24+trailing*4.3)+.11)/.184)*caustic;
-        float3 white=mix(float3(.834,.761,.685),float3(.493,.285,.241),canthus);
+        float3 white=mix(float3(.873,.804,.739),float3(.519,.314,.267),canthus);
         white*=1-.074*vein*float3(.267,.87,1);
         white*=.902+.098*ss(.89,.18,abs(st.y));
-        white*=.726+.274*ss(1,.34,abs(uv.w));
+        white*=.73+.27*ss(1,.26,abs(uv.w));
+        white*=.786+.214*saturate(nv*.77+.4*nd);
         float3 base=mix(iris,white,ss(.952,1.039,d));
         base*=1-.114*fall((d-1.026)/.057);
-        c=base*(sky+key*.388+rim*.067+laptop*.425)*(.223+.777*uv.z)*(.71+.29*vis);
+        float3 sclera=sky+key*(.318+.16*saturate(.37+nd))+.055*rim+laptop*.425;
+        c=base*sclera*(.183+.817*uv.z)*(.693+.307*vis);
+        c+=iris*sky*.163*ss(.995,.83,d);
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
         float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
-        float2 glint=st+.329*(q-aim);
+        float2 glint=st+.248*(q-aim);
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
         c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
-        float2 spot=glint-float2(.405+.067*dot(L,u.right.xyz),.347+.12*dot(L,u.up.xyz));
-        float2 door=(glint-float2(-.59,.122))*float2(1,.43);
+        float2 spot=glint-float2(.386+.059*dot(L,u.right.xyz),.353+.079*dot(L,u.up.xyz));
+        float2 door=(glint-float2(-.646,.129))*float2(1,.52);
         float strip=ss(.123,.058,max(abs(door.x),abs(door.y)))*ss(.002,.013,abs(door.x));
-        c+=light*(float3(3.24,2.81,2.29)*fall(length(spot)/.109)+
-           float3(.82,.73,.65)*fall(length(spot-float2(.095,-.132))/.041)+
-           float3(.058,.091,.157)*strip+float3(.019,.032,.045)*fall(length(spot)/.382));
-        c+=sky*fall((d-.77)/.39)*saturate(st.y)*.075;
+        c+=light*(float3(3.19,2.82,2.42)*ss(.116,.041,length(spot))+float3(.63,.54,.46)*fall(length(spot)/.151)+
+           float3(.76,.636,.524)*fall(length(spot-float2(.124,-.157))/.039)+
+           float3(.042,.071,.113)*strip+float3(.023,.026,.031)*fall(length(spot)/.415));
+        c+=sky*fall((d-.77)/.39)*saturate(st.y)*.037;
         c+=float3(.024,.014,.011)*saturate(-st.y)*fall((d-.89)/.079)*lamp;
-        c+=float3(.012,.017,.026)*fall((st.y-.365)/.242)*fall((st.x-.06)/.77)*uv.z;
+        c+=float3(.009,.012,.019)*fall((st.y-.368)/.203)*fall((st.x-.06)/.81)*uv.z;
+        float water=ss(.941,.474,abs(uv.w))*ss(.14,-.451,st.y)*fall((uv.z-.548)/.063);
+        c+=float3(.167,.17,.182)*light*water*(.41+.59*fall((uv.w-.24)/.37));
         c+=key*.091*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
     }
-    if(m==5)c=albedo*(.5+.32*direct+.197*vis)*mix(float3(1,.946,.889),float3(.237,.316,.49),moon)+albedo*.17*fromScreen;
+    if(m==5){
+        float cap=ss(.018,.123,min(uv.x,1-uv.x));
+        float translucence=fall((uv.y-.079)/.145);
+        float3 enamel=albedo*(.486+.282*direct+.235*vis)*mix(float3(1,.944,.902),float3(.234,.33,.514),moon);
+        c=enamel*(.926+.074*cap)+.178*albedo*fromScreen;
+        c+=enamel*float3(.021,.045,.063)*translucence;
+        c+=albedo*spec*.32;
+    }
     if(m==12){
         float on=p.x>2.4||(p.x< -2.53&&p.z<0)?1:lamp;
         c=albedo*(.07+on*r+.32*dawn);

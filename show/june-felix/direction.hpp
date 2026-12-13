@@ -1,6 +1,7 @@
 #pragma once
 #include "grip.hpp"
 #include "teatime.hpp"
+#include "sight.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -35,7 +36,7 @@ inline void readOffer(Action& a){
     Frame body=f.bone[CHEST],old=paper;
     float open=ss(13.81f,14.86f,t);
     float bob=3.48f*sinf(t*3.66f)+1.4f*sinf(t*6.21f);
-    V base=V{-37-14*open,-42-13*open+bob,289+14*open};
+    V base=V{-37-14*open,-28-22*open+bob,289+14*open};
     auto target=body*Frame::look(base,V{.127f+.041f*open,.683f+.139f*open,-1})
         .turn(Z,-.047f+.023f*sinf(t*2.01f)+.052f*open);
     paper=blend(paper,target,hold);
@@ -94,6 +95,7 @@ inline void beat(Action& a,const string& id){
         V to=unit(target-a.mark(who));
         auto want=Frame::look(h.o,to).turn(Y,yaw).turn(X,pitch).turn(Z,roll);
         h=blend(h,want,amount);
+        fixate(actor,target,eyes);
         V gaze=unit(target-a.eyes(who));
         actor.e.gazeX=mix(actor.e.gazeX,.337f*tanhf(dot(gaze,h.x)*3.5f),eyes);
         actor.e.gazeY=mix(actor.e.gazeY,.285f*tanhf(dot(gaze,h.y)*3.6f),eyes);
@@ -131,12 +133,25 @@ inline void beat(Action& a,const string& id){
             float line=ss(10.86f,11.06f,t)+ss(12.45f,12.59f,t);
             float sweep=ss(9.23f,10.83f,t)+ss(11.09f,12.44f,t)+ss(12.6f,13.87f,t)-line;
             V target=paper.at({-51+124*sweep,219-30*line,1});
-            aim(FELIX,target,.04f,-.232f,.91f*quote,.957f*quote,-.051f+.021f*sinf(t*1.62f));
+            aim(FELIX,target,.04f,-.169f,.946f*quote,.957f*quote,-.051f+.021f*sinf(t*1.62f));
+            // He's proud of the job description and checking that she's
+            // impressed. Save the worry for the box on the table.
+            float tick=bell((t-11.13f)/.29f)+.86f*bell((t-12.77f)/.37f);
+            f.e.knit*=1-.75f*quote;
+            f.e.inner=mix(f.e.inner,.33f+.19f*tick,quote*.83f);
+            f.e.outer=mix(f.e.outer,.35f+.14f*tick,quote*.7f);
+            f.e.wide*=1-.24f*quote;
+            f.e.frown*=1-.84f*quote;
+            f.e.smile=sat(f.e.smile+.14f*quote+.067f*tick);
+            f.e.wry+=.052f*quote;
             float news=bump(13.92f,14.55f,17.56f,18.22f,t);
             float seek=bump(13.85f,14.04f,17.62f,17.92f,t);
             aim(FELIX,a.eyes(JUNE),.136f,.076f+.046f*bell((t-16.18f)/.24f),
                 news*.946f,seek,-.048f+.088f*ss(15.9f,16.98f,t));
-            f.e.wide=sat(f.e.wide+.34f*news);
+            f.e.wide=sat(f.e.wide+.187f*news);
+            f.e.frown*=1-.77f*news;
+            f.e.smile=sat(f.e.smile+.137f*news);
+            f.e.cheek+=.086f*news;
             f.e.blink=std::max(f.e.blink,bump(13.89f,13.969f,13.99f,14.112f,t));
             float cheer=bump(18.87f,19.49f,21.7f,22.5f,t);
             f.e.smile=sat(f.e.smile+.068f*cheer);
@@ -524,6 +539,7 @@ inline void rehearse(Take& take){
     for(int role=0;role<4;role++){
         settleTurns(take,role);followThrough(take,role);
     }
+    for(Role r:{JUNE,FELIX,OKAFOR,ADA})sight(take,r);
     Spring ripple;
     for(auto& a:take.frames){
         contact(a);

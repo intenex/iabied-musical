@@ -15,7 +15,7 @@ struct Costume {
     Paint outer,tee,trousers;
     float k,w,fold;
     Costume(Mesh& out,Role id,const Pose& p)
-        :g(out),who(id),pose(p),b(p.bone),chest(b[CHEST]),head(p.skull(id)),face(id,p.e),
+        :g(out),who(id),pose(p),b(p.bone),chest(b[CHEST]),head(p.skull(id)),face(id,p.e,p.convergence),
         man(face.man),elder(face.elder),kid(face.kid),
         outer(elder?0x742d39:man?0x506983:kid?0xd29334:0xbfae98,elder?VELVET:man?DENIM:KNIT,.78f),
         tee(elder?0x91887e:man?0xc28841:kid?0xacc4ba:0x403735,JERSEY,.78f),

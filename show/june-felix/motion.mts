@@ -168,6 +168,10 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
       Math.max(face.blink??0,a.blinkL,a.blinkR),(a.squintL+a.squintR)/2,(a.lidUpL+a.lidUpR)/2,
       (a.lidDownL+a.lidDownR)/2,(a.browInnerUpL+a.browInnerUpR)/2,(a.browOuterUpL+a.browOuterUpR)/2,
       (a.browDownL+a.browDownR)/2,a.browOuterUpL-a.browOuterUpR,gaze,tilt);
+    // Retain the actual fixation in world space. This includes the
+    // performer's tiny darts and shifts of attention before the head turn.
+    point(face.look??new V());
+    row.push(face.eyes?.x??0,-(face.eyes?.y??0));
   }
   for(const name of items){const m=props.get(name);row.push(m?1:0);if(m)basis(m);}
   if(!row.every(Number.isFinite))throw Error(sc.id+' non-finite control at '+t+' channel '+row.findIndex(x=>!Number.isFinite(x)));
@@ -181,7 +185,7 @@ function bake(id:string){
   const cast=new Performer(sc,chars),drops=dropMarks(sc);
   const n=Math.ceil(duration*rate-1e-5);
   const prefix=out+'/'+id;
-  const data:Buffer[]=[Buffer.from(new Float32Array([1246,1,n,rate,duration]).buffer)];
+  const data:Buffer[]=[Buffer.from(new Float32Array([1246,2,n,rate,duration]).buffer)];
   const shots=[];
   for(let i=0;i<n;i++){
     const {row,shot}=sample(sc,id==='book-00'?0:i,chars,cast,drops);

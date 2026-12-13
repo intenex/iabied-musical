@@ -15,6 +15,11 @@ struct Pose {
     Q finger[2][5][4]{};
     Expression e;
     float lagX=0,lagY=0;
+    V fixation{};
+    P dart{};
+    float convergence=.7f;
+    V lookAt{};
+    float deliberate=0;
     V fringe{},knot{};
     Frame skull(Role id)const{
         auto b=bone[HEAD];
@@ -73,6 +78,8 @@ struct Row {
             for(float& v:channels)v=get();
             static_assert(sizeof(Expression)==sizeof(channels));
             memcpy(&p.e,channels,sizeof(channels));
+            p.fixation=xyz();
+            p.dart={get(),get()};
         }
         for(auto &item:a.prop)if((item.visible=integer(0,1)))item.model=basis();
         if(ptr!=end)throw std::runtime_error("Motion schema mismatch");
@@ -93,7 +100,7 @@ struct Take {
         file.seekg(0);file.read(reinterpret_cast<char*>(data.data()),bytes);
         if(!file)throw std::runtime_error("Truncated motion cache");
         Row r{data.data(),data.data()+data.size()};
-        if(r.get()!=1246||r.get()!=1)throw std::runtime_error("Unknown motion version");
+        if(r.get()!=1246||r.get()!=2)throw std::runtime_error("Unknown motion version");
         int count=r.integer(1,50000);
         fps=r.integer(1,240);duration=r.get();
         frames.reserve(count);
