@@ -138,10 +138,10 @@ export const CJK_LOG = { on: true, dots: 16, pitch: 0.25, dotR: 0.17, weight: 50
 const CJK_BASE = 4096;
 const cjkLogOn = () => CJK_LOG.on && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('cjklog10') === '0');
 /** a character the 9-pin face can't print (its slot would be '?') */
-const offFace = (ch: string) => ch !== '?' && glyphIndex(ch) === QMARK;
+export const offFace = (ch: string) => ch !== '?' && glyphIndex(ch) === QMARK;
 const QMARK = glyphIndex('?');
 /** half-width katakana and forms: one column; everything else off the face: two */
-const halfWidth = (ch: string) => {
+export const halfWidth = (ch: string) => {
   const c = ch.codePointAt(0)!;
   return (c >= 0xff61 && c <= 0xffdc) || (c >= 0xffe8 && c <= 0xffee) || c < 0x1100;
 };
@@ -241,7 +241,7 @@ const digit = (ch: string | undefined) => !!ch && /[0-9]/.test(ch);
  * space is a marked break (kit/i18n.ts adds them to long phrases), drawn as nothing, as the tiles and the read-along
  * draw it. It keeps its strike time, so the row's timing doesn't move. The run clock's stamp keeps its space.
  */
-function cellSpans(cs: string[]): number[] {
+export function cellSpans(cs: string[]): number[] {
   const stamp = /^\d\d:\d\d:\d\d $/.test(cs.slice(0, 9).join('')) ? 8 : -1;
   return cs.map((ch, i) => {
     if (ch === ' ' && i !== stamp) {
@@ -256,6 +256,39 @@ function cellSpans(cs: string[]): number[] {
 function cellCols(cs: string[]) {
   let c = 0;
   return cellSpans(cs).map((n: number) => ((c += n), c - n));
+}
+/** CJK_LOG: this film prints characters off the 9-pin face from its language's own face (ja, zh-Hans) */
+export const cjkPrints = () => cjkLogOn() && filmLang() !== 'en';
+const glyphCache = new Map<string, Uint8Array>();
+/**
+ * CJK_LOG: a character's dots, `dots` × `dots` (row-major, 1 = ink), rasterised from the language's sans and
+ * thresholded; a half-width form fills the left half. Cached; the same for the log and the bridge's sheets.
+ */
+export function cjkGlyph(ch: string): Uint8Array {
+  const hit = glyphCache.get(ch);
+  if (hit) return hit;
+  const D = CJK_LOG.dots;
+  const S = CJK_LOG.ss;
+  const out = new Uint8Array(D * D);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = D * S;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  withoutI18n(() => {
+    c.font = `${CJK_LOG.weight} ${D * S}px "${cjkFamily()}"`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#000';
+    c.fillText(ch, halfWidth(ch) ? (D * S) / 4 : (D * S) / 2, (D * S) / 2);
+  });
+  const px = c.getImageData(0, 0, D * S, D * S).data;
+  for (let j = 0; j < D; j++)
+    for (let i = 0; i < D; i++) {
+      let a = 0;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) a += px[((j * S + y) * D * S + i * S + x) * 4 + 3];
+      if (a / (255 * S * S) >= CJK_LOG.threshold) out[j * D + i] = 1;
+    }
+  glyphCache.set(ch, out);
+  return out;
 }
 const cellWidth = (cs: string[]) => cellSpans(cs).reduce((n: number, w: number) => n + w, 0);
 /** CJK_LOG: the face the language's sans text is set in (src/i18n/langs.ts film.faces[0]: Noto Sans JP, Noto Sans SC) */
@@ -275,7 +308,7 @@ export class ShLog {
   private compiled = false;
   private tapeTex!: THREE.DataTexture;
   /** CJK_LOG: this language prints characters off the 9-pin face from its own face (decided once, at construction) */
-  readonly cjk = cjkLogOn() && filmLang() !== 'en';
+  readonly cjk = cjkPrints();
   private cjkTex: THREE.DataTexture | null = null;
   private paperU: Record<string, THREE.IUniform> = {};
   private paperGeo!: THREE.BufferGeometry;
@@ -562,34 +595,15 @@ export class ShLog {
    */
   private buildAtlas(cs: string[]) {
     const D = CJK_LOG.dots;
-    const S = CJK_LOG.ss;
     const n = Math.max(1, cs.length);
     const W = 16 * D;
     const H = Math.ceil(n / 16) * D;
     const bits = new Uint8Array(W * H);
-    const fam = cjkFamily();
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = D * S;
-    const c = cv.getContext('2d', { willReadFrequently: true })!;
-    withoutI18n(() => {
-      c.font = `${CJK_LOG.weight} ${D * S}px "${fam}"`;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillStyle = '#000';
-      cs.forEach((ch, k) => {
-        c.clearRect(0, 0, D * S, D * S);
-        // a half-width form fills the cell's left half (its one column)
-        c.fillText(ch, halfWidth(ch) ? (D * S) / 4 : (D * S) / 2, (D * S) / 2);
-        const px = c.getImageData(0, 0, D * S, D * S).data;
-        const gx = (k % 16) * D;
-        const gy = Math.floor(k / 16) * D;
-        for (let j = 0; j < D; j++)
-          for (let i = 0; i < D; i++) {
-            let a = 0;
-            for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) a += px[((j * S + y) * D * S + i * S + x) * 4 + 3];
-            if (a / (255 * S * S) >= CJK_LOG.threshold) bits[(gy + j) * W + gx + i] = 255;
-          }
-      });
+    cs.forEach((ch, k) => {
+      const g = cjkGlyph(ch);
+      const gx = (k % 16) * D;
+      const gy = Math.floor(k / 16) * D;
+      for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) if (g[j * D + i]) bits[(gy + j) * W + gx + i] = 255;
     });
     this.cjkTex?.dispose();
     this.cjkTex = new THREE.DataTexture(bits, W, H, THREE.RedFormat, THREE.UnsignedByteType);
