@@ -53,6 +53,17 @@ struct Grip {
         bend(4,{t+23,75+raise,-57*sign},{t*.722f+6,84+raise,-sign*(t*.81f+15)},
              {t*.21f,91+raise,-sign*(t+10)},{-13,92+raise,-sign*(t+6.8f)});
     }
+    void read(){
+        if(amount<=0)return;
+        // Pinch across the bottom edge. The middle finger supports the
+        // back with the index above it. The two short digits fall away
+        // from the plane, curling back toward the heel of the palm.
+        bend(0,{72,26,-19},{55,55,-15.8f},{39,72,-11.7f},{26,83,-6.96f});
+        bend(1,{55,19,-20},{36,50,-12.98f},{21,67,-9.43f},{11,81.4f,-7.13f});
+        bend(2,{41.4f,6,-19},{18.3f,29,-23},{2,43,-15},{-7,55.3f,-7.4f});
+        bend(3,{32,-10,-16},{11,6,-26},{-1,19,-21},{-7,28,-11});
+        bend(4,{109,-28,-12},{94,-17.6f,11.4f},{76,9,16.7f},{61,26,10.35f});
+    }
     void breakfast(){
         if(amount<=0)return;
         float sign=side?-1:1;
@@ -142,8 +153,24 @@ inline void placeHands(Action& a,const string& book){
             grip.crate();
         }
     }
-    if((book=="01"||book=="13")&&a.prop[TUMBLER].visible)
-        Grip(f,a.prop[TUMBLER].model,0,V{67,50,-70}).rim(36.3f,1);
+    if((book=="01"||book=="13")&&a.prop[TUMBLER].visible){
+        // Pre-shape the hand on approach, before the little finger can
+        // cross the glass. The heel still follows its original arc.
+        Grip grasp(f,a.prop[TUMBLER].model,0,V{67,50,-70},57);
+        auto distance=len(grasp.object.local(grasp.wrist.o)-V{67,50,-70});
+        float closing=ss(91,35,distance);
+        if(closing>grasp.amount){
+            auto& w=grasp.wrist;
+            V from=w.o,elbow=f.bone[ELBOW_L].o;
+            float partial=grasp.amount;
+            grasp.amount=closing;
+            grasp.rim(36.3f,1);
+            V retreat=(from-w.o)*(1-partial/closing);
+            for(auto& digit:grasp.finger)for(auto& q:digit)q.xyz+=retreat;
+            w.o+=retreat;
+            f.bone[ELBOW_L].o=mix(elbow,f.bone[ELBOW_L].o,partial/closing);
+        }else grasp.rim(36.3f,1);
+    }
     if(book=="16"&&a.prop[MUG].visible){
         Frame& mug=a.prop[MUG].model;
         Grip held(f,mug,1,V{-60,53,-80});
@@ -160,8 +187,12 @@ inline void placeHands(Action& a,const string& book){
         Grip(f,a.prop[CARTON].model,1,V{69,46,76}).rim(50,-1);
         Grip(f,a.prop[SPOON].model,0,V{6,54,-114}).spoon();
     }
-    if(book=="09"&&a.prop[SPOON].visible)
-        Grip(j,a.prop[SPOON].model,1,V{-6,39,-146}).spoon();
+    if(book=="09"&&a.prop[SPOON].visible){
+        auto& spoon=a.prop[SPOON].model;
+        Grip lift(j,spoon,1,V{-6,51,-121},76);
+        lift.amount*=std::max(ss(630,643,spoon.o.y),ss(28.02f,28.34f,a.time));
+        lift.spoon();
+    }
     if((book=="02"||book=="11"||book=="12")&&a.prop[PHONE].visible)
         Grip(f,a.prop[PHONE].model,1,V{0,-36,-91}).phone();
     if((book=="03"||book=="04")&&a.prop[SANDWICH].visible){
@@ -170,16 +201,10 @@ inline void placeHands(Action& a,const string& book){
     }
     if((book=="14"||book=="16")&&a.prop[KETTLE].visible)
         Grip(j,a.prop[KETTLE].model,0,V{-6,294,80}).kettle();
-    if((book=="17"||book=="19")&&a.prop[LETTER].visible){
-        auto& paper=a.prop[LETTER].model;
-        Grip grip(f,paper,1,V{93,-50,-17},61);
-        if(grip.amount>0)for(int d=0;d<5;d++)for(int k=1;k<4;k++){
-            auto& q=f.finger[1][d][k];
-            V p=paper.local(q.xyz);
-            if(p.y<0||p.y>136||fabsf(p.x)>106)continue;
-            p.z=mix(p.z,(d==4?1.f:-1.f)*(q.w*(k==1?1.36f:1.068f)+.4f),ss(0,15,p.y));
-            grip.set(d,k,p);
-        }
+    if((book=="17"||book=="19"||book=="00"||book=="01")&&a.prop[LETTER].visible){
+        Grip grip(f,a.prop[LETTER].model,1,V{93,-50,-17},52);
+        if(book=="01")grip.amount*=ss(28.36f,28.02f,a.time);
+        grip.read();
     }
 }
 

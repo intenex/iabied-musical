@@ -49,6 +49,38 @@ void shoot(int argc,const char** argv){
         }
         return;
     }
+    if(mode=="grips"){
+        std::unique_ptr<Sequence> seq;
+        string id;
+        float t,yaw,pitch,width;
+        int role,side;
+        while(std::cin>>id>>t>>role>>side>>yaw>>pitch>>width){
+            if(id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
+               ||role<0||role>3||side<0||side>1||width<10||width>4000||!std::isfinite(t))
+                throw std::runtime_error("Invalid grip study");
+            if(!seq||id!=seq->take.id)seq=std::make_unique<Sequence>(id,float(w)/h,1);
+            auto& f=seq->frame(lroundf(t*seq->take.fps));
+            const auto& p=seq->take.at(f.index).actor[role];
+            if(!p.visible)throw std::runtime_error("Not on stage");
+            auto& d=p.finger[side];
+            auto wrist=p.bone[side?WRIST_R:WRIST_L];
+            V center=mix(wrist.o,d[1][2].xyz,.668f);
+            Frame l=f.lens.frame().turn(Y,yaw*deg).turn(X,-pitch*deg);
+            lens.eye=center+l.z*651;lens.target=center;
+            lens.width=width;lens.focus=651;lens.aperture=.045;
+            light=f.light;
+            light.center=lens.target;
+            light.span=308;
+            light.key=l.dir(V{-.63f,.87f,.951f});
+            light.rim=l.dir(V{.85f,.25f,-.39f});
+            light.keyRGB={1.74f,1.49f,1.27f};light.skyRGB={.32f,.34f,.419f};
+            light.exposure=.613f;
+            film.render(f.mesh,lens,light,samples,t);
+            film.write(stdout);
+        }
+        if(!std::cin.eof())throw std::runtime_error("Expected ID SECOND ROLE HAND YAW PITCH WIDTH");
+        return;
+    }
     if(mode=="study"||mode=="details"){
         std::unique_ptr<Take> current;
         auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y){

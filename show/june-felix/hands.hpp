@@ -1,0 +1,202 @@
+#pragma once
+#include "performance.hpp"
+
+namespace jf {
+// The hand is modelled around the actual solved phalanges. Its forward
+// axis runs through the middle metacarpals and the positive normal comes
+// out of the back of the hand. Local lengths are in millimetres.
+struct Hand {
+    Mesh& g;
+    const Q (&digits)[5][4];
+    Frame wrist,palm;
+    V elbow,center,fore,skin;
+    float length,reach,thumb,k,width,sleeve;
+    Hand(Mesh& m,const Pose& p,const Head& head,float body,int i)
+        :g(m),digits(p.finger[i]),wrist(p.bone[i?WRIST_R:WRIST_L]),elbow(p.bone[i?ELBOW_R:ELBOW_L].o),
+        center((digits[1][0].xyz+digits[2][0].xyz)*.5f),
+        fore(unit(wrist.o-elbow)),skin(head.complexion),length(len(wrist.o-elbow)),
+        reach(len(center-wrist.o)){
+        V forward=unit(center-wrist.o);
+        V along=unit(digits[0][0].xyz-digits[3][0].xyz);
+        V normal=unit(cross(forward,along),wrist.y);
+        float alignment=dot(normal,wrist.y);
+        normal=mix(wrist.y,normal*(alignment<0?-1.f:1.f),.73f*ss(.09f,.53f,fabsf(alignment)));
+        palm=Frame::look(wrist.o,forward,normal);
+        thumb=dot(palm.x,digits[0][0].xyz-center)<0?-1:1;
+        k=head.who==FELIX?1.085f:head.kid?.695f:head.elder?1.15f:1;
+        width=body*(head.elder?1.147f:head.man?.938f:.951f);
+        sleeve=head.elder?.855f:head.kid?.824f:head.man?.271f:.546f;
+    }
+    V creaseTint(float crease,float warm,float pad)const{
+        return skin*(1+warm*V{.033f,-.043f,-.039f}+pad*V{.083f,.063f,.05f})
+                   *(1.f-crease*V{.119f,.187f,.183f});
+    }
+    void sweep(){
+        float from=-length*(1.173f-sleeve),to=reach+12*k;
+        float radius=std::min(32*k,.55f*reach);
+        float arc=acosf(std::clamp(dot(palm.z,fore),-1.f,1.f));
+        V axis=unit(cross(palm.z,fore),palm.x);
+        std::array<V,4> line;
+        for(int j=0;j<4;j++)line[j]=digits[j][0].xyz;
+        // Transport a continuous section through the wrist. At its far
+        // end it follows the step in height and depth at each knuckle.
+        g.patch(68,82,[&](float u,float t){
+            float d=mix(from,to,t+.457f*t*(1-t)),a=tau*u;
+            float s=sinf(a),c=cosf(a),f=s*thumb;
+            float q=1+d/length;
+            float curl=ramp(-radius,radius,d);
+            float blend=ss(-radius,radius,d);
+            V point;
+            if(d< -radius)point=wrist.o+fore*d;
+            else if(d>radius)point=wrist.o+palm.z*d;
+            else point=wrist.o+radius*(palm.z*sq(curl)-fore*sq(1-curl));
+            V side=rot(palm.x,axis,arc*(1-blend));
+            V up=rot(palm.y,axis,arc*(1-blend));
+            float h=d/k;
+            float foreRadius=(42.f-17.4f*ss(.21f,.96f,q)+2.3f*bell((q-.33f)/.21f))*width;
+            float ulnar=1.87f*bell((h+9)/8,(f+1)/.43f);
+            float thenar=5.36f*bell((h-28)/22,(f-.63f)/.39f);
+            float hypothenar=3.25f*bell((h-32)/25,(f+.63f)/.39f);
+            float palmW=k*(23.55f+11.73f*ss(0,43,h));
+            float palmH=k*(21.35f-6.47f*ss(0,35,h));
+            float rx=mix(foreRadius,palmW,blend)+k*ulnar;
+            float ry=mix(foreRadius*.925f,palmH,blend);
+            float back=ss(-.1f,.46f,c)*ss(-34,16,h);
+            float tendon=.78f*cosf(f*12.13f+.19f)*back*ss(-26,42,h);
+            float pad=ss(.23f,-.68f,c)*ss(-4,18,h);
+            float pleat=bell((h-2.22f*s)/1.16f)+.63f*bell((h-4.91f-2.37f*s)/1.68f);
+            float path=45.f+13.f*f+7*sq(f);
+            float crease=pad*(.74f*bell((h-path)/1.33f)+.85f*bell((h-54.f+7.73f*f)/1.39f)
+                         +.84f*bell((f-.11f-.00074f*sq(h-13))/.066f,(h-26)/21.f));
+            crease+=ss(0,-1,c)*.51f*pleat;
+            float flesh=1.38f*sq(s)*blend+(thenar+hypothenar)*(.25f+.75f*pad);
+            V p=point+side*(rx*s)+up*((ry+k*tendon)*c-k*flesh+k*crease*.68f);
+            float join=ss(-48,6,(d-reach)/k);
+            float jj=sat(.5f-.663f*f);
+            float out=ss(.751f,1.f,fabsf(s));
+            float ridges=.5f+.5f*cosf(3*jj*tau);
+            float padWidth=(9.46f+1.08f*ridges-.28f*f)*k;
+            float end=root(1-sq(ramp(2,12.05f,(d-reach)/k)));
+            V dst=spline(line,jj)+palm.x*(s*out*8.83f*k)
+                  +palm.z*(d-reach-k*2.33f*ridges)
+                  +palm.y*(padWidth*(c<0?-1:1)*powf(fabsf(c),.69f)*end);
+            p=mix(p,dst,join);
+            float warm=ss(.29f,1,join)*(.49f+.24f*ridges);
+            V col=creaseTint(crease,warm,pad);
+            return Vertex(p,Paint(col,SKIN,.584f),Q{u*172,d,0,0});
+        },true,-1);
+    }
+    void web(){
+        // A thenar eminence and saddle-shaped web run continuously from
+        // the heel to the inside of the thumb. Both boundaries move with
+        // their respective bones, including the adducted pinch.
+        auto& b=digits[4];
+        auto& a=digits[0];
+        V start=wrist.at({0,-3*k,5*k});
+        std::array<V,5> inner={start,mix(wrist.o,center,.31f)-palm.y*6.6f*k,
+            mix(center,a[0].xyz,.38f)-palm.z*(25*k)-palm.y*(6.46f*k),
+            a[0].xyz-palm.z*(16*k)-palm.x*(thumb*3*k),a[0].xyz};
+        std::array<V,5> outer={start,b[0].xyz,mix(b[0].xyz,b[1].xyz,.53f),
+                              mix(b[1].xyz,b[2].xyz,.1f),mix(b[1].xyz,b[2].xyz,.49f)};
+        g.patch(36,32,[&](float u,float t){
+            V a=spline(inner,t),d=spline(outer,t);
+            float s=cosf(tau*u),v=sinf(tau*u);
+            float q=.5f+.5f*s;
+            float arch=ss(.63f,1,t)*root(1-sq(s));
+            float thick=(9.87f+2.18f*bell((t-.47f)/.227f)-5.86f*ss(.51f,1,t))*ss(0,.32f,t);
+            thick*=root(1-sq(ss(.88f,1.f,t)));
+            V n=unit(cross(d-a,palm.z)*(-thumb),palm.y);
+            n=unit(mix(palm.y,n,.73f));
+            V p=mix(a,d,q)+n*((v-.042f)*k*thick)-palm.z*(arch*k*9.91f);
+            float fold=bell((t-.399f-.058f*s)/.032f)*ss(-.21f,-.68f,v);
+            return Vertex(p,Paint(creaseTint(fold,.21f,ss(.16f,-.86f,v)),SKIN,.574f),Q{u*93,65*t,0,0});
+        },true,thumb);
+    }
+
+    void finger(int j){
+        const auto& bone=digits[j];
+        V d=unit(bone[3].xyz-bone[2].xyz);
+        float r=bone[3].w;
+        // A rounded pad with a flatter dorsal face at the distal joint.
+        // Carry the nail frame up the same curve as the skin.
+        std::array<Q,7> pts;
+        pts[0]=four(mix(wrist.o,bone[0].xyz,.67f),bone[0].w*1.28f);
+        for(int l=0;l<4;l++){
+            Q pt=bone[l];
+            pt.w*=l==0?1.09f:l==3?1.049f:1.033f;
+            pts[l+1]=pt;
+        }
+        pts[5]=four(bone[3].xyz+d*(r*.695f),r*.822f);
+        pts[6]=four(bone[3].xyz+d*(r*1.086f),.053f);
+        constexpr int rings=55;
+        Frame section[rings+1];
+        float sizes[rings+1];
+        V up=j==4?unit(palm.x*thumb+palm.y*.41f):palm.y;
+        for(int i=0;i<=rings;i++){
+            float t=float(i)/rings;
+            Q at=spline(pts,t);
+            V forward=unit((spline(pts,t+.005f)-spline(pts,t-.005f)).xyz,d);
+            Frame f=Frame::look(at.xyz,forward,up);
+            section[i]=f;
+            sizes[i]=at.w;
+            if(t>=5.f/6){
+                float q=t*6-5;
+                float step=.6f*q+.4f*sinf(1.571f*q);
+                section[i].o=bone[3].xyz+d*(r*(.695f+.417f*step));
+                sizes[i]=r*.822f*root(1-sq(step));
+            }
+            up=f.y;
+        }
+        g.patch(22,rings,[&](float u,float t){
+            int i=lroundf(t*rings);
+            Frame f=section[i];
+            float a=tau*u,s=sinf(a),c=cosf(a);
+            float dorsal=ss(-.26f,.56f,c),palmar=ss(.16f,-.69f,c);
+            float v=6*t;
+            float pip=bell((v-2.03f)/.279f),dip=bell((v-3.04f)/.243f);
+            float joint=.068f*pip+.052f*dip+.034f*bell((v-1)/.28f);
+            float crease=0;
+            for(float h:{2.f,3.f}){
+                float line=v-h+.064f*sq(s);
+                crease+=bell(line/.066f)*(.41f+.67f*palmar)
+                       +.51f*bell((line+.116f)/.058f)*dorsal;
+            }
+            float end=ss(3.21f,4.21f,v)*ss(5.98f,4.93f,v);
+            float width=sizes[i]*(1+joint+.021f*end-.026f*crease);
+            float height=sizes[i]*(.939f+joint-.064f*crease+.125f*palmar*end-.031f*end*dorsal);
+            float y=c*height;
+            y-=.058f*width*(pip+dip)*palmar;
+            V p=f.o+f.x*(s*width)+f.y*y;
+            float warmth=.245f+joint*5.24f+.524f*end;
+            V col=creaseTint(.89f*crease,warmth,.472f*palmar);
+            return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,t*96,0,0});
+        },true,-1);
+        // The nail bed follows the distal pad, with a cool translucent
+        // crescent, a warm quick and a narrow, off-white free edge.
+        V plate=mix(skin,rgb(0xf1b79f),.269f);
+        g.patch(22,19,[&](float u,float t){
+            float x=2*u-1;
+            float v=mix(3.28f+.22f*sq(x),4.64f-.28f*sq(x),t);
+            float idx=v*rings/6;
+            int i=int(idx);
+            float z=idx-i;
+            V at=mix(section[i].o,section[i+1].o,z);
+            V right=unit(mix(section[i].x,section[i+1].x,z));
+            V up=unit(mix(section[i].y,section[i+1].y,z));
+            float radius=mix(sizes[i],sizes[i+1],z);
+            float width=mix(.614f,.676f,t);
+            float height=(.984f-.218f*sq(x)-.048f*sq(t*2-1))*radius;
+            float curl=.064f*bell((t-.049f)/.087f);
+            V p=at+right*(x*radius*width)+up*(height+radius*curl);
+            float pale=ss(.855f,.937f,t)*.202f+.073f*bell(x/.81f,t/.257f);
+            V tint=mix(plate,rgb(0xf5dbca),pale);
+            tint*=1-.113f*ss(.69f,1,fabsf(x))-.137f*ss(.22f,0,t);
+            return Vertex(p,Paint(tint,LIP,.388f),Q{x*r,v*11,0,0});
+        },false,-1);
+    }
+    void build(){
+        sweep();web();
+        for(int i=0;i<5;i++)finger(i);
+    }
+};
+} // namespace jf

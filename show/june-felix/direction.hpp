@@ -1,5 +1,6 @@
 #pragma once
 #include "grip.hpp"
+#include "gesture.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -53,19 +54,21 @@ inline void readOffer(Action& a){
             for(auto& digit:f.finger[side])for(auto& q:digit)q.xyz=paper.at(old.local(q.xyz));
         }
         if(close<=0)continue;
-        float y=side?16:16;
+        float y=16;
         Grip grip(f,paper,side,{});
         grip.amount=close;
         grip.carry({s*163,y,40},Frame::look({},V{-.76f*s,.285f,-.56f},V{.45f*s,0,-1}));
         for(int j=0;j<4;j++){
-            float h=y+33.59f-17.39f*j;
-            float shortfall=j==3?22.f:j==2?9.f:j==1?-2.5f:1.f;
-            grip.bend(j,{s*(128+.41f*shortfall),h,-9.1f},
-                {s*(99+.61f*shortfall),h+6.4f+(1-j)*1.7f,-11.62f},
-                {s*(78+.78f*shortfall),h+9.56f+(1-j)*2.61f,-8.62f},
-                {s*(62+shortfall),h+11.9f+(1-j)*3.11f,-6.56f});
+            float h=y+33.59f-17.92f*j;
+            float shortfall=j==3?27.f:j==2?8.f:j==1?-3.46f:1.f;
+            float drop=(1.f-j)*1.65f;
+            float bow=j==3?5.12f:j==2?2.01f:j==1?.23f:2;
+            grip.bend(j,{s*(129+.37f*shortfall),h,-12.7f},
+                {s*(97+.61f*shortfall),h+6.7f+drop,-13.62f-bow},
+                {s*(76+.78f*shortfall),h+9.65f+1.58f*drop,-9.68f-.65f*bow},
+                {s*(59+shortfall),h+12.61f+2.04f*drop,-6.67f-(j==3?1.09f:0.f)});
         }
-        grip.bend(4,{s*133,y+14,32},{s*114,y+22,23},{s*89,y+42,13},{s*74,y+53,9.2f});
+        grip.bend(4,{s*133,y+14,32},{s*114,y+22,23},{s*89,y+42,14.7f},{s*74,y+53,10.28f});
         // Rotate the elbow around the shoulder-to-wrist axis, retaining
         // the two original arm lengths and a little soft tissue slack.
         V reach=wrist.o-shoulder;
@@ -81,6 +84,8 @@ inline void readOffer(Action& a){
 inline void beat(Action& a,const string& id){
     float t=a.time;
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
+    for(int role=0;role<4;role++)if(a.actor[role].visible)
+        for(int h=0;h<2;h++)Gesture(a.actor[role],h).relax(t,Role(role),id);
     placeHands(a,id.substr(0,2));
     auto aim=[&](Role who,V target,float yaw,float pitch,float amount,float eyes,float roll=0){
         if(!a.actor[who].visible)return;
@@ -109,17 +114,6 @@ inline void beat(Action& a,const string& id){
             wrist={paper.at(original.local(old)),rotate(wrist.x),rotate(wrist.y),rotate(wrist.z)};
             f.bone[ELBOW_R].o+=(wrist.o-old)*.33f;
             for(auto& finger:f.finger[1])for(auto& joint:finger)joint.xyz=paper.at(original.local(joint.xyz));
-        }
-        if(time<28.42f){
-            // On the reading hand the thumb opposes the middle finger.
-            for(int k=0;k<5;k++)for(int part=1;part<4;part++){
-                auto& q=f.finger[1][k][part];
-                V p=paper.local(q.xyz);
-                if(p.y<0||p.y>136||fabsf(p.x)>106)continue;
-                float target=(k==4?1:-1)*q.w*(part==1?1.34f:1.04f);
-                p.z=mix(p.z,target,ss(0,15,p.y)*ss(28.43f,28.1f,time)*.91f);
-                q.xyz=paper.at(p);
-            }
         }
         if(!intro)readOffer(a);
         auto line=paper.at({-26+16*sinf(t*4),180+14*cosf(t*2),1});
@@ -268,10 +262,22 @@ inline void beat(Action& a,const string& id){
         turnBody(f,-.494f*leave);
         a.chair[1].z-=.494f*leave;
         upperBody(f,-.54f*leave);
+        // The left hand supports the turn at the edge of the table.
+        Gesture brace(f,0);
+        float plant=bump(7.42f,7.926f,13.38f,14.08f,t);
+        brace.rest(Frame::look({516,655,171},V{-.28f,0,-1}),plant);
+        float lift=bell((t-13.817f)/.243f);
+        brace.shift({44*lift,52*lift,7*lift});
         turnBody(j,.996f*serve);
         upperBody(j,.472f*serve);
         aim(FELIX,a.eyes(JUNE),.182f,.074f,.956f*leave,.95f*leave);
         aim(JUNE,a.eyes(FELIX),-.168f,-.086f,.922f*serve,.9f*serve,-.047f);
+    }
+    if(id=="16"){
+        // Lift the left hand over the table lip on the way out of the
+        // chair, passing inside of the right hand instead of through it.
+        float reach=bell((t-9.431f)/.127f);
+        Gesture(j,0).shift({0,114*reach,-81*bell((t-9.481f)/.234f)},.54f);
     }
     if(id.rfind("18",0)==0){
         // The talk across the room is played along the window axis. June
@@ -279,6 +285,10 @@ inline void beat(Action& a,const string& id){
         if(j.visible){
             turnBody(j,.74f);
             a.chair[0].z+=.74f;
+            if(id=="18~enforce"){
+                float drop=ss(18.41f,18.726f,t);
+                Gesture(j,1).shift({-97*drop,12*bell((t-18.68f)/.13f),18*drop});
+            }
         }
         float turn=id=="18"?ss(52.87f,50.97f,t):1;
         if(f.visible)turnBody(f,-.68f*turn);
@@ -340,7 +350,7 @@ inline void beat(Action& a,const string& id){
             wrist=blend(wrist,basis,weight);
             for(int k=0;k<5;k++)for(int part=0;part<4;part++){
                 auto& q=kid.finger[i][k][part];
-                float z[4]={105,99,87,77},x[4]={68,48,44,51};
+                float z[4]={105,99,87,78},x[4]={68,48.8f,44,50};
                 float offset=18.f-11.6f*k;
                 V p={s*(x[part]+(k==3?6:0)),h+offset,z[part]};
                 if(k==4)p=V{s*(96.f-7*part),h+5+5*part,90.f-6*part};
