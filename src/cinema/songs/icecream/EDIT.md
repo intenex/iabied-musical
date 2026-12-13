@@ -720,3 +720,6 @@ The next shot, CHERRY (41.08-42.06), looks at the same case wider: its shelves b
 - **WENT WRONG** (53.96-56.10): `WRONG_CHIP` at the top of `sections/v2.ts`: in on "all", held across the cut into shot D's packet flat lay, out just before the cut on "zero". `&wrongchip=0` shows the before.
 - **NOBODY TAUGHT IT THIS PART** (122.18-124.08): `TAUGHT_IN` at the top of `sections/aside.ts`: fades in from "Then," (it came in on "all"). `&taught=0` shows the before.
 - **FROZEN** (chorus 1's FROZEN shot, 36.48-38.26): `FROZEN_CHIP_WITH_MELTED` in `sections/chorus.ts`: comes in with MELTED on "And"; the frost still grows on "frozen". `&frozenchip=0` shows the before.
+
+## Copy style (sweep 10 round 9)
+On-screen words use curly apostrophes and quotes (’ “ ”) throughout, and TASTE BUDS as two words. The Japanese and Chinese tables (`public/i18n/films/{ja,zh-Hans}/ice-cream.json`) are keyed by the English string, so a change to a `copy.ts` string renames its key there in the same commit. Kept straight on purpose: the aside's Python lines (`return "CHEATING"`) and the glitch tokens (`" SolidGoldMagikarp"`), which are code as the model saw it.
