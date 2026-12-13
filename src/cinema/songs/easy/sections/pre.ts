@@ -100,6 +100,18 @@ const DAWN_INK = !(typeof location !== 'undefined' && new URLSearchParams(locati
  * `&tagclear=0` on the studio URL shows it as before
  */
 const TAG_CLEAR_TITLE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('tagclear') === '0' ? -1 : 8;
+/**
+ * 16:9, pre2: the route tags keep clear of the read-along's rows, as of the sea's title block (TAG_CLEAR_TITLE): a tag
+ * whose box comes within TAG_CLEAR_TITLE's margin of this rect (frame shares: the sung line at `lyrics()`'s place 0.14,
+ * cap height to underline, and wide enough for pre2's longest line) fades out while it crosses it and back in once clear.
+ * JUST MAKE IT BIGGER rode down through "But I know where the paths all go" and sat on the underline under "paths" at
+ * 99.4-99.7 (critic10 row 1, sweep 10 round 10). 9:16 is untouched. `&taglyric=0` on the studio URL = before
+ */
+const TAG_CLEAR_LYRIC_L = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('taglyric') === '0'),
+  x: [0.17, 0.83] as [number, number],
+  y: [0.065, 0.175] as [number, number],
+};
 const _box = new THREE.Box3();
 const _corner = new THREE.Vector3();
 /** the screen rect (x0, y0, x1, y1) of the sea's title block, or null when it is off or not on screen */
@@ -1223,6 +1235,20 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       if (title) {
         const g = TAG_CLEAR_TITLE * (Math.min(cin.W, cin.H) / 1080);
         const [x0, y0, x1, y1] = title;
+        const sepX = Math.max(x0 - (bx + tw + 12), bx - x1);
+        const sepY = Math.max(y0 - (ly + 7), ly - 10 - y1);
+        const clear = smooth(seg(Math.max(sepX, sepY), 0, g + 6));
+        if (clear <= 0.01) {
+          c.restore();
+          return;
+        }
+        c.globalAlpha *= clear;
+      }
+      // ... nor on the read-along's rows in 16:9 (TAG_CLEAR_LYRIC_L), the same way
+      if (TAG_CLEAR_LYRIC_L.on && !portrait) {
+        const g = Math.max(0, TAG_CLEAR_TITLE) * (Math.min(cin.W, cin.H) / 1080);
+        const [x0, x1] = [TAG_CLEAR_LYRIC_L.x[0] * cin.W, TAG_CLEAR_LYRIC_L.x[1] * cin.W];
+        const [y0, y1] = [TAG_CLEAR_LYRIC_L.y[0] * cin.H, TAG_CLEAR_LYRIC_L.y[1] * cin.H];
         const sepX = Math.max(x0 - (bx + tw + 12), bx - x1);
         const sepY = Math.max(y0 - (ly + 7), ly - 10 - y1);
         const clear = smooth(seg(Math.max(sepX, sepY), 0, g + 6));
