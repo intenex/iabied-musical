@@ -3,7 +3,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { houseGrade } from '../../../heroes/al-house.ts';
 import { REEL } from '../look.ts';
 import { getStage, type EStage } from './e-stage.ts';
-import { shotsFor, camAt, type Shot } from './e-cam.ts';
+import { shotsFor, camAt, GLIDE, AL_TODAYP, type Shot } from './e-cam.ts';
 
 /**
  * OUTRO · 207.50–234.37 · THE FIRE CURTAIN (builder E). Storyboard: docs/storyboard-16.md › OUTRO. Brief:
@@ -47,6 +47,13 @@ export const LYRIC_UNDER_HIM: number | 'low' = 0.905;
  *  `?alimagine=0` (or `--q '&alimagine=0'`) = the plate at the centre */
 export const AL_IMAGINE = typeof location === 'undefined' || !/[?&]alimagine=0(&|$)/.test(location.search);
 export const IMAGINE_X = { land: 0.44, port: 0.4 };
+/** (sweep 10, round 10: critic 10's row 3) "Imagine that!" (last word ends 217.78) held its full 2.2 s (the kit's
+ *  LAST_HOLD) to 219.98 and faded over the cut to the ETHYL ad (219.46, O4's first shot). It is now gone by that cut
+ *  (`goneBy`): its usual 0.28 s fade ends on the cut's first frame, 1.4 s after its last word. IMAGINE_GONE_LEAD moves
+ *  that end earlier than the cut (s; 0 = on the cut). `?alimgone=0` (or `--q '&alimgone=0'`) = the line held across
+ *  the cut as before */
+export const AL_IMAGINE_GONE = typeof location === 'undefined' || !/[?&]alimgone=0(&|$)/.test(location.search);
+export const IMAGINE_GONE_LEAD = 0;
 
 interface St {
   st: EStage;
@@ -73,6 +80,9 @@ const section: CinemaSection = {
     s.st.attach(ctx);
     const cam = camAt(shotsOf(s, ctx.cin.portrait), sub.t, sub.frameT);
     s.st.update(sub.t, sub.frameT, { haze: cam.haze, sub });
+    // (round 10) the today gauge left out of the final's 9:16 megaphone shot (final.ts, e-cam.ts PARLOUR_TALL) stands in
+    // the outro's footlights: drawn here whatever frame came before
+    if (AL_TODAYP) s.st.row.gauges.today.group.visible = true;
     ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     houseGrade(ctx.cin, { exposure: GRADE.exposure * cam.exposure, bloom: GRADE.bloom * cam.glow });
     ctx.cin.grade.halation = GRADE.halation * cam.glow;
@@ -88,10 +98,12 @@ const section: CinemaSection = {
   },
   lyrics: (ctx, t): LyricLook => {
     const s = ST.get(ctx);
-    if (ctx.cin.portrait && s && t < s.st.T.imagine - 0.3) return { ...REEL, place: LYRIC_UNDER_HIM };
+    // (round 10) every line this section draws is gone by the cut to the first ad (the same value all section long)
+    const gone = AL_IMAGINE_GONE && s ? { goneBy: s.st.T.thatEnd + GLIDE.arrive[0] - GLIDE.cutLead - IMAGINE_GONE_LEAD } : {};
+    if (ctx.cin.portrait && s && t < s.st.T.imagine - 0.3) return { ...REEL, place: LYRIC_UNDER_HIM, ...gone };
     // (round 9) "Imagine that!": left of him, not against him (IMAGINE_X)
-    if (AL_IMAGINE && s && t >= s.st.T.imagine - 0.3) return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land, x: ctx.cin.portrait ? IMAGINE_X.port : IMAGINE_X.land };
-    return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land };
+    if (AL_IMAGINE && s && t >= s.st.T.imagine - 0.3) return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land, x: ctx.cin.portrait ? IMAGINE_X.port : IMAGINE_X.land, ...gone };
+    return { ...REEL, place: ctx.cin.portrait ? LYRIC.port : LYRIC.land, ...gone };
   },
 };
 export default section;
