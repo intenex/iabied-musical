@@ -194,7 +194,12 @@ const THUMB_REST_CHAIN = THUMB_REST;
  *  236 pt of width: the line whole with a margin each side) and the line sits centred (`off.p[0]` 0.06, which evens the margins under the tilt); at 340 pt and 0.16
  *  right of centre the frame's right edge cut it at "Alzheimer". `?mnfoot=0` on the URL shows the old 9:16 cut-in */
 const SCAN_P_OLD = typeof location !== 'undefined' && location.search.includes('mnfoot=0');
-const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: SCAN_P_OLD ? [370, 340] : [456, 420] }, off: { l: [0.22, 0.08] as [number, number], p: (SCAN_P_OLD ? [0.16, 0.45] : [0.06, 0.45]) as [number, number] } };
+/** 9:16 (sweep 10 round 9): the footnote sat in the frame's top third and the rest was the dark hand, with the whisper at
+ *  the foot. Now the footnote stands a little above the middle (`FOOT_MID.y`, half-frame fractions, +y up), the scan
+ *  report in view above it, and the whisper just under it (`FOOT_MID.lyric`, frame fraction). `?mnfootmid=0` = round 8 */
+const FOOT_MID_OLD = typeof location !== 'undefined' && location.search.includes('mnfootmid=0');
+const FOOT_MID = { y: 0.12, lyric: 0.7 };
+const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: SCAN_P_OLD ? [370, 340] : [456, 420] }, off: { l: [0.22, 0.08] as [number, number], p: (SCAN_P_OLD ? [0.16, 0.45] : [0.06, FOOT_MID_OLD ? 0.45 : FOOT_MID.y]) as [number, number] } };
 /** JOBS: the cut-in on "Barely" (16:9 only): the header, the count and the slipping Night nurse slot, centred on
  *  screen height `y` (UI points), the phone at the frame's right (`off`), so the caption and the word keep the dark
  *  room at the left. 9:16 has no cut-in: its take already frames the top of the screen (a cut to the same size read
@@ -718,7 +723,11 @@ const section: CinemaSection = {
  *  year: one in ten are gone" faded in across the slip's print in the cure shot's last eight frames, 156.03-156.27).
  *  9:16: JOBS ("The androids fill the empty jobs" faded in over the Favourites header, 161.27-161.53; in 16:9 the two
  *  shots share the dark room at the left, so nothing lies under it) */
-const SPOT_ON_CUT: { l: Shot[]; p: Shot[] } = HAND_OLD ? { l: [], p: [] } : { l: ['contacts'], p: ['contacts', 'jobs'] };
+/** Round 9: ROUTES too, both aspects ("You'll probably catch it" was still a blur while "You'll" was sung, 137.90-138.05;
+ *  the cut is at 137.78). `?mnatlas=0` leaves it out (round 8) */
+const ATLAS_ON_CUT_OLD = typeof location !== 'undefined' && location.search.includes('mnatlas=0');
+const ATLAS_CUT: Shot[] = ATLAS_ON_CUT_OLD ? [] : ['routes'];
+const SPOT_ON_CUT: { l: Shot[]; p: Shot[] } = HAND_OLD ? { l: [], p: [] } : { l: ['contacts', ...ATLAS_CUT], p: ['contacts', 'jobs', ...ATLAS_CUT] };
 /** the read-along's spot and voice in the bridge, by the shot its incoming line belongs to (section.lyrics settles the theme) */
 function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: number): LyricLook {
     const st = ST.get(ctx);
@@ -746,6 +755,8 @@ function brLook(ctx: Parameters<NonNullable<typeof section.lyrics>>[0], t: numbe
     // 9:16 JOBS: the screen runs off the frame's foot, so "The androids…" sits beside the count, where "Barely" comes
     // (at the foot it lay on the listings)
     if (P && shot === 'jobs') return { ...VOICES, clearFirst: true, ...JOBS_LYRIC_P, pulse: 0.3 };
+    // 9:16 "It cures Alzheimer's": the footnote stands near the middle and the whisper just under it (`FOOT_MID`)
+    if (P && shot === 'scan' && ts >= at.scan && !FOOT_MID_OLD && !SCAN_P_OLD) return { ...VOICES, clearFirst: true, place: FOOT_MID.lyric, pulse: 0.3 };
     // 9:16: the phone sits high and the words take the band below it
     if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, clearFirst: true, place: 0.91, pulse: 0.3 };
     // 16:9 "Barely": the cut-in; the word sits on the dark room left of the phone, under the caption
