@@ -37,8 +37,19 @@ export const TURN_FOLD = { after: 1.5, dur: 0.9, curl: 0 };
 export const TURN_END = { after: 0.9, dur: 0.9, curl: 0 };
 // (the riffle's last leaf, which lands as the dials' left page with the gold dial on its back, turns stiff the same way:
 // it bent through the disc at 209.9-210.1)
-/** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light) */
+/** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light). Used only
+ * with `?candleword=0` (main before sweep 10 round 10): see CANDLE_OUT_AFTER_THEY */
 export const CANDLE_OUT_AFTER = 1.7;
+/**
+ * THE SNUFF IS KEYED TO "they"'s START (sweep 10 round 10, the critic10 sync audit's blocker 2). Round 9's word-time
+ * correction held "they." to 225.85, as the stem sings it (it ended 222.26), so `theyEnd + CANDLE_OUT_AFTER` moved the
+ * snuff from 223.96 to 227.55, 0.05 s before the film ends: the candle never went out. The held note's end is not a
+ * picture cue; its start (221.04, which did not move) is. 221.04 + 2.92 = 223.96, the released film's snuff. Everything
+ * that hangs off `turns.candleOut` follows: the flame's fall (gd-book `SNUFF`), the window's light (`moon`, MOON_RISE)
+ * and the end page's grade (final.ts `MOON_EXPOSURE`). `?candleword=0`: keyed to the word's end, as main had it.
+ */
+export const CANDLE_OUT_AFTER_THEY = 2.92;
+const CANDLE_WORD_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('candleword') === '0';
 /**
  * THE LAMP GOES OUT (sweep 10 round 6, critic 4 #8). With the candle out the window's light carries the last page
  * (gd-book's `morning`, 0..1): MOON is its level. It comes up over MOON_RISE s from the click, fast at first (the eye
@@ -106,7 +117,7 @@ export class EBook {
       riffle,
       dials: riffle + (n - 1) * RIFFLE.step,
       end: 0,
-      candleOut: T.theyEnd + CANDLE_OUT_AFTER,
+      candleOut: CANDLE_WORD_OFF ? T.theyEnd + CANDLE_OUT_AFTER : T.they + CANDLE_OUT_AFTER_THEY,
     };
   }
 
