@@ -18,6 +18,9 @@ import { eyeTag, tagK } from './tags.ts';
  * the frame; `a` is the darkness at the centre; `fade` (s) is how long it takes to come up. 0 turns it off.
  */
 const MASK_LYRIC_SHADE = { a: 0.72, y: 0.8, rx: 0.4, ry: 0.15, fade: 0.4 };
+/** the persona rows' glitch on "friend": what it blocks out (▮). English: the vowels. Kana and CJK ideographs are
+ *  matched too, and every third of them from the second is blocked (ja and zh-Hans rows have no vowels). */
+const MASK_GLITCH = /[AEIOU]|[\u3040-\u30ff\u4e00-\u9fff]/g;
 
 const GRADE = {
   exposure: 1.05,
@@ -186,7 +189,9 @@ export class MaskShot {
       mono(c, i === 0 ? 12 : 22, i === 0 ? 500 : 400);
       const glitch = cracked && i > 0 && Math.floor(t * 24 + i) % 3 === 0;
       c.fillStyle = cracked && i > 0 ? HUD.red : i === 0 ? HUD.dim : HUD.bone;
-      const txt = glitch ? r.replace(/[AEIOU]/g, '▮') : r;
+      // English blocks its vowels; a ja or zh-Hans row (no vowels to find) blocks every third character from the
+      // second (友▮的, 乐▮助人), so the line glitches as much as English and still reads. English is unchanged.
+      const txt = glitch ? r.replace(MASK_GLITCH, (ch, k: number) => (/[AEIOU]/.test(ch) || k % 3 === 1 ? '▮' : ch)) : r;
       c.globalAlpha = a * k;
       c.fillText(txt, x0 + (glitch ? 4 : 0), y0 + i * 34 + (i > 0 ? 8 : 0));
       if (i > 0) {

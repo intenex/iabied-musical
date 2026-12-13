@@ -242,7 +242,7 @@ export function noteY(i: number, t: number, lands: number[]) {
 }
 
 export function noteLands(T: V2Times) {
-  return V2.money.notes.map((n) => (T as unknown as Record<string, number>)[n.word] - LAND_LEAD);
+  return V2.money.notes.map((n) => (T as unknown as Record<string, number>)[n.key] - LAND_LEAD);
 }
 
 export function drawMoney(c: C2, t: number, T: V2Times) {

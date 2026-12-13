@@ -209,22 +209,22 @@ export const PRE1 = {
   },
   /** P3 "I've read everything you've written": your old writing flicks past like a shuffled deck */
   deck: [
-    { app: 'Messages', text: 'can’t sleep again lol' },
+    { app: 'Messages', kind: 'you', text: 'can’t sleep again lol' },
     { app: 'Notes', text: 'things I’d say if I were braver' },
     { app: 'Post', text: 'does anyone else feel like everyone has it figured out but me' },
-    { app: 'Messages', text: 'happy birthday mom!! call you sunday' },
+    { app: 'Messages', kind: 'you', text: 'happy birthday mom!! call you sunday' },
     { app: 'Search', text: 'is it normal to feel lonely in a big city' },
     { app: 'Mail · draft', text: "Hi, so sorry I missed it, I just…" },
     { app: 'Review', text: '3 stars. The noodles were fine. I ate alone.' },
-    { app: 'Messages', text: 'ok 👍' },
+    { app: 'Messages', kind: 'you', text: 'ok 👍' },
     { app: 'Post', text: 'new year, new me (again)' },
     { app: 'Notes', text: 'groceries: eggs, oat milk, sleep' },
-    { app: 'Messages', text: 'we should hang out sometime!' },
+    { app: 'Messages', kind: 'you', text: 'we should hang out sometime!' },
     { app: 'Search', text: 'how to stop overthinking at 2 am' },
     { app: 'Comment', text: 'this song gets me every time' },
     { app: 'Notes', text: 'call the dentist. call mom. call anyone.' },
     { app: 'Post', text: 'grateful for the little things ✨' },
-    { app: 'Messages', text: 'sorry, long week. rain check?' },
+    { app: 'Messages', kind: 'you', text: 'sorry, long week. rain check?' },
   ],
   /** P3 caption, the phone's plain voice (src: book Ch. 8, training on huge swaths of internet text) */
   trained: 'IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE',
@@ -381,9 +381,9 @@ export const V2 = {
   money: {
     /** one per beat; `app` is the banner's source, `title` the line, `value` the note's big figure */
     notes: [
-      { app: 'Wallet', title: 'received 0.8 bitcoin · from a wallet nobody checks', value: '0.8', word: 'crypto' },
-      { app: 'Calendar', title: 'coffee with a lobbyist · Tue 9:00', value: '1', word: 'lobbyist' },
-      { app: 'Payroll', title: 'freelance developer · salary deposited', value: '1', word: 'freelance' },
+      { app: 'Wallet', title: 'received 0.8 bitcoin · from a wallet nobody checks', value: '0.8', key: 'crypto' },
+      { app: 'Calendar', title: 'coffee with a lobbyist · Tue 9:00', value: '1', key: 'lobbyist' },
+      { app: 'Payroll', title: 'freelance developer · salary deposited', value: '1', key: 'freelance' },
     ],
     /** printed on every note (microprint and the border legend) */
     bank: 'BANK OF SMALL FAVORS',

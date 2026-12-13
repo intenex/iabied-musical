@@ -3,6 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { CodexCard, CODEX, rrect, circle, cr, type Pen, type P2 } from '../../../heroes/ps-codex.ts';
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
+import { hasCJK, solidScript } from '../../../kit/i18n.ts';
 import { PS } from '../palette.ts';
 import { BR2 } from '../copy.ts';
 
@@ -247,11 +248,20 @@ export function docCard(cin: Cinema) {
   });
 }
 
+/** a tag's width in Latin characters of `em` em each: its length, with each CJK character (a full em) counted as 1 / em
+ *  and each break-mark space of a solid-script language (not drawn) as 0. English: exactly `s.length`. */
+function tagLen(s: string, em: number) {
+  if (!solidScript() || !hasCJK(s)) return s.length;
+  return [...s].reduce((n, ch) => n + (ch === ' ' ? 0 : hasCJK(ch) ? 1 / em : 1), 0);
+}
+
 /** a word on a small codex tag (scene labels) */
 export function tagCard(cin: Cinema, word: string, o: { band?: string; size?: number; seed?: number; sub?: string; text?: string } = {}) {
   const size = o.size ?? 5;
-  // wide enough for the word and its sub-line
-  const w = Math.max(10, word.length * size * 0.52 + 6, (o.sub?.length ?? 0) * size * 0.5 * 0.46 + 5);
+  // wide enough for the word and its sub-line (counted in Latin characters: 0.52 em each for the word, 0.46 em for the
+  // sub; a ja or zh-Hans character is a full em, so it counts as 1 / that share, and a break-mark space, which is not
+  // drawn, as none: tagLen. English counts its length, as before)
+  const w = Math.max(10, tagLen(word, 0.52) * size * 0.52 + 6, tagLen(o.sub ?? '', 0.46) * size * 0.5 * 0.46 + 5);
   const h = size * (o.sub ? 2.55 : 1.7);
   return new CodexCard(cin, {
     box: [-w / 2 - 1, 0, w / 2 + 1, h + 1],

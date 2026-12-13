@@ -225,8 +225,9 @@ function rightPage(boxes: Record<string, UVBox>) {
     c.font = r.font;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${r.tracking}px`;
     const L = r.lines[0];
-    const i = L.text.indexOf('=');
-    const x0 = L.x + c.measureText(L.text.slice(0, i + 1) + ' ').width;
+    // ASCII "=" (English, zh-Hans) or the full-width "＝" the ja table writes with no space after it
+    const i = L.text.search(/[=＝]/);
+    const x0 = L.x + c.measureText(L.text.slice(0, i + 1) + (L.text[i + 1] === ' ' ? ' ' : '')).width;
     B(name, x0, L.y - r.size * 0.8, L.x + L.w - x0, r.size * 0.95);
     resetTrack(c);
   };
