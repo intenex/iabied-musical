@@ -525,6 +525,13 @@ struct Coverage {
             w=1004-65*t;down=-39;D=1356;height=154;
             direction=unit(V{-.962f,0,.268f});
         }
+        if(take.id=="01"&&sh.start>89.3f&&sh.start<89.36f){
+            // Come just inside the shoulder to catch the release. Let his
+            // palm into the widening frame while he holds the floor.
+            direction=rot(direction,Y,.116f+.021f*t);
+            w=1056+151*t;down=-47-46*t;lead=.082f+.026f*t;
+            height=-4+43*t;D-=261-117*t;
+        }
         if(take.id=="14"&&fabsf(sh.start-33.01f)<.05f)
             {direction=unit(V{-1,0,.067f});D=1142;w=1090-65*t;lead=.05f;}
         if(take.id=="17"&&fabsf(sh.start-34.08f)<.05f)
@@ -550,6 +557,10 @@ struct Coverage {
             right=cross(Y,direction);
             down=tall?-63+18*push:her?7+17*push:6;
             height=her?42-25*push:57;
+        }
+        if(tall&&take.id=="01"&&sh.start>89.3f&&sh.start<89.36f){
+            float reach=bump(90.23f,90.91f,91.49f,92.36f,a.time);
+            lead=.052f+.076f*reach;w=605+95*reach;down=-112-36*reach;
         }
         V center=m+Y*down+right*(s*lead*w);
         if(tall&&take.id=="08"&&sh.start>1.6f&&sh.start<1.8f)

@@ -309,6 +309,44 @@ inline void beat(Action& a,const string& id){
             j.e.inner+=.38f*brave;
             j.e.smile+=.24f*brave;j.e.frown*=1-.64f*brave;
             j.e.wry+=.083f*brave;
+            // His laugh used to happen entirely under June's reverse.
+            // Cut on the intake, follow his chin up, then unwind the palm
+            // as he makes the argument. Leave the plosives in "nobody" alone.
+            if(t>=88.021f&&t<92.39f){
+                constexpr float in=89.331f;
+                if(t<in)a.shot.end=in;
+                else a.shot={OVER,in,92.39f,FELIX,JUNE,-1,.34f};
+                float ha=bump(89.405f,89.561f,89.641f,89.873f,t);
+                float air=bell((t-89.969f)/.122f);
+                float grin=bump(89.368f,89.533f,90.052f,90.336f,t);
+                f.e.jaw=sat(f.e.jaw+.396f*ha+.109f*air);
+                f.e.cheek=sat(f.e.cheek+.12f*ha);
+                f.e.smile=sat(f.e.smile+.188f*grin);
+                f.e.squint=sat(f.e.squint+.183f*grin);
+                f.e.blink=fmaxf(f.e.blink,bump(89.48f,89.566f,89.711f,89.884f,t));
+                f.bone[HEAD]=f.bone[HEAD].turn(X,-.056f*air);
+                float offer=bump(90.051f,90.645f,91.281f,91.975f,t);
+                if(offer>0){
+                    auto chest=f.bone[CHEST];
+                    auto shoulder=f.bone[UPPER_R].o;
+                    float lift=bell((t-90.542f)/.181f)+.61f*bell((t-91.326f)/.16f);
+                    float release=ss(90.47f,91.364f,t);
+                    V arc=V{-46-38*release,-77+37*lift-38*release,291+48*release};
+                    Frame out=Frame::look(shoulder+chest.dir(arc),chest.dir({.356f,.184f+.278f*lift,1}),
+                                          chest.dir({-.44f,-1,.32f}));
+                    Gesture hand(f,1);
+                    hand.solve(out,offer,chest.dir({-.427f,-1,.01f}));
+                    for(int d=0;d<4;d++){
+                        float x=26.8f-17.81f*d,fan=(1.46f-d)*7,reach=d==3?63:d==1?74:70;
+                        float curl=(1-lift)*3+1.92f*d;
+                        float shortness=(74-reach)*.73f;
+                        hand.shape(d,offer,{x,2,reach},{x+.5f*fan,1-.31f*curl,reach+34-shortness*.5f},
+                                   {x+.97f*fan,-5-.93f*curl,reach+56-shortness},
+                                   {x+1.11f*fan,-12-1.78f*curl,reach+71-shortness-1.13f*curl});
+                    }
+                    hand.shape(4,offer,{21,-6,15},{39,-17,36},{56,-17,54},{72,-13,63});
+                }
+            }
             float resolve=bump(69.f,71.67f,76.21f,77.38f,t);
             j.e.knit+=.65f*resolve;j.e.frown+=.19f*resolve;
             j.e.outer*=1-.58f*resolve;j.e.inner*=1-.45f*resolve;
