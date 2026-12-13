@@ -518,6 +518,22 @@
    }
   },
   {
+   "s": "ODDS OF THE JACKPOT",
+   "copy": "V1.odds.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 31
+    }
+   ],
+   "room": {
+    "em": 13.3,
+    "chars": 13
+   }
+  },
+  {
    "s": "{n} in {n}",
    "copy": "V1.odds.value",
    "drawn": true,
@@ -531,22 +547,6 @@
    "room": {
     "em": 11.2,
     "chars": 11
-   }
-  },
-  {
-   "s": "P(JACKPOT)",
-   "copy": "V1.odds.label",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": 31
-    }
-   ],
-   "room": {
-    "em": 7,
-    "chars": 7
    }
   },
   {
@@ -775,7 +775,7 @@
    }
   },
   {
-   "s": "NO. {n} · EASY CALL",
+   "s": "No. {n} · EASY CALL",
    "copy": "SHARED.slate",
    "drawn": true,
    "via": "canvas",
@@ -1083,7 +1083,7 @@
     },
     {
      "section": "ch3",
-     "t": 201
+     "t": 200
     }
    ],
    "room": {
@@ -1107,7 +1107,7 @@
     },
     {
      "section": "ch3",
-     "t": 201
+     "t": 200
     }
    ],
    "room": {
@@ -1183,7 +1183,7 @@
     }
    ],
    "room": {
-    "em": 21.24,
+    "em": 21.38,
     "chars": 21
    }
   },
@@ -1503,7 +1503,7 @@
    }
   },
   {
-   "s": "SCALING ?",
+   "s": "JUST MAKE IT BIGGER ?",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -1513,12 +1513,12 @@
     }
    ],
    "room": {
-    "em": 6.3,
-    "chars": 6
+    "em": 14.7,
+    "chars": 15
    }
   },
   {
-   "s": "NEW ARCHITECTURE ?",
+   "s": "A WHOLE NEW DESIGN ?",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -1528,8 +1528,8 @@
     }
    ],
    "room": {
-    "em": 12.6,
-    "chars": 13
+    "em": 14,
+    "chars": 14
    }
   },
   {
@@ -1578,6 +1578,22 @@
    "room": {
     "em": 9.1,
     "chars": 9
+   }
+  },
+  {
+   "s": "≈ {n} INCH",
+   "copy": "FALL.altimeter.inch",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch2",
+     "t": 113
+    }
+   ],
+   "room": {
+    "em": 5.45,
+    "chars": 5
    }
   },
   {
@@ -2446,7 +2462,7 @@
    }
   },
   {
-   "s": "SCALING",
+   "s": "JUST MAKE IT BIGGER",
    "copy": "PRE.routes[0]",
    "drawn": true,
    "via": "canvas",
@@ -2457,13 +2473,29 @@
     }
    ],
    "room": {
-    "em": 4.9,
-    "chars": 5
+    "em": 13.3,
+    "chars": 13
    }
   },
   {
-   "s": "NEW ARCHITECTURE",
+   "s": "A WHOLE NEW DESIGN",
    "copy": "PRE.routes[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "pre2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.6,
+    "chars": 13
+   }
+  },
+  {
+   "s": "FREE TO DOWNLOAD",
+   "copy": "PRE.routes[2]",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -2475,22 +2507,6 @@
    "room": {
     "em": 11.2,
     "chars": 11
-   }
-  },
-  {
-   "s": "OPEN WEIGHTS",
-   "copy": "PRE.routes[2]",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "pre2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 8.4,
-    "chars": 8
    }
   },
   {
@@ -2963,7 +2979,7 @@
    ]
   },
   {
-   "s": "“Man",
+   "s": "\"Man",
    "copy": "V2.quote[0]",
    "drawn": true,
    "via": "3d",
@@ -2980,7 +2996,7 @@
    "lyric": true
   },
   {
-   "s": "won’t",
+   "s": "won't",
    "copy": "V2.quote[1]",
    "drawn": true,
    "via": "3d",
@@ -3048,7 +3064,7 @@
    "lyric": true
   },
   {
-   "s": "years”",
+   "s": "years\"",
    "copy": "V2.quote[5]",
    "drawn": true,
    "via": "3d",
@@ -4073,11 +4089,6 @@
    "drawn": false
   },
   {
-   "s": "ODDS OF THE JACKPOT",
-   "copy": "V1.odds.label",
-   "drawn": false
-  },
-  {
    "s": "ROUTE: ???",
    "copy": "PRE.routeChip.pre1",
    "drawn": false
@@ -4128,7 +4139,7 @@
    "drawn": false
   },
   {
-   "s": "OPEN WEIGHTS, ANYONE",
+   "s": "ANYONE WHO DOWNLOADS IT",
    "copy": "CHORUS.builders[4]",
    "drawn": false
   },
@@ -4276,11 +4287,6 @@
    "copy": "CHORUS.everyoneDies",
    "drawn": false,
    "lyric": true
-  },
-  {
-   "s": "≈ {n} INCH",
-   "copy": "FALL.altimeter.inch",
-   "drawn": false
   },
   {
    "s": "IMPACT: CERTAIN · TIME: —",
@@ -4436,14 +4442,14 @@
    "t": 24
   },
   {
-   "run": "HARDR",
-   "section": "v1",
-   "t": 30
-  },
-  {
    "run": "PQ",
    "section": "pre1",
    "t": 36
+  },
+  {
+   "run": "GANKO",
+   "section": "ch2",
+   "t": 113
   }
  ]
 }
