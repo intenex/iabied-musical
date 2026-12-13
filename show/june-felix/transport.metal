@@ -60,8 +60,12 @@ kernel void transport(texture2d<float,access::read> color [[texture(0)]],
         uint material=uint(v.p.w+.5)%32;
         if(material==15||material==12||material==13||material==25||material==26)continue;
         float3 normal=v.n.xyz;
-        if(dot(dir,normal)>0)normal=-normal;
         float distance=hit.distance;
+        // Reconstructed half-float depths and the first shutter sample
+        // can put a ray just behind its own triangle. A co-oriented back
+        // face within a few millimetres is not an occluder.
+        if(!set&&distance<6.1&&dot(dir,normal)>.01&&dot(n,normal)>.48)continue;
+        if(dot(dir,normal)>0)normal=-normal;
         float3 reflectance=clamp(v.c.rgb,.01f,1.f);
         reflectance*=reflectance;
         if(material==4)reflectance*=.61;

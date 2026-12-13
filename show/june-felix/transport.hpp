@@ -29,7 +29,12 @@ struct Transport {
             int k=mat==SKIN?3:mat==HAIR?4:2;
             if(mat==PRINT||mat==DISPLAY||mat==PAPER)k=2;
             int sx=x<=8?1:x>126?5:k,sy=y<7?1:k;
-            if(x*y<8||x<2||y<2){sx=1;sy=1;}
+            // Coarse chords across folds can cut through the front of a
+            // garment. Keep the full surface on the large moving panels
+            // and sample small facial forms more densely than the scalp.
+            bool cloth=mat==KNIT||mat==DENIM||mat==JERSEY||mat==VELVET;
+            if(mat==SKIN&&x>=200){sx=2;sy=2;}
+            if((cloth&&x>=20&&y>=12)||x*y<8||x<2||y<2){sx=1;sy=1;}
             // Keep the direction consistent even when a last span is
             // shorter than the first. Transport rays are two-sided.
             uint32_t nx=x+1;
