@@ -93,6 +93,20 @@ const CHANT_WHOLE_P = { on: typeof location === 'undefined' || new URLSearchPara
  * (119.9-124.67). The shot takes chorus 3's aerial air (`wet`: the ground's and the treads' wetness, 1 elsewhere).
  */
 const BREATHE_DRY = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbreathedry') !== '0', wet: 0.08 };
+/**
+ * 9:16: chorus 2's IT on the phone (sweep 10, round 9, second run; `&sdchantit=0` shows the before): the middle tier's
+ * IT came out as two one-card strokes hard against an aisle, the T's bar half in the aisle, so the stand read SHUT /
+ * (a scratch) / DOWN!. `bands` are the tiers whose word is set in the typeface on the seats (b-pics › chantSeats, as
+ * the intro's 9:16 DOWN!): every letter on seats, no letter across an aisle. A Japanese or Chinese word keeps its
+ * old setting (b-pics › CHANT_CJK: ja め reads; zh-Hans 掉 on the seats in the typeface was a blot, so it keeps the dodge).
+ */
+const CHANT_IT_P = {
+  on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdchantit') !== '0',
+  bands: [1],
+  /** the seat type (b-pics › CHANT_LETTERS.seat, the intro's DOWN!: weight 400, stretch to 1.6): heavier and wider, so
+   *  IT's two letters stand bold in the section the stand gives them */
+  style: { weight: 800, stretch: [2.4, 2.1, 1.8, 1.6, 1.4, 1.2, 1.0], threshold: 0.4 },
+};
 const BREATHE_P = { target: new THREE.Vector3(60, 12, 34), fov: 62, drift: new THREE.Vector3(-4, 3, 10) };
 /** the board from low in the north-east corner of the field: the face (S4) and its lower half, the score row and the
  *  caption whole (S6). `y` the aim on the face (board metres up from its foot), the 16:9 lens, the width (m) 9:16's
@@ -128,7 +142,7 @@ function planFor(portrait: boolean): Plan {
   let pl = plans.get(portrait);
   if (pl) return pl;
   const R = chorusRegions('c2', portrait);
-  const P = chorusPictures(cards, R, T, { only: 2, flash: C.chip, redUntil: C.and }, portrait);
+  const P = chorusPictures(cards, R, T, { only: 2, flash: C.chip, redUntil: C.and, chantSeats: CHANT_IT_P.on ? { bands: CHANT_IT_P.bands, style: CHANT_IT_P.style } : undefined }, portrait);
   const P2 = chorus2Pictures(cards, R, [C.nation + METER.from, C.sign + METER.to], portrait);
   // where pre-chorus 2 leaves the stands: the Earth whole on the far stand (every gap filled), the rest down
   const base: Layer[] = [{ t0: -1e9, region: R.map, picture: P.earthFar, tight: true }];
