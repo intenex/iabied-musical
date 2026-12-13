@@ -17,7 +17,7 @@ struct Costume {
     Costume(Mesh& out,Role id,const Pose& p)
         :g(out),who(id),pose(p),b(p.bone),chest(b[CHEST]),head(p.skull(id)),face(id,p.e),
         man(face.man),elder(face.elder),kid(face.kid),
-        outer(elder?0x742d39:man?0x51687d:kid?0xd29334:0xb6a28f,elder?VELVET:man?DENIM:KNIT,.78f),
+        outer(elder?0x742d39:man?0x506983:kid?0xd29334:0xbfae98,elder?VELVET:man?DENIM:KNIT,.78f),
         tee(elder?0x91887e:man?0xc28841:kid?0xacc4ba:0x403735,JERSEY,.78f),
         trousers(elder?0x6c6971:man?0x2c2b34:kid?0x283353:0x2a2a35,elder?JERSEY:DENIM,.76f) {
         k=len(b[NECK].o-chest.o)/156.2f;
@@ -55,6 +55,7 @@ struct Costume {
         bool jacket=layer>0;
         float scoop=powf(front,2.f);
         float top=jacket?169-27*scoop:159-(man?43:56)*scoop;
+        if(jacket&&!elder&&!kid)top=man?163-29*scoop:158-43*scoop;
         float bottom=jacket?(man?-319.f:-364.f):-305.f;
         // As the thigh swings up, the front hem bunches at the lap.
         // Carry the fold around the side but leave the tail long.
@@ -77,13 +78,39 @@ struct Costume {
                -2.75f*bell((seam-.81f+.068f*sinf(y*.026f))/.092f));
         float underarm=bell((seam-1.36f)/.42f,(y+4)/75.f);
         crease+=underarm*(2.74f*sinf(.084f*y+ca*7)+1.08f*sinf(.115f*y+ca*8.6f));
-        float pad=outerR+offset+crease*(jacket?.93f:.52f);
+        if(jacket&&!elder&&!kid){
+            // Gravity pulls the front panels straight at the placket.
+            // Underarm wrinkles radiate from the moving deltoid and a
+            // diagonal pair curls out above the belt when seated.
+            float sign=sa<0?-1.f:1.f;
+            V elbow=chest.local(b[sign>0?ELBOW_L:ELBOW_R].o);
+            float lift=ss(-148,128,elbow.y);
+            float diagonal=y+35-(seam-.73f)*(95+21*lift);
+            float strength=ss(.25f,.81f,seam)*ss(1.84f,1.35f,seam);
+            crease+=strength*(1.72f+2.1f*lift)*(bell(diagonal/21.f)-1.32f*bell((diagonal+23)/13.f)+.94f*bell((diagonal+42)/12.f));
+            float pull=seam-.49f-.179f*lift-.077f*sinf(.013f*y+sign);
+            crease+=ss(115,62,y)*ss(-191,-81,y)*
+                (2.26f*bell(pull/.087f)-1.96f*bell((pull-.085f)/.072f));
+            float tension=bell((seam-.98f)/.46f,(y-78)/52);
+            crease+=tension*(1.94f*sinf(a*17.1f+.05f*y)+.72f*sinf(30.2f*a-.028f*y));
+        }
+        float pad=outerR+offset+crease*(jacket?1.12f:.52f);
         pad+=tuck*7.f*ss(.42f,0,t);
         // Drop the shoulder into the sleeve, then fold inward into the collar.
         float neck=ss(jacket?.885f:.86f,1,t);
         float shoulder=bell((t-.883f)/.056f)*sq(sa);
         rx=mix(rx+(jacket?4.f:1.f)*shoulder, (elder?72.f:man?64.f:59.f)+(jacket?(man?7.f:5.f):0.f),neck);
         rz=mix(rz,63+12*front+(jacket?4:0),neck);
+        if(!elder&&!kid){
+            if(jacket){
+                rx-=neck*(man?9.1f:4.9f);
+                rz-=neck*(10.8f-2*front);
+                pad-=neck*(man?6.3f:9.53f);
+            }else{
+                rx-=neck*4.8f;
+                rz-=neck*5.86f;
+            }
+        }
         if(!jacket)pad-=9*shoulder;
         else {
             // The material is held under the collar bone, then softens
@@ -121,8 +148,17 @@ struct Costume {
     float edge(float t,float s)const{
         float curl=.018f*sinf(6*t+s)+.014f*sinf(14*t-s);
         if(elder)return .11f+.28f*ss(.43f,.92f,t);
-        if(man)return  .276f+curl+.077f*ss(.33f,.85f,t)+.28f*ss(.88f,1,t);
-        return .458f+.11f*(1-t)+curl+.388f*ss(.842f,1.016f,t);
+        if(kid)return .458f+.11f*(1-t)+curl+.388f*ss(.842f,1.016f,t);
+        // The horizontal radius falls quickly at the clavicle. Following
+        // the same angle up the shirt would pull the band sideways and
+        // make the collar flare out as the actor takes a breath.
+        static constexpr P shirt[]={{.74f,.342f},{.8f,.33f},{.86f,.312f},{.9f,.298f},{.92f,.323f},
+            {.94f,.389f},{.96f,.487f},{.98f,.60f},{1,.647f}};
+        static constexpr P knit[]={{.74f,.501f},{.80f,.485f},{.86f,.464f},{.9f,.444f},{.92f,.459f},
+            {.94f,.514f},{.96f,.653f},{.98f,.852f},{1,.966f}};
+        float upper=man?profile(shirt,t):profile(knit,t);
+        float lower=man?.276f+curl+.077f*ss(.33f,.85f,t):.483f+.082f*(1-t)+curl;
+        return mix(lower,upper+.043f*s*ss(.74f,1,t),ss(.67f,.82f,t));
     }
     void tops(){
         g.patch(98,54,[&](float u,float t){
@@ -146,13 +182,13 @@ struct Costume {
             return Vertex(trunk(a,t,1),outer,Q{a*152,t*481,0,0});
         });
         for(float s:{-1.f,1.f}){
-            float band=man?.14f:.256f;
+            float band=man?.14f:kid?.256f:.316f;
             auto trim=[&](float u,float t,float more){
-                float a=s*(edge(t,s)+(u-.23f)*band*(1+.24f*ss(.83f,1,t)));
-                return trunk(a,t,1,more+3.f+sinf(pi*u)*1.65f);
+                float a=s*(edge(t,s)+(u-.21f)*band*(1+.42f*ss(.83f,1,t)));
+                return trunk(a,t,1,more+2.33f+sinf(pi*u)*(man?1.64f:3.24f));
             };
             g.patch(12,96,[&](float u,float t){
-                float shade=.965f+.061f*sinf(pi*u)-.12f*bell((u-.924f)/.096f);
+                float shade=.967f+.059f*sinf(pi*u)-.11f*bell((u-.947f)/.065f);
                 return Vertex(trim(u,t,0),outer.tint(shade),Q{u*band*154,t*498,1,0});
             },false,s);
             for(float u:{0.f,1.f})
@@ -176,6 +212,7 @@ struct Costume {
                 collar(s);
             }
             if(!man||s>0)pocket(s);
+            if(!kid)yoke(s);
         }
     }
     void bathrobe(){
@@ -251,51 +288,60 @@ struct Costume {
         g.curve({Q{-22,20,14,15},Q{-10,11,31,18},Q{2,-13,38,17},Q{14,-23,21,16}},wine,22,13,Z,.7f);
     }
     void collar(float s){
-        // A bias-cut collar, fitted against the moving shirt shell.
-        // Along the front edge, the fabric folds back into a sharp point.
-        auto point=[&](float u,float v,float pad=0.f){
-            // The front corners are cut on straight lines on the flat
-            // pattern, then draped over the animated radius of the chest.
-            float t=mix(.995f,.835f+.082f*ss(0,.295f,u),v);
-            float a=mix(mix(.62f,.465f,v),pi,u);
-            float x=(1-v)*(42+u*167)+v*(85+u*218);
-            float f=ss(.408f,.08f,u);
-            float lift=5.6f+3.1f*sinf(pi*v)+pad;
-            if(f>0){
-                float lo=.27f,hi=1.44f;
-                for(int i=0;i<8;i++){
-                    float guess=(lo+hi)*.5f;
-                    float r=dot(trunk(s*guess,t,1,lift)-chest.o,chest.x)*s/w;
-                    if(r<x)lo=guess;else hi=guess;
-                }
-                a=mix(a,.5f*(lo+hi),f);
-            }
-            V p=trunk(s*a,t,1,lift);
-            p+=chest.y*(k*(13-16*f)*(1-v));
-            p+=chest.z*(w*(3*f*(1-v)-1.8f));
-            if(u<.19f){
-                V q=trunk(s*.466f,t,1,10);
-                p+=chest.z*ss(.19f,0,u)*std::max(0.f,dot(q-p,chest.z))*ss(.05f,.58f,v);
-            }
-            return p;
+        // Fit the stand to the neckline, then fold a single pointed
+        // leaf back over the placket. The stand fills in the inside
+        // of the roll when the camera looks down over a shoulder.
+        auto point=[&](float u,float v,float extra=0.f){
+            float front=ss(.34f,0,u);
+            static constexpr P hem[]={{0,.852f},{.031f,.893f},{.066f,.916f},{.117f,.93f},
+                {.196f,.94f},{.31f,.942f},{.53f,.943f},{1,.95f}};
+            float bottom=profile(hem,u)-.003f*s*front;
+            float t=mix(.999f,bottom,v);
+            float angle=mix(edge(1,s)-.034f,.43f+.006f*s,v);
+            float inner=edge(t,s)+.115f*v+.014f*s*v;
+            angle=mix(angle,inner,1-ss(.036f,.31f,u));
+            float a=s*mix(angle,pi,u);
+            float fold=4.33f+3.99f*sinf(pi*v)+extra;
+            V p=trunk(a,t,1,fold);
+            V above=chest.y*(k*(8.3f-7.1f*front)*(1-v));
+            V turn=chest.z*(front*w*(2.83f+1.16f*sinf(pi*v)));
+            return p+above+turn;
         };
-        g.patch(74,24,[&](float u,float v){
-            return Vertex(point(u,v),outer.tint(.88f+.197f*ss(0,.44f,v)),Q{u*292,v*84,0,0});
+        g.patch(78,25,[&](float u,float v){
+            V p=point(u,v);
+            float wash=.92f+.163f*ss(.016f,.36f,v)+.069f*ss(.85f,1,v);
+            return Vertex(p,outer.tint(wash),Q{u*253,v*66,0,0});
         },false,-s);
-        g.patch(49,5,[&](float u,float v){
-            return Vertex(mix(point(u,0),trunk(s*mix(.69f,pi,u),.943f,1,-6),v),outer.tint(.68f),
-                          Q{u*211,v*34,0,0});
+        g.patch(81,10,[&](float u,float v){
+            float a=mix(edge(1,s),pi,u)*s;
+            V base=trunk(a,.973f,0,-1.8f);
+            V p=mix(point(u,0),base,v);
+            return Vertex(p,outer.tint(.91f-.43f*v),Q{u*197,v*46,0,0});
         },false,s);
-        for(float v:{1.f,0.f})
-            g.tube(83,9,[&](float u){return four(point(u,v,-1.4f),v>0?2.f:2.56f);},outer.tint(.91f));
-        g.tube(39,8,[&](float v){return four(point(0,v,-1.22f),1.92f);},outer.tint(.97f));
-        auto thread=Paint(0xb7a792);
-        for(int j=0;j<55;j++){
-            float u0=(j+.23f)/55.f,u1=(j+.82f)/55.f;
-            g.rod(point(u0,.936f,.25f),point(u1,.936f,.25f),.32f,thread,4);
+        for(float v:{0.f,1.f})g.tube(96,9,[&](float u){
+            return four(point(u,v,-.58f),v>0?1.79f:2.41f);
+        },outer.tint(v>0?1.14f:.96f));
+        g.tube(34,7,[&](float v){return four(point(0,v,-.63f),1.87f);},outer.tint(1.067f));
+        auto thread=Paint(0xaea18c);
+        for(int j=0;j<58;j++){
+            float u0=(j+.21f)/58.f,u1=(j+.74f)/58.f;
+            g.rod(point(u0,.918f,.35f),point(u1,.918f,.35f),.28f,thread,4);
         }
-        for(int j=0;j<15;j++)
-            g.rod(point(.016f,j/16.f,.37f),point(.016f,(j+.62f)/16,.37f),.34f,thread,5);
+        for(int j=0;j<14;j++)
+            g.rod(point(.018f,j/15.f,.53f),point(.018f,(j+.62f)/15,.53f),.27f,thread,5);
+    }
+    void yoke(float s){
+        // Flat-felled shoulder seam from the neck to the armscye.
+        auto join=[&](float u,float bias){
+            float a=s*(1.613f+.039f*sinf(pi*u)+bias);
+            float t=mix(.977f,.911f,u);
+            return trunk(a,t,1,.74f);
+        };
+        g.tube(25,7,[&](float u){return four(join(u,0),(.46f+.51f*sinf(u*pi))*(man?1:1.6f));},outer.tint(.943f));
+        if(man)for(int i=0;i<15;i++){
+            float u=i/15.f;
+            g.rod(join(u,.027f),join(u+.037f,.027f),.29f,outer.tint(1.48f),4);
+        }
     }
     void pocket(float s){
         auto at=[&](float u,float v,float d=0.f){
@@ -312,7 +358,7 @@ struct Costume {
         for(int j=0;j<24;j++)g.rod(at(j/24.f,.89f,.83f),at((j+.69f)/24,.89f,.83f),.33f,outer.tint(1.4f),4);
     }
     void limb(V a,V b0,V c,float sign,bool arm){
-        if(arm)a-=sign*chest.x*(20*w)+chest.y*(30*k);
+        if(arm)a-=sign*chest.x*((elder||kid?20:19)*w)+chest.y*((elder||kid?30:44)*k);
         const V upper=unit(b0-a),lower=unit(c-b0);
         const float l1=len(b0-a),l2=len(c-b0);
         const float roll=arm?(elder?.855f:kid?.824f:man?.271f:.546f):1.f;
@@ -355,6 +401,13 @@ struct Costume {
             float drag=2.11f*sinf(6*a+q*2)+1.42f*sinf(4*a+q*3)+1.06f*sinf(8*a-q);
             r+=rumple+(sag+drag)*ss(-1.12f,-.7f,q);
             if(!arm)r-=7.15f*ss(-.53f,-.97f,q);
+            if(arm&&!kid&&!elder){
+                float bend=1-dot(upper,lower);
+                float crown=ss(-.31f,-.82f,q);
+                r+=crown*(1.64f*sinf(4*a+q)+1.03f*sinf(8*a-q))*ss(start,-1.f,q);
+                float pull=(q+.384f+.147f*sinf(a+.346f*sign));
+                r+=.64f*(1+1.21f*bend)*(2.83f*bell(pull/.065f)-1.93f*bell((pull+.065f)/.04f));
+            }
             if(cuff>0)r+=3.15f+2.67f*sinf(pi*cuff);
             V unit=f.x*cosf(a)+f.y*sinf(a);
             return f.o+unit*(thick*r*dome);

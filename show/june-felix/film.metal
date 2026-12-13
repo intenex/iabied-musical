@@ -285,32 +285,53 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
     if(fabric){
         float2 st=uv.xy;
         float2 footprint=fwidth(st);
-        float3 tangent=dfdx(f.pos)*dfdy(st.y)-dfdy(f.pos)*dfdx(st.y);
+        float2 dx=dfdx(st),dy=dfdy(st);
+        float det=dx.x*dy.y-dx.y*dy.x;
+        float3 tangent=(dfdx(f.pos)*dy.y-dfdy(f.pos)*dx.y)*sign(det);
+        float3 along=(dfdy(f.pos)*dx.x-dfdx(f.pos)*dy.x)*sign(det);
         tangent*=rsqrt(max(dot(tangent,tangent),1.e-8f));
-        float3 along=cross(N,tangent);
-        float detail=1-ss(.66,2.95,length(footprint));
+        along*=rsqrt(max(dot(along,along),1.e-8f));
+        float detail=1-ss(.98,4.41,length(footprint));
         float nap=noise(st*1.52)-.5;
         float fleck=noise(st*.14)-.5;
         if(m==6){
-            // Each paired leg of a stockinette stitch curves back into the
-            // next row. The neck band uses alternating knit and purl ribs.
-            float2 q=st/float2(5.05,4.1);
+            // Interlocking loops, with shoulders that pass under the next
+            // row. The ribbed trim is cut cross-grain. Keep the soft nap
+            // separate so the stitch frequency can fade at grazing angles.
+            float knit=ss(8.5,1.9,length(footprint));
+            float2 q=st/float2(6.38,5.21);
+            q+=float2(.046,.041)*float2(noise(q*.232),noise(q*.364+3));
             float x=fract(q.x)-.5;
-            float y=fract(q.y-1.44*abs(x));
-            float v=abs(x)-.214+.068*cos(6.283*y);
-            float stitch=fall(v/.164);
-            float crotch=fall((y-.07)/.15)*fall(x/.225);
-            float rib=cos(6.283*st.y/4.53);
-            float stripe=cos(6.283*(st.x*.8-st.y*1.8));
-            float value=mix(.765+.432*stitch-.224*crotch+.074*cos(y*6.28),.9+.171*rib,uv.z);
-            albedo*=1+(.021*stripe*detail+.18*nap+value-1)*detail+.058*fleck;
-            float yarn=mix((v*stitch*3.8)*sign(x),.105*sin(6.283*st.y/4.53),uv.z);
-            N=normalize(N+detail*(yarn*tangent+(.037*sin(y*6.28)+nap*.1)*along));
+            float z=q.y+.082*cos(6.283*q.x);
+            float y=fract(z-.97*abs(x));
+            float direction=sign(x);
+            float d=abs(x)-.224-.086*sin(6.283*(z-.153));
+            float stitch=fall(d/.138);
+            float crown=ss(.25,.12,abs(x))*fall((y-.186)/.171);
+            float trench=fall((abs(x)-.484)/.102)*fall((y-.72)/.29);
+            float yarn=mix(.59+.69*stitch+.47*crown-.21*trench+.073*cos(y*6.28),
+                           .885+.182*cos(6.283*st.y/4.85)+.079*cos(st.x*2.5),uv.z);
+            float twist=sin(6.283*(.68*st.x+st.y*(.97+direction*.25)));
+            float wool=.063*twist+.22*nap+.061*fleck;
+            albedo*=1+(yarn-1)*knit+wool*detail+.062*fleck;
+            float tu=mix(d*stitch*5.17*direction,.048*sin(st.x*2.52),uv.z);
+            float tv=mix(-.174*stitch*cos(6.28*z)+.082*sin(y*6.28),
+                         .21*sin(6.283*st.y/4.85),uv.z);
+            N=normalize(N+knit*(tu*tangent+tv*along)+detail*nap*.27*along);
+            r+=.049*nap;
         }else{
             float twill=sin(6.28*(st.x*.72-st.y*.49));
             float warp=sin(6.28*(st.x*1.8+st.y*.55));
             float age=noise(st*.021)-.5;
-            albedo*=1+.055*fleck+detail*(.05*twill+.031*warp+.240*nap)+age*(m==7?.136:.053);
+            float wash=noise(st*float2(.046,.0093))-.5;
+            float stripe=noise(st*float2(.63,.119))-.5;
+            float slub=noise(st*float2(.034,.42))-.5;
+            albedo*=1+.115*fleck+detail*(.125*twill+.061*warp+.31*nap)+age*(m==7?.151:.053);
+            if(m==7){
+                albedo*=1+.226*wash+.19*stripe+.129*slub;
+                albedo+=float3(.24,.257,.268)*detail*(.01+.062*ss(.21,.47,stripe+.32*slub));
+                N=normalize(N+detail*(tangent*.137*stripe+along*.129*slub));
+            }
             if(m==16){
                 float2 q=cos(st*.083);
                 float2 crossbar=ss(-.04,.1,q.x)*float2(.38,.13)+ss(-.04,.1,q.y)*float2(.36,.11);
@@ -319,7 +340,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 albedo*=.42+crossbar.x+crossbar.y+fine*.19;
                 albedo+=float3(.035,.021,.019)*stripe;
             }
-            if(m==7)albedo=mix(albedo,float3(.53,.545,.56),.005+.015*ss(.1,.52,age+fleck*.37));
+            if(m==7)albedo=mix(albedo,float3(.49,.51,.524),.003+.021*ss(.1,.52,age+fleck*.37));
             N=normalize(N+detail*.038*(twill*tangent+warp*along));
         }
     }
