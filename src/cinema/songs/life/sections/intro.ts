@@ -15,6 +15,7 @@ import { introTimes, type IntroTimes } from './a-time.ts';
 import { cruise } from './cam.ts';
 import { lookdevSection } from './a-lookdev.ts';
 import { smooth, seg } from '../../../kit/anim.ts';
+import { setVoid } from '../palette.ts';
 
 /** an eased 0→1 between a and b */
 const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
@@ -187,6 +188,7 @@ const intro: CinemaSection = {
     await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const cin = ctx.cin;
     const t = sub.t;
     const ft = sub.frameT;

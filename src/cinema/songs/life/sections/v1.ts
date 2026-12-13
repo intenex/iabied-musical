@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { LIFE } from '../look.ts';
-import { WL } from '../palette.ts';
+import { WL, setVoid } from '../palette.ts';
 import { SHARED } from '../copy.ts';
 import { Hall, initDawn, hallGrade, panelFrame, panelPoint, PANELS } from '../../../heroes/wl-hall.ts';
 import { hallWarm } from '../../../heroes/wl-hall.ts';
@@ -211,6 +211,7 @@ const section: CinemaSection = {
     await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const cin = ctx.cin;
     const t = sub.t;
     const ft = sub.frameT;

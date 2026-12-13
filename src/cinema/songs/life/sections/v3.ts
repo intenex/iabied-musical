@@ -7,7 +7,7 @@ import { v3Times, type V3Times } from './c-time.ts';
 import { panel3, panel3Sched, P3 } from './v3-panel.ts';
 import { CStage, frameRect, needleFollow, panelFrame } from './c-stage.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
-import { WL } from '../palette.ts';
+import { WL, setVoid } from '../palette.ts';
 import type { Sched } from './c-plan.ts';
 import { addOtherPanels } from './c-hanging.ts';
 
@@ -199,6 +199,7 @@ const section: CinemaSection = {
     await stage.warm(ctx);
   },
   update(ctx, sub) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const sh = shotAt(sub.frameT);
     const pose = camera(ctx, sh, sub.t, sub.frameT);
     // meter the exposure on what the shot looks at (the cloth, or the label)

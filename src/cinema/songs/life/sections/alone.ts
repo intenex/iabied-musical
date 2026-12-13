@@ -10,7 +10,7 @@ import { panel5, panel5Sched, panel5Back, panel5BackSched, P5 } from './alone-pa
 import { CStage, frameRect, lectern, needleFollow, P, panelFrame } from './c-stage.ts';
 import { panelPoint } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
-import { WL } from '../palette.ts';
+import { WL, setVoid } from '../palette.ts';
 import { LABEL_W, WHOLE_CARD, LATER_MEDIUM } from './d-label-shot.ts';
 import type { Sched } from './c-plan.ts';
 
@@ -249,6 +249,7 @@ const section: CinemaSection = {
     await stage.warm(ctx);
   },
   update(ctx, sub) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const sh = shotAt(sub.frameT);
     const pose = camera(ctx, sh, sub.t);
     backLabel.group.visible = sh.id === 'back';

@@ -5,7 +5,7 @@ import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { LABEL_W, hemSillIf, hemPose, LATER_MEDIUM } from './d-label-shot.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { SHARED } from '../copy.ts';
-import { WL } from '../palette.ts';
+import { WL, setVoid } from '../palette.ts';
 import { LIFE } from '../look.ts';
 import { ch2Times, type Ch2Times } from './c-time.ts';
 import { panel6, panel6Flow, panel6Sched } from './ch2-panel.ts';
@@ -228,6 +228,7 @@ const section: CinemaSection = {
     await stage.warm(ctx);
   },
   update(ctx, sub) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const sh = shotAt(sub.frameT);
     // 16:9: the card just under the hem (d-label-shot HEM) only in its own shot, a cut in and out; under the dado rail
     // in every other (raised, it showed at the foot of the procession's wides under the read-along, 170.0)

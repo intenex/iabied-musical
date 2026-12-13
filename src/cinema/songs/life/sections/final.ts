@@ -8,6 +8,7 @@ import { WlFrame, FRAME, type Framing, type FrameState } from '../../../heroes/w
 import { Hall, hallWarm, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { buildHanging, type Hanging } from './e-hanging.ts';
+import { setVoid } from '../palette.ts';
 
 /**
  * FINAL · 240.10–280.75 · FULL MORNING: THE GOLD IF (builder E). Storyboard: docs/storyboard-19.md › FINAL. Brief:
@@ -244,6 +245,7 @@ const section: CinemaSection = {
     await hallWarm(ctx);
   },
   update(ctx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const st = ST.get(ctx);
     if (!st) return;
     const { T, frame, hall, H } = st;

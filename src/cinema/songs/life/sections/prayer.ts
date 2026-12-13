@@ -18,6 +18,7 @@ import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT, P7_HEM, underPose } from '
 import { SFRAME, PICTURE_LIGHT } from './prayer-frame.ts';
 import { PITCH, ROWS } from './prayer-sampler.ts';
 import { panel7 } from './bridge-panel.ts';
+import { setVoid } from '../palette.ts';
 
 /**
  * PRAYER (builder D) · 216.72–240.10 · the choir a cappella, then the narrator spoken over a held chord; the key
@@ -308,6 +309,7 @@ const section: CinemaSection = {
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
+    setVoid(ctx.cin); // frame order: the void by name (palette VOID)
     const { cin } = ctx;
     const t = sub.t;
     const ft = sub.frameT;
