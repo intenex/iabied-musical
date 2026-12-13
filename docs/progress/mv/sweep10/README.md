@@ -137,6 +137,44 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
   - 15 en: 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61
   - 15 ja/zh: the same with 146.50-211.00
 
+**Wave 3b landed (2026-12-13 10:19-11:20 UTC, `r9-lander`).** Same method as before (`merge.sh`, tsc clean each time, fetch before every push, nothing under `src/show/` touched, no daemon).
+- **`mv9-09` at `0bbde8994`** as **`8367b8bf3`**.
+  - That sha is the reviewer's head `2a68d9502` plus the `qznobel` follow-up `114594f8a` (9:16 `br2.ts`) and its record. `09-check.md` marks all land, the follow-up included.
+  - The ticket's corrected ranges were used:
+    - every language: 9:16 62.7-63.8, 103.8-105.4, 138.6-144.3, 157.0-160.2, 170.9-172.9, 179.0-184.2; 16:9 65.2-66.8, 157.0-160.2, 179.0-184.2
+    - English only: 121.5-142.0 (the newspaper's `panelist`)
+  - Trailer `c-yes` (11.5) lies outside every range.
+- **`mv9-01` at `e18f82fdd`** as **`3157ecd17`**, using the final section "Finished by r9v-01b".
+  - English is the union of the 16:9 and 9:16 lists: 46.1-50.1, 58.3-66.0, 82.3-88.5, 96.3-138.3, 141.0-143.6, 148.8-151.7, 185.6-189.6, 199.9-204.0, 214.1-227.3.
+  - **ja and zh-Hans are the whole film.** The new board labels change the flap drum's character set, so every board shot changes.
+  - **Trailer step later:** `o-fall`, `b-out` and the homepage lights-out take are touched.
+- **`mv9-11` at `e128d5c5d`** as **`b29ce6522`**. The new whispered line 73 changes the score, lyrics, anchors, timing and the ja/zh-Hans lyric files, by the director's exception.
+  - On main, `public/timing/sable-mini.json`, `songs/11-sable-mini/timing.json` and `public/lyrics/looks/sable-mini.json` equal the branch's.
+  - `check-anchor-ends.py`: all 19 songs within 1 ms; No. 11's line 73 end 209.880 is 0.0 ms off.
+  - The ticket's final ranges were used:
+    - en: 9.0-18.7, 36.9-41.1, 43.3-127.3, 136.0-191.0, 208.3-212.1
+    - ja/zh-Hans: 9.0-14.2, 92.5-110.0, 137.3-138.4, 180.7-183.5, 204.8-212.1, and 9:16 148.4-150.8
+  - **No. 11's clean cut needs its overlay (`public/lyrics/looks/sable-mini.json`) redeployed with the release.**
+- **Word lists:** the English lists of 09, 11 and 01 were rescanned and rebuilt from both aspects as `90f682a49`.
+  - No. 09's 16:9 scan is from 10:35 UTC (after its merge). The first try of 09's 9:16 and 01 ran out of their 15 minutes; the second run got the slot.
+  - `--missing`: ja and zh-Hans lack only 15's `PLATE VII · THE FIGVRES` (never drawn) and 19's older one.
+- **Checks on main:** `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1199/1199 in each (No. 11: 74/74).
+
+**Queue after wave 3b.**
+- English lines are at `b29ce6522` (`NN-b29ce652.txt`).
+- `ja zh-Hans` lines are at the commit carrying this entry. That commit has the same film; only the word lists and README changed since.
+- 38 pending lines.
+- **No. 01's `ja zh-Hans` line is a full render**, like No. 13: there is no `01-<sha8>.txt` at its sha.
+  - **Trap, worse than the superset one:** the next `merge.sh` (`requeue.py`) copies the English line's `01-b29ce652.txt` to the new sha. That would turn No. 01's ja/zh-Hans job into a patch with English's ranges.
+  - After any later merge, delete `out/queue/ranges/01-<newsha8>.txt` and give the English line its own sha again, or render No. 01 ja/zh-Hans in full by hand.
+- New ranges this wave:
+  - 09 en: 1.00-4.20, 15.50-21.50, 22.70-24.30, 25.50-33.50, 46.66-52.01, 60.00-73.10, 75.70-78.73, 78.97-90.80, 96.00-109.40, 110.20-144.80, 153.13-177.50, 178.50-184.70
+  - 09 ja/zh: the same, except 110.20-122.20, 133.10-136.20 and 137.03-144.80 in place of 110.20-144.80
+  - 01 en: 0.00-4.10, 17.81-22.84, 45.60-50.60, 57.70-66.50, 81.80-89.00, 95.80-162.90, 185.10-190.20, 197.20-205.60, 213.60-227.30
+  - 01 ja/zh: full
+  - 11 en: 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10
+  - 11 ja/zh: 5.40-14.70, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-162.20, 164.80-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10
+
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
 **State at the lander's close (15:05 UTC).** Every round 8 ticket in `out/review/mv10/critic8/*-review.md` is on main (19 films and the kit; the last landing is wave 26, No. 15, `7428b7699`; the newest log commit is the one after it). The director wrote `out/queue/r8-last` at 14:59. **Not landed on purpose:** Nos. 06 and 17 hold inert, flag-off opt-ins on their branches (`mv9-06` at `089d93185`, see `06-check.md`; `17-check.md`): no ticket, do not land. No. 19's owed text gates (textfit and the whole-film `--fitted`) are **STILL OWED** (the director, 15:40 UTC): the director's Opus agent tried from 14:50 to 15:25 UTC and textfit (16:9, en, whole film) hung twice with nothing measured (20 minutes idle, then stopped by a 14-minute watchdog), as the lander's own two attempts had; `--fitted`, 9:16, ja and zh-Hans were not started. No failure was found and none is claimed; the record and the exact command are in `out/review/mv10/critic8/19-owed.md`. Run them first in the next session on a free machine; four stalls on this one film in a day are a reason to check whether textfit waits on something in `life-3d` itself and not only on load (probes and reviewers' frames of the film rendered normally all day). If a run shows a failing line, fix it on `mv9-19` and queue `19 <main> en` and `19 <main> ja zh-Hans` with a ranges file.
