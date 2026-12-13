@@ -113,7 +113,8 @@
     111.43,
     null
    ],
-   "why": "pitch note for 'And' starts at 111.43, after 'line.' ends; CTC had it 0.06 s before 'then'"
+   "why": "pitch note for 'And' starts at 111.43, after 'line.' ends; CTC had it 0.06 s before 'then'; \"end\": round 9 (first pass), held last word: A#4 held to 112.52, dip 112.54, \"It\" 112.66; a re-run would end it at the next line - 0.01 (112.65)",
+   "end": 112.53
   },
   {
    "section": "ch2",

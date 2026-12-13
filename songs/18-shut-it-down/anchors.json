@@ -421,7 +421,7 @@
     null
    ],
    "end": 71.86,
-   "why": "round 9 (second pass), held last word: G3 held 69.30-71.80, low band 1.9 -> -8.5 dB at 71.90. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+   "why": "round 9 (second pass), held last word: G3 held 69.30-71.80, low band 1.9 -> -8.5 dB at 71.90. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   },
   {
    "section": "chorus2",
@@ -435,7 +435,7 @@
     null
    ],
    "end": 124.66,
-   "why": "round 9 (second pass), held last word: G3, A#3 then C5/C4 melisma to 124.65, -12 dB at 124.70. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+   "why": "round 9 (second pass), held last word: G3, A#3 then C5/C4 melisma to 124.65, -12 dB at 124.70. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   },
   {
    "section": "chorus3",
@@ -449,7 +449,7 @@
     null
    ],
    "end": 179.05,
-   "why": "round 9 (second pass), held last word: G4 then the A#5/G5 melisma to 179.00, -8.7 dB at 179.10, -20 at 179.20. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+   "why": "round 9 (second pass), held last word: G4 then the A#5/G5 melisma to 179.00, -8.7 dB at 179.10, -20 at 179.20. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

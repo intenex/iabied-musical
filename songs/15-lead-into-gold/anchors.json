@@ -322,7 +322,7 @@
     null
    ],
    "end": 225.85,
-   "why": "round 9 (second pass), held last word: A#4 held unbroken 221.8-225.85 and swelling (low band +9 dB), -0.4 dB at 225.90, -7.6 at 226.00. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+   "why": "round 9 (second pass), held last word: A#4 held unbroken 221.8-225.85 and swelling (low band +9 dB), -0.4 dB at 225.90, -7.6 at 226.00. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

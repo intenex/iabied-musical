@@ -242,7 +242,7 @@
     null
    ],
    "end": 114.62,
-   "why": "round 9 (second pass), held last word: neigh D5, bor C5, hood A#4 then a held C4 tail to 114.60; low band -13 dB at 114.60, -28 at 114.70; the choir's Won't at 114.78. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+   "why": "round 9 (second pass), held last word: neigh D5, bor C5, hood A#4 then a held C4 tail to 114.60; low band -13 dB at 114.60, -28 at 114.70; the choir's Won't at 114.78. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   },
   {
    "section": "interlude",
@@ -263,7 +263,7 @@
     null
    ],
    "end": 138.24,
-   "why": "round 9 (second pass), held last word: F5 held unbroken from 134.90, swelling from 136.2, to 138.24; the dip at 138.25-138.30 and D#5 of the choir's We at 138.32. \"end\" is the last word's t1; analyze.py does not read it yet (finish_word_ends recomputes ends), so after a re-run put this end back by hand"
+   "why": "round 9 (second pass), held last word: F5 held unbroken from 134.90, swelling from 136.2, to 138.24; the dip at 138.25-138.30 and D#5 of the choir's We at 138.32. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }
