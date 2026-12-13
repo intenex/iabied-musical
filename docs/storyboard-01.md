@@ -124,9 +124,9 @@ Book: "we can't calculate which exact path… but we know where almost all paths
 | 38.60–40.79 (to 42.0) | *When every road runs downhill, you know* | A fast dive down one rivulet (motion blur, rushing contours) toward the sea. On "know" the glow fills the frame. Whiteout falling into light, then cut to the board at the chorus pickup (≈ 41.9). |
 
 **pre2 (after "Somebody builds it") is the same land at night, and now the argument is about AI.** The rivulets are labelled routes, small HUD tags riding the streams:
-- `SCALING`
-- `NEW ARCHITECTURE`
-- `OPEN WEIGHTS`
+- `JUST MAKE IT BIGGER` (was SCALING; plain words, round 9)
+- `A WHOLE NEW DESIGN` (was NEW ARCHITECTURE)
+- `FREE TO DOWNLOAD` (was OPEN WEIGHTS)
 - `NATIONAL PROJECT`
 - `STARTUP IN A GARAGE`
 - `AI BUILDS AI`

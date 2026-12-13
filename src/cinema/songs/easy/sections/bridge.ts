@@ -128,6 +128,15 @@ const PAGE_LYRIC_THEME: 'print' | 'paper' =
  */
 const SLIP_FROM_OPEN = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('bmargin') === '0');
 const MARGIN_PRINT = { top: 0.71, band: 0.03, l: [0, 0, 0], pOpen: 0 };
+/**
+ * 9:16, pages 1 and 2: the margin's print also goes while the pull back sweeps the slip across it (the slip cut the
+ * printed year in half under the printed verse at 142.5 and a cut "47" showed at its corner at 149.5; critic9 defect 1,
+ * the 16:9 fix never made in 9:16). Keyed to the words: the print fades out over `fade` s ending `outBy` s after
+ * "poison" (page 1) and on "forest" (page 2), and comes back over `fade` s once the words leave the page
+ * (P_OFF_PAGE.p1 / p2 after "And"), so it reads whole before and after (143.5, 146.5-148.5, 151.5-156.5).
+ * `&bmarginp=0` on the studio URL = before (the print stays on in 9:16 after "air")
+ */
+const MARGIN_PRINT_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('bmarginp') === '0'), fade: 0.3, outBy: 0.15 };
 /** 9:16: page 3's read-along (from the end of turn 2 to the blank page) sits this high (0..1 of the frame), on the
  *  barley above the page's blurred print; at 'low' (0.83) its lower half touched the print in the pull back (159.3-160.0;
  *  mv7-01, 2026-11-04) */
@@ -428,7 +437,13 @@ class Bridge {
     const L = this.book.leaves;
     // the margin's print goes where the read-along's slip lies on it (MARGIN_PRINT); a hard switch at the cut on "air" in 9:16
     for (let k = 1; k <= 3; k++) {
-      const on = !SLIP_FROM_OPEN ? 1 : cin.portrait ? (k === 1 && sub.frameT < T.air - 0.06 ? MARGIN_PRINT.pOpen : 1) : MARGIN_PRINT.l[k - 1];
+      let on = !SLIP_FROM_OPEN ? 1 : cin.portrait ? (k === 1 && sub.frameT < T.air - 0.06 ? MARGIN_PRINT.pOpen : 1) : MARGIN_PRINT.l[k - 1];
+      if (SLIP_FROM_OPEN && cin.portrait && MARGIN_PRINT_P.on && k <= 2 && on > 0) {
+        const F = MARGIN_PRINT_P.fade;
+        const outAt = k === 1 ? T.poison + MARGIN_PRINT_P.outBy : T.forest;
+        const backAt = k === 1 ? T.and1 + P_OFF_PAGE.p1 : T.and2 + P_OFF_PAGE.p2;
+        on *= 1 - smooth(seg(t, outAt - F, outAt)) * (1 - smooth(seg(t, backAt, backAt + F)));
+      }
       L[k].u.uMargin.value.set(BOOK.D - MARGIN_PRINT.top, MARGIN_PRINT.band, on);
     }
     // page 1: the oxygen front on the sky page, from the sea upward, starting on "poison"

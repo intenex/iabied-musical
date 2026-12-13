@@ -136,6 +136,9 @@ const OUT_WINDOW_LENS = 0.06;
 /** O3: the AI doctor's "I'm sorry." / "You have cancer." (the film's payoff) drawn this much larger than the
  *  read-along's sans (16:9 / 9:16); they were 'quiet' (0.72x) beside the screen's small bubbles */
 const PAYOFF = { l: 1.7, p: 1.4 };
+/** 16:9: the end card's whisper (line 73) in the card's foot, under the credit line (frame fraction from the top) */
+const WHISPER_END_L = 0.93;
+const WHISPER_OLD = typeof location !== 'undefined' && location.search.includes('mnwhisper=0');
 const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
   // (O0 carries THE LOG's first line in from the city: the same place as O1, so it doesn't jump on the cut)
   // (16:9 O0–O4: under the window by day, on the dark wall: place 0.64; it was 0.5 on black)
@@ -147,7 +150,10 @@ const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
   O3: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: SEAT_OLD ? 0.28 : 0.425 } },
   O4: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
   O5: { l: { place: 0.82 }, p: { place: 0.8 } },
-  O6: { l: { place: 0.86 }, p: { place: 0.84 } },
+  // (O6 16:9, sweep 10 round 9: the second whisper, 208.84-209.88, is the only line sung here; at 0.86 its ground darkened
+  // the card's credit line "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL" and its words touched it. `WHISPER_END_L`
+  // sets it in the card's foot, under that line. `?mnwhisper=0` = 0.86)
+  O6: { l: { place: WHISPER_OLD ? 0.86 : WHISPER_END_L }, p: { place: 0.84 } },
 };
 
 // ---------------------------------------------------------------- shots

@@ -84,6 +84,13 @@ const TAPE_LYRIC_PLACE = { land: 0.86, port: 0.2 };
 const FLYER_LYRIC_THEME_P: 'paper' | 'night' =
   typeof location !== 'undefined' && new URLSearchParams(location.search).get('flyink') === '0' ? 'night' : 'paper';
 /**
+ * 16:9's flyer shot: the same line lies on the same mid-grey rippled sand, where the night theme's unsung words were
+ * grey on grey and the sung ones held only by their shadow (86.5-88.2; critic9 defect 2, sweep 10 round 9). Dark ink,
+ * as 9:16 has it. 'night' = before; `&flyinkl=0` on the studio URL shows it
+ */
+const FLYER_LYRIC_THEME_L: 'paper' | 'night' =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('flyinkl') === '0' ? 'night' : 'paper';
+/**
  * 9:16's tape shot: the read-along in the sky above the wing takes this theme. White words there needed the kit's dark
  * pad, which showed as a grey oval smudge on the pale grey sky (80.5-82.2; critic3 #5, sweep 10 round 3); dark ink
  * ('paper') reads on the sky without one. 'night' = before; `&tapeink=0` on the studio URL shows it
@@ -1402,6 +1409,7 @@ const section: CinemaSection = {
     if (s === 'quote') return { place: portrait ? 0.86 : 0.88, mode: 'quiet', theme: 'night' };
     if (s === 'tape') return { place: portrait ? TAPE_LYRIC_PLACE.port : TAPE_LYRIC_PLACE.land, theme: portrait ? TAPE_LYRIC_THEME_P : 'night' };
     if (s === 'flyer' && portrait) return { place: 0.84, theme: FLYER_LYRIC_THEME_P };
+    if (s === 'flyer') return { place: 0.86, theme: FLYER_LYRIC_THEME_L };
     if (s === 'corridor') return { place: portrait ? 0.7 : 0.15, theme: 'night' };
     if (s === 'prints' || s === 'build') return { place: portrait ? 0.15 : 0.13, theme: 'night' };
     return { place: portrait ? 0.84 : 0.86, theme: 'night' };

@@ -73,7 +73,7 @@
    "lyric": true
   },
   {
-   "s": "THE MOST ENERGY THEY'LL EVER MAKE",
+   "s": "THE MOST ENERGY THEY’LL EVER MAKE",
    "copy": "V1.jet.sub",
    "drawn": true,
    "via": "canvas",
@@ -122,7 +122,7 @@
    }
   },
   {
-   "s": "TASTEBUDS WIRED TO REWARD",
+   "s": "TASTE BUDS WIRED TO REWARD",
    "copy": "V1.scan.sub",
    "drawn": true,
    "via": "canvas",
@@ -133,7 +133,7 @@
     }
    ],
    "room": {
-    "em": 19.5,
+    "em": 20.28,
     "chars": 20
    }
   },
@@ -317,6 +317,27 @@
    }
   },
   {
+   "s": "FROZEN",
+   "copy": "AISLE.sign.main",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "ch1",
+     "t": 37
+    }
+   ],
+   "room": {
+    "em": 4.2,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
    "s": "MELTED",
    "copy": "CHORUS.melted.label",
    "drawn": true,
@@ -349,27 +370,6 @@
    }
   },
   {
-   "s": "FROZEN",
-   "copy": "AISLE.sign.main",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "ch1",
-     "t": 38
-    }
-   ],
-   "room": {
-    "em": 4.2,
-    "chars": 4
-   },
-   "lyric": true
-  },
-  {
    "s": "SAME NUTRITION · EVERYONE WANTS IT",
    "copy": "CHORUS.frozen.sub",
    "drawn": true,
@@ -377,7 +377,7 @@
    "where": [
     {
      "section": "ch1",
-     "t": 38
+     "t": 37
     }
    ],
    "room": {
@@ -439,7 +439,7 @@
    }
   },
   {
-   "s": "TASTEBUDS",
+   "s": "TASTE BUDS",
    "copy": "V2.buds.label",
    "drawn": true,
    "via": "canvas",
@@ -450,10 +450,9 @@
     }
    ],
    "room": {
-    "em": 6.3,
-    "chars": 6
-   },
-   "lyric": true
+    "em": 7,
+    "chars": 7
+   }
   },
   {
    "s": "built to find energy (sugar, fat)",
@@ -479,7 +478,7 @@
    "where": [
     {
      "section": "v2",
-     "t": 55
+     "t": 54
     }
    ],
    "room": {
@@ -496,7 +495,7 @@
    "where": [
     {
      "section": "v2",
-     "t": 55
+     "t": 54
     }
    ],
    "room": {
@@ -512,7 +511,7 @@
    "where": [
     {
      "section": "v2",
-     "t": 55
+     "t": 54
     }
    ],
    "room": {
@@ -646,6 +645,10 @@
     {
      "section": "v2",
      "t": 70
+    },
+    {
+     "section": "ch2",
+     "t": 86
     }
    ],
    "room": {
@@ -715,7 +718,7 @@
    }
   },
   {
-   "s": "CHORUS · EVOLUTION'S FREEZER",
+   "s": "CHORUS · EVOLUTION’S FREEZER",
    "copy": "CHORUS.chapter[1]",
    "drawn": true,
    "via": "canvas",
@@ -728,22 +731,6 @@
    "room": {
     "em": 19.6,
     "chars": 20
-   }
-  },
-  {
-   "s": "EVOLUTION'S PRIZES",
-   "copy": "CHORUS.exhibitsChip.tag",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "ch2",
-     "t": 86
-    }
-   ],
-   "room": {
-    "em": 12.6,
-    "chars": 13
    }
   },
   {
@@ -763,7 +750,7 @@
    }
   },
   {
-   "s": "Hi! I'm Mink. How can I delight you today?",
+   "s": "Hi! I’m Mink. How can I delight you today?",
    "copy": "V3.chat.hello",
    "drawn": true,
    "via": "canvas",
@@ -812,7 +799,7 @@
    }
   },
   {
-   "s": "(THE BOOK'S THOUGHT EXPERIMENT)",
+   "s": "(THE BOOK’S THOUGHT EXPERIMENT)",
    "copy": "V3.chip.lines[1]",
    "drawn": true,
    "via": "canvas",
@@ -1153,7 +1140,7 @@
    }
   },
   {
-   "s": "quit early → tests say \"all passed\"",
+   "s": "quit early → tests say “all passed”",
    "copy": "ASIDE.tests.hackNote",
    "drawn": true,
    "via": "canvas",
@@ -1164,7 +1151,7 @@
     }
    ],
    "room": {
-    "em": 15.65,
+    "em": 15.7,
     "chars": 16
    }
   },
@@ -1185,7 +1172,7 @@
    }
   },
   {
-   "s": "← quit early → tests say \"all passed\"",
+   "s": "← quit early → tests say “all passed”",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -1195,7 +1182,7 @@
     }
    ],
    "room": {
-    "em": 17.04,
+    "em": 17.1,
     "chars": 17
    }
   },
@@ -1801,7 +1788,7 @@
    "lyric": true
   },
   {
-   "s": "FINAL CHORUS · THE AI'S ICE CREAM",
+   "s": "FINAL CHORUS · THE AI’S ICE CREAM",
    "copy": "CHORUS.chapter[2]",
    "drawn": true,
    "via": "canvas",
@@ -1902,7 +1889,7 @@
    }
   },
   {
-   "s": "THAT IT WON'T BE WHAT YOU TRAINED:",
+   "s": "THAT IT WON’T BE WHAT YOU TRAINED:",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -2085,7 +2072,7 @@
    "lyric": true
   },
   {
-   "s": "No. {n} · YOU DON'T GET WHAT YOU TRAIN FOR",
+   "s": "No. {n} · YOU DON’T GET WHAT YOU TRAIN FOR",
    "copy": "INTRO.sub",
    "drawn": true,
    "via": "canvas",
@@ -3116,7 +3103,7 @@
    "lyric": true
   },
   {
-   "s": "TASTEBUDS → WANT",
+   "s": "TASTE BUDS → WANT",
    "copy": "V2.ledger.rows[0][1]",
    "drawn": true,
    "via": "canvas",
@@ -3127,8 +3114,8 @@
     }
    ],
    "room": {
-    "em": 11.1,
-    "chars": 11
+    "em": 11.8,
+    "chars": 12
    }
   },
   {
@@ -3606,7 +3593,7 @@
    }
   },
   {
-   "s": "MINK'S CHECKLIST",
+   "s": "MINK’S CHECKLIST",
    "copy": "V3.knowcare.title",
    "drawn": true,
    "via": "3d",
@@ -3622,7 +3609,7 @@
    }
   },
   {
-   "s": "what \"yay\" was for",
+   "s": "what “yay” was for",
    "copy": "V3.knowcare.knowNote",
    "drawn": true,
    "via": "3d",
@@ -3639,7 +3626,7 @@
    "lyric": true
   },
   {
-   "s": "about what \"yay\" was for",
+   "s": "about what “yay” was for",
    "copy": "V3.knowcare.careNote",
    "drawn": true,
    "via": "3d",
@@ -4014,7 +4001,7 @@
    }
   },
   {
-   "s": "EVOLUTION'S PRIZE",
+   "s": "EVOLUTION’S PRIZE",
    "copy": "CHORUS.plaques.sugar[0]",
    "drawn": true,
    "via": "canvas",
@@ -4046,7 +4033,7 @@
    }
   },
   {
-   "s": "A LAB'S PRIZE",
+   "s": "A LAB’S PRIZE",
    "copy": "CHORUS.aiPlaque[0]",
    "drawn": true,
    "via": "canvas",
@@ -4702,7 +4689,7 @@
    "lyric": true
   },
   {
-   "s": "Tastebuds → want",
+   "s": "Taste buds → want",
    "copy": "V2.tags.tongue.rows[1].value",
    "drawn": false
   },
@@ -4761,7 +4748,7 @@
    "drawn": false
   },
   {
-   "s": "YOU DON'T GET",
+   "s": "YOU DON’T GET",
    "copy": "CHORUS.frost[0]",
    "drawn": false,
    "lyric": true
@@ -4779,7 +4766,7 @@
    "lyric": true
   },
   {
-   "s": "THE AI'S",
+   "s": "THE AI’S",
    "copy": "CHORUS.aiDoor.big",
    "drawn": false,
    "lyric": true
@@ -4790,7 +4777,7 @@
    "drawn": false
   },
   {
-   "s": "THAT IT WON'T BE WHAT YOU TRAINED",
+   "s": "THAT IT WON’T BE WHAT YOU TRAINED",
    "copy": "CHORUS.easy3.claim",
    "drawn": false
   },

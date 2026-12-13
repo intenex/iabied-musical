@@ -48,6 +48,12 @@ const RETICLE_AFTER = 0.3;
  * (chorus 1 49.1-50.0, chorus 2 111.7-112.1; critic8 defect 5). `&impactp=0` on the studio URL = before
  */
 const IMPACT_LABEL_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('impactp') === '0'), band: 0.78, foot: 0.74, ease: 100 };
+/**
+ * 9:16: the label's two sub-lines (TIME and the small print) fade over the shot's last `fade` s, ending `end` s before
+ * the cut: the read-along's leaving line rose into the last sub-line for the shot's last frames (49.8-50.0; critic9
+ * defect 3, sweep 10 round 9). `&impactsub=0` on the studio URL = before
+ */
+const IMPACT_SUB_OUT_P = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('impactsub') === '0'), fade: 0.25, end: 0.03 };
 /** which chorus's glass breaks (ch1, ch2, ch3): only the last; the first two hang an inch from the floor on "fall" and cut away */
 const SHATTERS = [false, false, true];
 /** it lands this long after "fall" starts (the word's attack). Everything else about the fall is ch-fall-physics.ts */
@@ -368,7 +374,8 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.fillText(l1, lx + 8, ly + 3);
         mono(c, 13, 500);
         c.fillStyle = HUD.bone;
-        c.globalAlpha = aRet * seg(t, tSee2 - 0.1, tSee2 + 0.15);
+        const subOut = portrait && IMPACT_SUB_OUT_P.on ? 1 - smooth(seg(t, s.t1 - IMPACT_SUB_OUT_P.end - IMPACT_SUB_OUT_P.fade, s.t1 - IMPACT_SUB_OUT_P.end)) : 1;
+        c.globalAlpha = aRet * seg(t, tSee2 - 0.1, tSee2 + 0.15) * subOut;
         c.fillText(FALL.impact.time, lx + 2, ly + 30);
         mono(c, 10, 400);
         c.fillStyle = HUD.dim;
