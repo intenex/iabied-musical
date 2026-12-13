@@ -457,7 +457,18 @@ export function setHallLamp(pos: THREE.Vector3Like, power: number, r = 0.12, col
 }
 
 const f = (x: number) => x.toFixed(4);
+/**
+ * THE PAGE KEY (sweep 10 round 11, cold page): a comment, different on every page, at the head of every wl shader.
+ * Chrome keeps the shader programs a page compiled and hands them to the next page of the same browser that asks for
+ * the same source; on this GPU a program reused that way computes sin() of large numbers a hair differently, and the
+ * floor's and the linen's sin-hash randoms (`fract(sin(x) * 43758.5)`) blow that up into other board tones and another
+ * weave (up to 64/255). Releases draw every chunk on its browser's first page, so the film was designed, reviewed and
+ * released with the freshly compiled look; this key makes every page compile afresh and draw that look. It is a
+ * comment only: no pixel depends on it (each frame is still a function of film time alone).
+ */
+const PAGE_KEY = Math.random().toString(36).slice(2);
 export const HALL_GLSL = /* glsl */ `
+// page ${PAGE_KEY} (THE PAGE KEY above: every page compiles its own programs)
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
 uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
 uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol; uniform float uSkyGain; uniform float uRowSpill;
