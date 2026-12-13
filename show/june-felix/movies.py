@@ -132,31 +132,42 @@ def production(name, common):
     return sha(CACHE / 'poses' / (name + '.pose'))
 
 
-def encode(name, spec, temp, log):
+def video_output(spec, path, *, half=False):
+    """Set output options on each stream. Both encoders read the linear sequence of RGBA frames."""
+    uhd = max(spec['width'], spec['height']) > 1920
+    mapping = (['-movie_timescale', '30000'] if spec.get('silent')
+               else ['-map', '1:a:0', '-c:a', 'copy'])
+    # Resize while the source is still 4:4:4. Each encoder gets its own
+    # RGB -> YCbCr conversion and the same unmodified dialogue packets.
+    size = 'w=iw/2:h=ih/2:flags=lanczos+accurate_rnd:' if half else ''
+    vf = (f'scale={size}out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p,'
+          'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709')
+    return [
+        '-map', '0:v:0', *mapping, '-map_metadata', '-1', '-vf', vf,
+        '-color_range', 'tv', '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709',
+        '-c:v', 'libx264', '-x264-params', 'colourprim=bt709:transfer=bt709:colormatrix=bt709',
+        '-preset', 'medium', '-threads', '3' if half else '6', '-crf', str(spec['crf']),
+        '-g', '120', '-refs', '4', '-profile:v', 'high', '-level:v', '5.1' if uhd else '4.1',
+        '-maxrate', '80M' if uhd else '32M', '-bufsize', '100M' if uhd else '40M',
+        '-movflags', '+faststart', path,
+    ]
+
+
+def encode(name, spec, temp, log, hd=None):
     w, h = spec['width'], spec['height']
     env = dict(os.environ, JF_GI=str(spec['rays']), JF_PASS='0', JF_SHUTTER='.42')
-    uhd = max(w, h) > 1920
     silent = spec.get('silent', False)
     source = [] if silent else ['-i', AUDIO / (name + '.m4a')]
-    mapping = ['-movie_timescale', '30000'] if silent else ['-map', '1:a:0', '-c:a', 'copy']
     draw_args = [engine(silent, spec.get('fine')), str(w), str(h), str(spec['samples'])]
     selection = [name.lower()] if silent else ['scene', name[5:]]
     args = draw_args + selection + ['0', str(spec['frames'])]
     command = [
-        'ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-xerror',
+        'ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-xerror', '-y',
         '-f', 'rawvideo', '-pixel_format', 'rgba', '-s', f'{w}x{h}', '-framerate', '30',
-        '-i', 'pipe:0', *source, '-map', '0:v:0', *mapping,
-        '-map_metadata', '-1', '-vf',
-        'scale=out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p,'
-        'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
-        '-color_range', 'tv', '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709',
-        '-c:v', 'libx264', '-x264-params', 'colourprim=bt709:transfer=bt709:colormatrix=bt709',
-        '-preset', 'medium', '-threads', '6', '-crf', str(spec['crf']),
-        '-g', '120', '-refs', '4', '-profile:v', 'high', '-level:v', '5.1' if uhd else '4.1',
-        '-maxrate', '80M' if uhd else '32M', '-bufsize', '100M' if uhd else '40M',
-        '-movflags', '+faststart',
-        '-y', temp,
+        '-i', 'pipe:0', *source, *video_output(spec, temp),
     ]
+    if hd is not None:
+        command.extend(video_output(hd[0], hd[1], half=True))
     with log.open('w') as out:
         draw = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=out, env=env)
         try:
@@ -191,6 +202,8 @@ def run():
     p.add_argument('--aspect', choices=(*ORIENTATIONS, 'both'), default='both')
     p.add_argument('--height', type=int, choices=(360, 540, 720, 1080, 2160), default=1080,
                    help='Short edge in pixels, before rotating for portrait')
+    p.add_argument('--with-hd', action='store_true',
+                   help='At 2160, print HD to --output and UHD to its uhd subfolder in one pass')
     p.add_argument('--samples', type=int, default=40)
     p.add_argument('--rays', type=int, default=64)
     p.add_argument('--crf', type=int, default=14)
@@ -199,6 +212,8 @@ def run():
     args = p.parse_args()
     if not (1 <= args.samples <= 64 and 0 <= args.rays <= 128 and 1 <= args.crf <= 40):
         p.error('Expected samples 1–64, rays 0–128 and CRF 1–40')
+    if args.with_hd and args.height != 2160:
+        p.error('--with-hd requires --height 2160')
     if args.verify and args.replace:
         p.error('Choose one of --verify and --replace')
     if args.studio:
@@ -246,38 +261,55 @@ def run():
         size = (args.height * 16 // 9, args.height)
         w, h = size if orientation == 'landscape' else size[::-1]
         folder = Path('studio', orientation) if args.studio else Path(orientation)
-        directory, logs = root / folder, root / 'checks' / folder
-        if not args.verify:
-            for dest in (directory, logs):
-                dest.mkdir(parents=True, exist_ok=True)
+        locations = [root / 'uhd', root] if args.with_hd else [root]
+        for dest in locations:
+            if not args.verify:
+                (dest / folder).mkdir(parents=True, exist_ok=True)
+                (dest / 'checks' / folder).mkdir(parents=True, exist_ok=True)
         for name in names:
             spec = dict(**sources[name], **settings, orientation=orientation, width=w, height=h)
-            master = directory / (name + '.mp4')
-            proof = logs / (name + '.json')
-            temp = directory / ('.' + name + '.partial.mp4')
             total += spec['frames']
-            if args.verify or (master.exists() and not args.replace):
-                prior = json.loads(proof.read_text())
-                if prior.get('fine', False) != args.fine:
-                    raise ValueError(f'{master} was made with the other cast detail setting')
-                for k, v in spec.items():
-                    if prior.get(k) != v:
-                        raise ValueError(f'{master} has a different {k}. Use another output or --replace')
-                result = verify(master, spec, deep=args.verify)
-                if result['mp4_sha256'] != prior['mp4_sha256']:
-                    raise ValueError(f'{master} differs from its checksum')
-                print(f'Checked {orientation} {name}  {spec["frames"]} frames  {audio_status}', flush=True)
-                continue
-            if shutil.disk_usage(directory).free < 2 * (1024 ** 3):
-                raise RuntimeError(f'Less than 2 GiB available for the next movie in {directory}')
+            targets = []
+            for i, dest in enumerate(locations):
+                req = spec if not i else dict(spec, width=w//2, height=h//2,
+                                              downsampled_from=[w, h], filter='lanczos')
+                movie = dest / folder / (name + '.mp4')
+                proof = dest / 'checks' / folder / (name + '.json')
+                temp = movie.with_name('.' + name + '.partial.mp4')
+                targets.append((req, temp, movie, proof))
+            # A partially published pair can be rebuilt after an interruption.
+            # Still check every existing member for a conflicting render.
+            if not args.replace:
+                done = True
+                for req, _, movie, proof in targets:
+                    if not args.verify and not movie.exists():
+                        done = False
+                        continue
+                    prior = json.loads(proof.read_text())
+                    if prior.get('fine', False) != args.fine:
+                        raise ValueError(f'{movie} was made with the other cast detail setting')
+                    for k, v in req.items():
+                        if prior.get(k) != v:
+                            raise ValueError(f'{movie} has a different {k}. Use another output or --replace')
+                    result = verify(movie, req, deep=args.verify)
+                    if result['mp4_sha256'] != prior['mp4_sha256']:
+                        raise ValueError(f'{movie} differs from its checksum')
+                if done:
+                    print(f'Checked {orientation} {name}  {spec["frames"]} frames  {audio_status}', flush=True)
+                    continue
+            if shutil.disk_usage(root).free < 2 * (1024 ** 3):
+                raise RuntimeError(f'Less than 2 GiB available for the next movie in {root}')
             print(f'Rendering {orientation} {name} at {w}×{h}  {spec["frames"]} frames', flush=True)
             start = time.monotonic()
-            encode(name, spec, temp, logs / (name + '.log'))
-            result = verify(temp, spec)
+            log = targets[0][3].with_suffix('.log')
+            encode(name, spec, targets[0][1], log, targets[1][:2] if args.with_hd else None)
+            # Check both temporary outputs before publishing either.
+            results = [verify(temp, req) for req, temp, _, _ in targets]
             elapsed = round(time.monotonic() - start, 2)
-            temp.replace(master)
-            record(proof, dict(**spec, **result, render_seconds=elapsed))
-            print(f'Finished {orientation} {name}  {elapsed:.1f}s  {audio_status}  {master}', flush=True)
+            for (req, temp, movie, proof), result in zip(targets, results):
+                temp.replace(movie)
+                record(proof, dict(**req, **result, render_seconds=elapsed))
+                print(f'Finished {orientation} {name}  {elapsed:.1f}s  {audio_status}  {movie}', flush=True)
     print(f'Complete  {total} frames in {len(names)*len(aspects)} movies', flush=True)
 
 
