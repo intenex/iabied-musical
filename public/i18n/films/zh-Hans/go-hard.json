@@ -209,6 +209,10 @@
  },
  "keep": [
   "METR",
+  "{s} THAT STEERS SOMEWHERE THAN ONE",
+  "THAT STEERS {s}",
+  "{s} THAT STEERS",
+  "SOMEWHERE {s} WHERE",
   "abcdefgh"
  ]
 }
