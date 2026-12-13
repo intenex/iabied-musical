@@ -310,9 +310,9 @@
     null,
     null,
     null,
-    120.0
+    119.81
    ],
-   "why": "the /s/ of 'spins' hisses from 116.02, the /s/ of 'sun!' from 120.00: both ticks 0.1 s late"
+   "why": "the /s/ of 'spins' hisses from 116.02, the /s/ of 'sun!' from 120.00: both ticks 0.1 s late; round 9: the /s/ of 'sun!' rises out of silence at 119.81 (high band -43 -> -37 dB at 119.81, -22 by 119.88; 'on' ends 119.76); 120.00 was mid-hiss"
   },
   {
    "section": "br1",
@@ -346,6 +346,59 @@
     168.52
    ],
    "why": "the template placed the twin's quick 'Don't-ask-why' at 166.39. The final chorus slows into a held ending: the voice comes back out of silence at 166.13, 'ask' brightens at 167.55 and 'why' steps up at 168.52 and is held to 170.6 (Whisper heard don't 165.8 / ask 167.5 / whyyy 168.4, with its usual +0.1 s bias)"
+  },
+  {
+   "section": "v1",
+   "text": "Buzz! It flickers with the secret, and some humans read it with a phone!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    47.75,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "round 9: 'the' voiced to 47.74, the /s/ of 'secret,' hisses 47.76-47.92 (high band -17 dB), vowel 47.94; the tick 47.88 was at the end of the hiss"
+  },
+  {
+   "section": "final",
+   "text": "If the laws of physics let it, and it's smart enough to try",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 162.3,
+   "why": "round 9 (second pass), held last word: G4 held from 160.10 to 162.05, decays to 162.30, silence (-31 dB and below) from 162.35. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
+  },
+  {
+   "section": "final",
+   "text": "(Don't ask why!)",
+   "words": [
+    null,
+    null,
+    null
+   ],
+   "end": 171.05,
+   "why": "round 9 (second pass), held last word: after the /k/ of ask (168.55-168.60) F4 is held 168.65-171.05; the lead's And enters on A#3 at 171.10. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

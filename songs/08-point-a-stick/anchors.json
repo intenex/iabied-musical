@@ -453,6 +453,50 @@
     null
    ],
    "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2b",
+   "text": "Hide the pieces, change the rules: now the whole world is the stage",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 134.75,
+   "why": "round 9 (second pass), held last word: D#5 held 133.45-134.35, the /dZ/ hiss 134.65-134.75, -24 dB by 134.75, silence to 134.95. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
+  },
+  {
+   "section": "br2",
+   "text": "And the smarter it is than us, the more it hits where we can't see",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "end": 206.87,
+   "why": "round 9 (second pass), held last word: D#5 held 204.45-206.86 (pyin 0.4-0.98), drops 206.88 to an unpitched floor; the choir's Point at 207.16. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

@@ -174,6 +174,18 @@ export interface LadderOpts {
   wrapFrom?: number;
 }
 
+/**
+ * ROW_FILM (LadderState.rowFilm): the board's own amber as a film of rain on the sheet-steel cans above the top lit
+ * PAYOUT row, dying off with height, so the unlit rows read as rungs of the same board going on up into the dark.
+ * Steady: it rises with each new row's strike (ease s) and nothing else moves. Off (rowFilm 0) = the shader unchanged.
+ *   level  linear amber added at the top lit row's top edge, times rowFilm
+ *   fall   m: the film drops to 1/e every `fall` metres above that edge (ladder metres, scaled with the ladder)
+ *   soft   m: the soft edge where it begins (half-width), so the lit row's top has no line
+ *   ease   s: a new row's strike lifts the film one rung over this long
+ *   color  the PAYOUT gas's amber
+ */
+export const ROW_FILM = { level: 0.011, fall: 1.6, soft: 0.25, ease: 0.8, color: LD.gold };
+
 export interface LadderState {
   frameT?: number;
   rungs?: number | number[];
@@ -196,6 +208,8 @@ export interface LadderState {
    * gas hasn't struck): a faint ladder of paired embers climbing into the cloud. 0 = plain dark glass (default)
    */
   standby?: number;
+  /** 0..1 ROW_FILM: an amber film on the cans above the top lit PAYOUT row, dying off with height. 0 = off (default) */
+  rowFilm?: number;
   /**
    * true: the rungs a climber's hands hold (REACH.n above the top lit rung, once his hand has closed there, REACH.lag s
    * after the foot lands) glow low, so the figure visibly holds a rung (sweep 8). The rung's full strike, plates and
@@ -313,6 +327,8 @@ export class Ladder {
   readonly payoutW: number[] = [];
   private bulbs?: THREE.InstancedMesh;
   private bulbMat?: THREE.ShaderMaterial;
+  /** the sheet-steel cans' materials (ROW_FILM's uniforms) */
+  private sheetMats: THREE.ShaderMaterial[] = [];
   private bulbOn = new Array(16).fill(0);
   private bulbRuns: { plate: number; p0: THREE.Vector3; p1: THREE.Vector3 }[] = [];
   private seed: number;
@@ -622,6 +638,7 @@ export class Ladder {
     const mk = (list: THREE.BufferGeometry[], color: string, rough: number, wet: number, sheet?: { seed: number }) => {
       if (!list.length) return;
       const m = new THREE.Mesh(mergeGeometries(list, false)!, ldSurface({ color, rough, wet, f0: 0.045, grit: 40, sheet }));
+      if (sheet) this.sheetMats.push(m.material);
       this.group.add(m);
     };
     mk(steel, PAINT.steel, 0.45, 0.6);
@@ -741,6 +758,7 @@ export class Ladder {
         neon.set(ids.x5Text, strike(ft, tx, sd + i * 1.3) * B);
       }
     }
+    this.rowFilm(ft, s);
     neon.update(cin, {});
     for (const x of this.extraSigns) {
       x.update(cin, {});
@@ -753,6 +771,29 @@ export class Ladder {
       u.uT.value = ft;
       u.uRate.value = s.chaseRate ?? 7;
       u.uGain.value = s.gain ?? 1;
+    }
+  }
+
+  /** ROW_FILM: the film's level and the world height of the top lit PAYOUT row's top edge, eased up as rows strike */
+  private rowFilm(ft: number, s: LadderState) {
+    const k = s.rowFilm ?? 0;
+    let yTop = -Infinity;
+    if (k > 0) {
+      for (let i = 1; i <= this.nPlates; i++) {
+        const tp = at(s.payout, i);
+        if (!(ft >= tp)) continue;
+        const u = Math.min(1, (ft - tp) / ROW_FILM.ease);
+        const e = u * u * (3 - 2 * u);
+        yTop = Math.max(yTop, this.rungY(i) + LADDER.plateLift + LADDER.plateH / 2 - (1 - e) * LADDER.spacing);
+      }
+    }
+    const on = k > 0 && Number.isFinite(yTop);
+    const sc = this.worldScale();
+    const yW = on ? this.local(0, yTop, 0).y : 0;
+    for (const m of this.sheetMats) {
+      const u = m.uniforms;
+      (u.uRise.value as THREE.Vector4).set(on ? ROW_FILM.level * k : 0, yW, ROW_FILM.fall * sc, ROW_FILM.soft * sc);
+      (u.uRiseCol.value as THREE.Color).set(ROW_FILM.color);
     }
   }
 

@@ -365,6 +365,16 @@
     null
    ],
    "why": "the /s/ hisses from 207.33"
+  },
+  {
+   "section": "ch3",
+   "text": "AND YET!",
+   "words": [
+    null,
+    null
+   ],
+   "end": 175.52,
+   "why": "round 9 (second pass), held last word: the melisma on YET runs unbroken to 175.40, the /t/ releases 175.44-175.50, low band falls -2 -> -12 dB by 175.56; the robot speaks from 175.84. \"end\" is the last word's t1; apply_anchor_ends puts it back after finish_word_ends on a re-run"
   }
  ]
 }

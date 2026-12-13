@@ -368,23 +368,32 @@ def reject_outlier_lines(lines: list[dict], score_map, spb: float, log=print) ->
 EVIDENCE = ('ctc', 'asr', 'gapctc', 'template', 'onset', 'manual')
 
 
-def apply_anchors(lines: list[dict], song_dir: Path, log=print) -> int:
-    """Word starts read off the sync sheet by eye, for the rare line neither
-    model can hear (dense gang vocals). songs/<dir>/anchors.json:
-      {"lines": [{"section": "ch3", "text": "...", "words": [t0 | null, ...], "why": "..."}]}
-    (null keeps the model's time for that word; "nth": k picks the k-th repeat of that text in the section)
-    Every anchor must be checked against the spectrogram (and should agree with
-    Whisper's and the forced aligner's low-confidence guesses); it is tagged M."""
+def _anchored_lines(lines: list[dict], song_dir: Path, log=print) -> list[tuple[dict, dict]]:
+    """(anchor, line) for every row of songs/<dir>/anchors.json that matches a line."""
     p = song_dir / 'anchors.json'
     if not p.exists():
-        return 0
-    n = 0
+        return []
+    out = []
     for a in json.loads(p.read_text()).get('lines', []):
         same = [x for x in sorted(lines, key=lambda x: x['index']) if x['section'] == a['section'] and x['text'] == a['text']]
         l = same[a.get('nth', 0)] if a.get('nth', 0) < len(same) else None
         if l is None or len(a['words']) != len(l['words']):
             log(f'  anchors: no match for {a["section"]} "{a["text"]}" ({len(a["words"])} words)')
             continue
+        out.append((a, l))
+    return out
+
+
+def apply_anchors(lines: list[dict], song_dir: Path, log=print) -> int:
+    """Word starts read off the sync sheet by eye, for the rare line neither
+    model can hear (dense gang vocals). songs/<dir>/anchors.json:
+      {"lines": [{"section": "ch3", "text": "...", "words": [t0 | null, ...], "why": "..."}]}
+    (null keeps the model's time for that word; "nth": k picks the k-th repeat of that text in the section;
+    "end": t1 pins the line's last word's end, applied by apply_anchor_ends after finish_word_ends)
+    Every anchor must be checked against the spectrogram (and should agree with
+    Whisper's and the forced aligner's low-confidence guesses); it is tagged M."""
+    n = 0
+    for a, l in _anchored_lines(lines, song_dir, log):
         # null keeps a word's own timing (already heard by a model)
         ts = [t if t is not None else w['t0'] for t, w in zip(a['words'], l['words'])]
         for k, w in enumerate(l['words']):
@@ -544,21 +553,24 @@ def place_undetected(lines: list[dict], score_map, lyr: dict, spb: float) -> Non
             w.update(t0=float(score_map(w['beat'])) + off, method='grid', confidence=0.05 if cands else 0.0)
 
 
+def _next_line_start(order: list[dict], l: dict, t: float) -> float | None:
+    """Start of the next line after l (by index) that starts after t; backing
+    lines only yield to backing lines, everything else to everything else."""
+    back = l.get('voice') == 'backing'
+    for m in order:
+        if m['index'] <= l['index'] or (m.get('voice') == 'backing') != back:
+            continue
+        t0 = next((w['t0'] for w in m['words'] if w['t0'] is not None), None)
+        if t0 is not None and t0 > t:
+            return t0
+    return None
+
+
 def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float, spb: float, duration: float) -> None:
     """t1: extend to where the vocal energy decays (or the next word starts).
     A line's last word also stops before the next line starts (backing lines
     only yield to the next backing line: echoes overlap the lead by design)."""
     order = sorted(lines, key=lambda l: l['index'])
-
-    def next_line_start(l: dict, t: float) -> float | None:
-        back = l.get('voice') == 'backing'
-        for m in order:
-            if m['index'] <= l['index'] or (m.get('voice') == 'backing') != back:
-                continue
-            t0 = next((w['t0'] for w in m['words'] if w['t0'] is not None), None)
-            if t0 is not None and t0 > t:
-                return t0
-        return None
 
     for l in lines:
         ws = l['words']
@@ -568,7 +580,7 @@ def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float,
             nxt = ws[i + 1]['t0'] if i + 1 < len(ws) and ws[i + 1]['t0'] is not None else None
             limit = nxt - 0.01 if nxt is not None else min(duration, w['t0'] + max(0.3, w['beats'] * spb * 1.5))
             if nxt is None and i == len(ws) - 1:
-                nl = next_line_start(l, w['t0'] + 0.06)
+                nl = _next_line_start(order, l, w['t0'] + 0.06)
                 limit = min(limit, nl - 0.01) if nl is not None else limit
             lo = w['t0'] + 0.06
             if w.get('t1') is not None and w['method'] in ('ctc', 'asr', 'gapctc', 'template'):
@@ -590,6 +602,29 @@ def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float,
                     if len(below):
                         end = min(limit, w['t0'] + (s + below[0]) / fps)
             w['t1'] = float(max(w['t0'] + 0.05, min(end, limit if nxt is not None else end)))
+
+
+def apply_anchor_ends(lines: list[dict], song_dir: Path, log=print) -> int:
+    """Hand-set line ends from anchors.json ("end": the last word's t1, read off
+    the vocal stem: a held note the energy rule cuts short). Runs after
+    finish_word_ends, which recomputes every end; never passes the next line's
+    start (same rule as finish_word_ends) - 0.01."""
+    order = sorted(lines, key=lambda l: l['index'])
+    n = 0
+    for a, l in _anchored_lines(lines, song_dir, log=lambda *_: None):
+        w = l['words'][-1] if l['words'] else None
+        if a.get('end') is None or w is None or w['t0'] is None:
+            continue
+        end = float(a['end'])
+        nl = _next_line_start(order, l, w['t0'] + 0.06)
+        if nl is not None and end > nl - 0.01:
+            log(f'  anchors: end {end:.2f} of {a["section"]} "{a["text"]}" clamped to the next line ({nl:.2f})')
+            end = nl - 0.01
+        w['t1'] = max(w['t0'] + 0.05, end)
+        n += 1
+    if n:
+        log(f'  anchors: {n} line end(s) pinned from songs/{song_dir.name}/anchors.json')
+    return n
 
 
 # ---------------------------------------------------------------------------
@@ -796,6 +831,7 @@ def main() -> None:
         vr = librosa.feature.rms(y=voc44, frame_length=2048, hop_length=441)[0]
         vdb = 20 * np.log10(vr + 1e-9)
     finish_word_ends(lines, vdb, 100.0, spb, duration)
+    apply_anchor_ends(lines, song_dir, log=log)
     timings['features'] = time.time() - t
 
     # f. write
