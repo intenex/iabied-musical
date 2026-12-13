@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { HALL, HALL_U, HALL_GLSL, ROW, setHallLight, dawn } from './wl-light.ts';
+import { HALL, HALL_U, HALL_GLSL, ROW, setHallLight, dawn, BEAM_LIFT, TREE_BAND } from './wl-light.ts';
 import { ClothSurface, Linen, StitchWork, type StitchPlan, type P2, wool, STITCH } from './wl-stitch.ts';
 import { WL } from '../songs/life/palette.ts';
 import { borderPlan, BORDER_PANEL, type Special } from './wl-border.ts';
@@ -223,7 +223,9 @@ void main(){
   // the room's corners gather shadow (floor, ceiling, the meeting walls)
   float ex = lw ? min(p.x, HALL_LEN - p.x) : min(p.z, HALL_W - p.z);
   float ao = (0.62 + 0.38 * smoothstep(0.0, 1.4, min(p.y, HALL_H - p.y))) * (0.7 + 0.3 * smoothstep(0.0, 1.1, ex));
-  vec3 c = a * hallIrrSoft(p, n, 0.1) * ao;
+  vec3 irr = hallIrrSoft(p, n, 0.1);
+  if (wlRakeOn()) irr = wlRake(irr, p, n);
+  vec3 c = a * irr * ao;
   if (gloss > 0.5) {
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
     c += hallSpec(p, n, V, 0.32) * fres * 0.35;
@@ -260,7 +262,9 @@ void main(){
   n = normalize(n + vec3((grain - 0.5) * 0.04, 0.0, (ring - 0.5) * 0.03));
   vec3 V = normalize(cameraPosition - p);
   float ao = (0.6 + 0.4 * smoothstep(0.0, 0.9, min(p.z, HALL_W - p.z))) * (0.6 + 0.4 * smoothstep(0.0, 0.9, min(p.x, HALL_LEN - p.x)));
-  vec3 c = a * hallIrrSoft(p, n, 0.0) * ao;
+  vec3 irr = hallIrrSoft(p, n, 0.0);
+  if (wlRakeOn()) irr = wlRake(irr, p, n);
+  vec3 c = a * irr * ao;
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   c += hallSpec(p, n, V, 0.16 + 0.12 * grain) * fres * 0.7 * (1.0 - max(gapZ, gapX));
   gl_FragColor = vec4(wlSafe(hallFog(c, p)), 1.0);
@@ -268,7 +272,7 @@ void main(){
 /** painted joinery (sashes, bars, frames) and oak (the rail, the beam, the post) */
 const WOOD_FRAG = /* glsl */ `
 ${HALL_GLSL}
-uniform vec3 uAlb; uniform float uGrain; uniform float uRough;
+uniform vec3 uAlb; uniform float uGrain; uniform float uRough; uniform float uBeam;
 varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
 void main(){
   vec3 n = normalize(vN);
@@ -276,6 +280,13 @@ void main(){
   float g = vnoise(vec3(vW.x * 3.0 + vW.z * 3.0, vW.y * 40.0, 1.0));
   vec3 a = uAlb * (1.0 - uGrain * 0.25 + uGrain * 0.25 * g);
   vec3 c = a * hallIrrSoft(vW, n, 0.1);
+  // THE SUN IN THE WIDES (wl-light HallRake): the roof beams catch the sunlit floor's bounce on their undersides and the
+  // lower half of their sides; their tops stay dark (only on the beams' material, uBeam 1, and where uBeamCol > 0)
+  if (uBeam > 0.5 && uBeamCol.r + uBeamCol.g + uBeamCol.b > 1e-5) {
+    float low = 1.0 - smoothstep(HALL_H - 0.34, HALL_H - 0.17, vW.y);
+    float side = (1.0 - abs(n.y)) * low;
+    c += a * uBeamCol * (max(-n.y, 0.0) * ${BEAM_LIFT.under.toFixed(3)} + side * ${BEAM_LIFT.side.toFixed(3)});
+  }
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   c += hallSpec(vW, n, V, uRough) * fres * 0.4;
   gl_FragColor = vec4(wlSafe(hallFog(c, vW)), 1.0);
@@ -304,7 +315,7 @@ void main(){
   vec3 ro = cameraPosition;
   float tw = d.z > 0.0 ? (${HALL.width.toFixed(2)} + 0.2 - ro.z) / d.z : (d.x > 0.0 ? (${HALL.len.toFixed(2)} + 0.2 - ro.x) / d.x : 0.0);
   vec3 hw = ro + d * max(tw, 0.0);
-  d = normalize(d + vec3(vnoise(vec3(hw.xy * 9.0 + hw.zy * 9.0, 5.0)) - 0.5, vnoise(vec3(hw.xy * 9.0 + hw.zy * 9.0, 9.0)) - 0.5, 0.0) * 0.012);
+  d = normalize(d + vec3(vnoise(vec3(hw.xy * 9.0 + hw.zy * 9.0, 5.0)) - 0.5, vnoise(vec3(hw.xy * 9.0 + hw.zy * 9.0, 9.0)) - 0.5, 0.0) * 0.012 * (1.0 - ${TREE_BAND.still.toFixed(3)} * uTree));
   float el = asin(clamp(d.y, -1.0, 1.0));
   float az = atan(d.z, d.x);
   float sunAz = atan(uSunDir.z, uSunDir.x);
@@ -316,6 +327,8 @@ void main(){
   float roof = (0.016 + 0.018 * h11(bx)) * step(0.35, vnoise(vec3(az * 9.0, 4.0, 2.0)));
   float ridge = roof * (1.0 - abs(fract(az * 160.0) - 0.5) * (0.6 * h11(bx + 3.0)));
   float sky = max(hills, ridge);
+  // the treeline as one soft band where a shot asks for it (wl-light TREE_BAND; uTree 0 = as drawn)
+  if (uTree > 0.0) sky = mix(sky, ${TREE_BAND.el.toFixed(4)} + ${TREE_BAND.wave.toFixed(4)} * vnoise(vec3(az * 6.0, 1.0, 1.0)), uTree);
   vec3 col;
   if (el > sky) {
     float k = clamp((el - sky) / 0.5, 0.0, 1.0);
@@ -345,6 +358,7 @@ void main(){
     col = mix(col, mix(uHorizon, uZenith, 0.3) * 0.9, river * 0.8);
     float isRoof = step(hills, el);
     col = mix(col, uZenith * 0.35 + uHorizon * 0.05, isRoof);
+    if (uTree > 0.0) col = mix(col, uHorizon * ${TREE_BAND.horizon.toFixed(4)} + uSunCol * ${TREE_BAND.sun.toFixed(4)}, uTree);
     col *= 2.6;
   }
   // the hall's own air between the eye and the glass
@@ -401,7 +415,8 @@ void main(){
 }`;
 
 function surfMat(frag: string, u: Record<string, THREE.IUniform>, o: Partial<THREE.ShaderMaterialParameters> = {}) {
-  return new THREE.ShaderMaterial({ uniforms: { ...HALL_U, ...u }, vertexShader: SURF_VERT, fragmentShader: frag, ...o });
+  // uBeam 0 unless a material sets it: materials that share a program keep the last value uploaded otherwise
+  return new THREE.ShaderMaterial({ uniforms: { ...HALL_U, uBeam: { value: 0 }, ...u }, vertexShader: SURF_VERT, fragmentShader: frag, ...o });
 }
 
 // ---------------------------------------------------------------- the hall
@@ -568,7 +583,7 @@ export class Hall {
     };
     add(merge(boxes), wallM);
     add(merge(paint), paintM);
-    add(merge(beams), surfMat(WOOD_FRAG, { uAlb: { value: lin('#3E2C1E') }, uGrain: { value: 1 }, uRough: { value: 0.6 } }));
+    add(merge(beams), surfMat(WOOD_FRAG, { uAlb: { value: lin('#3E2C1E') }, uGrain: { value: 1 }, uRough: { value: 0.6 }, uBeam: { value: 1 } }));
     this.buildLamps(merge);
     // glass (faint reflections) in every opening
     const glassM = surfMat(GLASS_FRAG, {}, { transparent: true, depthWrite: false });
@@ -776,6 +791,9 @@ export class Hall {
     this.group.add(m);
   }
   /** the shafts' strength for this shot (0 = none; default AIR) */
+  get air() {
+    return this.airMat ? this.airMat.uniforms.uAirK.value : 0;
+  }
   set air(k: number) {
     if (this.airMat) this.airMat.uniforms.uAirK.value = k;
   }

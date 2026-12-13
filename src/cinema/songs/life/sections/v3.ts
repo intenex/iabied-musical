@@ -10,6 +10,7 @@ import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { WL, setVoid } from '../palette.ts';
 import type { Sched } from './c-plan.ts';
 import { addOtherPanels } from './c-hanging.ts';
+import { dawn, setHallRake, type HallRake } from '../../../heroes/wl-hall.ts';
 
 /**
  * V3 · 121.54–135.12 · builder C · PANEL 3, 27 OCTOBER 1962: B-59. One "no".
@@ -69,6 +70,10 @@ const HALL_APERTURE = 0.006;
  * the far end and the great east window's dawn over it (sweep 7, lens B: from the middle of the floor at 2.4 m off
  * the wall the hanging was a sliver at the frame's edge in a washed-out hall) */
 const HALL_END = { pos: new THREE.Vector3(15.2, 1.52, 1.05), target: new THREE.Vector3(30.5, 1.66, 0.3), fov: 34 };
+/** S6, the sun in the hall (sweep 10 round 11, critic 10 row 2): the south sashes' barred light raking across the far
+ * floor, clear of the read-along, the beams shaded as timber (wl-light HallRake explains each value; both aspects).
+ * `&wlsun11=0` = before; `&wlrake=alt:az:top:k:amb:beam:air` tries others */
+const HALL_SUN: HallRake = { alt: 4, az: 20, east: true, top: 1.5, k: 20, amb: 0.98, beam: 4, air: 0.88 };
 
 /**
  * Each shot's framing: a rectangle on Panel 3 (panel-local m: centre x, centre y, width, height, then the eye's
@@ -113,6 +118,8 @@ let stage: CStage;
 let work: StitchWork;
 let needle: Needle;
 let SCHED: Sched;
+/** the hall's own air strength (read at setup; the hall shot scales it by HALL_SUN.air) */
+let AIR0 = 0;
 let T: V3Times;
 let SHOTS: Shot[];
 
@@ -188,6 +195,7 @@ const section: CinemaSection = {
     T = v3Times(ctx);
     SHOTS = shots(T);
     stage = new CStage(ctx);
+    AIR0 = stage.hall.air;
     SCHED = panel3Sched(T);
     work = stage.addPanel('p3', panel3(), SCHED);
     // the needle at the working edge of whatever is being stitched (a caption, a banderole, the raised arm)
@@ -204,6 +212,9 @@ const section: CinemaSection = {
     const pose = camera(ctx, sh, sub.t, sub.frameT);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) }, ...(sh.id === 'hall' ? { exposure: HALL_EXPOSURE, bloom: HALL_BLOOM } : {}) });
+    // the sun in the hall (HALL_SUN): its barred light, the beams, the thinner air; every other shot as before
+    const rake = sh.id === 'hall' ? setHallRake(HALL_SUN, dawn(sub.t)) : null;
+    stage.hall.air = AIR0 * (rake ? rake.air : 1);
     needleFollow(needle, work, SCHED, sub.frameT);
   },
   lyrics(ctx, t) {

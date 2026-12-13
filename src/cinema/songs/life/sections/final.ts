@@ -5,7 +5,7 @@ import { LIFE } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { mj, picTravel, evenK, cruise } from './cam.ts';
 import { WlFrame, FRAME, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
-import { Hall, hallWarm, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, hallWarm, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS, HALL_U, TREE11_ON } from '../../../heroes/wl-hall.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { buildHanging, type Hanging } from './e-hanging.ts';
 import { setVoid } from '../palette.ts';
@@ -131,6 +131,10 @@ export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [2
 export const VOICES_HOLD = { x: [4.7, 4.78] as [number, number], y: [0.33, 0.14] as [number, number], dist: [1.75, 1.32] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** S6, the second "Where there's life, there's hope!": Panel 4 in the morning sun, SHE LIVED in gold beside the verdict tag (panel-x, y m; the frame's width at the cloth, 16:9 and 9:16, m; the lens; a slow push, fraction of the distance) */
 export const LIVED_SHOT = { x: [2.8, 2.99] as [number, number], y: [0.215, 0.2] as [number, number], w: [1.02, 0.46] as [number, number], fov: [26, 30] as [number, number], push: 0.06 };
+/** 9:16, the hall shot at the east window (240.1-241.6; sweep 10 round 11, critic 10 W3): the town's roofs along the
+ * window's foot drew as blobs with a blue edge inside the glare; 1 = one soft warm-dark band (wl-light TREE_BAND).
+ * `&wltree11=0` = before */
+const TREE9 = 1;
 /** exposure per shot (× the metered one) and the final's contrast floor */
 export const EXPOSURE: Partial<Record<string, number>> = { if: 0.78, rise: 0.46, thesis: 0.8, win: 0.8, lived: 0.9, ink: 0.82 };
 export const GRADE = { contrast: 1.16, saturation: 1.12 };
@@ -257,6 +261,8 @@ const section: CinemaSection = {
     hall.update(t, cin);
     // the sunlit air frames the windows, but never veils the gold IF or the thesis
     hall.air = shot === 'hall' ? HALL_LONG.air : (AIR[shot] ?? AIR.default);
+    // 9:16, the frame at the east window: the treeline at the window's foot one soft dark band (TREE9)
+    if (P && shot === 'hall' && TREE11_ON) HALL_U.uTree.value = TREE9;
     for (const w of Object.values(H.works)) w?.update(sub.frameT);
 
     const fs = frameState(T, sub.frameT);
