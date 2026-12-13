@@ -24,6 +24,22 @@ const LABEL_SHADOW = { color: 'rgba(0,0,0,0.9)', blur: 10 };
  */
 const ECHO_HOLD = { leadIn: 0.1 };
 const ECHO_HOLD_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('echohold') === '1';
+/**
+ * ECHO PAIRS (round 10, critic 10's row 2): an echo is on screen only with the line it echoes, call and answer, two rows
+ * at most. Each lead holds, dimmed, under the kit's `echoWithLead` while its echo ("(a little bigger)", "(a little
+ * smaller)") is sung; the pair leaves as the next lead's first word starts ("Every one", "Nudge it", a `goneBy` at that
+ * word), and that lead arrives on that word, whole (`arriveOnCut` + `wholeByFirst`), so no lead ever sits over the
+ * wrong echo and no third row pushes the pair through the 16:9 frame's top (what held `echohold` back). The echo still
+ * finishes its last word (the kit never trims a line before its end). The kit reads `goneBy` as one number for every
+ * line, so it is set only inside each pair's own span and switched where no line it would cut is up:
+ *   - pair 1 (`goneBy` = "Every one"'s first word) from the section's start until halfway from "Every one" to
+ *     "(a little smaller)": after the old pair's own exit (its kit vanish, ~29.35), before "Every one"'s trimmed exit fade
+ *     could start (~29.76);
+ *   - pair 2 (`goneBy` = "Nudge"'s first word) from there until "toward": after "Every one" and its echo's own exits
+ *     (~31.11), before "Nudge it"'s trimmed exit fade could start (~33.0).
+ * From "toward" on the look is main's, flag for flag. No word time moves. `?echopair=0` = off (main's hand-over).
+ */
+const ECHO_PAIR_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('echopair') === '0');
 
 /**
  * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
@@ -514,10 +530,16 @@ const section: CinemaSection = {
   },
   samples: SAMPLES,
   /** read-along: always high, in the sky above the landscape (one placement, so lines never jump) */
-  lyrics(ctx) {
+  lyrics(ctx, t) {
     const look = { place: ctx.cin.portrait ? 0.14 : 0.15, theme: 'night' as const, scale: ctx.cin.portrait ? 1.1 : 1.15 };
-    if (!ECHO_HOLD_ON || !TT) return look;
-    return { ...look, echoWithLead: true, wholeByFirst: true, arriveOnCut: [TT.eo - ECHO_HOLD.leadIn, TT.nudge[0] - ECHO_HOLD.leadIn] };
+    if (!TT) return look;
+    if (ECHO_HOLD_ON) return { ...look, echoWithLead: true, wholeByFirst: true, arriveOnCut: [TT.eo - ECHO_HOLD.leadIn, TT.nudge[0] - ECHO_HOLD.leadIn] };
+    // ECHO PAIRS: each pair leaves as the next lead's first word starts, and that lead arrives on it (see the header)
+    const pair2From = (TT.eo + TT.small) / 2;
+    const mainFrom = TT.nudge[2] ?? TT.nudge[0] + 0.45;
+    if (!ECHO_PAIR_ON || t >= mainFrom) return look;
+    const goneBy = t < pair2From ? TT.eo : TT.nudge[0];
+    return { ...look, echoWithLead: true, wholeByFirst: true, arriveOnCut: [TT.eo, TT.nudge[0]], goneBy };
   },
   hud(ctx, t) {
     if (!world || !TT) return;
