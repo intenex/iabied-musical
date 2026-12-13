@@ -203,6 +203,35 @@ inline void beat(Action& a,const string& id){
             f.e.blink=std::max(f.e.blink,bump(-1.39f,-1.33f,-1.29f,-1.17f,time));
         }
         if(!intro){
+            if(t<5.34f){
+                // His ears get there first. Catch the right shoulder turn
+                // on "Sis!", then pass the moving box behind his eyeline.
+                float hear=bump(.219f,.811f,1.951f,2.641f,t);
+                float follow=bump(1.876f,2.476f,4.937f,5.34f,t);
+                auto& head=f.bone[HEAD];
+                Frame up=Frame{head.o}.turn(Y,-2.508f+.057f*sinf(t*4.27f))
+                    .turn(X,-.181f-.062f*bell((t-.898f)/.217f)).turn(Z,-.064f);
+                f.bone[CHEST]=f.bone[CHEST].turn(Y,-.217f*hear);
+                head=blend(head,up,hear);
+                fixate(f,V{2044,1390,-823},bump(.139f,.364f,1.641f,2.162f,t));
+                aim(FELIX,a.eyes(JUNE),.118f,.047f,.91f*follow,
+                    bump(1.812f,2.082f,4.971f,5.34f,t),.034f);
+                f.e.blink=std::max(f.e.blink*(1-.89f*bell((t-.871f)/.242f)),
+                                   bump(.321f,.398f,.434f,.546f,t));
+                f.e.jaw+=.122f*bell((t-1.038f)/.086f);
+                f.e.arch+=.176f*hear;
+                f.e.smile+=.151f*hear;
+                f.e.inner+=.117f*hear;
+                f.e.outer+=.185f*hear;
+                f.e.wide+=.19f*bell((t-.892f)/.31f);
+                float hand=bump(1.646f,2.222f,3.337f,3.979f,t);
+                float down=bell((t-2.409f)/.231f)+.731f*bell((t-3.189f)/.215f);
+                Gesture(f,0).rest(Frame::look({474,877-76*down,291},
+                     V{-.941f,.12f-.18f*down,-.31f}),hand);
+                if(t<.46f)a.shot.end=.46f;
+                else if(t<2.378f)a.shot={SINGLE,.46f,2.378f,FELIX,JUNE,-1,.26f};
+                else a.shot.start=2.378f;
+            }
             float quote=bump(8.18f,9.14f,13.87f,14.38f,t);
             float line=ss(10.86f,11.06f,t)+ss(12.45f,12.59f,t);
             float sweep=ss(9.23f,10.83f,t)+ss(11.09f,12.44f,t)+ss(12.6f,13.87f,t)-line;

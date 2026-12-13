@@ -27,7 +27,11 @@ def issues(row):
         yield 'out'
     elif kind >= 3 and (float(row['top']) < -.014 or float(row['bottom']) > 1.026):
         yield 'crop'
-    if b.count('-') <= 1:
+    # The cut on "Keep it down" uses June's cardigan wiping across
+    # the lens for six frames. Still flag the wall, box or his own arm.
+    wipe = (row['id']=='01' and row['role']=='1' and 2.2 <= float(row['t']) < 2.378
+            and set(b) <= set('-ACS'))
+    if b.count('-') <= 1 and not wipe:
         yield 'behind-' + ''.join(sorted(set(b.replace('-', ''))))
     if kind >= 3 and float(row['facing']) < .26:
         yield 'back'

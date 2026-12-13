@@ -108,6 +108,18 @@ struct Coverage {
     Lens cover(const Action& a)const{
         auto sh=a.shot;
         if(take.id=="00")return overture(a.time);
+        if(take.id=="01"&&sh.start>0&&sh.start<3){
+            if(sh.start<1){
+                float u=ss(.46f,2.6f,a.time);
+                V point=V{688,1056,43}+V{-38,-31,18}*u;
+                V eye=V{56,1192,-974}+V{-126,-51,243}*u;
+                return setup(point,eye-point,len(eye-point),tall?513+55*u:930+159*u,7.2f,a.eyes(FELIX)+unit(eye-point)*25);
+            }
+            float u=ss(2.378f,5.34f,a.time);
+            V at={341+27*u,1101-53*u,-261+63*u};
+            return setup(at,V{-.094f+.17f*u,.068f-.049f*u,1},2182-240*u,
+                         tall?1628-158*u:2161-212*u,6.4f,mix(a.mark(FELIX),a.mark(JUNE),.325f));
+        }
         if(take.id=="03"&&sh.start>22.57f&&sh.start<22.59f){
             // Pull back from the bite as Felix takes two steps toward
             // the table. The dolly anticipates him by two frames.
