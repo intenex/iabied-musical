@@ -370,6 +370,7 @@ Files:
 - `sections/ch-one.ts`, `ch-two.ts`, `ch-three.ts`: the shots, cameras, grade, HUD and lyric look of each chorus. Tunables are named at the top of each file.
 - `sections/ch-dev.ts`: look-dev only, never in the film (`--q '&cdev=stamp|hands|cards|seal'`).
 - `heroes/cards.ts` (+ `cards-art.ts`, `cards-hand.ts`, `cards-light.ts`): the shared hero (objection card, wax seal, AND YET stamp, hands). Its API is in the `cards.ts` header.
+- **The AND YET mark in ja / zh-Hans** (sweep 10 round 10): `drawMark` in `cards-art.ts` caps the word at 640 px wide; a CJK word that would be squeezed below `MARK_CJK_SQUEEZE` (0.8) of its width is set smaller instead (ja それでも: was 0.52, square kana at half width). It is the impression on every stamped card and the die's own relief (`dieTexture`). English (0.67) and zh 然而 (unsqueezed) are unchanged.
 
 Words: `copy.ts` → `CARDS` (fronts and backs of our cards, the die), `CHORUS` (HUD), `PRE.cards` (B's four pile cards; their backs are what ch1 flips to), `TABLE` (the squares).
 

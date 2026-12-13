@@ -143,6 +143,9 @@ export function typeLine(c: CanvasRenderingContext2D, text: string, x: number, y
   c.font = `500 ${size}px "${FACE.type}"`;
   c.textBaseline = 'alphabetic';
   let adv = c.measureText('M').width;
+  // A wide (CJK, full-width) glyph steps by its own measured advance (about 1 em), not the Latin 'M' pitch (0.75 em),
+  // or neighbouring kanji overlap. A Latin string never takes this path, so English is unchanged.
+  if (WIDE_GLYPH.test(text)) return typeWide(c, text, x, y, size, seed, o);
   if (o.maxW && adv * text.length > o.maxW) {
     const s = o.maxW / (adv * text.length);
     c.font = `500 ${size * s}px "${FACE.type}"`;
@@ -158,6 +161,39 @@ export function typeLine(c: CanvasRenderingContext2D, text: string, x: number, y
   }
   c.restore();
   return adv * text.length;
+}
+
+/** a character outside Latin-1: typed at its own advance by `typeWide` */
+const WIDE_GLYPH = /[^\x00-\xff]/;
+
+/** `typeLine` for a line holding wide glyphs (ja / zh-Hans): each glyph steps by its measured width (a Latin glyph
+ *  still by the 'M' pitch, a space between two wide glyphs by nothing); `maxW` fits the summed width. Called with the font set and the context saved. */
+function typeWide(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, seed: number, o: { ink?: string; maxW?: number }) {
+  const step = () => {
+    const adv = c.measureText('M').width;
+    const cs = [...text];
+    // a space between two wide glyphs is the translator's invisible phrase break: it types as nothing
+    return cs.map((ch, i) => (WIDE_GLYPH.test(ch) ? c.measureText(ch).width : ch === ' ' && WIDE_GLYPH.test(cs[i - 1] ?? '') && WIDE_GLYPH.test(cs[i + 1] ?? '') ? 0 : adv));
+  };
+  let steps = step();
+  let total = steps.reduce((a, b) => a + b, 0);
+  if (o.maxW && total > o.maxW) {
+    c.font = `500 ${size * (o.maxW / total)}px "${FACE.type}"`;
+    steps = step();
+    total = steps.reduce((a, b) => a + b, 0);
+  }
+  let px = x;
+  [...text].forEach((ch, i) => {
+    if (ch !== ' ') {
+      const j = h2(i, seed, 1);
+      c.globalAlpha = 0.72 + 0.28 * h2(i, seed, 2);
+      c.fillStyle = o.ink ?? '#1A1714';
+      c.fillText(ch, px + (j - 0.5) * size * 0.04, y + (h2(i, seed, 3) - 0.5) * size * 0.07);
+    }
+    px += steps[i];
+  });
+  c.restore();
+  return total;
 }
 
 /** a ballpoint stroke from a to b drawn up to `u` (0..1), with a wobble and uneven pressure */

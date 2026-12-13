@@ -203,6 +203,8 @@ A line lives `hold` s after it arrives, then retracts into its target over `fade
 
 - **Move a hit**: change its lead constant at the top of the section, e.g. `CARD_RISE_LEAD`, `INK` (lead and duration per strip layer), `RULE_LEAD`, `LINE_TRAVEL`, or `UNINK_END_LEAD`. Every hit keys to a word from `*-time.ts`, so a re-timed take moves them all.
 - **Change the strip's labels or the question's words**: `copy.ts` `PRE.diagram` and `B_STICK.allowed`. Both are drawn into canvases at setup, so reload the page.
+- **The cards' width in ja / zh-Hans** (sweep 10 round 10): `CARD_ASPECT` in `heroes/ps-stick.ts` is 0.27 card-heights per letter; a CJK character counts as `CARD_CJK` (1.9) letters and a break-mark space as none (`cardLen`), so そんなの / 凭什么 draw at the size of HOW, not 60% of it. English counts its length, as before. Look at ja / zh-Hans 78.5 in both aspects after a change.
+- **The final chorus's 9:16 sign spaces the cards by the hero's widths** (`final.ts` `signAt` uses `ps-stick.ts`'s exported `CARD_ASPECT`; it had its own copy of the old per-letter width, so the wider ja card そんなの ran over あり). Every other layout (ch1's row and 9:16 stack, ch2's stacked cards, the final 16:9 row) goes through `AllowedCards.layoutOf`, which reads each card's built aspect. Never re-derive a card's width elsewhere.
 - **Reframe a shot**: its `*_CAM` constant has `[pos, look]` per aspect (`land` / `port`), in metres in A's shore space (fire at the origin, sea toward −z, waterline z ≈ −5.4).
 - **The ship too bright or too faint here**: `SHIP_GLOW` and `SHIP_LIGHT` in `pre-set.ts`.
 - **Where a struck warrior stands**: `W_AT` (and `W_AT_S2`, `S3_PLACES`) in ch1.ts. The figure cards turn to each shot's camera automatically (`turnTo`).
