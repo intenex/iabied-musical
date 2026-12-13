@@ -8,6 +8,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 import { TOTE_TOP } from '../../../heroes/qz-board.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
+import { preloadCards } from '../../../heroes/qz-puppets-parts.ts';
 import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
 import { FloorRow } from '../../../heroes/qz-plaques.ts';
 import { QZ } from '../palette.ts';
@@ -385,6 +386,10 @@ const section: CinemaSection = {
     T = bonusTimes(ctx);
     const cin = ctx.cin;
     await kitReady();
+    // her BONUS card's face is drawn here, at load (the puppets preload only the numbered cards and 'BONUS\nROUND'): drawn
+    // lazily it was missing on the first bonus frame a page drew (a blank white card in a straight run's first bonus frame,
+    // and at any time a page reached the bonus without drawing an earlier bonus frame): a function of film time now
+    await preloadCards([BONUS.card]);
     const S = await QzStudio.create(cin, { reflect: true, audience: true });
     ctx.group.add(S.group);
     // the tote board: BONUS ROUND, the rows face down (riffling) from "tons", the answers land on their words

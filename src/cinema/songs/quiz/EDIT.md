@@ -519,6 +519,7 @@ npx tsx render/frames.ts --video quiz-3d --at 29.9,54.3,149.6 --w 1080 --h 1920 
 ## Gotchas (song-wide)
 - **Shots and cuts:** choose a shot from `sub.frameT` and move within it on `sub.t`; otherwise the sub-frames of a cut frame blend two shots (a double exposure).
 - **Look-at targets:** never read the live `cin.camera` (it holds the previous frame's pose); use fixed points.
+- **A card the hostess holds must be drawn at load** (sweep 10 draw-order pass, `docs/progress/mv/sweep10/orderdep.md`): `bonus.ts` setup preloads her BONUS card (`preloadCards([BONUS.card])`), so the card's face is now a function of film time; a card text drawn lazily (`cardTexture` in `qz-puppets-parts.ts`) is missing (blank white) on the first frame a page shows it, and a jump onto that frame draws differently. A new card text: add it to the section's `preloadCards` call. Check with `npx tsx tools/mvqa/orderdep.mts --video quiz-3d --at <t> --run <cut>`.
 - **The mirror deck** is three's Reflector; its colour uniform must be passed explicitly (`qz-fx.ts`), or the deck renders grey.
 - **The TV camera's viewfinder hood** (`qz-house.ts` TvCam) is a solid box, so its screen can't be seen from behind; v1 draws its own viewfinder inset. Tidy after r1.
 - **No credits inside the film** (CLAUDE.md directive 5), and no downloaded models.
