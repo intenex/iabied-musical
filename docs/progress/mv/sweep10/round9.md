@@ -36,7 +36,7 @@ The user's rule is in `CLAUDE.md` ("The Mac stays usable"). In practice:
 Round 8's critic, with these changes:
 
 - Your file: `out/review/mv10/critic9/NN.md`; your frames and helpers under `out/review/mv10/critic9/NN/`. Write the file early and keep adding to it. Edit nothing else anywhere.
-- **The film as main has it** is in `out/review/mv10/critic9/sheets/NN/L/` (16:9) and `/P/` (9:16): `sheet_SSSS.jpg` holds 16 frames from second SSSS on, each stamped with its film time; `f_TTTT.T.jpg` is every second at 960x540 or 540x960. Start from the sheets.
+- **The film as main has it** is in `out/review/mv10/critic9/sheets/NN/L/` (16:9) and `/P/` (9:16): `sheet_SSSS.jpg` holds 16 frames from second SSSS on, each stamped with its film time; `f_TTTT.T.jpg` is every second at 960x540 or 540x960. Start from the sheets. **Where `sheets/NN/RANGES.txt` exists, the sheets hold only those film times** (what round 8 changed, with margins); at every other time the English release on disk is main's film, frame for frame, at 30 fps: `out/films-site/<catalog id>/<newest rev>/landscape/v1080/index.m3u8` and `portrait/` (ffmpeg reads it; `-threads 2`, `nice -n 10`). Make your own 1 fps sheets and 30 fps strips from it there. For Nos. 04, 05, 07, 16 and 17 the release on disk is main's film throughout and there are no sheets.
 - **More frames** (a strip across a cut or a landing, a lyric's exact moment, a full-size crop): from `~/code/iabied-musical`, `npx tsx render/frames.ts --base http://127.0.0.1:5619 --video <id> --w 960 --h 540 --at 12.0,12.033,12.067 --out out/review/mv10/critic9/NN/<name>` (9:16: `--w 540 --h 960`). The director's dev server on 5619 serves main; if it is down, say so in your report and work from the sheets. At most 12 such calls, at most 12 frames each; at most 4 full-size frames (`--w 1920 --h 1080`) in all, for a crop that decides a row. Tile strips with ffmpeg. Word times: `public/timing/<slug>.json`.
 - **Regression check first (about 12 calls):** the rows of `out/review/mv10/critic8/NN.md` and every `changed:` line under "Round 8" in `docs/progress/mv/sweep10/NN.md`. Mark each `fixed`, `still there` or `worse`. Round 8's picture changes by Fable builders had no independent look: look hardest there.
 - Then the whole film in both aspects, every sung line in both aspects, strips where things touch, land or cut.
@@ -69,3 +69,23 @@ One lane, at low priority, with nothing else rendering: `touch out/queue/site-de
 - Both buckets go as far as good work takes them by 2026-12-19 16:00 UTC; nothing is spent to fill them. The machine is the limit: at most five builders and three reading agents (critics, reviewers, checkers) at a time, fewer if the gate's queue grows long.
 - Order: the director draws the sheets (`tools/mvqa/filmsheets.mts`, lowest round 8 verdicts first); each film's critic starts when its sheets are done; each film's Fable builder starts when its critic reports; Opus second runs, reviewers and checks follow; the lander lands in waves; a second critic look at the films that changed most, if the buckets allow; then the release.
 - The director's running notes: `out/review/mv10/critic9/DIRECTOR.md` (untracked). If the session died: read it, then each record's "Round 9" for a `Gated head:` newer than main.
+
+## Budget and waiting (added 2026-12-12 23:35 UTC)
+
+Fable's week stood at 35% three and a half hours after the reset (a builder run costs about 3% of it, a critic 1.2%, a
+picture check 0.45%, and every turn of the director about 0.1% while its context is large). So, on the user's earlier
+word (Fable directs and critiques, Opus builds when Fable runs low):
+
+- **Fable**: the director, every film's critic, and the picture check of every builder run's pairs (`r9k-NN`).
+- **Opus**: every builder run from here on, every reviewer, the lander, text and timing work. A picture change by an
+  Opus builder lands only on a `land` from the Fable check.
+- **Builders at once**: three while the gate is in `yield` (one browser), five otherwise. The render slot is the
+  bottleneck; more builders only end their budgets with gates not run.
+- **Do not stop to wait.** Each time an agent ends its turn to wait for a background command, the director pays for a
+  turn. Run a check in the foreground with a ten-minute timeout (`timeout: 600000`); background it only when it must
+  outlast that, and then wait for it with one foreground command (`until [ -f <its done file> ]; do sleep 20; done`,
+  the same timeout) rather than by stopping.
+- **The load gate takes turns** (`render/load.ts`, `turnAfterS`/`turnS`): a long job that has stood paused three
+  minutes behind short checks gets 75 s of its own. Merge `origin/main` before you start so your tree has it.
+
+- **The gate has a waiting line (since 2026-12-13).** A check that waits now takes a free slot in the order it came, so a two-second clip is no longer passed by younger checks for an hour. It only works for a tree whose `render/load.ts` has it: **the first thing every agent does in its worktree is `git merge origin/main`**, and an agent whose check has waited more than twenty minutes stops that check itself, merges `origin/main`, and starts it again. `npx tsx render/load.ts` now lists who is waiting and for how long.

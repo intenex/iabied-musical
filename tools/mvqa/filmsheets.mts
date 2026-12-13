@@ -3,6 +3,12 @@
 //
 //   npx tsx tools/mvqa/filmsheets.mts --base http://127.0.0.1:5619 --video life-3d,easy-3d | all
 //       [--out out/review/sheets] [--step 1] [--aspect L,P] [--force] [--q '&flag=0']
+//       [--ranges 'out/queue/ranges/{NN}-7428b769.txt'] [--slice 30] [--share 40]
+//
+// --ranges: only the film times inside that film's ranges file (lines `from-to` in seconds, `#` comments; {NN} is the
+//   film's number). A film with no such file is drawn whole. Use it when a release on disk already shows the rest.
+// --slice N: share the machine with other checks instead of giving way to all of them: draw N frames, close the
+//   browser, wait a few seconds, take a new slot. Without it the pass is a long job that every short check passes.
 //
 // Writes, per film (NN = its number in the show):
 //   <out>/NN/L/f_0012.5.jpg   960x540, the frame at film time 12.5 s     <out>/NN/P/f_0012.5.jpg   540x960
@@ -19,7 +25,6 @@ import { SONGS } from '../../src/content/catalog.ts';
 import { grab, launch, openRenderPage } from '../../render/browser.ts';
 import { bulk } from '../../render/load.ts';
 
-bulk();
 const argv = process.argv.slice(2);
 const opt = (k: string, d = '') => (argv.indexOf(`--${k}`) >= 0 ? argv[argv.indexOf(`--${k}`) + 1] : d);
 const root = join(import.meta.dirname, '..', '..');
@@ -30,6 +35,26 @@ const force = argv.includes('--force');
 const extra = opt('q');
 const want = opt('video', 'all');
 const aspects = opt('aspect', 'L,P').split(',');
+const rangesAt = opt('ranges');
+const slice = Number(opt('slice', '0'));
+// --share N: stay a long job, but hand the render slot back every N frames, so the other long jobs waiting for it
+// (a builder's text gate, an audit) are never kept out for a whole aspect of a whole film
+const share = Number(opt('share', '0'));
+const every = slice || share;
+if (!slice) bulk();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** the film's ranges, or null for the whole film */
+function rangesOf(nn: string): [number, number][] | null {
+  if (!rangesAt) return null;
+  const file = rangesAt.replace('{NN}', nn);
+  if (!existsSync(file)) return null;
+  const out: [number, number][] = [];
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const m = /^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*$/.exec(line);
+    if (m) out.push([Number(m[1]), Number(m[2])]);
+  }
+  return out.length ? out : null;
+}
 
 const ASPECT = {
   L: { w: 960, h: 540, cols: 4, rows: 4, cw: 400, ch: 225 },
@@ -79,6 +104,8 @@ for (const film of picked) {
   const metaFile = join(fdir, 'meta.json');
   let duration = existsSync(metaFile) ? ((JSON.parse(readFileSync(metaFile, 'utf8')) as { duration?: number }).duration ?? 0) : 0;
   let whole = true;
+  const ranges = rangesOf(film.nn);
+  if (ranges) writeFileSync(join(fdir, 'RANGES.txt'), `only these film times are drawn here (seconds); the rest equals the release on disk\n${ranges.map((r) => `${r[0]}-${r[1]}`).join('\n')}\n`);
   for (const a of aspects as (keyof typeof ASPECT)[]) {
     const A = ASPECT[a];
     const dir = join(fdir, a);
@@ -88,13 +115,14 @@ for (const film of picked) {
     let times: number[] = [];
     const list = () => {
       times = [];
-      for (let t = step / 2; t < duration; t += step) times.push(Number(t.toFixed(3)));
+      for (let t = step / 2; t < duration; t += step) if (!ranges || ranges.some((r) => t >= r[0] && t <= r[1])) times.push(Number(t.toFixed(3)));
     };
     if (duration) list();
     let i = 0;
     let fails = 0;
     let drawn = 0;
     for (;;) {
+      let again = false;
       try {
         // (nothing to draw: don't open a page at all)
         if (duration && !force && times.every((t) => existsSync(join(dir, name(t))))) break;
@@ -113,6 +141,20 @@ for (const film of picked) {
           writeFileSync(f, await grab(page, times[i], 'image/jpeg', 0.9));
           drawn++;
           fails = 0;
+          if (every && drawn % every === 0 && i + 1 < times.length) {
+            i++;
+            again = true;
+            break;
+          }
+        }
+        if (again) {
+          // give the slot to whoever waits, then queue again like any other check
+          await page.close().catch(() => {});
+          page = undefined;
+          await browser.close().catch(() => {});
+          await sleep(share ? 12_000 : 6000);
+          browser = await launch();
+          continue;
         }
         break;
       } catch (e) {
@@ -132,6 +174,13 @@ for (const film of picked) {
     if (!browser.isConnected()) browser = await launch();
     if (times.length) await sheets(dir, a, times);
     console.log(`${stamp()} ${film.nn} ${film.video} ${a}: ${times.length} frames (${drawn} drawn) in ${Math.round((Date.now() - t0) / 1000)} s`);
+    // give the render slot away between aspects: other long jobs (a builder's text gate, an audit) wait for it and
+    // look every few seconds; holding one browser for every film kept them out for hours
+    if (drawn) {
+      await browser.close().catch(() => {});
+      await sleep(12_000);
+      browser = await launch();
+    }
   }
   if (whole) writeFileSync(join(fdir, 'DONE'), `${new Date().toISOString()} ${film.video} ${duration.toFixed(2)} s, step ${step}\n`);
 }
