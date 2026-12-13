@@ -718,6 +718,16 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // detail independently, with a soft limbal ring. The second small
         // reflection is the cool kitchen window.
         float2 st=uv.xy;
+        // View-dependent displacement of a recessed iris. Reconstruct a
+        // tangent frame on the spherical cap from its current deformation,
+        // so neither the effect nor the light is baked into the pupils.
+        float3 du=dfdx(f.pos),dv=dfdy(f.pos);
+        float2 a=dfdx(st),b=dfdy(st);
+        float sg=sign(a.x*b.y-a.y*b.x);
+        float3 tx=sg*(du*b.y-dv*a.y),ty=sg*(dv*a.x-du*b.x);
+        tx*=rsqrt(1.e-9+dot(tx,tx));ty*=rsqrt(1.e-9+dot(ty,ty));
+        float2 tilt=float2(dot(V,tx),dot(V,ty));
+        st-=.123*tilt*(.84+.16*saturate(nv));
         float d=length(st),angle=atan2(st.y,st.x);
         float grain=.58*noise(float2(51*angle,9*d))+.42*noise(float2(19*angle,4*d));
         float rays=.5+.5*sin(103*angle+13*grain+d*5);
@@ -729,15 +739,15 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         iris*=.46+.87*saturate(-st.y+.19);
         iris*=1+.41*fall((d-.6)/.094);
         iris=mix(iris,float3(.022,.007,.004),ss(.77,1,d));
-        iris=mix(float3(.0019,.00091,.0019),iris,ss(.469+.083*moon,.521+.083*moon,d));
+        iris=mix(float3(.0019,.00091,.0019),iris,ss(.514+.086*moon,.558+.086*moon,d));
         float canthus=ss(.63,1,abs(uv.w));
         float caustic=ss(.21,.83,abs(uv.w));
         float trailing=noise(float2(uv.w*13,st.y*7));
         float vein=fall((sin(st.y*24+trailing*4.3)+.11)/.184)*caustic;
-        float3 white=mix(float3(.873,.804,.739),float3(.519,.314,.267),canthus);
+        float3 white=mix(float3(.831,.755,.684),float3(.483,.281,.247),canthus);
         white*=1-.074*vein*float3(.267,.87,1);
         white*=.902+.098*ss(.89,.18,abs(st.y));
-        white*=.73+.27*ss(1,.26,abs(uv.w));
+        white*=.66+.34*ss(1,.187,abs(uv.w));
         white*=.786+.214*saturate(nv*.77+.4*nd);
         float3 base=mix(iris,white,ss(.952,1.039,d));
         base*=1-.114*fall((d-1.026)/.057);
@@ -746,18 +756,22 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=iris*sky*.163*ss(.995,.83,d);
         float2 q=float2(dot(N,u.right.xyz),dot(N,u.up.xyz));
         float2 aim=float2(dot(V,u.right.xyz),dot(V,u.up.xyz));
-        float2 glint=st+.248*(q-aim);
+        // Convex tear film. The key reflection slides relative to the
+        // pupil when the camera or an eye turns. Keep the window cooler
+        // and much broader than the two bare bulbs.
+        float2 glint=.882*st+.52*(q-aim);
+        float wet=.11+.89*ss(.12,.76,uv.z);
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
         c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
         float2 mobile=abs(st-float2(-.21,-.292));
         c+=glow*ss(.146,.075,max(mobile.x,mobile.y*.53))*uv.z;
-        float2 spot=glint-float2(.386+.059*dot(L,u.right.xyz),.353+.079*dot(L,u.up.xyz));
-        float2 door=(glint-float2(-.646,.129))*float2(1,.52);
-        float strip=ss(.123,.058,max(abs(door.x),abs(door.y)))*ss(.002,.013,abs(door.x));
-        c+=light*(float3(3.19,2.82,2.42)*ss(.116,.041,length(spot))+float3(.63,.54,.46)*fall(length(spot)/.151)+
-           float3(.76,.636,.524)*fall(length(spot-float2(.124,-.157))/.039)+
-           float3(.042,.071,.113)*strip+float3(.023,.026,.031)*fall(length(spot)/.415));
+        float2 spot=glint-float2(.257+.237*dot(L,u.right.xyz),.266+.215*dot(L,u.up.xyz));
+        float2 door=(glint-float2(-.574,.213))*float2(1,.594);
+        float strip=ss(.167,.111,max(abs(door.x),abs(door.y)))*ss(.004,.017,abs(door.x))*ss(.003,.011,abs(door.y-.035));
+        c+=light*wet*(float3(3.52,3.16,2.82)*ss(.101,.059,length(spot))+float3(.561,.511,.46)*fall(length(spot)/.154)+
+           float3(.76,.636,.524)*fall(length(spot-float2(.116,-.139))/.043)+
+           float3(.069,.097,.156)*strip+float3(.02,.022,.027)*fall(length(spot)/.448));
         c+=sky*fall((d-.77)/.39)*saturate(st.y)*.037;
         c+=float3(.024,.014,.011)*saturate(-st.y)*fall((d-.89)/.079)*lamp;
         c+=float3(.009,.012,.019)*fall((st.y-.368)/.203)*fall((st.x-.06)/.81)*uv.z;

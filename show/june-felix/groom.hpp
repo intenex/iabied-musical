@@ -24,6 +24,10 @@ struct Groom {
         vector<StrandSection> field(n+1);
         for(int j=0;j<=n;j++){
             Q q=spline(keys,float(j)/n);
+            if(h.who==FELIX){
+                float lift=ss(21,59,q.z)*ss(26,64,q.y)*ss(119,79,q.y);
+                q.y+=lift*4.59f;q.z-=lift*2.08f;
+            }
             field[j].p=q.xyz;field[j].r=std::max(q.w,.01f);
         }
         if(len(guide)<.1f)guide=axis(field[n/2].p);
@@ -115,7 +119,7 @@ struct Groom {
         // Widow's peak, temples, sideburn in front of the ear and nape.
         static constexpr P data[]={{0,63},{.42,68},{.81,57},{1.02,44},{1.25,13},{1.36,-10},
             {1.52,4},{1.71,7},{1.9,-18},{2.1,-48},{2.55,-62},{pi,-63}};
-        return profile(data,q)+1.4f*sinf(7*a)+.61f*sinf(18*a)+(h.elder?11*ss(1,.3f,q):0);
+        return profile(data,q)+(h.who==FELIX?4.46f*ss(1.03f,.4f,q):0)+1.4f*sinf(7*a)+.61f*sinf(18*a)+(h.elder?11*ss(1,.3f,q):0);
     }
     V dome(float a,float t,float lift=0)const{
         float low=line(a);
