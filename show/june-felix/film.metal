@@ -793,6 +793,15 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=float3(.167,.17,.182)*light*water*(.41+.59*fall((uv.w-.24)/.37));
         c+=key*.091*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
     }
+    // Interior surfaces see the lips and tongue first. Attenuate the
+    // broad rim light quickly behind the edge of the vermilion.
+    if(m==2&&uv.z< -7.5f){
+        float3 lining=albedo*(.243*sky+.307*key+.16*fromScreen);
+        c=mix(.83*c,lining,.42+.58*ss(.012,.37,uv.w));
+    }
+    if(m==2&&uv.z< -5.5f&&uv.z> -6.5f){
+        c=.64*c*uv.w+albedo*(.32*key+.14*sky)+.22*spec*uv.w;
+    }
     if(m==5){
         float cap=ss(.018,.123,min(uv.x,1-uv.x));
         float translucence=fall((uv.y-.079)/.145);

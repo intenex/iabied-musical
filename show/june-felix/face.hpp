@@ -29,8 +29,8 @@ struct Head {
         {-62,63.85},{-41,72.32},{-25,75.63},{-7,76.8},{12,76.5},{36,77},{60,73},{78,63},{92,46},{102,28},{107,12},{108,0}};
         // A taper below the cheekbone, a narrower point on June's chin
         // and the angle of the mandible set lower on her brother.
-        float taper=who==JUNE?2.11f*bell((y+85)/27)-1.33f*bell((y+42)/31):
-                    who==FELIX?1.72f*bell((y+39)/26)-1.12f*bell((y+88)/19)+3.38f*bell((y+73)/23):0.f;
+        float taper=who==JUNE?1.16f*bell((y+85)/27)-1.53f*bell((y+49)/28):
+                    who==FELIX?1.28f*bell((y+39)/26)-1.56f*bell((y+87)/24)+1.97f*bell((y+68)/24):0.f;
         return profile(w,y)-taper*ss(-113,-99,y)+(man?3.75f:0.f)*ss(-113,-98,y)*ss(21,-62,y)
             +(kid?5.61f:0.f)*ss(-104,-64,y)*ss(12,-35,y)+(elder?9.35f:0.f)*ss(-113,-87,y)*ss(106,77,y);
     }
@@ -66,28 +66,30 @@ struct Head {
         return bell(u,d/(1.27f+.11f*side));
     }
     float nose(float x,float y)const{
-        float a=fabsf(x);
+        float a=hypotf(x,.38f);
         float w=(elder?1.38f:man?1.143f:.934f)*(1+.033f*e.smile);
         float k=kid?.63f:elder?.91f:man?1.027f:.901f;
         float tip=kid?-32.12f:elder?-40.74f:man?-38.61f:-34.75f;
         float v=y-tip;
         // The tip has a steeper return on its underside. The crease
         // hooks around the outer edge of each wing into the nostril.
-        float bridge=(man?11.89f:7.46f)*bell(a/(10.51f*w), (y+20)/27.87f)+2.73f*bell(a/12,(y-3)/17);
+        float bridge=(man?11.12f:7.36f)*bell(a/(11.12f*w), (y+18)/28.06f)+2.73f*bell(a/12,(y-3)/17);
         // The forward projection and the alae are separate volumes. A
         // hollow between them reveals the round tip even in a full profile.
-        float d=a/((man?11.63f:10.95f)*w);
-        float e0=(v+.26f)/(v< -.26f?11.15f:15.52f);
-        float dome=expf(-.463f*(sq(d)+sq(e0))-.503f*sq(sq(d)+sq(e0)));
-        float bulb=(man?15.62f:13.57f)*dome+.73f*bell(a/(9.16f*w),(v+1.31f)/8.16f);
+        float d=a/((man?11.92f:11.39f)*w);
+        float e0=(v+.72f)/(v< -.72f?11.43f:14.31f);
+        float dome=expf(-.562f*(sq(d)+sq(e0))-.41f*sq(sq(d)+sq(e0)));
+        float bulb=(man?15.16f:13.04f)*dome+1.26f*bell(a/(9.32f*w),(v+2.82f)/7.52f);
         bulb+=.67f*bell((a-4.11f*w)/(4.95f*w),(v+.86f)/6.14f);
-        float wing=(man?12.191f:7.863f)*bell((a-13.62f*w)/(4.85f*w),(v+2.74f)/6.41f);
+        // The far ala has to roll away before the silhouette. A narrow
+        // peak here produces a second pointed nose on a three-quarter.
+        float wing=(man?8.72f:7.31f)*bell((a-13.32f*w)/(5.51f*w),(v+2.45f)/6.63f);
         float septum=4.04f*bell(a/(5.54f*w),(v+9.99f)/4.29f);
         float boundary=(a-16.73f*w+.12f*v+.041f*sq(v+2.87f));
         float crease=bell(boundary/1.63f,(v+1.46f)/6);
         float rim=bell((a-9.32f*w)/(4.89f*w),(v+5.27f-.19f*(a-9*w))/1.63f);
         float valley=bell((a-9.69f*w-.13f*v)/2.39f,(v+2.67f)/4.83f);
-        return (bridge+bulb+wing+septum+1.06f*rim-3.05f*nostril(x,y)-1.88f*crease-1.21f*valley)*k*ss(-16.413f,-4.53f,v);
+        return (bridge+bulb+wing+septum+.75f*rim-2.79f*nostril(x,y)-1.24f*crease-1.06f*valley)*k*ss(-16.413f,-4.53f,v);
     }
     float contour(float x,float y,float c)const{
         float a=hypotf(x,2.25f)-.054f,s=tanhf(.18f*x);
@@ -113,10 +115,15 @@ struct Head {
             float cheek=(y+36-5.37f*e.smile);
             float pout=(a-23.47f+.44f*(y+52)+1.72f*e.smile);
             float hollow=bell((a-48)/14,(y+50)/16);
+            float pull=sat(smile(s)*.97f+.27f*e.cheek);
+            float path=a-(man?19.6f:16.3f)+.632f*(y+45)-1.72f*pull;
+            float furrowWeight=ss(-38,-48,y)*ss(-68,-52,y);
             // Cushions of the cheek rise into the lower lid and tighten
             // at the nasolabial fold. Small bilateral differences survive
             // even when the two sides have identical animation controls.
-            z+=roll*((man?1.59f:2.21f)*bell((a-36)/22,cheek/19)
+            z+=roll*((man?2.36f:2.73f)*bell((a-36)/22,cheek/19)
+               +pull*((man?1.97f:1.26f)*bell((a-45)/17,cheek/15)
+                      +furrowWeight*(.92f*bell((path-7)/5.23f)-1.17f*bell(path/2.83f)))
                +(.66f*s+.49f)*bell((a-25)/28,(y+34)/26)
                +e.smile*(1.89f*bell((a-34)/16,cheek/14)-.94f*bell(pout/2.68f,(y+53)/14))
                -(man?.87f:.18f)*hollow-.31f*bell((pout+4.5f)/3,(y+51)/9)
@@ -179,15 +186,15 @@ struct Head {
         float a=fabsf(x),s=x<0?-1:1;
         float q=(a-eyeX)/eyeR;
         float d=fabsf(q);
-        float bell=powf(sat(1-q*q),man?.512f:.69f);
-        float tilt=(man?.564f:1.617f)*std::clamp(q,-1.f,1.f);
+        float bell=powf(sat(1-q*q),man?.559f:.613f);
+        float tilt=(man?.436f:1.129f)*std::clamp(q,-1.f,1.f);
         float mid=ss(1.5f,.7f,d)*(tilt+e.gazeY*(man?10.076f:12.362f)-.094f+e.cheek*.65f+s*.19f);
         float b=sat(e.blink);
         float shut=mid-3.42f*bell;
-        float top=mid+bell*((kid?11.98f:elder?11.62f:man?11.39f:9.79f)+3.327f*e.wide+(man?6.37f:10.83f)*std::min(0.f,e.gazeY)-3.07f*e.droop-3.23f*e.squint+.78f*q+.61f*s*e.arch);
+        float top=mid+bell*((kid?11.98f:elder?11.62f:man?11.66f:10.22f)+3.327f*e.wide+(man?6.37f:10.83f)*std::min(0.f,e.gazeY)-3.07f*e.droop-3.23f*e.squint+.78f*q+.61f*s*e.arch);
         // The lower lid follows the cornea less than the upper lid as
         // attention drops to a page. This narrows the opening naturally.
-        float low=mid+bell*(-4.9f*std::min(0.f,e.gazeY)+(kid?-8.92f:man?-9.76f:-8.616f)+3.21f*e.squint+1.98f*e.cheek-.21f*q+.29f*q*q);
+        float low=mid+bell*(-4.9f*std::min(0.f,e.gazeY)+(kid?-8.92f:man?-10.119f:-9.037f)+3.21f*e.squint+1.98f*e.cheek-.21f*q+.29f*q*q);
         if(elder){
             top-=bell*(1.47f+.59f*q);
             low+=bell*(.496f-.34f*q);
@@ -263,8 +270,8 @@ struct Head {
         }
         col*=1-.081f*bell(x/14,(y+(kid?41:man?47:46))/4);
         if(man){
-            float stubble=ss(-53,-74,y-.33f*a)*(1-.63f*bell(x/20,(y+68)/12));
-            stubble=std::max(stubble,ss(-33,-61,y)*ss(40,66,a));
+            float stubble=ss(-51,-77,y-.31f*a)*(1-.63f*bell(x/20,(y+68)/12));
+            stubble=std::max(stubble,ss(-29,-63,y)*ss(41,68,a));
             stubble=std::max(stubble,1.07f*bell(x/24,(y+58+3.4f*sq(a/21))/5.4f));
             col=mix(col,rgb(elder?0x9c8a79:0x473439),.427f*stubble);
         }
@@ -357,7 +364,7 @@ struct Head {
         float tipY=kid?-32.12f:elder?-40.74f:man?-38.61f:-34.75f;
         float v=y0-tipY;
         float center=bell(x/(man?9.76f:8.83f),(v+2.31f)/5.67f)*ss(.81f,.97f,c);
-        y-=center*(man?1.12f:.95f);
+        y-=center*(man?1.23f:1.48f);
         float follow=ss(mouthY,-101,y0)*mix(ss(-.77,.42,c),1.f,ss(-86,-109,y0));
         float shorten=kid?16.17f:elder?0.f:man?7.41f:8.14f;
         y+=shorten*sq(ramp(mouthY,-113,y0));
@@ -431,7 +438,7 @@ struct Head {
                     V n=unit(V{dx/28+s*.21f,dy/28,1});
                     float shade=(.096f+.904f*ss(o.upper+.62f,o.upper-9.58f,y))*(.46f+.54f*ss(o.lower-.57f,o.lower+2.64f,y));
                     return Vertex(V{x,y,z},Paint(0xfcece0,EYE,.24f),
-                        Q{ix/(kid?10.64f:man?9.07f:9.856f),iy/(kid?10.42f:man?9.31f:10.14f),shade,q},n);
+                        Q{ix/(kid?10.64f:man?8.818f:9.72f),iy/(kid?10.42f:man?9.162f:10.02f),shade,q},n);
                 },false,s);
             }
             for(bool top:{false,true}){
@@ -465,7 +472,7 @@ struct Head {
             for(int i=0;i<(man?34:78);i++){
                 float q=1-1.86f*powf(rng(),1.21f);
                 V base=point(q,true),d={s*(1.18f+q*1.17f),.64f+q*.48f-1.87f*e.blink,1.94f};
-                float r=(man?.81f:1.96f)*rng.range(.75f,1.24f)*(.91f+.23f*q);
+                float r=(man?.947f:2.03f)*rng.range(.75f,1.24f)*(.91f+.23f*q);
                 g.tube(5,4,[&](float t){
                     return four(base+r*t*(d+Y*(t-.55f)*1.17f),(.268f+.014f*q)*(1-t*.96f));
                 },Paint(0x251616,HAIR,.62f));
@@ -501,24 +508,42 @@ struct Head {
         }
     }
     void oral(Mesh& g)const{
-        // Dark buccal cavity, two curved ranks of incisors, and a mobile tongue.
-        float w=mouthWidth();
-        g.patch(66,12,[&](float u,float t){
-            float x=(2*u-1)*(w+2)+2*e.side;
-            auto a=lips(x);
-            float y=mix(a.low-3,a.top+3,t);
-            return Vertex(V{x,y,plane(x,mouthY)-20.1f-.0051f*x*x},Paint(rgb(0x44101b)*(.96f-.44f*t),MATTE,.95f));
+        // Repeat the actual lip boundary, including the animated pout.
+        // At a grazing angle a separate oval leaves a strip of daylight
+        // behind the lip. Both rolls end on the same dark back wall.
+        constexpr int spans=186;
+        std::array<V,spans+1> seam[2];
+        for(int i=0;i<=spans;i++){
+            float a=2*((i+164-spans/2)/328.f)-1;
+            float angle=a*(1.206f+(pi-1.206f)*sq(sq(a)));
+            for(int s:{0,1}){
+                V p=skin(angle,mouthY,false,s!=0).p.xyz;
+                // The aperture ends at the commissures. Sink excess
+                // material into the cheeks beyond those two vertices.
+                p.z-=5.7f*ss(1.021f,1.28f,lips(p.x).q);
+                seam[s][i]=p;
+            }
+        }
+        auto fold=[&](int i,int s,float t){
+            V p=seam[s][i],other=seam[1-s][i];
+            float seal=sat(fabsf(p.y-other.y)/2.6f);
+            float inward=ss(0,.28f,t);
+            p.y+=(s?1:-1)*seal*(.34f*inward+2.69f*t*t-.14f*sinf(9*t));
+            p.z=mix(p.z,(p.z+other.z)*.5f,inward)-t*(24.8f+.0049f*sq(p.x));
+            return p;
+        };
+        g.patch(spans,2,[&](float u,float t){
+            int i=lroundf(u*spans);
+            V p=mix(fold(i,0,1),fold(i,1,1),t);
+            return Vertex(p,Paint(rgb(0x340c18)*(1-.36f*t),LIP,.95f),Q{u,t,-8,1},Z);
         });
-        for(float s:{-1.f,1.f}){
-            g.patch(80,8,[&](float u,float t){
-                float x=(2*u-1)*(w+.65f)+2*e.side;
-                auto a=lips(x);
-                float y=s>0?a.top:a.low;
-                float z=plane(x,mouthY)+a.in*(.3f+e.pucker*3+e.funnel*1.6f)-.66f;
-                float roll=t*t;
-                return Vertex(V{x,y+s*(.35f+2.55f*roll),z-24*t},
-                    Paint(mix(vermilion*.65f,rgb(0x34121b),ss(.02f,.71f,t)),LIP,.62f));
-            },false,s);
+        for(int s:{0,1}){
+            g.patch(spans,12,[&](float u,float v){
+                float t=.41f*v+.59f*v*v;
+                V p=fold(lroundf(spans*u),s,t);
+                V tissue=mix(vermilion*.76f,rgb(0x39131e),ss(.011f,.42f,t));
+                return Vertex(p,Paint(tissue,LIP,.56f),Q{u*108,t*27,-8,t});
+            },false,s?-1:1);
         }
         // Each crown has its own curvature, incisal edge, interdental
         // seam and occlusion under the lip. Lower roots recede with
@@ -573,7 +598,7 @@ struct Head {
             float flatten=ss(.26f,1,front)*th;
             y+=sinf(phi)*(4.92f-2.92f*flatten)-.54f*bell(x/1.42f)*ss(-.2f,.55f,t);
             float tint=(.28f+.72f*ss(.24f,1,front))*(1-.296f*round);
-            return Vertex(V{x,y,z},Paint(rgb(0xc35d5e)*tint,LIP,.49f),Q{u,t,0,0});
+            return Vertex(V{x,y,z},Paint(rgb(0xc35d5e)*tint,LIP,.49f),Q{u*63,t*41,-6,tint});
         },true);
     }
     void ears(Mesh& g)const{
