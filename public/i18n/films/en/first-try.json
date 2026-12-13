@@ -810,7 +810,7 @@
    }
   },
   {
-   "s": "DON'T GET SMARTER YET",
+   "s": "DON’T GET SMARTER YET",
    "copy": "SHARED.rules[0]",
    "drawn": true,
    "via": "fit",
@@ -837,7 +837,7 @@
    }
   },
   {
-   "s": "DON'T THINK FASTER YET",
+   "s": "DON’T THINK FASTER YET",
    "copy": "SHARED.rules[1]",
    "drawn": true,
    "via": "fit",
@@ -1198,7 +1198,7 @@
    }
   },
   {
-   "s": "ENGINEER'S COMPUTATION PAD · {n} MM SQUARES",
+   "s": "ENGINEER’S COMPUTATION PAD · {n} MM SQUARES",
    "copy": "FT_PAGE.print.brand",
    "drawn": true,
    "via": "fit",
@@ -1594,7 +1594,7 @@
    }
   },
   {
-   "s": "WITH THIS ONE, \"NO ONE LEFT\" MEANS EVERYONE.",
+   "s": "WITH THIS ONE, “NO ONE LEFT” MEANS EVERYONE.",
    "copy": "V1.after.slip",
    "drawn": true,
    "via": "fit",
@@ -1804,7 +1804,7 @@
    }
   },
   {
-   "s": "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",
+   "s": "TESTS CAN’T SETTLE HOW IT ACTS ONCE IT’S STRONG ENOUGH TO WIN.",
    "copy": "PRE.slip",
    "drawn": true,
    "via": "fit",
@@ -3390,8 +3390,8 @@
     }
    ],
    "room": {
-    "em": 4.2,
-    "chars": 4
+    "em": 2.74,
+    "chars": 3
    },
    "lyric": true
   },
