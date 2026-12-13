@@ -212,6 +212,20 @@ const A_SEP = {
   two: { pos: V(0.39, 0.33, 0.68), tgt: V(0.194, 0.1, -0.02), fov: 46 },
 };
 const A_LIT = typeof location === 'undefined' || new URLSearchParams(location.search).get('youthlight') !== '0';
+/** A, round 9 (`?candlelit=0` shows the before; the critic's AAA 2): he still read as a dark profile on the dark door
+ *  until the push. The candle beside him now finds him from the shot's first frame: a soft warm key from the flame's
+ *  side, `from` (an offset from the flame toward the lens, so it reaches the face of his card, not only its edge), aimed
+ *  `at` (an offset from where he stands: chest height), `cone` rad wide, shadowless, scaled by the candle like the bounce.
+ *  It draws a warm rim down his back and head (the side toward the flame), warms his paper and lifts the gilt; his
+ *  profile stays a silhouette, as the film's puppets are (tried 0.9, 1.8, 3.5: `r9/p/ck-*.jpg`, `ck9-*.jpg`).
+ *  Nothing moves with it: it follows the flame and him, both pure in film time. */
+const A_CANDLE = {
+  key: 3.5,
+  from: V(0.0, 0.0, 0.12),
+  at: V(0, 0.12, 0),
+  cone: 0.38,
+};
+const A_CANDLE_ON = A_LIT && (typeof location === 'undefined' || new URLSearchParams(location.search).get('candlelit') !== '0');
 /** I/J: the NO, from in front of him: the young man whole on his block (head to shoes), his card at his feet, the stamp
  *  coming down beside him (offsets from CARD_REST; l / p; sweep 7: it was close above the card and cut him at the knees);
  *  focus sits between him and the card */
@@ -343,6 +357,8 @@ interface World {
   burn: Burn;
   /** A: the blotter's bounce on the young man (A_SEP.fill) */
   bounce: THREE.SpotLight;
+  /** A: the candle's warm key on the young man (A_CANDLE) */
+  candleKey: THREE.SpotLight;
 }
 let W: World;
 let T: CodaTimes;
@@ -600,6 +616,8 @@ const section: CinemaSection = {
     ctx.group.add(youth.root);
     const bounce = new THREE.SpotLight(0xffb070, 0, 1.2, A_SEP.cone, 1, 2);
     ctx.group.add(bounce, bounce.target);
+    const candleKey = new THREE.SpotLight(0xffb36a, 0, 1.2, A_CANDLE.cone, 1, 2);
+    ctx.group.add(candleKey, candleKey.target);
     const card = new PaperCard(cin, { w: 0.105, h: 0.068, front: psCard() });
     ctx.group.add(card.group);
     const print = new InkPrint(cin, [CODA.stamp], NO_PRINT);
@@ -657,7 +675,7 @@ const section: CinemaSection = {
     ctx.group.add(burn.mesh);
     const youthTalk = lineTalk(ctx, 'coda', CODA_LINES.death);
     const dameTalk = lineTalk(ctx, 'coda', CODA_LINES.so);
-    W = { office, light, lattice, theatre, youth, youthTalk, dameTalk, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn, bounce };
+    W = { office, light, lattice, theatre, youth, youthTalk, dameTalk, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn, bounce, candleKey };
   },
 
   update(ctx, sub: SubFrame) {
@@ -712,6 +730,11 @@ const section: CinemaSection = {
     W.bounce.intensity = A_SEP.fill * candleK;
     W.bounce.position.copy(yp).add(A_SEP.from);
     W.bounce.target.position.copy(yp).add(V(0, 0.11, 0));
+    // (A, round 9: the candle's own warm key on him, from the flame's side)
+    W.candleKey.visible = s === 'A' && A_CANDLE_ON;
+    W.candleKey.intensity = A_CANDLE.key * candleK;
+    W.candleKey.position.copy(W.light.flamePos()).add(A_CANDLE.from);
+    W.candleKey.target.position.copy(yp).add(A_CANDLE.at);
     const cp = cardPos(t);
     W.card.set({ pos: cp, yaw: CARD_YAW - 0.05, bend: 0.0015, show: away ? 0 : 1 });
     W.card.group.updateMatrixWorld(true);

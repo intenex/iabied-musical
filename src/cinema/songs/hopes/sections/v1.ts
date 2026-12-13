@@ -160,7 +160,14 @@ const C_FOV = { l: 30, p: 46 };
 const C_APERTURE = 0.004;
 /** D1: the timeline card slides in from the right on "And" and rests here (landscape / portrait: in 9:16 it's
  *  the vertical layout, its foot clear of the paper so the read-along sits on the dark desk below it) */
-const TL_AT = { l: new THREE.Vector3(0.19, 0.0088, 0.17), p: new THREE.Vector3(0.12, 0.0088, 0.1) };
+/* (9:16, round 9, the critic's defect 2: at (0.12, 0.1) the card lay on the broadside, which runs 9 cm on below the card's
+   foot: verse 1's punchline, "And once it's built its robots, / it needn't bother keeping you!", sat white on cream, the
+   weakest row to read on a phone, 27.2-29.7. The card now lies `TL_LEFT_P` to the left of the broadside and a little
+   nearer, on the dark desk in front of the toy theatre's corner, clear of its base: the row has the dark under it, as
+   16:9's has the blotter, and the broadside's edge shows only at the frame's right margin. `?cardleft=0` shows the before) */
+const TL_LEFT_P = new THREE.Vector3(0.047, 0.0088, 0.13);
+const TL_LEFT_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('cardleft') !== '0';
+const TL_AT = { l: new THREE.Vector3(0.19, 0.0088, 0.17), p: TL_LEFT_ON ? TL_LEFT_P : new THREE.Vector3(0.12, 0.0088, 0.1) };
 const TL_SLIDE = 0.5;
 /** D1: it settles from this far up (m), this far right (m) and this much turned (rad) over TL_SLIDE from "And" */
 const TL_DROP = { lift: 0.012, slide: 0.012, yaw: 0.03 };
