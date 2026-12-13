@@ -234,6 +234,13 @@ struct Coverage {
             sh.end=reads?14.069f:sh.end;
             sh.kind=reads?SINGLE:CLOSE;
         }
+        if(take.id=="01"&&sh.start>24&&sh.start<30){
+            // The punch line lands on June's own vest. Stay with the hand
+            // until the fleece yields, then cut back to the two of them.
+            if(a.time<27.989f)sh.end=27.989f;
+            else if(a.time<29.533f)sh={INSERT,27.989f,29.533f,-1,-1,BOX,.26f};
+            else sh.start=29.533f;
+        }
         if(tall&&take.id=="10"&&sh.start>40&&sh.start<47&&sh.kind<=TWO){
             sh.lead=sh.start>45?FELIX:JUNE;sh.other=1-sh.lead;
             sh.kind=SINGLE;
@@ -324,6 +331,14 @@ struct Coverage {
             return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
         }
         if(sh.kind==INSERT){
+            if(sh.item==BOX){
+                float fall=ss(28.032f,28.698f,a.time);
+                float move=ss(28.42f,29.514f,a.time);
+                V spot=mix(V{-29,1001,-293},V{-113,824,-216},fall)+V{-57,71,-10}*move;
+                V back={-.596f+.262f*move,.588f+.102f*move,1};
+                V focus=a.prop[BOX].model.at({78,253,-22});
+                return setup(spot,back,809-82*move,tall?472-130*move:862-361*move,6.7f,focus);
+            }
             if(sh.item==LETTER){
                 bool down=take.id=="19";
                 float u=down?ss(36.236f,36.911f,a.time):ss(35.17f,34.455f,a.time);

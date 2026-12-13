@@ -210,6 +210,23 @@ inline void contact(Action& a){
                 if(push>0)p+=normal*push*ss(563,585,p.y);
             }
         }
+        if(a.prop[BOX].visible&&a.prop[BOX].model.o.y>600){
+            // The thumb travels around the top edge as she regrips the
+            // carton. Use a rounded distance around the die-cut stock.
+            auto& m=a.prop[BOX].model;
+            V v=m.local(p);
+            if(fabsf(v.x)>150&&fabsf(v.z)<152&&v.y<236){
+                V edge=simd_clamp(v,V{-179,-1,-139},V{179,219,139});
+                V normal=v-edge;
+                float length=len(normal);
+                if(length<.001f){
+                    normal={copysignf(1,v.x),0,0};
+                    if(219-v.y<179-fabsf(v.x))normal=Y;
+                    length=std::max(fabsf(v.x)-179,v.y-219);
+                }else normal/=length;
+                p+=m.dir(normal)*std::max(0.f,1.06f+q.w-length);
+            }
+        }
         for(auto item:{TUMBLER,MUG,MUG2,CARTON}){
             auto& cup=a.prop[item];
             if(!cup.visible)continue;

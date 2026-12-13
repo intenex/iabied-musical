@@ -11,6 +11,7 @@
 #include "steps.hpp"
 #include "counterpoint.hpp"
 #include "rhythm.hpp"
+#include "belongings.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -96,7 +97,10 @@ inline void beat(Action& a,const string& id){
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
     for(int role=0;role<4;role++)if(a.actor[role].visible)
         for(int h=0;h<2;h++)Gesture(a.actor[role],h).relax(t,Role(role),id);
+    // Leave room for the lower corner of the box on its way down.
+    if(id=="00"||id.substr(0,2)=="01")a.prop[MUG].model.o.x+=41;
     placeHands(a,id.substr(0,2));
+    if(id=="01"||id=="00")liftBox(a,id=="00");
     auto aim=[&](Role who,V target,float yaw,float pitch,float amount,float eyes,float roll=0){
         if(!a.actor[who].visible)return;
         Pose& actor=a.actor[who];

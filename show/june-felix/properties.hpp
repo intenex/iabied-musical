@@ -1,6 +1,6 @@
 #pragma once
 #include "craft.hpp"
-#include "performance.hpp"
+#include "belongings.hpp"
 
 namespace jf {
 struct Props : Craft {
@@ -17,16 +17,54 @@ struct Props : Craft {
             });
         }
     }
-    void crate(){
+    // Two punched panels with a laminated lip. Recess the flute between
+    // the paper skins. The open grip shows the contents on a low angle.
+    void boxEnd(Paint kraft,Paint inside){
+        constexpr float lo=139,hi=172,z=136.9f;
+        auto end=kraft.tint(.945f);
+        box({0,(lo+2)*.5f,z},{360,lo-2,6.2f},0,end);
+        box({0,(220+hi)*.5f,z},{360,220-hi,6.2f},0,end);
+        for(float s:{-1.f,1.f}){
+            auto edge=[&](float v,float depth){
+                float t=pi*(v-.5f);
+                return V{s*(43+16.5f*cosf(t)),155.5f+16.5f*sinf(t),depth};
+            };
+            for(float front:{-1.f,1.f}){
+                float here=z+3.1f*front;
+                g.patch(1,16,[&](float u,float v){
+                    V p=edge(v,here);p.x=mix(p.x,s*180,u);
+                    return Vertex(p,end,four(p),Z*front);
+                },false,s*front);
+            }
+            g.patch(1,16,[&](float u,float v){
+                V p=edge(v,z+(u-.5f)*6.2f);
+                return Vertex(p,inside,four(p));
+            },false,s);
+            box({s*179.98f,155.5f,z},{.04f,33,6.2f},0,end);
+            box({s*119.02f,169,131.77f},{108,95,4.6f},.79f,inside);
+        }
+        box({0,197,131.77f},{133,46,4.6f},.91f,inside);
+        box({0,130.5f,131.77f},{133,16,4.6f},.68f,inside);
+        box({0,219.96f,z},{358,.28f,4.1f},.09f,inside.tint(.68f));
+        g.patch(596,1,[&](float u,float v){
+            V p={356*(u-.5f),220.27f-.18f*v,z+1.9f*cosf(tau*96*u)};
+            return Vertex(p,kraft.tint(1.1f),four(p),Y);
+        });
+        // Semi-transparent tape approximated as a smooth coated patch
+        // over the lower fold, with an uneven torn end.
+        g.patch(34,1,[&](float u,float v){
+            V p={50*(u-.5f)-.67f*v,1+v*(58+3*sinf(19*u)+1.71f*sinf(54*u)),140.19f};
+            return Vertex(p,Paint(0xb78151,GLAZE,.39f),four(p),Z);
+        });
+    }
+    void crate(float pressure){
         auto kraft=Paint(0xc48b59,PAPER),inside=kraft.tint(.72f);
         box({0,7,0},{360,14,280},2,kraft);
         for(float s:{-1.f,1.f}){
             box({s*177.3f,111,0},{5.4f,218,267},1.27,kraft);
-            box({0,111,s*136.9f},{360,218,6.2f},1.18,kraft.tint(.943));
-            box({0,168,s*131.8f},{346,98,5},1.4,inside);
-            box({0,218.8f,s*136.9f},{357,1.6f,4},.34,inside);
             box({s*177.3f,219.6f,0},{3,1.5f,260},.4,inside);
-            box({0,12,s*140.2f},{48,23,.57f},0,Paint(0xb07a54,GLAZE,.44));
+            Scope panel(g,Frame{}.turn(Y,s>0?0:pi));
+            boxEnd(kraft,inside);
         }
         box({0,75,0},{343,123,256},6,inside.tint(.6f));
         plant({-98,134,-39},.94f);
@@ -48,25 +86,42 @@ struct Props : Craft {
         // A folded charcoal fleece. The rolled edges are separate layers
         // with a slightly irregular hem and a little ribbed zipper tape.
         auto fleece=Paint(0x423e43,CLOTH,.9);
-        Scope t(g,Frame{{89,145,-23}}.turn(Y,-.03));
+        Scope t(g,Fleece::fold());
+        Fleece vest{pressure};
         for(int i=0;i<3;i++){
-            float y=23+i*40.f;
-            g.patch(44,14,[&](float u,float v){
-                float a=tau*u;
-                auto soft=[](float x){return copysignf(powf(fabsf(x),.5f),x);};
-                float x=soft(sinf(a)),h=soft(cosf(a));
-                float z=228*(v-.5f);
-                float rip=2.1f*sinf(4*a+v*4+i)+1.9f*sinf(a*8-v*2);
-                V p={(74-i)*x+rip*.6f,y+22*h+11*(1-x*x)+rip,z};
-                return Vertex(p,fleece.tint(.87f+.08f*i),Q{u*357,z,0,0});
+            auto cloth=fleece.tint(.87f+.08f*i);
+            g.patch(64,28,[&](float u,float v){
+                float z=117*sinf(pi*(v-.5f));
+                return Vertex(vest.cloth(i,tau*u,z),cloth,Q{u*357,z,0,0});
             },true);
             for(float s:{-1.f,1.f}){
-                box({1,y+6,s*110},{136,32,18},8.5f,fleece.tint(.8f),2);
-                g.curve({Q{-68,y+1,s*111,3.4},Q{0,y+14,s*114,4},Q{57,y+4,s*110,2}},fleece.tint(1.26f),12);
+                g.patch(32,1,[&](float u,float v){
+                    float a=pi*(u-.5f);
+                    return Vertex(vest.cloth(i,mix(pi-a,a,v),117*s),cloth);
+                },false,s);
+                g.tube(36,6,[&](float f){
+                    V p=vest.cloth(i,pi*(f-.5f),117*s);
+                    p.z+=s*.39f;
+                    return four(p,1.42f);
+                },fleece.tint(.87f),Y);
             }
         }
-        g.curve({Q{-26,121,110,3},Q{-26,138,94,4},Q{-26,141,-75,4},Q{-26,127,-108,4}},iron,32,7);
-        box({-26,138,84},{14,5,21},1.9,nickel);
+        auto zip=Paint(0x272931,CLOTH,.75);
+        g.patch(6,32,[&](float u,float v){
+            return Vertex(vest.top(-26+18*(u-.5f),205*(.5f-v))+Y*1.36f,zip);
+        });
+        for(float x:{-34.f,-18.f})
+            g.tube(32,6,[&](float u){return four(vest.top(x,205*(u-.5f))+Y*1.43f,.69f);},fleece.tint(1.47f));
+        for(int i=0;i<53;i++){
+            float z=99-3.79f*i;
+            box(vest.top(-26,z)+Y*2.74f,{7.38f,1.65f,2.39f},.42f,iron.tint(1.4f));
+        }
+        V tab=vest.top(-26,-75);
+        box(tab+Y*4,{14,5,21},1.9,nickel);
+        Scope pull(g,Frame{tab+Y*6}.turn(Y,.273f));
+        box({0,1,7},{4,3.5f,14},1.1f,iron);
+        box({0,1,22},{9,3.9f,21},1.7f,nickel);
+        box({0,3,27},{4,1,6},.35f,iron);
     }
     void mug(Paint paint,float level=76,float t=-1){
         spin({},{{0,0},{29,0},{33,.5f},{37,4},{39,11},{40.7f,95},{40,99},{38,100},{36,99},{35,96},{34,15},{30,11},{0,11}},paint,48);
@@ -334,7 +389,7 @@ struct Props : Craft {
             Scope s(g,p.model);
             switch(i){
                 case LETTER:document(a,opening);break;
-                case BOX:crate();break;
+                case BOX:crate(a.velvet);break;
                 case TUMBLER:break; // resolved analytically in water.metal
                 case PHONE:phone(a);break;
                 case SANDWICH:sandwich(a);break;

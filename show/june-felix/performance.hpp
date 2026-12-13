@@ -53,7 +53,7 @@ struct Action {
     float time,clock,lamp,blackout,door,window,freezer,ice,screen,phone,kettle;
     Shot shot;
     V slosh{};
-    float pouring=-1,scoop=0,curl=0,bitten=1,squeeze=0;
+    float pouring=-1,scoop=0,curl=0,bitten=1,squeeze=0,velvet=0;
     bool verso=false;
     float lid()const{return pouring<0?0:ss(1.97f,1.632f,pouring);}
     float teaLevel()const{return pouring<0?76:52+24*ss(-.258f,1.471f,pouring);}
