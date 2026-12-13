@@ -211,6 +211,14 @@ const HEAD_LYRIC_P = 0.13;
  * shows the before.
  */
 const TURN_CLEAR_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('turnclear') !== '0';
+/**
+ * round 9 (the purity audit, out/review/mv10/critic9/purity.md): the cards' light (CARDS_LIGHT) here set the key but not
+ * the rim's direction, so the bridge's cards (s2) were rimmed from wherever chorus 2's last frame drawn before had left it
+ * (the module's default in a chunk that starts in the bridge). Now the rim's direction is set every frame: the rig's
+ * default (the direction a chunk starting here always had). `?rimpure=0` shows the before.
+ */
+const RIM_PURE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rimpure') !== '0';
+const BRIDGE_RIM_DIR = { x: 0.55, y: 0.35, z: -0.75 };
 const ROW_SHADE_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('rowshade') !== '0';
 const ROW_TOP = { einstein: 0.115, einsteinP: 0.115, moldP: 0.14 };
 const FOOT_SHADE = {
@@ -802,6 +810,8 @@ class Bridge {
     // the cards and hands: a cold key from the camera side (the candles are out)
     const kd = cam.pos.clone().sub(cam.tgt).normalize().add(V(-0.3, 0.9, 0)).normalize();
     CARDS_LIGHT.set({ candleAmt: 0.05, keyDir: kd, keyCol: [1.1, 1.25, 1.8], rimCol: [0.35, 0.65, 1.6], time: t });
+    // (round 9, the purity audit: the rim's direction too, the rig's default, so no frame inherits chorus 2's last one: RIM_PURE_ON)
+    if (RIM_PURE_ON) CARDS_LIGHT.set({ rimDir: BRIDGE_RIM_DIR });
     const head = this.lp.head();
     this.key.position.copy(head).addScaledVector(seatSurface('new').pos.setY(0).normalize(), -0.55);
     this.key.intensity = 5 * smooth(seg(t, T.chair, T.chair + GROW_DUR));
