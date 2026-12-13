@@ -151,6 +151,12 @@ Verse 3's plate (118.2-150.1) hung on a flat blue-black field wherever the frame
 
 - **The end card's heading reads VIEWS OF THE SAME WIRE · THE LAST PRINT** (`E_OUTRO.colophon` in `copy.ts`; ja 最後の一枚 and zh-Hans 最后一幅 in `public/i18n/films/`). It read END OF THE SERIES directly above "continued in No. 13": the series that ends is the prints, not the musical.
 
+### Sweep 10, round 9: the critic's run (2026-12-13)
+| change | where | constants | old picture |
+|---|---|---|---|
+| **The night cartouche in Japanese and Chinese** (br F, 210.2-228.0: from the first "Probes" to the cut into bd): the short title 見る人なき花火 / 没人看的烟花 took the column's whole thickness and crossed the slip's inner keyline (9:16 by 25 / 17 px). Its CJK column is now capped below the thickness and its ink centred across the column; English draws exactly as before (hash-checked) | `frame(cin, { cartoucheFit })` in `sections/br.ts` `hudF`; the fit is `cartouche()`'s `fit` option in `heroes/wd-print.ts` (off by default) | `NIGHT_CART_FIT` (`sections/br.ts`); `CARTOUCHE_CJK.k` (0.78 of the column's thickness, `heroes/wd-print.ts`) | `?wdcartfit=0` |
+| **Sheet 2 prints on as the shrink settles** (br E, 202.3-203.7): the glass sheet's rub began at "wheat" and showed at "once", a beat behind "Solar panels where the wheat"; it now starts 1.0 s after "Solar" (sheet 1 about 95% shrunk) and runs to the same end ("panels" + 1.65), a slower rub (1.07 s, was 0.65); for about five frames around 202.45 the edge of sheet 1, still shrinking, lies over sheet 2's left edge (paper over paper) | `poseE` `printOn`, `hudE` (the sheet's cartouche and route slip follow it) in `sections/br.ts` | `S2_EARLY.a` (1.0; the old start 1.42 s after "Solar") | `?wdrub=0` |
+
 ## Sweep 9: where the changes live (2026-11-09)
 - **The road folk** (the user's note: "super weird and walk weird ... way too simplistic"): the android, the people's walk, the last shift's schedule and the column's gaps are in the A block below (`buildAndroid`, `ANDROID_HEAD`, `ANDROID_GAIT`, `COLUMN`, `PEOPLE`, `HAND`, `baseGait`); `folk-check.mts` and `folk-where.mts` are the checks.
 - **v2 B, the mind's first line** keeps the day's cream slip to its end; the night look starts midway in the gap before the next line (`mindLookAt` in `sections/v2.ts`; it switched mid line at 64.3).

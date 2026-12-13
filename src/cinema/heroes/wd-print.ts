@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WD } from '../songs/world/palette.ts';
 import { SHARED, A_PRINT } from '../songs/world/copy.ts';
 import { fitText, drawFitted, fontString } from '../kit/fit.ts';
+import { hasCJK } from '../kit/i18n.ts';
 import { drawBenchProps, REF as BENCH_REF } from './wd-bench.ts';
 import type { Cinema } from '../cinema.ts';
 
@@ -1430,6 +1431,8 @@ export interface FrameOpts {
   cartoucheReveal?: number;
   /** the cartouche prints down with its words (cartouche()'s wipe) instead of fading in ahead of them */
   cartoucheWipe?: boolean;
+  /** the cartouche's CJK column fit (CARTOUCHE_CJK; default off) */
+  cartoucheFit?: boolean;
   /** 0..1 the seal stamped */
   sealReveal?: number;
   /** margin width override (design units) */
@@ -1626,7 +1629,17 @@ export function seal(c: CanvasRenderingContext2D, x: number, y: number, size: nu
  * two columns of upright-rotated English text (the main title on the right,
  * the subtitle on the left), laid out with kit/fit.ts.
  */
-export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, lines: [string, string], o: { reveal?: number; alpha?: number; id?: string; night?: boolean; wipe?: boolean } = {}) {
+/**
+ * THE CJK COLUMN FIT (sweep 10, round 9; off by default): a column sized for Latin capitals takes a size up to its whole
+ * thickness, and a short title fits its length at that size. Japanese and Chinese ink fills the em (capitals do not) and
+ * hangs below the baseline, so a short CJK title (the night print's 見る人なき花火 / 没人看的烟花) crossed the slip's
+ * inner keyline. With `fit` (cartouche()'s option; frame()'s `cartoucheFit`) a column whose drawn text has CJK in it is
+ * capped at `k` of the column's thickness and its ink is centred across the column. Latin text, and every call without
+ * `fit`, draws exactly as before.
+ */
+export const CARTOUCHE_CJK = { k: 0.78 };
+
+export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, lines: [string, string], o: { reveal?: number; alpha?: number; id?: string; night?: boolean; wipe?: boolean; fit?: boolean } = {}) {
   const rv = o.reveal ?? 1;
   if (rv <= 0) return;
   const { x, y, w, h } = box;
@@ -1667,7 +1680,16 @@ export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: numb
     c.rotate(Math.PI / 2);
     // in rotated space: x runs down the slip, y runs to the left. Fit at the full height; the reveal only
     // clips (the words print down the slip, they never shrink)
-    const r = fitText(c, text, { x: 0, y: -cw / 2, w: innerH, h: cw }, { id, family: 'Fraunces', weight, maxSize: size, minSize: 8, align: 'left', valign: 'middle', maxLines: 1, upper: true, tracking: 0.06, padding: 1 });
+    let r = fitText(c, text, { x: 0, y: -cw / 2, w: innerH, h: cw }, { id, family: 'Fraunces', weight, maxSize: size, minSize: 8, align: 'left', valign: 'middle', maxLines: 1, upper: true, tracking: 0.06, padding: 1 });
+    if (o.fit && r.lines.some((l) => hasCJK(l.text))) {
+      // CARTOUCHE_CJK: a smaller size, then each line's ink centred on the column (y 0 in rotated space)
+      r = fitText(c, text, { x: 0, y: -cw / 2, w: innerH, h: cw }, { id, family: 'Fraunces', weight, maxSize: Math.min(size, cw * CARTOUCHE_CJK.k), minSize: 8, align: 'left', valign: 'middle', maxLines: 1, upper: true, tracking: 0.06, padding: 1 });
+      c.save();
+      c.font = r.font;
+      c.textBaseline = 'alphabetic';
+      r = { ...r, lines: r.lines.map((l) => { const m = c.measureText(l.text); return { ...l, y: (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 }; }) };
+      c.restore();
+    }
     c.beginPath();
     c.rect(-2, -cw, innerH * reveal + 2, cw * 2);
     c.clip();
@@ -1748,7 +1770,7 @@ export function frame(cin: Cinema, o: FrameOpts = {}) {
   const right = o.side !== 'left';
   const cxp = right ? W - m - 26 - cw : m + 26;
   const cyp = m + 26;
-  if (P.cartouche && full) cartouche(c, { x: cxp, y: cyp, w: cw, h: chh }, full, { reveal: o.cartoucheReveal ?? 1, night: o.night, wipe: o.cartoucheWipe, id: `world/print/cartouche-${o.view ?? 'x'}` });
+  if (P.cartouche && full) cartouche(c, { x: cxp, y: cyp, w: cw, h: chh }, full, { reveal: o.cartoucheReveal ?? 1, night: o.night, wipe: o.cartoucheWipe, fit: o.cartoucheFit, id: `world/print/cartouche-${o.view ?? 'x'}` });
   if (P.seal) seal(c, cxp + cw / 2, cyp + chh + 24 + cw * 0.3, cw * 0.6, { reveal: o.sealReveal ?? 1 });
   // the margin: the publisher's mark (bottom left) and the edition note (bottom right)
   const by = H - m / 2;
