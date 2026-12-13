@@ -544,6 +544,23 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             c*=1-.81*fall(dist/.122)*fall(h/.111);
         }
     }
+    if(m==27){
+        // Thin stream, with moving glints of the window, the dark
+        // casing, and the warm pendant on the far side.
+        float3 refl=reflect(-V,N);
+        float3 axis=normalize(float3(-.48,.74,.59));
+        float3 cold=normalize(float3(.528,.572,-.628));
+        float wobble=.047*sin(uv.y*61-u.jitter.z*44)+.023*cos(uv.y*97-u.jitter.z*69);
+        float a=dot(N,u.right.xyz)+wobble;
+        float liquid=ss(.025,.91,nv);
+        float3 tea=mix(float3(.223,.093,.033),float3(.919,.547,.244),liquid);
+        float3 sparkle=fall((a+.437)/.148)*float3(1.49,1.27,1.13);
+        sparkle+=fall((a-.72)/.146)*float3(.419,.67,1.17);
+        sparkle+=fall(length(refl-axis)/.299)*float3(4.2,3.5,2.7);
+        sparkle+=fall(length(refl-cold)/.396)*float3(.651,1,1.67);
+        float falloff=.69+.31*ss(-.1,.86,uv.y);
+        c=(tea*.39+sparkle+edge*float3(.61,.54,.42))*falloff;
+    }
     if(m==25)c=mix(albedo*.39+float3(.011,.021,.062),float3(.472,.471,.579),dawn);
     if(m==26)c=albedo*r*(1-.953*dawn)+float3(.748,.663,.647)*dawn;
     if(m==15){

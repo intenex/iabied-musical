@@ -171,18 +171,6 @@ inline void placeHands(Action& a,const string& book){
             f.bone[ELBOW_L].o=mix(elbow,f.bone[ELBOW_L].o,partial/closing);
         }else grasp.rim(36.3f,1);
     }
-    if(book=="16"&&a.prop[MUG].visible){
-        Frame& mug=a.prop[MUG].model;
-        Grip held(f,mug,1,V{-60,53,-80});
-        if(held.amount>0){
-            // The handle faces out while Felix warms his hand on the cup.
-            float turn=held.amount*pi;
-            Frame inHand=mug.turn(Y,pi);
-            Grip round(f,inHand,1,V{60,53,80});
-            round.rim(40,-1);
-            mug=mug.turn(Y,turn);
-        }
-    }
     if(book=="05"&&a.prop[CARTON].visible){
         Grip(f,a.prop[CARTON].model,1,V{69,46,76}).rim(50,-1);
         Grip(f,a.prop[SPOON].model,0,V{6,54,-114}).spoon();

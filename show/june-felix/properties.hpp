@@ -67,20 +67,63 @@ struct Props : Craft {
         g.curve({Q{-26,121,110,3},Q{-26,138,94,4},Q{-26,141,-75,4},Q{-26,127,-108,4}},iron,32,7);
         box({-26,138,84},{14,5,21},1.9,nickel);
     }
-    void mug(Paint paint,bool coffee){
+    void mug(Paint paint,float level=76,float t=-1){
         spin({},{{0,0},{29,0},{33,.5f},{37,4},{39,11},{40.7f,95},{40,99},{38,100},{36,99},{35,96},{34,15},{30,11},{0,11}},paint,48);
         band({0,99,0},38,1.14,paint.tint(1.16f),48);
         band({0,5,0},36,.67,paint.tint(.78f));
         g.curve({Q{-38,79,0,10},Q{-59,81,0,7},Q{-70,71,0,6.7f},Q{-72,53,0,6.5f},Q{-62,33,0,6.8f},Q{-36,24,0,9}},paint,30,14);
-        if(coffee){
-            spin({},{{34.6f,78},{33,76},{0,76}},Paint(0x3e2219,GLAZE,.13f),48);
-            band({0,76,0},33.8,.89,Paint(0xaf7640,GLAZE,.42f));
-            Dice r{25};
-            for(int i=0;i<23;i++){
-                float a=r.range(.3,1.6),s=r.range(.35,1.46);
-                g.oval({(32-s)*sinf(a),76,(32-s)*cosf(a)},V{1,.5f,1}*s,Paint(0x945938,GLAZE,.21f),7,4);
+        float ripples=t<0?0:ss(2.38f,1.296f,t);
+        Paint brew(t<0?0x442217:0x823f19,GLAZE,.112f);
+        // Contact waves widen in a deepening pool of tea. The small
+        // bubbles collect on the far side underneath the glaze.
+        g.patch(53,27,[&](float u,float v){
+            float a=tau*u,r=35.16f*v;
+            float h=(2.24f-.96f*v)*sinf(.69f*r-32.62f*t+.27f*sinf(3*a));
+            h+=.427f*cosf(.89f*r-47*t+6.18f*v*sinf(a));
+            h*=ss(0,4,r)*ss(35,25,r);
+            h-=2.1f*bell(r/5.1f);
+            h+=4.21f*bell((r-7)/2.28f);
+            return Vertex(V{r*sinf(a),level+ripples*h+1.48f*ss(.92f,1,v),r*cosf(a)},brew);
+        },true);
+        band({0,level,0},33.8,.71f,Paint(0xaf7640,GLAZE,.42f));
+        Dice seed{25};
+        for(int i=0;i<43;i++){
+            float a=seed.range(.3,2.89),s=seed.range(.33,1.49);
+            float radius=seed.range(28.45f,32.4f)-s;
+            a+=ripples*sinf(a*13+t*6)*.026f;
+            g.oval({radius*sinf(a),level+.14f,radius*cosf(a)},V{1,.63f,1}*s,Paint(0xab693a,GLAZE,.137f),9,5);
+        }
+        if(t>=0&&t<1.714f){
+            for(int i=0;i<19;i++){
+                float phase=seed.range(.0f,1.f)+seed.range(4.f,7.1f)*t;
+                float f=phase-floorf(phase),a=seed.range(-pi,pi);
+                float radius=6.84f+f*seed.range(4.2f,8.4f);
+                float height=1.03f+sinf(f*pi)*seed.range(3.73f,11.8f);
+                V p={radius*sinf(a),level+height,radius*cosf(a)};
+                float size=std::max(.008f,sinf(f*pi)*seed.range(.32f,.79f)*ss(1.71f,1.37f,t));
+                g.oval(p,V{.96f,1.43f,1}*size,Paint(0xe4bb86,WATER,.11),8,5);
             }
         }
+    }
+    void stream(const Action& a){
+        float t=a.pouring;
+        if(t<0||t>=1.438f)return;
+        auto& pot=a.prop[KETTLE].model;
+        auto& cup=a.prop[MUG2].model;
+        V from=pot.at({-131,141,0});
+        V to=cup.at({1+2*sinf(8*t),a.teaLevel()-2,1.67f*cosf(11*t)});
+        float cut=ss(1.276f,1.438f,t);
+        // k follows the flight time of a parcel of water. Its velocity
+        // increases as it falls, so conservation of volume narrows the jet.
+        g.tube(49,23,[&](float u){
+            float k=mix(cut,1.f,u);
+            V v=from+(to-from)*V{k,k*k,k};
+            v+=V{.763f*sinf(26*t-14*k),.0f,.497f*cosf(34*t-15*k)}*sinf(k*pi);
+            float width=(5.41f+.294f*cosf(k*31-48*t)+.216f*sinf(93*t-37*k));
+            float r=width/sqrtf(1+4.73f*k);
+            r*=ss(1.35f,1.098f,t-.14f*k);
+            return four(pot.local(v),std::max(.012f,r));
+        },Paint(0xefdebd,WATER,.13f),X);
     }
     void phone(const Action& a){
         box({0,4.5f,0},{74,9,155},4.4f,iron,2);
@@ -139,7 +182,7 @@ struct Props : Craft {
             return Vertex(p,nickel,Q{u,v,0,0});
         },true);
     }
-    void kettle(){
+    void kettle(float open){
         // Spun enamel, with a crimped steel foot, a rolled rim and a
         // sprung whistle. The black overmould follows the hand's grip arc.
         Paint stove(0x167d77,GLAZE,.152f), trim(0x58afa4,GLAZE,.188f);
@@ -185,6 +228,9 @@ struct Props : Craft {
         Scope lip(g,Frame{{-128,134,0}}.turn(Z,.44f));
         cylinder({0,-4,0},19,8.6,silver,36);
         band({0,2,0},19,1.11f,brass);
+        cylinder({0,.57f,0},16.41f,2.22f,night,36);
+        band({0,2,0},16.93f,1.49f,silver,38);
+        Scope flap(g,Frame{{19,4,0}}.turn(Z,-1.948f*open).offset({-19,-4,0}));
         spin({},{{0,4},{19,4},{19,9},{17,13},{11,15},{5,15},{4,14},{4,10},{0,10}},rubber,42);
         cylinder({0,13,0},10,1,iron);
         cylinder({0,14,0},5.1f,1.6f,night);
@@ -225,9 +271,9 @@ struct Props : Craft {
                 case SANDWICH:sandwich();break;
                 case CARTON:carton();break;
                 case SPOON:spoon();break;
-                case KETTLE:kettle();break;
-                case MUG:mug(coral,true);break;
-                case MUG2:mug(teal,true);break;
+                case KETTLE:kettle(a.lid());stream(a);break;
+                case MUG:mug(coral);break;
+                case MUG2:mug(teal,a.teaLevel(),a.pouring);break;
                 case LAPTOP:laptop(a.screen);break;
                 case PLATE:
                     spin({},{{0,1},{64,1},{67,3},{94,9},{96,13},{94,14},{62,7},{0,7}},white,48);band({0,14,0},92,.8,teal,48);break;

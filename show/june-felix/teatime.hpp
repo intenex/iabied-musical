@@ -7,19 +7,59 @@ namespace jf {
 // in the kettle's own frame. Closing the hand, bearing the weight and
 // releasing the fingers have separate timings.
 inline void carryKettle(Action& a,Role actor,int side,Frame kettle,float weight,float closure,
-                        V approach,V pole){
+                        V approach,V pole,bool reverse=false){
     a.prop[KETTLE].model=kettle;
     if(weight<=0)return;
     auto& p=a.actor[actor];
     Gesture hand(p,side);
     V pos={side?6.f:-6.f,294,75};
     auto moving=kettle.offset(approach);
+    if(reverse)moving=moving.turn(Y,pi);
     auto goal=moving*Frame::look(pos,V{0,-.144f,-1});
     hand.solve(goal,weight,pole);
     moving.o+=hand.wrist.o-goal.o;
     Grip grasp(p,moving,side,pos);
     grasp.amount=weight*closure;
     grasp.kettle();
+}
+// Keep the ceramic on the table. Felix cups his palms around the
+// hot drink, then frees the left hand for his argument. Orient the
+// handle away from both sets of knuckles, with one thumb above the other.
+inline void cradle(Action& a,bool sideScene){
+    auto& p=a.actor[FELIX];
+    auto& mug=a.prop[MUG].model;
+    float t=a.time;
+    float hands=sideScene?0:std::max(ss(6.126f,5.215f,t),bump(33.62f,34.42f,38.93f,40.08f,t));
+    float relax=sideScene?0:ss(5.54f,7.72f,t);
+    float closer=sideScene?0:bump(38.76f,41.38f,46.03f,50.49f,t);
+    V o={428+18*relax+35*closer,630,124-14*relax-5*closer};
+    mug=Frame{o};
+    for(int hand=0;hand<2;hand++){
+        float weight=hand?1:hands;
+        if(weight<=0)continue;
+        float sign=hand?-1:1;
+        Frame wall=Frame{o}.turn(Y,-pi*.5f*sign);
+        V slip={17*(1-weight),22*(1-weight),0};
+        auto goal=wall*Frame::look(V{64,50,-sign*69}+slip,Z*sign,X);
+        Gesture hold(p,hand);
+        hold.solve(goal,weight,V{.33f,-.684f,sign});
+        Grip grasp(p,wall,hand,{});
+        grasp.amount=weight;
+        // Palm already positioned by IK. Retain the partially released
+        // pose on the way to the next gesture.
+        Frame solved=hold.wrist;
+        V elbow=hold.elbow.o;
+        grasp.rim(40,sign);
+        hold.elbow.o=elbow;hold.wrist=solved;
+        if(hand)grasp.bend(4,{63,68,57},{41,65,51},{18,67,48},{1,68,50});
+        else grasp.bend(4,{63,75,-57},{42,82,-54},{16,88,-49},{-4,91,-48});
+        // Rotate the whole finger fan so the pairs of fingertips just
+        // clear each other. A hard clamp would collapse a knuckle.
+        for(int k=0;k<4;k++)for(auto& q:hold.finger[k]){
+            V v=wall.local(q.xyz);
+            q.xyz=wall.at(rot(v,Y,sign*.331f*weight));
+        }
+    }
 }
 inline void tea(Action& a,const string& id){
     float t=a.time;
@@ -64,19 +104,29 @@ inline void tea(Action& a,const string& id){
         a.kettle=3-.46f*ss(2.398f,2.52f,t)-1.29f*ss(2.493f,3.13f,t)-.25f*ss(3,14,t);
         if(t>=1.939f&&t<3.38f)a.shot={INSERT,1.939f,3.38f,-1,-1,KETTLE,.38f};
     }
+    if(id.rfind("16",0)==0&&a.prop[MUG].visible)cradle(a,id!="16");
     if(id=="16"){
-        // June uses her right hand here, setting it on the back edge of
-        // the table beside the laptop. Let go before she withdraws.
-        float lift=ss(.074f,.549f,t),down=ss(.674f,1.178f,t);
-        float shift=ss(.167f,1.041f,t);
-        V pos=mix(V{-475,666,-422},V{-143,630,-269},shift);
-        pos.y+=113*lift-113*down;
-        Frame pot=Frame{pos}.turn(Y,mix(-2.941f,-2.34f,shift)).turn(Z,-.042f*sinf(shift*tau));
-        float weight=ss(1.746f,1.31f,t);
-        float release=ss(1.179f,1.44f,t);
-        V slip={63*release,52*release,42*release};
-        carryKettle(a,JUNE,1,pot,weight,1-release,slip,V{-1,-.52f,-.41f});
-        a.kettle=1.32f-.32f*ss(0,11,t);
+        // We come in on the end of the pour. Pivot around the mouth
+        // of the spout until the last drop, then around the grip as
+        // the body swings back under the hand.
+        a.pouring=t;
+        float straighten=ss(1.364f,2.253f,t);
+        float carry=ss(1.64f,2.541f,t);
+        float lower=ss(2.197f,2.921f,t);
+        float yaw=mix(.684f,.368f,carry);
+        float tilt=(1.102f+.039f*sinf(2.426f*t))*(1-straighten);
+        Frame pot=Frame{}.turn(Y,yaw).turn(Z,tilt);
+        V arc=V{-394,839,-239}+V{4,7,-3}*sinf(t*3.1f);
+        V up=arc-pot.dir({-131,141,0});
+        // Hand height caps the initial upward arc after the whistle closes.
+        V at=mix(up,V{-222,776,-336},ss(1.408f,2.041f,t));
+        pot.o=mix(at,V{-143,776,-269},carry)-Y*(146*lower);
+        float weight=ss(3.499f,3.051f,t);
+        float release=ss(2.922f,3.143f,t);
+        V slip={-61*release,58*release,-37*release};
+        carryKettle(a,JUNE,1,pot,weight,1-release,slip,V{-1,-.52f,-.21f},true);
+        a.kettle=1.56f-.56f*ss(0,10,t);
+        if(t<1.935f)a.shot={INSERT,0,1.935f,-1,-1,MUG2,.18f};
     }
 }
 } // namespace jf

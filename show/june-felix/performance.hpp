@@ -44,6 +44,9 @@ struct Action {
     float time,clock,lamp,blackout,door,window,freezer,ice,screen,phone,kettle;
     Shot shot;
     V slosh{};
+    float pouring=-1;
+    float lid()const{return pouring<0?0:ss(1.97f,1.632f,pouring);}
+    float teaLevel()const{return pouring<0?76:52+24*ss(-.258f,1.471f,pouring);}
     V chair[2];
     Pose actor[4];
     Object prop[COUNT];

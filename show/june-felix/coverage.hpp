@@ -95,7 +95,7 @@ struct Coverage {
         if(take.id=="14"&&sh.start>14&&sh.start<15)
             place(V{-110,1028,-71},V{.17f,.06f,1},2655,2775);
         if(take.id=="16"&&sh.start==0)
-            place(V{-61,1045,-76},V{-.21f,.066f,1},2432,2704);
+            place(V{13,1042,-76},V{.183f,.094f,1},2449,2554);
         if(book=="18")
             place(V{-884,1054,-820},V{1,.047f,.135f},2530,sh.start==0?3160:2860);
         if(take.id=="19"&&sh.start>59)
@@ -113,6 +113,14 @@ struct Coverage {
             return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
         }
         if(sh.kind==INSERT){
+            if(sh.item==MUG2){
+                V cup=a.prop[MUG2].model.at({0,86,0});
+                float lift=ss(1.296f,1.93f,a.time);
+                V path=mix(V{58,124,-37},V{96,139,-49},lift);
+                V dir={-.447f,.374f,1};
+                V focus=cup+V{14,26+79*lift,-10};
+                return setup(cup+path,dir,919,tall?378:956,5.79f,focus);
+            }
             if(sh.item==KETTLE){
                 float shriek=take.id=="15"?1:0;
                 float action=ss(2.447f,3.17f,a.time)*shriek;
