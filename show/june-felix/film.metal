@@ -502,6 +502,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         specular+=gloss(N,V,W,max(r,.39f),f0)*cool*min(.66f,day.x);
         specular+=gloss(N,V,S,max(r,.28f),f0)*beam*day.w;
         c=albedo*lights+specular+lights*.042*edge;
+        // The satchel is dynamic (it leaves with Ada). Restore the
+        // contact on the two fixed coats until she takes it off the peg.
+        if(p.x>2.023&&p.x<2.38&&abs(p.z-.438)<.35&&abs(p.y-1.47)<.39&&
+           (u.floor.openings.w>20||u.floor.openings.w<6.34)){
+            float2 local=p.zy-float2(.438,1.475);
+            local.x+=.086*local.y;
+            float2 edge=max(abs(local)-float2(.086,.111),float2(0));
+            float penumbra=.053+.47*max(0.f,p.x-2.046);
+            float shade=fall(length(edge)/penumbra)*fall((p.x-2.054)/.256);
+            c*=1-.721*shade;
+        }
         if(table){
             c*=.88;
             for(int i=0;i<6;i++){
@@ -541,6 +552,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         if(p.z< -1.67&&p.x>.25)bulb+=area*lamp*.63*fall((p.y-1.23)/.48);
         c=albedo*(bulb+patio+bounce)+gloss(N,V,light,r,f0)*area*lamp*.25;
         if(hard)c+=.21*f0*(bulb+bounce);
+        if(m==29&&p.x>1.82&&abs(p.z-.438)<.224&&p.y>1.287&&p.y<1.865)
+            c*=.675-.285*ss(1.97,2.13,p.x);
     }
     if(p.x>.847&&p.z<-.643&&u.floor.openings.z>.003){
         // The freezer lamp switches and spills a cool slash of light

@@ -53,8 +53,12 @@ struct Dressing : Craft {
     void clock(V o){
         Scope s(g,Frame{o});
         stud({0,0,0},159,41,walnut,60);
-        stud({0,0,21},149,31,brass,60);
+        stud({0,0,21},149,22,brass,60);
         stud({0,0,34},141,13,trim,60);
+        {
+            Scope rim(g,Frame{{0,0,46}}.turn(X,pi*.5f));
+            band({},145,4.1f,brass,61,7);
+        }
         for(int i=0;i<60;i++){
             Scope at(g,Frame{{0,0,47}}.turn(Z,tau*i/60));
             bool hour=i%5==0;

@@ -3,6 +3,7 @@
 #include "craft.hpp"
 #include "hands.hpp"
 #include "footwear.hpp"
+#include "satchel.hpp"
 
 namespace jf {
 struct Costume {
@@ -487,26 +488,12 @@ struct Costume {
         // bag lag a little on each step while the straps remain grippable.
         Scope frame(g,chest);
         Craft kit(g);
-        Paint canvas(0x307976,CLOTH,.78f),piping(0x214d58,CLOTH,.76f);
-        Paint lining(0x55a9a1,CLOTH,.82f),pull(0xe46d53,JERSEY,.76f);
+        Satchel bagBody(g);
+        auto canvas=bagBody.canvas,piping=bagBody.piping,lining=bagBody.lining,pull=bagBody.pull;
         V bag={pose.lagX*.825f,-50+pose.lagY*.73f,-126};
         {
             Scope pack(g,Frame{bag}.turn(Z,pose.lagX*.012f));
-            kit.box({0,0,0},{262,329,143},57,canvas,5);
-            kit.box({0,-123,1},{248,94,134},41,piping,4);
-            kit.box({0,-65,-63},{228,144,71},31,lining,4);
-            kit.box({0,-25,-99},{178,5,4},2,piping,2);
-            kit.box({62,-38,-102},{9,28,4},2,pull,2);
-            g.curve({Q{-39,148,0,7},Q{-29,191,1,7},Q{22,194,0,7},Q{38,144,0,7}},piping,30,10,Y,.57f);
-            for(float side:{-1.f,1.f}){
-                g.curve({Q{side*127,-95,0,2},Q{side*131,52,0,3},Q{side*113,141,0,3},
-                        Q{side*66,164,0,3},Q{0,165,0,3}},piping,35,9);
-                kit.box({side*123,-82,3},{38,122,96},17,lining,3);
-                kit.band({side*120,-33,3},24,2.3f,canvas,32,7);
-            }
-            kit.cylinder({119,-26,2},19.5f,106,kit.coral,32);
-            kit.cylinder({119,31,2},17,13,kit.white,26);
-            kit.cylinder({119,41,2},7,6,kit.ink,18);
+            bagBody.pack();
         }
         for(float s:{-1.f,1.f}){
             vector<Q> strap={four(bag+V{s*91,-107,48},14),Q{s*118,-144,-12,12},

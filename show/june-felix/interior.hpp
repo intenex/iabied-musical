@@ -1,6 +1,8 @@
 #pragma once
 #include "properties.hpp"
 #include "city.hpp"
+#include "window.hpp"
+#include "satchel.hpp"
 #include "dressing.hpp"
 
 namespace jf {
@@ -68,14 +70,34 @@ struct Interior : Craft {
         }
     }
     void sink(){
-        box({584,641,-2020},{692,435,555},2,sage);
+        box({584,612,-2020},{692,365,555},2,sage);
         cupboard({580,442,-1730},686,745);
         box({581,845,-1709},{686,70,42},5,mint);
         box({580,878,-2246},{710,44,108},4,putty);
         box({580,878,-1741},{710,44,122},4,putty);
         box({267,878,-1997},{84,44,392},5,putty);
         box({795,878,-1997},{280,44,392},5,putty);
-        box({480,808,-1997},{352,12,400},6,iron);
+        // Stainless inset. The lip sits just proud of the stone.
+        box({480,818,-1997},{352,12,400},6,nickel);
+        V drain={467,824,-2075};
+        cylinder(drain,43,3.3f,iron,25);
+        band(drain+Y*2,42,2,nickel,27,6);
+        cylinder(drain+Y*3,33,1.4f,nickel,25);
+        for(int i=0;i<9;i++){
+            float a=tau*i/9.f;
+            cylinder(drain+V{21*sinf(a),4,21*cosf(a)},4,1,carbon,9,.35f);
+        }
+        cylinder(drain+Y*4,8,6,iron,12,1);
+        {
+            Scope sponge(g,Frame{{444,900,-1747}}.turn(Y,.118f));
+            box({0,4,0},{116,9,74},4,Paint(0x3e7872,VELVET,.83f),2);
+            box({0,20,0},{119,26,76},9,Paint(0xe8b649,CLOTH,.73f),3);
+            Dice d{27563};
+            for(int j=0;j<73;j++){
+                float x=47*d.sym(),z=27*d.sym(),w=d.range(1,2.35f);
+                g.oval({x,32.7f,z},{w,.42f,w*.71f},Paint(0xcb943a,MATTE),6,4);
+            }
+        }
         for(float s:{-1.f,1.f}){
             box({480+s*175,858,-1997},{10,91,404},4,nickel);
             box({480,858,-1997+194*s},{352,88,11},4,nickel);
@@ -83,20 +105,62 @@ struct Interior : Craft {
         cylinder({458,900,-2225},26,65,nickel);
         g.curve({Q{458,950,-2225,14},Q{458,1140,-2225,14},Q{458,1193,-2197,14},Q{458,1215,-2145,14},Q{458,1197,-2072,14},Q{458,1135,-2054,16}},nickel,25,14);
         cylinder({458,1126,-2054},18,27,iron);
+        band({458,906,-2225},28,3,nickel);
+        band({458,957,-2225},25,2,iron);
+        band({458,1134,-2054},18,2,nickel);
         g.rod({459,955,-2225},{515,1040,-2225},7,iron);
+        g.oval({515,1040,-2225},vec(7),nickel,11,7);
+        g.oval({473,972,-2220},{5,5,2},coral,9,6);
         bottle({320,900,-2217},39,159,teal);
         tools({806,900,-2201});
-        box({758,908,-1907},{256,16,211},6,maple);
+        Scope board(g,Frame{{776,909,-1916}}.turn(Y,-.086f));
+        box({0,0,0},{241,18,209},8,maple,2);
+        for(float s:{-1.f,1.f}){
+            box({0,8,92*s},{217,2.4f,2.1f},1,oak);
+            box({109*s,8,0},{2.1f,2.4f,183},1,oak);
+        }
+    }
+    void towel(){
+        // A cotton tea towel folded over the brass oven rail. Broad
+        // stripes and fine hems are woven into the same sagging surface.
+        Scope cloth(g,Frame{{1361,703,-1658}});
+        auto cream=Paint(0xe8dbbd,CLOTH,.72f);
+        auto thread=Paint(0x407772,CLOTH,.74f);
+        auto pos=[](float u,float v){
+            float fall=ss(.11f,.95f,fabsf(v)),phase=u*12.48f+.25f*v;
+            float arc=std::clamp(16*v,-1.57f,1.57f);
+            float x=232*(u-.5f)*(1+.061f*fall)+fall*(1+7*v);
+            float h=v<0?233.f:293.f;
+            float y=12*cosf(arc)-h*std::max(0.f,fabsf(v)-.098f)
+                     +fall*(5*sinf(phase-.58f)+9*(u-.5f));
+            float z=12*sinf(arc)+3.45f*fall+fall*(5.42f*sinf(phase)+3.7f*sinf(22*u+v));
+            return V{x,y,z};
+        };
+        for(float side:{-1.f,1.f}){
+            g.patch(43,48,[&](float u,float t){
+                float v=side*t;
+                bool stripe=(t>.8124f&&t<.896f)||(t>.7499f&&t<.771f)||u>.936f||u<.064f;
+                return Vertex(pos(u,v),stripe?thread:cream,Q{u*232,v*293,0,0});
+            },false,-side);
+            g.tube(44,6,[&](float u){return four(pos(u,side),2.11f);},cream,Y);
+            for(float u:{0.f,1.f})
+                g.tube(29,6,[&](float t){return four(pos(u,side*t),1.82f);},thread,X);
+        }
     }
     void range(){
         box({1270,453,-2010},{649,885,567},9,mint);
         box({1270,294,-1714},{631,484,56},12,carbon);
         box({1270,275,-1680},{534,329,23},10,night);
         box({1270,606,-1707},{627,189,49},7,mint);handle({1270,703,-1689},false,494);
+        towel();
         box({1270,804,-1698},{642,118,27},4,sage);
         for(int i=0;i<5;i++){
             V p={1047.f+i*111,811,-1686};stud(p,37,11,brass);stud(p+Z*9,32,29,carbon);
             box(p+V{0,18,39},{4,20,3},1,putty);
+            for(int k=-3;k<=3;k++){
+                float a=.409f*k;
+                stud(p+V{44*sinf(a),44*cosf(a),2},k?1.22f:2.3f,1.3f,putty,8);
+            }
         }
         box({1270,901,-1994},{660,41,630},10,carbon);
         for(int i=0;i<2;i++)for(int j=0;j<2;j++){
@@ -224,28 +288,12 @@ struct Interior : Craft {
         box({-750,2263,-2209},{1946,182,252},9,blue);
         box({-750,2177,-2212},{1831,57,94},5,carbon);
         for(int i=0;i<5;i++)box({-750,2166-i*23.f,-2226},{1810,17,71},3,iron);
-        // Folded linen curtain, held clear of the middle pane.
-        for(float sign:{-1.f,1.f}){
-            g.patch(42,12,[&](float u,float v){
-                float x=-750+sign*(872-152*u*(1+.55f*sq(1-v)));
-                float a=31*u+.7f*v;
-                V pos={x,983+1206*v+9*sinf(a),-2199+28*sinf(a)-19*sq(1-v)};
-                return Vertex(pos,Paint(0x647885,CLOTH),four(pos),V{.8f*cosf(a),0,1});
-            });
-        }
+        WindowWall(g).trim();
         plant({-1457,914,-2198},1.09,1,74);
         plant({-1250,914,-2195},.72);
         plant({-221,914,-2184},.8,2,39);
         plant({-5,914,-2197},.7,1,268);
-        // Old cast iron radiator.
-        for(int i=0;i<18;i++){
-            float x=-1320.f+i*67;
-            box({x,418,-2182},{53,629,157},26,putty,2);
-            box({x,400,-2106},{31,507,25},11,putty);
-        }
-        for(float y:{164.f,693.f})g.rod({-1413,y,-2181},{-48,y,-2181},41,putty);
-        g.rod({-1401,0,-2181},{-1401,696,-2181},19,iron);
-        cylinder({-1401,691,-2181},39,47,putty,13,6);
+        WindowWall(g).radiator();
         Skyline(g).build();
     }
     void door(float open){
@@ -271,20 +319,45 @@ struct Interior : Craft {
     void jacket(V p,float scale,bool yellow){
         Frame f{p,X*scale,Y*scale,Z*scale};Scope local(g,f.turn(Z,yellow?.057f:-.025f));
         Paint m(yellow?0xdf9627:0x777446,CLOTH,.7f);
-        g.patch(32,18,[&](float u,float v){
+        auto seam=[](float u,float v){
             float a=u*tau;
             float fold=7*sinf(9*a+v*2)+2*sinf(14*a-v*7);
             float width=profile((const P[]){{0,164},{.21f,152},{.73f,128},{.92f,142},{1,42}},v);
             V pos={(width+fold)*sinf(a),-864+815*v+15*sinf(a*3+v),cosf(a)*(62+fold)+45};
-            return Vertex(pos,m,Q{a*114,v*815,0,0});
+            float crease=bell((v-.35f)/.32f);
+            pos.z+=sinf(a*7+3*v)*7+crease*5.34f*sinf(27*v+3*cosf(a*2.9f));
+            return pos;
+        };
+        g.patch(68,35,[&](float u,float v){
+            return Vertex(seam(u,v),m,Q{u*tau*114,v*815,0,0});
         },true);
+        g.tube(64,8,[&](float t){return four(seam(t,.015f),3.71f);},m.tint(.88f),Y);
+        g.tube(32,8,[&](float t){return four(seam(.021f,.023f+t*.791f)+Z*4,3.16f);},m.tint(.84f),X);
+        g.curve({Q{-41,-51,58,8},Q{-35,23,26,9},Q{0,41,-12,9},Q{49,22,23,8},
+                 Q{66,-62,39,8}},m.tint(.68f),18,8,Y,.49f);
         for(float side:{-1.f,1.f}){
             g.curve({Q{side*49,-53,49,47},Q{side*129,-133,49,59},Q{side*178,-374,64,50},Q{side*195,-677,103,49}},m,19,13);
             g.curve({Q{side*191,-639,97,51},Q{side*195,-677,103,51}},m.tint(.85f),3,13);
             g.curve({Q{side*9,-10,52,38},Q{side*89,-88,87,40},Q{side*11,-251,116,21}},m.tint(1.1f),19,9,X,.51);
-            box({side*81,-636,106},{104,119,19},8,m);
+            // Cotton cuff welt and flap pockets. Both pockets follow the
+            // folded coat instead of sitting on a separate flat card.
+            g.curve({Q{side*169,-640,144,3},Q{side*194,-641,148,3},Q{side*221,-638,141,3}},m.tint(1.19f),9,6);
+            auto pocket=[&](float u,float v){
+                float a=side*(.227f+.727f*u);
+                V pos=seam(a/tau,.196f+.151f*v-.015f*u);
+                pos.z+=6.63f+9*sinf(pi*u)*sinf(pi*v);
+                return pos;
+            };
+            g.patch(12,11,[&](float u,float v){return Vertex(pocket(u,v),m.tint(.97f));},false,side);
+            for(float v:{0.f,.93f,1.f})g.tube(14,7,[&](float u){return four(pocket(u,v),v==1?5.4f:2.16f);},m.tint(.78f));
+            for(float u:{0.f,1.f})g.tube(12,6,[&](float v){return four(pocket(u,v),2.1f);},m.tint(.85f),X);
         }
-        for(int j=0;j<5;j++)stud({0,-288.f-j*90,108},13,10,walnut,10);
+        for(int j=0;j<5;j++){
+            auto p=seam(0,.699f-j*.109f);
+            stud(p,14,8,walnut,14);stud(p+8*Z,11,2,oak,15);
+            for(float x:{-3.f,3.f})for(float y:{-3.f,3.f})stud(p+V{x,y,10},1.75f,.3f,ink,7);
+            g.rod(p+V{-4,-3,11},p+V{4,3,11},1,linen,7);
+        }
         if(yellow)g.oval({0,-42,46},{103,77,47},m,22,11);
     }
     void entry(){
@@ -301,6 +374,17 @@ struct Interior : Craft {
         jacket({864,1730,110},1.08f,false);
         jacket({1245,1735,140},.785f,true);
         g.curve({Q{1500,1085,267,63},Q{1534,1661,228,59},Q{1569,1751,185,56},Q{1627,1628,197,59},Q{1598,937,263,58}},Paint(0x9b3b3a,CLOTH),29,12,X,.36);
+        for(int side=0;side<2;side++){
+            V q=side?V{1598,937,263}:V{1500,1085,267};
+            auto dye=Paint(0x873635,CLOTH);
+            for(int k=0;k<13;k++){
+                float x=(k-6)*8.2f;
+                V tip=q+V{x,6,11-6*sq(x/53.f)};
+                g.curve({four(tip,3.5f),four(tip+V{2,-21,1},3.4f),
+                         four(tip+V{4*sinf(k*4.238f),-53-6*sinf(k*6.77f),4},2.4f)},dye,7,6,Z);
+            }
+            g.oval(q,{side?58.f:63.f,7,22},dye,16,6);
+        }
         box({1175,436,199},{1120,61,376},15,honey,2);
         for(float x:{683.f,1662.f})for(float z:{79.f,323.f})box({x,213,z},{54,426,49},6,oak);
         box({1160,118,202},{1036,48,335},8,honey);
@@ -423,6 +507,7 @@ struct Interior : Craft {
         }
         Scope entry(g,Frame{{2300,0,-700}}.turn(Y,-pi*.5f));
         Dressing(g).dial({1123,2089,0},a.clock);
+        if(a.clock>20||a.clock<6.34f)Satchel(g).hanging();
     }
 };
 } // namespace jf

@@ -14,6 +14,34 @@ void shoot(int argc,const char** argv){
     Light light;
     Mesh g;
     string mode=argc>4?argv[4]:"";
+    // Scout a lens anywhere on the set. Use a four-bit cast mask to
+    // inspect hidden props, or keep the current blocking for a new angle.
+    if(mode=="view"){
+        if(argc<14)throw std::runtime_error("view ID SECOND EX EY EZ TX TY TZ WIDTH [APERTURE] [CAST]");
+        string name=argv[5];
+        if(name.empty()||name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
+            throw std::runtime_error("Invalid take name");
+        auto read=[&](int i){
+            float n=atof(argv[i]);
+            if(!std::isfinite(n)||fabsf(n)>30000)throw std::runtime_error("Bad coordinate");
+            return n;
+        };
+        lens.eye={read(7),read(8),read(9)};
+        lens.target={read(10),read(11),read(12)};
+        lens.width=read(13);lens.focus=len(lens.eye-lens.target);
+        lens.aperture=argc>14?read(14):2;
+        if(lens.width<1||lens.focus<1||lens.aperture<0)throw std::runtime_error("Bad lens");
+        int cast=argc>15?atoi(argv[15]):15;
+        Mesh room;Apartment(room).fixed();film.prepare(room);
+        Sequence src(name,float(w)/h,1);
+        int i=int(roundf(read(6)*src.take.fps));
+        if(i<0||i>=int(src.take.frames.size()))throw std::runtime_error("Frame out of bounds");
+        auto& a=src.take.frames[i];
+        for(int r=0;r<4;r++)if(!(cast&(1<<r)))a.actor[r].visible=false;
+        auto& b=src.frame(i);
+        film.render(b.mesh,lens,src.cam.lights(a,lens),samples,a.time);
+        film.write(stdout);return;
+    }
     if(mode=="scene"||mode=="scan"){
         Mesh room;Apartment(room).fixed();film.prepare(room);
         std::unique_ptr<Sequence> current;
