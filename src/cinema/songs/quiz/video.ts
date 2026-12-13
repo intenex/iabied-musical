@@ -1,5 +1,6 @@
 import type { CinemaVideoDef } from '../../song.ts';
 import score from '../../../videos/could-a-superintelligence-do-that/score.ts';
+import { holdLead } from './sections/ch2-time.ts';
 
 /**
  * "Could a Superintelligence Do That?" (No. 09) on the Cinema renderer: Studio
@@ -56,7 +57,8 @@ const video: CinemaVideoDef = {
       const prevLines = clock.linesIn(prev.id);
       const prevLast = prevLines[prevLines.length - 1];
       const start = clock.T(clock.section.bar);
-      const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - LEAD : 0);
+      // (the outro's cut: WHY_CUT in sections/ch2-time.ts; every other section: LEAD)
+      const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - holdLead(clock.section.id) : 0);
       if (myFirst && prevLast && prevLast.t1 > start && clock.t < holdUntil) return prev.id;
     }
     return clock.section.id;
