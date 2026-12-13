@@ -8,7 +8,7 @@ import { PaperPiece, signalsReady, type Pulse } from '../../../heroes/ps-signals
 import { codexReady, CodexFigure, CodexCard, CODEX, reedCard, rrect, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
-import { VOICES, layFilmLook, r3On, r9On, r10On, LENS, lensPlanes } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r9On, r10Opt, LENS, lensPlanes } from '../look.ts';
 import { BR1 } from '../copy.ts';
 import { br1Times, findLine, BR1_LINES, norm, type Br1Times } from './br1-time.ts';
 import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
@@ -79,9 +79,9 @@ const C_LYRIC_P_ON = r3On('skull');
 const C_LYRIC_P_GONE = 0.3;
 /** round 10 `sky` (9:16, C): the skull block one row lower, its top as far from the frame's top as the film's other
  *  sky lines (PORTRAIT_SKY; at C_LYRIC_P its first row's top was 2.5% from the edge, under a phone's status bar), still
- *  in the open sky above COMPUTER. `&r10sky=0`: C_LYRIC_P */
+ *  in the open sky above COMPUTER. OFF by default (`&r10sky=1` turns it on): it shares K's anchor and pushes the scoff block off the top; see out/review/mv10/critic10/08-review.md */
 const C_LYRIC_P_R10 = 0.11;
-const R10_SKY = r10On('sky');
+const R10_SKY = r10Opt('sky');
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;

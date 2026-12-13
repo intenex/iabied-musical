@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
-import { VOICES, layFilmLook, r3On, r4On, r6On, r8On, r9On, r10On, LENS, lensPlanes } from '../look.ts';
+import { VOICES, layFilmLook, r3On, r4On, r6On, r8On, r9On, r10Opt, LENS, lensPlanes } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
 import { readout } from './v2b-hud.ts';
@@ -137,9 +137,9 @@ const B_LYRIC_GONE = 0.35;
 const F_LYRIC_L = { place: 0.86, x: 0.25, width: 0.44 };
 /** round 10 `stump` (16:9, C and D, "Blacksmith hammers every piece / and never knows what for", from the cut on
  *  "Blacksmith" to the cut on "Squeeze"): the block right of the anvil's striped stump, under the table, so it no
- *  longer runs across the stump (one place in both shots, so the line doesn't jump at the cut on "and"). `&r10stump=0`: centred at 0.89 as before */
+ *  longer runs across the stump (one place in both shots, so the line doesn't jump at the cut on "and"). OFF by default (`&r10stump=1` turns it on): pop at the cut to E, ja off the edge; see out/review/mv10/critic10/08-review.md */
 const C_LYRIC_L = { place: 0.9, x: 0.69 };
-const R10_STUMP = r10On('stump');
+const R10_STUMP = r10Opt('stump');
 const R9_BUILT = r9On('built');
 /** E: SQUEEZE → HOT in 16:9, on the wall over the trough, whole in the frame (bench-local; sweep 8: at its 9:16 place, up
  *  over the pump, the top of the frame cut the words in half) */
