@@ -124,7 +124,7 @@ struct Grip {
             float x=s*(25.f-16.52f*j),y=260-.0039f*x*x;
             bend(j,{x,y+24,1},{x,y+10,-21},{x,y-11,-19},{x,y-21,-5});
         }
-        bend(4,{s*21,284,56},{s*18,269,33},{s*10,249,22},{-s*8,240,13});
+        bend(4,{s*21,284,56},{s*20,271,32},{s*9,250,22},{-s*8,240,13});
     }
     void spoon(){
         if(amount<=0)return;
@@ -199,8 +199,6 @@ inline void placeHands(Action& a,const string& book){
         int hand=book=="03"?0:1;
         Grip(f,a.prop[SANDWICH].model,hand,V{81,74,hand?-21.f:21.f},85).breakfast();
     }
-    if((book=="14"||book=="16")&&a.prop[KETTLE].visible)
-        Grip(j,a.prop[KETTLE].model,0,V{-6,294,80}).kettle();
     if((book=="17"||book=="19"||book=="00"||book=="01")&&a.prop[LETTER].visible){
         Grip grip(f,a.prop[LETTER].model,1,V{93,-50,-17},52);
         if(book=="01")grip.amount*=ss(28.36f,28.02f,a.time);

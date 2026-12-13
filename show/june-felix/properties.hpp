@@ -153,20 +153,59 @@ struct Props : Craft {
         },true);
     }
     void kettle(){
-        spin({},{{0,0},{86,0},{93,4},{99,22},{99,45},{96,68},{86,92},{73,112},{49,134},{45,136},{0,136}},teal,56);
-        band({0,7,0},93,4,iron,48);
-        spin({},{{0,135},{52,135},{53,140},{42,145},{0,148}},teal.tint(.91f),44);
-        band({0,136,0},52,1.8,brass,48);
-        g.oval({0,156,0},{18,14,18},carbon);
-        {
-        Scope arch(g,Frame{}.turn(Y,pi*.5f));
-        g.curve({Q{0,91,-81,11},Q{0,188,-80,8},Q{0,248,-49,10},Q{0,260,0,11},Q{0,248,49,10},Q{0,188,80,8},Q{0,91,81,11}},iron,36,15);
-        g.curve({Q{0,223,-67,12},Q{0,254,-40,14},Q{0,260,0,14},Q{0,254,40,14},Q{0,223,67,12}},carbon,25,12);
+        // Spun enamel, with a crimped steel foot, a rolled rim and a
+        // sprung whistle. The black overmould follows the hand's grip arc.
+        Paint stove(0x167d77,GLAZE,.152f), trim(0x58afa4,GLAZE,.188f);
+        Paint rubber(0x26242a,GLAZE,.34f),silver(0xb6b7b2,STEEL,.20f);
+        spin({},{{0,0},{80,0},{89,.43},{94,3},{98,9},{101,20},{102.2,34},{101.4,47},
+                 {99,60},{94,74},{88.5,87},{81,101},{70,115},{57,128},{49,132},{48,136},
+                 {48,139},{44,139},{42,135},{0,135}},stove,84);
+        band({0,6,0},95.7f,3.63,iron,70);
+        band({0,10.2f,0},98.22f,1.32,silver,72);
+        band({0,15,0},99.62f,.64f,trim,72);
+        band({0,112,0},72.88f,.664f,trim,72);
+        band({0,135,0},49,3,iron,64);
+        spin({},{{0,136},{51,136},{53,138},{53,140},{51,142},{43,145},{27,148},{17,149},{0,149}},stove.tint(1.07f),68);
+        band({0,140,0},52,1.51f,brass,62);
+        cylinder({0,148,0},13,4,silver);
+        spin({},{{0,151},{9,151},{10,155},{14,158},{18,164},{18,168},{15,171},{11,172},{0,173}},rubber,42);
+        cylinder({0,172,0},5,1.1,brass);
+        // Move the sockets to either side of the whistle boss.
+        for(float s:{-1.f,1.f}){
+            g.curve({Q{s*69,93,12,9},Q{s*79,108,12,10},Q{s*82,148,8,6},
+                     Q{s*81,193,6,6},Q{s*71,224,1,8},Q{s*57,243,0,9}},silver,27,16,Y,.72f);
+            Scope foot(g,Frame{{s*74,102,12}}.turn(Z,-s*.21f));
+            box({0,0,0},{23,24,27},6,rubber,3);
+            box({0,0,14},{14,23,3},1.37f,iron,2);
+            stud({0,1,15.5f},4.45f,2.75f,brass);
+            box({0,1,18.18f},{6.52f,.82f,.73f},.35f,iron);
         }
-        g.curve({Q{-69,47,0,32},Q{-103,80,0,24},Q{-128,134,0,18}},teal,20,20);
-        Scope s(g,Frame{{-128,134,0}}.turn(Z,.44f));
-        cylinder({},20,8,nickel);cylinder({0,8,0},15,8,carbon);
-        band({0,4,0},19,2,brass);
+        const vector<Q> handle={Q{-72,217,2,10},Q{-64,233,0,12},Q{-55,244,0,12},
+            Q{-42,253,0,13},Q{-18,259,0,14},Q{0,260,0,14},Q{18,259,0,14},
+            Q{42,253,0,13},Q{55,244,0,12},Q{64,233,0,12},Q{72,217,2,10}};
+        g.curve(handle,rubber,53,22,Z,.92f);
+        for(float s:{-1.f,1.f}){
+            Scope ring(g,Frame{{s*69,223,1}}.turn(Z,s*.442f));
+            band({},10.28f,1.14f,brass,24,6);
+        }
+        for(int i=-6;i<=6;i++){
+            float x=i*6.3f;
+            Scope groove(g,Frame{{x,260-.0036f*x*x,0}}.turn(Z,pi*.5f-x*.0077f));
+            band({},13.49f-.00066f*x*x,.431f,rubber.tint(.719f),24,5);
+        }
+        g.curve({Q{-61,38,0,34},Q{-84,58,0,30},Q{-108,88,0,23},
+                 Q{-121,118,0,18.4f},Q{-128,134,0,18.1f}},stove,31,34);
+        Scope lip(g,Frame{{-128,134,0}}.turn(Z,.44f));
+        cylinder({0,-4,0},19,8.6,silver,36);
+        band({0,2,0},19,1.11f,brass);
+        spin({},{{0,4},{19,4},{19,9},{17,13},{11,15},{5,15},{4,14},{4,10},{0,10}},rubber,42);
+        cylinder({0,13,0},10,1,iron);
+        cylinder({0,14,0},5.1f,1.6f,night);
+        band({0,15,0},5.4f,1,silver);
+        box({18,6,0},{11,16,13},2.65f,iron,2);
+        stud({20,6,6},3.53f,1.65f,brass);
+        g.rod({20,11,0},{32,23,0},2.3,silver,10);
+        box({35,22,0},{16,6,14},2.79f,rubber,3);
     }
     void laptop(float screen){
         auto shell=Paint(0x929399,STEEL,.45);

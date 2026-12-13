@@ -4,7 +4,7 @@ using namespace metal;
 struct Vertex {float4 p,n,c,uv;};
 struct Floor {float4 hip[4],shoe[8],chair[2],object[6];};
 struct Params {
-    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
+    float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout,jet,drift;
     Floor floor;
     float4 motion;
 };
@@ -464,6 +464,61 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 fake=area*lamp*(spot*6.4+strip*1.4)+panel*cool*2.48;
         c+=fresnel(f0,nv)*fake*(1.-r);
     }
+    if(p.z< -1.52&&p.x>.66&&p.x<1.82&&p.y>.85&&p.y<1.44){
+        // Pool around the grate and the cool return of the chrome ring.
+        float3 toward=float3(1.27,.943,-1.85)-p;
+        float2 local=toward.xz;
+        float ring=length(local);
+        float bounce=fall((ring-.075)/.078)*fall(toward.y/.086)*u.jet.w;
+        c+=float3(.027,.161,.538)*bounce*(.32+.68*saturate(-N.y));
+        if(!room&&f.kind>=32&&(m==11||hard)){
+            float3 R=reflect(-V,N);
+            // The long fixture below the range hood, the tiled wall,
+            // and the two circular lamps reflected in enamel.
+            float3 center=float3(1.29,1.579,-1.918);
+            float width=ss(.46,.21,r);
+            float blur=.03+r*.33;
+            float3 delta=p+R*(center.y-p.y)/max(.01f,R.y)-center;
+            float rib=fall((delta.z+.065)/blur)*ss(.32,.27,abs(delta.x))*ss(.1,.29,R.y);
+            float twin=ss(.077+blur,.026,length(float2(abs(delta.x)-.198,delta.z)));
+            float3 glint=float3(1,.743,.472)*(5.61*twin+2.89*rib);
+            float curtain=fall((R.x+.64)/(.026+blur))*ss(-.18,.01,R.y);
+            glint+=curtain*float3(.45,.61,.89);
+            glint+=float3(.14,.25,.32)*ss(.26,.63,R.z);
+            c+=glint*width*fresnel(f0,nv)*(.62+.37*lamp);
+            c+=albedo*(.118+.72*saturate(N.y))*float3(.94,.88,.736)*(.67+.33*lamp);
+            c+=albedo*float3(.02,.296,.531)*bounce;
+            // The left sash, upper bank and brass pulls sweep around
+            // the enamel with the viewing angle. Keep their radiance
+            // linear until the camera's highlight roll-off.
+            float soft=r*r*.77;
+            float3 roomLight=ss(-.62,.12,R.y)*float3(.17,.23,.33);
+            float y=R.y-.17*R.z;
+            float sash=ss(.47+soft,.38-soft,abs(y-.161))*ss(-.39,-.61,R.x);
+            float bar=ss(.018,.041+soft,abs(sin(8*R.z-.35)));
+            float rail=ss(.021,.055+soft,abs(y-.345));
+            roomLight+=float3(.84,1.68,2.94)*sash*bar*rail;
+            roomLight+=float3(2.4,1.37,.71)*ss(.126,.384,R.x)*ss(.49,.26,abs(R.y-.053));
+            float door=ss(.024+soft,.011,abs(R.x-.496));
+            float handle=fall((R.x-.417)/(.006+soft));
+            roomLight+=float3(.78,.602,.31)*(handle*2.38-.55*door)*ss(.172,.122,abs(R.y-.08))*ss(.08,.29,R.z);
+            float hot=ss(-.47,.36,R.x)*ss(.91,.72,R.x);
+            roomLight+=float3(4.1,3.61,2.22)*hot*fall((R.y-.736+.39*R.x)/(.018+soft*1.26));
+            roomLight+=float3(.025,.088,.32)*ss(-.57,-.71,R.y);
+            c+=roomLight*fresnel(f0,nv)*width*(.64+.36*lamp);
+            if(m==11){
+                float3 strip=normalize(float3(.22,.93,.567));
+                c+=albedo*float3(.49,.42,.29)*saturate(dot(strip,N));
+                c+=gloss(N,V,strip,r,f0)*float3(.68,.54,.39);
+            }
+        }
+        if(room&&p.y<.969&&p.y>.91&&m!=20&&m!=21){
+            float2 base=u.spout.xz*.001-u.jet.xz*.13488;
+            float dist=length(p.xz-base);
+            float h=u.spout.y*.001-.14812-.956;
+            c*=1-.81*fall(dist/.122)*fall(h/.111);
+        }
+    }
     if(m==28){
         float2 grain=f.pos.xy+float2(.39,.7)*f.pos.z;
         float vein=fall((noise(grain*.17)-.34)/.023);
@@ -631,6 +686,90 @@ void crystal(texture2d<float> src,constant Params& u,float2 st,thread float4& ba
     base.w=mix(base.w,t,fade);
 }
 
+// Integrate the blue gas flame and a rising plume only up to the first
+// visible surface. The nozzle axis, velocity, and boil are tracked through
+// the shutter, including the cross-grate move during the whistle.
+inline float2 sphereRay(float3 from,float3 d,float r){
+    float p=dot(d,from),q=p*p-dot(from,from)+r*r;
+    if(q<=0)return 0;
+    float w=sqrt(q);
+    return float2(-p-w,-p+w);
+}
+inline float2 slab(float o,float v,float low,float high){
+    float2 t=(float2(low,high)-o)/(v+1.e-9f);
+    return float2(min(t.x,t.y),max(t.x,t.y));
+}
+void vapor(constant Params& u,float2 st,thread float4& image){
+    if(u.jet.w<=0&&u.spout.w<=1.001)return;
+    float2 xy=(st-.5)*float2(u.right.w,-u.up.w)-u.jitter.xy*float2(u.right.w,u.up.w)/u.film.xy;
+    float3 ray=normalize(u.right.xyz*xy.x+u.up.xyz*xy.y-u.back.xyz*u.eye.w);
+    float seconds=u.jitter.z;
+    float stop=image.w/max(.001f,-dot(ray,u.back.xyz));
+    float rnd=fract(dot(st*u.film.xy,float2(.06711056,.00583715))*52.982+u.jitter.w*.618034f);
+    if(u.jet.w>.001){
+        float3 from=u.eye.xyz-float3(1270,935,-1850);
+        float2 seg=sphereRay(from,ray,123);
+        float2 ht=slab(from.y,ray.y,-2,34);
+        float low=max(max(seg.x,ht.x),1.f),high=min(min(seg.y,ht.y),stop);
+        if(high>low){
+            float stride=(high-low)/26;
+            float3 flame=0;
+            for(int i=0;i<26;i++){
+                float3 p=from+ray*(low+(i+rnd)*stride);
+                float h=p.y/23;
+                float a=atan2(p.x,p.z);
+                float f=cos(46*a+.81*h);
+                float w=sin(seconds*24+13*a)*.5+.5*cos(seconds*17-7*a);
+                float r=length(p.xz)-mix(84.f,103.f,h)-w*2.2*h;
+                float face=fall(r/(3.97-1.29*h));
+                float cone=ss(.13,.91,f)*ss(1.02+w*.19,.13,h);
+                float haze=ss(1.42+w*.24,-.32,h)*fall(r/8);
+                flame+=float3(.067,.368,1.62)*(.066*haze+face*cone*.257);
+                flame+=float3(.186,.66,1.21)*face*cone*cone*.39;
+                flame+=float3(.57,.181,.021)*ss(.69,1,w)*face*fall((h-.86)/.13)*.094;
+            }
+            image.xyz+=flame*stride*u.jet.w;
+        }
+    }
+    float strength=saturate((u.spout.w-1)*.5);
+    if(strength<.001)return;
+    float3 from=u.eye.xyz-u.spout.xyz;
+    float2 seg=sphereRay(from-float3(0,177,0),ray,336);
+    float2 ht=slab(from.y,ray.y,-4,432);
+    float low=max(max(seg.x,ht.x),1.f),high=min(min(seg.y,ht.y),stop);
+    if(high<=low)return;
+    float stride=(high-low)/40;
+    float density=0;
+    float2 across=float2(-u.jet.z,u.jet.x);
+    for(int i=0;i<40;i++){
+        float3 p=from+ray*(low+(i+rnd)*stride);
+        float y=max(p.y,0.f),f=y/432.f;
+        float kick=(1-exp(-y/66))*(63+66*strength);
+        float2 center=u.jet.xz*(kick+.053*y)+u.drift.xz*ss(0,136,y);
+        float radius=4.7+.186*y;
+        float2 q=p.xz-center;
+        if(dot(q,q)>sq(3.2*radius))continue;
+        float tt=seconds*(1.2+.39*strength);
+        float wobble=(y*.044-tt*6.62);
+        center+=radius*(across*(.53*sin(.68*wobble)+.19*cos(wobble*1.58))
+                       +u.jet.xz*(.39*cos(.71*wobble-tt)+.22*sin(1.76*wobble)))*ss(0,47,y);
+        float2 r=p.xz-center;
+        float travel=y-seconds*212;
+        float2 g=float2(dot(r,across)+travel*.335,travel-dot(r,u.jet.xz)*.63)*.023;
+        float billow=noise(g);
+        float2 warp=float2(billow,noise(g.yx*.83+float2(6.8,4)))-.5;
+        float2 shape=r/radius+warp*1.69;
+        float a=noise(g*1.91+warp*1.36+tt);
+        float b=noise(g*3.71+2.06*warp+2.75*a);
+        float flow=exp(-dot(shape,shape)*1.21)*ss(.175,.81,.27*billow+.49*a+.24*b);
+        float edge=exp(-dot(shape,shape)*.56)*.081;
+        density+=(flow+edge)*ss(1,11,y)*sq(1-f)/(radius+2);
+    }
+    float opacity=1-exp(-density*stride*(.116+.56*strength)*ss(0,.25,strength));
+    float3 mist=mix(float3(.417,.524,.681),float3(.958,.894,.789),u.key.w);
+    image.xyz=mix(image.xyz,mist+image.xyz*.21,opacity);
+}
+
 kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     texture2d<float,access::sample> geom [[texture(1)]],
                     texture2d<half,access::write> out [[texture(2)]],
@@ -668,6 +807,7 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     col*=exp(-occ*(.071*float3(.93,1,1.08)));
     a.xyz=col;
     crystal(src,u,st,a);
+    vapor(u,st,a);
     out.write(half4(a),gid);
 }
 // Thin-lens disc gather. Reject nearer occluders in the far pass and

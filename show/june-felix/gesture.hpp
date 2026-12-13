@@ -22,6 +22,29 @@ struct Gesture {
         elbow.o+=(to.o-wrist.o)*follow;
         wrist=to;
     }
+    void solve(Frame goal,float weight,V pole){
+        if(weight<=0)return;
+        auto& shoulder=p.bone[side?UPPER_R:UPPER_L];
+        V origin=shoulder.o;
+        float upper=len(elbow.o-origin),lower=len(wrist.o-elbow.o);
+        auto q0=simd_quaternion(simd_matrix(wrist.x,wrist.y,wrist.z));
+        auto q1=simd_quaternion(simd_matrix(goal.x,goal.y,goal.z));
+        simd_quatf q=simd_slerp(q0,q1,weight);
+        Frame dest{mix(wrist.o,goal.o,weight),simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+        V direction=unit(dest.o-origin);
+        float d=std::clamp(len(dest.o-origin),fabsf(upper-lower)+1,upper+lower-.64f);
+        dest.o=origin+d*direction;
+        float along=(d*d+upper*upper-lower*lower)/(2*d);
+        float radius=root(upper*upper-along*along);
+        V center=origin+direction*along;
+        auto reject=[&](V v){return unit(v-direction*dot(direction,v),Y);};
+        V old=reject(elbow.o-center),target=reject(pole);
+        // Rotate in the elbow's plane. Normalising the linear blend of
+        // opposite pole vectors would snap the joint across the arm.
+        float angle=atan2f(dot(cross(old,target),direction),dot(old,target));
+        elbow.o=center+rot(old,direction,angle*ss(.01f,.84f,weight))*radius;
+        move(dest,0);
+    }
     void shape(int d,float amount,V a,V b,V c,V t){
         const V pts[]={a,b,c,t};
         for(int j=0;j<4;j++){

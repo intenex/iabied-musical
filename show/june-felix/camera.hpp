@@ -17,7 +17,7 @@ struct Light {
     V center{0,0,0},key{.67f,.65f,.65f},rim{-.9f,.4f,-.7f};
     V keyRGB{2.15f,1.63f,1.31f}, skyRGB{.29f,.32f,.48f}, rimRGB{.32f,.63f,1.52f};
     float span=640, exposure=1, dawn=0, lamp=1;
-    Q cup{},axis{},screen{},spout{};
+    Q cup{},axis{},screen{},spout{},jet{},drift{};
     Floor floor{};
     float sun=0;
 };
@@ -39,12 +39,16 @@ struct Exposure {
             a.cup=mix(a.cup,b.cup,f);
             a.axis=mix(a.axis,b.axis,f);
         }
-        if(a.spout.w&&b.spout.w)a.spout=mix(a.spout,b.spout,f);
+        if(a.spout.w&&b.spout.w){
+            a.spout=mix(a.spout,b.spout,f);
+            a.drift=mix(a.drift,b.drift,f);
+            a.jet=mix(a.jet,b.jet,f);
+        }
         return a;
     }
 };
 struct Params {
-    Q eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout;
+    Q eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,axis,screen,spout,jet,drift;
     Floor floor;
     Q motion{};
 };
@@ -56,6 +60,6 @@ inline Params uniforms(Lens cam,Light light,int w,int h,P jitter,float t){
             four(f.z,cam.focus>0?cam.focus:distance),
             four(light.center,light.span),four(s.x),four(s.y),four(s.z,light.lamp),
             four(unit(light.rim),light.dawn),four(light.keyRGB,light.sun),four(light.skyRGB),four(light.rimRGB),
-            {float(w),float(h),cam.aperture,light.exposure},{jitter.x,jitter.y,t,0},light.cup,light.axis,light.screen,light.spout,light.floor};
+            {float(w),float(h),cam.aperture,light.exposure},{jitter.x,jitter.y,t,0},light.cup,light.axis,light.screen,light.spout,light.jet,light.drift,light.floor};
 }
 }

@@ -1,6 +1,6 @@
 #pragma once
 #include "grip.hpp"
-#include "gesture.hpp"
+#include "teatime.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -272,6 +272,13 @@ inline void beat(Action& a,const string& id){
         upperBody(j,.472f*serve);
         aim(FELIX,a.eyes(JUNE),.182f,.074f,.956f*leave,.95f*leave);
         aim(JUNE,a.eyes(FELIX),-.168f,-.086f,.922f*serve,.9f*serve,-.047f);
+    }
+    tea(a,id);
+    if(id=="15"){
+        float move=bump(1.412f,2.16f,2.911f,3.721f,t);
+        aim(FELIX,a.prop[KETTLE].model.at({0,233,0}),-.041f,-.151f,.974f*move,
+            .96f*bump(1.212f,1.96f,2.83f,3.44f,t));
+        f.e.blink=std::max(f.e.blink,bump(3.017f,3.095f,3.14f,3.291f,t));
     }
     if(id=="16"){
         // Lift the left hand over the table lip on the way out of the

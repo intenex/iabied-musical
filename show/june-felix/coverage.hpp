@@ -113,6 +113,17 @@ struct Coverage {
             return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
         }
         if(sh.kind==INSERT){
+            if(sh.item==KETTLE){
+                float shriek=take.id=="15"?1:0;
+                float action=ss(2.447f,3.17f,a.time)*shriek;
+                float push=ss(sh.start,sh.end,a.time);
+                V spot=mix(V{1218,1131,-1856},V{1432,1148,-1844},action);
+                spot.y+=shriek*(24+36*bell((a.time-2.71f)/.24f));
+                V focus=a.prop[KETTLE].model.at({-37,151,15});
+                V back=unit(V{-.346f-.219f*shriek-.412f*action,.233f,.982f-.45f*action});
+                float w=mix(758.f,988.f,shriek)-17*push;
+                return setup(spot,back,846-197*shriek-58*action,tall?w*.549f:w,5.92f,focus);
+            }
             if(sh.item==TUMBLER){
                 auto p=a.prop[TUMBLER].model;
                 V spot=p.at({0,60,0});
@@ -292,8 +303,20 @@ struct Coverage {
         }
         if(a.prop[LAPTOP].visible)
             l.screen=four(a.prop[LAPTOP].model.at({0,132,-124}),a.screen);
-        if(a.prop[KETTLE].visible)
-            l.spout=four(a.prop[KETTLE].model.at({-134,149,0}),a.kettle);
+        if(a.prop[KETTLE].visible){
+            auto& vessel=a.prop[KETTLE].model;
+            V lip={-134.88f,148.12f,0};
+            l.spout=four(vessel.at(lip),a.kettle);
+            float burner=take.id=="14"?ss(.998f,1.29f,a.time):take.id=="15"?ss(3.12f,2.671f,a.time):0;
+            l.jet=four(-vessel.x,burner);
+            auto& early=take.sec(a.time-.307f).prop[KETTLE].model;
+            l.drift=four(early.at(lip)-l.spout.xyz);
+            if(a.shot.item==KETTLE){
+                l.key=unit(V{-.41f,.76f,.59f});l.span=654;
+                l.keyRGB={2.09f,1.53f,1.08f};
+                l.skyRGB={.29f,.359f,.432f};
+            }
+        }
         return l;
     }
 };
