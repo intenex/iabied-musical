@@ -16,7 +16,7 @@ static void measure(const Take& take,int i,Role r,Lens lens){
     float d=len(a.eyes(r)-p.eyes(r));
     float speed=0,near=1e5,under=0,leg=0,slip=0,forearm[2],sole[2];
     float k=r==ADA?.68f:r==OKAFOR?1.02f:r==JUNE?1:1.06f;
-    float ankle=0,kneeSpeed=0,swivel=0;
+    float ankle=0,kneeSpeed=0,swivel=0,bend=0,roll=0;
     float extent=lens.width/len(lens.target-lens.eye);
     Frame cam=lens.frame();
     for(int side:{0,1}){
@@ -31,6 +31,8 @@ static void measure(const Take& take,int i,Role r,Lens lens){
         if(sole[side]<1&&-contactHeight(prev[B],r)<1)
             slip=std::max(slip,len(fp-prev[B].at({0,-ankleHeight(r),34*k})));
         forearm[side]=len(b[W].o-b[W-1].o)/k;
+        bend=std::max(bend,angle(b[W].z,unit(b[W].o-b[W-1].o)));
+        roll=std::max({roll,angle(b[W].y,prev[W].y),angle(b[W].z,prev[W].z)});
         for(int n=0;n<5;n++)for(int seg=0;seg<4;seg++){
             auto q=h.finger[side][n][seg];V pos=q.xyz;
             speed=std::max(speed,len(pos-o.finger[side][n][seg].xyz));
@@ -47,13 +49,13 @@ static void measure(const Take& take,int i,Role r,Lens lens){
             }
         }
     }
-    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
+    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
         take.id.c_str(),i,int(r),d,turn,rot,twist,speed,fabsf(h.e.jaw-o.e.jaw),
-        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip,ankle,kneeSpeed,swivel);
+        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip,ankle,kneeSpeed,swivel,bend,roll);
 }
 int main(int argc,char** argv){
     try{
-        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip,ankle,knee,swivel\n");
+        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip,ankle,knee,swivel,wristBend,wristStep\n");
         for(int t=1;t<argc;t++){
             Take take(argv[t]);rehearse(take);
             Coverage cam(take,16.f/9);
