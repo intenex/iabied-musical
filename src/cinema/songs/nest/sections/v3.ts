@@ -59,6 +59,13 @@ import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, PART_OPEN,
  */
 
 // ---------------------------------------------------------------- tweakables
+/**
+ * The scene's clear colour, set on every frame (sweep 10 round 9, the frame-order audit): this section never set
+ * `cin.scene.background`, so a frame took the colour of whichever section had drawn on the page before it. In a straight
+ * run the chorus (ch1) draws before verse 3 and leaves its own colour: that value.
+ * `?cnbg=0` = before (not set here).
+ */
+const BACKGROUND = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbg') === '0' ? null : 0x020306;
 /** every cut lands this long before its line's first word */
 const CUT_LEAD = 0.08;
 /** A: the crane down lasts until this long after "But" */
@@ -653,6 +660,7 @@ const section: CinemaSection = {
   update(ctx, sub: SubFrame) {
     const t = sub.t;
     const cin = ctx.cin;
+    if (BACKGROUND !== null) cin.scene.background = new THREE.Color(BACKGROUND);
     const s = shotAt(sub.frameT);
     const inFest = s === 'A' || s === 'B' || s === 'G';
     W.fest.group.visible = inFest;
