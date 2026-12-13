@@ -87,12 +87,14 @@ const CHANT_P = { fov: 24 };
  */
 const CHANT_WHOLE_P = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdchant2p') !== '0', fov: 40, south: 11 };
 /**
- * 16:9's breathe aerial without the apron's mirror puddles (sweep 10, round 9; `&sdbreathedry=0` shows the before):
+ * 16:9's breathe aerial without the white blobs on the apron (sweep 10, round 9; `&sdbreathedry=0` shows the before):
  * from high over the west the puddles on the apron by the track (sd-stadium's ground: mirror-glossy where it rained)
  * caught two pylons' lamps and stood as two hard white blobs with dark smears beside the track for the whole shot
- * (119.9-124.67). The shot takes chorus 3's aerial air (`wet`: the ground's and the treads' wetness, 1 elsewhere).
+ * (118.86-124.67). The first run posed the shot dry (`wet` 0.08, the treads too); the second caps the puddles'
+ * highlight instead (sd-stadium › PoseOpts.glint, linear): the treads stay as wet as in every other shot and a puddle
+ * keeps a dull sheen. 0.06 still showed a grey blob; 0.02 a sheen.
  */
-const BREATHE_DRY = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbreathedry') !== '0', wet: 0.08 };
+const BREATHE_DRY = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('sdbreathedry') !== '0', glint: 0.02 };
 /**
  * 9:16: chorus 2's IT on the phone (sweep 10, round 9, second run; `&sdchantit=0` shows the before): the middle tier's
  * IT came out as two one-card strokes hard against an aisle, the T's bar half in the aisle, so the stand read SHUT /
@@ -362,8 +364,8 @@ const section: CinemaSection = {
         break;
       }
     }
-    // (16:9's breathe: the apron dry, BREATHE_DRY)
-    st.pose(cin, sub.t, sh.id === 'breathe' && !por && BREATHE_DRY.on ? { near, wet: BREATHE_DRY.wet } : { near });
+    // (16:9's breathe: the puddles' highlight capped, BREATHE_DRY)
+    st.pose(cin, sub.t, sh.id === 'breathe' && !por && BREATHE_DRY.on ? { near, glint: BREATHE_DRY.glint } : { near });
     const pl = planFor(por);
     cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down, nearDark: crowd ? 1 : 0 });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
