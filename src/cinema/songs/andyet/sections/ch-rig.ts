@@ -17,6 +17,14 @@ import * as COPY from '../copy.ts';
  */
 
 /** world sizes (multipliers on the cards hero's card units and the pieces' units) */
+/**
+ * round 9 (critic9's lift: the last chorus's hands, 156.7-163): the two human hands (chorus 3 only, the only 'human' hands
+ * in the film) take the real hand's detailed skin (heroes/hand-real.ts SkinLook) at a light touch: nails with a soft gloss
+ * and a short pale edge, a little flush at the knuckles and tips, soft knuckle folds and creases, faint veins. These are
+ * hands one glances at while reading: nothing deep, old or waxy. `?handskin=0` shows the plain skin as before.
+ */
+const HAND_SKIN_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('handskin') !== '0';
+const HUMAN_SKIN = { relief: 0.6, micro: 0.5, wrinkles: 0.4, creases: 0.55, tendons: 0.25, flush: 0.55, nailGloss: 0.55, nailEdge: 0.35, lunula: 0.45 };
 export const SCALE = {
   /** a card is 0.6 x 1.0 card units: 0.32 makes it 19 x 32 cm on the table */
   card: 0.32,
@@ -131,7 +139,7 @@ export class ChorusRig {
       this.lp = new LightPlayer(ctx.cin.lensUniforms);
       g.add(this.lp.group);
       for (let i = 0; i < 2; i++) {
-        const h = new Hand('human', { mirror: i === 1 });
+        const h = new Hand('human', { mirror: i === 1, skin: HAND_SKIN_ON ? HUMAN_SKIN : undefined });
         h.group.scale.setScalar(SCALE.hand);
         g.add(h.group);
         this.humans.push(h);
