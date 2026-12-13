@@ -1,0 +1,79 @@
+// Review the decoded print against the actual edit, including additional
+// shots introduced by direction and framing. The raw RGB input is 320 x 180
+// or 180 x 320. Work at screen scale so grain does not hide an exposure pop.
+#include "apartment.hpp"
+#include "coverage.hpp"
+#include "direction.hpp"
+#include <array>
+#include <cstdio>
+#include <stdexcept>
+
+using namespace jf;
+
+namespace {
+constexpr int N=320*180,TILE=20;
+struct Picture{
+    std::array<unsigned char,N*3> pixels;
+    std::array<unsigned char,N> y;
+    int sum=0,black=0,clipped=0;
+    void read(){
+        if(fread(pixels.data(),1,pixels.size(),stdin)!=pixels.size())throw std::runtime_error("short frame");
+        sum=black=clipped=0;
+        for(int i=0;i<N;i++){
+            int v=(54*pixels[i*3]+183*pixels[i*3+1]+19*pixels[i*3+2]+128)>>8;
+            y[i]=v;
+            sum+=v;
+            black+=(v<4);clipped+=(v>251);
+        }
+    }
+};
+
+void run(const string& id,bool tall){
+    int width=tall?180:320, height=tall?320:180;
+    Take take(id);rehearse(take);
+    Coverage cam(take,float(width)/height);
+    auto shots=[&](int f){return cam.shot(take.at(f));};
+    std::vector<Picture> frame(3);
+    frame[0].read();
+    printf("frame,shot,kind,lead,cut,blackout,mean,black,white,delta,backtrack,tile,x,y,identical\n");
+    for(int i=0,count=int(take.frames.size());i<count;i++){
+        Picture& cur=frame[i%3];
+        if(i<count-1)frame[(i+1)%3].read();
+        auto& left=frame[i>0?(i+2)%3:i%3];
+        auto& right=frame[i<count-1?(i+1)%3:i%3];
+        auto sh=shots(i);
+        bool cut=i==0||sh.start!=shots(i-1).start;
+        bool last=i==count-1||sh.start!=shots(i+1).start;
+        // At each pixel, how far did the image move from the range
+        // between its two neighbours? Ignore intentional hard cuts.
+        int change=0,reverse=0,peak=0,px=0,py=0;
+        for(int v=0;v<height;v+=TILE)for(int u=0;u<width;u+=TILE){
+            int excursion=0;
+            for(int b=0;b<TILE;b++){
+                int k=(v+b)*width+u;
+                for(int a=0;a<TILE;a++,k++){
+                    int l=left.y[k],m=cur.y[k],r=right.y[k];
+                    change+=abs(m-l);
+                    excursion+=std::max(0,std::max(m-std::max(l,r),std::min(l,r)-m));
+                }
+            }
+            if(last||cut)continue;
+            reverse+=excursion;
+            if(excursion>peak){peak=excursion;px=u;py=v;}
+        }
+        bool same=i>0&&cur.pixels==left.pixels;
+        printf("%d,%.4f,%d,%d,%d,%.4f,%.4f,%.6f,%.6f,%.4f,%.4f,%.3f,%d,%d,%d\n",
+               i,sh.start,int(sh.kind),sh.lead,int(cut),take.at(i).blackout,
+               cur.sum/double(N),cur.black/double(N),cur.clipped/double(N),
+               change/double(N),reverse/double(N),peak/double(TILE*TILE),px,py,int(same));
+    }
+    if(getchar()!=EOF)throw std::runtime_error("unexpected trailing frames");
+}
+}
+int main(int argc,char** argv){
+    try{
+        if(argc!=3||(string(argv[2])!="portrait"&&string(argv[2])!="landscape"))
+            throw std::runtime_error("continuity ID landscape|portrait");
+        run(argv[1],string(argv[2])=="portrait");
+    }catch(const std::exception& e){fprintf(stderr,"continuity: %s\n",e.what());return 1;}
+}

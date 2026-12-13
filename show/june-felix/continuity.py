@@ -1,0 +1,124 @@
+"""Find unexpected cuts, exposure flashes and held frames in completed prints.
+
+This is an inspection aid. Fast hand movement, bokeh through the glass, a
+switching lamp and the neighbour's door can all produce legitimate flags.
+The CSV also records the actual shot boundary and actor for each frame.
+"""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+from statistics import median
+import subprocess
+
+from movies import CACHE, ROOT, ORIENTATIONS, selected, record, sha
+
+
+def inspect(movie, report):
+    cuts = []
+    flagged = {}
+    still = 0
+    peak = {}
+    with report.open() as f:
+        rows = [{k:float(v) for k,v in row.items()} for row in csv.DictReader(f)]
+    if len(rows) != movie['frames']:
+        raise ValueError('Frame count mismatch on ' + movie['scene'])
+    for n, row in enumerate(rows):
+        if n != int(row['frame']):
+            raise ValueError('Missing frame in ' + movie['scene'])
+        if row['cut']:
+            cuts.append(n)
+        # The title fades up from black. Check the rest of the shot,
+        # including the rapid dolly across the small print.
+        fade = movie['scene']=='book-00' and n < 20
+        def add(why):
+            flagged.setdefault(str(n), []).append(why)
+        if row['black'] > .999 and row['blackout'] < .96 and not fade:
+            add('black')
+        if row['white'] > .85:
+            add('clipped')
+        still = still+1 if row['identical'] and row['blackout'] < .95 else 0
+        if still == 3:
+            add('hold')
+        if row['cut'] or row['blackout'] > .5 or fade:
+            continue
+        for key, threshold in (('delta', 13), ('backtrack', 1.2), ('tile', 32)):
+            value = row[key]
+            if key not in peak or value > peak[key][0]:
+                peak[key] = [value,n]
+            if value <= threshold:
+                continue
+            # Compare with similar motion in the same shot. Skip adjacent
+            # frames so a one-frame transient cannot mask itself.
+            neighbours = [rows[j][key] for j in range(max(0,n-5), min(len(rows),n+6))
+                          if abs(j-n) > 1 and rows[j]['shot'] == row['shot'] and not rows[j]['cut']]
+            if value > threshold + 1.6*median(neighbours or [0]) or value > 3.75*threshold:
+                add(key)
+    return dict(scene=movie['scene'], orientation=movie['orientation'], frames=n+1,
+                sha=movie['mp4_sha256'], shots=cuts, peaks=peak, review=flagged)
+
+
+def examine(root, name, aspect, force):
+    exe = CACHE/'continuity'
+    file = root/aspect/(name+'.mp4')
+    dest = root/'checks'/aspect
+    proof = json.loads((dest/(name+'.json')).read_text())
+    if proof['scene'] != name or proof['orientation'] != aspect or sha(file) != proof['mp4_sha256']:
+        raise ValueError(f'Unexpected input at {file}')
+    result, report = dest/(name+'.picture.json'), dest/(name+'.picture.csv')
+    program = sha(exe)
+    if result.exists() and report.exists() and not force:
+        data = json.loads(result.read_text())
+        if data['sha'] == proof['mp4_sha256'] and data['program'] == program:
+            if data.get('analysis') != sha(Path(__file__)):
+                data = inspect(proof, report)
+                data.update(program=program, analysis=sha(Path(__file__)))
+                record(result, data)
+            return data
+    dimensions = '320:180' if aspect == 'landscape' else '180:320'
+    ff = ['ffmpeg','-nostdin','-v','error','-xerror','-threads','4','-i',file,
+          '-map','0:v:0','-vf','scale='+dimensions+':flags=area,format=rgb24',
+          '-fps_mode','passthrough','-f','rawvideo','-']
+    tmp = report.with_suffix('.csv.part')
+    with tmp.open('w') as out, subprocess.Popen(ff,stdout=subprocess.PIPE) as reader:
+        try:
+            completed = subprocess.run([exe,name[5:],aspect],stdin=reader.stdout,cwd=ROOT,stdout=out)
+        finally:
+            reader.stdout.close()
+        completed.check_returncode()
+        if reader.wait():
+            raise RuntimeError('Decode failed: ' + str(file))
+    data = inspect(proof,tmp)
+    tmp.replace(report)
+    data.update(program=program, analysis=sha(Path(__file__)))
+    record(result,data)
+    return data
+
+
+def run():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('ids',nargs='*')
+    p.add_argument('--aspect',choices=(*ORIENTATIONS,'both'),default='both')
+    p.add_argument('--output',type=Path,default=CACHE)
+    p.add_argument('--force',action='store_true')
+    p.add_argument('--ready',action='store_true',help='Review only those films already printed')
+    args = p.parse_args()
+    root = args.output.resolve()
+    totals = []
+    for aspect in ORIENTATIONS if args.aspect == 'both' else (args.aspect,):
+        for name in selected(args.ids):
+            if args.ready and not (root/'checks'/aspect/(name+'.json')).exists():
+                continue
+            data = examine(root,name,aspect,args.force)
+            flags = data['review']
+            print(f'{aspect[0]} {name}   {len(data["shots"])} shots   {len(flags)} for review  '
+                  + '  '.join(f'{n}: {"/".join(r)}' for n,r in list(flags.items())[:8]), flush=True)
+            totals.append(data)
+    print(len(totals),'prints,',sum(m['frames'] for m in totals),'frames,',
+          sum(len(m['shots']) for m in totals),'shots,',
+          sum(len(m['review']) for m in totals),'flagged')
+
+
+if __name__ == '__main__':
+    run()
