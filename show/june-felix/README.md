@@ -106,6 +106,23 @@ pictures at chapter boundaries, compare the coded-picture hashes and test
 subtitle timing. They compare decoded audio samples with the source on each
 chapter, including chapters after the overture.
 
+### Preview in the musical
+
+To see the local films with the show's controls and transitions, run the
+following from the repository root. Open
+[The Offer](http://127.0.0.1:5196/show/book-01) and use the show's menu to
+move between scenes.
+
+```sh
+nice -n 10 node_modules/.bin/tsx show/june-felix/local.mts out/june-felix
+```
+
+The optional first argument selects a screening folder. The second sets the
+port. The server listens on loopback and reads the list of finished films at
+startup. Restart it to pick up new prints. Scenes without a local print use
+the show's radio version. Songs keep their usual streams and need internet.
+Ctrl+C stops the preview. The override exists only in this process.
+
 ## Export the cast
 
 Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to
