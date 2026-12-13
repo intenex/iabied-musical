@@ -68,3 +68,32 @@ only from No. 08's br2 / ch1 / ch2 / final. English md5-equal to main (with a wa
 after the sheet is drawn: the change stays inside build. Ranges for the ja/zh line: No. 14 145.3-190.8; No. 02
 68.0-89.3, 113.2-124.0, 154.0-176.0; No. 19 0-16.73; Nos. 01 and 12 are full renders already; No. 08 none (dropped).
 Gates: tsc clean; i18n check 6/6 as the record; missing scan 0 new (the en lists it rewrote reverted).
+
+## Row 2, second run (No. 08, after the landing review's HOLD)
+
+Gated head: 32a3b4e7c
+
+- **What was wrong:** `songs/stick/sections/final.ts` `signAt` (the 9:16 final chorus's two-line sign, `layout.at`) had
+  its own copy of the old card width (`0.3 + 0.27 * w.length`), so after e16385ccc it spaced the cards for widths
+  they no longer had: ja そんなの (2.35 card-heights, spaced for 1.38) ran over あり at 218.5-220.5.
+- **Fix:** `heroes/ps-stick.ts` exports `CARD_ASPECT`; `signAt` uses it (`const aspect = CARD_ASPECT`). English: the
+  same expression (`cardLen` returns the length when not a solid script / no CJK), so today's positions exactly.
+- **Every layout of the four cards:** `git grep -n "signAt\|cardLen\|CARD_ASPECT" src/cinema` finds only this one copy.
+  ch1 (16:9 row, 9:16 two rows), ch2 (lying, stacked, both aspects) and the final 16:9 row go through
+  `AllowedCards.layoutOf`, which reads each card's built aspect. Every ja / zh row is no wider (in card-heights) than
+  the English row it stands in for (ja そんなの+あり 3.68, zh 凭什么+这 2.66, against THAT ALLOWED? 4.11; one-row 16:9:
+  ja 5.83, zh 4.81 against 6.33), so no row needed two rows or a shared reduction.
+- **Measured (full size, px between neighbouring cards' paper; distance to the frame edges):** ch1 16:9 78.5: gaps
+  39-42 (ja and zh), edges ja 117 / 114, zh 252 / 222. Final 9:16 218.5 and 220.5, top row: gap 23 (en 22), edges ja
+  120 / 171, zh 225 / 306; bottom rows clear (no overlap). Final 16:9 218.5 ja: gaps 26-27, edges 280 / 429. ch1 9:16
+  and ch2 (both aspects; the chessboard and sand defeat the automatic scan): checked by eye at 76.5, 78.5, 80.8, 145.0,
+  147.5, 149.0: no side overlap, no card off the frame; the front row overlaps the back row's foot exactly as English
+  does. Frames at 217.0 / 220.5 (final), 76.5-80.8 (ch1), 145.0-149.0 (ch2), both aspects, both languages.
+- **English md5-equal to main** (main's `ps-stick.ts` and `final.ts` checked out in the tree, rendered, restored) at
+  216.0, 218.5 and 220.5 in 16:9 and 9:16.
+- **Gates:** `tsc` clean; `tools/i18n/check.ts ja zh-Hans --song point-a-stick` 64/64 both; `--missing` stick-3d: 0.
+- Pair: `out/review/mv10/fit/08-cards/director-pair.jpg` (en | ja or zh before (main) | after, at 78.5, 147.5, 218.5,
+  16:9 then 9:16).
+
+changed: No. 08 `stick-3d`, ja and zh-Hans, 16:9 and 9:16: 75.0-91.5 (ch1 S4 ALLOWED and the reprise at 86.4),
+143.0-157.5 (ch2 D and 154.6), 215.0-229.0 (final D and E).
