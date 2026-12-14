@@ -13,7 +13,7 @@ Python 3.10 or later and FFmpeg installed, use a local environment.
 study=show/june-felix/likeness
 out=out/june-felix/likeness
 python3 -m venv "$out/env"
-"$out/env/bin/python" -m pip install numpy scipy
+"$out/env/bin/python" -m pip install numpy 'scipy>=1.11'
 bash "$study/build.sh"
 "$out/env/bin/python" -B "$study/test_bench.py"
 "$out/env/bin/python" -B "$study/audit.py" --output "$out/fixed"
@@ -31,7 +31,9 @@ nice -n 10 "$out/env/bin/python" -B "$study/audit.py" --clips "$HOME/Downloads" 
 
 Each PNG puts the source crop at left and a fresh render at right.
 `landmarks.csv` gives the reference frame, source and projected coordinates
-and error in source pixels. `metrics.json` adds the camera, expression,
+and error in source pixels. `profiles.csv` gives additional samples along
+feature boundaries. Blank projections indicate missing or occluded data.
+`metrics.json` adds the camera, expression,
 contour offsets, color readings and per-character distributions.
 
 ## Reading the comparison
@@ -59,11 +61,31 @@ contour offsets, color readings and per-character distributions.
   [bench.py](bench.py) for the exact order, including the expression
   channels. Camera values are pixels per millimetre, projected centre x
   and y, yaw, pitch, roll in degrees and distance in millimetres.
+* The pupil check solves for the centre of the refracted iris on the
+  deformed cornea. The separate iris ring check samples along rays
+  from each marked centre in six-degree steps. It counts visible
+  dark-to-light transitions into the sclera and measures distances
+  only on rays with a resolved edge on both images.
+* [Apertures](apertures.json) contains 426 hand-marked columns of the
+  mouth. Each gives x and the y of the two inner lip edges, with an
+  optional fourth value for the lower edge of the upper teeth. Distances
+  are to the closest segment of each lip, except the two endpoints which
+  use corresponding corners. Upper teeth are located by material and arch
+  within two crop pixels horizontally. The sample count includes only
+  visible matches. The JSON also reports how many columns were marked.
 * The jaw and outer ear checks use signed distances normal to hand-traced
   outlines. The nostril check independently locates the dark centre in
   each image near the annotated opening, reporting failed detections
   separately. Its axes describe the second moment of the dark region.
-  Lighting and compression influence this measurement.
+  The column scan measures the position and spread of the local shadow
+  in 11 sections per marked opening. It excludes contrasts below five
+  levels on either side. Lighting and compression influence these readings.
+* [Hairlines](outlines.json) contains 11 sets of hand-traced polylines,
+  each stored as alternating x and y values. The check samples every 2.8
+  crop pixels and measures the nearest visible boundary of the hair mass,
+  interpolated at 44.1% coverage after smoothing with a 1.81 px Gaussian.
+  These are one-way distances. An extra strand elsewhere will not increase
+  this score. Samples along one line are strongly correlated.
 * The Metal surface pass identifies visible materials and undeformed
   coordinates on the skin. The RGB mean absolute error is calculated
   channel by channel over these regions, then averaged equally over

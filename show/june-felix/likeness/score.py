@@ -4,6 +4,7 @@ from scipy.ndimage import binary_dilation, gaussian_filter
 from scipy.spatial import cKDTree
 
 from bench import project, targets, distance_scale, NAMES
+from profiles import lips
 
 # Indices are screen left to right. Report distances in the original clip
 # pixels, never in resampled 512 crops or normalized device coordinates.
@@ -77,8 +78,10 @@ def signed_edge(cloud, marks, key, ear):
 
 def measure_frame(key, view, m):
     cam, expr = view['camera'], view['expression']
-    rows = landmark_rows(view, m.image(view, cam, expr))
-    result = {'landmarks': rows, 'camera': cam, 'expression': expr}
+    p = m.image(view, cam, expr, curves=True)
+    rows = landmark_rows(view, p)
+    profiles = lips(key, view, p[32:98].reshape(2, 33, 2))
+    result = {'landmarks': rows, 'profiles': profiles, 'camera': cam, 'expression': expr}
     if 'jaw' in view:
         p = project(m.points(view, expr, mode=2), cam)
         split = 164*324
@@ -183,6 +186,14 @@ def summarize(results):
                    for name, group in GROUPS.items()}
         for name in ('jaw', 'ears'):
             metrics[name] = describe([abs(v) for row in rows for v in row.get(name, {}).values()])
+        boundaries = sorted({name for row in rows for name in row.get('profiles', {})})
+        for name in boundaries:
+            all_marks = [v for row in rows for v in row['profiles'][name]]
+            errors = [v['distance'] for v in all_marks if v['distance'] is not None]
+            metrics[name] = dict(describe(errors), marked=len(all_marks))
+            if name == 'nostril_column':
+                metrics['nostril_sigma'] = describe([abs(v['projected_sigma']-v['observed_sigma'])
+                                                      for v in all_marks if v['distance'] is not None])
         if any('regions' in row for row in rows):
             all_marks = [v for row in rows for v in row['nostrils']]
             metrics['nostril'] = describe([v['distance'] for v in all_marks if v['distance'] is not None])

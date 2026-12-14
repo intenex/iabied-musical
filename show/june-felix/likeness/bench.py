@@ -72,6 +72,13 @@ def project(xyz, camera):
     return p[..., :2]*(s*d/(d-p[..., 2:3]))*[1, -1] + [256, 256]
 
 
+def camera_location(camera):
+    """Eye position in the same skull frame as the projected surfaces."""
+    s, x, y, yaw, pitch, roll, d = camera
+    rot = Rotation.from_euler('ZYX', [roll, yaw, pitch], degrees=True).as_matrix()
+    return np.array([(256-x)/s, (y-256)/s, d]) @ rot + [0, 0, 71]
+
+
 def padded(values):
     if len(values) > len(CHANNELS):
         raise ValueError('Unknown facial channels')
@@ -118,9 +125,14 @@ class Measure:
     def __init__(self, worker):
         self.worker = worker
 
-    def points(self, view, expression, mode=0):
+    def points(self, view, expression, mode=0, *, camera=None):
         w = self.worker
-        w.stdin.write(line([mode, actor(view)], padded(expression)))
+        if camera is not None and mode not in (0, 1):
+            raise ValueError('Only landmark modes have a refracted projection')
+        if mode not in range(4):
+            raise ValueError('Unknown measurement mode')
+        eye = () if camera is None else camera_location(camera)
+        w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), eye))
         w.stdin.flush()
         n, = struct.unpack('<I', binary(w, 4))
         if not 0 < n <= 1000000:
@@ -128,11 +140,8 @@ class Measure:
         return np.frombuffer(binary(w, n*12), '<f4').reshape(n, 3).astype(float)
 
     def image(self, view, camera, expression, curves=False):
-        pts = project(self.points(view, expression, int(curves)), camera)
-        # Apparent displacement under the corneal cap at grazing incidence.
-        pts[16:18, 0] -= camera[0]*.8*np.sin(np.radians(camera[3]))
-        pts[16:18, 1] += camera[0]*.8*np.sin(np.radians(camera[4]))
-        return pts
+        pts = self.points(view, expression, int(curves), camera=camera)
+        return project(pts, camera)
 
 
 @contextmanager

@@ -21,7 +21,34 @@ std::array<V,4> pinna(Role id){
     return edges;
 }
 
-void landmarks(const Head& h,Samples& result,bool curves){
+// Locate the apparent pupil on the moving eye, in the same coordinates as
+// the other landmarks. Solve st == 0 in the corneal shader by fixed-point
+// iteration. The two final shear operations leave the origin unchanged.
+V pupil(const Head& h,float side,V eye,float x0,float y0){
+    float x=x0,y=y0;
+    auto cap=[&](float u,float v){
+        return V{u,v,h.cornea(u,v)+.33f-2.06f*ss(.881f,.999f,h.e.blink)};
+    };
+    for(int i=0;i<5;i++){
+        float dx=x-side*h.eyeX;
+        V n=unit(V{dx/28+side*.21f,y/28,1});
+        V p=FacialForm::at(h.man,cap(x,y),&n);
+        V view=unit(eye-p);
+        V tx=unit(h.fitted(cap(x+.2f,y))-h.fitted(cap(x-.2f,y)));
+        V ty=unit(h.fitted(cap(x,y+.2f))-h.fitted(cap(x,y-.2f)));
+        float u=dot(view,tx),v=dot(view,ty);
+        float lateral=ss(.533f,.949f,fabsf(u));
+        float shift=.092f*(.82f+.18f*sat(dot(n,view)));
+        float radius=(h.man?.346f:.235f)*sq(u)-(h.man?.051f:.035f)*lateral;
+        float stx=shift*u+(h.man?-.142f:.027f)*u/((1+.139f*lateral)*(1-radius));
+        float sty=shift*v-(h.man?.051f*v/(1+.008f*lateral):0);
+        x=x0+stx*h.irisAxes().x/(1+.083f*sq(dx/h.eyeR));
+        y=y0+sty*h.irisAxes().y;
+    }
+    return h.fitted(cap(x,y));
+}
+
+void landmarks(const Head& h,Samples& result,bool curves,const V* eye=nullptr){
     static const auto june=pinna(JUNE),felix=pinna(FELIX);
     auto& e=h.e;
     auto out=[&](V v){put(result,h.fitted(v));};
@@ -54,7 +81,8 @@ void landmarks(const Head& h,Samples& result,bool curves){
     for(float s:{-1.f,1.f}){
         float x=s*h.eyeX+h.irisShift()+h.irisTravel()*e.gazeX-s*h.vergence();
         float y=h.irisCenter(s)+h.verticalTravel()*e.gazeY;
-        out(V{x,y,h.cornea(x,y)+.33f});
+        if(eye)put(result,pupil(h,s,*eye,x,y));
+        else out(V{x,y,h.cornea(x,y)+.33f});
     }
     for(float side:{-1.f,1.f})for(bool upper:{true,false})out(eyelid(side*h.eyeX,upper));
     for(float s:{-1.f,1.f})for(float t:{.066f,.426f,.73f,.94f})out(h.browPoint(s,t));
@@ -92,6 +120,12 @@ void run(){
         result.clear();
         switch(mode){
             case 0:case 1:landmarks(h,result,mode==1);break;
+            case 4:case 5:{
+                V eye;
+                for(int i=0;i<3;i++){float q;read(q);eye[i]=q;}
+                landmarks(h,result,mode==5,&eye);
+                break;
+            }
             case 2:contour(h,result);break;
             case 3:
                 for(float side:{-1.f,1.f})for(int i=0;i<=40;i++){

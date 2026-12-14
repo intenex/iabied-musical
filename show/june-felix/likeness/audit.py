@@ -10,6 +10,7 @@ import numpy as np
 
 from bench import CACHE, VIEWS, Measure, check_sources, crop_rgb, engine, photographs
 from fit import register
+from profiles import rendered
 from score import compare, measure_frame, summarize
 
 
@@ -33,6 +34,18 @@ def csv_measures(path, results):
                 if v['distance'] is not None:
                     writer.writerow([data['role'], k, data['frame'], 'nostril_'+str(v['side']),
                                      *v['observed'], *v['projected'], round(v['distance'], 5)])
+
+
+def csv_profiles(path, results):
+    with path.open('w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(['role', 'view', 'frame_24', 'profile', 'sample', 'side', 'angle_deg',
+                         'reference_x', 'reference_y', 'rig_x', 'rig_y', 'error_px'])
+        for key, data in results.items():
+            for name, marks in data['profiles'].items():
+                for i, v in enumerate(marks):
+                    writer.writerow([data['role'], key, data['frame'], name, i, v.get('side'), v.get('degrees'),
+                                     *v['observed'], *(v['projected'] or [None, None]), v['distance']])
 
 
 def main():
@@ -62,6 +75,7 @@ def main():
                 if files:
                     ref = crop_rgb(files[view['file']], view)
                     result.update(compare(view, ref, photo, uv))
+                    result['profiles'].update(rendered(key, view, ref, photo, uv))
                     photo = np.hstack([ref, photo])
                 save_rgb(root/'images'/(key+'.png'), photo)
             results[key] = result
@@ -69,6 +83,7 @@ def main():
     report = dict(registration='refit' if args.register else 'fixed', reference_pixels=bool(files),
                   samples=args.samples if make_images else None, summary=summary, views=results)
     csv_measures(root/'landmarks.csv', results)
+    csv_profiles(root/'profiles.csv', results)
     (root/'metrics.json').write_text(json.dumps(report, indent=2, allow_nan=False)+'\n')
     for role, row in summary.items():
         print(role, 'median offset in the original 1280 × 720 frame')

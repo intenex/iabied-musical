@@ -3,7 +3,8 @@ import unittest
 
 import numpy as np
 
-from bench import VIEWS, NAMES, Measure, engine, project, padded, targets
+from bench import VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
+from profiles import APERTURES, OUTLINES, nearest, hair_points, teeth, hair, opening_columns, limbus
 from score import centre, landmark_rows, measure_frame, summarize
 
 
@@ -34,6 +35,43 @@ class TestRegistration(unittest.TestCase):
         self.assertAlmostEqual(rows['lip_top']['distance'], 2*v['crop'][2]/512)
         self.assertAlmostEqual(rows['nose_tip']['distance'], np.sqrt(5)*v['crop'][2]/512)
         self.assertNotIn('ear_r_top', rows)
+
+    def test_contours(self):
+        self.assertEqual(set(APERTURES), set(VIEWS))
+        self.assertEqual(sum(len(v) for v in APERTURES.values()), 426)
+        self.assertEqual(sum(len(s) == 4 for v in APERTURES.values() for s in v), 182)
+        self.assertEqual(sum(len(line) for k in OUTLINES for line in hair_points(k)), 5627)
+        curve = np.array([[1, 2], [1, 2], [3, 2], [3, 0]])
+        data = np.array([[0, 2], [2, 2.5], [4, 1], [3, -1]])
+        np.testing.assert_allclose(nearest(curve, data), [[1, 2], [2, 2], [3, 1], [3, 0]])
+        image = np.zeros((512, 512, 3), np.uint8)
+        uv = np.zeros((512, 512, 4), 'f')
+        v = VIEWS['j0']
+        for result in (teeth('j0', v, uv), hair('j0', v, uv), opening_columns(v, image, image)):
+            self.assertGreater(len(result), 0)
+            self.assertTrue(all(r['distance'] is None for r in result))
+        self.assertEqual(limbus(v, image, image, uv), [])
+        # Lower teeth must not fill a gap in the upper row.
+        uv[411:418, 274:343, 2] = 5
+        uv[411:418, 274:343, 0] = -1
+        self.assertTrue(all(r['distance'] is None for r in teeth('j0', v, uv)))
+        uv[393:401, 274:343, 2] = 5
+        self.assertTrue(all(r['projected'][1] == 401*v['crop'][2]/512 for r in teeth('j0', v, uv)))
+
+    def test_eye(self):
+        camera = [2, 240, 246, 0, 0, 0, 1000]
+        np.testing.assert_allclose(camera_location(camera), [8, -5, 1071])
+        view = VIEWS['j0']
+        with engine('measure') as worker:
+            m = Measure(worker)
+            a = m.points(view, view['expression'])
+            b = m.points(view, view['expression'], camera=view['camera'])
+            mask = np.r_[0:16, 18:32]
+            np.testing.assert_allclose(a[mask], b[mask])
+            change = np.linalg.norm(a[16:18]-b[16:18], axis=1)
+            self.assertTrue(np.all((change > .01) & (change < 1.5)))
+            with self.assertRaises(ValueError):
+                m.points(view, view['expression'], mode=2, camera=view['camera'])
 
     def test_opening(self):
         y, x = np.mgrid[:72, :72]+.5
