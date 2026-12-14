@@ -4,6 +4,7 @@
  * also works during a render and lists the completed masters only.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { curtainEdit } from './curtain/picture.mts';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
@@ -148,17 +149,26 @@ type Print={file:string,width:number,height:number,bytes:number,sha:string};
 type Still=Print & {frame:number};
 type Movie=Print & {poster:string,thumb:string,board?:Board,uhd?:Print,stills?:Still[]};
 
-// A high-resolution print can replace the picture at the same frame if
-// it carries the same shot performance and exact compressed audio track.
-function fullPrint(key:string,aspect:Aspect,base:{frames:number,pose_sha256:string,aac_sha256:string}):Print|undefined{
-  const file='uhd/'+aspect+'/'+key+'.mp4';
-  const report=join(root,'uhd','checks',aspect,key+'.json');
+type Section='book'|'studio'|'curtain-call';
+const farewell=curtainEdit(readJSON('public/show/timing/book-20.json'));
+const folderFor=(section:Section,aspect:Aspect)=>section==='book'?aspect:section+'/'+aspect;
+
+// Keep framing switches on the same performance. The silent curtain
+// call depends on the edit and the cast. Solo studies depend on the rig.
+function fullPrint(key:string,aspect:Aspect,section:Section,base:Record<string,unknown>):Print|undefined{
+  const folder=folderFor(section,aspect);
+  const file='uhd/'+folder+'/'+key+'.mp4';
+  const report=join(root,'uhd','checks',folder,key+'.json');
   if(!existsSync(report)||!existsSync(join(root,file)))return;
   const p=readJSON(report);
   const [w,h]=aspect==='landscape'?[3840,2160]:[2160,3840];
+  if(section==='curtain-call')farewell.verify(p);
+  const hashes=section==='studio'?['rig_sha256','studio_sha256']:
+    section==='curtain-call'?['pose_sha256','stage_sha256','marks_sha256','street_sha256']:
+    ['pose_sha256','aac_sha256'];
   if(p.width!==w||p.height!==h||p.orientation!==aspect||p.scene!==key||
-     p.frames!==base.frames||!p.pose_sha256||p.pose_sha256!==base.pose_sha256||
-     !p.aac_sha256||p.aac_sha256!==base.aac_sha256||p.bytes!==statSync(join(root,file)).size)
+     p.frames!==base.frames||!!p.silent!==(section!=='book')||
+     hashes.some(k=>!p[k]||p[k]!==base[k])||p.bytes!==statSync(join(root,file)).size)
     throw Error('Mismatched UHD master '+file);
   return {file,width:w,height:h,bytes:p.bytes,sha:p.mp4_sha256};
 }
@@ -177,27 +187,33 @@ function largeStills(key:string,aspect:Aspect,n:number):Still[]|undefined{
   }
   return frames.length?frames:undefined;
 }
-function stageFiles(){
-  const file='stage/Apartment.blend',list='stage/Apartment.json',guide='stage/STAGE.md';
-  const report=join(root,'checks','stage.json');
+function stageFiles(name:string,documentation:string){
+  const file='stage/'+name+'.blend',list='stage/'+name+'.json',guide='stage/'+documentation+'.md';
+  const report=join(root,'checks',documentation.toLowerCase()+'.json');
   if(!existsSync(report)||![file,list,guide].every(f=>existsSync(join(root,f))))return;
   const proof=readJSON(report);
   if(proof.blend.bytes!==statSync(join(root,file)).size||proof.json.bytes!==statSync(join(root,list)).size)
     throw Error('The Blender file and shot list must travel together');
   return {file,list,guide,bytes:proof.blend.bytes,key:proof.json.sha256.slice(0,10)};
 }
-const apartment=stageFiles();
+const apartment=stageFiles('Apartment','STAGE'),sendOff=stageFiles('Send-off','SEND-OFF');
 const edits=apartment?readJSON(join(root,apartment.list)).edits:undefined;
+const exterior=sendOff?readJSON(join(root,sendOff.list)).edits:undefined;
 
 function board(key:string,aspect:Aspect,frames:number,path:string,stem:string):Board|undefined{
-  if(!apartment||!edits)return;
+  const last=key==='book-20',stage=last?sendOff:apartment;
+  if(!last&&(!stage||!edits))return;
   const wide=aspect==='landscape';
-  const shots:Shot[]=edits[wide?'Landscape':'Portrait'].filter((s:Shot)=>s.id===key.slice(5));
+  const script=last?exterior:edits;
+  const shots:Shot[]=script?script[wide?'Landscape':'Portrait'].filter((s:Shot)=>s.id===key.slice(5)):farewell.shots;
+  if(last&&(shots.length!==farewell.shots.length||shots.some((s,i)=>
+    s.in!==farewell.shots[i].in||s.first!==s.in+1)))
+    throw Error('The send-off timeline no longer follows the compiled picture edit');
   if(!shots.length||shots[shots.length-1].out!==frames||shots.some((s,i)=>
     s.in!==(i?shots[i-1].out:0)||s.out<=s.in||s.first-shots[0].first!==s.in||s.last+1-s.first!==s.out-s.in))
     throw Error('Shot list no longer matches '+key);
   const cols=Math.min(5,shots.length),rows=Math.ceil(shots.length/cols);
-  const image=stem+'-cuts2-'+apartment.key+'.jpg';
+  const image=stem+'-cuts2-'+(stage?.key??'send-off')+'.jpg';
   const target=join(root,image);
   // Store one JPEG sheet per print. It works over file:// and there is
   // no video seeking or decoding when the viewer opens the shot list.
@@ -214,14 +230,15 @@ function board(key:string,aspect:Aspect,frames:number,path:string,stem:string):B
   }
   return {image,cols,rows,shots};
 }
-function movie(key:string,aspect:Aspect,frames:number,second:number,studio=false):Movie|undefined{
-  const folder=studio?'studio/'+aspect:aspect;
+function movie(key:string,aspect:Aspect,frames:number,second:number,section:Section='book'):Movie|undefined{
+  const folder=folderFor(section,aspect);
   const proof=join(root,'checks',folder,key+'.json');
   const file=folder+'/'+key+'.mp4';
   const path=join(root,file);
   if(!existsSync(proof)||!existsSync(path))return;
   const p=readJSON(proof);
-  if(p.frames!==frames||p.scene!==key||p.orientation!==aspect||!!p.silent!==studio||p.bytes!==statSync(path).size)
+  if(section==='curtain-call')farewell.verify(p);
+  if(p.frames!==frames||p.scene!==key||p.orientation!==aspect||!!p.silent!==(section!=='book')||p.bytes!==statSync(path).size)
     throw Error('Movie does not match the render report for '+file);
   const stem='posters/'+key+'-'+aspect+'-'+p.mp4_sha256.slice(0,8)+'-'+Math.round(second*30);
   const poster=stem+'.jpg',thumb=stem+'-small.jpg';
@@ -237,9 +254,9 @@ function movie(key:string,aspect:Aspect,frames:number,second:number,studio=false
     renameSync(target+'.part.jpg',target);
   }
   return {file,poster,thumb,width:p.width,height:p.height,bytes:p.bytes,sha:p.mp4_sha256,
-    board:studio?undefined:board(key,aspect,frames,path,stem),
-    uhd:studio?undefined:fullPrint(key,aspect,p),
-    stills:studio?undefined:largeStills(key,aspect,frames)};
+    board:section==='studio'?undefined:board(key,aspect,frames,path,stem),
+    uhd:fullPrint(key,aspect,section,p),
+    stills:section==='studio'?undefined:largeStills(key,aspect,frames)};
 }
 const book=readdirSync('show/book');
 const items=Object.keys(SCENE_FILMS).map(key=>{
@@ -279,8 +296,8 @@ const studies=[
 const extras=studies.flatMap(([name,frame,title,description])=>{
   const frames=660;
   const media={
-    landscape:movie(name,'landscape',frames,frame/30,true),
-    portrait:movie(name,'portrait',frames,frame/30,true)
+    landscape:movie(name,'landscape',frames,frame/30,'studio'),
+    portrait:movie(name,'portrait',frames,frame/30,'studio')
   };
   if(!media.landscape&&!media.portrait)return [];
   const rig=(folder:string,edition:string)=>[
@@ -298,9 +315,17 @@ const extras=studies.flatMap(([name,frame,title,description])=>{
   return [{id:name.toLowerCase(),label:'Character study',title,description,frames,lines:[],downloads,media}];
 });
 const reels=existsSync(join(root,'reels','index.json'))?readJSON(join(root,'reels','index.json')):[];
-const meta={items,extras,reels,apartment};
+const sendMedia={
+  landscape:movie('book-20','landscape',farewell.frames,39.98,'curtain-call'),
+  portrait:movie('book-20','portrait',farewell.frames,39.98,'curtain-call')
+};
+const curtain=sendMedia.landscape||sendMedia.portrait?{
+  id:'20',label:'Silent film',title:'Curtain call',frames:farewell.frames,lines:farewell.lines,media:sendMedia,
+  description:'Ada sets off for school. From the kitchen window, June and Felix wave her down the street.'
+}:undefined;
+const meta={items,extras,reels,apartment,curtain,sendOff};
 write('programme.json',JSON.stringify(meta,null,2)+'\n');
-if(cinema.length&&existsSync(home+'/screening.html')){
+if((cinema.length||curtain||extras.length)&&existsSync(home+'/screening.html')){
   const safe=JSON.stringify({...meta,items:cinema}).replaceAll('<','\\u003c');
   const page=read(home+'/screening.html')
     .replace('/*STYLE*/',()=>read(home+'/screening.css'))

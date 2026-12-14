@@ -39,7 +39,13 @@ the clock to compare it with HD at the same frame. Both files must carry
 the same shot timing, pose recording and compressed dialogue. The download
 link follows the current choice. Each available 4K still is listed by
 timecode under the matching film. The Studio tab groups downloadable
-assets for each character by edition.
+assets for each character by edition and plays each study in either size.
+
+Select **Curtain call** or open `index.html#20` for the silent final scene.
+Shots shows its seven cuts. Previous, Next and the square bracket keys
+move between those cuts. Choose Moments to search for a gesture or jump
+to the flight over the roofs, the birds or the ferry. This film plays on
+its own and is excluded from both dialogue reels.
 
 * `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
   original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
@@ -56,6 +62,8 @@ assets for each character by edition.
 * `stage/Apartment.blend` holds the entire editable production. See
   [the apartment guide](library/STAGE.md) for scene changes, camera
   switches, acting strips and rendering.
+* `curtain-call/` holds the [silent send-off](curtain/README.md). Its 4K
+  counterpart lives in `uhd/curtain-call/`.
 * `studio/` holds the silent cast performances. The turn shows the whole
   figure and a synchronised portrait in the landscape version. The vertical
   version gives the full height of the frame to the actor.
@@ -161,6 +169,16 @@ pictures at chapter boundaries, compare the coded-picture hashes and test
 subtitle timing. They compare decoded audio samples with the source on each
 chapter, including chapters after the overture.
 
+After making the 4K and HD films, both curtain-call cameras, the cast
+studies and the editable apartment, test the offline player with the
+repository’s Chrome for Testing installation. This opens local files,
+checks every cut in the final scene, searches the long crane shot and
+switches print sizes and cameras at the same frame.
+
+```sh
+node_modules/.bin/tsx "$src/review/check.mjs" "$out"
+```
+
 ### Preview in the musical
 
 To see the local films with the show's controls and transitions, run the
@@ -264,8 +282,8 @@ The verifier checks which edition made a movie.
 ```sh
 nice -n 10 bash "$src/studio.sh" --fine
 nice -n 10 python3 "$src/stills.py" --output "$out" --fine --cast
-nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio
-nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --verify
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --height 2160 --with-hd --samples 14
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --height 2160 --with-hd --samples 14 --verify
 nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
 ```
 

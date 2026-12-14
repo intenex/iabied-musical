@@ -1,0 +1,105 @@
+/**
+ * Manual offline smoke test for a screening folder. Requires the two
+ * silent camera prints and at least the first dialogue film.
+ */
+import assert from 'node:assert/strict';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
+import {launch} from '../../../render/browser.ts';
+import {curtainEdit} from '../curtain/picture.mts';
+
+const folder=resolve(process.argv[2]??'out/june-felix');
+const url=pathToFileURL(join(folder,'index.html'));
+const show=JSON.parse(readFileSync(join(folder,'programme.json'),'utf8'));
+const edit=curtainEdit(JSON.parse(readFileSync('public/show/timing/book-20.json','utf8')));
+assert.equal(show.items.length,36);
+assert(!show.items.some((m)=>m.id==='20'));
+assert.equal(show.curtain?.frames,edit.frames);
+const browser=await launch();
+try{
+  const page=await browser.newPage({viewport:{width:1410,height:860}});
+  page.setDefaultTimeout(15000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('request',r=>{
+    if(!/^(file:|blob:|data:)/.test(r.url()))errors.push(r.url());
+  });
+  const el=(id)=>page.locator('#'+id);
+  const wait=async(file)=>{
+    await page.waitForFunction(file=>{
+      const v=document.querySelector('video');
+      return v.readyState>=2&&!v.seeking&&v.currentSrc===new URL(file,location.href).href;
+    },file);
+    assert.equal(await el('file').getAttribute('href'),file);
+    assert(await el('problem').isHidden());
+  };
+  const at=()=>page.evaluate(()=>Math.floor(document.querySelector('video').currentTime*30+.00001));
+  async function fit(){
+    for(const width of [320,350,360,375,412,621,701,805,811,915,1024,1410]){
+      await page.setViewportSize({width,height:860});
+      const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,
+        document.body.scrollWidth)-innerWidth);
+      assert(overflow<=1,'Horizontal overflow of '+overflow+' at '+width);
+    }
+  }
+  await page.goto(url.href+'#20');
+  const clip='curtain-call/landscape/book-20.mp4',tall=clip.replace('landscape','portrait');
+  await wait('uhd/'+clip);
+  assert.equal(await el('curtain').getAttribute('aria-pressed'),'true');
+  for(const id of ['listing','mute','volumeBox','captionChoice','autoLabel','reel'])
+    assert(await el(id).isHidden(),id);
+  assert.equal(await el('dialogue').innerText(),'Moments');
+  assert.equal(await el('cuts').locator('button').count(),7);
+  if(show.sendOff){
+    assert.equal(await el('apartment').getAttribute('href'),'stage/Send-off.blend');
+    assert.equal(await el('editGuide').getAttribute('href'),'stage/SEND-OFF.md');
+  }else assert(await el('apartment').isHidden());
+  await fit();
+  for(const [i,shot] of edit.shots.entries()){
+    await el('cuts').locator('button').nth(i).click();
+    await wait('uhd/'+clip);
+    assert.equal(await at(),shot.in);
+    assert.equal(await el('frameNumber').innerText(),String(shot.in+(show.sendOff?1:0)));
+    assert.equal(await el('cuts').locator('button').nth(i).getAttribute('aria-current'),'true');
+  }
+  assert(await el('next').isDisabled());
+  await el('prev').click();
+  await wait('uhd/'+clip);
+  assert.equal(await at(),edit.shots[5].in);
+  await el('portrait').click();await wait('uhd/'+tall);
+  await el('uhd').click();await wait(tall);
+  assert.equal(await at(),edit.shots[5].in);
+  await page.keyboard.press(']');
+  await wait(tall);
+  assert.equal(await at(),edit.shots[6].in);
+  await el('filter').click();
+  await el('query').fill('ferry');
+  const matches=el('lines').locator('button');
+  assert.equal(await matches.count(),1);
+  await matches.first().click();
+  const river=edit.lines.find(m=>m.text.includes('ferry'));
+  await page.waitForFunction(s=>document.querySelector('video').currentTime>s,river.a);
+  await page.evaluate(()=>document.querySelector('video').pause());
+  assert(Math.abs((await at())/30-river.a)<1.5);
+  await el('clear').click();
+  await el('story').click();
+  await el('landscape').click();
+  await page.goto(url.href+'#01');
+  await wait('landscape/book-01.mp4');
+  assert.equal(await el('dialogue').innerText(),'Dialogue');
+  assert(await el('mute').isVisible());
+  await el('shots').click();
+  assert.equal(await el('apartment').getAttribute('href'),'stage/Apartment.blend');
+  await el('studio').click();
+  await wait('studio/landscape/June.mp4');
+  assert(await el('dialogue').isHidden());
+  await el('uhd').click();
+  await wait('uhd/studio/landscape/June.mp4');
+  await fit();
+  await el('curtain').click();
+  await wait('uhd/'+clip);
+  assert(await el('cuts').isVisible());
+  assert.deepEqual(errors,[]);
+  console.log('Seven cuts, moment search, both formats, both sizes, studio, links and 12 widths passed.');
+}finally{await browser.close()}

@@ -4,12 +4,16 @@
   const $ = id => document.getElementById(id);
   const data = JSON.parse($('data').textContent);
   const all = [...data.items, ...data.extras];
+  if (data.curtain) all.push(data.curtain);
   const collections = {
     story: data.items.filter(m => !m.side),
     sides: data.items.filter(m => m.side),
+    curtain: data.curtain ? [data.curtain] : [],
     studio: data.extras,
   };
-  const groupOf = m => data.extras.includes(m) ? 'studio' : m.side ? 'sides' : 'story';
+  const groupOf = m => m === data.curtain ? 'curtain' :
+    data.extras.includes(m) ? 'studio' : m.side ? 'sides' : 'story';
+  const farewell = () => group === 'curtain';
   const lookup = id => all.find(m => m.id === id);
   const first = lookup('01') || all[0];
   const video = $('film'), stage = $('stage'), list = $('list'), lines = $('lines');
@@ -68,12 +72,15 @@
   const now = () => ready ? video.currentTime : pendingTime;
   const frameAt = t => Math.max(0, Math.min(current.frames - 1, Math.floor(t * 30 + .00001)));
   const currentIndex = () => collections[group].indexOf(current);
+  const currentShot = () => current.media[aspect].board.shots.findIndex(s => frameAt(now()) < s.out);
   const neighbours = () => {
-    $('prev').disabled = currentIndex() < 1;
-    $('next').disabled = currentIndex() < 0 || currentIndex()+1 >= collections[group].length;
+    const at = farewell() ? currentShot() : currentIndex();
+    const count = farewell() ? current.media[aspect].board.shots.length : collections[group].length;
+    $('prev').disabled = at < 1;
+    $('next').disabled = at < 0 || at+1 >= count;
   };
-  const ordinal = m => groupOf(m) === 'studio' ? m.label || 'Studio' :
-    m.side ? m.number + '  ·  ' + m.parent : 'Scene ' + m.number;
+  const ordinal = m => m.label || (
+    m.side ? m.number + '  ·  ' + m.parent : 'Scene ' + m.number);
   function showList() {
     const q = norm(query.value.trim());
     const available = collections[group];
@@ -132,19 +139,21 @@
       const quote = tag('span','quote');
       mark(quote, l.text);
       row.append(stamp,quote);
-      row.onclick = () => { go(Math.max(0,l.a - .03)); play(); };
+      row.onclick = () => { go(farewell() ? l.a + .5/30 : Math.max(0,l.a - .03)); play(); };
       lines.append(row);
       return row;
     });
     if (!lines.childElementCount)
-      lines.append(tag('p','empty',current.lines.length ? 'No matching lines in this scene.' : 'This film has no spoken lines.'));
+      lines.append(tag('p','empty',farewell() ? 'No matching moments.' :
+        current.lines.length ? 'No matching lines in this scene.' : 'This film has no spoken lines.'));
     const count = lineNodes.filter(Boolean).length;
-    $('summary').textContent = count + (count === 1 ? ' line' : ' lines') + '  ·  ' + timestamp(Math.round(current.frames/30));
+    const noun = farewell() ? ' moment' : ' line';
+    $('summary').textContent = count + noun + (count === 1 ? '' : 's') + '  ·  ' + timestamp(Math.round(current.frames/30));
     syncLine(now());
   }
   function syncLine(t) {
     if (lines.hidden) return;
-    let index = current.lines.findLastIndex(l => t >= l.a - .04);
+    let index = current.lines.findLastIndex(l => t >= l.a - (farewell() ? .00001 : .04));
     if (index >= 0 && t > current.lines[index].b + .18) index = -1;
     if (index === lineIndex) return;
     if (lineNodes[lineIndex]) active(lineNodes[lineIndex],false);
@@ -170,7 +179,8 @@
     if (cuts.hidden) return;
     const board = current.media[aspect].board;
     if (!board) return;
-    $('frameNumber').textContent = String(board.shots[0].first + frame);
+    const offset = farewell() && !data.sendOff ? 0 : board.shots[0].first;
+    $('frameNumber').textContent = String(offset + frame);
     const index = board.shots.findIndex(shot => frame < shot.out);
     if (index === shotIndex) return;
     if (cuts.children[shotIndex]) active(cuts.children[shotIndex],false);
@@ -182,6 +192,7 @@
   }
   function showShots() {
     const {shots,cols,rows,image} = current.media[aspect].board;
+    const set = farewell() ? data.sendOff : data.apartment;
     cuts.replaceChildren();
     cuts.classList.toggle('vertical', aspect === 'portrait');
     scrollAfter = 0;
@@ -200,12 +211,19 @@
                   tag('span','inpoint',tc(shot.in)));
       row.append(imageCell,text);
       row.onclick = () => chooseShot(i);
-      row.title = 'Blender frames ' + shot.first + '–' + shot.last;
+      row.title = set ? 'Blender frames ' + shot.first + '–' + shot.last :
+        'Film frames ' + shot.in + '–' + (shot.out - 1);
       cuts.append(row);
     }
-    $('apartment').href = data.apartment.file;
-    $('apartment').title = 'All 36 films · ' + (data.apartment.bytes / 1e6).toFixed() + ' MB';
-    $('editGuide').href = data.apartment.guide;
+    $('counterLabel').textContent = set ? 'Blender frame' : 'Film frame';
+    $('apartment').hidden = $('editGuide').hidden = !set;
+    if (set) {
+      $('apartment').href = set.file;
+      $('setName').textContent = set.file.split('/').pop();
+      $('apartment').title = (farewell() ? 'Curtain call' : 'All 36 films') +
+        ' · ' + (set.bytes / 1e6).toFixed() + ' MB';
+      $('editGuide').href = set.guide;
+    }
     $('summary').textContent = shots.length + (shots.length === 1 ? ' shot' : ' shots') +
       '  ·  ' + timestamp(Math.round(current.frames / 30));
     syncShot(frameAt(now()));
@@ -214,6 +232,7 @@
     cuts.addEventListener(event, () => {scrollAfter = performance.now() + 3800;}, {passive:true});
   function setPanel(id) {
     if (id === 'shots' && !current.media[aspect].board) id = 'listing';
+    if (id === 'listing' && farewell()) id = 'dialogue';
     if (id === 'shots' && !$('search').hidden) search(false);
     cuts.hidden = $('edit').hidden = id !== 'shots';
     pressed('shots',!cuts.hidden);
@@ -222,7 +241,8 @@
     list.hidden = !show;
     pressed('listing',show);
     pressed('dialogue',!lines.hidden);
-    query.placeholder = show ? 'Search titles and dialogue' : 'Search lines in this scene';
+    query.placeholder = farewell() ? 'Search moments' : show ? 'Search titles and dialogue' : 'Search lines in this scene';
+    query.setAttribute('aria-label',query.placeholder);
     show ? showList() : !cuts.hidden ? showShots() : showLines();
   }
   function search(open) {
@@ -259,13 +279,14 @@
     e.preventDefault(); search(false); setPanel('listing'); pick(first,0,playing());
   };
   $('playall').onclick = () => {
-    $('auto').checked = true;
+    if (!farewell()) $('auto').checked = true;
     video.loop = false;
     pressed('loop',false);
     search(false);
     pick(collections[group][0],0,true);
   };
   function move(step, autoplay) {
+    if (farewell()) { chooseShot(currentShot() + step); return; }
     const m = collections[group][currentIndex() + step];
     if (m) pick(m,0,autoplay);
   }
@@ -328,7 +349,19 @@
     stage.classList.toggle('tall',aspect === 'portrait');
     $('file').href = src.file;
     $('file').title = src.width + ' × ' + src.height + '  ·  ' + (src.bytes / 1e6).toFixed(1) + ' MB';
-    const reel = group !== 'studio' && data.reels.find(r => r.aspect === aspect && r.side === m.side);
+    const silent = farewell() || group === 'studio';
+    $('volumeBox').hidden = $('mute').hidden = silent;
+    $('autoLabel').hidden = $('listing').hidden = farewell();
+    $('dialogue').textContent = farewell() ? 'Moments' : 'Dialogue';
+    $('dialogue').hidden = group === 'studio';
+    $('filter').setAttribute('aria-label',farewell() ? 'Search moments' : 'Search titles and dialogue');
+    $('playText').textContent = farewell() ? 'Play film' : 'Play all';
+    $('playall').title = farewell() ? 'Play from the beginning' : 'Play this collection from the beginning';
+    for (const id of ['prev','next']) {
+      $(id).title = (id === 'prev' ? 'Previous' : 'Next') + (farewell() ? ' shot' : ' film');
+      $(id).setAttribute('aria-label',$(id).title);
+    }
+    const reel = !silent && data.reels.find(r => r.aspect === aspect && r.side === m.side);
     $('reel').hidden = !reel;
     if (reel) {
       $('reel').href = reel.file;
@@ -370,6 +403,7 @@
     if (!m) return;
     const n = ++loading;
     const swap = current === m;
+    const leavingCurtain = farewell() && groupOf(m) !== 'curtain';
     const wasFocused = list.contains(document.activeElement);
     current = m; group = groupOf(m);
     aspect = m.media[format] ? format : m.media.landscape ? 'landscape' : 'portrait';
@@ -384,7 +418,9 @@
     video.src = src.file;
     info();
     $('shots').hidden = !src.board;
-    if (!cuts.hidden) setPanel(src.board ? 'shots' : 'listing');
+    if (farewell() && !swap) setPanel('shots');
+    else if (leavingCurtain || (group === 'studio' && !lines.hidden)) setPanel('listing');
+    else if (!cuts.hidden) setPanel(src.board ? 'shots' : 'listing');
     else if (!swap) {
       if (lines.hidden) {
         showList();
@@ -419,6 +455,7 @@
       if (!dragging) {seek.value = frame;paint(seek);}
       $('time').replaceChildren(tc(frame),tag('span','',' / ' + tc(current.frames)));
       seek.setAttribute('aria-valuetext',tc(frame));
+      if (farewell()) neighbours();
       syncLine(t);
       syncShot(frame);
     }
@@ -448,7 +485,7 @@
   video.onplay = video.onpause = refresh;
   video.onseeked = video.ontimeupdate = update;
   video.onended = () => {
-    if ($('auto').checked && !video.loop && !dragging && video.ended) move(1,true);
+    if (!farewell() && $('auto').checked && !video.loop && !dragging && video.ended) move(1,true);
   };
   $('uhd').onclick = () => {
     if (!current.media[aspect].uhd) return;
@@ -569,7 +606,7 @@
       case '[': move(-1,playing()); break;
       case ']': move(1,playing()); break;
       case 'f': $('full').click(); break;
-      case 'm': $('mute').click(); break;
+      case 'm': if (!$('mute').hidden) $('mute').click(); break;
       case 'l': $('loop').click(); break;
       case '/': if (!isFull()) search(true); break;
       case '?': $('keys').click(); break;

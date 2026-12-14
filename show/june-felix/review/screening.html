@@ -45,10 +45,11 @@
   <nav aria-label="Collections">
     <button id="story" aria-pressed="true">Interludes</button>
     <button id="sides" aria-pressed="false">Side questions</button>
+    <button id="curtain" aria-pressed="false" hidden>Curtain call</button>
     <button id="studio" aria-pressed="false" hidden>Studio</button>
   </nav>
   <button class="playall" id="playall" title="Play this collection from the beginning">
-    <svg class="ico"><use href="#i-play"/></svg> Play all
+    <svg class="ico"><use href="#i-play"/></svg><span id="playText">Play all</span>
   </button>
 </header>
 <main>
@@ -71,7 +72,7 @@
           <output id="time" aria-label="Time in minutes, seconds and frames" for="seek" aria-live="off">0:00</output>
           <span class="bar"></span>
           <button id="mute" class="control" title="Mute or unmute (M)" aria-label="Mute" data-icon="volume"></button>
-          <label class="volume"><span class="sr">Volume</span><input type="range" id="volume" min="0" max="1" step="0.02" value="1"></label>
+          <label class="volume" id="volumeBox"><span class="sr">Volume</span><input type="range" id="volume" min="0" max="1" step="0.02" value="1"></label>
           <label class="choose" title="Playback speed"><span class="sr">Playback speed</span><span id="rateText">1×</span>
             <select id="rate" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
           </label>
@@ -120,13 +121,13 @@
     <div class="scroll" id="lines" hidden></div>
     <div class="scroll" id="cuts" hidden></div>
     <div id="edit" hidden>
-      <div><span>Blender frame</span><span id="frameNumber"></span></div>
-      <a download id="apartment"><svg class="ico"><use href="#i-save"/></svg>Apartment.blend</a>
+      <div><span id="counterLabel">Blender frame</span><span id="frameNumber"></span></div>
+      <a download id="apartment"><svg class="ico"><use href="#i-save"/></svg><span id="setName">Apartment.blend</span></a>
       <a download id="editGuide">Guide</a>
     </div>
     <div class="railbottom">
       <span id="summary"></span>
-      <label class="autolabel">Autoplay<input type="checkbox" id="auto" checked><span></span></label>
+      <label class="autolabel" id="autoLabel">Autoplay<input type="checkbox" id="auto" checked><span></span></label>
     </div>
   </section>
 </main>

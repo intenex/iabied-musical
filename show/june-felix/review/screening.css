@@ -250,3 +250,15 @@ dd{font:14px var(--mono);text-align:center;color:var(--amber)}
   .tabs:has(#shots:not([hidden])){gap:9px}
   .tabs button{font-size:12px}
 }
+/* Preserve the four collection names at phone and tablet widths. */
+@media (max-width: 810px) {
+  header:has(#curtain:not([hidden])){height:auto;flex-wrap:wrap;padding:15px 2px 11px;gap:10px}
+  nav:has(#curtain:not([hidden])){order:3;width:100%;margin:0;gap:clamp(10px,4vw,32px)}
+}
+@media (max-width: 425px) {
+  nav:has(#curtain:not([hidden])){gap:4px;justify-content:space-between}
+  nav:has(#curtain:not([hidden])) button{font-size:clamp(11px,3.35vw,13px)}
+}
+@media (max-width: 350px) {
+  nav:has(#curtain:not([hidden])) button{font-size:11px;letter-spacing:-.18px}
+}
