@@ -36,7 +36,8 @@ retains the medley, cards and credits.
 
 [![June and Felix at the window in the morning light](review/curtain.jpg)](review/curtain.mp4)
 
-[Watch the whole curtain call](review/curtain.mp4) · 104.77 seconds · 720p · silent
+Watch the whole curtain call in [landscape](review/curtain.mp4) or
+[portrait](review/curtain-portrait.mp4) · 104.77 seconds · 720p · silent
 
 ## Watch
 
@@ -104,7 +105,8 @@ its own and is excluded from both dialogue reels.
 The small samples above are derived from the landscape master, a UHD still
 and the cast portraits. Rebuild them with `nice -n 10 bash show/june-felix/samples.sh`
 after making those files. Run the same command with `--curtain`
-for the send-off, including the harbour still.
+for the send-off, including the harbour still. Use `--curtain-portrait`
+for the vertical camera.
 
 The large generated files stay under the repository's ignored `out/`
 directory. Keep them on the rendering machine or copy the screening folder

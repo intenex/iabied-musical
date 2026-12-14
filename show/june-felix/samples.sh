@@ -5,12 +5,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 src=show/june-felix/review
 mode=offer
-if [[ ${1:-} == --curtain ]]; then
-  mode=curtain
-  shift
-fi
+scale=1280:720
+case ${1:-} in
+  --curtain) mode=curtain;shift ;;
+  --curtain-portrait) mode=curtain-portrait;scale=720:1280;shift ;;
+esac
 if [[ $# -gt 1 || ${1:-} == --* ]]; then
-  echo "usage: $0 [--curtain] [screening-folder]" >&2
+  echo "usage: $0 [--curtain|--curtain-portrait] [screening-folder]" >&2
   exit 2
 fi
 out=${1:-out/june-felix}
@@ -24,7 +25,7 @@ sample_image() {
 }
 sample_movie() {
   ffmpeg -v error -nostdin -y -xerror -threads 3 -i "$input" \
-    -map 0:v "$@" -map_metadata -1 -vf 'scale=1280:720:flags=lanczos' \
+    -map 0:v "$@" -map_metadata -1 -vf "scale=$scale:flags=lanczos" \
     -c:v libx264 -preset slow -crf 18 -threads 3 -pix_fmt yuv420p -g 120 \
     -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
     -movflags +faststart "$work/$mode.mp4"
@@ -33,6 +34,9 @@ if [[ $mode == curtain ]]; then
   input="$out/curtain-call/landscape/book-20.mp4"
   sample_image curtain -i "$out/stills/book-20-1199-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
   sample_image harbour -i "$out/stills/book-20-2642-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
+  sample_movie -an
+elif [[ $mode == curtain-portrait ]]; then
+  input="$out/curtain-call/portrait/book-20.mp4"
   sample_movie -an
 else
   input="$out/landscape/book-01.mp4"
