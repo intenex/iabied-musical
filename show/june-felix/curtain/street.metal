@@ -1,7 +1,7 @@
 
 // The exterior is on the same millimetre grid as the apartment. The
 // morning source is the continuation of throughWindow on that grid.
-inline float3 easterly(){return normalize(float3(-.47,.256,-1));}
+
 inline float3 citySpace(float3 p){
     float3 d=p-float3(-750,-1470,-3260);
     float3 z=easterly(),x=normalize(cross(float3(0,1,0),z)),y=cross(z,x);
@@ -78,16 +78,6 @@ vertex Fragment streetVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0
     Vertex v=vs[i];
     v.p.xyz+=breeze(v,u.jitter.z);
     return distant(v,u,chart[i]);
-}
-
-float3 dawnSky(float3 d,float seconds){
-    float dist=length(d-easterly());
-    float low=ss(.58,-.04,d.y);
-    float3 sky=mix(float3(.29,.69,1.326),float3(3.21,1.808,1.001),low);
-    float sun=fall(dist/.431);
-    sky+=sun*float3(2.83,1.03,.171)+fall(dist/.1)*float3(4.55,2.2,.633);
-    sky+=ss(.017,.0158,dist)*float3(31,24,13);
-    return sky;
 }
 
 float streetGrain(float2 p){
@@ -395,7 +385,8 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
                           depth2d<float> figure [[texture(9)]],
                           texture2d<float> reflection [[texture(10)]],
                           texture2d_array<float> view [[texture(11)]],constant float4* sites [[buffer(6)]],
-                          constant float4* cycle [[buffer(7)]]){
+                          constant float4* cycle [[buffer(7)]],
+                          texture2d<float> skyGate [[texture(12)]],constant Params& center [[buffer(8)]]){
     float3 E=u.eye.xyz-f.pos;
     float z=dot(E,u.back.xyz);
     float3 N=normalize(f.normal),V=normalize(E);
@@ -404,6 +395,10 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     if(mirrored&&f.pos.z> -2667&&m!=15)discard_fragment();
     float3 p=f.pos*.001;
     float3 S=easterly();
+    if(m==15){
+        float3 c=cloudGate(skyGate,-V,center,u.jitter.z);
+        return {half4(half3(c),half(min(z,64000.f))),half4(0,0,1,-1)};
+    }
     float2 v=planeCoord(f.pos,N);
     float3 albedo=powr(max(.0f,f.color),float3(2.2));
     float rough=f.rough;
@@ -612,7 +607,6 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     if(motor)c=roadster(view,sites,f.pos,N,V,m,rough,c,albedo,u.jitter.z);
     else if(m==13)c*=.247f;
     if(m==12)c=albedo*4.82;
-    if(m==15)c=dawnSky(-V,u.jitter.z);
     if(!mirrored&&!motor&&(m==13||bread||(f.kind&32u))){
         float2 st=f.position.xy/u.film.xy;
         float sky=ss(-2970,-3840,u.eye.z)*ss(-.2,-.37,u.back.z);

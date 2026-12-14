@@ -3,10 +3,12 @@
 #include "street.hpp"
 #include "casement.hpp"
 #include "framing.hpp"
+#include "weather.hpp"
 
 namespace jf::curtain {
 struct Illumination {
     Framing framing;
+    Weather weather;
     id<MTLRenderPipelineState> world,shade,flight;
     id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
@@ -163,6 +165,7 @@ struct Illumination {
         streetLight(enc,reflect);
     }
     void streetLight(id<MTLRenderCommandEncoder> enc,bool reflect){
+        weather.bind(enc,lamps);
         [enc setFragmentTexture:sun atIndex:6];
         [enc setFragmentTexture:lamps atIndex:7];
         [enc setFragmentTexture:sky atIndex:8];

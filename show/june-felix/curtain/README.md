@@ -96,3 +96,9 @@ The main apartment also needs its usual `light.bin`.
   and stand are geometry. The bread and pastry names, intercom numbers
   and hanging sign use the street's own [sheet of lettering](tickets.hpp).
   The renderer draws it locally when it opens the set.
+* [Weather](weather.hpp) holds a 12 km repeating density volume above
+  the street. [Cloud light](weather.metal) integrates sunlight through
+  it, then samples the sunlit edges, shadowed bottoms and finer eddies
+  along each sightline at the centre of the shutter. The extra 11% of
+  the gate covers the camera rotation during an exposure. The sun is
+  also the source used for the tree shadows and car reflections.

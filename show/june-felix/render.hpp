@@ -216,6 +216,9 @@ struct Renderer {
 #ifdef JF_CURTAIN
         NSString *streetSource=[NSString stringWithContentsOfFile:@"show/june-felix/curtain/street.metal"
                                               encoding:NSUTF8StringEncoding error:&err];check(streetSource,err);
+        NSString *atmosphere=[NSString stringWithContentsOfFile:@"show/june-felix/curtain/weather.metal"
+                                              encoding:NSUTF8StringEncoding error:&err];check(atmosphere,err);
+        code=[code stringByAppendingString:atmosphere];
         code=[code stringByAppendingString:streetSource];
 #endif
         gi.available=device.supportsRaytracing;
@@ -422,6 +425,7 @@ struct Renderer {
             auto cmd=[queue commandBuffer];
 #ifdef JF_CURTAIN
             street.prepare(*this,cmd,time);
+            street.weather.develop(*this,cmd,uniforms(cam,light,w,h,{},time));
 #endif
             bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
             if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);
