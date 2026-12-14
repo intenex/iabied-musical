@@ -36,6 +36,7 @@ inline float streetExposure(depth2d<float> shadow,float3 p,float3 N,float seed){
 }
 vertex Fragment streetVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
                          constant Params& u [[buffer(1)]],device const float2* chart [[buffer(2)]]){
+    if(u.motion.y==-22)return project(vs[i],u,0);
     return project(vs[i],u,chart[i]);
 }
 
@@ -217,15 +218,43 @@ float rubber(float3 p,float4 sole){
     return (1-.318*patch*exp(-lift/85))*(1-.852*near*exp(-lift/19));
 }
 
+// Double reflection on old float glass. Both lobes use the projective
+// image from the opposite side of this pane. The small meniscus at the
+// edges and uneven polish break straight lines without moving the room.
+float3 glazing(texture2d<float> sheet,float2 st,float3 p,float3 V,float3 N,
+               float3 c,float amount,float sky,float seconds,float resolution){
+    float3 d=reflect(-V,N);
+    float2 q=planeCoord(p,N);
+    float2 warp=float2(streetGrain(q*.00421),streetGrain(q*.00213));
+    float3 remote=dawnSky(d,seconds)*.338;
+    float3 front=remote;
+    if(sky>0){
+        float2 dx=float2(.674,.54)/resolution;
+        float2 a=st+warp*float2(.00341,.00557);
+        float3 polished=(sheet.sample(linearEdge,a-dx).rgb+2*sheet.sample(linearEdge,a).rgb+
+                         sheet.sample(linearEdge,a+dx).rgb)*.25;
+        float3 second=sheet.sample(linearEdge,a+float2(.0018,-.0027)).rgb;
+        front=mix(remote,mix(polished,second,.164f),sky);
+    }
+    float nl=abs(dot(V,N));
+    float F=.057+.647*powr(1-nl,4.73f);
+    float silt=streetGrain(q*float2(.143,.031))+.62*streetGrain(q*.006);
+    float dusty=ss(.14,.72,silt);
+    float3 coat=mix(float3(.973,1.01,1.033),float3(1,.93,.83),dusty*.19);
+    return mix(c*coat,front,saturate(amount*(F+.029*dusty)))+.012*dusty;
+}
 fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],
                           depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
                           depth2d<float> sunMap [[texture(6)]],
                           texture2d<float> lamps [[texture(7)]],texture2d<float> blue [[texture(8)]],
-                          depth2d<float> figure [[texture(9)]]){
+                          depth2d<float> figure [[texture(9)]],
+                          texture2d<float> reflection [[texture(10)]]){
     float3 E=u.eye.xyz-f.pos;
     float z=dot(E,u.back.xyz);
     float3 N=normalize(f.normal),V=normalize(E);
     uint m=f.kind%32;
+    bool mirrored=u.motion.y< -20;
+    if(mirrored&&f.pos.z> -2667&&m!=15)discard_fragment();
     float3 p=f.pos*.001;
     float3 S=easterly();
     float2 v=planeCoord(f.pos,N);
@@ -314,9 +343,46 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     c+=gloss*spec*(float3(.67,.797,1.137)*glint+.126+1.6*warm*lamp*room*powr(saturate(dot(normalize(L),R)),7.f));
     if(m==24)c+=albedo*(powr(saturate(dot(S,-N)),.9)*sun*shadow*.51+.16*edge);
     if(m==26)c=puddleLight(p,R,c,wet,dot(V,N),u.jitter.z);
-    if(m==13)c=mix(c,dawnSky(reflect(-V,N),u.jitter.z),.084f);
+    bool bread=p.z> -2.632&&p.y> -9.01&&p.y< -7.362&&p.x< -.079&&p.x> -7.81;
+    if(bread){
+        float j=round((p.x+3.931)/1.571);
+        float3 delta=float3(-3.931+1.571*j,-7.78,-1.98)-p;
+        float light=.38/(.16+dot(delta,delta));
+        c+=albedo*float3(1,.618,.272)*light*(.75+.61*saturate(dot(normalize(delta),N)));
+        if(m==23){
+            float seed=streetGrain(v*.064);
+            c*=1+.454*seed;
+            c+=float3(.187,.067,.015)*ss(.03,.78,N.y+seed);
+        }
+    }
+    if(m==19){
+        float2 q=f.uv.xy;
+        float style=f.uv.z;
+        float height=q.y+.09*(style-.5)*(q.x-.5);
+        float slats=ss(.21,.74,style);
+        float screen=ss(1.237,.467,height+slats);
+        float vertical=ss(.023,.004,abs(abs(q.x-.5)-.193));
+        float sash=max(vertical,ss(.028,.008,abs(q.y-.706)));
+        float Venetian=.688+.312*ss(.23,.58,fract(18*q.y));
+        float3 lit=float3(1,.556,.184)*f.uv.w;
+        float3 night=albedo*(.624+.238*q.y)+lit*.312;
+        float3 curtains=(albedo+lit*.414)*Venetian;
+        float3 reflection=dawnSky(R,u.jitter.z);
+        c=mix(curtains,night,screen)+reflection*.079;
+        c=mix(c,float3(.017,.024,.027),sash*.946);
+    }
+    if(m==13)c*=.247f;
     if(m==12)c=albedo*4.82;
     if(m==15)c=dawnSky(-V,u.jitter.z);
+    if(!mirrored&&(m==13||bread||(f.kind&32u))){
+        float2 st=f.position.xy/u.film.xy;
+        float sky=ss(-2970,-3840,u.eye.z)*ss(-.2,-.37,u.back.z);
+        float3 glassN=m==13?ng:float3(0,0,-1);
+        float3 onPane=f.pos;
+        if(V.z<-.001)onPane+=V*((-2590-onPane.z)/V.z);
+        float amount=m==13?2.831f:bread?.623f:1.472f;
+        c=glazing(reflection,st,onPane,V,glassN,c,amount,sky,u.jitter.z,u.film.x);
+    }
     float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
     return {half4(half3(c),half(min(z,64000.f))),half4(half3(n),-1.h)};
 }

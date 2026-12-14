@@ -5,7 +5,7 @@
 namespace jf::curtain {
 struct Illumination {
     id<MTLRenderPipelineState> world,shade;
-    id<MTLTexture> sun,sky,lamps,figure;
+    id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
     template<class Renderer> void load(Renderer& film,size_t first,const Mesh& road){
         vector<P> charts(first+road.v.size());
@@ -66,13 +66,64 @@ struct Illumination {
                        indexBuffer:film.indices indexBufferOffset:0];
         [enc endEncoding];
     }
-    void bind(id<MTLRenderCommandEncoder> enc){
+    void bind(id<MTLRenderCommandEncoder> enc,bool reflect=false){
         [enc setRenderPipelineState:world];
         [enc setVertexBuffer:coord offset:0 atIndex:2];
         [enc setFragmentTexture:sun atIndex:6];
         [enc setFragmentTexture:lamps atIndex:7];
         [enc setFragmentTexture:sky atIndex:8];
         [enc setFragmentTexture:figure?:sun atIndex:9];
+        [enc setFragmentTexture:(reflect||!silver)?lamps:silver atIndex:10];
+    }
+    // One planar reflection for the entire bank of sash windows.
+    // Mirror the shutter-centre lens, including the film gate, rather
+    // than translating a painted skyline as the camera rises.
+    template<class Renderer> void reflect(Renderer& film,id<MTLCommandBuffer> cmd,
+                                          Params r,size_t count){
+        if(r.eye.z>=-2970||r.back.z>=-.2f)return;
+        if(!silver){
+            int w=(film.w+1)/2,h=(film.h+1)/2;
+            silver=film.surface(w,h,film.hdr);
+            mirrorNormals=film.surface(w,h,film.hdr);
+            mirrorDepth=film.surface(w,h,film.depthFmt);
+        }
+        bool school=r.floor.hip[ADA].y<-8100&&r.eye.y<-4100;
+        r.eye.z=-5180-r.eye.z;
+        r.right.z*=-1;r.up.z*=-1;r.back.z*=-1;
+        r.motion.y=-21;
+        r.film.x=silver.width;
+        r.film.y=silver.height;
+        auto d=[MTLRenderPassDescriptor renderPassDescriptor];
+        d.depthAttachment.texture=mirrorDepth;
+        d.depthAttachment.loadAction=MTLLoadActionClear;
+        d.depthAttachment.storeAction=MTLStoreActionDontCare;
+        d.depthAttachment.clearDepth=1;
+        for(int i=0;i<2;i++){
+            auto attachment=d.colorAttachments[i];
+            attachment.texture=i?mirrorNormals:silver;
+            attachment.loadAction=MTLLoadActionClear;
+            attachment.storeAction=i?MTLStoreActionDontCare:MTLStoreActionStore;
+            attachment.clearColor=MTLClearColorMake(.41,.48,.625,0);
+        }
+        auto enc=[cmd renderCommandEncoderWithDescriptor:d];
+        [enc setDepthStencilState:film.depthTest];
+        [enc setVertexBuffer:film.setPoints offset:0 atIndex:0];
+        [enc setVertexBytes:&r length:sizeof(r) atIndex:1];
+        [enc setFragmentBytes:&r length:sizeof(r) atIndex:1];
+        [enc setFragmentTexture:film.shadow atIndex:0];
+        [enc setFragmentTexture:film.pages atIndex:1];
+        bind(enc,true);
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:film.setCount-film.interior
+                indexType:MTLIndexTypeUInt32 indexBuffer:film.setIndices indexBufferOffset:film.interior*sizeof(uint32_t)];
+        if(school){
+            r.motion.y=-22;
+            [enc setVertexBytes:&r length:sizeof(r) atIndex:1];
+            [enc setFragmentBytes:&r length:sizeof(r) atIndex:1];
+            [enc setVertexBuffer:film.points offset:0 atIndex:0];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count
+                    indexType:MTLIndexTypeUInt32 indexBuffer:film.indices indexBufferOffset:0];
+        }
+        [enc endEncoding];
     }
 };
 } // namespace jf::curtain

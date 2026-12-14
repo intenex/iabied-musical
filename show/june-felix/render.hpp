@@ -93,6 +93,7 @@ struct Renderer {
             }
             room.tri.resize(dst);interior=dst;
 #ifdef JF_CURTAIN
+            curtain::fitInterior(room);
             Mesh road;
             expand(road);
             street.load(*this,room.v.size(),road);
@@ -416,6 +417,7 @@ struct Renderer {
                 if(!i){
 #ifdef JF_CURTAIN
                     street.footsteps(*this,cmd,u,scene.tri.size());
+                    street.reflect(*this,cmd,uniforms(cam,light,w,h,{},time),scene.tri.size());
 #endif
                     Params top=u;top.center=Q{0,652,0,1210};
                     top.sx=four(X);top.sy=four(-Z);top.key=four(Y);top.motion.x=0;

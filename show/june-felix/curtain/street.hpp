@@ -1,7 +1,8 @@
 #pragma once
 #include "edit.hpp"
 #include "front-room.hpp"
-#include "pavement.hpp"
+#include "arcade.hpp"
+#include "neighbourhood.hpp"
 
 namespace jf::curtain {
 struct Street : Interior {
@@ -42,12 +43,33 @@ struct Street : Interior {
         trim(!col&&(floor==0||floor==-1),(floor+4)*7+col);
     }
     void build(){
-        for(int f=-3;f<=3;f++)for(int col=-2;col<=2;col++)row(f,col);
+        for(int f=-2;f<=3;f++)for(int col=-2;col<=2;col++)row(f,col);
         FrontRoom(g).build();
         Pavement(g).build();
+        Arcade(g).build();
+        WalkUps(g).build();
         box({0,0,0},{91000,85100,90520},0,Paint(0x7ebfea,SKY));
     }
 };
+// The long hall behind the door in the interior set includes a return
+// 1.2 m beyond the line of the facade. Fit the outboard end into the
+// blind bay, preserving the original door, lights and baked coordinates.
+inline void fitInterior(Mesh& room){
+    for(auto& v:room.v){
+        Q& p=v.p;
+        if(p.x>=2001&&p.z< -2060)p.z=-2060+.165f*(p.z+2060);
+        // Gather the two curtains as the neighbours come to the window.
+        if(int(p.w)%32!=CLOTH||p.y<958||p.y>2191||p.z< -2262||p.z> -2150)continue;
+        float s=p.x< -750?-1:1;
+        float dist=s*(p.x+750);
+        if(dist<600||dist>896)continue;
+        float tie=bell((p.y-1404)/434);
+        float scale=.743f-.431f*tie;
+        float slope=s*(dist-877)*.862f*(p.y-1404)*tie/sq(434);
+        p.x=-750+s*(877+(dist-877)*scale);
+        v.n.xyz=unit(V{v.n.x/scale,v.n.y-slope*v.n.x/scale,v.n.z});
+    }
+}
 // Spend atlas space on the shelf, windows, pavement and door instead
 // of the rear faces of the distant skyline. Zero selects the far shader.
 inline constexpr auto streetMap="out/june-felix/street.bin";

@@ -1,6 +1,6 @@
 // Run on the 30 Hz pose cache. Check motion before building the costly
 // meshes and make sure the two aspect ratios frame the same beats.
-#include "call.hpp"
+#include "sightline.hpp"
 #include <cstdio>
 
 using namespace jf;
@@ -89,9 +89,10 @@ int main(){
     printf("%d planted shoe checks, %.3f mm drift, %.3f mm leg stretch.\n",steps,slip,stretch);
     if(steps<2000||slip>.1f||stretch>.1f)errors++;
     if(grips<1200||separation>.25f||minimum<-.1f||angles!=7)errors++;
+    Sightline world;
     for(float aspect:{16/9.f,9/16.f}){
         Camera lens(performance,aspect);
-        int checked=0,clipped=0;
+        int checked=0,clipped=0,hidden=0;
         for(auto& a:performance.frames){
             Lens c=lens.cover(a);
             float t=a.time;
@@ -101,9 +102,22 @@ int main(){
                     if(clipped<4)fprintf(stderr,"%7.3fs, actor %d outside frame, %.3f %.3f\n",t,int(role),q.x,q.y);
                     ++clipped;
                 }
+                V hit{};
+                int kind=0;
+                if(world.blocked(c.eye,p,hit,kind)){
+                    if(hidden<9||hidden%10==0)fprintf(stderr,"%7.3fs, actor %d behind m%d at (%.1f,%.1f,%.1f)\n",
+                                                  t,int(role),kind,hit.x,hit.y,hit.z);
+                    ++hidden;
+                }
                 ++checked;
             };
-            auto face=[&](Role who){point(a.eyes(who),who);};
+            auto face=[&](Role who){
+                point(a.eyes(who),who);
+                if(who==FELIX&&t>9.4f&&t<11.82f){
+                    for(float side:{-1.f,1.f})
+                        point(a.actor[who].skull(who).at({side*87,0,60}),who);
+                }
+            };
             if(t<2.75f||(t>=5.269f&&t<14.925f))face(FELIX);
             if(t>=3.877f&&t<4.78f)face(JUNE);
             if(t>=4.354f&&t<5.721f)face(ADA);
@@ -116,8 +130,8 @@ int main(){
                 face(JUNE);face(FELIX);
             }
         }
-        printf("%.4f aspect, %d projected subjects, %d clipped.\n",aspect,checked,clipped);
-        errors+=clipped;
+        printf("%.4f aspect, %d projected subjects, %d clipped, %d obscured.\n",aspect,checked,clipped,hidden);
+        errors+=clipped+hidden;
     }
     return errors?1:0;
 }

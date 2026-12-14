@@ -23,8 +23,11 @@ bash "$src/light.sh" --curtain 256 10.8
 
 The check looks at both framings and the moving rig. It measures wrist
 turns, coffee-cup tilt and the separation between finger capsules and
-glaze, including the bands around the mug. It only checks projection for
-the selected beats. Review the actual picture for occlusion.
+glaze, including the bands around the mug. It checks Ada's planted foot and
+the leg lengths throughout the step. [Sightline](sightline.hpp) checks each
+featured face and the mug against the static sets at both aspect ratios.
+During the pullback it also tests both edges of Felix's face. Review the
+actual picture for moving occluders, focus and reflections.
 
 ## Scout a shot
 
@@ -61,3 +64,7 @@ The main apartment also needs its usual `light.bin`.
   reading lamp and plants downstairs. The street and room use millimetres
   on the apartment grid. [Daylight](day.metal) traces two diffuse bounces
   and [street shading](street.metal) adds the moving shadows.
+* [Arcade](arcade.hpp) builds the bakery, counter and entrance. The glass
+  reflects the [opposite block](neighbourhood.hpp) and Ada as the crane
+  passes the awning. The reflected camera is measured at the centre of the
+  shutter. The street pass keeps the earlier apartment lighting intact.
