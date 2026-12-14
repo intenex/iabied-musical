@@ -105,13 +105,20 @@ const TAG_CLEAR_TITLE = typeof location !== 'undefined' && new URLSearchParams(l
  * whose box comes within TAG_CLEAR_TITLE's margin of this rect (frame shares: the sung line at `lyrics()`'s place 0.14,
  * cap height to underline, and wide enough for pre2's longest line) fades out while it crosses it and back in once clear.
  * JUST MAKE IT BIGGER rode down through "But I know where the paths all go" and sat on the underline under "paths" at
- * 99.4-99.7 (critic10 row 1, sweep 10 round 10). 9:16 is untouched. OFF by default (a blink); `&taglyric=1` on the studio URL = on
+ * 99.4-99.7 (critic10 row 1, sweep 10 round 10). 9:16 is untouched.
+ * Round 10's version (the line's own rows, y 0.065-0.175, faded over TAG_CLEAR_TITLE's 14 px) blinked: the tag dropped in
+ * from the top above the line, vanished in a frame and came back under it (01-review.md). Round 11: only that tag
+ * (`route`: PRE.routes[0], JUST MAKE IT BIGGER) in that shot (`shot`), and the rect runs from the frame's top edge
+ * (`y[0]` = 0) to the line's underline, so the tag is never seen above the line: it fades in under it, over `fade` px
+ * (at 1080) as it rides clear. On by default; `&taglyric=0` on the studio URL = before (no fade)
  */
 const TAG_CLEAR_LYRIC_L = {
-  // off by default: it reads as a blink (out/review/mv10/critic10/01-review.md); `&taglyric=1` turns it on
-  on: typeof location !== 'undefined' && new URLSearchParams(location.search).get('taglyric') === '1',
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('taglyric') === '0'),
   x: [0.17, 0.83] as [number, number],
-  y: [0.065, 0.175] as [number, number],
+  y: [0, 0.175] as [number, number],
+  route: 0,
+  shot: 'crane',
+  fade: 80,
 };
 const _box = new THREE.Box3();
 const _corner = new THREE.Vector3();
@@ -1246,13 +1253,13 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
         c.globalAlpha *= clear;
       }
       // ... nor on the read-along's rows in 16:9 (TAG_CLEAR_LYRIC_L), the same way
-      if (TAG_CLEAR_LYRIC_L.on && !portrait) {
-        const g = Math.max(0, TAG_CLEAR_TITLE) * (Math.min(cin.W, cin.H) / 1080);
+      if (TAG_CLEAR_LYRIC_L.on && !portrait && shot === TAG_CLEAR_LYRIC_L.shot && i === TAG_CLEAR_LYRIC_L.route) {
+        const g = TAG_CLEAR_LYRIC_L.fade * (Math.min(cin.W, cin.H) / 1080);
         const [x0, x1] = [TAG_CLEAR_LYRIC_L.x[0] * cin.W, TAG_CLEAR_LYRIC_L.x[1] * cin.W];
         const [y0, y1] = [TAG_CLEAR_LYRIC_L.y[0] * cin.H, TAG_CLEAR_LYRIC_L.y[1] * cin.H];
         const sepX = Math.max(x0 - (bx + tw + 12), bx - x1);
         const sepY = Math.max(y0 - (ly + 7), ly - 10 - y1);
-        const clear = smooth(seg(Math.max(sepX, sepY), 0, g + 6));
+        const clear = smooth(seg(Math.max(sepX, sepY), 0, g));
         if (clear <= 0.01) {
           c.restore();
           return;

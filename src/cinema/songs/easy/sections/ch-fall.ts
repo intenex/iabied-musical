@@ -139,11 +139,30 @@ const CONE: [number, number][] = [
   [0.3, 0.62],
 ];
 const BEAM = [1, 0.12, 1];
+/**
+ * 16:9, choruses 1 and 2: the table edge and the floor are held dimly in frame through the fall, as chorus 3 has them
+ * (its glass opens on the lit table and reads as a place; the first two tumbled in black: critic10 row 3, sweep 10
+ * round 11). Two dim lights, the glass's own lamp unchanged in place, strength and core:
+ *  - `outer[v]` (radians) replaces CONE[v]'s outer edge (ch1, ch2): the lamp's pool falls off over a wider soft skirt
+ *    across the floor round the glass's mark instead of stopping in a hard spot (ch1 keeps its own 0.5; ch3's entries are not used)
+ *  - `fill[v]`: a dim fill on the room where the lamp doesn't reach (the table's edge face, its underside, the
+ *    floor, the table's top), drawn by a second program of the room (ch-fall-glass.ts FRAG_PLACE); frames without it draw as before
+ * 9:16 is untouched. `&eplace=0` on the studio URL = before
+ */
+const PLACE_L = {
+  on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('eplace') === '0'),
+  outer: [0.5, 0.16, 0.62],
+  fill: [
+    [5, 4, 0.4, 0.8],
+    [5, 4, 0.15, 0.4],
+    [0, 0, 0, 0],
+  ] as [number, number, number, number][],
+};
 
 export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
   const group = new THREE.Group();
   // one raymarched room draws all three falls: the whole glass, its water and spill, and (ch3, once it lands) its pieces
-  const scene = new FallScene({ ns: NSHARD, kp: KPLANES, nsd: NSD, scallops: SPLASH.scallops, nchip: CHIPS.count });
+  const scene = new FallScene({ ns: NSHARD, kp: KPLANES, nsd: NSD, scallops: SPLASH.scallops, nchip: CHIPS.count, place: PLACE_L.on });
   const rigs = new Map<number, ShatterRig>();
   const rigFor = (M: FallMotion) => {
     let r = rigs.get(M.variant);
@@ -220,6 +239,8 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       const kz = Math.abs(dz) > 1e-3 ? (-9 - camF.pos.z) / dz : 0;
       const wall = camF.pos.clone().addScaledVector(aimF.clone().sub(camF.pos), kz);
       const back = new THREE.Vector4(lerp(wall.x, -1.0, 0.25), Math.max(1.5, lerp(wall.y, 5, 0.2)), BACK_W[v], BACK_I[v]);
+      const place = PLACE_L.on && !cin.portrait && v < 2;
+      scene.usePlace(place, place ? PLACE_L.fill[v] : undefined);
       scene.update(st, {
         back,
         edge: EDGE[v],
@@ -227,7 +248,7 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         lamp: LAMP[v],
         aim: AIM[v],
         strips: v === 2 ? stripsBehind(camF.pos, aimF) : STRIPS[v],
-        cone: CONE[v],
+        cone: place ? [CONE[v][0], PLACE_L.outer[v]] : CONE[v],
         beam: BEAM[v],
         lampI: LAMP_I[v],
         floorRefl: 1,
