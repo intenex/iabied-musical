@@ -6,8 +6,21 @@ inline float3 estuary(float3 p){
     float3 z=easterly(),x=normalize(cross(float3(0,1,0),z)),y=cross(z,x);
     return float3(dot(d,x)/1010,dot(d,y)/453,.5-dot(d,z)/3012);
 }
-vertex float4 riverSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]]){
-    Vertex v=vs[i];
+struct Vessel { float3 o,x,y,z; };
+inline float3 relative(float3 p,constant Vessel& a){
+    return p.x*a.x+p.y*a.y+p.z*a.z;
+}
+inline Vertex harbourVertex(Vertex v,constant Vessel* poses){
+    if(v.p.w<256)return v;
+    uint i=uint(v.p.w)/256u-1;
+    v.p.xyz=poses[i].o+relative(v.p.xyz,poses[i]);
+    v.n.xyz=relative(v.n.xyz,poses[i]);
+    v.p.w-=256.f*float(1+i);
+    return v;
+}
+vertex float4 riverSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
+                       constant Vessel* poses [[buffer(2)]]){
+    Vertex v=harbourVertex(vs[i],poses);
     if(uint(v.p.w+.5)==16)return float4(0,0,-1,1);
     return float4(estuary(v.p.xyz*.001),1);
 }
@@ -26,8 +39,8 @@ inline float waterfrontLight(depth2d<float> light,float3 p,float3 n){
     return v/7;
 }
 vertex Fragment quayVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
-                       constant Params& u [[buffer(1)]]){
-    return distant(vs[i],u,0);
+                       constant Params& u [[buffer(1)]],constant Vessel* poses [[buffer(2)]]){
+    return distant(harbourVertex(vs[i],poses),u,0);
 }
 
 
@@ -139,8 +152,30 @@ float3 salt(float3 albedo,float3 p,float3 n,uint kind){
     }
     return albedo;
 }
+// The livery and cabin shadows ride with each vehicle. The moving
+// glass catches the open skyline only above the bridge parapet.
+float3 busGlass(Fragment f,float3 d,float3 N,float3 R,float3 sun,float shadow,float spec,float F,float3 tint){
+    float3 outside=morning(R,.029);
+    float windows=ss(.74,.81,hash(floor(R.xz*92)+13));
+    float3 bank=float3(.044,.081,.124)+float3(.324,.173,.061)*windows;
+    float height=.072+.057*streetGrain(11*R.xz)+.049*hash(floor(26*R.xz));
+    outside=mix(bank,outside,ss(height-.069,height+.033,R.y));
+    float3 cabin=tint*float3(.841,.871,.647);
+    if(f.uv.z>=0){
+        float j=hash(float2(f.tz,f.uv.z));
+        float2 seat=f.uv.xy+float2((j-.5)*.462,.218);
+        seat.x+=.102*dot(d,cross(N,float3(0,1,0)));
+        float head=length((seat-float2(0,j*.152))*float2(1.24,1));
+        float coat=length((seat-float2(0,j*.152-.429))*float2(1.208,.777));
+        float passenger=max(ss(.177,.109,head),ss(.337,.284,coat));
+        cabin*=1-passenger*ss(.28,.327,j)*.861;
+        cabin+=float3(.216,.099,.034)*ss(.391,.467,f.uv.y);
+    }
+    float fresnel=clamp(.107+.649*F+.11*R.y,.072,.864);
+    return mix(cabin,outside,fresnel)+sun*shadow*powr(saturate(spec),317.f);
+}
 float3 docks(Fragment f,constant Params& u,depth2d<float> light,
-              constant Params& center,texture3d<float> air,bool reflection){
+              constant Params& center,texture3d<float> air,constant float4* cars,bool reflection){
     float3 p=f.pos*.001f;
     float3 ray=p-u.eye.xyz*.001;
     float range=length(ray);
@@ -180,8 +215,36 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
     base+=metal*specular*metalLight;
     base+=metal*sun*shadow*F*powr(saturate(.5+.5*spec),29.f)*.982;
     if(kind==10)base+=albedo*float3(.631,.362,.189);
-    if(kind==12)return haze(albedo*7.17,d,range,p.y);
-    if(kind==13){
+    int route=int(f.tz+.5)-1;
+    bool moving=route>0&&route<=int(cars[0].x);
+    float daylight=1;
+    if(moving){
+        float end=cars[0].y;
+        daylight=ss(end+12,end-1,abs(cars[route].x));
+    }
+    if(kind==12)return haze(albedo*(7.17*daylight),d,range,p.y);
+    if(kind==8){
+        float s=f.uv.x,z=f.uv.y;
+        float yellow=ss(.082,.052,abs(abs(z)-.154));
+        float white=ss(.143,.047,abs(abs(z)-4.277));
+        float shoulder=ss(4.61,4.711,abs(z));
+        float patch=streetGrain(float2(.447*s,1.07*z));
+        float tyre=fall((abs(abs(z)-2.108)-.838)/.186);
+        base*=1+.346*patch-.219*tyre;
+        base=mix(base,(diffuse+.814*sun*nl)*float3(.876,.368,.068),yellow*.87);
+        base=mix(base,diffuse+sun*nl,white*.743);
+        base=mix(base,(diffuse+sun*nl)*float3(.336,.312,.274),.798*shoulder);
+        float contact=0;
+        for(int i=1;i<=int(cars[0].x);i++){
+            float4 v=cars[i];
+            float2 outside=abs(f.uv.xy-v.xy)-v.zw;
+            float dist=max(outside.x,outside.y);
+            contact=max(contact,ss(.78,-.46,dist));
+        }
+        base*=1-.784*contact;
+    }else if(kind==13&&moving){
+        base=busGlass(f,d,N,R,sun,shadow,spec,F,albedo);
+    }else if(kind==13){
         float3 reflection=morning(R,.071);
         float cloud=streetGrain(R.xz*float2(4.89,9.633));
         float3 interior=albedo*.731;
@@ -236,22 +299,24 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
         base*=1+.431*frame;
         base=mix(base,window,glass);
     }
+    base*=daylight;
     return reflection?haze(base,d,range*.76,p.y):lowMist(base,d,range,p.y,1,center,air);
 }
 fragment Surface quayFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],
                         depth2d<float> light [[texture(0)]],
+                        constant float4* cars [[buffer(4)]],
                         constant Params& center [[buffer(8)]],texture3d<float> air [[texture(13)]]){
-    float3 c=docks(f,u,light,center,air,false);
+    float3 c=docks(f,u,light,center,air,cars,false);
     float z=dot(u.eye.xyz-f.pos,u.back.xyz);
     return {half4(half3(c),half(min(z,64000.f))),half4(0,0,1,-1)};
 }
 fragment half4 reflectedBank(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],
                               depth2d<float> light [[texture(0)]],texture3d<float> air [[texture(13)]],
-                              constant Params& center [[buffer(8)]]){
+                              constant float4* cars [[buffer(4)]],constant Params& center [[buffer(8)]]){
     // Reject anything submerged. The lens position is reflected
     // in the surface and the actual eye height arrives in center.
     if(f.pos.y<(u.eye.y+center.eye.y)*.5f)discard_fragment();
-    return half4(half3(docks(f,u,light,u,air,true)),1.h);
+    return half4(half3(docks(f,u,light,u,air,cars,true)),1.h);
 }
 
 vertex Fragment riverVS(uint i [[vertex_id]],constant float& line [[buffer(0)]],constant Params& u [[buffer(1)]]){

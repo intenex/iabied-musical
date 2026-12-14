@@ -74,6 +74,16 @@ struct Coast : Waterfront {
         float key=r.range(37,2398);
         Paint face(style<2?cladding[int(r()*7)%7]:glass[int(r()*6)%6],MATTE,.5f);
         face=face.tint(r.range(.77f,1.17f));
+        // The covered approaches have their own right of way. Keep
+        // the addresses on the rest of this block deterministic.
+        V local=Suspension::axis().local({x,0,z});
+        float radius=.5f*sqrtf(w*w+d*d);
+        if(fabsf(local.z)<8.43f+radius&&fabsf(local.x)>177-radius&&
+           fabsf(local.x)<Suspension::abutment+24+radius){
+            if(style==2||(close&&style!=1))r();
+            if(style==2)r();
+            return;
+        }
         float bottom=0;
         int pieces=style==1?3:style==3?2:1;
         for(int k=0;k<pieces;k++){

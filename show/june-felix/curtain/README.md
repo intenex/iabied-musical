@@ -108,6 +108,12 @@ The main apartment also needs its usual `light.bin`.
   1000. The [harbour](harbour.hpp) keeps this mesh separate from the
   street atlas. Recompile after changing it. The gate follows the crane,
   including after it passes the edge of the street.
+* [Traffic](traffic.hpp) gives the two lanes different speeds and
+  timetables. The contact points on the two axles determine pitch
+  across successive chords of the deck. [Passage](passage.hpp) sends
+  those transforms to the sun, mirror and eye. The road check clips
+  the waterfront mesh to a clear envelope 7.82 m wide and 3.81 m high,
+  then tests the four tyres of every vehicle at picture rate.
 * The [river](harbour.metal) has a reflected camera below the waterline,
   a sun projection covering both banks and a moving field of normals.
   The same shadow map lights a [volume of mist](mist.hpp). A second

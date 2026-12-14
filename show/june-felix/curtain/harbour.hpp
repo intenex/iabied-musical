@@ -2,6 +2,7 @@
 #include "coast.hpp"
 #include "framing.hpp"
 #include "mist.hpp"
+#include "passage.hpp"
 
 namespace jf::curtain {
 // The neighbourhood is traced and charted at room scale. Give the
@@ -14,7 +15,7 @@ struct Harbour {
     id<MTLRenderPipelineState> land,reflection,day,surface;
     id<MTLTexture> light,mirror,depth;
     Params below{};
-    size_t count=0;
+    size_t fixed=0,count=0;
 
     template<class Renderer> void load(Renderer& film){
         auto make=[&](NSString* vs,NSString* fs,bool two){
@@ -37,13 +38,14 @@ struct Harbour {
         Mesh shore;
         Coast(shore).build();
         framing.collect(shore,0);
+        fixed=shore.tri.size();
+        Passage::append(shore);
         count=shore.tri.size();
         film.upload(points,shore.v.data(),shore.v.size()*sizeof(Vertex));
         film.upload(faces,shore.tri.data(),count*sizeof(uint32_t));
     }
-    template<class Renderer> void daylight(Renderer& film,id<MTLCommandBuffer> cmd){
-        if(light)return;
-        light=film.surface(8192,4096,film.depthFmt);
+    template<class Renderer> void daylight(Renderer& film,id<MTLCommandBuffer> cmd,float seconds){
+        if(!light)light=film.surface(8192,4096,film.depthFmt);
         auto d=[MTLRenderPassDescriptor renderPassDescriptor];
         d.depthAttachment.texture=light;
         d.depthAttachment.loadAction=MTLLoadActionClear;
@@ -53,6 +55,8 @@ struct Harbour {
         [enc setRenderPipelineState:day];
         [enc setDepthStencilState:film.depthTest];
         [enc setVertexBuffer:points offset:0 atIndex:0];
+        const auto frames=Passage::poses(seconds);
+        [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count
                        indexType:MTLIndexTypeUInt32 indexBuffer:faces indexBufferOffset:0];
         [enc endEncoding];
@@ -65,12 +69,18 @@ struct Harbour {
         [enc setFragmentTexture:light atIndex:0];
         sky.bind(enc,mirror);
         [enc setFragmentTexture:mist.air atIndex:13];
+        const auto frames=Passage::poses(u.jitter.z);
+        [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
+        const auto cars=Passage::deck(u.jitter.z);
+        [enc setFragmentBytes:cars.data() length:sizeof(cars) atIndex:4];
         framing.draw(enc,faces,u);
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count-fixed
+                   indexType:MTLIndexTypeUInt32 indexBuffer:faces indexBufferOffset:fixed*sizeof(uint32_t)];
     }
     template<class Renderer> void reflect(Renderer& film,id<MTLCommandBuffer> cmd,Weather& sky){
         below=sky.center;
         if(below.motion.w<=0)return;
-        daylight(film,cmd);
+        daylight(film,cmd,below.jitter.z);
         mist.fill(film,cmd,sky,light);
         if(!mirror){
             // A little more than the film gate to catch the broken

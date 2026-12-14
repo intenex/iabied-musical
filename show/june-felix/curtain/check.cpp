@@ -1,7 +1,8 @@
 // Run on the 30 Hz pose cache. Check motion before building the costly
 // meshes and make sure the two aspect ratios frame the same beats.
 #include "sightline.hpp"
-#include "suspension.hpp"
+#include "passage.hpp"
+#include "coast.hpp"
 #include "../hands.hpp"
 #include <cstdio>
 
@@ -159,6 +160,103 @@ struct RiverCheck {
         return landmarks>0&&bad==0&&minimum>-.01f&&peak<36&&accel<20;
     }
 };
+// Clip the city to the road prism one panel at a time. This catches
+// a pier cap breaking the tarmac as well as a low tower or a parapet
+// inside the mirrors. Three millimetres exclude the asphalt itself.
+static int obstructions(const Mesh& city,const vector<P>& profile){
+    int hits=0;
+    Frame axis=Suspension::axis();
+    for(size_t i=0;i<city.tri.size();i+=3){
+        V tri[3],lo=vec(1e6),hi=vec(-1e6);
+        for(int j=0;j<3;++j){
+            V p=axis.local(city.v[city.tri[i+j]].p.xyz*.001f);
+            lo=simd_min(lo,p);hi=simd_max(hi,p);tri[j]=p;
+        }
+        constexpr float width=3.91f,top=3.81f;
+        if(lo.z>width||hi.z< -width||hi.x<profile.front().x||lo.x>profile.back().x)continue;
+        for(size_t k=1;k<profile.size();k++){
+            P a=profile[k-1],b=profile[k];
+            if(hi.x<a.x||lo.x>b.x||hi.y<std::min(a.y,b.y)||lo.y>std::max(a.y,b.y)+top)continue;
+            V polygon[12],tmp[12];
+            int n=3;
+            for(int j=0;j<3;j++){
+                V p=tri[j];
+                p.y-=mix(a.y,b.y,(p.x-a.x)/(b.x-a.x));
+                polygon[j]=p;
+            }
+            auto plane=[&](int d,float border,float sign){
+                int m=0;
+                for(int j=0;j<n;j++){
+                    V p=polygon[j],q=polygon[j+1==n?0:j+1];
+                    float h=(p[d]-border)*sign,g=(q[d]-border)*sign;
+                    if(h>=0)tmp[m++]=p;
+                    if((h>=0)!=(g>=0))tmp[m++]=mix(p,q,h/(h-g));
+                }
+                n=m;std::copy_n(tmp,n,polygon);
+            };
+            plane(0,a.x,1);plane(0,b.x,-1);
+            plane(1,.003f,1);plane(1,top,-1);
+            plane(2,-width,1);plane(2,width,-1);
+            if(n){
+                if(hits<4)printf("Blocked %.3f m, %.3f m above deck, z %.3f\n",
+                                  polygon[0].x,polygon[0].y,polygon[0].z);
+                ++hits;
+                break;
+            }
+        }
+    }
+    return hits;
+}
+// Surface contact is checked against the emitted triangle strips, so
+// the test also covers changes in lane width or deck tessellation.
+static bool verifyRoad(const Take& take){
+    Mesh g;
+    Coast(g).build();
+    vector<P> profile;
+    for(auto& v:g.v){
+        if(v.p.w==float(JERSEY)&&v.uv.y<0)
+            profile.push_back(P{v.uv.x,v.p.y*.001f});
+    }
+    if(profile.size()!=Suspension::spans+1)return false;
+    profile.insert(profile.begin(),P{-280,Suspension::quay});
+    profile.push_back(P{280,Suspension::quay});
+    int blocked=obstructions(g,profile);
+    printf("%zu triangles, %d in either lane.\n",g.tri.size()/3,blocked);
+    auto deck=[&](float s){
+        if(s<=profile.front().x||s>=profile.back().x)return Suspension::quay;
+        auto hi=std::lower_bound(profile.begin(),profile.end(),s,[](P p,float x){return p.x<x;});
+        P b=*hi,a=*(hi-1);
+        return mix(a.y,b.y,(s-a.x)/(b.x-a.x));
+    };
+    float error=0,edge=1000,gap=1000,grade=0;
+    int wheels=0;
+    for(auto& f:take.frames){
+        float t=f.time;
+        if(t<60)continue;
+        auto poses=Passage::poses(t);
+        auto lanes=Passage::deck(t);
+        for(int i=0;i<Traffic::count;++i){
+            Q q=lanes[i+1];
+            if(fabsf(q.x)>Traffic::garage)continue;
+            auto k=Traffic::trip(i).type;
+            float a=Traffic::axle(k),r=Traffic::track(k)*.5f;
+            for(float x:{a,-a})for(float z:{r,-r}){
+                V m=Suspension::axis().local(poses[i].at(1000*V{x,0,z})*.001f);
+                error=std::max(error,fabsf(m.y-deck(m.x)));
+                grade=std::max(grade,fabsf(poses[i].x.y));
+                edge=std::min(edge,4.277f-fabsf(m.z)-.167f);
+                ++wheels;
+            }
+            for(int j=i+1;j<Traffic::count;++j){
+                Q u=lanes[j+1];
+                if(q.y==u.y)gap=std::min(gap,fabsf(q.x-u.x)-q.z-u.z);
+            }
+        }
+    }
+    printf("%d wheel contacts within %.4f mm. %.2f m to shoulder, %.2f m headway, %.1f%% max grade.\n",
+           wheels,error*1000,edge,gap,100*grade);
+    return !blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
+}
 int main(){
     DriftCheck drifts;
     WindowCheck window;
@@ -311,6 +409,7 @@ int main(){
         errors+=clipped+hidden;
         if(!river.ready())++errors;
     }
+    if(!verifyRoad(performance))++errors;
     if(!drifts.land())++errors;
     return errors?1:0;
 }

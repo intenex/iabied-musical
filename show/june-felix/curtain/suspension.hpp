@@ -7,10 +7,19 @@ struct Suspension : Waterfront {
     // Centreline of the two-lane suspension bridge. Stations increase
     // towards the far bank. Both approaches descend to street level.
     static Frame axis(){return Frame{{-40.5f,0,-245.5f}}.turn(Y,2.315f);}
-    static constexpr float station=101,abutment=223,gauge=7.13f;
+    static constexpr float station=101,abutment=260,gauge=7.13f;
     static float road(float s){
-        float u=s/abutment;
-        return mix(6.44f,quay,sq(u));
+        return mix(5.79f,quay,smooth(sat(fabsf(s)/abutment)));
+    }
+    static constexpr int spans=182;
+    static float stationAt(float a){return (2*a-1)*abutment;}
+    // Sample the actual chords of the deck mesh. Axles at the ends of
+    // a long bus can rest on two different panels at once.
+    static float runningSurface(float s){
+        if(fabsf(s)>=abutment)return quay;
+        int i=std::clamp(int((s/abutment+1)*(.5f*spans)),0,spans-1);
+        float a=stationAt(float(i)/spans),b=stationAt(float(i+1)/spans);
+        return mix(road(a),road(b),(s-a)/(b-a));
     }
     static float hanger(float s){
         if(fabsf(s)<=station)return 10.17f+sq(s/station)*36.33f;
@@ -117,7 +126,7 @@ struct Suspension : Waterfront {
         foot(base);
         for(float k:{-1.f,1.f}){
             Scope side(g,Frame{{0,0,k*gauge}});
-            box({0,(tide+base)*.5f,0},{8.87f,base-tide,8.63f},.32f,concrete,2);
+            box({0,(tide+base-.597f)*.5f,0},{8.87f,base-tide-.597f,8.63f},.32f,concrete,2);
             column(base);
             box({0,base-2.78f,0},{10.06f,1.186f,10.179f},0,coping);
             box({0,base+1.11f,0},{7.816f,6.04f,5.14f},0,concrete);
@@ -157,39 +166,60 @@ struct Suspension : Waterfront {
             }
         }
     }
+    // The bridge lands under two short, covered approaches. The
+    // incline vanishes at both ends so that the axles meet level road.
+    void approach(float side){
+        Scope at(g,Frame{{side*(abutment+5),quay,0}}.turn(Y,side>0?0:pi));
+        box({6,-.21f,0},{24,.42f,16.4f},0,paving);
+        for(float s:{-1.f,1.f}){
+            box({6,2.617f,s*6.62f},{22,5.31f,1.19f},0,flint);
+            box({-4.87f,2.636f,s*6.629f},{1.332f,5.311f,1.474f},0,concrete);
+            for(int i=0;i<4;++i)box({.693f+i*3.43f,3.42f,s*7.194f},{2.29f,2.071f,.141f},0,wire);
+            box({-5.61f,3.97f,s*6.627f},{.117f,.582f,.329f},0,lamp);
+        }
+        box({6,5.316f,0},{22,.89f,15.411f},0,patina);
+        box({6,5.761f,0},{22,.14f,15.611f},0,zinc);
+        box({16,2.5f,0},{1,5.03f,13.47f},0,dark);
+        box({-5.19f,5.119f,0},{.85f,1.273f,15.54f},0,concrete);
+        // A dark lining keeps the end of the covered carriageway
+        // in shadow, even when the light is low over the opposite bank.
+        box({6,4.783f,0},{21.261f,.173f,12.87f},0,wire);
+        for(float s:{-1.f,1.f})box({-5.4f,4.101f,s*5.781f},{.83f,1.072f,1.037f},0,flint);
+    }
     void bridge(){
         Scope site(g,axis());
         for(float t:{-1.f,1.f}){
             pylon(t*station);
-            for(float h:{137.f,167.f,195.f,218.f}){
+            approach(t);
+            for(float h:{134.f,165.f,193.f,220.f,247.f}){
                 float s=h*t,y=road(s);
-                box({s,(y+tide-3)*.5f,0},{5.97f,y-tide+2.7f,13.956f},0,concrete);
+                box({s,(y+tide-3.51f)*.5f,0},{5.97f,y-tide+2.21f,13.956f},0,concrete);
                 box({s,y-1.77f,0},{7.24f,1.54f,15.081f},0,basalt);
                 box({s,tide+.25f,0},{8.89f,2.76f,18.186f},0,concrete);
             }
         }
         // Swept cambered deck, box girder, railings and lamp standards.
-        for(int side=0;side<4;++side)g.patch(182,1,[&](float a,float b){
-            float s=(a*2-1)*abutment;
+        for(int side=0;side<4;++side)g.patch(spans,1,[&](float a,float b){
+            float s=stationAt(a);
             P p[]={{-7.72f,-1.935f},{-7.72f,0},{7.72f,0},{7.72f,-1.935f}};
             auto uv=mix(p[side],p[(side+1)%4],b);
             V n[]={-Z,Y,Z,-Y};
-            return Vertex(V{s,road(s)+uv.y,uv.x},side==1?paving:deck,Q{a,b,0,0},n[side]);
+            return Vertex(V{s,road(s)+uv.y,uv.x},side==1?Paint(0x443d48,JERSEY):deck,Q{s,uv.x,0,0},n[side]);
         });
-        for(int j=0;j<=88;++j){
-            float a=-220.f+5.f*j;
+        for(int j=0;j<=104;++j){
+            float a=-260.f+5.f*j;
             box({a,road(a)-1.14f,0},{.374f,1.981f,16.034f},0,green);
             box({a,road(a)-2.11f,0},{.597f,.187f,16.181f},0,rail);
         }
         for(float t:{-1.f,1.f}){
             for(float h:{-1.81f,-.39f,.29f,1.12f}){
                 g.tube(96,6,[&](float a){
-                    float s=(a*2-1)*abutment;
+                    float s=stationAt(a);
                     return four(V{s,road(s)+h,7.73f*t},h<0?.193f:.092f);
                 },h<0?deck:alloy);
             }
-            for(int i=0;i<134;i++){
-                float a=mix(-abutment,abutment,(i+.5f)/134);
+            for(int i=0;i<152;i++){
+                float a=mix(-abutment,abutment,(i+.5f)/152);
                 box({a,road(a)+.38f,7.697f*t},{.209f,1.61f,.253f},0,wire);
                 if(i%6==1){
                     float y=road(a);
@@ -197,8 +227,8 @@ struct Suspension : Waterfront {
                     g.rod({a,y+5.84f,t*6.22f},{a,y+6.17f,t*5.01f},.077f,deck,5);
                     g.oval({a,y+6.17f,t*5.01f},V{.19f,.143f,.514f},lamp,8,4);
                 }
-                if(i==133)break;
-                float b=mix(-abutment,abutment,(i+1.5f)/134);
+                if(i==151)break;
+                float b=mix(-abutment,abutment,(i+1.5f)/152);
                 g.rod({a,road(a)-.51f,t*7.74f},{b,road(b)-1.713f,t*7.74f},.091f,alloy,5);
                 g.rod({a,road(a)-1.713f,t*7.74f},{b,road(b)-.51f,t*7.74f},.091f,alloy,5);
             }
