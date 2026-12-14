@@ -55,6 +55,7 @@ struct Harbour {
         [enc setRenderPipelineState:day];
         [enc setDepthStencilState:film.depthTest];
         [enc setVertexBuffer:points offset:0 atIndex:0];
+        [enc setVertexBytes:&seconds length:sizeof(seconds) atIndex:1];
         const auto frames=Passage::poses(seconds);
         [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count
@@ -71,6 +72,8 @@ struct Harbour {
         [enc setFragmentTexture:mist.air atIndex:13];
         const auto frames=Passage::poses(u.jitter.z);
         [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
+        auto trail=Ferry::track(frames[Passage::ferry],u.jitter.z);
+        [enc setFragmentBytes:&trail length:sizeof(trail) atIndex:3];
         const auto cars=Passage::deck(u.jitter.z);
         [enc setFragmentBytes:cars.data() length:sizeof(cars) atIndex:4];
         framing.draw(enc,faces,u);

@@ -207,9 +207,70 @@ static int obstructions(const Mesh& city,const vector<P>& profile){
     }
     return hits;
 }
+// Bound the moving hull in all six directions, including the flag.
+struct Sounding {
+    V low=vec(1e9f),high=vec(-1e9f);
+    void add(V point){
+        low=simd_min(low,point);high=simd_max(high,point);
+    }
+    template<class F> void corners(F point)const{
+        for(float x:{low.x,high.x})for(float y:{low.y,high.y})
+            for(float z:{low.z,high.z})point(V{x,y,z});
+    }
+    bool overlap(const Sounding& b)const{
+        return low.x<=b.high.x&&high.x>=b.low.x&&low.z<=b.high.z&&high.z>=b.low.z;
+    }
+};
+struct Crossing {
+    Sounding vessel;
+    int projected=0,outside=0;
+    Crossing(){
+        Mesh packet;
+        Passage::vehicle(packet,Passage::ferry);
+        for(auto v:packet.v)vessel.add(v.p.xyz*.001f);
+        vessel.low-=V{.033f,.081f,.232f};vessel.high+=V{.033f,.081f,.232f};
+    }
+    void gate(Lens lens,float aspect,float t){
+        if(aspect>1?t<76.f:(t<82.711f||t>93.831f))return;
+        Frame at=Ferry::frame(t);
+        vessel.corners([&](V p){
+            P a=project(at.at(1000*p),lens,aspect);
+            ++projected;
+            if(a.x<.037f||a.x>.963f||a.y<.031f||a.y>.969f)++outside;
+        });
+    }
+    bool sail(const Mesh& city,const Take& take)const{
+        vector<Sounding> frames,nearby;
+        Sounding all;
+        float minSpeed=1000,maxSpeed=0;
+        for(auto& f:take.frames){
+            if(f.time<60)continue;
+            Frame boat=Ferry::frame(f.time);
+            Sounding frame;
+            vessel.corners([&](V p){
+                V q=boat.at(1000*p)*.001f;
+                frame.add(q);all.add(q);
+            });
+            frames.push_back(frame);
+            float speed=.03f*len(boat.o-Ferry::frame(f.time-1.f/30).o);
+            minSpeed=std::min(minSpeed,speed);maxSpeed=std::max(maxSpeed,speed);
+        }
+        for(size_t i=0;i<city.tri.size();i+=3){
+            Sounding face;
+            for(int j=0;j<3;j++)face.add(city.v[city.tri[i+j]].p.xyz*.001f);
+            if(all.overlap(face))nearby.push_back(face);
+        }
+        float margin=1000;
+        for(auto& a:frames)for(auto& b:nearby)
+            if(a.overlap(b))margin=std::min(margin,b.low.y-a.high.y);
+        printf("Ferry %.2f..%.2f m/s. Overhead clearance >= %.2f m. %d of %d gate tests clipped.\n",
+               minSpeed,maxSpeed,margin,outside,projected);
+        return projected&&outside==0&&minSpeed>Ferry::speed-.01f&&maxSpeed<Ferry::speed+.1f&&margin>3&&margin<10;
+    }
+};
 // Surface contact is checked against the emitted triangle strips, so
 // the test also covers changes in lane width or deck tessellation.
-static bool verifyRoad(const Take& take){
+static bool verifyPassage(const Take& take,const Crossing& crossing){
     Mesh g;
     Coast(g).build();
     vector<P> profile;
@@ -255,9 +316,10 @@ static bool verifyRoad(const Take& take){
     }
     printf("%d wheel contacts within %.4f mm. %.2f m to shoulder, %.2f m headway, %.1f%% max grade.\n",
            wheels,error*1000,edge,gap,100*grade);
-    return !blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
+    return crossing.sail(g,take)&&!blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
 }
 int main(){
+    Crossing crossing;
     DriftCheck drifts;
     WindowCheck window;
     Take performance("20");
@@ -369,6 +431,7 @@ int main(){
         for(auto& a:performance.frames){
             Lens c=lens.cover(a);
             river.frame(c,a.time,edit);
+            crossing.gate(c,aspect,a.time);
             float t=a.time;
             auto point=[&](V p,Role role){
                 P q=project(p,c,aspect);
@@ -409,7 +472,7 @@ int main(){
         errors+=clipped+hidden;
         if(!river.ready())++errors;
     }
-    if(!verifyRoad(performance))++errors;
+    if(!verifyPassage(performance,crossing))++errors;
     if(!drifts.land())++errors;
     return errors?1:0;
 }

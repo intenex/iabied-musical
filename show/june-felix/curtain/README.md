@@ -114,6 +114,13 @@ The main apartment also needs its usual `light.bin`.
   those transforms to the sun, mirror and eye. The road check clips
   the waterfront mesh to a clear envelope 7.82 m wide and 3.81 m high,
   then tests the four tyres of every vehicle at picture rate.
+* The [ferry](ferry.hpp) is a 28.62 m passenger boat. Set the mean
+  course, through speed and wandering turn there. The deck passengers,
+  lifting water at the bow, ballistic spray and after flag travel
+  with it. The water shader reconstructs the earlier course behind
+  the propellers. It lights the divergent and transverse waves with
+  the same sun and reflections as the crossing. The check projects
+  the hull and mast and tests their passage against the bridge.
 * The [river](harbour.metal) has a reflected camera below the waterline,
   a sun projection covering both banks and a moving field of normals.
   The same shadow map lights a [volume of mist](mist.hpp). A second

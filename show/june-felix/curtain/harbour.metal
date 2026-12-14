@@ -10,17 +10,52 @@ struct Vessel { float3 o,x,y,z; };
 inline float3 relative(float3 p,constant Vessel& a){
     return p.x*a.x+p.y*a.y+p.z*a.z;
 }
-inline Vertex harbourVertex(Vertex v,constant Vessel* poses){
+inline Vertex harbourVertex(Vertex v,constant Vessel* poses,float seconds){
     if(v.p.w<256)return v;
     uint i=uint(v.p.w)/256u-1;
+    if(v.c.w< -36.5f){
+        float life=v.uv.y;
+        float age=fract(seconds/life+v.uv.x)*life;
+        v.p.y+=4905.f*age*(life-age)-116.f;
+        v.p.xz+=float2(-v.uv.w,v.uv.z)*age*1000;
+    }else if(v.c.w< -35.5f){
+        float2 st=v.uv.xy;
+        float k=st.x*41.6+st.y*9.28-seconds*14.71;
+        float j=st.x*24.8-st.y*6.19-seconds*9.36;
+        v.p.y+=v.uv.z*(sin(k)*102+sin(j)*64);
+        v.p.z+=v.uv.w*v.uv.z*(sin(k)*117+sin(j)*91);
+    }else if(v.c.w< -32.5f){
+        float seed=v.uv.w;
+        float phase=seconds*(.617f+.042f*seed)+5.34f*seed;
+        float yaw=.271f*sin(phase)+.061f*cos(phase*3.628f);
+        float2 rot=float2(cos(yaw),sin(yaw));
+        float2 r=float2(-rot.y,rot.x);
+        float2 old=v.uv.xz;
+        v.p.xz+=float2(dot(rot,old),dot(r,old))-old;
+        v.n.xz=float2(dot(rot,v.n.xz),dot(r,v.n.xz));
+    }else if(v.c.w< -30.5f){
+        float2 st=v.uv.xy;
+        float k=st.x*7.63f-.179f*st.y-9.23f*seconds;
+        float l=st.x*13.25f+1.38f*st.y-13.91f*seconds;
+        float2 a=float2(sin(k),cos(k)),b=float2(sin(l),cos(l));
+        float width=st.x*st.x;
+        float drop=13*a.x+45*b.y;
+        float z=143*a.x+66*b.x;
+        v.p.yz+=width*float2(drop,z);
+        float dx=229+2*st.x*z+width*(1091.09*a.y+874.5*b.y);
+        float dy=width*(-25.597*a.y+91.08*b.y);
+        v.n.xyz=normalize(float3(dx/1526,dy/883,1));
+    }
+    float surf=v.p.y-11820;
     v.p.xyz=poses[i].o+relative(v.p.xyz,poses[i]);
+    if(v.c.w< -35.5f)v.p.y=surf;
     v.n.xyz=relative(v.n.xyz,poses[i]);
     v.p.w-=256.f*float(1+i);
     return v;
 }
 vertex float4 riverSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
-                       constant Vessel* poses [[buffer(2)]]){
-    Vertex v=harbourVertex(vs[i],poses);
+                       constant Vessel* poses [[buffer(2)]],constant float& seconds [[buffer(1)]]){
+    Vertex v=harbourVertex(vs[i],poses,seconds);
     if(uint(v.p.w+.5)==16)return float4(0,0,-1,1);
     return float4(estuary(v.p.xyz*.001),1);
 }
@@ -40,7 +75,7 @@ inline float waterfrontLight(depth2d<float> light,float3 p,float3 n){
 }
 vertex Fragment quayVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
                        constant Params& u [[buffer(1)]],constant Vessel* poses [[buffer(2)]]){
-    return distant(harbourVertex(vs[i],poses),u,0);
+    return distant(harbourVertex(vs[i],poses,u.jitter.z),u,0);
 }
 
 
@@ -162,13 +197,14 @@ float3 busGlass(Fragment f,float3 d,float3 N,float3 R,float3 sun,float shadow,fl
     outside=mix(bank,outside,ss(height-.069,height+.033,R.y));
     float3 cabin=tint*float3(.841,.871,.647);
     if(f.uv.z>=0){
-        float j=hash(float2(f.tz,f.uv.z));
+        float seed=f.tz< -29?(f.pos.y> -7540?23:37):f.tz;
+        float j=hash(float2(seed,f.uv.z));
         float2 seat=f.uv.xy+float2((j-.5)*.462,.218);
         seat.x+=.102*dot(d,cross(N,float3(0,1,0)));
         float head=length((seat-float2(0,j*.152))*float2(1.24,1));
         float coat=length((seat-float2(0,j*.152-.429))*float2(1.208,.777));
         float passenger=max(ss(.177,.109,head),ss(.337,.284,coat));
-        cabin*=1-passenger*ss(.28,.327,j)*.861;
+        cabin*=1-passenger*ss(.437,.493,j)*.861;
         cabin+=float3(.216,.099,.034)*ss(.391,.467,f.uv.y);
     }
     float fresnel=clamp(.107+.649*F+.11*R.y,.072,.864);
@@ -216,6 +252,7 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
     base+=metal*sun*shadow*F*powr(saturate(.5+.5*spec),29.f)*.982;
     if(kind==10)base+=albedo*float3(.631,.362,.189);
     int route=int(f.tz+.5)-1;
+    bool packet=f.tz< -29;
     bool moving=route>0&&route<=int(cars[0].x);
     float daylight=1;
     if(moving){
@@ -242,7 +279,7 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
             contact=max(contact,ss(.78,-.46,dist));
         }
         base*=1-.784*contact;
-    }else if(kind==13&&moving){
+    }else if(kind==13&&(moving||packet)){
         base=busGlass(f,d,N,R,sun,shadow,spec,F,albedo);
     }else if(kind==13){
         float3 reflection=morning(R,.071);
@@ -299,6 +336,24 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
         base*=1+.431*frame;
         base=mix(base,window,glass);
     }
+    if(f.tz< -35.5){
+        float q=streetGrain(p.xz*3.741+u.jitter.z*.617);
+        float splash=f.tz< -36.5?1:saturate(.491+.28*abs(N.y)+q*2.79);
+        float3 lightFoam=float3(.172,.238,.357)+float3(.632,.357,.164)*shadow;
+        base=lightFoam*(.19+.81*splash);
+        base+=sun*powr(saturate(spec),91.f)*shadow*.61;
+    }else if(packet){
+        float above=ss(-11.91,-11.21,p.y);
+        base*=.47+.53*above;
+        base+=float3(.082,.132,.178)*(1-above)*(.24+shadow);
+        base+=sun*shadow*powr(saturate(spec),167.f)*.236;
+        if(f.tz< -30.5&&f.tz> -31.5){
+            float flag=ss(.173,.154,length((f.uv.xy-float2(.361,.472))*float2(1.634,1)));
+            float hem=ss(.267,.221,abs(f.uv.y-.492));
+            base=mix(base,(sun*nl+diffuse)*float3(.791,.603,.283),hem*.918);
+            base=mix(base,float3(.049,.131,.159),flag);
+        }
+    }
     base*=daylight;
     return reflection?haze(base,d,range*.76,p.y):lowMist(base,d,range,p.y,1,center,air);
 }
@@ -343,8 +398,100 @@ inline float2 waves(float2 p,float t,float range){
     }
     return slope;
 }
+// Distance in the horizontal plane of the boat. Leave a trailing
+// turn in the wake by sampling the course at the age of the wash.
+// Ripples emanate from both the bow shoulder and the transom.
+struct Wash { float2 slope; float foam,white,bank,mirror; };
+struct Track { Vessel packet;float4 curve; };
+inline Wash wash(float3 p,constant Track& trail,float t){
+    constant Vessel& packet=trail.packet;
+    float4 path=trail.curve;
+    Wash w={float2(0),0,0,1,1};
+    float2 delta=p.xz-packet.o.xz*.001f;
+    float2 fore=normalize(packet.x.xz),across=float2(-fore.y,fore.x);
+    float x=dot(delta,fore);
+    float z=dot(delta,across);
+    if(x>22||x< -224||abs(z)>94)return w;
+    float age=max(0.f,-x-13.38f)/path.w;
+    float dv=path.y*age;
+    float theta=path.z;
+    z-=across.y*path.x*(sin(theta-dv)-sin(theta)+dv*cos(theta));
+    float side=copysign(1.f,z),y=abs(z);
+    float bow=13.83-x,stern=-13.38-x;
+    float u=saturate((x-5.46)/8.37f),v=saturate((-x-8.041f)/5.339f);
+    float beam=3.25f*(1-sq(u)*(.993+.954*(1-u))-.223*sq(v));
+    float distance=length(max(float2(max(-bow,stern),y-beam),float2(0)));
+    w.bank=.216+.784*ss(.09,2.431,distance);
+    w.mirror=.043+.957*ss(.489,13.745,distance);
+    if(bow< -2||y>15+.458*bow)return w;
+
+    // Gravity-wave cusps diverge at asin(1/3). Vary the phase and
+    // profile along the two ridges where the short waves break.
+    float2 drift=p.xz-fore*1.091*t;
+    float2 cell=p.xz-fore*.279*t-across*.124*t;
+    float grit=streetGrain(cell*float2(1.073,1.916));
+    float churn=streetGrain((drift+.239*grit)*float2(2.649,3.131));
+    float fine=noise((p.xz-fore*.619*t)*9.84)-.5;
+    float n=grit+.42*churn+.26*fine;
+    float rough=0;
+    for(int i=0;i<2;++i){
+        float back=i?stern:bow;
+        float run=max(back,0.f);
+        float width=i?2.612:.036;
+        float line=width+.3535534*run;
+        float cross=y-line;
+        float offset=.13+.081*sqrt(run);
+        float crest=cross+offset*grit+.132*churn;
+        float near=i?ss(-.71,2.61,back):ss(-.46,3.1,back);
+        float scale=near*exp(-run/(i?45.7:58.3))*ss(179,131,run);
+        float fringe=ss(-.74,2.19,line+2.51-y);
+        float s=offset+.307+.0196*run;
+        float phase=crest*(2.311/(1+.017*run))+run*.321;
+        float peak=sin(phase)+.264*sin(phase*1.913+.926);
+        float wave=peak*fall(crest/(s*3.628));
+        float ripple=sin(crest*6.312+2.719*grit+.623*run)*fall((crest+.517)/(s*2.47));
+        float shift=scale*(.176*wave+.052*ripple);
+        w.slope+=(fore*.354+side*across)*shift;
+        float edge=fall(crest/(s*.876))+.378*fall((crest+1.24*s)/s);
+        float spray=scale*fringe*edge;
+        rough+=spray*.59;
+        w.foam+=spray*ss(-.194,.17,n+.051)*1.36;
+        w.white+=spray*.551;
+        // Cross waves within the wedge, spacing from the through
+        // speed and gravity. Short crests catch the wind near the cusp.
+        float delta=back+.407*sq(y-width)/max(1.f,run);
+        float h=(9.81/sq(path.w))*delta+float(i)*1.69;
+        float body=fringe*scale*ss(0,12,run)*ss(.467,.329,y/max(1.f,run));
+        w.slope+=body*(fore+across*side*.477)*(sin(h)+.353*sin(3*h))*.0367;
+    }
+
+    // The two propeller jets mix into a broad aerated streak. Turbulence
+    // lives in moving water coordinates so it peels off the hull.
+    float l=max(0.f,stern);
+    float widen=1.021+.131*l;
+    float blend=ss(-1.1,.7,stern);
+    float slip=blend*exp(-l*.0271)*ss(179,136,l);
+    float jet=(y-1.149-.047*l+n*(.619+.053*l))/widen;
+    float ribbon=fall(jet)+.39*fall((y-.091*l)/widen);
+    float wash=slip*ribbon;
+    w.foam+=wash*ss(-.347,.164,n+.049)*1.299;
+    w.white+=.846*wash;
+    rough+=wash;
+    float contact=ss(-.484,1.12,bow)*ss(1.41,-.51,stern);
+    float crest=y-beam+.216*grit;
+    float bowFront=fall(max(.0f,distance-.113f)/.566f)*ss(6,-.07,bow);
+    float crawl=contact*fall(crest/.419f)*(.572+.754*ss(10,0,bow));
+    w.foam+=(crawl+bowFront)*ss(-.317,.11,n+.1);
+    w.white+=(crawl+bowFront)*.671;
+    rough+=crawl;
+    w.slope+=(float2(fine,grit)*.169+float2(grit,churn)*.283)*rough;
+    w.foam=saturate(w.foam);
+    w.white=saturate(w.white);
+    return w;
+}
 fragment Surface riverFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],
-                          constant Params& r [[buffer(2)]],depth2d<float> light [[texture(0)]],
+                          constant Params& r [[buffer(2)]],constant Track& packet [[buffer(3)]],
+                          depth2d<float> light [[texture(0)]],
                           texture2d<float> mirror [[texture(1)]],texture2d<float> sky [[texture(12)]],
                           constant Params& center [[buffer(8)]],texture3d<float> air [[texture(13)]]){
     float3 p=f.pos*.001f;
@@ -357,12 +504,14 @@ fragment Surface riverFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]
     float chop=streetGrain(wind*float2(.171,.741));
     b+=.026*float2(chop,streetGrain(wind*.719));
     b*=1+.617*chop;
+    Wash wake=wash(p,packet,u.jitter.z);
+    b+=wake.slope;
     float3 N=normalize(float3(b.x,1,b.y));
     float3 R=reflect(d,N);
     float3 l=p-r.eye.xyz*.001;
     float2 uv=.5+float2(dot(l,r.right.xyz)/r.right.w,-dot(l,r.up.xyz)/r.up.w)*(r.eye.w/max(.18f,-dot(l,r.back.xyz)));
     float2 delta=float2(dot(r.right.xz,b),dot(r.back.xz,b));
-    float2 offset=float2(.222,1.04)*delta;
+    float2 offset=float2(.222,1.04)*delta*wake.mirror;
     float4 reflected=mirror.sample(linearEdge,uv+offset);
     float3 color=reflected.rgb+(1-reflected.a)*cloudGate(sky,R,center,u.jitter.z);
     float3 S=easterly();
@@ -373,6 +522,10 @@ fragment Surface riverFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]
     float lightLevel=waterfrontLight(light,p,float3(0,1,0));
     float3 c=mix(float3(.016,.072,.112)+float3(.031,.016,.014)*lightLevel,color,fresnel);
     c+=float3(4.19,2.577,.921)*shine*lightLevel;
+    float3 fill=float3(.181,.279,.417)+float3(.623,.321,.162)*lightLevel;
+    c*=wake.bank;
+    c=mix(c,fill*float3(.214,.521,.647),wake.white*.694);
+    c=mix(c,fill*float3(1.1,1.099,1.168),wake.foam);
     float z=-dot(a,u.back.xyz);
     return {half4(half3(lowMist(c,d,range,p.y,.55,center,air)),half(min(z,64000.f))),half4(0,0,1,-1)};
 }
