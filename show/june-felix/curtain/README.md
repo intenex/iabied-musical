@@ -108,6 +108,11 @@ The main apartment also needs its usual `light.bin`.
   1000. The [harbour](harbour.hpp) keeps this mesh separate from the
   street atlas. Recompile after changing it. The gate follows the crane,
   including after it passes the edge of the street.
+* Across the water, the [skyline](skyline.hpp) follows the floors and
+  window spacing of each block. The bridge cables have separate collars
+  oriented by their local slope. In the landscape view, the test projects
+  the tops of the glass buildings and the gallery over the last stretch
+  of the rise. It checks for clear space on each side of the pylons.
 * The [embankments](embankment.hpp) have a path, lights and landing
   steps. The nearest plane trees have separate sprays of folded leaves.
   Their rest coordinates hold the mottled colour in place. A common

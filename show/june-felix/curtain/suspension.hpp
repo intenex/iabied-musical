@@ -120,6 +120,45 @@ struct Suspension : Waterfront {
             box({0,.685f,.536f},{.078f,.152f,.267f},0,brassLeaf);
         }
     }
+    void saddle(float station){
+        // The split collar on each side of the cap follows the local
+        // slope of the suspension cable. The maintenance gallery runs
+        // below it, between the upper cross beam and the saddle.
+        for(float sign:{-1.f,1.f}){
+            float x=3.49f*sign;
+            float y=hanger(station+x);
+            V tangent=unit(V{1,hanger(station+x+.5f)-hanger(station+x-.5f),0});
+            Scope approach(g,Frame{{x,y,0},tangent,cross(Z,tangent),Z});
+            box({-.721f*sign,0,0},{1.906f,1.394f,1.992f},.181f,green);
+            box({-.718f*sign,-.421f,0},{1.967f,.201f,2.471f},.081f,wire);
+            for(float s:{-1.f,1.f}){
+                box({-.663f*sign,.208f,s*.926f},{1.869f,1.042f,.234f},.123f,patina);
+                for(int j=-1;j<=1;j++)g.oval({-.637f*sign+.612f*j,.18f,s*1.068f},vec(.106f),bronze,7,4);
+            }
+            for(int i=0;i<3;i++){
+                float l=sign*(.19f+.463f*i);
+                g.rod(X*l,X*(l+.182f*sign),.417f,zinc,10);
+            }
+        }
+        box({0,42.958f,0},{7.21f,.211f,5.497f},.042f,deck);
+        for(int i=0;i<4;i++){
+            Scope side(g,Frame{}.turn(Y,pi*.5f*i));
+            float w=i%2?5.376f:7.08f,z=i%2?3.54f:2.688f;
+            for(float h:{43.506f,44.14f})
+                g.rod({-w*.5f,h,z},{w*.5f,h,z},.044f,bronze,5);
+            int n=i%2?4:6;
+            for(int j=0;j<n;j++){
+                V a={w*(float(j)/n-.5f),43.05f,z};
+                g.rod(a,a+Y*1.128f,.052f,wire,5);
+                if(j>0)g.rod(a+Y*.013f,a-Z*.914f-Y*1.193f,.082f,jade,5);
+            }
+            for(float s:{-1.f,1.f}){
+                float x=s*w*.249f;
+                box({x,45.877f,z-.457f},{.317f,2.21f,.36f},.04f,zinc);
+                box({x,45.804f,z-.216f},{.187f,1.327f,.159f},.021f,brassLeaf);
+            }
+        }
+    }
     void pylon(float s){
         Scope at(g,Frame{{s,0,0}});
         float base=road(s);
@@ -128,6 +167,7 @@ struct Suspension : Waterfront {
             Scope side(g,Frame{{0,0,k*gauge}});
             box({0,(tide+base-.597f)*.5f,0},{8.87f,base-tide-.597f,8.63f},.32f,concrete,2);
             column(base);
+            saddle(s);
             box({0,base-2.78f,0},{10.06f,1.186f,10.179f},0,coping);
             box({0,base+1.11f,0},{7.816f,6.04f,5.14f},0,concrete);
             box({0,24.59f,0},{5.19f,44.33f,3.74f},.224f,deck,2);
@@ -187,6 +227,7 @@ struct Suspension : Waterfront {
         for(float s:{-1.f,1.f})box({-5.4f,4.101f,s*5.781f},{.83f,1.072f,1.037f},0,flint);
     }
     void bridge(){
+        size_t first=g.v.size();
         Scope site(g,axis());
         for(float t:{-1.f,1.f}){
             pylon(t*station);
@@ -251,6 +292,7 @@ struct Suspension : Waterfront {
                 }
             }
         }
+        for(size_t i=first;i<g.v.size();i++)g.v[i].c.w=-19;
     }
 };
 } // namespace jf::curtain

@@ -4,6 +4,7 @@
 #include "wharves.hpp"
 #include "barge.hpp"
 #include "embankment.hpp"
+#include "skyline.hpp"
 
 namespace jf::curtain {
 struct Coast : Waterfront {
@@ -70,7 +71,13 @@ struct Coast : Waterfront {
             }
         }
     }
-    void tower(float x,float z,float w,float d,float h,float angle,int style,Dice& r,bool close=true){
+    // Retain the actual mesh ranges for the skyline projection test
+    // and the outliner in the editable set.
+    struct Range {size_t first=0,end=0;};
+    Range riverside{},terraces{},span{};
+    enum Frontage {Block,Landmark,Reserved};
+    void tower(float x,float z,float w,float d,float h,float angle,int style,Dice& r,
+               bool close=true,Frontage parcelType=Block){
         static constexpr unsigned cladding[]={0xb88768,0x99755f,0x6f7980,0xbfaba1,0xb85c4b,0xc9b792,0x8c675e};
         static constexpr unsigned glass[]={0x506778,0x697778,0x728997,0x8d8582,0x536676,0x548385};
         Scope parcel(g,Frame{{x,quay,z}}.turn(Y,angle));
@@ -81,17 +88,21 @@ struct Coast : Waterfront {
         // the addresses on the rest of this block deterministic.
         V local=Suspension::axis().local({x,0,z});
         float radius=.5f*sqrtf(w*w+d*d);
-        if(fabsf(local.z)<8.43f+radius&&fabsf(local.x)>177-radius&&
-           fabsf(local.x)<Suspension::abutment+24+radius){
+        if(parcelType==Reserved||(fabsf(local.z)<8.43f+radius&&fabsf(local.x)>177-radius&&
+           fabsf(local.x)<Suspension::abutment+24+radius)){
             if(style==2||(close&&style!=1))r();
             if(style==2)r();
             return;
         }
+        bool landmark=parcelType==Landmark;
+        bool detail=landmark||(x> -723&&x<296&&z<= -410&&
+                   (z>= -505||(h>77&&z>= -723)));
         float bottom=0;
         int pieces=style==1?3:style==3?2:1;
         for(int k=0;k<pieces;k++){
             float section=k==pieces-1?h-bottom:(k?.191f:style==1?.647f:.787f)*h;
             shell(bottom,section,w,d,face,key+31*k,style);
+            if(detail)Skyline(g).facework(bottom,section,w,d,face,style,key,k,landmark);
             // Tapering pilasters make the older skyline read in relief.
             if(style==1)for(float s:{-1.f,1.f})for(float t:{-1.f,1.f}){
                 float rib=std::min(3.f,w*.082f);
@@ -108,7 +119,10 @@ struct Coast : Waterfront {
             // building has a separate stream for its own roof fittings.
             r();
             Roof(g).compose(x,z,h,w,d,face);
-        }else if(close||style==1||style==2)summit(h,w,d,h,style,r);
+        }else if(close||style==1||style==2){
+            summit(h,w,d,h,style,r);
+            if(detail)Skyline(g).mechanical(h,w,d,style,key,landmark);
+        }
     }
     void banks(){
         Dice r{38016};
@@ -147,15 +161,20 @@ struct Coast : Waterfront {
             float h=9.7f+(17+47*depth)*level+depth*density*r.range(6,137);
             if(j>=12)h*=.693f;
             int style=h>67?(r()<.22f?1:r()<.64f?2:3):h>37?(r()<.43f?0:3):0;
-            tower(x,z,r.range(19.762f,32.f),r.range(19,32.56f),h,r.range(-.213f,.196f),style,r,j<4);
+            tower(x,z,r.range(19.762f,32.f),r.range(19,32.56f),h,r.range(-.213f,.196f),
+                  style,r,j<4,j==4&&i==-1?Reserved:Block);
         }
         // Two asymmetric groups of tall buildings framing the long span.
-        tower(-529,-589,39,31,138,-.132f,1,r);
-        tower(-573,-589,31,28,133,.141f,3,r);
-        tower(-487,-589,29,29,109,.116f,0,r);
-        tower(62,-589,33,33,126,.237f,2,r);
-        tower(108,-589,28,28,96,-.064f,1,r);
-        tower(155,-589,44,32,107,.099f,3,r);
+        tower(-529,-589,39,31,138,-.132f,1,r,true,Landmark);
+        tower(-573,-589,31,28,133,.141f,3,r,true,Landmark);
+        tower(-487,-589,29,29,109,.116f,0,r,true,Landmark);
+        riverside.first=g.v.size();
+        tower(16,-589,32,30,121,.204f,2,r,true,Landmark);
+        riverside.end=g.v.size();
+        tower(112,-589,28,28,59,-.064f,1,r,true,Landmark);
+        terraces.first=g.v.size();
+        tower(191,-589,35,32,114,.079f,3,r,true,Landmark);
+        terraces.end=g.v.size();
         for(int j=0;j<6;j++)for(int i=0;i<30;i++){
             float x=-396-55.f*i,z=138-53.f*j;
             if(z< -90)continue;
@@ -187,7 +206,11 @@ struct Coast : Waterfront {
     void build(){
         Scope survey(g,Frame{{},1000*X,1000*Y,1000*Z});
         banks();Wharves(g).upstream();Barge(g).bollards();Exchange(g).build();
-        Embankment(g).path();Suspension(g).bridge();hills();
+        Embankment(g).path();
+        span.first=g.v.size();
+        Suspension(g).bridge();
+        span.end=g.v.size();
+        hills();
     }
 };
 } // namespace jf::curtain

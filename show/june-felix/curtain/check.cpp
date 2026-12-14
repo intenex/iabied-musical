@@ -424,12 +424,52 @@ static bool verifyClock(const Take& take,Obstructions& buildings){
     printf("%d rays to clock, %d blocked. Largest time error %.4f s.\n",eyes,hidden,worst);
     return eyes>0&&!hidden&&worst<.02f;
 }
+// The caps and gallery of the near bridge tower should read against
+// sky between the two glass buildings, including during the last rise.
+// Include masts and ledges. Measure both sides in 4K landscape pixels.
+static bool verifySilhouette(const Take& take,const Coast& river,const Mesh& g){
+    auto points=[&](Coast::Range range,float height,bool near=false){
+        vector<V> out;
+        for(size_t i=range.first;i<range.end;i++){
+            V p=g.v[i].p.xyz;
+            if(p.y<height)continue;
+            if(near&&Suspension::axis().local(p*.001f).x>0)continue;
+            out.push_back(p);
+        }
+        return out;
+    };
+    auto left=points(river.riverside,81000);
+    auto right=points(river.terraces,81000);
+    auto cap=points(river.span,42500,true);
+    if(left.empty()||right.empty()||cap.empty())return false;
+    constexpr float aspect=16/9.f;
+    Camera camera(take,aspect);
+    float a=1,b=1;
+    int frames=0;
+    for(const auto& f:take.frames){
+        if(f.time<71.4f)continue;
+        Lens c=camera.cover(f);
+        float low=2,high=-1;
+        for(V p:cap){
+            float x=project(p,c,aspect).x;
+            low=std::min(low,x);
+            high=std::max(high,x);
+        }
+        for(V p:left)a=std::min(a,low-project(p,c,aspect).x);
+        for(V p:right)b=std::min(b,project(p,c,aspect).x-high);
+        ++frames;
+    }
+    printf("%d frames. Narrowest tower gaps at UHD %.1f and %.1f px.\n",frames,3840*a,3840*b);
+    return frames>0&&3840*a>16&&3840*b>16;
+}
 // Surface contact is checked against the emitted triangle strips, so
 // the test also covers changes in lane width or deck tessellation.
 static bool verifyPassage(const Take& take,const Crossing& crossing,Formation& swifts){
     Obstructions port;
     Mesh& g=port.mesh;
-    Coast(g).build();
+    Coast river(g);
+    river.build();
+    bool clear=verifySilhouette(take,river,g);
     swifts.check(g);
     vector<P> profile;
     for(auto& v:g.v){
@@ -474,7 +514,7 @@ static bool verifyPassage(const Take& take,const Crossing& crossing,Formation& s
     }
     printf("%d wheel contacts within %.4f mm. %.2f m to shoulder, %.2f m headway, %.1f%% max grade.\n",
            wheels,error*1000,edge,gap,100*grade);
-    return verifyClock(take,port)&&crossing.sail(g,take)&&!blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
+    return verifyClock(take,port)&&crossing.sail(g,take)&&clear&&!blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
 }
 int main(){
     Formation swifts;

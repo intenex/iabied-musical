@@ -376,6 +376,19 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
     base+=metal*specular*metalLight;
     base+=metal*sun*shadow*F*powr(saturate(.5+.5*spec),29.f)*.982;
     if(kind==10)base+=albedo*float3(.631,.362,.189);
+    if(f.tz== -19&&metal>.5){
+        // The pale legs of the reflected sky slide across enamel
+        // and bare seams as the camera passes the nearer tower.
+        float mountain=ss(-.032,.124,R.y-.033*noise(R.xz*8.37));
+        float cut=ss(.197,.714,dot(N,S)+.489);
+        float brush=.83+.46*streetGrain(planeCoord(p,N)*float2(1.47,7.9));
+        float rim=ss(.18,.817,1-abs(dot(N,d)));
+        float gilding=kind==10?1:.219;
+        base+=float3(.49,.72,1.03)*(.074+.296*mountain)*metalLight*(.412+.588*cut);
+        base+=sun*metalLight*brush*(gilding*.233+.142*rim)*(.231+.769*cut);
+        base+=sun*shadow*powr(saturate(spec),21.f)*.326*brush;
+        base*=.794+.206*ss(3.27,19.45,p.y);
+    }
     int route=int(f.tz+.5)-1;
     bool packet=f.tz< -29;
     bool moving=route>0&&route<=int(cars[0].x);
