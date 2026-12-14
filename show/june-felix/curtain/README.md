@@ -32,6 +32,27 @@ through the set and the three moving casements. The test samples eyes,
 temples during the pullback and the cup. Review the picture for the
 rest of the silhouette and for occlusion by another actor.
 
+## Print the performance
+
+For a first viewing, use the rehearsal bake and omit `--with-hd`.
+The example below bakes more light samples, then prints HD from the
+same exposure as each 4K frame. Use the same flags with `--verify`
+to read back both sizes. The check can run without the light and
+motion caches. Keep the source timing file and the render reports.
+
+```sh
+bash "$src/light.sh" --curtain 1536 12.75
+python3 "$src/movies.py" --curtain --fine --height 2160 --with-hd --samples 18 --rays 24
+python3 "$src/movies.py" --curtain --fine --height 2160 --with-hd --samples 18 --rays 24 --verify
+python3 "$src/stills.py" --curtain 2540 --fine
+```
+
+Use `--output` to choose the screening folder. The silent movies go
+under `curtain-call/landscape` and `curtain-call/portrait`. Add `uhd/`
+in front for the 4K prints. The report records the seven cut frames from
+the compiled edit and the three timing cues. The first frame is zero.
+The player can use these numbers without opening the medley.
+
 ## Scout a shot
 
 This example renders the six seconds of Mr Okafor's toast in widescreen.

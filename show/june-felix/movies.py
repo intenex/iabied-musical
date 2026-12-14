@@ -23,12 +23,14 @@ AUDIO = ROOT / 'public/show/audio'
 TIMING = ROOT / 'public/show/timing'
 STAGE = CACHE / 'stage'
 STUDIO = CACHE / 'studies'
+CURTAIN = CACHE / 'curtain'
+SEND_OFF = 'book-20'
 CAST = ('June', 'Felix', 'Okafor', 'Ada')
 ORIENTATIONS = ('landscape', 'portrait')
 
 
-def engine(studio, fine):
-    path = STUDIO if studio else STAGE
+def engine(studio, fine, *, curtain=False):
+    path = CURTAIN if curtain else STUDIO if studio else STAGE
     return path.with_name(path.name + '-fine') if fine else path
 
 
@@ -125,11 +127,42 @@ def dialogue(name):
 
 
 def production(name, common):
-    meta = json.loads((CACHE / 'poses' / (name + '.json')).read_text())
+    root = CACHE / 'poses'
+    if name == SEND_OFF:
+        root /= 'curtain'
+    meta = json.loads((root / (name + '.json')).read_text())
     expected = dict(n=common['frames'], rate=30, id=name)
     if any(meta[k] != v for k, v in expected.items()):
         raise ValueError(f'Stale motion cache for {name}. Run motion.mts')
-    return sha(CACHE / 'poses' / (name + '.pose'))
+    return sha(root / (name + '.pose'))
+
+
+def send_off(renderer=None):
+    """The silent picture follows the medley edit but never opens a song."""
+    t = json.loads((TIMING / (SEND_OFF + '.json')).read_text())
+    if t['id'] != SEND_OFF or t.get('scratch'):
+        raise ValueError('Expected the released curtain-call edit')
+    marks = {event['name']: event['t0'] for event in t['medley']}
+    names = ['groove', 'lift', 'button']
+    cues = [marks.get(name) for name in names]
+    if any(v is None or not math.isfinite(v) for v in cues):
+        raise ValueError('Missing curtain-call marks')
+    if not (35.6 < cues[0] < cues[1] - 20.6 and cues[1] + 8 < cues[2] < t['duration']):
+        raise ValueError('Invalid order of curtain-call marks')
+    n = math.ceil(t['duration'] * 30 - 1e-5)
+    settings = dict(scene=SEND_OFF, silent=True, frames=n, cues=dict(zip(names, cues)))
+    if renderer is not None:
+        path = CACHE / 'poses/curtain' / (SEND_OFF + '.marks')
+        if list(map(float, path.read_text().split())) != cues:
+            raise ValueError('Stale curtain-call motion. Run motion.mts 20')
+        # Ask the compiled edit where the cuts actually fall. A cue may
+        # lie between two frames. Use the same rounding as the camera.
+        indices = subprocess.check_output([renderer, '--cuts'], cwd=ROOT, text=True)
+        cuts = list(map(int, indices.split()))
+        if len(cuts) != 7 or cuts[0] or cuts[-1] >= n or cuts != sorted(set(cuts)):
+            raise ValueError('Expected seven curtain-call shots')
+        settings.update(cuts=cuts, marks_sha256=sha(path), pose_sha256=production(SEND_OFF, settings))
+    return settings
 
 
 def video_output(spec, path, *, half=False):
@@ -158,8 +191,11 @@ def encode(name, spec, temp, log, hd=None):
     env = dict(os.environ, JF_GI=str(spec['rays']), JF_PASS='0', JF_SHUTTER='.42')
     silent = spec.get('silent', False)
     source = [] if silent else ['-i', AUDIO / (name + '.m4a')]
-    draw_args = [engine(silent, spec.get('fine')), str(w), str(h), str(spec['samples'])]
-    selection = [name.lower()] if silent else ['scene', name[5:]]
+    curtain = name == SEND_OFF
+    studio = silent and not curtain
+    env.pop('JF_SCOUT', None)  # A final print always uses the street atlas.
+    draw_args = [engine(studio, spec.get('fine'), curtain=curtain), str(w), str(h), str(spec['samples'])]
+    selection = [name.lower()] if studio else ['scene', name[5:]]
     args = draw_args + selection + ['0', str(spec['frames'])]
     command = [
         'ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-xerror', '-y',
@@ -198,7 +234,9 @@ def run():
     p.add_argument('ids', nargs='*', help='Book IDs or, in the studio, cast names. Defaults to all')
     p.add_argument('--output', type=Path, default=CACHE)
     p.add_argument('--fine', action='store_true', help='Use the more detailed cast built with --fine')
-    p.add_argument('--studio', action='store_true', help='Silent character studies in the studio subfolder')
+    set_group = p.add_mutually_exclusive_group()
+    set_group.add_argument('--studio', action='store_true', help='Silent character studies in the studio subfolder')
+    set_group.add_argument('--curtain', action='store_true', help='Silent curtain call in the curtain-call subfolder')
     p.add_argument('--aspect', choices=(*ORIENTATIONS, 'both'), default='both')
     p.add_argument('--height', type=int, choices=(360, 540, 720, 1080, 2160), default=1080,
                    help='Short edge in pixels, before rotating for portrait')
@@ -221,6 +259,10 @@ def run():
         if any(a not in CAST for a in names):
             p.error('Choose from ' + ', '.join(CAST))
         args.rays = 0  # No kitchen lighting in the studio.
+    elif args.curtain:
+        if args.ids and args.ids not in (['20'], [SEND_OFF]):
+            p.error('--curtain only renders the silent curtain call')
+        names = [SEND_OFF]
     else:
         names = selected(args.ids)
     aspects = ORIENTATIONS if args.aspect == 'both' else (args.aspect,)
@@ -232,10 +274,11 @@ def run():
     if not args.verify:
         # Changing an unrelated script or a music video on another branch
         # has no bearing on the resumability of an existing master.
-        renderer = engine(args.studio, args.fine)
+        renderer = engine(args.studio, args.fine, curtain=args.curtain)
         if not renderer.is_file():
             script = 'studio.sh' if args.studio else 'build.sh'
             flag = ' --fine' if args.fine else ''
+            flag += ' --curtain' if args.curtain else ''
             p.error(f'Run bash show/june-felix/{script}{flag} to build {renderer.name}')
         shaders = ['film.metal', 'water.metal']
         if args.studio:
@@ -243,6 +286,9 @@ def run():
         else:
             shaders.append('transport.metal')
             settings.update(stage_sha256=sha(renderer), light_sha256=sha(CACHE / 'light.bin'))
+        if args.curtain:
+            shaders.extend(['curtain/street.metal', 'curtain/weather.metal', 'curtain/harbour.metal'])
+            settings.update(street_sha256=sha(CACHE / 'street.bin'))
         settings['shaders'] = {s: sha(HERE / s) for s in shaders}
     sources = {}
     for name in names:
@@ -251,18 +297,21 @@ def run():
             if not args.verify:
                 rig = CACHE / 'studio' / (name.lower() + '-stand.rig')
                 sources[name]['rig_sha256'] = sha(rig)
+        elif args.curtain:
+            sources[name] = send_off(None if args.verify else renderer)
         else:
             sources[name] = dialogue(name)
             if not args.verify:
                 sources[name]['pose_sha256'] = production(name, sources[name])
                 if name == 'book-00':
                     sources[name]['match_pose_sha256'] = sha(CACHE / 'poses/book-01.pose')
-    audio_status = 'silent' if args.studio else 'AAC identical'
+    audio_status = 'silent' if args.studio or args.curtain else 'AAC identical'
     print(f'{len(names)*len(aspects)} films, {len(aspects)*sum(s["frames"] for s in sources.values())} frames', flush=True)
     for orientation in aspects:
         size = (args.height * 16 // 9, args.height)
         w, h = size if orientation == 'landscape' else size[::-1]
-        folder = Path('studio', orientation) if args.studio else Path(orientation)
+        section = 'studio' if args.studio else 'curtain-call' if args.curtain else ''
+        folder = Path(section, orientation)
         locations = [root / 'uhd', root] if args.with_hd else [root]
         for dest in locations:
             if not args.verify:

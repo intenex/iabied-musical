@@ -25,6 +25,19 @@ size_t setUp(Renderer& film){
 }
 
 void shoot(int argc,const char** argv){
+#ifdef JF_CURTAIN
+    if(argc==2&&string(argv[1])=="--cuts"){
+        Take take("20");
+        curtain::Edit edit(take);
+        int previous=-1;
+        for(size_t i=0;i<take.frames.size();i++){
+            int angle=edit.angle(take.frames[i].time);
+            if(angle!=previous)std::cout<<i<<"\n";
+            previous=angle;
+        }
+        return;
+    }
+#endif
     int w=argc>1?atoi(argv[1]):960, h=argc>2?atoi(argv[2]):540,samples=argc>3?atoi(argv[3]):1;
     if(w<16||w>8192||h<16||h>8192||samples<1||samples>64)throw std::runtime_error("Bad raster size or sample count");
     Renderer film(w,h,2048);

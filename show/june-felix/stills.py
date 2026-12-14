@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from movies import CACHE, CAST, ORIENTATIONS, ROOT, engine, record, selected, sha, streams
+from movies import CACHE, CAST, ORIENTATIONS, ROOT, SEND_OFF, engine, record, selected, send_off, sha, streams
 
 HEADSHOTS = {'June': 114, 'Felix': 109, 'Okafor': 119, 'Ada': 83}
 
@@ -15,6 +15,7 @@ def expose(engine, args, dest, w, h, samples, rays):
     dest.parent.mkdir(exist_ok=True, parents=True)
     tmp = dest.with_suffix('.partial.png')
     env = dict(os.environ, JF_GI=str(rays), JF_PASS='0', JF_SHUTTER='.42')
+    env.pop('JF_SCOUT', None)
     process = subprocess.Popen([engine, str(w), str(h), str(samples), *args], cwd=ROOT,
                                stdout=subprocess.PIPE, env=env)
     try:
@@ -46,6 +47,7 @@ def run():
     p.add_argument('--fine', action='store_true', help='Use the more detailed cast built with --fine')
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument('--cast', nargs='*', type=str.capitalize, choices=CAST, help='No name for all four')
+    group.add_argument('--curtain', type=int, metavar='FRAME', help='Zero-based frame of the curtain call')
     group.add_argument('--film', nargs=2, metavar=('ID', 'FRAME'), help='A film ID and a zero-based frame')
     p.add_argument('--aspect', choices=ORIENTATIONS, default='landscape')
     a = p.parse_args()
@@ -60,16 +62,22 @@ def run():
             image = expose(engine(True, a.fine), args, dest, 2880, 3600, a.samples, 0)
             record(proofs / (name + '.json'), dict(**image, actor=name, frame=frame))
     else:
-        name, = selected([a.film[0]])
-        frame = int(a.film[1])
-        n = json.loads((CACHE / 'poses' / (name + '.json')).read_text())['n']
+        curtain = a.curtain is not None
+        renderer = engine(False, a.fine, curtain=curtain)
+        if curtain:
+            name, frame = SEND_OFF, a.curtain
+            n = send_off(renderer)['frames']
+        else:
+            name, = selected([a.film[0]])
+            frame = int(a.film[1])
+            n = json.loads((CACHE / 'poses' / (name + '.json')).read_text())['n']
         if not 0 <= frame < n:
             p.error(f'Choose a frame in 0–{n-1}')
         w, h = (3840, 2160) if a.aspect == 'landscape' else (2160, 3840)
         stem = f'{name}-{frame:04d}-{a.aspect}'
         args = ['scene', name[5:], str(frame), '1']
         dest = root / 'stills' / (stem + '.png')
-        image = expose(engine(False, a.fine), args, dest, w, h, a.samples, 128)
+        image = expose(renderer, args, dest, w, h, a.samples, 128)
         record(proofs / (stem + '.json'), dict(**image, scene=name, frame=frame))
 
 
