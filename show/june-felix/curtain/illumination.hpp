@@ -2,9 +2,11 @@
 #include "../camera.hpp"
 #include "street.hpp"
 #include "casement.hpp"
+#include "framing.hpp"
 
 namespace jf::curtain {
 struct Illumination {
+    Framing framing;
     id<MTLRenderPipelineState> world,shade;
     id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
@@ -63,11 +65,11 @@ struct Illumination {
         }
         film.upload(coord,charts.data(),charts.size()*sizeof(P));
     }
-    template<class Renderer> void prepare(Renderer& film,id<MTLCommandBuffer> cmd){
-        if(sun)return;
+    template<class Renderer> void prepare(Renderer& film,id<MTLCommandBuffer> cmd,float seconds){
+        // Reuse the storage but reproject the wind-bent canopy.
         // Static blocks, glass and vegetation get one large parallel
         // projection. The actors keep the per-sample soft-box shadow.
-        sun=film.surface(6144,6144,film.depthFmt);
+        if(!sun)sun=film.surface(6144,6144,film.depthFmt);
         auto d=[MTLRenderPassDescriptor renderPassDescriptor];
         d.depthAttachment.texture=sun;
         d.depthAttachment.loadAction=MTLLoadActionClear;
@@ -77,6 +79,7 @@ struct Illumination {
         [enc setRenderPipelineState:shade];
         [enc setDepthStencilState:film.depthTest];
         [enc setVertexBuffer:film.setPoints offset:0 atIndex:0];
+        [enc setVertexBytes:&seconds length:sizeof(float) atIndex:1];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:film.setCount
                    indexType:MTLIndexTypeUInt32 indexBuffer:film.setIndices indexBufferOffset:0];
         [enc endEncoding];
@@ -154,8 +157,7 @@ struct Illumination {
         [enc setFragmentTexture:film.shadow atIndex:0];
         [enc setFragmentTexture:film.pages atIndex:1];
         bind(enc,true);
-        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:film.setCount-film.interior
-                indexType:MTLIndexTypeUInt32 indexBuffer:film.setIndices indexBufferOffset:film.interior*sizeof(uint32_t)];
+        framing.draw(enc,film.setIndices,r);
         if(school){
             r.motion.y=-22;
             [enc setVertexBytes:&r length:sizeof(r) atIndex:1];

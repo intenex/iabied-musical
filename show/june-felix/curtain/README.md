@@ -73,3 +73,9 @@ The main apartment also needs its usual `light.bin`.
   reading lamp and plants downstairs. The street and room use millimetres
   on the apartment grid. [Daylight](day.metal) traces two diffuse bounces
   and [street shading](street.metal) adds the moving shadows.
+* [Plane trees](planes.hpp) generate their lobed leaves in 3D. The
+  canopy filters skylight from a density grid made from the leaf areas.
+  The vertices in the image, glass and shadows share a wind field.
+  [Framing](framing.hpp) skips street geometry outside the lens. A
+  96 mm margin covers leaf travel. `JF_NO_CULL=1` draws the whole block
+  to compare framing. Sunlight and indirect rays always see it.

@@ -98,6 +98,7 @@ struct Renderer {
             if(mount)mount(room);
             Mesh road;
             expand(road);
+            street.framing.collect(road,interior);
             street.load(*this,room.v.size(),road);
             room.append(road);
 #else
@@ -309,8 +310,7 @@ struct Renderer {
 #ifdef JF_CURTAIN
             if(!cast&&interior<setCount){
                 street.bind(enc);
-                [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount-interior indexType:MTLIndexTypeUInt32
-                               indexBuffer:setIndices indexBufferOffset:interior*sizeof(uint32_t)];
+                street.framing.draw(enc,setIndices,u);
                 street.glazing(enc,u);
             }
 #endif
@@ -397,7 +397,7 @@ struct Renderer {
             upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
             auto cmd=[queue commandBuffer];
 #ifdef JF_CURTAIN
-            street.prepare(*this,cmd);
+            street.prepare(*this,cmd,time);
 #endif
             bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
             if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);

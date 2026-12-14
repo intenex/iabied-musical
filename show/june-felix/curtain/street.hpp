@@ -7,6 +7,7 @@
 #include "planter.hpp"
 #include "ironwork.hpp"
 #include "oriel.hpp"
+#include "planes.hpp"
 
 namespace jf::curtain {
 struct Street : Interior {
@@ -69,6 +70,7 @@ struct Street : Interior {
         Pavement(g).build();
         Arcade(g).build();
         WalkUps(g).build();
+        PlaneTree(g).row();
         box({0,0,0},{91000,85100,90520},0,Paint(0x7ebfea,SKY));
     }
 };

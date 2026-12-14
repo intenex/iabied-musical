@@ -7,11 +7,29 @@ inline float3 citySpace(float3 p){
     float3 z=easterly(),x=normalize(cross(float3(0,1,0),z)),y=cross(z,x);
     return float3(dot(d,x)/14000,dot(d,y)/14000,.5-dot(d,z)/72000);
 }
-vertex float4 streetSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]]){
+// One continuous displacement field carries the sapwood and leaf
+// stems. Higher frequencies affect only the tips. Both the shadow
+// camera and the reflected view call this with the same world clock.
+inline float3 breeze(Vertex v,float t){
+    if(v.p.w<128||v.c.w> -10)return 0;
+    float3 q=v.p.xyz*.001f;
+    float load=ss(-8.3f,.9f,q.y);
+    float front=1.317*t-.923*q.x+.437*q.z;
+    float wake=2.163*t-.781*q.y+1.416*q.z;
+    float gust=sin(front)+.421*sin(.412*front+2.751);
+    float3 arc=float3(31*gust+8*sin(wake),1.61*sin(wake),11*sin(.947*front-2));
+    float flex=ss(-7,-2,q.y);
+    float3 shake=float3(5.1*cos(front+3*q.y),4.1*sin(wake+q.x),5.72*sin(1.9*front+q.y));
+    float flutter=v.c.w> -11.5f?max(v.uv.y,0.f):0;
+    float ripple=sin(5.947*t-4.77*q.x+3.03*q.z)+.37*sin(8.14*t+7.97*q.y);
+    return arc*load+flex*(shake+v.n.xyz*(flutter*ripple*9.47));
+}
+vertex float4 streetSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
+                       constant float& seconds [[buffer(1)]]){
     float4 p=vs[i].p;
     uint m=uint(p.w+.5)%32;
     if(m==15||m==12||m==13||m==27)return float4(0,0,-1,1);
-    return float4(citySpace(p.xyz),1);
+    return float4(citySpace(p.xyz+breeze(vs[i],seconds)),1);
 }
 inline float streetExposure(depth2d<float> shadow,float3 p,float3 N,float seed){
     float3 q=citySpace(p+5.61*N+1.73*easterly());
@@ -57,7 +75,9 @@ vertex Fragment companyVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(
 vertex Fragment streetVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
                          constant Params& u [[buffer(1)]],device const float2* chart [[buffer(2)]]){
     if(u.motion.y==-22)return distant(vs[i],u,0);
-    return distant(vs[i],u,chart[i]);
+    Vertex v=vs[i];
+    v.p.xyz+=breeze(v,u.jitter.z);
+    return distant(v,u,chart[i]);
 }
 
 float3 dawnSky(float3 d,float seconds){
@@ -335,7 +355,38 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     if(m==18)albedo=pages.sample(pageFilter,float2(f.uv.x,1-f.uv.y),uint(f.uv.z+.5)).xyz;
     Finish skin={albedo,0,rough};
     float wet=0;
-    if(m==26){
+    bool blade=m==24&&f.tz< -10;
+    bool bark=f.tz< -11.5f&&(m==9||m==0);
+    float veins=0;
+    if(blade){
+        float2 q=f.uv.xy;
+        float s=abs(q.x);
+        float midrib=ss(.036,.003,s)*ss(1.11,.316,q.y);
+        float fork=abs(q.y-.092-s*1.31);
+        float small=abs(fract(6.1*(q.y-.49*s)+.13)-.5);
+        veins=saturate(midrib+.728*ss(.023,.005,fork)+.66*ss(.095,.02,small));
+        float pulp=streetGrain(q*11.32);
+        float petals=streetGrain(q*32.08);
+        skin.height=.754*veins+.796*pulp+.323*petals;
+        skin.base*=.998+.286*veins+.417*pulp+.141*petals;
+        if(dot(N,V)<0)N=-N;
+    }else if(bark){
+        // Exfoliating patches interrupt the longer grain. Bark is
+        // measured in arc length around the stem and mm along it.
+        float2 q=f.uv.xy*float2(.0187,.00786);
+        float longWave=streetGrain(q*.537f);
+        float split=streetGrain(q*float2(6.5,2.3)+longWave*1.7f);
+        float speck=noise(q*3.17+longWave*2.3);
+        float gray=noise(q+2.8*longWave+split*.487);
+        float scale=ss(13,93,f.uv.z);
+        float flake=ss(.496,.565,gray+speck*.062f)*scale;
+        float chalk=ss(.712,.743,gray+speck*.183f)*scale;
+        float groove=ss(.534,.822,split+.53f*longWave+.203f);
+        skin.base*=float3(.641,.713,.656)+flake*float3(.494,.447,.398)
+                 +chalk*float3(.51,.608,.483)+.78*split-.521*groove;
+        skin.base=max(skin.base,.008);
+        skin.height=(1.66*flake+.617*chalk+2.88*split-2.6*groove+5.76*longWave)*ss(0,24,f.uv.z);
+    }else if(m==26){
         wet=roadWater(v);
         skin=roadMix(v,albedo,wet);
     }else if(m==21)skin=kerbstone(v,albedo);
@@ -392,6 +443,12 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         ambient=(.804*path+floorLight*ao)*(.784+.216*ao);
         cloud=mix(cloud,daylight.w,.159);
     }
+    if(blade||bark){
+        float visible=saturate(f.uv.w);
+        float3 green=float3(.219,.276,.167)*ss(-7.761,-1.341,p.y);
+        ambient=ambient*(.246+.766*visible)+green*(1-visible);
+        if(blade)ambient+=.073f*float3(1,.866,.672);
+    }
     float shadow=cloud;
     // Moving feet and fingertips cast onto both the pavement and sill.
     if(room>.121)shadow*=visibility(map,f.pos,ng,u);
@@ -418,7 +475,12 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         float glow=powr(saturate(dot(S,-N)),.87f);
         float edgeLight=.129*edge;
         c+=albedo*float3(1.215,1.076,.648)*(glow*sun*shadow*.493+edgeLight);
-        if(f.uv.z==11){
+        if(blade){
+            float back=saturate(dot(-S,N));
+            float thru=powr(back,.452)*shadow;
+            c+=albedo*float3(1.59,1.12,.586)*thru*(1-.186*veins);
+            c+=float3(.821,.551,.269)*powr(saturate(dot(S,-V)),9.f)*thru*.317f;
+        }else if(f.uv.z==11){
             float s=abs(f.uv.x);
             float vein=ss(.067,.013,s)+.411*ss(.073,.014,abs(fract(5*f.uv.y-s*.579)-.5));
             c*=.97+.14*vein+.19*streetGrain(v*.126);
