@@ -138,6 +138,26 @@ struct Coverage {
         if(take.id=="01"&&sh.start==0)return opening(a.time);
         float t=smooth(ramp(sh.start,sh.end,a.time));
         V j=mean(sh,JUNE),f=mean(sh,FELIX),mid=(j+f)*.5f;
+        if(!tall&&sh.start==0){
+            // Carry the lit pendant in a few of the wide compositions.
+            // The cold window reflection in the shade moves over the
+            // table as we ease forward towards the first line.
+            auto breakfast=[&](V eye,V at,float w,float aperture,float slide,float push){
+                V camera=eye+V{slide,-24,-push}*(t-.5f);
+                V target=at+V{slide*.14f,-17,0}*(t-.5f);
+                float gate=w*(1-.046f*(t-.5f));
+                return setup(target,camera-target,len(camera-target),gate,aperture,
+                             mix(mid,f,.15f)+Z*39);
+            };
+            if(take.id=="02")
+                return breakfast(V{-127,1195,2905},V{2,1069,0},3124,6.42f,43,110);
+            if(take.id=="04")
+                return breakfast(V{-606,1186,2309},V{77,1104,73},3023,7.28f,134,208);
+            if(take.id=="07")
+                return breakfast(V{94,1289,2520},V{6,1081,-12},3073,7.1f,-61,143);
+            if(take.id=="09")
+                return breakfast(V{-316,1423,2481},V{-17,1083,0},3187,6.25f,-148,224);
+        }
         bool table=j.x< -400&&j.z> -364&&f.x>375&&f.z> -412&&f.x<1150;
         bool walking=sh.start==0&&(take.id=="04"||take.id=="09"||take.id=="13"||take.id=="15");
         if(table&&!walking&&take.id!="14"&&!(take.id=="19"&&(sh.start>59||sh.start==0))&&

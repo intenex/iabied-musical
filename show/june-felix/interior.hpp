@@ -4,13 +4,16 @@
 #include "window.hpp"
 #include "satchel.hpp"
 #include "dressing.hpp"
+#include "parlour.hpp"
+#include "listening.hpp"
+#include "fittings.hpp"
 
 namespace jf {
 struct Interior : Craft {
     using Craft::Craft;
-    Paint plaster{0x67727b,WALL},blue{0x42596c,WALL},mint{0x5f8978,GLAZE,.46},
-          putty{0xeddbbd,GLAZE,.51},grout{0x827d77,WALL},tile{0xede5d5,TILE,.29},
-          floor{0xa97550,WOOD,.44},terracotta{0xb8583b,GLAZE,.48},dusk{0x373d4c,WALL};
+    Paint plaster{0x67727b,WALL},blue{0x42596c,WALL},mint{0x527f74,GLAZE,.424},
+          putty{0xe7d9c6,GLAZE,.425},
+          floor{0xb78057,WOOD,.46},terracotta{0xb0573b,GLAZE,.467},dusk{0x373d4c,WALL};
     void panel(V p,float w,float h,float trim,Paint wood){
         box(p,{w,h,29},4,wood);
         for(float s:{-1.f,1.f}){
@@ -19,13 +22,7 @@ struct Interior : Craft {
         }
     }
     void handle(V p,bool vertical,float size=138){
-        Scope local(g,Frame{p}.turn(Z,vertical?pi*.5f:0));
-        for(float s:{-1.f,1.f}){
-            stud({s*(size*.5f-12),0,0},11,6,brass,12);
-            stud({s*(size*.5f-12),0,3},5,31,brass,12);
-            g.oval({s*size*.5f,0,31},vec(7),brass,10,6);
-        }
-        g.rod({-size*.5f,0,31},{size*.5f,0,31},7,brass);
+        Fittings(g).handles(p,vertical,size);
     }
     void cupboard(V p,float w,float h,bool upper=false){
         int n=std::max(2,int(roundf(w/371)));float dx=w/n;
@@ -36,12 +33,6 @@ struct Interior : Craft {
             panel(center,dx-5,h-4,46,mint);
             handle(center+V{(i%2?-1:1)*(dx*.5f-25),(h*.5f-106)*(upper?-1:1),19},true);
         }
-    }
-    void wallTiles(V p,int w,int h,float sz){
-        box(p-Z*12,{w*sz,h*sz,18},0,grout);
-        Dice d{713};
-        for(int i=0;i<w;i++)for(int j=0;j<h;j++)
-            box(p+V{(i-(w-1)*.5f)*sz,(j-(h-1)*.5f)*sz,d.range(-1,1)},{sz-2,sz-2,13},6,tile.tint(d.range(.932f,1.024f)));
     }
     void herbJar(V p,float r,float h,Paint m){
         cylinder(p,r,h,m,22,r*.15f);band(p+Y*(h-3),r,2,m,20,6);
@@ -175,10 +166,7 @@ struct Interior : Craft {
                 g.rod(p+d*r*.4f+Y*27,p+d*r+Y*27,7,carbon,8);
             }
         }
-        box({1270,1642,-2085},{667,90,430},16,putty);
-        box({1270,1594,-2053},{598,14,307},4,iron);
-        for(float x:{1070.f,1470.f})cylinder({x,1584,-1924},51,11,Paint(0xffcf8c,LAMP,3));
-        box({1270,1720,-2117},{642,89,360},14,putty);
+        Fittings(g).extractor();
     }
     void pinned(V p,float w,float h,Page page,float yaw){
         Scope s(g,Frame{p}.turn(Z,yaw));
@@ -264,11 +252,10 @@ struct Interior : Craft {
     }
     void kitchen(){
         box({940,105,-2007},{1392,207,534},1,walnut);
-        wallTiles({900,1320,-2289},12,8,119);
-        cupboard({578,1995,-1943},691,803,true);
+        Fittings(g).tiles({900,1320,-2289},12,8,119);
+        cupboard({578,2126,-1943},691,541,true);
         cupboard({1270,2082,-1943},669,636,true);
-        box({594,1586,-2100},{662,17,331},4,mint);
-        box({583,1574,-1973},{584,7,26},2,Paint(0xffd59a,LAMP,3.3f));
+        Fittings(g).tins();
         sink();range();refrigerator();
     }
 
@@ -430,7 +417,7 @@ struct Interior : Craft {
         // Sideboard and the kettle's neighbouring jars.
         {
             Scope s(g,Frame{{-1506,0,0}});
-            wallTiles({0,1259,2},10,6,121);
+            Fittings(g).tiles({0,1259,2},10,6,121);
             cupboard({0,443,383},1211,797);
             box({0,875,209},{1247,58,431},12,putty);
             box({0,1514,119},{1190,56,252},7,honey);
@@ -448,7 +435,7 @@ struct Interior : Craft {
             }
             plant({-203,1846,135},1.07,2);
             Dressing(g).books({-30,1846,113},12);
-            box({0,1483,203},{854,9,23},2,Paint(0xffc289,LAMP,2.21));
+            box({0,1484,204},{973,10,35},3,Paint(0xffb872,LAMP,4.35));
             tools({-52,904,248});
         }
         {
@@ -460,28 +447,35 @@ struct Interior : Craft {
         }
     }
     void shell(){
-        // The stage face at +Z is open. Reveal the flat behind unusual
-        // reverse angles with a distant row of books and a dark wall.
-        box({0,2643,0},{4623,91,6111},1,Paint(0xc3b098,WALL));
-        box({0,-58,364},{5167,111,5700},0,floor);
+        Fittings(g).cornice();
+        // Close the long walls, ceiling and floor all the way to the settee.
+        box({0,2643,1158},{4823,91,7211},1,Paint(0xc3b098,WALL));
+        box({0,-58,1158},{5167,111,7211},0,floor);
         box({-1878,1300,-2352},{458,2600,104},0,blue);
         box({1236,1300,-2352},{2176,2600,104},0,blue);
         box({-751,449,-2352},{1805,902,104},0,blue);
         box({-751,2448,-2352},{1805,305,104},0,blue);
         box({-220,68,-2283},{3731,133,52},5,putty);
-        box({0,1300,4771},{6705,3038,111},0,blue);
+        box({100,1300,4771},{4620,3038,111},0,blue);
         for(float sign:{-1.f,1.f}){
             float x=sign>0?2350:-2150;
             float z=sign>0?-700:-750;
             box({x,1300,(z-450-2300)/2},{101,2600,2300+z-450},0,plaster);
-            box({x,1300,(z+450+4510)/2},{101,2600,4510-z-450},0,plaster);
+            if(sign<0)box({x,1300,(z+450+4716)/2},{101,2600,4716-z-450},0,plaster);
+            else{
+                // From the entry to the reveal of the second sash.
+                box({x,1300,1137.5f},{101,2600,2775},0,plaster);
+                box({x,1300,4420.5f},{101,2600,591},0,blue);
+                box({x,419,3325},{101,838,1600},0,blue);
+                box({x,2418,3325},{101,364,1600},0,blue);
+            }
             box({x,2328,z},{101,549,911},0,plaster);
-            box({x-sign*58,57,1389},{36,119,3263},4,putty);
-            box({x-sign*58,2518,273},{38,89,5281},4,blue);
+            box({x-sign*58,57,2228},{36,119,4941},4,putty);
+            box({x-sign*58,2518,1168},{38,89,7071},4,blue);
         }
         {
             Scope mat(g,Frame{{0,0,23}}.turn(Y,.02f));
-            box({0,0,0},{2217,7,1790},3,Paint(0xbc6147,CLOTH));
+            box({0,0,0},{2217,7,1790},3,Paint(0xaa573f,CLOTH));
             for(float s:{-1.f,1.f}){
                 for(float x:{1031.f,1050.f})box({s*x,3.8f,0},{7,.48f,1664},0,linen);
                 for(float z:{811.f,831.f})box({0,3.8f,z*s},{2105,.48f,7},0,linen);
@@ -491,6 +485,8 @@ struct Interior : Craft {
     void environment(){
         shell();window();kitchen();
         Dressing(g).lounge();
+        Parlour(g).build();
+        Listening(g).cabinet();Listening(g).green();
         {
             Scope s(g,Frame{{2300,0,-700}}.turn(Y,-pi*.5f));entry();
         }

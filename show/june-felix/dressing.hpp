@@ -169,12 +169,21 @@ struct Dressing : Craft {
         box({0,887,57},{4701,65,29},7,oak);
         for(float s:{-1.f,1.f}){
             frame({s*672,1544,44},850,1035,s>0?LANDSCAPE:POSTCARD,walnut);
-            light({s*1412,1326,19},1.98f);
+            if(s>0)light({s*1412,1326,19},1.98f);
         }
     }
     void hooks(){
         clock({1123,2089,0});
-        light({-757,1626,0},2.98f);
+        {
+            Scope opal(g,Frame{{531,1854,0}});
+            stud({},79,22,walnut,27);
+            stud({0,0,18},68,34,brass,34);
+            g.curve({Q{0,0,33,12},Q{0,0,89,12},Q{0,38,127,11},
+                     Q{0,107,130,13}},brass,16,10,X);
+            cylinder({0,69,133},56,34,brass,29,5);
+            band({0,101,133},57,4,brass);
+            g.oval({0,165,133},{97,90,97},Paint(0xffd29a,LAMP,5.79f),40,21);
+        }
         frame({1979,1486,40},417,553,PHOTO,honey);
         frame({2361,1301,34},248,327,CRAYON,walnut);
         // Canvas bag on the bench with two sewn handles and a folded

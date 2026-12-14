@@ -18,7 +18,7 @@ struct Apartment : Interior {
             V o={sx*(d-r)+r*sinf(angle),592+p.y,sz*(e-r)+r*cosf(angle)};
             V uv={o.z,o.x,o.y};
             V normal=k<=2?-Y:k>=11?Y:V{};
-            return Vertex(o,Paint(0xe0b78c,WOOD,.405),four(uv,1),normal);
+            return Vertex(o,Paint(0xe5b187,WOOD,.355),four(uv,1),normal);
         },true);
         for(float s:{-1.f,1.f}){
             box({0,557,324*s},{970,76,28},3.2,honey);
@@ -35,7 +35,7 @@ struct Apartment : Interior {
     void chair(V placement,bool yellow){
         Frame f=Frame{{placement.x,0,placement.y}}.turn(Y,placement.z);
         Scope local(g,f);
-        Paint wood=yellow?Paint(0xcb8b3b,WOOD,.46):Paint(0x905338,WOOD,.46);
+        Paint wood=yellow?Paint(0xb57948,WOOD,.452):Paint(0x955b3e,WOOD,.46);
         box({0,379,0},{431,39,413},19,wood,3);
         for(float s:{-1.f,1.f}){
             for(float t:{-1.f,1.f}){

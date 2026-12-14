@@ -110,6 +110,37 @@ struct Skyline : Craft {
             }
         }
     }
+    void east(){
+        // The back window looks over another street. Give the two
+        // facades different widths and spacing so that the light pattern
+        // does not repeat when we reverse away from the kitchen.
+        Scope corner(g,Frame{{2300,0,2024}}.turn(Y,-pi*.5f));
+        box({54700,500,-35500},{119000,46500,150},0,Paint(0x253e75,SKY));
+        for(int i=0;i<3;i++){
+            float d=7130.f+i*9650.f;
+            float x=453.f;
+            while(x<2.85f*d){
+                float t=x/d;
+                float scale=1+.44f*t;
+                float w=rd.range(.146f,.293f)*d*scale;
+                float z=rd.range(.98f,1.09f)*d;
+                float rise=rd.range(-.073f,.077f)+.049f*i-.012f;
+                V p={x+w*.5f,1178+rise*d*scale,-z};
+                Scope local(g,Frame{p}.turn(Y,-.72f*atanf(.24f+t)+rd.range(-.26f,.284f)));
+                facade(w,d*scale,i);
+                x+=w+rd.range(.004f,.072f)*d;
+            }
+        }
+        // A row of walk-ups catches the oblique sightline past the
+        // paper, under the transom of the smaller sash.
+        rd.state=2128197;
+        for(int i=0;i<3;i++){
+            float z=6310.f+944*i;
+            float x=(z+2260)*(.87f+.51f*i)-1740;
+            Scope s(g,Frame{{x,1502.f+425*i,-z}}.turn(Y,-.47f-.266f*i));
+            facade(1570.f+240*i,9393.f+1510*i,0);
+        }
+    }
     void build(){
         box({0,500,-42400},{144000,39500,180},0,Paint(0x315294,SKY));
         for(int i=0;i<4;i++){
@@ -143,6 +174,8 @@ struct Skyline : Craft {
         highrise(-.454f,.094f,.111f,15829,.487f,1);
         highrise(-.292f,.147f,.085f,21512,.73f,2);
         highrise(-.331f,.091f,.079f,13862,.02f,0);
+        rd.state=305801;
+        east();
     }
 };
 } // namespace jf

@@ -21,8 +21,8 @@ struct Renderer {
     id<MTLLibrary> lib;
     id<MTLRenderPipelineState> draw,shade,setDraw;
     id<MTLDepthStencilState> depthTest;
-    id<MTLComputePipelineState> scatter,finish,reduce,grade;
-    id<MTLTexture> shadow,overhead,color,geo,z,lit,accum,glow,veil;
+    id<MTLComputePipelineState> scatter,finish,reduce,flare,grade;
+    id<MTLTexture> shadow,overhead,color,geo,z,lit,accum,glow,veil,flareRow,flareImage;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
     id<MTLBuffer> coords,velocity,fault;
@@ -121,7 +121,7 @@ struct Renderer {
             gi.raw=surface(gi.w,gi.h,hdr,true);gi.row=surface(gi.w,gi.h,hdr,true);
             gi.result=surface(gi.w,gi.h,hdr,true);
         }
-        reduce=kernel(@"downsample");grade=kernel(@"grade");
+        reduce=kernel(@"downsample");flare=kernel(@"flare");grade=kernel(@"grade");
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
         depthTest=[device newDepthStencilStateWithDescriptor:d];
@@ -130,6 +130,8 @@ struct Renderer {
         lit=surface(w,h,hdr,true);accum=surface(w,h,hdr,true);
         glow=surface((w+3)/4,(h+3)/4,hdr,true);
         veil=surface((w+15)/16,(h+15)/16,hdr,true);
+        flareRow=surface(veil.width,veil.height,hdr,true);
+        flareImage=surface(veil.width,veil.height,hdr,true);
         rgba=[device newBufferWithLength:w*h*4 options:MTLResourceStorageModeShared];check(rgba,nil);
         fault=[device newBufferWithLength:sizeof(uint32_t) options:MTLResourceStorageModeShared];check(fault,nil);
     }
@@ -196,8 +198,19 @@ struct Renderer {
             [enc dispatchThreads:MTLSizeMake(next.width,next.height,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
             [enc endEncoding];
         }
+        bool practicals=u.floor.chair[0].w>0&&!diagnostic;
+        if(practicals)for(int axis=0;axis<2;axis++){
+            auto enc=[cmd computeCommandEncoder];
+            [enc setComputePipelineState:flare];
+            [enc setTexture:axis?flareRow:veil atIndex:0];
+            [enc setTexture:axis?flareImage:flareRow atIndex:1];
+            [enc setBytes:&axis length:sizeof(axis) atIndex:0];
+            [enc dispatchThreads:MTLSizeMake(veil.width,veil.height,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+            [enc endEncoding];
+        }
         auto enc=[cmd computeCommandEncoder];
         [enc setComputePipelineState:grade];
+        [enc setTexture:practicals?flareImage:veil atIndex:3];
         [enc setTexture:accum atIndex:0];[enc setTexture:glow atIndex:1];[enc setTexture:veil atIndex:2];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
         [enc setBuffer:rgba offset:0 atIndex:1];

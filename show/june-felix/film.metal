@@ -441,8 +441,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         }
     }
     float lamp=u.key.w,dawn=u.rim.w,sun=u.keyRGB.w;
-    float3 area=float3(1,.692,.434);
-    float3 cool=mix(float3(.145,.311,.84),float3(.95,1.15,1.37),dawn);
+    float3 area=float3(1,.686,.461);
+    float3 cool=mix(float3(.119,.312,.873),float3(.95,1.15,1.37),dawn);
     float3 beam=float3(4.84,2.16,.772)*sun;
     float3 p=f.pos*.001;
     bool room=f.chart.x>0;
@@ -480,6 +480,21 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float pore=noise(float2(a*.11,b*1.56));
         float veins=powr(.5+.5*sin(.81*b+3*broad),5.f);
         albedo*=.89+.16*id+.122*(broad-.5)+.066*(grain-.5)+.088*(pore-.5)-.063*veins-.19*split-.12*knot;
+        if(uv.w>.51||p.y<0){
+            // Independent strips take the finish differently. The edge
+            // of an end-grain pore is lighter than the oil in the pit.
+            float top=step(.51f,uv.w);
+            float board=hash(float2(planks,-61.58));
+            float flute=noise(float2(a*.00261,b*.025));
+            float curl=sin(.186*b+.68*sin(.0096*a)+1.63*flute);
+            float fleck=ss(.716,.946,pore)*ss(.69,.78,grain);
+            float fine=ss(2.45,.42,fwidth(b));
+            float3 dye=mix(float3(.847,.705,.661),float3(1.052,1.063,1.13),board);
+            albedo*=dye*(.98+.079*curl+.121*(flute-.5)+.089*(broad-.5));
+            albedo*=1-.39*fleck*fine-.035*split;
+            r+=.059*(board-.5)+.051*flute-.044*top;
+            N=normalize(N+float3(.009*curl,.004*fleck,.006*grain)*top);
+        }
         r+=.075*(grain-.5);
         N=normalize(N+float3(1,.17,.62)*(.022*(pore-.5)+.012*veins));
     }
@@ -490,6 +505,14 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float strength=m==23?.58:m==29?.27:m==21?.04:.081;
         albedo*=1+strength*(fleck+clump*.55+cloud*.5);
         N=normalize(N+float3(fleck,clump,cloud)*strength*.47);
+        if(m==21){
+            // Flow in the fired glaze, coarser than the flecks in the
+            // body. Every wall tile carries coordinates in millimetres.
+            float2 q=.024*uv.xy+19*uv.z;
+            float3 ripple=float3(noise(q),noise(q.yx+2.4),noise(q*1.79))-.5;
+            N=normalize(N+.063*ripple);
+            r=clamp(r+.048*ripple.b+.027*uv.w,.18,.383);
+        }
         if(m==23){
             // Toast freckles and torn crumb stay glued to the slice as
             // it rotates. The big air pockets are scarce at the crust.
@@ -501,6 +524,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             albedo*=mix(float3(1.091,1.08,.979),float3(.79,.619,.493),ss(.34,.823,toast));
             N=normalize(N+float3(clump,fleck,1)*.33*pits);
         }
+    }
+    if(f.kind>=32&&(m==11||m==20||hard)){
+        // Orange peel on the painted steel and runs in the plaster,
+        // anchored in the room. Use a quiet finish on moving hardware.
+        float2 q=(f.pos.xy+f.pos.z*float2(.45,.82))*.017;
+        float3 grit=float3(noise(q),noise(q*float2(4,.53)),noise(q.yx*2.7))-.5;
+        float joint=noise(q*.217)-.5;
+        float broken=noise(q*1.2+grit.rg*.43)-.5;
+        albedo*=1+(m==20?.164:.063)*(.38*grit.b+joint+.41*broken);
+        r=clamp(r+.048*grit.r+.02*broken,.151,.814);
+        N=normalize(N+grit*(m==20?.058:hard?.016:.021));
     }
     if(hard){f0=albedo*.65;albedo*=.25;}
     if(m==11||m==21)f0=.047;
@@ -926,18 +960,22 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 indirect=mix(float3(.035,.057,.113),float3(.083,.153,.28),dawn)*(.75+.25*N.y);
         indirect+=area*lamp*(.044+.15*fall(length(p-float3(0,1,0))*.79));
         indirect+=float3(.113,.204,.362)*moon*fall(length(p-float3(-.27,.78,.04))*1.14);
-        // Amber practical strips under wall cabinets and a dim hallway lamp.
-        float shelf=fall((p.x-.85)/.72)*fall((p.z+2.14)/.37)*fall((p.y-1.24)/.48);
-        float side=fall((p.x+1.98)/.41)*fall((p.z-.79)/.55)*fall((p.y-1.19)/.44);
+        // The under-cabinet lights are baked with the main practical.
+        float kitchen=ss(-1.25,-2.11,p.z)*ss(.09,.245,p.x)*ss(1.84,1.28,p.y);
+        float pantry=ss(-1.46,-2.07,p.x)*fall((p.z-.762)/.74)*ss(1.78,1.22,p.y);
         float landing=ss(2.1,2.75,p.x)*(.44+.5*fall((p.z+.44)/.8))*fall((p.y-1.43)/.97);
-        indirect+=area*((shelf+side)*.85*lamp+landing*.79);
+        indirect+=area*(landing*.79);
+        // Secondary return from the creamy stone worktops. A small
+        // proportion of unfiltered sky gives the porcelain its blue.
+        indirect+=(kitchen+pantry)*lamp*float3(.062,.064,.079)*(.86-.46*N.y);
+        indirect+=float3(.067,.112,.276)*(.23+.57*dawn)*fall((p.z-2.27)/1.13)*ss(1.17,2.28,abs(p.x));
         // Spill from three opal wall lights and the night-light down
         // the hall. Keep the blue window fill at the edge of the room.
-        float entry=shadeLight(p,N,float3(2.139,1.771,-1.457),9.21);
+        float entry=.47*shadeLight(p,N,float3(2.167,2.019,-.169),7.21);
         float hall=shadeLight(p,N,float3(-1.939,1.722,-.079),8.72);
         float shade=entry*ss(1.06,1.85,p.x)+hall*ss(-1.12,-1.84,p.x);
         float3 amber=float3(1,.609,.295);
-        indirect+=amber*(1.94*shade+.184*side)*lamp;
+        indirect+=amber*1.79*shade*lamp;
         if(p.x< -2.12&&p.z<0){
             float source=shadeLight(p,N,float3(-4.671,1.685,-.348),7.38);
             float bedside=fall((p.z+.47)/.86)*fall((p.y-1.083)/1.07);
@@ -949,7 +987,15 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float spill=shadeLight(p,N,float3(3.62,1.623,-3.22),3.23);
             indirect+=amber*1.79*spill;
         }
-        if(p.z>2.94)indirect+=amber*lamp*1.34*shadeLight(p,N,float3(1.41*sign(p.x),1.47,4.49),4.8);
+        if(p.z>1.42){
+            if(p.x<0)indirect+=amber*lamp*1.34*shadeLight(p,N,float3(-1.41,1.47,4.49),4.8);
+            float3 nook=float3(1.687,1.44,4.415);
+            float paper=shadeLight(p,N,nook,5.6);
+            indirect+=amber*lamp*.329*paper;
+            float3 pane=float3(2.34,1.56,3.325)-p;
+            indirect+=cool*(.094+.141*saturate(dot(N,normalize(pane))))*
+                       fall(length(pane*float3(.75,.85,.583)));
+        }
         if(p.x< -1.47&&p.z< -1.44)
             indirect+=(cool+.44*area*lamp)*fall((p.z+1.913)/.379)*fall((p.y-1.39)/.962)*.81;
         float3 morning=float3(.64,.358,.158)*sun*(.36+.59*saturate(-N.z+.2*N.y));
@@ -969,8 +1015,41 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float shade=fall(length(edge)/penumbra)*fall((p.x-2.054)/.256);
             c*=1-.721*shade;
         }
+        if(m==21){
+            // Large, soft streaks from a window and the lower edge of
+            // the pendant travel across the little hand-glazed normals.
+            float3 R=reflect(-V,N);
+            float3 panel=normalize(float3(-.876,1.53,-1.935)-p);
+            float blueGlass=fall(length(R-panel)/.484);
+            float strip=fall((R.y-.154)/.114)*fall((R.x-.171)/.624);
+            float pot=fall(length(R-P)/.389);
+            float fog=fall(length(R-P)/.789);
+            float3 sheen=lamp*float3(1,.653,.422)*(1.15*pot+.28*fog+.132*strip);
+            sheen+=cool*(.59*blueGlass+.171*strip);
+            c+=fresnel(f0,nv)*sheen*ao;
+        }
+        if(m==20){
+            float ray=fall((p.x+1.923)/.64)*fall((p.z+1.88)/1.33)*fall((p.y-1.5)/.77);
+            c+=ray*cool*float3(.032,.036,.049)*ao;
+        }
+        if(m==24){
+            float vein=ss(.097,.018,abs(uv.x))*(.73+.27*uv.y);
+            float trans=saturate(dot(-N,W))*(.31+.69*ss(.19,.92,uv.y));
+            float rim=ss(.661,.964,abs(uv.x));
+            c*=1+.149*vein;
+            c+=albedo*(.186*area*lamp+.98*cool)*(.339*edge+.188*rim+.39*trans)*ao;
+        }
+        if(m==29&&p.z>2){
+            float nap=powr(1-nv,2.f);
+            c+=albedo*(.139+.31*nap)*(.37*area*lamp+.57*cool)*ao;
+        }
         if(table){
-            c*=.88;
+            float3 R=reflect(-V,N);
+            float edgeLight=fall((R.x+.218)/.49)*fall((R.y-.347)/.184)*ss(-.457,-.797,R.z);
+            float sheen=fall(length(R-P)/.608);
+            c*=float3(.914,.86,.839);
+            float3 polish=area*lamp*(.017+.083*sheen)+cool*edgeLight*.16;
+            c+=polish*pass*(.72+.28*ao)*saturate(N.y);
             for(int i=0;i<6;i++){
                 float4 obj=u.floor.object[i];
                 float h=obj.y-630;
@@ -1007,6 +1086,22 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 bounce=cool*(.12+.22*saturate(dot(N,w)));
         if(p.z< -1.67&&p.x>.25)bulb+=area*lamp*.63*fall((p.y-1.23)/.48);
         c=albedo*(bulb+patio+bounce)+gloss(N,V,light,r,f0)*area*lamp*.25;
+        if(p.x>1.17&&p.z> -1.49&&p.z<.071){
+            // Light the articulated door in the same exposure as the
+            // entry, even partway through its swing. The brass handle
+            // picks up the globe and the back light from the landing.
+            float3 delta=float3(2.167,2.019,-.169)-p;
+            float d=length_squared(delta);
+            float3 src=normalize(delta);
+            float face=.127+.873*saturate(dot(src,N));
+            float3 inside=float3(1,.608,.289)*lamp*(.081+.517*face)/(.201+d);
+            float3 doorstep=float3(.105,.072,.056)*(.48+.52*N.x);
+            float3 floor=area*lamp*fall((p.y-.48)/.72)*.059;
+            float3 spill=inside+floor+doorstep;
+            c+=albedo*spill+gloss(N,V,src,max(.2f,r),f0)*inside*.435;
+            c+=albedo*lamp*float3(.187,.059,.013)*fall((p.y-1.673)/.517)*fall((p.z+.677)/.64);
+            if(hard)c+=f0*spill*.37;
+        }
         if(hard)c+=.21*f0*(bulb+bounce);
         if(m==29&&p.x>1.82&&abs(p.z-.438)<.224&&p.y>1.287&&p.y<1.865)
             c*=.675-.285*ss(1.97,2.13,p.x);
@@ -1115,21 +1210,23 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // Light pollution lifts the skyline. Nearby roofs stay silhouetted
         // against the more distant blocks. Split panes and roller shades
         // break up the lights before defocus turns them into bokeh.
-        float2 look=-V.xy/max(.2f,V.z);
+        bool east=p.z>1.8&&p.x>3;
+        float glassCos=east?-V.x:V.z;
+        float2 look=-(east?V.zy:V.xy)/max(.2f,glassCos);
         float horizon=ss(.29,-.057,look.y);
-        float haze=ss(6,44,-p.z);
-        float3 ash=mix(float3(.132,.191,.382),float3(1.21,1.18,1.24),dawn);
+        float haze=ss(6,44,east?p.x:-p.z);
+        float3 ash=mix(float3(.031,.096,.233),float3(1.21,1.18,1.24),dawn);
         float3 fog=mix(ash,float3(2.41,1.19,.489),sun*.66);
         float3 early=mix(float3(.49,.589,.835),float3(.618,.476,.425),sun);
         // Sun coming from the same angle as the beam in the light bake.
-        float2 distanceToSun=look-float2(-.58,.256);
+        float2 distanceToSun=look-float2(east?-2.6:-.58,.256);
         float aureole=fall(length(distanceToSun)/.316);
         float sunrise=fall(length(distanceToSun)/.103);
         float heightFog=ss(.173,-.081,look.y);
         fog+=sun*float3(.961,.397,.113)*(aureole*.67+.51*heightFog);
         haze*=.772+.232*heightFog;
         if(m==25){
-            float3 block=albedo*.369+float3(.007,.013,.036);
+            float3 block=albedo*.33+float3(.003,.011,.024);
             float facing=saturate(dot(N,float3(-.72,.45,.56)));
             float brick=saturate(15*albedo.r);
             float3 stone=mix(float3(.53,.643,.955),float3(1.28,1.033,.882),brick);
@@ -1142,13 +1239,23 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             c+=float3(.059,.037,.015)*sun*ss(.03,.4,look.y);
             c=mix(c,fog,haze*.617);
         }else if(m==26){
-            float3 glazing=mix(float3(.012,.03,.075),float3(.167,.249,.371),dawn);
+            float3 glazing=mix(float3(.008,.017,.046),float3(.167,.249,.371),dawn);
             float split=1-.79*ss(.065,.018,abs(uv.x-uv.w));
             float tr=uv.z>0?.155+.845*ss(uv.z-.028,uv.z+.028,uv.y):1;
             float trim=ss(0,.077,min(uv.x,1-uv.x));
             float reflection=.068*fall((uv.y-.23)/.31);
             float transmission=uv.w==0?1:split*tr*(.773+.227*trim);
-            c=glazing+albedo*r*transmission*(1-.973*dawn)+early*(dawn*reflection);
+            // Each room has its own lamp position inside the pane.
+            // Retain the transom, roller blind and occasional shadow
+            // inside the window even in a long-focus view.
+            float2 lampPos=float2(.5+.251*sin(r*31),.511-.186*cos(r*11));
+            float2 v=uv.xy-lampPos;
+            float light=.75+.147*ss(.076,.436,uv.y)+1.363*fall(length(v*float2(3.83,4.47)));
+            float jamb=min(min(uv.x,uv.y),min(1-uv.x,1-uv.y));
+            light*=.733+.267*ss(.0,.1,jamb);
+            float antenna=float(uv.w==0&&albedo.r>.4&&albedo.b<.17);
+            float pilot=.73+.27*cos(2.56*u.floor.openings.w+17*p.x);
+            c=glazing+albedo*r*transmission*mix(light,pilot,antenna)*(1-.973*dawn)+early*(dawn*reflection);
             float3 glassSky=mix(float3(.22,.363,.536),float3(1.52,.773,.274),
                                  sun*ss(.04,.68,N.x+.46)*(.54+.46*heightFog));
             float sill=ss(.844,1.,uv.y);
@@ -1161,8 +1268,19 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float cloud=.64*noise(look*float2(3.14,14.75))+.285*noise(look*float2(8.4,47.37))
                         +.075*noise(look*float2(28,138));
             float cover=ss(.38,.74,cloud)*ss(.71,.14,look.y);
-            float3 night=mix(float3(.006,.018,.092),float3(.123,.19,.48),horizon);
-            night+=cover*float3(.028,.022,.043);
+            float3 night=mix(float3(.001,.012,.057),float3(.022,.154,.514),horizon);
+            // Distant cloud and sodium haze sit just above the rooftops.
+            // Stars live in angular coordinates, fixed through a dolly.
+            float2 sector=look*float2(23.34,23.34);
+            float2 cell=floor(sector);
+            float chance=hash(cell+70.73);
+            float2 pin=fract(sector)-.196-.608*float2(hash(cell+7.871),hash(cell-61.617));
+            float mag=ss(.68,.983,chance);
+            float d=length(pin)/(.017+mag*.021);
+            night+=float3(.36,.67,1.08)*mag*ss(.016,.206,look.y)*(fall(d)+.053*fall(.39*d));
+            float rimGlow=fall((look.y+.047)/.112);
+            night+=float3(.029,.038,.062)*rimGlow;
+            night+=cover*float3(.018,.027,.047);
             float3 rise=mix(float3(.632,1.01,1.59),mix(float3(1.61,1.39,1.28),
                              float3(3.54,1.71,.74),sun),horizon);
             rise+=cover*mix(float3(.184,.158,.196),float3(1.21,.673,.36),sun)*horizon;
@@ -1175,17 +1293,18 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             rise+=sun*float3(1.,.531,.206)*(aureole*1.17+sunrise*1.41);
             rise+=sun*float3(1.,.642,.349)*fall((cloud-.427)/.096)*layer*horizon*.62;
             c=mix(night,rise,dawn);
-            float2 star=look-float2(-.093,.121);
+            float2 star=look-float2(east?-4.6:-.093,.121);
             float disc=length(star),ray=fall(star.x/.00067)*fall(star.y/.014)+
                                            fall(star.y/.00067)*fall(star.x/.011);
-            float luma=14*fall(disc/.00208)+.661*ray+.319*fall(disc/.009)+.105*fall(disc/.033);
+            float luma=15*fall(disc/.00229)+1.14*ray+.38*fall(disc/.008)
+                       +.07*fall(disc/.023)+.037*fall(disc/.055);
             c+=float3(1.126,1.29,1.63)*luma*(1-dawn);
         }
         // Trace the sightline through the glass. Reflect the pendant and
         // the strip over the counter at their actual mirrored distances.
         float3 e=u.eye.xyz*.001;
-        float2 glass=e.xy+look*(e.z+2.304);
-        float clear=1-u.floor.openings.x*ss(.273,.263,abs(glass.x+.75))*
+        float2 glass=east?e.zy+look*(2.358-e.x):e.xy+look*(e.z+2.304);
+        float clear=east?1:1-u.floor.openings.x*ss(.273,.263,abs(glass.x+.75))*
                     ss(.437,.42,abs(glass.y-1.39));
         float2 marks=glass*float2(89,132);
         float dirt=noise(marks)*.52+noise(marks*float2(.187,.036))*.48;
@@ -1196,8 +1315,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 bounce=float3(1,.653,.386)*lamp*(.66*fall(length(bulb)/.075)+
                       .074*fall(length(bulb)/.266)+.048*fall((bulb.y-.015)/.021)*fall(bulb.x/.27)
                       +.235*fall(bar.x/.315)*fall(bar.y/.026));
-        float3 veil=float3(.011,.01,.02)+streak*float3(.028,.043,.078)*(.32+dawn);
-        float angle=.051+.42*powr(1-saturate(V.z),3.5);
+        float gathered=ss(.107,.0,abs(glass.x+.751)-.207)*ss(.37,.51,abs(glass.y-1.395));
+        float dust=ss(.722,.985,.41*noise(marks*3.17)+.59*noise(marks*.379));
+        float3 veil=float3(.007,.011,.018)+(streak+.04*gathered+.74*dust)*
+                    float3(.049,.075,.119)*(.29+dawn);
+        float border=min(abs(glass.x+.45),abs(glass.x+1.05));
+        float residue=ss(.082,.023,border)*ss(.39,.78,dirt);
+        if(!east)veil+=float3(.082,.144,.21)*residue*(.24+.47*dawn+.15*lamp);
+        // Glancing warm patches on the inside of the double glazing.
+        float2 smear=glass+look*1.75-float2(.87,1.76);
+        bounce+=float3(1,.528,.219)*.096*lamp*fall(length(smear)/.235);
+        float angle=.051+.42*powr(1-saturate(glassCos),3.5);
         c=mix(c,c*(1-angle)+bounce+veil,clear);
     }
     if(fabric){
@@ -2413,6 +2541,38 @@ void vapor(constant Params& u,float2 st,thread float4& image){
     image.xyz=mix(image.xyz,mist+image.xyz*.21,opacity);
 }
 
+
+// Integrate a soft light volume up to the first opaque surface. Distances
+// along a viewing ray are evaluated in units of the ellipsoid axes. A
+// coat, cheek or chair can therefore cut the beam before the diffuser.
+float airLight(float3 centre,float3 invSize,float3 from,float3 to){
+    float3 d=to*invSize;
+    float3 o=(from-centre)*invSize;
+    float travel=max(.0001f,length(d));
+    d/=travel;
+    float nearest=-dot(o,d);
+    float radius2=length_squared(o+d*nearest);
+    float visible=ss(-1.42,1.42,nearest)-ss(-1.42,1.42,nearest-travel);
+    return exp(-radius2)*visible;
+}
+void atmosphere(constant Params& u,float2 st,thread float4& image){
+    float2 xy=st-.5-u.jitter.xy/u.film.xy;
+    float3 aim=(u.right.xyz*u.right.w*xy.x-u.up.xyz*u.up.w*xy.y)/u.eye.w-u.back.xyz;
+    float3 to=aim*min(8.f,image.w*.001f);
+    float3 from=u.eye.xyz*.001;
+    float lamp=u.key.w,sun=u.keyRGB.w,dawn=u.rim.w;
+    float glow=airLight(float3(0,1.74,0),float3(2.82,3.47,2.82),from,to);
+    float shaft=airLight(float3(0,1.473,0),float3(1.64,1.95,1.64),from,to);
+    float entry=airLight(float3(2.08,1.981,-.163),float3(2.17,2.32,2.26),from,to);
+    float kitchen=airLight(float3(.83,1.378,-2.052),float3(1.272,3.34,2.51),from,to);
+    float side=airLight(float3(2.137,1.42,3.32),float3(1.082,1.3,1.22),from,to);
+    float glass=airLight(float3(-.731,1.577,-2.149),float3(.905,1.399,2.051),from,to);
+    float3 warmth=float3(1,.604,.292)*(.064*glow+.018*shaft+.051*entry+.024*kitchen)*lamp;
+    float3 blue=mix(float3(.0011,.0081,.029),float3(.051,.081,.114),dawn);
+    float3 gold=float3(.108,.046,.008)*sun;
+    image.xyz+=warmth+blue*(glass+.77*side)+gold*(glass+.29*side);
+}
+
 kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     texture2d<float,access::sample> geom [[texture(1)]],
                     texture2d<half,access::write> out [[texture(2)]],
@@ -2466,7 +2626,18 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     a.xyz=col;
     crystal(src,u,st,a);
     vapor(u,st,a);
+    if(u.motion.y==0&&u.floor.chair[0].w>0)atmosphere(u,st,a);
     out.write(half4(a),gid);
+}
+// The street models are miniatures. Keep the focus stop on the
+// foreground action and expand only the circle of confusion in the
+// distant miniature. A physical aperture change here would also soften
+// the listener across the table.
+float defocus(float amount,float focus,float z,float gate){
+    float ratio=1-focus/z;
+    float distant=ss(5060,12800,z)*ss(.59,.89,ratio);
+    float plate=min(amount*2.61,max(amount,gate*.00871));
+    return mix(amount,plate,distant)*ratio;
 }
 // Thin-lens disc gather. Reject nearer occluders in the far pass and
 // expand objects in front of the focus plane by their own circle of
@@ -2480,7 +2651,7 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
     float amount=u.film.z*u.film.x/u.right.w;
     float focus=u.back.w;
     float limit=clamp(u.film.x*.033f,10.f,48.f);
-    float coc=amount*(1-focus/a.w);
+    float coc=defocus(amount,focus,a.w,u.film.x);
     float blur=min(abs(coc),limit);
     float phase=3.531*u.jitter.w;
     float2 first=float2(cos(phase),sin(phase));
@@ -2498,10 +2669,12 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
             d=turn(d);
             float2 delta=d*sqrt((i+.441f)/52)*blur;
             float4 s=src.sample(linearEdge,st+delta/u.film.xy);
-            float tap=amount*(1-focus/s.w);
+            float tap=defocus(amount,focus,s.w,u.film.x);
             float weight=coc>0?ss(coc*.16,coc*.86,tap):ss(coc*.13,coc*.87,tap);
             float edge=delta.x*delta.x+delta.y*delta.y;
-            float falloff=.94+.147*edge/(blur*blur);
+            float rr=edge/(blur*blur);
+            float falloff=.94+.147*rr;
+            if(a.w>5100)falloff+=.321*ss(.74,.98,rr);
             if(coc<-.78){
                 float fraction=ss(.47*coc,.089*coc,tap);
                 float visible=fraction*falloff;
@@ -2552,6 +2725,33 @@ kernel void downsample(texture2d<float,access::sample> src [[texture(0)]],
     }
     target.write(half4(half3(col*.25),1),gid);
 }
+
+// A wider lens halo around hot practicals. Work in linear light on
+// the reduced image before the display curve. The two passes see only
+// energy that entered the lens, so occluding a bulb kills its halo.
+kernel void flare(texture2d<float,access::read> src [[texture(0)]],
+                  texture2d<half,access::write> dst [[texture(1)]],
+                  constant int& axis [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
+    int2 size=int2(src.get_width(),src.get_height());
+    int2 step=axis?int2(0,1):int2(1,0);
+    float sigma=max(1.33f,.054f*max(size.x,size.y));
+    int count=int(ceil(2.91f*sigma));
+    float3 rgb=0;
+    float denom=0;
+    for(int j=-count;j<=count;j++){
+        int2 pos=int2(gid)+j*step;
+        float weight=exp(-.5f*sq(j/sigma));
+        denom+=weight;
+        if(any(pos<0)||any(pos>=size))continue;
+        float3 tap=src.read(uint2(pos)).rgb;
+        if(!axis){
+            float energy=dot(tap,float3(.278,.643,.079));
+            tap*=ss(.399,1.47,energy)*energy/(energy+.476);
+        }
+        rgb+=tap*weight;
+    }
+    dst.write(half4(half3(rgb/denom),1),gid);
+}
 float3 diffusion(texture2d<float> img,float2 st,float2 radius){
     float2 d=float2(.441,.897);
     float3 luminance=img.sample(linearEdge,st).rgb*1.28;
@@ -2582,6 +2782,7 @@ float3 tone(float3 c){
 kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
                   texture2d<float,access::sample> near [[texture(1)]],
                   texture2d<float,access::sample> far [[texture(2)]],
+                  texture2d<float,access::sample> flareImage [[texture(3)]],
                   constant Params& u [[buffer(0)]],device uchar4* dst [[buffer(1)]],
                   device atomic_uint* fault [[buffer(2)]],
                   uint2 gid [[thread_position_in_grid]]){
@@ -2602,6 +2803,10 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
     float energy=dot(col,float3(.25,.67,.08));
     float film=.107+.273*ss(.00021,.0096,energy)+.62*ss(.004,.081,energy);
     col=col*(1.004-.069*film)+film*(local*.055+haze*(.041+.021*sun))+halation;
+    if(u.floor.chair[0].w>0){
+        float3 wisps=flareImage.sample(linearEdge,st).rgb;
+        col+=wisps*float3(.115,.096,.087)*(.89-.442*sun);
+    }
     float v=dot(st-.5,st-.5);
     // Inspect the actual bits before tone mapping. Fast-math is allowed
     // to assume ordered comparisons and isfinite() succeed.

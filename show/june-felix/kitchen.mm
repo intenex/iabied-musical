@@ -74,6 +74,13 @@ struct Kit {
         mesh=std::move(street);part("City");
         room.kitchen();part("Kitchen");
         dress.lounge();part("Sitting room");
+        Parlour nook{mesh};
+        nook.recess();nook.curtains();part("Return window");
+        nook.settee();part("Settee and throw");
+        nook.standard();part("Reading lamp");
+        nook.occasional();part("Sofa table");
+        Listening(mesh).cabinet();part("Record player and cabinet");
+        Listening(mesh).green();part("Ficus");
         {Scope s(mesh,entry());room.entry();}
         part("Entry");
         {Scope s(mesh,Frame{{-2100,0,-750}}.turn(Y,jf::pi*.5f));room.hall();}
