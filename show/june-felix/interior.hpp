@@ -553,14 +553,14 @@ struct Interior : Craft {
             Scope s(g,Frame{{-2100,0,-750}}.turn(Y,pi*.5f));hall();
         }
     }
-    void openings(const Action& a){
+    void openings(const Action& a,bool casementInPlace=true){
         door(a.door);
         // Separate the moving freezer from the range hood's local
         // reflection and from the deeper pool of the front-door light.
         size_t start=g.v.size();
         freezer(a.freezer);
         for(size_t i=start;i<g.v.size();i++)g.v[i].p.w+=64;
-        casement(a.window);
+        if(casementInPlace)casement(a.window);
         {
             Scope switchPlate(g,Frame{{-2072,1110,-119}}.turn(Y,pi*.5f).turn(X,.224f*(1-2*a.lamp)));
             box({},{38,61,12},4,white);

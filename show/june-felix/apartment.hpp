@@ -122,10 +122,10 @@ struct Apartment : Interior {
     void scenery(size_t start){
         for(size_t i=start;i<g.v.size();i++)g.v[i].p.w+=32;
     }
-    void action(const Action& a){
+    void action(const Action& a,bool casementInPlace=true){
         chair(a.chair[0],false);chair(a.chair[1],true);
         size_t start=g.v.size();
-        openings(a);
+        openings(a,casementInPlace);
         Swift{g}.flock(a);
         scenery(start);
     }

@@ -1,6 +1,7 @@
 #pragma once
 #include "../camera.hpp"
 #include "street.hpp"
+#include "casement.hpp"
 
 namespace jf::curtain {
 struct Illumination {
@@ -36,6 +37,13 @@ struct Illumination {
     }
     void glazing(id<MTLRenderCommandEncoder> enc,const Params& view){
         if(!silver||view.back.z>=-.2f||view.eye.z>=-2970)return;
+        std::array<Q,6> openings;
+        for(int i=0;i<3;i++){
+            auto f=Casement::axis(i,view.floor.openings.x);
+            openings[2*i]=four(f.o,Casement::span[i]);
+            openings[2*i+1]=four(f.x,Casement::high);
+        }
+        [enc setVertexBytes:openings.data() length:sizeof(openings) atIndex:3];
         [enc setRenderPipelineState:sheet];
         [enc setDepthStencilState:behindGlass];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:60];

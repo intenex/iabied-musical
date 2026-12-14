@@ -479,7 +479,7 @@ struct Pane {
     float2 local;
     float hinge;
 };
-vertex Pane paneVS(uint i [[vertex_id]],constant Params& u [[buffer(1)]]){
+vertex Pane paneVS(uint i [[vertex_id]],constant Params& u [[buffer(1)]],constant float4* leaf [[buffer(3)]]){
     const float2 corners[]={float2(0,0),float2(0,1),float2(1,1),
                             float2(0,0),float2(1,1),float2(1,0)};
     uint panel=i/6;
@@ -487,10 +487,10 @@ vertex Pane paneVS(uint i [[vertex_id]],constant Params& u [[buffer(1)]]){
     float3 p=float3(-750+(int(panel%3)-1)*600+(uv.x-.5)*570,
                     panel<3?943+900*uv.y:1874+391*uv.y,-2311);
     float a=0;
-    if(panel==1){
-        a=u.floor.openings.x*1.07;
-        p=float3(-1045,938,-2304)+float3(cos(a),0,-sin(a))*(17+560*uv.x)+
-          float3(0,15+uv.y*865,0);
+    if(panel<3){
+        float4 o=leaf[2*panel],axis=leaf[2*panel+1];
+        a=atan2(-axis.z,axis.x);
+        p=o.xyz+axis.xyz*(19+uv.x*(o.w-38))+float3(0,19+uv.y*(axis.w-38),0);
     }
     if(panel>=6)p=float3(-750+(int(panel-6)-1.5f)*388+(uv.x-.5)*381,-1243+279*uv.y,-2421);
     float3 n=float3(-sin(a),0,-cos(a));

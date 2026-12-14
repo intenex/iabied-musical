@@ -5,16 +5,12 @@ namespace jf::curtain {
 // An eye can project into the gate and still be hidden by something on
 // the street. Check the segment against both sets, using the same trim
 // and mounting as Renderer::prepare. Patches are contiguous in memory.
-struct Sightline {
+struct Obstructions {
     struct Group {V a,b; size_t start,stop;};
     Mesh mesh;
     vector<Group> groups;
-    size_t boundary;
-    Sightline(){
-        Apartment(mesh).fixed();
-        fitInterior(mesh);
-        boundary=mesh.v.size();
-        buildStreet(mesh);
+    size_t boundary=0;
+    void index(){
         for(size_t base=0;base<mesh.tri.size();base+=576){
             Group q{vec(1e7f),vec(-1e7f),base,std::min(base+576,mesh.tri.size())};
             for(size_t i=q.start;i<q.stop;i++){
@@ -56,6 +52,35 @@ struct Sightline {
             }
         }
         return hit;
+    }
+};
+
+// Transform each sightline into the coordinate system of the closed
+// casement. This checks the moving rails, hinges, handles and stiles as
+// well as the brickwork, without rebuilding meshes for every exposure.
+struct Sightline {
+    Obstructions set,leaves[3];
+    Sightline(){
+        Apartment(set.mesh).fixed();
+        fitInterior(set.mesh);
+        set.boundary=set.mesh.v.size();
+        buildStreet(set.mesh);
+        set.index();
+        for(int i=0;i<3;i++){
+            Casement(leaves[i].mesh).leaf(i,0);
+            leaves[i].index();
+        }
+    }
+    bool blocked(V eye,V target,float opening,V& where,int& kind)const{
+        if(set.blocked(eye,target,where,kind))return true;
+        for(int i=0;i<3;i++){
+            Frame rest=Casement::axis(i,0),now=Casement::axis(i,opening);
+            auto back=[&](V p){return rest.at(now.local(p));};
+            if(!leaves[i].blocked(back(eye),back(target),where,kind))continue;
+            where=now.at(rest.local(where));
+            return true;
+        }
+        return false;
     }
 };
 } // namespace jf::curtain

@@ -3,6 +3,8 @@
 #include "movement.hpp"
 #include "photography.hpp"
 #include "street.hpp"
+#include "casement.hpp"
+#include "attention.hpp"
 
 namespace jf::curtain {
 struct Call {
@@ -12,6 +14,7 @@ struct Call {
         rehearse(take);
         const Pose ada=fitting(ADA,true),mr=fitting(OKAFOR,true);
         Blocking b(take);
+        Camera camera(take,16/9.f);
         for(auto& a:take.frames){
             float t=a.time;
             a.shot=cut.cut(t,take.duration);
@@ -20,13 +23,15 @@ struct Call {
             b.pair(a,cut,FELIX);
             if(t>13.67f&&t<cut.lift+3.31f)neighbourWindow(a,cut,mr);
             if(t>=21.3f&&t<cut.lift+3.31f)outside(a,cut,ada);
+            attention(a,camera);
             if(t>=cut.lift+3.31f){
                 for(auto& who:a.actor)who.visible=false;
             }
         }
     }
     static void dress(Mesh& g,const Action& a){
-        Apartment(g).action(a);
+        Apartment(g).action(a,false);
+        Casement(g).lower(a.window);
         auto& neighbour=a.actor[OKAFOR];
         if(neighbour.visible){
             Scope at(g,coffeeFrame(neighbour));

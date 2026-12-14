@@ -14,7 +14,55 @@ static P project(V point,Lens lens,float aspect){
     float scale=len(lens.eye-lens.target)/(-q.z*lens.width);
     return {.5f+q.x*scale,.5f-q.y*scale*aspect};
 }
+// Test the opening walk, the two short steps inward, the pad contacts
+// between greetings and finger clearance as the hands pass one another.
+struct WindowCheck {
+    float drift=0,stretch=0,gap=1e6f,distance=1e6f,reach=0;
+    int soles=0,rests[2]{};
+    void test(const Take& take,const Action& a,const Action& last,Role role){
+        const Pose& p=a.actor[role];
+        const Pose& before=last.actor[role];
+        float t=a.time;
+        if(!p.visible||!before.visible||t<(role==JUNE?16.91f:9.59f))return;
+        const Pose& standing=take.sec(30).actor[role];
+        auto change=[&](int joint){
+            auto size=[&](const Pose& q){return len(q.bone[joint].o-q.bone[joint-1].o);};
+            return fabsf(size(p)-size(standing));
+        };
+        for(int k:{FOOT_L,FOOT_R}){
+            auto flat=[&](Frame f){return f.o.y<ankleHeight(role)+3.4f&&fabsf(f.z.y)<1e-4f;};
+            if(flat(p.bone[k])&&flat(before.bone[k])){
+                ++soles;
+                drift=std::max(drift,len(p.bone[k].o-before.bone[k].o));
+            }
+            stretch=std::max({stretch,change(k),change(k-1)});
+        }
+        if(t<30)return;
+        int hand=role==JUNE?0:1;
+        int wrist=hand?WRIST_R:WRIST_L;
+        reach=std::max({reach,change(wrist),change(wrist-1)});
+        bool resting=true;
+        for(int j=0;j<5;j++)for(int k=0;k<4;k++){
+            Q q=p.finger[hand][j][k];
+            float height=q.y-q.w-955;
+            gap=std::min(gap,height);
+            if(k==3&&j<4)
+                resting&=height>=0&&height<.25f&&q.z>=-2356&&q.z<=-2266&&fabsf(q.x+750)<836;
+            if(role==JUNE)for(auto& digit:a.actor[FELIX].finger[1])for(Q v:digit)
+                distance=std::min(distance,len(q.xyz-v.xyz)-v.w-q.w);
+        }
+        if(resting)rests[hand]++;
+    }
+    bool ready()const{
+        printf("%d pair shoe checks, %.3f mm drift, %.3f mm leg stretch.\n",soles,drift,stretch);
+        printf("Four-pad holds, June %d, Felix %d. Min height %.3f, min separation %.2f, arm stretch %.3f mm.\n",
+               rests[0],rests[1],gap,distance,reach);
+        return soles>4000&&drift<.1f&&stretch<.1f&&rests[0]>=750&&rests[1]>=750
+            &&gap>=0&&distance>0&&reach<.1f;
+    }
+};
 int main(){
+    WindowCheck window;
     Take performance("20");
     Edit edit(performance);
     Call::prepare(performance);
@@ -28,6 +76,7 @@ int main(){
         for(int role=0;role<4;role++){
             auto& p=a.actor[role];
             if(!p.visible)continue;
+            if(i&&(role==JUNE||role==FELIX))window.test(performance,a,performance.frames[i-1],Role(role));
             if(role==ADA&&a.time>=21.3f){
                 const Pose& rest=performance.sec(23).actor[ADA];
                 for(int j:{THIGH_L,THIGH_R}){
@@ -89,6 +138,7 @@ int main(){
     printf("%d planted shoe checks, %.3f mm drift, %.3f mm leg stretch.\n",steps,slip,stretch);
     if(steps<2000||slip>.1f||stretch>.1f)errors++;
     if(grips<1200||separation>.25f||minimum<-.1f||angles!=7)errors++;
+    if(!window.ready())++errors;
     Sightline world;
     for(float aspect:{16/9.f,9/16.f}){
         Camera lens(performance,aspect);
@@ -104,7 +154,7 @@ int main(){
                 }
                 V hit{};
                 int kind=0;
-                if(world.blocked(c.eye,p,hit,kind)){
+                if(world.blocked(c.eye,p,a.window,hit,kind)){
                     if(hidden<9||hidden%10==0)fprintf(stderr,"%7.3fs, actor %d behind m%d at (%.1f,%.1f,%.1f)\n",
                                                   t,int(role),kind,hit.x,hit.y,hit.z);
                     ++hidden;

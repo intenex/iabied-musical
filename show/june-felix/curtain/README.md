@@ -23,11 +23,12 @@ bash "$src/light.sh" --curtain 256 10.8
 
 The check looks at both framings and the moving rig. It measures wrist
 turns, coffee-cup tilt and the separation between finger capsules and
-glaze, including the bands around the mug. It checks Ada's planted foot and
-the leg lengths throughout the step. [Sightline](sightline.hpp) checks each
-featured face and the mug against the static sets at both aspect ratios.
-During the pullback it also tests both edges of Felix's face. Review the
-actual picture for moving occluders, focus and reflections.
+glaze, including the bands around the mug. It also checks planted feet
+and the clearance between the sill and the four resting fingertips on
+each waving hand. During the featured beats it traces camera sightlines
+through the set and the three moving casements. The test samples eyes,
+temples during the pullback and the cup. Review the picture for the
+rest of the silhouette and for occlusion by another actor.
 
 ## Scout a shot
 
@@ -58,18 +59,12 @@ The main apartment also needs its usual `light.bin`.
   down to the flat below. Both aspects use that same physical path.
 * [Movement](movement.hpp) carries the lever with the door and constrains
   the arms as June and Felix wave. [Cast](cast.hpp) handles the two
-  downstairs performances. The thumb counterposes the fingers across the
+  downstairs performances. [Attention](attention.hpp) follows the handoff
+  from Ada to each other and then to the audience. [Casement](casement.hpp)
+  shares hinges between the glass, the frame and the camera check.
+  The thumb counterposes the fingers across the
   cup. The cup and its plume of steam follow the right wrist.
 * [Front room](front-room.hpp) places the library, radio, woven panel,
   reading lamp and plants downstairs. The street and room use millimetres
   on the apartment grid. [Daylight](day.metal) traces two diffuse bounces
   and [street shading](street.metal) adds the moving shadows.
-* [Arcade](arcade.hpp) builds the bakery, counter and entrance. The glass
-  reflects the [opposite block](neighbourhood.hpp) and Ada as the crane
-  passes the awning. The reflected camera is measured at the centre of the
-  shutter. The street pass keeps the earlier apartment lighting intact.
-* [Bays](bays.hpp) builds the other rooms. The [planters](planter.hpp) and
-  [ironwork](ironwork.hpp) extend into the street. [Illumination](illumination.hpp)
-  reflects the opposite side of the street and blends the glass after the
-  actors. Reversed depth in the perspective camera keeps prints and trim
-  separate even from the far pavement.

@@ -96,6 +96,109 @@ inline Frame orient(Frame from,Frame aim,float w){
     return {from.o,simd_act(r,X),simd_act(r,Y),simd_act(r,Z)};
 }
 
+// Use the original bend plane to keep the knee tracking the toe when
+// a stride changes length. The animated shin and thigh keep their sizes.
+inline void plant(Pose& p,int thigh,V pelvis,V mark,float lift=0){
+    Frame& upper=p.bone[thigh];
+    Frame& knee=p.bone[thigh+1];
+    Frame& foot=p.bone[thigh+2];
+    float a=len(upper.o-knee.o),b=len(knee.o-foot.o);
+    V old=unit(foot.o-upper.o);
+    V shin=knee.o-upper.o;
+    V pole=unit(shin-old*dot(old,shin),foot.z);
+    upper.o+=pelvis;
+    foot.o+=mark+Y*(37*lift);
+    foot=foot.turn(X,.109f*lift);
+    V line=unit(foot.o-upper.o);
+    float distance=len(foot.o-upper.o);
+    float y=(sq(a)-sq(b)+sq(distance))/(2*distance);
+    knee.o=upper.o+line*y+unit(pole-line*dot(pole,line))*root(sq(a)-sq(y));
+}
+
+// Spread the offset to the inside mark over the existing swing phases.
+// These are the last toe contact and first heel contact frames in 20.
+// Each sole is stationary while loaded, even when the body passes it.
+inline void walkIn(Pose& p,bool june,V shift,float arriving,float t){
+    float i=t*30;
+    float left=june ? .288f*ss(518,526,i)+.299f*ss(531,537,i)+.413f*ss(543,554,i)
+                    : .072f*ss(288,297,i)+.928f*ss(305,319,i);
+    float right=june ? .144f*ss(508,519,i)+.271f*ss(525,531,i)
+                       +.381f*ss(536,544,i)+.204f*ss(553,566,i)
+                     : .464f*ss(297,306,i)+.536f*ss(318,334,i);
+    if(arriving==1&&i>567){
+        studio::carry(p,Frame{shift},HIPS,FOOT_R);
+        return;
+    }
+    studio::carry(p,Frame{shift*arriving},HIPS,WRIST_R);
+    plant(p,THIGH_L,shift*arriving,shift*left);
+    plant(p,THIGH_R,shift*arriving,shift*right);
+}
+
+// One last two-step shuffle as the leaves open. The inside foot arrives
+// first. Separate the hip path from each shoe and solve the knee from
+// the two measured lengths every time, even after they settle.
+inline void toSill(Pose& p,bool june,float t){
+    if(t<23.95f)return;
+    float side=june?1:-1;
+    float arrive=ss(24.19f,25.289f,t);
+    float bend=bell((t-24.771f)/.352f);
+    V mark={-side*143,0,-83};
+    V delta=mark*arrive+V{side*21*(bell((t-24.32f)/.216f)-bell((t-24.994f)/.217f)),
+                                -5*arrive-18*bend,8*bend};
+    studio::carry(p,Frame{delta},HIPS,WRIST_R);
+    for(int i=0;i<2;i++){
+        int j=i?THIGH_R:THIGH_L;
+        float k=(i==!june)?ramp(24.221f,24.784f,t):ramp(24.843f,25.357f,t);
+        plant(p,j,delta,mark*smooth(k),sq(sinf(k*pi)));
+    }
+}
+
+// The hand comes off the sash in a single arc. Joint targets live in
+// the palm space so the fingers can unfurl before the wrist rolls.
+inline void fromSill(Pose& p,int hand,float t,float greet,float cycles,V centre,V out){
+    float here=ss(28.11f,29.16f,t);
+    if(here<=0)return;
+    Gesture arm(p,hand);
+    float s=hand?-1:1;
+    Frame rest=Frame::look({-750+s*186,979.78f,-2150},V{s*.021f,0,-1});
+    // Press forward from the hips as the head turns, maintaining a
+    // small bend at the elbow. Fit the reach before pinning the hand.
+    auto& shoulder=p.bone[hand?UPPER_R:UPPER_L];
+    float reach=len(shoulder.o-arm.elbow.o)+len(arm.elbow.o-arm.wrist.o);
+    V pivot=p.bone[HIPS].o;
+    V link=shoulder.o-pivot;
+    float slack=32+7*cosf(2.199f*t+hand);
+    float press=0;
+    for(int i=0;i<4;i++){
+        V offset=rot(link,X,-press);
+        V err=pivot+offset-rest.o;
+        float flex=dot(unit(err),cross(X,offset));
+        float diff=len(err)-(reach-slack);
+        press+=std::clamp(diff/std::max(183.f,flex),-.126f,.126f);
+    }
+    float tilt=.5f*(press+sqrtf(press*press+.0016f));
+    Frame lean=studio::about(pivot,Frame{}.turn(X,-tilt*here));
+    studio::carry(p,lean,SPINE,WRIST_R);
+    p.bone[HEAD]=p.bone[HEAD].turn(X,-tilt*here*.76f);
+    Pose lifted=p;
+    greeting(lifted,hand,1,cycles,centre,out,unit(-Z+.159f*X),26,49);
+    Gesture high(lifted,hand);
+    Frame goal=orient(rest,high.wrist,ss(.08f,.924f,greet));
+    goal.o=mix(rest.o,high.wrist.o,greet)+V{s*28,43,69}*sinf(pi*greet);
+    goal.o+=V{0,149,272}*sq(sinf(pi*here));
+    V pole=unit(out*.67f-Y*.81f+Z*.42f);
+    arm.solve(goal,here,pole);
+    arm.rest(arm.wrist,here);
+    for(int j=0;j<5;j++){
+        float ready=ss(.017f+j*.034f,.659f+.034f*j,greet);
+        for(int k=0;k<4;k++){
+            Q& v=arm.finger[j][k];
+            V q=high.wrist.local(high.finger[j][k].xyz);
+            v.xyz=mix(v.xyz,arm.wrist.at(q),ready);
+        }
+    }
+}
+
 struct Blocking {
     const Action table,window;
     explicit Blocking(const Take& take):table(take.sec(3.49f)),window(take.sec(31.46f)){}
@@ -185,7 +288,7 @@ struct Blocking {
         Pose& p=a.actor[who];
         float arriving=j?ss(16.95f,18.83f,t):ss(9.84f,11.016f,t);
         float settled=j?ss(18.718f,19.452f,t):ss(10.905f,11.725f,t);
-        if(arriving<=0)return;
+        if(t<(j?16.92f:9.59f))return;
         float s=j?1.f:-1.f;
         float delay=j?.279f:0;
         float offset=t-delay;
@@ -202,14 +305,16 @@ struct Blocking {
         // Leave a line of sight past both vertical stiles in the side
         // panes. The very last step continues into the new standing mark.
         V shift=j?V{212,0,273}:V{-209,0,154};
-        studio::carry(p,Frame{shift*arriving},HIPS,FOOT_R);
+        walkIn(p,j,shift,arriving,t);
+        if(arriving<=0)return;
+        toSill(p,j,offset);
         if(t>27){
             arm(p,window.actor[who],0);
             arm(p,window.actor[who],1);
         }
         Frame forward=Frame{}.turn(Y,pi+s*.054f);
         Frame bend=Frame{}.turn(Y,s*(.061f*share+.116f*close))
-                     .turn(X,-(.016f+.008f*breathe+.109f*lookDown+.302f*release))
+                     .turn(X,-(.016f+.008f*breathe+.109f*lookDown+.302f*release+.074f*see))
                      .turn(Z,s*(.057f*greet+.088f*close+.009f*breathe));
         studio::carry(p,studio::about(p.bone[HIPS].o,orient(Frame{},bend,settled)),SPINE,WRIST_R);
         auto& h=p.bone[HEAD];
@@ -218,11 +323,11 @@ struct Blocking {
         float pitch=.073f+.328f*lookDown+.071f*nod+.45f*release;
         float yaw=-(j?.142f:.244f)*lookDown+s*(.836f*share+.542f*close)+.036f*cosf(t*2.544f);
         h=orient(h,forward.turn(Y,yaw).turn(X,pitch).turn(Z,tilt),settled);
-        if(greet>0){
+        if(offset>28){
             float cycles=offset*(j?1.141f:1.022f)+.087f*breathe;
-            V centre=j?V{-542,1267,-1935}:V{-935,1329,-1910};
+            V centre=j?V{-603,1274,-2048}:V{-891,1329,-2036};
             // On the window side, the two hands frame the opening.
-            greeting(p,j?0:1,greet,cycles,centre,-s*X,unit(-Z+.159f*X),26,49);
+            fromSill(p,j?0:1,offset,greet,cycles,centre,-s*X);
         }
         auto& e=p.e;
         float smile=.286f+.192f*see+.306f*greet+.314f*share+.356f*close+.037f*breathe;

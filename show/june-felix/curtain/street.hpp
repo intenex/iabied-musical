@@ -73,6 +73,11 @@ inline void fitInterior(Mesh& room){
     for(auto& v:room.v){
         Q& p=v.p;
         if(p.x>=2001&&p.z< -2060)p.z=-2060+.165f*(p.z+2060);
+        // The two lower dividers move with the casement below the
+        // transom. Keep their header tenons just inside the top rail.
+        if(int(p.w)%32==GLAZE&&p.z<=-2234&&p.z>=-2371&&p.y>889&&p.y<1875&&
+           (fabsf(p.x+1050)<44||fabsf(p.x+450)<44))
+            p.y=1843+.023f*(p.y-905);
         // Gather the two curtains as the neighbours come to the window.
         if(int(p.w)%32!=CLOTH||p.y<958||p.y>2191||p.z< -2262||p.z> -2150)continue;
         float s=p.x< -750?-1:1;
