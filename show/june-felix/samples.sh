@@ -4,20 +4,43 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 src=show/june-felix/review
+mode=offer
+if [[ ${1:-} == --curtain ]]; then
+  mode=curtain
+  shift
+fi
+if [[ $# -gt 1 || ${1:-} == --* ]]; then
+  echo "usage: $0 [--curtain] [screening-folder]" >&2
+  exit 2
+fi
 out=${1:-out/june-felix}
+work=$(mktemp -d "$src/.samples.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
 sample_image() {
+  local name=$1
+  shift
   ffmpeg -v error -y -nostdin -xerror -threads 2 "$@" -q:v 2 -pix_fmt yuvj444p \
-    -frames:v 1 -update 1 "$src/$name.jpg"
+    -frames:v 1 -update 1 "$work/$name.jpg"
 }
-name=cast
-sample_image -i "$out/characters/June.png" -i "$out/characters/Felix.png" \
-  -i "$out/characters/Okafor.png" -i "$out/characters/Ada.png" \
-  -filter_complex_threads 3 -filter_complex \
-  '[0:v]scale=480:600:flags=lanczos[a];[1:v]scale=480:600:flags=lanczos[b];[2:v]scale=480:600:flags=lanczos[c];[3:v]scale=480:600:flags=lanczos[d];[a][b][c][d]hstack=4'
-name=offer
-sample_image -i "$out/stills/book-01-0368-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
-ffmpeg -v error -nostdin -y -xerror -threads 3 -i "$out/landscape/book-01.mp4" \
-  -map 0:v -map 0:a -map_metadata -1 -t 36.5 -vf 'scale=1280:720:flags=lanczos' \
-  -c:v libx264 -preset slow -crf 18 -threads 3 -pix_fmt yuv420p -g 120 \
-  -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
-  -c:a copy -movflags +faststart "$src/offer.mp4"
+sample_movie() {
+  ffmpeg -v error -nostdin -y -xerror -threads 3 -i "$input" \
+    -map 0:v "$@" -map_metadata -1 -vf 'scale=1280:720:flags=lanczos' \
+    -c:v libx264 -preset slow -crf 18 -threads 3 -pix_fmt yuv420p -g 120 \
+    -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
+    -movflags +faststart "$work/$mode.mp4"
+}
+if [[ $mode == curtain ]]; then
+  input="$out/curtain-call/landscape/book-20.mp4"
+  sample_image curtain -i "$out/stills/book-20-1199-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
+  sample_image harbour -i "$out/stills/book-20-2642-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
+  sample_movie -an
+else
+  input="$out/landscape/book-01.mp4"
+  sample_image cast -i "$out/characters/June.png" -i "$out/characters/Felix.png" \
+    -i "$out/characters/Okafor.png" -i "$out/characters/Ada.png" \
+    -filter_complex_threads 3 -filter_complex \
+    '[0:v]scale=480:600:flags=lanczos[a];[1:v]scale=480:600:flags=lanczos[b];[2:v]scale=480:600:flags=lanczos[c];[3:v]scale=480:600:flags=lanczos[d];[a][b][c][d]hstack=4'
+  sample_image offer -i "$out/stills/book-01-0368-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
+  sample_movie -map 0:a -t 36.5 -c:a copy
+fi
+mv "$work"/* "$src/"

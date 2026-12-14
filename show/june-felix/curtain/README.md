@@ -1,5 +1,9 @@
 # Curtain call
 
+[![The ferry under the suspension bridge at sunrise](../review/harbour.jpg)](../review/curtain.mp4)
+
+[Watch the seven shots](../review/curtain.mp4) · 104.77 seconds · 720p · silent
+
 The last scene has its own camera and light bake. It reads the duration and
 the groove, lift and button cues from `public/show/timing/book-20.json`. The
 result is a clean performance for the existing edit. The credits, film
@@ -57,6 +61,16 @@ under `curtain-call/landscape` and `curtain-call/portrait`. Add `uhd/`
 in front for the 4K prints. The report records the seven cut frames from
 the compiled edit and the three timing cues. The first frame is zero.
 The player can use these numbers without opening the medley.
+
+To rebuild the small preview at the top of this guide, print the two
+still frames and make a silent copy from the HD movie.
+
+```sh
+for frame in 1199 2642; do
+  nice -n 10 python3 "$src/stills.py" --output "$out" --fine --curtain "$frame"
+done
+nice -n 10 bash "$src/samples.sh" --curtain "$out"
+```
 
 ## Scout a shot
 
