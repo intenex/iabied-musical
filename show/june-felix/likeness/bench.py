@@ -184,8 +184,10 @@ class Measure:
 
 
 @contextmanager
-def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, orbital=False, name="photo"):
+def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, orbital=False, styled=False, name="photo"):
     flags = ['--surfaces'] if surfaces else []
+    if styled:
+        flags.append('--style')
     if orbital:
         flags.append('--orbit')
     elif extended:
@@ -202,7 +204,11 @@ def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extende
                 detail = controls_vector(detail, extended=extended, orbital=orbital)
             elif len(detail):
                 raise ValueError("Unexpected number of articulation controls")
-            worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']), detail,
+            comb = []
+            if styled or 'offsets' in view or 'roots' in view:
+                from grooming import style_inputs
+                comb = style_inputs(view, styled)
+            worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']), detail, comb,
                                     [1, *pose] if pose is not None else [0], view['light']))
             worker.stdin.flush()
             color = np.frombuffer(binary(worker, size*size*4), 'u1').reshape(size, size, 4)

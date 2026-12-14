@@ -1,6 +1,7 @@
 #pragma once
 #include "cage.hpp"
 #include "orbit.hpp"
+#include "coiffure.hpp"
 
 namespace jf {
 // Optional small corrections in the actor's own moving frame. Position offsets
@@ -10,6 +11,7 @@ struct Articulation {
     static constexpr int count=muscles+FacialCage::count*3;
     float value[count]{};
     FacialCage cage;
+    const HairStyle* style=nullptr;
     struct Naris {
         std::array<float,12> wall{};
         float aperture(float x,float u,float q,float w,float upper)const{

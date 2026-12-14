@@ -181,3 +181,22 @@ The image audit measures it independently on the rendered pixels.
 The same controls drive the face, mouth lining and dental surfaces,
 including in views with the body present. The study does not replace
 the film's speech timing.
+
+## Combing the hair
+
+Use `grooming.stations("June")` or `grooming.stations("Felix")` for the
+detailed comb in the actor's local coordinates. It has 9,122 samples on
+245 locks for June and 8,889 samples on 277 locks for Felix. Keep their
+order when giving a view to `photographs(styled=True)`.
+
+* `offsets` has four columns per station. The first three are translations
+  in millimetres. The last is the natural log of the radius multiplier.
+  Twisting, separate fibres and the shadow on the forehead follow the new
+  centre line. `Locks(role).settle(offsets)` smooths the change in tangent
+  and curvature independently along each lock.
+* Optional `roots` is a quadratic spline field for the scalp, pins and loose
+  fibres. Its shape is (16, 17, 16, 3) in Z, Y, X, XYZ order. Nodes are
+  spaced 22 mm apart. Index [8, 6, 7] lies at the origin. The field also
+  transports surface normals and strand tangents.
+* A view without either array keeps the original style. Changes of cut
+  take place before rendering and can be inspected from another angle.

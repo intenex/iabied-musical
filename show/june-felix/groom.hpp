@@ -19,6 +19,11 @@ struct Groom {
     // where it crosses a second curve or moves through the air.
     enum Comb { PLAIN, LOOP, BANGS, PART, TIP, TUFT, ROLL, FLARE, CREST };
     Comb combType=PLAIN;
+    HairField followers;
+    vector<HairStation>* record=nullptr;
+    size_t looseSince=0;
+    size_t station=0;
+    int lockIndex=0;
     Groom(const Head& model,Mesh& m,V loose={},V bun={})
         :h(model),g(m),base(rgb(h.elder?0x716961:h.man?0x2f221c:0x271d1b)),
          ends(loose),top(bun),sway(loose.x),lag(loose.y){}
@@ -292,6 +297,7 @@ struct Groom {
         return section.p;
     }
     void lock(const vector<Q>& keys,float flat=.54f,int strands=6,int n=29,V guide={},float gain=1,bool shaped=false,bool custom=false){
+        followers.gather(g,looseSince);
         // Each parting is combed outwards from its middle, parallel
         // transporting a ribbon section so a wave cannot flip mid curl.
         vector<StrandSection> field(n+1);
@@ -392,6 +398,22 @@ struct Groom {
                     field[j].p=.22f*(last+field[j+1].p)+.56f*p;
                     last=p;
                 }
+            }
+        }
+        // Corrections in the skull frame precede parallel transport,
+        // twist, tapered ends and the volume that shades the forehead.
+        if(record){
+            ++lockIndex;
+            for(int j=0;j<=n;j++)
+                record->push_back({lockIndex,j,n,combType,custom,field[j].p,field[j].r,flat});
+        }
+        if(h.detail&&h.detail->style){
+            const auto& offset=h.detail->style->offsets;
+            if(station+n>=offset.size())throw std::runtime_error("Not enough hair stations");
+            for(auto& q:field){
+                Q k=offset[station++];
+                q.p+=k.xyz;
+                q.r*=expf(k.w);
             }
         }
         if(shade){
@@ -528,6 +550,7 @@ struct Groom {
                 return emit(edge,unit(normal+axis*x),flow,tone,phase+a0+u*(bundle?.036f:.004f),t);
             });
         }
+        looseSince=g.v.size();
         if constexpr(!highDetail)return;
         // Finer divided ends and individual strands catch the light
         // across the broadest sections of the comb. Angle and wave
@@ -573,6 +596,7 @@ struct Groom {
                 return emit(pos,unit(normal+axis*v*.483f),tangent,color,phase+angle+u*.00125f,t);
             });
         }
+        looseSince=g.v.size();
     }
     float line(float a)const{
         float q=fabsf(a);
@@ -2456,6 +2480,19 @@ struct Groom {
         }
     }
     void build(){
+        const auto* style=h.detail?h.detail->style:nullptr;
+        followers.nodes=nullptr;
+        station=0;lockIndex=0;
+        looseSince=g.v.size();
+        if(style&&!style->roots.empty()){
+            if(style->roots.size()!=HairField::count)throw std::runtime_error("Invalid hair field");
+            followers.nodes=style->roots.data();
+        }
+        assemble();
+        if(style&&station!=style->offsets.size())throw std::runtime_error("Unused hair stations");
+        followers.gather(g,looseSince);
+    }
+    void assemble(){
         if(h.elder){crop();return;}
         if(h.who==JUNE){upsweep();sideRolls();}else roots();
         if constexpr(highDetail)nape();

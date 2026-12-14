@@ -192,6 +192,30 @@ class TestRegistration(unittest.TestCase):
                         bad[ix] = -12
                         m.points(*args, controls=bad)
 
+    def test_locks(self):
+        from grooming import FIELD, Locks, stations, style_inputs
+        for role, count, groups in [('June', 9122, 245), ('Felix', 8889, 277)]:
+            p = stations(role)
+            self.assertEqual(p.shape, (count, 10))
+            self.assertEqual(len(np.unique(p[:, 0])), groups)
+            self.assertTrue(np.all(p[:, 8:] > 0))
+            self.assertTrue(np.all(p[p[:, 1] == 0, 0] == np.arange(1, groups+1)))
+            s = Locks(role)
+            data = np.zeros((count, 4))
+            data[p[:, 0] == 1, 0] = 1.4
+            np.testing.assert_allclose(s.settle(data, steps=3), data, atol=1.e-7)
+            data[5, 0] += 8
+            settled = s.settle(data)
+            self.assertLess(s.strain(settled).max(), .56)
+            self.assertTrue(np.all(settled[p[:, 0] != 1] == 0))
+            view = dict(role=role, offsets=settled)
+            self.assertEqual(len(style_inputs(view, True)), 1+4*count+np.prod(FIELD))
+            for bad in [dict(roots=np.zeros(3)), dict(offsets=data[:-1]), dict(offsets=data*np.nan)]:
+                with self.assertRaises(ValueError):
+                    style_inputs({**view, **bad}, True)
+            with self.assertRaises(ValueError):
+                style_inputs(view, False)
+
     def test_cage(self):
         with engine('measure') as worker:
             m = Measure(worker)

@@ -120,7 +120,29 @@ void torso(Mesh& m,Role id,Head& h,Frame f){
     dressed.build();
 }
 
-void photograph(int size,int samples,bool surfaces,bool controls,bool extended,bool orbital){
+void readStyle(HairStyle& style,Articulation& a,Head& h){
+    float count;read(count);
+    if(count<0||count>32768||floorf(count)!=count)throw std::runtime_error("Bad hair station count");
+    int n=int(count);
+    if(!n)return;
+    style.offsets.resize(n);
+    for(Q& q:style.offsets){
+        for(int j=0;j<4;j++){float v;read(v);q[j]=v;}
+        if(len(q.xyz)>80.f||fabsf(q.w)>1.5f)throw std::runtime_error("Hair station out of range");
+    }
+    style.roots.resize(HairField::count);
+    bool use=false;
+    for(Q& q:style.roots){
+        for(int j=0;j<3;j++){float v;read(v);q[j]=v;}
+        if(len(q.xyz)>80.f)throw std::runtime_error("Hair field out of range");
+        use|=dot(q.xyz,q.xyz)>0;
+    }
+    if(!use)style.roots.clear();
+    a.style=&style;
+    h.detail=&a;
+}
+
+void photograph(int size,int samples,bool surfaces,bool controls,bool extended,bool orbital,bool styled){
     Renderer scene(size,size,2048);
     Surfaces map{};
     Mesh mesh;
@@ -135,6 +157,8 @@ void photograph(int size,int samples,bool surfaces,bool controls,bool extended,b
         auto h=subject(id,expression());
         Articulation detail;
         if(controls||extended||orbital)readDetail(detail,h,extended||orbital,orbital);
+        HairStyle style;
+        if(styled)readStyle(style,detail,h);
         mesh.reset();mesh.f=f;
         int body;
         if(!(std::cin>>body))throw std::runtime_error("Missing pose");
@@ -165,17 +189,18 @@ int main(int argc,const char** argv){
     @autoreleasepool {
         try{
             int size=argc>=3?atoi(argv[1]):0,spp=argc>=3?atoi(argv[2]):0;
-            bool surfaces=false,controls=false,extended=false,orbital=false;
+            bool surfaces=false,controls=false,extended=false,orbital=false,styled=false;
             for(int i=3;i<argc;i++){
                 if(std::string(argv[i])=="--surfaces")surfaces=true;
                 else if(std::string(argv[i])=="--controls")controls=true;
                 else if(std::string(argv[i])=="--detail")extended=true;
                 else if(std::string(argv[i])=="--orbit")orbital=true;
+                else if(std::string(argv[i])=="--style")styled=true;
                 else throw std::runtime_error("Unknown option");
             }
             if(size<64||size>4096||spp<1||spp>64)
-                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail | --orbit]");
-            jf::reference::photograph(size,spp,surfaces,controls,extended,orbital);
+                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail | --orbit] [--style]");
+            jf::reference::photograph(size,spp,surfaces,controls,extended,orbital,styled);
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
     }
