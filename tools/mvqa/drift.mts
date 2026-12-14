@@ -215,13 +215,20 @@ async function check() {
       }
     }
   };
-  const lanes = await Promise.all(Array.from({ length: workers }, open));
+  // The lanes start as their browsers open and share the chunks: when the load gate (render/load.ts) allows this check
+  // fewer browsers than it asked for (one, while another app holds most of the GPU), the open ones do all the work.
+  // Nothing here holds a browser while it waits for another: with a cap of one that wait never ends, and the slot it
+  // holds keeps everything else out too (No. 11's English job of 2026-12-14: three 90-minute passes, nothing sampled).
   const t1 = performance.now();
   const render = async (lane: Lane, f: number) => shrinkJpeg(await grab(lane.page, f / 30, 'image/jpeg', 0.95), sw, sh);
   const chunk = Math.ceil(list.length / workers);
-  await Promise.all(lanes.map(async (lane, k) => {
-    const mine = list.slice(k * chunk, (k + 1) * chunk);
-    // a fresh page's first frame can come back blank: warm it on the lane's first sample
+  const chunks = Array.from({ length: workers }, (_, k) => list.slice(k * chunk, (k + 1) * chunk));
+  const taken = new Set<number>();
+  const lanes: Lane[] = [];
+  let sampled = false; // every chunk is done: a browser that opens after this is closed again
+  let working = 0;
+  const sample = async (lane: Lane, mine: Sample[]) => {
+    // a fresh page's first frame can come back blank: warm it on the chunk's first sample
     if (mine.length) await grab(lane.page, mine[0].t, 'image/jpeg', 0.95);
     for (const s of mine) {
       if (args.has('jump')) await grab(lane.page, ((s.f + frames / 2) % frames) / 30, 'image/jpeg', 0.95);
@@ -230,7 +237,25 @@ async function check() {
       s.flagged = differs(s.s);
       if (args.has('verbose')) console.log(`${s.f} ${s.t.toFixed(3)} ${s.why} max ${s.s.max} over ${s.s.over} mean ${s.s.mean} bias ${s.s.bias}${s.flagged ? ' FLAG' : ''}`);
     }
-  }));
+  };
+  await new Promise<void>((done, fail) => {
+    const run = async (k: number) => {
+      const lane = await open();
+      if (sampled) return void (await lane.browser.close().catch(() => {}));
+      lanes.push(lane);
+      working++;
+      // its own chunk (with every lane open that is the split it always was), then any chunk whose lane hasn't opened
+      for (;;) {
+        const c = taken.has(k) ? chunks.findIndex((_, i) => !taken.has(i)) : k;
+        if (c < 0) break;
+        taken.add(c);
+        await sample(lane, chunks[c]);
+      }
+      working--;
+      if (taken.size === workers && working === 0) { sampled = true; done(); }
+    };
+    for (let k = 0; k < workers; k++) run(k).catch(fail);
+  });
   console.log(`sampled ${list.length} frames in ${((performance.now() - t1) / 1000).toFixed(0)} s`);
 
   // A flagged sample was reached by jumps. Some frames read state left by the frame before, by sections long past, or by one
@@ -238,6 +263,8 @@ async function check() {
   // render.ts's split): a fresh page, one frame a second from where that worker started, then its two previous frames; and
   // for what's still flagged, if that's a handful, a straight run. What clears was never a change; it marks a film whose
   // frames depend on what came before.
+  // (A fresh page is asked for only with no browser of this check open, for the same reason as above.)
+  await Promise.all(lanes.map((l) => l.browser.close().catch(() => {})));
   const coldOnly: { f: number; t: number; max: number; over: number; bias: number; needed: string }[] = [];
   const laneLen = Math.ceil(frames / 4);
   const warmUp = async (lane: Lane, f: number) => { for (let g = Math.max(0, f - 2); g < f; g++) await grab(lane.page, g / 30, 'image/jpeg', 0.95); };
@@ -262,11 +289,12 @@ async function check() {
   }
   if (coldOnly.length) console.log(`${coldOnly.length} samples differ only without their history (the frame reads state from before it): ${coldOnly.map((c) => `${c.t} (${c.needed})`).join(', ')}`);
 
-  // grow each flagged run to its nearest clean samples, then narrow by bisection on the same lane
+  // grow each flagged run to its nearest clean samples, then narrow by bisection on one lane (a fresh page; every probe
+  // gets its two frames of warm-up, as a release render's chunk does)
   const out: [number, number][] = [];
   let bisected = 0;
-  const lane = lanes[0];
   const refine = !args.has('no-refine');
+  const lane = refine && list.some((x) => x.flagged) ? await open() : null;
   for (let i = 0; i < list.length; i++) {
     if (!list[i].flagged) continue;
     let j = i;
@@ -277,14 +305,14 @@ async function check() {
     if (refine) {
       const need_old = new Map<number, Buffer>();
       await decode(master, lo, hi - lo, sw, sh, (n, b) => { need_old.set(n, b); });
-      const dirty = async (f: number) => { bisected++; await warmUp(lane, f); const s = score(need_old.get(f)!, await render(lane, f), sw, sh); return differs(s); };
+      const dirty = async (f: number) => { bisected++; await warmUp(lane!, f); const s = score(need_old.get(f)!, await render(lane!, f), sw, sh); return differs(s); };
       while (fl - lo > 3) { const m = (lo + fl) >> 1; if (await dirty(m)) fl = m; else lo = m; }
       while (hi - fh > 3 && hi < frames) { const m = (fh + hi) >> 1; if (await dirty(m)) fh = m; else hi = m; }
     }
     out.push([lo, hi]);
     i = j;
   }
-  await Promise.all(lanes.map((l) => l.browser.close().catch(() => {})));
+  await lane?.browser.close().catch(() => {});
 
   const scores = list.map((s) => s.s!);
   const sorted = (xs: number[]) => xs.slice().sort((a, b) => a - b);
@@ -314,5 +342,11 @@ async function check() {
 
 const cmd = process.argv[2];
 if (cmd === 'compare') await compare();
-else if (cmd === 'check') await check();
+else if (cmd === 'check') {
+  await check();
+  // a browser this check asked for and no longer needs may still stand in the load gate's line: leave once the report is
+  // written out, so it gives its place up instead of opening a page for nothing
+  await new Promise<void>((r) => process.stdout.write('', () => r()));
+  process.exit(0);
+}
 else { console.error('usage: drift.mts compare|check ...'); process.exit(2); }
