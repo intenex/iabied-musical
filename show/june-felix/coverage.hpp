@@ -350,10 +350,15 @@ struct Coverage {
             return setup(target,-d,1460,(tall?964-458*u:1310-399*u),10+4*rack,eye+d*depth);
         }
         if(sh.lead==ADA){
-            float move=ss(58.94f,60.45f,a.time);
-            V p=a.mark(ADA);
-            V center=mix(V{-2210,842,-709},V{-2015,864,-729},move);
-            return setup(center,V{.827f,.076f,.571f},1390,tall?572-115*move:1086-252*move,11,p);
+            // Dolly beside June's chair. Stay on the window side of her
+            // shoulder as she turns, keeping Ada's second look in view.
+            float approach=eased((a.time-58.926f)/1.317f);
+            float move=ss(58.94f,61.294f,a.time);
+            V center=mix(V{-2253,862,-732},V{-1998,874,-748},approach);
+            V eye=mix(V{-919,998,-394},V{-1006,925,-327},move);
+            if(tall)center.y-=29+22*move;
+            return setup(center,eye-center,len(eye-center),tall?588-119*move:1112-273*move,
+                         7.62f,mix(a.mark(ADA),a.eyes(ADA),.93f));
         }
         if(sh.kind==INSERT){
             if(sh.item==BOX){

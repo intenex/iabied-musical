@@ -1,5 +1,6 @@
 #pragma once
 #include "face.hpp"
+#include "craft.hpp"
 #include "crown.hpp"
 #include "lustre.hpp"
 #include "undertone.hpp"
@@ -839,6 +840,20 @@ struct Groom {
                 keys.push_back(four(p,size*(.125f+.165f*root(sinf(pi*t)))));
             }
             lock(keys,.59f,8,29,d,1.07f);
+        }
+        // Short, loosely wound outer loops break up the silhouette.
+        if constexpr(highDetail){
+            Dice tips{center.x<0?49376u:68335u};
+            for(int i=0;i<77;i++){
+                float a=tips.range(0,tau),reach=tips.range(.92f,1.23f);
+                V radial=X*cosf(a)+Z*sinf(a),perp=cross(radial,Y);
+                V curl=Y*tips.range(-.28f,.53f)+radial*reach;
+                V head=radius*curl;
+                V slip=perp*tips.range(3,12)+Y*tips.range(3.5f,9.77f);
+                g.curve({four(head*.53f,.61f),four(head+perp*7,.31f),
+                     four(head+slip+radial*2.41f,.25f),four(head+slip*1.77f-radial*4,.133f),
+                     four(head*.74f+slip*1.886f,.037f)},pigment(tips.range(.91f,1.74f)),17,4,Y);
+            }
         }
         for(int i=0;i<17;i++){
             float a=rng.range(0,tau);
@@ -2631,7 +2646,12 @@ struct Groom {
             if(style->roots.size()!=HairField::count)throw std::runtime_error("Invalid hair field");
             followers.nodes=style->roots.data();
         }
+        size_t first=g.v.size();
         assemble();
+        if(h.kid)for(size_t j=first;j<g.v.size();j++){
+            auto& strand=g.v[j];
+            if(int(strand.p.w)==HAIR)strand.uv.x+=64*25;
+        }
         if(style&&station!=style->offsets.size())throw std::runtime_error("Unused hair stations");
         followers.gather(g,looseSince);
     }
@@ -2657,17 +2677,40 @@ struct Groom {
                     lock({Q{s*62,48,41,6},Q{s*76,17,33,8},Q{s*79,-12,26,6},
                         Q{s*73,-28,30,3},Q{s*77+sway*.7f,-42,34,.14f}},.57f,9,26,unit(s*X+Z));
                 }
-                for(int i=0;i<11;i++){
-                    float a=(i-5)/5.f;
-                    float end=34+sq(a)*8+rng.range(-2.3f,2.1f);
-                    V left={50*a,end+17,77-21*sq(a)};
-                    V tip={55*a+6,end,82-25*sq(a)};
-                    lock({Q{a*23,89,39,4},Q{a*36,76,59,11},four(left,10),
-                          four(tip,6),four(tip+V{2,-3,1},.04f)},.57f,8,26,Z);
+                // The short fringe follows the two ties. Offset the
+                // sections at the parting so the ends don't make a row
+                // of identical scallops. Finer strands slip past them.
+                Dice brushing{63819};
+                for(int i=0;i<13;i++){
+                    float a=(i-6)/6.f;
+                    float part=ss(-.43f,-.21f,a)*2-1;
+                    float end=34.5f+6.83f*sq(a)+brushing.sym()*2.3f+
+                              4.14f*bell((a+.33f)/.15f)-2.7f*bell((a-.15f)/.28f);
+                    float roll=6.3f*part+brushing.sym()*2.88f;
+                    V tip=V{54*a+roll*.66f,end,82-24*sq(a)+brushing.sym()*.87f}+ends*.26f;
+                    V turn={53*a-roll*.36f,end+17.1f+brushing.sym()*3,78-20*sq(a)};
+                    V knot={a*35.7f,77+2.72f*part,57};
+                    float width=brushing.range(6.93f,9.341f);
+                    V curl=tip+V{2.76f*part,-3.14f,1.41f}+ends*.22f;
+                    lock({Q{a*23-3,91,36,5},four(knot,width*1.24f),four(turn,width),
+                          four(tip,width*.453f),four(curl,.073f)},.492f,12,31,Z);
+                    if constexpr(highDetail)for(int j=0;j<7;j++){
+                        float spread=brushing.sym(),dy=brushing.range(-7,4);
+                        V fall=curl+V{width*spread,dy,brushing.range(-.43f,2.36f)}+ends*.23f;
+                        g.curve({four(knot,.419f),four(turn+V{width*spread,2,3.65f},.267f),
+                                four(tip+V{width*spread,-.14f,1.64f},.177f),
+                                four(fall+X*(part*1.91f),.028f)},
+                                pigment(brushing.range(.65f,1.64f)),19,4,Z);
+                    }
                 }
                 for(int j=0;j<2;j++){
-                    V p={54.f+j*2,49.f-j*7,65.f-j*2};
-                    g.rod(p,p+V{13,3,-12},2.62f,Paint(j?0x37a6ae:0xea7853,GLAZE,.44f));
+                    V p={53.8f+j*2,51.9f-j*7,65.7f-j*2};
+                    Scope pin(g,Frame::look(p,unit(V{.711f,.13f,.698f})).turn(Z,j?.371f:.21f));
+                    Craft kit(g);
+                    kit.box({7,0,0},{22.1f,5.1f,3.4f},1.65f,kit.brass,3);
+                    kit.box({7,.06f,1.53f},{20.4f,4.33f,2.13f},1.03f,
+                            Paint(j?0x37a6ae:0xea7853,GLAZE,.233f),2);
+                    kit.stud({-.11f,0,2.31f},1.21f,.54f,kit.brass,9);
                 }
                 return;
             }else{

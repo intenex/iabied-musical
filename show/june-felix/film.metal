@@ -1400,7 +1400,30 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 hair=mix(body,c/(1.+4.46*c),.313-.146*sweep);
         c=hair*float3(1.315,1.36,1.283)*(.931+.126*t)+(.041-.024*sweep)*edge*rim*albedo;
     }
-    if(m==4){
+    if(m==4&&uv.x>=64*24){
+        // Ada's dark puffs and loose fringe share a single pigment.
+        // Keep a narrow glint in the flyaways and a warmer return in
+        // the bundles, so the morning window doesn't bleach the crown.
+        float3 axis=normalize(float3(uv.zw,f.tz));
+        float2 fibre=float2((uv.x-64*25)*81,uv.y*4.21);
+        float group=noise(fibre*float2(.138,.34));
+        float detail=noise(fibre*float2(.421,.85));
+        float gloss=ss(2.6,.4,fwidth(fibre.x));
+        float silk=mix(.51,noise(fibre*1.283),gloss);
+        float offset=.045+.11*(group-.5)+.042*(silk-.5);
+        float keyStreak=fall((dot(axis,normalize(V+L))+offset)/.144);
+        float back=fall((dot(axis,normalize(V+B))-.071)/.173);
+        float3 amber=float3(1.07,.754,.573);
+        float variety=.56+.34*detail+.45*silk;
+        c=albedo*(.54*sky+.63*key*direct*shadow+.29*rim*edge);
+        c+=amber*key*keyStreak*(.015+.039*vis)*(.22+.78*nv);
+        c+=rim*back*(.014+.054*edge)*saturate(.54+.46*dot(N,B));
+        c+=edge*sky*.019+float3(.0037,.0016,.0011)*group;
+        c*=variety*float3(.937,.893,.84);
+        float lift=ss(.107,.865,N.y+.33*dot(N,B));
+        float glisten=fall((dot(axis,normalize(V+.74*B+.61*float3(0,1,0)))-.138)/.306);
+        c+=lift*(.39*rim+.347*sky+.113*key)*(.013+.044*glisten+.028*edge)*variety;
+    }else if(m==4){
         // Fibre direction from the longitudinal parameter, with shifted
         // primary and secondary lobes and fine breakup across each lock.
         float3 T=normalize(float3(uv.zw,f.tz));

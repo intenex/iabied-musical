@@ -797,11 +797,30 @@ struct Costume {
             vector<Q> strap={four(bag+V{s*91,-107,48},14),Q{s*118,-144,-12,12},
                 Q{s*97,-117,56,12},Q{s*78,-74,74,16},Q{s*68,-28,84,17},Q{s*65,34,85,17},
                 Q{s*69,81,62,17},Q{s*72,108,13,17},Q{s*76,99,-42,17},four(bag+V{79*s,119,51},18)};
-            g.tube(62,14,[&](float t){return spline(strap,t);},canvas,Z,.328f);
-            for(float edge:{-1.f,1.f})g.tube(53,7,[&](float t){
-                Q p=spline(strap,.16f+.84f*t);
-                return four(p.xyz+X*(edge*p.w*.92f),1.7f);
+            // The piping and woven webbing share the same cross-section.
+            // Twist follows the shoulder rather than a rotating tube guide.
+            auto web=[&](float t,float across,float depth){
+                Q p=spline(strap,t);
+                V run=unit(spline(strap,std::min(1.f,t+.002f)).xyz-
+                           spline(strap,std::max(0.f,t-.002f)).xyz);
+                V normal=unit(cross(X,run),Z);
+                V wide=unit(cross(run,normal),X);
+                return p.xyz+wide*(across*p.w)+normal*(depth*5.44f);
+            };
+            g.patch(20,63,[&](float u,float t){
+                float x=cosf(tau*u),y=sinf(tau*u);
+                x=copysignf(powf(fabsf(x),.57f),x);
+                y=copysignf(powf(fabsf(y),.67f),y);
+                return Vertex(web(t,x,y),canvas.tint(.982f+.037f*y),Q{u*79,t*488,0,0});
+            },true,-1);
+            for(float edge:{-1.f,1.f})g.tube(61,7,[&](float t){
+                return four(web(.16f+.84f*t,.931f*edge,.584f),1.5f);
             },lining);
+            if constexpr(highDetail)for(float side:{-1.f,1.f})for(int j=0;j<60;j++){
+                float t=.14f+j*.0111f;
+                g.rod(web(t,.75f*side,.891f),web(t+.0064f,.75f*side,.891f),
+                      .313f,lining.tint(1.07f),4);
+            }
             {
                 Scope buckle(g,Frame{{s*74,-51,82}}.turn(Z,s*.142f));
                 kit.box({},{38,21,13},4,piping,2);
