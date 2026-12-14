@@ -485,7 +485,7 @@ vertex Pane paneVS(uint i [[vertex_id]],constant Params& u [[buffer(1)]],constan
     uint panel=i/6;
     float2 uv=corners[i%6];
     float3 p=float3(-750+(int(panel%3)-1)*600+(uv.x-.5)*570,
-                    panel<3?943+900*uv.y:1874+391*uv.y,-2311);
+                    panel<3?943+900*uv.y:1874+391*uv.y,-2927);
     float a=0;
     if(panel<3){
         float4 o=leaf[2*panel],axis=leaf[2*panel+1];

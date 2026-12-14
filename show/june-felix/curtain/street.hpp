@@ -6,6 +6,7 @@
 #include "bays.hpp"
 #include "planter.hpp"
 #include "ironwork.hpp"
+#include "oriel.hpp"
 
 namespace jf::curtain {
 struct Street : Interior {
@@ -41,6 +42,10 @@ struct Street : Interior {
         Scope at(g,Frame{{-750.f+3000*col,3200.f*floor,front}});
         Paint brick=tile.tint(.993f);
         for(float s:{-1.f,1.f})box({s*1200,1600,85},{600,3200,170},0,brick);
+        if(col==0&&floor==0){
+            box({0,2963,85},{1800,474,170},0,brick);
+            return;
+        }
         box({0,450,85},{1800,900,170},0,brick);
         box({0,2750,85},{1800,900,170},0,brick);
         box({0,103,-38},{3000,218,98},3,stone);
@@ -58,6 +63,7 @@ struct Street : Interior {
     }
     void build(){
         for(int f=-2;f<=3;f++)for(int col=-2;col<=2;col++)row(f,col);
+        Oriel(g).build();
         FrontRoom(g).build();
         Ironwork(g).build();
         Pavement(g).build();
@@ -69,17 +75,46 @@ struct Street : Interior {
 // The long hall behind the door in the interior set includes a return
 // 1.2 m beyond the line of the facade. Fit the outboard end into the
 // blind bay, preserving the original door, lights and baked coordinates.
-inline void fitInterior(Mesh& room){
+inline void fitInterior(Mesh& room,const Interior::WindowParts& parts){
+    if(parts.end<=parts.ledge||parts.end>room.v.size())throw std::logic_error("Missing casement");
     for(auto& v:room.v){
         Q& p=v.p;
+        size_t i=&v-room.v.data();
+        if(i>=parts.wall&&i<parts.skirt){
+            p.z=-2292-oriel+(p.z+2352)*.498f;
+            continue;
+        }
+        if(i>=parts.skirt&&i<parts.board){
+            // Retain the long piece of skirting to the right of the bay.
+            p.x=162+(p.x+2085.5f)*.394f;
+            continue;
+        }
         if(p.x>=2001&&p.z< -2060)p.z=-2060+.165f*(p.z+2060);
+        if(i<parts.ledge||i>=parts.end)continue;
+        if(i>=parts.appliance){
+            p.z=-2221-oriel+(p.z+2182)*.571f;
+            continue;
+        }
+        if(i>=parts.pots[0]){
+            // The original cuttings share the two narrow corner shelves.
+            static constexpr V old[]={{-1457,914,-2198},{-1250,914,-2195},
+                                      {-221,914,-2184},{-5,914,-2197}};
+            static constexpr V now[]={{-1569,914,-2846},{-1452,914,-2857},
+                                      {-41,914,-2854},{63,914,-2828}};
+            static constexpr float scale[]={.536f,.597f,.507f,.778f};
+            int k=i>=parts.pots[3]?3:i>=parts.pots[2]?2:i>=parts.pots[1]?1:0;
+            p.xyz=now[k]+(p.xyz-old[k])*scale[k];
+            continue;
+        }
+        if(p.y<915&&p.z>-2263)p.z=-2263+(p.z+2263)*.057f;
         // The two lower dividers move with the casement below the
         // transom. Keep their header tenons just inside the top rail.
-        if(int(p.w)%32==GLAZE&&p.z<=-2234&&p.z>=-2371&&p.y>889&&p.y<1875&&
+        if(p.z<=-2234&&p.z>=-2371&&p.y>889&&p.y<1875&&
            (fabsf(p.x+1050)<44||fabsf(p.x+450)<44))
             p.y=1843+.023f*(p.y-905);
         // Gather the two curtains as the neighbours come to the window.
-        if(int(p.w)%32!=CLOTH||p.y<958||p.y>2191||p.z< -2262||p.z> -2150)continue;
+        p.z-=oriel;
+        if(int(p.w)%32!=CLOTH||p.y<958||p.y>2191||p.z< -2262-oriel||p.z> -2150-oriel)continue;
         float s=p.x< -750?-1:1;
         float dist=s*(p.x+750);
         if(dist<600||dist>896)continue;

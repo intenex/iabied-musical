@@ -11,6 +11,12 @@
 namespace jf {
 struct Interior : Craft {
     using Craft::Craft;
+    // Boundaries for installing the window in the deeper street set.
+    // Keeping these indices separate from vertices preserves atlas IDs.
+    struct WindowParts {
+        size_t wall=0,skirt=0,board=0,ledge=0,appliance=0,end=0;
+        size_t pots[4]{};
+    } mount;
     Paint plaster{0x67727b,WALL},blue{0x42596c,WALL},mint{0x527f74,GLAZE,.424},
           putty{0xe7d9c6,GLAZE,.425},
           floor{0xb78057,WOOD,.46},terracotta{0xb0573b,GLAZE,.467},dusk{0x373d4c,WALL};
@@ -315,6 +321,7 @@ struct Interior : Craft {
         handle({577,415,25},true,122);
     }
     void window(){
+        mount.ledge=g.v.size();
         box({-750,891,-2235},{1966,46,247},8,putty);
         box({-750,849,-2287},{1886,54,73},4,putty);
         for(float x:{-1650.f,-1050.f,-450.f,150.f})
@@ -325,11 +332,17 @@ struct Interior : Craft {
         box({-750,2177,-2212},{1831,57,94},5,carbon);
         for(int i=0;i<5;i++)box({-750,2166-i*23.f,-2226},{1810,17,71},3,iron);
         WindowWall(g).trim();
+        mount.pots[0]=g.v.size();
         plant({-1457,914,-2198},1.09,1,74);
+        mount.pots[1]=g.v.size();
         plant({-1250,914,-2195},.72);
+        mount.pots[2]=g.v.size();
         plant({-221,914,-2184},.8,2,39);
+        mount.pots[3]=g.v.size();
         plant({-5,914,-2197},.7,1,268);
+        mount.appliance=g.v.size();
         WindowWall(g).radiator();
+        mount.end=g.v.size();
         Skyline(g).build();
     }
     void door(float open){
@@ -512,9 +525,12 @@ struct Interior : Craft {
         box({0,-58,1158},{5167,111,7211},0,floor);
         box({-1878,1300,-2352},{458,2600,104},0,blue);
         box({1236,1300,-2352},{2176,2600,104},0,blue);
+        mount.wall=g.v.size();
         box({-751,449,-2352},{1805,902,104},0,blue);
         box({-751,2448,-2352},{1805,305,104},0,blue);
+        mount.skirt=g.v.size();
         box({-220,68,-2283},{3731,133,52},5,putty);
+        mount.board=g.v.size();
         box({100,1300,4771},{4620,3038,111},0,blue);
         for(float sign:{-1.f,1.f}){
             float x=sign>0?2350:-2150;

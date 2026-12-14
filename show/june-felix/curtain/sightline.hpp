@@ -61,8 +61,9 @@ struct Obstructions {
 struct Sightline {
     Obstructions set,leaves[3];
     Sightline(){
-        Apartment(set.mesh).fixed();
-        fitInterior(set.mesh);
+        Apartment home(set.mesh);
+        home.fixed();
+        fitInterior(set.mesh,home.mount);
         set.boundary=set.mesh.v.size();
         buildStreet(set.mesh);
         set.index();

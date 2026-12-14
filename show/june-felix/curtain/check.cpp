@@ -1,6 +1,7 @@
 // Run on the 30 Hz pose cache. Check motion before building the costly
 // meshes and make sure the two aspect ratios frame the same beats.
 #include "sightline.hpp"
+#include "../hands.hpp"
 #include <cstdio>
 
 using namespace jf;
@@ -14,11 +15,36 @@ static P project(V point,Lens lens,float aspect){
     float scale=len(lens.eye-lens.target)/(-q.z*lens.width);
     return {.5f+q.x*scale,.5f-q.y*scale*aspect};
 }
-// Test the opening walk, the two short steps inward, the pad contacts
+// Test the opening walk, the steps into the bay, the pad contacts
 // between greetings and finger clearance as the hands pass one another.
 struct WindowCheck {
     float drift=0,stretch=0,gap=1e6f,distance=1e6f,reach=0;
     int soles=0,rests[2]{};
+    float maxGap=0;
+    Mesh skin;
+    // Measure the tessellated pads over the finite width of the sill.
+    // The rounded tips extend beyond the phalanx radii in the motion data.
+    void fingertips(const Pose& p,Role role,int side){
+        Head h(role,p.e,p.convergence);
+        float scale=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334;
+        skin.reset();
+        Hand hand(skin,p,h,scale,side);
+        hand.sweep();hand.web();
+        float highest=-1e6;
+        for(int d=0;d<5;d++){
+            size_t start=skin.v.size();
+            hand.finger(d);
+            float lowest=1e6;
+            for(size_t j=start;j<skin.v.size();j++){
+                Q q=skin.v[j].p;
+                if(q.z< -2361.5f-oriel||q.z> -2262.5f-oriel||fabsf(q.x+750)>901)continue;
+                lowest=std::min(lowest,q.y-955);
+            }
+            gap=std::min(lowest,gap);
+            if(d<4)highest=std::max(highest,lowest);
+        }
+        if(highest<.15f){rests[side]++;maxGap=std::max(maxGap,highest);}
+    }
     void test(const Take& take,const Action& a,const Action& last,Role role){
         const Pose& p=a.actor[role];
         const Pose& before=last.actor[role];
@@ -37,27 +63,21 @@ struct WindowCheck {
             }
             stretch=std::max({stretch,change(k),change(k-1)});
         }
-        if(t<30)return;
+        if(t<21.3f)return;
         int hand=role==JUNE?0:1;
         int wrist=hand?WRIST_R:WRIST_L;
         reach=std::max({reach,change(wrist),change(wrist-1)});
-        bool resting=true;
-        for(int j=0;j<5;j++)for(int k=0;k<4;k++){
-            Q q=p.finger[hand][j][k];
-            float height=q.y-q.w-955;
-            gap=std::min(gap,height);
-            if(k==3&&j<4)
-                resting&=height>=0&&height<.25f&&q.z>=-2356&&q.z<=-2266&&fabsf(q.x+750)<836;
-            if(role==JUNE)for(auto& digit:a.actor[FELIX].finger[1])for(Q v:digit)
-                distance=std::min(distance,len(q.xyz-v.xyz)-v.w-q.w);
-        }
-        if(resting)rests[hand]++;
+        if(p.bone[wrist].o.y<1116)fingertips(p,role,hand);
+        if(role==JUNE)
+            for(auto& digit:p.finger[0])for(Q q:digit)
+                for(auto& other:a.actor[FELIX].finger[1])for(Q v:other)
+                    distance=std::min(distance,len(q.xyz-v.xyz)-v.w-q.w);
     }
     bool ready()const{
         printf("%d pair shoe checks, %.3f mm drift, %.3f mm leg stretch.\n",soles,drift,stretch);
-        printf("Four-pad holds, June %d, Felix %d. Min height %.3f, min separation %.2f, arm stretch %.3f mm.\n",
-               rests[0],rests[1],gap,distance,reach);
-        return soles>4000&&drift<.1f&&stretch<.1f&&rests[0]>=750&&rests[1]>=750
+        printf("Four-pad holds, June %d, Felix %d. Pad heights %.3f..%.3f, min separation %.2f, arm stretch %.3f mm.\n",
+               rests[0],rests[1],gap,maxGap,distance,reach);
+        return soles>4000&&drift<.1f&&stretch<.1f&&rests[0]>=950&&rests[1]>=950
             &&gap>=0&&distance>0&&reach<.1f;
     }
 };
@@ -140,6 +160,31 @@ int main(){
     if(grips<1200||separation>.25f||minimum<-.1f||angles!=7)errors++;
     if(!window.ready())++errors;
     Sightline world;
+    int lines=0,hidden=0;
+    float error=0;
+    for(const Action& a:performance.frames){
+        if(a.time<22.4f||a.time>34.41f)continue;
+        for(Role who:{JUNE,FELIX}){
+            auto& actor=a.actor[who];
+            auto head=actor.skull(who);
+            V child=a.eyes(ADA);
+            Frame sight=head.turn(Y,actor.e.gazeX/gazeYaw).turn(X,-actor.e.gazeY/gazePitch);
+            float cosine=dot(unit(sight.z),unit(child-a.eyes(who)));
+            error=std::max(error,acosf(std::clamp(cosine,-1.f,1.f))/deg);
+            for(float d:{-31.f,31.f}){
+                int kind=0;
+                V hit{};
+                if(world.blocked(head.at({d,0,66}),child,a.window,hit,kind)){
+                    if(hidden<4)fprintf(stderr,"%.3fs, %d to Ada blocked by %d (%.0f %.0f %.0f)\n",
+                                        a.time,who,kind,hit.x,hit.y,hit.z);
+                    ++hidden;
+                }
+                ++lines;
+            }
+        }
+    }
+    printf("%d lines to Ada, %d blocked. Largest gaze control offset %.2f degrees.\n",lines,hidden,error);
+    if(hidden||lines<1400||error>3)++errors;
     for(float aspect:{16/9.f,9/16.f}){
         Camera lens(performance,aspect);
         int checked=0,clipped=0,hidden=0;

@@ -5,6 +5,7 @@
 #include "print.hpp"
 #include "bake.hpp"
 #include <future>
+#include <functional>
 
 namespace jf {
 inline void check(id item,NSError *error){
@@ -79,7 +80,8 @@ struct Renderer {
 #ifdef JF_CURTAIN
     curtain::Illumination street;
 #endif
-    void prepare(Mesh& room,void (*expand)(Mesh&)=nullptr){
+    void prepare(Mesh& room,void (*expand)(Mesh&)=nullptr,
+                 std::function<void(Mesh&)> mount={}){
         // Read the atlas in the original indexing before exchanging the
         // forced-perspective skyline for a full street in the wide view.
         lighting(room);
@@ -93,7 +95,7 @@ struct Renderer {
             }
             room.tri.resize(dst);interior=dst;
 #ifdef JF_CURTAIN
-            curtain::fitInterior(room);
+            if(mount)mount(room);
             Mesh road;
             expand(road);
             street.load(*this,room.v.size(),road);

@@ -14,9 +14,10 @@ using CameraRun=Sequence;
 
 size_t setUp(Renderer& film){
     Mesh room;
-    Apartment(room).fixed();
+    Apartment home(room);
+    home.fixed();
 #ifdef JF_CURTAIN
-    film.prepare(room,curtain::buildStreet);
+    film.prepare(room,curtain::buildStreet,[&](Mesh& m){curtain::fitInterior(m,home.mount);});
 #else
     film.prepare(room);
 #endif

@@ -134,33 +134,42 @@ inline void walkIn(Pose& p,bool june,V shift,float arriving,float t){
     plant(p,THIGH_R,shift*arriving,shift*right);
 }
 
-// One last two-step shuffle as the leaves open. The inside foot arrives
-// first. Separate the hip path from each shoe and solve the knee from
-// the two measured lengths every time, even after they settle.
+// Four steps into the bay. While one foot is airborne the other is
+// under load. Keep the hips between the active heel and the next toe,
+// including the slight sideways sway before the second foot comes up.
 inline void toSill(Pose& p,bool june,float t){
-    if(t<23.95f)return;
+    if(t<19.281f)return;
     float side=june?1:-1;
-    float arrive=ss(24.19f,25.289f,t);
-    float bend=bell((t-24.771f)/.352f);
-    V mark={-side*143,0,-83};
-    V delta=mark*arrive+V{side*21*(bell((t-24.32f)/.216f)-bell((t-24.994f)/.217f)),
-                                -5*arrive-18*bend,8*bend};
+    V path={-side*143,0,-83-oriel-131};
+    float phase=std::clamp((t-19.43f)/.528f,0.f,4.f);
+    float walk=phase*.25f;
+    float settle=ss(0,1,phase);
+    float turning=pi*phase;
+    float step=sq(sinf(turning));
+    float start=ss(-.27f,.491f,phase)*ss(4.24f,3.27f,phase);
+    V delta=path*(walk-.112f*sinf(walk*tau))+
+        V{side*26*cosf(turning)*start,-7*settle-24*start+6*step,0};
     studio::carry(p,Frame{delta},HIPS,WRIST_R);
     for(int i=0;i<2;i++){
-        int j=i?THIGH_R:THIGH_L;
-        float k=(i==!june)?ramp(24.221f,24.784f,t):ramp(24.843f,25.357f,t);
-        plant(p,j,delta,mark*smooth(k),sq(sinf(k*pi)));
+        bool first=i==!june;
+        float u=sat(first?phase:phase-1);
+        float v=sat(first?phase-2:phase-3);
+        float lift=sq(sinf(u*pi))+sq(sinf(v*pi));
+        float k=first?.27f*smooth(u)+.73f*smooth(v):.731f*smooth(u)+.269f*smooth(v);
+        plant(p,i?THIGH_R:THIGH_L,delta,path*k,lift*1.47f);
     }
 }
 
 // The hand comes off the sash in a single arc. Joint targets live in
 // the palm space so the fingers can unfurl before the wrist rolls.
-inline void fromSill(Pose& p,int hand,float t,float greet,float cycles,V centre,V out){
-    float here=ss(28.11f,29.16f,t);
+inline void fromSill(Pose& p,int hand,float t,float greet,float cycles,V centre,V out,float down){
+    float here=ss(20.87f,21.944f,t);
     if(here<=0)return;
     Gesture arm(p,hand);
     float s=hand?-1:1;
-    Frame rest=Frame::look({-750+s*186,979.78f,-2150},V{s*.021f,0,-1});
+    // The coarse pads carry a little more volume at the distal joint.
+    float level=(hand?980.119f:980.072f)+(highDetail?0:.438f);
+    Frame rest=Frame::look({-750+s*186,level,-2150-oriel},V{s*.021f,0,-1});
     // Press forward from the hips as the head turns, maintaining a
     // small bend at the elbow. Fit the reach before pinning the hand.
     auto& shoulder=p.bone[hand?UPPER_R:UPPER_L];
@@ -176,19 +185,24 @@ inline void fromSill(Pose& p,int hand,float t,float greet,float cycles,V centre,
         float diff=len(err)-(reach-slack);
         press+=std::clamp(diff/std::max(183.f,flex),-.126f,.126f);
     }
-    float tilt=.5f*(press+sqrtf(press*press+.0016f));
+    float tilt=.5f*(press+sqrtf(press*press+.0016f))+.343f*down;
     Frame lean=studio::about(pivot,Frame{}.turn(X,-tilt*here));
     studio::carry(p,lean,SPINE,WRIST_R);
     p.bone[HEAD]=p.bone[HEAD].turn(X,-tilt*here*.76f);
     Pose lifted=p;
+    centre.z-=oriel+162+182*down;
     greeting(lifted,hand,1,cycles,centre,out,unit(-Z+.159f*X),26,49);
     Gesture high(lifted,hand);
+    // A greeting down to the pavement has the fingers over the street
+    // and the palm pitched down. The second one faces the audience.
+    high.move(high.wrist.turn(X,.193f+.689f*down),0);
     Frame goal=orient(rest,high.wrist,ss(.08f,.924f,greet));
     goal.o=mix(rest.o,high.wrist.o,greet)+V{s*28,43,69}*sinf(pi*greet);
-    goal.o+=V{0,149,272}*sq(sinf(pi*here));
+    goal.o+=V{0,111,272}*sq(sinf(pi*here))+Y*(649*sq(here)*(1-here));
     V pole=unit(out*.67f-Y*.81f+Z*.42f);
     arm.solve(goal,here,pole);
     arm.rest(arm.wrist,here);
+    if(!highDetail)arm.finger[3][3].xyz-=arm.wrist.y*(.143f*here);
     for(int j=0;j<5;j++){
         float ready=ss(.017f+j*.034f,.659f+.034f*j,greet);
         for(int k=0;k<4;k++){
@@ -296,7 +310,7 @@ struct Blocking {
         float first=bump(32.291f,33.04f,34.69f,35.564f,offset);
         float again=bump(edit.groove+.74f,edit.groove+1.57f,edit.groove+2.934f,edit.groove+3.706f,offset);
         float last=bump(edit.company()+.275f,edit.company()+1.091f,edit.company()+2.324f,edit.company()+3.036f,offset);
-        float see=bump(29.491f,31.872f,35.632f,36.735f,offset);
+        float see=bump(20.817f,22.055f,35.041f,35.836f,offset);
         float share=bump(35.317f,36.046f,36.713f,37.62f,offset);
         float greet=first+again+last;
         float release=bump(edit.groove+4.229f,edit.groove+5.048f,edit.groove+5.107f,edit.groove+6.173f,offset);
@@ -308,7 +322,7 @@ struct Blocking {
         walkIn(p,j,shift,arriving,t);
         if(arriving<=0)return;
         toSill(p,j,offset);
-        if(t>27){
+        if(t>20.14f){
             arm(p,window.actor[who],0);
             arm(p,window.actor[who],1);
         }
@@ -323,11 +337,11 @@ struct Blocking {
         float pitch=.073f+.328f*lookDown+.071f*nod+.45f*release;
         float yaw=-(j?.142f:.244f)*lookDown+s*(.836f*share+.542f*close)+.036f*cosf(t*2.544f);
         h=orient(h,forward.turn(Y,yaw).turn(X,pitch).turn(Z,tilt),settled);
-        if(offset>28){
+        if(offset>20.846f){
             float cycles=offset*(j?1.141f:1.022f)+.087f*breathe;
             V centre=j?V{-603,1274,-2048}:V{-891,1329,-2036};
             // On the window side, the two hands frame the opening.
-            fromSill(p,j?0:1,offset,greet,cycles,centre,-s*X);
+            fromSill(p,j?0:1,offset,greet,cycles,centre,-s*X,see);
         }
         auto& e=p.e;
         float smile=.286f+.192f*see+.306f*greet+.314f*share+.356f*close+.037f*breathe;

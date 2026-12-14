@@ -14,7 +14,7 @@ struct Casement : Craft {
     static constexpr float high=887;
     static Frame axis(int i,float opening){
         float a=1.477f*opening,b=1.443f*opening;
-        V left={-1607,944,-2310},right={107,944,-2310};
+        V left={-1607,944,-2310-oriel},right={107,944,-2310-oriel};
         if(i==2)return Frame{right}.turn(Y,-b).offset({-span[i],0,0});
         Frame side=Frame{left}.turn(Y,a);
         if(i==0)return side;

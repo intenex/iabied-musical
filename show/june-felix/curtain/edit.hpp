@@ -3,7 +3,10 @@
 
 namespace jf::curtain {
 constexpr float street=-9600,flagstone=street+150,lower=-3200,front=-2640;
-constexpr V school{1200,flagstone,-6000},bay{-750,0,-1960},neighbour{-723,lower,-1957};
+constexpr V school{1200,flagstone,-6000},bay{-750,0,-1960},neighbour{-723,lower,-1909};
+// The aperture projects beyond the brick face. Both the window frame
+// and the actors use the apartment coordinate system, in millimetres.
+constexpr float oriel=616;
 enum Angle {FAREWELL,UPLOOK,CRANE,PAIR,CHILD,TOAST,COMPANY};
 
 // Follow the picture edit in src/cinema/look/exterior/EDIT.md. Only the
