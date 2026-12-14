@@ -7,6 +7,12 @@
 #include "print.hpp"
 #include <filesystem>
 #include <set>
+#ifdef JF_CURTAIN
+#include "curtain/call.hpp"
+#include "curtain/passage.hpp"
+#include "curtain/coast.hpp"
+#include "library/record.hpp"
+#endif
 
 namespace fs=std::filesystem;
 using namespace jf;
@@ -36,8 +42,8 @@ struct Kit {
     }
     // The basis change lets an animator swing the freezer door or rotate a
     // chair about its own feet. All vertices and normals stay in local space.
-    void part(string name,Frame pivot={}){
-        if(!names.insert(name).second||mesh.v.empty()||mesh.tri.size()%6)
+    void part(string name,Frame pivot={},bool triangles=false){
+        if(!names.insert(name).second||mesh.v.empty()||mesh.tri.size()%(triangles?3:6))
             throw std::runtime_error("Bad part "+name);
         for(auto& v:mesh.v){
             v.p.xyz=pivot.local(v.p.xyz);
@@ -46,7 +52,7 @@ struct Kit {
         }
         std::ofstream f(folder/"objects"/(name+".jfm"),std::ios::binary);
         uint32_t header[]={uint32_t(mesh.v.size()),uint32_t(mesh.tri.size()),0};
-        f.write("JFM1",4);
+        f.write(triangles?"JFT1":"JFM1",4);
         f.write((const char*)header,sizeof(header));
         f.write((const char*)mesh.v.data(),sizeof(Vertex)*mesh.v.size());
         f.write((const char*)mesh.tri.data(),sizeof(uint32_t)*mesh.tri.size());
@@ -76,24 +82,32 @@ struct Kit {
             Swift{mesh}.build(float(j)/Swift::poses);
             part(Swift::name(i)+(j?"."+std::to_string(j):""));
         }
-        room.kitchen();part("Kitchen");
-        dress.lounge();part("Sitting room");
+        room.casement(0);part("Casement",windowPivot(0));
+        fixed([&](const char* name){part(name);});
+        furniture();
+    }
+    // The outdoor set fits the long hall and the oriel around the
+    // same partitions before detaching the rooms for editing.
+    template<class Store> void fixed(Store store){
+        room.kitchen();store("Kitchen");
+        dress.lounge();store("Sitting room");
         Parlour nook{mesh};
-        nook.recess();nook.curtains();part("Return window");
-        nook.settee();part("Settee and throw");
-        nook.standard();part("Reading lamp");
-        nook.occasional();part("Sofa table");
-        Listening(mesh).cabinet();part("Record player and cabinet");
-        Listening(mesh).green();part("Ficus");
+        nook.recess();nook.curtains();store("Return window");
+        nook.settee();store("Settee and throw");
+        nook.standard();store("Reading lamp");
+        nook.occasional();store("Sofa table");
+        Listening(mesh).cabinet();store("Record player and cabinet");
+        Listening(mesh).green();store("Ficus");
         {Scope s(mesh,entry());room.entry();}
-        part("Entry");
+        store("Entry");
         {Scope s(mesh,Frame{{-2100,0,-750}}.turn(Y,jf::pi*.5f));room.hall();}
-        part("Hall");
+        store("Hall");
+    }
+    void furniture(){
         room.chair({},false);part("Walnut chair");
         room.chair({},true);part("Ochre chair");
         room.door(0);part("Front door",entranceHinge(0));
         room.freezer(0);part("Freezer",freezerHinge(0));
-        room.casement(0);part("Casement",windowPivot(0));
         room.box({},{38,61,12},4,room.white);
         room.box({0,22,6.4f},{14,2,1},0,room.sage);part("Switch");
         Satchel(mesh).hanging();part("School bag");
@@ -222,7 +236,7 @@ struct Sample {
     void pose(string key,Frame f,bool visible=true){
         group(key,13);values.push_back(visible);put(f.o);put(f.x);put(f.y);put(f.z);
     }
-    void lens(const string& name,Coverage& move,const Action& a){
+    template<class Camera> void lens(const string& name,Camera& move,const Action& a){
         Lens camera=move.cover(a);
         float distance=len(camera.eye-camera.target);
         pose(name,camera.frame());
@@ -353,10 +367,10 @@ struct Sample {
         }
     }
 };
-void take(Kit& kit,const string& id){
-    Take data(id);
-    rehearse(data);
-    Coverage wide(data,16.f/9),tall(data,9.f/16);
+template<class Camera,class More>
+void recordTake(Kit& kit,const Take& data,More more){
+    const string& id=data.id;
+    Camera wide(data,16.f/9),tall(data,9.f/16);
     auto filename=kit.folder/"motion"/id;
     std::ofstream file(filename.string()+".raw",std::ios::binary);
     int n=0,pour=0;
@@ -366,6 +380,7 @@ void take(Kit& kit,const string& id){
         row.lens("Landscape",wide,a);
         row.lens("Portrait",tall,a);
         row.props(a,id);
+        more(row,a);
         if(n==0){
             kit.write(filename.string()+".layout",row.layout.data(),row.layout.size());
             width=row.values.size();
@@ -384,9 +399,23 @@ void take(Kit& kit,const string& id){
     if(!file||n<1)throw std::runtime_error("Writing "+id);
     printf("%s  %d poses\n",id.c_str(),n);fflush(stdout);
 }
+#ifdef JF_CURTAIN
+#include "curtain/portable.hpp"
+#else
+void take(Kit& kit,const string& id){
+    Take data(id);
+    rehearse(data);
+    recordTake<Coverage>(kit,data,[](Sample&,const Action&){});
+}
+#endif
 }
 int run(int argc,char** argv){
     try{
+#ifdef JF_CURTAIN
+        if(argc!=2)throw std::runtime_error("Usage: send-off <output-folder>");
+        Kit kit(argv[1]);
+        SendOff{kit}.exportSet();
+#else
         if(argc<3)throw std::runtime_error("Usage: kitchen <output-folder> <book IDs...>");
         Kit kit(argv[1]);
         kit.stage();
@@ -394,6 +423,7 @@ int run(int argc,char** argv){
         kit.pages();
         for(int i=2;i<argc;i++)take(kit,argv[i]);
         printf("%zu meshes and shape targets, %zu points, %d pages\n",kit.names.size(),kit.points,PAGES);
+#endif
         return 0;
     }catch(const std::exception& e){
         fprintf(stderr,"%s\n",e.what());return 1;

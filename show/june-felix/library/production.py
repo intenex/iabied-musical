@@ -144,7 +144,7 @@ def cameras(collection,timeline):
         apply(data,curves)
 
 
-def import_actor(scene,folder,name,timeline):
+def import_actor(scene,folder,name,timeline,recordings=None):
     if not np.max(timeline[name]):
         return
     with bpy.data.libraries.load(str(folder/(name+'.blend')),link=False) as (source,dest):
@@ -179,12 +179,21 @@ def import_actor(scene,folder,name,timeline):
     if count<8:
         raise ValueError('Partial cast member '+name)
     track=rig.animation_data_create().nla_tracks.new()
-    track.name=name+' · Interludes'
+    track.name=name+(' · Curtain call' if recordings else ' · Interludes')
     clips={a['Clip']:a for a in dest.actions if a and a.get('Actor','').title()==name}
     for f in timeline.items:
         if not timeline[name][f['start']-1:f['end']].any():
             continue
-        action=clips[f['id']]
+        if recordings:
+            from transfer import Clip
+            from actions import build as act
+            actor=name.lower()
+            clip=Clip(actor,recordings/actor/(f['id']+'.jfa'))
+            if clip.n!=f['frames'] or not np.array_equal(clip.visible,timeline[name][f['start']-1:f['end']]):
+                raise ValueError('Motion disagrees with blocking for '+name)
+            action=act(clip,rig,f['title'])
+        else:
+            action=clips[f['id']]
         strip=track.strips.new(action.name,f['start'],action)
         strip.extrapolation='NOTHING'
         strip.blend_type='REPLACE'
@@ -217,7 +226,7 @@ def soundtrack(scene, timeline, folder):
         raise RuntimeError('An audio file could not be packed')
 
 
-def field_lights(scene,timeline):
+def field_lights(scene,timeline,*,exterior=False):
     # Soft, local sources for a readable working render. The two camera
     # scenes share the lighting of the horizontal setup so a shot can be
     # reframed without moving a highlight over the other actor's eyes.
@@ -237,8 +246,9 @@ def field_lights(scene,timeline):
         axis=up(field[:,vec:vec+3],1)
         location=center+distance*axis
         # Keep the lamp low enough to remain inside the ceiling.
-        location[:,2]=np.minimum(location[:,2],2.46)
-        location[:,0]=np.clip(location[:,0],-2.03,2.22)
+        inside=timeline['Seconds in scene']<9. if exterior else slice(None)
+        location[inside,2]=np.minimum(location[inside,2],2.46)
+        location[inside,0]=np.clip(location[inside,0],-2.03,2.22)
         aim=location-center
         aim/=np.maximum(1.e-6,np.linalg.norm(aim,axis=1,keepdims=True))
         x=np.cross(aim,[0.,0.,1.])
@@ -297,7 +307,8 @@ def field_lights(scene,timeline):
     fixed('Bedroom sconce',(-4.484,.352,1.65),(-2.59,1.12,.93),(1.,.708,.493),.25,9.2*dusk)
     fixed('Bedroom bounce',(-2.42,.66,2.),(-3.72,1.14,1.19),(.58,.75,1.),.91,13.6*dusk)
     for i,y in enumerate((.52,-.79)):
-        fixed('Landing '+str(i+1),(4.034,y,1.69),(2.81,y,1.19),(1.,.531,.272),.197,8.87*dusk)
+        where=(3.657,.297,1.808) if exterior and i==0 else (3.657 if exterior else 4.034,y,1.69)
+        fixed('Landing '+str(i+1),where,(2.81,y,1.19),(1.,.531,.272),.197,8.87*dusk)
     fixed('Threshold',(2.561,.511,1.76),(1.873,.193,1.26),(1.,.738,.537),.534,
           18.6*timeline['Light through door'])
     fixed('Landing return',(2.466,.423,1.911),(3.02,.751,1.217),(1.,.671,.477),.48,

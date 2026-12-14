@@ -27,7 +27,7 @@ FINISHES = {
 PRINTS = ('Offer','Overture','School','Ada','Postcard','Chat','Mail','Carton',
           'Calendar','Cookbook','Photo','Sketch','Feed','Company','Reply',
           'Back','Peas','Berries','Waffles','Landscape','Number 4B','Keyboard',
-          'Class portrait','Pier','Inlet')
+          'Class portrait','Pier','Inlet','Bakery and mailboxes')
 
 
 def page_image(folder,page):
@@ -198,17 +198,20 @@ def finish(v):
     return np.column_stack((kind,sheet,watts))
 
 
-def build(folder, name, materials, collection):
+def build(folder, name, materials, collection, *, design=None):
     file=folder/'objects'/(name+'.jfm')
     v,q,_=part(file)
+    if design:
+        design.prepare(name,v)
     n,f=len(v),len(q)
+    corners=q.shape[1]
     mesh=bpy.data.meshes.new(name)
     mesh.vertices.add(n)
     mesh.vertices.foreach_set('co',up(v[:,:3]).ravel())
-    mesh.loops.add(4*f)
+    mesh.loops.add(corners*f)
     mesh.loops.foreach_set('vertex_index',q.ravel())
     mesh.polygons.add(f)
-    mesh.polygons.foreach_set('loop_start',np.arange(0,4*f,4,dtype=np.int32))
+    mesh.polygons.foreach_set('loop_start',np.arange(0,corners*f,corners,dtype=np.int32))
     mesh.polygons.foreach_set('use_smooth',np.ones(f,dtype=bool))
     mesh.update(calc_edges=True)
     if mesh.validate() or len(mesh.polygons)!=f:
@@ -230,6 +233,8 @@ def build(folder, name, materials, collection):
     if name=='City':
         street_colours(mesh,v,pigment[:,:3])
     surface=finish(v[q[:,0]])
+    if design:
+        design.surfaces(name,mesh,v,q,surface)
     if name=='Dining table':
         surface[(surface[:,0]==9)&(v[q[:,0],15]>.51),1]=BUTCHER_BLOCK
         wood_uv=v[:,12:14].copy()
@@ -240,7 +245,7 @@ def build(folder, name, materials, collection):
     for kind,page,power in keys:
         key=(int(kind),int(page),float(power))
         if key not in materials:
-            materials[key]=material(folder,key)
+            materials[key]=design.material(folder,key) if design else material(folder,key)
         mesh.materials.append(materials[key])
     mesh.polygons.foreach_set('material_index',indices.astype(np.int32).ravel())
     mesh.update()

@@ -26,14 +26,19 @@ STUDIO = HERE.parents[2]/'out/june-felix/studio'
 def part(file):
     with file.open('rb') as f:
         tag,n,idx,ncharts = struct.unpack('<4sIII',f.read(16))
-        if tag!=b'JFM1' or idx%6:
+        if tag not in (b'JFM1',b'JFT1') or idx%(3 if tag==b'JFT1' else 6):
             raise ValueError('Unknown part layout')
         v = np.fromfile(f,dtype='<f4',count=n*16).reshape(n,16)
-        quads = np.fromfile(f,dtype='<i4',count=idx).reshape(-1,6)[:,[0,1,2,5]].copy()
+        indices = np.fromfile(f,dtype='<i4',count=idx)
+        # The plane trees have triangle fans at every leaf and stem.
+        if tag==b'JFT1':
+            faces = indices.reshape(-1,3)
+        else:
+            faces = indices.reshape(-1,6)[:,[0,1,2,5]].copy()
         charts = np.fromfile(f,dtype='<i4',count=ncharts*3).reshape(-1,3)
-        if (not np.isfinite(v).all() or quads.max()>=n or quads.min()<0 or f.read(1)):
+        if (not np.isfinite(v).all() or faces.max()>=n or faces.min()<0 or f.read(1)):
             raise ValueError('Invalid geometry '+file.name)
-    return v,quads,charts
+    return v,faces,charts
 
 
 def shapes(obj,folder):
