@@ -43,9 +43,38 @@ Transparent panes show as wire outlines in Solid mode.
   two boats are separately keyed.
 * The Moorings and Waterline empties define the two fixed references for
   the lighter's ropes and the height of the spray beside the ferry. The
-  river reads the ferry's position and heading for the wake.
+  river reads the ferry's position and heading for the wake. Edit
+  Tide's Long waves modifier for the long swell. The Tide material adds
+  sixteen wave trains, the V at the bow, crossing waves inside it and
+  the two jets of aerated water trailing the propellers.
 * The sky, haze, wake and deformation graphs are made of Blender nodes.
   No handler, external simulation cache or auto-run script is required.
+
+## Move the weather
+
+The Cumulus volume in Weather begins 632 m above the set. Its material
+reads two packed fields at each point along the viewing ray. Each holds
+96 layers, sampled continuously through the bank. Density and optical
+depth carries the density and the accumulated cloud cover toward the
+sun, zenith and ground. Cloud turbulence carries the changing eddies.
+Leave both images in Non-Color with Channel Packed alpha. Their fourth
+channels are part of the data.
+
+In the Volumetric clouds material, change the Easting and Southing
+branches to vary the wind. Film seconds in that material, the World and
+Tide controls the three clocks. Select Cumulus in the Outliner. The box appears
+as wire in the viewport. Its footprint is 33 km across. Keep the
+camera's far clip at 32 km for the whole flight. A shorter clip can cut
+off the back of the volume.
+
+Sun on the waves follows First light, with separate energy and angular
+size for water reflections. Open sky adds a broad fill to the ferry
+and steelwork. Light linking keeps both lamps off the faces. To change
+the distant haze, edit the shared River haze group.
+
+For faster lighting tests, toggle the Weather collection's viewport
+visibility or raise the viewport volume step rate in Cycles. Keep
+Weather enabled for final frames.
 
 ## Render
 

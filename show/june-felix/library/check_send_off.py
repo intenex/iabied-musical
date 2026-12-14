@@ -206,6 +206,53 @@ def check_wind(folder,t,i,m):
     m.test('spray_mm',abs(target-world('Ferry',coordinates('Ferry')[mask])),.53,'Ferry')
 
 
+def check_atmosphere(folder,m):
+    # Compare all 96 layers, including their wraparound interpolation
+    # borders, after the Blender file has been reopened without the source.
+    for n,name in [(96,'Cloud turbulence'),(512,'Density and optical depth')]:
+        img=bpy.data.images[name]
+        s=n+2
+        if (img.size[:]!=(s*12,s*8) or img.alpha_mode!='CHANNEL_PACKED' or
+                img.colorspace_settings.name!='Non-Color' or img['Slices']!=96 or img['Period']!=n):
+            raise ValueError('Wrong cloud field '+name)
+        packed=np.empty(96*s*s*4,'f4')
+        img.pixels.foreach_get(packed)
+        grid=packed.reshape(8,s,12,s,4)
+        source=np.memmap(folder/('cells.rgba' if n==96 else 'cloud.rgba16'),
+                         'u1' if n==96 else '<f2','r').reshape(96,n,n,4)
+        for index in range(96):
+            layer=grid[index//12,:,index%12]
+            target=source[index].astype('f4')
+            if n==96:target/=255.
+            else:target*=np.array((1.,.8,1.5,1.5),'f4')
+            target=np.pad(target,((1,1),(1,1),(0,0)),mode='wrap')
+            m.test('cloud_levels',255.*abs(target-layer),.0001 if n==96 else .501,f'{name} {index}')
+        del grid,packed,layer
+    sky=bpy.data.objects['Cumulus']
+    volume=sky.active_material.node_tree.nodes['Material Output'].inputs['Volume']
+    if not volume.is_linked or sky.hide_render or not sky.visible_camera:
+        raise ValueError('Missing cloud volume')
+    for lamp,expected,state in [('First light',{'Tide'},'EXCLUDE'),
+                                ('Sun on the waves',{'Tide'},'INCLUDE'),
+                                ('Open sky',{'Ferry','Suspension bridge'},'INCLUDE')]:
+        targets=bpy.data.objects[lamp].light_linking.receiver_collection
+        if (not targets or set(targets.objects.keys())!=expected or
+                any(ob.light_linking.link_state!=state for ob in targets.collection_objects)):
+            raise ValueError('Changed harbour light link on '+lamp)
+    if bpy.data.objects['Sun on the waves'].parent!=bpy.data.objects['First light']:
+        raise ValueError('Detached sun reflection')
+    for view in VIEWS:
+        s=bpy.data.scenes[view]
+        if sky.name not in s.objects or s.camera.data.clip_end<25000:
+            raise ValueError('Cloud bank beyond the lens of '+view)
+
+
+def atmosphere_time(main,t,i,m):
+    for item in (main.world,bpy.data.materials['Morning · Volumetric clouds'],bpy.data.materials['Morning · Tide']):
+        sec=item.node_tree.nodes['Film seconds'].outputs[0].default_value
+        m.test('weather_seconds',abs(sec-t['Seconds in scene'][i]),.0001,item.name)
+
+
 def verify(path,source,quick):
     t,info=timeline(source)
     packed,points=check_asset(path,source,t,info)
@@ -226,12 +273,14 @@ def verify(path,source,quick):
         frames.update(edges+1)
     if not quick:frames=set(range(t.n))
     m=Measures()
+    check_atmosphere(source,m)
     pads=np.memmap(source/'motion'/'facing.raw','<f4','r').reshape(int(t['Ada'].sum()),-1,3)
     index=np.cumsum(t['Ada']).astype(int)-1
     for i in sorted(frames):
         m.frame=int(i)+1
         main.frame_set(m.frame)
         check_views(t,i,m)
+        atmosphere_time(main,t,i,m)
         check_cast(cast,t,i,m)
         check_poses(props,t,i,m)
         if t['Ada'][i]:

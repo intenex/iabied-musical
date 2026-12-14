@@ -219,7 +219,10 @@ Run after motion, fitting and the four cast libraries. This export
 reads the final actor motion and both camera tracks directly from
 the scene. It also compares the rebuilt street and harbour against
 the native geometry before splitting them into editable objects.
-The Blender file is independent of the renderer and the movie prints.
+The export also samples the native 3D atmosphere on the GPU. It uses
+the cells and accumulated optical depths from the film, with the same
+wind shear and moving fine turbulence in Cycles. The finished Blender
+file needs neither the renderer nor the movie prints.
 
 ```sh
 nice -n 10 bash "$src/stage.sh" --curtain --fine "$out"
@@ -232,5 +235,7 @@ the controls. A second Blender process reopens Send-off.blend after
 the source directory has moved. It checks every frame of both camera
 tracks, all 50 bones on each visible actor, face controls, folding
 sashes, the bag, mug, birds and traffic. It also evaluates the wind,
-spray and moorings on selected frames. See `checks/send-off.json`
+spray and moorings on selected frames. It compares all 96 slices of each
+packed volume to the original field, including the interpolation borders,
+and checks the time tracks for the sky and water. See `checks/send-off.json`
 for the measurements. This build leaves Apartment.blend intact.

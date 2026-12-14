@@ -3,6 +3,7 @@
 import math
 
 import bpy
+from mathutils import Vector
 import numpy as np
 
 from actions import Curves
@@ -41,12 +42,12 @@ def air():
     h=g.split(view.outputs['Position'])[2]
     facing=g.vec('DISTANCE',g.scale(view.outputs['Incoming'],-1.),SUN)
     low=h.ramp(121.,9.)
-    depth=.00138*distance*(1.+.257*low-.146*h.ramp(-9.,131.))
+    depth=.00119*distance*(1.+.394*low-.268*h.ramp(-9.,131.))
     trans=g.math('EXPONENT',-depth)
-    pale=g.mix(bell(facing/.477),(.361,.292,.461,1.),(1.329,.601,.22,1.))
-    blue=g.mix(bell(facing/.319),(.241,.234,.402,1.),(.967,.509,.334,1.))
+    pale=g.mix(bell(facing/.477),(.198,.144,.313,1.),(1.019,.358,.083,1.))
+    blue=g.mix(bell(facing/.319),(.143,.103,.203,1.),(.689,.278,.079,1.))
     veil=g.mix(distance.ramp(0.,961.),blue,pale)
-    shaft=g.scale((1.671,.782,.177),bell(facing/.191)*(.234+low*.766))
+    shaft=g.scale((1.729,1.134,.146),bell(facing/.19)*(.351+low*.649))
     lit=g.node('ShaderNodeEmission',g.vec('ADD',veil,shaft),1.08)
     ray=g.signal(path.outputs['Is Camera Ray'])+g.signal(path.outputs['Is Glossy Ray'])
     mix=g.node('ShaderNodeMixShader',(1.-trans)*ray.min(1.),base,lit.outputs[0])
@@ -92,25 +93,62 @@ def weather(scene,t):
     disc=g.scale((45.,31.,11.),facing.ramp(.0169,.0155))
     glossy=g.signal(g.node('ShaderNodeLightPath').outputs['Is Glossy Ray'])
     sky=g.vec('ADD',sky,g.scale(disc,1.-.81*glossy))
-    # Two cloud strata drift at different speeds. A displaced sample
-    # on the sunward side gives the nearer clouds a warm edge.
+    # Ice crystals above the moving cumulus volume.
     alt=h.max(.089)
     cirrus=g.xyz(x/alt-.0026*sec,3.52*y/alt+.0031*sec,.62)
-    wisp=g.noise(cirrus,1.36,6.,.582,.476).ramp(.503,.683)*h.ramp(.059,.23)
-    sky=g.mix(.227*wisp,sky,(1.136,.784,.671,1.),'Ice crystals')
-    bank=g.xyz(x/alt-.0081*sec,y/alt+.0037*sec,.8+.00049*sec)
-    cloud=g.noise(bank,1.75,7.,.566,.276,title='Lower cloud bank')
-    edge=g.noise(g.vec('ADD',bank,(-.056,.087,.042)),1.75,7.,.566,.276)
-    amount=cloud.ramp(.491,.579)*h.ramp(.046,.176)
-    fluff=g.mix(edge.ramp(.479,.61),(1.824,1.168,.831,1.),(.391,.297,.426,1.))
-    scatter=g.scale((3.7,1.921,.633),bell(facing/.264)*(1.-amount*.651))
-    sky=g.mix(amount*.894,sky,g.vec('ADD',scatter,fluff),'Illuminated edge')
+    wisp=g.noise(cirrus,1.36,6.,.582,.476).ramp(.503,.683)*h.ramp(.124,.37)
+    sky=g.mix(.129*wisp,sky,(2.05,1.432,1.171,1.),'Ice crystals')
     light=g.node('ShaderNodeLightPath')
     camera=g.signal(light.outputs['Is Camera Ray'])+g.signal(light.outputs['Is Glossy Ray'])
     bounce=g.mix(h,(.412,.298,.224,1.),(.209,.343,.619,1.))
+    sky=grade(g,sky,facing)
     source=g.node('ShaderNodeBackground',g.mix(camera.min(1.),bounce,sky),.88)
     end=g.node('ShaderNodeOutputWorld',source.outputs[0])
     g.arrange(end)
+
+
+def grade(g,value,angle,visible=1.):
+    # Hold the violet end of the sky while retaining the bright colour
+    # in the higher order scattering around the sun, under AgX.
+    light=g.signal(g.node('ShaderNodeRGBToBW',value).outputs[0])
+    solar=g.math('EXPONENT',-(angle/.268)**2.)
+    tint=g.mix(light.ramp(.421,2.861),(.617,.48,.536,1.),(1.048,1.126,.741,1.))
+    tone=g.vec('MULTIPLY',value,tint)
+    return g.vec('ADD',tone,g.scale((1.372,1.48,.183),solar*solar*visible))
+
+
+def water_lights():
+    # The indoor exposure needs a much brighter sun than the water.
+    # Link the glints to the actual sun direction. The broad sky source
+    # models the open hemisphere facing the painted steel and the ferry.
+    sun=bpy.data.objects['First light']
+    lamps=bpy.data.collections['Working lights']
+    tide=bpy.data.objects['Tide']
+
+    def receivers(lamp,name,bodies,state='INCLUDE'):
+        targets=bpy.data.collections.new(name)
+        for ob in bodies:
+            targets.objects.link(ob)
+            targets.collection_objects[-1].light_linking.link_state=state
+        lamp.light_linking.receiver_collection=targets
+
+    def add(label,power,col,angle,targets):
+        data=bpy.data.lights.new(label,'SUN')
+        ob=bpy.data.objects.new(label,data)
+        lamps.objects.link(ob)
+        data.angle=angle
+        data.energy=power
+        data.color=col
+        receivers(ob,label+' · Receivers',targets)
+        return ob
+
+    receivers(sun,'Off the water',[tide],'EXCLUDE')
+    glint=add('Sun on the waves',.283,(1.,.681,.202),.067,[tide])
+    glint.parent=sun
+    fill=add('Open sky',1.57,(.493,.691,.904),.821,
+             [bpy.data.objects['Suspension bridge'],bpy.data.objects['Ferry']])
+    fill.location=(0.,104.,35.)
+    fill.rotation_euler=Vector((.375,1.,-.482)).to_track_quat('-Z','Y').to_euler()
 
 
 def swell(obj):
@@ -118,7 +156,7 @@ def swell(obj):
     x,y,_=g.split(g.point)
     lift=0.
     for dx,dy,k,i in directions(3):
-        phase=k*(x*dx-y*dy)-math.sqrt(9.81*k)*g.seconds+1.729*i
+        phase=k*(x*dx-y*dy)-math.sqrt(9.81*k)*(g.seconds-70.)+1.729*i
         lift+=.0173/k*phase.cos()
     g.finish(g.xyz(0.,0.,lift))
 
@@ -138,15 +176,26 @@ def surface(g,t):
     sec=clock(g,t)
     p=g.node('ShaderNodeNewGeometry').outputs['Position']
     x,y,_=g.split(p)
-    # Deep-water dispersion. The first three wave trains also move
-    # the vertices. The shorter ones break up the reflected skyline.
-    height=0.
-    for dx,dy,k,i in list(directions(13))[3:]:
-        phase=k*(x*dx-y*dy)-math.sqrt(9.81*k)*sec+1.729*i
+    # Evaluate short-wave normals at the shading point. Differencing
+    # a height texture over a large pixel loses the light on the crests
+    # in the distant half of the river, especially during the high crane.
+    seconds=sec-70.
+    wind=g.xyz(x+.291*seconds,-y+.214*seconds,0.)
+    sx=x+.286*g.variance(wind,.176,1.)
+    sy=-y+.286*g.variance(g.vec('ADD',g.scale(wind,.226),(.249,.249,.249)),1.,1.)
+    variation=g.vec('MULTIPLY',wind,(.171,.741,1.))
+    chop=2.*g.variance(variation,1.)
+    length=g.signal(g.node('ShaderNodeLightPath').outputs['Ray Length'])
+    nx=.043*chop
+    ny=.072*g.variance(wind,.719)
+    for dx,dy,k,i in directions(16):
+        phase=k*(sx*dx+sy*dy)-math.sqrt(9.81*k)*seconds+1.729*i
         variance=1.+.469*(.377*phase+2.51*i).sin()
-        height+=.0173/k*variance*(phase.cos()+.1215*(2.*phase).cos())
-    wind=g.xyz(x-.261*sec,y+.047*sec,.32)
-    height+=.000653*g.variance(wind,6.51)
+        slope=.0214*variance*(k*length).ramp(21111.,2370.)*(phase.sin()+.243*(2.*phase).sin())
+        nx+=slope*dx
+        ny+=slope*dy
+    normal=g.vec('NORMALIZE',g.xyz(nx*(1.+.617*chop),-ny*(1.+.617*chop),1.))
+    height=.00039*g.variance(wind,6.51)
     # The coordinates of the wash follow the editable vessel. Curve
     # the earlier path of the swell as the ferry turns across the river.
     ferry=g.node('ShaderNodeTexCoord',object=bpy.data.objects['Ferry'],title='Ferry course')
@@ -172,19 +221,38 @@ def surface(g,t):
         phase=crest*(2.311/(1.+.017*run))+run*.321
         wave=(phase.sin()+.264*(phase*1.913+.926).sin())*bell(crest/(s*3.628))
         spray=bell(crest/(s*.876))+.378*bell((crest+1.24*s)/s)
-        height+=scale*(.069*wave+.012*spray*grit)
+        ripple=(crest*6.312+2.719*grit+.623*run).sin()*bell((crest+.517)/(s*2.47))
+        # Cross waves between the two breaking arms, deep-water phase
+        # speed following the hull, with a small capillary fringe.
+        distance=run+.407*(across-width)**2./run.max(1.)
+        cross_phase=9.81/(speed*speed)*distance+(0. if bow>0. else 1.69)
+        inside=run.ramp(0.,12.)*(across/run.max(1.)).ramp(.467,.329)
+        cross_wave=inside*(cross_phase.sin()+.118*(3.*cross_phase).sin())
+        height+=scale*(.079*wave+.009*ripple+.059*cross_wave+.014*spray*grit)
         foam+=scale*spray
     trail=(-13.38-u).max(0.)
-    wash=(-u).ramp(12.,16.)*g.math('EXPONENT',-trail/43.)*bell(across/(3.36+trail*.082))
-    suds=(foam+wash*(.72+.711*churn))*(.87+1.38*grit+.41*churn)
-    water=g.mix(.5+.38*grit,(.019,.082,.129,1.),(.039,.163,.191,1.))
-    g.set('Base Color',g.mix(suds,water,(.738,.827,.879,1.),'Foam'))
-    g.set('Roughness',.156+.384*suds.min(1.))
+    # The propeller jets spread out from the stern as the
+    # hull turns. Keep them distinct from the breaking bow waves.
+    width=1.021+.131*trail
+    jet=(across-1.149-.047*trail+grit*(.619+.053*trail))/width
+    ribbon=bell(jet)+.39*bell((across-.091*trail)/width)
+    wash=(-u).ramp(12.28,14.08)*g.math('EXPONENT',-trail*.0271)*trail.ramp(179.,136.)*ribbon
+    suds=((1.53*foam+wash*(1.39+1.371*churn))*(1.23+2.12*grit+.67*churn)).max(0.).min(1.)
+    water=g.mix(.5+.38*grit,(.076,.098,.118,1.),(.125,.184,.164,1.))
+    g.set('Base Color',g.mix(suds,water,(.803,.881,.922,1.),'Foam'))
+    g.set('Roughness',.121+.483*suds)
+    # Warm transmitted light returning from suspended sediment and
+    # from the air trapped in the white water along the two ridges.
+    g.set('Emission Color',(1.,.56,.247,1.))
+    g.set('Emission Strength',.022+.134*suds)
     g.set('IOR',1.333)
-    g.set('Specular IOR Level',.59)
-    g.set('Coat Weight',.114)
-    g.set('Coat Roughness',.076)
-    g.bump(height+.023*wash*churn,1.79,.963)
+    g.set('Specular IOR Level',.376)
+    relief=g.node('ShaderNodeBump',title='Ferry wash')
+    relief.inputs['Distance'].default_value=1.363
+    relief.inputs['Strength'].default_value=.94
+    g.link(normal,relief.inputs['Normal'])
+    g.link(height+.023*wash*churn,relief.inputs['Height'])
+    g.set('Normal',relief.outputs[0])
 
 
 def river(group,t):

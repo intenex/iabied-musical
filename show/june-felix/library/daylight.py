@@ -274,7 +274,7 @@ def highrise(g,curtain):
     g.set('Coat Weight',pane)
     g.set('Coat Roughness',.141)
     g.set('Emission Color',(1.,.54,.212,1.))
-    g.set('Emission Strength',pane*office.ramp(.889,.935)*1.21)
+    g.set('Emission Strength',pane*office.ramp(.889,.935)*.301)
     g.bump(surround-.7*pane,.017,.21)
 
 
@@ -310,6 +310,16 @@ def glazing(g):
     amount=amount*(1.-g.signal(path.outputs['Is Shadow Ray']))
     clear=g.node('ShaderNodeBsdfTransparent',(.978,.989,.992,1.))
     return g.node('ShaderNodeMixShader',amount,clear.outputs[0],g.shader.outputs[0]).outputs[0]
+
+
+def enamelled(g):
+    grain=g.variance(g.p,4.63)
+    g.set('Base Color',g.vec('MULTIPLY',g.dye,(1.32,1.29,1.31)))
+    g.set('Metallic',.228)
+    g.set('Roughness',.413+.13*grain)
+    g.set('Coat Weight',.282)
+    g.set('Coat Roughness',.338)
+    g.bump(grain,.0005,.24)
 
 
 def metal(g,brass):
@@ -367,7 +377,7 @@ def other(g,kind):
     return None
 
 
-OUTSIDE,QUAY,LEAF,POLE,SHEET,SKYLINE,PAINTED,HILLS=range(-18,-10)
+BRIDGE,OUTSIDE,QUAY,LEAF,POLE,SHEET,SKYLINE,PAINTED,HILLS=range(-19,-10)
 NAMES={
     0:'Paint',4:'Dark curls',6:'Knitting',8:'Jersey',9:'Joinery',10:'Brass',11:'Enamel',
     12:'Window light',13:'Tinted glass',14:'Paper',16:'Velvet',19:'Blinds',20:'Limestone',
@@ -399,6 +409,7 @@ def surfaces(name,mesh,v,q,surface):
         surface[(kind==19)|(kind==26),1]=SKYLINE
     if where==PORT:
         surface[(kind==20)|(kind==21),1]=QUAY
+    if name=='Suspension bridge':surface[kind==22,1]=BRIDGE
     if name=='Hills':surface[:,1]=HILLS
     if name.startswith('Glass ') or name=='Bakery':
         surface[kind==13,1]=SHEET
@@ -415,13 +426,14 @@ def material(folder,key):
     if variant>HILLS:
         return set_design.material(folder,key)
     title={LEAF:'Leaf veins',POLE:'Plane bark',QUAY:'Tideline',PAINTED:'Three swifts',
-           HILLS:'Headlands',SHEET:'Thin glazing'}.get(variant,NAMES[kind])
+           HILLS:'Headlands',SHEET:'Thin glazing',BRIDGE:'Green paint over steel'}.get(variant,NAMES[kind])
     if variant==SKYLINE:
         title='Office windows' if kind==19 else 'Warehouse windows'
     g=Surface(title)
     shade=None
     if variant==LEAF:shade=leaf(g)
     elif variant==POLE:bark(g)
+    elif variant==BRIDGE:enamelled(g)
     elif variant==SHEET:shade=glazing(g)
     elif variant==SKYLINE:highrise(g,kind==19)
     elif variant==HILLS:

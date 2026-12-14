@@ -54,6 +54,10 @@ if [[ $name == Apartment ]]; then
   "$job/kitchen" "$job/source" "${ids[@]}" >"$geometry"
 else
   "$job/kitchen" "$job/source" >"$geometry"
+  xcrun -sdk macosx clang++ -std=c++20 -fobjc-arc -O3 -Wall -Wextra -Wno-unused-parameter \
+    -framework Foundation -framework CoreGraphics -framework CoreText -framework Metal \
+    "$src/library/climate.mm" -o "$job/climate"
+  JF_GI=0 "$job/climate" "$job/source"
   node_modules/.bin/tsx "$src/curtain/sheet.mts" >"$job/source/scene.json"
 fi
 tail -1 "$geometry"

@@ -19,6 +19,7 @@ from production import (CAST,VIEWS,Timeline,collection,import_actor,cameras,
                         field_lights,practical_lights,metadata,setup,up)
 from transfer import Clip,targets
 import breeze
+import climate
 import daylight
 import river
 
@@ -145,6 +146,8 @@ def stage(scene,t,folder):
     cameras(collection(scene,'Cameras'),t)
     field_lights(scene,t,exterior=True)
     river.weather(scene,t)
+    river.water_lights()
+    climate.clouds(folder,t,collection(scene,'Weather'))
     # Place the downstairs reading lamp in its shade and leave the
     # wider light source outside the glass for the combined bows.
     lamps=bpy.data.collections['Working lights']
@@ -172,7 +175,10 @@ def open_on_window(scene,t,info):
         sheet.write(f"{shot['first']:4d} – {shot['last']:4d}   {shot['framing']}  ·  {shot['lead']}\n")
     for view in VIEWS:
         s=bpy.data.scenes[view]
-        s.camera.data.clip_end=3200.
+        # The lens must clear even the farthest diagonal of the cloud
+        # volume. A shorter range clips the ray leaving the box.
+        s.camera.data.clip_end=32000.
+        s.cycles.volume_preview_step_rate=3.
         s.timeline_markers.clear()
         s.sync_mode='NONE'
         s.use_audio_scrub=False
@@ -185,7 +191,7 @@ def open_on_window(scene,t,info):
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type=='VIEW_3D':
-                area.spaces.active.clip_end=3200.
+                area.spaces.active.clip_end=32000.
 
 
 def assemble(args):
