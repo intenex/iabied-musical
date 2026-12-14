@@ -4,6 +4,7 @@
 #include "camera.hpp"
 #include "print.hpp"
 #include "bake.hpp"
+#include <future>
 
 namespace jf {
 inline void check(id item,NSError *error){
@@ -268,8 +269,31 @@ struct Renderer {
             [cmd commit];pending=cmd;
         }
     }
+    // Two RGBA buffers let the codec consume the previous frame while
+    // the moving mesh for the next exposure is being prepared. Only the
+    // scene loop uses this queue. Joining before the last synchronous
+    // write propagates a broken pipe and preserves strict frame order.
+    id<MTLBuffer> printBuffer;
+    std::future<void> writer;
+    void queueFrame(FILE* fp){
+        ready();
+        if(writer.valid())writer.get();
+        if(!printBuffer){
+            printBuffer=[device newBufferWithLength:w*h*4 options:MTLResourceStorageModeShared];
+            check(printBuffer,nil);
+        }
+        id<MTLBuffer> tmp=printBuffer;
+        printBuffer=rgba;
+        rgba=tmp;
+        const size_t pixels=size_t(w)*h;
+        id<MTLBuffer> frame=printBuffer;
+        writer=std::async(std::launch::async,[frame,fp,pixels]{
+            if(fwrite(frame.contents,4,pixels,fp)!=pixels)throw std::runtime_error("Frame write failed");
+        });
+    }
     void write(FILE* fp){
         ready();
+        if(writer.valid())writer.get();
         if(fwrite(rgba.contents,4,w*h,fp)!=size_t(w*h))throw std::runtime_error("Frame write failed");
     }
 };

@@ -53,7 +53,7 @@ void shoot(int argc,const char** argv){
             auto& b=current->prepare(i);
             verts=b.mesh.v.size()+room.v.size();
             // CPU builds N+1 while Metal develops N.
-            if(film.pending)film.write(stdout);
+            if(film.pending)film.queueFrame(stdout);
             film.render(b.mesh,b.lens,b.light,samples,current->take.at(i).time,&current->exposure);
         };
         if(mode=="scan"){
