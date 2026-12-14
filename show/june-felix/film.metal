@@ -287,34 +287,53 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 // Bare skin separates the chin patch from the moustache.
                 float speck=noise(st*.324)+.36*noise(st*.113);
                 float angle=ss(144,105,abs(st.x));
-                float chin=fall(x/8.49)*ss(-76,-84,y);
-                float patch=fall((uv.w-.66)/11.8)*fall((y+76.83)/3.19);
+                float chin=fall((x-6.74)/8.8)*ss(-75,-83,y);
+                float patch=fall((uv.w-.39)/13.7)*fall((y+76.03)/1.89);
                 float uneven=13.21*(speck-.73);
-                float cheek=ss(-81,-102,y-.49*x-.437*(x-29)*ss(34,63,x)+uneven);
+                float cheek=ss(-84,-99,y-.526*x-.414*(x-29)*ss(34,63,x)+uneven);
                 float whiskers=ss(61.8,71,x)*ss(-19,-46,y+uneven);
                 float jaw=max(cheek,whiskers);
-                float top=y+52.77+7.53*powr(x/29.5,2.61);
-                float moustache=ss(32.68,23.97,x)*fall(top/5.08)*(1-.413*fall(x/1.86));
-                float growth=max(max(.879*jaw,.886*chin),max(patch,moustache));
+                float top=y+53.317+7.416*powr(x/29.5,2.63);
+                float moustache=ss(34.63,25.51,x)*fall(top/5.41)*(1-.346*fall(x/1.263));
+                float growth=max(max(.912*jaw,.841*chin),max(patch,moustache));
                 float whisker=noise(float2(.51*st.x-1.09*sign(st.x)*y,1.42*(y+.76*x)));
                 float cluster=.53*noise(st*1.52)+.47*noise(st*.66);
-                float grain=mix(cluster,whisker,.78*moustache);
+                float flow=noise(float2(st.x*1.129-.27*y*sign(st.x),y*.319)+.67*speck);
+                float grain=mix(.489*cluster+.511*flow,whisker,.846*moustache);
                 float roots=noise(float2(.324*uv.w,.281*(y-.23*x))+.36*noise(st*.82));
                 float tuft=ss(.29,.73,roots);
                 // Rounded groups of follicles carry a cool shadow where
                 // growth is short, with more space between the clusters
                 // on the sides of the face and denser roots at the chin.
-                float2 cells=float2(st.x*.257,(y-.133*x)*.238)+.337*speck;
+                float2 cells=float2(st.x*.238,(y-.133*x)*.193)+.41*speck;
                 float2 at=floor(cells);
                 float2 pos=float2(hash(at+41),hash(at+13))*.63+.186;
-                float clump=fall(length((fract(cells)-pos)*float2(1.1,.87))/.25);
-                float density=saturate(.014+1.48*(grain-.446)+.44*speck+.128*tuft+.411*clump);
+                float clump=fall(length((fract(cells)-pos)*float2(1.16,.832))/.338);
+                float grains=1.29-.29*moustache;
+                float density=saturate(.041+grains*(grain-.43)+.337*speck+.215*tuft+.434*clump);
                 float bed=angle*growth;
                 albedo*=1+.096*bed*float3(.16,.58,.73);
-                albedo=mix(albedo,float3(.024,.014,.012),bed*density*(.313+.277*moustache));
+                albedo=mix(albedo,float3(.031,.016,.013),bed*density*(.357+.151*moustache));
                 float patchwork=noise(float2(st.x*.129,(y+.16*x)*.163)+.161*tuft);
-                albedo*=1-bed*(.087+.157*tuft+.216*patch+.139*chin+.284*clump);
-                albedo*=1+bed*((.684-.327*moustache)*(patchwork-.51)-.073*cheek);
+                albedo*=1-bed*(.046+.153*tuft+.216*patch+.137*chin+.239*clump);
+                float light=fall((x-19.47)/7.816)*fall((y+80.36)/6.473);
+                float mark=fall((x-8.44)/6.17)*fall((y+80.371)/8.962);
+                float plane=ss(-58,-67,y)*ss(-81,-72,y)*ss(62,37,x);
+                float groove=fall((y+75.084)/1.529)*ss(15.44,9,x);
+                float divide=fall(x/1.296)*fall((y+53.68)/4.193);
+                float bush=fall((x-3.721)/4.76)*fall((y+54.619)/3.42);
+                albedo*=1+float3(.216,.152,.087)*light-.168*mark-.101*plane;
+                albedo*=1-.277*groove+.21*divide-.163*bush;
+                float thick=fall((x-9.64)/11.6)*fall((y+51.73)/3.48);
+                float corner=fall((x-33.25)/7.92)*fall((y+58.04)/6.22);
+                float chinRoll=fall((x-9.36)/6.4)*fall((y+83.33)/3.91);
+                albedo*=1.-float3(.261,.217,.308)*thick-.213*corner+.326*chinRoll;
+                albedo*=1.-.233*fall(x/4.67)*fall((y+54.3)/2.84);
+                albedo*=1.+float3(.161,.109,.052)*fall((x-18.1)/8.14)*fall((y+57.26)/2.26);
+                albedo*=1+(.224-.317*clump)*ss(16,5,x)*ss(-83,-92,y);
+                albedo*=1+float3(.136,.198,.105)*ss(6,17,x)*fall((y+51)/6.47)*ss(32,22,x);
+                albedo*=1+bed*((.723-.412*moustache)*(patchwork-.51)-.058*cheek);
+                albedo*=1+float3(.202,.161,.054)*moustache*ss(.22,.63,growth);
                 scatter*=1-.464*bed;
                 r=min(.87f,r+.14*growth);
                 surfaceOil*=1-.86*growth;
@@ -358,10 +377,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 float2 q=float2(st.x*.97+.087*st.y,.21*st.y);
                 float ripple=noise(q*float2(2.7,1.3)+.54*noise(q*.76))-.5;
                 float fold=ss(.57,.941,noise(q*float2(1.6,1.2)))*detail;
-                float veil=(ripple*.117-.071*fold)*detail;
+                float veil=(ripple*.104-.061*fold)*detail;
                 albedo*=1+wet*veil*float3(.91,.85,.66);
                 r=clamp(r+wet*(.053*fold-.028+.071*ripple*detail),.288,.7);
-                surfaceOil+=wet*(1-surfaceOil)*.418;
+                surfaceOil+=wet*(1-surfaceOil)*.487;
             }
         }
         // Rest-space grain on the hands. The palm, fingertip and nail
@@ -509,20 +528,25 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float stitch=fall(d/.138);
             float crown=ss(.25,.12,abs(x))*fall((y-.186)/.171);
             float trench=fall((abs(x)-.484)/.102)*fall((y-.72)/.29);
-            float yarn=mix(.657+.571*stitch+.411*crown-.219*trench+.071*cos(y*6.28),
-                           .923+.169*cos(6.283*st.y/4.63)+.079*cos(st.x*2.5)+.118*purl,uv.z);
+            float lane=cos(6.283*st.y/5.81);
+            float line=ss(.56,.951,cos(2.81*st.x+.617*purl))*ss(.67,.164,lane);
+            float yarn=mix(.73+.478*stitch+.346*crown-.182*trench+.071*cos(y*6.28),
+                           .972+.163*lane+.048*cos(6.283*st.x/5.09)
+                            +.112*line+.071*purl,uv.z);
             float twist=sin(6.283*(.68*st.x+st.y*(.97+direction*.25)));
             float wool=.089*twist+.239*nap+.078*fleck;
             // The raised knit carries slightly different lengths of
             // pale and oat yarn through each column of stitches.
             float flock=noise(st*.026);
             float tufts=ss(.81,.957,noise(st*.78+.39*nap));
-            albedo*=1+(.129*stripe+.14*pair+.112*(flock-.51))*(1-.57*uv.z);
+            float filament=cos(6.283*(st.x+.137*stripe)/5.09);
+            albedo*=1+(.13*stripe+.184*pair+.131*(flock-.51))*(1-.42*uv.z);
+            albedo*=mix(float3(1.046,.986,.969),float3(1.058,1.04,1.023),uv.z);
             albedo+=detail*tufts*float3(.056,.046,.037);
             albedo*=1+(yarn-1)*knit+wool*detail+.062*fleck;
-            float tu=mix(d*stitch*5.17*direction,.048*sin(st.x*2.52),uv.z);
+            float tu=mix(d*stitch*4.28*direction,.039*sin(st.x*2.52)+.078*filament,uv.z);
             float tv=mix(-.174*stitch*cos(6.28*z)+.082*sin(y*6.28),
-                         .188*sin(6.283*st.y/4.63),uv.z);
+                         .161*sin(6.283*st.y/5.81),uv.z);
             N=normalize(N+knit*(tu*tangent+tv*along)+detail*nap*.27*along);
             r+=.049*nap;
         }else{
@@ -538,9 +562,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 float dye=noise(st*float2(.105,.052)+.28*wash);
                 float flecks=ss(.15,.53,slub+.21*fleck)*ss(-.41,.19,age+.33*stripe);
                 float grain=(dye-.52)*.199+(worn-.5)*.188;
-                albedo*=1+.217*wash+.216*stripe+.151*slub+grain;
+                albedo*=1+.157*wash+.151*stripe+.136*slub+grain*.824;
                 albedo+=float3(.038,.035,.028)*ss(.741,.983,worn+.16*dye)*(.56+.44*dye);
-                albedo+=float3(.037,.04,.043)*flecks*detail;
+                albedo+=float3(.036,.04,.046)*flecks*detail;
                 albedo+=float3(.24,.257,.268)*detail*(.01+.062*ss(.21,.47,stripe+.32*slub));
                 N=normalize(N+detail*(tangent*.141*stripe+along*.173*slub)+grain*(.063*tangent+.073*along));
             }
@@ -552,7 +576,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 albedo*=.42+crossbar.x+crossbar.y+fine*.19;
                 albedo+=float3(.035,.021,.019)*stripe;
             }
-            if(m==7)albedo=mix(albedo,float3(.49,.51,.524),.003+.021*ss(.1,.52,age+fleck*.37));
+            if(m==7)albedo=mix(albedo,float3(.49,.51,.524),.0014+.017*ss(.1,.52,age+fleck*.37));
             N=normalize(N+detail*.038*(twill*tangent+warp*along));
         }
     }
@@ -724,6 +748,58 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 }
                 float amountLit=ss(.02,.54,dot(key+sky,float3(.235,.637,.128)));
                 c*=1+mix(fill,lit,keySide)*amountLit*ss(76,48,x);
+                // The shadow of the returning wing narrows at the
+                // edge of the nostril. Keep sky and glints out of the
+                // recess, but let a little red light pass through skin.
+                float cavity=saturate((1+male-uv.z)*4);
+                float portal=fall((x-7.01-3.36*male)/6.08)*fall((y+6.3)/3.74);
+                c*=1-cavity*mix(float3(.496,.684,.756),float3(.541,.642,.737),portal);
+                amount*=1-.87*cavity;
+                scatter*=1-.68*cavity;
+                float cartilage=fall((x-11.7-4.32*male)/3.97)*fall((y+.96)/6.4);
+                c+=cartilage*(.017*sky+.036*key*(.39+.61*vis))*float3(1,.787,.617);
+                float septum=fall((y+8.3)/4)*fall(x/13.7);
+                c*=1-septum*mix(float3(.117,.093,.089),float3(.43,.394,.387),male);
+                float ala=fall((x-15.44-3.88*male)/4.11)*fall((y+.37)/6.1);
+                c*=1-ala*(.083+.167*male)*ss(.37,-.12,nd);
+                float returnLip=fall((y+12.69)/4.19)*fall((x-9.)/12);
+                c*=1-returnLip*float3(.427,.514,.46)*male;
+                float underCut=fall((x-9.12)/5.71)*fall((y+7.3)/2.91);
+                c*=1-(1-cavity)*underCut*float3(.102,.079,.086);
+                // The tip is matte on the plane facing the floor.
+                float lowerTip=fall(x/9.26)*fall((y+3.41)/4.68);
+                float floorTurn=ss(.234,-.364,N.y);
+                float point=fall((y-1.41)/5.16)*fall(x/7.63);
+                c*=1-float3(.089,.153,.192)*point
+                    -(float3(.131,.101,.138)+male*float3(.143,.084,.056))*lowerTip*floorTurn;
+                float rimLight=ss(.61,.06,nv)*ss(-.31,.37,nd);
+                c+=key*float3(.071,.06,.053)*(.371+.629*vis)*(point+.53*cartilage)*rimLight;
+                float ridgeBand=fall((y+1.1)/8.13)*fall((x-9.4-2.76*male)/6.14);
+                c+=key*float3(.018,.011,.007)*ridgeBand*ss(-.36,.894,nv);
+                // A short, bright reflection traces the exposed plane of
+                // the dorsum. It breaks at the two return folds, where
+                // the narrow margin of cartilage shades the opening.
+                float strip=fall((x-3.7-.12*y)/4.7)*fall((y-7.8)/12.4);
+                float shoulder=fall((x-8.6-3.31*male)/3.68)*fall((y-.47)/4.38);
+                float glint=fall((dot(N,normalize(V+L))-.993)/.017);
+                float light=ss(-.24,.43,nd)*(.46+.54*vis);
+                float specular=(.074*strip+.162*shoulder+.067*ball)*glint*(1-.49*male);
+                c+=key*float3(1,.937,.862)*light*specular;
+                float wingCatch=ss(.086,.59,1-nv)*(.36+.64*facing)*(.64+.36*vis);
+                c+=shoulder*wingCatch*(.141*key+.057*sky)*float3(1,.944,.834);
+                float slopeLine=fall((x-10.61-2.86*male)/6.7)*fall((y+4.46-.23*(x-8.))/2.26);
+                c+=slopeLine*(1.-cavity)*light*key*float3(.026,.017,.009);
+                float dark=fall((x-8.33-1.86*male)/5.11)*fall((y+6.59)/4.33);
+                c*=1.-cavity*float3(.109,.383,.423)*dark;
+                float recess=dark*cavity;
+                c*=1+recess*mix(float3(.241,-.847,-.881),float3(.717,-.623,-.962),male);
+                c+=(.014*key+.018*sky)*float3(1,.013,.011)*recess;
+                float edgePlane=fall((y+4.49-.28*(x-9.3))/1.84)*fall((x-9.82)/8.13);
+                c+=edgePlane*(1-cavity)*(.009*sky+.027*key*light)*float3(1,.824,.609);
+                float rootEdge=fall((x-2.47)/2.03)*fall((y+10.5)/5.38);
+                c*=1.-male*float3(.16,.221,.23)*rootEdge;
+                c*=1.+float3(.163,.13,.113)*ss(.33,.773,facing)*ledge*(1.-cavity);
+                amount*=1-(.63+.21*male)*point;
                 float philtrum=fall(uv.w/7)*fall((uv.y+50.3+7.8*male)/6.8);
                 amount*=1-.637*philtrum;
                 float seal=fall((uv.y+55+7.87*male)/2.41)*ss(27.,15.,x);
@@ -749,6 +825,60 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float red=saturate(.73*dot(N,-B)+.28);
             c+=uv.w*float3(.123,.048,.029)*(transmitted*key+.68*red*rim);
             c+=uv.w*edgeScatter*(.103*rim+.019*key)*float3(1,.865,.738);
+            if(abs(uv.z+.81)>.072){
+                float man=step(uv.z,-.81);
+                float2 q=uv.xy/float2(14,22);
+                float radius=length(q);
+                float ridge=ss(.963,1.,radius)*ss(-.761,-.493,q.y);
+                float opening=fall((q.x+.224)/.357)*fall((q.y+.097)/.401);
+                float bowl=fall((radius-.54)/.446);
+                float inner=fall((q.x-.361)/.39)*fall((q.y+.093)/.67);
+                float light=ss(.01,.732,nd)*(.231+.769*vis);
+                // The outer lip of the helix catches a thin highlight.
+                // A lower-frequency return fills the shadow in the bowl.
+                float3 hairline=(.081*key+.19*rim)*(.421+.579*side)+.46*sky;
+                float3 corona=(.247*rim+.157*key)*(.24+.76*edgeScatter);
+                c*=1-(.181+.112*(1-man))*ss(.17,.74,q.y);
+                c*=1-.233*ss(-.49,-.9,q.y);
+                float skyLip=ss(.23,.037,nv)*ss(.87,1.,radius)*ss(-.93,-.49,q.y);
+                c+=ridge*(.73*hairline+1.223*corona)*float3(1.113,.962,.969);
+                c+=skyLip*uv.w*(.89*sky+.644*rim)*float3(.994,.91,1.023);
+                c*=1-man*float3(.079,.163,.231)*ss(.039,.679,nd);
+                float rimTurn=ss(.13,.773,q.x);
+                float lift=ss(.12,.72,nd)*(.217+.783*vis);
+                float3 fill=mix(float3(.041,.018,.021),float3(.093,.024,.009),man);
+                c+=fill*sky*(.211+.376*inner+.483*opening+.318*bowl);
+                c+=sky*rimTurn*float3(.069,.039,.031);
+                float arc=.118*fall((q.y+.174)/.144);
+                float notch=fall((q.x+.252+.248*q.y-arc)/.07)*fall((q.y+.153)/.212);
+                float curl=fall((q.x+.394+.267*q.y-arc)/.061)*fall((q.y+.137)/.214);
+                c*=1-.495*notch;
+                c+=curl*(.49*sky+.13*key)*(.371+.629*light);
+                c+=lift*man*key*(.03+.041*inner)*float3(1,.628,.41);
+                c+=light*key*(.37*inner+.19*bowl+.173*opening+.12)*float3(.228,.117,.065);
+                c+=ss(-.4,.73,nd)*vis*float3(.057,.031,.022)*albedo*key;
+                // Occlusion from the temple and hair on the side away
+                // from the key. The rear rim still receives the window.
+                float shadowFold=(1-ss(.12,.73,nd)*vis)*(1-ridge)*man;
+                // Diffuse transmission across the two sides of the
+                // pinna when a key lights it nearly edge on.
+                float crossLight=ss(.044,.51,nd)*(.68+.32*vis);
+                c+=man*key*float3(.084,.049,.024)*inner*(.276+.724*crossLight);
+                c*=1-float3(.184,.297,.26)*shadowFold;
+                c*=1-float3(.051,.139,.112)*man*(1-light);
+                c+=man*light*float3(.006,.02,.021)*key*(1+inner);
+                c+=float3(.039,.023,.011)*key*inner*(1-man)*ss(-.07,.61,nd);
+                c*=1+float3(.147,-.104,-.073)*(1-man)*bowl;
+                float soft=ss(.141,-.761,q.y)*(.61+.39*inner);
+                c+=soft*key*float3(.108,.053,.027)*(.37+.83*light)*(.56+.44*man);
+                float arcLight=fall((q.x-.006)/.41)*fall((q.y+.119)/.562);
+                c+=man*arcLight*(sky+.47*rim)*float3(.058,.059,.063);
+                c+=man*key*float3(.091,.042,.017)*bowl*light;
+                c*=1-.123*ss(.69,.939,radius)*ss(.171,-.51,q.y)*man;
+                float lobe=ss(-.09,-.68,q.y);
+                c+=lobe*man*key*float3(.169,.059,.011)*(.276+.894*light);
+                c*=1-man*light*float3(.076,.15,.153);
+            }
         }
         if(m==2)c+=float3(.014,.002,.001)*lamp;
     }
@@ -881,6 +1011,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float spill=ss(-1.714,-1.39,p.z)*ss(.782,.29,abs(p.y-1.564));
         c+=icy*(albedo*strength*(inside*1.64+spill*1.77+.186)+albedo*inside*.454);
         c+=icy*gloss(N,V,normalize(v),max(.31f,r),f0)*strength*spill;
+    }
+    if(m==22&&!room&&f.kind<32){
+        // The two tiny clips reflect the bright side of the window.
+        float strip=fall((dot(N,normalize(B+V))-.94)/.132);
+        c+=albedo*(.246*key+.274*sky)+(.118+.467*strip)*rim;
     }
     if(m==10||m==11||m==21||m==22){
         float3 R=reflect(-V,N);
@@ -1065,6 +1200,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // chart. Each section keeps a separate specular response.
         int comb=max(0,int(floor((uv.x+4.f)/64.f)));
         float azimuth=(uv.x-64.f*comb)*97.f;
+        int cut=comb;
+        if(comb>=13)comb=comb==19?6:comb==13?2:comb==14?3:comb==17?5:comb==18?8:0;
+        bool nape=comb==9,hook=comb==10,outerLoop=comb==11||comb==12,lowLoop=comb==12;
+        if(outerLoop)comb=1;
+        if(nape)comb=0;
+        if(hook)comb=7;
         float2 st=float2(azimuth+.53*sin(uv.y*5.78+.093*azimuth),uv.y*2.08);
         float broad=noise(st*float2(.156,.41));
         float streak=noise(st*float2(.49,.864));
@@ -1214,6 +1355,194 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 float breeze=fall((dot(T,C)+.16+.139*coarse)/.184);
                 c+=weight*(.042+.076*strandEdge)*breeze*head*rim*float3(.669,.867,.982);
             }
+            // The broad colour beneath the glints changes with the
+            // direction of the comb. Calibrate sun, window and overhead
+            // responses separately so the reflections travel with a turn.
+            float upLight=ss(-.16,.86,N.y);
+            float acrossKey=ss(.06,.82,dot(N,L));
+            float atWindow=ss(.153,.873,dot(N,B));
+            float front=ss(.51,.893,nv);
+            float lower=ss(.247,.861,uv.y);
+            float above=fall((dot(T,up)+.079)/.281)*upLight;
+            float band=fall((dot(T,A)+.087)/.272)*acrossKey;
+            float3 factor=1;
+            if(comb==0&&!nape){
+                factor=float3(.634,.764,.885)*(1.16-.32*upLight+.116*lower-.18*above);
+                // A cool edge reappears beyond the ear, broken up by
+                // the individual flyaways that climb to the tie.
+                float curve=fall((dot(T,C)-.396)/.183);
+                float spill=(.36+.64*atWindow)*(.11+.89*glancing);
+                c+=weight*(.038+.187*curve)*spill*(.49*sky+.71*rim)*float3(.37,.91,1.24);
+            }else if(nape){
+                factor=float3(.936,.891,.931)*(1.17-.26*front+.19*throughBand-.21*band-.146*acrossKey);
+                float open=ss(-.01,.62,dot(N,B)+.09);
+                c+=weight*glancing*(.169+.24*blade)*rim*open;
+            }else if(comb==1){
+                factor=float3(.841,.823,.778)*(1.192+.31*atWindow-.26*upLight-.182*front-.22*lower-.191*band);
+                float side=glancing*fall((dot(T,C)+.057)/.256);
+                c+=weight*(.034*line+.21*side)*rim;
+            }else if(comb==2){
+                factor=float3(.831,.817,.816)*(1.023-.227*upLight+.304*throughBand-.143*above-.097*band);
+                factor+=float3(.12,-.041,-.13)*(acrossKey-.5);
+                float ice=ss(-.01,.42,dot(N,B))*glancing*ss(.52,.97,abs(T.y));
+                c+=ice*weight*(rim+.49*sky)*float3(.023,.071,.126);
+            }else if(comb==3){
+                factor=float3(1.064,.881,.779)*(1.16-.217*upLight-.273*above+.12*front-.163*throughBand);
+            }else if(comb==4){
+                factor=float3(.763,.719,.769)*(1.13-.14*acrossKey-.23*throughBand-.211*band-.113*lower);
+            }else if(comb==5){
+                factor=float3(1.037,.755,.678)*(.571+.662*upLight+.367*lower-.166*front-.255*band);
+                float flash=fall((dot(T,up)-.38)/.214)*upLight;
+                c+=weight*ceiling*flash*float3(.132,.111,.079);
+            }else if(comb==6){
+                factor=float3(.781,.683,.712)*(1.141+.121*atWindow-.238*front-.16*lower-.364*band-.161*throughBand);
+            }else if(comb==7){
+                factor=float3(.666,.621,.63)*(1.016-.391*acrossKey+.264*atWindow+.211*lower-.29*band-.187*above);
+                // A separate lobe rolls down the two narrow forward
+                // hooks. Let it travel past the root before separating.
+                float hookBand=fall((uv.y-.292-.084*dot(T,A))/.139);
+                float line=fall((dot(T,C)-.071)/.218);
+                c+=weight*(.164*line+.061)*rim*ss(-.25,.96,dot(N,B));
+                if(hook){
+                    float arch=ss(-.21,.71,dot(N,up));
+                    float ridge=fall((uv.y-.249-.067*dot(T,A))/.111)*arch;
+                    c+=weight*(.221*hookBand+.061*line+.28*ridge)*ceiling*float3(1,.971,.877);
+                    c+=weight*(.046+.068*arch)*ss(.53,.91,uv.y)*sky;
+                }
+            }else if(comb==8){
+                factor=float3(.946,.756,.721)*(1.17+.18*acrossKey+.13*atWindow-.216*upLight-.17*front-.39*above-.204*throughBand);
+                float glint=fall((dot(T,up)-.387)/.251)*upLight;
+                c+=weight*ceiling*glint*float3(.125,.098,.063);
+            }
+            c*=max(factor,float3(.23));
+            // The tangential light on the lifted parting is broader
+            // than on the tips. Carry it around the outside of the curl.
+            float strip=ss(.29,.77,seam)*(.36+.64*weight);
+            float arc=fall((dot(T,up)+.211)/.295);
+            float turn=ss(-.169,.634,dot(N,up));
+            if(comb==0&&!nape){
+                float upstroke=fall((uv.y-.47)/.279);
+                float combed=fall((dot(T,C)+.172-.138*(coarse-.42))/.171);
+                float streak=fall((dot(T,A)+.311-.14*(coarse-.473))/.23);
+                float turn=ss(.03,.72,dot(N,B));
+                c*=float3(.85,.94,.972);
+                c+=strip*turn*upstroke*(.081+.16*combed+.06*streak)*(.76*rim+.47*sky)*float3(.56,.83,.993);
+            }
+            if(comb==2||comb==3){
+                float head=ss(.23,.69,N.y+.42*dot(N,A));
+                float wave=fall((uv.y-.287-.101*dot(T,up))/.183);
+                float lift=ss(-.14,.61,dot(N,L));
+                c+=strip*wave*head*(.038+.099*arc)*(.461*ceiling+.21*key*lift)*float3(1,.869,.759);
+                float skySlip=fall((dot(T,C)+.08)/.427);
+                c+=strip*skySlip*glancing*.146*ss(.18,.81,dot(N,B))*rim*float3(.67,.862,1.04);
+            }else if(comb==6){
+                c*=mix(float3(.91,.921,1),float3(.563,.73,.94),ss(.091,.244,uv.y)*ss(.94,.53,uv.y));
+                c+=.051*strip*turn*arc*ceiling;
+            }else if(comb==5||comb==8){
+                float arch=fall((uv.y-.472)/.168)*fall((dot(T,up)+.026)/.388);
+                c+=strip*arch*(.007+.026*turn)*ceiling*float3(.917,.852,.711);
+            }
+            if(cut==13||cut==14){
+                // Bright parting, followed by the soft shadow cast by
+                // the heavy bank as the individual ends reach her brow.
+                float root=fall((uv.y-.277+.051*dot(T,A))/.158);
+                float round=fall((uv.y-.316+.038*dot(T,up))/.142);
+                float sparkle=fall((dot(T,A)+.14)/.23);
+                float amber=ss(-.13,.437,dot(N,L));
+                c*=mix(float3(.88,.971,1),float3(1.14,1.08,.954),amber);
+                c*=cut==13?.768:.659;
+                c+=strip*(.033+.134*strandEdge)*(.416*root+.68*round)*ceiling*float3(.974,.847,.742);
+                c+=weight*root*(.033+.069*sparkle+.023*line)*key*(.47+.53*vis);
+                float sheen=fall((dot(T,up)+.21)/.17);
+                c+=root*strip*(.041+.104*sheen)*ss(-.08,.641,dot(N,up))*ceiling;
+                float toe=ss(.47,.81,uv.y)*ss(1,.933,uv.y);
+                float shine=fall((dot(T,A)-.086)/.297)*ss(-.18,.59,dot(N,L));
+                c+=strip*toe*(.014+.033*sheen+.091*shine)
+                   *(.56*key+.19*ceiling)*(.35+.65*vis)*float3(1,.61,.449);
+            }else if(cut==15){
+                float combed=fall((uv.y-.471+.057*dot(T,C))/.242);
+                float arc=fall((dot(T,up)+.21-.19*(coarse-.53))/.204);
+                c*=.81;
+                c+=strip*combed*(.058+.113*arc+.056*strandEdge)*(.51*rim+.37*sky)*float3(.378,.691,1.041);
+            }else if(cut==16){
+                float part=fall((uv.y-.36+.066*dot(T,A))/.269);
+                float light=ss(-.13,.76,dot(N,L));
+                float turn=ss(-.51,.64,dot(N,A));
+                float fresnel=ss(.067,.42,1.-nv);
+                float angle=fall((dot(T,A)+.081)/.346);
+                float power=.016+.047*light+.032*turn+.056*strandEdge+.041*angle;
+                float shade=.34+.66*ss(.023,.89,vis);
+                c+=strip*part*power*(.682*key+.41*ceiling)*(.59+.42*fresnel)*shade*float3(1,.617,.491);
+            }
+            if(cut==17||cut==18){
+                float crown=ss(-.17,.67,N.y);
+                float band=fall((uv.y+.061*dot(T,A)-.462)/.148);
+                float ridges=fall((dot(T,up)-.226+.136*coarse)/.321);
+                float flash=ss(-.139,.68,dot(N,L))*(.61+.39*vis);
+                float spill=fall((dot(T,C)+.041)/.19);
+                c*=cut==17?float3(.754,.724,.687):float3(.562,.537,.53);
+                c+=weight*band*(.044+.081*ridges+.097*strandEdge)*(.36+.64*flash)*ceiling*float3(.979,.917,.811);
+                c+=strip*spill*(.033+.095*crown)*(.14*sky+.47*rim);
+                if(cut==17)c*=1-.312*fall((uv.y-.469)/.122)*ss(.033,.12,dot(c,float3(.23,.61,.16)));
+                if(cut==18){
+                    c*=1-.281*fall((uv.y-.421)/.191);
+                    float sweep=fall((uv.y-.344-.098*dot(T,A))/.204);
+                    float edge=ss(.41,.863,seam)*(.31+.69*ss(-.354,.427,dot(N,A)));
+                    c+=weight*edge*sweep*(.011+.056*strandEdge+.041*ridges)
+                        *(.41*key+.46*ceiling)*(.19+.81*vis)*float3(.984,.863,.739);
+                    float polish=fall((dot(T,up)-.271)/.31)*ss(.192,.83,dot(N,A));
+                    c+=strip*polish*sweep*.049*(.62*ceiling+.29*key);
+                }
+            }
+            if(outerLoop){
+                // The stepped arcs of the roll see the skylight at
+                // different inclinations. The tips fall below the elastic.
+                float skySide=ss(-.34,.49,dot(N,B)-.24*dot(N,L));
+                float facing=ss(-.31,.47,dot(N,L));
+                float band=fall((uv.y-.257-.059*dot(T,up))/.143);
+                float glint=fall((dot(T,C)+.212)/.273);
+                float depths=ss(.52,.109,uv.y);
+                float cover=ss(.041,.21,uv.y)*ss(.68,.35,uv.y);
+                c*=.51+.58*cover;
+                c+=strip*(.043+.138*glint+.069*line)*(.29+.817*depths)*skySide
+                        *(.78*rim+.31*sky)*float3(.41,.71,1.041);
+                c+=strip*band*(.108+.217*strandEdge)*(.33+.67*facing)*(.57*key+.37*ceiling);
+                float trough=ss(.04,.31,uv.y)*ss(.737,.451,uv.y);
+                float exposure=ss(-.42,.59,dot(N,B)+.14*dot(N,up));
+                float edge=ss(.648,.087,nv);
+                float raised=ss(-.33,.59,dot(N,up));
+                float tilt=fall((dot(T,C)-.24)/.37);
+                if(!lowLoop){
+                    c*=.236+.376*trough+.23*seam;
+                    c+=strip*(.37+.789*exposure)*raised*(.23+.27*tilt)*(.53*sky+.57*rim)*float3(.41,.664,1.12);
+                    c+=strip*band*(.14+.25*strandEdge)*(.67*key+.33*ceiling)*(.31+.69*facing);
+                    c+=strip*edge*trough*(.143*key+.063*sky)*float3(1,.897,.818);
+                }else{
+                    c*=float3(.126,.213,.351)*(.317+.88*seam);
+                    c+=strip*(.34+.711*exposure)*(.46+.54*trough)*(.268+.286*tilt+.441*edge)*(.652*rim+.529*sky)*float3(.432,.72,1.156);
+                }
+            }
+            // The amber practical and the window meet on the
+            // outer curves. Very broad highlights pick up both.
+            float green=saturate(c.g-mix(c.b,c.r,.49)*1.014);
+            c+=green*float3(.19,-.863,.15);
+            float cold=ss(.044,.273,c.b)*ss(.03,.141,c.b-c.r);
+            c*=1-cold*float3(.292,.328,.371);
+            if(comb==0&&!nape){
+                float side=ss(-.29,.54,dot(N,B));
+                float swept=fall((dot(T,C)+.15-.079*coarse)/.21);
+                float tilt=ss(-.35,.56,dot(N,up));
+                float fine=(.17+.68*tilt)*(.317+.68*side);
+                c+=strip*fine*(.038+.079*swept+.067*strandEdge)
+                    *(.58*sky+.41*rim)*float3(.267,.62,1.093);
+            }
+            if(comb==6){
+                float across=fall((uv.y-.418-.067*dot(T,A))/.202);
+                float crest=ss(-.48,.63,dot(N,up));
+                float sun=fall((dot(T,A)+.117+.08*(coarse-.49))/.164);
+                c+=strip*crest*across*(.29+.71*vis)*(.026+.098*strandEdge+.093*sun)
+                    *(.36*ceiling+.52*key)*float3(1,.951,.841);
+            }
         }else if(f.rough<.6){
             // At the front of a rolled lock, the turn away from the
             // window traps more light. A few exposed fibres are left
@@ -1226,12 +1555,63 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 c+=(.416*sky+.302*key)*albedo*(.57+.25*strand+.327*broad);
                 if(comb==6||comb==7)c*=float3(.839,.608,.559);
             }else{
-                float aperture=.34+.66*fall((uv.y-.554)/.357);
+                float aperture=.223+.777*fall((uv.y-.544)/.312);
                 float open=.37+.63*saturate(.21+.815*N.y+.21*dot(N,L));
                 float peak=fall((dot(T,A)+.081)/.286);
                 float3 soft=.34*sky+.29*key*float3(1,.97,.93)+.117*rim;
-                c+=soft*aperture*(.071+.133*peak)*open*(.73+.43*streak);
+                float gloss=fall((dot(T,C)-.037)/.211)*ss(.17,.79,dot(N,C));
+                c*=.461+.19*broad;
+                c+=soft*aperture*(.083+.18*peak+.138*gloss)*open*(.41+.71*streak);
             }
+        }else if(f.rough>.722&&f.rough<.816&&uv.x< -1.9){
+            // Both the dense undercoat and individual hairs share a
+            // two-dimensional chart. Light rolls over the whole arch,
+            // including the change of direction near the bridge.
+            bool man=uv.x< -6.;
+            float t=uv.y;
+            float h=uv.x+(man?8.:4.);
+            float head=ss(.32,.041,t);
+            float tail=ss(.557,.947,t);
+            float arch=fall((t-.512)/.233);
+            float3 high=.442*sky+.174*key+.146*rim;
+            float phase=16.78*t+3.77*h;
+            float stroke=noise(float2(9.1*t,11.6*h+.427*sin(phase)));
+            float rake=fall((h-.21-.119*sin(11*t))/.609);
+            float rise=ss(-.63,.518,h);
+            float band=fall((dot(T,A)+.13)/.497);
+            float reflected=fall((dot(T,A)+.049)/.242);
+            float warm=ss(-.36,.51,dot(T,L));
+            float lit=ss(-.59,.73,nd)*(.46+.54*vis);
+            float light=ss(.19,.99,lit+.28*band);
+            float3 body=man?float3(.063,.021,.011):float3(.135,.041,.022);
+            float3 base=body*(.684*sky+.27*rim+key*(.106+.41*lit));
+            c=mix(.629*c,base,.464);
+            c+=high*float3(1,.713,.518)*(.39+.63*stroke)*
+               (.007+.053*band+.041*reflected)*(.23+.77*rise);
+            c*=1+float3(.119,.129,.059)*arch-.181*(1-rake);
+            c+=high*float3(.071,.042,.033)*rake*(.57+.496*streak)*(.114+.63*light);
+            if(man){
+                // A broad warm strip reflected across the high point
+                // of the arch, tapering into a darker medial root.
+                c*=1.-float3(.053,.217,.304)*head;
+                c*=1.-float3(.051,.138,.204)*warm;
+                c*=1.-float3(.201,.354,.41)*(1-warm)*(1-head);
+                c+=high*float3(.067,.032,.011)*head*(.21+.79*rise);
+                float bar=fall((h-.058-.116*sin(phase))/.358);
+                float stripe=fall((t-.483)/.176);
+                c+=(.829*key+.366*sky)*float3(.267,.226,.198)*stripe*(.083+.917*bar)*
+                    (.367+.633*light)*(.274+.726*warm)*(.327+.792*stroke);
+                c+=high*float3(.039,.026,.017)*tail*(.131+.869*rake);
+            }else{
+                c*=float3(1.224,1.087,1.026);
+                c+=high*float3(.064,.028,.008)*head*(.321+.679*rise);
+                c+=high*float3(.062,.039,.027)*rake*rise*(.146+.854*tail);
+                c+=key*float3(.043,.027,.017)*(.263+.737*tail)*light*(.43+.57*stroke);
+            }
+            float split=ss(.231,.027,t)*fall((h+.47)/.496);
+            float ribs=fall(sin(61*t-2.1*h+.089*phase)/.39);
+            c+=key*float3(.183,.108,.063)*split*ribs*(.38+.62*lit);
+            c*=1+.237*(stroke-.5);
         }else if(f.rough>.722&&f.rough<.816){
             // A satin band runs along the eyebrow. Most of the light
             // comes from the ceiling, even on the unlit side of a face.
@@ -1246,6 +1626,90 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             c+=ceiling*float3(.046,.037,.031)*bend*(.32+.68*strand)*ss(.36,.74,nv);
             float p=fall((N.y-.52-.27*broad)/.33)*ss(.31,.67,nv);
             c+=ceiling*float3(.094,.069,.048)*p*(.39+.61*strand)*(.27+.73*head);
+        }
+        if(f.rough<.6){
+            // Response to the amount of pigment over the lock.
+            // It scales the broad and the narrow light lobes together.
+            float optical=length(float3(uv.zw,f.tz))-1;
+            c*=exp2(5.74*clamp(optical,-.359,.359));
+            // Several layers of fibres absorb the soft, low-angle
+            // bounce. The cuticle on the exposed side returns an
+            // almost neutral highlight.
+            float lum=dot(c,float3(.26,.611,.129));
+            float arm=ss(.014,.077,lum);
+            float flash=ss(.043,.158,lum);
+            float falloff=.752+.482*arm+.079*flash;
+            if(nape)falloff=.671+.744*arm+.159*flash;
+            else if(comb==0)falloff=.669+.614*arm+.077*flash;
+            if(comb==3)falloff=.64+.49*arm+.051*flash;
+            if(comb==4||comb==7)falloff=.741+.58*arm+.102*flash;
+            if(comb==5||comb==8)falloff=.734+.529*arm+.088*flash;
+            if(outerLoop)falloff=.458+.584*arm+.131*flash;
+            if(lowLoop)falloff=.85+.518*arm;
+            c*=falloff;
+            float white=ss(.013,.079,lum);
+            if(nape||comb==5||comb==6||comb==7||comb==8)
+                c*=mix(float3(1.103,.991,.962),float3(.968,1.088,1.036),white);
+            else if(comb==2||comb==3)
+                c*=float3(1.039,1.021,1.04);
+            if(outerLoop)c*=lowLoop?float3(1.46,1.117,.698):float3(1.264,.993,.725);
+            if(comb==0&&!nape)c*=float3(.958,1.013,.945);
+            if(nape||comb>=5){
+                float broad=ss(.057,.27,lum);
+                float sky=ss(.079,.246,c.b)*ss(.01,.093,c.b-c.r);
+                c*=1-broad*(comb==8?.326:.166)-sky*.284;
+                c*=mix(float3(1.13,.978,.99),float3(1,.957,.961),white);
+            }
+        }
+        // The long bands across locks are wider and brighter than
+        // the streaks on individual hairs. Separate the exposed bends
+        // from the darker root and calibrate their ranges independently.
+        if(f.rough<=.47 && cut>=0){
+            float y=dot(c,float3(.241,.642,.117));
+            float hi=ss(.061,.227,y);
+            float low=1-ss(.002,.038,y);
+            float cover=ss(.33,.427,f.rough);
+            float crest=ss(-.19,.68,dot(N,normalize(V+float3(0,1,0))));
+            float silver=fall((dot(T,C)-.207-.132*(broad-.52))/.227);
+            float streak=fall((dot(T,A)+.13)/.267);
+            float grazing=ss(.73,.143,nv);
+            float side=ss(-.39,.57,dot(N,B));
+            if(comb<=4&&!nape){
+                float sun=comb==3?.118:comb==2?.138:.173;
+                if(cut==14){
+                    c*=float3(.623,.769,.819)*(.821+.51*hi);
+                }else if(cut==13){
+                    c*=.908+.186*hi;
+                }else{
+                    c*=1+sun*hi-(outerLoop?.449:.188)*low;
+                }
+                if(comb==1){
+                    float wrap=fall((uv.y-.32+.057*dot(T,A))/.156);
+                    float top=ss(-.081,.79,N.y+.33*dot(N,L));
+                    c+=wrap*top*cover*(.011+.069*streak)*(lowLoop?.11:1.)*
+                        (.751*key+.334*sky)*float3(1,.876,.641);
+                }
+                if(comb==0||comb==2){
+                    float back=cover*side*(.227+.773*grazing)*(.517+.483*crest);
+                    c+=back*(.003+.019*silver)*(.51*sky+.371*rim)*float3(.71,.835,.96);
+                }
+            }else{
+                if(cut==18)c*=.657+.264*hi;
+                else c*=1+(hook?.49:cut==17?.371:nape?.154:.134)*hi-(hook?.24:.156)*low;
+                if(nape||hook||comb==8){
+                    float turn=(.071+.929*grazing)*(.23+.77*side)*(.443+.56*crest);
+                    float w=cover*turn*(.004+.031*silver+.023*streak);
+                    c+=w*(.74*rim+.737*sky+.138*key)*float3(.94,.936,1.07);
+                }
+            }
+        }
+        if(cut==19){
+            float band=fall((uv.y-.524)/.208);
+            float arc=fall((dot(T,A)+.071)/.361);
+            float open=ss(-.37,.83,dot(N,V));
+            float3 high=(.48*sky+.56*key*(.37+.63*vis)+.128*rim);
+            c+=high*float3(1,.88,.734)*band*(.061+.113*arc)*
+               (.181+.819*open)*(.61+.361*strand+.18*streak);
         }
     }
     if(m==3){
@@ -1268,9 +1732,24 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float sideView=ss(.533,.949,abs(tilt.x));
         st-=.092*tilt*(.82+.18*saturate(nv));
         st.x*=1.+.139*sideView;
+        // Magnification through a convex anterior chamber. A grazing
+        // iris foreshortens less than a flat disc under the same dome.
+        if(f.rough<.226 || f.rough>.246){
+            bool him=f.rough>.246;
+            float side=saturate(abs(tilt.x));
+            float radius=(him?.346:.235)*side*side-(him?.051:.035)*sideView;
+            st.x*=1.-radius;
+            st.x-=(him?-.142:.027)*tilt.x;
+            if(him)st.y+=.051*tilt.y+.008*sideView*st.y;
+            float mirror=f.rough>(him?.252:.218)?1.:-1.;
+            st.x+=(him?.008:.018)*mirror*st.y;
+            st.y+=(him?.005:.009)*mirror*st.x;
+        }
         float d=length(st),angle=atan2(st.y,st.x);
         float grain=.58*noise(float2(51*angle,9*d))+.42*noise(float2(19*angle,4*d));
-        float rays=.5+.5*sin(103*angle+13*grain+d*5);
+        float resolved=ss(.122,.018,fwidth(d));
+        grain=mix(.498,grain,.266+.404*resolved);
+        float rays=.5+(.086+.22*resolved)*sin(103*angle+13*grain+d*5);
         float3 iris=mix(float3(.026,.008,.005),float3(.172,.054,.019),grain+.162*rays);
         float fibers=noise(float2(angle*94+.66*grain,d*4));
         float lacuna=ss(.48,.59,d)*ss(.84,.62,d);
@@ -1281,13 +1760,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         iris=mix(iris,float3(.0112,.004,.003),ss(.763,.991,d));
         bool june=f.rough<.226;
         bool felix=f.rough>.246;
+        // Left and right corneas have subtly different roughness. The
+        // nose and the orbit block direct light from the opposite side.
+        float temple=f.rough>(felix?.252:.218)?1.:-1.;
+        float incident=dot(L,tx)*temple;
         if(june||felix){
             float low=ss(.196,-.731,st.y);
-            iris*=june?mix(float3(2.19,.534,.417),float3(.986,1.101,1.053),low):
-                       mix(float3(1.544,.867,.674),float3(.691,.778,.661),low);
+            iris*=june?mix(float3(1.61,.861,.74),float3(.795,1.239,1.097),low):
+                       mix(float3(1.431,1.016,.613),float3(.738,1.09,.647),low);
         }
         float pupil=clamp(f.tz,.422f,.746f);
-        iris=mix(float3(.00061,.00021,.00027),iris,ss(pupil-.022,pupil+.022,d));
+        iris=mix(float3(.00061,.00021,.00027),iris,ss(pupil-.052,pupil+.043,d));
         float canthus=ss(.63,1,abs(uv.w));
         float caustic=ss(.21,.83,abs(uv.w));
         float trailing=noise(float2(uv.w*13,st.y*7));
@@ -1295,10 +1778,29 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 white=mix(float3(.93,.801,.743),float3(.552,.39,.346),canthus);
         white*=1-.074*vein*float3(.267,.87,1);
         white*=.858+.119*ss(.89,.18,abs(st.y));
-        if(june||felix)white*=june?float3(1.126,1.042,1.017):float3(1.246,1.065,.872);
+        if(june||felix){
+            float side=ss(-.65,.58,incident);
+            white*=june?mix(float3(.864,.693,.756),float3(1.811,1.401,1.222),side):
+                        mix(float3(1.147,.885,.799),float3(1.697,1.293,1.064),side);
+        }
         white*=.719+.281*ss(1,.216,abs(uv.w));
         white*=.777+.223*saturate(nv*.77+.4*nd);
         white*=1.-float3(.067,.111,.131)*fall((1.-uv.z)/.64)*ss(.39,.94,abs(uv.w));
+        if(june||felix){
+            // The inner margin sees diffuse light reflected by the
+            // bridge and cheek. Keep a cooler return opposite the key
+            // and a fine caustic just outside the dark limbal ring.
+            float lit=ss(-.62,.56,incident);
+            float band=fall((d-1.13)/.28);
+            float middle=fall((d-1.42)/.283);
+            float outer=ss(1.27,1.882,d);
+            float3 shadow=june?float3(.319,.46,.454):float3(.117,.339,.381);
+            float3 light=june?float3(-.081,-.196,-.131):float3(.089,-.201,-.239);
+            white*=1+band*mix(shadow,light,lit);
+            white*=1+middle*(june?float3(.161,.156,.145):float3(.073,.064,.063));
+            white*=1+outer*mix(felix?float3(-.093,.095,.168):float3(-.038,.041,.037),
+                               felix?float3(.041,-.113,-.146):float3(.117,.087,.141),lit);
+        }
         float3 base=mix(iris,white,ss(.952,1.039,d));
         base*=1-.114*fall((d-1.026)/.057);
         float3 sclera=sky+key*(.241+.291*saturate(.53+nd))+.061*rim+laptop*.425+glow*.529;
@@ -1308,6 +1810,19 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float wrap=.61+.39*ss(.24,.92,vis);
         sclera*=mix(1.,bounce*wrap,ss(.803,1.069,d));
         c=base*sclera*(.234+.766*uv.z)*(.702+.298*vis);
+        if(june||felix){
+            float lid=ss(1.,.14,uv.z);
+            float soft=ss(.39,-.417,incident);
+            float3 edge=june?float3(.242,.376,.396):float3(.299,.317,.372);
+            c*=1+ss(.939,1.076,d)*edge*lid*(.787+.576*soft);
+            float3 bounce=(.31*key+.61*sky+.062*rim)*float3(1,.917,.961);
+            c+=ss(.974,1.077,d)*lid*(.057+.031*soft)*bounce;
+            float crescent=fall((d-1.063)/.064)*ss(.79,.206,st.y);
+            c+=crescent*bounce*(june?.058:.101)*(.431+.569*uv.z);
+            float side=(june?ss(-.48,-.932,tilt.x):ss(.028,.61,tilt.x));
+            c*=1.-ss(.981,1.048,d)*side*(june?float3(.081,.094,.061):float3(.138,.214,.206))*soft;
+            c*=1+ss(.98,1.053,d)*ss(.033,.693,st.y)*float3(.065,.098,.084);
+        }
         c+=iris*sky*.163*ss(.995,.83,d);
         // The far inner rim of the iris catches a narrow crescent of
         // warm light below the shadow of the upper lid.
@@ -1319,7 +1834,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // pupil when the camera or an eye turns. Keep the window cooler
         // and much broader than the two bare bulbs.
         float2 glint=.892*st+.411*(q-aim);
-        float wet=.11+.89*ss(.12,.76,uv.z);
+        float wet=.096+.904*ss(.12,.76,uv.z);
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
         c+=laptop*ss(.252,.156,max(rectangle.x,1.76*rectangle.y))*uv.z;
@@ -1330,8 +1845,26 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // the source moves sideways. Only the part of the source
         // visible beneath the lid remains on a downward glance.
         float2 spot=glint-float2(.051+.586*keyX,.235+.241*keyY);
-        if(felix)spot*=1.382;
-        if(june)spot*=.923;
+        // Approximate the optical axis at the centre of the
+        // cornea from the two principal directions of the dome.
+        // Subtract its local curvature so the glints move as a pair.
+        float bearing=tilt.x+.32*st.x+.201*temple;
+        float elevation=tilt.y+.309*st.y;
+        float glance=uv.w*temple-.535*st.x;
+        float turn=ss(.164,.497,bearing);
+        if(felix){
+            float reflect=ss(-.13,.58,incident);
+            spot-=float2(-.044,.093)*reflect;
+            float raised=ss(.084,-.121,elevation);
+            float crossing=ss(.124,.342,-glance);
+            spot-=float2(.19*crossing,.09*raised);
+            spot*=1.09;
+        }
+        if(june){
+            spot.y+=.021;
+            spot.y-=.058*ss(.241,.68,-bearing);
+            spot*=.871;
+        }
         float2 door=(glint-float2(-.574,.213))*float2(1,.594);
         float strip=ss(.167,.111,max(abs(door.x),abs(door.y)))*ss(.004,.017,abs(door.x))*ss(.003,.011,abs(door.y-.035));
         // The reflected kitchen window is opposite the practical.
@@ -1339,12 +1872,43 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // away, leaving the window pin visible on the far side.
         float2 pin=glint-float2(-.493*keyX+.121,.298+.317*keyY);
         float occlusion=ss(-.19,.16,(q.x-aim.x)*(-keyX));
-        float sideLight=felix?ss(.38,.797,abs(keyX))*(.717+.267*occlusion):0.;
-        float keyPin=felix?.672-.562*sideLight:.984;
+        float sideLight=felix?ss(.26,.642,abs(keyX))*(.724+.233*occlusion):0.;
+        float keyPin=felix?.171+.719*ss(-.45,.56,incident):.984;
+        sideLight*=mix(1.,.044,ss(-.17,.46,incident));
+        if(felix){
+            float reflected=ss(.19,-.064,elevation);
+            float drift=ss(.038,.42,bearing);
+            pin+=float2(-.084+.203*drift,.06)*ss(-.42,.36,tilt.x);
+            // The jamb, reflected from the opposite side, takes over
+            // as the bulb disappears under the upper lid on a turn.
+            float under=ss(.156,.298,abs(elevation));
+            float ahead=ss(.041,.19,elevation)*turn;
+            float secondary=turn*reflected*ss(-.14,-.66,incident);
+            keyPin=mix(keyPin,1.,secondary);
+            keyPin*=1-.56*turn*(1-.771*secondary);
+            sideLight*=1-.48*turn;
+            light*=1-.29*under;
+            // Even when only the lower portion of the window can
+            // reflect, it leaves a soft pin on the moist central dome.
+            float shade=ss(.37,-.28,incident)*(.31+.69*under);
+            float2 frame=glint-float2(.287-.116*keyX,.249+.116*keyY);
+            c+=light*wet*shade*float3(.294,.292,.281)
+                *(ss(.089,.046,length(frame))+.134*fall(length(frame)/.128));
+            float2 window=glint-float2(.161,.031);
+            c+=light*wet*(.476*key+.672*sky)*(ahead*1.443)*fall(length(window)/.069);
+            keyPin*=1-.623*turn;
+            sideLight*=.623*(1-.891*turn);
+        }else if(june){
+            float cross=ss(.386,.551,glance)*ss(-.591,-.799,bearing);
+            float2 panel=glint-float2(-.174,.506);
+            c+=cross*wet*float3(4.171,4.093,3.81)*ss(.141,.072,length(panel));
+            keyPin*=1-.914*cross;
+            light*=1+.389*ss(-.24,-.56,bearing);
+        }
         c+=light*wet*sideLight*float3(1.489,1.399,1.381)*
-            (ss(.089,.057,length(pin))+.113*fall(length(pin)/.122));
-        c+=keyPin*light*wet*(float3(3.24,3.04,2.86)*ss(.12,.061,length(spot*float2(1.04,.96)))+float3(.174,.161,.148)*fall(length(spot)/.134)+
-           float3(.69,.549,.424)*fall(length(spot-float2(.113,-.134))/.039)+
+            (ss(.099,.061,length(pin))+.128*fall(length(pin)/.114));
+        c+=keyPin*light*wet*(float3(3.93,3.738,3.721)*ss(.124,.063,length(spot*float2(1.04,.96)))+float3(.174,.161,.148)*fall(length(spot)/.134)+
+           float3(.391,.344,.289)*fall(length(spot-float2(.113,-.134))/.035)+
            float3(.023,.029,.046)*strip+float3(.004,.005,.007)*fall(length(spot)/.366));
         c+=sky*fall((d-.77)/.39)*saturate(st.y)*.028;
         if(june||felix){
@@ -1368,9 +1932,71 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             // wall of the room, visible inside the limbal ring.
             float crescent=fall((d-.759)/.124)*ss(.14,-.48,st.y)*ss(.22,.89,st.x*keyX+.64);
             c+=crescent*float3(.031,.019,.015)*(.31+.69*uv.z)*(.58*sky+.31*key);
-            c+=sky*fall((d-.564)/.07)*ss(-.17,-.71,st.y)*.022;
+            c+=sky*fall((d-.469)/.054)*ss(-.19,-.39,st.y)*fall(st.x/.214)*(june?.136:.035);
+            float under=ss(.33,-.44,st.y);
+            float collar=fall((d-pupil-.088)/.161);
+            c+=collar*(june?float3(.054,.042,.055):float3(.017,.008,.001))*
+                (.28+.72*under)*(.69*sky+.35*key)*uv.z;
+            float rimWidth=fall((d-.92)/.085);
+            c+=rimWidth*(june?float3(.016,.0017,.0012):float3(.032,.01,.002))*
+                (.33+.67*light);
+            c*=1.-rimWidth*(june?float3(.07,.397,.507):float3(0,.06,.224));
             float secondary=fall((length(spot)-.117)/.126);
-            c+=secondary*wet*float3(.016,.013,.009)*light;
+            c+=secondary*wet*float3(.013,.011,.007)*light;
+            // Darken the central opening without attenuating a lamp
+            // reflected in front of it. The iris shows its pigment in
+            // the lower crescent, between the two rings of shadow.
+            float clear=1-ss(.061,.184,dot(c,float3(.23,.58,.19)));
+            float inner=fall((d-.477)/.142);
+            float lightSide=ss(-.51,.573,incident);
+            float band=fall((d-.574)/.121);
+            float outer=fall((d-.874)/.133);
+            float3 red=june?float3(.21,.214,.116):float3(.133,.198,.176);
+            c*=1+clear*(outer*red-band*float3(.321,.016,.007)*(1-.636*lightSide));
+            c*=1-clear*inner*mix(float3(.088,.661,.698),float3(-.081,.371,.422),lightSide);
+            c*=1-clear*ss(.648,.36,d)*float3(.196,.319,.419)*(.29+.71*ss(-.27,.57,st.y));
+            if(felix)c*=1-clear*ss(.933,.621,d)*float3(.125,.062,.063);
+            float source=ss(.59,-.361,st.y)*fall((d-.736)/.136);
+            c+=source*float3(.008,.006,.006)*(.34+.66*uv.z)*(.433*sky+.237*key);
+            float shine=fall((d-.474)/.039)*ss(-.376,-.442,st.y)*fall((st.x+.04)/.157);
+            c+=shine*float3(.092,.058,.037)*(.743*sky+.267*key)*uv.z;
+            float sliver=fall((d-.831)/.078)*ss(-.094,-.83,st.y);
+            c+=sliver*float3(.011,.009,.008)*(.48*key+.56*sky)*(.36+.64*uv.z);
+            // The shadow of the superior lid cuts across the pupil.
+            // The inferior limbus reads as a narrow dark arc between
+            // the two refracting layers even under a bright key.
+            float low=ss(.17,-.32,st.y);
+            float top=ss(.11,.47,st.y);
+            float edge=fall((d-(felix?.847:.872))/(felix?.056:.096));
+            float shell=ss(1.024,1.158,d)*ss(1.827,1.496,d);
+            float rim=ss(.952,1.023,d)*ss(1.416,1.063,d);
+            float dark=ss(.66,.437,d);
+            float zone=fall((d-.544)/.081);
+            float3 shadow=felix?float3(.27,.548,.65):float3(.328,.411,.45);
+            c*=1-clear*(1-.69*low)*shadow*dark;
+            c*=1-clear*edge*(felix?float3(.414,.58,.678):float3(.336,.568,.644))*(low*.64+(felix?.656:.314));
+            c*=1-clear*top*zone*(june?float3(.358,.483,.614):float3(.041,.411,.547));
+            c*=1-clear*low*fall((d-.769)/.082)*float3(.116,.187,.163);
+            c+=low*zone*(june?float3(.001,.0041,.0051):float3(.013,.003,.0001))*(.62*sky+.317*key);
+            float3 screen=felix?float3(.108,.171,.169):float3(.056,.158,.166);
+            c*=1-shell*(screen+(june?float3(.217,.183,.139)*top:float3(-.092,-.113,-.117)*top));
+            if(felix)c*=1-low*rim*float3(.089,.179,.233);
+            if(june)c*=1-rim*top*float3(.113,.139,.144);
+            float facing=ss(.22,.73,nv);
+            float bloomEdge=fall((d-1.063)/.072);
+            float limbus=fall((d-(june?.924:.911))/(june?.054:.063));
+            float cap=fall((d-.555)/.102);
+            float3 caustic=sky*.68+key*.33;
+            c*=1.-limbus*(june?.628:.671)*clear;
+            c*=1.-ss(.951,.602,d)*clear*float3(.089,.039,.023);
+            c+=bloomEdge*(.375+.625*facing)*caustic*float3(.364,.298,.223)*(.406+.594*uv.z);
+            c+=cap*caustic*low*(june?float3(.019,.018,.026):float3(.026,.021,.016));
+            c*=1.-ss(.611,.371,d)*clear*(felix?.303:.449);
+            c+=caustic*(june?.233:.094)*fall((d-.468)/.031)*ss(-.17,-.32,st.y)*fall(st.x/.213)*uv.z;
+            if(felix){
+                float glow=fall((d-.766)/.089);
+                c+=glow*float3(.019,.016,.009)*caustic*(.29+.71*low);
+            }
         }
         float water=ss(.941,.474,abs(uv.w))*ss(.14,-.451,st.y)*fall((uv.z-.548)/.058);
         c+=float3(.09,.086,.087)*light*water*(.41+.59*fall((uv.w-.24)/.37));
@@ -1385,8 +2011,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         float3 environment=(.55+.45*vis)*key+.88*sky+.31*rim;
         c=albedo*(sky+.37*key*shadow+.09*rim);
         float broken=.62+.38*noise(float2(q*12,t*2.3));
-        c+=band*(.021+.116*wind+.968*peak+.219*spill)*environment*broken;
+        c+=band*(.019+.089*wind+.437*peak+.182*spill)*environment*broken;
         c+=wind*(.38*min(spec,1.4f)+.109*sky+.067*fromScreen);
+        // A continuous moist edge, interrupted towards either corner.
+        float rimLight=fall((t-.47)/.217)*ss(.99,.54,abs(q));
+        c+=rimLight*environment*(.027+.049*broken+.061*peak)*float3(1,.926,.853);
     }
     // Interior surfaces see the lips and tongue first. Attenuate the
     // broad rim light quickly behind the edge of the vermilion.
@@ -1410,12 +2039,23 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             enamel+=albedo*sky*.187*(1-.77*spread);
             // Warm bounce from the lips and a softer shadow where
             // adjacent crowns meet under the top lip.
-            enamel*=float3(1.062,.994,.922)*(.96+.04*shine);
+            enamel*=float3(1.061,.992,.928)*(.96+.04*shine);
+            float rim=ss(.225,.059,uv.y);
+            float middle=fall((uv.x-.484)/.32);
+            float roll=ss(.046,.31,uv.y);
+            float wet=fall((dot(N,normalize(L+V))-.994)/.026);
+            // A thin blue-gray layer at the bite and warmer dentin
+            // underneath it. The dark gap is geometry between crowns.
+            enamel*=1-float3(.11,.198,.214)*roll;
+            enamel+=albedo*key*wet*rim*(.057+.072*middle)*(.397+.603*vis);
+            enamel*=1+float3(.031,.068,.091)*middle*rim;
+            enamel*=1-.089*ss(.191,.013,min(uv.x,1-uv.x));
             enamel+=.027*key*albedo*(1-shine)*float3(1.,.61,.49);
         }
-        c=enamel*(.949+.051*cap)+.178*albedo*fromScreen;
+        c=enamel*(.926+.074*cap)+.178*albedo*fromScreen;
         c+=enamel*float3(.021,.045,.063)*translucence;
         c+=albedo*spec*.32;
+        if(abs(uv.z)>.7)c*=1-.417*ss(.09,.32,sky.b-key.r*.57)*ss(.77,.31,vis);
     }
     if(m==12){
         float on=p.x>2.4||(p.x< -2.53&&p.z<0)?1:lamp;

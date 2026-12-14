@@ -24,7 +24,7 @@ std::array<V,4> pinna(Role id){
 void landmarks(const Head& h,Samples& result,bool curves){
     static const auto june=pinna(JUNE),felix=pinna(FELIX);
     auto& e=h.e;
-    auto out=[&](V v){put(result,v);};
+    auto out=[&](V v){put(result,h.fitted(v));};
     auto skin=[&](float x,float y,bool lip=true){
         return h.skin(asinf(std::clamp(x/h.width(y),-.999f,.999f)),y,y>0,lip).p.xyz;
     };
@@ -52,8 +52,8 @@ void landmarks(const Head& h,Samples& result,bool curves){
 
     // 16..31. Eye aim, aperture, brow arc and the two sides of the lip seal.
     for(float s:{-1.f,1.f}){
-        float x=s*h.eyeX+h.irisTravel()*e.gazeX-s*h.vergence();
-        float y=h.irisCenter()+h.verticalTravel()*e.gazeY;
+        float x=s*h.eyeX+h.irisShift()+h.irisTravel()*e.gazeX-s*h.vergence();
+        float y=h.irisCenter(s)+h.verticalTravel()*e.gazeY;
         out(V{x,y,h.cornea(x,y)+.33f});
     }
     for(float side:{-1.f,1.f})for(bool upper:{true,false})out(eyelid(side*h.eyeX,upper));
@@ -74,12 +74,12 @@ void contour(const Head& h,Samples& result){
         if(i<7)y=-113.f+5.67f*sq(i/7.f);
         for(int j=0;j<324;j++){
             float theta=j*tau/324;
-            put(result,h.skin(theta,y,y>0,y>h.mouthY).p.xyz);
+            put(result,h.fitted(h.skin(theta,y,y>0,y>h.mouthY).p.xyz));
         }
     }
     Mesh m;
     h.ears(m);
-    for(auto& vertex:m.v)put(result,vertex.p.xyz);
+    for(auto& vertex:m.v)put(result,h.fitted(vertex.p.xyz));
 }
 void run(){
     std::ios::sync_with_stdio(false);
@@ -93,6 +93,12 @@ void run(){
         switch(mode){
             case 0:case 1:landmarks(h,result,mode==1);break;
             case 2:contour(h,result);break;
+            case 3:
+                for(float side:{-1.f,1.f})for(int i=0;i<=40;i++){
+                    float t=i/40.f;
+                    for(float rise:{0.f,1.f})put(result,h.fitted(h.browPoint(side,t,rise)));
+                }
+                break;
             default:throw std::runtime_error("Unknown sampling mode");
         }
         uint32_t n=uint32_t(result.size()/3);

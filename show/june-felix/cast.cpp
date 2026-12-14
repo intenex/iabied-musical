@@ -106,8 +106,8 @@ void corneas(Mesh& g,const Head& h){
             float w=h.eyeR*1.094f;
             float dx=sign*(i*2.f/nu-1.f)*w;
             float y=(j*2.f/nv-1.f)*20.25f;
-            float ix=(dx+sign*h.vergence())*(1+.083f*sq(dx/h.eyeR));
-            float iy=y-h.irisCenter();
+            float ix=(dx-h.irisShift()+sign*h.vergence())*(1+.083f*sq(dx/h.eyeR));
+            float iy=y-h.irisCenter(sign);
             a.uv.xy=P{ix/h.irisAxes().x,iy/h.irisAxes().y};
             dx+=h.irisTravel()*h.e.gazeX*ramp(w,9.51f,fabsf(dx));
             y+=h.verticalTravel()*h.e.gazeY*ramp(20.25f,10.41f,fabsf(y));
@@ -128,6 +128,7 @@ Mesh portrait(Role id,const Pose& pose,const Target& target){
     Head head(id,target.e,pose.convergence);
     head.build(g);
     corneas(g,head);
+    head.fit(g);
     auto frame=pose.skull(id);
     for(auto& a:g.v){a.p.xyz=frame.at(a.p.xyz);a.n.xyz=frame.normal(a.n.xyz);}
     return g;

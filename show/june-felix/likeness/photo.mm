@@ -26,6 +26,13 @@ struct Surfaces {
             fragment float4 region(Fragment f [[stage_in]]){
                 uint m=f.kind%32;
                 float id=(m==1 && f.uv.z>.5)?255.f:float(m);
+                // Distinguish the two dental arches by sign and return
+                // iris coordinates on the eyes. Preserve material IDs
+                // and the camera depth for every visible surface.
+                if(m==5)return float4(f.uv.z*f.uv.w,f.uv.y,id,f.pos.z);
+                if(m==4)return float4(f.rough,f.uv.y,id,f.pos.z);
+                if(m==3)return float4(f.uv.x,f.uv.y,id,f.pos.z);
+                if(m==2)return float4(f.uv.z,f.uv.y,id,f.pos.z);
                 return float4(f.uv.w,f.uv.y,id,f.pos.z);
             }
         )metal";

@@ -1,5 +1,7 @@
 #pragma once
 #include "face.hpp"
+#include "crown.hpp"
+#include "lustre.hpp"
 
 namespace jf {
 // A groom is a fan of partings, not a stack of shells. Wide section curves
@@ -73,6 +75,7 @@ struct Groom {
         size_t end=g.v.size();
         h.eyes(g);h.oral(g);h.beard(g);
         if(h.kid||h.elder){build();return;}
+        h.fit(g,start);
         Shade volume;
         shade=&volume;build();shade=nullptr;
         float coeff=1/dot(g.f.x,g.f.x);
@@ -82,158 +85,314 @@ struct Groom {
             float cover=volume.sample(p);
             V amount=h.man?V{.191f,.226f,.25f}:V{.126f,.171f,.159f};
             vertex.c.xyz*=1-cover*amount;
+            if(h.man&&p.y>14&&p.z>8){
+                // Root shadow in the skin, independent of the direction
+                // of the part. The longer right lock shields a wider strip.
+                float a=asinf(std::clamp(p.x/std::max(1.f,h.width(p.y)),-.98f,.98f));
+                float under=line(a)-p.y;
+                float length=ss(.09f,.51f,a);
+                float edge=ss(10.93f+7.81f*length,.72f,under)*ss(16,27,p.y);
+                float fold=bell((p.x-40)/19.7f,(p.y-58)/10.9f);
+                float cast=cover*ss(41,57,p.y)*ss(57,19,fabsf(p.x));
+                vertex.c.xyz*=1-V{.403f,.46f,.514f}*edge-V{.217f,.273f,.299f}*fold
+                               -V{.096f,.148f,.181f}*cast;
+            }
         }
     }
     struct StrandSection {V p,d,u,v;float r;};
-    void lock(const vector<Q>& keys,float flat=.54f,int strands=6,int n=29,V guide={},float gain=1,bool shaped=false){
+    // The middle of the bun, the elastic and the free curls undergo
+    // the same 3D cut as the guides combed over them.
+    void fitSection(StrandSection& section,Q q,bool shaped=false)const{
+        if(h.who==FELIX&&!shaped){
+            float crown=ss(62,124,q.y);
+            float bank=ss(27,75,fabsf(q.x))*ss(59,-5,q.z)*ss(5,43,q.y);
+            float eyebrow=ss(46,78,q.z)*ss(105,71,q.y)*ss(63,20,fabsf(q.x));
+            float temple=ss(63,85,fabsf(q.x))*ss(44,14,q.y)*ss(-7,23,q.z);
+            float front=ss(83,61,q.x)*ss(2,17,q.x)*ss(29,61,q.z)*ss(69,45,q.y);
+            float part=ss(-20,-76,q.x)*ss(1,54,q.z)*ss(20,71,q.y);
+            float hook=ss(18,41,q.x)*ss(76,58,q.x)*ss(51,74,q.z)*ss(83,57,q.y);
+            float back=ss(-18,-91,q.z)*ss(-23,37,q.y);
+            q.z+=2.24f*front-7.07f*temple-7.16f*part+1.24f*back;
+            q.x+=part*3.13f+hook*3.19f+front*.71f;
+            q.y+=front*(3.27f-1.62f*ss(48,54,q.x))+.653f*part;
+            q.y+=4.91f*temple*ss(-12,33,q.y)+7.41f*eyebrow-2.19f*temple;
+            q.w*=1-.127f*temple-.067f*part-.153f*hook;
+            q.x*=1-.053f*bank;
+            q.y-=4.76f*crown;
+            q.w*=1-.114f*crown-.078f*bank;
+            // The curl bends back into the forelock. A broad base
+            // near the part and a thinner lip keep the curl readable
+            // all the way round to a profile.
+            float fringe=ss(45,82,q.y)*ss(86,41,fabsf(q.x));
+            float relief=std::max(0.f,q.z-68.4f);
+            q.z-=relief*(.24f+.227f*fringe);
+            float lift=ss(27,51,q.x)*ss(84,67,q.x)*ss(33,69,q.z)*ss(93,62,q.y);
+            q.z-=lift*5.61f;
+            q.x+=lift*2.74f;
+            q.w*=1-lift*.161f;
+            q.x-=ss(48,86,q.z)*ss(39,9,fabsf(q.x))*ss(101,69,q.y)*3.21f;
+            float right=ss(66,93,q.x)*ss(65,96,q.y);
+            q.z-=right*17.21f;
+            q.y+=right*4.16f;
+            q.x-=right*6.43f;
+            float softness=ss(57,88,fabsf(q.x))*ss(29,-11,q.z)*ss(48,80,q.y);
+            q.x*=1-.042f*softness;
+            q.y+=softness*1.65f;
+            q.w*=1+.081f*softness;
+            float peak=ss(106,135,q.y)*ss(31,11,q.z);
+            q.y-=peak*6.78f;
+            q.x+=peak*1.25f;
+            // The shorter bank sweeps up and back to expose the
+            // whole temple. Offset the outer tips along the wave.
+            float liftOff=ss(55,84,q.x)*ss(84,105,q.y)*ss(84,52,q.z);
+            q.z+=liftOff*6.41f;
+            q.x+=liftOff*2.33f;
+            q.y+=liftOff*1.06f;
+            q.y-=ss(-2,-22,q.y)*ss(38,67,fabsf(q.x))*ss(-19,6,q.z)*1.86f;
+        }else if(h.who==JUNE){
+            // Keep the crown full behind the ear, but leave the
+            // temple flat. The anchor of a side curl stays at skin.
+            float bun=ss(86,130,q.y)*ss(-27,-65,q.z);
+            float rear=ss(-11,-78,q.z)*ss(118,35,q.y)*ss(-83,-31,q.y);
+            float fringe=ss(61,82,q.z)*ss(88,39,q.y);
+            float parted=ss(-9,17,q.x)*ss(48,24,q.x);
+            float temple=ss(30,69,q.x)*ss(-13,34,q.z)*ss(99,66,q.y);
+            float bottom=ss(-2,-50,q.y)*rear;
+            float high=ss(11,48,q.y)*rear;
+            q.z-=8.52f*rear-12.76f*bottom+5.53f*high;
+            q.y+=.26f*rear-2.81f*bun;
+            q.x+=1.12f*bun;
+            q.x*=1-.067f*bottom+.021f*high;
+            float lifted=ss(-66,-44,q.x)*ss(15,-18,q.x)*ss(18,38,q.y);
+            q.y+=fringe*(7.21f*parted+.37f+3.81f*lifted);
+            q.z-=fringe*(1.73f+3.28f*parted);
+            q.x-=fringe*(2.64f+3.02f*parted)+temple*4.61f;
+            q.w*=1-.151f*fringe-.013f*bun+.027f*rear-.097f*temple;
+        }
+        if(h.who==FELIX){
+            float base=ss(52,66,q.z)*ss(30,1,fabsf(q.x))*ss(82,67,q.y);
+            q.z-=base*4.18f;
+            q.y+=.98f*base;
+            // Smooth the transition to the part on the right temple.
+            float turn=ss(21,43,q.x)*ss(67,48,q.x)*ss(52,69,q.z)*ss(96,72,q.y);
+            q.y+=turn*2.31f;
+            q.z-=turn*1.58f;
+            float corner=ss(89,74,q.y)*ss(51,70,q.z)*ss(-41,-26,q.x)*ss(-1,-15,q.x);
+            q.y+=corner*1.21f;
+            float roll=ss(54,80,q.z)*ss(110,82,q.y)*ss(57,71,q.y)*ss(63,24,fabsf(q.x));
+            q.y-=roll*1.337f;
+            float tip=ss(36,48,q.x)*ss(71,55,q.x)*ss(88,61,q.y)*ss(45,71,q.z);
+            q.x+=tip*1.57f;
+            q.y-=tip*2.48f;
+            q.z+=tip*1.341f;
+            q.w*=1-tip*.118f;
+            float back=ss(55,86,q.x)*ss(38,-34,q.z)*ss(44,77,q.y);
+            q.y-=back*4.72f;
+            q.x-=back*4.47f;
+            q.z+=back*4.87f;
+            q.w*=1-.096f*back;
+            float front=ss(57,78,fabsf(q.x))*ss(29,-5,q.y)*ss(-16,11,q.z);
+            q.w*=1-front*.11f;
+            q.z-=front*1.173f;
+            q.y+=front*1.241f;
+        }
+        if(h.who==JUNE){
+            // Let the two sweeps cross close to the part, then fan
+            // out. The longer edge bows down towards the temple.
+            float face=ss(42,77,q.z)*ss(111,78,q.y)*ss(-1,23,q.y);
+            float bend=bell((q.x+8.8f)/37.8f,(q.y-66)/27.f);
+            q.z-=face*(4.23f*bend+1.7f*ss(16,35,q.x));
+            q.x+=face*(2.76f*ss(34,18,q.x)*ss(-35,-7,q.x)-.94f*bend);
+            float part=bell((q.x-24)/15.83f,(q.y-91)/10.8f)*ss(45,67,q.z);
+            q.x-=part*3.08f;
+            q.y+=part*2.46f;
+            q.y-=face*(2.16f*bell((q.x+49)/24,(q.y-26)/19)+1.91f*bend);
+            // In profile the side curl starts behind the temples.
+            // Keep the left end narrow and give the right one a
+            // turn towards the front as it clears her jaw.
+            float side=ss(52,67,fabsf(q.x))*ss(33,3,q.y)*ss(-2,10,q.z);
+            float arc=ss(-8,-57,q.y);
+            if(q.x<0){
+                q.z-=side*(6.07f-3.03f*arc);
+                q.x+=side*1.31f;
+            }else{
+                q.z+=side*(3.84f-2.44f*arc);
+                q.x-=side*(3.46f-2.89f*arc);
+            }
+            q.w*=1-.132f*side*ss(4,-12,q.y);
+            // Soften the peak at the part and bow the temple back
+            // towards the gathered hair above the ear.
+            float tip=bell((q.x-24.5f)/14.6f,(q.y-92.f)/9.87f)*ss(47,63,q.z);
+            q.y-=tip*5.213f;
+            float front=ss(43,78,q.z)*ss(14,44,q.y)*ss(95,71,q.y);
+            q.z-=2.37f*front*ss(28,3,q.x);
+            float shortEdge=ss(-2,-18,q.x)*ss(-44,-22,q.x)*ss(21,36,q.y)*ss(66,39,q.y)*ss(57,86,q.z);
+            q.y+=shortEdge*1.82f;
+            q.w*=1-.18f*shortEdge;
+            float split=ss(12,-9,q.x)*ss(-36,-23,q.x)*ss(13,23,q.y)*ss(53,29,q.y)*ss(57,80,q.z);
+            q.y+=split*1.546f;
+            q.x-=split*.63f;
+            q.z-=split*1.38f;
+            float lower=ss(-6,-49,q.y)*ss(53,67,fabsf(q.x))*ss(-6,16,q.z);
+            q.w*=1-.197f*lower;
+            q.z+=lower*(q.x<0?.33f:2.47f);
+            q.x+=lower*(q.x<0?-.831f:1.653f);
+            float fall=ss(4,-38,q.y)*ss(-30,-65,q.z);
+            q.y-=3.28f*fall;
+            float hoop=ss(58,86,q.y)*ss(-47,-69,q.z);
+            q.x+=hoop*(1.51f-.027f*q.x);
+            q.y-=hoop*3.f;
+            float loose=ss(-35,-68,q.z)*ss(35,-8,q.y);
+            q.x*=1-.027f*loose;
+        }
+        section.p=h.kid||h.elder?q.xyz:crown::comb(q.xyz,h.man);
+        section.r=std::max(q.w,.01f);
+        if(h.who==FELIX){
+            // Lift the undercoat where the part divides. A hollow
+            // between the two descending locks lets light reach the brow.
+            V& p=section.p;
+            float gap=ss(25,48,p.x)*ss(78,61,p.x)*ss(43,65,p.z)*ss(80,56,p.y);
+            float wing=ss(54,62,p.x)*ss(79,68,p.x)*ss(26,49,p.z)*ss(78,46,p.y);
+            p.y+=gap*14.21f+wing*11.71f;
+            p.z-=gap*3.73f;
+            p.x+=wing*1.62f;
+            section.r*=1-.339f*gap-.191f*wing;
+            float crown=ss(86,130,p.y)*ss(76,33,p.z)*ss(-35,25,p.x);
+            p.y-=4.74f*crown;
+            float loop=ss(64,88,p.z)*ss(80,101,p.y)*ss(38,6,fabsf(p.x));
+            p.z-=3.14f*loop;
+        }else if(h.who==JUNE){
+            V& p=section.p;
+            float sweep=ss(54,78,p.z)*ss(34,16,p.x)*ss(-67,-39,p.x);
+            float heavy=sweep*ss(64,35,p.y)*ss(-9,19,p.y)*ss(4,-18,p.x)*ss(93,72,p.z);
+            float split=sweep*ss(60,30,p.y)*ss(13,26,p.y)*ss(73,81,p.z);
+            // The underside bends up before it reaches the eyebrow.
+            // The much thinner return crosses the open triangle.
+            p.y+=heavy*1.65f+split*1.09f;
+            p.x+=split*2.37f;
+            // The gathered sections lie between ear and skull. At the
+            // temples the loose curl falls in front of the upper rim.
+            float tuck=bell((p.y-12)/15.f,(p.z+14)/14.f)*ss(-56,-76,p.x);
+            p.x+=tuck*4.17f;
+            p.y+=tuck*2.71f;
+            float curl=bell((p.y+4)/29.f,(p.z-13)/11.4f)*ss(-55,-73,p.x);
+            p.x-=curl*3.31f;
+            section.r*=1-.14f*tuck+.091f*curl;
+            float divot=bell((p.x-24)/13.2f,(p.y-71)/14.f)*ss(47,72,p.z);
+            p.y+=2.54f*divot;
+            p.x-=1.11f*divot;
+            float crest=ss(54,75,p.z)*ss(72,92,p.y)*ss(-22,7,p.x);
+            p.z-=3.47f*crest;
+            section.r*=1-.061f*split+.129f*ss(-44,-61,p.y);
+        }
+    }
+    V fittedHair(V p)const{
+        StrandSection section{};
+        fitSection(section,four(p,1.f));
+        return section.p;
+    }
+    void lock(const vector<Q>& keys,float flat=.54f,int strands=6,int n=29,V guide={},float gain=1,bool shaped=false,bool custom=false){
         // Each parting is combed outwards from its middle, parallel
         // transporting a ribbon section so a wave cannot flip mid curl.
         vector<StrandSection> field(n+1);
         for(int j=0;j<=n;j++){
             Q q=spline(keys,float(j)/n);
-            if(h.who==FELIX&&!shaped){
-                float crown=ss(62,124,q.y);
-                float bank=ss(27,75,fabsf(q.x))*ss(59,-5,q.z)*ss(5,43,q.y);
-                float eyebrow=ss(46,78,q.z)*ss(105,71,q.y)*ss(63,20,fabsf(q.x));
-                float temple=ss(63,85,fabsf(q.x))*ss(44,14,q.y)*ss(-7,23,q.z);
-                float front=ss(83,61,q.x)*ss(2,17,q.x)*ss(29,61,q.z)*ss(69,45,q.y);
-                float part=ss(-20,-76,q.x)*ss(1,54,q.z)*ss(20,71,q.y);
-                float hook=ss(18,41,q.x)*ss(76,58,q.x)*ss(51,74,q.z)*ss(83,57,q.y);
-                float back=ss(-18,-91,q.z)*ss(-23,37,q.y);
-                q.z+=2.24f*front-7.07f*temple-7.16f*part+1.24f*back;
-                q.x+=part*3.13f+hook*3.19f+front*.71f;
-                q.y+=front*(3.27f-1.62f*ss(48,54,q.x))+.653f*part;
-                q.y+=4.91f*temple*ss(-12,33,q.y)+7.41f*eyebrow-2.19f*temple;
-                q.w*=1-.127f*temple-.067f*part-.153f*hook;
-                q.x*=1-.053f*bank;
-                q.y-=4.76f*crown;
-                q.w*=1-.114f*crown-.078f*bank;
-                // The curl bends back into the forelock. A broad base
-                // near the part and a thinner lip keep the curl readable
-                // all the way round to a profile.
-                float fringe=ss(45,82,q.y)*ss(86,41,fabsf(q.x));
-                float relief=std::max(0.f,q.z-68.4f);
-                q.z-=relief*(.24f+.227f*fringe);
-                float lift=ss(27,51,q.x)*ss(84,67,q.x)*ss(33,69,q.z)*ss(93,62,q.y);
-                q.z-=lift*5.61f;
-                q.x+=lift*2.74f;
-                q.w*=1-lift*.161f;
-                q.x-=ss(48,86,q.z)*ss(39,9,fabsf(q.x))*ss(101,69,q.y)*3.21f;
-                float right=ss(66,93,q.x)*ss(65,96,q.y);
-                q.z-=right*17.21f;
-                q.y+=right*4.16f;
-                q.x-=right*6.43f;
-                float softness=ss(57,88,fabsf(q.x))*ss(29,-11,q.z)*ss(48,80,q.y);
-                q.x*=1-.042f*softness;
-                q.y+=softness*1.65f;
-                q.w*=1+.081f*softness;
-                float peak=ss(106,135,q.y)*ss(31,11,q.z);
-                q.y-=peak*6.78f;
-                q.x+=peak*1.25f;
-                // The shorter bank sweeps up and back to expose the
-                // whole temple. Offset the outer tips along the wave.
-                float liftOff=ss(55,84,q.x)*ss(84,105,q.y)*ss(84,52,q.z);
-                q.z+=liftOff*6.41f;
-                q.x+=liftOff*2.33f;
-                q.y+=liftOff*1.06f;
-                q.y-=ss(-2,-22,q.y)*ss(38,67,fabsf(q.x))*ss(-19,6,q.z)*1.86f;
-            }else if(h.who==JUNE){
-                // Keep the crown full behind the ear, but leave the
-                // temple flat. The anchor of a side curl stays at skin.
-                float bun=ss(86,130,q.y)*ss(-27,-65,q.z);
-                float rear=ss(-11,-78,q.z)*ss(118,35,q.y)*ss(-83,-31,q.y);
-                float fringe=ss(61,82,q.z)*ss(88,39,q.y);
-                float parted=ss(-9,17,q.x)*ss(48,24,q.x);
-                float temple=ss(30,69,q.x)*ss(-13,34,q.z)*ss(99,66,q.y);
-                float bottom=ss(-2,-50,q.y)*rear;
-                float high=ss(11,48,q.y)*rear;
-                q.z-=8.52f*rear-12.76f*bottom+5.53f*high;
-                q.y+=.26f*rear-2.81f*bun;
-                q.x+=1.12f*bun;
-                q.x*=1-.067f*bottom+.021f*high;
-                float lifted=ss(-66,-44,q.x)*ss(15,-18,q.x)*ss(18,38,q.y);
-                q.y+=fringe*(7.21f*parted+.37f+3.81f*lifted);
-                q.z-=fringe*(1.73f+3.28f*parted);
-                q.x-=fringe*(2.64f+3.02f*parted)+temple*4.61f;
-                q.w*=1-.151f*fringe-.013f*bun+.027f*rear-.097f*temple;
+            // Explicitly measured short ends already include the curvature
+            // of the final cut. Build their tangent frames in the same space.
+            if(custom){
+                field[j].p=q.xyz;field[j].r=std::max(q.w,.01f);
+                continue;
             }
-            if(h.who==FELIX){
-                float base=ss(52,66,q.z)*ss(30,1,fabsf(q.x))*ss(82,67,q.y);
-                q.z-=base*4.18f;
-                q.y+=.98f*base;
-                // Smooth the transition to the part on the right temple.
-                float turn=ss(21,43,q.x)*ss(67,48,q.x)*ss(52,69,q.z)*ss(96,72,q.y);
-                q.y+=turn*2.31f;
-                q.z-=turn*1.58f;
-                float corner=ss(89,74,q.y)*ss(51,70,q.z)*ss(-41,-26,q.x)*ss(-1,-15,q.x);
-                q.y+=corner*1.21f;
-                float roll=ss(54,80,q.z)*ss(110,82,q.y)*ss(57,71,q.y)*ss(63,24,fabsf(q.x));
-                q.y-=roll*1.337f;
-                float tip=ss(36,48,q.x)*ss(71,55,q.x)*ss(88,61,q.y)*ss(45,71,q.z);
-                q.x+=tip*1.57f;
-                q.y-=tip*2.48f;
-                q.z+=tip*1.341f;
-                q.w*=1-tip*.118f;
-                float back=ss(55,86,q.x)*ss(38,-34,q.z)*ss(44,77,q.y);
-                q.y-=back*4.72f;
-                q.x-=back*4.47f;
-                q.z+=back*4.87f;
-                q.w*=1-.096f*back;
-                float front=ss(57,78,fabsf(q.x))*ss(29,-5,q.y)*ss(-16,11,q.z);
-                q.w*=1-front*.11f;
-                q.z-=front*1.173f;
-                q.y+=front*1.241f;
-            }
-            if(h.who==JUNE){
-                // Let the two sweeps cross close to the part, then fan
-                // out. The longer edge bows down towards the temple.
-                float face=ss(42,77,q.z)*ss(111,78,q.y)*ss(-1,23,q.y);
-                float bend=bell((q.x+8.8f)/37.8f,(q.y-66)/27.f);
-                q.z-=face*(4.23f*bend+1.7f*ss(16,35,q.x));
-                q.x+=face*(2.76f*ss(34,18,q.x)*ss(-35,-7,q.x)-.94f*bend);
-                float part=bell((q.x-24)/15.83f,(q.y-91)/10.8f)*ss(45,67,q.z);
-                q.x-=part*3.08f;
-                q.y+=part*2.46f;
-                q.y-=face*(2.16f*bell((q.x+49)/24,(q.y-26)/19)+1.91f*bend);
-                // In profile the side curl starts behind the temples.
-                // Keep the left end narrow and give the right one a
-                // turn towards the front as it clears her jaw.
-                float side=ss(52,67,fabsf(q.x))*ss(33,3,q.y)*ss(-2,10,q.z);
-                float arc=ss(-8,-57,q.y);
-                if(q.x<0){
-                    q.z-=side*(6.07f-3.03f*arc);
-                    q.x+=side*1.31f;
+            fitSection(field[j],q,shaped);
+        }
+        if(h.who==JUNE&&custom&&combType==LOOP){
+            bool lower=keys[1].x< -74;
+            for(auto& q:field){
+                V& p=q.p;
+                if(lower){
+                    // Gather the lower coil against the elastic. It should
+                    // read as an oblique band behind the side of her head.
+                    float curl=bell((p.x+107)/24.f,(p.y-108)/22.f);
+                    float toe=bell((p.x+93)/16.f,(p.y-83)/18.f);
+                    p+=V{17.79f,4.31f,-11.16f}*curl+V{3.37f,2.61f,-2.19f}*toe;
+                    q.r*=1-.171f*curl-.118f*toe;
                 }else{
-                    q.z+=side*(3.84f-2.44f*arc);
-                    q.x-=side*(3.46f-2.89f*arc);
+                    p-=V{1.19f,5.87f,2.88f}*ss(125,155,p.y);
                 }
-                q.w*=1-.132f*side*ss(4,-12,q.y);
-                // Soften the peak at the part and bow the temple back
-                // towards the gathered hair above the ear.
-                float tip=bell((q.x-24.5f)/14.6f,(q.y-92.f)/9.87f)*ss(47,63,q.z);
-                q.y-=tip*5.213f;
-                float front=ss(43,78,q.z)*ss(14,44,q.y)*ss(95,71,q.y);
-                q.z-=2.37f*front*ss(28,3,q.x);
-                float shortEdge=ss(-2,-18,q.x)*ss(-44,-22,q.x)*ss(21,36,q.y)*ss(66,39,q.y)*ss(57,86,q.z);
-                q.y+=shortEdge*1.82f;
-                q.w*=1-.18f*shortEdge;
-                float split=ss(12,-9,q.x)*ss(-36,-23,q.x)*ss(13,23,q.y)*ss(53,29,q.y)*ss(57,80,q.z);
-                q.y+=split*1.546f;
-                q.x-=split*.63f;
-                q.z-=split*1.38f;
-                float lower=ss(-6,-49,q.y)*ss(53,67,fabsf(q.x))*ss(-6,16,q.z);
-                q.w*=1-.197f*lower;
-                q.z+=lower*(q.x<0?.33f:2.47f);
-                q.x+=lower*(q.x<0?-.831f:1.653f);
-                float fall=ss(4,-38,q.y)*ss(-30,-65,q.z);
-                q.y-=3.28f*fall;
-                float hoop=ss(58,86,q.y)*ss(-47,-69,q.z);
-                q.x+=hoop*(1.51f-.027f*q.x);
-                q.y-=hoop*3.f;
-                float loose=ss(-35,-68,q.z)*ss(35,-8,q.y);
-                q.x*=1-.027f*loose;
             }
-            field[j].p=q.xyz;field[j].r=std::max(q.w,.01f);
+        }else if(h.who==JUNE&&custom&&combType==PLAIN&&keys.front().x<0){
+            for(auto& q:field){
+                V& p=q.p;
+                p+=V{4.86f,-3.25f,.13f}*bell((p.x+83)/22.f,(p.y-84)/21.f)*bell((p.z+16)/36.f,0);
+            }
+        }else if(h.who==FELIX&&custom&&combType==TUFT){
+            for(auto& q:field){
+                V& p=q.p;
+                float root=ss(72,85,p.y)*ss(115,96,p.y);
+                float edge=ss(-28,-56,p.x);
+                float side=ss(-43,-76,p.x);
+                p.z-=3.39f+edge*13.63f+5.94f*side;
+                p.x+=edge*4.741f+side*10.46f;
+                p.y+=root*1.7f-3.63f*side+3.12f*ss(91,68,p.y);
+                q.r*=.916f-.163f*edge-.163f*side;
+                float wave=bell((p.x+39)/16.f,(p.y-112)/24.f);
+                float peak=bell((p.x+15)/21.f,(p.y-124)/16.f);
+                float base=bell((p.x+24)/27.f,(p.y-69)/16.f);
+                p+=V{6.12f,-.73f,-6.39f}*wave+V{-1.74f,-5.91f,-11.61f}*peak
+                   +V{1.33f,.67f,-6.22f}*base;
+            }
+        }else if(h.who==FELIX&&custom&&combType==CREST){
+            for(auto& q:field){
+                V& p=q.p;
+                float end=ss(38,96,p.x);
+                p.x-=12.39f*end;
+                p.z-=4.19f+21.68f*end;
+                p.y-=.89f+3.51f*ss(33,61,p.x);
+                float mid=bell((p.x-23)/21.f,(p.y-123)/17.f);
+                p+=V{1.79f,-1.67f,-3.15f}*mid;
+                q.r*=.891f-.19f*end;
+            }
+        }else if(h.who==FELIX&&!(custom&&combType==ROLL)){
+            // Roll the front toward the root. Let the narrow hook sit a
+            // little farther back than the larger curl above the part.
+            for(auto& knot:field){
+                V& p=knot.p;
+                float crest=ss(62,85,p.y)*ss(125,108,p.y);
+                float curl=ss(-42,-12,p.x)*ss(77,48,p.x);
+                float rake=ss(46,92,p.z);
+                float turn=crest*curl*rake;
+                p.z-=turn*(7.22f+3.57f*ss(10,36,p.x));
+                p.y-=turn*(.71f+2.03f*ss(17,43,p.x));
+                float rim=ss(49,75,p.z)*ss(77,92,p.y)*ss(114,95,p.y);
+                p.z-=rim*ss(7,31,p.x)*ss(72,58,p.x)*2.17f;
+                if(!custom&&combType==CREST)
+                    p+=V{-3.18f,-1.67f,-1.09f}*bell((p.x-70)/17.f,(p.y-106)/11.f)*ss(19,53,p.z);
+                if(!custom&&combType==FLARE)
+                    p+=V{-1.91f,.31f,-1.46f}*bell((p.x-61)/13.f,(p.y-52)/14.f)*ss(23,51,p.z);
+                // Bunch the short ends on the left into two distinct curls.
+                float tuft=bell((p.x+45)/24.f,(p.y-93)/22.f)*ss(43,69,p.z);
+                p.x-=3.81f*tuft;
+                p.y-=1.36f*tuft;
+                p.z+=3.63f*tuft;
+                if(custom&&combType==FLARE)
+                    p+=V{1.6f,3.61f,-1.52f}*bell((p.x-59)/19.f,(p.y-64)/18.f)
+                      +V{-7.68f,-4.96f,-3.62f}*bell((p.x-79)/16.f,(p.y-88)/15.f);
+                if(combType==PLAIN&&p.z>0)
+                    p+=V{-1.4f,1.87f,-4.81f}*bell((p.x-65)/14.f,(p.y-44)/16.f)*ss(0,34,p.z);
+            }
+        }
+        if(!h.kid&&!h.elder){
+            // Smooth variation in bending stiffness over a small length
+            // of the guide, leaving roots and moving tips stationary.
+            int passes=h.man?(custom?1:0):(combType==BANGS||combType==PART?2:1);
+            for(int i=0;i<passes;i++){
+                V last=field.front().p;
+                for(int j=1;j<n;j++){
+                    V p=field[j].p;
+                    field[j].p=.22f*(last+field[j+1].p)+.56f*p;
+                    last=p;
+                }
+            }
         }
         if(shade){
             for(int j=0;j<n;j+=2){
@@ -267,7 +426,23 @@ struct Groom {
         auto emit=[&](V p,V normal,V tangent,Paint pigment,float u,float v){
             if(shaped&&gain<.79f&&pigment.rough<.5f) pigment.rough=.558f;
             V t=g.f.normal(tangent);
-            Vertex pt(p,pigment,Q{u+64*combType,v,t.x,t.y},normal);
+            int family=custom&&combType==FLARE?10:custom&&combType==LOOP?(keys[1].x< -74?12:11):
+                       h.who==FELIX&&combType==PLAIN?9:int(combType);
+            if(custom&&h.man&&combType==TUFT)family=17;
+            if(custom&&h.man&&combType==CREST)family=18;
+            if(custom&&h.man&&combType==ROLL&&keys[1].y>82)family=18;
+            if(custom&&h.who==JUNE&&combType!=LOOP)
+                family=combType==BANGS?13:combType==PART?14:keys[0].x<0?15:16;
+            // Preserve the tangent direction. Its length stores a
+            // bounded optical density, combed with the moving lock.
+            if(!h.kid&&!h.elder){
+                auto& coat=h.man?crown::waveShade:crown::knotShade;
+                float logGain=coat.sample(p,family,v);
+                float gain=logGain/sqrtf(1+1.396f*logGain*logGain);
+                t*=1+.426f*gain;
+                pigment.c*=1+.271f*gain;
+            }
+            Vertex pt(p,pigment,Q{u+64*family,v,t.x,t.y},normal);
             pt.c.w=t.z;
             return pt;
         };
@@ -305,6 +480,9 @@ struct Groom {
         // Small locks sit proud of the comb, exposing a shadow line at
         // the join. A second population of single hairs parts from the
         // clump, then either rejoins it or breaks the silhouette.
+        // Keep the short turn above June's brow together. Its fine
+        // ends follow the heavy section, leaving the gap between locks.
+        bool tucked=h.who==JUNE&&(combType==BANGS||combType==PART)&&keys.back().z>54;
         int fibers=std::max(6,int(strands*2.43f));
         for(int i=0;i<fibers;i++){
             float a0=(float(i)+fiber())/fibers*pi*1.37f-pi*.685f;
@@ -316,11 +494,14 @@ struct Groom {
             float thick=bundle?fiber.range(.61f,1.34f):
                         stray?fiber.range(.093f,.205f):fiber.range(.127f,.32f);
             float wave=fiber.range(2.64f,8.8f),offset=fiber.range(0,tau);
+            if(custom&&combType==TIP)thick*=.31f;
             float breakoff=fiber.range(.34f,.943f);
             float noise=fiber.range(.2f,.92f);
             float travel=stray?fiber.range(.87f,1.083f):1.f;
             auto tone=pigment(fiber.range(.62f,1.72f)*gain*(stray?1.12f:1));
+            bool exposed=combType==PART||combType==BANGS||combType==ROLL||custom;
             int cuts=n>24?n*2/3+1:n;
+            if(highDetail&&exposed&&(stray||bundle))cuts=n;
             g.patch(bundle?4:2,cuts,[&](float u,float t){
                 float k=std::min(1.f,t*travel)*n;
                 int j=std::min(n-1,int(k));auto& l=field[j];auto& r=field[j+1];
@@ -336,6 +517,8 @@ struct Groom {
                 if(shaped)reach*=ss(.01f,.399f,t)*(combType==ROLL?.561f:combType==FLARE?.856f:1.f);
                 if(combType==TIP)reach*=.43f+.31f*ss(.842f,.268f,t);
                 if(h.who==FELIX)reach*=ss(.019f,.236f,t)*.826f;
+                if(tucked)reach*=1-.716f*ss(.406f,.713f,t);
+                if(custom)reach*=combType==TIP?.18f:.48f*ss(1,.67f,t)+.23f;
                 V center=p+rad*(sa*U+ca*V0*(flat*lift))+loose*reach*
                     (normal+axis*(noise*cosf(t*wave+offset)+.21f*sinf(2.1f*t*wave)));
                 float x=2*u-1;
@@ -377,6 +560,8 @@ struct Groom {
                 if(shaped)outward*=ss(0,.372f,t)*(combType==ROLL?.741f:1.f);
                 if(combType==TIP)outward*=.568f;
                 if(h.who==FELIX)outward*=.912f;
+                if(tucked)outward*=1-.56f*ss(.467f,.693f,t);
+                if(custom)outward*=combType==TIP?.18f:.56f;
                 float width=mix(l.r,r.r,k-j);
                 V normal=unit(U*(sa*flat)+W*ca);
                 V axis=unit(U*ca-W*(sa*flat));
@@ -628,9 +813,12 @@ struct Groom {
             V r=radial(a+t*.84f);
             V norm=r*cosf(b)+n*sinf(b);
             V p=tie+norm*(28.7f+1.37f*sinf(17*a-.41f*t));
-            V d=g.f.normal(unit(cross(n,r)));
+            V direction=unit(cross(n,r));
+            V d=g.f.normal(unit(fittedHair(p+direction)-fittedHair(p-direction)));
+            V projected=fittedHair(p);
+            norm=unit(fittedHair(p+norm)-projected);
             Paint shade(base*.59f,HAIR,.563f);
-            Vertex v(p,shade,Q{u*9+64,t,d.x,d.y},norm);v.c.w=d.z;
+            Vertex v(projected,shade,Q{u*9+64,t,d.x,d.y},norm);v.c.w=d.z;
             return v;
         },true);
         auto save=rng;
@@ -659,8 +847,8 @@ struct Groom {
         rng=save;
         g.patch(112,48,[&](float u,float t){
             float a=u*tau,b=t*tau;
-            V d=g.f.normal(unit(coil(a,b+.004f)-coil(a,b-.004f)));
-            Vertex v(coil(a,b),pigment(.71f),Q{u*9.2f,t,d.x,d.y});v.c.w=d.z;
+            V d=g.f.normal(unit(fittedHair(coil(a,b+.006f))-fittedHair(coil(a,b-.006f))));
+            Vertex v(fittedHair(coil(a,b)),pigment(.71f),Q{64+u*9.2f,t,d.x,d.y});v.c.w=d.z;
             return v;
         },true);
         Dice style{242052};
@@ -703,8 +891,9 @@ struct Groom {
             V r=coil(a+turn,1.47f)+n*lift*.634f;
             V toe=coil(a+turn+.16f,2.83f)+ends*.17f;
             float w=style.range(.129f,.57f);
-            g.curve({four(p,w),four(mix(p,q,.68f)+d*5.74f,w),
-                    four(q,w*.863f),four(r,w*.61f),four(toe,.019f)},pigment(style.range(.84f,1.61f)),28,4,d);
+            g.curve({four(fittedHair(p),w),four(fittedHair(mix(p,q,.68f)+d*5.74f),w),
+                    four(fittedHair(q),w*.863f),four(fittedHair(r),w*.61f),four(fittedHair(toe),.019f)},
+                    pigment(style.range(.84f,1.61f)),34,4,d);
         }
         V fly=top+ends*.28f;
         // A couple of short irregular turns where the last loop of
@@ -717,9 +906,9 @@ struct Groom {
               four(V{-89,107,-103}+fly,.049f)},.56f,6,31,-Z);
         for(int i=0;i<11;i++){
             float k=style.sym();
-            g.curve({four(tie,.421f),four(V{-64,104+k*9,-71}+fly,.41f),
-                 four(V{-86+6*k,88+k*15,-93}+fly,.336f),
-                 four(V{-89+9*k,83+k*22,-99}+fly,.027f)},pigment(style.range(.67f,1.32f)),27,4);
+            g.curve({four(fittedHair(tie),.421f),four(fittedHair(V{-64,104+k*9,-71}+fly),.41f),
+                 four(fittedHair(V{-86+6*k,88+k*15,-93}+fly),.336f),
+                 four(fittedHair(V{-89+9*k,83+k*22,-99}+fly),.027f)},pigment(style.range(.67f,1.32f)),27,4);
         }
         lock({four(tie,4),four(tie-X*26-Z*7,6),four(tie-X*42-Z*13-Y*10,6),
               four(V{-63,103,-104}+fly,3.36f),four(V{-74,109,-116}+fly,.039f)},.57f,9,32,-Z);
@@ -733,6 +922,43 @@ struct Groom {
                   four(peak+axis*6.37f,7.15f),four(peak+n*21.7f-axis*3.71f,6.427f),
                   four(center+axis*31+n*34,3.82f),four(center+n*12,.06f)},.59f,8,36,axis,1.098f);
         }
+        // The six raised arcs of the outer twist. Their ends run
+        // back under the elastic. Keep the flyaways looser than the
+        // centre of the roll without letting the whole thing uncoil.
+        auto tucked=[&](V p,float width,float drift=0.f){
+            return four(p+top+ends*drift,width);
+        };
+        auto saved=rng;
+        V normal=unit(-X+Z*.74f);
+        lock({tucked(V{-55,117,-63},1.1f),tucked(V{-61,123,-41},9.62f),
+              tucked(V{-69,136,-34},13.33f),tucked(V{-72,148,-33},14.93f),
+              tucked(V{-73,156,-39},14.98f),tucked(V{-78,159,-51},11.54f),
+              tucked(V{-78,154,-61},8.39f),tucked(V{-61,147,-77},.31f)},.683f,14,44,normal,.91f,true,true);
+        lock({tucked(V{-44,135,-59},.38f),tucked(V{-54,142,-38},5.43f),
+              tucked(V{-67,152,-33},6.91f,.047f),tucked(V{-69,162,-38},6.02f,.068f),
+              tucked(V{-73,167,-46},5.34f,.064f),tucked(V{-76,165,-59},3.17f),
+              tucked(V{-74,156,-71},.17f)},.743f,9,39,normal,1.23f,true,true);
+        lock({tucked(V{-22,129,-53},2.69f),tucked(V{-32,135,-34},13.81f),
+              tucked(V{-34,147,-31},16.27f),tucked(V{-38,153,-33},15.98f),
+              tucked(V{-44,158,-39},15.01f),tucked(V{-44,159,-53},13.22f),
+              tucked(V{-41,154,-69},2.31f)},.813f,14,42,unit(Z+Y*.18f),1.23f,true,true);
+        lock({tucked(V{-46,116,-71},1.31f),tucked(V{-70,121,-52},9.64f),
+              tucked(V{-76,126,-51},12.48f),tucked(V{-82,132,-57},12.91f),
+              tucked(V{-80,143,-67},11.83f),tucked(V{-74,154,-76},8.61f),
+              tucked(V{-56,148,-87},.31f)},.687f,12,41,normal,.796f,true,true);
+        lock({tucked(V{-56,105,-79},.48f),tucked(V{-77,106,-70},7.42f),
+              tucked(V{-86,111,-69},12.16f),tucked(V{-89,122,-77},11.84f),
+              tucked(V{-84,133,-85},9.39f),tucked(V{-78,143,-88},8.1f),
+              tucked(V{-62,146,-94},1.52f)},.671f,12,37,normal,.94f,true,true);
+        lock({tucked(V{-57,99,-96},1.12f),tucked(V{-76,94,-84},10.43f),
+              tucked(V{-87,95,-83},15.71f),tucked(V{-93,104,-89},16.93f),
+              tucked(V{-90,117,-96},13.2f),tucked(V{-80,132,-97},9.96f),
+              tucked(V{-73,131,-88},.104f)},.832f,13,37,-X,.881f,true,true);
+        lock({tucked(V{-61,104,-76},.57f),tucked(V{-81,86,-86},1.96f,.07f),
+              tucked(V{-98,90,-84},1.87f,.16f),tucked(V{-109,107,-92},1.21f,.23f),
+              tucked(V{-105,126,-101},.88f,.2f),tucked(V{-91,136,-98},.58f,.17f),
+              tucked(V{-72,123,-82},.071f)},.71f,5,38,-X,1.18f,true,true);
+        rng=saved;
     }
     void fringe(){
         // June's off-centre part rises clear of the crown. Preserve the
@@ -747,8 +973,9 @@ struct Groom {
         lock({Q{26,95,49,4},Q{10,95,68,14},Q{-9,75,82,16.27f},
               Q{-28,51,80,10.69f},Q{-43,36,65,6.33f},Q{-63,22,51,2.64f},
               four(V{-70,7,27}+follow,.029f)},.593f,23,45,Z,1.13f);
-        lock({Q{27,92,52,5},Q{27,88,72,10.14f},Q{16.43f,67,83,12.13f},
-              Q{4,46,87,7.52f},Q{-9,34,87,4.47f},Q{-16.41f,28.91f,85,1.79f},four(V{-21.77f,25.73f,82}+follow,.044f)},.615f,18,41,Z,.926f);
+        lock({Q{27,92,52,5},Q{27,88,72,10.14f},Q{15.16f,69.73f,82.8f,11.69f},
+              Q{5.14f,48,86,6.43f},Q{-5.52f,35.44f,86,4.16f},Q{-12.7f,29.65f,84,2.07f},
+              four(V{-20.24f,24.73f,82}+follow,.044f)},.615f,18,41,Z,.926f);
         lock({Q{19,99,46,2},Q{-9,96,72,9},Q{-35,73,76,11},
               Q{-53,47,64,8},Q{-65,25,49,4.31f},Q{-73,12,23,.17f}},.57f,13,38,Z,.927f);
         // A short, broken highlight rises across the part and separates
@@ -801,7 +1028,8 @@ struct Groom {
         V drift=ends*.32f;
         combType=PART;
         lock({Q{29,93,57,2},Q{28,81,78,5.93f},Q{17,59,91,7.21f},
-              Q{4,43,91,5.62f},Q{-9,33.3f,91,3.82f},Q{-17,28.33f,88,1.91f},four(V{-23.55f,24.83f,85}+drift,.032f)},.437f,9,32,Z,1.34f);
+              Q{4,47,90,5.14f},Q{-6,36.21f,90,3.91f},Q{-13.92f,29.63f,87,1.91f},
+              four(V{-21.1f,25.47f,82}+drift,.032f)},.437f,9,32,Z,1.34f);
         lock({Q{21,93,63,1.23f},Q{10,77,86,7.79f},Q{-6,55,89,6.78f},
               Q{-28,41,82,4.27f},four(V{-44,31,68}+drift,.046f)},.469f,9,31,Z,.89f);
         lock({Q{29,82,69,1.3f},Q{45,73,76,3.7f},Q{59,45,65,2.36f},
@@ -921,6 +1149,10 @@ struct Groom {
         V root=V{-49,109,-74}+top*.92f;
         auto fly=[&](V p,float r,float t){
             float bias=.44f+.56f*ss(96,59,p.y);
+            float bend=ss(83,38,p.y)*ss(-87,-111,p.x)*.253f;
+            p.x+=bend*(8.39f+6.41f*t);
+            p.z+=8.64f*bend;
+            p.y+=bend*8.71f;
             p.z+=13.3f*bias;
             p.x+=1.72f*bias;
             return four(p+t*ends*1.21f+loose,(.786f-.221f*ss(0,.588f,t))*r);
@@ -939,6 +1171,26 @@ struct Groom {
         lock({four(root,2.33f),fly(V{-81,92,-74},3.73f,.1f),
             fly(V{-93,72,-79},2.33f,.43f),fly(V{-89,54,-72},1.61f,.61f),
             fly(V{-97,33,-71},1.11f,.81f),fly(V{-109,31,-62},.021f,.97f)},.479f,6,29,-X,1.06f);
+    }
+    // Two narrow pins slide between the gathered sections above
+    // June's left ear. One end of each returns under the hair.
+    void pins(){
+        Paint wire(0x9ca3af,STEEL,.328f);
+        V move=top*.083f+ends*.044f;
+        for(float sign:{-1.f,1.f}){
+            auto pin=[&](float x,float y,float z,float r,float shift){
+                return four(V{x,y+sign*shift,z}+move,r);
+            };
+            g.curve({pin(-64,82,-16,.27f,4.16f),
+                     pin(-76,81,-18,.411f,4.62f),
+                     pin(-80,80,-18,.49f,4.61f),
+                     pin(-85,80,-18,.53f,4.46f),
+                     pin(-88.f,81,-12,.502f,3.87f),
+                     pin(-85.78f,82,-3,.487f,3.17f),
+                     pin(-82.07f,81,5,.47f,2.79f),
+                     pin(-75,81,13,.38f,2.56f),
+                     pin(-64,81,19,.22f,2.19f)},wire,47,9,unit(-X+Z*.27f),.79f);
+        }
     }
     void underComb(){
         // The narrow turn from the part to the top of the ear lies under
@@ -1036,8 +1288,8 @@ struct Groom {
               four(V{-48,31,70}+drift,.062f)},.593f,12,43,Z,1.11f);
         combType=PART;
         lock({Q{26,89,51,1.71f},Q{26,86,81,4.92f},Q{16,61,92,5.23f},
-              Q{3,44,93,4.74f},Q{-8,35,92,3.54f},Q{-16,30,90,2.17f},
-              four(V{-24.63f,25.59f,87}+drift,.061f)},.611f,9,39,Z,1.47f);
+              Q{5.17f,47,91,4.67f},Q{-5.71f,35.6f,90,3.24f},Q{-14.41f,30,88,1.94f},
+              four(V{-20.87f,24.72f,82.6f}+drift,.061f)},.611f,9,39,Z,1.47f);
         combType=BANGS;
         lock({Q{16,96,54,2.81f},Q{-15,88,80,8.74f},Q{-34,69,84,8.67f},
               Q{-58,39,70,6.48f},Q{-73,21,43,2.99f},
@@ -1301,11 +1553,13 @@ struct Groom {
               Q{-89,74,41,5.11f},Q{-95,60,29,2.23f},four(V{-94,53,24}+floatUp,.076f)},.646f,11,37,unit(Z-X),1.284f);
         combType=FLARE;
         Dice strays{67032};
-        lock({Q{23,81,65,2.84f},Q{41,89,78,9.71f},Q{55,82,78,11.61f},
-              Q{63,69,71,9.17f},Q{66,58,65,5.82f},Q{65,49,63,3.18f},
-              four(V{57.62f,42.94f,62.13f}+hook,.051f)},.741f,14,38,Z,.91f);
-        lock({Q{24,82,73,2.71f},Q{45,92,79,4.67f},Q{58,83,76,6.89f},
-              Q{65,66,72,3.69f},Q{64,51,66,1.76f},four(V{59,43,65}+hook,.043f)},.668f,10,33,Z,1.37f);
+        lock({Q{18,74,59,1.31f},Q{32,86,69,8.61f},Q{46,91,67,10.71f},
+              Q{58,83,63,9.78f},Q{65,70,56,6.76f},Q{66.3f,59,53,5.21f},
+              four(V{64,50,53.7f}+hook*.66f,3.21f),four(V{58,44,58}+hook,.069f)},
+              .808f,15,49,unit(Z+X*.318f),.887f,true,true);
+        lock({Q{23,81,63,1.34f},Q{37,93,70,4.83f},Q{53,90,71,5.01f},
+              Q{64,77,64,3.86f},Q{68,62,57,2.72f},four(V{67,54,55}+hook*.61f,1.31f),
+              four(V{60,45,59}+hook,.031f)},.726f,10,43,unit(X+Z),1.19f,true,true);
         lock({Q{16,101,56,4},Q{34,115,77,8.37f},Q{51,117,69,10.11f},
               Q{65,110,49,8.71f},Q{84,106,31,5.56f},Q{93,109,17,2.11f},
               four(V{96,111,8}+floatUp,.094f)},.64f,12,44,unit(Y+Z),1.12f);
@@ -1397,9 +1651,10 @@ struct Groom {
         lock({Q{5,72,50,1.96f},Q{12,73,63,6.23f},Q{19,75,71,7.94f},
               Q{30,75,69,7.98f},Q{41,74,61,8.39f},Q{50,70,54,7.12f},
               Q{59,59,47,4.92f},Q{60,53,37,.13f}},.73f,12,40,Z,.894f,true);
-        lock({Q{9,73,59,.58f},Q{18,79,74,6.73f},Q{29,87,80,10.51f},
-              Q{44,87,76,11.84f},Q{59,80,65,10.73f},Q{65,67,58,7.73f},
-              Q{64,53,56,4.84f},four(V{59,44,55}+move,.042f)},.732f,13,44,Z,.767f,true);
+        lock({Q{10,71,60,.58f},Q{24,82,68,5.34f},Q{37,87,69,8.72f},
+              Q{50,85,65,9.68f},Q{61,78,62,8.16f},Q{65,66,56,6.45f},
+              Q{66,56,54,4.24f},four(V{63,49,55}+move*.71f,2.84f),
+              four(V{58,44,58}+move,.027f)},.747f,13,48,Z,.752f,true,true);
         lock({Q{12,73,62,1.03f},Q{18,76,73,4.43f},Q{29,80,79,5.21f},
               Q{39,83,81,6.41f},Q{46,78,79,5.87f},Q{49,68,76,3.45f},
               four(V{49.9f,58,70.61f}+move*.827f,1.469f),four(V{49.6f,50,68.41f}+move,.024f)},.686f,10,41,Z,.914f,true);
@@ -1452,17 +1707,44 @@ struct Groom {
         lock({Q{-17,100,56,1.19f},Q{-6,114,69,3.74f},Q{6,120,66,4.69f},
               Q{19,123,58,4.32f},four(V{31,128,39}+move,3.42f),four(V{39,132,24}+move,.043f)},
               .76f,10,34,unit(Y+Z),1.18f,true);
-        // Two slender arcs lift free of the comb, close to one another
-        // at the crest, splitting at the tip. The highlight is view dependent.
+        // The two thin streaks overlap at the crown of the roll and
+        // taper to separate points. Match their depth to the front of
+        // the undercoat, including the bend toward the shorter hook.
         Dice strays{37820};
+        for(int i=0;i<17;i++){
+            float j=strays.sym(),q=strays.sym();
+            float r=i<3?.197f:strays.range(.071f,.131f);
+            float t=i<9?0:2.24f;
+            float u=1.039f*j+.68f*q;
+            q=.831f*q-.23f;
+            auto tint=Paint(rgb(i%3==0?0x735d54:0x43342b)*strays.range(.691f,1.14f),HAIR,.493f);
+            g.curve({Q{-4,72,64,.031f},Q{-9+j+t,77,79+q,r*.38f},
+                Q{-8.6f+j+t,85.79f+q,86.72f+q,r*.718f},Q{-3+j+t,93+q-t,87.1f+q,r},
+                Q{5.41f+j,97.1f+u-t,87.28f+q,.979f*r},Q{13.77f,96.91f+u-t,87.34f+q,r},
+                Q{21.49f-t,92.19f+u,85.96f+q,r*.87f},Q{26.42f-t,84.22f+q,84.1f+q,r*.561f},
+                four(V{28-t,78,79}+move,.023f)},tint,49,5);
+        }
+        // Fine fibres cross the right-hand wave. Their reflections
+        // split as the part turns away from the overhead light.
+        for(int i=0;i<18;i++){
+            float a=strays.sym(),b=strays.sym();
+            float t=i<9?0:3.19f;
+            float w=i%7==0?.156f:strays.range(.064f,.119f);
+            b=1.19f*b-.64f;
+            auto tint=Paint(rgb(i%3?0x38312c:0x604e3d)*strays.range(.727f,1.08f),HAIR,.493f);
+            g.curve({Q{20,75,65,.071f},Q{26+a,81-t,74+b,.281f*w},
+                 Q{32+a,86+a-t,77+b,.856f*w},Q{39+a,86.6f+a-t,78+b,w},
+                 Q{44+a,82.4f+a-t,77+b,.77f*w},Q{48+a,77+a-t,74+b,.509f*w},
+                 four(V{49,68-t,68}+move,.027f)},tint,38,5);
+        }
         for(int i=0;i<13;i++){
-            float j=strays.sym(),q=strays.sym(),r=i<3?.294f:strays.range(.072f,.176f);
-            auto tint=Paint(rgb(i%3==0?0x85654e:0x68472e)*strays.range(.79f,1.39f),HAIR,.49f);
-            float t=i<7?0:2.14f;
-            g.curve({Q{-4,73,70,.083f},Q{-8+j+t,78,85+q,r},Q{-8+j+t,85+q,92+q,r},
-                Q{-3+j+t,94+q-t,94+q,r},Q{5+j,98+q-t,94+q,.973f*r},
-                Q{14,96+q-t,94+q,r*.864f},Q{22-t,91+q,92+q,r*.716f},
-                four(V{28-t,81,88}+move,.021f)},tint,42,5);
+            float a=strays.sym(),b=strays.sym();
+            float w=strays.range(.062f,.135f);
+            b=1.483f*b-2.179f;
+            auto tint=Paint(rgb(i%5?0x271b15:0x473428)*strays.range(.84f,1.14f),HAIR,.494f);
+            g.curve({Q{18,91,70,.05f},Q{28+a,96,77+b,w*.56f},Q{39,99+a,79+b,w},
+                 Q{51+a,96+a,77+b,.96f*w},Q{61+a,91+a,70+b,.74f*w},
+                 Q{66,86,60+b,.028f}},tint,36,4);
         }
     }
     void taper(){
@@ -1492,7 +1774,8 @@ struct Groom {
             lock({Q{s*56,57,39,.12f},Q{s*68,49,42,6.71f},Q{s*76,40,33,8.33f},
                   Q{s*82,31,21,6.14f},Q{s*82,22,8,2.9f},Q{s*84,17,-4,.05f}},.62f,9,29,s*X,1.018f);
             lock({Q{s*53,74,47,2},Q{s*73,64,36,7*sidePart},Q{s*83,59,28,8*sidePart},
-                  Q{s*91,60,10,5.27f*sidePart},four(V{s*95,68,0}+shift,.049f)},.57f,8,29,s*X,1.144f);
+                  Q{s*91,60,10,5.27f*sidePart},Q{s*91,62,2,2.69f*sidePart},
+                  four(V{s*89,66,-4}+shift*.53f,.046f)},.57f,8,29,s*X,1.144f);
             lock({Q{s*67,83,13,2},Q{s*80,82,-12,9},Q{s*82,71,-34,12},
                   Q{s*79,58,-53,9.31f},Q{s*84,49,-70,5},
                   four(V{s*86,50,-87}+shift,.047f)},.547f,10,35,sweep,1.01f);
@@ -1522,7 +1805,8 @@ struct Groom {
                 float drift=comb+tuft.sym()*.028f;
                 float bow=tuft.sym()*.021f;
                 float lift=arch+tuft.range(.1f,1.04f);
-                auto shade=pigment(tuft.range(.94f,2.18f));
+                auto shade=pigment(tuft.range(.91f,1.68f));
+                shade.rough=.529f;
                 auto knot=[&](float t){
                     float angle=a+drift*t+bow*sinf(t*pi);
                     float v=start+length*t;
@@ -1551,7 +1835,7 @@ struct Groom {
             V air=ends*.17f;
             g.curve({four(start+n*.12f,.029f),four(start+n*.84f+Y*1.37f+t*drift*.31f,w),
                 four(start+n*3.64f+Y*5.72f+t*drift,w*.83f),
-                four(start+n*3.77f+Y*14+t*drift*2+air,.022f)},pigment(rng.range(.72f,1.51f)),11,4,t);
+                four(start+n*3.77f+Y*14+t*drift*2+air,.022f)},Paint(base*rng.range(.72f,1.51f),HAIR,.534f),11,4,t);
         }
     }
     // Short growth where the longer locks meet the skin. Work in the
@@ -1780,10 +2064,10 @@ struct Groom {
         combType=BANGS;
         lock({Q{26,80,72,.751f},Q{25,77,81,3.13f},Q{18,66,89,3.66f},
              Q{9,52,92,3.84f},Q{-1,41,91,3.21f},Q{-10,34,89,2.62f},
-             Q{-16,30,86,1.41f},four(V{-22,26,82}+drift,.033f)},.71f,9,41,Z,.981f);
+             Q{-15.41f,29.12f,86,1.41f},four(V{-21.61f,25.39f,82}+drift,.033f)},.71f,9,41,Z,.981f);
         lock({Q{27,84,68,.481f},Q{25,77,83,2.14f},Q{18,64,91,2.87f},
-             Q{8,50,94,2.41f},Q{-3,39,92,1.52f},Q{-13,31,89,.983f},
-             four(V{-24,25,82}+drift,.021f)},.61f,7,41,Z,.769f);
+             Q{8,50,94,2.41f},Q{-3,39,92,1.52f},Q{-11,30,89,.983f},
+             four(V{-20,23.79f,82}+drift,.021f)},.61f,7,41,Z,.769f);
         lock({Q{18,94,73,.91f},Q{12,94,83,3.43f},Q{-4,80,89,5.13f},
              Q{-22,62,92,4.67f},Q{-34,46,86,3.94f},Q{-46,35,75,2.98f},
              Q{-57,26,60,1.64f},four(V{-68,16,43}+drift,.038f)},.618f,12,43,Z,.714f);
@@ -1813,13 +2097,13 @@ struct Groom {
              .713f,10,40,unit(Z-X*.36f),.991f,true);
         combType=FLARE;
         // The shorter lock turns sharply back over the temple.
-        lock({Q{9,76,62,1.09f},Q{22,82,77,5.49f},Q{34,84,82,6.32f},
-             Q{45,80,81,6.57f},Q{52,71,78,5.61f},Q{54,61,73,4.53f},
-             four(V{54,54,69}+loose,2.09f),four(V{52,48,66}+loose,.061f)},
-             .681f,12,41,Z,.736f,true);
-        lock({Q{13,75,67,.731f},Q{20,80,79,2.84f},Q{31,82,86,4.31f},
-             Q{42,78,86,3.3f},Q{48,69,81,2.54f},Q{50,59,76,1.49f},
-             four(V{51,49,69}+loose,.071f)},.518f,8,39,Z,1.076f,true);
+        lock({Q{12,72,63,1.12f},Q{21,77,70,4.32f},Q{32,81,73,5.84f},
+             Q{40,79,74,4.51f},Q{45,73,73,3.13f},Q{47,65,71,1.93f},
+             four(V{49,56,69}+loose*.87f,1.012f),four(V{50,50,68}+loose,.039f)},
+             .732f,12,46,Z,.766f,true,true);
+        lock({Q{10,74,66,.53f},Q{21,81,75,1.71f},Q{30,84,78,3.03f},
+             Q{39,82,77,2.94f},Q{44,74,75,1.72f},Q{47,66,73,1.121f},
+             Q{49,58,70,.72f},four(V{50,49,68}+loose,.033f)},.571f,8,43,Z,1.231f,true,true);
         combType=TUFT;
         lock({Q{-32,74,59,.23f},Q{-50,85,65,5.57f},Q{-67,92,56,5.23f},
              Q{-82,91,44,3.37f},Q{-94,84,33,1.36f},
@@ -1856,6 +2140,300 @@ struct Groom {
               four(V{-69,-35,17}+loose,.691f),four(V{-62,-48,18}+ends*.72f,.027f)},
               .573f,7,37,rake,1.34f);
     }
+    void raisedPart(){
+        // Three sweeps fan out from the seam above the part. The last
+        // one rejoins the fringe, with just a few free tips below it.
+        V spring=top*.312f+ends*.11f;
+        auto strand=[&](V p,float r){return four(p+spring,r);};
+        V up=unit(Z*.51f+Y),low=unit(Z-X*.47f);
+        combType=BANGS;
+        lock({strand(V{23,94,32},.87f),strand(V{22,99,49},4.71f),
+              strand(V{12,102,65},6.61f),strand(V{-8,99,77},8.04f),
+              strand(V{-23,84,84},8.57f),strand(V{-41,65,80},7.96f),
+              strand(V{-56,49,69},5.24f),strand(V{-62,37,54},2.93f),
+              strand(V{-72,17,34},.06f)},.57f,17,54,unit(Y+Z-X*.43f),1.061f,true,true);
+        lock({strand(V{25,94,48},2.13f),strand(V{17,97,68},5.43f),
+              strand(V{4,91,83},7.74f),strand(V{-9,77,90},7.38f),
+              strand(V{-24,54.7f,89},6.77f),strand(V{-39.89f,40,77},4.637f),
+              strand(V{-55,30,61},2.56f),strand(V{-63,24,46},.163f)},
+              .614f,16,52,Z,1.091f,true,true);
+        lock({strand(V{22,94,47},1.63f),strand(V{23,99,66},3.56f),
+              strand(V{16.21f,92.21f,77.04f},6.32f),strand(V{7,81,89},6.69f),
+              strand(V{-6,63,93},6.64f),strand(V{-18,52,92},4.118f),
+              strand(V{-31,41,82},2.31f),strand(V{-47,32,69},.063f)},
+              .619f,13,48,Z,.795f,true,true);
+        combType=PART;
+        lock({strand(V{21,92,42},2.16f),strand(V{26,91,66},4.6f),
+              strand(V{22,83,81},4.29f),strand(V{13.79f,74,88.6f},4.672f),
+              strand(V{6.39f,60.13f,91.4f},4.79f),strand(V{-6.59f,41.39f,89.34f},4.892f),
+              strand(V{-15.71f,32.27f,86.81f},3.088f),four(V{-26.02f,25.41f,81.76f}+spring+ends*.16f,.074f)},
+              .586f,14,47,Z,1.136f,true,true);
+        combType=PLAIN;
+        // Pulled back tightly on each side of the hairpins. The
+        // direction of the pulling force alternates with each section.
+        V facing=unit(-X+Y*.41f);
+        lock({Q{-63,35,32,1.3f},Q{-77,44,23,5.21f},Q{-82,56,11,7.136f},
+              Q{-86,66,-4,7.615f},Q{-85,77,-24,6.39f},
+              strand(V{-79,90,-39},5.339f),strand(V{-63,106,-62},.093f)},
+              .598f,14,42,facing,.947f,true,true);
+        lock({Q{-71,22,21,1.63f},Q{-80,30,14,6.33f},Q{-85,43,4,6.85f},
+              Q{-88,55,-14,7.68f},Q{-89,65,-29,6.83f},
+              strand(V{-84,84,-46},2.82f),strand(V{-72,98,-61},.03f)},
+              .691f,13,42,facing,.824f,true,true);
+        lock({Q{-66,55,34,1.8f},Q{-72,67,24,5.27f},Q{-74,78,13,5.31f},
+              Q{-77,89,0,5.71f},strand(V{-79,96,-17},6.311f),
+              strand(V{-70,105,-34},5.102f),strand(V{-57,118,-49},1.22f)},
+              .576f,12,43,facing,.892f,true,true);
+        lock({Q{-67,66,36,1.08f},Q{-72,82,31,3.71f},Q{-75,94,21,5.43f},
+              Q{-74,102,10,5.76f},strand(V{-69,111,-6},5.09f),
+              strand(V{-59,119,-26},4.13f),strand(V{-47,126,-44},.19f)},
+              .571f,12,41,facing,.971f,true,true);
+        lock({strand(V{27,92,50},2.19f),strand(V{22,105,39},5.776f),
+              strand(V{7,114,28},7.46f),strand(V{-16,120,14},9.618f),
+              strand(V{-31,125,-1},8.31f),strand(V{-45,129,-22},7.32f),
+              strand(V{-46,126,-47},2.78f)},.596f,14,41,up,1.181f,true,true);
+        lock({strand(V{25,93,50},2.37f),strand(V{13,104,41},4.98f),
+              strand(V{-6,111,34},6.748f),strand(V{-26,116,26},6.927f),
+              strand(V{-43,120,16},6.82f),strand(V{-56,123,-1},5.63f),
+              strand(V{-63,123,-18},3.37f),strand(V{-62,118,-48},.25f)},
+              .761f,17,44,up,.869f,true,true);
+        lock({strand(V{25,94,49},2.763f),strand(V{8,104,47},6.81f),
+              strand(V{-14,108,42},8.74f),strand(V{-35,112,34},7.96f),
+              strand(V{-49,115,24},6.77f),strand(V{-62,115,10},6.16f),
+              strand(V{-69,112,-11},4.63f),strand(V{-64,112,-39},1.12f)},
+              .529f,17,44,unit(Y+low),1.184f,true,true);
+        // The nape is a continuous crescent behind the ear. Lay two
+        // narrow sections over the undercoat so the edge catches the
+        // same blue reflection as the pulled strands above it.
+        V shoulder=unit(-X-.67f*Z);
+        lock({Q{-62,-20,-25,.08f},Q{-74,-12,-47,6.41f},
+              Q{-82,6,-58,8.76f},Q{-84,21,-64,8.19f},
+              Q{-86,34,-61,6.32f},Q{-81,53,-57,5.19f},
+              strand(V{-72,79,-56},2.78f),strand(V{-61,97,-57},.26f)},
+              .641f,10,42,shoulder,1.367f,true,true);
+        lock({Q{-58,-7,-27,.93f},Q{-76,1,-42,4.88f},
+              Q{-84,13,-52,7.13f},Q{-88,28,-56,6.71f},
+              Q{-85,49,-50,5.39f},strand(V{-76,65,-49},3.342f),
+              strand(V{-64,87,-43},.129f)},.64f,9,39,shoulder,1.284f,true,true);
+        lock({Q{-60,-40,-29,.342f},Q{-68,-33,-41,4.884f},Q{-73,-24,-55,6.19f},
+              Q{-78,-11,-67,6.18f},Q{-79,9,-73,4.61f},
+              Q{-78,26,-74,3.41f},Q{-68,49,-67,.071f}},
+              .635f,9,38,shoulder,.941f,true,true);
+        // Narrow curls at the edge of the knot need their own bodies.
+        // The root is held under the tie. Each returning end is carried a
+        // different distance when a turn draws the loose hair out behind it.
+        V air=ends*.61f+top*.8f;
+        auto wind=[&](V p,float amount,float r){
+            return four(p+top*(1-amount)+air*amount,r);
+        };
+        combType=TIP;
+        lock({wind(V{-57,114,-52},0,1.2f),wind(V{-77,103,-57},.14f,1.32f),
+              wind(V{-89,84,-56},.43f,1.411f),wind(V{-105,75,-56},.73f,.934f),
+              wind(V{-119,74,-51},.92f,.44f),wind(V{-130,79,-47},1,.027f)},
+              .69f,5,42,-X,.93f,true,true);
+        lock({wind(V{-62,106,-52},0,.16f),wind(V{-72,90,-53},.18f,2.136f),
+              wind(V{-82,73,-55},.41f,1.694f),wind(V{-95,60,-58},.63f,1.281f),
+              wind(V{-107,45,-58},.812f,.813f),wind(V{-117,29,-53},1,.027f)},
+              .86f,7,43,unit(Z-X),.972f,true,true);
+        lock({wind(V{-67,96,-65},0,.471f),wind(V{-82,77,-59},.124f,1.16f),
+              wind(V{-84,57,-52},.29f,1.48f),wind(V{-90,39,-54},.51f,1.19f),
+              wind(V{-103,23,-56},.84f,.644f),wind(V{-115,7,-51},1,.036f)},
+              .74f,6,46,unit(Z-X),.892f,true,true);
+        // Two distinct S bends between the lobe and the back of the
+        // neck, with the shorter wisp curving away from the longer.
+        V fall=ends*.93f;
+        lock({Q{-73,45,-36,.41f},Q{-82,30,-43,1.78f},Q{-84,13,-44,1.81f},
+              Q{-80,-5,-45,1.11f},four(V{-76,-21,-46}+fall*.36f,.962f),
+              four(V{-72,-41,-45}+fall*.636f,.813f),four(V{-67,-59,-38}+fall*.92f,.471f),
+              four(V{-67,-72,-33}+fall,.03f)},.84f,7,47,-X,.936f,true,true);
+        lock({Q{-64,21,-54,.771f},Q{-77,2,-48,1.13f},Q{-87,-11,-47,1.164f},
+              four(V{-95,-25,-44}+fall*.427f,1.19f),four(V{-94,-41,-41}+fall*.738f,.837f),
+              four(V{-86,-54,-41}+fall,.038f)},.741f,5,44,unit(Z-X),.871f,true,true);
+        combType=PLAIN;
+        // A small open loop takes the window light just over the pins.
+        g.curve({Q{-68,91,7,.08f},Q{-76,97,1,.49f},Q{-79,104,-7,.471f},
+                 Q{-75,107,-14,.382f},Q{-70,103,-19,.34f},Q{-72,93,-23,.081f}},
+                 Paint(0x594742,HAIR,.493f),36,6);
+    }
+    void floatingCurls(){
+        // Two fine splits skim the temple, lifted just clear of
+        // the darker roots. Their inner arc is almost edge-on in profile.
+        // Follow each rib with a loose group of fine guard hairs. Interpolate
+        // the motion of the quiff outwards from the root.
+        Dice curl{236179};
+        auto section=[&](const vector<Q>& arc,V normal,float gain,int count,float lag,bool free){
+            int n=highDetail?35:23;
+            auto point=[&](float t){
+                auto p=spline(arc,t);
+                float drift=free?sq(t):sq(sinf(pi*t));
+                p.xyz+=lag*drift*(.77f*top+.23f*ends);
+                p.w=std::max(.019f,p.w);
+                return p;
+            };
+            float phase=19*64+curl.range(4.f,28.f);
+            g.tube(n,11,point,Paint(rgb(0x413128)*gain,HAIR,.451f),normal,.731f,phase);
+            for(int j=0;j<count;j++){
+                float turn=curl.range(-.643f,.47f);
+                float angle=curl.range(0,tau),radius=curl.range(.94f,1.22f);
+                float width=curl.range(.071f,.184f);
+                float tip=free?curl.range(.836f,1.023f):1.f;
+                float shade=curl.range(.71f,1.213f);
+                auto tint=Paint(rgb(j%7==0?0x826d5b:0x574137)*(shade*gain),HAIR,.494f);
+                g.tube(n,3,[&](float t){
+                    float u=std::min(1.f,t*tip);
+                    Q p=point(u);
+                    V direction=unit(point(std::min(1.f,u+.008f)).xyz-point(std::max(0.f,u-.008f)).xyz);
+                    V b=unit(cross(direction,normal)),a=cross(b,direction);
+                    float q=angle+turn*u;
+                    float fan=radius*(p.w+.372f*sinf(pi*u));
+                    V pos=p.xyz+fan*(a*.73f*cosf(q)+b*sinf(q));
+                    return four(pos,width*(.144f+.856f*ss(.01f,.227f,t))*ss(1.084f,.671f,t)+.009f);
+                },tint,normal,.844f,phase+.006f*j);
+            }
+        };
+        // The small hook projects over the darker left parting.
+        section({Q{-46,75,42,.4f},Q{-52,85,52,2.336f},Q{-61,91,42,3.77f},
+                 Q{-70,97.21f,30,2.736f},Q{-82.6f,99.33f,19.4f,2.09f},
+                 Q{-91,95.66f,15.1f,1.01f},Q{-95,86.91f,13.86f,.041f}},Z,1.227f,13,1.41f,true);
+        section({Q{-49,80,37,.24f},Q{-59,92,46,1.83f},
+                 Q{-71,98.41f,28,1.45f},Q{-82,99,17,1.21f},
+                 Q{-89,96,15,.037f}},Z,.961f,8,1.29f,true);
+        // A narrow opening between two loops above the brow.
+        section({Q{-48,89,34,.29f},Q{-55,101,32,2.52f},Q{-60.51f,108,30,2.16f},
+                 Q{-61.3f,117,31,.97f},Q{-55,125,32,.631f},Q{-46,129.17f,35,.289f},
+                 Q{-39,128,42,.235f},Q{-32,122,53,.228f},Q{-26,108,51,.051f}},
+                 Z,1.16f,9,1.34f,false);
+        // The light skims two nested bends. Their tips return into
+        // the hollow instead of ending at the front of the brow.
+        section({Q{-8,75,76,.18f},Q{-10,84,85,.87f},Q{-7,92,87.72f,.69f},
+                 Q{2,97,88.17f,.77f},Q{10,98,88.42f,.81f},Q{19,94,87.16f,.73f},
+                 Q{26,85,83.11f,.51f},Q{29,77,71,.033f}},Z,1.18f,9,.29f,false);
+        section({Q{24,80,71,.06f},Q{32,86,77.96f,.771f},Q{39,87,78.12f,.961f},
+                 Q{45,83,77.22f,.718f},Q{49,76,73,.326f},Q{51,64,67,.041f}},
+                 Z,1.091f,8,.23f,false);
+    }
+    void outerWave(){
+        // The high sweep folds back upon itself. Broader underneath
+        // and narrow on top, it breaks into two returning sections over
+        // the left temple. The last few millimetres flex with a turn.
+        auto end=[&](V p,float r){return four(p+top*.56f+ends*.196f,r);};
+        V front=unit(Z+Y*.517f),left=unit(Z-X*.684f);
+        combType=TUFT;
+        lock({Q{-39,68,52,1.7f},Q{-47,74,68,7.917f},Q{-56,87,73,8.38f},
+              Q{-59,99,68,7.02f},Q{-55,109,59,4.31f},Q{-46,116,54,2.85f},
+              end(V{-30,118,53},.041f)},.776f,13,38,left,1.023f,true,true);
+        lock({Q{-31,66,59,.826f},Q{-37,73,76,7.42f},Q{-40,87,84,9.16f},
+              Q{-37,99,86,10.31f},Q{-27,109,80,9.781f},Q{-12,114,73,7.48f},
+              Q{9,115,59,4.67f},end(V{22,114,49},.073f)},.687f,15,48,front,1.14f,true,true);
+        lock({Q{-18,67,64,1.83f},Q{-24,72,81,8.41f},Q{-27,85,88,10.52f},
+              Q{-24,102,88,11.32f},Q{-15,113,81,9.361f},Q{0,119,76,7.93f},
+              Q{16,119,65,6.128f},end(V{39,116,61},.113f)},.734f,15,49,front,1.048f,true,true);
+        lock({Q{-16,73,76,.13f},Q{-18,80,86,4.336f},Q{-16,92,91,5.69f},
+              Q{-8,101,92,5.971f},Q{6,106,87,5.142f},Q{20,104,83,4.247f},
+              Q{29,99,77,2.036f},end(V{33,93,70},.032f)},.574f,12,44,Z,.971f,true,true);
+        lock({Q{-36,65,46,1.74f},Q{-48,75,66,7.38f},Q{-66,81,64,8.82f},
+              Q{-84,78,53,7.136f},Q{-93,69,43,4.78f},end(V{-97,60,38},1.16f),
+              end(V{-98,55,31},.037f)},.59f,14,39,unit(Y+Z),1.31f,true,true);
+        lock({Q{-42,70,58,.431f},Q{-57,84,67,4.51f},Q{-74,91,59,5.13f},
+              Q{-86,92,52,3.087f},end(V{-96,88,44},1.638f),
+              end(V{-102,81,40},.058f)},.629f,9,37,unit(-X+Y),1.191f,true,true);
+        combType=CREST;
+        lock({Q{-18,94,68,.49f},Q{-7,104,84,6.48f},Q{8,112,88,9.871f},
+              Q{29,114,82,10.662f},Q{53,108,69,8.187f},Q{72,102,56,6.37f},
+              Q{81,101,45,4.38f},end(V{90,106,40},2.33f),end(V{93,112,37},.087f)},
+              .684f,15,49,front,.844f,true,true);
+        lock({Q{5,98,70,.39f},Q{16,108,83,3.08f},Q{36,110,81,4.39f},
+              Q{48,108,75,5.117f},Q{65,104,65,4.33f},Q{78,104,54,3.28f},
+              end(V{86,107,47},1.074f),end(V{88,112,39},.042f)},.653f,11,46,front,1.21f,true,true);
+        lock({Q{22,99,57,.331f},Q{36,110,73,6.33f},Q{53,114,64,7.017f},
+              Q{69,111,52,6.181f},Q{81,107,29,3.16f},end(V{94,110,20},1.418f),
+              end(V{97,115,14},.056f)},.67f,11,39,Y,.829f,true,true);
+        combType=FLARE;
+        lock({Q{13,75,68,1.893f},Q{22,86,81,6.364f},Q{36,95,84,7.02f},
+              Q{48,96,79,7.29f},Q{62,90,71,8.18f},Q{74,81,59,8.68f},
+              Q{87,76,52,5.071f},end(V{94,76,43},2.81f),end(V{99,79,40},.057f)},
+              .636f,15,46,unit(Z+X*.413f),.872f,true,true);
+        lock({Q{22,76,66,1.743f},Q{30,84,77,4.831f},Q{42,85,78,5.36f},
+              Q{51,80,76,6.228f},Q{60,72,69,5.56f},Q{67,64,61,3.587f},
+              end(V{75,59,52},1.78f),end(V{81,58,45},.037f)},
+              .683f,14,47,Z,.981f,true,true);
+        Dice fibre{0x27b27};
+        // Two independent arcs cross the crest. The narrow upper tip
+        // rides the swing of the longer wave. The lower one folds back
+        // below it, shading the parting as he looks down.
+        V rise=unit(Y+Z*.72f);
+        lock({Q{-22,78,74,.73f},Q{-28,87,83,6.34f},Q{-26,98,81,7.31f},
+              Q{-20,109,71,8.67f},Q{-13,119,59,8.317f},
+              Q{-2,124,44,8.31f},Q{12,125,26,7.419f},
+              Q{24,126,10,4.118f},end(V{34,130,2},2.84f),end(V{41,135,-5},.068f)},
+              .764f,13,55,rise,1.13f,true,true);
+        lock({Q{-14,76,70,1.45f},Q{-20,85,84,5.43f},Q{-17,100,85,7.68f},
+              Q{-7,110,76,8.74f},Q{8,116,63,9.372f},Q{26,116,48,8.71f},
+              Q{42,111,35,8.211f},Q{61,105,23,7.633f},end(V{78,102,14},4.23f),
+              end(V{85,109,7},.047f)},.796f,14,58,rise,1.088f,true,true);
+        lock({Q{23,110,42,.43f},Q{36,116,33,6.14f},Q{51,118,20,7.016f},
+              Q{63,113,6,6.48f},Q{71,109,-7,4.73f},end(V{77,107,-18},3.42f),
+              end(V{83,112,-31},.067f)},.713f,11,41,unit(Y+X*.481f),1.18f,true,true);
+        // A smooth, uninterrupted roll above the short return curl.
+        lock({Q{-35,68,51,.77f},Q{-37,79,65,5.14f},Q{-38,89,65,7.63f},
+              Q{-37,104,58,8.17f},Q{-30,116,49,7.762f},
+              Q{-22,122,39,6.52f},end(V{-10,126,29},4.872f),end(V{7,124,16},.133f)},
+              .696f,12,44,unit(Z+Y-X*.61f),1.09f,true,true);
+        // Catch the key on a handful of fibres lifted from the part,
+        // then let the light run out at their tips.
+        for(int j=0;j<6;j++){
+            float a=fibre.sym(),b=fibre.sym();
+            auto pigment=Paint(rgb(0x57483b)*fibre.range(.73f,1.29f),HAIR,.497f);
+            float r=fibre.range(.091f,.19f);
+            g.curve({Q{-30,97,67,.041f},Q{-26+a,115,59,r},
+                     Q{-15+1.46f*a,124+1.79f*b,49,r},Q{-4+3.9f*a,128.11f+2.26f*b,36,r*.82f},
+                     end(V{5+3.24f*a,131+3.68f*b,25+4*a},r*.564f),
+                     end(V{14+4.1f*a,132+5.97f*b,14+3.1f*a},r*.294f),
+                     end(V{22+6.1f*a,129+7.14f*b,6+5*b},.021f)},
+                     pigment,34,4);
+            g.curve({Q{-42,77,61,.03f},Q{-52+a,91,57,r},
+                     Q{-55+a,109+b,50+a,r},Q{-49,121+b,43+a,r*.97f},
+                     Q{-35,126+b,37+a,r*.882f},Q{-23,119,29,.04f}},pigment,39,4);
+        }
+        // The reflected arc is a bundle turned almost back upon
+        // itself. Its roots and tips tuck under the brow wave, leaving
+        // a shallow hollow in the middle of the roll.
+        combType=ROLL;
+        lock({Q{-4,71,62,.193f},Q{-8,76,78,2.67f},Q{-9,85.5f,82.11f,4.34f},
+              Q{-3,93,82.61f,4.72f},Q{5.41f,96.52f,83,4.53f},Q{13.87f,96.41f,83.47f,4.21f},
+              Q{21.41f,92,82.46f,3.724f},Q{26.49f,84,81.79f,2.487f},end(V{29,77,75},.17f)},
+              .731f,14,51,Z,.967f,true,true);
+        lock({Q{-2,76,76,.145f},Q{-6,81,82,2.31f},Q{-4,89,82,3.21f},
+              Q{4,94,82.7f,3.72f},Q{13,93,83.21f,4.31f},Q{19,89,82.59f,3.46f},
+              end(V{27,84,77},.11f)},.761f,11,41,Z,.746f,true,true);
+        lock({Q{18,73,60,.25f},Q{25,80,71,2.76f},Q{32,85,74,3.97f},
+              Q{39,86,75,4.88f},Q{45,82,74,4.1f},Q{49,76,72,3.75f},
+              end(V{51,68,68},1.83f),end(V{50,60,64},.17f)},
+              .847f,13,44,unit(Z+X*.23f),1.147f,true,true);
+        lock({Q{16,85,65,.13f},Q{24,93,73,3.139f},Q{37,96,75,5.118f},
+              Q{48,95,74,5.34f},Q{58,90,69,4.232f},end(V{65,82,58},.073f)},
+              .692f,12,43,Z,.936f,true,true);
+        // Two waves break away on the other side of the part, one at
+        // the temple and a higher, thinner loop lit from the window.
+        lock({Q{-41,66,35,.481f},Q{-57,78,39,4.76f},Q{-70,87,37,6.04f},
+              Q{-77,89,25,5.48f},Q{-83,85,15,4.529f},Q{-87,78,9,3.95f},
+              end(V{-86,65,8},2.11f),end(V{-92,55,8},.089f)},
+              .73f,12,43,unit(Y+Z-X),1.11f,true,true);
+        lock({Q{-44,75,46,.33f},Q{-61,85,42,1.772f},Q{-73,90,27,2.19f},
+              Q{-82,90,15,2.08f},Q{-89,87,8,1.53f},end(V{-94,83,4},.659f),
+              end(V{-96,77,2},.057f)},.672f,9,41,unit(Y+Z),1.43f,true,true);
+        lock({Q{-43,85,34,.191f},Q{-54,93,35,3.686f},Q{-58,105,33,3.783f},
+              Q{-57,114,25,3.012f},Q{-51,122,20,1.91f},end(V{-42,125,22},1.18f),
+              end(V{-32,121,17},.043f)},.71f,10,46,unit(-X+Z),1.09f,true,true);
+        // The finest strands leave the silhouette under their own
+        // tangent and meet the crown again as they lose stiffness.
+        for(int i=0;i<9;i++){
+            float a=fibre.sym(),b=fibre.sym(),r=fibre.range(.071f,.189f);
+            g.curve({Q{-44,87,48,.053f},Q{-54+a,95,55,r*.891f},
+                     Q{-51+a,109+b,51,r},Q{-41,118+1.6f*b,52+a,r*.861f},
+                     Q{-29,118,47,.031f}},Paint(0x756052,HAIR,.494f),39,5);
+        }
+    }
     void partRoots(){
         // Roots turn outwards along the scalp before meeting the wave.
         V guide=unit(Z-Y*.37f);
@@ -1886,7 +2464,7 @@ struct Groom {
             combType=PLAIN;
             hairline();
             if constexpr(highDetail)babyHair();
-            temples();curls();returnCurl();browWave();crestTips();partRoots();
+            temples();curls();returnCurl();browWave();crestTips();partRoots();outerWave();floatingCurls();
         }
         else{
             if(h.kid)sweep();
@@ -1926,6 +2504,7 @@ struct Groom {
             templePart();
             combType=PLAIN;
             underComb();templeRidges();earTendrils();highPart();partingEnds();foldEnds();
+            if(h.who==JUNE){raisedPart();pins();}
         }
     }
 };
