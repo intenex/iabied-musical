@@ -12,7 +12,7 @@ from pathlib import Path
 from statistics import median
 import subprocess
 
-from movies import CACHE, ROOT, ORIENTATIONS, selected, record, sha
+from movies import CACHE, ROOT, ORIENTATIONS, SEND_OFF, selected, record, sha, send_off
 
 
 def inspect(movie, report):
@@ -57,22 +57,33 @@ def inspect(movie, report):
                           if abs(j-n) > 1 and rows[j]['shot'] == row['shot'] and not rows[j]['cut']]
             if value > threshold + 1.6*median(neighbours or [0]) or value > 3.75*threshold:
                 add(key)
+    if movie['scene']==SEND_OFF and cuts!=movie['cuts']:
+        raise ValueError('The decoded curtain call follows a different edit')
     return dict(scene=movie['scene'], orientation=movie['orientation'], frames=n+1,
                 sha=movie['mp4_sha256'], shots=cuts, peaks=peak, review=flagged)
 
 
 def examine(root, name, aspect, force):
     exe = CACHE/'continuity'
-    file = root/aspect/(name+'.mp4')
-    dest = root/'checks'/aspect
+    folder = Path('curtain-call',aspect) if name==SEND_OFF else Path(aspect)
+    file = root/folder/(name+'.mp4')
+    dest = root/'checks'/folder
     proof = json.loads((dest/(name+'.json')).read_text())
     if proof['scene'] != name or proof['orientation'] != aspect or sha(file) != proof['mp4_sha256']:
         raise ValueError(f'Unexpected input at {file}')
+    if name==SEND_OFF:
+        current=send_off()
+        if any(proof.get(k)!=v for k,v in current.items()) or not proof.get('cuts'):
+            raise ValueError('Curtain-call print and medley timing do not agree')
+        marks=CACHE/'poses/curtain'/(name+'.marks')
+        if sha(marks)!=proof.get('marks_sha256'):
+            raise ValueError('Stale medley cues for the curtain call')
     result, report = dest/(name+'.picture.json'), dest/(name+'.picture.csv')
     program = sha(exe)
     if result.exists() and report.exists() and not force:
         data = json.loads(result.read_text())
-        if data['sha'] == proof['mp4_sha256'] and data['program'] == program:
+        if (data['sha'] == proof['mp4_sha256'] and data['program'] == program
+                and (name!=SEND_OFF or data['shots']==proof['cuts'])):
             if data.get('analysis') != sha(Path(__file__)):
                 data = inspect(proof, report)
                 data.update(program=program, analysis=sha(Path(__file__)))
@@ -104,13 +115,18 @@ def run():
     p.add_argument('--aspect',choices=(*ORIENTATIONS,'both'),default='both')
     p.add_argument('--output',type=Path,default=CACHE)
     p.add_argument('--force',action='store_true')
+    p.add_argument('--curtain',action='store_true',help='Inspect only the silent curtain call')
     p.add_argument('--ready',action='store_true',help='Review only those films already printed')
     args = p.parse_args()
     root = args.output.resolve()
+    if args.curtain and args.ids and args.ids not in (['20'],[SEND_OFF]):
+        p.error('--curtain only inspects the silent curtain call')
+    names=[SEND_OFF] if args.curtain else selected(args.ids)
     totals = []
     for aspect in ORIENTATIONS if args.aspect == 'both' else (args.aspect,):
-        for name in selected(args.ids):
-            if args.ready and not (root/'checks'/aspect/(name+'.json')).exists():
+        for name in names:
+            folder=Path('curtain-call',aspect) if args.curtain else Path(aspect)
+            if args.ready and not (root/'checks'/folder/(name+'.json')).exists():
                 continue
             data = examine(root,name,aspect,args.force)
             flags = data['review']

@@ -267,8 +267,15 @@ def field_lights(scene,timeline,*,exterior=False):
         curves.add('Light','color',np.clip(colour/energy[:,None],0.,1.),.0009)
         curves.add('Light','energy',energy*weight*dim*LIGHT_SCALE,.006)
         apply(data,curves)
-    lamp('Softbox',3,9,38.,1.24,1.53)
-    lamp('Window edge',6,12,24.,1.24,.92)
+    # As the crane leaves the group, let the practical lights take
+    # over. The tracking lamps must not paint a moving hot spot up
+    # the wall between the two households or across the rooftops.
+    strength=1.
+    if exterior:
+        from street import smooth
+        strength=(1.-smooth(55.84,56.427,timeline['Seconds in scene']))*.84
+    lamp('Softbox',3,9,38.*strength,1.24,1.53)
+    lamp('Window edge',6,12,24.*strength,1.24,.92)
     flat=field[:,20]*(1.-timeline['Blackout'])
     dawn=field[:,18]
     sun=timeline['Landscape sun']
@@ -294,8 +301,8 @@ def field_lights(scene,timeline,*,exterior=False):
     # The fixture meshes emit too. Place the area sources just beyond
     # the shades to keep shadows soft and avoid a second bright core.
     fixed('Pendant bulb',(0,0,1.72),(0,0,.62),(1.,.64,.38),.36,19.*flat)
-    fixed('Through the casement',(-.77,2.21,1.69),(0,0,1.),(.59,.72,1.),1.64,
-          22.+dawn*112.,height=1.22)
+    fixed('Through the casement',(-.77,3.786 if exterior else 2.21,1.841 if exterior else 1.69),
+          (0,0,1.),(.59,.72,1.),1.64,22.+dawn*(54. if exterior else 112.),height=1.22)
     fixed('Return window light',(2.14,-3.33,1.64),(.46,-3.25,.93),(.49,.63,1.),1.44,
           14.+dawn*78.,height=1.17)
     fixed('Card bounce',(0,-2.25,1.49),(0,0,1.14),(.89,.83,.76),2.55,5.5+dim*28.)

@@ -224,8 +224,9 @@ def build(folder, name, materials, collection, *, design=None):
     pigment[:,:3]=np.maximum(v[:,8:11],0)**2.2
     # Emissive bulbs and lit windows retain their relative brightness
     # when viewing the whole apartment in solid mode.
-    lit=v[:,3]==26
-    pigment[lit,:3]*=np.clip(.031+v[lit,7:8]*1.74,.031,1.)
+    if name=='City':
+        lit=v[:,3]==26
+        pigment[lit,:3]*=np.clip(.031+v[lit,7:8]*1.74,.031,1.)
     layer.data.foreach_set('color',pigment.ravel())
     mesh.color_attributes.active_color_index=mesh.color_attributes.render_color_index=0
     if np.any(np.isin(v[:,3],(18,19))):

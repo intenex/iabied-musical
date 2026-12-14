@@ -201,3 +201,36 @@ echo '20 2100 -15912 15310 -41371 -24750 4757 -66133 24629 1.6' \
   focus distance and aperture. [Check](check.cpp) samples the turn
   at 30 fps, checks for a reversal and checks the sun and the two lights
   on each visible tower. The tall frame holds the far tower.
+
+## Check the picture
+
+Build the [continuity checker](../README.md) and pass `--curtain` to
+check the finished send-off against its seven cuts. Run again with
+`"$out/uhd"` as the output location to inspect the 4K masters.
+
+```sh
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/continuity.cpp" -o "$out/continuity"
+nice -n 10 python3 "$src/continuity.py" --output "$out" --curtain
+```
+
+## Open the editable exterior
+
+Run after motion, fitting and the four cast libraries. This export
+reads the final actor motion and both camera tracks directly from
+the scene. It also compares the rebuilt street and harbour against
+the native geometry before splitting them into editable objects.
+The Blender file is independent of the renderer and the movie prints.
+
+```sh
+nice -n 10 bash "$src/stage.sh" --curtain --fine "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Use `--fine` with the detailed performance files, or omit it to use
+the lighter rigs. The [Blender guide](../library/SEND-OFF.md) describes
+the controls. A second Blender process reopens Send-off.blend after
+the source directory has moved. It checks every frame of both camera
+tracks, all 50 bones on each visible actor, face controls, folding
+sashes, the bag, mug, birds and traffic. It also evaluates the wind,
+spray and moorings on selected frames. See `checks/send-off.json`
+for the measurements. This build leaves Apartment.blend intact.

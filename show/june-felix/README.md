@@ -59,9 +59,11 @@ its own and is excluded from both dialogue reels.
 * `characters/` contains Blender and binary glTF editions of the four
   performers. [Using the rigs](library/CAST.md) covers the face controls,
   fingers, stance and differences between portable and film materials.
-* `stage/Apartment.blend` holds the entire editable production. See
+* `stage/Apartment.blend` holds all 36 editable interludes. See
   [the apartment guide](library/STAGE.md) for scene changes, camera
   switches, acting strips and rendering.
+* `stage/Send-off.blend` holds the four actors, the street, the harbour
+  and both views of the curtain call. See [the exterior guide](library/SEND-OFF.md).
 * `curtain-call/` holds the [silent send-off](curtain/README.md). Its 4K
   counterpart lives in `uhd/curtain-call/`.
 * `studio/` holds the silent cast performances. The turn shows the whole
@@ -235,6 +237,10 @@ checks that the face follows. These copies use simple property drivers, with
 no embedded Python code. The clean rig files remain available separately.
 
 ### Open the whole production
+
+The [outdoor project](curtain/README.md#open-the-editable-exterior)
+has its own build. It carries the same cast into the morning street and
+across the harbour on a second timeline.
 
 After exporting the performances and running `programme.mts`, build the
 apartment. Both cameras, the four actors and the furniture share one

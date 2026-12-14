@@ -4,6 +4,8 @@
 #include "apartment.hpp"
 #include "coverage.hpp"
 #include "direction.hpp"
+#include "curtain/edit.hpp"
+#include <optional>
 #include <array>
 #include <cstdio>
 #include <stdexcept>
@@ -71,7 +73,14 @@ void run(const string& id,bool tall){
     int width=tall?180:320, height=tall?320:180;
     Take take(id);rehearse(take);
     Coverage cam(take,float(width)/height);
-    auto shots=[&](int f){return cam.shot(take.at(f));};
+    // The silent send-off has its own seven cuts on the medley marks.
+    // Use those for the decoded pictures, including the whole last rise.
+    std::optional<curtain::Edit> call;
+    if(id=="20")call.emplace(take);
+    auto shots=[&](int f){
+        auto& a=take.at(f);
+        return call?call->cut(a.time,take.duration):cam.shot(a);
+    };
     std::vector<Picture> frame(3);
     frame[0].read();
     printf("frame,shot,kind,lead,cut,blackout,mean,black,white,delta,backtrack,tile,x,y,identical,toe\n");
