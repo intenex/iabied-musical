@@ -219,7 +219,11 @@ function bake(id:string){
 }
 mkdirSync(out,{recursive:true});
 const requested=process.argv.slice(2).map(k=>k.startsWith('book-')?k:'book-'+k);
-for(const id of requested.length?requested:Object.keys(SCENE_FILMS)){
+// The last frame of the overture settles into The Offer's first pose.
+// Keep that input available even on an isolated build of the overture.
+const jobs=new Set(requested.length?requested:Object.keys(SCENE_FILMS));
+if(jobs.has('book-00'))jobs.add('book-01');
+for(const id of jobs){
   if(!Object.hasOwn(SCENE_FILMS,id))throw Error('Not a released book scene: '+id);
   bake(id);
 }

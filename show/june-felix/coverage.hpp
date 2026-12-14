@@ -31,7 +31,11 @@ struct Coverage {
         float from=tall?184:203;
         float dist=from*1.16f;
         Lens end=opening(0);
-        float u=sat((t-5.30f)/(take.duration-5.34f));
+        // Leave one settled exposure before the join. Both sides of the
+        // shutter then see the very same lens as frame zero of The Offer.
+        float stop=take.frames.back().time-1.f/take.fps;
+        if(t>=stop-.0001f)return end;
+        float u=sat((t-5.30f)/(stop-5.30f));
         float k=smooth(u),z=ramp(.2f,1,k);
         V toward=unit(mix(view,unit(end.eye-end.target),smooth(ramp(.045,.7,k))));
         Lens c;

@@ -255,6 +255,8 @@ def run():
             sources[name] = dialogue(name)
             if not args.verify:
                 sources[name]['pose_sha256'] = production(name, sources[name])
+                if name == 'book-00':
+                    sources[name]['match_pose_sha256'] = sha(CACHE / 'poses/book-01.pose')
     audio_status = 'silent' if args.studio else 'AAC identical'
     print(f'{len(names)*len(aspects)} films, {len(aspects)*sum(s["frames"] for s in sources.values())} frames', flush=True)
     for orientation in aspects:

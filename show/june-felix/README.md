@@ -286,8 +286,11 @@ xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-tumbler.cpp" -o
 nice -n 10 "$out/check-tumbler" > "$out/qa/tumbler.csv"
 ```
 
-The audit checks framing, contact, movement and speech. The sky test looks
-through the window at three steep angles in each composition. The GPU also
+The audit checks framing, contact, movement and speech. The overture
+settles into the first pose of The Offer, so baking 00 also bakes 01.
+The audit compares the lens, vertices and normals across that join in
+both orientations. The sky test looks through the window at three steep
+angles in each composition. The GPU also
 checks every developed frame for invalid colour before it can be encoded. The
 aperture check measures closure on fitted M, B and P sounds and compares lip
 opening with the recorded mix. The mouth surface check is a separate, more

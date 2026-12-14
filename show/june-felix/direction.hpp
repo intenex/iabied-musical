@@ -1,4 +1,5 @@
 #pragma once
+#include <bit>
 #include "grip.hpp"
 #include "teatime.hpp"
 #include "sight.hpp"
@@ -292,12 +293,14 @@ inline void beat(Action& a,const string& id){
             upperBody(f,spill);
             paper=Frame{o}.turn(Y,spill).offset(-o)*paper;
         }
-        auto line=paper.at({-26+16*sinf(t*4),180+14*cosf(t*2),1});
+        // Carry the same reading motion across the two files. The last
+        // overture frame is a fraction of a second before the prologue.
+        auto line=paper.at({-26+16*sinf(time*4),180+14*cosf(time*2),1});
         float read=ss(2.41f,1.48f,time);
         if(read>0){
             float lookUp=ss(-1.09f,-.41f,time);
             aim(FELIX,line,.054f,-.082f-.131f*lookUp,read,read,-.036f);
-            f.e.smile=mix(f.e.smile,.44f+.09f*sinf(t*1.92f),ss(.73f,.13f,time));
+            f.e.smile=mix(f.e.smile,.44f+.09f*sinf(time*1.92f),ss(.73f,.13f,time));
             f.e.cheek=mix(f.e.cheek,.18f,read);
             f.e.inner=mix(f.e.inner,.32f+.35f*lookUp,read);
             f.e.blink=std::max(f.e.blink,bump(-1.39f,-1.33f,-1.29f,-1.17f,time));
@@ -800,6 +803,40 @@ inline void followThrough(Take& take,int actor){
         }
     }
 }
+// Overture and Offer meet without a cut. At low speed the two
+// independent end filters can move the chin several pixels between the
+// files. Settle into the actual rehearsed first pose, in 3D, so new
+// camera angles and the two acting exports inherit the same join.
+inline void matchCut(Action& a,const Action& start,float w){
+    if(w<=0)return;
+    if(w>=1){
+        float t=a.time;
+        a=start;
+        a.time=t;
+        return;
+    }
+    for(int i=0;i<COUNT;i++)if(a.prop[i].visible&&start.prop[i].visible)
+        a.prop[i].model=shortTurn(a.prop[i].model,start.prop[i].model,w);
+    for(Role who:{JUNE,FELIX}){
+        Pose& p=a.actor[who];
+        const Pose& q=start.actor[who];
+        for(int j=0;j<JOINTS;j++)p.bone[j]=shortTurn(p.bone[j],q.bone[j],w);
+        for(int h=0;h<2;h++)for(int k=0;k<5;k++)for(int i=0;i<4;i++)
+            p.finger[h][k][i]=mix(p.finger[h][k][i],q.finger[h][k][i],w);
+        using Controls=std::array<float,27>;
+        auto src=std::bit_cast<Controls>(p.e),dst=std::bit_cast<Controls>(q.e);
+        for(size_t j=0;j<src.size();j++)src[j]=mix(src[j],dst[j],w);
+        p.e=std::bit_cast<Expression>(src);
+        for(auto key:{&Pose::convergence,&Pose::pupil,&Pose::moisture,&Pose::lagX,&Pose::lagY})
+            p.*key=mix(p.*key,q.*key,w);
+        for(auto key:{&Pose::tissue,&Pose::knot,&Pose::fringe})
+            p.*key=mix(p.*key,q.*key,w);
+        for(int k=0;k<2;k++){
+            p.tail[k]=mix(p.tail[k],q.tail[k],w);
+            p.panel[k]=mix(p.panel[k],q.panel[k],w);
+        }
+    }
+}
 inline void rehearse(Take& take){
     phraseBlinks(take,beat);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
@@ -912,6 +949,12 @@ inline void rehearse(Take& take){
         // play on his face. The water has settled, the ice is gone.
         if(take.id=="13"&&a.time>=61.36f&&a.time<62.49f)
             a.shot={INSERT,61.36f,62.49f,-1,-1,TUMBLER,.48f};
+    }
+    if(take.id=="00"){
+        Take next("01");
+        rehearse(next);
+        float end=take.frames.back().time;
+        for(auto& a:take.frames)matchCut(a,next.at(0),ss(end-.411f,end,a.time));
     }
 }
 } // namespace jf

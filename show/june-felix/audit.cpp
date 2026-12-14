@@ -1,9 +1,7 @@
 // CPU visibility check. Tests the actual mesh of the set and approximate
 // moving occluders. It is intentionally conservative at silhouettes. Inspect
 // flagged footage in the contact sheets before deciding to change the shot.
-#include "apartment.hpp"
-#include "coverage.hpp"
-#include "direction.hpp"
+#include "sequence.hpp"
 #include <iostream>
 #include <numeric>
 
@@ -143,6 +141,26 @@ struct Test {
             center.x,center.y,top,bottom,facing,l,b,c,cam.o.x,cam.o.y,cam.o.z,lens.width);
     }
 };
+// These files play consecutively with no dissolve. Check the entire
+// moving mesh, including hair and cloth, on both sides of the edit. UVs
+// differ on purpose because the opening type has its own artwork.
+void checkJoin(float aspect){
+    Sequence left("00",aspect,1),right("01",aspect,1);
+    auto& a=left.frame(int(left.take.frames.size())-1);
+    auto& b=right.frame(0);
+    if(a.mesh.tri!=b.mesh.tri||a.mesh.v.size()!=b.mesh.v.size())
+        throw std::runtime_error("The opening shot changes topology at the join");
+    for(size_t k=0;k<a.mesh.v.size();k++)
+        if(!simd_all(a.mesh.v[k].p==b.mesh.v[k].p)||!simd_all(a.mesh.v[k].n==b.mesh.v[k].n))
+            throw std::runtime_error("Opening pose differs at vertex "+std::to_string(k));
+    auto& x=a.lens;
+    auto& y=b.lens;
+    if(!simd_all(x.eye==y.eye)||!simd_all(x.target==y.target)||x.width!=y.width||
+       x.aperture!=y.aperture||x.roll!=y.roll||x.focus!=y.focus)
+        throw std::runtime_error("The camera moves at the join");
+    fprintf(stderr,"Overture to Offer %.4f: matched lens, %zu vertices and normals\n",
+            aspect,a.mesh.v.size());
+}
 int main(int argc,char** argv){
     try{
         if(argc<3)throw std::runtime_error("audit ASPECT ID ...");
@@ -150,6 +168,7 @@ int main(int argc,char** argv){
         Occluders walls;
         printf("id,frame,t,shot,kind,lead,role,x,y,top,bottom,facing,block,cx,cy,cz,width\n");
         for(int t=2;t<argc;t++){
+            if(string(argv[t])=="00")checkJoin(aspect);
             Take take(argv[t]);rehearse(take);
             Coverage camera(take,aspect);
             for(int i=0;i<int(take.frames.size());i++){
