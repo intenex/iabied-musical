@@ -354,7 +354,7 @@ def markdown(rows, pend, q, cmp):
     for lg in LANGS:
         L.append(f'- {lg}: ' + (' '.join(f'`{p}`' for p in s[lg]['caches']) or 'none'))
     if cmp:
-        L += ['', '### Against the round 9 hand log (waves 1-25, plus round 8's list it carries)', '']
+        L += ['', '### Against the round 9 hand log (waves 1-25, plus the round 8 list it carries)', '']
         for grp, name in (('en', 'English'), ('jz', 'ja / zh-Hans')):
             c = cmp[grp]
             L.append(f'- **{name}, hits the log missed:** ' + ('; '.join(f"`{m['id']}` ({m['film']:02d}, {m['why']})" for m in c['missed']) or 'none'))
