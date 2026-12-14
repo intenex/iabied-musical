@@ -69,6 +69,22 @@ The [reference study](likeness/README.md) uses 36 registered views to
 check the face geometry and expression controls. The comparison can be
 repeated locally with the original clips.
 
+### How June and Felix move
+
+[identity.hpp](identity.hpp) builds each head from a shared set of fitted
+measurements for that performer. The two sides share the same skull. The
+rig adds changes to the lips, teeth, nostrils, eyelids and brows as the
+performer speaks. The jaw, smile and lip rounding also drive combinations
+of shapes. A held lip seal uses the same edge for the upper and lower lip.
+
+[identity.inc](identity.inc) contains the facial controls and a field for
+the scalp and pins. [drape.inc](drape.inc) varies the path and radius along
+each lock. Colour and sheen travel around and along that path in
+[undertone.hpp](undertone.hpp). Changing the light or moving the camera
+therefore preserves the placement of the strands. These tables are
+compiled into the renderer. You can take the cast into a new scene
+without the calibration clips.
+
 ## Make the films
 
 Use the repository root on macOS with Apple silicon, a Metal device with
@@ -107,12 +123,15 @@ including separately directed portrait cuts. The short side is 1,080 pixels.
 
 To develop UHD and HD together using the finer cast, build the second
 renderer and print from a single sequence of 3840 × 2160 or 2160 × 3840
-frames. These are the settings used for the dual-size print.
+frames. The following settings produce both sizes from one exposure.
+At 2160p the bounce pass uses a 1280 × 720 lattice for 1 to 24 secondary
+rays and a 1920 × 1080 lattice above that. Primary shading stays at full
+resolution. Rotate both dimensions for portrait.
 
 ```sh
 nice -n 10 bash "$src/build.sh" --fine
-nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 12 --rays 64
-nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 12 --rays 64 --verify
+nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 8 --rays 16
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 8 --rays 16 --verify
 ```
 
 ## Assemble a screening folder

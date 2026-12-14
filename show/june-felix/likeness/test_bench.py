@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from bench import DETAIL, BITE, NASAL, LIP_PADS, ORBITAL, LENS, ARCH, TEMPLE
-from bench import MUSCLES, NODES, controls_vector, CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
+from bench import MUSCLES, NODES, controls_vector, CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location, performance, photographs
 from profiles import APERTURES, OUTLINES, nearest, hair_points, teeth, hair, opening_columns, limbus
 from score import centre, landmark_rows, measure_frame, summarize
 
@@ -276,6 +276,28 @@ class TestRegistration(unittest.TestCase):
         result = centre(np.repeat(a[:, :, None], 3, axis=2), [34, 36], 2.0)
         np.testing.assert_allclose(result[0], expected, atol=.1)
         self.assertIsNone(centre(np.full((72, 72, 3), 129), [34, 36], 1.7))
+
+    def test_principal(self):
+        # Both projection and colour passes must select the production
+        # character. Reusing a session must leave the neutral basis intact.
+        views = performance()
+        self.assertEqual(len(views), 36)
+        with engine('measure') as worker:
+            plain = Measure(worker)
+            measured = Measure(worker, principal=True)
+            for key in ('j0', 'f1'):
+                v = views[key]
+                args = (v, v['camera'], v['expression'], True)
+                before = plain.image(*args)
+                actual = measured.image(*args)
+                self.assertTrue(np.isfinite(actual).all())
+                self.assertGreater(np.max(np.abs(actual - before)), .5)
+                np.testing.assert_array_equal(plain.image(*args), before)
+                with self.assertRaises(ValueError):
+                    measured.points(v, [], controls=np.zeros(CONTROLS))
+        with self.assertRaises(ValueError):
+            with photographs(principal=True, styled=True):
+                self.fail("Conflicting hair controls")
 
     def test_native(self):
         rows = {}

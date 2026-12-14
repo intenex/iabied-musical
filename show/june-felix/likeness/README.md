@@ -36,6 +36,26 @@ feature boundaries. Blank projections indicate missing or occluded data.
 `metrics.json` adds the camera, expression,
 contour offsets, color readings and per-character distributions.
 
+By default the audit reads the two production heads. Each one has a single
+rest shape and a single hair groom. [performance.json](performance.json)
+stores a lens, a facial performance and light settings for each marked
+frame. These settings belong to this comparison only. The apartment
+cameras, animation and lights are independent of them. For a repeatable
+regression check, keep this file fixed between runs.
+
+Use `--basis` for the neutral fitting mesh and its earlier camera and
+expression settings. Use `--register` to solve for the lens and expression
+from the same initial guess for either mesh. The fit in that mode uses
+marked anatomical points only. To measure the effect of a model change,
+keep the registration method the same and report which views contributed
+to each statistic. The marked poses were used to tune the models.
+
+In Python, `Measure(worker, principal=True)` and
+`photographs(principal=True)` both select the production mesh. The separate
+editable basis accepts custom arrays and is the default of the low-level
+Python functions. Supplying an extra sculpt or comb to a principal raises
+an error.
+
 ## Reading the comparison
 
 * The marks cover closed and parted lips, exposed teeth, spread vowels,

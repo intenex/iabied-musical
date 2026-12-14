@@ -8,7 +8,7 @@ import subprocess
 
 import numpy as np
 
-from bench import CACHE, VIEWS, Measure, check_sources, crop_rgb, engine, photographs
+from bench import CACHE, VIEWS, Measure, performance, check_sources, crop_rgb, engine, photographs
 from fit import register
 from profiles import rendered
 from score import compare, measure_frame, summarize
@@ -51,6 +51,7 @@ def csv_profiles(path, results):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=CACHE/'audit')
+    parser.add_argument('--basis', action='store_true', help='Use the neutral fitting basis and original registration')
     parser.add_argument('--register', action='store_true', help='Re-fit camera and expression to landmarks')
     parser.add_argument('--clips', type=Path, help='Folder containing four local reference videos')
     parser.add_argument('--images', action='store_true', help='Render the 36 views even without local videos')
@@ -62,10 +63,11 @@ def main():
     make_images = bool(files or args.images)
     if make_images:
         (root/'images').mkdir(exist_ok=True)
+    views = VIEWS if args.basis else performance()
     results = {}
-    with engine('measure') as session, (photographs(samples=args.samples) if make_images else nullcontext()) as render:
-        probe = Measure(session)
-        for key, original in VIEWS.items():
+    with engine('measure') as session, (photographs(samples=args.samples, principal=not args.basis) if make_images else nullcontext()) as render:
+        probe = Measure(session, principal=not args.basis)
+        for key, original in views.items():
             view = register(key, original, probe) if args.register else original
             frame = int(np.ceil(view['time']*24-1.e-4))
             result = dict(role=view['role'], frame=frame, clip=view['file'], crop=view['crop'],
@@ -80,7 +82,8 @@ def main():
                 save_rgb(root/'images'/(key+'.png'), photo)
             results[key] = result
     summary = summarize(results)
-    report = dict(registration='refit' if args.register else 'fixed', reference_pixels=bool(files),
+    report = dict(model="basis" if args.basis else "principal",
+                  registration='refit' if args.register else 'fixed', reference_pixels=bool(files),
                   samples=args.samples if make_images else None, summary=summary, views=results)
     csv_measures(root/'landmarks.csv', results)
     csv_profiles(root/'profiles.csv', results)

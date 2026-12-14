@@ -159,9 +159,25 @@ def binary(worker, size):
     return data
 
 
+def performance():
+    """Fitted study cameras, expression channels and lights in the original crop."""
+    settings = json.loads((HERE / 'performance.json').read_text())
+    if settings.keys() != VIEWS.keys():
+        raise ValueError("The performance and the trace list must cover the same frames")
+    result = {}
+    for key, view in VIEWS.items():
+        camera, expression, light = settings[key]
+        if ([len(camera), len(expression), len(light)] != [7, len(CHANNELS), 14] or
+                not np.isfinite(camera + expression + light).all() or camera[0] <= 0 or camera[6] < 150):
+            raise ValueError(f"Invalid calibration for {key}")
+        result[key] = dict(view, camera=camera, expression=expression, light=light)
+    return result
+
+
 class Measure:
-    def __init__(self, worker):
+    def __init__(self, worker, *, principal=False):
         self.worker = worker
+        self.principal = principal
 
     def points(self, view, expression, mode=0, *, camera=None, controls=None):
         w = self.worker
@@ -171,6 +187,10 @@ class Measure:
             raise ValueError('Unknown measurement mode')
         eye = () if camera is None else camera_location(camera)
         values = ()
+        if self.principal:
+            if controls is not None:
+                raise ValueError("A principal has a fixed fit")
+            mode += 40
         if controls is not None:
             extended = np.size(controls) == DETAIL
             orbital = np.size(controls) == ORBITAL
@@ -195,8 +215,12 @@ class Measure:
 
 @contextmanager
 def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, orbital=False, styled=False,
-                perimeter=False, name="photo"):
+                perimeter=False, principal=False, name="photo"):
     flags = ['--surfaces'] if surfaces else []
+    if principal:
+        if any((controls, extended, orbital, styled, perimeter)):
+            raise ValueError("A principal has a fixed fit")
+        flags.append('--principal')
     if styled:
         flags.append('--style')
     if perimeter:

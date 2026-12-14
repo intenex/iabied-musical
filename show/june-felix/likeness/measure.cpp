@@ -159,6 +159,10 @@ void run(){
         Head h=subject(role(id),expression());
         Articulation detail;
         bool perimeter=mode>=32&&mode<40;
+        if(mode>=40&&mode<48){
+            h.detail=h.movement.get();
+            mode-=40;
+        }
         if(mode>=8&&mode<40){
             readDetail(detail,h,mode>=16,mode>=24,perimeter);
             mode%=8;
