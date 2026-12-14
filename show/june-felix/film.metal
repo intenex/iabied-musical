@@ -609,15 +609,39 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float slub=noise(st*float2(.034,.42))-.5;
             albedo*=1+.115*fleck+detail*(.125*twill+.061*warp+.31*nap)+age*(m==7?.151:.053);
             if(m==7){
-                float worn=noise(st*float2(.057,.036)+.313*age+.107*fleck);
-                float dye=noise(st*float2(.105,.052)+.28*wash);
-                float flecks=ss(.15,.53,slub+.21*fleck)*ss(-.41,.19,age+.33*stripe);
-                float grain=(dye-.52)*.199+(worn-.5)*.188;
-                albedo*=1+.157*wash+.151*stripe+.136*slub+grain*.824;
-                albedo+=float3(.038,.035,.028)*ss(.741,.983,worn+.16*dye)*(.56+.44*dye);
-                albedo+=float3(.036,.04,.046)*flecks*detail;
-                albedo+=float3(.24,.257,.268)*detail*(.01+.062*ss(.21,.47,stripe+.32*slub));
-                N=normalize(N+detail*(tangent*.141*stripe+along*.173*slub)+grain*(.063*tangent+.073*along));
+                // Indigo warp over a pale cotton weft. Undyed flecks
+                // can overwhelm the dark jeans. Limit their return by dye
+                // reflectance and band-limit the fine diagonal separately.
+                float strength=ss(.034,.169,albedo.b);
+                float fade=.21+.79*strength;
+                float2 shifted=st+float2(1.13*age,.77*wash);
+                float cotton=noise(shifted*float2(.217,.032))-.5;
+                float worn=noise(shifted*float2(.031,.023)+.29*age)-.49;
+                float yarn=.36*stripe+.33*slub+.19*nap+.12*cotton;
+                float abrasion=ss(.144,.485,.79*worn+.31*fleck+.17*cotton);
+                float ridges=st.x*.881-st.y*.628;
+                float wave=sin(6.28318*(ridges+.046*cotton));
+                float visible=ss(1.22,.24,fwidth(ridges));
+                float weft=ss(.29,.68,yarn+.12*wave)*detail;
+                float bleach=fade*(.0069*abrasion+.014*weft);
+                albedo*=1+.097*wash+.109*worn+.075*cotton+.121*detail*yarn;
+                albedo*=1+.115*visible*wave;
+                albedo+=float3(.942,.961,1)*(bleach+.0021*fade);
+                albedo+=.043*strength*float3(.046,.14,.23)*ss(-.14,.35,age+stripe*.24);
+                float roll=(.071*visible*wave+.016*wash);
+                N=normalize(N+tangent*(roll+detail*.102*stripe)+along*(detail*.119*slub-roll*.67));
+                r+=.038*yarn-.049*abrasion;
+                // Two rows of lockstitch set into the raised outseam.
+                // Integrate the thread over a pixel on distant figures.
+                float hem=ss(.22,3.97,uv.w);
+                float seam=abs(uv.z-.44)-2.76;
+                float filter=max(.25,fwidth(uv.z));
+                float threadMask=ss(.51+filter*.51,.16-filter*.49,abs(seam));
+                float interval=mix(.776,ss(.49,.28,abs(fract(st.y*.251)-.5)),ss(3.88,1.06,footprint.y));
+                float stitch=hem*threadMask*interval*ss(5.62,1.63,filter);
+                albedo*=1+hem*(.128*fall(uv.z/4.67)-.134*fall((abs(uv.z)-6)/1.77));
+                albedo=mix(albedo,float3(.129,.082,.042),stitch*.65);
+                r+=.047*stitch;
             }
             if(m==16){
                 float2 q=cos(st*.083);
@@ -627,7 +651,6 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 albedo*=.42+crossbar.x+crossbar.y+fine*.19;
                 albedo+=float3(.035,.021,.019)*stripe;
             }
-            if(m==7)albedo=mix(albedo,float3(.49,.51,.524),.0014+.017*ss(.1,.52,age+fleck*.37));
             N=normalize(N+detail*.038*(twill*tangent+warp*along));
         }
     }
@@ -1337,6 +1360,29 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         bounce+=float3(1,.528,.219)*.096*lamp*fall(length(smear)/.235);
         float angle=.051+.42*powr(1-saturate(glassCos),3.5);
         c=mix(c,c*(1-angle)+bounce+veil,clear);
+    }
+    if(!room&&(fabric||m==9)&&f.pos.y<603&&f.pos.y>301&&u.floor.chair[0].w>0){
+        // Local occlusion on the moving seat and facing underside of the
+        // coat. The two legs cast separate soft contacts. The chair can
+        // keep sliding after the actor has lifted clear of the wood.
+        for(int i=0;i<2;i++){
+            float4 seat=u.floor.chair[i],hip=u.floor.hip[i];
+            float2 q=local2(f.pos.xz-seat.xy,seat.z);
+            float close=ss(237,210,abs(q.x))*ss(232,203,abs(q.y));
+            if(close*hip.w<=0)continue;
+            float2 leg=local2(f.pos.xz-hip.xz,seat.z);
+            float seated=ss(668,495,hip.y);
+            float rise=f.pos.y-398;
+            float under=fall(max(rise,0.f)/39)*ss(-25,0,rise);
+            if(m==9){
+                float lean=fall(length(leg/float2(154,132)));
+                float thighs=fall((abs(leg.x)-78)/61)*ss(-102,25,leg.y);
+                float legs=fall((abs(q.x)-178)/24)*fall((q.y+157)/23);
+                c*=exp(-close*under*(.61*legs+seated*(1.69*lean+1.82*thighs+.19)));
+            }else{
+                c*=1-.511*close*seated*under*(.71-.29*N.y);
+            }
+        }
     }
     if(fabric){
         float fuzz=powr(1-nv,3.5f)*.31f;

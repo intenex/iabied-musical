@@ -22,6 +22,7 @@ struct Pose {
     V lookAt{};
     float deliberate=0;
     V fringe{},knot{};
+    V seat{}; // chair X, Z and yaw, assigned during rehearsal
     Frame skull(Role id)const{
         auto b=bone[HEAD];
         float k=id==ADA?.76f:id==OKAFOR?1.09f:id==FELIX?1.055f:1;

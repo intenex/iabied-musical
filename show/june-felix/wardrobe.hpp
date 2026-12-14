@@ -284,6 +284,35 @@ struct Costume {
             V diff=shoulderPos-chest.at(V{(sa>0?1.f:-1.f)*165.f*w,92*k,0});
             world+=diff*fit*.61f*(jacket?1:ss(.43f,.81f,seam));
         }
+        if(!elder&&!kid&&pose.seat.x!=0&&world.y<795&&b[HIPS].o.y<728){
+            // Let the cardigan land on the actual seat as it slides in.
+            // Gather the extra length up the body, with a softer rolled
+            // fold where the hem comes to rest. Press the back panel
+            // forward when the chair moves in ahead of the pelvis.
+            auto seat=pose.seat;
+            Frame chair=Frame{{seat.x,0,seat.y}}.turn(Y,seat.z);
+            V q=chair.local(world);
+            float width=fabsf(q.x);
+            auto ramp=[](float d){return .5f*(d+sqrtf(d*d+28.f));};
+            float on=ss(725,605,b[HIPS].o.y)*ss(253,202,width);
+            float down=on*ss(242,194,fabsf(q.z));
+            float excess=ramp(401+(man?80.f:175.f)-b[HIPS].o.y);
+            float scrunch=sat(excess/105)*down*ss(.24f,.02f,t);
+            if(jacket){
+                float low=ss(561,347,q.y);
+                float roll=sin(51*t+2.3f*sa+.63f*sinf(7*a));
+                float ridge=5.71f*roll+4.6f+11*bell((t-.032f)/.043f);
+                q.y+=excess*down*ss(.413f,-.012f,t)*low;
+                q.x+=sa*scrunch*ridge;
+                q.z+=ca*scrunch*(ridge*.63f);
+            }
+            float lip=2.04f*ss(108,158,fmaxf(width,fabsf(q.z)*1.05f));
+            float contact=399.65f+lip+scrunch*(1.23f+.68f*sinf(4*a)+.55f*sinf(9*a));
+            q.y+=down*ramp(contact-q.y);
+            float rail=-150-54*ss(390,603,q.y)-14*ss(603,735,q.y);
+            q.z+=on*ss(158,125,width)*ss(793,703,q.y)*ss(-288,-216,q.z)*ramp(rail-q.z);
+            world=chair.at(q);
+        }
         return world;
     }
     float edge(float t,float s)const{
@@ -608,6 +637,11 @@ struct Costume {
             return Frame{center,cross(y,tangent),y,tangent};
         };
         float start=-1.f-(cap*thick)/l1;
+        auto seam=[&](float q,float a){
+            // Outseam winds slightly towards the front of the shin.
+            float turn=sign*(.055f+.046f*sinf(3.1f*q)-.12f*ss(.02f,.71f,q));
+            return 59.f*sign*sinf(a-turn);
+        };
         auto surface=[&](float q,float a,float cuff){
             auto f=section(q);
             float wave=arm?.11f:.085f;
@@ -623,7 +657,26 @@ struct Costume {
             float sag=arm?3.14f*bell((q+.44f+.12f*cosf(2*a))/.083f):1.76f*bell((q-.82f)/.075f);
             float drag=2.11f*sinf(6*a+q*2)+1.42f*sinf(4*a+q*3)+1.06f*sinf(8*a-q);
             r+=rumple+(sag+drag)*ss(-1.12f,-.7f,q);
-            if(!arm)r-=7.15f*ss(-.53f,-.97f,q);
+            if(!arm){
+                r-=7.15f*ss(-.53f,-.97f,q);
+                if(!elder){
+                    float bend=sat(1-dot(upper,lower));
+                    float hollow=dot(f.x*cosf(a)+f.y*sinf(a),lower-upper);
+                    float line=q+.174f*sign*sinf(a+.49f);
+                    float press=ss(-.72f,.89f,hollow)*bend;
+                    float tension=bend*ss(-.13f,-1.08f,hollow);
+                    r-=tension*rumple*.81f;
+                    r+=press*(4.8f*bell((line-.127f)/.08f)-4.56f*bell((line-.024f)/.061f)
+                           +3.54f*bell((line+.103f)/.066f)-2.76f*bell((line+.163f)/.045f));
+                    float high=line+.36f+.083f*cosf(2*a+sign);
+                    r+=bend*(2.72f*bell(high/.056f)-1.95f*bell((high+.061f)/.067f));
+                    float ankle=q+.039f*sinf(2*a)-.034f*sign*cosf(a);
+                    r+=2.62f*bell((ankle-.726f)/.051f)-1.38f*bell((ankle-.785f)/.04f);
+                    float flat=seam(q,a);
+                    r+=ss(.46f,.85f,sign*cosf(a))*ss(-1,-.71f,q)*
+                        (1.84f*bell(flat/5.41f)-.73f*bell((flat-7.21f)/3.27f));
+                }
+            }
             if(arm&&!kid&&!elder){
                 float bend=1-dot(upper,lower);
                 r-=(man?2.19f:4.124f)*ss(-.25f,-.96f,q);
@@ -651,7 +704,22 @@ struct Costume {
                 }
             }else if(cuff>0)r+=3.15f+2.67f*sinf(pi*cuff);
             V unit=f.x*cosf(a)+f.y*sinf(a);
-            return f.o+unit*(thick*r*dome);
+            V point=f.o+unit*(thick*r*dome);
+            if(!arm&&!elder&&!kid&&pose.seat.x!=0&&q<-.19f&&point.y<496&&b[HIPS].o.y<610){
+                // Load the underside of the thigh against the cushion of
+                // the carved seat. Let the cloth fall back to the knee
+                // beyond the front edge, still free on a standing leg.
+                V seat=pose.seat;
+                V p=Frame{{seat.x,0,seat.y}}.turn(Y,seat.z).local(point);
+                float contact=ss(603,496,b[HIPS].o.y)*ss(.38f,.86f,fold);
+                contact*=ss(239,189,fabsf(p.z))*ss(234,188,fabsf(p.x));
+                float underside=ss(.19f,-.79f,unit.y)*ss(-.19f,-.52f,q)*ss(start,-1.f,q);
+                float low=point.y-(man?34:32)*underside;
+                float h=low-398.12f;
+                float rest=398.12f+.5f*(h+sqrtf(h*h+13.6f));
+                point.y=mix(point.y,rest,contact);
+            }
+            return point;
         };
         if(!arm){
             // The double-turned hem adds a little weight around the ankle.
@@ -667,7 +735,13 @@ struct Costume {
         g.patch(highDetail?63:42,highDetail?84:67,[&](float u,float t){
             float q=mix(start,roll,t);
             float shade=1-.064f*bell((q-.05f)/.14f);
-            return Vertex(surface(q,u*tau,0),fabric.tint(shade),Q{u*(arm?345.f:381.f),t*(l1+l2*roll+cap),0,0});
+            float side=sign*cosf(tau*u);
+            Q tex{u*(arm?345.f:381.f),t*((arm?l1+l2*roll:(elder?454.f:kid?319.f:man?499.f:470.f))+cap),0,0};
+            if(!arm&&!elder){
+                tex.z=seam(q,u*tau);
+                tex.w=4*ss(.46f,.81f,side)*ss(-1,-.77f,q);
+            }
+            return Vertex(surface(q,u*tau,0),fabric.tint(shade),tex);
         },true);
         if(arm){
             if(!elder&&!kid){

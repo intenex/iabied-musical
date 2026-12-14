@@ -36,14 +36,50 @@ struct Apartment : Interior {
         Frame f=Frame{{placement.x,0,placement.y}}.turn(Y,placement.z);
         Scope local(g,f);
         Paint wood=yellow?Paint(0xb57948,WOOD,.452):Paint(0x955b3e,WOOD,.46);
-        box({0,379,0},{431,39,413},19,wood,3);
+        // A scooped seat with a rolled front edge. The perimeter
+        // rises under the side rails, leaving the load surface at 398.
+        vector<Pair> seats={{0,360},{178,360},{197,360},{208,362},{212,366},
+                            {215,374},{215.5f,383},{214,391},{211,396},{205,399},
+                            {192,401},{160,401},{130,399},{95,398.28f},{60,398},{0,398}};
+        g.patch(68,int(seats.size())-1,[&](float u,float t){
+            int j=int(roundf(t*(seats.size()-1)));
+            auto [d,h]=seats[j];
+            int k=int(roundf(u*68))%68;
+            float theta=(k/17+(k%17)/16.f)*pi*.5f;
+            float radius=39*d/215.5f;
+            float x=(k<34?1:-1)*(d-radius)+radius*sinf(theta);
+            float z=(k<17||k>=51?1:-1)*(d*.958f-radius)+radius*cosf(theta);
+            V pos={x,h-ss(8,11,j)*ss(145,205,z)*2.74f,z};
+            V norm=j<2?-Y:j>=13?Y:V{};
+            return Vertex(pos,wood.tint(.98f+.044f*ss(375,401,h)),four(V{x,z,h}),norm);
+        },true);
         for(float s:{-1.f,1.f}){
             for(float t:{-1.f,1.f}){
-                V a={s*166,372,t*153},b={s*199,0,t*188};
-                g.tube(6,14,[&](float u){return four(mix(a,b,u),21-8*u);},wood);
+                V a={s*166,372,t*153},b={s*199,1.5f,t*188};
+                g.tube(37,16,[&](float u){
+                    float shoulder=2.03f*bell((u-.098f)/.043f)+1.9f*bell((u-.466f)/.063f);
+                    return four(mix(a,b,u),21-8*u+shoulder+.83f*sinf(u*6.4f));
+                },wood);
+                // A shadow line, a turned collar and a discreet felt pad.
+                Frame rail=Frame::look(a,b-a,X).turn(X,pi*.5f);
+                Scope leg(g,rail);
+                band({0,32,0},22.16f,1.31f,wood.tint(.84f),18,6);
+                band({0,46,0},21.1f,1.06f,wood.tint(.946f),18,6);
+                band({0,359,0},13.1f,.66f,wood.tint(.73f),18,6);
+                cylinder({0,len(b-a)-2,0},12.9f,4.6f,ink,16);
             }
+            // Aprons, stretcher rails and exposed dowel caps.
+            box({s*164,344,0},{21,37,305},3.7f,wood.tint(.889f),2);
+            box({0,344,s*156},{323,38,22},3.2f,wood.tint(.922f),2);
+            box({0,332,s*167},{300,4,3},1.46f,wood.tint(.743f));
             g.rod({183*s,171,-172},{183*s,171,172},12,wood);
             g.rod({-182,207,168*s},{182,207,168*s},10,wood);
+            for(float q:{-1.f,1.f}){
+                V center={s*181.21f,207,q*168};
+                Scope pin(g,Frame{center}.turn(Y,s*pi*.5f));
+                stud({0,0,15.8f},7.12f,1.23f,wood.tint(.716f));
+                stud({0,0,16.7f},5.88f,1.17f,wood.tint(1.075f));
+            }
             g.curve({Q{188*s,359,-157,20},Q{188*s,571,-191,19},Q{188*s,800,-206,19}},wood,12,14);
         }
         for(int j=-2;j<=2;j++){

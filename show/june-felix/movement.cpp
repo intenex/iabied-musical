@@ -2,9 +2,32 @@
 // diagnostics, not a substitute for looking at the hands in the final film.
 #include "direction.hpp"
 #include "coverage.hpp"
+#include "wardrobe.hpp"
 using namespace jf;
 
 static float angle(V a,V b){return acosf(std::clamp(dot(a,b),-1.f,1.f))/deg;}
+// Check the hem and the two rows above it against a conservative
+// seat profile. The shirt can touch the wood without passing through it.
+// Measure at the original sample rate, including the chair slides.
+static float checkSeat(const Pose& p,Role r){
+    if((r!=JUNE&&r!=FELIX)||p.bone[HIPS].o.y>665)return 0;
+    Frame chair=Frame{{p.seat.x,0,p.seat.y}}.turn(Y,p.seat.z);
+    Mesh mesh;
+    Costume suit(mesh,r,p);
+    float depth=0;
+    for(float t:{0.f,1/72.f,2/72.f}){
+        for(int j=0;j<=34;j++){
+            float angle=mix(suit.edge(t,1),tau-suit.edge(t,-1),j/34.f);
+            V point=chair.local(suit.trunk(angle,t,1));
+            float radial=std::max(fabsf(point.x),fabsf(point.z)*1.044f);
+            if(radial<202){
+                float wood=398+3*ss(92,162,radial);
+                depth=fmaxf(depth,wood-point.y);
+            }
+        }
+    }
+    return depth;
+}
 static void measure(const Take& take,int i,Role r,Lens lens){
     auto& a=take.at(i);auto& p=take.at(i-1);
     auto& h=a.actor[r];auto& o=p.actor[r];
@@ -49,13 +72,13 @@ static void measure(const Take& take,int i,Role r,Lens lens){
             }
         }
     }
-    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
+    printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
         take.id.c_str(),i,int(r),d,turn,rot,twist,speed,fabsf(h.e.jaw-o.e.jaw),
-        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip,ankle,kneeSpeed,swivel,bend,roll);
+        hypotf(h.e.gazeX-o.e.gazeX,h.e.gazeY-o.e.gazeY),forearm[0],forearm[1],sole[0],sole[1],under,leg,near,slip,ankle,kneeSpeed,swivel,bend,roll,checkSeat(h,r));
 }
 int main(int argc,char** argv){
     try{
-        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip,ankle,knee,swivel,wristBend,wristStep\n");
+        printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip,ankle,knee,swivel,wristBend,wristStep,seat\n");
         for(int t=1;t<argc;t++){
             Take take(argv[t]);rehearse(take);
             Coverage cam(take,16.f/9);
