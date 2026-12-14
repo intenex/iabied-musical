@@ -12,7 +12,15 @@ from pathlib import Path
 from statistics import median
 import subprocess
 
-from movies import CACHE, ROOT, ORIENTATIONS, SEND_OFF, selected, record, sha, send_off
+from movies import CACHE, CAST, ROOT, ORIENTATIONS, SEND_OFF, cast_names, selected, record, sha, send_off
+
+
+def section(name, aspect):
+    if name in CAST:
+        return Path('studio', aspect)
+    if name == SEND_OFF:
+        return Path('curtain-call', aspect)
+    return Path(aspect)
 
 
 def inspect(movie, report):
@@ -57,6 +65,8 @@ def inspect(movie, report):
                           if abs(j-n) > 1 and rows[j]['shot'] == row['shot'] and not rows[j]['cut']]
             if value > threshold + 1.6*median(neighbours or [0]) or value > 3.75*threshold:
                 add(key)
+    if movie['scene'] in CAST and cuts != [0, 150, 480]:
+        raise ValueError('Expected two close shots and a complete turn')
     if movie['scene']==SEND_OFF and cuts!=movie['cuts']:
         raise ValueError('The decoded curtain call follows a different edit')
     return dict(scene=movie['scene'], orientation=movie['orientation'], frames=n+1,
@@ -65,7 +75,8 @@ def inspect(movie, report):
 
 def examine(root, name, aspect, force):
     exe = CACHE/'continuity'
-    folder = Path('curtain-call',aspect) if name==SEND_OFF else Path(aspect)
+    folder = section(name, aspect)
+    take = 'studio-' + name.lower() if name in CAST else name[5:]
     file = root/folder/(name+'.mp4')
     dest = root/'checks'/folder
     proof = json.loads((dest/(name+'.json')).read_text())
@@ -96,7 +107,7 @@ def examine(root, name, aspect, force):
     tmp = report.with_suffix('.csv.part')
     with tmp.open('w') as out, subprocess.Popen(ff,stdout=subprocess.PIPE) as reader:
         try:
-            completed = subprocess.run([exe,name[5:],aspect],stdin=reader.stdout,cwd=ROOT,stdout=out)
+            completed = subprocess.run([exe,take,aspect],stdin=reader.stdout,cwd=ROOT,stdout=out)
         finally:
             reader.stdout.close()
         completed.check_returncode()
@@ -115,17 +126,22 @@ def run():
     p.add_argument('--aspect',choices=(*ORIENTATIONS,'both'),default='both')
     p.add_argument('--output',type=Path,default=CACHE)
     p.add_argument('--force',action='store_true')
-    p.add_argument('--curtain',action='store_true',help='Inspect only the silent curtain call')
+    group = p.add_mutually_exclusive_group()
+    group.add_argument('--studio', action='store_true', help='Inspect cast studies by actor name')
+    group.add_argument('--curtain',action='store_true',help='Inspect only the silent curtain call')
     p.add_argument('--ready',action='store_true',help='Review only those films already printed')
     args = p.parse_args()
     root = args.output.resolve()
     if args.curtain and args.ids and args.ids not in (['20'],[SEND_OFF]):
         p.error('--curtain only inspects the silent curtain call')
-    names=[SEND_OFF] if args.curtain else selected(args.ids)
+    if args.studio:
+        names = cast_names(args.ids, p)
+    else:
+        names = [SEND_OFF] if args.curtain else selected(args.ids)
     totals = []
     for aspect in ORIENTATIONS if args.aspect == 'both' else (args.aspect,):
         for name in names:
-            folder=Path('curtain-call',aspect) if args.curtain else Path(aspect)
+            folder = section(name, aspect)
             if args.ready and not (root/'checks'/folder/(name+'.json')).exists():
                 continue
             data = examine(root,name,aspect,args.force)

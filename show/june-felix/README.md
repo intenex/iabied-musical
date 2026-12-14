@@ -365,7 +365,11 @@ nice -n 10 bash "$src/audit.sh"
 nice -n 10 bash "$src/check-sky.sh"
 python3 "$src/report.py"
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/continuity.cpp" -o "$out/continuity"
-nice -n 10 python3 "$src/continuity.py" --output "$out" --ready
+for edition in "$out" "$out/uhd"; do
+  nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready
+  nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready --curtain
+  nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready --studio
+done
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
 nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
 xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-tumbler.cpp" -o "$out/check-tumbler"
@@ -390,7 +394,8 @@ skin overlaps the glass. Rows marked `lift` include the frame range in
 which the glass is off the table.
 
 The continuity check decodes every available film against its actual cut
-list. Its CSV contains per-frame brightness, clipping, change, flat dark
+list. The studio uses the same three shots as the animation code. You can
+pass a cast name after `--studio` to check just one study. The CSV contains per-frame brightness, clipping, change, flat dark
 areas with discontinuous edges and local one-frame excursions. An alert is
 a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the

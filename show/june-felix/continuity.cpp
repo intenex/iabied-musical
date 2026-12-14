@@ -5,6 +5,7 @@
 #include "coverage.hpp"
 #include "direction.hpp"
 #include "curtain/edit.hpp"
+#include "portrait.hpp"
 #include <optional>
 #include <array>
 #include <cstdio>
@@ -69,22 +70,13 @@ struct Picture{
     }
 };
 
-void run(const string& id,bool tall){
+template<class Shots,class Blackout>
+void observe(int count,bool tall,Shots shots,Blackout blackout){
     int width=tall?180:320, height=tall?320:180;
-    Take take(id);rehearse(take);
-    Coverage cam(take,float(width)/height);
-    // The silent send-off has its own seven cuts on the medley marks.
-    // Use those for the decoded pictures, including the whole last rise.
-    std::optional<curtain::Edit> call;
-    if(id=="20")call.emplace(take);
-    auto shots=[&](int f){
-        auto& a=take.at(f);
-        return call?call->cut(a.time,take.duration):cam.shot(a);
-    };
     std::vector<Picture> frame(3);
     frame[0].read();
     printf("frame,shot,kind,lead,cut,blackout,mean,black,white,delta,backtrack,tile,x,y,identical,toe\n");
-    for(int i=0,count=int(take.frames.size());i<count;i++){
+    for(int i=0;i<count;i++){
         Picture& cur=frame[i%3];
         if(i<count-1)frame[(i+1)%3].read();
         auto& left=frame[i>0?(i+2)%3:i%3];
@@ -111,11 +103,34 @@ void run(const string& id,bool tall){
         }
         bool same=i>0&&cur.pixels==left.pixels;
         printf("%d,%.4f,%d,%d,%d,%.4f,%.4f,%.6f,%.6f,%.4f,%.4f,%.3f,%d,%d,%d,%d\n",
-               i,sh.start,int(sh.kind),sh.lead,int(cut),take.at(i).blackout,
+               i,sh.start,int(sh.kind),sh.lead,int(cut),double(blackout(i)),
                cur.sum/double(N),cur.black/double(N),cur.clipped/double(N),
                change/double(N),reverse/double(N),peak/double(TILE*TILE),px,py,int(same),cur.dead(width,height));
     }
     if(getchar()!=EOF)throw std::runtime_error("unexpected trailing frames");
+}
+
+void run(const string& id,bool tall){
+    if(id.starts_with("studio-")){
+        Role lead=castRole(id.substr(7));
+        auto shots=[&](int f){
+            constexpr int mark[]={0,studio::first,studio::second,studio::frames};
+            int v=studio::view(f);
+            return Shot{v==1?WIDE:CLOSE,mark[v]/30.f,mark[v+1]/30.f,int(lead),-1,-1,0};
+        };
+        return observe(studio::frames,tall,shots,[](int){return 0.f;});
+    }
+    Take take(id);rehearse(take);
+    Coverage cam(take,tall?9.f/16:16.f/9);
+    // The silent send-off has its own seven cuts on the medley marks.
+    // Use those for the decoded pictures, including the whole last rise.
+    std::optional<curtain::Edit> call;
+    if(id=="20")call.emplace(take);
+    auto shots=[&](int f){
+        auto& a=take.at(f);
+        return call?call->cut(a.time,take.duration):cam.shot(a);
+    };
+    observe(int(take.frames.size()),tall,shots,[&](int f){return take.at(f).blackout;});
 }
 }
 int main(int argc,char** argv){

@@ -53,6 +53,13 @@ def selected(args):
     return list(dict.fromkeys(names))
 
 
+def cast_names(args, parser):
+    names = [a.capitalize() for a in args] or list(CAST)
+    if any(a not in CAST for a in names):
+        parser.error('Choose from ' + ', '.join(CAST))
+    return list(dict.fromkeys(names))
+
+
 def sha(path):
     digest = hashlib.sha256()
     with path.open('rb') as f:
@@ -69,8 +76,10 @@ def audio_hash(path):
 
 
 def streams(path, count=False):
+    # Count decoded pictures on a bounded number of CPU threads. Keep
+    # the ordinary metadata pass inexpensive during a running render.
     data = subprocess.check_output([
-        'ffprobe', '-v', 'error', *(['-count_frames'] if count else []),
+        'ffprobe', '-v', 'error', *(['-threads', '4', '-count_frames'] if count else []),
         '-show_streams', '-of', 'json', path
     ])
     return json.loads(data)['streams']
@@ -255,9 +264,7 @@ def run():
     if args.verify and args.replace:
         p.error('Choose one of --verify and --replace')
     if args.studio:
-        names = [a.capitalize() for a in args.ids] or list(CAST)
-        if any(a not in CAST for a in names):
-            p.error('Choose from ' + ', '.join(CAST))
+        names = cast_names(args.ids, p)
         args.rays = 0  # No kitchen lighting in the studio.
     elif args.curtain:
         if args.ids and args.ids not in (['20'], [SEND_OFF]):
