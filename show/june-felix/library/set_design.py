@@ -201,11 +201,31 @@ def finish(v):
     return np.column_stack((kind,sheet,watts))
 
 
+def leaf_winding(v,q):
+    # The rosette is a rolled surface. Its analytical normals face out,
+    # but increasing the two parameters winds each quad inwards. Cycles
+    # treats these as back faces and flips the shading normals on the
+    # near side. Keep the first corner and all of its attributes in place.
+    if q.shape[1]!=4:
+        return
+    leaves=np.flatnonzero(v[q[:,0],3]==24)
+    if not len(leaves):
+        return
+    corners=q[leaves]
+    p=v[corners,:3]
+    normal=np.cross(p[:,2]-p[:,0],p[:,3]-p[:,1])
+    outward=v[corners,4:7].mean(axis=1)
+    area=np.linalg.norm(normal,axis=1)
+    back=(np.einsum('ij,ij->i',normal,outward)<-.28*area)&(area>1e-7)
+    q[leaves[back]]=corners[back][:,(0,3,2,1)]
+
+
 def build(folder, name, materials, collection, *, design=None):
     file=folder/'objects'/(name+'.jfm')
     v,q,_=part(file)
     if design:
         design.prepare(name,v)
+    leaf_winding(v,q)
     n,f=len(v),len(q)
     corners=q.shape[1]
     mesh=bpy.data.meshes.new(name)

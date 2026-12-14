@@ -6,6 +6,31 @@ from timeline import CAST
 from transfer import Clip,face_values,targets
 
 
+def check_leaves(names):
+    # Check the reopened normals, independently of the mesh writer.
+    for name in names:
+        mesh=bpy.data.objects[name].data
+        slots={s for s,m in enumerate(mesh.materials) if m.name in ('Set · Foliage','Morning · Leaves')}
+        surface=np.empty(len(mesh.polygons),dtype=np.int32)
+        mesh.polygons.foreach_get('material_index',surface)
+        indices=np.flatnonzero(np.isin(surface,list(slots)))
+        if not len(indices):
+            raise ValueError('Missing foliage on '+name)
+        geometric=np.empty((len(mesh.polygons),3),dtype=np.float32)
+        mesh.polygons.foreach_get('normal',geometric.ravel())
+        shade=np.empty((len(mesh.loops),3),dtype=np.float32)
+        mesh.corner_normals.foreach_get('vector',shade.ravel())
+        first=np.empty(len(mesh.polygons),dtype=np.int32)
+        mesh.polygons.foreach_get('loop_start',first)
+        size=np.empty(len(mesh.polygons),dtype=np.int32)
+        mesh.polygons.foreach_get('loop_total',size)
+        if np.any(size[indices]!=4):
+            raise ValueError('Unexpected leaf topology in '+name)
+        normals=shade[first[indices,None]+np.arange(4)].mean(axis=1)
+        if np.any(np.einsum('ij,ij->i',geometric[indices],normals)<-.3):
+            raise ValueError('Leaf normals face inward on '+name)
+
+
 class Measures:
     def __init__(self):
         self.counts={}

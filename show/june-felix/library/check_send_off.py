@@ -15,7 +15,7 @@ sys.dont_write_bytecode=True
 
 from send_off import timeline,CAST,VIEWS
 from rigging import up
-from check_playback import Measures,Playback
+from check_playback import Measures,Playback,check_leaves
 from make_cast import part
 from street import smooth
 
@@ -24,6 +24,7 @@ def check_asset(path,folder,t,data):
     if json.loads(path.with_suffix('.json').read_text())!=data:
         raise ValueError('Shot list differs from the seven cuts in the camera tracks')
     bpy.ops.wm.open_mainfile(filepath=str(path.resolve()),load_ui=False,use_scripts=False)
+    check_leaves(['Bay window and plants','Downstairs','Bakery'])
     packed=[image for image in bpy.data.images if image.type=='IMAGE']
     if not packed or any(not img.packed_file for img in packed) or bpy.data.libraries:
         raise ValueError('The scene needs an external texture or linked object')

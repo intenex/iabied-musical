@@ -14,7 +14,7 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from check_playback import Measures,Playback
+from check_playback import Measures,Playback,check_leaves
 from production import metadata
 from rigging import up
 from set_design import LIGHT_SCALE
@@ -265,6 +265,7 @@ def compare(path,source,screening,quick,every=False):
     if manifest!=metadata(t):
         raise ValueError('The saved cut list differs from the edit')
     bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
+    check_leaves(['Bay window and plants'])
     packed=[image for image in bpy.data.images if image.type=='IMAGE']
     if not packed or any(not image.packed_file for image in packed) or bpy.data.libraries:
         raise ValueError('Unexpected external dependencies')
