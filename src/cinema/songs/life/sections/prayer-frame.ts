@@ -17,6 +17,16 @@ import { samplerPlan, PITCH, COLS, ROWS, boxXY } from './prayer-sampler.ts';
  *   s.set({ dust, fade })        the glass's dust (0..1) and the threads' sun-fading (0..1, the kit's w.fade)
  */
 
+/** the empty-line guard (SamplerFrame.lines): a box is usable when every edge is finite and it has width and height */
+const okBox = (b: { x0: number; x1: number; y0: number; y1: number }) =>
+  [b.x0, b.x1, b.y0, b.y1].every(Number.isFinite) && b.x1 - b.x0 > 0 && b.y1 - b.y0 > 0;
+let warnedEmpty = false;
+const warnEmpty = (what: string) => {
+  if (warnedEmpty) return;
+  warnedEmpty = true;
+  console.warn(`[life sampler] ${what}: no stitched cells; the camera frames the line before it (or the whole sampler)`);
+};
+
 /** sizes (m) */
 export const SFRAME = {
   /** plain linen showing round the stitched grid inside the frame */
@@ -234,16 +244,34 @@ export class SamplerFrame {
   cell(i: number, j: number) {
     return this.at((i + 0.5) * PITCH, (ROWS - j - 0.5) * PITCH);
   }
-  /** a named part's world centre and size */
-  box(name: 'alpha' | 'verse' | 'house' | 'wrought' | 'all') {
+  /** a named part's world centre and size (an empty part: the whole grid, see SamplerFrame.fallback) */
+  box(name: 'alpha' | 'verse' | 'house' | 'wrought' | 'all'): { centre: THREE.Vector3; w: number; h: number } {
     const b = boxXY(this.grid.grid.boxes[name]);
+    if (!okBox(b)) {
+      warnEmpty(`box '${name}'`);
+      return this.whole();
+    }
     return { centre: this.at((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), w: b.x1 - b.x0, h: b.y1 - b.y0 };
   }
-  /** a box of the verse's lines li0..li1 (0-based) */
-  lines(li0: number, li1: number) {
+  /**
+   * a box of the verse's lines li0..li1 (0-based). THE EMPTY-LINE GUARD (sweep 10 round 11): a line with no stitched
+   * cells (round 10: a translated verse the capitals could not draw) boxed Infinity and the camera framing it went NaN
+   * (black frames). Now an empty or zero-width line falls back to the line before it, then to the whole grid, and says
+   * so once in the console; a laid-out verse takes the first path and draws exactly as before.
+   */
+  lines(li0: number, li1: number): { centre: THREE.Vector3; w: number; h: number } {
     const ws = this.grid.grid.words.filter((w) => w.line >= li0 && w.line <= li1);
     const b = boxXY({ i0: Math.min(...ws.map((w) => w.i0)), j0: Math.min(...ws.map((w) => w.j0)), i1: Math.max(...ws.map((w) => w.i1)), j1: Math.max(...ws.map((w) => w.j1)) });
+    if (!okBox(b)) {
+      warnEmpty(`lines ${li0}-${li1}`);
+      return li0 > 0 ? this.lines(li0 - 1, li0 - 1) : this.whole();
+    }
     return { centre: this.at((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), w: b.x1 - b.x0, h: b.y1 - b.y0 };
+  }
+  /** the whole stitched grid (the guards' last fallback: always finite) */
+  private whole() {
+    const W = COLS * PITCH, H = ROWS * PITCH;
+    return { centre: this.at(W / 2, H / 2), w: W, h: H };
   }
 
   set(o: { dust?: number; fade?: number }) {

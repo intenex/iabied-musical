@@ -71,6 +71,39 @@ export const HALL = {
   east: { z: 5.5, w: 3.6, sill: 0.6, top: 6.4, cols: 4, rows: 8, bar: 0.05 },
 };
 
+/**
+ * THE SUN IN THE HALL'S WIDES (sweep 10 round 11, critic 10 row 2 / W1): in the two sunlit gallery wides (v3's hall,
+ * 132.2-135.1, both aspects; ch2's hall, 183.7-190.3, 16:9) the room was one tone across wall, floor and air, the beams
+ * flat black strips. A section's hall shot may call `setHallRake(shot)` after hall.update (setHallLight turns it off
+ * every sub-frame, so every other shot draws exactly as before):
+ *   `alt`, `az`  the low sun the sashes' light comes in by for this shot (degrees; az from east toward south), fixed
+ *                to the room, so the bars move on the screen only as the camera does;
+ *   `east`       whether the great east window throws the rake too (the south sashes always do);
+ *   `top`        the light comes through the windows only up to this height (m; the upper sashes are shaded by the
+ *                roofs across the street), so the barred patches lie on the floor and stop short of the hanging;
+ *   `k`          the patches' light (× the dawn's sun colour at this time);
+ *   `amb`        × the soft light on the floor, the walls and the ceiling in this shot (below 1 the room's shade
+ *                deepens, so the bars read without the frame growing brighter: keep the mean luma within 3 levels);
+ *   `beam`       the light bounced up from the sunlit floor onto the roof beams' undersides and the lower half of
+ *                their sides (× the dawn's sun colour; their tops stay dark), so they read as timber;
+ *   `air`        × the sunlit air's strength in this shot (the section applies it to hall.air): below 1 the even haze
+ *                thins, so the room behind it holds its light and shade.
+ * RAKE_SOFT is the blur of the patches' edges per metre from the window (a low sun's soft bars); RAKE_BAR the glazing
+ * bars' width in the raking light (m; the sashes' real bars, 0.035 and 0.05, blur away on the floor at this distance,
+ * these read as long soft bars of shade). `&wlsun11=0` = before.
+ */
+export interface HallRake { alt: number; az: number; east: boolean; top: number; k: number; amb: number; beam: number; air: number }
+export const RAKE_SOFT = 0.008;
+export const RAKE_BAR = { south: 0.09, east: 0.11 };
+/** the beams' bounced light: × on their undersides, × on the lower half of their sides */
+export const BEAM_LIFT = { under: 1.0, side: 0.6 };
+ /** the treeline as a band (HALL_U.uTree): its height (radians above the eye's level) and its colour (× the horizon's,
+ * × the sun's): a warm dark, never the zenith's blue; `still` how much of the old glass's wobble it loses (its edge then
+ * reads as one line, not lumps). `&wltree11=0` = before */
+export const TREE_BAND = { el: 0.027, wave: 0.004, horizon: 0.05, sun: 0.004, still: 0.75 };
+export const TREE11_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wltree11') === '0');
+export const SUN11_ON = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('wlsun11') === '0');
+
 /** the hanging stands this far off the wall (wl-hall HANGING.off; the lamps aim at it) */
 const HANGING_OFF_FOR_AIM = 0.07;
 
@@ -390,6 +423,18 @@ export const HALL_U = {
   uLampCol: { value: new THREE.Color(0, 0, 0) },
   uLampPos: { value: new THREE.Vector3(0, 1, 1) },
   uLampR: { value: 0.12 },
+  /** THE SUN IN THE WIDES (HallRake, sweep 10 round 11): the rake's direction toward the sun, its light (black = off), the
+   * sashes' lit height, × the soft light on the floor / walls / ceiling, and the beams' bounced light (black = off) */
+  uRakeDir: { value: new THREE.Vector3(0, 1, 0) },
+  uRakeCol: { value: new THREE.Color(0, 0, 0) },
+  uRakeTop: { value: 0 },
+  uRakeAmb: { value: 1 },
+  /** which openings the rake comes through: (the south sashes, the east window), 1 = yes */
+  uRakeWin: { value: new THREE.Vector2(1, 1) },
+  uBeamCol: { value: new THREE.Color(0, 0, 0) },
+  /** THE TREELINE AS A BAND (sweep 10 round 11, critic 10 W3): 0 = the town's roofs and hills as drawn; 1 = one soft, warm
+   * dark band along the horizon (no roof blobs, no blue edge in the glare). A section sets it after hall.update */
+  uTree: { value: 0 },
 };
 
 /** write dawn(t) into the shared uniforms (once per sub-frame; the hall's update does it) */
@@ -410,7 +455,31 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uSkyGain.value = d.m <= SKY_GAIN.from ? 1 : Math.max(SKY_GAIN.to, 1 - ((1 - SKY_GAIN.to) * (d.m - SKY_GAIN.from)) / (SKY_GAIN.at - SKY_GAIN.from));
   HALL_U.uLampCol.value.setRGB(0, 0, 0);
   lampMetered = true;
+  HALL_U.uRakeCol.value.setRGB(0, 0, 0);
+  HALL_U.uRakeAmb.value = 1;
+  HALL_U.uBeamCol.value.setRGB(0, 0, 0);
+  HALL_U.uTree.value = 0;
   return d;
+}
+
+/** THE SUN IN THE WIDES (HallRake): a section's sunlit hall shot calls this after hall.update; off with &wlsun11=0 */
+const RAKE_QP = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('wlrake') : null;
+export function setHallRake(base: HallRake, d: Dawn): HallRake | null {
+  if (!SUN11_ON) return null;
+  // `&wlrake=alt:az:top:k:amb:beam:air` tries other values in every raking shot (an empty field keeps the shot's own)
+  const q = RAKE_QP ? RAKE_QP.split(':') : [];
+  const keys = ['alt', 'az', 'top', 'k', 'amb', 'beam', 'air'] as const;
+  const r = { ...base };
+  keys.forEach((k, i) => { if (q[i] !== undefined && q[i] !== '' && Number.isFinite(Number(q[i]))) r[k] = Number(q[i]); });
+  const alt = THREE.MathUtils.degToRad(r.alt);
+  const az = THREE.MathUtils.degToRad(r.az);
+  HALL_U.uRakeDir.value.set(Math.cos(alt) * Math.cos(az), Math.sin(alt), Math.cos(alt) * Math.sin(az)).normalize();
+  HALL_U.uRakeCol.value.copy(d.sun).multiplyScalar(r.k);
+  HALL_U.uRakeTop.value = r.top;
+  HALL_U.uRakeAmb.value = r.amb;
+  HALL_U.uRakeWin.value.set(1, r.east ? 1 : 0);
+  HALL_U.uBeamCol.value.copy(d.sun).multiplyScalar(r.beam);
+  return r;
 }
 
 /** whether the lamp's light counts in the exposure meter (irrAt): true = the meter keys the lit subject (the lamp
@@ -472,6 +541,7 @@ export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
 uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
 uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR; uniform vec3 uRowCol; uniform float uSkyGain; uniform float uRowSpill;
+uniform vec3 uRakeDir; uniform vec3 uRakeCol; uniform float uRakeTop; uniform float uRakeAmb; uniform vec3 uBeamCol; uniform vec2 uRakeWin; uniform float uTree;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}
@@ -541,6 +611,53 @@ float sunMask(vec3 p){
     }
   }
   return m;
+}
+// THE SUN IN THE WIDES (HallRake, sweep 10 round 11): the south sashes' barred light by the shot's own low sun
+// (uRakeDir), up to the lit height uRakeTop; only the floor, walls, ceiling and beams read it, only where uRakeCol > 0
+bool wlRakeOn(){ return uRakeCol.r + uRakeCol.g + uRakeCol.b > 1e-5; }
+float wlRakeMask(vec3 p){
+  vec3 L = uRakeDir;
+  float m = 0.0;
+  // the south sashes, lit up to uRakeTop
+  if (uRakeWin.x > 0.5 && L.z > 0.002) {
+    float ti = (HALL_W - p.z) / L.z;
+    float tg = (HALL_W + HALL_WALL * 0.45 - p.z) / L.z;
+    float to = (HALL_W + HALL_WALL - p.z) / L.z;
+    if (ti > 0.05) {  // a window never lights its own wall's face
+      vec3 hi = p + L * ti; vec3 hg = p + L * tg; vec3 ho = p + L * to;
+      float soft = ti * ${f(RAKE_SOFT)} + 0.003;
+      vec2 size = vec2(${f(S.w)}, max(uRakeTop - ${f(S.sill)}, 0.0));
+      for (int i = 0; i < ${S.x.length}; i++) {
+        float xc = ${`float[${S.x.length}](${S.x.map((x) => f(x)).join(',')})`}[i];
+        vec2 o = vec2(xc - ${f(S.w / 2)}, ${f(S.sill)});
+        vec2 qi = hi.xy - o;
+        if (qi.x < -0.6 || qi.x > size.x + 0.6) continue;
+        vec2 qg = hg.xy - o; vec2 qo = ho.xy - o;
+        float r = wlRect(qi, size, soft) * wlRect(qo, size, soft) * wlBars(qg, vec2(${f(S.w)}, ${f(S.top - S.sill)}), vec2(${S.cols}.0, ${S.rows}.0), ${f(RAKE_BAR.south)}, soft * 0.6);
+        m = max(m, r);
+      }
+    }
+  }
+  // the great east window, lit up to uRakeTop
+  if (uRakeWin.y > 0.5 && L.x > 0.002) {
+    float ti = (HALL_LEN - p.x) / L.x;
+    float tg = (HALL_LEN + HALL_WALL * 0.45 - p.x) / L.x;
+    float to = (HALL_LEN + HALL_WALL - p.x) / L.x;
+    if (ti > 0.05) {  // a window never lights its own wall's face
+      vec3 hi = p + L * ti; vec3 hg = p + L * tg; vec3 ho = p + L * to;
+      float soft = ti * ${f(RAKE_SOFT)} + 0.003;
+      vec2 size = vec2(${f(E.w)}, max(uRakeTop - ${f(E.sill)}, 0.0));
+      vec2 o = vec2(${f(E.z - E.w / 2)}, ${f(E.sill)});
+      vec2 qi = hi.zy - o; vec2 qg = hg.zy - o; vec2 qo = ho.zy - o;
+      float r = wlRect(qi, size, soft) * wlRect(qo, size, soft) * wlBars(qg, vec2(${f(E.w)}, ${f(E.top - E.sill)}), vec2(${E.cols}.0, ${E.rows}.0), ${f(RAKE_BAR.east)}, soft * 0.6);
+      m = max(m, r);
+    }
+  }
+  return m;
+}
+// the floor's, a wall's or the ceiling's irradiance in a raking shot: the soft light × uRakeAmb plus the barred sun
+vec3 wlRake(vec3 irr, vec3 p, vec3 n){
+  return irr * uRakeAmb + uRakeCol * wlRakeMask(p) * max(dot(n, uRakeDir), 0.0);
 }
 // the soft window light's direction at p: skylight from the south windows, the warm glow from the east
 vec3 wlSkyDir(vec3 p){
