@@ -7,7 +7,6 @@ import sys
 import time
 
 import bpy
-from mathutils import Vector
 import numpy as np
 
 HERE=Path(__file__).resolve().parent
@@ -21,6 +20,7 @@ from transfer import Clip,targets
 import breeze
 import climate
 import daylight
+import dawn
 import river
 
 
@@ -141,31 +141,15 @@ def stage(scene,t,folder):
     breeze.fit(folder,groups[daylight.BOATS])
     water=river.river(groups[daylight.PORT],t)
     practical_lights({k:m for k,m in mats.items() if k[1]>daylight.HILLS},t)
-    river.veil([water]+[m for k,m in mats.items() if k[1]<=daylight.HILLS])
+    dawn.finish()
+    river.veil([water,daylight.showcases()]+[m for k,m in mats.items() if k[1]<=daylight.HILLS])
     print(len(mats),'surface finishes',flush=True)
     cameras(collection(scene,'Cameras'),t)
     field_lights(scene,t,exterior=True)
     river.weather(scene,t)
     river.water_lights()
     climate.clouds(folder,t,collection(scene,'Weather'))
-    # Place the downstairs reading lamp in its shade and leave the
-    # wider light source outside the glass for the combined bows.
-    lamps=bpy.data.collections['Working lights']
-    for name,position,aim,rgb,size,energy in (
-        ('Reading light',(-1.971,.089,-1.652),(-.716,1.742,-1.611),(1.,.51,.214),.183,19.),
-        ('Bakery window',(-.847,3.594,-7.911),(.3,5.6,-8.04),(1.,.62,.349),1.73,92.),
-        ('Light through the trees',(-1.86,5.412,.785),(-.732,2.359,-.04),(.95,.83,.71),4.82,112.),
-        ('Reflected morning',(-.173,3.968,-1.451),(-.746,1.391,-1.884),(.759,.836,1.),1.96,28.),
-    ):
-        data=bpy.data.lights.new(name,'AREA')
-        light=bpy.data.objects.new(name,data)
-        lamps.objects.link(light)
-        data.color=rgb
-        data.size=size
-        data.energy=energy
-        light.visible_glossy=False
-        light.location=position
-        light.rotation_euler=(Vector(aim)-Vector(position)).to_track_quat('-Z','Y').to_euler()
+    dawn.lights()
 
 
 def open_on_window(scene,t,info):

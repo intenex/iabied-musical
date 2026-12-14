@@ -312,6 +312,57 @@ def glazing(g):
     return g.node('ShaderNodeMixShader',amount,clear.outputs[0],g.shader.outputs[0]).outputs[0]
 
 
+def backed_glass(g):
+    # Unlike the display bays, the entrance lights sit on a brass plate.
+    # Keep the dark silver backing between the brass and the street.
+    grain=g.variance(g.p,34.)
+    g.set('Base Color',g.scale(g.dye,.198+.081*grain))
+    g.set('Roughness',.178+.071*grain)
+    g.set('Metallic',.48)
+    g.set('Coat Weight',.91)
+    g.set('Coat Roughness',.187)
+    g.bump(g.variance(g.p,7.)+.38*grain,.00043,.31)
+
+
+def showcases():
+    shop=bpy.data.objects['Bakery']
+    g=Surface('Shop window')
+    grain=g.variance(g.vec('MULTIPLY',g.p,(1.,1.,.217)),142.)
+    bow=g.variance(g.p,3.27)
+    film=(grain+.57*bow).ramp(.047,.307).named('Dust at the glass')
+    g.set('Base Color',(.847,.916,1.,1.))
+    g.set('Metallic',1.)
+    g.set('Roughness',.052+.133*film)
+    g.bump(bow+.031*grain,.0027,.38)
+    fresnel=g.node('ShaderNodeFresnel')
+    fresnel.inputs['IOR'].default_value=1.502
+    mix=.019+.813*g.signal(fresnel.outputs[0])+.027*film
+    path=g.node('ShaderNodeLightPath')
+    light=mix*(1.-g.signal(path.outputs['Is Shadow Ray']))
+    thin=g.node('ShaderNodeBsdfTransparent',g.mix(film,(.983,.989,.996,1.),(.954,.938,.912,1.)))
+    shade=g.node('ShaderNodeMixShader',light,thin.outputs[0],g.shader.outputs[0])
+    window=g.finish(shade.outputs[0])
+    # Match arcade.hpp's reveal, transom and moulding. Leave the uprights
+    # clear of the reflective surface. The +Y normal faces the pavement.
+    points=[]
+    faces=[]
+    for j in range(-2,3):
+        k=len(points)
+        x=-3.931+1.571*j
+        points.extend((x+u,2.612,-9.45+z) for u,z in (
+            (-.741,.729),(-.741,2.087),(.741,2.087),(.741,.729)))
+        faces.append((k,k+1,k+2,k+3))
+    mesh=bpy.data.meshes.new('Shop glazing')
+    mesh.from_pydata(points,[],faces)
+    mesh.update()
+    mesh.materials.append(window)
+    obj=bpy.data.objects.new('Shop glazing',mesh)
+    shop.users_collection[0].objects.link(obj)
+    obj.parent=shop
+    obj.display_type='WIRE'
+    return window
+
+
 def enamelled(g):
     grain=g.variance(g.p,4.63)
     g.set('Base Color',g.vec('MULTIPLY',g.dye,(1.32,1.29,1.31)))
@@ -377,7 +428,7 @@ def other(g,kind):
     return None
 
 
-BRIDGE,OUTSIDE,QUAY,LEAF,POLE,SHEET,SKYLINE,PAINTED,HILLS=range(-19,-10)
+DOOR,BRIDGE,OUTSIDE,QUAY,LEAF,POLE,SHEET,SKYLINE,PAINTED,HILLS=range(-20,-10)
 NAMES={
     0:'Paint',4:'Dark curls',6:'Knitting',8:'Jersey',9:'Joinery',10:'Brass',11:'Enamel',
     12:'Window light',13:'Tinted glass',14:'Paper',16:'Velvet',19:'Blinds',20:'Limestone',
@@ -411,8 +462,8 @@ def surfaces(name,mesh,v,q,surface):
         surface[(kind==20)|(kind==21),1]=QUAY
     if name=='Suspension bridge':surface[kind==22,1]=BRIDGE
     if name=='Hills':surface[:,1]=HILLS
-    if name.startswith('Glass ') or name=='Bakery':
-        surface[kind==13,1]=SHEET
+    if name.startswith('Glass '):surface[kind==13,1]=SHEET
+    if name=='Bakery':surface[kind==13,1]=DOOR
     if where==GREEN:
         surface[kind==24,1]=LEAF
         surface[v[q[:,0],11]==-12,1]=POLE
@@ -426,7 +477,8 @@ def material(folder,key):
     if variant>HILLS:
         return set_design.material(folder,key)
     title={LEAF:'Leaf veins',POLE:'Plane bark',QUAY:'Tideline',PAINTED:'Three swifts',
-           HILLS:'Headlands',SHEET:'Thin glazing',BRIDGE:'Green paint over steel'}.get(variant,NAMES[kind])
+           HILLS:'Headlands',SHEET:'Thin glazing',DOOR:'Painted doorway glass',
+           BRIDGE:'Green paint over steel'}.get(variant,NAMES[kind])
     if variant==SKYLINE:
         title='Office windows' if kind==19 else 'Warehouse windows'
     g=Surface(title)
@@ -435,6 +487,7 @@ def material(folder,key):
     elif variant==POLE:bark(g)
     elif variant==BRIDGE:enamelled(g)
     elif variant==SHEET:shade=glazing(g)
+    elif variant==DOOR:backed_glass(g)
     elif variant==SKYLINE:highrise(g,kind==19)
     elif variant==HILLS:
         level=g.split(g.pattern)[2]
@@ -446,4 +499,15 @@ def material(folder,key):
     elif kind==19:tenement(g)
     elif kind==23:crust(g)
     else:shade=other(g,kind)
+    # Pigments read through the film transform before export. In AgX,
+    # keep a warm mortar line and the enamel distinct from the timber.
+    tint={'Fired clay':(.989,1.098,1.174),'Limestone':(1.189,1.17,1.098),
+          'Joinery':(1.13,1.14,1.17),'Brass':(1.47,1.34,1.13),
+          'Blinds':(1.317,1.318,1.318),'Enamel':(.943,1.174,1.218),
+          'Leaf veins':(1.243,1.263,1.11)}
+    if title in tint:
+        base=g.pins['Base Color']
+        colour=g.vec('MULTIPLY',base.links[0].from_socket,tint[title])
+        colour.node.label='Morning pigment'
+        g.link(colour,base)
     return g.finish(shade)

@@ -20,11 +20,41 @@ from make_cast import part
 from street import smooth
 
 
+def check_morning():
+    panes=bpy.data.objects['Shop glazing']
+    door=bpy.data.objects['Bakery']
+    if (panes.parent!=door or len(panes.data.polygons)!=5 or not panes.visible_camera
+        or panes.active_material.name!='Morning · Shop window'
+        or 'Morning · Painted doorway glass' not in door.material_slots):
+        raise ValueError('The price tickets must sit behind five clear, separate panes')
+    weave=bpy.data.materials['Okafor · Flannel'].node_tree
+    if not any(n.label=='Brushed flannel' for n in weave.nodes):
+        raise ValueError('Lost the weave of the red dressing gown')
+    groom={'June · Groom','Felix · Groom','Felix nape'}
+    for label,targets in (
+        ('Morning silk',groom),('Sill reflected',groom),
+        ('Break in the clouds',groom),('Strip of sunlight',groom),('Kitchen strip',groom),
+        ('Library sill',{'Downstairs'}),('Sun on the spines',{'Downstairs'}),
+        ('Sign and door',{'Bakery','Bicycle','Pavement'}),
+        ('Sun through the trees',{'Pavement'}),
+    ):
+        light=bpy.data.objects[label]
+        links=light.light_linking.receiver_collection
+        if (not links or set(links.objects.keys())!=targets or light.visible_volume_scatter
+            or light.data.energy<=0 or any(x.light_linking.link_state!='INCLUDE' for x in links.collection_objects)):
+            raise ValueError('Changed morning light or receivers on '+label)
+    actors=bpy.data.objects['Softbox'].light_linking.receiver_collection
+    if (actors!=bpy.data.objects['Window edge'].light_linking.receiver_collection
+        or not (groom|{'Coffee','Ada facing','Okafor · Face'}).issubset(actors.objects.keys())):
+        raise ValueError('The two travelling lights must stay with the cast')
+
+
 def check_asset(path,folder,t,data):
     if json.loads(path.with_suffix('.json').read_text())!=data:
         raise ValueError('Shot list differs from the seven cuts in the camera tracks')
     bpy.ops.wm.open_mainfile(filepath=str(path.resolve()),load_ui=False,use_scripts=False)
     check_leaves(['Bay window and plants','Downstairs','Bakery'])
+    check_morning()
     packed=[image for image in bpy.data.images if image.type=='IMAGE']
     if not packed or any(not img.packed_file for img in packed) or bpy.data.libraries:
         raise ValueError('The scene needs an external texture or linked object')

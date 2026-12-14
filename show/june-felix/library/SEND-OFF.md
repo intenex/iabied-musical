@@ -50,19 +50,37 @@ Transparent panes show as wire outlines in Solid mode.
 * The sky, haze, wake and deformation graphs are made of Blender nodes.
   No handler, external simulation cache or auto-run script is required.
 
+## Adjust the morning light
+
+In Working lights, Softbox and Window edge move with the performance.
+Their power and colour have keys. Adjust Exposure to shift a whole
+track. The other lights stay with the street and the rooms.
+
+* Morning silk, Sill reflected and Break in the clouds catch June’s bun
+  and Felix’s curls at the open window. Their links exclude faces, hands
+  and clothing.
+* Library sill and Sun on the spines reach the plants and shelves in
+  Mr Okafor’s room. Off the books lights him and the coffee. His red
+  flannel follows the fabric UVs around the belt and cuffs.
+* Glancing sun and Pavement return follow Ada’s wardrobe and satchel.
+  The area lights on the avenue reach the tree canopy separately.
+* Turn off Shop glazing in the Outliner to work on the price cards
+  behind the five panes. The bread displays and the darker, backed
+  door panels have independent finishes. Moving Bakery moves the glass.
+
 ## Move the weather
 
 The Cumulus volume in Weather begins 632 m above the set. Its material
 reads two packed fields at each point along the viewing ray. Each holds
 96 layers, sampled continuously through the bank. Density and optical
-depth carries the density and the accumulated cloud cover toward the
+depth carry the density and the accumulated cloud cover toward the
 sun, zenith and ground. Cloud turbulence carries the changing eddies.
 Leave both images in Non-Color with Channel Packed alpha. Their fourth
 channels are part of the data.
 
 In the Volumetric clouds material, change the Easting and Southing
 branches to vary the wind. Film seconds in that material, the World and
-Tide controls the three clocks. Select Cumulus in the Outliner. The box appears
+Tide control the three clocks. Select Cumulus in the Outliner. The box appears
 as wire in the viewport. Its footprint is 33 km across. Keep the
 camera's far clip at 32 km for the whole flight. A shorter clip can cut
 off the back of the volume.
