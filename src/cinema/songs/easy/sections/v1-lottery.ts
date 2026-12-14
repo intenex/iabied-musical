@@ -42,6 +42,23 @@ const ODDS_IN: [number, number] = [0.05, 0.25];
  * before the cut to the ridge (mv-01: it used to snap off at full speed the frame it began, an expo push) */
 const STAMP_PUSH: [number, number] = [0.05, 1.0];
 /**
+ * shot H (30.40-32.41), both aspects: the ticket lies on a counter and the stamp casts a soft contact shadow, so the two
+ * objects sit in a place (they hung in navy with no surface: critic10 row 5, sweep 10 round 11). `&ecounter=0` on the
+ * studio URL = before (the counter and the shadow are not drawn; the code path is the old one).
+ *  - COUNTER: a dark walnut counter top under the ticket, lit by the ticket's own key (the studio lights of
+ *    heroes/lottery.ts) in a soft pool round the ticket (`pool`, world units, a gaussian's sigma) that falls to black
+ *    before the frame's edges; `base` its colour; `grain` how strongly the wood's streaks show; `gloss` its clear
+ *    coat (it mirrors the studio as the lacquer table did); `edge` the brass-bound edge's x from the ticket's centre
+ *    (world units; the strip is `brass` wide; beyond it the counter drops away into the dark of the room); `contact` how dark the
+ *    paper's own contact shade is right at its edges, over `contactW` units
+ *  - STAMP_SHADOW: the stamp's shadow on the ticket and counter, from the key light. At height h (units, the rubber's
+ *    face above the paper) its edge blurs over `blur0 + blurK * h`, it darkens to `dark / (1 + fadeK * h)`, and it
+ *    sits `lean * h` along the key's direction (1 = the key's true angle); `size` is the block's footprint
+ */
+const ECOUNTER = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('ecounter') === '0');
+const COUNTER = { pool: 8.5, base: [0.032, 0.017, 0.009] as [number, number, number], grain: 0.8, gloss: 0.5, edge: 10.5, brass: 0.5, contact: 0.45, contactW: 0.35 };
+const STAMP_SHADOW = { blur0: 0.12, blurK: 0.36, dark: 0.75, fadeK: 0.12, lean: 0.15, size: [6.2, 2.9] as [number, number] };
+/**
  * shot E: the camera follows the printed paper through a smoothing window this wide (s), weighted by a raised
  * cosine over E_CAM_TAPS samples, so it glides up as the printer feeds each number in its quick step (mv-01,
  * 2026-10-23: it used to follow every 0.085 s step, so the whole frame jumped on each sung word)
@@ -109,6 +126,86 @@ function tableMaterial() {
   });
 }
 
+/** shot H's counter under the ticket (COUNTER): dark walnut in a pool of the ticket's key, a brass-bound edge, the paper's contact shade */
+function counterMaterial() {
+  const L = defaultLights();
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uKeyDir: { value: L.keyDir.clone() },
+      uKeyCol: { value: new THREE.Vector3(L.keyCol.r, L.keyCol.g, L.keyCol.b) },
+      uRimDir: { value: L.rimDir.clone() },
+      uRimCol: { value: new THREE.Vector3(L.rimCol.r, L.rimCol.g, L.rimCol.b) },
+      uC: { value: DESK_AT.clone() },
+      uBase: { value: new THREE.Vector3(...COUNTER.base) },
+      uPool: { value: COUNTER.pool },
+      uGrain: { value: COUNTER.grain },
+      uGloss: { value: COUNTER.gloss },
+      uEdge: { value: COUNTER.edge },
+      uBrass: { value: COUNTER.brass },
+      uContact: { value: COUNTER.contact },
+      uContactW: { value: COUNTER.contactW },
+      uHalf: { value: new THREE.Vector2(TICKET.w / 2, TICKET.l / 2) },
+    },
+    vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uC, uBase; uniform float uPool, uGrain, uGloss, uEdge, uBrass, uContact, uContactW; uniform vec2 uHalf;
+      varying vec3 vW;
+      ${NOISE}
+      ${STUDIO_GLSL}
+      void main(){
+        vec2 d = vW.xz - uC.xz;
+        // past the brass edge the counter drops away: only the dark of the room below
+        if(d.x > uEdge + uBrass){ gl_FragColor = vec4(0.003, 0.004, 0.007, 1.0); return; }
+        vec3 v = normalize(cameraPosition - vW);
+        float pool = exp(-dot(d, d) / (2.0 * uPool * uPool));
+        // walnut: soft streaks along the counter (tone, never lines, so it can't alias)
+        float gr = vnoise(vec3(vW.x * 0.16, 0.5, vW.z * 2.6) + vnoise(vW * 0.3) * 1.6);
+        vec3 base = uBase * mix(1.0, 0.6 + 0.8 * gr, uGrain);
+        vec3 n = vec3(0.0, 1.0, 0.0);
+        float gloss = uGloss;
+        if(d.x > uEdge){
+          // the brass edge: a rounded nosing that turns away toward the drop
+          float a = (d.x - uEdge) / uBrass * 1.25;
+          n = normalize(vec3(sin(a), cos(a), 0.0));
+          base = vec3(0.16, 0.095, 0.028) * (0.85 + 0.3 * vnoise(vec3(vW.z * 1.5, 0.0, 3.0)));
+          gloss = 0.9;
+        }
+        float dif = clamp(dot(n, uKeyDir), 0.0, 1.0);
+        vec3 col = base * (uKeyCol * 0.17 * (0.12 + 0.88 * dif)) * pool + base * 0.012;
+        // the paper's contact shade: darker right at the ticket's edges
+        vec2 q = abs(d) - uHalf;
+        float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+        col *= 1.0 - uContact * (1.0 - smoothstep(0.0, uContactW, sd));
+        float F = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+        col += studio(reflect(-v, n)) * F * gloss * (0.3 + 0.7 * pool);
+        float fog = 1.0 - exp(-length(cameraPosition - vW) * 0.012);
+        col = mix(col, vec3(0.003, 0.004, 0.007), fog);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+}
+
+/** shot H's stamp shadow (STAMP_SHADOW): a soft rounded rectangle of shade, laid on the paper under the block */
+function stampShadowMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uHalf: { value: new THREE.Vector2(STAMP_SHADOW.size[0] / 2, STAMP_SHADOW.size[1] / 2) }, uExt: { value: new THREE.Vector2(1, 1) }, uBlur: { value: 0.1 }, uDark: { value: 0 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform vec2 uHalf, uExt; uniform float uBlur, uDark;
+      varying vec2 vUv;
+      void main(){
+        vec2 p = (vUv - 0.5) * uExt;
+        float r = 0.28;
+        vec2 q = abs(p) - (uHalf - r);
+        float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        float a = uDark * (1.0 - smoothstep(-uBlur, uBlur, sd));
+        gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+}
+
 export class LotterySet {
   readonly group = new THREE.Group();
   readonly ticket = new Ticket(undefined, { ticket: V1.ticket, stamp: V1.stamp });
@@ -117,11 +214,25 @@ export class LotterySet {
   readonly stamp = new Stamp(undefined, V1.stamp);
   readonly table: THREE.Mesh;
   readonly tableMat = tableMaterial();
+  /** shot H (ECOUNTER): the counter under the ticket and the stamp's shadow; built only when the flag is on */
+  readonly counter: THREE.Mesh | null = null;
+  readonly stampShadow: THREE.Mesh | null = null;
   constructor() {
     this.table = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), this.tableMat);
     this.table.rotation.x = -Math.PI / 2;
     this.terminal.group.position.set(0, 3.0, 0);
     this.group.add(this.table, this.ticket.mesh, this.terminal.group, this.drum.group, this.stamp.group);
+    if (ECOUNTER) {
+      this.counter = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), counterMaterial());
+      this.counter.rotation.x = -Math.PI / 2;
+      this.counter.position.copy(DESK_AT).add(V3(0, 0.02, 0));
+      this.counter.visible = false;
+      this.stampShadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), stampShadowMaterial());
+      this.stampShadow.rotation.order = 'YXZ';
+      this.stampShadow.renderOrder = 1;
+      this.stampShadow.visible = false;
+      this.group.add(this.counter, this.stampShadow);
+    }
     this.drum.group.position.copy(DRUM_AT).add(V3(0, DRUM_R + 5.6, 0));
   }
 }
@@ -180,6 +291,8 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
   S.terminal.group.visible = feedShots;
   S.drum.group.visible = shot === 'G';
   S.stamp.group.visible = shot === 'H';
+  if (S.counter) S.counter.visible = shot === 'H';
+  if (S.stampShadow) S.stampShadow.visible = shot === 'H';
   tk.mesh.visible = shot !== 'G';
   let cam = V3(0, 0, 0);
   let tgt = V3(0, 0, 0);
@@ -278,6 +391,21 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     S.stamp.group.rotation.set(0.04 * Math.sin(t * 1.7) * (t < slam - 0.1 ? 1 : 0), -stampRot, 0.05 * Math.sin(t * 2.3) * (t < slam - 0.1 ? 1 : 0));
     const squash = t >= slam && t < slam + STAMP_SQUASH ? 1 - 0.06 * Math.sin(Math.PI * seg(t, slam, slam + STAMP_SQUASH)) : 1;
     S.stamp.group.scale.set(1, squash, 1);
+    if (S.stampShadow) {
+      // the stamp's shadow (STAMP_SHADOW): tight and dark at contact, wider, fainter and further along the key as it rises
+      const h = Math.max(0, y - 0.02);
+      const blur = STAMP_SHADOW.blur0 + STAMP_SHADOW.blurK * h;
+      const key = defaultLights().keyDir;
+      const off = STAMP_SHADOW.lean * h;
+      const u = (S.stampShadow.material as THREE.ShaderMaterial).uniforms;
+      const ext = V3(STAMP_SHADOW.size[0] + 4 * blur, STAMP_SHADOW.size[1] + 4 * blur, 1);
+      u.uExt.value.set(ext.x, ext.y);
+      u.uBlur.value = blur;
+      u.uDark.value = STAMP_SHADOW.dark / (1 + STAMP_SHADOW.fadeK * h);
+      S.stampShadow.scale.copy(ext);
+      S.stampShadow.position.set(above.x - (key.x / key.y) * off, 0.1, above.z - (key.z / key.y) * off);
+      S.stampShadow.rotation.set(-Math.PI / 2, -stampRot, 0);
+    }
     const c = DESK_AT.clone().add(V3(0, 0, -0.6));
     const u = seg(t, T.db[7], T.t1);
     const e = easeInOutCubic(u);
