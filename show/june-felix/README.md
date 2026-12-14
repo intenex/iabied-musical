@@ -98,6 +98,9 @@ its own and is excluded from both dialogue reels.
   [The prop guide](library/PROPS.md) covers placement and animation.
 * `stage/Send-off.blend` holds the four actors, the street, the harbour
   and both views of the curtain call. See [the exterior guide](library/SEND-OFF.md).
+* [Avenue.blend](review/Avenue.blend) and [Harbour.blend](review/Harbour.blend)
+  open separately with no cast. See [Morning outside](library/OUTSIDE.md)
+  for the weather, materials, light controls and camera marks.
 * `curtain-call/` holds the [silent send-off](curtain/README.md). Its 4K
   counterpart lives in `uhd/curtain-call/`.
 * `studio/` holds the silent cast performances. The turn shows the whole
@@ -449,6 +452,30 @@ Look in `uhd/stage/home/` for the two 4K prints.
 When you have made both the film and the clean plates, open `stage/Rooms.html`
 to watch either camera in HD or 4K beside the photographs. The film and
 plates can be made in either order.
+
+### Take the camera outside
+
+[![The bicycle, bakery and plane trees in the morning](review/avenue.jpg)](review/Avenue.blend)
+
+[Avenue](review/Avenue.blend) includes the two furnished windows, the
+bakery, the bicycle and the surrounding blocks. Walk a new camera around
+the corner to see the crosswalks, shutters, balconies and geraniums.
+Wind moves the plane trees. Rain changes the sheen of the pavement.
+
+[![The ferry and the harbour at sunrise](review/harbour.jpg)](review/Harbour.blend)
+
+[Harbour](review/Harbour.blend) includes the ferry, the bridge, the clock,
+the birds, the moving cloud layer and the reflections in the river. Each
+file keeps the two film cameras and adds eight new camera positions. Both
+sets can be appended to other projects. See the [set guide](library/OUTSIDE.md).
+
+After building the editable send-off, rebuild and check both locations
+with Blender 4.5 LTS and Zstandard.
+
+```sh
+nice -n 15 bash "$src/outside.sh" "$out"
+nice -n 15 bash "$src/outside.sh" --verify "$out"
+```
 
 ### Take a prop to a new scene
 
