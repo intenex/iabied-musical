@@ -97,7 +97,7 @@ def iris(x,y,rng,actor):
     c = np.array([.021,.006,.003]) + amber[:,:,None]*np.array([.131,.049,.022])
     c *= ((.94+.51*bell((r-.631)/.067))*shade)[:,:,None]
     # Use the same pupil-to-iris ratio as the calibrated head study.
-    radius = {'june':.512,'felix':.591}.get(actor,.551)
+    radius = {'june':.528,'felix':.605}.get(actor,.551)
     if actor in ('june','felix'):
         c *= np.array([1.186,1.043,.973] if actor=='june' else [1.036,.942,.836])
         crescent = bell((r-.789)/.119)*smooth(.122,-.682,y)
@@ -106,10 +106,13 @@ def iris(x,y,rng,actor):
         c += np.array([.011,.002,.001]) * bell((r-.801)/.203)[:,:,None]
     pupil = smooth(radius-.066,radius+.066,r)
     c = c*pupil[:,:,None]+np.array([.0016,.00095,.0018])*(1-pupil[:,:,None])
-    white = smooth(.976,1.10,r)
+    white = smooth(.952,1.039,r) if actor in ('june','felix') else smooth(.976,1.10,r)
     corner = smooth(.979,1.78,np.abs(x))
     sclera = np.array([.587,.486,.428]) - np.array([.325,.348,.315])*corner[:,:,None]
     sclera *= (1-.177*smooth(.63,1.26,np.abs(y))+.034*dust)[:,:,None]
+    if actor in ('june','felix'):
+        rim = bell((r-1.068)/.071)*smooth(.79,.206,y)
+        sclera += (.063 if actor=='june' else .097)*rim[:,:,None]*np.array([1,.946,.881])
     occlusion = (1-.71*smooth(.25,1.06,y))*(1-.27*smooth(-.51,-1.14,y))
     return (c*(1-white[:,:,None])+sclera*white[:,:,None])*occlusion[:,:,None]
 
@@ -294,6 +297,8 @@ def attributes(vertex):
         [.914,.88,.906], [.73,.659,.647], [1.147,.983,.752], [.578,.76,.961],
         [.924,.905,.894], [.889,.876,.844], [.671,.816,.994], [1.05,.951,.884],
         [1.036,.892,.821], [.749,.709,.687], [.819,.767,.692],
+        # Raised ridges of the rolling curl and the parting.
+        [1.093,.966,.913], [1.134,1.081,1.013],
     ],dtype=np.float32)
     if np.any(section>=len(dye)):
         raise ValueError('Missing a hair guide pigment')
@@ -304,7 +309,19 @@ def attributes(vertex):
     delta = np.linalg.norm(hair_rows[:,[14,15,11]],axis=1)-1
     profiled = hair_rows[:,7] < .6
     density = np.exp2(3.16*np.clip(delta,-.359,.359)*profiled)
-    tint[hair,:3] *= 1.86*dye[section]*density[:,None]
+    # The Metal renderer packs the untinted core in the integer part
+    # of the negative roughness channel. Keep the fitted colour across
+    # a lock while leaving highlights to the lighting in the new scene.
+    fitted = hair_rows[:,7] < 0
+    pigment = tint[hair,:3]
+    if fitted.any():
+        family = section[fitted]
+        felix = np.isin(family,(5,6,7,8,9,10,17,18,20))
+        base = (np.floor(-hair_rows[fitted,7])-1)[:,None]/2048
+        core = base*np.where(felix[:,None],np.array([47,34,28])/47,np.array([39,29,27])/39)
+        offset = (hair_rows[fitted,8:11]/np.maximum(core,.0001)-1)/.207
+        pigment[fitted] = core**2.2*np.exp(1.753*np.tanh(offset/1.753))
+    tint[hair,:3] = pigment*1.86*dye[section]*density[:,None]
     # Light is strongly attenuated between overlapping strands in Cycles.
     # Preserve the dyed core colour in those recesses.
     combed = hair & (vertex[:,7] < .6)

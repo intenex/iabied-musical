@@ -108,7 +108,11 @@ void corneas(Mesh& g,const Head& h){
             float y=(j*2.f/nv-1.f)*20.25f;
             float ix=(dx-h.irisShift()+sign*h.vergence())*(1+.083f*sq(dx/h.eyeR));
             float iy=y-h.irisCenter(sign);
-            a.uv.xy=P{ix/h.irisAxes().x,iy/h.irisAxes().y};
+            // Reuse the measured radius and tilt on each side. These
+            // belong in the rest UVs. The look targets slide the cap
+            // itself because glTF morphs cannot move a UV coordinate.
+            a.uv.xy=h.detail&&h.detail->orbit.active?
+                h.detail->orbit.irisUV(sign,h.irisAxes(),ix,iy):P{ix/h.irisAxes().x,iy/h.irisAxes().y};
             dx+=h.irisTravel()*h.e.gazeX*ramp(w,9.51f,fabsf(dx));
             y+=h.verticalTravel()*h.e.gazeY*ramp(20.25f,10.41f,fabsf(y));
             float x=sign*h.eyeX+dx;
