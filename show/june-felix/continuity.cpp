@@ -82,8 +82,14 @@ void observe(int count,bool tall,Shots shots,Blackout blackout){
         auto& left=frame[i>0?(i+2)%3:i%3];
         auto& right=frame[i<count-1?(i+1)%3:i%3];
         auto sh=shots(i);
-        bool cut=i==0||sh.start!=shots(i-1).start;
-        bool last=i==count-1||sh.start!=shots(i+1).start;
+        // A directed insert may share its cue's start (the pour in 16).
+        // Keep the first wide frame and the last insert out of the
+        // three-frame comparison, even if the cue clock reads zero.
+        auto changed=[&](const auto& other){
+            return sh.start!=other.start||sh.kind!=other.kind;
+        };
+        bool cut=i==0||changed(shots(i-1));
+        bool last=i==count-1||changed(shots(i+1));
         // At each pixel, how far did the image move from the range
         // between its two neighbours? Ignore intentional hard cuts.
         int change=0,reverse=0,peak=0,px=0,py=0;

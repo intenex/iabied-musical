@@ -37,6 +37,10 @@ def inspect(movie, report):
             raise ValueError('Missing frame in ' + movie['scene'])
         if row['cut']:
             cuts.append(n)
+        # The start time of the underlying script cue can survive a cut.
+        # Mark the entire sequence before sampling future neighbours.
+        row['segment'] = len(cuts)
+    for n, row in enumerate(rows):
         # The title fades up from black. Check the rest of the shot,
         # including the rapid dolly across the small print.
         fade = movie['scene']=='book-00' and n < 20
@@ -62,7 +66,7 @@ def inspect(movie, report):
             # Compare with similar motion in the same shot. Skip adjacent
             # frames so a one-frame transient cannot mask itself.
             neighbours = [rows[j][key] for j in range(max(0,n-5), min(len(rows),n+6))
-                          if abs(j-n) > 1 and rows[j]['shot'] == row['shot'] and not rows[j]['cut']]
+                          if abs(j-n) > 1 and rows[j]['segment'] == row['segment'] and not rows[j]['cut']]
             if value > threshold + 1.6*median(neighbours or [0]) or value > 3.75*threshold:
                 add(key)
     if movie['scene'] in CAST and cuts != [0, 150, 480]:

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {launch} from '../../../render/browser.ts';
 import {curtainEdit} from '../curtain/picture.mts';
 
@@ -179,6 +179,15 @@ try{
         for(const uhd of [true,false]){
           if(await el('uhd').getAttribute('aria-pressed')!==String(uhd))await el('uhd').click();
           const print=uhd?movie.uhd:movie;
+          if(movie.board){
+            const base=uhd?'uhd/':'';
+            const scan=join(folder,base,'checks',print.file.slice(base.length,-4)+'.picture.json');
+            if(existsSync(scan)){
+              const result=JSON.parse(readFileSync(scan,'utf8'));
+              assert.equal(result.sha,print.sha,print.file);
+              assert.deepEqual(result.shots,movie.board.shots.map(s=>s.in),print.file);
+            }
+          }
           await wait(print.file);
           const dims=await el('film').evaluate(v=>[v.videoWidth,v.videoHeight]);
           assert.deepEqual(dims,[print.width,print.height]);

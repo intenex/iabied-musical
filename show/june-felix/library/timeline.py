@@ -44,7 +44,10 @@ class Timeline:
 
     def cuts(self,view):
         shots = self[view+' shot']
-        changed = np.r_[True,shots[:-1]!=shots[1:]]
+        # An insert can start at the beginning of its parent cue, so the
+        # return to the wide still reads 0 seconds (the pour in 16).
+        kind = self[view+' kind']
+        changed = np.r_[True,(shots[:-1]!=shots[1:]) | (kind[:-1]!=kind[1:])]
         for film in self.items:
             changed[film['start']-1] = True
         return np.flatnonzero(changed)
