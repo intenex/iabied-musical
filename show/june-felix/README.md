@@ -99,12 +99,15 @@ out=out/june-felix
 node_modules/.bin/tsc -p "$src/tsconfig.json" --noEmit
 nice -n 10 node_modules/.bin/tsx "$src/motion.mts"
 nice -n 10 bash "$src/build.sh"
-nice -n 10 bash "$src/light.sh" 1024 5.35
+nice -n 10 bash "$src/light.sh" 2048 5.35
 nice -n 10 caffeinate -i python3 "$src/movies.py"
 nice -n 10 python3 "$src/movies.py" --verify
 ```
 
-The light bake traces both the pendant and the window. The second argument
+The light bake traces both the pendant and the window across the furnished
+apartment. Local lights follow the room switch, the refrigerator door
+and the hour. At daybreak a low sun casts soft shadows through the
+window. The second argument
 is millimetres per texel. A room fingerprint prevents stale lighting from
 being applied to a changed set. For a fast local check use `light.sh 32 12`
 and `movies.py --output out/look --height 360 --samples 2 --rays 0 01`.
@@ -130,8 +133,8 @@ resolution. Rotate both dimensions for portrait.
 
 ```sh
 nice -n 10 bash "$src/build.sh" --fine
-nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 8 --rays 16
-nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 8 --rays 16 --verify
+nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 16 --rays 24
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 16 --rays 24 --verify
 ```
 
 ## Assemble a screening folder
@@ -275,6 +278,8 @@ xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/continuity.cpp" -o "$out/continui
 nice -n 10 python3 "$src/continuity.py" --output "$out" --ready
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
 nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
+xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-tumbler.cpp" -o "$out/check-tumbler"
+nice -n 10 "$out/check-tumbler" > "$out/qa/tumbler.csv"
 ```
 
 The audit checks framing, contact, movement and speech. The sky test looks
@@ -284,6 +289,12 @@ aperture check measures closure on fitted M, B and P sounds and compares lip
 opening with the recorded mix. The mouth surface check is a separate, more
 expensive sampling test for tooth or tongue breakthrough. Give it more scene
 IDs to expand the selection.
+
+The tumbler check follows Felix’s left palm and all five fingers through
+the set-down in 01 and the pickup in 13. Each number is the closest signed
+distance in millimetres to the tapered glass. A negative number means the
+skin overlaps the glass. Rows marked `lift` include the frame range in
+which the glass is off the table.
 
 The continuity check decodes every available film against its actual cut
 list. Its CSV contains per-frame brightness, clipping, change, flat dark

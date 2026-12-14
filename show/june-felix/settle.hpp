@@ -331,6 +331,111 @@ inline void crateRim(Action& a){
         }
     }
 }
+// When Felix turns his palm over on the way in or out, the extended
+// fingertips need to go around the outside of the glass. Rotate the
+// palm earlier than the reach. Keep the fingertips in that moving frame
+// and let the last joints close as the wrist settles against the glass.
+inline void aroundGlass(Take& take){
+    if(take.id!="01"&&take.id!="13")return;
+    auto arc=[&](int rest,int grasp,bool flat){
+        if(std::max(rest,grasp)>=int(take.frames.size()))return;
+        auto& free=take.at(rest).actor[FELIX];
+        auto& close=take.at(grasp).actor[FELIX];
+        Frame a=free.bone[WRIST_L],b=close.bone[WRIST_L];
+        auto r=simd_quaternion(simd_matrix(a.x,a.y,a.z));
+        auto s=simd_quaternion(simd_matrix(b.x,b.y,b.z));
+        int step=rest<grasp?1:-1;
+        for(int i=rest+step;i!=grasp;i+=step){
+            float t=float(i-rest)/(grasp-rest);
+            float u=smooth(t),roll=ss(.015f,.857f,t);
+            auto q=simd_slerp(r,s,roll);
+            V bow=flat?V{79,26,-12}:V{43,24,5};
+            Frame frame{mix(a.o,b.o,u)+bow*(4*u*(1-u)),simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+            Gesture hand(take.frames[i].actor[FELIX],0);
+            hand.elbow.o=mix(free.bone[ELBOW_L].o,close.bone[ELBOW_L].o,u)+V{28,6,27}*(4*u*(1-u));
+            hand.wrist=frame;
+            for(int j=0;j<5;j++)for(int k=0;k<4;k++){
+                V p=a.local(free.finger[0][j][k].xyz),d=b.local(close.finger[0][j][k].xyz);
+                float closeAt=ss(.1f+.069f*k,.862f+.038f*k,t);
+                if(j==4)closeAt=ss(.013f,.894f,t);
+                V f=mix(p,d,closeAt);
+                f.y+=float(k)*(j==4?-2.4f:3.65f)*4*closeAt*(1-closeAt);
+                hand.finger[j][k].xyz=frame.at(f);
+            }
+        }
+    };
+    if(take.id=="01"){arc(2759,2779,true);arc(2934,2912,false);}
+    else{arc(1820,1840,false);arc(2026,2007,true);}
+}
+// Once it clears the table, the glass carries the pads with it. These
+// are grip points along the tapered wall (33.5 mm at the foot, 38.5
+// at the rim). The middle finger reaches further than the ring finger.
+// Keep the wrist free to roll above them as the elbow comes up.
+inline void seatTumbler(Action& a,const string& id,int frame){
+    float w=id=="01"?bump(2772,2779,2912,2920,frame):
+            id=="13"?bump(1833,1840,2007,2015,frame):0;
+    if(!w||!a.prop[TUMBLER].visible)return;
+    Grip fingers(a.actor[FELIX],a.prop[TUMBLER].model,0,{});
+    fingers.amount=w;
+    fingers.bend(0,{52,78,1},{33,82,35},{12,86,44},{-5,90,43.4f});
+    fingers.bend(1,{52,61,1},{30,62,36},{6,64,44},{-12,65,41});
+    fingers.bend(2,{51,43,1},{32,42,33},{11,41,41.6f},{-5,40,41.4f});
+    fingers.bend(3,{50,26,1},{35,22,27},{21,19,36},{8,15,39});
+    fingers.bend(4,{60,75,-57},{33,84,-45},{8,91,-48.5f},{-13,92,-46});
+    if(w<1){
+        // The pads must take an arc as they leave the rim, otherwise
+        // the chord between the two poses can pass through the glass.
+        float arc=4*w*(1-w);
+        for(int k=0;k<5;k++)for(int j=0;j<4;j++){
+            auto& pt=fingers.finger[k][j];
+            V p=fingers.object.local(pt.xyz);
+            V side=unit(V{p.x,0,p.z},X);
+            float s=k==4?5.8f:4.1f;
+            float change=s*arc*(.15f+.85f*ss(0,2,j));
+            float radius=33.5f+5*p.y/115+pt.w;
+            float lift=radius+1.93f-hypotf(p.x,p.z);
+            float air=bump(0,.083f,.52f,.93f,w);
+            pt.xyz+=fingers.object.dir(side)*mix(change,std::max(change,lift),air);
+        }
+    }
+}
+// A presenter can turn a palm over without moving its centre. Ease the
+// fast roll separately from arm translation and grip. Follow the same
+// quaternion hemisphere from frame to frame, before filtering, to avoid
+// the singularity at the halfway point of a palm-up to palm-down beat.
+inline void easePalms(Take& take){
+    int n=int(take.frames.size());
+    vector<Q> rot(n);
+    vector<float> strength(n);
+    for(auto role:{JUNE,FELIX})for(int h:{0,1}){
+        std::fill(strength.begin(),strength.end(),0);
+        auto pose=[&](int k)->Pose&{return take.frames[k].actor[role];};
+        for(int i=0;i<n;i++){
+            if(!pose(i).visible)continue;
+            auto b=pose(i).bone[h?WRIST_R:WRIST_L];
+            rot[i]=simd_quaternion(simd_matrix(b.x,b.y,b.z)).vector;
+            if(i==0||!pose(i-1).visible)continue;
+            float d=simd_dot(rot[i-1],rot[i]);
+            if(d<0)rot[i]=-rot[i];
+            float severity=ss(cosf(14.f*deg*.5f),cosf(27.f*deg*.5f),fabsf(d));
+            if(!severity)continue;
+            for(int k=std::max(i-12,0);k<std::min(i+12,n);k++)
+                strength[k]=std::max(strength[k],severity*ss(12,3,fabsf(k-i+.5f)));
+        }
+        for(int i=0;i<n;i++)if(strength[i]>0&&pose(i).visible){
+            Q sum={};float weight=0;
+            for(int j=std::max(0,i-11);j<=std::min(n-1,i+11);j++)if(pose(j).visible){
+                float w=bell((j-i)*.19f);
+                weight+=w;sum+=w*rot[j];
+            }
+            Q value=mix(rot[i],sum/weight,strength[i]);
+            if(simd_length_squared(value)<.05f)continue;
+            auto q=simd_quaternion(simd_normalize(value));
+            Gesture hand(pose(i),h);
+            hand.move(Frame{hand.wrist.o,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)});
+        }
+    }
+}
 inline void settleHands(Action& a){
     for(int j=0;j<4;j++){
         auto& p=a.actor[j];if(!p.visible)continue;

@@ -9,6 +9,24 @@ struct Satchel : Craft {
     Paint canvas{0x307d86,CLOTH,.78f},piping{0x214d58,CLOTH,.76f};
     Paint lining{0x55a9a1,CLOTH,.82f},pull{0xe46d53,JERSEY,.76f};
     Paint pocket{0xcd7547,CLOTH,.74f};
+    // The front half of each strap follows the chest. Share the curve
+    // with the hand animation so the fingers find the actual sewn edge.
+    static std::array<Q,10> path(V bag,float s){
+        return {four(bag+V{s*91,-107,48},14),Q{s*118,-144,-12,12},
+            Q{s*97,-117,56,12},Q{s*78,-74,74,16},Q{s*68,-28,84,17},Q{s*65,34,85,17},
+            Q{s*69,81,62,17},Q{s*72,108,13,17},Q{s*76,99,-42,17},four(bag+V{79*s,119,51},18)};
+    }
+    static Q front(float height){
+        // Solve the monotone section between buckle and shoulder.
+        auto strap=path({},1);
+        float low=3/9.f,high=6/9.f;
+        for(int i=0;i<12;i++){
+            float t=.5f*(low+high);
+            if(spline(strap,t).y<height)low=t;
+            else high=t;
+        }
+        return spline(strap,.5f*(low+high));
+    }
     void pack(){
         box({0,0,0},{262,329,143},57,canvas,5);
         box({0,-123,1},{248,94,134},41,piping,4);

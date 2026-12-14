@@ -794,9 +794,7 @@ struct Costume {
             bagBody.pack();
         }
         for(float s:{-1.f,1.f}){
-            vector<Q> strap={four(bag+V{s*91,-107,48},14),Q{s*118,-144,-12,12},
-                Q{s*97,-117,56,12},Q{s*78,-74,74,16},Q{s*68,-28,84,17},Q{s*65,34,85,17},
-                Q{s*69,81,62,17},Q{s*72,108,13,17},Q{s*76,99,-42,17},four(bag+V{79*s,119,51},18)};
+            auto strap=Satchel::path(bag,s);
             // The piping and woven webbing share the same cross-section.
             // Twist follows the shoulder rather than a rotating tube guide.
             auto web=[&](float t,float across,float depth){

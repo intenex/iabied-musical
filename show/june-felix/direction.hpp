@@ -14,6 +14,7 @@
 #include "belongings.hpp"
 #include "desktop.hpp"
 #include "at-table.hpp"
+#include "satchel.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -93,6 +94,68 @@ inline void readOffer(Action& a){
         V elbow=anchor+unit(pole-axis*dot(axis,pole))*root(sq(l1)-sq(along));
         fore.o=mix(fore.o,elbow,ss(0,.45f,close));
     }
+}
+// Lead with the wrist, flatten the fingers over the webbing, then
+// curl around its edge. Carry the knuckles in the moving palm's frame
+// through the lift. A straight tween collapses them during the roll.
+inline void takeStrap(Pose& kid,int i,float u,float open){
+    if(u<=0)return;
+    float s=i?-1.f:1.f;
+    Frame c=kid.bone[CHEST];
+    auto& wrist=kid.bone[i?WRIST_R:WRIST_L];
+    float h=i?-1.6f:19.f;
+    auto end=Frame::look(c.at({s*106,h-17,107}),c.dir({-s*.926f,.31f,-.08f}),c.z);
+    auto through=Frame::look({},c.dir({s*.09f,.48f,1}),c.dir({s*.69f,.17f,.81f}));
+    auto rotate=[](Frame b){return simd_quaternion(simd_matrix(b.x,b.y,b.z));};
+    auto q0=rotate(wrist),q1=rotate(through),q2=rotate(end);
+    auto q=simd_slerp(simd_slerp(q0,q1,u),simd_slerp(q1,q2,u),u);
+    V arc=c.dir({s*20,13,53})*(4*u*(1-u));
+    auto center=mix(wrist.o,end.o,u)+arc;
+    Frame start=wrist;
+    wrist=Frame{center,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+    for(int k=0;k<5;k++)for(int part=0;part<4;part++){
+        auto& joint=kid.finger[i][k][part];
+        float offset=18.f-11.6f*k;
+        float y=h+offset;
+        if(k==4)y=h+5+5*part;
+        auto strap=Satchel::front(y);
+        // Approach the near side, pass the piping, then tuck the
+        // tip behind the webbing. The thumb opposes from outside.
+        float x[4]={2.f,-18.8f,-22.91f,-17.31f},z[4]={19,13.f,2,-11.24f};
+        if(k==3){x[0]+=.33f;x[1]-=1.9f;x[2]-=.86f;}
+        if(k==4){
+            x[0]=32;x[1]=26.51f;x[2]=17;x[3]=6;
+            z[0]=8;z[1]=-1;z[2]=-14.4f;z[3]=-20;
+        }
+        float hold=x[part];
+        if(k==4){
+            const float unwrap[4]={6,10,18,29};
+            hold+=open*unwrap[part];
+        }else{
+            const float unwrap[4]={2,4.6f,6.3f,14.3f};
+            hold-=open*unwrap[part];
+        }
+        V p={s*(strap.x+hold),y,strap.z+z[part]};
+        float close=ss(.331f+.064f*part,.962f+.012f*part,u);
+        auto relative=mix(start.local(joint.xyz),end.local(c.at(p)),close);
+        if(k<4)relative.y+=part*4.13f*bell((u-.613f)/.18f)*ss(1,.89f,u);
+        joint.xyz=wrist.at(relative);
+    }
+}
+// Carry the index and middle pads with the closed lid as she steps
+// through the door, then let the hand fall before finding the strap.
+inline void drowsy(Action& a){
+    float t=a.time;
+    float u=bump(59.16f,59.596f,59.831f,60.29f,t);
+    if(!u)return;
+    auto& kid=a.actor[ADA];
+    auto b=kid.bone[HEAD];
+    auto skull=kid.skull(ADA);
+    Gesture hand(kid,1);
+    float stroke=sinf((t-59.66f)*22.5f);
+    auto goal=Frame::look(skull.at({-82.9f+stroke*3.7f,-54.2f+stroke*1.8f,109.49f+.323f*stroke}),
+                          b.dir({.684f,.74f,-.198f}),b.dir({-.65f,.65f,1}));
+    hand.solve(goal,u,b.dir({-.758f,-1,.42f}));
 }
 inline void beat(Action& a,const string& id){
     float t=a.time;
@@ -609,24 +672,9 @@ inline void beat(Action& a,const string& id){
         kid.e.droop+=.34f; kid.e.inner+=.22f;
         kid.e.jaw+=.087f*ss(59.37f,60.03f,t);
         kid.e.smile+=.189f*ss(60.83f,61.84f,t);
-        for(int i=0;i<2;i++){
-            float s=i?-1.f:1.f;
-            Frame c=kid.bone[CHEST];
-            auto& wrist=kid.bone[i?WRIST_R:WRIST_L];
-            float weight=ss(60.49f,60.99f,t);
-            float h=i?-1.6f:19.f;
-            V target=c.at({s*106,h-17,107});
-            auto basis=Frame::look(target,c.dir({-s*.926f,.31f,-.08f}),c.z);
-            wrist=blend(wrist,basis,weight);
-            for(int k=0;k<5;k++)for(int part=0;part<4;part++){
-                auto& q=kid.finger[i][k][part];
-                float z[4]={105,99,87,78},x[4]={68,48.8f,44,50};
-                float offset=18.f-11.6f*k;
-                V p={s*(x[part]+(k==3?6:0)),h+offset,z[part]};
-                if(k==4)p=V{s*(96.f-7*part),h+5+5*part,90.f-6*part};
-                q.xyz=mix(q.xyz,c.at(p),weight);
-            }
-        }
+        // Stagger the hands, then let the tips find the fabric.
+        for(int i:{0,1})takeStrap(kid,i,ss(60.296f+.114f*i,60.984f+.108f*i,t),
+                               ss(61.16f,60.947f,t-.114f*i));
         aim(ADA,a.eyes(JUNE),-.033f,.1f,.66f*ss(59.17f,59.8f,t),.79f*ss(59.12f,59.64f,t),-.074f);
         aim(ADA,a.eyes(FELIX),-.19f,.01f,.898f*ss(60.19f,60.84f,t),ss(60.05f,60.26f,t),.074f);
     }
@@ -842,9 +890,17 @@ inline void rehearse(Take& take){
     for(auto& a:take.frames){
         for(int j=0;j<2;j++)a.actor[j].seat=a.chair[j];
         if(take.id=="10"||take.id=="13")rocker(a,take.id=="10");
-        float listening=listen(a);
+    }
+    vector<float> listening(n);
+    for(int i=0;i<n;i++)listening[i]=listen(take.frames[i]);
+    easePalms(take);
+    aroundGlass(take);
+    for(int i=0;i<n;i++){
+        auto& a=take.frames[i];
+        if(take.id=="19")drowsy(a);
         settleHands(a);
-        chinSeat(a.actor[FELIX],listening,knuckles);
+        seatTumbler(a,take.id,i);
+        chinSeat(a.actor[FELIX],listening[i],knuckles);
         if(a.prop[TUMBLER].visible){
             // The glass remains upright. The free surface and floating
             // solid can coast independently after the hand has stopped.
