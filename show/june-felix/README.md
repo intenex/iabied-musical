@@ -401,6 +401,24 @@ The arrow keys move between cameras. Press 1, 2 or 3 for the light, then
 C to compare two exposures of the same shot. Drag the divider. The page
 links to each 1920 × 1080, 16-bit RGB PNG, the lens settings and the set.
 
+### A night at home
+
+Open [Home.blend](review/Home.blend) for a 40-second silent tour of the
+apartment while the family sleeps. Space plays the edit. Use the Scene menu
+to switch between Landscape and Portrait. The [camera guide](library/HOME.md)
+covers the light switch, the swifts and the cut back to the two chairs.
+
+Once the fine renderer, the light bake and the checked apartment are ready,
+print both camera moves at 4K and HD with the following commands.
+
+```sh
+nice -n 15 caffeinate -i python3 -B "$src/home.py" --output "$out"
+nice -n 15 python3 -B "$src/home.py" --output "$out" --verify
+```
+
+The HD films, both camera tracks and the editable set go in `stage/home/`.
+Look in `uhd/stage/home/` for the two 4K prints.
+
 ### Take a prop to a new scene
 
 After making the apartment, produce the [standalone library](library/PROPS.md)
