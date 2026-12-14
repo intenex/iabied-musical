@@ -201,6 +201,28 @@ def finish(v):
     return np.column_stack((kind,sheet,watts))
 
 
+def inset_enamel(v):
+    """Seat the rear fridge shell just behind the side panels and lid.
+
+    The body and the two compartments are separate rounded boxes. Their
+    outer faces share a plane. A secondary ray in Cycles can then hit the
+    adjacent panel at zero distance and leave a dark rectangle under
+    Ada's drawing. Recess the long flat spans between the tangencies,
+    keeping both flanges and the bevel normals on the original outline.
+    """
+    # Craft.box's local UVW survives the shortened corner on the outside
+    # stage. On the tall case the first coordinate runs up the cabinet.
+    distance=v[:,[13,12,14]]-(1950.,936.,-2087.)
+    half=np.array((334.,927.5,205.))
+    for axis in (0,1):
+        extent=half-32.
+        extent[axis]=half[axis]
+        corners=np.all(abs(abs(distance)-extent)<.001,axis=1)
+        if np.count_nonzero(corners)!=8:
+            raise ValueError('Expected two tangency rectangles on the rear fridge casing')
+        v[corners,axis]-=.36*np.sign(distance[corners,axis])
+
+
 def leaf_winding(v,q):
     # The rosette is a rolled surface. Its analytical normals face out,
     # but increasing the two parameters winds each quad inwards. Cycles
@@ -225,6 +247,8 @@ def build(folder, name, materials, collection, *, design=None):
     v,q,_=part(file)
     if design:
         design.prepare(name,v)
+    if name=='Kitchen':
+        inset_enamel(v)
     leaf_winding(v,q)
     n,f=len(v),len(q)
     corners=q.shape[1]

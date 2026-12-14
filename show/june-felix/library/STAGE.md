@@ -98,6 +98,12 @@ the wall behind June after dark. Paper return is the low card at Felix's
 end of the table. Window air is a volume. In the morning its shafts of
 sunlight respond to the window bars, the moving paper and the actors.
 
+Record sleeves, From the sofa and Past the lampshade light the framed
+photographs, wood, vinyl and fabric at the far end of the room. Parchment
+light follows the lamp over the settee. Hall bounce stays on beyond the
+doorway when the wall switch is off. By the hooks follows the switch.
+Light linking keeps all six sources off the actors.
+
 Each camera has its own compositor. The Distant light pass follows the
 city materials, and Distance gate keeps their out-of-focus highlights
 behind the foreground. Street defocus adds the extra blur needed for the

@@ -15,7 +15,7 @@ sys.dont_write_bytecode=True
 
 from send_off import timeline,CAST,VIEWS
 from rigging import up
-from check_playback import Measures,Playback,check_leaves
+from check_playback import Measures,Playback,check_leaves,check_enamel
 from make_cast import part
 from street import smooth
 import exposure
@@ -85,6 +85,7 @@ def check_asset(path,folder,t,data):
     if json.loads(path.with_suffix('.json').read_text())!=data:
         raise ValueError('Shot list differs from the seven cuts in the camera tracks')
     bpy.ops.wm.open_mainfile(filepath=str(path.resolve()),load_ui=False,use_scripts=False)
+    check_enamel()
     check_leaves(['Bay window and plants','Downstairs','Bakery'])
     check_morning()
     packed=[image for image in bpy.data.images if image.type=='IMAGE']

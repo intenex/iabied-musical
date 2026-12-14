@@ -6,6 +6,20 @@ from timeline import CAST
 from transfer import Clip,face_values,targets
 
 
+def check_enamel():
+    """Measure the actual gaps at the two sides and the lid in the saved mesh."""
+    mesh=bpy.data.objects['Kitchen'].data
+    points=np.empty((len(mesh.vertices),3),'f4')
+    mesh.vertices.foreach_get('co',points.ravel())
+    p=abs(points-(1.95,2.087,.936))
+    for axis,edge in ((0,.334),(2,.9275)):
+        other=2-axis
+        run=(points[:,1]>1.9)&(abs(p[:,other]-(.302 if other==0 else .8955))<1e-6)
+        flange=p[run & (abs(p[:,axis]-edge)<.001),axis]
+        if len(flange)!=8 or not np.allclose(edge-flange,.00036,atol=.000001,rtol=0.):
+            raise ValueError('Fridge casing must clear both the side panels and the lid')
+
+
 def check_leaves(names):
     # Check the reopened normals, independently of the mesh writer.
     for name in names:

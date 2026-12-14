@@ -13,6 +13,25 @@ from heat import domain
 from timeline import CAST
 
 
+# Reflected light in the rooms beyond the table. Keep these local to
+# the furnishings so they do not change exposures on the actors.
+SITTING=('Record player and cabinet','Sitting room','Ficus','Sofa table','Settee and throw')
+RETURNS=(
+    ('Record sleeves',(.78,-3.611,1.404),(-.509,-4.354,.753),
+     (1.,.684,.372),(.378,.702),15.2,SITTING,True,'lamp'),
+    ('From the sofa',(1.657,-3.239,1.329),(-.81,-4.344,.829),
+     (.482,.666,1.),(.444,.991),10.56,('Record player and cabinet','Ficus','Sitting room'),True,'sky'),
+    ('Parchment light',(1.226,-4.106,1.45),(1.672,-3.594,.514),
+     (1.,.654,.373),(.421,.581),5.76,('Settee and throw','Sofa table'),False,'lamp'),
+    ('Past the lampshade',(-1.142,-2.281,1.476),(.03,-3.932,1.223),
+     (.456,.558,1.),(1.846,1.36),17.35,SITTING,False,'window'),
+    ('Hall bounce',(-3.587,.524,1.922),(-4.41,.757,1.124),
+     (1.,.676,.417),(.856,.783),5.37,('Hall',),False,'hall'),
+    ('By the hooks',(1.508,-.834,2.015),(2.202,-.497,1.13),
+     (1.,.744,.472),(.581,.378),4.06,('Entry','School bag','Hours','Minutes','Seconds'),True,'lamp'),
+)
+
+
 def receivers(name,objects):
     """Link to existing objects. Keep duplicates out of the visible scene."""
     rc=bpy.data.collections.new(name)
@@ -90,6 +109,9 @@ def lights(t,fixed):
          (1.787,.993),16.38*(1.33*moon+.56*flat),wall)
     fill('From the street',(.121,-.336,1.59),(-.462,-.069,.914),(.311,.572,1.),
          (.993,.727),8.29*moon,people,False)
+    levels={'lamp':flat,'hall':lit,'sky':lit*(1.+field[:,18]),'window':lit*(1.+1.4*field[:,18])}
+    for name,at,aim,col,size,power,parts,glossy,kind in RETURNS:
+        fill(name,at,aim,col,size,power*levels[kind],group(name+' · Return',*parts),glossy)
 
 
 def balance():

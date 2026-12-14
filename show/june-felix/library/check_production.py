@@ -14,7 +14,7 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from check_playback import Measures,Playback,check_leaves
+from check_playback import Measures,Playback,check_leaves,check_enamel
 from production import metadata
 import exposure
 from rigging import up
@@ -154,6 +154,23 @@ def check_lights(t,maxima,checks):
     if bpy.data.objects['Laptop bounce'].parent!=bpy.data.objects['Laptop - open']:
         raise ValueError('The laptop has lost its light')
 
+    # Check the lamps that illuminate the furniture on the reverses.
+    # They must never spill on the cast, including after appending a rig.
+    lit=1.-t['Blackout']
+    for label,watts,where in (
+        ('Record sleeves',15.2*flat,'Record player and cabinet'),
+        ('From the sofa',10.56*lit*(1.+field[:,18]),'Sitting room'),
+        ('Parchment light',5.76*flat,'Settee and throw'),
+        ('Past the lampshade',17.35*lit*(1.+1.4*field[:,18]),'Sofa table'),
+        ('Hall bounce',5.37*lit,'Hall'),
+        ('By the hooks',4.06*flat,'School bag'),
+    ):
+        light(label,watts)
+        targets=bpy.data.objects[label].light_linking.receiver_collection
+        if not targets or where not in targets.objects or any(
+                ob.name.startswith(CAST) for ob in targets.all_objects):
+            raise ValueError('Unexpected receivers on '+label)
+
     # Check the actual linked receivers, not just the lamp data. Without
     # a saved link the moving key would cross the window and the walls.
     for name,receiver,required in (
@@ -266,6 +283,7 @@ def compare(path,source,screening,quick,every=False):
     if manifest!=metadata(t):
         raise ValueError('The saved cut list differs from the edit')
     bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
+    check_enamel()
     check_leaves(['Bay window and plants'])
     packed=[image for image in bpy.data.images if image.type=='IMAGE']
     if not packed or any(not image.packed_file for image in packed) or bpy.data.libraries:
