@@ -217,6 +217,8 @@
     }
     $('counterLabel').textContent = set ? 'Blender frame' : 'Film frame';
     $('apartment').hidden = $('editGuide').hidden = !set;
+    $('propRoom').hidden = !data.props;
+    if (data.props) $('propRoom').href = data.props.catalogue;
     if (set) {
       $('apartment').href = set.file;
       $('setName').textContent = set.file.split('/').pop();

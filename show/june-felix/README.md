@@ -70,6 +70,8 @@ its own and is excluded from both dialogue reels.
 * `stage/Apartment.blend` holds all 36 editable interludes. See
   [the apartment guide](library/STAGE.md) for scene changes, camera
   switches, acting strips and rendering.
+* `stage/Props.blend` contains 25 individual assets for other scenes.
+  [The prop guide](library/PROPS.md) covers placement and animation.
 * `stage/Send-off.blend` holds the four actors, the street, the harbour
   and both views of the curtain call. See [the exterior guide](library/SEND-OFF.md).
 * `curtain-call/` holds the [silent send-off](curtain/README.md). Its 4K
@@ -298,6 +300,28 @@ The checks evaluate the light and material animation against the scene
 cues at every frame.
 Use the native renderer below for the final hair and cloth response, water
 optics, atmospheric effects and colour treatment.
+
+### Take a prop to a new scene
+
+After making the apartment, produce the [standalone library](library/PROPS.md)
+and its illustrated catalogue. This step uses Cycles on the local CPU.
+
+```sh
+nice -n 10 bash "$src/props.sh" "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Open `stage/Props.html` or choose **Shots → Props** in the offline player.
+Choose a pose below a picture to inspect a new exposure through the same
+camera. Select a picture to see the full PNG. The page lists the controls
+and physical dimensions. The .blend file also works alone.
+
+The library contains the actual set pieces, with packed textures and
+a new placement point for each. Each component of the glass responds
+to its parent controls. The laptop folds on a continuous hinge and
+the whistle has four positions above the closed stop. The exporter
+appends every collection into an empty scene, exercises each driver and
+checks the tabletop arrangement for collisions before releasing the file.
 
 ## Photograph the cast
 

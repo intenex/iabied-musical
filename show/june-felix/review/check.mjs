@@ -17,6 +17,41 @@ const edit=curtainEdit(JSON.parse(readFileSync('public/show/timing/book-20.json'
 assert.equal(show.items.length,36);
 assert(!show.items.some((m)=>m.id==='20'));
 assert.equal(show.curtain?.frames,edit.frames);
+async function checkProps(page,folder){
+  const folderStage=join(folder,'stage');
+  const data=JSON.parse(readFileSync(join(folderStage,'Props.json'),'utf8'));
+  await page.goto(pathToFileURL(join(folderStage,'Props.html')).href);
+  const cards=page.locator('figure');
+  assert.equal(data.items.length,25);
+  assert.equal(await cards.count(),data.items.length);
+  assert.equal(await page.locator('.main').getAttribute('href'),'Props.blend');
+  await page.locator('.cover img').evaluate(img=>img.decode());
+  let tested=0;
+  for(const [index,prop] of data.items.entries()){
+    const row=cards.nth(index),image=row.locator('img'),buttons=row.locator('button');
+    assert.equal(await row.locator('h3').innerText(),prop.title);
+    assert.equal(await row.locator('dt').count(),prop.controls.length);
+    if(prop.views.length){
+      assert.equal(await buttons.count(),1+prop.views.length);
+      await row.locator('summary').click();
+    }else assert.equal(await buttons.count(),0);
+    for(const [i,version] of [prop,...prop.views].entries()){
+      if(i) await buttons.nth(i).click();
+      if(prop.views.length)assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true');
+      const path=new URL(version.image,page.url()).href;
+      assert.equal(await row.locator('a.photo').evaluate(a=>a.href),path);
+      const result=await image.evaluate(async img=>{
+        img.loading='eager';
+        await img.decode();
+        return [img.src,img.naturalWidth,img.naturalHeight];
+      });
+      assert.deepEqual(result,[path,data.size,data.size]);
+      tested++;
+    }
+  }
+  console.log(tested,'prop pictures checked including alternate poses.');
+}
+
 const browser=await launch();
 try{
   const page=await browser.newPage({viewport:{width:1410,height:860}});
@@ -92,6 +127,10 @@ try{
   assert(await el('mute').isVisible());
   await el('shots').click();
   assert.equal(await el('apartment').getAttribute('href'),'stage/Apartment.blend');
+  if(show.props){
+    assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue);
+    assert(await el('propRoom').isVisible());
+  }else assert(await el('propRoom').isHidden());
   await el('studio').click();
   await wait('studio/landscape/June.mp4');
   assert(await el('dialogue').isHidden());
@@ -148,6 +187,10 @@ try{
       }
     }
     console.log(visited,'prints opened at full dimensions and sought to the last frame, eight chaptered reels linked.');
+  }
+  if(show.props){
+    await checkProps(page,folder);
+    await fit();
   }
   assert.deepEqual(errors,[]);
   console.log('Seven cuts, moment search, both formats, both sizes, studio, links and 12 widths passed.');
