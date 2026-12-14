@@ -54,8 +54,9 @@ select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer
 .control[aria-pressed=true],#captionChoice.enabled,#filter.active{color:var(--amber);background:#f6b28014}
 #play .ico{width:24px;height:24px}
 .frame .ico,#mute .ico{width:18px;height:18px}
-#time{color:#e2e1e2;font:12px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:6px}
+#time{display:block;color:#e2e1e2;font:12px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:6px}
 #time span{color:var(--dim)}
+#time:hover,#time.pinned{color:var(--amber2);text-decoration:underline;text-underline-offset:3px}
 .volume{width:clamp(40px,4.6vw,74px);margin-right:8px}
 .volume input[type=range]{--done:100%;height:23px}
 #stage:fullscreen,#stage.full{display:flex;flex-direction:column;justify-content:center;background:black;border-radius:0}

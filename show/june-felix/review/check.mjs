@@ -109,6 +109,28 @@ try{
   await page.keyboard.press(']');
   await wait(tall);
   assert.equal(await at(),edit.shots[6].in);
+  // A bookmarked picture must reopen paused with the chosen camera
+  // and size, even when the file is opened in a fresh page.
+  await page.keyboard.press('.');
+  await wait(tall);
+  const middle=edit.shots[6].in+1;
+  assert.equal(await at(),middle);
+  const mark='#20/portrait/hd/'+middle;
+  assert.equal(await el('time').getAttribute('href'),mark);
+  await el('time').click();
+  assert.equal(new URL(page.url()).hash,mark);
+  await page.reload();
+  await wait(tall);
+  assert.equal(await at(),middle);
+  assert(await el('film').evaluate(v=>v.paused));
+  await page.goto(url.href+'#20/portrait/hd/1433');
+  await page.waitForFunction(()=>Math.floor(document.querySelector('video').currentTime*30)===1433);
+  await wait(tall);
+  assert.equal(await at(),1433);
+  await page.keyboard.press('.');
+  await wait(tall);
+  await page.keyboard.press('b');
+  assert.equal(new URL(page.url()).hash,'#20/portrait/hd/1434');
   await el('filter').click();
   await el('query').fill('ferry');
   const matches=el('lines').locator('button');
@@ -176,6 +198,8 @@ try{
           await el('film').evaluate((v,n)=>{v.currentTime=(n-.5)/30},m.frames);
           await wait(print.file);
           assert.equal(await at(),m.frames-1,print.file);
+          const link='#'+[m.id,aspect,uhd?'4k':'hd',m.frames-1].join('/');
+          await page.waitForFunction(h=>document.getElementById('time').getAttribute('href')===h,link);
           if(m.key){
             const reel=(uhd?'uhd/':'')+'reels/'+(m.side?'questions':'interludes')+'-'+aspect+'.mp4';
             assert(await el('reel').isVisible());

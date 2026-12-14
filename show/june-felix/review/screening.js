@@ -336,7 +336,7 @@
     $('saveText').textContent = src.uhd && useUHD ? 'Save 4K' : 'Save film';
     document.title = m.title + '  ·  June & Felix';
     document.body.dataset.id = m.id;
-    try {history.replaceState(null,'','#' + m.id);} catch { /* sandboxed preview */ }
+    replaceHash('#' + m.id);
     video.setAttribute('aria-label',m.title);
     $('title').textContent = m.title;
     $('number').textContent = ordinal(m);
@@ -469,10 +469,52 @@
     video.load();
     if (run) play();
   }
-  window.onhashchange = () => {
-    const m = lookup(location.hash.slice(1));
-    if (m && m !== current) pick(m,0,playing());
+  // These links are local to this screening folder. Keep a frame as an
+  // integer so it can be reopened without rounding to an adjacent picture.
+  function address(frame) {
+    const size = useUHD && current.media[aspect].uhd ? '4k' : 'hd';
+    return '#' + [current.id,aspect,size,frame].join('/');
+  }
+  function replaceHash(hash) {
+    if (location.hash === hash) return;
+    try {history.replaceState(null,'',hash);} catch { /* sandboxed preview */ }
+  }
+  function openAddress() {
+    const parts = location.hash.slice(1).split('/');
+    const [id,format,size,value] = parts, m = lookup(id);
+    if (!m) return false;
+    if (parts.length === 1) {
+      if (m !== current) pick(m,0,playing());
+      return true;
+    }
+    if (parts.length !== 4 || !['portrait','landscape'].includes(format) ||
+        !['hd','4k'].includes(size) || !/^\d{1,7}$/.test(value) || Number(value) >= m.frames)
+      return false;
+    const frame = Number(value), t = (frame+.5)/30;
+    const same = m === current && aspect === format && useUHD === (size === '4k');
+    useUHD = size === '4k';
+    if (same) {
+      playOnLoad = false;
+      video.pause();
+      go(t);
+    } else pick(m,t,false,format);
+    replaceHash(address(frame));
+    return true;
+  }
+  function bookmark() {
+    const frame = frameAt(now());
+    playOnLoad = false;
+    video.pause();
+    go((frame+.5)/30);
+    replaceHash(address(frame));
+    update();
+  }
+  $('time').onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    bookmark();
   };
+  window.onhashchange = openAddress;
   function reframe(format) {
     if (format !== aspect && current.media[format]) pick(current, now(), playing(), format);
   }
@@ -484,11 +526,13 @@
       latest = frame;
       if (!dragging) {seek.value = frame;paint(seek);}
       $('time').replaceChildren(tc(frame),tag('span','',' / ' + tc(current.frames)));
+      $('time').setAttribute('href',address(frame));
       seek.setAttribute('aria-valuetext',tc(frame));
       if (farewell()) neighbours();
       syncLine(t);
       syncShot(frame);
     }
+    $('time').classList.toggle('pinned',!playing() && location.hash === address(frame));
   }
   function draw() {
     raf = 0;
@@ -626,6 +670,7 @@
       case '.': step(1); break;
       case 'arrowleft': go(now()-5); break;
       case 'arrowright': go(now()+5); break;
+      case 'b': bookmark(); break;
       case 'p': reframe(aspect === 'portrait' ? 'landscape' : 'portrait'); break;
       case 'c': {
         const s = $('language');
@@ -649,5 +694,5 @@
     e.preventDefault();
     wake();
   };
-  pick(lookup(location.hash.slice(1)) || first);
+  if (!openAddress()) pick(first);
 })();

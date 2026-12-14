@@ -69,7 +69,7 @@
           <button id="play" class="control" title="Play or pause (Space)" aria-label="Play" data-icon="play"></button>
           <button id="rewind" class="control frame" title="Back one frame (,)" aria-label="Previous frame" data-icon="minus"></button>
           <button id="forward" class="control frame" title="Forward one frame (.)" aria-label="Next frame" data-icon="plus"></button>
-          <output id="time" aria-label="Time in minutes, seconds and frames" for="seek" aria-live="off">0:00</output>
+          <a id="time" href="#" title="Pause and link to this frame (B)" aria-label="Pause and link to this frame" aria-keyshortcuts="B" aria-live="off">0:00</a>
           <span class="bar"></span>
           <button id="mute" class="control" title="Mute or unmute (M)" aria-label="Mute" data-icon="volume"></button>
           <label class="volume" id="volumeBox"><span class="sr">Volume</span><input type="range" id="volume" min="0" max="1" step="0.02" value="1"></label>
@@ -139,6 +139,7 @@
   <dl>
     <dt>Play or pause</dt><dd>Space</dd>
     <dt>Step one frame</dt><dd>, &nbsp; .</dd>
+    <dt>Link to this frame</dt><dd>B</dd>
     <dt>Seek five seconds</dt><dd>← &nbsp; →</dd>
     <dt>Previous or next film</dt><dd>[ &nbsp; ]</dd>
     <dt>Change framing</dt><dd>P</dd>

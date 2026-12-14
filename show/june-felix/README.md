@@ -48,6 +48,12 @@ one frame and ? to see the rest of the controls. When the apartment is
 present, choose Shots to jump to the first picture of a cut and read its
 live Blender frame number.
 
+To mark an exact frame for review, click the timecode or press B. The
+picture pauses and the address ends with the scene, camera, print size
+and frame number, for example `#13/landscape/4k/1856`. Save the address
+as a browser bookmark. On a different machine, use the part beginning
+with `#` after that machine's screening folder URL.
+
 The player opens an available 4K print first. Use the 4K button beside
 the clock to compare it with HD at the same frame. Both files must carry
 the same shot timing, pose recording and compressed dialogue. The download
