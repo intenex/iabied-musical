@@ -42,6 +42,10 @@ if [[ $name == Apartment ]]; then assets+=(programme.json);fi
 for asset in "${assets[@]}"; do
   if [[ ! -s "$dest/$asset" ]]; then echo "Missing $dest/$asset" >&2;exit 1;fi
 done
+if [[ -f "$dest/stage" ]]; then
+  echo "Move the old $dest/stage file aside to make room for the editable sets, then rerun." >&2
+  exit 1
+fi
 mkdir -p "$dest/stage" "$dest/checks" "$cache/qa"
 job=$(mktemp -d "$dest/.$proof.XXXXXXXX")
 trap 'rm -rf "$job"' EXIT

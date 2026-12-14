@@ -339,6 +339,11 @@ The [outdoor project](curtain/README.md#open-the-editable-exterior)
 has its own build. It carries the same cast into the morning street and
 across the harbour on a second timeline.
 
+Older builds put the standard executable at `out/june-felix/stage`. If
+you have that **file**, move it aside and run `build.sh` again. The standard
+renderer now lives at `stage-standard` so the `stage/` directory can hold
+both the apartment and the exterior.
+
 After exporting the performances and running `programme.mts`, build the
 apartment. Both cameras, the four actors and the furniture share one
 timeline. The 36 sound strips and all the artwork are packed. This step
@@ -457,7 +462,7 @@ their available rigs and 2,880 × 3,600 portrait.
 Use `--fine` for the studio, insert shots and large prints. The renderer
 adds shorter hairs between the locks, layers of individual brow hairs,
 a fitted inner eye fold, rounded tooth edges and articulated nail beds.
-The two builds coexist as `stage` and `stage-fine`, or `studies` and
+The two builds coexist as `stage-standard` and `stage-fine`, or `studies` and
 `studies-fine`. Omit the switch consistently for the regular edition.
 The verifier checks which edition made a movie.
 
@@ -525,7 +530,7 @@ prologue. The foreground wipe is much faster than the movement before it.
 ### Render an individual frame
 
 ```sh
-nice -n 10 "$out/stage" 1920 1080 40 scene 01 368 1 |
+nice -n 10 "$out/stage-standard" 1920 1080 40 scene 01 368 1 |
   ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1920x1080 -i - \
   -frames:v 1 -y "$out/offer.png"
 ```
@@ -533,7 +538,7 @@ nice -n 10 "$out/stage" 1920 1080 40 scene 01 368 1 |
 The last three arguments are scene ID, first frame and frame count. Frames
 are zero-based. The same command with both sizes swapped produces portrait
 framing. For a close study of the actual expression try
-a line of `01 74.4 0 14 360 7` on standard input to `"$out/stage" 960 960 16 details`.
+a line of `01 74.4 0 14 360 7` on standard input to `"$out/stage-standard" 960 960 16 details`.
 Use `study 01 74.4 0 14 620` in place of `scene 01 368 1` above for an
 individual actor.
 
@@ -548,7 +553,7 @@ stationary during this comparison.
 ```sh
 printf '%s\n' '07 19 -181 972 -619 -465 691 -234 427 3' \
   '07 19 -157 723 2142 -5 494 0 2021 3' |
-  "$out/stage" 1280 720 8 scout |
+  "$out/stage-standard" 1280 720 8 scout |
   ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1280x720 -i - \
     -start_number 1 -y "$out/lens-%02d.png"
 ```

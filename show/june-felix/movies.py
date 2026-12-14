@@ -21,7 +21,6 @@ ROOT = HERE.parents[1]
 CACHE = ROOT / 'out/june-felix'
 AUDIO = ROOT / 'public/show/audio'
 TIMING = ROOT / 'public/show/timing'
-STAGE = CACHE / 'stage'
 STUDIO = CACHE / 'studies'
 CURTAIN = CACHE / 'curtain'
 SEND_OFF = 'book-20'
@@ -30,7 +29,9 @@ ORIENTATIONS = ('landscape', 'portrait')
 
 
 def engine(studio, fine, *, curtain=False):
-    path = CURTAIN if curtain else STUDIO if studio else STAGE
+    if not curtain and not studio:
+        return CACHE / ('stage-fine' if fine else 'stage-standard')
+    path = CURTAIN if curtain else STUDIO
     return path.with_name(path.name + '-fine') if fine else path
 
 

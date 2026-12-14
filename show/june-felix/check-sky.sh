@@ -8,7 +8,7 @@ export JF_PASS=0 JF_GI=64 JF_SHUTTER=.42
 check_window_frames() {
   local count
   count=$(printf '06 90\n06 525\n06 846\n' |
-    out/june-felix/stage "$1" "$2" 5 scan | wc -c)
+    out/june-felix/stage-standard "$1" "$2" 5 scan | wc -c)
   if (( count != 3 * $1 * $2 * 4 )); then
     echo 'Missing window frame' >&2
     exit 1
