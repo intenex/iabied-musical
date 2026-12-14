@@ -18,6 +18,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 sys.dont_write_bytecode=True
 from actions import Curves
+import crystal
+import finishes
+import photography
 from rigging import up
 from set_design import LIGHT_SCALE, build, practical_lights, preview_eyes, material
 from carpentry import parquet, PARQUET
@@ -311,6 +314,7 @@ def field_lights(scene,timeline,*,exterior=False):
         curves=Curves(data,name+' · Power')
         curves.add('Light','energy',watts*LIGHT_SCALE,.003)
         apply(data,curves)
+        return ob
     # The fixture meshes emit too. Place the area sources just beyond
     # the shades to keep shadows soft and avoid a second bright core.
     fixed('Pendant bulb',(0,0,1.72),(0,0,.62),(1.,.64,.38),.36,19.*flat)
@@ -350,6 +354,8 @@ def field_lights(scene,timeline,*,exterior=False):
     curves=Curves(data,'First light · Through the kitchen window')
     curves.add('Light','energy',sun*6.86*LIGHT_SCALE,.0007)
     apply(data,curves)
+    if not exterior:
+        photography.lights(timeline,fixed)
     # A small reflection high on the lens gives the cornea a travelling
     # catchlight without adding diffuse light to the face.
     for label,offset,power,width,colour in (
@@ -480,8 +486,15 @@ def assemble(args):
     cameras(collection(scene,'Cameras'),timeline)
     field_lights(scene,timeline)
     practical_lights(materials,timeline)
+    photography.balance()
+    finishes.fit(timeline)
+    photography.passes()
+    photography.air(timeline)
+    crystal.dress(timeline)
     soundtrack(scene,timeline,folder/'sound')
     setup(scene,timeline)
+    for view in VIEWS:
+        photography.process(bpy.data.scenes[view],timeline)
     notes=bpy.data.texts.new('About this stage.txt')
     notes.write((HERE/'STAGE.md').read_text())
     data=metadata(timeline)

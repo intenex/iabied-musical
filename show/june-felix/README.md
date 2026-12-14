@@ -289,8 +289,13 @@ uses a middle frame of every shot from that exact print.
 The Blender edition has editable lights for the fixtures, the laptop,
 the open doors and the sun. The street changes with the hour. The set
 includes the letter reveal, individual floorboards, the moving surface
-in Felix's glass and the splashes in June's cup. The checks evaluate the
-light and material animation against the scene cues at every frame.
+in Felix's glass and the splashes in June's cup. The
+[glass and ice shaders](library/crystal.py) follow the waterline and
+project a moving caustic onto the maple. The
+[apartment lighting](library/photography.py) places the early sun in the
+air and focuses the distant windows separately for the two cameras.
+The checks evaluate the light and material animation against the scene
+cues at every frame.
 Use the native renderer below for the final hair and cloth response, water
 optics, atmospheric effects and colour treatment.
 

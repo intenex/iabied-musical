@@ -7,6 +7,7 @@ colour and texture coordinates come directly from the book meshes.
 import bpy
 import numpy as np
 
+import finishes
 from make_cast import part
 from rigging import up
 from surfaces import texture
@@ -92,7 +93,9 @@ def material(folder,key):
     kind,page,emission = key
     label,rough = FINISHES[kind]
     title = 'Set · '+label
-    if page>=0:
+    if page==finishes.VANILLA:
+        title='Set · Vanilla'
+    elif page>=0:
         title+=' · '+PRINTS[page]
     elif page in (BUTCHER_BLOCK,PARQUET):
         title+=' · Maple' if page==BUTCHER_BLOCK else ' · Parquet'
@@ -236,6 +239,8 @@ def build(folder, name, materials, collection, *, design=None):
     surface=finish(v[q[:,0]])
     if design:
         design.surfaces(name,mesh,v,q,surface)
+    else:
+        finishes.record(name,mesh,v,q,surface)
     if name=='Dining table':
         surface[(surface[:,0]==9)&(v[q[:,0],15]>.51),1]=BUTCHER_BLOCK
         wood_uv=v[:,12:14].copy()

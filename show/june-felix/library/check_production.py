@@ -19,6 +19,7 @@ from production import metadata
 from rigging import up
 from set_design import LIGHT_SCALE
 from timeline import CAST, Timeline, VIEWS
+from street import smooth
 
 
 def check_sound(scene,t):
@@ -79,6 +80,42 @@ def check_mix(scene,folder):
         output.unlink(missing_ok=True)
 
 
+def check_finishes(source):
+    """Confirm saved materials can still read their original mesh data."""
+    from make_cast import part
+    counts={'finish_vertices':0,'vanilla_faces':0}
+    for name in ('Kitchen','Freezer','Kettle','Plate','Teal mug','Spoon','Ice cream',
+                 'Sandwich','Box from the office','Letter - offer','Letter - title'):
+        mesh=bpy.data.objects[name].data
+        v,q,_=part(source/'objects'/(name+'.jfm'))
+        compare={'Lustre':v[:,7]}
+        if name=='Sandwich':
+            compare.update(Crust=v[:,15],Baker=v[:,12:15])
+        if name=='Kitchen':
+            compare.update(Kiln=v[:,12:15],Glaze=v[:,15])
+        for label,ref in compare.items():
+            attr=mesh.attributes[label]
+            if attr.domain!='POINT' or len(attr.data)!=len(ref):
+                raise ValueError(f'Missing {label} on {name}')
+            data=np.empty(ref.shape,dtype=np.float32)
+            attr.data.foreach_get('vector' if ref.ndim>1 else 'value',data.ravel())
+            if not np.array_equal(data,ref):
+                raise ValueError(f'The {label} on {name} has changed')
+        counts['finish_vertices']+=len(v)
+        if name in ('Ice cream','Spoon'):
+            indices=np.empty(len(q),dtype=np.int32)
+            mesh.polygons.foreach_get('material_index',indices)
+            cream=indices==mesh.materials.find('Set · Vanilla')
+            # The cocoa-coloured beans and the two metal surfaces stay
+            # separate as the frozen portion recedes into the spoon.
+            use=v[q[:,0],3]
+            expected=use==0 if name=='Spoon' else (use==11)&(v[q[:,0],7]>.5)
+            if not cream.any() or not np.array_equal(cream,expected):
+                raise ValueError('Check the edges of the vanilla on '+name)
+            counts['vanilla_faces']+=int(np.sum(cream))
+    return counts
+
+
 def check_lights(t,maxima,checks):
     """Check the actual saved F-curves, including every dimmer transition.
 
@@ -104,7 +141,8 @@ def check_lights(t,maxima,checks):
     field=t['Landscape lighting']
     flat=field[:,20]*(1.-t['Blackout'])
     def light(name,watts):
-        compare(bpy.data.lights[name],'energy',LIGHT_SCALE*watts,name,.0032)
+        # The appended rigs can give lamp datablocks numeric suffixes.
+        compare(bpy.data.objects[name].data,'energy',LIGHT_SCALE*watts,name,.0032)
     light('First light',6.86*t['Landscape sun'])
     light('Through the casement',22.+112.*field[:,18])
     light('Pendant bulb',19.*flat)
@@ -114,6 +152,81 @@ def check_lights(t,maxima,checks):
     light('Laptop bounce',t['Mail']*t['Laptop - open'][:,0]*(.677+1.539*(1.-flat)*(1.-t['Landscape sun'])))
     if bpy.data.objects['Laptop bounce'].parent!=bpy.data.objects['Laptop - open']:
         raise ValueError('The laptop has lost its light')
+
+    # Check the actual linked receivers, not just the lamp data. Without
+    # a saved link the moving key would cross the window and the walls.
+    for name,receiver,required in (
+        ('Softbox','Cast and letter','Letter - offer'),
+        ('Window edge','Performers',None),
+        ('High strip','Heads',None),
+        ('Table bounce','Maple and card','Dining table'),
+        ('Returned practical','Window recess','Kitchen'),
+        ('Street return','Blue room','Rooms and rug'),
+        ('East wall','Entry at dawn','Front door'),
+        ('Catch on the door','Door panel','Front door'),
+    ):
+        group=bpy.data.objects[name].light_linking.receiver_collection
+        if (not group or group.name!=receiver or not group.objects or
+                (required and required not in group.objects)):
+            raise ValueError('Lost receiver on '+name)
+    lit=1.-t['Blackout']
+    sun=t['Landscape sun']
+    moon=(1.-flat)*(1.-sun)*lit
+    dim=lit*np.clip(field[:,19]/.6,.003,1.8)
+    light('East wall',28.44*sun)
+    light('Catch on the door',18.22*sun)
+    light('Blue return',32.55*dim*(1.-.48*sun))
+    light('High strip',11.28*dim*(1.-.58*moon-.44*sun))
+    light('Book light',31.35*dim*(1.-.396*moon-.613*sun))
+    light('Table bounce',13.41*flat)
+    light('Returned practical',8.22*flat)
+    light('Paper return',5.46*flat*(.427+.58*np.clip((field[:,0]-48.)/401.,0.,1.)))
+    light('Street return',16.38*(1.33*moon+.56*flat))
+    light('From the street',8.29*moon)
+
+    def value(tree,label,goal):
+        pin=tree.nodes[label].outputs[0]
+        if not pin.is_linked:
+            raise ValueError('Disconnected control '+tree.name+' '+label)
+        compare(tree,pin.path_from_id('default_value'),goal,label,.00023)
+    air=bpy.data.objects['Window air'].active_material.node_tree
+    value(air,'Practical',flat)
+    value(air,'Dawn',field[:,18])
+    value(air,'Sun',sun)
+    vanilla=bpy.data.materials['Set · Vanilla']
+    if any(vanilla.name not in bpy.data.objects[name].material_slots for name in ('Ice cream','Spoon')):
+        raise ValueError('The spoonful and the carton lost their common material')
+    value(vanilla.node_tree,'Softening',smooth(.99,1.87,t['Clock']))
+    glass=bpy.data.materials['Set · Crystal'].node_tree
+    value(glass,'Chill',np.power(t['Ice scale'],1./.56))
+    value(glass,'Pendant',flat)
+    ice=bpy.data.objects['Ice'].active_material.node_tree
+    if ice.nodes['Glass frame'].object!=bpy.data.objects['Tumbler']:
+        raise ValueError('The cube has lost the moving water surface')
+    value(ice,'Door',t['Tumbler.towards door']-t['Tumbler.towards hall'])
+    value(ice,'Window',t['Tumbler.towards window']-t['Tumbler.away from window'])
+    maple=bpy.data.materials['Set · Timber · Maple'].node_tree
+    if maple.nodes['Glass above the maple'].object!=bpy.data.objects['Tumbler']:
+        raise ValueError('The caustic has lost the glass')
+    value(maple,'Tumbler',t['Tumbler'][:,0])
+    value(maple,'Pendant',flat)
+
+    for view in VIEWS:
+        scene=bpy.data.scenes[view]
+        tree=scene.node_tree
+        source=tree.nodes['Negative']
+        if source.scene!=scene or not scene.render.use_compositing:
+            raise ValueError('Wrong negative on '+view)
+        for name,kind in (('Distant light','COLOR'),('Distance gate','VALUE')):
+            channel=scene.view_layers[0].aovs[name]
+            if not channel.is_valid or channel.type!=kind or not source.outputs[name].is_linked:
+                raise ValueError('Missing street pass on '+view)
+        radius=t[view+' radius']*t[view+' lens']/(36.*t[view+' distance'])
+        limit=np.clip(.00871,radius,radius*2.61)
+        width=100.*np.sqrt(np.maximum(0.,limit**2-radius**2))
+        value(tree,'Street defocus',width*(.926 if view=='Landscape' else 9./16.))
+        stop=t[view+' lighting'][:,19]
+        value(tree,'Fade',np.minimum(np.minimum(stop/.51,1.),lit)*(1.-.117*sun))
 
     def check(material,node,socket,goal):
         tree=bpy.data.materials['Set · '+material].node_tree
@@ -196,6 +309,7 @@ def compare(path,source,screening,quick,every=False):
                 frames.add(int(np.argmax(t[key]*t['Tumbler'][:,0])))
     if every:frames=set(range(t.n))
     m=Measures()
+    m.counts.update(check_finishes(source))
     check_lights(t,m.maxima,m.counts)
     error=m.test
     cast=Playback(source,t)
@@ -243,6 +357,8 @@ def compare(path,source,screening,quick,every=False):
             axes=up(row[4:].reshape(3,3),1.)[[0,2,1]]
             axes[1]*=-1
             error('prop_basis',np.max(abs(np.array(ob.rotation_quaternion.to_matrix())-axes.T)),.00021,name)
+            if name=='Ice':
+                error('ice_scale',np.max(np.abs(np.asarray(ob.scale)-t['Ice scale'][i])),.0003,name)
             if ob.data.shape_keys:
                 for block in list(ob.data.shape_keys.key_blocks)[1:]:
                     if name=='Pour':

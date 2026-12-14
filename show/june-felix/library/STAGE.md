@@ -53,6 +53,13 @@ the water level and the moving ripples. The splash beads travel on their
 own track. The four directional keys on the tumbler tip the water
 surface, moving its contact with the glass at the same time.
 
+The ice has a frosted outer shell with trapped air. Its Door and Window
+material controls follow those same tilts. Below the waterline, rays
+pass directly between ice and water. Chill on the Crystal material
+regulates the condensation as the cube shrinks. The table material follows
+the position and height of the Tumbler object to place its contact shadow
+and caustic. To move the drink, move that object and the ice together.
+
 Burner and Steam are Cycles volumes. Their wire boxes show the limits of
 the simulation in solid view. The gas ring flickers on its own time
 track. The Steam object follows the spout, trails the whistle as Felix
@@ -70,6 +77,13 @@ The tabletop and each board in the parquet have their own grain direction.
 Use the Grain UV map and Pigment colour attribute to re-stain an individual
 piece. Keep the thickness and bevel modifiers live to change the joints.
 
+The Lustre attribute stores the original polish of each part, including
+the keys, the metal trim and the lid of the kettle. Kiln and Glaze follow
+individual tiles. Crust and Baker keep the holes and toast marks on each
+slice of the sandwich when Felix takes a bite. The paper fibres follow
+the letter through its curl. The vanilla in the carton and on the spoon
+share a Softening slider. It picks up a sheen before the scoop subsides.
+
 The dimmers are on the light data and the matching emissive materials.
 The landing stays lit when the wall switch goes off. The freezer has a
 door contact and a separate light for the spill. The laptop light moves
@@ -77,6 +91,18 @@ with the screen. To change the time of day, adjust the First light sun
 and the Daybreak and Direct sun values on the Sky, Masonry and Apartments
 materials. Each block of the City mesh has editable night, dawn and sun
 colours.
+
+The softbox illuminates the cast and the letter. Look under Light Linking
+to change which objects receive a particular light. Street return fills
+the wall behind June after dark. Paper return is the low card at Felix's
+end of the table. Window air is a volume. In the morning its shafts of
+sunlight respond to the window bars, the moving paper and the actors.
+
+Each camera has its own compositor. The Distant light pass follows the
+city materials, and Distance gate keeps their out-of-focus highlights
+behind the foreground. Street defocus adds the extra blur needed for the
+miniature at the back of the set. Fade controls the rise from black on the
+opening title. Leave compositing on for a finished render.
 
 ## Render a new angle
 
