@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>June &amp; Felix · The interludes</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff6eb;--gold:#f7c393;--dim:#c0b7b1;--ink:#141417;--edge:#3e393a;--serif:Georgia,serif}
+body{margin:0 auto;max-width:1660px;padding:0 3.6vw 50px;color:var(--paper);background:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,a,select{font:inherit;color:inherit;border:none;border-radius:4px;background:transparent;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button{padding:0}
+a:hover,button:hover:not(:disabled){color:var(--gold)}
+button:disabled{color:#797271;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+p,h1,h2{margin:0}
+header,nav,.metadata,.row,.tools,.step{display:flex;align-items:center}
+header,.metadata,.row{justify-content:space-between;gap:14px}
+header{padding:28px 0 24px}
+.brand{font:600 29px/1 var(--serif);letter-spacing:-1px;white-space:nowrap}
+.brand i{color:var(--gold);font-weight:normal}
+nav{gap:clamp(18px,2.3vw,37px);flex-wrap:wrap;color:var(--dim)}
+nav button{padding:10px 0;position:relative;font-weight:500}
+nav button[aria-current=true]{color:var(--gold)}
+nav button[aria-current=true]::after{content:'';position:absolute;left:0;right:0;bottom:1px;background:var(--gold);height:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(302px,25vw,384px);gap:clamp(18px,2.3vw,38px)}
+.player{min-width:0;scroll-margin-top:15px}
+.screen{position:relative;display:grid;place-items:center;border-radius:13px;overflow:hidden;background:#08080a}
+video{display:block;width:100%;aspect-ratio:16/9;max-height:74vh;object-fit:contain}
+video::cue{font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:white;background-color:rgba(10,8,9,.77)}
+.tall{background:radial-gradient(ellipse at top,#3b302d,#100f11 80%)}
+.tall video{width:auto;height:min(70vh,850px);max-width:100%;aspect-ratio:9/16}
+#warning{position:absolute;max-width:85%;padding:15px 20px;background:#382520;border:1px solid #bd8e6d;border-radius:10px}
+.metadata{margin-top:23px;font-variant-numeric:tabular-nums}
+.label,#mark{font-size:11px;letter-spacing:1.7px;font-weight:600;text-transform:uppercase;color:var(--gold)}
+#mark{color:var(--dim);font-variant-numeric:tabular-nums}
+h1{margin:5px 0 7px;font:normal clamp(26px,2.7vw,44px)/1.14 var(--serif);letter-spacing:-.025em;text-wrap:balance}
+.row{flex-wrap:wrap;margin-top:16px}
+.tools{flex-wrap:wrap;gap:10px}
+.switch{display:flex;border-radius:24px;padding:4px;background:#272527}
+.switch button,select,#download{font-size:14px;line-height:20px;font-weight:500}
+.switch button{padding:6px 13px;border-radius:18px}
+.switch button[aria-pressed=true]{background:var(--gold);color:#321d12}
+select{padding:8px 5px;border:1px solid var(--edge);border-radius:6px;background:var(--ink)}
+#download{color:var(--dim);white-space:nowrap}
+#download:hover{color:var(--gold)}
+#branch{margin-top:20px;text-align:left;display:flex;align-items:center;gap:16px;border-top:1px solid var(--edge);border-radius:0;width:100%;padding:17px 0 8px}
+#branch .label{min-width:max-content}
+#branch .question{font:20px/1.3 var(--serif)}
+#branch .arrow{margin-left:auto;color:var(--gold)}
+aside{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0}
+aside .row{margin:0;flex-wrap:nowrap}
+h2{font:normal 20px/1.25 var(--serif);letter-spacing:-.02em}
+.step{gap:8px}
+.step button{width:35px;height:35px;border-radius:50%;border:1px solid var(--edge);font-size:19px}
+#chapters{position:relative;max-height:min(79vh,960px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#615556 transparent;padding:5px 6px 9px 4px;overscroll-behavior-y:contain}
+.card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:8px;border-radius:9px}
+.card:not(:last-child){margin-bottom:4px}
+.card[aria-current=true]{color:var(--gold);background:#372e2b}
+.card:hover:not([aria-current=true]){background:#211f21}
+.still{display:block;flex:0 0 37%;aspect-ratio:16/9;border-radius:5px;background:#27252a url("chapters.jpg") no-repeat}
+.card span:last-child{min-width:0}
+.card strong{display:block;font-size:15px;font-weight:500;line-height:1.3}
+.card small{display:block;font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);margin-top:6px}
+footer{margin-top:25px;border-top:1px solid var(--edge);padding:18px 0;font-size:13px;color:var(--dim)}
+footer em{font-family:var(--serif);font-size:15px}
+@media(max-width:940px){
+  header{display:block;padding:22px 0 16px}
+  nav{margin-top:11px;gap:0 clamp(13px,4vw,26px)}
+  main{display:block}
+  #chapters{display:grid;grid-template-columns:repeat(2,1fr);max-height:none;gap:4px;margin:0 -8px;padding:5px}
+  aside{margin-top:24px;padding-top:18px;border-top:1px solid var(--edge)}
+  .card:not(:last-child){margin:0}
+  .tall video{height:auto;max-height:67vh}
+}
+@media(max-width:620px){
+  video::cue{font-size:clamp(13px,3.7vw,17px)}
+  video:fullscreen::cue{font-size:4.5vmin}
+  nav{font-size:14px}
+  #chapters{display:block}
+  .card{padding:7px 4px}
+  .still{flex-basis:34%}
+  .metadata{margin-top:16px;flex-wrap:wrap;gap:7px}
+  .label,#mark{font-size:10px;letter-spacing:1.3px}
+  .row{gap:9px}
+  #branch{display:grid;grid-template-columns:1fr auto;gap:6px}
+  #branch .label{grid-column:1/-1}
+  .tools{gap:8px}
+  .switch button{padding:6px 11px}
+  #download{font-size:13px}
+}
+</style>
+<header>
+  <div class="brand">June <i>&amp;</i> Felix</div>
+  <nav id="parts" aria-label="Films"></nav>
+</header>
+<main>
+  <section class="player" aria-labelledby="title">
+    <div class="screen">
+      <video playsinline controls preload="metadata" aria-label="June and Felix"></video>
+      <p id="warning" role="alert" hidden></p>
+    </div>
+    <div class="metadata">
+      <span id="context" class="label"></span>
+      <button id="mark" title="Pause and save this frame in the address (B)"></button>
+    </div>
+    <h1 id="title"></h1>
+    <div class="row">
+      <div class="tools">
+        <div class="switch" role="group" aria-label="Camera">
+          <button id="landscape" title="Change camera (P)">Landscape</button>
+          <button id="portrait" title="Change camera (P)">Portrait</button>
+        </div>
+        <select id="captions" aria-label="Subtitles" title="Subtitles (C)">
+          <option value="">Subtitles off</option>
+          <option value="en">English</option>
+          <option value="ja" lang="ja">日本語</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </div>
+      <a download id="download"></a>
+    </div>
+    <button id="branch" hidden>
+      <span class="label"></span>
+      <span class="question"></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+  </section>
+  <aside aria-labelledby="heading">
+    <div class="row">
+      <h2 id="heading"></h2>
+      <div class="step">
+        <button id="prev" aria-label="Previous chapter">←</button>
+        <button id="next" aria-label="Next chapter">→</button>
+      </div>
+    </div>
+    <div id="chapters"></div>
+  </aside>
+</main>
+<footer>
+  <em>If Anyone Builds It, Everyone Dies</em> &nbsp; · &nbsp; The spoken scenes and silent studies
+  <p>Press P to switch cameras, C for captions or B to bookmark a frame in the address bar.</p>
+</footer>
+<script src="chapters.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const video=document.querySelector('video'), panel=$('chapters');
+const {films,cols,rows}=programme;
+const all=Object.values(films).flatMap(f=>f.chapters);
+const byId=new Map(all.map(c=>[c.id,c]));
+const other=new Map();
+for(const c of all){
+  if(c.id.includes('~')){
+    const parent=c.id.split('~')[0];
+    other.set(parent,c);
+    other.set(c.id,byId.get(parent));
+  }
+}
+const buttons=new Map();
+const tracks=new Map();
+const labels=[...$('captions').options].slice(1);
+const pad=n=>String(n).padStart(2,'0');
+const duration=n=>Math.floor(n/60)+':'+pad(n%60);
+function button(parent,action){
+  const b=document.createElement('button');
+  b.onclick=action;
+  parent.append(b);
+  return b;
+}
+for(const f of Object.values(films)){
+  const tab=button($('parts'),()=>choose(f.chapters[0]));
+  tab.textContent=f.title;
+  buttons.set(f,tab);
+}
+let part, scene, aspect='landscape', pending, excursion;
+function cards(){
+  for(const [f,b] of buttons) b.setAttribute('aria-current',String(f===part));
+  panel.replaceChildren();
+  const n=part.chapters.length;
+  $('heading').textContent=n>1?n+' chapters':'Silent study';
+  for(const c of part.chapters){
+    const b=button(panel,()=>choose(c));
+    b.className='card';
+    const thumbnail=document.createElement('span');
+    thumbnail.className='still';
+    thumbnail.style.backgroundSize=cols*100+'% '+rows*100+'%';
+    thumbnail.style.backgroundPosition=(c.poster%cols)/(cols-1)*100+'% '+Math.floor(c.poster/cols)/(rows-1)*100+'%';
+    const body=document.createElement('span'), title=document.createElement('strong'), time=document.createElement('small');
+    title.textContent=c.title;
+    time.textContent=[c.clock,duration(Math.round(c.frames/30))].filter(Boolean).join('   ·   ');
+    body.append(title,time);
+    b.append(thumbnail,body);
+  }
+}
+function describe(c){
+  scene=c;
+  const i=part.chapters.indexOf(c);
+  $('context').textContent=[part.title,c.clock,c.clock?'':'Silent'].filter(Boolean).join('    ·    ');
+  document.title=c.title+' · June & Felix';
+  $('title').textContent=c.title;
+  video.setAttribute('aria-label',c.title);
+  $('prev').disabled=c===all[0];
+  $('next').disabled=c===all.at(-1);
+  Array.from(panel.children).forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));
+  const b=panel.children[i];
+  if(b.offsetTop<panel.scrollTop||b.offsetTop+b.offsetHeight>panel.scrollTop+panel.clientHeight){
+    panel.scrollTop=b.offsetTop-panel.clientHeight/4;
+  }
+  const extra=other.get(c.id);
+  $('branch').hidden=!extra;
+  if(extra){
+    $('branch').querySelector('.label').textContent=extra.id.includes('~')?'Side question':'Back to the story';
+    $('branch').querySelector('.question').textContent=extra.title;
+  }
+}
+function subtitles(){
+  for(const t of video.textTracks){
+    const active=tracks.get($('captions').value);
+    t.mode=t===active&&!$('captions').hidden?'showing':'disabled';
+  }
+}
+function cue(){
+  $('captions').hidden=!part.chapters.some(c=>c.cues.en?.length);
+  for(const label of labels){
+    const lang=label.value;
+    if(!tracks.has(lang)) tracks.set(lang,video.addTextTrack('subtitles',label.text,lang));
+    const track=tracks.get(lang);
+    track.mode='hidden';
+    while(track.cues.length) track.removeCue(track.cues[0]);
+    for(const c of part.chapters){
+      for(const [a,b,text] of c.cues[lang]??[]){
+        track.addCue(new VTTCue(c.start/30+a,c.start/30+b,text));
+      }
+    }
+  }
+  subtitles();
+}
+video.textTracks.onchange=()=>{
+  if(pending||$('captions').hidden) return;
+  const on=[...video.textTracks].find(t=>t.mode==='showing');
+  $('captions').value=labels.find(o=>o.value===on?.language)?.value??'';
+};
+$('captions').onchange=subtitles;
+function localFrame(){
+  if(pending) return pending.frame;
+  return Math.max(0,Math.min(scene.frames-1,Math.floor(30*video.currentTime+1e-5)-scene.start));
+}
+function bookmark(){
+  history.replaceState(null,'','#'+scene.id+'/'+aspect+'/'+localFrame());
+}
+function readout(){
+  const f=localFrame();
+  $('mark').textContent=duration(Math.floor(f/30))+' · '+pad(f%30)+'f';
+}
+function tick(){
+  if(!part||pending||video.seeking) return;
+  const f=Math.floor(30*video.currentTime+1e-5);
+  if(excursion&&f>=scene.start+scene.frames){
+    if(!video.paused) return back();
+    excursion=null;
+  }
+  if(f<scene.start||f>=scene.start+scene.frames){
+    const c=part.chapters.find(item=>item.start+item.frames>f)??part.chapters.at(-1);
+    if(c!==scene){
+      excursion=null;
+      describe(c);
+      bookmark();
+    }
+  }
+  readout();
+}
+function seek(){
+  if(!pending||!video.readyState) return;
+  const {frame,play}=pending;
+  video.currentTime=(scene.start+frame+.1)/30;
+  pending=null;
+  readout();
+  if(play) video.play().catch(()=>{});
+}
+function go(c,frame=0,camera=aspect,play=!video.paused){
+  const f=Object.values(films).find(x=>x.chapters.includes(c));
+  aspect=camera==='portrait'&&f.files.portrait?'portrait':'landscape';
+  const file=f.files[aspect];
+  const changed=video.getAttribute('src')!==file;
+  pending={frame:Math.max(0,Math.min(c.frames-1,Math.floor(frame)||0)),play};
+  video.pause();
+  if(f!==part){
+    part=f;
+    cards();
+  }
+  document.querySelector('.screen').classList.toggle('tall',aspect==='portrait');
+  for(const key of ['landscape','portrait']){
+    $(key).disabled=!f.files[key];
+    $(key).setAttribute('aria-pressed',String(aspect===key));
+  }
+  $('download').href=file;
+  $('download').textContent='↓  '+f.title+' MP4';
+  describe(c);
+  readout();
+  bookmark();
+  if(changed){
+    $('warning').hidden=true;
+    video.src=file;
+  }else seek();
+}
+function choose(c){
+  excursion=null;
+  go(c,0,aspect,true);
+  if(matchMedia('(max-width:940px)').matches) document.querySelector('.player').scrollIntoView();
+}
+// A side question is one chapter of a longer reel. Watch its last
+// presented frame so the next question does not flash on screen.
+function followQuestion(visit){
+  if(!video.requestVideoFrameCallback) return;
+  video.requestVideoFrameCallback((_,info)=>{
+    if(excursion!==visit) return;
+    if(!pending&&!video.seeking&&info.mediaTime*30>=scene.start+scene.frames-1.1) back();
+    else followQuestion(visit);
+  });
+}
+function back(){
+  const {parent,frame,play}=excursion;
+  excursion=null;
+  go(parent,frame,aspect,play);
+}
+$('branch').onclick=()=>{
+  if(excursion) return back();
+  const to=other.get(scene.id);
+  if(to.id.includes('~')) excursion={parent:scene,frame:localFrame(),play:!video.paused};
+  go(to,0,aspect,true);
+  if(excursion) followQuestion(excursion);
+};
+$('prev').onclick=()=>choose(all[all.indexOf(scene)-1]);
+$('next').onclick=()=>choose(all[all.indexOf(scene)+1]);
+for(const camera of ['landscape','portrait']){
+  $(camera).onclick=()=>{if(aspect!==camera)go(scene,localFrame(),camera,pending?.play??!video.paused)};
+}
+$('mark').onclick=()=>{video.pause();tick();bookmark()};
+video.onloadedmetadata=()=>{cue();seek()};
+video.ontimeupdate=tick;
+video.onseeked=()=>{tick();if(!pending)bookmark()};
+video.onpause=()=>{if(!pending&&!video.seeking){tick();bookmark()}};
+video.onended=()=>{
+  if(excursion) back();
+  else if(part===films['act-one']) choose(films['act-two'].chapters[0]);
+};
+video.onerror=()=>{
+  $('warning').textContent='Unable to play '+video.getAttribute('src')+'. Keep the MP4s beside index.html and open it in a browser with H.264 support.';
+  $('warning').hidden=false;
+};
+addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||e.target.tagName==='SELECT') return;
+  switch(e.key.toLowerCase()){
+    case 'p': $(aspect==='portrait'?'landscape':'portrait').click();break;
+    case 'c':
+      if(!$('captions').hidden){
+        const menu=$('captions');
+        menu.selectedIndex=(menu.selectedIndex+1)%menu.options.length;
+        subtitles();
+      }
+      break;
+    case 'b': $('mark').click();break;
+  }
+});
+function route(){
+  excursion=null;
+  const [id,view,frame]=location.hash.slice(1).split('/');
+  go(byId.get(id)??all[0],Number(frame),view||'landscape',false);
+}
+addEventListener('hashchange',route);
+route();
+</script>
+</html>

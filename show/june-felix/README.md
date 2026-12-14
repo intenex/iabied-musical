@@ -8,9 +8,15 @@ the overture and the rest of the night.
 
 ### Watch the interludes
 
-Download these chaptered MP4s to watch the scenes in order. Choose English,
-Japanese or Simplified Chinese in the subtitle menu. Songs play separately
-in the musical.
+From a checkout, open [review/index.html](review/index.html) in a browser.
+The films play directly from disk. Choose a chapter, or let Act I run
+straight into Act II. Choose a question under a scene to watch it and
+return to the same frame. Press C to cycle through English, Japanese,
+Simplified Chinese and subtitles off. B pauses on a frame and puts a link
+to it in the address bar. Songs play separately in the musical.
+
+To watch in your usual player, download a chaptered MP4. Select the
+language in its subtitle menu.
 
 | Film | Running time | Chapters |
 | --- | ---: | ---: |
@@ -235,6 +241,14 @@ nice -n 15 python3 "$src/screeners.py" --output "$out" --verify
 
 The default destination is `review/` inside the screening folder. Add
 `--directory "$src/review" --verify` to check the copies in this checkout.
+After copying the approved MP4s to `$src/review` and making the two silent
+studies, rebuild the checkout player’s index and contact sheet. Add
+`--available` to the first command if still printing the portrait films.
+
+```sh
+nice -n 15 python3 -B "$src/screening_book.py" --output "$out"
+node_modules/.bin/tsx "$src/review/check-book.mjs"
+```
 
 After making the 4K and HD films, both curtain-call cameras, the cast
 studies and the editable apartment, test the offline player with the
