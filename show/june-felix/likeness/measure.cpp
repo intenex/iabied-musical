@@ -32,7 +32,7 @@ V pupil(const Head& h,float side,V eye,float x0,float y0){
     for(int i=0;i<5;i++){
         float dx=x-side*h.eyeX;
         V n=unit(V{dx/28+side*.21f,y/28,1});
-        V p=FacialForm::at(h.man,cap(x,y),&n);
+        V p=h.fitted(cap(x,y),&n);
         V view=unit(eye-p);
         V tx=unit(h.fitted(cap(x+.2f,y))-h.fitted(cap(x-.2f,y)));
         V ty=unit(h.fitted(cap(x,y+.2f))-h.fitted(cap(x,y-.2f)));
@@ -109,6 +109,36 @@ void contour(const Head& h,Samples& result){
     h.ears(m);
     for(auto& vertex:m.v)put(result,h.fitted(vertex.p.xyz));
 }
+// A geometric support point for the small moving shadow under each ala.
+// Find the inner wall with the same coordinates used for skin pigment.
+// This point does not replace the independent visible-shadow measurement.
+V nasalFloor(const Head& h,float side){
+    auto weight=[&](float x,float y){
+        float w=0;
+        h.nostril(x,y,&w);
+        return w;
+    };
+    float x=side*(h.man?11.f:7.f),y=h.tipY()-7.f;
+    for(float step:{1.4f,.7f,.35f,.175f,.0875f,.04375f,.022f,.011f}){
+        float best=weight(x,y),bx=x,by=y;
+        for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+            float a=x+step*i,b=y+step*j,q=weight(a,b);
+            if(q>best){best=q;bx=a;by=b;}
+        }
+        x=bx;y=by;
+    }
+    // Invert the displacement from the philtrum and the upper lip.
+    float v=y,theta=asinf(x/h.width(y));
+    for(int i=0;i<7;i++){
+        float sn=sinf(theta),xm=h.width(h.mouthY)*sn;
+        auto l=h.lips(xm);
+        float alpha=ss(34,0,fabsf(v-h.mouthY))*ss(1.72f,1.03f,l.q);
+        alpha*=1-.675f*ss(11.1f,22.9f,v-h.mouthY)*ss(25,11,fabsf(x));
+        v=y-alpha*(l.top-h.mouthY);
+        theta=asinf(x/mix(h.width(v),h.width(h.mouthY),alpha));
+    }
+    return h.fitted(h.skin(theta,v,false,true).p.xyz);
+}
 void run(){
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
@@ -120,6 +150,7 @@ void run(){
         Articulation detail;
         if(mode>=8&&mode<16){
             for(float& q:detail.value)read(q);
+            detail.prepare(h.man);
             h.detail=&detail;
             mode-=8;
         }
@@ -132,6 +163,15 @@ void run(){
                 landmarks(h,result,mode==5,&eye);
                 break;
             }
+            case 7:
+                for(float s:{-1.f,1.f})put(result,nasalFloor(h,s));
+                break;
+            case 6:
+                for(auto [center,radius]:FacialCage::rig(h.man)){
+                    put(result,center);
+                    put(result,radius);
+                }
+                break;
             case 2:contour(h,result);break;
             case 3:
                 for(float side:{-1.f,1.f})for(int i=0;i<=40;i++){

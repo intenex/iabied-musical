@@ -16,7 +16,9 @@ CACHE = ROOT / 'out/june-felix/likeness'
 FIXTURE = json.loads((HERE / 'views.json').read_text())
 VIEWS = FIXTURE['views']
 SIZE = 512
-CONTROLS = 57
+MUSCLES = 57
+NODES = 32
+CONTROLS = MUSCLES + 3*NODES
 CHANNELS = ('jaw smile inner knit outer gazeX gazeY squint wide frown droop blink '
             'funnel close wry pout stretch arch lift lower side pucker cheek press tuck tongue th').split()
 NAMES = ('left_outer left_inner right_inner right_outer ala_l ala_r nose_tip nose_base '
@@ -90,6 +92,18 @@ def padded(values):
     return result
 
 
+def controls_vector(values):
+    """Support previously exported speech and gaze tracks as well as full poses."""
+    data = np.asarray(values, dtype=float)
+    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS):
+        raise ValueError("Unexpected number of articulation controls")
+    if not np.all(np.isfinite(data)):
+        raise ValueError("Non-finite articulation control")
+    if len(data) == CONTROLS:
+        return data
+    return np.pad(data, (0, CONTROLS-len(data)))
+
+
 def line(*inputs):
     return (' '.join(str(x) for row in inputs for x in row)+'\n').encode('ascii')
 
@@ -130,13 +144,11 @@ class Measure:
         w = self.worker
         if camera is not None and mode not in (0, 1):
             raise ValueError('Only landmark modes have a refracted projection')
-        if mode not in range(4):
+        if mode not in (0, 1, 2, 3, 6, 7):
             raise ValueError('Unknown measurement mode')
         eye = () if camera is None else camera_location(camera)
-        values = () if controls is None else controls
+        values = () if controls is None else controls_vector(controls)
         if controls is not None:
-            if len(values) != CONTROLS:
-                raise ValueError("Unexpected number of articulation controls")
             mode += 8
         w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), values, eye))
         w.stdin.flush()
@@ -144,6 +156,9 @@ class Measure:
         if not 0 < n <= 1000000:
             raise ValueError('Invalid point count')
         return np.frombuffer(binary(w, n*12), '<f4').reshape(n, 3).astype(float)
+
+    def layout(self, view):
+        return self.points(view, [], mode=6).reshape(NODES, 2, 3)
 
     def image(self, view, camera, expression, curves=False, *, controls=None):
         pts = self.points(view, expression, int(curves), camera=camera, controls=controls)
@@ -161,7 +176,9 @@ def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, name="p
             if pose is not None and len(pose) != 11:
                 raise ValueError('Expected 3 spine angles and two groups of 4 arm angles')
             detail = view.get('controls', [])
-            if len(detail) != (CONTROLS if controls else 0):
+            if controls:
+                detail = controls_vector(detail)
+            elif len(detail):
                 raise ValueError("Unexpected number of articulation controls")
             worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']), detail,
                                     [1, *pose] if pose is not None else [0], view['light']))

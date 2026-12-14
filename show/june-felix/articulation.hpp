@@ -1,12 +1,15 @@
 #pragma once
-#include "geometry.hpp"
+#include "cage.hpp"
 
 namespace jf {
 // Optional small corrections in the actor's own moving frame. All distances
 // are millimetres. Zero controls recover the original performance exactly.
 struct Articulation {
-    static constexpr int count=57;
+    static constexpr int muscles=57;
+    static constexpr int count=muscles+FacialCage::count*3;
     float value[count]{};
+    FacialCage cage;
+    void prepare(bool male){cage.set(male,value+muscles);}
 
     static float curve(const float* knots,int n,float u){
         // Uniform cubic B-spline with repeated endpoints. Equal ordinates

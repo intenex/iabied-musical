@@ -2080,9 +2080,15 @@ struct Head {
         }
     }
     V baseBeard()const{return rgb(who==FELIX?0x53392d:0x463028);}
-    V fitted(V p)const{return kid||elder?p:FacialForm::at(man,p);}
+    V fitted(V p,V* n=nullptr)const{
+        if(kid||elder)return p;
+        V q=FacialForm::at(man,p,n);
+        return detail&&detail->cage.active?detail->cage.at(q,n):q;
+    }
     void fit(Mesh& g,size_t start=0)const{
-        if(!kid&&!elder)FacialForm::apply(g,start,man);
+        if(kid||elder)return;
+        FacialForm::apply(g,start,man);
+        if(detail&&detail->cage.active)detail->cage.apply(g,start);
     }
     void build(Mesh& g)const{shell(g);ears(g);eyes(g);oral(g);beard(g);}
 };

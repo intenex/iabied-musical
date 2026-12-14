@@ -136,6 +136,7 @@ void photograph(int size,int samples,bool surfaces,bool controls){
         Articulation detail;
         if(controls){
             for(float& q:detail.value)read(q);
+            detail.prepare(h.man);
             h.detail=&detail;
         }
         mesh.reset();mesh.f=f;

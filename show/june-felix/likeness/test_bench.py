@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from bench import CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
+from bench import MUSCLES, NODES, controls_vector, CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
 from profiles import APERTURES, OUTLINES, nearest, hair_points, teeth, hair, opening_columns, limbus
 from score import centre, landmark_rows, measure_frame, summarize
 
@@ -116,6 +116,35 @@ class TestRegistration(unittest.TestCase):
                 np.testing.assert_array_equal(a[26:98], b[26:98])
                 for start in (98, 132):
                     np.testing.assert_allclose(b[start:start+17], b[start+17:start+34], atol=1e-5)
+
+    def test_cage(self):
+        with engine('measure') as worker:
+            m = Measure(worker)
+            for key in ('j0', 'f1'):
+                view = VIEWS[key]
+                args = (view, view['expression'])
+                layout = m.layout(view)
+                self.assertEqual(layout.shape, (NODES, 2, 3))
+                center, radius = layout.transpose(1, 0, 2)
+                self.assertTrue((radius > 0).all())
+                offsets = np.random.default_rng(4).normal(size=(NODES, 3))*.5
+                controls = np.r_[np.zeros(MUSCLES), offsets.ravel()]
+                for mode in (1, 7):
+                    p = m.points(*args, mode)
+                    self.assertEqual(len(p), 166 if mode == 1 else 2)
+                    delta = (p[:, None]-center)/radius
+                    w = np.maximum(1-(delta*delta).sum(axis=2), 0)**3
+                    moved = m.points(*args, mode, controls=controls)
+                    np.testing.assert_allclose(moved, p+w@offsets, atol=1e-5)
+                for size in (25, MUSCLES):
+                    old = np.linspace(-.1, .1, size)
+                    new = np.pad(old, (0, CONTROLS-size))
+                    np.testing.assert_array_equal(m.points(*args, controls=old),
+                                                  m.points(*args, controls=new))
+                with self.assertRaises(ValueError):
+                    controls_vector(np.zeros((CONTROLS, 2)))
+                with self.assertRaises(ValueError):
+                    controls_vector(np.full(CONTROLS, np.nan))
 
     def test_opening(self):
         y, x = np.mgrid[:72, :72]+.5

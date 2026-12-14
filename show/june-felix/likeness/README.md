@@ -126,6 +126,22 @@ Values 25–56 also use millimetres.
   Brow curves run from nose to temple. Lids and brows on the negative-X
   side precede their partners on the positive-X side.
 
+Values 57–152 are 32 triples of X, Y and Z offsets in millimetres.
+`Measure.layout(view)` returns the actor's centre and three radii for
+each handle. At each point, divide its displacement from the centre by
+the three radii. If the resulting squared length is r² below one, the
+offset is weighted by (1 − r²)³. Adjacent handles add. The support and
+its first two derivatives vanish at the boundary. The inverse transpose
+of the local deformation gradient transports the shading normal.
+The native reader accepts all 153 values. The Python functions also
+accept the earlier 25 and 57 control tracks and fill unused entries
+with zeros.
+
+`Measure.points(view, expression, mode=7, controls=values)` returns the
+two material-space nasal undercuts. These can guide an animated sculpt.
+The visible dark region depends on the light, pose and skin response.
+The image audit measures it independently on the rendered pixels.
+
 The same controls drive the face, mouth lining and dental surfaces,
 including in views with the body present. The study does not replace
 the film's speech timing.
