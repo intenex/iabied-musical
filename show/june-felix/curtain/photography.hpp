@@ -60,13 +60,15 @@ struct Camera : Coverage {
                 });
             case UPLOOK:
                 return travel(t,{
-                    {21.3f,{403,street+2113,-3522},{1171,street+1030,-6000},tall?1086.f:1824.f,1,8.6f},
-                    {26.4f,{510,street+2044,-3780},{1226,street+1076,-5953},tall?914.f:1610.f,1,8.6f}
+                    {21.3f,{-303,-7211,-3534},{1302,-8874,-5958},tall?1034.f:2571.f,.53f,9.4f},
+                    {22.801f,{-86,-7207,-3656},{1194,-8861,-5976},tall?959.f:2432.f,.66f,10.4f},
+                    {24.95f,{182,-7198,-3819},{1192,-8785,-5969},tall?821.f:2052.f,.34f,10.1f},
+                    {26.4f,{335,-7164,-3874},{1187,-8678,-5967},tall?763.f:1597.f,1,11.2f}
                 });
             case CRANE:
                 return travel(t,{
-                    {26.4f,{1980,street+1034,-8365},{493,street+3820,-3227},tall?4410.f:10310.f,.83f,1.1f},
-                    {28.1f,{1554,street+1387,-8730},{87,street+5133,-2977},tall?5750.f:12113.f,.21f,1.4f},
+                    {26.4f,{2844,street+984,-8545},{226,street+1817,-3151},tall?2962.f:6068.f,.83f,2.6f},
+                    {28.56f,{1478,street+1639,-9034},{-30,street+4917,-3067},tall?5862.f:11541.f,.32f,1.6f},
                     {31.11f,{-837,-1440,-8840},{-692,80,-2341},tall?3788.f:7210.f,0,2.3f},
                     {34.01f,{-1006,1642,-5340},{-727,1386,-2000},tall?1970.f:2641.f,.82f,3.7f},
                     {edit.groove,{-951,1675,-5080},{-731,1385,-2000},tall?1820.f:2316.f,1,4.6f}
@@ -78,8 +80,9 @@ struct Camera : Coverage {
                 });
             case CHILD:
                 return travel(t,{
-                    {edit.child(),{1124,street+2174,-3920},{1198,street+1047,-6050},tall?831.f:1641.f,1,7.5f},
-                    {edit.toast(),{1029,street+2220,-4151},{1178,street+1088,-6027},tall?724.f:1443.f,1,8.2f}
+                    {edit.child(),{806,-7165,-3887},{1191,-8521,-5977},tall?721.f:1179.f,.73f,11.5f},
+                    {edit.child()+3.1f,{611,-7208,-4003},{1189,-8528,-5996},tall?648.f:1077.f,.4f,12.1f},
+                    {edit.toast(),{451,-7282,-4105},{1188,-8540,-6001},tall?624.f:1011.f,1,12.2f}
                 });
             case TOAST:
                 return travel(t,{
@@ -120,8 +123,11 @@ struct Camera : Coverage {
             k.rimRGB=mix(k.rimRGB,V{1.89f,1.185f,.519f},frontRoom);
         }
         if(streetShot>0){
-            k.key=unit(mix(k.key,unit(V{-.67f,1,.26f}),streetShot));
-            k.rim=unit(mix(k.rim,unit(V{-.116f,.38f,-1}),streetShot));
+            k.key=unit(mix(k.key,unit(V{-.761f,.894f,.439f}),streetShot));
+            k.rim=unit(mix(k.rim,unit(V{-.612f,.327f,-1}),streetShot));
+            k.rimRGB=mix(k.rimRGB,V{3.673f,2.192f,1.014f},streetShot);
+            k.skyRGB=mix(k.skyRGB,V{.487f,.56f,.812f},streetShot);
+            k.keyRGB=mix(k.keyRGB,V{1.873f,1.566f,1.302f},streetShot);
         }
         if(a.actor[OKAFOR].visible){
             k.spout.w=2.39f;

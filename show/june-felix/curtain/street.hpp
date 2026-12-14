@@ -1,13 +1,13 @@
 #pragma once
 #include "edit.hpp"
 #include "front-room.hpp"
+#include "pavement.hpp"
 
 namespace jf::curtain {
 struct Street : Interior {
     using Interior::Interior;
     Paint tile{0xad5a42,BLOCK,.84f},stone{0xe4c7a2,WALL,.76f};
     Paint jamb{0x2e343b,STEEL,.53f},pane{0x546885,GLASS,.23f};
-    Paint tar{0x514d54,WALL,.88f},sidewalk{0xb09c8b,WALL,.71f};
     void trim(bool empty,int seed){
         box({0,843,-68},{2032,141,318},11,stone,2);
         box({0,737,-7},{1890,96,191},6,stone.tint(.94f));
@@ -44,9 +44,7 @@ struct Street : Interior {
     void build(){
         for(int f=-3;f<=3;f++)for(int col=-2;col<=2;col++)row(f,col);
         FrontRoom(g).build();
-        box({0,street-180,-9002},{88000,350,33020},0,tar);
-        box({0,street+62,-4432},{54000,175,3824},5,sidewalk);
-        box({0,street+91,-6361},{54000,118,203},8,stone);
+        Pavement(g).build();
         box({0,0,0},{91000,85100,90520},0,Paint(0x7ebfea,SKY));
     }
 };

@@ -49,6 +49,38 @@ inline void wave(Pose& p,int hand,float weight,float phase,bool child){
     }
     studio::open(palm,4,weight,V{-.67f*s,-.128f,.89f});
 }
+// She stops at the kerb on her right foot, plants her left and rocks
+// toward the caller. Keep both ankle contacts while the weight shifts.
+inline void plantFeet(Pose& p,float t,float reply,float bow){
+    float arrive=ss(21.216f,21.823f,t),plant=ss(21.422f,21.872f,t);
+    float takeoff=1-arrive;
+    float bounce=bell((t-21.811f)/.148f)+.52f*bell((t-22.612f)/.143f);
+    float follow=cosf((t-22.6f)*3.14f);
+    V weight={57*takeoff-19*bounce+8*sinf(2.04f*t)+reply*(15+6*follow),
+        -5.1f-16*bounce-26*takeoff-12*bow+2.2f*follow,
+        42*takeoff+9*bow-7*reply};
+    Frame shift=studio::about(p.bone[HIPS].o,Frame{}.turn(Y,-.33f*takeoff+.023f*reply));
+    shift.o+=weight;
+    studio::carry(p,shift,HIPS,WRIST_R);
+    for(int side=0;side<2;side++){
+        int thigh=side?THIGH_R:THIGH_L;
+        auto& upper=p.bone[thigh];
+        auto& knee=p.bone[thigh+1];
+        auto& shoe=p.bone[thigh+2];
+        float a=len(upper.o-knee.o),b=len(knee.o-shoe.o);
+        upper=shift*upper;
+        float swing=side?0:sin(pi*plant);
+        float forward=side?0:1-plant;
+        shoe=shoe.turn(Y,-.57f*forward).turn(X,.187f*swing);
+        shoe.o+=V{153*forward+(side?-11.f:17.f),61*swing,27*forward};
+        shoe.o.y=ankleHeight(ADA)+61*swing;
+        V line=shoe.o-upper.o;
+        float distance=len(line);
+        float along=(a*a-b*b+distance*distance)/(2*distance);
+        V axis=unit(line),pole=shoe.z+X*(side?-.157f:.157f);
+        knee.o=upper.o+axis*along+unit(pole-axis*dot(pole,axis))*root(a*a-along*along);
+    }
+}
 inline void outside(Action& a,const Edit& edit,const Pose& rest){
     float t=a.time;
     float arrival=ss(21.21f,22.31f,t);
@@ -61,7 +93,7 @@ inline void outside(Action& a,const Edit& edit,const Pose& rest){
     float h=sin(t*2.88f);
     Pose& p=a.actor[ADA];
     p=rest;
-    lean(p,-.104f-.103f*arrival+.199f*bow,-.057f+.082f*reply,.062f*reply+.019f*h);
+    lean(p,-.061f-.119f*arrival+.238f*bow,-.057f+.091f*reply,.063f*reply+.021f*h);
     Frame& head=p.bone[HEAD];
     float tilt=-.046f+.052f*sinf(t*2.37f)+.087f*hello;
     float glance=ss(21.46f,22.15f,t);
@@ -86,7 +118,8 @@ inline void outside(Action& a,const Edit& edit,const Pose& rest){
     p.lagX=2.3f*reply;
     takeStrap(p,0,1,0);
     wave(p,1,reply,t-22.26f,true);
-    studio::carry(p,Frame{school}.turn(Y,-.327f+.036f*ss(21.34f,21.98f,t)),HIPS,FOOT_R);
+    plantFeet(p,t,reply,bow);
+    studio::carry(p,Frame{school}.turn(Y,-.291f),HIPS,FOOT_R);
 }
 
 inline void coffee(Pose& p,Frame cup){

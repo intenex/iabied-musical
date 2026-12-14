@@ -414,6 +414,9 @@ struct Renderer {
                 u.jitter.w=i;
                 if(!i||area)pass(cmd,true,u,scene.tri.size());
                 if(!i){
+#ifdef JF_CURTAIN
+                    street.footsteps(*this,cmd,u,scene.tri.size());
+#endif
                     Params top=u;top.center=Q{0,652,0,1210};
                     top.sx=four(X);top.sy=four(-Z);top.key=four(Y);top.motion.x=0;
                     pass(cmd,true,top,scene.tri.size(),true);

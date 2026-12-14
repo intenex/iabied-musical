@@ -19,7 +19,8 @@ int main(){
     Edit edit(performance);
     Call::prepare(performance);
     float spin=0,travel=0,separation=0;
-    int grips=0,errors=0,angles=0;
+    int grips=0,errors=0,angles=0,steps=0;
+    float slip=0,stretch=0;
     float minimum=1e6;
     for(auto& a:performance.frames){
         int i=&a-performance.frames.data();
@@ -27,6 +28,20 @@ int main(){
         for(int role=0;role<4;role++){
             auto& p=a.actor[role];
             if(!p.visible)continue;
+            if(role==ADA&&a.time>=21.3f){
+                const Pose& rest=performance.sec(23).actor[ADA];
+                for(int j:{THIGH_L,THIGH_R}){
+                    for(int k=j;k<=j+1;k++){
+                        auto length=[&](const Pose& who){return len(who.bone[k+1].o-who.bone[k].o);};
+                        stretch=std::max(stretch,fabsf(length(p)-length(rest)));
+                    }
+                    if(j==THIGH_L&&a.time<21.91f)continue;
+                    ++steps;
+                    V delta=p.bone[j+2].o-rest.bone[j+2].o;
+                    float y=p.bone[j+2].o.y-ankleHeight(ADA)-flagstone;
+                    slip=std::max({slip,fabsf(y),len(delta)});
+                }
+            }
             if(role==OKAFOR&&a.time>13.7f){
                 Frame mug=coffeeFrame(p);
                 if(dot(mug.y,Y)<.9999f)errors++;
@@ -71,6 +86,8 @@ int main(){
             performance.frames.size(),angles,travel,spin);
     printf("%d coffee poses, largest absolute pad-to-glaze gap %.3f mm.\n",grips,separation);
     printf("Tightest sampled finger clearance %.3f mm.\n",minimum);
+    printf("%d planted shoe checks, %.3f mm drift, %.3f mm leg stretch.\n",steps,slip,stretch);
+    if(steps<2000||slip>.1f||stretch>.1f)errors++;
     if(grips<1200||separation>.25f||minimum<-.1f||angles!=7)errors++;
     for(float aspect:{16/9.f,9/16.f}){
         Camera lens(performance,aspect);

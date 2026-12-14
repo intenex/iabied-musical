@@ -115,10 +115,113 @@ Finish limestone(float2 p,float3 base){
     return {base,.614*vein+.65*fleck+.151*sand-.496*pore,.711f+.105*vein};
 }
 
+// Broken paint, aggregate and the fine line left by a repaired crack.
+// A warped cell diagram gives a connected edge instead of isolated dots.
+float2 pavementStone(float2 p){
+    float2 nearest=3;
+    float2 g=floor(p),q=fract(p);
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+        float2 cell=float2(i,j);
+        float2 b=cell+.17+.66*float2(hash(g+cell),hash(g.yx+cell.yx+13.21))-q;
+        float r=dot(b,b);
+        nearest.y=min(nearest.y,max(nearest.x,r));
+        nearest.x=min(nearest.x,r);
+    }
+    float2 k=sqrt(nearest);
+    return float2(k.x,k.y-k.x);
+}
+float roadWater(float2 p){
+    float2 u=p*float2(.00069,.00157);
+    float a=noise(u+7.12)+streetGrain(u*3.684)*.437+streetGrain(p*.026)*.074;
+    float small=ss(930,32,min(abs(p.y+13741),abs(p.y+6495)));
+    float damper=ss(.47,.78,noise(2.63*u+7))*.114+.21*small;
+    return ss(.688,.734,a+damper);
+}
+Finish roadMix(float2 p,float3 color,float water){
+    float2 uv=p*float2(.00236,.002918);
+    float2 q=uv+float2(streetGrain(uv*.845),streetGrain(uv*.67+.368))*.485;
+    float2 stria=pavementStone(q);
+    float broken=ss(.487,.724,noise(uv*.267));
+    float crack=(1-ss(.002f,.023f,stria.y))*broken;
+    float low=streetGrain(p*float2(.00084,.0035));
+    float grains=streetGrain(p*float2(.179,.223));
+    float flint=ss(.117,.317,grains);
+    float stones=noise(p*.439);
+    float grain=ss(.234,.069,stones)+.476*grains;
+    float wheel=ss(154,32,abs(abs(p.y+10340)-832));
+    float tyre=noise(p*float2(.0021,.037));
+    float3 albedo=color*(.947+low*.502+.741*grains+.209*grain);
+    albedo+=flint*mix(float3(.026,.019,.015),float3(.136,.115,.094),stones);
+    albedo*=1-.216*wheel*tyre-.47*crack;
+    // Lane centre, parking ticks and a zebra crossing at the junction.
+    float wear=streetGrain(p*.074)+streetGrain(p*.021);
+    float2 edge=float2(abs(fract((p.x+891)/4115)-.5)*4115,abs(p.y+10120));
+    float center=max(edge.x-1042,edge.y-66);
+    float crossing=max(max(abs(fract(p.x/946)-.5)*946-246,abs(p.y+10120)-3387),abs(p.x+8608)-3760);
+    float tee=max(abs(p.y+8440)-41,abs(fract((p.x-1501)/5178)-.5)*5178-449);
+    float stroke=min(min(center,crossing),tee);
+    float paint=ss(6,-6,stroke+19*wear)*ss(-.441,-.063,wear-.121*stones);
+    albedo=mix(albedo,float3(.502,.443,.354)*(.869+.261*stones+.246*grain),paint);
+    albedo*=1-.433*water;
+    float height=grains*2.618+grain*.471-3.57*crack+1.31*paint+1.567*low;
+    return {albedo,mix(height,low*.571+.079*grain,water),mix(.831f,.185f,water)};
+}
+Finish kerbstone(float2 p,float3 base){
+    float2 cell=pavementStone(p*.028f);
+    float grain=streetGrain(p*.181);
+    float inlay=ss(.37,.16,cell.x);
+    float wear=streetGrain(p*float2(.003,.040));
+    return {base*(.817+.41*grain+.19*inlay+.211*wear),.406*inlay+1.82*grain,.827};
+}
+float3 puddleLight(float3 p,float3 R,float3 base,float wet,float angle,float t){
+    float2 ripple=float2(noise(p.xz*19),noise(p.xz*27))-.5;
+    float cold=noise(p.xz*float2(3.1,27.16))*2-1;
+    float3 d=normalize(R+float3(.022*ripple.x,.011*cold+.007*ripple.y,0));
+    float3 sky=dawnSky(d,t);
+    float forward=-d.z;
+    float2 wall=p.xy+d.xy*((17.512+p.z)/max(.001f,forward));
+    float height=-2.01+5.63*hash(float2(floor(wall.x*.168),2));
+    float canyon=ss(5.19,4.68,abs(wall.x+4.4));
+    float reflect=ss(height-.085,height+.13,wall.y);
+    reflect=mix(reflect,1.f,canyon);
+    float3 street=mix(float3(.149,.159,.218),sky,reflect);
+    float fresnel=.043+.417*powr(1-saturate(angle),4.7f);
+    return mix(base,street,(.057+.943*wet)*(.787+.453*abs(cold))*fresnel);
+}
+
+float movingSun(depth2d<float> figure,float3 p,float seed){
+    float3 d=(p-float3(1200,-9450,-6000))/3072;
+    float3 S=easterly(),x=normalize(cross(float3(0,1,0),S)),y=cross(S,x);
+    float2 uv=float2(dot(x,d),-dot(y,d))*.5+.5;
+    float z=.49971-dot(d,S)*.25;
+    if(any(uv<.002)||any(uv>.998)||z>=1.f||z<=0.f)return 1;
+    float a=seed*2.39996;
+    float2 dir=float2(cos(a),sin(a));
+    float delta=max(0.f,z-figure.sample(nearEdge,uv));
+    float width=.000282+.0164*delta;
+    float sum=0;
+    for(int i=0;i<12;i++){
+        sum+=figure.sample_compare(compare,uv+dir*width*sqrt((i+.5)/12),z);
+        dir=turn(dir);
+    }
+    return sum/12;
+}
+float rubber(float3 p,float4 sole){
+    float2 d=p.xz-sole.xz;
+    float2 f=float2(sin(sole.w),cos(sole.w));
+    float2 q=float2(dot(d,float2(f.y,-f.x)),dot(d,f));
+    float lift=max(sole.y-p.y,0.f);
+    float patch=fall(length(q/float2(117+lift,172+lift)));
+    q.y-=clamp(q.y,-38.f,44.f);
+    float near=fall(length(q/(float2(44,44)+lift*.44)));
+    return (1-.318*patch*exp(-lift/85))*(1-.852*near*exp(-lift/19));
+}
+
 fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],
                           depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
                           depth2d<float> sunMap [[texture(6)]],
-                          texture2d<float> lamps [[texture(7)]],texture2d<float> blue [[texture(8)]]){
+                          texture2d<float> lamps [[texture(7)]],texture2d<float> blue [[texture(8)]],
+                          depth2d<float> figure [[texture(9)]]){
     float3 E=u.eye.xyz-f.pos;
     float z=dot(E,u.back.xyz);
     float3 N=normalize(f.normal),V=normalize(E);
@@ -130,7 +233,12 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     float rough=f.rough;
     if(m==18)albedo=pages.sample(pageFilter,float2(f.uv.x,1-f.uv.y),uint(f.uv.z+.5)).xyz;
     Finish skin={albedo,0,rough};
-    if(m==25)skin=clay(v,albedo);
+    float wet=0;
+    if(m==26){
+        wet=roadWater(v);
+        skin=roadMix(v,albedo,wet);
+    }else if(m==21)skin=kerbstone(v,albedo);
+    else if(m==25)skin=clay(v,albedo);
     else if(m==20)skin=limestone(v,albedo);
     else if(m==9){
         float2 board=f.uv.xy;
@@ -184,8 +292,15 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     }
     float shadow=cloud;
     // Moving feet and fingertips cast onto both the pavement and sill.
-    if((abs(p.y+9.45)<.271&&length(p.xz-float2(1.21,-6))<1.18)||room>.121)
-        shadow*=visibility(map,f.pos,ng,u);
+    if(room>.121)shadow*=visibility(map,f.pos,ng,u);
+    if(u.eye.y< -5860&&u.floor.hip[3].y< -8000&&abs(p.y+9.45)<.521){
+        shadow*=movingSun(figure,f.pos,u.jitter.w);
+        if(abs(p.y+9.45)<.046){
+            float foot=rubber(f.pos,u.floor.shoe[6])*rubber(f.pos,u.floor.shoe[7]);
+            ambient*=foot;
+            shadow*=sqrt(foot);
+        }
+    }
     float3 c=albedo*(ambient+ndl*shadow*sun);
     float3 H=normalize(S+V);
     float power=clamp(2.f/max(.0001f,powr(rough,4.f))-2.f,5.f,420.f);
@@ -198,6 +313,7 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     float3 spec=m==10?float3(.594,.427,.221):m==22?float3(.277,.301,.33):float3(.037f);
     c+=gloss*spec*(float3(.67,.797,1.137)*glint+.126+1.6*warm*lamp*room*powr(saturate(dot(normalize(L),R)),7.f));
     if(m==24)c+=albedo*(powr(saturate(dot(S,-N)),.9)*sun*shadow*.51+.16*edge);
+    if(m==26)c=puddleLight(p,R,c,wet,dot(V,N),u.jitter.z);
     if(m==13)c=mix(c,dawnSky(reflect(-V,N),u.jitter.z),.084f);
     if(m==12)c=albedo*4.82;
     if(m==15)c=dawnSky(-V,u.jitter.z);

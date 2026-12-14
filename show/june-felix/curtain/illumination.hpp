@@ -5,7 +5,7 @@
 namespace jf::curtain {
 struct Illumination {
     id<MTLRenderPipelineState> world,shade;
-    id<MTLTexture> sun,sky,lamps;
+    id<MTLTexture> sun,sky,lamps,figure;
     id<MTLBuffer> coord;
     template<class Renderer> void load(Renderer& film,size_t first,const Mesh& road){
         vector<P> charts(first+road.v.size());
@@ -40,12 +40,39 @@ struct Illumination {
                    indexType:MTLIndexTypeUInt32 indexBuffer:film.setIndices indexBufferOffset:0];
         [enc endEncoding];
     }
+    template<class Renderer> void footsteps(Renderer& film,id<MTLCommandBuffer> cmd,
+                                           const Params& u,size_t count){
+        if(u.floor.hip[ADA].y>-8000||u.eye.y>-5860)return;
+        if(!figure)figure=film.surface(2048,2048,film.depthFmt);
+        auto d=[MTLRenderPassDescriptor renderPassDescriptor];
+        d.depthAttachment.texture=figure;
+        d.depthAttachment.loadAction=MTLLoadActionClear;
+        d.depthAttachment.storeAction=MTLStoreActionStore;
+        d.depthAttachment.clearDepth=1;
+        auto enc=[cmd renderCommandEncoderWithDescriptor:d];
+        [enc setRenderPipelineState:film.shade];
+        [enc setDepthStencilState:film.depthTest];
+        [enc setVertexBuffer:film.points offset:0 atIndex:0];
+        Params ground=u;
+        Frame axis=Frame::look(school,unit(V{-.47f,.256f,-1}));
+        ground.center=four(school,3072);
+        ground.key=four(axis.z);
+        ground.sx=four(axis.x);
+        ground.sy=four(axis.y);
+        ground.motion.x=0;
+        [enc setVertexBytes:&ground length:sizeof(ground) atIndex:1];
+        [enc setVertexBuffer:film.points offset:0 atIndex:2];
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32
+                       indexBuffer:film.indices indexBufferOffset:0];
+        [enc endEncoding];
+    }
     void bind(id<MTLRenderCommandEncoder> enc){
         [enc setRenderPipelineState:world];
         [enc setVertexBuffer:coord offset:0 atIndex:2];
         [enc setFragmentTexture:sun atIndex:6];
         [enc setFragmentTexture:lamps atIndex:7];
         [enc setFragmentTexture:sky atIndex:8];
+        [enc setFragmentTexture:figure?:sun atIndex:9];
     }
 };
 } // namespace jf::curtain
