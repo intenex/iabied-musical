@@ -241,7 +241,7 @@ Rules: [round9.md](round9.md) (the user's two messages of 2026-12-12, the load r
 - No string changed, so there is no rescan; no trailer shot.
 - Checks on main: `check-timing` ok for all 19 songs; `check.ts ja zh-Hans` 1200/1200.
 
-**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-24). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
+**Round 9 closed for landing: all 19 films of round 9 are on main** (the table below is updated for waves 7-25). The daemon has not been started (`out/queue/rolling.stop` stays); nothing has rendered.
 
 Queue:
 - 38 pending lines: 19 English at `87de14d13`, then 19 `ja zh-Hans` at the commit carrying this entry (the same film).
@@ -264,7 +264,7 @@ Queue:
 | 11 | 5.40-19.20, 31.90-41.60, 42.80-127.80, 135.50-191.50, 207.80-212.10 | 5.40-15.47, 24.50-38.10, 42.80-60.10, 61.23-67.10, 69.50-81.10, 91.17-119.60, 120.80-126.10, 136.80-142.30, 147.90-154.10, 155.20-156.90, 160.70-166.60, 167.90-174.90, 177.90-184.00, 204.30-212.10 |
 | 12 | 16.50-44.50, 45.00-64.24, 69.80-75.60, 79.50-187.00, 188.83-224.50, 232.94-245.14, 258.00-297.50 | full render |
 | 13 | full render | same as English |
-| 14 | 0.00-29.60, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 166.00-168.80, 170.40-180.00, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 81.60-130.00, 137.00-142.30, 144.80-264.40 |
+| 14 | 0.00-29.60, 52.68-55.67, 85.40-88.03, 89.50-93.60, 96.30-101.50, 116.30-118.70, 124.50-129.80, 137.00-142.30, 164.10-168.80, 170.40-186.75, 190.30-236.50, 254.70-262.20 | 0.00-29.60, 30.41-35.39, 52.68-55.67, 81.60-130.00, 137.00-142.30, 144.80-264.40 |
 | 15 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-207.50, 221.26-227.61 | 17.50-86.50, 96.50-123.70, 126.70-131.50, 142.80-145.70, 146.50-211.00, 217.16-227.61 |
 | 16 | 29.60-32.70, 37.60-41.10, 189.20-196.17, 216.00-220.90 | 0.00-13.30, 13.88-18.78, 29.60-32.70, 35.10-47.03, 53.20-58.00, 71.70-74.50, 82.30-85.50, 104.16-108.93, 125.40-128.40, 131.50-140.32, 153.17-157.14, 164.12-170.21, 188.00-196.19, 201.18-234.37 |
 | 17 | 60.00-63.00, 112.30-114.70, 128.40-140.00, 192.50-203.50 | 26.00-36.23, 37.05-45.64, 60.00-63.00, 69.60-75.80, 87.72-92.34, 111.94-117.07, 118.30-125.30, 128.40-207.21 |
@@ -811,6 +811,30 @@ Queue:
   - No. 06: the cut into bridge D now steps 1.6-1.9 levels more than before, because the town is 1-2 levels darker.
   - No. 06 `EDIT.md` nits: "the shaders then being the old strings" is true only up to two whitespace-only lines, and "Round 8's `TOWN_RELIEF` (below)" is above, not below.
   - No. 06: main's own one-level shift at 188.5 and 192 under a different draw order belongs to the frame-order sweep (branch `mv11-order`).
+
+**Wave 25 landed (round 11; 2026-12-13, `r9-lander`).** One branch: `mv9-14` at `fcfa48869`, merged as `7e5121560`, with no conflicts. Ticket `critic10/14c-review.md` (the sleeve's verdict: better, keep).
+- **What it gained (No. 14; both heroes are this film's alone):**
+  - The blast's smoke is lit from below, and the lid has a glowing lower edge (`BLAST11` in `heroes/pc-core.ts`; `&pcblast11=0` shows the before).
+  - A soft warm rim on the operator's sleeve (`SLEEVE_RIM` in `heroes/pc-hand.ts`; `&pcsleeve=0`).
+- **changed:** both aspects, every language: 53.18-55.17, 164.60-166.53, 179.41-186.25 and 232.44-236.0.
+- **Gates on main:**
+  - tsc clean;
+  - `check-timing` 19/19;
+  - anchor-ends: 0 words moved and every end anchor within 1 ms;
+  - `check.ts ja zh-Hans`: 1200/1200 each;
+  - `film-strings --missing --lang ja,zh-Hans`: only the known items in 15 and 19. Its stale en rewrites (11, 14, 19) were reverted.
+- **Trailer, hero and tiles** (film times from the builder's layout), in English and ja/zh:
+  - **trailer `b-core` (180.2-181.2) and the hero's `core` (180.0-183.4) are inside 179.41-186.25.** Take them from the new render.
+  - Outside: trailer `c-hot` (173.5-175.57) and `b-race` (243.4-246.0); the hero's `nixie` (93.75) and `rods` (143.3); the tile (93.0-96.35).
+- **Queue:**
+  - English lines are at `7e5121560`; `ja zh-Hans` lines are at the commit carrying this entry (the same film).
+  - With half a second of margin, No. 14's English line gained 52.68-55.67, 164.10-168.80 and 170.40-186.75; 231.94-236.50 was already inside. It now has 12 ranges.
+  - No. 14's ja/zh-Hans line gained 52.68-55.67; the rest was already inside 144.80-264.40. It now has 6 ranges.
+  - 38 pending lines. The closing table above is updated.
+- **Later, one line each:**
+  - No. 14 (still owed from round 10): the second typed slip's red answer in 9:16.
+  - No. 14: the cut into D4 at 186.27 now steps up 26.9 levels (24.9 before).
+  - No. 14: the opening hall (0-9.3, 16:9) stays the film's plainest frame.
 
 ## 2026-12-12 10:23-15:05 UTC, round 8, the lander
 
