@@ -200,3 +200,14 @@ order when giving a view to `photographs(styled=True)`.
   transports surface normals and strand tangents.
 * A view without either array keeps the original style. Changes of cut
   take place before rendering and can be inspected from another angle.
+
+## Head outline
+
+`photographs(perimeter=True)` accepts the 317 controls above, then another
+32 XYZ offsets. Their centres and radii are available from
+`Measure.layout(view, perimeter=True)`. These volumes act after the brow
+ridge. They let the temple follow the forehead independently of the
+canthus, round the visible edge of the jaw, and fit the upper rim and
+lobe of each ear separately. The same transformation and normal derivatives
+apply to every embedded surface. Coordinates are in millimetres. Earlier
+control arrays are zero-extended.

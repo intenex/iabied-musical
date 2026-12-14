@@ -40,12 +40,40 @@ struct FacialCage {
             {{0,chin+14,78},{47,29,51}}
         }};
     }
+    static Layout perimeter(bool m){
+        // Upper forehead, temple, outer orbit, cheek, mandible and chin.
+        // Each ear also gets separate control over the rim and the lobe.
+        Layout result;
+        float chin=m?-109.f:-92.f,ear=m?-47.f:-35.f;
+        for(int i=0;i<2;i++){
+            float s=i?1.f:-1.f;
+            Node* p=result.data()+i*15;
+            p[0]={{51*s,68,39},{47,51,62}};
+            p[1]={{56*s,39,54},{41,42,53}};
+            p[2]={{65*s,16,29},{41,46,52}};
+            p[3]={{48*s,1,65},{30,26,37}};
+            p[4]={{67*s,-17,24},{39,46,48}};
+            p[5]={{54*s,-30,54},{34,35,35}};
+            p[6]={{61*s,-49,17},{44,51,53}};
+            p[7]={{43*s,chin+29,55},{39,39,45}};
+            p[8]={{25*s,chin+9,51},{32,31,42}};
+            p[9]={{77*s,9,-17},{29,28,32}};
+            p[10]={{91*s,-6,-22},{27,32,30}};
+            p[11]={{83*s,ear+14,-14},{29,32,32}};
+            p[12]={{73*s,ear,-6},{28,31,32}};
+            p[13]={{50*s,-14,65},{29,29,38}};
+            p[14]={{41*s,24,65},{28,32,37}};
+        }
+        result[30]={{0,chin-1,63},{40,30,53}};
+        result[31]={{0,chin+10,39},{48,36,55}};
+        return result;
+    }
     struct Support {V centre,inverse,offset;};
     std::array<Support,count> controls;
     int active=0;
-    void set(bool male,const float* values){
+    void set(bool male,const float* values){set(rig(male),values);}
+    void set(const Layout& schema,const float* values){
         active=0;
-        auto schema=rig(male);
         for(auto [centre,r]:schema){
             V dir{values[0],values[1],values[2]};
             values+=3;

@@ -2099,13 +2099,15 @@ struct Head {
         V q=FacialForm::at(man,p,n);
         if(!detail)return q;
         if(detail->cage.active)q=detail->cage.at(q,n);
-        return detail->orbit.active?detail->orbit.ridge(q,n):q;
+        if(detail->orbit.active)q=detail->orbit.ridge(q,n);
+        return detail->perimeter.active?detail->perimeter.at(q,n):q;
     }
     void fit(Mesh& g,size_t start=0)const{
         if(kid||elder)return;
         FacialForm::apply(g,start,man);
         if(detail&&detail->cage.active)detail->cage.apply(g,start);
         if(detail&&detail->orbit.active)detail->orbit.shape(g,start);
+        if(detail&&detail->perimeter.active)detail->perimeter.apply(g,start);
     }
     void build(Mesh& g)const{shell(g);ears(g);eyes(g);oral(g);beard(g);}
 };

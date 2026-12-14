@@ -158,8 +158,9 @@ void run(){
         if(!(std::cin>>id))throw std::runtime_error("Missing subject");
         Head h=subject(role(id),expression());
         Articulation detail;
-        if(mode>=8&&mode<32){
-            readDetail(detail,h,mode>=16,mode>=24);
+        bool perimeter=mode>=32&&mode<40;
+        if(mode>=8&&mode<40){
+            readDetail(detail,h,mode>=16,mode>=24,perimeter);
             mode%=8;
         }
         result.clear();
@@ -175,7 +176,7 @@ void run(){
                 for(float s:{-1.f,1.f})put(result,nasalFloor(h,s));
                 break;
             case 6:
-                for(auto [center,radius]:FacialCage::rig(h.man)){
+                for(auto [center,radius]:perimeter?FacialCage::perimeter(h.man):FacialCage::rig(h.man)){
                     put(result,center);
                     put(result,radius);
                 }

@@ -23,6 +23,7 @@ LIP_PADS, BITE, NASAL = 44, 16, 12
 DETAIL = CONTROLS + LIP_PADS + BITE + NASAL
 LENS, ARCH, TEMPLE = 8, 72, 12
 ORBITAL = DETAIL + LENS + ARCH + TEMPLE
+PERIMETER = ORBITAL + NODES*3
 CHANNELS = ('jaw smile inner knit outer gazeX gazeY squint wide frown droop blink '
             'funnel close wry pout stretch arch lift lower side pucker cheek press tuck tongue th').split()
 NAMES = ('left_outer left_inner right_inner right_outer ala_l ala_r nose_tip nose_base '
@@ -96,16 +97,23 @@ def padded(values):
     return result
 
 
-def controls_vector(values, *, extended=False, orbital=False):
+def controls_vector(values, *, extended=False, orbital=False, perimeter=False):
     """Support previously exported speech and gaze tracks as well as full poses."""
     data = np.asarray(values, dtype=float)
-    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS, DETAIL, ORBITAL):
+    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS, DETAIL, ORBITAL, PERIMETER):
         raise ValueError("Unexpected number of articulation controls")
     if not np.all(np.isfinite(data)):
         raise ValueError("Non-finite articulation control")
+    if perimeter and len(data) == PERIMETER:
+        if np.max(np.abs(data[ORBITAL:])) > 18:
+            raise ValueError("Perimeter control out of range")
+        controls_vector(data[:ORBITAL], orbital=True)
+        return data
+    if perimeter:
+        return np.pad(controls_vector(data, orbital=True), (0, PERIMETER-ORBITAL))
     size = ORBITAL if orbital else DETAIL if extended else CONTROLS
     if len(data) > size:
-        raise ValueError("Enable extended or orbital controls for the longer track")
+        raise ValueError("Enable the corresponding controls for the longer track")
     if len(data) >= DETAIL and np.any(np.abs(data[DETAIL-NASAL:DETAIL]) > 6):
         raise ValueError("Nasal control out of range")
     data = data if len(data) == size else np.pad(data, (0, size-len(data)))
@@ -166,8 +174,9 @@ class Measure:
         if controls is not None:
             extended = np.size(controls) == DETAIL
             orbital = np.size(controls) == ORBITAL
-            values = controls_vector(controls, extended=extended, orbital=orbital)
-            mode += 24 if orbital else 16 if extended else 8
+            perimeter = np.size(controls) == PERIMETER
+            values = controls_vector(controls, extended=extended, orbital=orbital, perimeter=perimeter)
+            mode += 32 if perimeter else 24 if orbital else 16 if extended else 8
         w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), values, eye))
         w.stdin.flush()
         n, = struct.unpack('<I', binary(w, 4))
@@ -175,8 +184,9 @@ class Measure:
             raise ValueError('Invalid point count')
         return np.frombuffer(binary(w, n*12), '<f4').reshape(n, 3).astype(float)
 
-    def layout(self, view):
-        return self.points(view, [], mode=6).reshape(NODES, 2, 3)
+    def layout(self, view, *, perimeter=False):
+        values = np.zeros(PERIMETER) if perimeter else None
+        return self.points(view, [], mode=6, controls=values).reshape(NODES, 2, 3)
 
     def image(self, view, camera, expression, curves=False, *, controls=None):
         pts = self.points(view, expression, int(curves), camera=camera, controls=controls)
@@ -184,11 +194,14 @@ class Measure:
 
 
 @contextmanager
-def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, orbital=False, styled=False, name="photo"):
+def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, orbital=False, styled=False,
+                perimeter=False, name="photo"):
     flags = ['--surfaces'] if surfaces else []
     if styled:
         flags.append('--style')
-    if orbital:
+    if perimeter:
+        flags.append('--perimeter')
+    elif orbital:
         flags.append('--orbit')
     elif extended:
         flags.append('--detail')
@@ -200,8 +213,8 @@ def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extende
             if pose is not None and len(pose) != 11:
                 raise ValueError('Expected 3 spine angles and two groups of 4 arm angles')
             detail = view.get('controls', [])
-            if controls or extended or orbital:
-                detail = controls_vector(detail, extended=extended, orbital=orbital)
+            if controls or extended or orbital or perimeter:
+                detail = controls_vector(detail, extended=extended, orbital=orbital, perimeter=perimeter)
             elif len(detail):
                 raise ValueError("Unexpected number of articulation controls")
             comb = []

@@ -8,7 +8,7 @@ namespace jf::reference {
 inline void read(float& v){
     if(!(std::cin>>v)||!std::isfinite(v))throw std::runtime_error("Incomplete or non-finite study");
 }
-inline void readDetail(Articulation& controls,Head& h,bool extended,bool orbital=false){
+inline void readDetail(Articulation& controls,Head& h,bool extended,bool orbital=false,bool perimeter=false){
     for(float& v:controls.value)read(v);
     controls.prepare(h.man);
     if(extended){
@@ -36,6 +36,14 @@ inline void readDetail(Articulation& controls,Head& h,bool extended,bool orbital
                     throw std::runtime_error("Invalid orbital ridge");
         }
         o.active=true;
+    }
+    if(perimeter){
+        float values[FacialCage::count*3];
+        for(float& v:values){
+            read(v);
+            if(fabsf(v)>18)throw std::runtime_error("Perimeter control out of range");
+        }
+        controls.perimeter.set(FacialCage::perimeter(h.man),values);
     }
     h.detail=&controls;
 }

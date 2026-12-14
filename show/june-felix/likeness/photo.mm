@@ -142,7 +142,7 @@ void readStyle(HairStyle& style,Articulation& a,Head& h){
     h.detail=&a;
 }
 
-void photograph(int size,int samples,bool surfaces,bool controls,bool extended,bool orbital,bool styled){
+void photograph(int size,int samples,bool surfaces,bool controls,bool extended,bool orbital,bool styled,bool perimeter){
     Renderer scene(size,size,2048);
     Surfaces map{};
     Mesh mesh;
@@ -156,7 +156,7 @@ void photograph(int size,int samples,bool surfaces,bool controls,bool extended,b
         f.o=V{(x-256)/scale,(256-y)/scale,0}-f.dir({0,0,71});
         auto h=subject(id,expression());
         Articulation detail;
-        if(controls||extended||orbital)readDetail(detail,h,extended||orbital,orbital);
+        if(controls||extended||orbital)readDetail(detail,h,extended||orbital,orbital,perimeter);
         HairStyle style;
         if(styled)readStyle(style,detail,h);
         mesh.reset();mesh.f=f;
@@ -189,18 +189,19 @@ int main(int argc,const char** argv){
     @autoreleasepool {
         try{
             int size=argc>=3?atoi(argv[1]):0,spp=argc>=3?atoi(argv[2]):0;
-            bool surfaces=false,controls=false,extended=false,orbital=false,styled=false;
+            bool surfaces=false,controls=false,extended=false,orbital=false,styled=false,perimeter=false;
             for(int i=3;i<argc;i++){
                 if(std::string(argv[i])=="--surfaces")surfaces=true;
                 else if(std::string(argv[i])=="--controls")controls=true;
                 else if(std::string(argv[i])=="--detail")extended=true;
                 else if(std::string(argv[i])=="--orbit")orbital=true;
                 else if(std::string(argv[i])=="--style")styled=true;
+                else if(std::string(argv[i])=="--perimeter")perimeter=orbital=true;
                 else throw std::runtime_error("Unknown option");
             }
             if(size<64||size>4096||spp<1||spp>64)
-                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail | --orbit] [--style]");
-            jf::reference::photograph(size,spp,surfaces,controls,extended,orbital,styled);
+                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail | --orbit | --perimeter] [--style]");
+            jf::reference::photograph(size,spp,surfaces,controls,extended,orbital,styled,perimeter);
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
     }

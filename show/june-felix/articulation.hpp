@@ -10,7 +10,7 @@ struct Articulation {
     static constexpr int muscles=57;
     static constexpr int count=muscles+FacialCage::count*3;
     float value[count]{};
-    FacialCage cage;
+    FacialCage cage,perimeter;
     const HairStyle* style=nullptr;
     struct Naris {
         std::array<float,12> wall{};

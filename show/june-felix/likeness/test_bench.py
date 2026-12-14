@@ -192,6 +192,30 @@ class TestRegistration(unittest.TestCase):
                         bad[ix] = -12
                         m.points(*args, controls=bad)
 
+    def test_perimeter(self):
+        from bench import PERIMETER
+        with engine('measure') as worker:
+            m = Measure(worker)
+            for k in ['j1', 'f3']:
+                v = VIEWS[k]
+                layout = m.layout(v, perimeter=True)
+                self.assertEqual(layout.shape, (32, 2, 3))
+                self.assertTrue(np.all(layout[:, 1, :] > 0))
+                controls = np.zeros(PERIMETER)
+                args = (v, v['expression'], 1)
+                base = m.points(*args)
+                np.testing.assert_array_equal(base, m.points(*args, controls=controls))
+                # Separate the upper ear rim and lobe without moving the
+                # opposite side or changing the jaw, eyes or nasal floor.
+                controls[ORBITAL+3*9+1] = 1.5
+                changed = m.points(*args, controls=controls)
+                self.assertGreater(changed[12, 1] - base[12, 1], .8)
+                np.testing.assert_array_equal(changed[:12], base[:12])
+                np.testing.assert_array_equal(changed[13:], base[13:])
+                controls[-1] = 30.
+                with self.assertRaises(ValueError):
+                    m.points(*args, controls=controls)
+
     def test_locks(self):
         from grooming import FIELD, Locks, stations, style_inputs
         for role, count, groups in [('June', 9122, 245), ('Felix', 8889, 277)]:
