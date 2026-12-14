@@ -169,9 +169,9 @@ float3 weatherRay(float3 eye,float3 d,float seconds,float2 pixel,
     float3 veil=morning(d,0);
     // Equal height slices keep the identity of a layer fixed across
     // neighbouring rays. Quantised distance counts stripe the edges.
-    constexpr int lengthSteps=316;
+    constexpr int lengthSteps=824;
     float step=(hi-lo)/float(lengthSteps);
-    float offset=.472+.056*hash(pixel);
+    float offset=.038+.924*hash(pixel);
     float3 result=0;
     float transmission=1.f;
     float shadowLight=0;
