@@ -2,6 +2,7 @@
 #include "geometry.hpp"
 #include "form.hpp"
 #include "complexion.hpp"
+#include "articulation.hpp"
 
 namespace jf {
 enum Role {JUNE,FELIX,OKAFOR,ADA};
@@ -20,6 +21,7 @@ struct Head {
     float pupil=.558f,moisture=0;
     V complexion,vermilion,brow;
     V tissue{};
+    const Articulation* detail=nullptr;
     Head(Role id,Expression expr={},float vergence=.7f):who(id),e(expr),man(id==FELIX||id==OKAFOR),elder(id==OKAFOR),kid(id==ADA),convergence(vergence){
         eyeX=elder?33.9f:man?32.264f:kid?33.5f:33.049f;
         eyeR=kid?21.73f:elder?18.85f:man?16.47f:16.916f;
@@ -486,6 +488,7 @@ struct Head {
         }
         return mix(z,sphere+volume,blend)-crease*lateral;
     }
+    float mouthCenter()const{return 2*e.side+(detail?detail->offset():0.f);}
     float mouthWidth()const{
         float draw=sat(.91f*e.pucker+.73f*e.funnel);
         float size=0;
@@ -497,6 +500,7 @@ struct Head {
                 .751f*e.smile+1.021f*pull-.092f*e.jaw-.136f*e.frown
                 -.249f*e.funnel+.181f*e.pucker+.122f*e.close;
         }
+        if(detail)size+=detail->width();
         return size+(kid?21.34f:elder?28.79f:man?23.196f:20.735f)
                +(elder?9.65f:kid?8.41f:man?11.774f:10.291f)*(1-.674f*draw)*e.smile+2.77f*e.stretch-4.83f*e.pucker-3.71f*e.funnel;
     }
@@ -510,7 +514,7 @@ struct Head {
     }
     struct Mouth {float q,in,top,low;};
     Mouth lips(float x)const{
-        float w=mouthWidth(),k=(x-2*e.side)/w;
+        float w=mouthWidth(),k=(x-mouthCenter())/w;
         float q=fabsf(k);
         float tip=smile(x<0?-1.f:1.f);
         float round=sat(e.pucker+.73f*e.funnel);
@@ -583,7 +587,9 @@ struct Head {
             }
         }
         float top=line+(((elder||kid?.26f:man?.282f:.316f)+.108f*round)*aperture+e.lift*1.54f+e.smile*(elder||kid?3.24f:man?1.99f:2.085f)-.19f*th)*arc;
-        return {q,arc,top,top-aperture*arc};
+        float gap=aperture*arc;
+        if(detail)detail->seam(k<0?-d:d,arc,e.close,top,gap);
+        return {q,arc,top,top-gap};
     }
     V faceColor(float x,float y,float c,float& recess)const{
         float a=fabsf(x),s=x<0?-1:1;
@@ -1679,6 +1685,11 @@ struct Head {
                             y+=(man?1.061f:.312f)*sq(x/21)+(man?.437f:.591f)*lateral;
                             y+=(man?.29f:.652f)*ss(5.72f,15.88f,fabsf(x))*ss(.05f,.22f,jaw);
                         }
+                    }
+                    if(detail){
+                        float raise=detail->incisor(x);
+                        if(top)y+=raise;
+                        else y+=std::min(detail->mandible(x),upper-lower+raise-.36f);
                     }
                     float z=(top?78.56f:75.4f-2.43f*jaw)-.022f*x*x;
                     if(!top&&!kid&&!elder)z+=.767f-.677f*sq(x/26);

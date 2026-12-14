@@ -60,7 +60,7 @@ void landmarks(const Head& h,Samples& result,bool curves,const V* eye=nullptr){
         float y=upper?eye.upper:eye.lower;
         return V{x,y,h.cornea(x,y)+.88f};
     };
-    auto lipX=[&](float t){return t*h.mouthWidth()*h.lipOpening()+2*e.side;};
+    auto lipX=[&](float t){return t*h.mouthWidth()*h.lipOpening()+h.mouthCenter();};
 
     // 0..15. Eye corners, lateral alae, tip, base, oral commissures,
     // midline, inferior chin, and the superior and inferior ear points.
@@ -117,6 +117,12 @@ void run(){
     while(std::cin>>mode){
         if(!(std::cin>>id))throw std::runtime_error("Missing subject");
         Head h=subject(role(id),expression());
+        Articulation detail;
+        if(mode>=8&&mode<16){
+            for(float& q:detail.value)read(q);
+            h.detail=&detail;
+            mode-=8;
+        }
         result.clear();
         switch(mode){
             case 0:case 1:landmarks(h,result,mode==1);break;

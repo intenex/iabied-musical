@@ -16,6 +16,7 @@ CACHE = ROOT / 'out/june-felix/likeness'
 FIXTURE = json.loads((HERE / 'views.json').read_text())
 VIEWS = FIXTURE['views']
 SIZE = 512
+CONTROLS = 25
 CHANNELS = ('jaw smile inner knit outer gazeX gazeY squint wide frown droop blink '
             'funnel close wry pout stretch arch lift lower side pucker cheek press tuck tongue th').split()
 NAMES = ('left_outer left_inner right_inner right_outer ala_l ala_r nose_tip nose_base '
@@ -125,34 +126,44 @@ class Measure:
     def __init__(self, worker):
         self.worker = worker
 
-    def points(self, view, expression, mode=0, *, camera=None):
+    def points(self, view, expression, mode=0, *, camera=None, controls=None):
         w = self.worker
         if camera is not None and mode not in (0, 1):
             raise ValueError('Only landmark modes have a refracted projection')
         if mode not in range(4):
             raise ValueError('Unknown measurement mode')
         eye = () if camera is None else camera_location(camera)
-        w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), eye))
+        values = () if controls is None else controls
+        if controls is not None:
+            if len(values) != CONTROLS:
+                raise ValueError("Unexpected number of articulation controls")
+            mode += 8
+        w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), values, eye))
         w.stdin.flush()
         n, = struct.unpack('<I', binary(w, 4))
         if not 0 < n <= 1000000:
             raise ValueError('Invalid point count')
         return np.frombuffer(binary(w, n*12), '<f4').reshape(n, 3).astype(float)
 
-    def image(self, view, camera, expression, curves=False):
-        pts = self.points(view, expression, int(curves), camera=camera)
+    def image(self, view, camera, expression, curves=False, *, controls=None):
+        pts = self.points(view, expression, int(curves), camera=camera, controls=controls)
         return project(pts, camera)
 
 
 @contextmanager
-def photographs(size=SIZE, samples=20, surfaces=True):
+def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, name="photo"):
     flags = ['--surfaces'] if surfaces else []
-    with engine('photo', str(size), str(samples), *flags) as worker:
+    if controls:
+        flags.append('--controls')
+    with engine(name, str(size), str(samples), *flags) as worker:
         def render(view):
             pose = view.get('body')
             if pose is not None and len(pose) != 11:
                 raise ValueError('Expected 3 spine angles and two groups of 4 arm angles')
-            worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']),
+            detail = view.get('controls', [])
+            if len(detail) != (CONTROLS if controls else 0):
+                raise ValueError("Unexpected number of articulation controls")
+            worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']), detail,
                                     [1, *pose] if pose is not None else [0], view['light']))
             worker.stdin.flush()
             color = np.frombuffer(binary(worker, size*size*4), 'u1').reshape(size, size, 4)

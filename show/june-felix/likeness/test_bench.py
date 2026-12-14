@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from bench import VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
+from bench import CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
 from profiles import APERTURES, OUTLINES, nearest, hair_points, teeth, hair, opening_columns, limbus
 from score import centre, landmark_rows, measure_frame, summarize
 
@@ -72,6 +72,29 @@ class TestRegistration(unittest.TestCase):
             self.assertTrue(np.all((change > .01) & (change < 1.5)))
             with self.assertRaises(ValueError):
                 m.points(view, view['expression'], mode=2, camera=view['camera'])
+
+    def test_correctives(self):
+        with engine('measure') as worker:
+            m = Measure(worker)
+            for key, view in VIEWS.items():
+                args = (view, view['expression'], 1)
+                neutral = m.points(*args)
+                zero = np.zeros(CONTROLS)
+                np.testing.assert_array_equal(neutral, m.points(*args, controls=zero))
+            for key in ['j0', 'f0']:
+                view = VIEWS[key]
+                closed = padded(view['expression']).copy()
+                closed[13] = 1
+                a = m.points(view, closed, 1)
+                zero[11:20] = 2
+                np.testing.assert_array_equal(a, m.points(view, closed, 1, controls=zero))
+                zero[2:11] = 1.5
+                b = m.points(view, closed, 1, controls=zero)
+                self.assertGreater(b[48, 1] - a[48, 1], 1)
+                self.assertGreater(b[81, 1] - a[81, 1], 1)
+                zero[:] = 0
+                with self.assertRaises(ValueError):
+                    m.points(view, closed, 1, controls=zero[1:])
 
     def test_opening(self):
         y, x = np.mgrid[:72, :72]+.5

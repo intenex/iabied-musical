@@ -96,3 +96,25 @@ contour offsets, color readings and per-character distributions.
   and rim, three linear RGB triples for key, fill and rim and one exposure
   value. The book scenes have their own lighting, lenses, gestures,
   acting beats and synchronized dialogue.
+
+## Small changes to a performance
+
+The optional `Articulation` layer operates in skull coordinates, before
+the fitted face is projected. A `Head` with no extra controls follows
+the regular production curves. Pass `controls=` to `Measure.image` or
+`Measure.points` to sample additional expressions. For rendering, open
+`photographs(controls=True)` and set the `controls` array in each view.
+
+The first 25 values are millimetres, in this order.
+
+* Half-width and lateral motion of the mouth.
+* Nine ordinates for the moving seam, from the character's negative X
+  to positive X. The next nine change the gap between the lips. Both
+  use uniform cubic B-splines. The gap fades to zero at the corners
+  and stays sealed during lip contact.
+* Upper dental height, slope and curvature, then lower dental height
+  and curvature. Slope and curvature use X divided by 21 mm.
+
+The same controls drive the face, mouth lining and dental surfaces,
+including in views with the body present. The study does not replace
+the film's speech timing.
