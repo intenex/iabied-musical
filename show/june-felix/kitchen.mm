@@ -107,19 +107,71 @@ struct Kit {
             part(i==0?"Hours":i==1?"Minutes":"Seconds");
         }
     }
+    // Interface normals face out of the denser medium. Above the
+    // waterline there is glass against air. Below it there is a single
+    // glass/water boundary, with no trapped layer of air to reflect the
+    // far wall. The three surfaces share exactly the same contact ring.
+    void tumbler(const string& name,V lean){
+        auto taper=[](float y){return 31.55f+(y-9.25f)*4.6f/105.75f;};
+        constexpr float level=79.2f;
+        float line=taper(level);
+        auto glass=Paint(0xf8fdff,GLASS,.026f);
+        props.spin({},{{0,0},{29.8f,0},{31.4f,.12f},{32.48f,.44f},{33.52f,1.57f},
+                       {33.64f,3.22f},{33.91f,9.43f},{38.33f,111.09f},{38.5f,115},
+                       {38.34f,115.59f},{37.75f,116.04f},{37.22f,116.14f},
+                       {36.55f,115.88f},{36.15f,115},{taper(111),111},{line,level}},glass,96);
+        size_t wet=mesh.v.size();
+        props.spin({},{{line,level},{taper(15),15},{taper(12),12},{31.33f,10.68f},
+                       {30.68f,9.77f},{29.16f,9.25f},{27.2f,9.25f},{0,9.25f}},glass,96);
+        for(size_t i=wet;i<mesh.v.size();i++)mesh.v[i].uv.w=-1;
+        props.spin({},{{line,level},{34.07f,78.63f},{33,78.4f},{31.56f,78.4f},
+                       {0,78.4f}},Paint(0xf6fcff,WATER,.038f),96);
+        for(auto& v:mesh.v){
+            auto& p=v.p;
+            if(p.y<78||p.y>80)continue;
+            float rise=simd_dot(p.xz,lean.xz)/36.f;
+            p.y+=rise;
+            p.xz*=1+rise*(4.6f/105.75f)/line;
+        }
+        part(name);
+    }
+    // The brew rises on one slider. The moving ripples and the splash
+    // beads have distinct topologies, so each gets its own shape track.
+    void teacup(){
+        props.mug(props.teal,52,3);
+        size_t n=mesh.v.size(),indices=mesh.tri.size();
+        part("Teal mug");
+        props.mug(props.teal,76,3);part("Teal mug.full");
+        for(int k=0;k<=71;k++){
+            Action a{};
+            a.pouring=k/30.f;
+            props.mug(props.teal,52,a.pouring);
+            Mesh splash;
+            if(mesh.v.size()>n){
+                splash.v.assign(mesh.v.begin()+n,mesh.v.end());
+                splash.tri.assign(mesh.tri.begin()+indices,mesh.tri.end());
+                for(auto& p:splash.v)p.p.y+=a.teaLevel()-52;
+                for(auto& i:splash.tri)i-=n;
+                mesh.v.erase(mesh.v.begin()+n,mesh.v.end());mesh.tri.resize(indices);
+            }
+            part("Teal mug.ripple "+std::to_string(k));
+            if(!splash.v.empty()){
+                mesh=std::move(splash);
+                part(k?"Splash."+std::to_string(k):"Splash");
+            }
+        }
+    }
     void dressing(){
         Action a{};
         props.document(a,true);part("Letter - title");
         props.document(a,false);part("Letter - offer");
         a.verso=true;props.document(a,false);part("Letter - back");
         props.crate(a);part("Box from the office");
-        // The film traces an analytic glass. Supply its inner and outer
-        // profiles, water and floating ice as editable geometry.
-        props.spin({},{{0,0},{30,0},{33.5f,2},{38.5f,115},{38,116},
-                       {36.7f,116},{36.15f,115},{31.55f,9.25f},{0,9.25f}},
-                   Paint(0xecfaff,GLASS,.064f),72);
-        props.spin({},{{0,9.4f},{31.34f,9.4f},{34.24f,79.2f},{33,78.4f},{0,78.4f}},
-                   Paint(0xcdeaff,WATER,.052f),72);part("Tumbler");
+        tumbler("Tumbler",{});
+        tumbler("Tumbler.towards window",-6*Z);
+        tumbler("Tumbler.away from window",6*Z);
+        tumbler("Tumbler.towards hall",-6*X);
+        tumbler("Tumbler.towards door",6*X);
         props.box({},{33.56f,32.62f,33.3f},4.43f,Paint(0xe8f3ff,ICE,.18f),5);part("Ice");
         a.phone=1;
         for(int i=0;i<3;i++){
@@ -136,10 +188,12 @@ struct Kit {
         props.spoon(1);part("Spoon");
         props.spoon(.000001f);part("Spoon.empty");
         props.kettle(0);part("Kettle");
+        props.kettle(.25f);part("Kettle.crack");
+        props.kettle(.5f);part("Kettle.half");
+        props.kettle(.75f);part("Kettle.raised");
         props.kettle(1);part("Kettle.open");
         props.mug(props.coral);part("Coral mug");
-        props.mug(props.teal,52);part("Teal mug");
-        props.mug(props.teal,76);part("Teal mug.full");
+        teacup();
         props.laptop(0);part("Laptop - closed");
         props.laptop(1);part("Laptop - open");
         a.prop[PLATE].visible=true;props.build(a);part("Plate");
@@ -186,9 +240,11 @@ struct Sample {
         put(source.center);put(unit(source.key));put(unit(source.rim));
         put(source.keyRGB);put(source.rimRGB);put(source.skyRGB);
         put({source.dawn,source.exposure,source.lamp});
+        value(name+" sun",source.sun);
     }
     void props(const Action& a,const string& id){
         pose("Front door",entranceHinge(a.door));
+        value("Light through door",ss(.054f,.563f,a.door));
         pose("Casement",windowPivot(a.window));
         for(int i=0;i<Swift::count;i++){
             auto bird=Swift::flight(a,i);
@@ -199,6 +255,8 @@ struct Sample {
                 value(name+"."+std::to_string(j),sat(1-fabsf(j-phase)));
         }
         pose("Freezer",freezerHinge(a.freezer));
+        value("Cold bulb",ss(.012f,.11f,a.freezer));
+        value("Cold spill",ss(.012f,.57f,a.freezer));
         pose("Walnut chair",seat(a.chair[0]));
         pose("Ochre chair",seat(a.chair[1]));
         pose("Switch",wallSwitch(a.lamp));
@@ -216,6 +274,10 @@ struct Sample {
         use("Box from the office",BOX);
         Frame glass{a.prop[TUMBLER].model.o};
         pose("Tumbler",glass,a.prop[TUMBLER].visible);
+        value("Tumbler.towards window",sat(-a.slosh.z/6));
+        value("Tumbler.away from window",sat(a.slosh.z/6));
+        value("Tumbler.towards hall",sat(-a.slosh.x/6));
+        value("Tumbler.towards door",sat(a.slosh.x/6));
         float ice=powf(std::max(.0001f,a.ice),.56f);
         V center=V{3.22f,0,-2.68f}+a.slosh*.81f;
         center.y=78.4f+simd_dot(center.xz,a.slosh.xz)/36.f-11.39f*ice+.127f*a.slosh.y;
@@ -247,7 +309,16 @@ struct Sample {
         value("Ice cream.scoop",Props::scrape(a)*(1-melt));
         value("Ice cream.thaw",melt);
         value("Spoon.empty",1-root(a.scoop));
-        value("Kettle.open",a.lid());
+        float hinge=4*a.lid();
+        value("Kettle.crack",sat(1-fabsf(hinge-1)));
+        value("Kettle.half",sat(1-fabsf(hinge-2)));
+        value("Kettle.raised",sat(1-fabsf(hinge-3)));
+        value("Kettle.open",sat(hinge-3));
+        use("Splash",MUG2,a.pouring>=0&&a.pouring<1.714f);
+        value("Ripple frame",a.pouring<0||a.pouring>=2.38f?-1:a.pouring*30);
+        value("Clause",id=="00"?ss(2.34f,2.79f,a.time):0);
+        value("Subtitle",id=="00"?ss(5.57f,5.64f,a.time)*ss(7.5f,6.9f,a.time):0);
+        value("Cover",id=="00"?ss(8.21f,9.33f,a.time):0);
         value("Teal mug.full",(a.teaLevel()-52)/24);
         value("Backlight",a.phone);
         value("Mail",a.screen);

@@ -229,9 +229,13 @@ Only a verified assembly is copied into `stage/`. The second command
 adds a contact sheet for each available film to the player. Each sheet
 uses a middle frame of every shot from that exact print.
 
-The Blender edition has editable physical lights and materials for Cycles.
+The Blender edition has editable lights for the fixtures, the laptop,
+the open doors and the sun. The street changes with the hour. The set
+includes the letter reveal, individual floorboards, the moving surface
+in Felix's glass and the splashes in June's cup. The checks evaluate the
+light and material animation against the scene cues at every frame.
 Use the native renderer below for the final hair and cloth response, water
-optics, atmospheric effects, animated typography and colour treatment.
+optics, atmospheric effects and colour treatment.
 
 ## Photograph the cast
 

@@ -19,7 +19,8 @@ sys.path.insert(0,str(HERE))
 sys.dont_write_bytecode=True
 from actions import Curves
 from rigging import up
-from set_design import LIGHT_SCALE, build, practical_lights, preview_eyes
+from set_design import LIGHT_SCALE, build, practical_lights, preview_eyes, material
+from carpentry import parquet, PARQUET
 from timeline import CAST, Timeline, VIEWS
 
 REPO = HERE.parents[2]
@@ -103,6 +104,9 @@ def shapes(obj,timeline):
     for block in list(keys.key_blocks)[1:]:
         if obj.name=='Pour':
             weights=np.maximum(0.,1-np.abs(timeline['Pour frame']-int(block.name)))
+        elif obj.name=='Splash' or block.name.startswith('ripple '):
+            phase=int(block.name.split()[-1])
+            weights=np.maximum(0.,1-np.abs(timeline['Ripple frame']-phase))
         elif block.name=='curl':
             weights=timeline['curl']/32.
         else:
@@ -254,24 +258,66 @@ def field_lights(scene,timeline):
         apply(data,curves)
     lamp('Softbox',3,9,38.,1.24,1.53)
     lamp('Window edge',6,12,24.,1.24,.92)
-    def fixed(name,position,aim,color,size,watts):
+    flat=field[:,20]*(1.-timeline['Blackout'])
+    dawn=field[:,18]
+    sun=timeline['Landscape sun']
+    def fixed(name,position,aim,color,size,watts,*,height=None,parent=None):
         data=bpy.data.lights.new(name,'AREA')
         ob=bpy.data.objects.new(name,data)
         group.objects.link(ob)
+        if parent:
+            ob.parent=bpy.data.objects[parent]
         ob.location=position
         ob.rotation_euler=(Vector(aim)-Vector(position)).to_track_quat('-Z','Y').to_euler()
         data.size=size
+        if height is not None:
+            data.shape='RECTANGLE'
+            data.size_y=height
+        else:
+            data.shape='DISK'
         data.color=color
-        ob.visible_glossy=name!='Card bounce'
+        ob.visible_glossy=name not in ('Card bounce','Through the casement','Return window light')
         curves=Curves(data,name+' · Power')
-        curves.add('Light','energy',watts*LIGHT_SCALE,.014)
+        curves.add('Light','energy',watts*LIGHT_SCALE,.003)
         apply(data,curves)
-    fixed('Pendant bulb',(0,0,1.78),(0,0,.62),(1.,.64,.38),.36,
-          21.*field[:,20]*dusk)
-    fixed('Through the casement',(-.77,2.22,1.71),(0,0,1.),(.59,.72,1.),1.64,
-          19.+field[:,18]*150.)
-    fixed('Card bounce',(0,-2.25,1.49),(0,0,1.14),(.89,.83,.76),2.55,
-          5.5+dim*37.)
+    # The fixture meshes emit too. Place the area sources just beyond
+    # the shades to keep shadows soft and avoid a second bright core.
+    fixed('Pendant bulb',(0,0,1.72),(0,0,.62),(1.,.64,.38),.36,19.*flat)
+    fixed('Through the casement',(-.77,2.21,1.69),(0,0,1.),(.59,.72,1.),1.64,
+          22.+dawn*112.,height=1.22)
+    fixed('Return window light',(2.14,-3.33,1.64),(.46,-3.25,.93),(.49,.63,1.),1.44,
+          14.+dawn*78.,height=1.17)
+    fixed('Card bounce',(0,-2.25,1.49),(0,0,1.14),(.89,.83,.76),2.55,5.5+dim*28.)
+    fixed('Range hood',(1.27,1.89,1.563),(1.23,1.84,.92),(1.,.68,.39),.523,3.8*flat,height=.17)
+    fixed('Under the cabinet',(.58,1.942,1.56),(.59,1.98,.94),(1.,.581,.314),.59,2.3*flat,height=.058)
+    fixed('By the front door',(2.051,.169,1.93),(1.22,.12,.86),(1.,.59,.32),.24,5.2*flat)
+    fixed('Kitchen sconce',(-1.825,.08,1.666),(-1.34,.13,1.08),(1.,.634,.394),.207,4.8*flat)
+    fixed('Lamp by the settee',(1.69,-4.415,1.25),(1.62,-4.36,.24),(1.,.597,.276),.344,8.2*flat)
+    fixed('Bedroom sconce',(-4.484,.352,1.65),(-2.59,1.12,.93),(1.,.708,.493),.25,9.2*dusk)
+    fixed('Bedroom bounce',(-2.42,.66,2.),(-3.72,1.14,1.19),(.58,.75,1.),.91,13.6*dusk)
+    for i,y in enumerate((.52,-.79)):
+        fixed('Landing '+str(i+1),(4.034,y,1.69),(2.81,y,1.19),(1.,.531,.272),.197,8.87*dusk)
+    fixed('Threshold',(2.561,.511,1.76),(1.873,.193,1.26),(1.,.738,.537),.534,
+          18.6*timeline['Light through door'])
+    fixed('Landing return',(2.466,.423,1.911),(3.02,.751,1.217),(1.,.671,.477),.48,
+          8.73*timeline['Light through door'])
+    fixed('Freezer light',(1.954,1.712,1.748),(1.93,1.36,1.46),(.474,.727,1.),.481,
+          2.77*timeline['Cold spill'],height=.046)
+    # The blue cast stays attached to the moving laptop even if it is
+    # repositioned in a new scene. Only the open screen throws light.
+    screen=timeline['Mail']*timeline['Laptop - open'][:,0]
+    fixed('Laptop bounce',(0,.129,.131),(0,-.35,.36),(.428,.66,1.),.282,
+          screen*(.677+1.539*(1.-flat)*(1.-sun)),height=.177,parent='Laptop - open')
+    data=bpy.data.lights.new('First light','SUN')
+    ob=bpy.data.objects.new(data.name,data)
+    group.objects.link(ob)
+    ob.location=(-1.18,2.54,1.78)
+    ob.rotation_euler=Vector((.47,-1.,-.256)).to_track_quat('-Z','Y').to_euler()
+    data.color=(1.,.563,.278)
+    data.angle=.047
+    curves=Curves(data,'First light · Through the kitchen window')
+    curves.add('Light','energy',sun*6.86*LIGHT_SCALE,.0007)
+    apply(data,curves)
     # A small reflection high on the lens gives the cornea a travelling
     # catchlight without adding diffuse light to the face.
     for label,offset,power,width,colour in (
@@ -329,7 +375,8 @@ def setup(scene,timeline):
     scene.cycles.samples=64
     scene.cycles.use_denoising=True
     scene.cycles.use_adaptive_sampling=True
-    scene.cycles.max_bounces=8
+    scene.cycles.max_bounces=14
+    scene.cycles.transmission_bounces=12
     scene.render.use_sequencer=False
     scene.render.resolution_percentage=100
     scene.render.resolution_x=1920
@@ -394,6 +441,9 @@ def assemble(args):
         if animated:
             motion(obj,timeline)
             shapes(obj,timeline)
+    flooring=(9,PARQUET,0.)
+    materials[flooring]=material(folder,flooring)
+    parquet(static,materials[flooring])
     print('Fitted the set,',len(materials),'materials',flush=True)
     cameras(collection(scene,'Cameras'),timeline)
     field_lights(scene,timeline)

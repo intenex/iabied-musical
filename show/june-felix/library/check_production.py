@@ -16,6 +16,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from production import metadata
 from rigging import up
+from set_design import LIGHT_SCALE
 from timeline import CAST, Timeline, VIEWS
 
 
@@ -77,6 +78,61 @@ def check_mix(scene,folder):
         output.unlink(missing_ok=True)
 
 
+def check_lights(t,maxima,checks):
+    """Check the actual saved F-curves, including every dimmer transition.
+
+    Reading them on their owning data blocks also covers page materials
+    on props that are currently hidden by an edit.
+    """
+    def compare(target,path,goal,label,limit):
+        data=target.animation_data
+        strip=data.action.layers[0].strips[0]
+        channels=strip.channelbag(data.action_slot).fcurves
+        curve=next(c for c in channels if c.data_path==path)
+        if curve.mute or curve.modifiers or target.path_resolve(path,False) is None:
+            raise ValueError(f'Invalid light animation on {label}')
+        values=np.fromiter((curve.evaluate(i+1) for i in range(t.n)),np.float32,count=t.n)
+        errors=np.abs(values-goal)
+        worst=int(np.argmax(errors))
+        if not np.isfinite(errors[worst]) or errors[worst]>limit:
+            raise ValueError(f'{label} differs by {errors[worst]} at {worst+1}')
+        group='watts' if path=='energy' else 'material_control'
+        maxima[group]=max(maxima.get(group,0.),float(errors[worst]))
+        checks[group]=checks.get(group,0)+t.n
+
+    field=t['Landscape lighting']
+    flat=field[:,20]*(1.-t['Blackout'])
+    def light(name,watts):
+        compare(bpy.data.lights[name],'energy',LIGHT_SCALE*watts,name,.0032)
+    light('First light',6.86*t['Landscape sun'])
+    light('Through the casement',22.+112.*field[:,18])
+    light('Pendant bulb',19.*flat)
+    light('Landing 1',8.87*np.clip(1.-t['Blackout'],.01,1.))
+    light('Threshold',18.6*t['Light through door'])
+    light('Freezer light',2.77*t['Cold spill'])
+    light('Laptop bounce',t['Mail']*t['Laptop - open'][:,0]*(.677+1.539*(1.-flat)*(1.-t['Landscape sun'])))
+    if bpy.data.objects['Laptop bounce'].parent!=bpy.data.objects['Laptop - open']:
+        raise ValueError('The laptop has lost its light')
+
+    def check(material,node,socket,goal):
+        tree=bpy.data.materials['Set · '+material].node_tree
+        pin=tree.nodes[node].inputs[socket]
+        compare(tree,pin.path_from_id('default_value'),goal,material+' · '+node,.00036)
+    for subject in ('Sky','Masonry','Apartments'):
+        check(subject,'Daybreak',0,field[:,18])
+        check(subject,'Direct sun',0,t['Landscape sun'])
+    for area,power,dimmer in (
+        ('Flat',6.,flat),
+        ('Landing',14.,1.-t['Blackout']),
+        ('Freezer',8.,t['Cold bulb']*(1.-t['Blackout'])),
+    ):
+        check(f'Practical · {area} · {power}','Principled BSDF','Emission Strength',power*dimmer*LIGHT_SCALE)
+    if any(f['id']=='00' for f in t.items):
+        for line in ('Clause','Subtitle'):
+            check('Print · Overture',line,1,1.-t[line])
+        check('Print · Overture','Cover',0,t['Cover'])
+
+
 def compare(path,source,screening,quick):
     path=path.resolve()
     manifest=json.loads(path.with_suffix('.json').read_text())
@@ -124,8 +180,16 @@ def compare(path,source,screening,quick):
             frames.update(edges+1)
     if 'Pour' in bpy.data.objects and not quick:
         frames.update(np.flatnonzero(t['Pour frame']>=0))
+    if not quick:
+        frames.update(np.flatnonzero(t['Ripple frame']>=0))
+        for key in ('Landscape sun','Light through door','Cold bulb','Cold spill','Cover'):
+            frames.add(int(np.argmax(t[key])))
+        for key in t.data:
+            if key.startswith('Tumbler.'):
+                frames.add(int(np.argmax(t[key]*t['Tumbler'][:,0])))
     maxima={}
     checks={}
+    check_lights(t,maxima,checks)
     def error(label,distance,limit,context):
         maxima[label]=max(maxima.get(label,0.),float(distance))
         checks[label]=checks.get(label,0)+1
@@ -183,6 +247,9 @@ def compare(path,source,screening,quick):
                 for block in list(ob.data.shape_keys.key_blocks)[1:]:
                     if name=='Pour':
                         target=max(0,1-abs(int(block.name)-t['Pour frame'][i]))
+                    elif name=='Splash' or block.name.startswith('ripple '):
+                        phase=int(block.name.split()[-1])
+                        target=max(0,1-abs(t['Ripple frame'][i]-phase))
                     elif block.name=='curl':
                         target=t['curl'][i]/32
                     else:

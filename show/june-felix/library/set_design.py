@@ -10,6 +10,10 @@ import numpy as np
 from make_cast import part
 from rigging import up
 from surfaces import texture
+from street import skyline, street_colours
+from carpentry import wood, BUTCHER_BLOCK, PARQUET
+
+HALLWAY, COLD, WET = -2, -3, -6
 
 LIGHT_SCALE=2.**-1.14
 FINISHES = {
@@ -27,11 +31,61 @@ PRINTS = ('Offer','Overture','School','Ada','Postcard','Chat','Mail','Carton',
 
 
 def page_image(folder,page):
+    # Share the company sheet between the reveal and the signed offer.
+    for packed in bpy.data.images:
+        if packed.get('JF sheet')==page:
+            return packed
     # CoreGraphics starts the buffer at the top. Convert once when packing.
     pixels = np.fromfile(folder/'pages'/f'{page}.rgba',dtype=np.uint8).reshape(1792,1280,4)
     image = texture(folder/'pages',PRINTS[page],pixels[::-1,:,:3].astype(np.float32)/255,linear=True)
     image.colorspace_settings.name='sRGB'
+    image['JF sheet']=page
     return image
+
+
+def title_lines(tree,tex,folder):
+    """Give each red or black line its own exposure before the reverse."""
+    uv=tree.nodes.new('ShaderNodeTexCoord')
+    uv.location=(-1660,121)
+    split=tree.nodes.new('ShaderNodeSeparateXYZ')
+    split.location=(-1440,121)
+    tree.links.new(uv.outputs['UV'],split.inputs[0])
+    def band(label,lo,hi,y):
+        mark=tree.nodes.new('ShaderNodeMath')
+        mark.operation='COMPARE'
+        mark.inputs[1].default_value=(hi+lo)*.5
+        mark.inputs[2].default_value=(hi-lo)*.5
+        mark.location=(-1240,y)
+        tree.links.new(split.outputs['Y'],mark.inputs[0])
+        mask=tree.nodes.new('ShaderNodeMath')
+        mask.operation='MULTIPLY'
+        mask.location=(-1030,y)
+        mask.name=mask.label=label
+        tree.links.new(mark.outputs[0],mask.inputs[0])
+        return mask.outputs[0]
+    clause=band('Clause',.386,.526,243)
+    title=band('Subtitle',.29,.386,-88)
+    hidden=tree.nodes.new('ShaderNodeMath')
+    hidden.location=(-819,221)
+    hidden.operation='ADD'
+    tree.links.new(clause,hidden.inputs[0])
+    tree.links.new(title,hidden.inputs[1])
+    paper=tree.nodes.new('ShaderNodeMixRGB')
+    paper.location=(-601,393)
+    paper.inputs[2].default_value=(1.,.956,.833,1.)
+    tree.links.new(hidden.outputs[0],paper.inputs[0])
+    tree.links.new(tex.outputs['Color'],paper.inputs[1])
+    tex.location=(-950,657)
+    reverse=tree.nodes.new('ShaderNodeTexImage')
+    reverse.image=page_image(folder,13)
+    reverse.extension='EXTEND'
+    reverse.location=(-627,95)
+    reveal=tree.nodes.new('ShaderNodeMixRGB')
+    reveal.location=(-221,366)
+    reveal.name=reveal.label='Cover'
+    tree.links.new(paper.outputs['Color'],reveal.inputs[1])
+    tree.links.new(reverse.outputs['Color'],reveal.inputs[2])
+    return reveal.outputs['Color']
 
 
 def material(folder,key):
@@ -40,7 +94,12 @@ def material(folder,key):
     title = 'Set · '+label
     if page>=0:
         title+=' · '+PRINTS[page]
+    elif page in (BUTCHER_BLOCK,PARQUET):
+        title+=' · Maple' if page==BUTCHER_BLOCK else ' · Parquet'
+    elif page==WET:
+        title+=' · Water interface'
     elif emission:
+        title+={HALLWAY:' · Landing',COLD:' · Freezer'}.get(page,' · Flat')
         title+=' · '+str(emission)
     m=bpy.data.materials.new(title)
     m.use_nodes=True
@@ -48,6 +107,9 @@ def material(folder,key):
     shader=t.nodes.get('Principled BSDF')
     shader.location=(100,260)
     t.nodes.get('Material Output').location=(450,260)
+    if kind in (15,25,26):
+        skyline(t,kind)
+        return m
     pins=shader.inputs
     pins['Roughness'].default_value=rough
     pins['Specular IOR Level'].default_value=.33
@@ -59,7 +121,12 @@ def material(folder,key):
         tex=t.nodes.new('ShaderNodeVertexColor')
         tex.layer_name='Pigment'
     tex.location=(-520,420)
-    t.links.new(tex.outputs['Color'],pins['Base Color'])
+    if page in (BUTCHER_BLOCK,PARQUET):
+        tex.location=(-1435,810)
+        wood(t,shader,tex.outputs['Color'],page==BUTCHER_BLOCK)
+        return m
+    ink=title_lines(t,tex,folder) if page==1 else tex.outputs['Color']
+    t.links.new(ink,pins['Base Color'])
     if kind in (10,22):
         pins['Metallic'].default_value=.83
     if kind in (11,21):
@@ -68,9 +135,29 @@ def material(folder,key):
     if kind in (8,16,29):
         pins['Sheen Weight'].default_value=.19
     if kind in (13,27,28):
-        pins['Transmission Weight'].default_value=.96
-        pins['IOR'].default_value={13:1.5,27:1.333,28:1.31}[kind]
-    if kind in (12,15,19,26):
+        # Use the ratio at the actual boundary. The inside of the
+        # tumbler under the meniscus contacts liquid instead of air.
+        pins['Transmission Weight'].default_value=.83 if kind==28 else 1.
+        pins['Roughness'].default_value={13:.024,27:.038,28:.127}[kind]
+        pins['Specular IOR Level'].default_value=.5
+        pins['IOR'].default_value=1.5/1.333 if page==WET else {13:1.5,27:1.333,28:1.31}[kind]
+        # Let working-light samples reach the far side without spending
+        # most of the Cycles budget on shadow caustics. Camera and glossy
+        # rays still trace every interface.
+        path=t.nodes.new('ShaderNodeLightPath')
+        path.location=(-546,35)
+        clear=t.nodes.new('ShaderNodeBsdfTransparent')
+        clear.inputs[0].default_value=(.921,.956,.98,1.)
+        clear.location=(98,533)
+        mix=t.nodes.new('ShaderNodeMixShader')
+        mix.location=(392,412)
+        output=t.nodes.get('Material Output')
+        output.location=(639,411)
+        t.links.new(path.outputs['Is Shadow Ray'],mix.inputs[0])
+        t.links.new(shader.outputs[0],mix.inputs[1])
+        t.links.new(clear.outputs[0],mix.inputs[2])
+        t.links.new(mix.outputs[0],output.inputs['Surface'])
+    if kind in (12,19):
         t.links.new(tex.outputs['Color'],pins['Emission Color'])
         pins['Emission Strength'].default_value=emission
     if kind in (8,9,14,16,20,23,24,25,29):
@@ -100,10 +187,14 @@ def material(folder,key):
 def finish(v):
     kind=v[:,3].astype(np.int32)
     sheet=np.where(np.isin(kind,(18,19)),np.rint(v[:,14]),-1).astype(np.int32)
-    # The per-window power is continuous in Metal. Keep a handful of
-    # energy levels in the editable file so the whole city stays compact.
-    watts=np.select([kind==26,kind==12,kind==15,kind==19],
-                    [np.round(np.clip(v[:,7],0,12)*1.5),np.round(3*v[:,7]),.32,1.12])
+    # The permanent fixtures are in room coordinates. The landing stays
+    # lit when June throws the switch, the freezer bulb has a door contact.
+    sheet[(kind==13)&(v[:,15]<0)]=WET
+    bulb=kind==12
+    x,z=v[:,0],v[:,2]
+    sheet[bulb&((x>2400)|((x< -2530)&(z<0)))]=HALLWAY
+    sheet[bulb&(x>1650)&(z< -1670)]=COLD
+    watts=np.select([bulb,kind==19],[np.round(3*v[:,7]),1.12])
     return np.column_stack((kind,sheet,watts))
 
 
@@ -136,7 +227,16 @@ def build(folder, name, materials, collection):
     mesh.color_attributes.active_color_index=mesh.color_attributes.render_color_index=0
     if np.any(np.isin(v[:,3],(18,19))):
         mesh.uv_layers.new(name='Artwork').data.foreach_set('uv',v[q,12:14].ravel())
-    keys,indices=np.unique(finish(v[q[:,0]]),axis=0,return_inverse=True)
+    if name=='City':
+        street_colours(mesh,v,pigment[:,:3])
+    surface=finish(v[q[:,0]])
+    if name=='Dining table':
+        surface[(surface[:,0]==9)&(v[q[:,0],15]>.51),1]=BUTCHER_BLOCK
+        wood_uv=v[:,12:14].copy()
+        wood_uv[:,1]+=.01155*wood_uv[:,0]
+        wood_uv=wood_uv*.001+[2.,0.]
+        mesh.uv_layers.new(name='Grain').data.foreach_set('uv',wood_uv[q].astype('f4').ravel())
+    keys,indices=np.unique(surface,axis=0,return_inverse=True)
     for kind,page,power in keys:
         key=(int(kind),int(page),float(power))
         if key not in materials:
@@ -146,6 +246,10 @@ def build(folder, name, materials, collection):
     mesh.update()
     obj=bpy.data.objects.new(name,mesh)
     collection.objects.link(obj)
+    if name=='City':
+        # The forced-perspective skyline is behind the light entering the sash.
+        obj.visible_shadow=False
+        obj.visible_diffuse=False
     # The two faces of the letter and the envelope use their original
     # lower edge as pivot. Their curvature is a single continuous weight.
     def target(label,xyz):
@@ -209,22 +313,34 @@ def preview_eyes(mesh):
 
 def practical_lights(materials,timeline):
     from actions import Curves
+    field=timeline['Landscape lighting']
+    dawn=field[:,18]
     for (kind,page,power),m in materials.items():
-        if kind not in (12,15,19,26):
+        if kind not in (12,15,19,25,26) and page!=1:
             continue
-        dawn=timeline['Landscape lighting'][:,18]
         t=m.node_tree
-        pin=t.nodes['Principled BSDF'].inputs['Emission Strength']
-        if kind==12:
-            amount=power*(1.-timeline['Blackout'])
-        elif kind==15:
-            amount=.29+3.4*dawn
-        elif kind==26:
-            amount=power*(1.-.91*dawn)
-        else:
-            amount=.017+power*(timeline['Mail'] if page==6 else timeline['Backlight'])
         curves=Curves(t,m.name+' · Practical')
-        curves.add('Light',pin.path_from_id('default_value'),amount*LIGHT_SCALE,.0003)
+        def key(pin,amount):
+            curves.add('Light',pin.path_from_id('default_value'),amount,.0003)
+        if kind in (15,25,26):
+            key(t.nodes['Daybreak'].inputs[0],dawn)
+            key(t.nodes['Direct sun'].inputs[0],timeline['Landscape sun'])
+        elif page==1:
+            for label in ('Clause','Subtitle'):
+                key(t.nodes[label].inputs[1],1.-timeline[label])
+            key(t.nodes['Cover'].inputs[0],timeline['Cover'])
+        else:
+            pin=t.nodes['Principled BSDF'].inputs['Emission Strength']
+            if kind==12:
+                switch=field[:,20]
+                if page==HALLWAY:
+                    switch=np.ones_like(switch)
+                elif page==COLD:
+                    switch=timeline['Cold bulb']
+                amount=power*switch*(1.-timeline['Blackout'])
+            else:
+                amount=.017+power*(timeline['Mail'] if page==6 else timeline['Backlight'])
+            key(pin,amount*LIGHT_SCALE)
         data=t.animation_data_create()
         data.action=curves.action
         data.action_slot=curves.action.slots[0]

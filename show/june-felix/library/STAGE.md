@@ -45,9 +45,29 @@ and selection outlines. Hide the City collection while blocking close shots.
 The Props and furniture collection keeps doors on their hinges, the paper
 on its lower edge and the chairs on the floor. Look in Object Data
 Properties for the letter curl, the spoonful, the sandwich bite, the
-kettle lid and the water stream. The letter and phone use separate visible
-objects for their changes of artwork. To modify a screen or page, edit its
-packed image in the corresponding set material.
+kettle lid and the water stream. The teal mug has separate controls for
+the water level and the moving ripples. The splash beads travel on their
+own track. The four directional keys on the tumbler tip the water
+surface, moving its contact with the glass at the same time.
+
+The letter and phone use separate visible objects for their changes of
+artwork. Edit a screen or page in its packed image. The overture uses
+the Clause, Subtitle and Cover nodes to introduce the lines of type and
+turn the letter over.
+
+## Dress and light the room
+
+The tabletop and each board in the parquet have their own grain direction.
+Use the Grain UV map and Pigment colour attribute to re-stain an individual
+piece. Keep the thickness and bevel modifiers live to change the joints.
+
+The dimmers are on the light data and the matching emissive materials.
+The landing stays lit when the wall switch goes off. The freezer has a
+door contact and a separate light for the spill. The laptop light moves
+with the screen. To change the time of day, adjust the First light sun
+and the Daybreak and Direct sun values on the Sky, Masonry and Apartments
+materials. Each block of the City mesh has editable night, dawn and sun
+colours.
 
 ## Render a new angle
 
@@ -60,7 +80,7 @@ separate preview directories beside the file.
 The project is an editable interpretation of the animation. Solid mode
 simplifies colour and omits texture detail. Cycles adds the packed artwork
 and materials. The finished films use their own hair, cloth, facial tissue,
-letter reveals, water optics, atmospheric effects, lighting and finishing.
+water optics, atmospheric effects, lighting and finishing.
 
 Apartment.json lists every camera cut. The first and last fields are
 inclusive Blender frames. The in and out fields are zero-based local movie
