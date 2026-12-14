@@ -108,6 +108,14 @@ The main apartment also needs its usual `light.bin`.
   1000. The [harbour](harbour.hpp) keeps this mesh separate from the
   street atlas. Recompile after changing it. The gate follows the crane,
   including after it passes the edge of the street.
+* The [embankments](embankment.hpp) have a path, lights and landing
+  steps. The nearest plane trees have separate sprays of folded leaves.
+  Their rest coordinates hold the mottled colour in place. A common
+  vertex transform moves them in the sun, river and camera passes.
+  The windows in [harbour shading](harbour.metal) use the facade's
+  orientation to intersect a room behind each pane. Tenants on the
+  same floor share some lights and blinds. The random keys stay fixed
+  as the camera moves.
 * The [ferry building](exchange.hpp) has a raised ticket hall, two
   covered piers and a four-faced clock. Its eight hands follow the
   wall time in the opening scene data. The test checks each pointer

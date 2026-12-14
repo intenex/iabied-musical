@@ -3,6 +3,7 @@
 #include "roofs.hpp"
 #include "wharves.hpp"
 #include "barge.hpp"
+#include "embankment.hpp"
 
 namespace jf::curtain {
 struct Coast : Waterfront {
@@ -186,7 +187,7 @@ struct Coast : Waterfront {
     void build(){
         Scope survey(g,Frame{{},1000*X,1000*Y,1000*Z});
         banks();Wharves(g).upstream();Barge(g).bollards();Exchange(g).build();
-        Suspension(g).bridge();hills();
+        Embankment(g).path();Suspension(g).bridge();hills();
     }
 };
 } // namespace jf::curtain

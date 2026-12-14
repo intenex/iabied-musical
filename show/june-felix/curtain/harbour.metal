@@ -13,6 +13,14 @@ inline float3 relative(float3 p,constant Vessel& a){
 struct Feather {float4 p,n;};
 inline Vertex harbourVertex(Vertex v,constant Vessel* poses,float seconds,
                             device const Feather* rig,constant float4* keys){
+    if(v.c.w== -23){
+        float2 q=v.p.xz*.001;
+        float h=v.uv.w;
+        float gust=sin(dot(q,float2(.427,.113))-seconds*2.14);
+        float wind=sin(.53*q.x-.052*q.y-seconds*2.693);
+        float flutter=sin(.0045*v.p.y+q.x*2.814-seconds*4.14);
+        v.p.xyz+=h*float3(46*gust+23*wind+14*flutter,8*gust+6*flutter,17*wind+11*flutter);
+    }
     if(v.p.w<256)return v;
     uint i=uint(v.p.w)/256u-1;
     if(v.c.w< -40.5f){
@@ -221,6 +229,112 @@ float3 busGlass(Fragment f,float3 d,float3 N,float3 R,float3 sun,float shadow,fl
     float fresnel=clamp(.107+.649*F+.11*R.y,.072,.864);
     return mix(cabin,outside,fresnel)+sun*shadow*powr(saturate(spec),317.f);
 }
+// Clamp the per-wall address before hashing. Even a constant interpolant
+// can drift in the last bits as the camera cranes. Fit blinds to the bay,
+// room lights to a suite and reflected sky to the actual plane of glass.
+float3 tenement(Fragment f,float3 base,float3 p,float3 sun,float3 ray,float3 N,
+                float3 R,float shadow,float F,float nl,float spec,float range){
+    float kind=floor(f.uv.w+.5);
+    float course=floor(f.uv.z+.5);
+    bool curtainWall=kind>=2;
+    float2 cell=floor(f.uv.xy);
+    float2 uv=fract(f.uv.xy);
+    float2 edge=.5-abs(uv-.5);
+    float2 address=cell+float2(course,course*.25);
+    float floorKey=hash(float2(course,cell.y));
+    float2 suite=float2(floor(cell.x/(curtainWall?4:2)),cell.y)+course*.5;
+    float lot=hash(float2(course,29.31));
+    float group=hash(suite+6.92);
+    float pane=hash(address);
+    float blinds=hash(address+2.897);
+    float finish=hash(float2(course,2.67));
+    float chrome=float(curtainWall);
+    float2 margins=mix(float2(.179+.082*lot,.124+.104*finish),
+                       float2(.027+.037*lot,.071+.099*finish),chrome);
+    if(kind==1)margins=float2(.198,.131);
+    bool inlet=floorKey>.81&&curtainWall&&cell.y>=4;
+    if(inlet)margins.y=.228;
+    // A scale estimate keeps the thinnest profiles quiet in the long shot.
+    float feather=clamp(.005+.000042*range,.011,.069);
+    float2 w=edge-margins;
+    if(!curtainWall&&finish>.482)
+        w.y-=ss(.5,.91,uv.y)*sq(2*uv.x-1)*.118;
+    float border=min(w.x,w.y);
+    float window=ss(-feather,feather,border);
+    float wrap=ss(-.061-feather,-.061+feather,border);
+    float finishLine=ss(-.013,-.051,w.y)*ss(.087,.052,-w.y);
+    float3 brick=base;
+    if(!curtainWall){
+        // Heads, lintels, a deep reveal and the projecting stone below.
+        float2 coord=planeCoord(p,N);
+        float grain=streetGrain(coord*float2(2.49,.44));
+        float wash=ss(.88,.64,uv.y)*ss(.144,.259,edge.x);
+        brick*=1+.374*grain+.122*streetGrain(coord*8.476)-.187*wash;
+        float sill=ss(.38,.15,uv.y)*ss(-.148,-.064,w.x)*finishLine;
+        float ledge=ss(.24,.047,uv.y);
+        brick*=1+1.18*sill-.243*ledge;
+        if(kind==1){
+            float rib=ss(.137,.096,edge.x);
+            brick*=1+rib*(.285+.374*ss(.061,.031,edge.x));
+            brick*=1-.221*ss(.021,.001,abs(edge.x-.135));
+        }
+        brick*=1+wrap*(.282+.568*finish);
+    }else{
+        float spandrel=ss(.158,.066,edge.y);
+        float height=ss(.019,.008,edge.y);
+        brick*=1-.573*spandrel-.33*height;
+        brick+=float3(.093,.142,.187)*ss(.123,.036,edge.x);
+        brick+=sun*nl*(.234*.5*ss(.061,.031,edge.y)+.135*ss(.027,.006,edge.x));
+        if(inlet)brick*=.489+.289*sin(uv.y*58.8);
+    }
+    float3 view=normalize(R+float3(.023*floorKey-.0114,.039*(pane-.5)+.021*(uv.y-.5),0));
+    float3 light=morning(view,.023f);
+    float height=.132+.097*noise(12.42*view.xz)+.104*noise(floor(58*view.xz));
+    float bounce=ss(height-.087,height+.051,view.y);
+    float3 opposite=mix(float3(.051,.097,.147),float3(.168,.099,.091),lot);
+    opposite*=.681+.373*streetGrain(14*view.xz)+.72*ss(.146,.219,view.y);
+    light=mix(opposite,light,bounce);
+    light+=sun*(.576*nl+.41*shadow*powr(saturate(spec+.001*blinds),357.f));
+    // Intersect the viewing ray with the room walls, ceiling or floor.
+    // A warm rear wall becomes a cool reveal on the oblique returns.
+    float3 across=cross(float3(0,1,0),N);
+    float3 a=float3(uv,0);
+    float3 dir=float3(dot(ray,across)*1.21,ray.y,-.86*dot(ray,N));
+    float3 ab=select(a,1.f-a,dir>=float3(0));
+    float3 depths=ab/max(abs(dir),float3(.001));
+    float t=min(depths.x,min(depths.y,depths.z));
+    float3 q=a+t*dir;
+    float back=ss(.881,.947,q.z),floorView=ss(.071,.0,q.y);
+    float3 tint=mix(float3(.033,.053,.095),float3(.089,.127,.163),group);
+    tint*=.427+.309*back+.268*pane+.023*floorKey-.213*floorView;
+    float opacity=ss(.382,.687,blinds)*.71;
+    float down=clamp(1.06-.744*(.273*group+.727*blinds),.214,.897);
+    float shade=ss(down-.021,down+.016,uv.y);
+    float shadeTone=.804+.161*sin(uv.y*142.f)*ss(346,62,range);
+    float glow=hash(address+.423);
+    float early=ss(.947,.991,glow);
+    early=max(early,ss(.954,.998,group)*mix(.69,1.,chrome));
+    float3 yellow=mix(float3(1.08,.461,.136),float3(.951,.709,.407),lot*group+.046);
+    float luminous=.693+2.76*hash(suite+.536);
+    // Desks, a pendant and the softer spread across a curtain.
+    float lampshade=fall(length((q.xy-float2(.286+.426*pane,.767))*float2(6.42,8.77)));
+    float room=.423+.784*back+.216*q.y-.293*floorView;
+    room+=.737*lampshade-.427*ss(.24,.154,q.y);
+    tint+=early*luminous*yellow*max(.096f,room);
+    tint=mix(tint,.54*tint+shadeTone*float3(.13,.095,.091),opacity*shade);
+    float fresnel=.091+.143*chrome+.091*pane+.426*F;
+    float3 glass=mix(tint,light*(.794+.617*finish),fresnel);
+    glass+=sun*shadow*powr(saturate(spec+.0015*pane),481.f)*(.412+.98*blinds);
+    if(!curtainWall){
+        float sash=ss(.036+feather,.006,abs(uv.y-(.526+.126*lot)));
+        float mid=finish>.427?ss(.042+feather,.012,abs(uv.x-.5)):0.f;
+        glass=mix(glass,.65*base,max(sash,mid)*.84);
+        glass*=.467+.533*ss(-.026,.085,border);
+    }
+    float shadeLine=ss(.013,.055,edge.y);
+    float3 exterior=mix(brick,glass,window);
+    return exterior*(.896+.104*shadeLine)*(.61+.39*ss(-9.66,4.81,p.y));
+}
 float3 docks(Fragment f,constant Params& u,depth2d<float> light,
               constant Params& center,texture3d<float> air,constant float4* cars,bool reflection){
     float3 p=f.pos*.001f;
@@ -307,6 +421,24 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
     }else if(kind==24){
         float edge=saturate(dot(d,S));
         base+=albedo*sun*(.13+.86*edge)*(.24+.76*shadow);
+        if(f.tz< -22.5){
+            // Rest positions preserve detail as the wind moves the branches.
+            // Blend three views so a mottled patch can't stretch into a stripe.
+            float outer=ss(.69,.43,f.rough);
+            float3 rest=f.uv.xyz;
+            float3 weights=N*N;
+            float veins=dot(weights,float3(streetGrain(rest.zy*3.241),
+                  streetGrain(rest.xz*3.46),streetGrain(rest.xy*3.531)));
+            float3 st=rest*8.173+1.3*veins;
+            float bud=dot(weights,float3(streetGrain(st.zy),
+                  streetGrain(st.xz),streetGrain(st.xy)));
+            float broken=ss(.031,.419,veins+.831*bud);
+            float scatter=.087+.237*outer+.171*ss(.05,.97,f.uv.w)+.236*broken;
+            base*=max(.181,.432+.827*scatter+1.137*veins+1.213*bud);
+            float cut=ss(.06,.81,1-abs(dot(N,d)));
+            base+=albedo*sun*cut*(.122+.735*broken)*(.197+outer)*(.39+.61*shadow)*edge;
+            base+=albedo*sun*(.137+.87*broken)*scatter*(.171+.682*shadow)*ss(-.1,.42,dot(S,N)+.31);
+        }
     }else if(kind==25){
         float2 q=planeCoord(p,N);
         float2 tile=q/float2(.227,.092);
@@ -316,37 +448,7 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
         base*=.91+.22*hash(floor(tile))+.16*streetGrain(q);
         base=mix(base,(diffuse+sun*nl)*float3(.236,.19,.137),.472*(1-ratio));
     }
-    if(kind==19||kind==26){
-        float glazed=kind==19?1:0;
-        float style=f.uv.w;
-        float2 cell=floor(f.uv.xy);
-        float2 uv=fract(f.uv.xy);
-        float2 id=cell+f.uv.zz;
-        float inky=hash(id);
-        float slats=hash(id+.948);
-        float lamp=ss(.948,.989,hash(id+.732))*(1.61+3.16*slats);
-        float2 edge=.5f-abs(uv-.5f);
-        float2 side=mix(float2(.213,.203),float2(.068,.112),glazed);
-        if(style==1)side.x=.244;
-        if(style==3)side.y=.178;
-        float2 pane=smoothstep(side,side+.022f,edge);
-        float glass=pane.x*pane.y;
-        float frame=ss(side.x-.047,side.x,edge.x)*ss(side.y-.038,side.y,edge.y);
-        float bend=noise(f.uv.xy*.113+f.uv.z)-.5f;
-        float3 reflection=morning(normalize(R+float3(bend*.078,(slats-.5)*.066,0)),0);
-        float rooms=ss(.249,.56,uv.y-.261*slats);
-        float3 shade=mix(float3(.014,.017,.032),float3(.059,.081,.11),inky);
-        float3 window=reflection*(.038+.133*inky+.118*glazed+.387*F)*(.31+.657*rooms);
-        window+=shade+sun*(.207*nl)*inky*glazed;
-        window+=float3(1,.488,.197)*lamp*(.347+.614*rooms);
-        window+=sun*shadow*powr(saturate(spec+.004*bend),397.f)*(1.713*slats+.317);
-        float crossbar=ss(.046,.011,abs(uv.y-.592))*ss(.224,.315,edge.x);
-        window*=1-(1-glazed)*.672*crossbar;
-        base*=.892+.108*ss(.004,.117,edge.y);
-        base+=sun*nl*ss(.089,.033,edge.x)*.149;
-        base*=1+.431*frame;
-        base=mix(base,window,glass);
-    }
+    if(kind==19||kind==26)base=tenement(f,base,p,sun,d,N,R,shadow,F,nl,spec,range);
     if(kind==31){
         float tip=f.uv.z;
         float3 through=float3(.619,.261,.121)*(.132+.868*tip)*saturate(-dot(S,N));
