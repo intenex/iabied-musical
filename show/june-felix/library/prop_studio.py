@@ -296,11 +296,6 @@ def catalogue(folder,source,size=672,samples=56):
     directory=folder/'props'
     directory.mkdir(exist_ok=True)
     groups=assemble(source)
-    for im in bpy.data.images:
-        if im.packed_file:
-            im.filepath_raw='//artwork/'+im.name+'.png'
-            for packed in im.packed_files:
-                packed.filepath=im.filepath_raw
     scene=bpy.context.scene
     space=studio(scene,samples)
     scene.render.resolution_x=scene.render.resolution_y=size

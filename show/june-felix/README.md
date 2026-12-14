@@ -86,6 +86,9 @@ its own and is excluded from both dialogue reels.
 * `stage/Apartment.blend` holds all 36 editable interludes. See
   [the apartment guide](library/STAGE.md) for scene changes, camera
   switches, acting strips and rendering.
+* [Rooms.blend](review/Rooms.blend) opens the furnished apartment for
+  new shots. It includes 13 cameras, the working clock, the lights and
+  a dawn cue. See [At home](library/ROOMS.md) for placement and controls.
 * `stage/Props.blend` contains 25 individual assets for other scenes.
   [The prop guide](library/PROPS.md) covers placement and animation.
 * `stage/Send-off.blend` holds the four actors, the street, the harbour

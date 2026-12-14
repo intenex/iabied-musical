@@ -19,11 +19,22 @@ def portable(name):
         setattr(owner,field,padding*n)
         setattr(owner,field,path)
 
+    # Blender retains an empty source Library during the append session.
+    # Remove only the empty shell. Linked dependencies must fail the check.
+    for library in list(bpy.data.libraries):
+        if not library.users_id:
+            bpy.data.libraries.remove(library)
     for block in bpy.data.user_map():
         weak=block.library_weak_reference
         if weak:
             set_path(weak,'filepath','//'+name)
             weak.id_name=weak.id_name[:2]+block.name
+    for im in bpy.data.images:
+        if im.packed_file:
+            artwork='//artwork/'+im.name+'.png'
+            set_path(im,'filepath_raw',artwork)
+            for packed in im.packed_files:
+                set_path(packed,'filepath',artwork)
     for screen in bpy.data.screens:
         for area in screen.areas:
             for space in area.spaces:
