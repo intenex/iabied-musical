@@ -7,6 +7,47 @@ from fields import Graph
 from photography import receivers
 
 
+def low_sun():
+    # The film projects nearby shadows separately from the distant city.
+    # A building in the skyline, 44 m along the ray, would otherwise
+    # put the entire crossing in shade. All the local occluders, including
+    # Ada, the traffic and the plane trees, still cast moving shadows.
+    sun=bpy.data.objects['First light']
+    sky=bpy.data.lights.new('Along the avenue','SUN')
+    ob=bpy.data.objects.new(sky.name,sky)
+    bpy.data.collections['Working lights'].objects.link(ob)
+    ob.parent=sun
+    sky.color=(1.,.692,.372)
+    sky.energy=5.207
+    sky.angle=.017
+    ob.visible_volume_scatter=False
+    targets=['Pavement','Parked cars','Bakery','Bicycle','Ada facing']
+    below=[bpy.data.objects[n] for n in targets]
+    below.extend(ob for ob in bpy.data.collections['Ada'].objects if ob.type=='MESH')
+    below.extend(ob for ob in bpy.data.collections['Plane trees and leaves'].objects
+                 if ob.name.startswith('Plane leaf '))
+    link=ob.light_linking
+    link.receiver_collection=receivers('The bakery steps',below)
+    far=receivers('Distant skyline',[bpy.data.objects['City and quays']])
+    far.collection_objects[0].light_linking.link_state='EXCLUDE'
+    link.blocker_collection=far
+
+    # A slightly broader return on the brick. Align both shafts of
+    # sunlight with the glint on the river as the crane turns.
+    bays=[obj for obj in bpy.data.collections['The block'].objects if obj.name.startswith('Bay ')]
+    stone=bpy.data.lights.new('Brick in the sun','SUN')
+    front=bpy.data.objects.new(stone.name,stone)
+    front.parent=sun
+    bpy.data.collections['Working lights'].objects.link(front)
+    stone.energy=1.22
+    stone.angle=.028
+    stone.color=(1.,.773,.389)
+    front.visible_volume_scatter=False
+    front.light_linking.receiver_collection=receivers('Windows and surrounds',
+                                                     bays+[bpy.data.objects['Oriel']])
+    return bays
+
+
 def lights():
     lamps=bpy.data.collections['Working lights']
 
@@ -28,7 +69,8 @@ def lights():
     study=receivers('Downstairs room',targets('Downstairs'))
     flat=receivers('Studio return',list(bpy.data.collections['Apartment'].objects)+
                    list(bpy.data.collections['Breakfast and furniture'].objects))
-    block=receivers('Sandstone and brick',list(bpy.data.collections['The block'].objects))
+    block=receivers('Sandstone and brick',[ob for ob in bpy.data.collections['The block'].objects
+                    if not ob.name.startswith('Glass in ')])
     foliage=receivers('Plane leaves',list(bpy.data.collections['Plane trees and leaves'].objects))
     bakery=receivers('Bread and signs',targets('Bakery','Bicycle','Pavement'))
     for name in ('Softbox','Window edge'):
@@ -144,17 +186,22 @@ def lights():
          (.3638,.5418,1.),child)
 
     # Bakery, traffic shadows, foliage and the upper storeys.
-    card('Reflected shopfront',(2.471,8.486,-6.92),(-.227,2.827,-8.819),(5.183,2.978),22.4167,
+    bays=low_sun()
+    card('The opposite row',(.377,10.362,-1.387),(-.76,2.441,-.318),(14.36,15.1),343.,
+         (1.,.883,.793),receivers('Inside the bays',bays))
+    card('Light behind the blind',(-1.323,3.794,-4.128),(-.773,2.356,-4.93),(1.645,.827),19.62,
+         (.966,.71,.63),receivers('Top of the shop',targets('Bay 1C')),glossy=True)
+    card('Reflected shopfront',(2.471,8.486,-6.92),(-.227,2.827,-8.819),(5.183,2.978),33.9935,
          (1.,.7029,.487),bakery)
-    card('Sign and door',(-.475,5.614,-6.383),(-2.671,3.473,-7.346),(6.267,2.172),33.408,
+    card('Sign and door',(-.475,5.614,-6.383),(-2.671,3.473,-7.346),(6.267,2.172),58.14,
          (.3134,.5354,1.),bakery,glossy=True)
-    card('At the counter',(-3.979,2.092,-7.327),(-4.173,1.811,-8.42),(6.918,.539),17.705,
+    card('At the counter',(-3.979,2.092,-7.327),(-4.173,1.811,-8.42),(6.918,.539),25.09,
          (1.,.8966,.8339),bakery)
-    card('Under the awning',(-3.66,3.953,-7.65),(-3.449,1.817,-8.42),(6.71,.273),24.1459,
+    card('Under the awning',(-3.66,3.953,-7.65),(-3.449,1.817,-8.42),(6.71,.273),35.23,
          (1.,.8505,.4759),bakery)
-    card('Light on the avenue',(-4.673,12.586,1.83),(.586,6.971,-4.86),(6.487,4.048),3444.6167,
+    card('Light on the avenue',(-4.673,12.586,1.83),(.586,6.971,-4.86),(6.487,4.048),6114.,
          (.405,.5,.958),foliage,shadows=False)
-    card('At the boughs',(-6.047,9.751,6.422),(-3.78,7.263,-1.19),(5.134,3.29),1246.5187,
+    card('At the boughs',(-6.047,9.751,6.422),(-3.78,7.263,-1.19),(5.134,3.29),2433.,
          (1.,.9556,.4437),foliage)
     card('Across the street',(1.953,10.81,1.74),(-.257,3.54,-2.81),(12.111,9.338),121.1831,
          (.2324,.7509,1.),block)

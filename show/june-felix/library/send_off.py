@@ -21,6 +21,7 @@ import breeze
 import climate
 import daylight
 import dawn
+import exposure
 import river
 
 
@@ -142,7 +143,8 @@ def stage(scene,t,folder):
     water=river.river(groups[daylight.PORT],t)
     practical_lights({k:m for k,m in mats.items() if k[1]>daylight.HILLS},t)
     dawn.finish()
-    river.veil([water,daylight.showcases()]+[m for k,m in mats.items() if k[1]<=daylight.HILLS])
+    street=[water,daylight.showcases(),daylight.neighbouring_windows()]
+    river.veil(street+[m for k,m in mats.items() if k[1]<=daylight.HILLS])
     print(len(mats),'surface finishes',flush=True)
     cameras(collection(scene,'Cameras'),t)
     field_lights(scene,t,exterior=True)
@@ -188,6 +190,7 @@ def assemble(args):
     import_cast(scene,args.screening.resolve(),folder,t,args.fine,curtain=True)
     stage(scene,t,folder)
     open_on_window(scene,t,info)
+    exposure.expose(t,exterior=True)
     bpy.data.texts.new('About this stage.txt').write((HERE/'SEND-OFF.md').read_text())
     dest=args.output.resolve()
     dest.parent.mkdir(parents=True,exist_ok=True)

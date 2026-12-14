@@ -18,6 +18,38 @@ from rigging import up
 from check_playback import Measures,Playback,check_leaves
 from make_cast import part
 from street import smooth
+import exposure
+
+
+def check_avenue():
+    rooms={str(f)+letter for f in range(1,7) for letter in 'ABCDE'}-{'2C','3C'}
+    objects=[ob for ob in bpy.data.objects if ob.name.startswith('Glass in ')]
+    if {ob.name[9:] for ob in objects}!=rooms:
+        raise ValueError('Glazing must stay clear of the two occupied windows')
+    for ob in objects:
+        if (ob.parent!=bpy.data.objects['Bay '+ob.name[9:]]
+            or ob.active_material.name!='Morning · Neighbouring windows'
+            or ob.hide_render or len(ob.data.polygons)!=6
+            or any(p.normal.y<.999 or not .2<p.area<.46 for p in ob.data.polygons)):
+            raise ValueError('Detached or misaligned panes in '+ob.name)
+    pavement=bpy.data.objects['Pavement'].material_slots
+    for finish in ('Flagstones','Paving','Wet asphalt'):
+        if 'Morning · '+finish not in pavement:
+            raise ValueError('Lost pavement material '+finish)
+    avenue=bpy.data.objects['Along the avenue']
+    first=bpy.data.objects['First light']
+    exclusions=avenue.light_linking.blocker_collection
+    if (avenue.parent!=first or bpy.data.objects['Brick in the sun'].parent!=first
+        or avenue.visible_volume_scatter or not avenue.data.use_shadow
+        or set(exclusions.objects.keys())!={'City and quays'}
+        or exclusions.collection_objects[0].light_linking.link_state!='EXCLUDE'):
+        raise ValueError('Check the direction and blockers of the morning sun')
+    targets=avenue.light_linking.receiver_collection
+    if (not {'Pavement','Parked cars','Bakery','Bicycle','Ada facing','Ada · Shoe.L',
+             'Ada · Shoe.R','Plane leaf 1','Plane leaf 20'}.issubset(targets.objects.keys())
+        or any(item.light_linking.link_state!='INCLUDE' for item in targets.collection_objects)):
+        raise ValueError('Check the moving shadow and light on the pavement')
+    return sum(len(ob.data.polygons) for ob in objects)
 
 
 def check_morning():
@@ -252,6 +284,8 @@ def verify(path,source,quick):
         frames.update(edges+1)
     if not quick:frames=set(range(t.n))
     m=Measures()
+    m.counts['window_panes']=check_avenue()
+    exposure.check(t,m.counts,exterior=True)
     check_atmosphere(source,m)
     pads=np.memmap(source/'motion'/'facing.raw','<f4','r').reshape(int(t['Ada'].sum()),-1,3)
     index=np.cumsum(t['Ada']).astype(int)-1

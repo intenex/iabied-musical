@@ -192,6 +192,36 @@ def limestone(g,quay):
     g.bump(.614*vein+.65*grain-.496*pore,.00127)
 
 
+def flags(g):
+    x,y=g.projected()
+    p=g.xyz(x,y,0.)
+    rake=g.variance(g.xyz(x*3.4,y*41.,0.),1.)
+    sand=g.variance(p,189.,1.6)
+    dust=g.variance(p,56.,2.6)
+    stain=g.variance(g.xyz(x*4.,y*1.83,0.),1.)
+    shell=(sand+.184*dust).ramp(.229,.313)
+    matrix=.973+.395*stain+.81*sand+.276*rake+.421*dust+.392*shell
+    g.set('Base Color',g.scale(g.dye,matrix))
+    g.set('Specular IOR Level',.176)
+    g.set('Roughness',.853+.073*rake)
+    g.bump(.471*rake+1.73*sand+.226*dust+.392*shell,.00144,.63)
+
+
+def granite(g):
+    x,y=g.projected()
+    p=g.xyz(x,y,0.)
+    grain=g.variance(p,181.,1.39)
+    mottling=g.variance(p,38.)
+    wear=g.variance(g.xyz(3.*x,40.*y,0.),1.)
+    cell=g.node('ShaderNodeTexVoronoi',p,title='Granite chips')
+    cell.inputs['Scale'].default_value=28.
+    chip=g.signal(cell.outputs['Distance']).ramp(.37,.16)
+    grit=(grain+.18*mottling).ramp(.191,.34)
+    g.set('Base Color',g.scale(g.dye,.748+.98*grain+.263*chip+.39*wear+.41*grit+.51*mottling))
+    g.set('Roughness',.823-.073*chip)
+    g.bump(.406*chip+2.11*grain+.68*mottling,.00169,.68)
+
+
 def asphalt(g):
     x,y,_=g.split(g.p)
     p=g.xyz(x*.69,y*1.57,0.)
@@ -207,13 +237,27 @@ def asphalt(g):
     cross=(.946*abs((x/.946).fract()-.5)-.246).max(abs(y-10.12)-3.387).max(abs(x+12.711)-2.76)
     parking=(abs(y-8.44)-.041).max(5.178*abs(((x-1.501)/5.178).fract()-.5)-.449)
     paint=(center.min(cross).min(parking)+.019*wear).ramp(.006,-.006)*wear.ramp(-.363,-.016)
-    dry=g.scale(g.dye,(.76+.63*grain+.24*cracks)*(1.-.47*wet))
-    g.set('Base Color',g.mix(paint,dry,(.476,.421,.326,1.)))
-    g.set('Roughness',.767-wet*.659)
+    # The low sun grazes the aggregate. Loose grit and irregular
+    # quartz chips give way to the polished wheel tracks.
+    wide=g.variance(g.p,14.7)
+    stones=g.noise(g.p,439.,1.)
+    grit=g.variance(g.xyz(x*179.,y*223.,0.),1.,1.3)
+    flint=(grit+.239*wear).ramp(.118,.319).named('Quartz chips')
+    wheel=abs(abs(y-10.34)-.832).ramp(.154,.032)
+    tyre=wheel*g.noise(g.xyz(2.1*x,37.*y,0.),1.)
+    pigment=(.458+.54*wide+.924*grit+.64*grain+.135*cracks+.436*wear).max(.076)
+    chips=g.scale((.149,.133,.117),flint*(.19+.812*stones))
+    matrix=g.vec('ADD',g.scale(g.dye,pigment),chips)
+    dry=g.scale(matrix,(1.-.433*wet)*(1.-.219*tyre))
+    line=g.scale((.502,.443,.354),.81+.25*stones+.26*grain)
+    g.set('Base Color',g.mix(paint,dry,line))
+    g.set('Specular IOR Level',.116+.123*wet)
+    g.set('Roughness',.821-wet*.592-.057*tyre)
     g.set('Coat Weight',wet)
     g.set('Coat IOR',1.333)
     g.set('Coat Roughness',.062)
-    g.bump((grain+.267*cracks)*(1.-.94*wet),.0015,.71)
+    rough=2.6*grit+.617*stones+1.6*wide+1.379*cracks+1.1*paint
+    g.bump(rough*(1.-.941*wet)+wet*(.563*wide+.068*grain),.00146,.77)
 
 
 def leaf(g):
@@ -288,8 +332,12 @@ def tenement(g):
     thin=.688+.312*(18.*y).fract().ramp(.23,.58)
     bed=g.mix(opening,g.scale(g.dye,thin),g.scale(g.dye,.624+.238*y))
     g.set('Base Color',g.mix(sash,bed,(.017,.024,.027,1.)))
-    g.set('Emission Color',(1.,.556,.184,1.))
-    g.set('Emission Strength',light*(.414*thin-.102*opening)*(1.-sash))
+    # Colour from the blinds comes through the glass separately
+    # from the reflection of the apartment opposite.
+    glow=g.scale((1.,.556,.184),light*(.414*thin-.102*opening))
+    inner=g.vec('ADD',g.scale(bed,.219),(.029,.024,.038))
+    g.set('Emission Color',g.vec('ADD',glow,inner))
+    g.set('Emission Strength',1.-.961*sash)
     g.set('Coat Weight',1.-sash)
     g.set('Coat Roughness',.151)
     g.set('Roughness',.276)
@@ -322,6 +370,54 @@ def backed_glass(g):
     g.set('Coat Weight',.91)
     g.set('Coat Roughness',.187)
     g.bump(g.variance(g.p,7.)+.38*grain,.00043,.31)
+
+
+def neighbouring_windows():
+    # Six panes per window. Fit the lower lights inside the sliding
+    # frames and set the three fixed lights back into their own rebate.
+    g=Surface('Neighbouring windows')
+    x,y,z=g.split(g.p)
+    rough=g.variance(g.p,124.,1.77)
+    wave=g.variance(g.xyz(2.7*x,.01*y,4.46*z),1.)
+    wash=(g.variance(g.xyz(39.*x,.07*y,2.5*z),1.)+.36*rough).ramp(.108,.264)
+    g.set('Base Color',(.834,.926,1.,1.))
+    g.set('Metallic',1.)
+    g.set('Roughness',.035+.089*wash+.042*rough)
+    g.bump(.68*wave+.051*wash+.012*rough,.0048,.73)
+    edge=g.node('ShaderNodeFresnel')
+    edge.inputs['IOR'].default_value=1.521
+    weight=.091+.904*g.signal(edge.outputs[0])+.027*wash
+    ray=g.node('ShaderNodeLightPath')
+    weight=weight*(1.-g.signal(ray.outputs['Is Shadow Ray']))
+    through=g.node('ShaderNodeBsdfTransparent',g.mix(wash,(.971,.981,.991,1.),(.932,.925,.894,1.)))
+    shade=g.node('ShaderNodeMixShader',weight,through.outputs[0],g.shader.outputs[0])
+    window=g.finish(shade.outputs[0])
+    for storey in range(-2,4):
+        for col in range(-2,3):
+            if col==0 and storey in (-1,0):
+                continue
+            tag=str(storey+3)+chr(67+col)
+            bay=bpy.data.objects['Bay '+tag]
+            points=[]
+            faces=[]
+            for i in (-1,0,1):
+                for is_upper in (False,True):
+                    x=-.75+3*col+(.5795 if is_upper else .581)*i
+                    w=.2625 if is_upper and i else .269 if is_upper else .257
+                    y,lo,hi=(2.606,1.831,2.251) if is_upper else (2.581,.975,1.755)
+                    k=len(points)
+                    points.extend((x+u,y,3.2*storey+v) for u,v in (
+                        (-w,lo),(-w,hi),(w,hi),(w,lo)))
+                    faces.append((k,k+1,k+2,k+3))
+            mesh=bpy.data.meshes.new('Glass in '+tag)
+            mesh.from_pydata(points,[],faces)
+            mesh.update()
+            mesh.materials.append(window)
+            obj=bpy.data.objects.new(mesh.name,mesh)
+            bay.users_collection[0].objects.link(obj)
+            obj.parent=bay
+            obj.display_type='WIRE'
+    return window
 
 
 def showcases():
@@ -428,7 +524,7 @@ def other(g,kind):
     return None
 
 
-DOOR,BRIDGE,OUTSIDE,QUAY,LEAF,POLE,SHEET,SKYLINE,PAINTED,HILLS=range(-20,-10)
+SLAB,DOOR,BRIDGE,OUTSIDE,QUAY,LEAF,POLE,SHEET,SKYLINE,PAINTED,HILLS=range(-21,-10)
 NAMES={
     0:'Paint',4:'Dark curls',6:'Knitting',8:'Jersey',9:'Joinery',10:'Brass',11:'Enamel',
     12:'Window light',13:'Tinted glass',14:'Paper',16:'Velvet',19:'Blinds',20:'Limestone',
@@ -464,6 +560,7 @@ def surfaces(name,mesh,v,q,surface):
     if name=='Hills':surface[:,1]=HILLS
     if name.startswith('Glass '):surface[kind==13,1]=SHEET
     if name=='Bakery':surface[kind==13,1]=DOOR
+    if name=='Pavement':surface[kind==20,1]=SLAB
     if where==GREEN:
         surface[kind==24,1]=LEAF
         surface[v[q[:,0],11]==-12,1]=POLE
@@ -478,7 +575,7 @@ def material(folder,key):
         return set_design.material(folder,key)
     title={LEAF:'Leaf veins',POLE:'Plane bark',QUAY:'Tideline',PAINTED:'Three swifts',
            HILLS:'Headlands',SHEET:'Thin glazing',DOOR:'Painted doorway glass',
-           BRIDGE:'Green paint over steel'}.get(variant,NAMES[kind])
+           SLAB:'Flagstones',BRIDGE:'Green paint over steel'}.get(variant,NAMES[kind])
     if variant==SKYLINE:
         title='Office windows' if kind==19 else 'Warehouse windows'
     g=Surface(title)
@@ -494,6 +591,8 @@ def material(folder,key):
         g.set('Base Color',g.mix(.5*level,(.133,.119,.178,1.),(.315,.244,.38,1.)))
     elif kind==25:clay(g,variant==PAINTED)
     elif kind==26:asphalt(g)
+    elif variant==SLAB:flags(g)
+    elif kind==21 and variant==OUTSIDE:granite(g)
     elif kind in (20,21):limestone(g,variant==QUAY)
     elif kind in (10,22):metal(g,kind==10)
     elif kind==19:tenement(g)

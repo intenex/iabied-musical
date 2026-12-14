@@ -11,6 +11,13 @@ find the zero-based frame in the screening room. The Timeline markers and
 Shot list text block give the seven shots, including the uninterrupted
 flight over the roof at the end.
 
+The two Shutter actions give Cycles a 0.42-frame exposure. On the first
+picture of each shot the exposure goes forward from that picture. On
+the last it goes backward. The angle narrows briefly as the birds pass
+the camera. To change the edit, move the stepped keys for Shutter and
+Position with the cut points. For a sharp pose study, switch off Motion
+Blur under Render Properties.
+
 ## Change a gesture
 
 Each actor has a single 30 fps action in the NLA Editor. Select the strip
@@ -67,6 +74,16 @@ track. The other lights stay with the street and the rooms.
 * Turn off Shop glazing in the Outliner to work on the price cards
   behind the five panes. The bread displays and the darker, backed
   door panels have independent finishes. Moving Bakery moves the glass.
+* The 28 neighbouring windows have six panes each, parented to their bays.
+  In Solid mode the glazing is wireframe. The upper and lower rows sit in
+  separate recesses. Their reflections move as the camera rises.
+* Along the avenue shares the direction of First light. It leaves the
+  distant skyline out of the shadow calculation so Ada, the traffic and
+  the trees can cast shadows onto the sunlit pavement. Rotate First light
+  to change the direction on the pavement, the brickwork and the river
+  together. Wet asphalt has separate controls for the exposed aggregate,
+  wheel tracks and puddles. Flagstones and the granite kerb use their own
+  grain and surface relief.
 
 ## Move the weather
 
