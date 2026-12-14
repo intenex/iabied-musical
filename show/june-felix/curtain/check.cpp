@@ -1,6 +1,7 @@
 // Run on the 30 Hz pose cache. Check motion before building the costly
 // meshes and make sure the two aspect ratios frame the same beats.
 #include "sightline.hpp"
+#include "suspension.hpp"
 #include "../hands.hpp"
 #include <cstdio>
 
@@ -114,6 +115,50 @@ struct DriftCheck {
         return nearest>0&&contact>=0&&contact<1&&tested>0&&error<.041f&&drift<8;
     }
 };
+// Test the bearing on the crane, not the wrapped Euler angle, as
+// the lens crosses south. Watch the profile at frame rate, and hold
+// the sun and the far tower inside both delivery gates.
+struct RiverCheck {
+    float aspect;
+    int samples=0,landmarks=0,bad=0;
+    float peak=0,accel=0,minimum=1e6f,prev=0;
+    V last{};
+    explicit RiverCheck(float gate):aspect(gate){}
+    void frame(const Lens& c,float t,const Edit& edit){
+        if(t<edit.lift-.18f)return;
+        V d=unit(c.target-c.eye);
+        if(samples){
+            float step=atan2f(last.x*d.z-last.z*d.x,last.x*d.x+last.z*d.z)/deg;
+            float rate=step*30;
+            if(samples>=2)accel=std::max(accel,30*fabsf(rate-prev));
+            minimum=std::min(minimum,rate);
+            peak=std::max(peak,rate);
+            prev=rate;
+        }
+        ++samples;
+        last=d;
+        if(t<mix(edit.lift-.18f,edit.button,9.98f/35.692f))return;
+        auto mustSee=[&](V point){
+            P q=project(point,c,aspect);
+            if(!(q.x>.048f&&q.x<.952f&&q.y>.045f&&q.y<.955f))++bad;
+            ++landmarks;
+        };
+        mustSee(c.eye+V{-.47f,.256f,-1}*1.e6f);
+        for(float s:{-Suspension::station,Suspension::station}){
+            // The portrait camera frames the far tower and the span.
+            if(aspect<1&&s<0)continue;
+            for(float side:{-1.f,1.f}){
+                auto point=Suspension::axis().at({s,53.71f,Suspension::gauge*side});
+                mustSee(1000*point);
+            }
+        }
+    }
+    bool ready()const{
+        printf("Pan %.2f..%.2f deg/s, peak acceleration %.2f deg/s². %d harbour points, %d clipped.\n",
+               minimum,peak,accel,landmarks,bad);
+        return landmarks>0&&bad==0&&minimum>-.01f&&peak<36&&accel<20;
+    }
+};
 int main(){
     DriftCheck drifts;
     WindowCheck window;
@@ -221,9 +266,11 @@ int main(){
     if(hidden||lines<1400||error>3)++errors;
     for(float aspect:{16/9.f,9/16.f}){
         Camera lens(performance,aspect);
+        RiverCheck river(aspect);
         int checked=0,clipped=0,hidden=0;
         for(auto& a:performance.frames){
             Lens c=lens.cover(a);
+            river.frame(c,a.time,edit);
             float t=a.time;
             auto point=[&](V p,Role role){
                 P q=project(p,c,aspect);
@@ -262,6 +309,7 @@ int main(){
         }
         printf("%.4f aspect, %d projected subjects, %d clipped, %d obscured.\n",aspect,checked,clipped,hidden);
         errors+=clipped+hidden;
+        if(!river.ready())++errors;
     }
     if(!drifts.land())++errors;
     return errors?1:0;

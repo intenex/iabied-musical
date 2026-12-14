@@ -121,3 +121,9 @@ echo '20 2100 -15912 15310 -41371 -24750 4757 -66133 24629 1.6' \
   | ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1920x1080 -i - \
       -frames:v 1 -update 1 "$out/glasshouse.png"
 ```
+* [Crane](crane.hpp) starts on the last window move, takes the previous
+  velocity from that lens and settles on the last card. Its marks carry
+  the eye, focus distance, unwrapped pan, tilt, field width per unit of
+  focus distance and aperture. [Check](check.cpp) samples the turn
+  at 30 fps, checks for a reversal and checks the sun and the two lights
+  on each visible tower. The tall frame holds the far tower.

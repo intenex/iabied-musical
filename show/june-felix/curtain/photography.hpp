@@ -1,5 +1,6 @@
 #pragma once
 #include "cast.hpp"
+#include "crane.hpp"
 
 namespace jf::curtain {
 struct Key {
@@ -32,7 +33,17 @@ inline Lens travel(float t,std::initializer_list<Key> list){
 
 struct Camera : Coverage {
     Edit edit;
-    Camera(const Take& t,float aspect):Coverage(t,aspect),edit(t){}
+    Crane crane;
+    Camera(const Take& t,float aspect):Coverage(t,aspect),edit(t),
+        crane(edit,t.duration,tall,departure(edit.lift-.18f),departure(edit.lift-.20f)){}
+    Lens departure(float t)const{
+        return travel(t,{
+            {edit.company(),{-931,172,-10242},{-748,-116,-2498},tall?3632.f:8930.f,1,3},
+            {edit.company()+1.81f,{-1002,51,-11044},{-743,-131,-2641},tall?3672.f:10237.f,.14f,3.4f},
+            {edit.lift-.18f,{-1011,263,-13212},{-736,-141,-2815},tall?4564.f:14494.f,.71f,4.9f},
+            {edit.lift+3.52f,{-3746,5475,-15125},{-7341,7622,-2665},tall?7662.f:16600.f,.29f,1.8f}
+        });
+    }
     Lens cover(const Action& a)const{
         float t=a.time;
         switch(edit.angle(t)){
@@ -92,18 +103,7 @@ struct Camera : Coverage {
                     {edit.company(),{-667,-1590,-4360},{-736,-1904,-2108},tall?888.f:1626.f,1,11.9f}
                 });
             case COMPANY:
-                return travel(t,{
-                    {edit.company(),{-931,172,-10242},{-748,-116,-2498},tall?3632.f:8930.f,1,3},
-                    {edit.company()+1.81f,{-1002,51,-11044},{-743,-131,-2641},tall?3672.f:10237.f,.14f,3.4f},
-                    {edit.lift-.18f,{-1011,263,-13212},{-736,-141,-2815},tall?4564.f:14494.f,.71f,4.9f},
-                    {edit.lift+3.52f,{-3746,5475,-15125},{-7341,7622,-2665},tall?7662.f:16600.f,.29f,1.8f},
-                    {edit.lift+5.79f,{-5022,11051,-17790},{-19054,15576,-16252},tall?8663.f:19143.f,.29f,1.5f},
-                    {edit.lift+7.38f,{-4182,14382,-20410},{-15172,16925,-29888},tall?8945.f:19949.f,.12f,1.5f},
-                    {edit.lift+9.82f,{-2207,17114,-26345},{tall?-6762.f:-6023.f,19364,-42669},tall?10281.f:24042.f,.32f,1.4f},
-                    {edit.lift+19.5f,{2764,24127,-38467},{tall?-2425.f:-1159.f,25923,-54938},tall?10253.f:23671.f,.0f,1.37f},
-                    {edit.button,{9167,29813,-49087},{tall?3606.f:4832.f,31877,-65387},tall?10111.f:23233.f,.1f,1.3f},
-                    {take.duration,{10218,30914,-50834},{tall?4510.f:5822.f,33174,-67145},tall?10018.f:23122.f,1,1.3f}
-                });
+                return t<edit.lift-.18f?departure(t):crane(t);
         }
     }
     Light lights(const Action& a,Lens l)const{
