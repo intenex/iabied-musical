@@ -79,3 +79,9 @@ The main apartment also needs its usual `light.bin`.
   [Framing](framing.hpp) skips street geometry outside the lens. A
   96 mm margin covers leaf travel. `JF_NO_CULL=1` draws the whole block
   to compare framing. Sunlight and indirect rays always see it.
+* [Falling leaves](drift.hpp) start on stems surveyed on the two nearest
+  trees. Set a landing time, position, size, dye and seed per leaf. The
+  solver adjusts wind and release time, integrates at 240 steps per second
+  and checks the street against the petiole and rim. The same moving mesh
+  goes into the window reflections, direct shadows and the shutter pass.
+  [Check](check.cpp) tests face clearance in both gates and the landings.

@@ -81,7 +81,41 @@ struct WindowCheck {
             &&gap>=0&&distance>0&&reach<.1f;
     }
 };
+// Guard against drifting across a face or falling through the street.
+// Check a disc that encloses each blade plus a 180 mm margin at the
+// face. Leaves further down the ray can pass *behind* the cast.
+struct DriftCheck {
+    float nearest=1.e7f,contact=1.e7f;
+    int tested=0;
+    void frame(Lens c,V face,float t){
+        V d=face-c.eye;
+        for(auto& leaf:Drifts::air().leaves){
+            V p=leaf.frame(t).o-c.eye;
+            float h=dot(p,d)/dot(d,d);
+            if(h<=0||h>1.05f)continue;
+            float clearance=len(p-d*h)-.68f*leaf.cue.size-h*180;
+            nearest=std::min(nearest,clearance);
+            ++tested;
+        }
+    }
+    bool land(){
+        float error=0,drift=0;
+        for(auto& leaf:Drifts::air().leaves){
+            V end=leaf.frame(100).o;
+            error=std::max(error,fabsf(leaf.stop-leaf.cue.landing));
+            drift=std::max(drift,len((end-V{leaf.cue.x,0,leaf.cue.z})*V{1,0,1}));
+            for(int j=-121;j<=296;j++){
+                Frame a=leaf.frame(leaf.stop+j/480.f);
+                contact=std::min(contact,leaf.foot(a));
+            }
+        }
+        printf("%zu falling leaves within %.3fs and %.2f mm of marks, %.3f mm above road. "
+               "%d face checks, %.1f mm clear.\n",Drifts::air().leaves.size(),error,drift,contact,tested,nearest);
+        return nearest>0&&contact>=0&&contact<1&&tested>0&&error<.041f&&drift<8;
+    }
+};
 int main(){
+    DriftCheck drifts;
     WindowCheck window;
     Take performance("20");
     Edit edit(performance);
@@ -208,6 +242,7 @@ int main(){
             };
             auto face=[&](Role who){
                 point(a.eyes(who),who);
+                drifts.frame(c,a.eyes(who),t);
                 if(who==FELIX&&t>9.4f&&t<11.82f){
                     for(float side:{-1.f,1.f})
                         point(a.actor[who].skull(who).at({side*87,0,60}),who);
@@ -228,5 +263,6 @@ int main(){
         printf("%.4f aspect, %d projected subjects, %d clipped, %d obscured.\n",aspect,checked,clipped,hidden);
         errors+=clipped+hidden;
     }
+    if(!drifts.land())++errors;
     return errors?1:0;
 }

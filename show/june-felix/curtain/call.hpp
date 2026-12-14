@@ -5,6 +5,7 @@
 #include "street.hpp"
 #include "casement.hpp"
 #include "attention.hpp"
+#include "drift.hpp"
 
 namespace jf::curtain {
 struct Call {
@@ -41,6 +42,7 @@ struct Call {
             pot.band({0,87,0},40.6,.74f,pot.ochre,48);
             pot.band({0,9,0},38.61f,1.23f,pot.ochre,48);
         }
+        Drifts::air().draw(g,a.time);
     }
 };
 } // namespace jf::curtain

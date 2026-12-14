@@ -11,7 +11,7 @@ inline float3 citySpace(float3 p){
 // stems. Higher frequencies affect only the tips. Both the shadow
 // camera and the reflected view call this with the same world clock.
 inline float3 breeze(Vertex v,float t){
-    if(v.p.w<128||v.c.w> -10)return 0;
+    if(v.p.w<128||v.c.w> -10.9f)return 0;
     float3 q=v.p.xyz*.001f;
     float load=ss(-8.3f,.9f,q.y);
     float front=1.317*t-.923*q.x+.437*q.z;

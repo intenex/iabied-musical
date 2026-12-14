@@ -60,7 +60,11 @@ struct Renderer {
             else spans.back().count+=n;
             first+=n;base=end;
         }
+#ifdef JF_CURTAIN
+        if(first!=street.firstIndex||base!=street.firstVertex)spans.clear();
+#else
         if(first!=scene.tri.size()||base!=scene.v.size())spans.clear();
+#endif
         if(!spans.empty()&&!surfacePass[1]){
             surfacePass[0]=draw;
             for(int i=1;i<5;i++)surfacePass[i]=pipeline(false,false,i);
@@ -163,7 +167,7 @@ struct Renderer {
         if(street&&cast){
             d.vertexFunction=[lib newFunctionWithName:@"streetSun"];
         }else if(street){
-            d.vertexFunction=[lib newFunctionWithName:@"streetVS"];
+            d.vertexFunction=[lib newFunctionWithName:room?@"streetVS":@"companyVS"];
             d.fragmentFunction=[lib newFunctionWithName:@"streetFS"];
         }else if(!cast){
             auto constants=[MTLFunctionConstantValues new];
@@ -215,6 +219,7 @@ struct Renderer {
         draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true,1);print();
 #ifdef JF_CURTAIN
         street.world=pipeline(false,true,0,true);
+        street.flight=pipeline(false,false,0,true);
         street.shade=pipeline(true,true,0,true);
         street.window(*this);
 #endif
@@ -295,6 +300,9 @@ struct Renderer {
             [enc setFragmentTexture:overhead atIndex:4];
             [enc setFragmentTexture:solar?:overhead atIndex:5];
         }
+#ifdef JF_CURTAIN
+        if(!cast)count=street.firstIndex;
+#endif
         if(cast||spans.empty()){
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
         }else for(const auto& span:spans){
@@ -302,6 +310,9 @@ struct Renderer {
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:span.count indexType:MTLIndexTypeUInt32
                            indexBuffer:indices indexBufferOffset:span.start*sizeof(uint32_t)];
         }
+#ifdef JF_CURTAIN
+        if(!cast)street.moving(enc,indices);
+#endif
         if((!cast||sunrise)&&setCount){
             if(!cast)[enc setRenderPipelineState:setDraw];
             [enc setVertexBuffer:coords offset:0 atIndex:2];
@@ -391,6 +402,9 @@ struct Renderer {
         if(scene.tri.empty())throw std::runtime_error("Empty frame");
         @autoreleasepool {
             upload(points,scene.v.data(),scene.v.size()*sizeof(Vertex));
+#ifdef JF_CURTAIN
+            street.split(scene);
+#endif
             materialSpans(scene);
             bool moving=exposure&&exposure->shutter;
             if(moving)upload(velocity,exposure->velocity.data(),scene.v.size()*sizeof(V));
@@ -433,7 +447,7 @@ struct Renderer {
                 if(!i||area)pass(cmd,true,u,scene.tri.size());
                 if(!i){
 #ifdef JF_CURTAIN
-                    street.footsteps(*this,cmd,u,scene.tri.size());
+                    street.footsteps(*this,cmd,u,street.firstIndex);
                     street.reflect(*this,cmd,uniforms(cam,light,w,h,{},time),scene.tri.size());
 #endif
                     Params top=u;top.center=Q{0,652,0,1210};

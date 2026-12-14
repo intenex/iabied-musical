@@ -7,12 +7,22 @@
 namespace jf::curtain {
 struct Illumination {
     Framing framing;
-    id<MTLRenderPipelineState> world,shade;
+    id<MTLRenderPipelineState> world,shade,flight;
     id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
     id<MTLDepthStencilState> lensTest,behindGlass;
     id<MTLRenderPipelineState> sheet;
 
+    // Moving props at the tail of the company mesh are lit by
+    // the street. Keep the full vertex array for velocity and shadows.
+    size_t firstIndex=0,count=0,firstVertex=0;
+    void split(const Mesh& g){
+        firstIndex=g.tri.size();
+        firstVertex=g.v.size();
+        while(firstVertex&&g.v[firstVertex-1].p.w>=128)--firstVertex;
+        while(firstIndex&&g.tri[firstIndex-1]>=firstVertex)--firstIndex;
+        count=g.tri.size()-firstIndex;
+    }
     // The two principal rooms can have moving actors behind the glass.
     // Blend only the transmitted/reflected RGB after the opaque passes.
     // Keep their depth in alpha for focus, motion and the bounce pass.
@@ -82,6 +92,11 @@ struct Illumination {
         [enc setVertexBytes:&seconds length:sizeof(float) atIndex:1];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:film.setCount
                    indexType:MTLIndexTypeUInt32 indexBuffer:film.setIndices indexBufferOffset:0];
+        if(count){
+            [enc setVertexBuffer:film.points offset:0 atIndex:0];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count
+                       indexType:MTLIndexTypeUInt32 indexBuffer:film.indices indexBufferOffset:firstIndex*sizeof(uint32_t)];
+        }
         [enc endEncoding];
     }
     template<class Renderer> void footsteps(Renderer& film,id<MTLCommandBuffer> cmd,
@@ -113,11 +128,21 @@ struct Illumination {
     void bind(id<MTLRenderCommandEncoder> enc,bool reflect=false){
         [enc setRenderPipelineState:world];
         [enc setVertexBuffer:coord offset:0 atIndex:2];
+        streetLight(enc,reflect);
+    }
+    void streetLight(id<MTLRenderCommandEncoder> enc,bool reflect){
         [enc setFragmentTexture:sun atIndex:6];
         [enc setFragmentTexture:lamps atIndex:7];
         [enc setFragmentTexture:sky atIndex:8];
         [enc setFragmentTexture:figure?:sun atIndex:9];
         [enc setFragmentTexture:(reflect||!silver)?lamps:silver atIndex:10];
+    }
+    void moving(id<MTLRenderCommandEncoder> enc,id<MTLBuffer> indices){
+        if(!count)return;
+        [enc setRenderPipelineState:flight];
+        streetLight(enc,false);
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32
+                       indexBuffer:indices indexBufferOffset:firstIndex*sizeof(uint32_t)];
     }
     // One planar reflection for the entire bank of sash windows.
     // Mirror the shutter-centre lens, including the film gate, rather
@@ -158,13 +183,13 @@ struct Illumination {
         [enc setFragmentTexture:film.pages atIndex:1];
         bind(enc,true);
         framing.draw(enc,film.setIndices,r);
-        if(school){
+        if(school||this->count){
             r.motion.y=-22;
             [enc setVertexBytes:&r length:sizeof(r) atIndex:1];
             [enc setFragmentBytes:&r length:sizeof(r) atIndex:1];
             [enc setVertexBuffer:film.points offset:0 atIndex:0];
-            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count
-                    indexType:MTLIndexTypeUInt32 indexBuffer:film.indices indexBufferOffset:0];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:school?count:this->count
+                    indexType:MTLIndexTypeUInt32 indexBuffer:film.indices indexBufferOffset:school?0:firstIndex*sizeof(uint32_t)];
         }
         [enc endEncoding];
     }
