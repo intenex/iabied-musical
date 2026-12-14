@@ -98,20 +98,26 @@ def chapters(items):
         frame += item['frames']
 
 
-def assemble(work, title, sources, items, cuts):
+def pictures(path, sources, cuts):
+    with path.open('w') as listing:
+        listing.write('ffconcat version 1.0\n')
+        for src, cut in zip(sources, cuts, strict=True):
+            # ffconcat escapes single quotes by closing and reopening the quote.
+            quoted = str(src).replace("'", "'\\''")
+            listing.write(f"file '{quoted}'\nduration {cut['frames']/FPS:.9f}\n")
+
+
+def assemble(work, title, sources, items, cuts, *, encoding=None):
     # Sub-frame rounding matters here. An AAC file can end several
     # milliseconds before the end of its last displayed frame.
     concat, pcm = work/'pictures.ffconcat', work/'dialogue.raw'
     tags = work/'chapters.ffmeta'
     subtitles = {lang: 'WEBVTT\n\n' for lang, _, _ in LANGUAGES}
-    with concat.open('w') as listing, pcm.open('wb') as mix, tags.open('w') as meta_file:
-        listing.write('ffconcat version 1.0\n')
+    pictures(concat, sources, cuts)
+    with pcm.open('wb') as mix, tags.open('w') as meta_file:
         meta_file.write(';FFMETADATA1\ntitle=' + meta(title) + '\n')
         for src, item, cut in zip(sources, items, cuts, strict=True):
             n, f = cut['frames'], cut['start']
-            # ffconcat escapes single quotes by closing and reopening the quote.
-            quoted = str(src).replace("'", "'\\''")
-            listing.write(f"file '{quoted}'\nduration {n/FPS:.9f}\n")
             meta_file.write(f'[CHAPTER]\nTIMEBASE=1/{FPS}\nSTART={f}\nEND={f+n}\n'
                             f'title={meta(cut["title"])}\n')
             for lang in subtitles:
@@ -135,11 +141,13 @@ def assemble(work, title, sources, items, cuts):
         maps.extend(['-map', f'{3+i}:s:0', f'-metadata:s:s:{i}', 'language='+iso,
                      f'-metadata:s:s:{i}', 'handler_name='+label, f'-disposition:s:{i}', '0'])
     target = work/'print.mp4'
+    if encoding is None:
+        encoding = ['-c:v', 'copy', '-b:a', '256k']
     subprocess.run([
         # ffconcat reports the discarded AAC priming sample as its
         # start time. Keep the camera's own zero and the VTT times.
         *FFMPEG, '-copyts', *inputs, *maps,
-        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-metadata:s:a:0', 'language=eng',
+        *encoding, '-c:a', 'aac', '-metadata:s:a:0', 'language=eng',
         '-c:s', 'mov_text', '-movflags', '+faststart', '-movie_timescale', '90000',
         '-video_track_timescale', '90000', '-y', target
     ], check=True)
@@ -150,12 +158,12 @@ def probe(path, *args):
     return json.loads(subprocess.check_output([*FFPROBE, *args, path]))
 
 
-def verify(path, sources, items, cuts, media):
+def check_timeline(path, items, cuts, width, height):
     info = probe(path, '-show_streams', '-show_chapters')
     n = sum(m['frames'] for m in items)
     video, audio = info['streams'][:2]
     if (video['codec_name'], video['width'], video['height'], int(video['nb_frames'])) != (
-            'h264', media[0]['width'], media[0]['height'], n):
+            'h264', width, height, n):
         raise ValueError(f'Bad image format or frame count in {path}')
     if any(video.get(k) != 'bt709' for k in ('color_space','color_transfer','color_primaries')):
         raise ValueError(f'BT.709 tags missing from {path}')
@@ -194,6 +202,11 @@ def verify(path, sources, items, cuts, media):
         for (a, length), c in zip(expected, active, strict=True):
             if abs(float(c['pts_time']) - a) > .0011 or abs(float(c['duration_time']) - length) > .0011:
                 raise ValueError(f'{lang} caption shifted at {a}s in {path}')
+    return n
+
+
+def verify(path, sources, items, cuts, media):
+    n = check_timeline(path, items, cuts, media[0]['width'], media[0]['height'])
     reference = vcl_hash(sources)
     if reference != vcl_hash([path]):
         raise ValueError(f'Compressed video payload changed in {path}')

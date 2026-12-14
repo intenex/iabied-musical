@@ -3,8 +3,18 @@
 [![Felix reads the offer as June comes in with a box](review/offer.jpg)](review/offer.mp4)
 
 [Watch the opening of The Offer](review/offer.mp4) · 36.5 seconds · 720p.
-This is the first dialogue scene. The full screening folder also includes
+This is the first dialogue scene. The screening folder also includes
 the overture and the rest of the night.
+
+### Watch the interludes
+
+Download these chaptered MP4s to watch the scenes in order. Choose English,
+Japanese or Simplified Chinese in the subtitle menu. Songs play separately
+in the musical.
+
+| Film | Running time | Chapters |
+| --- | ---: | ---: |
+| [Act I](review/act-one.mp4) · Overture to A Knock | 8m 41s | 11 |
 
 ![June, Felix, Mr Okafor and Ada in the studio](review/cast.jpg)
 
@@ -187,6 +197,21 @@ The reel checks inspect presentation timestamps for every frame, verify key
 pictures at chapter boundaries, compare the coded-picture hashes and test
 subtitle timing. They compare decoded audio samples with the source on each
 chapter, including chapters after the overture.
+
+For smaller, chaptered review copies, run the following after the landscape
+HD masters and the programme are ready. Add `--part act-one`, `--part act-two`
+or `--part questions` to process one section. The output is 1280 × 720,
+with the same chapter boundaries and subtitle tracks as the full reels.
+The check compares every picture with the corresponding scaled master,
+tests each chapter's audio alignment and checks the presentation times.
+
+```sh
+nice -n 15 python3 "$src/screeners.py" --output "$out"
+nice -n 15 python3 "$src/screeners.py" --output "$out" --verify
+```
+
+The default destination is `review/` inside the screening folder. Add
+`--directory "$src/review" --verify` to check the copies in this checkout.
 
 After making the 4K and HD films, both curtain-call cameras, the cast
 studies and the editable apartment, test the offline player with the
