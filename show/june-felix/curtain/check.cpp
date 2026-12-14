@@ -4,6 +4,7 @@
 #include "passage.hpp"
 #include "coast.hpp"
 #include "../hands.hpp"
+#include "../wardrobe.hpp"
 #include <cstdio>
 
 using namespace jf;
@@ -16,6 +17,110 @@ static P project(V point,Lens lens,float aspect){
     if(q.z>=0)return {-1,-1};
     float scale=len(lens.eye-lens.target)/(-q.z*lens.width);
     return {.5f+q.x*scale,.5f-q.y*scale*aspect};
+}
+// Check individual sole vertices against the parquet, doormat and
+// landing, including the instant one heel crosses the mat edge.
+static bool verifyDeparture(const Take& take){
+    int contacts=0,flight=0,frames=0,running=0;
+    float minY=1e6f,nearest=1e6f,drift=0,stretch=0,hover=0;
+    for(Role role:{ADA,FELIX}){
+        Threshold floor(role);
+        float dimensions[4]{};
+        int air=0;
+        for(int i=0;i<=285;++i){
+            auto& p=take.frames.at(i).actor[role];
+            if(!p.visible)continue;
+            float lower=1e6;
+            for(int j:{0,1}){
+                int k=j?THIGH_R:THIGH_L;
+                Frame foot=p.bone[k+2];
+                float gap=floor.gap(foot,j);
+                lower=std::min(lower,gap);
+                minY=std::min(minY,gap);
+                for(int a=0;a<2;a++){
+                    float& d=dimensions[2*j+a];
+                    float segment=len(p.bone[k+a+1].o-p.bone[k+a].o);
+                    if(!d)d=segment;
+                    stretch=std::max(stretch,fabsf(segment-d));
+                }
+                if(role==FELIX&&i>=174&&i<=219){
+                    auto& mark=take.frames.at(174).actor[FELIX].bone[k+2];
+                    drift=std::max(drift,len(foot.o-mark.o));
+                }
+                ++frames;
+            }
+            if(lower<.2f)++contacts;
+            if(role==ADA&&i>=130&&i<=192){
+                V d=p.bone[FOOT_L].o-p.bone[FOOT_R].o;
+                nearest=std::min(nearest,simd_length(d.xz));
+                if(lower>4){
+                    ++running;
+                    flight=std::max(flight,++air);
+                }else air=0;
+            }
+            if(role==FELIX)hover=std::max(hover,lower);
+        }
+    }
+    printf("%d sole samples, %d grounded frames. Lowest %.3f, leg stretch %.3f mm. "
+           "Ada %.1f mm between ankles, %d airborne frames, longest %d. "
+           "Felix %.3f mm lift, %.3f mm drift during wave.\n",
+           frames,contacts,minY,stretch,nearest,running,flight,hover,drift);
+    return frames>990&&contacts>450&&minY>=-.06f&&stretch<.1f&&nearest>100&&
+        running>=14&&running<=22&&flight<=3&&hover<.1f&&drift<.05f;
+}
+// The hallway must end short of the adjoining flat. Test the part
+// behind the waving hand including the picture frame and coat rail.
+static bool verifyHall(const Obstructions& set){
+    float edge=1e6f,rail=-1e6f;
+    int rear=0,panel=0;
+    for(size_t i=0;i<set.mesh.v.size();i++){
+        const auto& v=set.mesh.v[i];
+        V p=v.p.xyz;
+        if(p.z< -1718||p.z>479||p.y<16||p.y>2500||p.x<2584)continue;
+        if(i>=set.boundary){
+            edge=std::min(edge,p.x);++rear;
+        }else{
+            rail=std::max(rail,p.x);++panel;
+        }
+    }
+    printf("%d hall vertices and %d behind landing. Last %.1f, first %.1f, gap %.1f mm.\n",panel,rear,rail,edge,edge-rail);
+    return panel>0&&rear>0&&edge>rail;
+}
+// Bound every triangle against the other performer's depth in small
+// columns along the aisle. This also catches Ada's buns and satchel
+// brushing Felix's cuff in the two frames before he raises his arm.
+static bool verifyPass(const Take& take){
+    constexpr int nx=100,ny=92;
+    constexpr float cell=26;
+    float clearance=1e6f;
+    int tested=0;
+    Mesh body;
+    for(int i=154;i<=165;++i){
+        float depth[nx][ny];
+        for(auto& stripe:depth)std::fill_n(stripe,ny,-1e6f);
+        for(Role role:{FELIX,ADA}){
+            body.reset();
+            Costume(body,role,take.frames.at(i).actor[role]).build();
+            for(size_t k=0;k<body.tri.size();k+=3){
+                V a=body.v[body.tri[k]].p.xyz;
+                V b=body.v[body.tri[k+1]].p.xyz;
+                V c=body.v[body.tri[k+2]].p.xyz;
+                V lo=simd_min(simd_min(a,b),c),hi=simd_max(simd_max(a,b),c);
+                int x0=int(floorf(lo.x/cell)),x1=int(floorf(hi.x/cell));
+                int y0=int(floorf(lo.y/cell))+1,y1=int(floorf(hi.y/cell))+1;
+                if(x0<0||x1>=nx||y0<0||y1>=ny)return false;
+                for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y){
+                    float& m=depth[x][y];
+                    if(role==FELIX)m=std::max(m,hi.z);
+                    else if(m> -1e6f){
+                        clearance=std::min(clearance,lo.z-m);++tested;
+                    }
+                }
+            }
+        }
+    }
+    printf("%d depth checks in the aisle, %.1f mm clear.\n",tested,clearance);
+    return tested&&clearance>30;
 }
 // Test the opening walk, the steps into the bay, the pad contacts
 // between greetings and finger clearance as the hands pass one another.
@@ -598,6 +703,9 @@ int main(){
     if(grips<1200||separation>.25f||minimum<-.1f||angles!=7)errors++;
     if(!window.ready())++errors;
     Sightline world;
+    if(!verifyDeparture(performance))++errors;
+    if(!verifyPass(performance))++errors;
+    if(!verifyHall(world.set))++errors;
     swifts.check(world.set.mesh);
     int lines=0,hidden=0;
     float error=0;

@@ -95,7 +95,25 @@ inline void fitInterior(Mesh& room,const Interior::WindowParts& parts){
             p.x=162+(p.x+2085.5f)*.394f;
             continue;
         }
-        if(p.x>=2001&&p.z< -2060)p.z=-2060+.165f*(p.z+2060);
+        // Only the hallway projects through the north wall. The
+        // original floor extends to z=-2447.5, inside that wall.
+        // Moving even one corner of that quad would drag the baked
+        // shadows of the doormat and bench across the parquet.
+        if(i>=parts.wall&&p.x>=2001&&p.z< -2060)p.z=-2060+.165f*(p.z+2060);
+        // Shorten the landing by the thickness of the return. This
+        // leaves the oak panels in front of the adjoining apartment
+        // and retains the full depth of its cabinets and curtains.
+        // Keep the wall light clear of Felix's fingertips. Frame it
+        // against the space to the left of the travel print.
+        if(p.x>4058&&p.x<4280&&p.y>1431&&p.y<1856&&fabsf(p.z+518)<112){
+            p.z+=223;
+            p.y+=118;
+        }
+        if(p.x>3370)p.x-=377*ss(3370,4000,p.x);
+        // Warm oak wainscot and a lighter walnut landing to read
+        // Ada's red soles beyond the unlit edge of the parquet.
+        if(i>=parts.wall&&p.x>2249&&p.y< -5&&p.y> -92&&int(p.w)%32==WOOD)v.c.xyz*=1.43f;
+        if(p.x>3675&&p.y>0&&p.y<831)v.c.xyz*=1.27f;
         if(i<parts.ledge||i>=parts.end)continue;
         if(i>=parts.appliance){
             p.z=-2221-oriel+(p.z+2182)*.571f;

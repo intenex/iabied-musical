@@ -1,6 +1,7 @@
 #pragma once
 #include "../apartment.hpp"
-#include "movement.hpp"
+#include "departure.hpp"
+#include "neckline.hpp"
 #include "photography.hpp"
 #include "street.hpp"
 #include "casement.hpp"
@@ -13,6 +14,7 @@ struct Call {
     static void prepare(Take& take){
         Edit cut(take);
         rehearse(take);
+        departure(take);
         const Pose ada=fitting(ADA,true),mr=fitting(OKAFOR,true);
         Blocking b(take);
         Camera camera(take,16/9.f);
@@ -42,6 +44,7 @@ struct Call {
             pot.band({0,87,0},40.6,.74f,pot.ochre,48);
             pot.band({0,9,0},38.61f,1.23f,pot.ochre,48);
         }
+        if(a.actor[FELIX].visible)neckline(g,a.actor[FELIX].skull(FELIX));
         Drifts::air().draw(g,a.time);
     }
 };

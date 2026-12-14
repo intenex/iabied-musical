@@ -24,7 +24,10 @@ bash "$src/light.sh" --curtain 256 10.8
 The check looks at both framings and the moving rig. It measures wrist
 turns, coffee-cup tilt and the separation between finger capsules and
 glaze, including the bands around the mug. It also checks planted feet
-and the clearance of the actual fingertip meshes above the sill. Compile
+and the clearance of the actual fingertip meshes above the sill. On
+the way to the door, the check samples the soles against both rugs and
+the landing. At the closest pass it measures depth clearance between
+the full meshes of Ada and Felix in columns 26 mm wide and high. Compile
 with `-DJF_FINE=1` as well to check the finer tessellation. When Ada
 looks up, it traces rays to her from both eyes of both actors and measures
 their gaze controls. During the featured beats it traces camera sightlines
@@ -80,6 +83,10 @@ The main apartment also needs its usual `light.bin`.
 * [Edit](edit.hpp) and [photography](photography.hpp) define the seven
   shots. The first includes the move out through the kitchen window and
   down to the flat below. Both aspects use that same physical path.
+* [Departure](departure.hpp) sets the stride lengths, foot plants and
+  weight transfer on the run from the back hall. The feet follow the
+  arc around the jamb. The [short hair at the collar](neckline.hpp)
+  follows Felix's skull as the camera comes up behind him.
 * [Movement](movement.hpp) carries the lever with the door and constrains
   the arms as June and Felix wave. [Cast](cast.hpp) handles the two
   downstairs performances. [Attention](attention.hpp) follows the handoff
