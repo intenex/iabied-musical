@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 from movies import CACHE, HERE, ORIENTATIONS, ROOT, record, sha, verify, video_output
-from room_plates import label, source
+from room_plates import label, link_film, source
 
 FRAMES=1201
 QUALITY=dict(samples=24,rays=48,crf=14)
@@ -128,6 +128,7 @@ def audit(root,work=None,check=None):
             raise ValueError('Check copy of '+name)
         tmp.replace(path)
     record(receipt,dict(check,files=files))
+    link_film(root,check['apartment_sha256'])
 
 
 def run(root,read_only):

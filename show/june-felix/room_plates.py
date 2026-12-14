@@ -49,14 +49,57 @@ def prepare(work):
         raise ValueError('Expected thirteen angles in three lights')
     return data,images
 
+
+def contact_sheet(screen,data,proof):
+    """Offer the silent tour only alongside the set it came from."""
+    receipt=screen/'checks/home.json'
+    if receipt.is_file():
+        film=json.loads(receipt.read_text())
+        paths=['stage/home/Home.blend','stage/home/HOME.md',*(
+            f'{prefix}stage/home/{view}.mp4' for prefix in ('','uhd/')
+            for view in ('landscape','portrait'))]
+        def exists(name):
+            file=screen/name
+            return file.is_file() and film['files'][name]['bytes']==file.stat().st_size
+        if film['apartment_sha256']==proof and all(map(exists,paths)):
+            data={**data,'tour':True}
+    page=(Path(__file__).parent/'review/rooms.html').read_text()
+    payload=json.dumps(data,ensure_ascii=False).replace('<',r'\u003c')
+    return page.replace('<!--CATALOGUE-->',payload)
+
+
+def link_film(screen,proof):
+    """When the film finishes after the stills, keep the 39 plates intact."""
+    receipt=screen/'checks/rooms.json'
+    if not receipt.is_file():
+        return
+    report=json.loads(receipt.read_text())
+    if report['apartment_sha256']!=proof:
+        return
+    stage=screen/'stage'
+    page=stage/'Rooms.html'
+    index=stage/'Rooms.json'
+    if label(page)!=report['html'] or label(index)!=report['json']:
+        raise ValueError('The room catalogue changed. Rebuild with rooms.sh.')
+    data=json.loads(index.read_text())
+    for angle in data['angles']:
+        for view in angle['images']:
+            view['thumb']=str(Path(view['image']).with_suffix('.jpg'))
+    markup=contact_sheet(screen,data,proof)
+    if page.read_text()!=markup:
+        part=page.with_suffix('.html.part')
+        part.write_text(markup)
+        part.replace(page)
+        report['html']=label(page)
+        record(receipt,report)
+
+
 def publish(screen,work,proof):
     if source(screen)!=proof:
         raise ValueError('The source apartment changed during the exposures')
     data,images=prepare(work)
     root=Path(__file__).parent
-    page=(root/'review/rooms.html').read_text()
-    payload=json.dumps(data,ensure_ascii=False).replace('<',r'\u003c')
-    (work/'Rooms.html').write_text(page.replace('<!--CATALOGUE-->',payload))
+    (work/'Rooms.html').write_text(contact_sheet(screen,data,proof))
     shutil.copyfile(root/'library/ROOMS.md',work/'ROOMS.md')
     report=json.loads((work/'room-check.json').read_text())
     report.update(apartment_sha256=proof,images=images)

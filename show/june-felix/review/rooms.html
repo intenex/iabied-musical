@@ -53,6 +53,13 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
 .text[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
 .row{margin:2.6em 0 1.2em;align-items:baseline}
 .small{font-size:13px;color:var(--dim)}
+#tour{display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(24px,3.2vw,49px);font-size:14px;border-block:1px solid var(--edge);margin-bottom:23px;padding:14px 0}
+#tour span{display:flex;gap:14px;align-items:baseline}
+#tour small{color:var(--dim);font-size:13px}
+#tour a{color:var(--gold)}
+#tour span:last-child{margin-left:auto}
+@media(max-width:920px){#tour{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#tour span:last-child{margin:0}#tour span:nth-child(2){grid-row:2}}
+@media(max-width:590px){#tour{grid-template-columns:auto}#tour span{gap:17px}}
 #angles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 17px}
 .still{display:block;text-align:left;padding:0;margin:0;overflow:visible}
 .still img{height:auto;aspect-ratio:16/9;border-radius:7px;background:#25262b}
@@ -114,6 +121,12 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
     <h2>A night at home</h2>
     <p class="small">← → change camera &nbsp; · &nbsp; 1 2 3 change light &nbsp; · &nbsp; C compares</p>
   </div>
+  <section id="tour" aria-label="A night at home film" hidden>
+    <span>Watch the film <small>40s · Silent</small></span>
+    <span>Landscape <a href="home/landscape.mp4" aria-label="Landscape film in HD">HD</a> <a href="../uhd/stage/home/landscape.mp4" aria-label="Landscape film in 4K">4K</a></span>
+    <span>Portrait <a href="home/portrait.mp4" aria-label="Portrait film in HD">HD</a> <a href="../uhd/stage/home/portrait.mp4" aria-label="Portrait film in 4K">4K</a></span>
+    <span><a href="home/HOME.md">Camera guide</a> <a download href="home/Home.blend">Home.blend ↓</a></span>
+  </section>
   <div id="angles" role="group" aria-label="Camera angles"></div>
   <div class="credits small"><span>13 cameras · 39 clean plates · 1920 × 1080 · 16-bit RGB</span><a href="Rooms.json" download>Camera list ↓</a></div>
 </main>
@@ -121,7 +134,8 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const {angles} = JSON.parse($('data').textContent);
+const {angles,tour} = JSON.parse($('data').textContent);
+$('tour').hidden = !tour;
 const times = angles[0].images;
 const labels = ['Lamplight','Night','Morning'];
 const options = {block:'start',behavior:'instant'};

@@ -418,6 +418,9 @@ nice -n 15 python3 -B "$src/home.py" --output "$out" --verify
 
 The HD films, both camera tracks and the editable set go in `stage/home/`.
 Look in `uhd/stage/home/` for the two 4K prints.
+When you have made both the film and the clean plates, open `stage/Rooms.html`
+to watch either camera in HD or 4K beside the photographs. The film and
+plates can be made in either order.
 
 ### Take a prop to a new scene
 

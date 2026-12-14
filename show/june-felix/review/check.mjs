@@ -68,6 +68,38 @@ async function checkRooms(page,folder){
   assert.equal(await page.locator('#door').innerText(),'Freezer');
   await page.locator('#prev').click();
   assert.equal(await page.locator('#title').innerText(),angles[10].title);
+  const tour=page.locator('#tour');
+  if(await tour.isVisible()){
+    const files=JSON.parse(readFileSync(join(folder,'checks','home.json'),'utf8')).files;
+    const links=tour.locator('a');
+    assert.equal(await links.count(),6);
+    for(const [i,link] of (await links.all()).entries()){
+      const name=await link.getAttribute('href');
+      const path=(name.startsWith('../')?name.slice(3):'stage/'+name);
+      assert.equal(await link.evaluate(a=>a.href),pathToFileURL(join(folder,path)).href);
+      assert(files[path]?.bytes>0);
+      if(i<4){
+        const shape=await link.evaluate(async a=>{
+          const video=document.createElement('video');
+          return await new Promise((resolve,reject)=>{
+            video.preload='metadata';
+            video.onerror=()=>reject(new Error('Cannot play '+a.href));
+            video.onloadedmetadata=()=>{
+              const dimensions=[video.videoWidth,video.videoHeight,Math.round(video.duration*30)];
+              video.onloadedmetadata=video.onerror=null;
+              video.removeAttribute('src');
+              video.load();
+              resolve(dimensions);
+            };
+            video.src=a.href;
+          });
+        });
+        const {width,height,frames}=files[path];
+        assert.deepEqual(shape,[width,height,frames]);
+      }
+    }
+    console.log('Both cuts of the silent tour opened at both sizes.');
+  }
   console.log('13 cameras, 39 full-size plates, the light comparison and bookmarks passed.');
 }
 async function checkProps(page,folder){
