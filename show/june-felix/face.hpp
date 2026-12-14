@@ -1272,8 +1272,9 @@ struct Head {
                         float lower=ss(o.lower+.17f,o.lower+2.27f,y);
                         shade=((man?.167f:.127f)+(man?.833f:.873f)*upper)*((man?.607f:.526f)+(man?.393f:.474f)*lower);
                     }
+                    P uv=detail&&detail->orbit.active?detail->orbit.irisUV(s,irisAxes(),ix,iy):P{ix/irisAxes().x,iy/irisAxes().y};
                     Vertex surface(V{x,y,z},Paint(0xfcece0,EYE,kid||elder?.24f:(man?.252f:.218f)+s*.002f),
-                        Q{ix/irisAxes().x,iy/irisAxes().y,shade,q},n);
+                        Q{uv.x,uv.y,shade,q},n);
                     surface.c.w=pupil+(elder||kid?0.f:man?.024f:-.055f);
                     return surface;
                 },false,s);
@@ -1399,7 +1400,8 @@ struct Head {
                         float end=ss(.53f,.918f,t);
                         float rise=man?.258f+.083f*root-.248f*hook-.323f*end+.103f*s*end:
                               .151f+.229f*root+.083f*hook-.182f*end+s*(-.036f+.117f*hook-.083f*end);
-                        return (radius*(1+(man?.091f:.117f)*hook-.078f*t
+                        float gain=detail&&detail->orbit.active?detail->orbit.thickness(s,t):1.f;
+                        return gain*(radius*(1+(man?.091f:.117f)*hook-.078f*t
                             +.031f*sinf(t*6.97f)+.023f*cosf(18.f*t+.81f*s))+rise)*head*tail;
                     }
                     return radius*root(1-sq(sat(1-t/.149f)))*(1.04f-.089f*t+.072f*sinf(t*5.1f))
@@ -1474,7 +1476,7 @@ struct Head {
                         g.tube(8,4,[&](float t){
                             float u=mix(t0,t1,t);
                             float h=mix(foot,crown,t);
-                            float rise=(man?4.367f:3.193f)*h;
+                            float rise=(man?4.367f:3.193f)*h*(detail&&detail->orbit.active?detail->orbit.thickness(s,u):1.f);
                             V p=path(u,rise);
                             if(man)p.x-=s*(swing*sinf(t*pi)+.381f)*ss(.16f,.001f,t0);
                             p.z+=roll*sinf(t*pi)+(man?.823f:.638f)-.676f*sq(1-t);
@@ -2095,12 +2097,15 @@ struct Head {
     V fitted(V p,V* n=nullptr)const{
         if(kid||elder)return p;
         V q=FacialForm::at(man,p,n);
-        return detail&&detail->cage.active?detail->cage.at(q,n):q;
+        if(!detail)return q;
+        if(detail->cage.active)q=detail->cage.at(q,n);
+        return detail->orbit.active?detail->orbit.ridge(q,n):q;
     }
     void fit(Mesh& g,size_t start=0)const{
         if(kid||elder)return;
         FacialForm::apply(g,start,man);
         if(detail&&detail->cage.active)detail->cage.apply(g,start);
+        if(detail&&detail->orbit.active)detail->orbit.shape(g,start);
     }
     void build(Mesh& g)const{shell(g);ears(g);eyes(g);oral(g);beard(g);}
 };

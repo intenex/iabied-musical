@@ -8,7 +8,7 @@ namespace jf::reference {
 inline void read(float& v){
     if(!(std::cin>>v)||!std::isfinite(v))throw std::runtime_error("Incomplete or non-finite study");
 }
-inline void readDetail(Articulation& controls,Head& h,bool extended){
+inline void readDetail(Articulation& controls,Head& h,bool extended,bool orbital=false){
     for(float& v:controls.value)read(v);
     controls.prepare(h.man);
     if(extended){
@@ -19,6 +19,23 @@ inline void readDetail(Articulation& controls,Head& h,bool extended){
             if(fabsf(v)>6)throw std::runtime_error("Nasal control out of range");
         }
         controls.surfaces=true;
+    }
+    if(orbital){
+        auto& o=controls.orbit;
+        for(auto& v:o.lens)read(v);
+        for(auto& v:o.arc)read(v);
+        for(auto& v:o.shelf)read(v);
+        for(int s:{0,1}){
+            const float* k=o.lens.data()+4*s;
+            auto r=h.irisAxes();
+            if(std::min(r.x+controls.value[27]+k[0],r.y+controls.value[28]+k[1])<1.f||
+               fabsf(k[2])>.65f||fabsf(k[3])>.65f)
+                throw std::runtime_error("Invalid corneal axes");
+            for(int i=0;i<6;i++)
+                if(fabsf(o.arc[s*o.arcCount+14+i])>1.5f||fabsf(o.shelf[s*6+i])>10.f)
+                    throw std::runtime_error("Invalid orbital ridge");
+        }
+        o.active=true;
     }
     h.detail=&controls;
 }

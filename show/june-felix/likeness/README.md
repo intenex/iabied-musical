@@ -156,6 +156,23 @@ vector directly. Shorter tracks are zero-padded in this mode.
   These controls change the shadow inside the modelled depression.
   Use the cage to move the actual wing, columella or bridge.
 
+The final 92 entries of an orbital track let the eyes move under their
+lids while the outer corner and brow move in depth. Use
+`photographs(orbital=True)` for this 317-value form. Each group starts
+with the negative-X side of the head.
+
+* Values 225–232 give each iris two additional radius offsets in mm
+  and two shear coefficients. The projected pupil probe uses the same
+  tangent basis as the wet corneal surface.
+* Values 233–304 give each eye 36 controls. Seven knots move the brow
+  sideways, seven move it vertically, and six change the log thickness
+  of its hair. Two sets of eight control the upper and lower lid curves
+  from the medial to the lateral corner. These last corrections vanish
+  at the middle and both ends, keeping the three anchors fixed.
+* Values 305–316 move the orbital rim forward and back with six knots per
+  side. Both the skin and the attached hair move. Their normals follow
+  the local deformation.
+
 `Measure.points(view, expression, mode=7, controls=values)` returns the
 two material-space nasal undercuts. These can guide an animated sculpt.
 The visible dark region depends on the light, pose and skin response.

@@ -120,7 +120,7 @@ void torso(Mesh& m,Role id,Head& h,Frame f){
     dressed.build();
 }
 
-void photograph(int size,int samples,bool surfaces,bool controls,bool extended){
+void photograph(int size,int samples,bool surfaces,bool controls,bool extended,bool orbital){
     Renderer scene(size,size,2048);
     Surfaces map{};
     Mesh mesh;
@@ -134,7 +134,7 @@ void photograph(int size,int samples,bool surfaces,bool controls,bool extended){
         f.o=V{(x-256)/scale,(256-y)/scale,0}-f.dir({0,0,71});
         auto h=subject(id,expression());
         Articulation detail;
-        if(controls||extended)readDetail(detail,h,extended);
+        if(controls||extended||orbital)readDetail(detail,h,extended||orbital,orbital);
         mesh.reset();mesh.f=f;
         int body;
         if(!(std::cin>>body))throw std::runtime_error("Missing pose");
@@ -165,16 +165,17 @@ int main(int argc,const char** argv){
     @autoreleasepool {
         try{
             int size=argc>=3?atoi(argv[1]):0,spp=argc>=3?atoi(argv[2]):0;
-            bool surfaces=false,controls=false,extended=false;
+            bool surfaces=false,controls=false,extended=false,orbital=false;
             for(int i=3;i<argc;i++){
                 if(std::string(argv[i])=="--surfaces")surfaces=true;
                 else if(std::string(argv[i])=="--controls")controls=true;
                 else if(std::string(argv[i])=="--detail")extended=true;
+                else if(std::string(argv[i])=="--orbit")orbital=true;
                 else throw std::runtime_error("Unknown option");
             }
             if(size<64||size>4096||spp<1||spp>64)
-                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail]");
-            jf::reference::photograph(size,spp,surfaces,controls,extended);
+                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail | --orbit]");
+            jf::reference::photograph(size,spp,surfaces,controls,extended,orbital);
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
     }

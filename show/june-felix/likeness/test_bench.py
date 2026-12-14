@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from bench import DETAIL, BITE, NASAL, LIP_PADS
+from bench import DETAIL, BITE, NASAL, LIP_PADS, ORBITAL, LENS, ARCH, TEMPLE
 from bench import MUSCLES, NODES, controls_vector, CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
 from profiles import APERTURES, OUTLINES, nearest, hair_points, teeth, hair, opening_columns, limbus
 from score import centre, landmark_rows, measure_frame, summarize
@@ -153,6 +153,44 @@ class TestRegistration(unittest.TestCase):
                 np.testing.assert_array_equal(a[26:98], b[26:98])
                 for start in (98, 132):
                     np.testing.assert_allclose(b[start:start+17], b[start+17:start+34], atol=1e-5)
+
+    def test_orbit(self):
+        with engine('measure') as worker:
+            m = Measure(worker)
+            for key in ('j0', 'f2'):
+                v = VIEWS[key]
+                p = padded(v['expression'])
+                z = np.zeros(ORBITAL)
+                args = (v, p, 1)
+                before = m.points(*args, camera=v['camera'])
+                np.testing.assert_allclose(m.points(*args, camera=v['camera'], controls=z),
+                                           before, atol=1.e-5)
+                # The orbital rim moves the brow hair together with the skin.
+                z[-TEMPLE:-TEMPLE+6] = .75
+                changed = m.points(*args, camera=v['camera'], controls=z)
+                self.assertGreater(np.max(changed[22:26, 2]-before[22:26, 2]), .5)
+                np.testing.assert_array_equal(changed[26:30], before[26:30])
+                np.testing.assert_array_equal(changed[32:98], before[32:98])
+                z[:] = 0
+                z[DETAIL:DETAIL+4] = [.61, -.43, .26, .15]
+                changed = m.points(*args, camera=v['camera'], controls=z)
+                self.assertGreater(np.linalg.norm(changed[16]-before[16]), .01)
+                np.testing.assert_array_equal(changed[17:], before[17:])
+                z[:] = 0
+                z[DETAIL+LENS:DETAIL+LENS+ARCH] = np.tile(
+                    np.r_[np.zeros(20), np.linspace(-1, 1, 8), np.linspace(1, -1, 8)], 2)
+                a = m.points(*args, controls=z)
+                np.testing.assert_allclose(a[18:22], before[18:22], atol=1.e-5)
+                self.assertGreater(np.max(np.abs(a[98:]-before[98:])), .1)
+                p[11] = 1
+                a = m.points(*args, controls=z)
+                for start in (98, 132):
+                    np.testing.assert_allclose(a[start:start+17], a[start+17:start+34], atol=1.e-5)
+                for ix in (DETAIL, DETAIL+3, DETAIL+LENS+14, -1):
+                    with self.assertRaises(ValueError):
+                        bad = z.copy()
+                        bad[ix] = -12
+                        m.points(*args, controls=bad)
 
     def test_cage(self):
         with engine('measure') as worker:

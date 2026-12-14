@@ -21,6 +21,8 @@ NODES = 32
 CONTROLS = MUSCLES + 3*NODES
 LIP_PADS, BITE, NASAL = 44, 16, 12
 DETAIL = CONTROLS + LIP_PADS + BITE + NASAL
+LENS, ARCH, TEMPLE = 8, 72, 12
+ORBITAL = DETAIL + LENS + ARCH + TEMPLE
 CHANNELS = ('jaw smile inner knit outer gazeX gazeY squint wide frown droop blink '
             'funnel close wry pout stretch arch lift lower side pucker cheek press tuck tongue th').split()
 NAMES = ('left_outer left_inner right_inner right_outer ala_l ala_r nose_tip nose_base '
@@ -94,19 +96,27 @@ def padded(values):
     return result
 
 
-def controls_vector(values, *, extended=False):
+def controls_vector(values, *, extended=False, orbital=False):
     """Support previously exported speech and gaze tracks as well as full poses."""
     data = np.asarray(values, dtype=float)
-    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS, DETAIL):
+    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS, DETAIL, ORBITAL):
         raise ValueError("Unexpected number of articulation controls")
     if not np.all(np.isfinite(data)):
         raise ValueError("Non-finite articulation control")
-    size = DETAIL if extended else CONTROLS
+    size = ORBITAL if orbital else DETAIL if extended else CONTROLS
     if len(data) > size:
-        raise ValueError("Enable extended controls for a detailed track")
-    if size == DETAIL and len(data) == size and np.any(np.abs(data[-NASAL:]) > 6):
+        raise ValueError("Enable extended or orbital controls for the longer track")
+    if len(data) >= DETAIL and np.any(np.abs(data[DETAIL-NASAL:DETAIL]) > 6):
         raise ValueError("Nasal control out of range")
-    return data if len(data) == size else np.pad(data, (0, size-len(data)))
+    data = data if len(data) == size else np.pad(data, (0, size-len(data)))
+    if orbital:
+        axes = data[DETAIL:DETAIL+LENS].reshape(2, 4)
+        arches = data[DETAIL+LENS:-TEMPLE].reshape(2, -1)
+        if np.any(axes[:, :2]+data[27:29] < -7.8) or np.any(np.abs(axes[:, 2:]) > .65):
+            raise ValueError("Invalid corneal axes")
+        if np.any(np.abs(arches[:, 14:20]) > 1.5) or np.any(np.abs(data[-TEMPLE:]) > 10):
+            raise ValueError("Invalid orbital ridge")
+    return data
 
 
 def line(*inputs):
@@ -155,8 +165,9 @@ class Measure:
         values = ()
         if controls is not None:
             extended = np.size(controls) == DETAIL
-            values = controls_vector(controls, extended=extended)
-            mode += 16 if extended else 8
+            orbital = np.size(controls) == ORBITAL
+            values = controls_vector(controls, extended=extended, orbital=orbital)
+            mode += 24 if orbital else 16 if extended else 8
         w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), values, eye))
         w.stdin.flush()
         n, = struct.unpack('<I', binary(w, 4))
@@ -173,9 +184,11 @@ class Measure:
 
 
 @contextmanager
-def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, name="photo"):
+def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, orbital=False, name="photo"):
     flags = ['--surfaces'] if surfaces else []
-    if extended:
+    if orbital:
+        flags.append('--orbit')
+    elif extended:
         flags.append('--detail')
     elif controls:
         flags.append('--controls')
@@ -185,8 +198,8 @@ def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extende
             if pose is not None and len(pose) != 11:
                 raise ValueError('Expected 3 spine angles and two groups of 4 arm angles')
             detail = view.get('controls', [])
-            if controls or extended:
-                detail = controls_vector(detail, extended=extended)
+            if controls or extended or orbital:
+                detail = controls_vector(detail, extended=extended, orbital=orbital)
             elif len(detail):
                 raise ValueError("Unexpected number of articulation controls")
             worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']), detail,

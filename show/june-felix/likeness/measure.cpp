@@ -26,6 +26,11 @@ std::array<V,4> pinna(Role id){
 // iteration. The two final shear operations leave the origin unchanged.
 V pupil(const Head& h,float side,V eye,float x0,float y0){
     float x=x0,y=y0;
+    const float* k=h.detail&&h.detail->orbit.active?
+        h.detail->orbit.lens.data()+(side>0?4:0):nullptr;
+    P radius0=h.irisAxes();
+    if(k){radius0.x+=k[0];radius0.y+=k[1];}
+    float shearX=k?k[2]:0,shearY=k?k[3]:0;
     auto cap=[&](float u,float v){
         return V{u,v,h.cornea(u,v)+.33f-2.06f*ss(.881f,.999f,h.e.blink)};
     };
@@ -34,16 +39,21 @@ V pupil(const Head& h,float side,V eye,float x0,float y0){
         V n=unit(V{dx/28+side*.21f,y/28,1});
         V p=h.fitted(cap(x,y),&n);
         V view=unit(eye-p);
-        V tx=unit(h.fitted(cap(x+.2f,y))-h.fitted(cap(x-.2f,y)));
-        V ty=unit(h.fitted(cap(x,y+.2f))-h.fitted(cap(x,y-.2f)));
-        float u=dot(view,tx),v=dot(view,ty);
+        V tx=h.fitted(cap(x+.2f,y))-h.fitted(cap(x-.2f,y));
+        V ty=h.fitted(cap(x,y+.2f))-h.fitted(cap(x,y-.2f));
+        float q=dx/h.eyeR;
+        float jac=(1+.083f*(sq(q)+(x-x0)*2*q/h.eyeR))*radius0.y/radius0.x;
+        float u=dot(view,unit(tx-ty*(shearY*jac)));
+        float v=dot(view,unit(ty-tx*(shearX/jac)));
         float lateral=ss(.533f,.949f,fabsf(u));
         float shift=.092f*(.82f+.18f*sat(dot(n,view)));
         float radius=(h.man?.346f:.235f)*sq(u)-(h.man?.051f:.035f)*lateral;
         float stx=shift*u+(h.man?-.142f:.027f)*u/((1+.139f*lateral)*(1-radius));
         float sty=shift*v-(h.man?.051f*v/(1+.008f*lateral):0);
-        x=x0+stx*h.irisAxes().x/(1+.083f*sq(dx/h.eyeR));
-        y=y0+sty*h.irisAxes().y;
+        float ix=(stx-shearX*sty)/(1-shearX*shearY);
+        float iy=sty-shearY*ix;
+        x=x0+ix*radius0.x/(1+.083f*sq(q));
+        y=y0+iy*radius0.y;
     }
     return h.fitted(cap(x,y));
 }
@@ -148,8 +158,8 @@ void run(){
         if(!(std::cin>>id))throw std::runtime_error("Missing subject");
         Head h=subject(role(id),expression());
         Articulation detail;
-        if(mode>=8&&mode<24){
-            readDetail(detail,h,mode>=16);
+        if(mode>=8&&mode<32){
+            readDetail(detail,h,mode>=16,mode>=24);
             mode%=8;
         }
         result.clear();

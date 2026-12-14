@@ -1,5 +1,6 @@
 #pragma once
 #include "cage.hpp"
+#include "orbit.hpp"
 
 namespace jf {
 // Optional small corrections in the actor's own moving frame. Position offsets
@@ -26,15 +27,9 @@ struct Articulation {
     bool surfaces=false;
     void prepare(bool male){cage.set(male,value+muscles);}
 
+    OrbitalDetail orbit;
     static float curve(const float* knots,int n,float u){
-        // Uniform cubic B-spline with repeated endpoints. Equal ordinates
-        // translate the entire curve, including both mouth corners.
-        float f=sat(.5f+.5f*u)*(n-1);
-        int i=int(f);
-        float t=f-i,s=1-t;
-        float a=knots[std::max(0,i-1)],b=knots[i];
-        float c=knots[std::min(n-1,i+1)],d=knots[std::min(n-1,i+2)];
-        return b+((a-b)*s*s*s+(c-b)*(1+3*t+3*t*t-3*t*t*t)+(d-b)*t*t*t)/6;
+        return OrbitalDetail::curve(knots,n,u);
     }
     // Shape the two vermilion pads independently on a vowel. Both pads
     // follow the same seam in contact. Displacements decay through the
@@ -74,6 +69,13 @@ struct Articulation {
         const float* k=value+(s<0?29:37);
         float a=bell*curve(k,4,q);
         float b=bell*curve(k+4,4,q);
+        if(orbit.active){
+            // Keep the centre height anchored and let both sides of
+            // each lid curve towards the corners independently.
+            const float* p=orbit.side(s);
+            a+=bell*(curve(p+20,8,q)-curve(p+20,8,0.f));
+            b+=bell*(curve(p+28,8,q)-curve(p+28,8,0.f));
+        }
         if(a==0.f&&b==0.f)return;
         // Preserve a shared closed seam. On a blink the lower lid is
         // comparatively stationary and the upper lid meets it.
@@ -87,6 +89,11 @@ struct Articulation {
         const float* k=value+(s<0?45:51);
         x+=mix(k[0],k[1],sat(t));
         y+=curve(k+2,4,t*2-1);
+        if(orbit.active){
+            const float* p=orbit.side(s);
+            x+=curve(p,7,2*t-1);
+            y+=curve(p+7,7,2*t-1);
+        }
     }
     struct Bite {
         static constexpr int count=16;
