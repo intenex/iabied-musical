@@ -114,7 +114,10 @@ struct Renderer {
         if(gi.available){
             gi.trace=kernel(@"transport");
             gi.blur=kernel(@"filterLighting");
-            gi.w=(w+1)/2;gi.h=(h+1)/2;
+            // At UHD a third-resolution bounce still has 720 samples on
+            // the short axis. Use the finer lattice for high ray counts.
+            int pitch=std::min(w,h)>=2160&&gi.quality>0&&gi.quality<=24?3:2;
+            gi.w=(w+pitch-1)/pitch;gi.h=(h+pitch-1)/pitch;
             gi.raw=surface(gi.w,gi.h,hdr,true);gi.row=surface(gi.w,gi.h,hdr,true);
             gi.result=surface(gi.w,gi.h,hdr,true);
         }

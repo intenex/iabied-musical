@@ -2,7 +2,7 @@
 #include "geometry.hpp"
 #include "form.hpp"
 #include "complexion.hpp"
-#include "articulation.hpp"
+#include "identity.hpp"
 
 namespace jf {
 enum Role {JUNE,FELIX,OKAFOR,ADA};
@@ -21,8 +21,24 @@ struct Head {
     float pupil=.558f,moisture=0;
     V complexion,vermilion,brow;
     V tissue{};
+    std::shared_ptr<const Articulation> movement;
     const Articulation* detail=nullptr;
     Head(Role id,Expression expr={},float vergence=.7f):who(id),e(expr),man(id==FELIX||id==OKAFOR),elder(id==OKAFOR),kid(id==ADA),convergence(vergence){
+        if(!kid&&!elder){
+            movement=identity::perform(man,{
+                std::clamp(e.smile,0.f,.81f),
+                std::clamp(e.jaw,0.f,.84f),
+                std::clamp(e.funnel+.41f*e.pucker,0.f,.755f),
+                std::clamp(e.inner+.28f*e.knit-.26f,-.35f,.964f),
+                std::clamp(e.wide-.72f*e.squint,-.61f,.893f)},{
+                std::clamp(e.stretch,-.233f,.814f),
+                std::clamp(e.lift,-.107f,.814f),
+                std::clamp(e.lower,-.131f,.758f),
+                sat(e.close),
+                std::clamp(e.frown,0.f,.786f),
+                std::clamp(e.pucker,0.f,.787f)});
+            detail=movement.get();
+        }
         eyeX=elder?33.9f:man?32.264f:kid?33.5f:33.049f;
         eyeR=kid?21.73f:elder?18.85f:man?16.47f:16.916f;
         mouthY=elder?-67.2f:man?-62.79f:kid?-57.1f:-54.85f;
@@ -252,19 +268,56 @@ struct Head {
         // rounded bridge. Give the outer wall and the two cartilage pads
         // separate curvature so the highlight can cross them in profile.
         bulb+=roll*((man?.8127f:.5673f)+(man?-.1327f:.3658f)*s);
-        bulb+=(man?-.5099f:-.8165f)*bell((u-15.63f)/3.42f,(t+.53f)/6.11f)
-              +(man?-.3433f:-.1509f)*bell((u-11.211f)/4.68f,(t-3.86f)/3.93f)
+        bulb+=(man?-.3289f:-.6335f)*bell((u-15.63f)/3.42f,(t+.53f)/6.11f)
+              +(man?-.2823f:-.0369f)*bell((u-11.211f)/4.68f,(t-3.86f)/3.93f)
               +(man?.8304f:-.247f)*bell((u-8.71f)/4.59f,(t-.32f)/4.61f)
               +(man?-.2128f:.149f)*bell((u-6.43f)/5.71f,(t+5.76f)/2.97f)
               +(man?.2055f:-.3865f)*bell((u-13.53f)/4.26f,(t+4.11f)/3.42f)
               +(man?-.3955f:.3378f)*bell(u/6.37f,(t+4.74f)/3.11f);
-        return bulb+(man?.3425f:.5418f)*split-(man?2.0504f:1.4668f)*crease
+        return bulb+(man?.3425f:.5418f)*split-(man?1.317f:1.149f)*crease
                   +(man?.876f:1.325f)*ala+(man?.123f:-.657f)*lip+(man?1.032f:.542f)*pad
-                  +(man?4.1895f:3.2578f)*under-(man?2.4514f:2.2208f)*nostril(x,y)
-                  -(man?.36f:.541f)*narisRim(u,t);
+                  +(man?4.1895f:3.2578f)*under-(man?2.1814f:1.9448f)*nostril(x,y)
+                  -(man?.233f:.389f)*narisRim(u,t);
+    }
+    // Six cross sections of the dorsum and alar cartilages.
+    // Gaussian supports keep normals continuous across the septum.
+    float bridge(float x,float t)const{
+        static constexpr float section[2][24]={
+            {
+                0.07953f,0.17603f,0.01629f,-0.07003f,
+                0.02033f,0.11301f,-0.05330f,-0.14245f,
+                0.13164f,0.21913f,0.11686f,-0.26174f,
+                0.19125f,-0.15184f,-0.01793f,-0.08791f,
+                -0.21720f,-0.34531f,-0.11303f,-0.05618f,
+                -0.18118f,-0.18724f,-0.08827f,-0.19600f,
+            },
+            {
+                0.02630f,0.01114f,0.07564f,0.02343f,
+                0.17183f,-0.02492f,-0.18181f,-0.19943f,
+                0.23301f,0.29280f,0.27950f,-0.05373f,
+                0.21836f,0.09537f,-0.13226f,-0.23585f,
+                0.15237f,0.20995f,-0.08433f,0.03896f,
+                0.20670f,0.12283f,-0.14388f,0.13569f,
+            },
+        };
+        auto& relief=section[man];
+        if(fabsf(x)>41||t< -25||t>32)return 0;
+        float radius=man?1.086f:.941f;
+        float dx=x/(6.24f*radius),u=dx*dx;
+        float s[4]={expf(-u)};
+        for(int i=1;i<4;i++)s[i]=expf(-sq(dx-i))+expf(-sq(dx+i));
+        float z=0;
+        constexpr float knot[][2]={{-10,4.73f},{-5.6f,3.83f},{-1.34f,4.36f},{3.66f,5.11f},{9.53f,6.431f},{18.38f,7.916f}};
+        for(int i=0;i<6;i++){
+            float w=bell((t-knot[i][0])/knot[i][1]);
+            float c=0;
+            for(int j=0;j<4;j++)c+=relief[4*i+j]*s[j];
+            z+=w*c;
+        }
+        return z;
     }
     float nose(float x,float y)const{
-        return elder||kid?nasalSurface(x,y):sculptedNose(x,y);
+        return elder||kid?nasalSurface(x,y):sculptedNose(x,y)+bridge(x,y-tipY());
     }
     float contour(float x,float y,float c)const{
         float a=hypotf(x,2.25f)-.054f,s=tanhf(.18f*x);
@@ -607,7 +660,7 @@ struct Head {
             float wall=nostril(x,y,&hole);
             if(kid||elder)hole=wall;
         }
-        float wing=ss(elder||kid?.19f:man?.281f:.292f,elder||kid?.94f:man?.908f:.961f,hole);
+        float wing=ss(elder||kid?.19f:man?.323f:.308f,elder||kid?.94f:man?.908f:.961f,hole);
         V col=complexion;
         col*=1.f+V{.032f,-.057f,-.028f}*cheek+V{.067f,-.083f,-.052f}*tip;
         float v=y-tipY();
@@ -639,20 +692,20 @@ struct Head {
             float margin=bell((a-50)/15,(y+1.28f)/14.25f);
             col*=1-margin*V{.04f,.074f,.062f};
         }
-        col=mix(col,rgb(elder||kid?0x58241e:man?0x300605:0x420804),wing*(kid||elder?.982f:man?.992f:.98f));
+        col=mix(col,rgb(elder||kid?0x58241e:man?0x300605:0x420804),wing*(kid||elder?.982f:man?.985f:.994f));
         if(!kid&&!elder){
             float local=x-(man?-.666f:.819f)*bell(x/16.f,(v+3)/10.f);
             float u=hypotf(local,.316f)/((man?1.203f:.954f)*(1+.035f*e.smile));
             float path=alarFold(u,v);
             float fold=bell(path/(man?1.11f:1.27f),(v+.715f)/7.12f);
-            col*=1-(man?.1843f:.2314f)*fold;
-            col*=1+(man?-.0343f:.0299f)*narisRim(u,v)+(man?-.1435f:.1722f)*wing
+            col*=1-(man?.1473f:.1634f)*fold;
+            col*=1+(man?-.0343f:.0299f)*narisRim(u,v)+(man?-.0845f:.2322f)*wing
                   +(man?-.0307f:-.1445f)*bell((u-12.43f)/5.42f,v/7.33f);
             // Alar occlusion travels with the groove and the moving
             // rim. The interior of a nostril returns little surface light.
             float valley=bell(path/(man?1.2335f:1.7654f),(v+1.36f)/(man?7.5943f:5.3876f));
-            float slit=ss(.196f,.931f,hole);
-            recess=std::min(1.f,(man?.766f:.568f)*slit+(man?.723f:.684f)*valley);
+            float slit=ss(.206f,.924f,hole);
+            recess=std::min(1.f,(man?.698f:.729f)*slit+(man?.387f:.376f)*valley);
             col*=1+(man?-.0776f:.1097f)*slit+(man?-.0166f:.0208f)*bell((u-10.9f)/6.51f,(v+6.6f)/2.53f)
                   +(man?-.0062f:.0474f)*bell((u-16.71f)/5.84f,(v-.34f)/6.42f)
                   +(man?.0116f:.0082f)*bell((u-5.f)/6.4f,(v+2.6f)/3.94f)
@@ -832,7 +885,7 @@ struct Head {
         if(!elder&&!kid&&c>0)col*=mix(V{1,1,1},pigment(x,y0),ss(.08f,.431f,c));
         if(who==FELIX&&y0< -7&&c>-.31f){
             auto bed=stubble(mix(x,xm,ss(-92,-65,y0)*ss(-26,-43,y0)),y0);
-            float w=std::max((.347f+.299f*ss(-64,-106,y0))*bed.jaw,std::max(.514f*bed.moustache,.641f*bed.chin));
+            float w=std::max((.294f+.25f*ss(-64,-106,y0))*bed.jaw,std::max(.483f*bed.moustache,.633f*bed.chin));
             col=mix(col,baseBeard(),w*ss(-.31f,.027f,c));
         }
         float wet=0;
@@ -856,11 +909,11 @@ struct Head {
                 if(!kid&&!elder){
                     float line=d-.39f*o.q+1.18f*sq(o.q);
                     float curl=bell((line-2.1f)/1.24f);
-                    float roll=bell((line-4.148f)/.979f);
-                    float arch=bell((line-6.61f)/2.41f);
+                    float roll=bell((line-4.148f)/1.118f);
+                    float arch=bell((line-7.182f)/2.94f);
                     col*=1+lid*(1-.923f*e.blink)*
-                         ((man?V{.12f,.069f,.01f}:V{.207f,.168f,.131f})*arch
-                         +V{.178f,.167f,.138f}*roll-V{.176f,.098f,.086f}*curl);
+                         ((man?V{.197f,.151f,.091f}:V{.277f,.233f,.188f})*arch
+                         +V{.214f,.184f,.143f}*roll-V{.136f,.089f,.063f}*curl);
                     r-=.079f*roll;
                 }
             }
@@ -1172,6 +1225,10 @@ struct Head {
     }
     float irisCenter(float side)const{
         float height=elder?.614f:kid?.974f:man?1.038f+.092f*side:2.014f+.198f*side;
+        if(!kid&&!elder&&detail==movement.get()){
+            float lift=man?-.583f+.312f*ss(.053f,.23f,e.gazeY):.297f;
+            height+=lift;
+        }
         return detail?height+detail->irisHeight(side):height;
     }
     float irisShift()const{return elder||kid?0.f:man?.286f:.186f;}
@@ -1240,7 +1297,22 @@ struct Head {
                 y+=.182f*s*peak-.256f*tail;
             }
         }
-        if(!kid&&!elder)prominence-=.473f*ss(.23f,0,t);
+        if(!kid&&!elder){
+            prominence-=.653f*ss(.23f,0,t)+.122f;
+            float hook=bell((t-.712f)/.192f);
+            float lower=ss(.882f,.331f,t);
+            y+=man?.31f*hook-.265f*lower:.442f*hook-.16f*lower;
+            x-=man?.291f+.33f*hook:.79f*lower;
+            // Lift the front hairs separately from the peak. They turn
+            // up first when the brow pulls into the glabella.
+            float medial=ss(.286f,.006f,t);
+            float worried=ss(.42f,.931f,e.inner+.18f*e.knit);
+            float last=ss(.739f,.944f,t);
+            x+=man?.613f*medial+.518f*hook+.42f*last:
+                   .937f*medial-.238f*hook;
+            y+=(man?.317f:.263f)*medial-(man?.231f:.131f)*hook+.258f*last;
+            y+=worried*((man?.483f:.293f)*medial-(man?.761f:.497f)*bell((t-.65f)/.319f));
+        }
         if(detail)detail->brow(s,t,x,y);
         return V{s*x,y,plane(x,y)+prominence};
     }
@@ -1275,7 +1347,7 @@ struct Head {
                     P uv=detail&&detail->orbit.active?detail->orbit.irisUV(s,irisAxes(),ix,iy):P{ix/irisAxes().x,iy/irisAxes().y};
                     Vertex surface(V{x,y,z},Paint(0xfcece0,EYE,kid||elder?.24f:(man?.252f:.218f)+s*.002f),
                         Q{uv.x,uv.y,shade,q},n);
-                    surface.c.w=pupil+(elder||kid?0.f:man?.024f:-.055f);
+                    surface.c.w=pupil+(elder||kid?0.f:man?.038f:-.039f);
                     return surface;
                 },false,s);
             }
@@ -1290,10 +1362,15 @@ struct Head {
                         // lid. The margin is thinner near the tear duct.
                         p.y+=(top?.359f:-.058f)*(1-e.blink)*ss(1,.62f,fabsf(q));
                         if(top&&man)radius*=.898f+.213f*ss(.53f,-.781f,q);
-                        if(!top)radius*=man?.843f:.91f+.293f*ss(-.7f,.541f,q);
-                        if(top)radius*=man?1.069f:.943f+.141f*ss(.367f,.92f,q);
+                        if(!top)radius*=man?.768f:.717f+.169f*ss(-.7f,.541f,q);
+                        if(top)radius*=man?1.073f:.961f+.117f*ss(.367f,.92f,q);
                     }
-                    if(top&&who==JUNE)radius*=.589f+.641f*ss(-.437f,.712f,q);
+                    if(top&&who==JUNE){
+                        float sweep=ss(-.437f,.677f,q);
+                        float corner=ss(.53f,1.f,q);
+                        radius*=(.671f+.522f*sweep)*(1-.197f*corner);
+                        p.y+=.596f*corner+.12f*sweep;
+                    }
                     return four(p+Z*.12f,radius);
                 },liner,Y,top?1.04f:.81f);
             }
@@ -1339,9 +1416,9 @@ struct Head {
             if(!man&&!kid){
                 g.tube(24,7,[&](float t){
                     V p=point(.73f+(highDetail?.232f:.27f)*t,true);
-                    p+=highDetail?V{5.32f*s*t*t,3.68f*t*t,.48f-.51f*t*t}
+                    p+=highDetail?V{2.831f*s*t*t,3.65f*t*t,.46f-.76f*t*t}
                                  :V{4.53f*s*t*t,3.33f*t*t,.57f-.68f*t*t};
-                    return four(p,(highDetail?2.123f:1.927f)*powf(1-t,.876f)+.178f);
+                    return four(p,(highDetail?(kid||elder?2.123f:1.632f):1.927f)*powf(1-t,.961f)+.126f);
                 },Paint(0x321516,MATTE,.64f));
             }
             Dice rng{uint32_t(s>0?27:72)};
@@ -1352,7 +1429,7 @@ struct Head {
                     float fan=.13f*sinf(q*44+s)*q;
                     V base=point(q,true),d={s*(.983f+q*1.2f+fan),.682f+q*.538f-1.87f*e.blink,1.94f};
                     float r=(man?.812f:1.922f)*rng.range(.714f,1.218f)*(.93f+.174f*q);
-                    if(who==JUNE)r*=.54f+.661f*ss(-.167f,.76f,q);
+                    if(who==JUNE)r*=.545f+.477f*ss(-.167f,.76f,q);
                     g.tube(5,4,[&](float t){
                         return four(base+r*t*(d+Y*(t-.55f)*1.17f),((man?.127f:.196f)+.014f*q)*(1-t*.96f));
                     },Paint(0x251616,HAIR,.62f));
@@ -1391,10 +1468,10 @@ struct Head {
                 // the upper and lower edges meet along the tail. Only the
                 // interior needs a dense undercoat.
                 auto thick=[&](float t){
-                    float radius=kid?2.68f:elder?4.36f:man?4.669f:3.173f;
+                    float radius=kid?2.68f:elder?4.36f:man?4.912f:3.383f;
                     if(!kid&&!elder){
-                        float head=root(1-sq(sat(1-t/(man?.133f:.118f))));
-                        float tail=powf(ss(1.001f,.765f,t),.266f);
+                        float head=root(1-sq(sat(1-t/(man?.106f:.093f))));
+                        float tail=powf(ss(1.001f,man?.814f:.787f,t),man?.263f:.309f);
                         float hook=bell((t-.63f)/.239f);
                         float root=bell((t-.059f)/.149f);
                         float end=ss(.53f,.918f,t);
@@ -1413,7 +1490,10 @@ struct Head {
                 auto chart=[&](float height){return (man?-8.f:-4.f)+height;};
                 auto begin=g.v.size();
                 g.tube(57,14,[&](float t){
-                    float edge=elder||kid?.744f+.026f*sinf(pi*t):.841f+.033f*sinf(pi*t);
+                    // Beneath the individual fibres the undercoat fades into
+                    // skin at the root and turns down into the outer taper.
+                    float edge=elder||kid?.744f+.026f*sinf(pi*t):
+                           (.823f+.028f*sinf(pi*t))*(1-.144f*ss(.109f,.004f,t)-.113f*ss(.71f,.97f,t));
                     return four(path(t,0),thick(t)*edge);
                 },Paint(brow*(elder||kid?.87f:1.041f),HAIR,.81f),Z,.367f);
                 if(!kid&&!elder)for(size_t i=begin;i<g.v.size();i++){
@@ -1421,14 +1501,14 @@ struct Head {
                     tex.x=chart(s*sinf(tex.x*tau));
                 }
                 for(int i=0;i<(man?561:492);i++){
-                    float u=rng.range(.001f,.94f),lift=ss(.423f,.03f,u);
+                    float u=rng.range(kid||elder?.001f:.031f,.94f),lift=ss(.341f,.01f,u);
                     float w=rng.range(.071f,.184f)*(1-.477f*lift);
                     float v=std::min(1.017f,u+w),pos=rng.sym();
                     float start=pos*(.911f+.009f*lift)-.026f*lift;
                     float end=std::clamp(.707f*pos+.091f+.42f*lift+rng.sym()*.211f,-1.f,1.012f);
                     float bend=rng.range(-.09f,.145f)+.082f*lift;
                     float turn=rng.range(.015f,.33f);
-                    float r=rng.range(.099f,.187f);
+                    float r=rng.range(.089f,.172f);
                     float archHeight[7];
                     begin=g.v.size();
                     g.tube(6,4,[&](float t){
@@ -1443,7 +1523,7 @@ struct Head {
                             float flick=ss(.12f,.012f,u)*pos*ss(.37f,.98f,t);
                             p.z+=(man?.318f:.383f)*mid*ss(.67f,.057f,u);
                             p.y+=.358f*flick;
-                            p.x-=s*tuft*(1.56f+.466f*pos);
+                            p.x-=s*tuft*(.791f+.251f*pos);
                             p.y+=tuft*((man?.337f:.486f)+.214f*pos);
                             // Three close groups of upright guard hairs
                             // merge into the diagonal sweep of the brow.
@@ -1465,21 +1545,21 @@ struct Head {
                     // towards the temple. Stagger the three groups so
                     // a sliver of reflected skin shows between them.
                     for(int group=0;group<3;group++)for(int i=0;i<14;i++){
-                        float t0=(man?.009f:-.023f)+group*.038f+.014f*rng.sym();
-                        float t1=t0+(man?.023f+.016f*group:.051f+.012f*group)+.013f*rng.sym();
-                        float foot=(man?-.736f:-.671f)+.271f*rng.sym();
-                        float crown=(man?.91f:.849f)+.183f*rng();
-                        float radius=rng.range(.111f,.192f)*(1-.081f*group);
+                        float t0=(man?.012f:.009f)+group*.033f+.009f*rng.sym();
+                        float t1=t0+(man?.008f+.021f*group:.024f+.024f*group)+.007f*rng.sym();
+                        float foot=(man?-.753f:-.704f)+.199f*rng.sym();
+                        float crown=(man?1.003f:.972f)+.208f*rng();
+                        float radius=rng.range(.102f,.168f)*(1-.065f*group);
                         float roll=.818f+.451f*rng();
-                        float swing=1.214f+.371f*rng.sym();
+                        float swing=1.119f+.316f*rng.sym();
                         begin=g.v.size();
                         g.tube(8,4,[&](float t){
                             float u=mix(t0,t1,t);
                             float h=mix(foot,crown,t);
-                            float rise=(man?4.367f:3.193f)*h*(detail&&detail->orbit.active?detail->orbit.thickness(s,u):1.f);
+                            float rise=(man?4.79f:3.46f)*h*(.68f+.23f*group*.5f+.111f*sinf(t*pi))*(detail&&detail->orbit.active?detail->orbit.thickness(s,u):1.f);
                             V p=path(u,rise);
-                            if(man)p.x-=s*(swing*sinf(t*pi)+.381f)*ss(.16f,.001f,t0);
-                            p.z+=roll*sinf(t*pi)+(man?.823f:.638f)-.676f*sq(1-t);
+                            p.x-=s*((man?1.027f:.926f)*swing*sinf(t*pi)+.097f)*ss(.16f,.001f,t0);
+                            p.z+=roll*sinf(t*pi)+(man?1.052f:.781f)-.711f*sq(1-t);
                             return four(p,radius*(1-sq(t)*.953f)*ss(-.06f,.194f,t));
                         },Paint(brow*rng.range(.747f,1.262f),HAIR,.748f),X);
                         for(size_t j=begin;j<g.v.size();j++){
@@ -2062,35 +2142,36 @@ struct Head {
             float clump=sinf(1.14f*x-.319f*y+1.441f*sinf(.59f*y+.283f*x));
             V d=unit(n*.432f-Y*(.91f+.365f*v)+X*(lean+.21f*random.sym()+.152f*clump));
             V mid=p+(.259f-1.87f*(1-clearance))*n;
-            float span=(1.92f+.813f*bed.chin+.136f*bed.moustache)*random.range(.614f,1.38f);
-            float r=random.range(.058f,.109f)*(1-.236f*bed.moustache);
+            float span=(1.63f+.701f*bed.chin+.317f*bed.moustache)*random.range(.517f,1.37f);
+            float strength=.786f+.171f*clump+.116f*ss(-51,-90,y);
+            float r=random.range(.053f,.098f)*(1-.447f*bed.moustache)*strength;
             g.tube(1,3,[&](float t){return four(mid+d*(span*(t-.427f)),r*(1-.84f*t)*v);},
-                Paint(baseBeard()*random.range(.68f,1.442f),BEARD,.72f));
+                Paint(baseBeard()*random.range(.928f,1.419f),BEARD,.746f),Y,1.f,4);
         }
         // A separate sweep down each half of the upper lip. Short hairs
         // at the philtrum turn out and become longer before the corners.
-        for(float s:{-1.f,1.f})for(int i=0;i<(highDetail?467:315);i++){
+        for(float s:{-1.f,1.f})for(int i=0;i<(highDetail?624:427);i++){
             float u=random.range(.014f,.941f);
-            float a=u*29.186f;
+            float a=u*29.186f+.692f*ss(.37f,.02f,u);
             // Groups of adjacent roots comb outwards in the same
             // direction, with smaller differences between fibres.
-            float cluster=sinf(49.2f*u+1.2f*s+1.81f*sinf(16*u));
-            float root=mouthY+10.83f-6.671f*powf(u,2.79f)+random.sym()*3.783f+.343f*s+.642f*cluster;
+            float cluster=sinf(63.8f*u+1.2f*s+1.41f*sinf(21*u));
+            float root=mouthY+11.52f-7.038f*powf(u,2.79f)+random.sym()*3.828f+.343f*s+.642f*cluster;
             float angle=asinf(s*a/width(mouthY));
-            float run=random.range(1.992f,3.423f)+.349f*cluster;
-            float side=random.range(.72f,1.17f)*ss(1.26f,.47f,u)+.092f*cluster;
+            float run=random.range(2.991f,4.793f)+.349f*cluster;
+            float side=random.range(.53f,.973f)*ss(1.21f,.47f,u)+.116f*cluster;
             float end=std::max(mouthY+.41f,root-run);
             V p=skin(angle,root,false,true).p.xyz;
             V q=skin(asinf(s*(a+run*side)/width(mouthY)),end,false,true).p.xyz;
             float clearance=ss(.846f,1.028f,lips(q.x).q);
             float tuck=ss(9.33f,6.42f,root-mouthY)*(1-clearance);
-            float radius=random.range(.045f,.075f)*(.68f+.32f*ss(0,.134f,u));
-            float roll=random.range(.216f,.823f);
+            float radius=random.range(.041f,.073f)*(.517f+.364f*ss(0,.134f,u))*(.924f+.155f*cluster);
+            float roll=random.range(.174f,.719f);
             V n=unit(V{s*.49f*u,-.32f,1});
             g.tube(3,3,[&](float t){
-                V center=mix(p,q,t)+n*(t*(1.27f-.78f*t)+roll*sinf(pi*t)-.17f-1.13f*tuck);
+                V center=mix(p,q,t)+n*(t*(1.07f-.703f*t)+roll*sinf(pi*t)-.17f-1.13f*tuck);
                 return four(center,radius*(1-.94f*t*t));
-            },Paint(baseBeard()*random.range(.973f,1.793f),BEARD,.814f),n);
+            },Paint(baseBeard()*random.range(1.06f,1.724f),BEARD,.814f),n,1.f,8);
         }
     }
     V baseBeard()const{return rgb(who==FELIX?0x53392d:0x463028);}

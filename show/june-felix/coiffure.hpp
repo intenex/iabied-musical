@@ -66,6 +66,16 @@ struct HairStyle {
     // Each station stores three offsets in mm, then log radius.
     vector<Q> offsets;
     vector<Q> roots;
+    vector<Q> curves;
+    static constexpr int knots=11;
+    Q guide(size_t index,float t)const{
+        if(curves.empty())return {};
+        float a=t*(knots-3);
+        int k=int(a+.5f);
+        float b=a-k;
+        auto p=curves.data()+index*knots+k;
+        return (.5f*sq(.5f-b))*p[0]+(.75f-b*b)*p[1]+(.5f*sq(.5f+b))*p[2];
+    }
 };
 struct HairStation {
     int lock,index,segments,kind;

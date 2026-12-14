@@ -61,6 +61,9 @@ inline Role role(int n){
 }
 inline Head subject(Role id,const Expression& e){
     Head h(id,e,.67f);
+    // Neutral basis for inverse fitting. Explicit controls replace the
+    // shared fit used by the production costume.
+    h.detail=nullptr;
     h.pupil=.567f;h.moisture=.151f;
     return h;
 }

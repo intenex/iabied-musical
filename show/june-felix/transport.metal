@@ -15,7 +15,8 @@ kernel void transport(texture2d<float,access::read> color [[texture(0)]],
                       device const Vertex* room [[buffer(4)]],
                       device const uint* fixedTris [[buffer(5)]],
                       uint2 gid [[thread_position_in_grid]]){
-    uint2 q=2*gid;
+    uint stride=uint(round(u.film.x/image.get_width()));
+    uint2 q=min(gid*stride+stride/3,uint2(u.film.xy)-1);
     float z=color.read(q).w;
     float4 g=geo.read(q);
     float2 st=(float2(q)+.5)/u.film.xy;
@@ -95,7 +96,8 @@ kernel void filterLighting(texture2d<float,access::read> src [[texture(0)]],
                            texture2d<half,access::write> dst [[texture(2)]],
                            constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float4 tap=src.read(gid);
-    float4 g=geo.read(gid*2);
+    uint stride=uint(round(u.film.x/src.get_width()));
+    float4 g=geo.read(min(gid*stride+stride/3,uint2(u.film.xy)-1));
     float z=tap.w;
     int2 step=u.motion.w>0?int2(0,1):int2(1,0);
     float3 sum=tap.xyz;
@@ -106,11 +108,11 @@ kernel void filterLighting(texture2d<float,access::read> src [[texture(0)]],
     for(int i=-4;i<=4;i++)if(i!=0){
         uint2 p=uint2(clamp(int2(gid)+i*step,int2(0),end));
         float4 s=src.read(p);
-        float3 n=geo.read(p*2).xyz;
+        float3 n=geo.read(min(p*stride+stride/3,uint2(u.film.xy)-1)).xyz;
         float normal=.15+.85*ss(.52,.996,dot(g.xyz,n));
-        float gap=(s.w-z)-slope*2*i*px;
+        float gap=(s.w-z)-slope*float(stride)*i*px;
         float near=fall(gap/(4.f+2.31f*px));
-        float w=normal*near*fall(i*.359);
+        float w=normal*near*fall(i*(.1795f*stride));
         sum+=w*s.rgb;count+=w;
     }
     dst.write(half4(half3(sum/count),half(z)),gid);
