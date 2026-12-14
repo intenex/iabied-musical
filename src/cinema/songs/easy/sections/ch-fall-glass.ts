@@ -823,11 +823,25 @@ export interface ShatterBuild {
   nsd: number;
   scallops: number;
   nchip: number;
+  /** build the second program, FRAG_PLACE (ch-fall.ts PLACE_L): the same room with a dim fill on the table's edge, its underside and the floor */
+  place?: boolean;
 }
+
+/**
+ * FRAG with a dim fill light (uFill: the table's edge face, its underside, the floor, the table's top) added to the room, so the table
+ * edge and the floor hold dimly in frame where the lamp doesn't reach (ch-fall.ts PLACE_L, sweep 10 round 11). A
+ * separate program: frames that don't use it draw with FRAG itself, unchanged.
+ */
+const FRAG_PLACE = FRAG.replace('uniform float uTime, uSeed, uBeam, uFloorRefl, uExpo;', 'uniform float uTime, uSeed, uBeam, uFloorRefl, uExpo;\nuniform vec4 uFill;')
+  .replace('col = vec3(0.004, 0.0035, 0.003) * (lampLight(p, n, false) * 0.4 + 0.01);', 'col = vec3(0.004, 0.0035, 0.003) * (lampLight(p, n, false) * 0.4 + 0.01 + (hitK == 2 ? uFill.x : uFill.y));')
+  .replace('col = alb * (L + 0.004);', 'col = alb * (L + 0.004 + uFill.z);')
+  .replace('col = vec3(0.02, 0.016, 0.013) * (L*0.7 + 0.01)', 'col = vec3(0.02, 0.016, 0.013) * (L*0.7 + 0.01 + uFill.w)');
 
 export class FallScene {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
+  /** FRAG_PLACE's program (b.place), sharing mat's uniforms; usePlace() picks it per frame */
+  readonly matPlace: THREE.ShaderMaterial | null = null;
   readonly b: ShatterBuild;
   /** the pieces' table with one piece, the whole glass (row WHOLE = ns - 1), used until a glass breaks */
   private readonly wholeTex: THREE.DataTexture;
@@ -887,6 +901,17 @@ export class FallScene {
       depthTest: true,
       depthWrite: true,
     });
+    if (b.place) {
+      this.mat.uniforms.uFill = { value: new THREE.Vector4() };
+      this.matPlace = new THREE.ShaderMaterial({
+        vertexShader: VERT,
+        fragmentShader: FRAG_PLACE,
+        defines: this.mat.defines,
+        uniforms: this.mat.uniforms,
+        depthTest: true,
+        depthWrite: true,
+      });
+    }
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = -2;
@@ -899,6 +924,13 @@ export class FallScene {
       u.uPV.value.copy(pv);
       u.uInvPV.value.copy(pv).invert();
     };
+  }
+
+  /** draw this frame with FRAG_PLACE and this fill (edge face, underside, floor, table top), or with FRAG as before */
+  usePlace(on: boolean, fill?: [number, number, number, number]) {
+    const m = on && this.matPlace ? this.matPlace : this.mat;
+    if (this.mesh.material !== m) this.mesh.material = m;
+    if (m === this.matPlace && fill) this.mat.uniforms.uFill.value.set(...fill);
   }
 
   /** the whole glass and its water at `st`, and the room's light (the pieces, after a landing, are pieces()) */
