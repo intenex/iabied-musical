@@ -108,6 +108,11 @@ The main apartment also needs its usual `light.bin`.
   1000. The [harbour](harbour.hpp) keeps this mesh separate from the
   street atlas. Recompile after changing it. The gate follows the crane,
   including after it passes the edge of the street.
+* The [ferry building](exchange.hpp) has a raised ticket hall, two
+  covered piers and a four-faced clock. Its eight hands follow the
+  wall time in the opening scene data. The test checks each pointer
+  against that time and traces the front dial through the cables in
+  both camera moves, once the camera has reached the river.
 * [Traffic](traffic.hpp) gives the two lanes different speeds and
   timetables. The contact points on the two axles determine pitch
   across successive chords of the deck. [Passage](passage.hpp) sends

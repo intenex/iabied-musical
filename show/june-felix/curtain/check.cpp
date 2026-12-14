@@ -145,6 +145,7 @@ struct RiverCheck {
             ++landmarks;
         };
         mustSee(c.eye+V{-.47f,.256f,-1}*1.e6f);
+        mustSee(Exchange::axle(0,t).o);
         for(float s:{-Suspension::station,Suspension::station}){
             // The portrait camera frames the far tower and the span.
             if(aspect<1&&s<0)continue;
@@ -345,10 +346,50 @@ struct Crossing {
         return projected&&outside==0&&minSpeed>Ferry::speed-.01f&&maxSpeed<Ferry::speed+.1f&&margin>3&&margin<10;
     }
 };
+// Test through the bridge, including the hanging cables. Samples on
+// the lip of the glass sit just beyond the tips of the two hands.
+static bool verifyClock(const Take& take,Obstructions& buildings){
+    buildings.index();
+    int eyes=0,hidden=0;
+    float worst=0;
+    for(float aspect:{16/9.f,9/16.f}){
+        Camera camera(take,aspect);
+        for(const auto& f:take.frames){
+            if(f.time<71.4f)continue;
+            Lens lens=camera.cover(f);
+            auto transforms=Passage::poses(f.time);
+            for(int face=0;face<4;++face){
+                Frame front=Frame{1000*Exchange::origin}.turn(Y,face*.5f*pi);
+                for(int k:{0,1}){
+                    Frame hand=transforms[Passage::clock+2*face+k];
+                    // Compare with the book's wall time, independently
+                    // of the model's chosen epoch and gear ratio.
+                    double rate=k?3600:43200;
+                    double actual=rate*atan2(dot(hand.y,front.x),hand.y.y)/(2*M_PI);
+                    float delta=float(fabs(remainder(3600.*f.clock-actual,rate)));
+                    worst=std::max(worst,delta);
+                }
+            }
+            V axis=transforms[Passage::clock].o+Z*293;
+            for(V p:{axis,axis-X*2850,axis+X*2850,axis+Y*2850,axis-Y*2850}){
+                V hit{};int kind=-1;
+                ++eyes;
+                if(buildings.blocked(lens.eye,p,hit,kind)){
+                    if(hidden<3)fprintf(stderr,"Clock hidden at %.3f by %d at %.0f,%.0f,%.0f\n",
+                        f.time,kind,hit.x,hit.y,hit.z);
+                    ++hidden;
+                }
+            }
+        }
+    }
+    printf("%d rays to clock, %d blocked. Largest time error %.4f s.\n",eyes,hidden,worst);
+    return eyes>0&&!hidden&&worst<.02f;
+}
 // Surface contact is checked against the emitted triangle strips, so
 // the test also covers changes in lane width or deck tessellation.
 static bool verifyPassage(const Take& take,const Crossing& crossing,Formation& swifts){
-    Mesh g;
+    Obstructions port;
+    Mesh& g=port.mesh;
     Coast(g).build();
     swifts.check(g);
     vector<P> profile;
@@ -394,7 +435,7 @@ static bool verifyPassage(const Take& take,const Crossing& crossing,Formation& s
     }
     printf("%d wheel contacts within %.4f mm. %.2f m to shoulder, %.2f m headway, %.1f%% max grade.\n",
            wheels,error*1000,edge,gap,100*grade);
-    return crossing.sail(g,take)&&!blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
+    return verifyClock(take,port)&&crossing.sail(g,take)&&!blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
 }
 int main(){
     Formation swifts;

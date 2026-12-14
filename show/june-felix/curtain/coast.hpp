@@ -1,6 +1,7 @@
 #pragma once
 #include "suspension.hpp"
 #include "roofs.hpp"
+#include "exchange.hpp"
 
 namespace jf::curtain {
 struct Coast : Waterfront {
@@ -183,7 +184,7 @@ struct Coast : Waterfront {
     }
     void build(){
         Scope survey(g,Frame{{},1000*X,1000*Y,1000*Z});
-        banks();Suspension(g).bridge();hills();
+        banks();Exchange(g).build();Suspension(g).bridge();hills();
     }
 };
 } // namespace jf::curtain
