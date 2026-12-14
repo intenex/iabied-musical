@@ -1316,13 +1316,18 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float wobble=.047*sin(uv.y*61-u.jitter.z*44)+.023*cos(uv.y*97-u.jitter.z*69);
         float a=dot(N,u.right.xyz)+wobble;
         float liquid=ss(.025,.91,nv);
-        float3 tea=mix(float3(.223,.093,.033),float3(.919,.547,.244),liquid);
-        float3 sparkle=fall((a+.437)/.148)*float3(1.49,1.27,1.13);
-        sparkle+=fall((a-.72)/.146)*float3(.419,.67,1.17);
+        float3 tea=mix(float3(.136,.081,.04),float3(.894,.607,.378),liquid);
+        float ripple=sin(uv.y*113-u.jitter.z*66+1.3*sin(uv.y*43-u.jitter.z*19));
+        float glass=sin(uv.y*52-u.jitter.z*45);
+        float lane=a+.042*glass+.046*ripple;
+        tea*=.24+.92*ss(.064,.61,abs(lane+.12));
+        tea+=float3(.179,.229,.358)*fall((lane+.24+.053*glass)/.24);
+        float3 sparkle=fall((lane+.512)/.137)*float3(1.49,1.27,1.13)*(.82+.36*glass);
+        sparkle+=fall((lane-.652)/.11)*float3(.529,.72,1.13)*(.74+.36*ripple);
         sparkle+=fall(length(refl-axis)/.299)*float3(4.2,3.5,2.7);
         sparkle+=fall(length(refl-cold)/.396)*float3(.651,1,1.67);
-        float falloff=.69+.31*ss(-.1,.86,uv.y);
-        c=(tea*.39+sparkle+edge*float3(.61,.54,.42))*falloff;
+        float falloff=.18+.82*ss(.018,.134,uv.y);
+        c=(tea*.49+sparkle+edge*float3(.39,.366,.29))*falloff;
     }
     if(m==31){
         float h=ss(-3.71,-12.3,p.z);
@@ -2726,29 +2731,31 @@ void vapor(constant Params& u,float2 st,thread float4& image){
     }
     float strength=saturate((u.spout.w-1)*.5);
     if(strength<.001)return;
-    float3 from=u.eye.xyz-u.spout.xyz;
+    bool fresh=u.drift.w>.5;
+    float3 from=u.eye.xyz-(fresh?u.drift.xyz:u.spout.xyz);
     float2 seg=sphereRay(from-float3(0,177,0),ray,336);
     float2 ht=slab(from.y,ray.y,-4,432);
     float low=max(max(seg.x,ht.x),1.f),high=min(min(seg.y,ht.y),stop);
     if(high<=low)return;
     float stride=(high-low)/40;
     float density=0;
-    float2 across=float2(-u.jet.z,u.jet.x);
+    float2 axis=fresh?float2(-.6,.8):u.jet.xz;
+    float2 across=float2(-axis.y,axis.x);
     for(int i=0;i<40;i++){
         float3 p=from+ray*(low+(i+rnd)*stride);
         float y=max(p.y,0.f),f=y/432.f;
         float kick=(1-exp(-y/66))*(63+66*strength);
-        float2 center=u.jet.xz*(kick+.053*y)+u.drift.xz*ss(0,136,y);
-        float radius=4.7+.186*y;
+        float2 center=fresh?axis*y*.071:axis*(kick+.053*y)+u.drift.xz*ss(0,136,y);
+        float radius=fresh?12+.149*y:4.7+.186*y;
         float2 q=p.xz-center;
         if(dot(q,q)>sq(3.2*radius))continue;
         float tt=seconds*(1.2+.39*strength);
         float wobble=(y*.044-tt*6.62);
         center+=radius*(across*(.53*sin(.68*wobble)+.19*cos(wobble*1.58))
-                       +u.jet.xz*(.39*cos(.71*wobble-tt)+.22*sin(1.76*wobble)))*ss(0,47,y);
+                       +axis*(.39*cos(.71*wobble-tt)+.22*sin(1.76*wobble)))*ss(0,47,y);
         float2 r=p.xz-center;
         float travel=y-seconds*212;
-        float2 g=float2(dot(r,across)+travel*.335,travel-dot(r,u.jet.xz)*.63)*.023;
+        float2 g=float2(dot(r,across)+travel*.335,travel-dot(r,axis)*.63)*.023;
         float billow=noise(g);
         float2 warp=float2(billow,noise(g.yx*.83+float2(6.8,4)))-.5;
         float2 shape=r/radius+warp*1.69;
@@ -2756,9 +2763,16 @@ void vapor(constant Params& u,float2 st,thread float4& image){
         float b=noise(g*3.71+2.06*warp+2.75*a);
         float flow=exp(-dot(shape,shape)*1.21)*ss(.175,.81,.27*billow+.49*a+.24*b);
         float edge=exp(-dot(shape,shape)*.56)*.081;
+        if(fresh){
+            float fold=sin(.067*y-tt*3.61)+.33*cos(.138*y-tt*7.14);
+            float veil=fall((dot(shape,axis)-.43*fold)/.187);
+            flow*=.32+2.62*veil;
+            edge*=.29;
+            f=ss(0,236,y);
+        }
         density+=(flow+edge)*ss(1,11,y)*sq(1-f)/(radius+2);
     }
-    float opacity=1-exp(-density*stride*(.116+.56*strength)*ss(0,.25,strength));
+    float opacity=1-exp(-density*stride*(.116+.56*strength)*ss(0,.25,strength)*(fresh?.55:1));
     float3 mist=mix(float3(.417,.524,.681),float3(.958,.894,.789),u.key.w);
     image.xyz=mix(image.xyz,mist+image.xyz*.21,opacity);
 }

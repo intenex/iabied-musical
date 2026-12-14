@@ -695,6 +695,13 @@ struct Coverage {
             l.jet=four(-vessel.x,burner);
             auto& early=take.sec(a.time-.307f).prop[KETTLE].model;
             l.drift=four(early.at(lip)-l.spout.xyz);
+            // After the boil, steam rises from the cup where the
+            // stream breaks the surface. Follow it as June sets down
+            // the kettle instead of dragging the plume with her hand.
+            if(a.pouring>=0&&a.prop[MUG2].visible){
+                auto& cup=a.prop[MUG2].model;
+                l.drift=four(cup.at({0,a.teaLevel(),0}),1);
+            }
             if(a.shot.item==KETTLE){
                 l.key=unit(V{-.41f,.76f,.59f});l.span=654;
                 l.keyRGB={2.09f,1.53f,1.08f};

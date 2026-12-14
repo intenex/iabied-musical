@@ -217,25 +217,43 @@ struct Props : Craft {
             }
         }
     }
+    static Frame spoutLip(){return Frame{{-128,134,0}}.turn(Z,.44f);}
     void stream(const Action& a){
         float t=a.pouring;
         if(t<0||t>=1.438f)return;
         auto& pot=a.prop[KETTLE].model;
         auto& cup=a.prop[MUG2].model;
-        V from=pot.at({-131,141,0});
-        V to=cup.at({1+2*sinf(8*t),a.teaLevel()-2,1.67f*cosf(11*t)});
-        float cut=ss(1.276f,1.438f,t);
-        // k follows the flight time of a parcel of water. Its velocity
-        // increases as it falls, so conservation of volume narrows the jet.
-        g.tube(49,23,[&](float u){
-            float k=mix(cut,1.f,u);
-            V v=from+(to-from)*V{k,k*k,k};
-            v+=V{.763f*sinf(26*t-14*k),.0f,.497f*cosf(34*t-15*k)}*sinf(k*pi);
-            float width=(5.41f+.294f*cosf(k*31-48*t)+.216f*sinf(93*t-37*k));
-            float r=width/sqrtf(1+4.73f*k);
-            r*=ss(1.35f,1.098f,t-.14f*k);
-            return four(pot.local(v),std::max(.012f,r));
-        },Paint(0xefdebd,WATER,.13f),X);
+        // Water spreads across the bottom of the spout, clings to the
+        // edge, then narrows in free fall. Sample a parcel's launch time
+        // along the jet so the tail reaches the cup after the flow stops.
+        Frame lip=pot*spoutLip();
+        V from=lip.at({-10.05f,2.72f,0});
+        V to=cup.at({1+2*sinf(8*t),a.teaLevel()-3,1.67f*cosf(11*t)});
+        float fall=root(2*fmaxf(from.y-to.y,1)/9810.f);
+        float speed=std::max(104.f,len((to-from)*V{1,0,1})/fall);
+        Paint water(0xefdebd,WATER,.13f);
+        g.tube(83,28,[&](float u){
+            float age=fall*u,launch=t-age;
+            V v=from+(to-from)*V{u,u*u,u};
+            float eddy=ss(0,.13f,u);
+            v-=lip.y*(13.82f*(1-eddy));
+            v+=V{.718f*sinf(28*launch-9*u),0,.57f*cosf(31*launch-8*u)}*sinf(u*pi);
+            float width=5.42f+.217f*cosf(61*launch-5*u)+.24f*sinf(99*launch-10*u);
+            float r=width*sqrtf(speed/hypotf(speed,9810.f*age));
+            r*=ss(1.264f,1.17f,launch);
+            r*=1+.082f*eddy*cosf(146*launch-4*u)+.16f*(1-eddy);
+            return four(pot.local(v),std::max(.001f,r));
+        },water,Z);
+        // A pair of beads pinch off as the tail breaks. Keep identical
+        // topology during the pour for shutter samples and Blender keys.
+        for(int i=0;i<2;i++){
+            float age=t-(1.24f+.025f*i);
+            float u=sat(age/fall);
+            auto point=from+(to-from)*V{u,u*u,u};
+            point+=lip.z*((i?1.51f:-1.18f)*sinf(pi*u));
+            float radius=(2.4f-.53f*i)*ss(-.022f,.015f,age)*ss(1,.94f,u);
+            g.oval(pot.local(point),vec(std::max(.008f,radius)),water,16,10);
+        }
     }
     void phone(const Action& a){
         // The grip is measured towards his fingertips. The top bezel is there.
@@ -449,11 +467,18 @@ struct Props : Craft {
         }
         g.curve({Q{-61,38,0,34},Q{-84,58,0,30},Q{-108,88,0,23},
                  Q{-121,118,0,18.4f},Q{-128,134,0,18.1f}},stove,31,34);
-        Scope lip(g,Frame{{-128,134,0}}.turn(Z,.44f));
-        cylinder({0,-4,0},19,8.6,silver,36);
-        band({0,2,0},19,1.11f,brass);
-        cylinder({0,.57f,0},16.41f,2.22f,night,36);
-        band({0,2,0},16.93f,1.49f,silver,38);
+        Scope lip(g,spoutLip());
+        // The rolled collar is open all the way to the inner wall.
+        // When the whistle swings out, the liquid clears the lower lip.
+        spin({},{{18.7f,-5},{19.2f,-4},{19.2f,2},{18.9f,3.1f},{18.1f,3.7f},
+                 {16.8f,3.7f},{16.1f,3.3f},{15.6f,2.6f},{15.5f,1.87f}},silver,56);
+        band({0,.57f,0},19.09f,.93f,brass,56);
+        band({0,3.22f,0},17.49f,.694f,silver,56);
+        spin({},{{15.68f,2.12f},{15.37f,.16f},{15.02f,-7},{15.1f,-13.62f}},
+             Paint(0x464135,STEEL,.39f),56);
+        spin({},{{15.2f,-7.17f},{14.7f,-8.36f},{13.62f,-13},{0,-14}},
+             Paint(0x171213,MATTE,.79f),56);
+        band({0,-1.7f,0},15.116f,.37f,iron,48);
         Scope flap(g,Frame{{19,4,0}}.turn(Z,-1.948f*open).offset({-19,-4,0}));
         spin({},{{0,4},{19,4},{19,9},{17,13},{11,15},{5,15},{4,14},{4,10},{0,10}},rubber,42);
         cylinder({0,13,0},10,1,iron);

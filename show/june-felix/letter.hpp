@@ -45,9 +45,19 @@ inline void eyeRub(Action& a,bool left=false){
     pad.x*=side;
     Grip contact(p,pad,left?0:1,{});
     contact.amount=hand;
-    contact.bend(0,{-61,2,27},{-34,13,16},{-13,11,6},{0,2,-1});
-    contact.bend(1,{-48,-13,33},{-20,-6,15},{0,-8,8},{14,-16,8});
-    contact.bend(2,{-41,-28,37},{-16,-25,16},{1,-31,12},{3,-47,19});
+    // As the index crosses the closed lid, the longer second finger
+    // rides up over the side of the nose. Uncurl the ring finger with
+    // it so its pad brushes across the cheek instead of digging in.
+    float home=1-stroke;
+    float finish=bell((t-1.404f)/.094f);
+    float ridge=left?.61f*home+4.78f*finish:6.11f*home+.27f*finish;
+    float roll=left?1.26f*finish:6.4f*home;
+    float press=bell((t-1.026f)/.077f);
+    float lid=left?1.96f*finish-2.31f*press-1.93f*bell((t-1.229f)/.054f):
+                   .67f-.43f*home-1.41f*finish;
+    contact.bend(0,{-61,2,27},{-34,13,16},{-13,11,6+.62f*lid},{0,2,-1+lid});
+    contact.bend(1,{-48,-13,33},{-20,-6,15+.28f*ridge},{0,-8,8+.66f*ridge},{14,-16,8+ridge});
+    contact.bend(2,{-41,-28,37},{-16,-25,16+.18f*roll},{1,-31,12+.65f*roll},{3,-47,19+roll});
     contact.bend(3,{-38,-44,39},{-19,-46,22},{-12,-57,13},{-19,-67,21});
     contact.bend(4,{-77,-37,19},{-82,-10,8},{-70,10,0},{-51,19,4});
 }
