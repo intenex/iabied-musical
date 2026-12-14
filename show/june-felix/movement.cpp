@@ -28,6 +28,29 @@ static float checkSeat(const Pose& p,Role r){
     }
     return depth;
 }
+// Walk June's actual binding from its lower edge to the neck. A reversal
+// of the shoulder blend once made the last row turn down by over 10 mm.
+// Project into the moving chest frame so bending at the waist is legal.
+static void checkBinding(const Take& take,int i){
+    const Pose& pose=take.at(i).actor[JUNE];
+    if(!pose.visible)return;
+    Mesh mesh;
+    Costume tee(mesh,JUNE,pose);
+    for(int j=-31;j<=31;j++){
+        float a=j*tau/124;
+        V from=tee.trunk(a,1-.0243f,0);
+        for(int k=1;k<=9;k++){
+            V to=tee.trunk(a,1-.0243f*(1-k/9.f),0);
+            float rise=dot(tee.chest.y,to-from);
+            if(!(rise>0&&rise<2.5f)){
+                fprintf(stderr,"%s %d June neckline at %.3f rad row %d rises %.3f mm\n",
+                        take.id.c_str(),i,a,k,rise);
+                throw std::runtime_error("Fold in neckline");
+            }
+            from=to;
+        }
+    }
+}
 static void measure(const Take& take,int i,Role r,Lens lens){
     auto& a=take.at(i);auto& p=take.at(i-1);
     auto& h=a.actor[r];auto& o=p.actor[r];
@@ -82,6 +105,7 @@ int main(int argc,char** argv){
         for(int t=1;t<argc;t++){
             Take take(argv[t]);rehearse(take);
             Coverage cam(take,16.f/9);
+            for(int i=0;i<int(take.frames.size());i++)checkBinding(take,i);
             for(int i=1;i<int(take.frames.size());i++){
                 auto lens=cam.cover(take.at(i));
                 for(int j=0;j<4;j++)measure(take,i,Role(j),lens);

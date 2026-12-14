@@ -182,7 +182,16 @@ struct Costume {
             // The undershirt and cardigan share a clavicle, including
             // its shrug. Pull the jersey down below the dropped seam,
             // then ease it back out where the tape meets the neck.
-            float cover=ss(edge(t,sa<0?-1:1)+.026f,1.215f,seam);
+            // The last section of the cardigan turns past the shoulder.
+            // Its opening angle crosses 1.215 radians on June. Following
+            // it all the way would reverse the fold within one stitch.
+            // Settle the band into the yoke before the two paths part.
+            float start=edge(t,sa<0?-1:1)+.026f;
+            float cover=ss(std::min(start,1.139f),1.215f,seam);
+            if(who==JUNE){
+                float yoke=.73f+.27f*ss(.531f,1.161f,seam);
+                cover=mix(cover,yoke,ss(.879f,.986f,t));
+            }
             float pinch=cover*ss(.58f,.843f,t);
             y-=(man?6.3f:13.4f)*pinch;
             pad-=9*shoulder+pinch*(7-4*neck);
