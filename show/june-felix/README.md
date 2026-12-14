@@ -93,7 +93,7 @@ its own and is excluded from both dialogue reels.
 * [Rooms.blend](review/Rooms.blend) opens the furnished apartment for
   new shots. It includes 13 cameras, the working clock, the lights and
   a dawn cue. See [At home](library/ROOMS.md) for placement and controls.
-* `stage/Props.blend` contains 25 individual assets for other scenes.
+* [Props.blend](review/Props.blend) contains 25 individual assets for other scenes.
   [The prop guide](library/PROPS.md) covers placement and animation.
 * `stage/Send-off.blend` holds the four actors, the street, the harbour
   and both views of the curtain call. See [the exterior guide](library/SEND-OFF.md).
@@ -109,7 +109,9 @@ The small samples above are derived from the landscape master, a UHD still
 and the cast portraits. Rebuild them with `nice -n 10 bash show/june-felix/samples.sh`
 after making those files. Run the same command with `--curtain`
 for the send-off, including the harbour still. Use `--curtain-portrait`
-for the vertical camera and `--morning` for the Act II still.
+for the vertical camera and `--morning` for the Act II still. The switches
+`--home` and `--home-portrait` make the two apartment studies. Use `--props`
+for the tabletop photograph.
 
 The large generated files stay under the repository's ignored `out/`
 directory. Keep them on the rendering machine or copy the screening folder
@@ -429,8 +431,12 @@ plates can be made in either order.
 
 ### Take a prop to a new scene
 
-After making the apartment, produce the [standalone library](library/PROPS.md)
-and its illustrated catalogue. This step uses Cycles on the local CPU.
+[![The offer on the kitchen table with two mugs, a laptop and a tub of ice cream](review/props.jpg)](review/Props.blend)
+
+Download [Props.blend](review/Props.blend) and follow the
+[placement guide](library/PROPS.md). To rebuild the library and photograph
+all 48 poses, run these commands after making the apartment. This step uses
+Cycles on the local CPU.
 
 ```sh
 nice -n 10 bash "$src/props.sh" "$out"

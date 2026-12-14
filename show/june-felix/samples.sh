@@ -7,12 +7,15 @@ src=show/june-felix/review
 mode=offer
 scale=1280:720
 case ${1:-} in
+  --home) mode=home;shift ;;
+  --home-portrait) mode=home-portrait;scale=720:1280;shift ;;
+  --props) mode=props;shift ;;
   --morning) mode=morning;shift ;;
   --curtain) mode=curtain;shift ;;
   --curtain-portrait) mode=curtain-portrait;scale=720:1280;shift ;;
 esac
 if [[ $# -gt 1 || ${1:-} == --* ]]; then
-  echo "usage: $0 [--curtain|--curtain-portrait|--morning] [screening-folder]" >&2
+  echo "usage: $0 [--curtain|--curtain-portrait|--home|--home-portrait|--morning|--props] [screening-folder]" >&2
   exit 2
 fi
 out=${1:-out/june-felix}
@@ -33,6 +36,13 @@ sample_movie() {
 }
 if [[ $mode == morning ]]; then
   sample_image morning -i "$out/stills/book-19-0524-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
+elif [[ $mode == props ]]; then
+  sample_image props -i "$out/stage/props/table.png" -vf 'scale=1440:-2:flags=lanczos'
+elif [[ $mode == home || $mode == home-portrait ]]; then
+  camera=landscape
+  if [[ $mode == home-portrait ]]; then camera=portrait;fi
+  input="$out/stage/home/$camera.mp4"
+  sample_movie -an
 elif [[ $mode == curtain ]]; then
   input="$out/curtain-call/landscape/book-20.mp4"
   sample_image curtain -i "$out/stills/book-20-1199-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
