@@ -19,10 +19,16 @@ struct Framing {
         for(size_t a=0;a<street.tri.size();a+=stride){
             V lo=vec(1e8f),hi=vec(-1e8f);
             size_t end=std::min(street.tri.size(),a+stride);
+            bool sky=false;
             for(size_t j=a;j<end;j++){
-                V p=street.v[street.tri[j]].p.xyz;
+                auto& vert=street.v[street.tri[j]];
+                V p=vert.p.xyz;
+                sky|=int(vert.p.w)%32==SKY;
                 lo=simd_min(lo,p);hi=simd_max(hi,p);
             }
+            // The exterior skybox follows the viewer beyond the
+            // end of the block. Always submit its twelve triangles.
+            if(sky){lo=vec(-1.e7f);hi=-lo;}
             // The largest allowed gust at a leaf tip is under 80 mm.
             groups.push_back({(lo+hi)*.5f,(hi-lo)*.5f+vec(96),a+first,end+first});
         }

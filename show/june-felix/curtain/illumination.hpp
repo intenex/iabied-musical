@@ -4,11 +4,13 @@
 #include "casement.hpp"
 #include "framing.hpp"
 #include "weather.hpp"
+#include "harbour.hpp"
 
 namespace jf::curtain {
 struct Illumination {
     Framing framing;
     Weather weather;
+    Harbour harbour;
     id<MTLRenderPipelineState> world,shade,flight;
     id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
@@ -108,6 +110,7 @@ struct Illumination {
             sky=film.window;
         }
         film.upload(coord,charts.data(),charts.size()*sizeof(P));
+        harbour.load(film);
     }
     template<class Renderer> void prepare(Renderer& film,id<MTLCommandBuffer> cmd,float seconds){
         // Reuse the storage but reproject the wind-bent canopy.

@@ -220,6 +220,9 @@ struct Renderer {
                                               encoding:NSUTF8StringEncoding error:&err];check(atmosphere,err);
         code=[code stringByAppendingString:atmosphere];
         code=[code stringByAppendingString:streetSource];
+        NSString *harbour=[NSString stringWithContentsOfFile:@"show/june-felix/curtain/harbour.metal"
+                                              encoding:NSUTF8StringEncoding error:&err];check(harbour,err);
+        code=[code stringByAppendingString:harbour];
 #endif
         gi.available=device.supportsRaytracing;
         if(auto setting=getenv("JF_GI"))gi.quality=std::clamp(atoi(setting),0,128);
@@ -335,6 +338,7 @@ struct Renderer {
             if(!cast&&interior<setCount){
                 street.bind(enc);
                 street.framing.draw(enc,setIndices,u);
+                street.harbour.draw(enc,u,street.weather);
                 street.glazing(enc,u);
             }
 #endif
@@ -426,6 +430,7 @@ struct Renderer {
 #ifdef JF_CURTAIN
             street.prepare(*this,cmd,time);
             street.weather.develop(*this,cmd,uniforms(cam,light,w,h,{},time));
+            street.harbour.reflect(*this,cmd,street.weather);
 #endif
             bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
             if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);

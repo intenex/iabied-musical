@@ -84,8 +84,13 @@ void shoot(int argc,const char** argv){
             while(std::cin>>id){
                 auto xyz=[](V& p){
                     float x,y,z;
+#ifdef JF_CURTAIN
+                    constexpr float extent=2400000;
+#else
+                    constexpr float extent=30000;
+#endif
                     if(!(std::cin>>x>>y>>z)||!std::isfinite(x+y+z)
-                        ||std::max({fabsf(x),fabsf(y),fabsf(z)})>30000)
+                        ||std::max({fabsf(x),fabsf(y),fabsf(z)})>extent)
                         throw std::runtime_error("Bad scout point");
                     p={x,y,z};
                 };

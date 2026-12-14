@@ -77,6 +77,9 @@ vertex Fragment streetVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0
     if(u.motion.y==-22)return distant(vs[i],u,0);
     Vertex v=vs[i];
     v.p.xyz+=breeze(v,u.jitter.z);
+    // Keep the sky outside the headlands as the camera crosses
+    // the back boundary of the neighbourhood.
+    if(uint(v.p.w+.5)%32==15)v.p.xyz=u.eye.xyz+v.p.xyz*76.f;
     return distant(v,u,chart[i]);
 }
 
@@ -135,6 +138,62 @@ Finish clay(float2 v,float3 color){
     float h=(3.68+1.429*shade+.377*chipped)*lip+1.32*glaze+.211*chipped+.173*pore;
     return {near,h,.862-.085*dry};
 }
+
+// The gable opposite the tank still has a little distemper left on
+// the older courses. Carry the swift and sun motifs along the street.
+float paintedWing(float2 p){
+    float s=abs(p.x);
+    float ridge=.119+.147*ss(.0,.4,s)-.547*powr(min(s,1.f),2.43);
+    float depth=.071+.087*ss(0,.436,s)-.159*ss(.469,1,s);
+    float wing=ss(depth+.017,depth-.01,abs(p.y-ridge))*ss(1.02,.956,s);
+    float breast=ss(1.1,.94,length(float2(p.x/.113,(p.y-.026)/.367)));
+    float fork=ss(.082,.052,abs(s+.309*(p.y+.17)))*ss(-.52,-.449,p.y)*ss(-.093,-.226,p.y);
+    return max(max(wing,breast),fork);
+}
+Finish gable(Finish wall,float3 p){
+    if(abs(p.x+20211)>1.51||p.y<5541||p.y>15640)return wall;
+    float2 q=float2(2593-p.z,p.y-10883)/3665.f;
+    float weather=streetGrain(q*3.13);
+    float dust=streetGrain(q*49.4);
+    float wash=streetGrain(q*float2(16.82,.934));
+    q+=float2(wash+.271*dust,weather+.448*dust)*.011;
+    float r=length(q);
+    if(r>1.041)return wall;
+    float3 jade=float3(.061,.236,.192);
+    float3 cream=float3(1.074,.841,.511);
+    float3 saffron=float3(.876,.398,.081);
+    float3 deep=float3(.021,.067,.068);
+    float2 a=q+float2(.197,.218);
+    float disc=length(a);
+    float theta=atan2(a.x,a.y);
+    float spokes=ss(.134,.069,abs(fract(theta*5.74)-.5))*ss(.329,.39,disc);
+    float3 sun=mix(jade,cream,.079+.356*ss(.66,-.061,q.y));
+    sun=mix(sun,cream,spokes*.614*ss(.309,.47,disc));
+    sun=mix(sun,cream,ss(.394,.386,disc));
+    sun=mix(sun,saffron,ss(.354,.348,disc));
+    float sea=q.y+.246-.028*sin(q.x*8.474);
+    float detail=ss(.081,.041,abs(fract(7.61*sea)-.5));
+    sun=mix(sun,mix(jade,cream,.691*detail),ss(.009,-.002,sea));
+    for(int i=0;i<3;i++){
+        float2 c=i==0?float2(.163,.364):i==1?float2(-.334,.489):float2(.492,.093);
+        float rotate=i==0?-.267:i==1?.391:.116;
+        float2 b=(q-c)/(i==0?.291:i==1?.179:.151);
+        float2 f=float2(dot(b,float2(cos(rotate),sin(rotate))),dot(b,float2(-sin(rotate),cos(rotate))));
+        sun=mix(sun,deep,paintedWing(f));
+    }
+    sun=mix(sun,cream,ss(.852,.86,r));
+    sun=mix(sun,deep,ss(.882,.889,r));
+    sun=mix(sun,cream,ss(.941,.949,r));
+    float grain=noise(p.zy/float2(219,74));
+    float grout=ss(1.299,3.281,wall.height);
+    float hold=ss(.992+.114*weather,.934,r)*ss(-.459,.094,.424*weather+.471*wash+.434*dust+.314*(grain-.5));
+    float chip=ss(.423,.684,grain+.503*dust);
+    float tint=hold*(.246+.521*grout)*(.77+.23*chip);
+    wall.base=mix(wall.base,sun*(.842+.147*grain+.189*dust),tint);
+    wall.height+=.376*tint;
+    return wall;
+}
+
 Finish limestone(float2 p,float3 base){
     float vein=streetGrain(p*float2(.006,.033));
     float fleck=streetGrain(p*.145);
@@ -455,7 +514,7 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         wet=roadWater(v);
         skin=roadMix(v,albedo,wet);
     }else if(m==21)skin=kerbstone(v,albedo);
-    else if(m==25)skin=clay(v,albedo);
+    else if(m==25)skin=gable(clay(v,albedo),f.pos);
     else if(m==20)skin=limestone(v,albedo);
     else if(m==9){
         float2 board=f.uv.xy;

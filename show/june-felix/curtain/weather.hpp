@@ -47,7 +47,10 @@ struct Weather {
         center=lens;
         // Cross-fade before the roof clears. The rise may move with the
         // edit, so use the lens height instead of a cue in seconds.
-        if(lens.eye.y<=2010.f)return;
+        // A custom harbour lens can also sit at water level.
+        center.motion.w=std::max({ss(2010,3200,lens.eye.y),ss(-27400,-34600,lens.eye.z),
+                                  ss(34000,38710,fabsf(lens.eye.x))});
+        if(center.motion.w<=0)return;
         if(!climate)scatter(film,cmd);
         auto enc=[cmd computeCommandEncoder];
         [enc setComputePipelineState:integrate];

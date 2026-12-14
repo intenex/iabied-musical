@@ -102,3 +102,22 @@ The main apartment also needs its usual `light.bin`.
   along each sightline at the centre of the shutter. The extra 11% of
   the gate covers the camera rotation during an exposure. The sun is
   also the source used for the tree shadows and car reflections.
+* The [coast](coast.hpp) continues beyond the cast's block, past the
+  [rooftops](roofs.hpp) to the [suspension bridge](suspension.hpp).
+  Survey the river in metres and place the outer frame at a scale of
+  1000. The [harbour](harbour.hpp) keeps this mesh separate from the
+  street atlas. Recompile after changing it. The gate follows the crane,
+  including after it passes the edge of the street.
+* The [river](harbour.metal) has a reflected camera below the waterline,
+  a sun projection covering both banks and a moving field of normals.
+  The same shadow map lights a [volume of mist](mist.hpp). A second
+  lens can visit the river with `scout`, using the same millimetre
+  coordinates as the original set. For instance, use these values to
+  frame the glasshouse at 70 seconds.
+
+```sh
+echo '20 2100 -15912 15310 -41371 -24750 4757 -66133 24629 1.6' \
+  | "$out/curtain-fine" 1920 1080 8 scout \
+  | ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1920x1080 -i - \
+      -frames:v 1 -update 1 "$out/glasshouse.png"
+```

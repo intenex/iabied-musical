@@ -228,13 +228,13 @@ kernel void cloudPicture(texture2d<half,access::write> sky [[texture(0)]],
     sky.write(half4(half3(c),1.h),pixel);
 }
 float3 cloudGate(texture2d<float> sky,float3 d,constant Params& center,float seconds){
-    if(center.eye.y<=2010.f)return dawnSky(d,seconds);
+    if(center.motion.w<=0.f)return dawnSky(d,seconds);
     float z=-dot(d,center.back.xyz);
     if(z<=0.f)return dawnSky(d,seconds);
     float2 st=.5+float2(dot(d,center.right.xyz)/center.right.w,
                          -dot(d,center.up.xyz)/center.up.w)*(center.eye.w/(1.11f*z));
     float edge=max(abs(st.x-.5f),abs(st.y-.5f));
-    float fade=ss(2010,3200,center.eye.y)*ss(.499,.477,edge);
+    float fade=center.motion.w*ss(.499,.477,edge);
     if(fade<=0)return dawnSky(d,seconds);
     return mix(dawnSky(d,seconds),sky.sample(linearEdge,st).xyz,fade);
 }
