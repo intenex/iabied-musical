@@ -2,6 +2,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <CoreText/CoreText.h>
 #include "craft.hpp"
+#include "keyboard.hpp"
 
 // Small editions of the fictional family's paperwork. No input images, services
 // or downloaded fonts. Layout is in mm, type runs left-to-right, Y is up.
@@ -346,6 +347,25 @@ struct PrintShop {
             case SCHOOL:school();break;
             case CRAYON:drawing();break;
             case CHAT:case FEED:case MAIL:case LATE:screen(id!=MAIL,id==FEED,id==LATE);break;
+            case KEYCAPS:{
+                // 300 × 132 mm rectangle, including the gaps. The ink is
+                // mapped to the flat on each moving cap, never to the deck.
+                CGContextScaleCTM(c,210./300,297./132);
+                rect(0,0,300,132,0x292832);
+                keyboard([&](int row,float x,float z,float width,float height,const char* key){
+                    NSString* name=[NSString stringWithUTF8String:key];
+                    int n=int(name.length);
+                    float size=n==1?4.86f:row?3.14f:2.85f;
+                    float room=width-4;
+                    float center=x+150,y=38-z;
+                    float len=std::min(room,size*.57f*n);
+                    type(name,center-len*.5f,y-size*.36f,size,0xebe8e0,@"HelveticaNeue-Medium",room);
+                    if(n==1&&(key[0]=='F'||key[0]=='J'))
+                        rect(center-1.41f,y-height*.32f,2.82f,.48f,0xc6c4bc);
+                    if(row==3&&x<-120)dot(center-.31f*width,y+3.17f,.63f,0x636967);
+                });
+                break;
+            }
             case ICECREAM:
                 rect(0,0,210,297,0xf6d395);rect(0,21,210,8,0xa74733);rect(0,268,210,8,0xa74733);
                 dot(105,154,83,0xf8edcd);

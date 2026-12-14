@@ -42,20 +42,47 @@ void shoot(int argc,const char** argv){
         film.render(b.mesh,lens,src.cam.lights(a,lens),samples,a.time);
         film.write(stdout);return;
     }
-    if(mode=="scene"||mode=="scan"){
+    if(mode=="scene"||mode=="scan"||mode=="scout"){
         Mesh room;Apartment(room).fixed();film.prepare(room);
         std::unique_ptr<Sequence> current;
         size_t verts=0;
-        auto paint=[&](const string& id,int i){
+        auto paint=[&](const string& id,int i,const Lens *custom=nullptr){
             if(id.empty()||id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
                 throw std::runtime_error("Invalid take name");
             if(!current||id!=current->take.id)current=std::make_unique<Sequence>(id,float(w)/h,samples);
-            auto& b=current->prepare(i);
+            if(i<0||i>=int(current->take.frames.size()))throw std::runtime_error("Frame out of bounds");
+            auto& b=custom?current->frame(i):current->prepare(i);
             verts=b.mesh.v.size()+room.v.size();
             // CPU builds N+1 while Metal develops N.
             if(film.pending)film.queueFrame(stdout);
-            film.render(b.mesh,b.lens,b.light,samples,current->take.at(i).time,&current->exposure);
+            const auto& a=current->take.at(i);
+            if(custom)film.render(b.mesh,*custom,current->cam.lights(a,*custom),samples,a.time);
+            else film.render(b.mesh,b.lens,b.light,samples,a.time,&current->exposure);
         };
+        if(mode=="scout"){
+            // Beat boards. Reuse geometry across lenses on one frame and
+            // shade each with its own lens-dependent lighting and focus.
+            string id;int i;
+            while(std::cin>>id){
+                auto xyz=[](V& p){
+                    float x,y,z;
+                    if(!(std::cin>>x>>y>>z)||!std::isfinite(x+y+z)
+                        ||std::max({fabsf(x),fabsf(y),fabsf(z)})>30000)
+                        throw std::runtime_error("Bad scout point");
+                    p={x,y,z};
+                };
+                if(!(std::cin>>i))throw std::runtime_error("Expected frame index");
+                xyz(lens.eye);xyz(lens.target);
+                lens.focus=len(lens.eye-lens.target);
+                if(!(std::cin>>lens.width>>lens.aperture)||!std::isfinite(lens.width+lens.aperture)
+                   ||lens.width<1||lens.width>30000||lens.focus<1||lens.aperture<0||lens.aperture>30000)
+                    throw std::runtime_error("Bad scout lens");
+                paint(id,i,&lens);
+            }
+            if(!std::cin.eof())throw std::runtime_error("Expected scout row");
+            if(film.pending)film.write(stdout);
+            return;
+        }
         if(mode=="scan"){
             string id;int i;
             while(std::cin>>id>>i)paint(id,i);

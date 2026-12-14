@@ -13,6 +13,7 @@
 #include "rhythm.hpp"
 #include "belongings.hpp"
 #include "desktop.hpp"
+#include "at-table.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -756,6 +757,7 @@ inline void rehearse(Take& take){
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
     stagger(take);
+    tableActing::seat(take);
     // Convolve joints and their props in the same frame of reference.
     // The head has a little more inertia. Eye and lip controls are already
     // temporally resolved and do not pass through this low-pass filter.

@@ -1,6 +1,7 @@
 #pragma once
 #include "craft.hpp"
 #include "belongings.hpp"
+#include "keyboard.hpp"
 
 namespace jf {
 struct Props : Craft {
@@ -419,17 +420,55 @@ struct Props : Craft {
         g.rod({20,11,0},{32,23,0},2.3,silver,10);
         box({35,22,0},{16,6,14},2.79f,rubber,3);
     }
-    void laptop(float screen){
-        auto shell=Paint(0x929399,STEEL,.45);
-        box({0,6,0},{320,12,230},5.7,shell,2);
-        box({0,12,-24},{296,2,129},.7f,ink);
-        for(int k=0;k<6;k++)for(int j=0;j<14;j++){
-            if(k==5&&j>=4&&j<=9)continue;
-            box({(j-6.5f)*20.7f,14,-77+k*20.f},{18,3,17},1.3,carbon);
+    void laptop(float screen,const Action* action=nullptr){
+        auto shell=Paint(0x97999f,STEEL,.37);
+        auto bevel=Paint(0xc7c7c7,STEEL,.28);
+        auto gasket=Paint(0x303036,MATTE,.58);
+        box({0,5.6f,0},{319.7f,11,229.8f},5.16,shell,2);
+        box({0,9.7f,0},{320,1,230},.48,iron);
+        box({0,11,0},{320,2,230},.95,bevel);
+        box({0,11.6f,0},{319,1.1f,229},.52,shell);
+        box({0,12,-28},{296,1,125},.46f,gasket,2);
+        box({0,12.4f,-28},{294,.5f,123},.23f,ink);
+        V pads[5]{};
+        if(action&&action->actor[JUNE].visible&&screen>0){
+            auto& hand=action->actor[JUNE].finger[0];
+            auto& deck=action->prop[LAPTOP].model;
+            for(int k=0;k<5;k++){
+                auto f=hand[k][3];
+                pads[k]=deck.local(f.xyz)-Y*f.w;
+            }
+        }else for(auto& pad:pads)pad=Y*80;
+        keyboard([&](int,float x,float z,float w,float h,const char*){
+            float stroke=0;
+            for(auto pad:pads){
+                float pressure=ss(16.19f,14.96f,pad.y);
+                float edge=std::max(fabsf(x-pad.x)-w*.5f,fabsf(z-pad.z)-h*.5f);
+                stroke=fmaxf(stroke,pressure*ss(.45f,-2,edge));
+            }
+            float top=15.61f-.65f*stroke;
+            box({x,top-1.45f,z},{w,2.9f,h},1.17f,gasket);
+            g.patch(1,1,[&](float u,float v){
+                V p{x+(w-2.39f)*(u-.5f),top+.027f,z+(h-2.39f)*(.5f-v)};
+                return Vertex(p,Paint(0xffffff,PRINT,.514f),
+                              paperUV(KEYCAPS,(150+p.x)/300,(38-p.z)/132),Y);
+            });
+        });
+        box({0,12.1f,74},{115,1.04f,61},.46f,iron);
+        box({0,12.56f,74},{113.4f,1.06f,59.3f},.45f,bevel);
+        box({0,12.9f,74},{112.9f,.66f,58.87f},.29f,shell);
+        // The ports and hinge read in profile when she leans over the screen.
+        for(float s:{-1.f,1.f}){
+            for(int k=0;k<2;k++){
+                float z=-78+21*k;
+                box({159.7f*s,6.66f,z},{.71f,4.13f,13.63f},.35f,iron);
+                box({160.02f*s,6.66f,z},{.25f,2.61f,11.93f},.11f,ink);
+                box({160.14f*s,6.66f,z},{.15f,.65f,9.84f},.07f,nickel);
+            }
+            Scope axle(g,Frame{{s*117,16.38f,-106}}.turn(Z,-pi*.5f));
+            cylinder({0,-21,0},5.33f,42,iron,22);
+            cylinder({0,-17,0},5.52f,34,nickel,22);
         }
-        box({0,14,23},{121,3,17},.98,carbon);
-        box({0,12,74},{115,1,61},.38f,iron);
-        box({0,12.7f,74},{113,1,59},.4f,shell);
         Scope lid(g,Frame{{0,21,-108}}.turn(X,1.57f-(screen>0?1.92f:0)));
         box({0,107,0},{320,218,9},4.45f,shell,2);
         box({0,108,4.5f},{314,207,2},.8,carbon);
@@ -453,7 +492,7 @@ struct Props : Craft {
                 case KETTLE:kettle(a.lid());stream(a);break;
                 case MUG:mug(coral);break;
                 case MUG2:mug(teal,a.teaLevel(),a.pouring);break;
-                case LAPTOP:laptop(a.screen);break;
+                case LAPTOP:laptop(a.screen,&a);break;
                 case PLATE:
                     spin({},{{0,1},{64,1},{67,3},{94,9},{96,13},{94,14},{62,7},{0,7}},white,48);band({0,14,0},92,.8,teal,48);break;
             }

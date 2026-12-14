@@ -307,15 +307,34 @@ a line of `01 74.4 0 14 360 7` on standard input to `"$out/stage" 960 960 16 det
 Use `study 01 74.4 0 14 620` in place of `scene 01 368 1` above for an
 individual actor.
 
+### Compare lenses for a scene
+
+Pipe one line per view into `scout`. Give the scene ID and frame index,
+then the XYZ eye and target, the width of the frame at the target and the
+aperture radius. All lengths are millimetres. Each row uses the scene's
+actual performance and lighting at the indicated frame. The camera is
+stationary during this comparison.
+
+```sh
+printf '%s\n' '07 19 -181 972 -619 -465 691 -234 427 3' \
+  '07 19 -157 723 2142 -5 494 0 2021 3' |
+  "$out/stage" 1280 720 8 scout |
+  ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1280x720 -i - \
+    -start_number 1 -y "$out/lens-%02d.png"
+```
+
+For the director's lenses with shutter motion use `scan` and supply just
+the first two columns.
+
 ## Where to work
 
 | Area | Starting point |
 | --- | --- |
 | Script, timing and existing stage movement | [motion.mts](motion.mts), [rehearsal.ts](../../src/show/stage/rehearsal.ts) |
-| Rehearsal, contact and secondary motion | [direction.hpp](direction.hpp), [gesture.hpp](gesture.hpp), [settle.hpp](settle.hpp) |
+| Rehearsal, contact and secondary motion | [direction.hpp](direction.hpp), [gesture.hpp](gesture.hpp), [at-table.hpp](at-table.hpp), [settle.hpp](settle.hpp) |
 | Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp) |
 | Hair, fingers, clothes and shoes | [groom.hpp](groom.hpp), [hands.hpp](hands.hpp), [wardrobe.hpp](wardrobe.hpp), [footwear.hpp](footwear.hpp) |
-| Apartment, street and props | [apartment.hpp](apartment.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
+| Apartment, street and props | [apartment.hpp](apartment.hpp), [parlour.hpp](parlour.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
 | Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |
 | Lighting, optics and materials | [lighting.mm](lighting.mm), [transport.metal](transport.metal), [film.metal](film.metal), [water.metal](water.metal) |
 | Acting clips | [acting.cpp](acting.cpp), [library/transfer.py](library/transfer.py), [library/actions.py](library/actions.py) |
