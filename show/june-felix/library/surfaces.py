@@ -96,7 +96,8 @@ def iris(x,y,rng,actor):
     shade = (.584-.368*y)*(.49+.51*smooth(1,.78,r))
     c = np.array([.021,.006,.003]) + amber[:,:,None]*np.array([.131,.049,.022])
     c *= ((.94+.51*bell((r-.631)/.067))*shade)[:,:,None]
-    radius = {'june':.588,'felix':.634}.get(actor,.551)
+    # Use the same pupil-to-iris ratio as the calibrated head study.
+    radius = {'june':.512,'felix':.591}.get(actor,.551)
     if actor in ('june','felix'):
         c *= np.array([1.186,1.043,.973] if actor=='june' else [1.036,.942,.836])
         crescent = bell((r-.789)/.119)*smooth(.122,-.682,y)
@@ -249,10 +250,27 @@ def attributes(vertex):
     # carry the matching pigment in the colour attribute.
     section = np.maximum(0,np.floor((vertex[hair,12]+4)/64)).astype(int)
     uv[hair,0] -= 64*section
-    dye = np.asarray([[1,1,1],[1.214,1.157,1.132],[.92,.881,.92],
-                      [1.056,1.113,1.082],[1.096,1.094,1.104],[1.043,1.026,1.049],
-                      [.839,.671,.662],[.841,.741,.702],[.844,.827,.84]])
-    tint[hair,:3] *= 1.86*dye[section]
+    # The first nine families are the base combs. Additional guides cover
+    # the nape, temple hooks, two knot loops, lifted part and Felix's crest.
+    # Keep indices in the same order as Groom::lock and film.metal.
+    dye = np.asarray([
+        [1,1,1], [1.214,1.157,1.132], [.92,.881,.92],
+        [1.056,1.113,1.082], [1.096,1.094,1.104], [1.043,1.026,1.049],
+        [.839,.671,.662], [.841,.741,.702], [.844,.827,.84],
+        [.914,.88,.906], [.73,.659,.647], [1.147,.983,.752], [.578,.76,.961],
+        [.924,.905,.894], [.889,.876,.844], [.671,.816,.994], [1.05,.951,.884],
+        [1.036,.892,.821], [.749,.709,.687], [.819,.767,.692],
+    ],dtype=np.float32)
+    if np.any(section>=len(dye)):
+        raise ValueError('Missing a hair guide pigment')
+    # The length of a combed tangent stores a fitted exposure adjustment.
+    # Free strands keep unit length. The portable PBR lobe supplies
+    # its own reflection, so transfer only the diffuse correction.
+    hair_rows = vertex[hair]
+    delta = np.linalg.norm(hair_rows[:,[14,15,11]],axis=1)-1
+    profiled = hair_rows[:,7] < .6
+    density = np.exp2(3.16*np.clip(delta,-.359,.359)*profiled)
+    tint[hair,:3] *= 1.86*dye[section]*density[:,None]
     return material,np.clip(tint,0,1),uv
 
 

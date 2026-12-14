@@ -198,6 +198,20 @@ void exportActor(Role id){
     }
     part("Groom");
     g=portrait(id,pose,{"Basis",{}});
+    if(id==JUNE||id==FELIX){
+        // Preserve the soft root shadow from the actual groom. The
+        // portable cap has its own UVs for eye morphs, so transfer
+        // only the neutral skin pigment from the dressed portrait.
+        Mesh reference;
+        reference.f=suit.head;
+        Groom(suit.face,reference).portrait();
+        if(reference.v.size()<g.v.size())throw std::runtime_error("Missing portrait");
+        for(size_t i=0;i<g.v.size();i++){
+            const auto& sample=reference.v[i];
+            if(sample.p.w!=g.v[i].p.w)throw std::runtime_error("Portrait material order changed");
+            if(int(sample.p.w)==SKIN)g.v[i].c.xyz=sample.c.xyz;
+        }
+    }
     shapes(dir,id,pose,g);
     part("Face");
     // Check we exported every surface of the shooting mesh once.

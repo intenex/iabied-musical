@@ -1703,6 +1703,22 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
                 }
             }
         }
+        if(f.rough<.6){
+            // A grazing ray sees more fibres than a ray through the
+            // exposed top of a curl. Absorb overlapping broad lobes
+            // before tone mapping. A few thin reflections stay neutral.
+            float energy=dot(c,float3(.23,.64,.13));
+            float broad=ss(.14,.644,nv);
+            float side=nape?.92:(comb==0?.77:comb>=5?.69:.41);
+            float cold=ss(.01,.27,c.b-c.r);
+            float sheen=ss(.23,.041,abs(dot(T,C)+.03));
+            float streak=ss(.64,.86,fine)*sheen;
+            float weight=side*(.694+.306*broad)*(1-.416*streak);
+            float3 tint=mix(float3(.836,1.049,1.198),float3(.823,1.014,1.058),cold);
+            float shoulder=energy/(1.+1.09*energy);
+            c/=1.+weight*shoulder*tint*3.42;
+            c*=1.-weight*.217*cold;
+        }
         if(cut==19){
             float band=fall((uv.y-.524)/.208);
             float arc=fall((dot(T,A)+.071)/.361);
@@ -2240,6 +2256,12 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
     if(blur>.49){
         float2 d=first;
         float k=.66;col*=k;
+        // For a near silhouette a thin strand can be narrower than
+        // the aperture image. Estimate both partial coverage and the
+        // colour visible through the unoccluded portion of the lens.
+        // Reuse the same disc samples for both layers.
+        float3 through=0;
+        float area=0,clear=0;
         for(int i=0;i<52;i++){
             d=turn(d);
             float2 delta=d*sqrt((i+.441f)/52)*blur;
@@ -2247,10 +2269,23 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
             float tap=amount*(1-focus/s.w);
             float weight=coc>0?ss(coc*.16,coc*.86,tap):ss(coc*.13,coc*.87,tap);
             float edge=delta.x*delta.x+delta.y*delta.y;
-            weight*=.94+.147*edge/(blur*blur);
+            float falloff=.94+.147*edge/(blur*blur);
+            if(coc<-.78){
+                float fraction=ss(.47*coc,.089*coc,tap);
+                float visible=fraction*falloff;
+                area+=visible;
+                float nearCentre=visible/(.093+edge/(blur*blur));
+                through+=s.xyz*nearCentre;
+                clear+=nearCentre;
+            }
+            weight*=falloff;
             col+=s.xyz*weight;k+=weight;
         }
         col/=k;
+        if(clear>.001){
+            float open=ss(3.71,51.,area);
+            col=mix(col,through/clear,open*ss(-.82,-3.71,coc));
+        }
     }
     if(coc>-.84*limit&&amount>1.1){
         float2 dir=first;
@@ -2266,7 +2301,7 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
             weight*=2.f*r*limit/(disc*disc+.68);
             count+=weight;front+=weight*tap.xyz;
         }
-        float cover=ss(.02,.86,count/29.);
+        float cover=ss(.043,.978,count/29.);
         col=mix(col,front/max(.001,count),cover);
     }
     if(u.jitter.w>0)col=mix(float3(history.read(gid).rgb),col,1.f/(1+u.jitter.w));

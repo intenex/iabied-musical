@@ -196,7 +196,9 @@ struct Mesh {
                 if(m.kind==KNIT||m.kind==JERSEY||m.kind==DENIM||m.kind==VELVET)
                     v.back().uv=Q{u*tau*pts[j].w,dist,0,0};
                 if(m.kind==HAIR){
-                    V t=f.dir(tangent);
+                    // Only lock guides encode optical density in the tangent
+                    // length. Free strands stay at unit length at every rig scale.
+                    V t=f.normal(tangent);
                     v.back().uv.zw=t.xy;v.back().c.w=t.z;
                 }
                 if(j&&i)quad(k-sides-2,k-1,k,k-sides-1);
