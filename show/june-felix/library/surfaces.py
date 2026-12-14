@@ -10,16 +10,16 @@ import numpy as np
 # and body of June's cardigan editable, despite sharing a material in Metal.
 PROPERTIES = {
     0: ('Trim',.54), 1: ('Skin',.49), 2: ('Mouth',.44),
-    3: ('Eyes',.147), 4: ('Hair',.563), 5: ('Enamel',.33),
+    3: ('Eyes',.147), 4: ('Hair',.505), 5: ('Enamel',.33),
     6: ('Cardigan',.81), 7: ('Denim',.76), 8: ('Cotton',.78),
     9: ('Wood',.54), 10: ('Brass',.33), 11: ('Glaze',.29),
     14: ('Paper',.69), 16: ('Flannel',.84), 17: ('Stubble',.76),
     22: ('Steel',.37), 29: ('Canvas',.82), 30: ('Waterline',.20),
-    32: ('Rib',.79), 33: ('Complexion',.45),
+    32: ('Rib',.79), 33: ('Complexion',.508), 34: ('Brows',.74),
 }
 WEAVE = {6,7,8,16,29,32}
 SCALE = {1:(48,48),3:(6,6),4:(1,1),6:(52.8,43.74),7:(82,82),8:(57,57),
-         16:(151,151),29:(68,68),32:(45,37.04),33:(492,246)}
+         16:(151,151),29:(68,68),32:(45,37.04),33:(492,246),34:(2.83,1.09)}
 TAU = np.pi*2
 
 
@@ -102,11 +102,13 @@ def iris(x,y,rng,actor):
         c *= np.array([1.186,1.043,.973] if actor=='june' else [1.036,.942,.836])
         crescent = bell((r-.789)/.119)*smooth(.122,-.682,y)
         c += crescent[:,:,None]*np.array([.013,.007,.003])
-    pupil = smooth(radius-.014,radius+.014,r)
+        c *= np.array([.496,.523,.582])
+        c += np.array([.011,.002,.001]) * bell((r-.801)/.203)[:,:,None]
+    pupil = smooth(radius-.066,radius+.066,r)
     c = c*pupil[:,:,None]+np.array([.0016,.00095,.0018])*(1-pupil[:,:,None])
-    white = smooth(.962,1.014,r)
+    white = smooth(.976,1.10,r)
     corner = smooth(.979,1.78,np.abs(x))
-    sclera = np.array([.693,.594,.546]) - np.array([.42,.454,.412])*corner[:,:,None]
+    sclera = np.array([.587,.486,.428]) - np.array([.325,.348,.315])*corner[:,:,None]
     sclera *= (1-.177*smooth(.63,1.26,np.abs(y))+.034*dust)[:,:,None]
     occlusion = (1-.71*smooth(.25,1.06,y))*(1-.27*smooth(-.51,-1.14,y))
     return (c*(1-white[:,:,None])+sclera*white[:,:,None])*occlusion[:,:,None]
@@ -157,11 +159,11 @@ def complexion(x,y,rng,actor):
         beard = np.maximum(smooth(-85,-103,line),smooth(61.8,71,z)*smooth(-19,-46,varied))
         chin = bell(z/8.49)*smooth(-76,-84,y)
         patch = bell((x-.66)/12.34)*bell((y+76.31)/2.583)
-        moustache = smooth(32.68,23.97,z)*bell((y+52.77+7.53*(z/29.5)**2.61)/5.08)
+        moustache = smooth(32.68,21.14,z)*bell((y+51.99+7.19*(z/29.5)**2.61)/4.71)
         moustache *= 1-.712*bell(z/1.79)
-        bed = np.maximum(np.maximum(.879*beard,.886*chin),np.maximum(patch,moustache))
+        bed = np.maximum(np.maximum(.937*beard,.86*chin),np.maximum(patch,moustache))
         bed *= smooth(144,105,a)
-        density = np.clip(.379+.201*fine+.153*tissue+.159*relief+.121*moustache,.07,.79)
+        density = np.clip(.348+.225*fine+.189*tissue+.172*relief+.043*moustache,.07,.79)
         tint *= 1-(bed*density)[:,:,None]*np.array([.96,.86,.67])
     return tint,normal_map(.49*fine+.22*relief-.3*pore,.092)
 
@@ -169,9 +171,22 @@ def complexion(x,y,rng,actor):
 def textile(key,x,y,rng):
     fleck = grain(rng,x.shape,41,37)
     noise = rng.uniform(-.5,.5,x.shape).astype(np.float32)
+    if key==34:
+        # A common chart runs from the bridge to the temple. Short
+        # upright hairs at the head lean into the sweep of the arch.
+        t = y+.5
+        head = smooth(.31,.022,t)
+        growth = (1.29+4.17*head)*t + .131*np.sin(8*t)
+        drift = .081*grain(rng,x.shape,13,31)
+        path = x-growth+.1*x*t+drift
+        tufts = np.sin(28*path+1.91*np.sin(8*path+19*t))
+        fibres = np.sin(79*path + np.sin(21*path+22*t))
+        streaks = .438*tufts+.31*fibres+.26*noise+.195*fleck
+        l = .733+.28*streaks+.176*bell((x-.21)/.57)
+        return l,normal_map(streaks,.25)
     if key==4:
         strand = grain(rng,x.shape,103,4)+.723*grain(rng,x.shape,189,7)
-        return .746+.187*strand,normal_map(strand,.276)
+        return .806+.134*strand,normal_map(strand,.142)
     if key==6:
         u,v = x/5.28,y/4.86
         u += .043*grain(rng,x.shape,6,5)
@@ -240,10 +255,29 @@ def attributes(vertex):
     tint[:,:3] = np.power(np.maximum(vertex[:,8:11],0),2.2)
     uv = vertex[:,12:14].copy()
     for key,scale in SCALE.items():
+        if key==34:  # Brows use a signed chart, handled below.
+            continue
         keep = material==key
         uv[keep] = uv[keep]/scale+.5
         tint[keep,:3] *= 1.22 if key in WEAVE else 1.093
     tint[material==3,:3] = 1
+    # Occlusion inside the mouth changes as the jaw moves.
+    # In a portable asset, leave the moving shadow to the scene lights.
+    teeth = (material==5) & (np.abs(vertex[:,14])>.5)
+    if teeth.any():
+        u,t,arch,side = vertex[teeth,12:16].T
+        bevel = smooth(.126,.006,np.minimum(u,1-u))
+        depth = smooth(.62,.968,t)
+        color = np.array([.88,.792,.711])+np.array([.046,.071,.104])*bell((t[:,None]-.097)/.114)
+        color *= (1-.162*bevel-.14*side-.083*(arch<0))[:,None]
+        gum = np.array([.327,.086,.055])
+        tint[teeth,:3] = color+(gum-color)*depth[:,None]
+    brow = (material==4)&(vertex[:,7]>.6)&(vertex[:,12]<-2.41)
+    material[brow] = 34
+    axis = np.where(uv[brow,0]<-6,-8.,-4.)
+    uv[brow,0] = .5+(uv[brow,0]-axis)/SCALE[34][0]
+    uv[brow,1] = .5+(uv[brow,1]-.5)/SCALE[34][1]
+    tint[brow,:3] *= np.array([1.46,1.72,1.86])
     hair = material==4
     # Fitted guide families are encoded as whole texture repeats in
     # the stage shader. Strip the index before exporting the chart and
@@ -271,6 +305,11 @@ def attributes(vertex):
     profiled = hair_rows[:,7] < .6
     density = np.exp2(3.16*np.clip(delta,-.359,.359)*profiled)
     tint[hair,:3] *= 1.86*dye[section]*density[:,None]
+    # Light is strongly attenuated between overlapping strands in Cycles.
+    # Preserve the dyed core colour in those recesses.
+    combed = hair & (vertex[:,7] < .6)
+    base = tint[combed,:3]
+    tint[combed,:3] = .72*base + np.array([.005,.004,.007])*np.exp(-2.8*base)
     return material,np.clip(tint,0,1),uv
 
 
@@ -293,18 +332,24 @@ def make_material(folder,key):
         params['Sheen Weight'].default_value = .151 if key in (6,32,16) else .056
         params['Sheen Roughness'].default_value = .72
     if key in (1,2,33):
-        params['Subsurface Weight'].default_value = .141 if key==33 else .082
+        params['Subsurface Weight'].default_value = .205 if key==33 else .082
         params['Subsurface Scale'].default_value = .0036
-        params['Subsurface Radius'].default_value = (1,.47,.248)
+        params['Subsurface Radius'].default_value = (1,.488,.294)
         params['Specular IOR Level'].default_value = .28
     if key in (3,30):
         params['IOR'].default_value = 1.39
         params['Coat Weight'].default_value = .657
         params['Coat Roughness'].default_value = .054
         params['Specular IOR Level'].default_value = .34
+    if key==34:
+        params['Specular IOR Level'].default_value = .178
+    if key==5:
+        params['Specular IOR Level'].default_value = .285
+        params['Subsurface Weight'].default_value = .079
+        params['Subsurface Scale'].default_value = .0014
     if key==4:
-        params['Specular IOR Level'].default_value = .209
-        params['Anisotropic'].default_value = .31
+        params['Specular IOR Level'].default_value = .285
+        params['Anisotropic'].default_value = .41
     tint = nodes.new('ShaderNodeVertexColor')
     tint.layer_name = 'Pigment'
     tint.location = (-692,350)

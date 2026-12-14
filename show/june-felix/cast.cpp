@@ -116,6 +116,14 @@ void corneas(Mesh& g,const Head& h){
             float border=std::max(y-o.upper,o.lower-y);
             float z=h.cornea(x,y)+.18f-2.31f*ss(.967f,1.09f,o.d)
                     -ss(1.98f,5.09f,border)*2.22f-ss(7,12,border)*3.33f-1.36f*h.e.blink;
+            if(!h.elder&&!h.kid){
+                // A portable lid slides over a larger cap than the one
+                // sampled by the shader. Seat the hidden continuation
+                // inside the socket, particularly behind the upper fold.
+                float outer=ss(.26f,.96f,o.q);
+                z-=(2.94f+3.21f*outer)*ss(.11f,3.74f,border);
+                z-=ss(3.3f,8.59f,border)*4.44f;
+            }
             a.p.xyz=V{x,y,z};
             a.n.xyz=unit(V{dx/28+sign*.21f,y/28,1});
         }

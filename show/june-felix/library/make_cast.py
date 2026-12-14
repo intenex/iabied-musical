@@ -53,10 +53,29 @@ def shapes(obj,folder):
     obj['Eyes']='Use either the shared blink or the independent sides. Look controls include eyelid follow.'
 
 
+def orient_groom(vertex, quads, charts):
+    """Align the winding of each double-sided ribbon with its authored normals."""
+    # Metal shades both sides with the supplied normal. Blender interprets
+    # it relative to the face, so an inward ribbon can shade a curl black.
+    # Turn an entire ribbon together, preserving all UVs and vertex indices.
+    counts = charts[:,1]*charts[:,2]
+    if counts.sum()!=len(quads) or (counts<=0).any():
+        raise ValueError('Unexpected groom chart layout')
+    a,b,c,d = vertex[quads,:3].transpose(1,0,2)
+    n = vertex[quads[:,0],4:7]
+    signed_area = np.einsum('ij,ij->i',np.cross(c-a,d-b),n)
+    face = np.r_[0,np.cumsum(counts)[:-1]]
+    reverse = np.add.reduceat(signed_area,face)<0
+    flip = np.repeat(reverse,counts)
+    quads[flip] = quads[flip][:,[0,3,2,1]]
+
+
 def build(file,armature,rest,materials):
     name = file.stem
     folder = file.parent
     v,q,charts = part(file)
+    if name=='Groom':
+        orient_groom(v,q,charts)
     xyz = rig.up(v[:,:3])
     norm = rig.up(v[:,4:7],scale=1)
     n,f = len(xyz),len(q)
@@ -160,13 +179,13 @@ def set_up(scale):
     studio = bpy.data.collections.new('Portrait lighting')
     scene.collection.children.link(studio)
     mark = (0,.02,.76*scale)
-    light('Soft key',studio,(-1.47,-1.98,2.42),mark,(1,.739,.621),122,1.4,1.65)
-    light('Window',studio,(1.43,.71,2.12),(0,0,1.12*scale),(.365,.575,1),117,.96,1.94)
-    light('Book light',studio,(1.22,-1.61,1.34),mark,(1,.857,.796),29,1.53,1.14)
-    light('Bounce',studio,(0,-.41,.27),mark,(1,.573,.338),2.06,.87,.51)
-    light('Hair edge',studio,(-.68,.942,2.29),mark,(1,.692,.449),57,.91,.482)
-    light('Eye light',studio,(-.206,-1.46,1.94*scale),(0,0,1.31*scale),(1,.897,.796),36,.21,.21)
-    light('Strip',studio,(.835,-1.64,1.795*scale),(0,0,1.339*scale),(.686,.816,1),3.9,.17,.36)
+    light('Soft key',studio,(-1.47,-1.98,2.42),mark,(1,.769,.649),132,1.23,1.52)
+    light('Window',studio,(1.43,.71,2.12),(0,0,1.12*scale),(.287,.516,1),82,1.08,1.76)
+    light('Book light',studio,(1.22,-1.61,1.34),mark,(1,.822,.748),21,1.64,1.12)
+    light('Bounce',studio,(0,-.41,.27),mark,(1,.574,.398),2.76,.91,.51)
+    light('Hair edge',studio,(-.68,.942,2.29),mark,(1,.692,.449),43,.924,.656)
+    light('Eye light',studio,(-.206,-1.46,1.94*scale),(0,0,1.31*scale),(1,.897,.796),18,.136,.136)
+    light('Strip',studio,(.835,-1.64,1.795*scale),(0,0,1.339*scale),(.786,.876,1),1.26,.137,.231)
     camera = bpy.data.objects.new('Portrait',bpy.data.cameras.new('Portrait'))
     studio.objects.link(camera)
     camera.data.sensor_fit='HORIZONTAL'
