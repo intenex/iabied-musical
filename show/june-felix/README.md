@@ -207,10 +207,13 @@ pictures at chapter boundaries, compare the coded-picture hashes and test
 subtitle timing. They compare decoded audio samples with the source on each
 chapter, including chapters after the overture.
 
-For smaller, chaptered review copies, run the following after the landscape
-HD masters and the programme are ready. Add `--part act-one`, `--part act-two`
-or `--part questions` to process one section. The output is 1280 × 720,
-with the same chapter boundaries and subtitle tracks as the full reels.
+For smaller, chaptered review copies, run the following after the HD
+masters and the programme are ready. Landscape is the default. Choose
+`--aspect portrait` for the vertical camera or `--aspect both` for the pair.
+The copies are 1280 × 720 and 720 × 1280 respectively. The vertical copies
+have `-portrait` in their filenames. Add `--part act-one`, `--part act-two`
+or `--part questions` to process one section. Each copy carries the same
+chapter boundaries and subtitle tracks as the corresponding full reel.
 The check compares every picture with the corresponding scaled master,
 tests each chapter's audio alignment and checks the presentation times.
 
