@@ -442,6 +442,7 @@ struct Head {
         top-=follow*((elder?2.42f:kid?1.74f:man?1.48f:1.47f)*down+(man?.519f:.312f)+.282f*happy);
         low+=follow*(.77f*happy*ss(-.6f,.53f,q)-(man?2.72f:1.61f)*down);
         shut-=follow*1.59f*down;
+        if(detail)detail->eyelid(s,q,bell,top,low,shut);
         return {q,d,bell,mix(top,shut,b),mix(low,shut,b)};
     }
     float cornea(float x,float y)const{
@@ -1159,13 +1160,18 @@ struct Head {
         }
     }
     P irisAxes()const{
-        return kid?P{10.64f,10.42f}:elder?P{8.818f,9.162f}:man?P{9.052f,8.923f}:P{8.842f,9.007f};
+        P axes=kid?P{10.64f,10.42f}:elder?P{8.818f,9.162f}:man?P{9.052f,8.923f}:P{8.842f,9.007f};
+        return detail?detail->radius(axes):axes;
     }
     float irisCenter(float side)const{
-        return elder?.614f:kid?.974f:man?1.038f+.092f*side:2.014f+.198f*side;
+        float height=elder?.614f:kid?.974f:man?1.038f+.092f*side:2.014f+.198f*side;
+        return detail?height+detail->irisHeight(side):height;
     }
     float irisShift()const{return elder||kid?0.f:man?.286f:.186f;}
-    float vergence()const{return convergence+(elder||kid?0.f:man?2.274f:2.426f);}
+    float vergence()const{
+        float separation=convergence+(elder||kid?0.f:man?2.274f:2.426f);
+        return detail?separation+detail->convergence():separation;
+    }
     float irisTravel()const{return elder||kid?22.07f:man?26.059f:24.015f;}
     float verticalTravel()const{return elder||kid?(man?24.7f:22.64f):man?28.867f:22.155f;}
     V browPoint(float s,float t,float off=0)const{
@@ -1228,6 +1234,7 @@ struct Head {
             }
         }
         if(!kid&&!elder)prominence-=.473f*ss(.23f,0,t);
+        if(detail)detail->brow(s,t,x,y);
         return V{s*x,y,plane(x,y)+prominence};
     }
     void eyes(Mesh& g)const{

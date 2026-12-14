@@ -115,6 +115,17 @@ The first 25 values are millimetres, in this order.
 * Upper dental height, slope and curvature, then lower dental height
   and curvature. Slope and curvature use X divided by 21 mm.
 
+Values 25–56 also use millimetres.
+
+* The first four adjust convergence, vertical disparity and the two iris
+  radii. Vertical disparity has opposite signs on the two eyes.
+* Next come four vertical offsets per lid, upper then lower, on each eye
+  in turn. The curves fade at the canthi. On closure, both margins follow
+  the same seam.
+* Each brow has two horizontal offsets followed by four vertical offsets.
+  Brow curves run from nose to temple. Lids and brows on the negative-X
+  side precede their partners on the positive-X side.
+
 The same controls drive the face, mouth lining and dental surfaces,
 including in views with the body present. The study does not replace
 the film's speech timing.

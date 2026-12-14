@@ -16,7 +16,7 @@ CACHE = ROOT / 'out/june-felix/likeness'
 FIXTURE = json.loads((HERE / 'views.json').read_text())
 VIEWS = FIXTURE['views']
 SIZE = 512
-CONTROLS = 25
+CONTROLS = 57
 CHANNELS = ('jaw smile inner knit outer gazeX gazeY squint wide frown droop blink '
             'funnel close wry pout stretch arch lift lower side pucker cheek press tuck tongue th').split()
 NAMES = ('left_outer left_inner right_inner right_outer ala_l ala_r nose_tip nose_base '

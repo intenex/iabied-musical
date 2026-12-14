@@ -5,7 +5,7 @@ namespace jf {
 // Optional small corrections in the actor's own moving frame. All distances
 // are millimetres. Zero controls recover the original performance exactly.
 struct Articulation {
-    static constexpr int count=25;
+    static constexpr int count=57;
     float value[count]{};
 
     static float curve(const float* knots,int n,float u){
@@ -29,6 +29,30 @@ struct Articulation {
         float next=change!=0.f?std::max(0.f,gap+change):gap;
         top+=mid+.5f*(next-gap);
         gap=next;
+    }
+    // Corrections to ocular convergence and vertical disparity are equal
+    // and opposite. Common eye travel still belongs to the gaze controls.
+    float convergence()const{return value[25];}
+    float irisHeight(float side)const{return side*value[26];}
+    P radius(P axes)const{return {axes.x+value[27],axes.y+value[28]};}
+    void eyelid(float s,float q,float bell,float& top,float& low,float& shut)const{
+        if(bell<=0)return;
+        const float* k=value+(s<0?29:37);
+        float a=bell*curve(k,4,q);
+        float b=bell*curve(k+4,4,q);
+        if(a==0.f&&b==0.f)return;
+        // Preserve a shared closed seam. On a blink the lower lid is
+        // comparatively stationary and the upper lid meets it.
+        float center=(top+low+a+b)*.5f;
+        float radius=std::max(0.f,(top-low+a-b)*.5f);
+        top=center+radius;
+        low=center-radius;
+        shut+=.23f*a+.77f*b;
+    }
+    void brow(float s,float t,float& x,float& y)const{
+        const float* k=value+(s<0?45:51);
+        x+=mix(k[0],k[1],sat(t));
+        y+=curve(k+2,4,t*2-1);
     }
     float incisor(float x)const{
         float a=std::clamp(x/21.f,-1.31f,1.31f);

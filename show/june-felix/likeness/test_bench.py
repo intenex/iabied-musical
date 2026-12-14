@@ -96,6 +96,27 @@ class TestRegistration(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     m.points(view, closed, 1, controls=zero[1:])
 
+    def test_ocular_corrections(self):
+        with engine('measure') as worker:
+            m = Measure(worker)
+            for key in ['j2', 'f2']:
+                view = VIEWS[key]
+                pose = padded(view['expression'])
+                pose[11] = 1
+                controls = np.zeros(CONTROLS)
+                a = m.points(view, pose, 1)
+                controls[25] = .5
+                controls[29:33] = 1
+                controls[33:37] = -.4
+                controls[47:51] = 1
+                b = m.points(view, pose, 1, controls=controls)
+                self.assertGreater(b[16, 0], a[16, 0])
+                self.assertLess(b[17, 0], a[17, 0])
+                self.assertGreater(b[22, 1], a[22, 1])
+                np.testing.assert_array_equal(a[26:98], b[26:98])
+                for start in (98, 132):
+                    np.testing.assert_allclose(b[start:start+17], b[start+17:start+34], atol=1e-5)
+
     def test_opening(self):
         y, x = np.mgrid[:72, :72]+.5
         expected = np.array([32.7, 37.2])
