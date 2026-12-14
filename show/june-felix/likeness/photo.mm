@@ -120,7 +120,7 @@ void torso(Mesh& m,Role id,Head& h,Frame f){
     dressed.build();
 }
 
-void photograph(int size,int samples,bool surfaces,bool controls){
+void photograph(int size,int samples,bool surfaces,bool controls,bool extended){
     Renderer scene(size,size,2048);
     Surfaces map{};
     Mesh mesh;
@@ -134,11 +134,7 @@ void photograph(int size,int samples,bool surfaces,bool controls){
         f.o=V{(x-256)/scale,(256-y)/scale,0}-f.dir({0,0,71});
         auto h=subject(id,expression());
         Articulation detail;
-        if(controls){
-            for(float& q:detail.value)read(q);
-            detail.prepare(h.man);
-            h.detail=&detail;
-        }
+        if(controls||extended)readDetail(detail,h,extended);
         mesh.reset();mesh.f=f;
         int body;
         if(!(std::cin>>body))throw std::runtime_error("Missing pose");
@@ -169,15 +165,16 @@ int main(int argc,const char** argv){
     @autoreleasepool {
         try{
             int size=argc>=3?atoi(argv[1]):0,spp=argc>=3?atoi(argv[2]):0;
-            bool surfaces=false,controls=false;
+            bool surfaces=false,controls=false,extended=false;
             for(int i=3;i<argc;i++){
                 if(std::string(argv[i])=="--surfaces")surfaces=true;
                 else if(std::string(argv[i])=="--controls")controls=true;
+                else if(std::string(argv[i])=="--detail")extended=true;
                 else throw std::runtime_error("Unknown option");
             }
             if(size<64||size>4096||spp<1||spp>64)
-                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls]");
-            jf::reference::photograph(size,spp,surfaces,controls);
+                throw std::runtime_error("Usage: photo SIZE SAMPLES [--surfaces] [--controls | --detail]");
+            jf::reference::photograph(size,spp,surfaces,controls,extended);
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
     }

@@ -133,9 +133,28 @@ the three radii. If the resulting squared length is r² below one, the
 offset is weighted by (1 − r²)³. Adjacent handles add. The support and
 its first two derivatives vanish at the boundary. The inverse transpose
 of the local deformation gradient transports the shading normal.
-The native reader accepts all 153 values. The Python functions also
-accept the earlier 25 and 57 control tracks and fill unused entries
+Use `photographs(controls=True)` for 153 values. The Python functions
+also accept the earlier 25 and 57 control tracks and fill unused entries
 with zeros.
+
+For finer articulation, use `photographs(extended=True)` and supply 225
+values in `view['controls']`. The landmark probe recognizes the longer
+vector directly. Shorter tracks are zero-padded in this mode.
+
+* Values 153–196 move the lip pads. Seventeen knots move the centre line,
+  seventeen adjust separation and two groups of five move the surface
+  laterally and in depth. Only the open portion can change height
+  independently on the two sides. The correction fades into the cheeks.
+* Values 197–212 change which parts of the teeth and tongue are visible.
+  The two arches each have height, slope, curvature and depth. The two
+  inner lip rolls each have amplitude, slope and curvature. Upper comes
+  before lower in each pair. The last two are tongue height and depth.
+  Displacements use millimetres and the polynomials use X/21 mm.
+* Values 213–224 adjust the shadow of the nasal wall on negative and
+  positive X in turn. Each side has two offsets in local aperture radii,
+  one tilt coefficient, two log scale factors and a log intensity.
+  These controls change the shadow inside the modelled depression.
+  Use the cage to move the actual wing, columella or bridge.
 
 `Measure.points(view, expression, mode=7, controls=values)` returns the
 two material-space nasal undercuts. These can guide an animated sculpt.

@@ -148,11 +148,9 @@ void run(){
         if(!(std::cin>>id))throw std::runtime_error("Missing subject");
         Head h=subject(role(id),expression());
         Articulation detail;
-        if(mode>=8&&mode<16){
-            for(float& q:detail.value)read(q);
-            detail.prepare(h.man);
-            h.detail=&detail;
-            mode-=8;
+        if(mode>=8&&mode<24){
+            readDetail(detail,h,mode>=16);
+            mode%=8;
         }
         result.clear();
         switch(mode){

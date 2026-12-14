@@ -163,7 +163,10 @@ struct Head {
             float width=man?.756f-.013f*lateral:.643f-.047f*lateral;
             float arch=ss(-.37f,.23f,q);
             float axis=u-(man?-.013f+.019f*lateral:.033f);
-            *inner=bell(axis/(man?1.031f:.913f-.049f*lateral),q/(width*(1.366f-.716f*arch)));
+            float span=man?1.031f:.913f-.049f*lateral;
+            if(detail&&detail->surfaces)
+                *inner=detail->naris.aperture(x,axis,q,width,span);
+            else *inner=bell(axis/span,q/(width*(1.366f-.716f*arch)));
         }
         return bell(u,section);
     }
@@ -1115,6 +1118,10 @@ struct Head {
         float drag=ss(.12f,.53f,c)*ss(-16,-28,y0)*ss(-62,-49,y0)
                    *bell((fabsf(x)-45)/19,(y0+33)/23);
         V pos=V{x,y,z}+tissue*drag;
+        if(detail&&detail->surfaces&&fabsf(y0-mouthY)<10.f&&c>.15f){
+            float t=(xm-mouthCenter())/std::max(1e-4f,mouthWidth()*lipOpening());
+            pos+=ss(.15f,.48f,c)*detail->cushion(t,y0-mouthY,m.top-m.low,upperLip);
+        }
         Vertex vert(pos,Paint(col,SKIN,r),Q{theta*78,y0,float(who+1)+.25f*(wet-recess),x});
         // Keep lash roots, nostrils and the vermilion border crisp in
         // the subsurface diffusion pass, while retaining soft cheeks.
@@ -1531,6 +1538,7 @@ struct Head {
             g.patch(spans,12,[&](float u,float v){
                 float t=.41f*v+.59f*v*v;
                 V p=fold(lroundf(spans*u),s,t);
+                if(detail&&detail->surfaces)p=detail->bite.move(s?Articulation::Bite::UpperLip:Articulation::Bite::LowerLip,p,t);
                 V tissue=mix(vermilion*.76f,rgb(0x39131e),ss(.011f,.42f,t));
                 return Vertex(p,Paint(tissue,LIP,.56f),Q{u*108,t*27,-8,t});
             },false,s?-1:1);
@@ -1790,7 +1798,9 @@ struct Head {
                         enamel=mix(enamel,enamel*V{.94f,1.f,1.096f},edgeRoll);
                     }else enamel*=1-.018f*k;
                     enamel=mix(enamel,rgb(0xa1685d),ss(.66f,.91f,t));
-                    return Vertex(V{x,y,z},Paint(enamel*light,ENAMEL,.38f),Q{u,t,kid||elder?0.f:top?1.f:-1.f,sat(fabsf(x)/29)});
+                    V point{x,y,z};
+                    if(detail&&detail->surfaces)point=detail->bite.move(top?Articulation::Bite::UpperTeeth:Articulation::Bite::LowerTeeth,point);
+                    return Vertex(point,Paint(enamel*light,ENAMEL,.38f),Q{u,t,kid||elder?0.f:top?1.f:-1.f,sat(fabsf(x)/29)});
                 },false,dir*s);
                 start+=width;
             }
@@ -1823,7 +1833,9 @@ struct Head {
                 y+=dorsum*(1.706f*sq(x/19.f)-.416f)*(1-tongue);
                 tint+=dorsum*(.119f+.159f*(1-front))*(1-.15f*round);
             }
-            return Vertex(V{x,y,z},Paint(rgb(kid||elder?0xc35d5e:0xb36361)*tint,LIP,.49f),Q{u*63,t*41,-6,tint});
+            V point{x,y,z};
+            if(detail&&detail->surfaces)point=detail->bite.move(Articulation::Bite::Tongue,point);
+            return Vertex(point,Paint(rgb(kid||elder?0xc35d5e:0xb36361)*tint,LIP,.49f),Q{u*63,t*41,-6,tint});
         },true);
     }
     void ears(Mesh& g)const{

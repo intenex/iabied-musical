@@ -3,6 +3,7 @@ import unittest
 
 import numpy as np
 
+from bench import DETAIL, BITE, NASAL, LIP_PADS
 from bench import MUSCLES, NODES, controls_vector, CONTROLS, VIEWS, NAMES, Measure, engine, project, padded, targets, camera_location
 from profiles import APERTURES, OUTLINES, nearest, hair_points, teeth, hair, opening_columns, limbus
 from score import centre, landmark_rows, measure_frame, summarize
@@ -95,6 +96,42 @@ class TestRegistration(unittest.TestCase):
                 zero[:] = 0
                 with self.assertRaises(ValueError):
                     m.points(view, closed, 1, controls=zero[1:])
+
+    def test_surfaces(self):
+        self.assertEqual(DETAIL, 225)
+        with engine('measure') as worker:
+            m = Measure(worker)
+            for key in ['j0', 'f2']:
+                v = VIEWS[key]
+                p = padded(v['expression'])
+                controls = np.zeros(DETAIL)
+                q = m.points(v, p, 1)
+                np.testing.assert_array_equal(q, m.points(v, p, 1, controls=controls))
+                # The first spline carries both sides. The second can only
+                # separate an open lip. An oral adjustment leaves the eyes alone.
+                controls[CONTROLS:CONTROLS+17] = .75
+                r = m.points(v, p, 1, controls=controls)
+                # The fitted head slightly changes the direction of the shift.
+                np.testing.assert_allclose((r-q)[[48, 81], 1], .75, atol=.02)
+                np.testing.assert_array_equal(r[98:], q[98:])
+                p[13] = 1
+                baseline = m.points(v, p, 1, controls=controls)
+                controls[CONTROLS+17:CONTROLS+34] = 2
+                shut = m.points(v, p, 1, controls=controls)
+                np.testing.assert_array_equal(shut, baseline)
+                np.testing.assert_allclose(shut[32:65, 1], shut[65:98, 1], atol=.004)
+                controls[:] = 0
+                before = m.points(v, p, 7, controls=controls)
+                controls[-NASAL] = .25
+                change = m.points(v, p, 7, controls=controls)-before
+                self.assertGreater(np.linalg.norm(change[0]), .1)
+                np.testing.assert_array_equal(change[1], 0)
+                with self.assertRaises(ValueError):
+                    controls_vector(controls)
+                controls[-1] = 7
+                with self.assertRaises(ValueError):
+                    m.points(v, p, 7, controls=controls)
+        self.assertEqual(DETAIL, CONTROLS + LIP_PADS + BITE + NASAL)
 
     def test_ocular_corrections(self):
         with engine('measure') as worker:

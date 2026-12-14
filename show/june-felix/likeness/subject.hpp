@@ -8,6 +8,20 @@ namespace jf::reference {
 inline void read(float& v){
     if(!(std::cin>>v)||!std::isfinite(v))throw std::runtime_error("Incomplete or non-finite study");
 }
+inline void readDetail(Articulation& controls,Head& h,bool extended){
+    for(float& v:controls.value)read(v);
+    controls.prepare(h.man);
+    if(extended){
+        for(float& v:controls.rim)read(v);
+        for(float& v:controls.bite.value)read(v);
+        for(float& v:controls.naris.wall){
+            read(v);
+            if(fabsf(v)>6)throw std::runtime_error("Nasal control out of range");
+        }
+        controls.surfaces=true;
+    }
+    h.detail=&controls;
+}
 inline Expression expression(){
     Expression e;
     for(float* q:{&e.jaw,&e.smile,&e.inner,&e.knit,&e.outer,&e.gazeX,&e.gazeY,&e.squint,

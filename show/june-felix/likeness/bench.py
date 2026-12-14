@@ -19,6 +19,8 @@ SIZE = 512
 MUSCLES = 57
 NODES = 32
 CONTROLS = MUSCLES + 3*NODES
+LIP_PADS, BITE, NASAL = 44, 16, 12
+DETAIL = CONTROLS + LIP_PADS + BITE + NASAL
 CHANNELS = ('jaw smile inner knit outer gazeX gazeY squint wide frown droop blink '
             'funnel close wry pout stretch arch lift lower side pucker cheek press tuck tongue th').split()
 NAMES = ('left_outer left_inner right_inner right_outer ala_l ala_r nose_tip nose_base '
@@ -92,16 +94,19 @@ def padded(values):
     return result
 
 
-def controls_vector(values):
+def controls_vector(values, *, extended=False):
     """Support previously exported speech and gaze tracks as well as full poses."""
     data = np.asarray(values, dtype=float)
-    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS):
+    if data.ndim != 1 or len(data) not in (25, MUSCLES, CONTROLS, DETAIL):
         raise ValueError("Unexpected number of articulation controls")
     if not np.all(np.isfinite(data)):
         raise ValueError("Non-finite articulation control")
-    if len(data) == CONTROLS:
-        return data
-    return np.pad(data, (0, CONTROLS-len(data)))
+    size = DETAIL if extended else CONTROLS
+    if len(data) > size:
+        raise ValueError("Enable extended controls for a detailed track")
+    if size == DETAIL and len(data) == size and np.any(np.abs(data[-NASAL:]) > 6):
+        raise ValueError("Nasal control out of range")
+    return data if len(data) == size else np.pad(data, (0, size-len(data)))
 
 
 def line(*inputs):
@@ -147,9 +152,11 @@ class Measure:
         if mode not in (0, 1, 2, 3, 6, 7):
             raise ValueError('Unknown measurement mode')
         eye = () if camera is None else camera_location(camera)
-        values = () if controls is None else controls_vector(controls)
+        values = ()
         if controls is not None:
-            mode += 8
+            extended = np.size(controls) == DETAIL
+            values = controls_vector(controls, extended=extended)
+            mode += 16 if extended else 8
         w.stdin.write(line([mode + (4 if len(eye) else 0), actor(view)], padded(expression), values, eye))
         w.stdin.flush()
         n, = struct.unpack('<I', binary(w, 4))
@@ -166,9 +173,11 @@ class Measure:
 
 
 @contextmanager
-def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, name="photo"):
+def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, extended=False, name="photo"):
     flags = ['--surfaces'] if surfaces else []
-    if controls:
+    if extended:
+        flags.append('--detail')
+    elif controls:
         flags.append('--controls')
     with engine(name, str(size), str(samples), *flags) as worker:
         def render(view):
@@ -176,8 +185,8 @@ def photographs(size=SIZE, samples=20, surfaces=True, *, controls=False, name="p
             if pose is not None and len(pose) != 11:
                 raise ValueError('Expected 3 spine angles and two groups of 4 arm angles')
             detail = view.get('controls', [])
-            if controls:
-                detail = controls_vector(detail)
+            if controls or extended:
+                detail = controls_vector(detail, extended=extended)
             elif len(detail):
                 raise ValueError("Unexpected number of articulation controls")
             worker.stdin.write(line([actor(view)], view['camera'], padded(view['expression']), detail,
