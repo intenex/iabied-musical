@@ -22,7 +22,8 @@ FINISHES = {
 }
 PRINTS = ('Offer','Overture','School','Ada','Postcard','Chat','Mail','Carton',
           'Calendar','Cookbook','Photo','Sketch','Feed','Company','Reply',
-          'Back','Peas','Berries','Waffles','Landscape','Number 4B','Keyboard')
+          'Back','Peas','Berries','Waffles','Landscape','Number 4B','Keyboard',
+          'Class portrait','Pier')
 
 
 def page_image(folder,page):

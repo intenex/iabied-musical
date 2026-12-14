@@ -127,7 +127,7 @@ struct Dressing : Craft {
         for(int i=0;i<4;i++){
             float z=-370.f-522*i;
             Scope s(g,Frame{{687,0,z}}.turn(Y,-pi*.5f));
-            frame({0,1403,13},328,385,i==0?PHOTO:i==1?CRAYON:i==2?LANDSCAPE:SKETCH,i%2?honey:walnut);
+            frame({0,1403,13},328,385,i==0?PHOTO:i==1?CRAYON:i==2?SIBLINGS:SKETCH,i%2?honey:walnut);
         }
         // A shallow pine bookcase. Its back is fixed to the hall wall
         // and the aisle is clear for Ada to walk into the kitchen.
@@ -141,7 +141,7 @@ struct Dressing : Craft {
                 if(i<3)books({-390,h+16,123},18,5723+i*3);
             }
             plant({259,1064,148},.86,1);
-            frame({-101,1216,111},266,302,PHOTO,walnut);
+            frame({-101,1216,111},266,302,YEARBOOK,walnut);
         }
         light({-402,1534,-2733},2.71f);
         frame({-419,1172,-2721},307,378,CRAYON,honey);
@@ -184,7 +184,7 @@ struct Dressing : Craft {
             band({0,101,133},57,4,brass);
             g.oval({0,165,133},{97,90,97},Paint(0xffd29a,LAMP,5.79f),40,21);
         }
-        frame({1979,1486,40},417,553,PHOTO,honey);
+        frame({1979,1486,40},434,542,SIBLINGS,honey);
         frame({2361,1301,34},248,327,CRAYON,walnut);
         // Canvas bag on the bench with two sewn handles and a folded
         // newspaper. The umbrella leans against the other end.

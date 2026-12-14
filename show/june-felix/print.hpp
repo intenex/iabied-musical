@@ -4,8 +4,8 @@
 #include "craft.hpp"
 #include "keyboard.hpp"
 
-// Small editions of the fictional family's paperwork. No input images, services
-// or downloaded fonts. Layout is in mm, type runs left-to-right, Y is up.
+// Small editions of the fictional family's paperwork and photographs.
+// The four contact prints come from album.mm. Layout is in mm, Y is up.
 namespace jf {
 struct PrintShop {
     static constexpr int w=1280,h=1792;
@@ -99,28 +99,103 @@ struct PrintShop {
         rect(26,46,157,.56,muted);type(@"Signed",26,36,6.5,muted,book);
         type(@"16 / 16",162,16,5.2,muted);
     }
+    // Coloured pencil with a broken wax edge. Layout lives on the
+    // page, so the grain stays put through the insert and the reverse.
+    void pencil(const vector<Pair>& pts,float radius,unsigned pigment,Dice& r){
+        CGContextSetAlpha(c,.79);
+        stroke(pts,radius*.77f,pigment);
+        for(int i=0;i<9;i++){
+            float w=radius*r.range(.097f,.227f);
+            float x=r.sym()*.441f*radius,y=r.sym()*.417f*radius;
+            vector<Pair> marks;
+            for(auto p:pts)
+                marks.emplace_back(x+p.x+.105f*r.sym()*radius,y+p.y+.107f*r.sym()*radius);
+            CGContextSetAlpha(c,r.range(.39f,.84f));
+            stroke(marks,w,pigment);
+        }
+        CGContextSetAlpha(c,1);
+    }
+    void heading(){
+        Dice r{77533};
+        const unsigned colours[]={0xc74942,0xdb7227,0x337458,0x395ca7,0x8b427c};
+        const char title[]="PRIME NUMBERS";
+        float x=27;
+        int i=0;
+        for(char ch:title){
+            if(!ch)break;
+            if(ch==' '){x+=7.4f;continue;}
+            unsigned k=colours[i++%5];
+            CGContextSaveGState(c);
+            CGContextTranslateCTM(c,x,236+r.sym()*.881f);
+            CGContextRotateCTM(c,.079f*r.sym());
+            CGContextScaleCTM(c,ch=='I'?.694f:ch=='M'?1.17f:1.f,r.range(.961f,1.115f));
+            auto draw=[&](const vector<Pair>& path){pencil(path,r.range(2.03f,2.43f),k,r);};
+            switch(ch){
+                case 'P':case 'R':case 'B':
+                    draw({{1,0},{1.2f,15},{4,15.4f},{8,15},{10,13},{10,11},{8,8.7f},{2,7.8f}});
+                    if(ch=='R')draw({{4,7.8f},{10.7f,.1f}});
+                    if(ch=='B')draw({{6,8.1f},{9,7},{10,5},{10,3},{7,1},{1.3f,0}});
+                    break;
+                case 'I':draw({{0,15},{9,15.6f}});draw({{4,15},{4.5f,-.2f}});draw({{0,.3f},{9,0}});break;
+                case 'M':draw({{0,0},{.6f,15},{5,6.1f},{10,15.6f},{10.5f,.3f}});break;
+                case 'E':draw({{10,15},{1,15.4f},{1.2f,.3f},{10.5f,.1f}});draw({{1,8},{8.5f,7.7f}});break;
+                case 'N':draw({{1,0},{1.4f,15.1f},{10,.3f},{10,15.7f}});break;
+                case 'U':draw({{1,15},{1.3f,5},{2,1.7f},{4,.1f},{6,0},{9,2},{9.7f,6},{10,15.3f}});break;
+                case 'S':draw({{10,13},{7,15.4f},{4,15},{2,14},{1,11},{2,9},{8,7},{10,5},{9,2},{6,0},{3,.3f},{.7f,2.5f}});break;
+            }
+            CGContextRestoreGState(c);
+            x+=ch=='I'?10.1f:ch=='M'?15.6f:13.4f;
+        }
+    }
     void school(){
-        unsigned pencil=0x2d3e64;
-        for(int i=0;i<22;i++)rect(0,16+i*12,210,.46,0xbacfd7);
-        rect(21,0,.6,297,0xe6adac);
-        type(@"Ada",143,268,11,pencil,script);
-        type(@"PRIME NUMBERS",26,236,19,pencil,script,173);
-        stroke({{29,230},{82,228},{192,231}},2,0xeda042);
+        unsigned graphite=0x313959,teal=0x207966,orange=0xd66a24,red=0xb83340;
+        Dice r{6958};
+        rect(0,0,210,297,0xfffdf0);
+        for(int i=0;i<22;i++)rect(0,16+i*12,210,.464,0xadcbdc);
+        rect(21,0,.61,297,0xdca6a6);
+        rect(22.4,0,.27,297,0xeac2c9);
+        auto write=[&](NSString *s,float x,float y,float size,unsigned col,float width){
+            CGContextSaveGState(c);CGContextTranslateCTM(c,x,y);
+            CGContextRotateCTM(c,r.sym()*.077);
+            type(s,0,0,size,col,script,width);CGContextRestoreGState(c);
+        };
+        write(@"Ada",126,269,12,graphite,34);
+        heading();
+        pencil({{29,230},{59,228},{92,228},{131,229},{192,231}},1.84f,orange,r);
+        pencil({{69,227},{111,226},{185,228}},.78f,orange,r);
         for(int i=0;i<3;i++){
             int n=i==0?6:i==1?7:12,w=i==0?3:i==1?7:4;
             float y=198-i*49;
-            type([NSString stringWithFormat:@"%d",n],26,y-4,14,pencil,script);
+            write([NSString stringWithFormat:@"%d",n],26,y-4,15,graphite,24);
+            unsigned colour=i==1?orange:teal;
             for(int j=0;j<n;j++){
-                float x=57+12*(j%w)+sinf(j*4)*.8f;
-                float dy=6*(n/w-1)-12*(j/w)+cosf(j)*1.4f;
-                dot(x,y+dy,3.7,i==1?0xd7783a:0x367e80);
+                float x=57+12*(j%w)+r.sym()*.64f;
+                float dy=y+6*(n/w-1)-12*(j/w)+r.sym()*.86f;
+                vector<Pair> spiral;
+                for(int n=0;n<27;n++){
+                    float a=.68f*n,s=.37f+.132f*n+.17f*r.sym();
+                    spiral.emplace_back(x+s*cosf(a),dy+s*sinf(a));
+                }
+                pencil(spiral,1.83f,colour,r);
             }
-            if(i==1)type(@"PRIME",143,y-4,13,0xb33547,script,59);
-            else type(@"rows!",137,y-3,12,pencil,script);
+            if(i==1){
+                write(@"PRIME",143,y-5,14,red,57);
+                pencil({{139,y-9},{171,y-8},{198,y-8}},1.14f,red,r);
+            }else{
+                write(@"rows!",137,y-3,12,graphite,60);
+                float x0=i?112:101;
+                pencil({{131,y+3},{123,y+5},{x0,y+2}},1.291f,graphite,r);
+                pencil({{x0+6,y+7},{x0,y+2},{x0+5,y-2}},1.263f,graphite,r);
+            }
         }
-        type(@"2  3  5  7  11  13  17  19  23",24,53,12,pencil,script,175);
-        type(@"Great!",115,19,15,0xbd3e49,@"Noteworthy-Bold");
-        stroke({{169,29},{178,16},{194,40}},3.4,0xc5324a);
+        float x=26;
+        for(int prime:{2,3,5,7,11,13,17,19,23}){
+            write([NSString stringWithFormat:@"%d",prime],x,52+r.sym(),13,graphite,19);
+            x+=prime<10?15.4f:23.f;
+        }
+        type(@"Great!",110,18,15,red,@"Noteworthy-Bold");
+        pencil({{165,27},{174,15},{192,39}},3.12f,red,r);
+        pencil({{33,20},{39,39},{45,20},{29,31},{50,31},{33,20}},1.71f,orange,r);
     }
     void kid(float x,float y,float s,unsigned shirt,float hair,bool dress){
         CGContextSaveGState(c);CGContextTranslateCTM(c,x,y);CGContextScaleCTM(c,s,s);
@@ -148,15 +223,29 @@ struct PrintShop {
         kid(46,72,1.18,0x446aac,5,false);kid(104,71,.76,0xf09433,5,true);kid(160,72,1.11,0xa03c62,4,true);
         type(@"DAD   ME   AUNT JUNE",14,27,14,0x533f49,script,185);
     }
+    void photograph(Page id){
+#ifndef JF_ALBUM
+        // A contact print with the longer white border at the bottom.
+        // These are little sets with the same cast, shot by album.mm.
+        NSString *name=id==PHOTO?@"autumn":id==SKETCH?@"pier":id==YEARBOOK?@"school":@"summer";
+        NSString *path=[NSString stringWithFormat:@"show/june-felix/prints/%@.jpg",name];
+        NSData *file=[NSData dataWithContentsOfFile:path];
+        if(!file)throw std::runtime_error("Missing family photograph "+string(path.UTF8String));
+        auto bytes=CGDataProviderCreateWithCFData((__bridge CFDataRef)file);
+        auto image=CGImageCreateWithJPEGDataProvider(bytes,nullptr,true,kCGRenderingIntentDefault);
+        CGDataProviderRelease(bytes);
+        if(!image)throw std::runtime_error("Bad contact print "+string(name.UTF8String));
+        rect(0,0,210,297,0xfff8e8);
+        rect(8.4,22.4,193.2,266.2,0xccbea8);
+        CGContextSetInterpolationQuality(c,kCGInterpolationHigh);
+        CGContextDrawImage(c,CGRectMake(9,23,192,265),image);
+        CGImageRelease(image);
+        CGContextSetAlpha(c,.048);
+        rect(9,23,192,265,0xffbd82);
+        CGContextSetAlpha(c,1);
+#endif
+    }
     void scenery(int id){
-        if(id==PHOTO||id==SKETCH){
-            rect(9,27,192,260,0x9fcad3);
-            dot(69,203,44,0xfff2ce);
-            for(int k=0;k<12;k++)rect(9+k*16,29,16,103+37*sinf(k*.8f),0x577586);
-            rect(9,27,192,71,0x376475);
-            kid(70,51,1,0xeca53d,6,true);kid(129,51,1.21,0x598790,5,false);
-            return;
-        }
         bool blue=id==POSTCARD;
         constexpr unsigned red=0xcd6048,sun=0xffebb7;
         unsigned sky=blue?0x59879c:0xdb7050,water=blue?0x416276:0x317577;
@@ -377,7 +466,8 @@ struct PrintShop {
                 for(int j=0;j<31;j++)type([NSString stringWithFormat:@"%d",j+1],12+(j%7)*28,196-38*(j/7),14,0x292f41);
                 break;
             case COOKBOOK:rect(0,0,210,297,0x84474a);type(@"Supper",17,207,42,0xffdfba,book);break;
-            case POSTCARD:case PHOTO:case SKETCH:case LANDSCAPE:scenery(id);break;
+            case PHOTO:case SKETCH:case YEARBOOK:case SIBLINGS:photograph(id);break;
+            case POSTCARD:case LANDSCAPE:scenery(id);break;
             case BERRIES:case PEAS:case WAFFLES:freezer(id);break;
             case ADDRESS:
                 rect(0,0,210,297,0xd4ac68);

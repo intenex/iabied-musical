@@ -122,7 +122,7 @@ struct Listening : Craft {
         Dressing(g).books({455,702,-81},7,81104);
         {
             Scope picture(g,Frame{{-341,702,3}}.turn(X,-.126f).turn(Y,-.173f));
-            Dressing(g).frame({0,134,0},247,268,PHOTO,walnut);
+            Dressing(g).frame({0,134,0},240,268,PHOTO,walnut);
             g.rod({0,144,-8},{0,11,-81},9,oak,7);
         }
         plant({833,702,7},1.34f,1,3117);

@@ -168,14 +168,63 @@ struct Interior : Craft {
         }
         Fittings(g).extractor();
     }
+    // A corner relaxes away from the enamel. Keep both contacts with
+    // the magnets flat, then curl the bottom edge and a bent page tip.
     void pinned(V p,float w,float h,Page page,float yaw){
         Scope s(g,Frame{p}.turn(Z,yaw));
-        box({0,0,-.82f},{w,h,1.5f},0,Paint(0xf7e2b6,PAPER));
-        card({},w,h,page);
+        bool school=page==SCHOOL,picture=page==SKETCH||page==YEARBOOK;
+        float thick=school?.29f:picture?.57f:.42f;
+        auto point=[&](float u,float v){
+            float t=1-v;
+            float wave=.43f+.23f*cosf(u*8.43f+v*6.f)+.24f*cosf(u*16.72f-v*2.13f);
+            float dogear=ramp(.816f,1.f,1.f-.77f*u-v);
+            float loose=ss(.07f,.38f,t);
+            float draft=school?3.7f:picture?1.1f:2.5f;
+            float z=loose*(draft*(wave+t*t*(.5f+sq(2*u-1)))+h*.037f*sq(dogear));
+            z+=(.699f*bell((u-.48f)/.25f)+.47f*bell((u-.93f)/.051f))*ss(.21f,0,t);
+            float y=(v-.5f)*h+1.7f*sq(dogear)-.31f*sinf(3.211f*u)*t;
+            return V{(u-.5f)*w+sq(dogear),y,z};
+        };
+        auto stock=Paint(0xf4e3c9,PAPER,.73f);
+        g.patch(27,31,[&](float u,float v){
+            V q=point(u,v);
+            float dark=1;
+            for(float sign:{-1.f,1.f}){
+                float x=w*(u-.5f-sign*.382f),y=h*(v-.916f);
+                dark-=.295f*bell(x/17,y/17)+.209f*bell((x-3)/16,(y+7)/17);
+            }
+            return Vertex(q,Paint(0xffffff,PRINT,picture?.367f:.68f).tint(dark),paperUV(page,u,v));
+        });
+        g.patch(27,31,[&](float u,float v){return Vertex(point(u,v)-Z*thick,stock);},false,-1);
+        for(int i=0;i<4;i++)g.patch(i%2?31:27,1,[&](float a,float v){
+            V edge=i==0?point(a,0):i==1?point(1,a):i==2?point(1-a,1):point(0,1-a);
+            return Vertex(edge-Z*(thick*v),stock);
+        });
         for(float sign:{-1.f,1.f}){
-            V a={w*.39f*sign,h*.428f,1};
-            stud(a,15,7,carbon);
-            stud(a+Z*6,15.7f,14,sign<0?coral:teal);
+            V a=point(.5f+sign*.382f,.916f);
+            float r=std::min(15.1f,.136f*h);
+            Paint dye=sign<0?coral:teal;
+            if(page==POSTCARD&&sign>0)dye=sage;
+            if(page==CRAYON&&sign<0)dye=ochre;
+            if(page==SKETCH||page==YEARBOOK)dye=sign<0?ochre:coral;
+            Scope button(g,Frame{a}.turn(X,pi*.5f));
+            cylinder({},r*.816f,3.86f,iron,28);
+            spin({},{{0,2},{.78f*r,2},{r-1,3},{r,4.57f},{r,10.1f},
+                     {r-.61f,11.4f},{r-2.1f,12.6f},{r-4,13},{0,13.9f}},dye,36);
+            band({0,4.7f,0},r,.41f,dye.tint(1.089f),32,6);
+            if(school&&sign>0){
+                // A tiny brass star in the green magnet.
+                studStar(r*.57f);
+            }
+        }
+    }
+    void studStar(float r){
+        for(int i=0;i<5;i++){
+            float t=tau*i/5;
+            V axis={-sinf(t),0,-cosf(t)};
+            V a=Y*14;
+            V b=axis*r+Y*13.61f;
+            g.curve({four(a,2.83f),four(mix(a,b,.52f),1.71f),four(b,.325f)},brass,7,6,Y,.33f);
         }
     }
     void refrigerator(){
@@ -185,10 +234,10 @@ struct Interior : Craft {
         box({1950,1829,-1843},{668,69,305},24,putty,2);
         box({1950,662,-1678},{653,1246,124},37,putty,3);
         box({1950,1284,-1704},{598,9,74},4,walnut);
-        pinned({1900,1120,-1611},211,297,SCHOOL,-.03);
-        pinned({2122,1210,-1612},122,94,POSTCARD,.21);
-        pinned({2054,831,-1610},216,263,CRAYON,-.13);
-        pinned({1835,752,-1610},137,163,PHOTO,.15);
+        pinned({1900,1123,-1615.51f},211,297,SCHOOL,-.03);
+        pinned({2122,1202,-1615.24f},122,94,POSTCARD,.21);
+        pinned({2054,814,-1615.36f},216,263,CRAYON,-.13);
+        pinned({1835,765,-1615.22f},137,163,SKETCH,.15);
         for(float y:{795.f,1153.f})stud({1687,y,-1620},20,61,brass);
         g.rod({1687,767,-1568},{1687,1171,-1568},13,brass);
         for(float y:{770.f,1171.f})g.oval({1687,y,-1568},vec(13),brass,12,7);
@@ -244,8 +293,8 @@ struct Interior : Craft {
                 box({x,y+58,-2},{81,64+24*cosf(x),56},16,i%2?ochre:coral);
             }
         }
-        pinned({-222,1607,111},167,242,CALENDAR,-.097f);
-        pinned({-457,1558,111},140,189,POSTCARD,.14f);
+        pinned({-222,1607,108.6f},167,242,CALENDAR,-.097f);
+        pinned({-457,1558,108.7f},140,173,YEARBOOK,.14f);
         for(float y:{1401.f,1707.f})stud({-577,y,103},20,61,brass);
         g.rod({-577,1381,158},{-577,1728,158},13,brass);
         for(float y:{1381.f,1728.f})g.oval({-577,y,158},vec(13),brass,12,7);
@@ -495,7 +544,13 @@ struct Interior : Craft {
         }
     }
     void openings(const Action& a){
-        door(a.door);freezer(a.freezer);casement(a.window);
+        door(a.door);
+        // Separate the moving freezer from the range hood's local
+        // reflection and from the deeper pool of the front-door light.
+        size_t start=g.v.size();
+        freezer(a.freezer);
+        for(size_t i=start;i<g.v.size();i++)g.v[i].p.w+=64;
+        casement(a.window);
         {
             Scope switchPlate(g,Frame{{-2072,1110,-119}}.turn(Y,pi*.5f).turn(X,.224f*(1-2*a.lamp)));
             box({},{38,61,12},4,white);

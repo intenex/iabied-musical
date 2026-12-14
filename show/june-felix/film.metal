@@ -1167,9 +1167,18 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 bulb=area*lamp*(.074+.64*saturate(dot(N,light))/(.51+length_squared(p-float3(0,1.74,0))));
         float3 patio=area*.39*ss(2.05,2.58,p.x)*(1-.79*moon)+sun*area*.3;
         float3 bounce=cool*(.12+.22*saturate(dot(N,w)));
-        if(p.z< -1.67&&p.x>.25)bulb+=area*lamp*.63*fall((p.y-1.23)/.48);
+        bool freezer=f.kind>=96;
+        bulb+=area*lamp*.63*fall((p.y-1.23)/.48)*ss(-1.379,-1.917,p.z)*ss(.25,.823,p.x);
         c=albedo*(bulb+patio+bounce)+gloss(N,V,light,r,f0)*area*lamp*.25;
-        if(p.x>1.17&&p.z> -1.49&&p.z<.071){
+        if(freezer){
+            float3 R=reflect(-V,N);
+            float wash=fall((p.y-1.384)/.624)*.33+.068;
+            float strip=ss(.706,.967,R.y)*fall((R.x+.27)/.47);
+            float reflection=fall((R.y+.142)/.412)*ss(.44,.12,abs(R.x+.569));
+            c+=albedo*area*lamp*wash*saturate(.5+.5*N.z);
+            c+=albedo*cool*(.098+.081*saturate(N.y));
+            c+=fresnel(f0,nv)*(strip*area*lamp*2.44+reflection*cool*.847);
+        }else if(p.x>1.17&&p.z> -1.49&&p.z<.071){
             // Light the articulated door in the same exposure as the
             // entry, even partway through its swing. The brass handle
             // picks up the globe and the back light from the landing.
@@ -1221,6 +1230,22 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 fake=area*lamp*(spot*6.4+strip*1.4)+panel*cool*2.48;
         c+=fresnel(f0,nv)*fake*(1.-r);
     }
+    if(m==18){
+        // Two grades of paper. Photographs retain a broad, moving image
+        // of the window. A much softer pool falls on Ada’s notebook.
+        if(uv.z==10||uv.z==11||uv.z==22||uv.z==23){
+            float3 R=reflect(-V,N);
+            float3 panel=normalize(float3(-.863,1.623,-2.241)-p);
+            float gloss=.076*fall(length(panel-R)/.718)+.0067;
+            c+=cool*gloss+albedo*(area*lamp*.083+.028);
+        }
+    }
+    if(p.z< -1.04&&p.x>1.12&&p.y<1.98&&p.y>.225&&room){
+        float spot=fall(length((p-float3(1.897,1.123,-1.61))*float3(3.68,2.71,3.59)));
+        spot*=ss(1.326,1.176,p.y)*ss(-1.28,-1.54,p.z);
+        float wash=(.294*lamp+.172*sun+.041*dawn)*spot*saturate(.27+.73*N.z);
+        c+=wash*(albedo*float3(1,.834,.678)+.041*float3(.69,.76,1));
+    }
     if(p.z< -1.52&&p.x>.66&&p.x<1.82&&p.y>.85&&p.y<1.44){
         // Pool around the grate and the cool return of the chrome ring.
         float3 toward=float3(1.27,.943,-1.85)-p;
@@ -1228,7 +1253,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float ring=length(local);
         float bounce=fall((ring-.075)/.078)*fall(toward.y/.086)*u.jet.w;
         c+=float3(.027,.161,.538)*bounce*(.32+.68*saturate(-N.y));
-        if(!room&&f.kind>=32&&(m==11||hard)){
+        if(!room&&f.kind>=32&&f.kind<96&&(m==11||hard)){
             float3 R=reflect(-V,N);
             // The long fixture below the range hood, the tiled wall,
             // and the two circular lamps reflected in enamel.
