@@ -285,8 +285,14 @@ def attributes(vertex):
     # Fitted guide families are encoded as whole texture repeats in
     # the stage shader. Strip the index before exporting the chart and
     # carry the matching pigment in the colour attribute.
-    section = np.maximum(0,np.floor((vertex[hair,12]+4)/64)).astype(int)
-    uv[hair,0] -= 64*section
+    # Ada's puff and fringe share a separate chart origin and a single
+    # warm dye. The 25-repeat offset selects her shader, not a lock ID.
+    # Remove it before looking up the adult guide families.
+    fibre = vertex[hair,12]
+    puff = fibre >= 64*24
+    section = np.maximum(0,np.floor((fibre+4)/64)).astype(int)
+    uv[hair,0] -= 64*np.where(puff,25,section)
+    section[puff] = 0
     # The first nine families are the base combs. Additional guides cover
     # the nape, temple hooks, two knot loops, lifted part and Felix's crest.
     # Keep indices in the same order as Groom::lock and film.metal.
@@ -321,6 +327,7 @@ def attributes(vertex):
         core = base*np.where(felix[:,None],np.array([47,34,28])/47,np.array([39,29,27])/39)
         offset = (hair_rows[fitted,8:11]/np.maximum(core,.0001)-1)/.207
         pigment[fitted] = core**2.2*np.exp(1.753*np.tanh(offset/1.753))
+    pigment[puff] *= np.array([.937,.893,.84],dtype=np.float32)
     tint[hair,:3] = pigment*1.86*dye[section]*density[:,None]
     # Light is strongly attenuated between overlapping strands in Cycles.
     # Preserve the dyed core colour in those recesses.
