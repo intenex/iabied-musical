@@ -25,6 +25,11 @@ def source(screen):
 def prepare(work):
     data=json.loads((work/'Rooms.json').read_text())
     stamps=json.loads((work/'rooms-progress.json').read_text())['pictures']
+    return data,proof_images(work,data,stamps,39)
+
+
+def proof_images(work,data,stamps,count):
+    """Decode the checked 16-bit RGB files into a small, local picture index."""
     images={}
     for angle in data['angles']:
         for state in angle['images']:
@@ -45,9 +50,9 @@ def prepare(work):
             state['thumb']=jpg.relative_to(work).as_posix()
             images[name]=digest
             images[state['thumb']]=sha(jpg)
-    if len(images)!=78:
-        raise ValueError('Expected thirteen angles in three lights')
-    return data,images
+    if len(images)!=2*count:
+        raise ValueError(f'Expected {count} plates with their thumbnails')
+    return images
 
 
 def contact_sheet(screen,data,proof):

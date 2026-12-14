@@ -80,8 +80,8 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
 <header>
   <div class="brand">June <i>&amp;</i> Felix</div>
   <nav aria-label="Project">
-    <a href="ROOMS.md">Set guide</a>
-    <a download class="download" href="Rooms.blend">Rooms.blend ↓</a>
+    <a id="setGuide" href="ROOMS.md">Set guide</a>
+    <a id="setProject" download class="download" href="Rooms.blend">Rooms.blend ↓</a>
   </nav>
 </header>
 <main id="home">
@@ -108,7 +108,7 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
       <dl>
         <dt>Lens</dt><dd id="lens"></dd>
         <dt>Focus</dt><dd id="focus"></dd>
-        <dt>Sunrise cue</dt><dd id="frame" aria-live="polite"></dd>
+        <dt id="cue">Sunrise cue</dt><dd id="frame" aria-live="polite"></dd>
         <dt id="door"></dt><dd id="value"></dd>
       </dl>
       <div class="links">
@@ -118,8 +118,8 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
     </div>
   </div>
   <div class="row">
-    <h2>A night at home</h2>
-    <p class="small">← → change camera &nbsp; · &nbsp; 1 2 3 change light &nbsp; · &nbsp; C compares</p>
+    <h2 id="group">A night at home</h2>
+    <p id="keys" class="small">← → change camera &nbsp; · &nbsp; 1 2 3 change light &nbsp; · &nbsp; C compares</p>
   </div>
   <section id="tour" aria-label="A night at home film" hidden>
     <span>Watch the film <small>40s · Silent</small></span>
@@ -128,16 +128,27 @@ dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
     <span><a href="home/HOME.md">Camera guide</a> <a download href="home/Home.blend">Home.blend ↓</a></span>
   </section>
   <div id="angles" role="group" aria-label="Camera angles"></div>
-  <div class="credits small"><span>13 cameras · 39 clean plates · 1920 × 1080 · 16-bit RGB</span><a href="Rooms.json" download>Camera list ↓</a></div>
+  <div class="credits small"><span id="dimensions"></span><a id="list" href="Rooms.json" download>Camera list ↓</a></div>
 </main>
 <script type="application/json" id="data"><!--CATALOGUE--></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const {angles,tour} = JSON.parse($('data').textContent);
+const {angles,tour,exterior,width,height} = JSON.parse($('data').textContent);
 $('tour').hidden = !tour;
 const times = angles[0].images;
-const labels = ['Lamplight','Night','Morning'];
+const labels = times.map(t=>t.light);
+$('dimensions').textContent=angles.length+' cameras · '+angles.length*times.length+
+  ' clean plates · '+width+' × '+height+' · 16-bit RGB';
+if(exterior){
+  document.title='Morning outside · June & Felix';
+  $('setGuide').href='OUTSIDE.md';
+  $('group').textContent='From the bakery to the river';
+  $('cue').textContent='Frame';
+  $('keys').textContent='← → change camera  ·  1 2 change light  ·  C compares';
+  $('list').href='Outside.json';
+  $('lights').setAttribute('aria-label','Lighting');
+}
 const options = {block:'start',behavior:'instant'};
 let active=0, light=0, reference=-1;
 function button(target,text,fn) {
@@ -157,7 +168,8 @@ function step(d) {
   show();
 }
 function toggle() {
-  reference=reference>=0?-1:(light===2?0:2);
+  const last=times.length-1;
+  reference=reference>=0?-1:(light===last?0:last);
   show();
 }
 function wipe() {
@@ -190,7 +202,11 @@ function show(write=true) {
   // Opening a comparison after examining an endpoint should show both
   // exposures. Keep the chosen split while moving between cameras.
   if (split && $('wipe').hidden) $('wipe').value='50';
-  $('number').textContent='At home  /  '+row.id+' of '+angles.length;
+  $('number').textContent=(row.location||'At home')+'  /  '+row.id+' of '+angles.length;
+  if(exterior){
+    $('setProject').href=row.location+'.blend';
+    $('setProject').textContent=row.location+'.blend ↓';
+  }
   $('title').textContent=row.title;
   $('main').src=view.image;
   $('main').alt=row.title+' in '+view.light.toLowerCase();
@@ -243,7 +259,7 @@ addEventListener('keydown',event=>{
   if(event.altKey||event.metaKey||event.ctrlKey) return;
   if(event.key.toLowerCase()==='c') toggle();
   else if(event.key==='Escape'&&reference>=0) toggle();
-  else if(['1','2','3'].includes(event.key)) choose(Number(event.key)-1);
+  else if(/^[1-9]$/.test(event.key)&&Number(event.key)<=times.length) choose(Number(event.key)-1);
   else if(event.target===$('wipe')) return;
   else if(event.key==='ArrowRight') step(1);
   else if(event.key==='ArrowLeft') step(-1);

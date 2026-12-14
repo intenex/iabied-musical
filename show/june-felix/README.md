@@ -110,6 +110,7 @@ its own and is excluded from both dialogue reels.
 * [Avenue.blend](review/Avenue.blend) and [Harbour.blend](review/Harbour.blend)
   open separately with no cast. See [Morning outside](library/OUTSIDE.md)
   for the weather, materials, light controls and camera marks.
+  Open `stage/Outside.html` to compare the two lighting setups.
 * `curtain-call/` holds the [silent send-off](curtain/README.md). Its 4K
   counterpart lives in `uhd/curtain-call/`.
 * `studio/` holds the silent cast performances. The turn shows the whole
@@ -538,6 +539,23 @@ with Blender 4.5 LTS and Zstandard.
 nice -n 15 bash "$src/outside.sh" "$out"
 nice -n 15 bash "$src/outside.sh" --verify "$out"
 ```
+
+To photograph the sixteen extra angles, render the two versions of the
+morning light. Each pair uses the same instant of the animation, down
+to the ferry wake and falling leaves.
+
+```sh
+nice -n 15 caffeinate -i python3 -B "$src/outside_photos.py" --output "$out" --metal
+nice -n 15 python3 -B "$src/outside_photos.py" --output "$out" --verify
+nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Open `stage/Outside.html` in the screening folder or choose **Outside**
+from the curtain call's shot list. Use the arrow keys to change camera,
+1 and 2 to switch the light, and C to drag a comparison across the
+image. Each angle links to a full HD 16-bit RGB PNG and the corresponding
+Blender location. Omit `--metal` for CPU rendering. An interrupted build
+can resume at the next unchecked image.
 
 ### Take a prop to a new scene
 
