@@ -17,6 +17,59 @@ const edit=curtainEdit(JSON.parse(readFileSync('public/show/timing/book-20.json'
 assert.equal(show.items.length,36);
 assert(!show.items.some((m)=>m.id==='20'));
 assert.equal(show.curtain?.frames,edit.frames);
+async function checkRooms(page,folder){
+  const stage=join(folder,'stage');
+  const {angles,width,height}=JSON.parse(readFileSync(join(stage,'Rooms.json'),'utf8'));
+  const start=pathToFileURL(join(stage,'Rooms.html')).href;
+  await page.goto(start);
+  const shots=page.locator('#angles button'),lights=page.locator('#lights button');
+  const main=page.locator('#main');
+  assert.equal(await shots.count(),13);
+  assert.equal(await lights.count(),3);
+  assert.equal(await page.locator('nav [download]').getAttribute('href'),'Rooms.blend');
+  for(const [i,angle] of angles.entries()){
+    await shots.nth(i).click();
+    assert.equal(await page.locator('#title').innerText(),angle.title);
+    assert.equal(await shots.nth(i).getAttribute('aria-current'),'true');
+    for(const [j,view] of angle.images.entries()){
+      await lights.nth(j).click();
+      assert.equal(await main.getAttribute('src'),view.image);
+      assert.equal(await page.locator('#save').getAttribute('href'),view.image);
+      assert.deepEqual(await main.evaluate(async img=>{
+        await img.decode();
+        return [img.naturalWidth,img.naturalHeight];
+      }),[width,height]);
+      assert.equal(await page.locator('#frame').innerText(),view.light+' · '+view.frame);
+    }
+  }
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('2');
+  await page.keyboard.press('c');
+  const compare=page.locator('#other');
+  await compare.evaluate(img=>img.decode());
+  assert.equal(await compare.getAttribute('src'),angles[0].images[2].image);
+  assert.equal(page.url(),start+'#01/night/morning');
+  await page.reload();
+  assert(await compare.isVisible());
+  const bar=page.locator('#wipe');
+  await bar.focus();
+  await bar.press('Home');
+  assert.equal(await bar.inputValue(),'0');
+  assert.equal(await page.locator('#before').isVisible(),false);
+  await bar.press('End');
+  assert.equal(await bar.inputValue(),'100');
+  await bar.press('Escape');
+  assert(await compare.isHidden());
+  await page.keyboard.press('c');
+  assert.equal(await bar.inputValue(),'50');
+  assert(await page.locator('#before').isVisible());
+  assert(await page.locator('#after').isVisible());
+  await page.goto(start+'#12/lamplight');
+  assert.equal(await page.locator('#door').innerText(),'Freezer');
+  await page.locator('#prev').click();
+  assert.equal(await page.locator('#title').innerText(),angles[10].title);
+  console.log('13 cameras, 39 full-size plates, the light comparison and bookmarks passed.');
+}
 async function checkProps(page,folder){
   const folderStage=join(folder,'stage');
   const data=JSON.parse(readFileSync(join(folderStage,'Props.json'),'utf8'));
@@ -153,6 +206,10 @@ try{
     assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue);
     assert(await el('propRoom').isVisible());
   }else assert(await el('propRoom').isHidden());
+  if(show.rooms){
+    assert.equal(await el('roomSet').getAttribute('href'),show.rooms.catalogue);
+    assert(await el('roomSet').isVisible());
+  }else assert(await el('roomSet').isHidden());
   await el('studio').click();
   await wait('studio/landscape/June.mp4');
   assert(await el('dialogue').isHidden());
@@ -220,6 +277,10 @@ try{
       }
     }
     console.log(visited,'prints opened at full dimensions and sought to the last frame, eight chaptered reels linked.');
+  }
+  if(show.rooms){
+    await checkRooms(page,folder);
+    await fit();
   }
   if(show.props){
     await checkProps(page,folder);

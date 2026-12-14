@@ -217,6 +217,8 @@
     }
     $('counterLabel').textContent = set ? 'Blender frame' : 'Film frame';
     $('apartment').hidden = $('editGuide').hidden = !set;
+    $('roomSet').hidden = !data.rooms;
+    if (data.rooms) $('roomSet').href = data.rooms.catalogue;
     $('propRoom').hidden = !data.props;
     if (data.props) $('propRoom').href = data.props.catalogue;
     if (set) {

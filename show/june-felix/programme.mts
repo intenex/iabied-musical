@@ -209,6 +209,9 @@ const apartment=stageFiles('Apartment','STAGE'),sendOff=stageFiles('Send-off','S
 const propFiles=stageFiles('Props','PROPS');
 const propPage='stage/Props.html';
 const props=propFiles&&existsSync(join(root,propPage))?{...propFiles,catalogue:propPage}:undefined;
+const roomFiles=stageFiles('Rooms','ROOMS');
+const roomPage='stage/Rooms.html';
+const rooms=roomFiles&&existsSync(join(root,roomPage))?{...roomFiles,catalogue:roomPage}:undefined;
 const edits=apartment?readJSON(join(root,apartment.list)).edits:undefined;
 const exterior=sendOff?readJSON(join(root,sendOff.list)).edits:undefined;
 
@@ -354,7 +357,7 @@ const curtain=sendMedia.landscape||sendMedia.portrait?{
   id:'20',label:'Silent film',title:'Curtain call',frames:farewell.frames,lines:farewell.lines,media:sendMedia,
   description:'Ada sets off for school. From the kitchen window, June and Felix wave her down the street.'
 }:undefined;
-const meta={items,extras,reels,apartment,curtain,sendOff,props};
+const meta={items,extras,reels,apartment,curtain,sendOff,props,rooms};
 write('programme.json',JSON.stringify(meta,null,2)+'\n');
 if((cinema.length||curtain||extras.length)&&existsSync(home+'/screening.html')){
   const safe=JSON.stringify({...meta,items:cinema}).replaceAll('<','\\u003c');

@@ -245,7 +245,7 @@ dd{font:14px var(--mono);text-align:center;color:var(--amber)}
 #edit{border-top:1px solid var(--line);padding:12px 18px 9px}
 #edit div{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;gap:10px}
 #frameNumber{font:500 14px/1.35 var(--mono);color:var(--paper)}
-#edit a{color:var(--amber);font-size:12px;min-height:30px;margin-right:16px}
+#edit a{display:inline-flex;align-items:center;gap:4px;color:var(--amber);font-size:12px;min-height:30px;margin-right:12px}
 #edit a:last-child{margin:0}
 #edit a:hover{color:var(--amber2)}
 #edit .ico{width:15px;height:15px}

@@ -377,6 +377,30 @@ cues at every frame.
 Use the native renderer below for the final hair and cloth response, water
 optics, atmospheric effects and colour treatment.
 
+### Photograph the empty apartment
+
+The [furnished set](review/Rooms.blend) also works by itself. Use the
+[set guide](library/ROOMS.md) to adjust the practical lights, move a door,
+change the clock or run the 40-second night-to-morning cue. For clean
+backgrounds, make the apartment first, then run the following.
+
+```sh
+nice -n 10 bash "$src/rooms.sh" --metal "$out"
+nice -n 10 bash "$src/rooms.sh" --verify "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Cycles uses the CPU by default. The optional `--metal` selects the local GPU.
+The build checks the doors at the limits of their travel, appends the room
+into a new scene and verifies all 1,201 frames of the light cue. It renders
+13 angles in lamplight, after midnight and in the morning. Completed exposures
+are reused if the build is interrupted.
+
+Open `stage/Rooms.html` or choose **Shots → Rooms** in the player.
+The arrow keys move between cameras. Press 1, 2 or 3 for the light, then
+C to compare two exposures of the same shot. Drag the divider. The page
+links to each 1920 × 1080, 16-bit RGB PNG, the lens settings and the set.
+
 ### Take a prop to a new scene
 
 After making the apartment, produce the [standalone library](library/PROPS.md)
