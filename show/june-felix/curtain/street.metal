@@ -1,0 +1,206 @@
+
+// The exterior is on the same millimetre grid as the apartment. The
+// morning source is the continuation of throughWindow on that grid.
+inline float3 easterly(){return normalize(float3(-.47,.256,-1));}
+inline float3 citySpace(float3 p){
+    float3 d=p-float3(-750,-1470,-3260);
+    float3 z=easterly(),x=normalize(cross(float3(0,1,0),z)),y=cross(z,x);
+    return float3(dot(d,x)/14000,dot(d,y)/14000,.5-dot(d,z)/72000);
+}
+vertex float4 streetSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]]){
+    float4 p=vs[i].p;
+    uint m=uint(p.w+.5)%32;
+    if(m==15||m==12||m==13||m==27)return float4(0,0,-1,1);
+    return float4(citySpace(p.xyz),1);
+}
+inline float streetExposure(depth2d<float> shadow,float3 p,float3 N,float seed){
+    float3 q=citySpace(p+5.61*N+1.73*easterly());
+    float2 uv=.5+float2(.5,-.5)*q.xy;
+    if(any(uv<.001)||any(uv>.999)||q.z<=0||q.z>=1)return 1;
+    float a=2.39996*seed+.461;
+    float2 disk=float2(cos(a),sin(a));
+    // Distance to the blocker sets the angular width of the penumbra.
+    float width=0;
+    for(int i=0;i<5;i++){
+        float z=shadow.sample(nearEdge,uv+disk*(.000227+.000196*i));
+        width=max(width,q.z-z);
+        disk=turn(disk);
+    }
+    float spread=clamp(width*.021f,.000109f,.00185f);
+    float sum=0;
+    for(int i=0;i<10;i++){
+        sum+=shadow.sample_compare(compare,uv+disk*(spread*sqrt((i+.5)*.1)),q.z-.000036);
+        disk=turn(disk);
+    }
+    return mix(1.f,.1f*sum,ss(1,.928,max(abs(q.x),abs(q.y))));
+}
+vertex Fragment streetVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
+                         constant Params& u [[buffer(1)]],device const float2* chart [[buffer(2)]]){
+    return project(vs[i],u,chart[i]);
+}
+
+float3 dawnSky(float3 d,float seconds){
+    float dist=length(d-easterly());
+    float low=ss(.58,-.04,d.y);
+    float3 sky=mix(float3(.29,.69,1.326),float3(3.21,1.808,1.001),low);
+    float sun=fall(dist/.431);
+    sky+=sun*float3(2.83,1.03,.171)+fall(dist/.1)*float3(4.55,2.2,.633);
+    sky+=ss(.017,.0158,dist)*float3(31,24,13);
+    return sky;
+}
+
+float streetGrain(float2 p){
+    return (noise(p)-.5)*.521+(noise(2.251*p+7.4)-.5)*.274+
+           (noise(4.318*p+1.1)-.5)*.145+(noise(8.813*p+4.25)-.5)*.06;
+}
+float2 planeCoord(float3 p,float3 n){
+    float3 v=abs(n);
+    return v.y>max(v.z,v.x)?p.xz:v.z>v.x?p.xy:p.zy;
+}
+inline float3 relief(float3 N,float3 p,float height,float k){
+    // Screen derivatives converted to the tangent plane. Measure the
+    // height and positions in mm, so bevels survive a change of lens.
+    float3 x=dfdx(p),y=dfdy(p);
+    float3 a=cross(y,N),b=cross(N,x);
+    float d=dot(a,x);
+    float3 g=(a*dfdx(height)+b*dfdy(height))*(k*sign(d)/max(.001f,abs(d)));
+    return normalize(N-g*min(1.f,.61/max(.001f,length(g))));
+}
+struct Finish {
+    float3 base;
+    float height;
+    float rough;
+};
+// Kiln-fired clay. A shallow dished bed of mortar runs behind the rough
+// face of every brick. Tie courses are headers with a shorter stretcher.
+Finish clay(float2 v,float3 color){
+    float low=streetGrain(v*.0021);
+    float glaze=streetGrain(v*float2(.041,.113));
+    float chipped=noise(v*.36)-.5;
+    float joint=v.y+1.731*noise(v*.0078)+1.806*glaze;
+    float row=floor(joint/74);
+    float size=mix(229.f,114.5f,float(fract(row/6)<.01f));
+    float lay=v.x+(row+1)*size*.5+12*(hash(float2(row,1281))-.5)+2.61*glaze+1.68*chipped;
+    float2 id=float2(floor(lay/size),row);
+    float2 edge=(.5-abs(fract(float2(lay/size,joint/74))-.5))*float2(size,74);
+    float gap=min(edge.x,edge.y)-max(0.f,5.06-max(edge.x,edge.y))*.4;
+    gap+=.89*chipped+1.26*glaze+1.73*noise(v*.03);
+    float mask=ss(3.97,6.99,gap);
+    float pore=noise(v*.735f);
+    float dry=hash(id+71.6);
+    float shade=hash(id+43.1);
+    float d=hash(id+.7);
+    float3 body=color*mix(.59f,1.31f,shade);
+    body*=mix(float3(.931,.714,.583),float3(1.014,1.17,1.25),dry);
+    float3 ash=float3(.45,.327,.216);
+    float3 soot=mix(float3(.049,.022,.019),float3(.146,.051,.031),d);
+    body=mix(body,soot,ss(.81,.975,d)*.733);
+    body=mix(body,ash,(.012f+.089*ss(.07,.36,glaze+.451*low))*(.41+dry));
+    body*=1+.37*glaze+.207*chipped+.36*low-.45*ss(.16,.03,pore);
+    float3 lime=mix(float3(.18,.132,.109),float3(.376,.303,.234),saturate(.49+.62*low+.47*glaze));
+    float lip=ss(1,9,gap);
+    float3 near=mix(lime*(.791+.265*chipped),body,mask);
+    near*=.809+.191*lip;
+    float h=(3.68+1.429*shade+.377*chipped)*lip+1.32*glaze+.211*chipped+.173*pore;
+    return {near,h,.862-.085*dry};
+}
+Finish limestone(float2 p,float3 base){
+    float vein=streetGrain(p*float2(.006,.033));
+    float fleck=streetGrain(p*.145);
+    float sand=noise(p*.54)-.5;
+    float tuck=noise(p*.276);
+    float pore=ss(.17,.048,tuck);
+    float patina=streetGrain(p*float2(.021,.0027));
+    base*=1.f+vein*.197f+.254f*fleck+.093f*sand-.327f*pore+.164*patina;
+    return {base,.614*vein+.65*fleck+.151*sand-.496*pore,.711f+.105*vein};
+}
+
+fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],
+                          depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
+                          depth2d<float> sunMap [[texture(6)]],
+                          texture2d<float> lamps [[texture(7)]],texture2d<float> blue [[texture(8)]]){
+    float3 E=u.eye.xyz-f.pos;
+    float z=dot(E,u.back.xyz);
+    float3 N=normalize(f.normal),V=normalize(E);
+    uint m=f.kind%32;
+    float3 p=f.pos*.001;
+    float3 S=easterly();
+    float2 v=planeCoord(f.pos,N);
+    float3 albedo=powr(max(.0f,f.color),float3(2.2));
+    float rough=f.rough;
+    if(m==18)albedo=pages.sample(pageFilter,float2(f.uv.x,1-f.uv.y),uint(f.uv.z+.5)).xyz;
+    Finish skin={albedo,0,rough};
+    if(m==25)skin=clay(v,albedo);
+    else if(m==20)skin=limestone(v,albedo);
+    else if(m==9){
+        float2 board=f.uv.xy;
+        float rings=streetGrain(board*float2(.005,.032));
+        float late=noise(board*float2(.006,.194)+3.47*rings);
+        float grain=noise(board*float2(.024,.554)+1.43*rings);
+        skin.height=rings*.596+late*.226+grain*.15;
+        skin.base*=.867+.356*rings+.193*grain+.089*late;
+    }else if(m==16){
+        // A small, two-colour leaf repeat on the front-room paper.
+        float2 q=v/float2(89,136);
+        q.x+=.5*floor(q.y);
+        float2 cell=fract(q)-.5;
+        float curl=cell.x+.18*sin(7*cell.y);
+        float a=ss(.018,.006,abs(curl));
+        float b=length(float2(curl*4.6,(abs(cell.y)-.18)*8.7));
+        float cover=saturate(a+ss(.779,.724,b)*ss(.39,.51,b));
+        skin.base*=1+.148*cover+.107*streetGrain(v*.016);
+        skin.height=.19*cover;
+    }else if(m==29||m==6){
+        float weave=cos(v.x*2.86)*cos(v.y*3.819);
+        skin.base*=.982+.108*streetGrain(v*.11)+.031*weave;
+        skin.height=.067*weave;
+    }
+    albedo=skin.base;
+    rough=skin.rough;
+    float3 ng=N;
+    float footprint=max(length(dfdx(f.pos)),length(dfdy(f.pos)));
+    N=relief(N,f.pos,skin.height,ss(51,3,footprint));
+    float ndl=saturate(dot(N,S));
+    float cloud=streetExposure(sunMap,f.pos,ng,u.jitter.w);
+    float room=ss(-2.64,-2.28,p.z)*ss(2.01,1.62,abs(p.x+.75))*ss(1.68,1.51,abs(p.y+1.71));
+    float3 air=mix(float3(.327,.216,.171),float3(.682,.802,1.131),ss(-.88,.893,N.y));
+    float3 sun=float3(3.17,1.984,1.042);
+    float3 ambient=mix(air,float3(.174,.147,.141)*(.862+.206*N.y),room);
+    float through=room*ss(1.514,-2.302,p.z);
+    ambient+=through*float3(.383,.446,.58)*saturate(-N.z+.16);
+    float3 L=float3(-1.971,-1.668,-.089)-p;
+    float lamp=.533/(.174+dot(L,L));
+    float3 warm=float3(1,.506,.186);
+    float lambert=.241+.759*saturate(dot(N,normalize(L)));
+    ambient+=room*lamp*warm*lambert;
+    if(f.chart.x>0){
+        float4 electric=lamps.sample(linearEdge,f.chart);
+        float4 daylight=blue.sample(linearEdge,f.chart);
+        float ao=saturate(electric.w);
+        float3 path=daylight.xyz+electric.xyz;
+        float3 floorLight=mix(float3(.049,.044,.042),float3(.076,.056,.046),room);
+        ambient=(.804*path+floorLight*ao)*(.784+.216*ao);
+        cloud=mix(cloud,daylight.w,.159);
+    }
+    float shadow=cloud;
+    // Moving feet and fingertips cast onto both the pavement and sill.
+    if((abs(p.y+9.45)<.271&&length(p.xz-float2(1.21,-6))<1.18)||room>.121)
+        shadow*=visibility(map,f.pos,ng,u);
+    float3 c=albedo*(ambient+ndl*shadow*sun);
+    float3 H=normalize(S+V);
+    float power=clamp(2.f/max(.0001f,powr(rough,4.f))-2.f,5.f,420.f);
+    float3 highlight=powr(saturate(dot(H,N)),power)*sun*(power*.117f)*ndl*shadow;
+    c+=highlight*.052;
+    float3 R=reflect(-V,N);
+    float gloss=ss(.689,.204,rough);
+    float edge=1-saturate(dot(N,V));
+    float glint=fall((R.y-.204)/.346)*ss(-.32,-.736,R.z);
+    float3 spec=m==10?float3(.594,.427,.221):m==22?float3(.277,.301,.33):float3(.037f);
+    c+=gloss*spec*(float3(.67,.797,1.137)*glint+.126+1.6*warm*lamp*room*powr(saturate(dot(normalize(L),R)),7.f));
+    if(m==24)c+=albedo*(powr(saturate(dot(S,-N)),.9)*sun*shadow*.51+.16*edge);
+    if(m==13)c=mix(c,dawnSky(reflect(-V,N),u.jitter.z),.084f);
+    if(m==12)c=albedo*4.82;
+    if(m==15)c=dawnSky(-V,u.jitter.z);
+    float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
+    return {half4(half3(c),half(min(z,64000.f))),half4(half3(n),-1.h)};
+}

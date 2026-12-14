@@ -5,6 +5,23 @@
 #include <memory>
 using namespace jf;
 using Clock=std::chrono::steady_clock;
+#ifdef JF_CURTAIN
+#include "curtain/call.hpp"
+using CameraRun=Playback<curtain::Call>;
+#else
+using CameraRun=Sequence;
+#endif
+
+size_t setUp(Renderer& film){
+    Mesh room;
+    Apartment(room).fixed();
+#ifdef JF_CURTAIN
+    film.prepare(room,curtain::buildStreet);
+#else
+    film.prepare(room);
+#endif
+    return room.v.size();
+}
 
 void shoot(int argc,const char** argv){
     int w=argc>1?atoi(argv[1]):960, h=argc>2?atoi(argv[2]):540,samples=argc>3?atoi(argv[3]):1;
@@ -32,8 +49,8 @@ void shoot(int argc,const char** argv){
         lens.aperture=argc>14?read(14):2;
         if(lens.width<1||lens.focus<1||lens.aperture<0)throw std::runtime_error("Bad lens");
         int cast=argc>15?atoi(argv[15]):15;
-        Mesh room;Apartment(room).fixed();film.prepare(room);
-        Sequence src(name,float(w)/h,1);
+        setUp(film);
+        CameraRun src(name,float(w)/h,1);
         int i=int(roundf(read(6)*src.take.fps));
         if(i<0||i>=int(src.take.frames.size()))throw std::runtime_error("Frame out of bounds");
         auto& a=src.take.frames[i];
@@ -43,16 +60,16 @@ void shoot(int argc,const char** argv){
         film.write(stdout);return;
     }
     if(mode=="scene"||mode=="scan"||mode=="scout"){
-        Mesh room;Apartment(room).fixed();film.prepare(room);
-        std::unique_ptr<Sequence> current;
+        auto roomPoints=setUp(film);
+        std::unique_ptr<CameraRun> current;
         size_t verts=0;
         auto paint=[&](const string& id,int i,const Lens *custom=nullptr){
             if(id.empty()||id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
                 throw std::runtime_error("Invalid take name");
-            if(!current||id!=current->take.id)current=std::make_unique<Sequence>(id,float(w)/h,samples);
+            if(!current||id!=current->take.id)current=std::make_unique<CameraRun>(id,float(w)/h,samples);
             if(i<0||i>=int(current->take.frames.size()))throw std::runtime_error("Frame out of bounds");
             auto& b=custom?current->frame(i):current->prepare(i);
-            verts=b.mesh.v.size()+room.v.size();
+            verts=b.mesh.v.size()+roomPoints;
             // CPU builds N+1 while Metal develops N.
             if(film.pending)film.queueFrame(stdout);
             const auto& a=current->take.at(i);
@@ -105,7 +122,7 @@ void shoot(int argc,const char** argv){
         return;
     }
     if(mode=="grips"||mode=="feet"){
-        std::unique_ptr<Sequence> seq;
+        std::unique_ptr<CameraRun> seq;
         string id;
         float t,yaw,pitch,width;
         int role,side;
@@ -113,7 +130,7 @@ void shoot(int argc,const char** argv){
             if(id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
                ||role<0||role>3||side<0||side>1||width<10||width>4000||!std::isfinite(t))
                 throw std::runtime_error("Invalid grip study");
-            if(!seq||id!=seq->take.id)seq=std::make_unique<Sequence>(id,float(w)/h,1);
+            if(!seq||id!=seq->take.id)seq=std::make_unique<CameraRun>(id,float(w)/h,1);
             auto& f=seq->frame(lroundf(t*seq->take.fps));
             const auto& p=seq->take.at(f.index).actor[role];
             if(!p.visible)throw std::runtime_error("Not on stage");

@@ -20,7 +20,7 @@ import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
 import { restMatrix } from '../../src/cinema/look/toy/set-props.ts';
 
-const out = 'out/june-felix/poses';
+const poseRoot = 'out/june-felix/poses';
 const rate = 30;
 const roles = ['JUNE', 'FELIX', 'OKAFOR', 'ADA'];
 const items: PropName[] = ['letter','box','glass','phone','sandwich','carton','spoon','kettle','mug','mug2','laptop','plate'];
@@ -198,8 +198,19 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
 }
 
 function bake(id:string){
+  const out=id==='book-20'?poseRoot+'/curtain':poseRoot;
+  mkdirSync(out,{recursive:true});
   const sc=sceneFor(id==='book-00'?'book-01':id);
-  const duration=timing(id).duration;
+  const source=timing(id);
+  const duration=source.duration;
+  if(id==='book-20'){
+    // Only the edit marks travel to the silent send-off stage. The
+    // existing medley and the show's release list are independent.
+    const {medley=[]}=source as SceneTiming & {medley?:{name:string,t0:number}[]};
+    const marks=['groove','lift','button'].map(label=>medley.find(m=>m.name===label)?.t0);
+    if(marks.some(mark=>!Number.isFinite(mark)))throw Error('Missing curtain-call marks');
+    writeFileSync(out+'/'+id+'.marks',marks.join(' ')+'\n');
+  }
   const chars=new Map(sc.cast.map(name=>[name,ToyCharacter.motionRig(name.toLowerCase() as CharId)]));
   const cast=new Performer(sc,chars),drops=dropMarks(sc);
   const n=Math.ceil(duration*rate-1e-5);
@@ -215,15 +226,16 @@ function bake(id:string){
   writeFileSync(prefix+'.json',JSON.stringify(meta,null,2)+'\n');
   writeFileSync(prefix+'.tmp',Buffer.concat(data));
   renameSync(prefix+'.tmp',prefix+'.pose');
-  console.log(id,sc.cast.join('/'),n,'frames',shots.length,'shots');
+  if(id==='book-20')console.log(id,n,'frames, base motion. See curtain/check.cpp for cast and shots.');
+  else console.log(id,sc.cast.join('/'),n,'frames',shots.length,'shots');
 }
-mkdirSync(out,{recursive:true});
 const requested=process.argv.slice(2).map(k=>k.startsWith('book-')?k:'book-'+k);
 // The last frame of the overture settles into The Offer's first pose.
 // Keep that input available even on an isolated build of the overture.
 const jobs=new Set(requested.length?requested:Object.keys(SCENE_FILMS));
 if(jobs.has('book-00'))jobs.add('book-01');
 for(const id of jobs){
-  if(!Object.hasOwn(SCENE_FILMS,id))throw Error('Not a released book scene: '+id);
+  // The send-off is a separate clean plate. Never add it to the release list.
+  if(id!=='book-20'&&!Object.hasOwn(SCENE_FILMS,id))throw Error('Unknown book scene '+id);
   bake(id);
 }

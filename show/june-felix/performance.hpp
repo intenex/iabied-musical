@@ -107,8 +107,12 @@ struct Take {
     vector<Action> frames;
     float duration;
     int fps;
+    static string prefix(const string& name){
+        // The silent curtain call has its own shot list and audit.
+        return (name=="20"?"out/june-felix/poses/curtain/book-":"out/june-felix/poses/book-")+name;
+    }
     explicit Take(string name):id(name){
-        std::ifstream file("out/june-felix/poses/book-"+name+".pose",std::ios::binary|std::ios::ate);
+        std::ifstream file(prefix(name)+".pose",std::ios::binary|std::ios::ate);
         if(!file)throw std::runtime_error("Missing book-"+name+" pose file. Run motion.mts first.");
         auto bytes=file.tellg();
         if(bytes<20||bytes>256*1024*1024||bytes%4)throw std::runtime_error("Invalid pose file size");

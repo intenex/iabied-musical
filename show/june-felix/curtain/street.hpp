@@ -1,0 +1,75 @@
+#pragma once
+#include "edit.hpp"
+#include "front-room.hpp"
+
+namespace jf::curtain {
+struct Street : Interior {
+    using Interior::Interior;
+    Paint tile{0xad5a42,BLOCK,.84f},stone{0xe4c7a2,WALL,.76f};
+    Paint jamb{0x2e343b,STEEL,.53f},pane{0x546885,GLASS,.23f};
+    Paint tar{0x514d54,WALL,.88f},sidewalk{0xb09c8b,WALL,.71f};
+    void trim(bool empty,int seed){
+        box({0,843,-68},{2032,141,318},11,stone,2);
+        box({0,737,-7},{1890,96,191},6,stone.tint(.94f));
+        box({0,2368,-12},{2110,148,239},9,stone,2);
+        box({0,2470,-31},{2177,49,244},6,stone);
+        for(float s:{-1.f,1.f}){
+            box({s*964,1608,16},{129,1403,212},8,stone);
+            box({s*899,1606,134},{43,1405,271},6,stone.tint(.807f));
+            box({s*724,708,-63},{145,245,159},8,stone.tint(.94f));
+            box({s*728,772,-157},{201,103,83},8,stone);
+        }
+        if(empty)return;
+        for(float x:{-865.f,-293.f,293.f,865.f})
+            box({x,1600,124},{52,1394,67},2,jamb);
+        for(float y:{939.f,1809.f,2273.f})
+            box({0,y,121},{1765,47,76},2,jamb);
+        for(int i=0;i<3;i++){
+            float x=(i-1)*571;
+            auto glass=pane.tint(.632f+.227f*((i+seed*3)%4));
+            box({x,1600,188},{573,1342,28},0,glass);
+        }
+    }
+    void row(int floor,int col){
+        Scope at(g,Frame{{-750.f+3000*col,3200.f*floor,front}});
+        Paint brick=tile.tint(.993f);
+        for(float s:{-1.f,1.f})box({s*1200,1600,85},{600,3200,170},0,brick);
+        box({0,450,85},{1800,900,170},0,brick);
+        box({0,2750,85},{1800,900,170},0,brick);
+        box({0,103,-38},{3000,218,98},3,stone);
+        box({0,269,-8},{3000,111,93},4,stone.tint(.74f));
+        box({0,310,-47},{3000,36,138},3,stone);
+        trim(!col&&(floor==0||floor==-1),(floor+4)*7+col);
+    }
+    void build(){
+        for(int f=-3;f<=3;f++)for(int col=-2;col<=2;col++)row(f,col);
+        FrontRoom(g).build();
+        box({0,street-180,-9002},{88000,350,33020},0,tar);
+        box({0,street+62,-4432},{54000,175,3824},5,sidewalk);
+        box({0,street+91,-6361},{54000,118,203},8,stone);
+        box({0,0,0},{91000,85100,90520},0,Paint(0x7ebfea,SKY));
+    }
+};
+// Spend atlas space on the shelf, windows, pavement and door instead
+// of the rear faces of the distant skyline. Zero selects the far shader.
+inline constexpr auto streetMap="out/june-felix/street.bin";
+inline float texel(const Mesh& m,Mesh::Chart chart){
+    auto a=m.v[chart.base];
+    int material=int(a.p.w)%32;
+    if(material==SKY||material==LAMP||material==GLASS)return 0;
+    V p=(a.p.xyz+m.v[chart.base+(chart.nu+1)*(chart.nv+1)-1].p.xyz)*.5f;
+    V q=simd_abs(p-V{-750,0,-2610});
+    if(q.x>13200||q.y>11320||p.z<-13100||p.z>1970)return 0;
+    if(q.x<1132&&p.y>-2997&&p.y<2634&&q.z<720)return .68f;
+    if(q.x<2310&&p.y>-3224&&p.y<-211&&p.z>-2991)return .979f;
+    if(material==LEAF)return 1.89f;
+    if(q.x<4421&&p.y<-8590&&p.z>-8350)return 1.13f;
+    if(q.x>7629||q.y>8050||q.z>4287)return 6.426f;
+    return 2.94f;
+}
+inline void buildStreet(Mesh& g){
+    size_t first=g.v.size();
+    Street(g).build();
+    for(size_t i=first;i<g.v.size();i++)g.v[i].p.w+=128;
+}
+} // namespace jf::curtain

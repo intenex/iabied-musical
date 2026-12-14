@@ -15,14 +15,20 @@ struct SampledFrame {
     Lens lens;
     Light light;
 };
-struct Sequence {
+struct Book {
+    using Camera=Coverage;
+    static void prepare(Take& take){rehearse(take);}
+    static void dress(Mesh& g,const Action& a){Apartment(g).action(a);}
+};
+
+template<class Scene> struct Playback {
     Take take;
-    Coverage cam;
+    typename Scene::Camera cam;
     SampledFrame frames[3];
     Mesh body[4];
     Exposure exposure;
-    explicit Sequence(string id,float aspect,int samples):take(id),cam(take,aspect){
-        rehearse(take);
+    explicit Playback(string id,float aspect,int samples):take(id),cam(take,aspect){
+        Scene::prepare(take);
         // The light transport pass follows a coarser tessellation of the
         // same animated patches. No extra skinned character copy is needed.
         for(auto& bodyMesh:body)bodyMesh.charted=true;
@@ -58,7 +64,7 @@ struct Sequence {
         Props(g).build(a,take.id=="00",&props);
         std::copy(props.begin(),props.end(),out.lengths.begin()+4);
         size_t start=g.v.size();
-        Apartment(g).action(a);
+        Scene::dress(g,a);
         out.lengths.back()=g.v.size()-start;
         return out;
     }
@@ -98,4 +104,5 @@ struct Sequence {
         return b;
     }
 };
+using Sequence=Playback<Book>;
 } // namespace jf

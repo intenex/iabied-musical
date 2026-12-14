@@ -35,7 +35,8 @@ struct Irradiance {
         add(m.tri.data(),m.tri.size()*sizeof(uint32_t));
         return h;
     }
-    void layout(const Mesh& m,float density){
+    using Scale=float (*)(const Mesh&,Mesh::Chart);
+    void layout(const Mesh& m,float density,Scale size=nullptr){
         signature=fingerprint(m);
         coord.resize(m.v.size());
         for(auto patch:m.charts){
@@ -44,7 +45,9 @@ struct Irradiance {
             auto& a=m.v[base];
             // Sky, building silhouettes, window lights, bare bulbs.
             int kind=int(a.p.w)%32;
-            if(kind==LAMP||kind==SKY||kind==BLOCK||kind==NEIGHBOUR)continue;
+            if(!size&&(kind==LAMP||kind==SKY||kind==BLOCK||kind==NEIGHBOUR))continue;
+            float step=density*(size?size(m,patch):1.f);
+            if(step<=0)continue;
             auto grid=[&](int n,int j,int da,int db){
                 vector<float> c(n+1);
                 for(int i=1;i<=n;i++){
@@ -58,7 +61,7 @@ struct Irradiance {
                 return c;
             };
             auto u=grid(nu,nv,1,stride),v=grid(nv,nu,stride,1);
-            auto div=[&](float d){return std::clamp(int(ceilf(d/density))+1,2,1060);};
+            auto div=[&](float d){return std::clamp(int(ceilf(d/step))+1,2,1060);};
             int w=div(u.back()),h=div(v.back());
             tiles.push_back({patch,w,h,0,0,std::move(u),std::move(v)});
         }

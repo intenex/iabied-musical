@@ -1,0 +1,134 @@
+#pragma once
+#include "cast.hpp"
+
+namespace jf::curtain {
+struct Key {
+    float time;
+    V eye,target;
+    float width,stop=0,aperture=3;
+};
+
+// Hermite interpolation in seconds. A key can hold the dolly or let it
+// pass through. Project the sensor towards the subject at each sample.
+inline Lens travel(float t,std::initializer_list<Key> list){
+    int n=int(list.size()),k=0;
+    auto p=list.begin();
+    while(k<n-2&&p[k+1].time<t)++k;
+    const Key &a=p[std::max(0,k-1)],&b=p[k],&c=p[k+1],&d=p[std::min(n-1,k+2)];
+    float h=c.time-b.time,u=ramp(b.time,c.time,t),v=1-u;
+    auto axis=[&](auto prop){
+        auto first=(c.*prop-a.*prop)*((1-b.stop)*h/(c.time-a.time));
+        auto last=(d.*prop-b.*prop)*((1-c.stop)*h/(d.time-b.time));
+        return mix(b.*prop,c.*prop,smooth(u))+u*v*(v*first-u*last);
+    };
+    Lens l;
+    l.eye=axis(&Key::eye);
+    l.target=axis(&Key::target);
+    l.width=axis(&Key::width);
+    l.aperture=axis(&Key::aperture);
+    l.focus=len(l.eye-l.target);
+    return l;
+}
+
+struct Camera : Coverage {
+    Edit edit;
+    Camera(const Take& t,float aspect):Coverage(t,aspect),edit(t){}
+    Lens cover(const Action& a)const{
+        float t=a.time;
+        switch(edit.angle(t)){
+            case FAREWELL:
+                return travel(t,{
+                    {0.f,{-427.f,1389.f,-1909.f},{1243.f,1242.f,-1231.f},tall?878.f:1784.f,0.87f,5.10f},
+                    {0.67f,{-493.f,1374.f,-1874.f},{1302.f,1191.f,-1094.f},tall?1004.f:1900.f,0.45f,4.90f},
+                    {1.94f,{-896.f,1337.f,-1594.f},{1704.f,1113.f,-208.f},tall?1409.f:2395.f,0.58f,4.00f},
+                    {2.84f,{-1323.f,1371.f,-1536.f},{1296.f,948.f,-387.f},tall?2026.f:3226.f,0.02f,3.60f},
+                    {3.79f,{-1547.f,1256.f,-1842.f},{-244.f,957.f,-146.f},tall?1642.f:2398.f,0.29f,4.00f},
+                    {4.39f,{-1693.f,1263.f,-1792.f},{-265.f,928.f,-193.f},tall?1681.f:2464.f,0.33f,4.00f},
+                    {4.83f,{-1869.f,1311.f,-1548.f},{245.f,948.f,-241.f},tall?2362.f:3561.f,0.04f,3.60f},
+                    {5.66f,{-1723.f,1428.f,-1104.f},{1557.f,990.f,-709.f},tall?1778.f:3140.f,0.44f,4.00f},
+                    {6.61f,{-1533.f,1390.f,-959.f},{1518.f,1089.f,-714.f},tall?1631.f:2563.f,0.34f,3.80f},
+                    {7.68f,{-1134.f,1384.f,-1327.f},{1220.f,1128.f,-732.f},tall?1552.f:2757.f,0.16f,3.50f},
+                    {8.79f,{-824.f,1424.f,-1917.f},{1059.f,1072.f,-1011.f},tall?1371.f:2498.f,0.02f,3.50f},
+                    {9.54f,{-760.f,1473.f,-2248.f},{510.f,1149.f,-1093.f},tall?1765.f:2519.f,0.06f,3.10f},
+                    {10.13f,{-750.f,1514.f,-2751.f},{-292.f,1190.f,-1130.f},tall?1804.f:2739.f,0.10f,3.00f},
+                    {10.78f,{-766.f,1591.f,-3908.f},{-798.f,1240.f,-1466.f},tall?1993.f:3231.f,0.13f,3.20f},
+                    {11.6f,{-916,1655,-5296},{-930,1394,-1849},tall?1770.f:3520.f,.45f,3.3f},
+                    {13.3f,{-810,1890,-7870},{-742,1352,-2045},tall?2710.f:5620.f,.66f,2.9f},
+                    {14.4f,{-791,1690,-7960},{-750,1232,-2000},tall?2690.f:5412.f,.31f,3.1f},
+                    {17.39f,{-779,-1573,-4998},{-723,-1872,-1997},tall?1123.f:2212.f,.76f,7.1f},
+                    {21.3f,{-826,-1672,-4706},{-744,-1904,-1997},tall?1048.f:2050.f,1,8.9f}
+                });
+            case UPLOOK:
+                return travel(t,{
+                    {21.3f,{403,street+2113,-3522},{1171,street+1030,-6000},tall?1086.f:1824.f,1,8.6f},
+                    {26.4f,{510,street+2044,-3780},{1226,street+1076,-5953},tall?914.f:1610.f,1,8.6f}
+                });
+            case CRANE:
+                return travel(t,{
+                    {26.4f,{1980,street+1034,-8365},{493,street+3820,-3227},tall?4410.f:10310.f,.83f,1.1f},
+                    {28.1f,{1554,street+1387,-8730},{87,street+5133,-2977},tall?5750.f:12113.f,.21f,1.4f},
+                    {31.11f,{-837,-1440,-8840},{-692,80,-2341},tall?3788.f:7210.f,0,2.3f},
+                    {34.01f,{-1006,1642,-5340},{-727,1386,-2000},tall?1970.f:2641.f,.82f,3.7f},
+                    {edit.groove,{-951,1675,-5080},{-731,1385,-2000},tall?1820.f:2316.f,1,4.6f}
+                });
+            case PAIR:
+                return travel(t,{
+                    {edit.groove,{-684,1382,-4182},{-732,1372,-2000},tall?1660.f:1870.f,1,5.8f},
+                    {edit.child(),{-633,1458,-4019},{-727,1379,-2000},tall?1590.f:1740.f,1,6.3f}
+                });
+            case CHILD:
+                return travel(t,{
+                    {edit.child(),{1124,street+2174,-3920},{1198,street+1047,-6050},tall?831.f:1641.f,1,7.5f},
+                    {edit.toast(),{1029,street+2220,-4151},{1178,street+1088,-6027},tall?724.f:1443.f,1,8.2f}
+                });
+            case TOAST:
+                return travel(t,{
+                    {edit.toast(),{-592,-1486,-4522},{-717,-1900,-2097},tall?987.f:1802.f,1,9.6f},
+                    {edit.company(),{-667,-1590,-4360},{-736,-1904,-2108},tall?888.f:1626.f,1,11.9f}
+                });
+            case COMPANY:
+                return travel(t,{
+                    {edit.company(),{-931,172,-10242},{-748,-116,-2498},tall?3632.f:8930.f,1,3},
+                    {edit.lift-.18f,{-1090,147,-10929},{-741,-130,-2461},tall?4111.f:9769.f,.71f,2.7f},
+                    {edit.lift+3.52f,{-3746,5475,-15125},{-7341,7622,-2665},tall?7662.f:16600.f,.29f,1.8f},
+                    {edit.lift+5.79f,{-5022,11051,-17790},{-19054,15576,-16252},tall?8663.f:19143.f,.42f,1.5f},
+                    {edit.lift+8.5f,{-4100,14213,-18265},{-7167,18031,-35723},tall?10014.f:21382.f,.74f,1.6f},
+                    {edit.button,{-2063,15404,-18863},{-6248,19211,-35563},tall?9796.f:20664.f,.87f,1.7f},
+                    {take.duration,{-1883,15518,-18953},{-6138,19312,-35492},tall?9714.f:20594.f,1,1.7f}
+                });
+        }
+    }
+    Light lights(const Action& a,Lens l)const{
+        auto k=Coverage::lights(a,l);
+        float t=a.time;
+        // Looking back through the morning light. The diffuse table
+        // bounce remains, while the lens faces away from the solar shaft.
+        k.floor.chair[0].w=0;
+        float streetShot=ss(-2056,-6642,l.eye.y);
+        float weight=ss(-2390,-4616,l.eye.z);
+        k.key=unit(mix(k.key,unit(V{-.64f,.76f,-.88f}),weight));
+        k.rim=unit(mix(k.rim,unit(V{.68f,.41f,-1}),weight));
+        k.keyRGB=mix(k.keyRGB,V{2.012f,1.556f,.992f},weight);
+        k.skyRGB=mix(k.skyRGB,V{.608f,.699f,.918f},weight);
+        k.rimRGB=mix(k.rimRGB*.37f,V{1.82f,1.046f,.517f},weight);
+        float frontRoom=ss(-942,-1640,l.target.y)*ss(-5282,-3047,l.target.y);
+        if(frontRoom>0){
+            k.key=unit(mix(k.key,unit(V{-.853f,.514f,-1}),frontRoom));
+            k.skyRGB=mix(k.skyRGB,V{.416f,.482f,.649f},frontRoom);
+            k.keyRGB=mix(k.keyRGB,V{2.332f,1.709f,1.192f},frontRoom);
+            k.rim=unit(mix(k.rim,unit(V{-.681f,.46f,.948f}),frontRoom));
+            k.rimRGB=mix(k.rimRGB,V{1.89f,1.185f,.519f},frontRoom);
+        }
+        if(streetShot>0){
+            k.key=unit(mix(k.key,unit(V{-.67f,1,.26f}),streetShot));
+            k.rim=unit(mix(k.rim,unit(V{-.116f,.38f,-1}),streetShot));
+        }
+        if(a.actor[OKAFOR].visible){
+            k.spout.w=2.39f;
+            k.drift=four(coffeeFrame(a.actor[OKAFOR]).at({0,82,0}),1);
+        }
+        k.exposure*=1-.23f*ss(edit.lift+3,edit.lift+9,t);
+        return k;
+    }
+};
+} // namespace jf::curtain

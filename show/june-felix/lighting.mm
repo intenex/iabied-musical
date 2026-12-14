@@ -2,6 +2,9 @@
 #import <Foundation/Foundation.h>
 #include "apartment.hpp"
 #include "bake.hpp"
+#ifdef JF_CURTAIN
+#include "curtain/street.hpp"
+#endif
 #include <chrono>
 using namespace jf;
 
@@ -21,15 +24,30 @@ void bake(int samples,float density){
     auto queue=[device newCommandQueue];check(queue,nil);
     NSError* err=nil;
     auto source=[NSString stringWithContentsOfFile:@"show/june-felix/bounce.metal" encoding:NSUTF8StringEncoding error:&err];check(source,err);
+#ifdef JF_CURTAIN
+    auto street=[NSString stringWithContentsOfFile:@"show/june-felix/curtain/day.metal"
+                                          encoding:NSUTF8StringEncoding error:&err];check(street,err);
+    source=[source stringByAppendingString:street];
+#endif
     auto lib=[device newLibraryWithSource:source options:nil error:&err];check(lib,err);
     auto kernel=[&](NSString* name){
         NSError *e=nil;
         auto k=[device newComputePipelineStateWithFunction:[lib newFunctionWithName:name] error:&e];check(k,e);return k;
     };
-    auto integrate=kernel(@"integrate"),develop=kernel(@"develop");
     Mesh room;room.charted=true;
+    Irradiance uv;
+    auto develop=kernel(@"develop");
+#ifdef JF_CURTAIN
+    auto integrate=kernel(@"daylight");
+    curtain::buildStreet(room);
+    uv.layout(room,density,curtain::texel);
+    string path=curtain::streetMap;
+#else
+    auto integrate=kernel(@"integrate");
     Apartment(room).fixed();
-    Irradiance uv;uv.layout(room,density);
+    uv.layout(room,density);
+    string path=uv.path;
+#endif
     unsigned width=uv.width,height=uv.height;
     size_t count=size_t(width)*height;
     fprintf(stderr,"%zu static vertices, %zu charts, %ux%u light map\n",room.v.size(),uv.tiles.size(),width,height);
@@ -84,7 +102,7 @@ void bake(int samples,float density){
         [enc dispatchThreads:MTLSizeMake(width,height,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
         [enc endEncoding];waitFor(cmd);
     }
-    string path=uv.path,tmp=path+".tmp";
+    string tmp=path+".tmp";
     std::ofstream out(tmp,std::ios::binary);
     Irradiance::Header head{uv.version,width,height,unsigned(uv.coord.size()),unsigned(samples),uv.signature};
     out.write(reinterpret_cast<char*>(&head),sizeof(head));

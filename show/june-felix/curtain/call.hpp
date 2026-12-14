@@ -1,0 +1,41 @@
+#pragma once
+#include "../apartment.hpp"
+#include "movement.hpp"
+#include "photography.hpp"
+#include "street.hpp"
+
+namespace jf::curtain {
+struct Call {
+    using Camera=curtain::Camera;
+    static void prepare(Take& take){
+        Edit cut(take);
+        rehearse(take);
+        const Pose ada=fitting(ADA,true),mr=fitting(OKAFOR,true);
+        Blocking b(take);
+        for(auto& a:take.frames){
+            float t=a.time;
+            a.shot=cut.cut(t,take.duration);
+            if(t<11.6f)b.goodbye(a);
+            b.pair(a,cut,JUNE);
+            b.pair(a,cut,FELIX);
+            if(t>13.67f&&t<cut.lift+3.31f)neighbourWindow(a,cut,mr);
+            if(t>=21.3f&&t<cut.lift+3.31f)outside(a,cut,ada);
+            if(t>=cut.lift+3.31f){
+                for(auto& who:a.actor)who.visible=false;
+            }
+        }
+    }
+    static void dress(Mesh& g,const Action& a){
+        Apartment(g).action(a);
+        auto& neighbour=a.actor[OKAFOR];
+        if(neighbour.visible){
+            Scope at(g,coffeeFrame(neighbour));
+            Props pot(g);
+            pot.mug(Paint(0x417f7b,GLAZE,.26f),82);
+            pot.band({0,93,0},40.5,1.64f,pot.linen,48);
+            pot.band({0,87,0},40.6,.74f,pot.ochre,48);
+            pot.band({0,9,0},38.61f,1.23f,pot.ochre,48);
+        }
+    }
+};
+} // namespace jf::curtain

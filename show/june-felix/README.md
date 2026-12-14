@@ -13,11 +13,16 @@ Builds It, Everyone Dies*. Every pose is a three-dimensional mesh built at
 the requested moment in the performance. The camera can move independently
 of the actors. The same models work on the kitchen set and in the studio.
 
-Only the 36 entries in [the book film catalogue](../../src/show/scene-films.ts)
-are rendered. They include the overture, the knock, the neighbour, the morning
+The standard render covers the 36 entries in
+[the book film catalogue](../../src/show/scene-films.ts). They include the
+overture, the knock, the neighbour, the morning
 scene and all 15 optional conversations. The renderer reads the existing
 ElevenLabs performances and their word timings. It does not generate voices,
 change the soundtrack, publish files or change the site's film URLs.
+
+The [curtain call](curtain/README.md) is an additional, silent performance.
+Its own stage follows Ada outside and down to Mr Okafor's window. The show
+retains the medley, cards and credits.
 
 ## Watch
 

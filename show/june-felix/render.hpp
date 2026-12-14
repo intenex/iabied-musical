@@ -12,6 +12,9 @@ inline void check(id item,NSError *error){
 }
 } // namespace jf
 #include "transport.hpp"
+#ifdef JF_CURTAIN
+#include "curtain/illumination.hpp"
+#endif
 
 namespace jf {
 struct Renderer {
@@ -72,8 +75,32 @@ struct Renderer {
     float pendingTime=0;
     id<MTLCommandBuffer> pending;
     size_t setCount=0;
-    void prepare(const Mesh& room){
+    size_t interior=0;
+#ifdef JF_CURTAIN
+    curtain::Illumination street;
+#endif
+    void prepare(Mesh& room,void (*expand)(Mesh&)=nullptr){
+        // Read the atlas in the original indexing before exchanging the
+        // forced-perspective skyline for a full street in the wide view.
         lighting(room);
+        interior=room.tri.size();
+        if(expand){
+            size_t dst=0;
+            for(size_t i=0;i<room.tri.size();i+=3){
+                int kind=int(room.v[room.tri[i]].p.w)%32;
+                if(kind==SKY||kind==BLOCK||kind==NEIGHBOUR)continue;
+                for(int j=0;j<3;j++)room.tri[dst++]=room.tri[i+j];
+            }
+            room.tri.resize(dst);interior=dst;
+#ifdef JF_CURTAIN
+            Mesh road;
+            expand(road);
+            street.load(*this,room.v.size(),road);
+            room.append(road);
+#else
+            expand(room);
+#endif
+        }
         setCount=room.tri.size();
         upload(setPoints,room.v.data(),room.v.size()*sizeof(Vertex));
         upload(setIndices,room.tri.data(),room.tri.size()*sizeof(uint32_t));
@@ -83,6 +110,10 @@ struct Renderer {
         std::ifstream file(u.path,std::ios::binary);
         auto head=u.read(file,room);
         upload(coords,u.coord.data(),u.coord.size()*sizeof(P));
+        plates(file,head,bulb,window);
+    }
+    void plates(std::ifstream& file,Irradiance::Header head,id<MTLTexture> __strong &warm,
+                id<MTLTexture> __strong &cool){
         vector<uint16_t> rgba(head.w*head.h*4);
         auto read=[&](){
             file.read(reinterpret_cast<char*>(rgba.data()),rgba.size()*2);
@@ -93,7 +124,7 @@ struct Renderer {
             [tex replaceRegion:MTLRegionMake2D(0,0,head.w,head.h) mipmapLevel:0 withBytes:rgba.data() bytesPerRow:head.w*8];
             return tex;
         };
-        bulb=read();window=read();
+        warm=read();cool=read();
     }
     void print(){
         PrintShop art;
@@ -119,15 +150,22 @@ struct Renderer {
         d.storageMode=MTLStorageModePrivate;
         id<MTLTexture> tex=[device newTextureWithDescriptor:d];check(tex,nil);return tex;
     }
-    id<MTLRenderPipelineState> pipeline(bool cast,bool room=false,unsigned layer=0){
+    id<MTLRenderPipelineState> pipeline(bool cast,bool room=false,unsigned layer=0,bool street=false){
         MTLRenderPipelineDescriptor *d=[MTLRenderPipelineDescriptor new];
         d.vertexFunction=[lib newFunctionWithName:cast?@"sunVS":room?@"roomVS":@"lensVS"];
-        if(!cast){
+        if(street&&cast){
+            d.vertexFunction=[lib newFunctionWithName:@"streetSun"];
+        }else if(street){
+            d.vertexFunction=[lib newFunctionWithName:@"streetVS"];
+            d.fragmentFunction=[lib newFunctionWithName:@"streetFS"];
+        }else if(!cast){
             auto constants=[MTLFunctionConstantValues new];
             [constants setConstantValue:&layer type:MTLDataTypeUInt atIndex:0];
             NSError *err=nil;
             d.fragmentFunction=[lib newFunctionWithName:@"surfaceFS" constantValues:constants error:&err];
             check(d.fragmentFunction,err);
+        }
+        if(!cast){
             d.colorAttachments[0].pixelFormat=hdr;
             d.colorAttachments[1].pixelFormat=hdr;
         }
@@ -154,6 +192,11 @@ struct Renderer {
         code=[@"#define JF_TAKE 1\n" stringByAppendingString:code];
         code=[code stringByReplacingOccurrencesOfString:@"#include \"likeness/coats.metal\"" withString:response];
 #endif
+#ifdef JF_CURTAIN
+        NSString *streetSource=[NSString stringWithContentsOfFile:@"show/june-felix/curtain/street.metal"
+                                              encoding:NSUTF8StringEncoding error:&err];check(streetSource,err);
+        code=[code stringByAppendingString:streetSource];
+#endif
         gi.available=device.supportsRaytracing;
         if(auto setting=getenv("JF_GI"))gi.quality=std::clamp(atoi(setting),0,128);
         if(!gi.quality)gi.available=false;
@@ -163,6 +206,10 @@ struct Renderer {
         }
         lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
         draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true,1);print();
+#ifdef JF_CURTAIN
+        street.world=pipeline(false,true,0,true);
+        street.shade=pipeline(true,true,0,true);
+#endif
         scatter=kernel(@"scatter");finish=kernel(@"finish");
         nearest=kernel(@"nearestDepth");spread=kernel(@"coverDepth");
         closest=surface((w+15)/16,(h+15)/16,MTLPixelFormatR16Float,true);
@@ -241,7 +288,14 @@ struct Renderer {
             if(!cast)[enc setRenderPipelineState:setDraw];
             [enc setVertexBuffer:coords offset:0 atIndex:2];
             [enc setVertexBuffer:setPoints offset:0 atIndex:0];
-            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount indexType:MTLIndexTypeUInt32 indexBuffer:setIndices indexBufferOffset:0];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:interior indexType:MTLIndexTypeUInt32 indexBuffer:setIndices indexBufferOffset:0];
+#ifdef JF_CURTAIN
+            if(!cast&&interior<setCount){
+                street.bind(enc);
+                [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount-interior indexType:MTLIndexTypeUInt32
+                               indexBuffer:setIndices indexBufferOffset:interior*sizeof(uint32_t)];
+            }
+#endif
         }
         [enc endEncoding];
     }
@@ -324,6 +378,9 @@ struct Renderer {
             if(moving)upload(velocity,exposure->velocity.data(),scene.v.size()*sizeof(V));
             upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
             auto cmd=[queue commandBuffer];
+#ifdef JF_CURTAIN
+            street.prepare(*this,cmd);
+#endif
             bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
             if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);
             for(int i=0;i<samples;i++){
