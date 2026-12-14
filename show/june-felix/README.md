@@ -285,6 +285,18 @@ match their versions.
 
 ## Export the cast
 
+### Start a new performance
+
+Open [June](review/actors/June.blend), [Felix](review/actors/Felix.blend),
+[Mr Okafor](review/actors/Okafor.blend) or [Ada](review/actors/Ada.blend)
+in Blender 4.5 LTS and press Space. Each standard rig comes with the painted
+surfaces, a portrait studio and a 22-second performance. To bring a performer
+into [the apartment](review/Rooms.blend), use File → Append, open the
+character file and choose the collection with their name. This leaves
+the portrait lights behind.
+
+### Build the character files
+
 Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to
 point at another installation. The command below exports June, Felix, Mr
 Okafor and Ada. Pass names in lowercase to select a subset.
