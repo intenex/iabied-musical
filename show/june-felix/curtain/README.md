@@ -132,6 +132,11 @@ The main apartment also needs its usual `light.bin`.
   the propellers. It lights the divergent and transverse waves with
   the same sun and reflections as the crossing. The check projects
   the hull and mast and tests their passage against the bridge.
+* The [wharves](wharves.hpp) hold the dock cranes, cargo and warehouses.
+  The [barge](barge.hpp) rocks independently of the quay. The ends of its
+  ropes stay on the bollards and the inner ends follow the capstans. The
+  check tests the rope triangles against the pile caps, and the hull
+  and its tyre fenders against the outer row of piles.
 * The [river](harbour.metal) has a reflected camera below the waterline,
   a sun projection covering both banks and a moving field of normals.
   The same shadow map lights a [volume of mist](mist.hpp). A second

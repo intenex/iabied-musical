@@ -346,6 +346,45 @@ struct Crossing {
         return projected&&outside==0&&minSpeed>Ferry::speed-.01f&&maxSpeed<Ferry::speed+.1f&&margin>3&&margin<10;
     }
 };
+// Test the actual hull, hanging tyres and both mooring lines against
+// the pile and deck envelopes. Bound each moving rope triangle rather
+// than testing a point halfway along the rope.
+static bool atBerth(const Take& take){
+    Mesh lighter;
+    Passage::vehicle(lighter,Passage::barge);
+    vector<V> hull;
+    vector<size_t> cords;
+    for(auto& v:lighter.v)if(v.c.w!=-27&&v.p.z< -3130)hull.push_back(v.p.xyz);
+    for(size_t j=0;j<lighter.tri.size();j+=3)
+        if(lighter.v[lighter.tri[j]].c.w== -27)cords.push_back(j);
+    if(hull.empty()||cords.empty())return false;
+    constexpr float edge=Wharves::wallZ+Wharves::depth;
+    float first=Wharves::basin-Wharves::beam*.5f+Wharves::piling(0);
+    float channel=10,stage=10,rope=10;
+    int samples=0;
+    for(const auto& frame:take.frames){
+        if(frame.time<60)continue;
+        Frame pose=Passage::frame(Passage::barge,frame.time);
+        for(V p:hull)
+            channel=std::min(channel,pose.at(p).z*.001f-(edge+.115f+.482f));
+        for(auto j:cords){
+            Sounding line;
+            for(int i=0;i<3;++i){
+                const auto& v=lighter.v[lighter.tri[j+i]];
+                line.add(.001f*mix(pose.at(v.p.xyz),v.uv.xyz,v.uv.w));
+            }
+            if(line.low.z<edge+.135f)stage=std::min(stage,line.low.y-Wharves::quay);
+            int k=int(roundf(((line.low.x+line.high.x)*.5f-first)/Wharves::spacing));
+            V axis={first+k*Wharves::spacing,0,edge+.115f};
+            V separation=simd_max(axis-line.high,line.low-axis)-V{.296f,0,.318f};
+            rope=std::min(rope,std::max(separation.x,separation.z));
+        }
+        ++samples;
+    }
+    printf("%d lighter poses. Fenders %.3f m, ropes %.3f m from piles and %.3f m above paving.\n",
+           samples,channel,rope,stage);
+    return samples&&channel>.05f&&stage>.05f&&rope>.02f;
+}
 // Test through the bridge, including the hanging cables. Samples on
 // the lip of the glass sit just beyond the tips of the two hands.
 static bool verifyClock(const Take& take,Obstructions& buildings){
@@ -595,6 +634,7 @@ int main(){
         if(!river.ready())++errors;
     }
     if(!verifyPassage(performance,crossing,swifts))++errors;
+    if(!atBerth(performance))++errors;
     if(!swifts.ready())++errors;
     if(!drifts.land())++errors;
     return errors?1:0;

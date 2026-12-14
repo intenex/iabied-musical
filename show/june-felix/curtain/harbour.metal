@@ -57,6 +57,7 @@ inline Vertex harbourVertex(Vertex v,constant Vessel* poses,float seconds,
     float surf=v.p.y-11820;
     v.p.xyz=poses[i].o+relative(v.p.xyz,poses[i]);
     if(v.c.w< -35.5f&&v.c.w> -37.5f)v.p.y=surf;
+    if(v.c.w== -27)v.p.xyz=mix(v.p.xyz,v.uv.xyz,v.uv.w);
     v.n.xyz=relative(v.n.xyz,poses[i]);
     v.p.w-=256.f*float(1+i);
     return v;
