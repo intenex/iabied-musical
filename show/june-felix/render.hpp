@@ -345,7 +345,7 @@ struct Renderer {
         }
         [enc endEncoding];
     }
-    void process(id<MTLCommandBuffer> cmd,const Params &u,bool last){
+    void process(id<MTLCommandBuffer> cmd,const Params &u,bool last,int samples){
         auto enc=[cmd computeCommandEncoder];
         if(last){
             [enc setComputePipelineState:nearest];
@@ -367,7 +367,7 @@ struct Renderer {
         if(!last)[enc setTexture:gi.result?:color atIndex:3];
         if(!last)[enc setTexture:solar?:overhead atIndex:4];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
-
+        [enc setBytes:&samples length:sizeof(samples) atIndex:1];
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
         [enc endEncoding];
     }
@@ -488,7 +488,7 @@ struct Renderer {
                 }
                 pass(cmd,false,u,scene.tri.size());
                 if(trace&&!i)gi.illuminate(cmd,u,color,geo,points,setPoints,setIndices);
-                process(cmd,u,false);process(cmd,u,true);
+                process(cmd,u,false,samples);process(cmd,u,true,samples);
                 if(i==samples-1)develop(cmd,u);
             }
             [cmd commit];pending=cmd;

@@ -134,12 +134,14 @@ renderer and print from a single sequence of 3840 × 2160 or 2160 × 3840
 frames. The following settings produce both sizes from one exposure.
 At 2160p the bounce pass uses a 1280 × 720 lattice for 1 to 24 secondary
 rays and a 1920 × 1080 lattice above that. Primary shading stays at full
-resolution. Rotate both dimensions for portrait.
+resolution. Rotate both dimensions for portrait. At 14 or more shutter
+samples, the lens spreads its small and medium aperture samples over
+the exposure. Very soft highlights keep the full 52-point disc.
 
 ```sh
 nice -n 10 bash "$src/build.sh" --fine
-nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 16 --rays 24
-nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 16 --rays 24 --verify
+nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24 --verify
 ```
 
 ## Assemble a screening folder

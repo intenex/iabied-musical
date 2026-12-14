@@ -2942,6 +2942,7 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
                    texture2d<float,access::sample> geom [[texture(1)]],
                    texture2d<half,access::read_write> history [[texture(2)]],
                    texture2d<half,access::read> depths [[texture(3)]],
+                   constant int& samples [[buffer(1)]],
                    constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
@@ -2955,16 +2956,21 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
     float3 col=a.xyz;
     if(blur>.49){
         float2 d=first;
-        float k=.66;col*=k;
+        // Distribute the aperture over the whole shutter. Interleave
+        // the radial strata as well as the angles to avoid repeating
+        // the very same rings around a practical on every sub-frame.
+        int taps=samples<14||blur>=29?52:blur>9?34:18;
+        float radial=taps<52?.119+.68*fract(.371f+u.jitter.w*.61803398875f):.441;
+        float k=.66*(float(taps)/52.f);col*=k;
         // For a near silhouette a thin strand can be narrower than
         // the aperture image. Estimate both partial coverage and the
         // colour visible through the unoccluded portion of the lens.
         // Reuse the same disc samples for both layers.
         float3 through=0;
         float area=0,clear=0;
-        for(int i=0;i<52;i++){
+        for(int i=0;i<taps;i++){
             d=turn(d);
-            float2 delta=d*sqrt((i+.441f)/52)*blur;
+            float2 delta=d*sqrt((i+radial)/taps)*blur;
             float4 s=src.sample(linearEdge,st+delta/u.film.xy);
             float tap=defocus(amount,focus,s.w,u.film.x);
             float weight=coc>0?ss(coc*.16,coc*.86,tap):ss(coc*.13,coc*.87,tap);
@@ -2985,7 +2991,7 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
         }
         col/=k;
         if(clear>.001){
-            float open=ss(3.71,51.,area);
+            float open=ss(3.71,51.,area*(52.f/taps));
             col=mix(col,through/clear,open*ss(-.82,-3.71,coc));
         }
     }
