@@ -244,6 +244,28 @@ startup. Restart it to pick up new prints. Scenes without a local print use
 the show's radio version. Songs keep their usual streams and need internet.
 Ctrl+C stops the preview. The override exists only in this process.
 
+#### Adaptive playback
+
+Use the following to check the show's transition between streaming sizes.
+The packer reads verified HD masters, one camera at a time. It invokes
+the existing HLS encoder in a temporary directory under the screening
+folder. It never writes to the release map or the site's film folder.
+
+```sh
+nice -n 18 python3 "$src/adaptive.py" --output "$out"
+nice -n 18 python3 "$src/adaptive.py" --output "$out" --verify
+nice -n 10 node_modules/.bin/tsx "$src/local.mts" "$out" 5196 --adaptive
+```
+
+For one scene and camera, add `--aspect landscape 09b` to the Python
+commands. In adaptive mode the server uses only the local packages that
+were available at startup. The player can switch between four encodes
+with short sides of 1080, 720, 480 and 360 pixels. The checks read every
+picture, test the common four-second segment boundaries, compare decoded
+audio with the corresponding master and record checksums for each file.
+Keep `adaptive/` beside the HD prints and `checks/` so the preview can
+match their versions.
+
 ## Export the cast
 
 Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to

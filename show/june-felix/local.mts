@@ -3,7 +3,7 @@
  * production build never import this development server. Only the spoken
  * film lookup changes, in memory, for this process.
  */
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, type Plugin } from 'vite';
@@ -11,15 +11,47 @@ import react from '@vitejs/plugin-react';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
 
 const options=process.argv.slice(2);
+const adaptive=options.at(-1)==='--adaptive';
+if(adaptive)options.pop();
 const folder=resolve(options[0]??'out/june-felix');
 const port=Number(options[1]??5196);
 if(options.length>2||options[0]?.startsWith('-')||!Number.isInteger(port)||port<1024||port>65535)
-  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port]');
+  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive]');
 const origin='http://127.0.0.1:'+port;
-type Print={source:string,size:number};
+type Print={source:string,size:number,mime:string};
 type Versions={landscape:string;portrait?:string};
 const urls=new Map<string,Print>();
+const revisions=new Map<string,string>();
 const local:Record<string,Versions>=Object.create(null);
+// Only register the finite list of checked package members. The player
+// resolves every relative playlist or fragment URL under this same prefix.
+type Package = {
+  scene:string; orientation:string; master_sha256:string; revision:string;
+  files:Record<string,{bytes:number;sha256:string}>;
+};
+function stream(id:string,aspect:'landscape'|'portrait',hash:string){
+  const file=resolve(folder,'checks/adaptive',aspect,id+'.json');
+  if(!existsSync(file))return;
+  const info:Package=JSON.parse(readFileSync(file,'utf8'));
+  if(info.scene!==id||info.orientation!==aspect||info.master_sha256!==hash||
+     !/^jf-[0-9a-f]{12}$/.test(info.revision)||!info.files['master.m3u8'])
+    throw Error('Unmatched HLS package in '+file);
+  if(revisions.has(id)&&revisions.get(id)!==info.revision)
+    throw Error('Different versions of the two cameras for '+id);
+  revisions.set(id,info.revision);
+  const base='/__book/'+id+'/'+info.revision+'/'+aspect+'/';
+  for(const [key,entry] of Object.entries(info.files)){
+    if(!/^(?:master\.m3u8|v(?:1080|720|480|360)\/(?:index\.m3u8|init_[0-3]\.mp4|seg_\d{3}\.m4s))$/.test(key))
+      throw Error('Unknown package member in '+file);
+    const source=resolve(folder,'adaptive',id,info.revision,aspect,key);
+    const stat=lstatSync(source);
+    if(!stat.isFile()||stat.size!==entry.bytes)throw Error('Incomplete local file '+source);
+    const mime=key.endsWith('.m3u8')?'application/vnd.apple.mpegurl':
+               key.endsWith('.m4s')?'video/iso.segment':'video/mp4';
+    urls.set(base+key,{source,size:stat.size,mime});
+  }
+  return base+'master.m3u8';
+}
 function master(id:string,aspect:'landscape'|'portrait'){
   const source=resolve(folder,aspect,id+'.mp4');
   const proof=resolve(folder,'checks',aspect,id+'.json');
@@ -28,8 +60,9 @@ function master(id:string,aspect:'landscape'|'portrait'){
   const size=statSync(source).size;
   if(meta.scene!==id||meta.orientation!==aspect||meta.bytes!==size||!/^[a-f0-9]{64}$/.test(meta.mp4_sha256))
     throw Error('Mismatched or missing proof for '+source);
+  if(adaptive)return stream(id,aspect,meta.mp4_sha256);
   const url='/__book/'+meta.mp4_sha256.slice(0,16)+'/'+aspect+'/'+id+'.mp4';
-  urls.set(url,{source,size});
+  urls.set(url,{source,size,mime:'video/mp4'});
   return url;
 }
 for(const id of Object.keys(SCENE_FILMS)){
@@ -38,14 +71,14 @@ for(const id of Object.keys(SCENE_FILMS)){
 }
 if(!urls.size)throw Error('No completed June and Felix films in '+folder);
 
-// Seekable progressive MP4. The URL selects one of the known prints and
+// Seekable MP4, playlists and fMP4 segments. The URL selects one of the known prints and
 // is never interpreted as a filesystem path.
 function serve(print:Print,req:IncomingMessage,res:ServerResponse){
   if(req.method!=='HEAD'&&req.method!=='GET'){
     res.writeHead(405,{Allow:'GET, HEAD'});res.end();return;
   }
   const {source,size}=print;
-  res.setHeader('Content-Type','video/mp4');
+  res.setHeader('Content-Type',print.mime);
   res.setHeader('Accept-Ranges','bytes');
   res.setHeader('Cache-Control','private, no-store');
   let start=0,end=size-1;
@@ -103,7 +136,8 @@ const server=await createServer({
           watch:{ignored:['**/out/**']}}
 });
 await server.listen();
-console.log(urls.size,'local prints for',Object.keys(local).length,'scenes');
+const total=Object.keys(local).length;
+console.log(urls.size,adaptive?'local HLS files for':'local prints for',total,total===1?'scene':'scenes');
 console.log(origin+'/show/'+Object.keys(local)[0]);
 console.log('Stop the local screening with Ctrl+C.');
 let closing=false;

@@ -40,8 +40,24 @@ def vcl_hash(paths):
 
 def mono(path):
     return array('h',subprocess.check_output([
-        *FFMPEG, '-i', path, '-map', '0:a:0', '-ac', '1', '-ar', '44100', '-f', 's16le', '-'
+        *FFMPEG, '-protocol_whitelist', 'file', '-i', path, '-map', '0:a:0',
+        '-ac', '1', '-ar', '44100', '-f', 's16le', '-'
     ]))
+
+
+def sound_score(src, original, copied):
+    if not original or len(original) != len(copied):
+        raise ValueError(f'Incomplete dialogue at {src}')
+    power = sum(x*x for x in original)
+    error = sum((x-y)**2 for x, y in zip(original, copied, strict=True))
+    if power < len(original):
+        if error > 4 * len(original):
+            raise ValueError(f'Noise added to silent chapter {src}')
+        return None
+    snr = 10 * log10(power/max(1, error))
+    if snr < 17:
+        raise ValueError(f'Sound differs from the master at {src} ({snr:.2f} dB)')
+    return round(snr, 2)
 
 
 def compare_audio(path, sources, cuts):
@@ -57,18 +73,8 @@ def compare_audio(path, sources, cuts):
         if start+n > len(full):
             raise ValueError(f'Incomplete audio on {path}')
         original = mono(src)[:n:29]
-        copied = full[start:start+n:29]
-        power = sum(x*x for x in original)
-        error = sum((x-y)**2 for x,y in zip(original,copied))
-        if power < len(original):
-            if error > 4 * len(original):
-                raise ValueError(f'Noise added to silent chapter {src}')
-            values[cut['id']] = None
-            continue
-        snr = 10 * log10(power/max(1, error))
-        if snr < 17:
-            raise ValueError(f'Sound differs from the master at {src} ({snr:.2f} dB)')
-        values[cut['id']] = round(snr, 2)
+        copied = full[start:start+n:29][:len(original)]
+        values[cut['id']] = sound_score(src, original, copied)
     return values
 
 
