@@ -34,10 +34,30 @@ inline float streetExposure(depth2d<float> shadow,float3 p,float3 N,float seed){
     }
     return mix(1.f,.1f*sum,ss(1,.928,max(abs(q.x),abs(q.y))));
 }
+// Reverse Z keeps the paper a half millimetre in front of the frame
+// even from across the road, with no far clip on a rooftop pan. Shadow
+// views stay in their original orthographic depth convention.
+inline Fragment distant(Vertex a,constant Params& u,float2 chart){
+    Fragment f=project(a,u,chart);
+    f.position.z=12.f;
+    return f;
+}
+vertex Fragment companyVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
+                          constant Params& u [[buffer(1)]],device const float3* speed [[buffer(2)]]){
+    Vertex v=vs[i];
+    if(u.motion.x!=0)v.p.xyz+=speed[i]*u.motion.x;
+    float2 chart=0;
+    if(v.n.w<0&&uint(v.p.w+.5)==4u){
+        float packed=floor(-v.n.w);
+        chart.y=(packed-1)/2048;
+        v.n.w=-v.n.w-packed;
+    }
+    return distant(v,u,chart);
+}
 vertex Fragment streetVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
                          constant Params& u [[buffer(1)]],device const float2* chart [[buffer(2)]]){
-    if(u.motion.y==-22)return project(vs[i],u,0);
-    return project(vs[i],u,chart[i]);
+    if(u.motion.y==-22)return distant(vs[i],u,0);
+    return distant(vs[i],u,chart[i]);
 }
 
 float3 dawnSky(float3 d,float seconds){
@@ -114,6 +134,58 @@ Finish limestone(float2 p,float3 base){
     float patina=streetGrain(p*float2(.021,.0027));
     base*=1.f+vein*.197f+.254f*fleck+.093f*sand-.327f*pore+.164*patina;
     return {base,.614*vein+.65*fleck+.151*sand-.496*pore,.711f+.105*vein};
+}
+
+// Streaks originate at corbels, the edge of the coping and the two
+// rain leaders. Their fine vertical grain rides on broad damp patches.
+// All positions here are in mm in the facade's own coordinate system.
+inline Finish patinate(float3 p,Finish m,uint kind){
+    if(p.z> -2510||p.z< -3103||abs(p.x+750)>7510||p.y< -6489)return m;
+    float2 xy=p.xy;
+    float vertical=streetGrain(xy*float2(.034,.00188));
+    float low=streetGrain(xy*float2(.00116,.000849));
+    float vein=streetGrain(xy*.018);
+    float soot=streetGrain(xy*.00364);
+    float2 bay=float2(abs(fract((p.x+2250)/3000)-.5)*3000,fract((p.y+135)/3200)*3200-135);
+    float pipe=min(abs(p.x+2341),abs(p.x-3712));
+    float runoff=(.48f+vertical+.314f*vein+.283*low);
+    float corbel=fall((bay.x-724+27*soot)/115);
+    float cut=ss(832,526,bay.y)*ss(129,641,bay.y);
+    float lintel=ss(925,1082,bay.x)*ss(1211,1051,bay.x)*ss(1687,2240,bay.y);
+    float ageing=ss(.0,.219,low+soot*.39+vertical*.36);
+    float drain=ss(356,41,pipe+73*soot);
+    float drip=corbel*cut+.64*lintel+.91*drain;
+    float wall=ss(788,815,bay.y)*ss(2430,2242,bay.y);
+    float rising=ss(-4768,-6687,p.y+836*low);
+    float band=ss(2600,3086,bay.y+269*soot);
+    float deposits=ss(.29,.61,vein*.43+soot+.684*low);
+    if(kind==25){
+        float dry=.876+.26*low+.126*soot;
+        float shade=.23*ageing+.223*rising+.13*band+.61*drip*runoff;
+        shade+=.204*ss(1173,972,bay.x)*wall;
+        m.base=mix(m.base,float3(.089,.067,.058),saturate(shade)*.62);
+        m.base=mix(m.base,float3(.453,.334,.298),deposits*.39);
+        m.base*=float3(.896,.977,1.123)*(1-.45*shade)*dry;
+        m.height+=.388*vein+.377*soot;
+    }else if(kind==20){
+        float dust=ss(.229,.527,low*.417+runoff*.574+vein*.48);
+        float pocket=ss(298,71,bay.y)*ss(-49,91,bay.y);
+        float seam=abs(fract((p.x+696)/1499)-.5)*1499;
+        float joint=(1-ss(1,5,seam))*pocket;
+        float shade=.103*ageing+.109*dust+.19*rising+.296*runoff*drip+.27*joint;
+        float wash=.948+.237*soot+.13*vertical+.103*low;
+        m.base*=wash*(1-shade)*float3(.973,.994,1.011);
+        m.height+=.371*vertical+.332*vein-2.13*joint;
+    }else if(kind==22||kind==10){
+        float crust=noise(xy*.376);
+        float oxidise=ss(.146,.545,soot+.47*vein+.229*low+.34*vertical+.195*(crust-.5));
+        float3 patina=drain>.42?float3(.059,.179,.141):float3(.291,.084,.047);
+        float stain=oxidise*(kind==22?.776:.358);
+        m.base=mix(m.base,patina,stain)*(.932+.212*vein+.18*soot+.168*crust);
+        m.height+=.207*crust+.428*oxidise;
+        m.rough=mix(m.rough,.873f,stain);
+    }
+    return m;
 }
 
 // Broken paint, aggregate and the fine line left by a repaired crack.
@@ -292,6 +364,7 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         skin.base*=.982+.108*streetGrain(v*.11)+.031*weave;
         skin.height=.067*weave;
     }
+    if(m==20||m==25||m==22||m==10)skin=patinate(f.pos,skin,m);
     albedo=skin.base;
     rough=skin.rough;
     float3 ng=N;
@@ -341,7 +414,16 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
     float glint=fall((R.y-.204)/.346)*ss(-.32,-.736,R.z);
     float3 spec=m==10?float3(.594,.427,.221):m==22?float3(.277,.301,.33):float3(.037f);
     c+=gloss*spec*(float3(.67,.797,1.137)*glint+.126+1.6*warm*lamp*room*powr(saturate(dot(normalize(L),R)),7.f));
-    if(m==24)c+=albedo*(powr(saturate(dot(S,-N)),.9)*sun*shadow*.51+.16*edge);
+    if(m==24){
+        float glow=powr(saturate(dot(S,-N)),.87f);
+        float edgeLight=.129*edge;
+        c+=albedo*float3(1.215,1.076,.648)*(glow*sun*shadow*.493+edgeLight);
+        if(f.uv.z==11){
+            float s=abs(f.uv.x);
+            float vein=ss(.067,.013,s)+.411*ss(.073,.014,abs(fract(5*f.uv.y-s*.579)-.5));
+            c*=.97+.14*vein+.19*streetGrain(v*.126);
+        }
+    }
     if(m==26)c=puddleLight(p,R,c,wet,dot(V,N),u.jitter.z);
     bool bread=p.z> -2.632&&p.y> -9.01&&p.y< -7.362&&p.x< -.079&&p.x> -7.81;
     if(bread){
@@ -371,6 +453,7 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         c=mix(curtains,night,screen)+reflection*.079;
         c=mix(c,float3(.017,.024,.027),sash*.946);
     }
+    if(f.kind&32u)c*=float3(.593,.649,.733);
     if(m==13)c*=.247f;
     if(m==12)c=albedo*4.82;
     if(m==15)c=dawnSky(-V,u.jitter.z);
@@ -380,9 +463,68 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         float3 glassN=m==13?ng:float3(0,0,-1);
         float3 onPane=f.pos;
         if(V.z<-.001)onPane+=V*((-2590-onPane.z)/V.z);
-        float amount=m==13?2.831f:bread?.623f:1.472f;
+        float amount=m==13?2.487f:bread?.783f:1.762f;
         c=glazing(reflection,st,onPane,V,glassN,c,amount,sky,u.jitter.z,u.film.x);
     }
     float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
     return {half4(half3(c),half(min(z,64000.f))),half4(half3(n),-1.h)};
+}
+
+// Fixed lights flank the opening sash. The last four panes are in the
+// transom above the open window in the flat below.
+struct Pane {
+    float4 position [[position]];
+    float3 point;
+    float3 normal;
+    float2 local;
+    float hinge;
+};
+vertex Pane paneVS(uint i [[vertex_id]],constant Params& u [[buffer(1)]]){
+    const float2 corners[]={float2(0,0),float2(0,1),float2(1,1),
+                            float2(0,0),float2(1,1),float2(1,0)};
+    uint panel=i/6;
+    float2 uv=corners[i%6];
+    float3 p=float3(-750+(int(panel%3)-1)*600+(uv.x-.5)*570,
+                    panel<3?943+900*uv.y:1874+391*uv.y,-2311);
+    float a=0;
+    if(panel==1){
+        a=u.floor.openings.x*1.07;
+        p=float3(-1045,938,-2304)+float3(cos(a),0,-sin(a))*(17+560*uv.x)+
+          float3(0,15+uv.y*865,0);
+    }
+    if(panel>=6)p=float3(-750+(int(panel-6)-1.5f)*388+(uv.x-.5)*381,-1243+279*uv.y,-2421);
+    float3 n=float3(-sin(a),0,-cos(a));
+    Vertex v={float4(p,0),float4(n,0),float4(0),float4(0)};
+    return {distant(v,u,0).position,p,n,uv,a};
+}
+fragment half4 paneFS(Pane f [[stage_in]],constant Params& u [[buffer(1)]],
+                      texture2d<float> sheet [[texture(10)]]){
+    float3 V=normalize(u.eye.xyz-f.point);
+    float3 N=dot(V,f.normal)<0?-f.normal:f.normal;
+    float3 d=reflect(-V,N);
+    float2 q=f.local;
+    float2 margin=.5-abs(q-.5);
+    float edge=1-ss(.008,.048,min(margin.x,margin.y));
+    float run=streetGrain(q*float2(28,7));
+    float specks=ss(.12,.32,streetGrain(q*float2(59,52))+.39*run);
+    float grit=ss(.321,.458,streetGrain(q*float2(432,973))+.181*run);
+    float2 st=f.position.xy/u.film.xy;
+    float2 texel=1/float2(sheet.get_width(),sheet.get_height());
+    float2 warp=float2(streetGrain(q*2),streetGrain(q*6))*.004;
+    float2 distortion=warp+.79*f.hinge*float2(1,-.1);
+    float2 a=st+distortion;
+    float2 b=texel*float2(2.291,1.731);
+    float3 skyline=sheet.sample(linearEdge,a).rgb*.389;
+    skyline+=(sheet.sample(linearEdge,a-b).rgb+sheet.sample(linearEdge,a+b).rgb)*.244;
+    skyline+=sheet.sample(linearEdge,a+float2(-4,2)*texel).rgb*.123;
+    float off=max(abs(a.x-.5),abs(a.y-.5));
+    float3 sky=dawnSky(d,u.jitter.z)*.45f;
+    sky=mix(float3(.073,.087,.091),sky,ss(.051,-.321,d.z)*ss(-.057,.16,d.y));
+    float3 image=mix(skyline,sky,ss(.386,.5,off));
+    image=image/(1+.32*dot(image,float3(.3,.59,.11)));
+    float F=.023f+.34f*powr(1-saturate(dot(N,V)),4.9f);
+    float rim=powr(edge,1.5f)*.038+grit*.087f;
+    float mask=ss(-2950,-3910,u.eye.z)*ss(-.2,-.35,u.back.z);
+    float strength=(F+rim+.009*specks)*mask;
+    return half4(half3((image+float3(.041,.068,.103)+.16*specks)*strength),half(strength));
 }

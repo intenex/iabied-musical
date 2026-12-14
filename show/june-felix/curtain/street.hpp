@@ -3,32 +3,38 @@
 #include "front-room.hpp"
 #include "arcade.hpp"
 #include "neighbourhood.hpp"
+#include "bays.hpp"
+#include "planter.hpp"
+#include "ironwork.hpp"
 
 namespace jf::curtain {
 struct Street : Interior {
     using Interior::Interior;
-    Paint tile{0xad5a42,BLOCK,.84f},stone{0xe4c7a2,WALL,.76f};
-    Paint jamb{0x2e343b,STEEL,.53f},pane{0x546885,GLASS,.23f};
-    void trim(bool empty,int seed){
+    Paint tile{0x984933,BLOCK,.84f},stone{0xd7bd9b,WALL,.76f};
+    void trim(){
         box({0,843,-68},{2032,141,318},11,stone,2);
         box({0,737,-7},{1890,96,191},6,stone.tint(.94f));
         box({0,2368,-12},{2110,148,239},9,stone,2);
         box({0,2470,-31},{2177,49,244},6,stone);
+        // Drip edge, recessed bead, stepped hood and a raised keystone.
+        box({0,811,-213},{2051,36,57},5,stone.tint(.89f));
+        box({0,901,-212},{2089,37,83},5,stone);
+        box({0,2324,-124},{2174,42,54},5,stone.tint(.84f));
+        box({0,2416,-156},{2184,37,64},5,stone);
+        box({0,2518,-78},{2245,55,254},6,stone);
+        box({0,2376,-166},{212,198,46},4,stone.tint(.951f));
+        box({0,2483,-181},{258,44,56},4,stone);
+        box({0,2378,-193},{152,113,18},5,stone.tint(1.06f));
         for(float s:{-1.f,1.f}){
+            box({s*974,1608,-83},{86,1402,49},5,stone.tint(.935f));
+            box({s*1018,1608,-104},{26,1409,44},5,stone);
+            box({s*961,2216,-87},{193,98,136},6,stone);
+            box({s*961,2276,-74},{237,47,189},6,stone);
+            box({s*955,955,-61},{196,91,152},6,stone);
             box({s*964,1608,16},{129,1403,212},8,stone);
             box({s*899,1606,134},{43,1405,271},6,stone.tint(.807f));
             box({s*724,708,-63},{145,245,159},8,stone.tint(.94f));
             box({s*728,772,-157},{201,103,83},8,stone);
-        }
-        if(empty)return;
-        for(float x:{-865.f,-293.f,293.f,865.f})
-            box({x,1600,124},{52,1394,67},2,jamb);
-        for(float y:{939.f,1809.f,2273.f})
-            box({0,y,121},{1765,47,76},2,jamb);
-        for(int i=0;i<3;i++){
-            float x=(i-1)*571;
-            auto glass=pane.tint(.632f+.227f*((i+seed*3)%4));
-            box({x,1600,188},{573,1342,28},0,glass);
         }
     }
     void row(int floor,int col){
@@ -40,11 +46,20 @@ struct Street : Interior {
         box({0,103,-38},{3000,218,98},3,stone);
         box({0,269,-8},{3000,111,93},4,stone.tint(.74f));
         box({0,310,-47},{3000,36,138},3,stone);
-        trim(!col&&(floor==0||floor==-1),(floor+4)*7+col);
+        box({0,173,-94},{3000,49,58},4,stone.tint(.939f));
+        box({0,63,-87},{3000,36,51},4,stone.tint(.731f));
+        box({0,13,-94},{3000,31,63},4,stone);
+        trim();
+        int seed=(floor+4)*7+col;
+        if(col||!(floor==0||floor==-1))Bay(g).build(floor,col,seed);
+        if((floor==0&&col==-1)||(floor==-1&&col==1)||(floor==-2&&col==-2)||
+           (floor==1&&col==0)||(floor==2&&col==-2)||(floor==3&&col==1))
+            Planter(g).build(seed);
     }
     void build(){
         for(int f=-2;f<=3;f++)for(int col=-2;col<=2;col++)row(f,col);
         FrontRoom(g).build();
+        Ironwork(g).build();
         Pavement(g).build();
         Arcade(g).build();
         WalkUps(g).build();

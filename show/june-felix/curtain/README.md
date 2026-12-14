@@ -68,3 +68,8 @@ The main apartment also needs its usual `light.bin`.
   reflects the [opposite block](neighbourhood.hpp) and Ada as the crane
   passes the awning. The reflected camera is measured at the centre of the
   shutter. The street pass keeps the earlier apartment lighting intact.
+* [Bays](bays.hpp) builds the other rooms. The [planters](planter.hpp) and
+  [ironwork](ironwork.hpp) extend into the street. [Illumination](illumination.hpp)
+  reflects the opposite side of the street and blends the glass after the
+  actors. Reversed depth in the perspective camera keeps prints and trim
+  separate even from the far pavement.

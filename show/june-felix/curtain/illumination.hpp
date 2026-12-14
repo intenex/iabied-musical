@@ -7,6 +7,39 @@ struct Illumination {
     id<MTLRenderPipelineState> world,shade;
     id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
+    id<MTLDepthStencilState> lensTest,behindGlass;
+    id<MTLRenderPipelineState> sheet;
+
+    // The two principal rooms can have moving actors behind the glass.
+    // Blend only the transmitted/reflected RGB after the opaque passes.
+    // Keep their depth in alpha for focus, motion and the bounce pass.
+    template<class Renderer> void window(Renderer& film){
+        auto d=[MTLRenderPipelineDescriptor new];
+        d.vertexFunction=[film.lib newFunctionWithName:@"paneVS"];
+        d.fragmentFunction=[film.lib newFunctionWithName:@"paneFS"];
+        d.depthAttachmentPixelFormat=film.depthFmt;
+        auto a=d.colorAttachments[0];
+        a.pixelFormat=film.hdr;
+        a.writeMask=MTLColorWriteMaskRed|MTLColorWriteMaskGreen|MTLColorWriteMaskBlue;
+        a.blendingEnabled=YES;
+        a.sourceRGBBlendFactor=MTLBlendFactorOne;
+        a.destinationRGBBlendFactor=MTLBlendFactorOneMinusSourceAlpha;
+        d.colorAttachments[1].pixelFormat=film.hdr;
+        d.colorAttachments[1].writeMask=MTLColorWriteMaskNone;
+        NSError *err=nil;
+        sheet=[film.device newRenderPipelineStateWithDescriptor:d error:&err];
+        check(sheet,err);
+        auto read=[MTLDepthStencilDescriptor new];
+        read.depthCompareFunction=MTLCompareFunctionGreater;
+        read.depthWriteEnabled=NO;
+        behindGlass=[film.device newDepthStencilStateWithDescriptor:read];
+    }
+    void glazing(id<MTLRenderCommandEncoder> enc,const Params& view){
+        if(!silver||view.back.z>=-.2f||view.eye.z>=-2970)return;
+        [enc setRenderPipelineState:sheet];
+        [enc setDepthStencilState:behindGlass];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:60];
+    }
     template<class Renderer> void load(Renderer& film,size_t first,const Mesh& road){
         vector<P> charts(first+road.v.size());
         if(!getenv("JF_SCOUT")){
@@ -97,7 +130,7 @@ struct Illumination {
         d.depthAttachment.texture=mirrorDepth;
         d.depthAttachment.loadAction=MTLLoadActionClear;
         d.depthAttachment.storeAction=MTLStoreActionDontCare;
-        d.depthAttachment.clearDepth=1;
+        d.depthAttachment.clearDepth=0;
         for(int i=0;i<2;i++){
             auto attachment=d.colorAttachments[i];
             attachment.texture=i?mirrorNormals:silver;
@@ -106,7 +139,7 @@ struct Illumination {
             attachment.clearColor=MTLClearColorMake(.41,.48,.625,0);
         }
         auto enc=[cmd renderCommandEncoderWithDescriptor:d];
-        [enc setDepthStencilState:film.depthTest];
+        [enc setDepthStencilState:lensTest];
         [enc setVertexBuffer:film.setPoints offset:0 atIndex:0];
         [enc setVertexBytes:&r length:sizeof(r) atIndex:1];
         [enc setFragmentBytes:&r length:sizeof(r) atIndex:1];

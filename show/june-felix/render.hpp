@@ -154,6 +154,9 @@ struct Renderer {
     id<MTLRenderPipelineState> pipeline(bool cast,bool room=false,unsigned layer=0,bool street=false){
         MTLRenderPipelineDescriptor *d=[MTLRenderPipelineDescriptor new];
         d.vertexFunction=[lib newFunctionWithName:cast?@"sunVS":room?@"roomVS":@"lensVS"];
+#ifdef JF_CURTAIN
+        if(!cast)d.vertexFunction=[lib newFunctionWithName:room?@"streetVS":@"companyVS"];
+#endif
         if(street&&cast){
             d.vertexFunction=[lib newFunctionWithName:@"streetSun"];
         }else if(street){
@@ -210,6 +213,7 @@ struct Renderer {
 #ifdef JF_CURTAIN
         street.world=pipeline(false,true,0,true);
         street.shade=pipeline(true,true,0,true);
+        street.window(*this);
 #endif
         scatter=kernel(@"scatter");finish=kernel(@"finish");
         nearest=kernel(@"nearestDepth");spread=kernel(@"coverDepth");
@@ -229,6 +233,10 @@ struct Renderer {
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
         depthTest=[device newDepthStencilStateWithDescriptor:d];
+#ifdef JF_CURTAIN
+        d.depthCompareFunction=MTLCompareFunctionGreater;
+        street.lensTest=[device newDepthStencilStateWithDescriptor:d];
+#endif
         shadow=surface(mapSize,mapSize,depthFmt);overhead=surface(1536,1536,depthFmt);
         color=surface(w,h,hdr);geo=surface(w,h,hdr);z=surface(w,h,depthFmt);
         lit=surface(w,h,hdr,true);accum=surface(w,h,hdr,true);
@@ -253,6 +261,9 @@ struct Renderer {
         d.depthAttachment.loadAction=MTLLoadActionClear;
         d.depthAttachment.storeAction=cast?MTLStoreActionStore:MTLStoreActionDontCare;
         d.depthAttachment.clearDepth=1;
+#ifdef JF_CURTAIN
+        if(!cast)d.depthAttachment.clearDepth=0;
+#endif
         if(!cast)for(int i=0;i<2;i++){
             auto a=d.colorAttachments[i];a.texture=i==0?color:geo;
             a.loadAction=MTLLoadActionClear;a.storeAction=MTLStoreActionStore;
@@ -261,6 +272,9 @@ struct Renderer {
         auto enc=[cmd renderCommandEncoderWithDescriptor:d];
         [enc setRenderPipelineState:cast?shade:draw];
         [enc setDepthStencilState:depthTest];
+#ifdef JF_CURTAIN
+        if(!cast)[enc setDepthStencilState:street.lensTest];
+#endif
         [enc setVertexBuffer:points offset:0 atIndex:0];
         [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
         [enc setVertexBuffer:velocity?:points offset:0 atIndex:2];
@@ -295,6 +309,7 @@ struct Renderer {
                 street.bind(enc);
                 [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount-interior indexType:MTLIndexTypeUInt32
                                indexBuffer:setIndices indexBufferOffset:interior*sizeof(uint32_t)];
+                street.glazing(enc,u);
             }
 #endif
         }
