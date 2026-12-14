@@ -393,7 +393,31 @@
       link.href = item.file;
       link.title = edition + ' · ' + label + (item.bytes >= 1e5 ? ' · ' + (item.bytes/1e6).toFixed(1)+' MB' : '');
       link.download = '';
-      panel.append(link);
+      if (!item.thumb) {
+        panel.append(link);
+        continue;
+      }
+      const still = tag('figure','still');
+      const preview = tag('button','mark');
+      preview.title = 'Pause on ' + label;
+      preview.setAttribute('aria-label',m.title + ' · ' + preview.title);
+      const image = tag('img');
+      image.alt = '';
+      image.src = item.thumb;
+      image.width = item.width > item.height ? 128 : 72;
+      image.height = item.width > item.height ? 72 : 128;
+      preview.append(image);
+      preview.onclick = () => {
+        playOnLoad = false;
+        video.pause();
+        go((item.frame + .5) / 30);
+        stage.scrollIntoView({block:'nearest'});
+      };
+      link.title = 'Save ' + link.title;
+      link.setAttribute('aria-label','Save 4K still at ' + label);
+      still.append(preview,link);
+      panel.classList.add('stills');
+      panel.append(still);
     }
     context.hidden = !context.childElementCount;
     neighbours();

@@ -38,7 +38,9 @@ The player opens an available 4K print first. Use the 4K button beside
 the clock to compare it with HD at the same frame. Both files must carry
 the same shot timing, pose recording and compressed dialogue. The download
 link follows the current choice. Each available 4K still is listed by
-timecode under the matching film. The Studio tab groups downloadable
+timecode under the matching film. Choose its thumbnail to pause the
+movie on that exact frame. Choose the timecode to save the full PNG.
+The Studio tab groups downloadable
 assets for each character by edition and plays each study in either size.
 
 Select **Curtain call** or open `index.html#20` for the silent final scene.

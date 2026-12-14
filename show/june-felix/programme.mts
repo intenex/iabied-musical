@@ -146,7 +146,7 @@ type Aspect='landscape'|'portrait';
 type Shot={id:string,first:number,last:number,in:number,out:number,framing:string,lead:string};
 type Board={image:string,cols:number,rows:number,shots:Shot[]};
 type Print={file:string,width:number,height:number,bytes:number,sha:string};
-type Still=Print & {frame:number};
+type Still=Print & {frame:number,thumb:string};
 type Movie=Print & {poster:string,thumb:string,board?:Board,uhd?:Print,stills?:Still[]};
 
 type Section='book'|'studio'|'curtain-call';
@@ -183,7 +183,16 @@ function largeStills(key:string,aspect:Aspect,n:number):Still[]|undefined{
     const [w,h]=aspect==='landscape'?[3840,2160]:[2160,3840];
     if(p.scene!==key||!Number.isInteger(p.frame)||p.frame<0||p.frame>=n||
        p.width!==w||p.height!==h||!p.png_sha256)throw Error('Mismatched frame '+file);
-    frames.push({file,width:w,height:h,frame:p.frame,bytes:statSync(join(root,file)).size,sha:p.png_sha256});
+    const thumb='posters/'+entry.slice(0,-5)+'-'+p.png_sha256.slice(0,10)+'-still.jpg';
+    const target=join(root,thumb);
+    if(!existsSync(target)){
+      const size=aspect==='landscape'?'320:180':'180:320';
+      execFileSync('ffmpeg',['-v','error','-nostdin','-y','-threads','2','-i',join(root,file),
+        '-vf','scale='+size+':flags=lanczos,format=yuvj444p',
+        '-frames:v','1','-q:v','2','-update','1',target+'.part.jpg']);
+      renameSync(target+'.part.jpg',target);
+    }
+    frames.push({file,thumb,width:w,height:h,frame:p.frame,bytes:statSync(join(root,file)).size,sha:p.png_sha256});
   }
   return frames.length?frames:undefined;
 }

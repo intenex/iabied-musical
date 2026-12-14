@@ -121,6 +121,19 @@ try{
           await wait(print.file);
           const dims=await el('film').evaluate(v=>[v.videoWidth,v.videoHeight]);
           assert.deepEqual(dims,[print.width,print.height]);
+          if(uhd && movie.stills){
+            const buttons=el('context').locator('.still button');
+            assert.equal(await buttons.count(),movie.stills.length);
+            for(const [i,still] of movie.stills.entries()){
+              const button=buttons.nth(i);
+              assert.equal(await el('context').locator('.still a').nth(i).getAttribute('href'),still.file);
+              await button.click();
+              await wait(print.file);
+              assert(await button.locator('img').evaluate(img=>img.naturalWidth>0),still.thumb);
+              assert(await el('film').evaluate(v=>v.paused));
+              assert.equal(await at(),still.frame,still.file);
+            }
+          }
           await el('film').evaluate((v,n)=>{v.currentTime=(n-.5)/30},m.frames);
           await wait(print.file);
           assert.equal(await at(),m.frames-1,print.file);
