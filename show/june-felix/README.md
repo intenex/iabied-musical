@@ -50,7 +50,9 @@ its own and is excluded from both dialogue reels.
 * `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
   original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
 * `reels/` holds chaptered MP4s of the interludes and side questions.
-  The video slices are copied losslessly. Each reel decodes the individual
+  With `--with-uhd`, matching 4K reels live in `uhd/reels/`. The reel
+  button follows the camera and print size. The video slices are
+  copied losslessly. Each reel decodes the individual
   AAC streams at their own start, aligns each scene to its first frame, then
   encodes the joined track once at 256 kbps.
 * `captions/` contains English, Japanese and Simplified Chinese WebVTT files
@@ -166,6 +168,12 @@ nice -n 10 python3 "$src/reels.py" --output "$out" --verify
 nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
 ```
 
+To assemble both sizes from matching HD and UHD prints, add
+`--with-uhd` to both calls to `reels.py`. For a single collection add
+`--aspect landscape --collection interludes`, for example. If a chapter
+changes, rerun the assembly. The player hides stale reel links on the
+next catalogue refresh.
+
 The reel checks inspect presentation timestamps for every frame, verify key
 pictures at chapter boundaries, compare the coded-picture hashes and test
 subtitle timing. They compare decoded audio samples with the source on each
@@ -180,6 +188,10 @@ switches print sizes and cameras at the same frame.
 ```sh
 node_modules/.bin/tsx "$src/review/check.mjs" "$out"
 ```
+
+Add `--complete` after building all eight reels and refreshing the
+catalogue. This also loads every film, curtain call and studio print,
+seeks to the final picture and checks the reel links for both sizes.
 
 ### Preview in the musical
 

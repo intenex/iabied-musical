@@ -9,7 +9,8 @@ import {readFileSync} from 'node:fs';
 import {launch} from '../../../render/browser.ts';
 import {curtainEdit} from '../curtain/picture.mts';
 
-const folder=resolve(process.argv[2]??'out/june-felix');
+const complete=process.argv.includes('--complete');
+const folder=resolve(process.argv.slice(2).find(arg=>arg!=='--complete')??'out/june-felix');
 const url=pathToFileURL(join(folder,'index.html'));
 const show=JSON.parse(readFileSync(join(folder,'programme.json'),'utf8'));
 const edit=curtainEdit(JSON.parse(readFileSync('public/show/timing/book-20.json','utf8')));
@@ -100,6 +101,41 @@ try{
   await el('curtain').click();
   await wait('uhd/'+clip);
   assert(await el('cuts').isVisible());
+  if(complete){
+    assert(show.apartment && show.sendOff);
+    assert.equal(show.extras.length,4);
+    assert.equal(show.reels.length,8);
+    let visited=0;
+    // Traverse the same links a viewer sees, including the last picture
+    // of every print. A file can have a poster yet still fail to seek.
+    for(const m of [...show.items,...show.extras,show.curtain]){
+      await page.goto(url.href+'#'+m.id);
+      await page.waitForFunction(id=>document.body.dataset.id===id,m.id);
+      for(const aspect of ['landscape','portrait']){
+        if(await el(aspect).getAttribute('aria-pressed')!=='true')await el(aspect).click();
+        const movie=m.media[aspect];
+        assert(movie?.uhd,m.id+' '+aspect);
+        for(const uhd of [true,false]){
+          if(await el('uhd').getAttribute('aria-pressed')!==String(uhd))await el('uhd').click();
+          const print=uhd?movie.uhd:movie;
+          await wait(print.file);
+          const dims=await el('film').evaluate(v=>[v.videoWidth,v.videoHeight]);
+          assert.deepEqual(dims,[print.width,print.height]);
+          await el('film').evaluate((v,n)=>{v.currentTime=(n-.5)/30},m.frames);
+          await wait(print.file);
+          assert.equal(await at(),m.frames-1,print.file);
+          if(m.key){
+            const reel=(uhd?'uhd/':'')+'reels/'+(m.side?'questions':'interludes')+'-'+aspect+'.mp4';
+            assert(await el('reel').isVisible());
+            assert.equal(await el('reel').getAttribute('href'),reel);
+            if(m.id==='01')await fit();
+          }else assert(await el('reel').isHidden());
+          visited++;
+        }
+      }
+    }
+    console.log(visited,'prints opened at full dimensions and sought to the last frame, eight chaptered reels linked.');
+  }
   assert.deepEqual(errors,[]);
   console.log('Seven cuts, moment search, both formats, both sizes, studio, links and 12 widths passed.');
 }finally{await browser.close()}

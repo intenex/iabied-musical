@@ -202,12 +202,18 @@ def verify(path, sources, items, cuts, media):
                 mp4_sha256=sha(path), bytes=path.stat().st_size)
 
 
-def print_reel(root, items, side, aspect, verify_only):
+def print_reel(root, items, side, aspect, verify_only, uhd=False):
     slug = 'questions' if side else 'interludes'
     title = 'June & Felix · ' + ('Side questions' if side else 'Interludes')
     name = f'{slug}-{aspect}'
-    path = root/'reels'/(name+'.mp4')
+    folder = (root/'uhd' if uhd else root)/'reels'
+    path = folder/(name+'.mp4')
     media = [m['media'][aspect] for m in items]
+    if uhd:
+        media = [m['uhd'] for m in media]
+        size = (3840, 2160) if aspect == 'landscape' else (2160, 3840)
+        if any((m['width'], m['height']) != size for m in media):
+            raise ValueError(f'Expected a 4K print for each chapter of {name}')
     sources = [root/m['file'] for m in media]
     for m, src in zip(media, sources, strict=True):
         if m['width'] != media[0]['width'] or m['height'] != media[0]['height']:
@@ -215,13 +221,16 @@ def print_reel(root, items, side, aspect, verify_only):
         if m['sha'] != sha(src):
             raise ValueError(f'Stale catalogue entry for {src}')
     cuts = list(chapters(items))
-    print(('Verifying ' if verify_only else 'Making ') + name, flush=True)
+    if not verify_only:
+        folder.mkdir(parents=True, exist_ok=True)
+    relative = path.relative_to(root).as_posix()
+    print(('Verifying ' if verify_only else 'Making ') + relative, flush=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
         movie = path if verify_only else assemble(Path(tmp), title, sources, items, cuts)
         checks = verify(movie, sources, items, cuts, media)
         if not verify_only:
             movie.replace(path)
-    result = dict(title=title, aspect=aspect, side=side, file='reels/'+path.name,
+    result = dict(title=title, aspect=aspect, side=side, file=relative,
                   source_sha256=[m['sha'] for m in media], **checks)
     if not verify_only:
         record(path.with_suffix('.json'), result)
@@ -237,6 +246,7 @@ def run():
     p.add_argument('--output', type=Path, default=CACHE)
     p.add_argument('--aspect', choices=(*ORIENTATIONS,'both'), default='both')
     p.add_argument('--collection', choices=('interludes','questions','both'), default='both')
+    p.add_argument('--with-uhd', action='store_true', help='Also assemble the native 4K pictures in uhd/reels')
     p.add_argument('--verify', action='store_true', help='Check existing reels without writing')
     args = p.parse_args()
     root = args.output.resolve()
@@ -255,13 +265,18 @@ def run():
             missing = [m['key'] for m in items if aspect not in m['media']]
             if missing:
                 raise ValueError(f'Missing {aspect}: {", ".join(missing)}. Run programme.mts after rendering.')
-            entry = print_reel(root, items, side, aspect, args.verify)
-            if args.verify:
-                if entry not in entries:
-                    raise ValueError('Reel missing from index')
-            else:
-                entries = [r for r in entries if r['file'] != entry['file']] + [entry]
-                record(index, sorted(entries, key=lambda r: (r['side'],r['aspect'])))
+            if args.with_uhd:
+                missing = [m['key'] for m in items if 'uhd' not in m['media'][aspect]]
+                if missing:
+                    raise ValueError(f'Missing 4K {aspect}: {", ".join(missing)}. Run programme.mts after rendering.')
+            for uhd in ((False, True) if args.with_uhd else (False,)):
+                entry = print_reel(root, items, side, aspect, args.verify, uhd)
+                if args.verify:
+                    if entry not in entries:
+                        raise ValueError(f'Reel missing from index: {entry["file"]}')
+                else:
+                    entries = [r for r in entries if r['file'] != entry['file']] + [entry]
+                    record(index, sorted(entries, key=lambda r: (r['side'], r['aspect'], r['file'])))
 
 
 if __name__ == '__main__':

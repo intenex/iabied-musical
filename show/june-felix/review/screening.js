@@ -361,12 +361,16 @@
       $(id).title = (id === 'prev' ? 'Previous' : 'Next') + (farewell() ? ' shot' : ' film');
       $(id).setAttribute('aria-label',$(id).title);
     }
-    const reel = !silent && data.reels.find(r => r.aspect === aspect && r.side === m.side);
+    const reels = data.reels.filter(r => r.aspect === aspect && r.side === m.side);
+    const reel = !silent && (reels.find(r => r.uhd === !!(src.uhd && useUHD)) || reels[0]);
     $('reel').hidden = !reel;
     if (reel) {
+      const size = reel.uhd ? '4K' : 'HD';
       $('reel').href = reel.file;
-      $('reel').title = m.side ? 'Save all side questions' : 'Save all interludes';
-    }
+      $('reelText').textContent = size + ' reel';
+      $('reel').title = (m.side ? 'Save all side questions' : 'Save all interludes') +
+        ' · ' + size + ' · ' + (reel.bytes/1e9).toFixed(2) + ' GB';
+    } else $('reel').removeAttribute('href');
     const context = $('context');
     context.replaceChildren();
     if (m.description) context.append(tag('p','',m.description));

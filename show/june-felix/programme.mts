@@ -314,7 +314,26 @@ const extras=studies.flatMap(([name,frame,title,description])=>{
   ].filter(x=>existsSync(join(root,x.file))).map(x=>({...x,bytes:statSync(join(root,x.file)).size}));
   return [{id:name.toLowerCase(),label:'Character study',title,description,frames,lines:[],downloads,media}];
 });
-const reels=existsSync(join(root,'reels','index.json'))?readJSON(join(root,'reels','index.json')):[];
+type Reel={file:string,aspect:Aspect,side:boolean,frames:number,bytes:number,source_sha256:string[]};
+const reelIndex=join(root,'reels','index.json');
+const printed:Reel[]=existsSync(reelIndex)?readJSON(reelIndex):[];
+// A reel spans several prints. While a single chapter is being replaced,
+// keep the previous cut off the download button until the next assembly.
+const reels=printed.flatMap(r=>{
+  const uhd=r.file.startsWith('uhd/');
+  const expected=(uhd?'uhd/':'')+'reels/'+(r.side?'questions':'interludes')+'-'+r.aspect+'.mp4';
+  if(!['landscape','portrait'].includes(r.aspect)||r.file!==expected)throw Error('Unknown reel '+r.file);
+  const path=join(root,expected);
+  const chapters=items.filter(m=>m.side===r.side);
+  if(!existsSync(path)||statSync(path).size!==r.bytes||
+     chapters.length!==r.source_sha256.length||
+     r.frames!==chapters.reduce((n,m)=>n+m.frames,0)||
+     !chapters.every((m,i)=>{
+       const base=m.media[r.aspect],print=uhd?base?.uhd:base;
+       return print&&print.sha===r.source_sha256[i];
+     }))return [];
+  return [{file:r.file,aspect:r.aspect,side:r.side,bytes:r.bytes,uhd}];
+});
 const sendMedia={
   landscape:movie('book-20','landscape',farewell.frames,39.98,'curtain-call'),
   portrait:movie('book-20','portrait',farewell.frames,39.98,'curtain-call')
