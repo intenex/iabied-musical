@@ -307,6 +307,9 @@ const SHOT_LIGHT: Partial<Record<ShotId, { lux: number; angle: number }>> = {
  *  itself), the hand carries on over the dome, turning palm-down, and the palm presses it home, the dome bottoming out on
  *  "stop!", the weight going in and settling. Seconds, keyed to the words ("Press", "stop!"); metres for the rest. Every
  *  stretch is a bell of speed, and the whole path goes through a low-pass (SMOOTH), so no frame's speed can jump. */
+/** Sweep 10 round 11 (`&pcsleeve=0` = before; pc-hand `SLEEVE_RIM`): the sleeve's warm rim along its upper edge in S8 EMERGENCY STOP (164.7-166.6) (its
+ *  strength: higher = a brighter rim; 0 = none). Set every frame: the shot's value in it, 0 elsewhere */
+const SLEEVE_RIM_S8 = 0.12;
 const ESTOP_HAND = {
   /** the reach starts this long before "Press" (off the right of the frame) and lands on the guard's lip this long after */
   reachFrom: 0.42,
@@ -969,6 +972,8 @@ const section: CinemaSection = {
       frame: t < T.drop ? 1 : 0,
       // the blast scorches the lid as it tears off (pc-core SCORCH: a heavy dark silhouette, its edge glowing)
       scorch: easeIO(seg(t, D1, D2 + 0.3), 1.4, 1.4),
+      // sweep 10 round 11 (pc-core BLAST11, `&pcblast11=0` = before): the smoke lit from below, the lid's lower edge glowing; D1-D3 only, from cut to cut
+      blast11: sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3' ? 1 : 0,
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
     };
     core.pose(t, cs);
@@ -1466,6 +1471,7 @@ const LIFT_DIR = { right: 0.6, down: 0.55, roll: 0.45, atX: 0.035 };
 const PRESS_DIR = { left: 0.76, board: 0.58, down: 0.1, backZ: 0.3, backX: 0.25 };
 function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const hand = st.hand;
+  hand.arm.setRim(on ? SLEEVE_RIM_S8 : 0);
   if (!on) {
     hand.group.visible = false;
     return;
