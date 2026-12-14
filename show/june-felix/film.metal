@@ -248,6 +248,10 @@ float freckles(float2 st,float pixel,bool felix){
 #ifdef JF_TAKE
 #include "likeness/coats.metal"
 #endif
+// The room and most of the costume never use the expensive eye or
+// groom kernels. All variants share the lighting and camera code.
+constant uint materialPass [[function_constant(0)]];
+constant uint materialGroup=is_function_constant_defined(materialPass)?materialPass:0;
 fragment Surface surfaceFS(Fragment f [[stage_in]],
 #ifdef JF_TAKE
     device const float4* paint [[buffer(4)]],constant float4* glass [[buffer(3)]],constant float4* meter [[buffer(2)]],
@@ -259,7 +263,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float z=dot(u.eye.xyz-f.pos,u.back.xyz);
     float4 uv=f.uv;
     uint m=f.kind%32;
-    bool skin=m==1||m==2||m==17;
+    if(materialGroup==3||materialGroup==4)m=materialGroup;
+    else if(materialGroup==2)m=m==1||m==2||m==5||m==17||m==30?m:1;
+    bool skin=(materialGroup==0||materialGroup==2)&&(m==1||m==2||m==17);
     float3 albedo=powr(max(f.color,.0f),float3(2.2));
     float r=f.rough;
     float3 f0=.027;
@@ -501,7 +507,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float3 cool=mix(float3(.119,.312,.873),float3(.95,1.15,1.37),dawn);
     float3 beam=float3(6.137,3.148,1.36)*sun;
     float3 p=f.pos*.001;
-    bool room=f.chart.x>0;
+    bool room=materialGroup<2&&f.chart.x>0;
     bool hard=m==10||m==22;
     if(!skin&&m!=3&&m!=4&&dot(N,V)<-.01)N=-N;
     if(m==9){
@@ -1491,7 +1497,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 hair=mix(body,c/(1.+4.46*c),.313-.146*sweep);
         c=hair*float3(1.315,1.36,1.283)*(.931+.126*t)+(.041-.024*sweep)*edge*rim*albedo;
     }
-    if(m==4&&uv.x>=64*24){
+    if((materialGroup==0||materialGroup==4)&&m==4&&uv.x>=64*24){
         // Ada's dark puffs and loose fringe share a single pigment.
         // Keep a narrow glint in the flyaways and a warmer return in
         // the bundles, so the morning window doesn't bleach the crown.
@@ -1514,7 +1520,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float lift=ss(.107,.865,N.y+.33*dot(N,B));
         float glisten=fall((dot(axis,normalize(V+.74*B+.61*float3(0,1,0)))-.138)/.306);
         c+=lift*(.39*rim+.347*sky+.113*key)*(.013+.044*glisten+.028*edge)*variety;
-    }else if(m==4){
+    }else if((materialGroup==0||materialGroup==4)&&m==4){
         // Fibre direction from the longitudinal parameter, with shifted
         // primary and secondary lobes and fine breakup across each lock.
         float3 T=normalize(float3(uv.zw,f.tz));
@@ -2200,7 +2206,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                (.181+.819*open)*(.61+.361*strand+.18*streak);
         }
     }
-    if(m==3){
+    if((materialGroup==0||materialGroup==3)&&m==3){
         // A recessed iris under a smooth wet cornea. Vary hue and radial
         // detail independently, with a soft limbal ring. The second small
         // reflection is the cool kitchen window.
@@ -2576,7 +2582,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         c+=float3(.09,.086,.087)*light*water*(.41+.59*fall((uv.w-.24)/.37));
         c+=key*.077*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
     }
-    if(m==30){
+    if((materialGroup==0||materialGroup==2)&&m==30){
         float q=uv.x,t=uv.y,amount=uv.z;
         float band=fall((t-.38)/.196)*ss(.97,.68,abs(q));
         float peak=fall((q+.29*uv.w-.34*dot(L,u.right.xyz))/.122);
@@ -2600,7 +2606,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     if(m==2&&uv.z< -5.5f&&uv.z> -6.5f){
         c=.421*c*uv.w+albedo*(.113*key+.12*sky+float3(.061,.036,.023))+.113*spec*uv.w;
     }
-    if(m==5){
+    if((materialGroup==0||materialGroup==2)&&m==5){
         float cap=ss(.018,.123,min(uv.x,1-uv.x));
         float translucence=fall((uv.y-.079)/.145);
         float3 enamel=albedo*(.486+.282*direct+.235*vis)*mix(float3(1,.944,.902),float3(.234,.33,.514),moon);
@@ -2637,7 +2643,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         c=albedo*(.07+on*r+.32*dawn);
     }
     if(m==19)c=albedo*(uv.w*(1.54-.47*moon))+.04*spec;
-    if(m==4&&f.rough<.6){
+    if((materialGroup==0||materialGroup==4)&&m==4&&f.rough<.6){
         // Transmission through the outer cuticle lifts the darker
         // side of a lock without flattening its narrow specular line.
         float across=ss(.07,.78,nv);
@@ -2885,12 +2891,43 @@ float defocus(float amount,float focus,float z,float gate){
     float plate=min(amount*2.61,max(amount,gate*.00871));
     return mix(amount,plate,distant)*ratio;
 }
+// For every 16 px square compute a conservative lower bound on the
+// distance to anything that can send light into that square. Preserve
+// the input half depth exactly, including at the edges of odd frames.
+kernel void nearestDepth(texture2d<half,access::read> src [[texture(0)]],
+                         texture2d<half,access::write> dst [[texture(1)]],
+                         uint2 gid [[thread_position_in_grid]],uint2 tile [[threadgroup_position_in_grid]],
+                         uint lane [[thread_index_in_simdgroup]],uint group [[simdgroup_index_in_threadgroup]],
+                         uint groups [[simdgroups_per_threadgroup]]){
+    threadgroup float nearest[256];
+    uint2 p=min(gid,uint2(src.get_width(),src.get_height())-1);
+    float v=simd_min(float(src.read(p).w));
+    if(lane==0)nearest[group]=v;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if(group==0&&lane==0){
+        for(uint k=1;k<groups;k++)v=min(v,nearest[k]);
+        dst.write(half4(half(v)),tile);
+    }
+}
+kernel void coverDepth(texture2d<half,access::read> src [[texture(0)]],
+                       texture2d<half,access::write> dst [[texture(1)]],
+                       uint2 gid [[thread_position_in_grid]]){
+    // finish() limits the radius to 48 px, i.e. at most three tiles.
+    int2 edge=int2(src.get_width(),src.get_height())-1;
+    half z=65504.h;
+    for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){
+        int2 tile=clamp(int2(gid)+int2(x,y),int2(0),edge);
+        z=min(z,src.read(uint2(tile)).x);
+    }
+    dst.write(half4(z),gid);
+}
 // Thin-lens disc gather. Reject nearer occluders in the far pass and
 // expand objects in front of the focus plane by their own circle of
 // confusion. Rotate the sample pattern per subpixel, not with movie time.
 kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
                    texture2d<float,access::sample> geom [[texture(1)]],
                    texture2d<half,access::read_write> history [[texture(2)]],
+                   texture2d<half,access::read> depths [[texture(3)]],
                    constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
@@ -2938,7 +2975,11 @@ kernel void finish(texture2d<float,access::sample> src [[texture(0)]],
             col=mix(col,through/clear,open*ss(-.82,-3.71,coc));
         }
     }
-    if(coc>-.84*limit&&amount>1.1){
+    // Both smoothsteps below are exactly zero if even the nearest
+    // tap cannot open the disc. Leave a guard for float roundoff.
+    float zMin=depths.read(gid/16).x;
+    float bound=min(limit,amount*(focus/max(.01f,zMin)-1));
+    if(coc>-.84*limit&&amount>1.1&&bound>1.4&&bound+coc>1.42){
         float2 dir=first;
         float3 front=0;
         float count=0;

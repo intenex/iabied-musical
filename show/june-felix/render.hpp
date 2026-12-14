@@ -27,8 +27,44 @@ struct Renderer {
     id<MTLCommandQueue> queue;
     id<MTLLibrary> lib;
     id<MTLRenderPipelineState> draw,shade,setDraw;
+    id<MTLRenderPipelineState> surfacePass[5]={};
+    struct Span {NSUInteger start,count;unsigned family;};
+    vector<Span> spans;
+    // One contiguous index range per run of compatible materials.
+    // Preserve the original draw order, including any mixed charts.
+    // The studio, cast studies and uncharted meshes share pass zero.
+    void materialSpans(const Mesh& scene){
+        spans.clear();
+        if(!setCount||scene.charts.empty())return;
+        auto family=[](float f)->unsigned{
+            switch(unsigned(f+.5f)%32){
+                case SKIN:case LIP:case BEARD:case MENISCUS:case ENAMEL:return 2;
+                case EYE:return 3;
+                case HAIR:return 4;
+                default:return 1;
+            }
+        };
+        NSUInteger first=0,base=0;
+        for(auto p:scene.charts){
+            auto n=NSUInteger(p.nu)*p.nv*6;
+            auto end=base+(p.nu+1)*(p.nv+1);
+            if(p.base!=base||end<=base||end>scene.v.size()){spans.clear();return;}
+            unsigned kind=family(scene.v[base].p.w);
+            for(size_t i=base+1;i<end;i++)
+                if(kind!=family(scene.v[i].p.w)){kind=0;break;}
+            if(spans.empty()||spans.back().family!=kind)spans.push_back({first,n,kind});
+            else spans.back().count+=n;
+            first+=n;base=end;
+        }
+        if(first!=scene.tri.size()||base!=scene.v.size())spans.clear();
+        if(!spans.empty()&&!surfacePass[1]){
+            surfacePass[0]=draw;
+            for(int i=1;i<5;i++)surfacePass[i]=pipeline(false,false,i);
+        }
+    }
     id<MTLDepthStencilState> depthTest;
-    id<MTLComputePipelineState> scatter,finish,reduce,flare,grade;
+    id<MTLComputePipelineState> scatter,finish,reduce,flare,grade,nearest,spread;
+    id<MTLTexture> closest,coverage;
     id<MTLTexture> shadow,overhead,solar,color,geo,z,lit,accum,glow,veil,flareRow,flareImage;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
@@ -83,11 +119,15 @@ struct Renderer {
         d.storageMode=MTLStorageModePrivate;
         id<MTLTexture> tex=[device newTextureWithDescriptor:d];check(tex,nil);return tex;
     }
-    id<MTLRenderPipelineState> pipeline(bool cast,bool room=false){
+    id<MTLRenderPipelineState> pipeline(bool cast,bool room=false,unsigned layer=0){
         MTLRenderPipelineDescriptor *d=[MTLRenderPipelineDescriptor new];
         d.vertexFunction=[lib newFunctionWithName:cast?@"sunVS":room?@"roomVS":@"lensVS"];
         if(!cast){
-            d.fragmentFunction=[lib newFunctionWithName:@"surfaceFS"];
+            auto constants=[MTLFunctionConstantValues new];
+            [constants setConstantValue:&layer type:MTLDataTypeUInt atIndex:0];
+            NSError *err=nil;
+            d.fragmentFunction=[lib newFunctionWithName:@"surfaceFS" constantValues:constants error:&err];
+            check(d.fragmentFunction,err);
             d.colorAttachments[0].pixelFormat=hdr;
             d.colorAttachments[1].pixelFormat=hdr;
         }
@@ -122,8 +162,11 @@ struct Renderer {
             code=[code stringByAppendingString:light];
         }
         lib=[device newLibraryWithSource:code options:nil error:&err];check(lib,err);
-        draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true);print();
+        draw=pipeline(false);shade=pipeline(true);setDraw=pipeline(false,true,1);print();
         scatter=kernel(@"scatter");finish=kernel(@"finish");
+        nearest=kernel(@"nearestDepth");spread=kernel(@"coverDepth");
+        closest=surface((w+15)/16,(h+15)/16,MTLPixelFormatR16Float,true);
+        coverage=surface((w+15)/16,(h+15)/16,MTLPixelFormatR16Float,true);
         if(gi.available){
             gi.trace=kernel(@"transport");
             gi.blur=kernel(@"filterLighting");
@@ -187,7 +230,13 @@ struct Renderer {
             [enc setFragmentTexture:overhead atIndex:4];
             [enc setFragmentTexture:solar?:overhead atIndex:5];
         }
-        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
+        if(cast||spans.empty()){
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
+        }else for(const auto& span:spans){
+            [enc setRenderPipelineState:surfacePass[span.family]];
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:span.count indexType:MTLIndexTypeUInt32
+                           indexBuffer:indices indexBufferOffset:span.start*sizeof(uint32_t)];
+        }
         if((!cast||sunrise)&&setCount){
             if(!cast)[enc setRenderPipelineState:setDraw];
             [enc setVertexBuffer:coords offset:0 atIndex:2];
@@ -198,6 +247,19 @@ struct Renderer {
     }
     void process(id<MTLCommandBuffer> cmd,const Params &u,bool last){
         auto enc=[cmd computeCommandEncoder];
+        if(last){
+            [enc setComputePipelineState:nearest];
+            [enc setTexture:lit atIndex:0];
+            [enc setTexture:closest atIndex:1];
+            [enc dispatchThreadgroups:MTLSizeMake(closest.width,closest.height,1)
+                   threadsPerThreadgroup:MTLSizeMake(16,16,1)];
+            [enc setComputePipelineState:spread];
+            [enc setTexture:closest atIndex:0];
+            [enc setTexture:coverage atIndex:1];
+            [enc dispatchThreads:MTLSizeMake(closest.width,closest.height,1)
+                   threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+            [enc setTexture:coverage atIndex:3];
+        }
         [enc setComputePipelineState:last?finish:scatter];
         [enc setTexture:last?lit:color atIndex:0];
         [enc setTexture:geo atIndex:1];
@@ -257,6 +319,7 @@ struct Renderer {
         if(scene.tri.empty())throw std::runtime_error("Empty frame");
         @autoreleasepool {
             upload(points,scene.v.data(),scene.v.size()*sizeof(Vertex));
+            materialSpans(scene);
             bool moving=exposure&&exposure->shutter;
             if(moving)upload(velocity,exposure->velocity.data(),scene.v.size()*sizeof(V));
             upload(indices,scene.tri.data(),scene.tri.size()*sizeof(uint32_t));
