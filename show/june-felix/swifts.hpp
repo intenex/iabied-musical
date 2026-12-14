@@ -26,7 +26,7 @@ struct Swift {
         bank=bank.turn(Z,.29f+.34f*sinf(swing));
         return {bank,phase-floorf(phase),point.z< -2820&&point.z> -13520};
     }
-    void build(float phase){
+    void build(float phase,bool glide=false){
         // Broad breast tapering to a narrow fork.
         g.curve({Q{0,1,-73,4},Q{0,0,-48,12},Q{0,0,-8,18},
                  Q{0,0,24,21},Q{0,5,45,16},Q{0,6,57,10}},mantle,21,11,X,.91f);
@@ -40,6 +40,7 @@ struct Swift {
             float pitch=.113f+.926f*cosf(p);
             float wrist=.91f*cosf(p-.913f);
             float fold=.52f*ss(-.53f,.96f,-sinf(p-.396f));
+            if(glide){pitch=.103f;wrist=-.021f;fold=0;}
             auto span=[&](float u,float v){
                 float root=std::min(u/.39f,1.f);
                 float tip=sat((u-.39f)/.61f);

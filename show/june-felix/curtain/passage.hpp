@@ -1,15 +1,17 @@
 #pragma once
 #include "traffic.hpp"
 #include "ferry.hpp"
+#include "flight.hpp"
 
 namespace jf::curtain {
 // Draw a local indexed mesh only once. One rigid frame per vehicle
 // drives the shadow, the reflection and every instant of the shutter.
 struct Passage {
-    static constexpr int ferry=Traffic::count,count=ferry+1;
+    static constexpr int ferry=Traffic::count,swifts=ferry+1,count=swifts+Flight::birds;
     using Fleet=std::array<Frame,count>;
     static_assert(sizeof(Frame)==64&&sizeof(Fleet)<=4096);
     static Frame frame(int i,float seconds){
+        if(i>=swifts)return Flight::frame(i-swifts,seconds);
         if(i==ferry)return Ferry::frame(seconds);
         return Traffic::frame(i,seconds);
     }
@@ -31,6 +33,7 @@ struct Passage {
         return q;
     }
     static void vehicle(Mesh& g,int i){
+        if(i>=swifts){Flight::append(g,i-swifts);return;}
         Scope survey(g,Frame{{},1000*X,1000*Y,1000*Z});
         if(i==ferry){Ferry(g).build();return;}
         Traffic(g).car(Traffic::trip(i));

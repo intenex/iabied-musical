@@ -10,10 +10,18 @@ struct Vessel { float3 o,x,y,z; };
 inline float3 relative(float3 p,constant Vessel& a){
     return p.x*a.x+p.y*a.y+p.z*a.z;
 }
-inline Vertex harbourVertex(Vertex v,constant Vessel* poses,float seconds){
+struct Feather {float4 p,n;};
+inline Vertex harbourVertex(Vertex v,constant Vessel* poses,float seconds,
+                            device const Feather* rig,constant float4* keys){
     if(v.p.w<256)return v;
     uint i=uint(v.p.w)/256u-1;
-    if(v.c.w< -36.5f){
+    if(v.c.w< -40.5f){
+        uint j=uint(v.uv.x);
+        float4 w=keys[uint(v.uv.y)];
+        Feather a=rig[uint(w.x)+j],b=rig[uint(w.y)+j];
+        v.p.xyz=mix(mix(a.p.xyz,b.p.xyz,w.z),v.p.xyz,w.w);
+        v.n.xyz=normalize(mix(mix(a.n.xyz,b.n.xyz,w.z),v.n.xyz,w.w));
+    }else if(v.c.w< -36.5f){
         float life=v.uv.y;
         float age=fract(seconds/life+v.uv.x)*life;
         v.p.y+=4905.f*age*(life-age)-116.f;
@@ -48,14 +56,15 @@ inline Vertex harbourVertex(Vertex v,constant Vessel* poses,float seconds){
     }
     float surf=v.p.y-11820;
     v.p.xyz=poses[i].o+relative(v.p.xyz,poses[i]);
-    if(v.c.w< -35.5f)v.p.y=surf;
+    if(v.c.w< -35.5f&&v.c.w> -37.5f)v.p.y=surf;
     v.n.xyz=relative(v.n.xyz,poses[i]);
     v.p.w-=256.f*float(1+i);
     return v;
 }
 vertex float4 riverSun(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
-                       constant Vessel* poses [[buffer(2)]],constant float& seconds [[buffer(1)]]){
-    Vertex v=harbourVertex(vs[i],poses,seconds);
+                       constant Vessel* poses [[buffer(2)]],constant float& seconds [[buffer(1)]],
+                       device const Feather* rig [[buffer(3)]],constant float4* keys [[buffer(4)]]){
+    Vertex v=harbourVertex(vs[i],poses,seconds,rig,keys);
     if(uint(v.p.w+.5)==16)return float4(0,0,-1,1);
     return float4(estuary(v.p.xyz*.001),1);
 }
@@ -74,8 +83,9 @@ inline float waterfrontLight(depth2d<float> light,float3 p,float3 n){
     return v/7;
 }
 vertex Fragment quayVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],
-                       constant Params& u [[buffer(1)]],constant Vessel* poses [[buffer(2)]]){
-    return distant(harbourVertex(vs[i],poses,u.jitter.z),u,0);
+                       constant Params& u [[buffer(1)]],constant Vessel* poses [[buffer(2)]],
+                       device const Feather* rig [[buffer(3)]],constant float4* keys [[buffer(4)]]){
+    return distant(harbourVertex(vs[i],poses,u.jitter.z,rig,keys),u,0);
 }
 
 
@@ -336,7 +346,13 @@ float3 docks(Fragment f,constant Params& u,depth2d<float> light,
         base*=1+.431*frame;
         base=mix(base,window,glass);
     }
-    if(f.tz< -35.5){
+    if(kind==31){
+        float tip=f.uv.z;
+        float3 through=float3(.619,.261,.121)*(.132+.868*tip)*saturate(-dot(S,N));
+        float iridescence=powr(saturate(dot(N,normalize(-d+S))),3.f);
+        base=albedo*(sun*nl+diffuse)+albedo*through*shadow;
+        base+=float3(.043,.106,.161)*(.69+.31*tip)*F*(.43+.57*iridescence);
+    }else if(f.tz< -35.5){
         float q=streetGrain(p.xz*3.741+u.jitter.z*.617);
         float splash=f.tz< -36.5?1:saturate(.491+.28*abs(N.y)+q*2.79);
         float3 lightFoam=float3(.172,.238,.357)+float3(.632,.357,.164)*shadow;

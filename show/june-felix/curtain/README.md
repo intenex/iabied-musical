@@ -114,6 +114,12 @@ The main apartment also needs its usual `light.bin`.
   those transforms to the sun, mirror and eye. The road check clips
   the waterfront mesh to a clear envelope 7.82 m wide and 3.81 m high,
   then tests the four tyres of every vehicle at picture rate.
+* Three [swifts](flight.hpp) come over the roofs on world-space
+  trajectories. Each banks with its acceleration, alternating flaps
+  and glides on the same [wing rig](../swifts.hpp) as *The Plan*.
+  The check bounds the entire flight with intervals of 1/120 s. At
+  eight or more samples the renderer eases to a shorter exposure and
+  triples sampling during the nearest pass, capped at 64.
 * The [ferry](ferry.hpp) is a 28.62 m passenger boat. Set the mean
   course, through speed and wandering turn there. The deck passengers,
   lifting water at the bow, ballistic spray and after flag travel

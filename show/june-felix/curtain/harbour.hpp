@@ -11,7 +11,8 @@ namespace jf::curtain {
 struct Harbour {
     Framing framing;
     RiverMist mist;
-    id<MTLBuffer> points,faces;
+    id<MTLBuffer> points,faces,wing;
+    int stride=0;
     id<MTLRenderPipelineState> land,reflection,day,surface;
     id<MTLTexture> light,mirror,depth;
     Params below{};
@@ -40,9 +41,19 @@ struct Harbour {
         framing.collect(shore,0);
         fixed=shore.tri.size();
         Passage::append(shore);
+        auto poses=Flight::shapes(stride);
+        film.upload(wing,poses.data(),poses.size()*sizeof(Flight::Feather));
         count=shore.tri.size();
         film.upload(points,shore.v.data(),shore.v.size()*sizeof(Vertex));
         film.upload(faces,shore.tri.data(),count*sizeof(uint32_t));
+    }
+    auto passage(id<MTLRenderCommandEncoder> enc,float t){
+        const auto frames=Passage::poses(t);
+        auto keys=Flight::keys(t,stride);
+        [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
+        [enc setVertexBuffer:wing offset:0 atIndex:3];
+        [enc setVertexBytes:keys.data() length:sizeof(keys) atIndex:4];
+        return Ferry::track(frames[Passage::ferry],t);
     }
     template<class Renderer> void daylight(Renderer& film,id<MTLCommandBuffer> cmd,float seconds){
         if(!light)light=film.surface(8192,4096,film.depthFmt);
@@ -56,8 +67,7 @@ struct Harbour {
         [enc setDepthStencilState:film.depthTest];
         [enc setVertexBuffer:points offset:0 atIndex:0];
         [enc setVertexBytes:&seconds length:sizeof(seconds) atIndex:1];
-        const auto frames=Passage::poses(seconds);
-        [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
+        passage(enc,seconds);
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count
                        indexType:MTLIndexTypeUInt32 indexBuffer:faces indexBufferOffset:0];
         [enc endEncoding];
@@ -70,9 +80,7 @@ struct Harbour {
         [enc setFragmentTexture:light atIndex:0];
         sky.bind(enc,mirror);
         [enc setFragmentTexture:mist.air atIndex:13];
-        const auto frames=Passage::poses(u.jitter.z);
-        [enc setVertexBytes:frames.data() length:sizeof(frames) atIndex:2];
-        auto trail=Ferry::track(frames[Passage::ferry],u.jitter.z);
+        auto trail=passage(enc,u.jitter.z);
         [enc setFragmentBytes:&trail length:sizeof(trail) atIndex:3];
         const auto cars=Passage::deck(u.jitter.z);
         [enc setFragmentBytes:cars.data() length:sizeof(cars) atIndex:4];

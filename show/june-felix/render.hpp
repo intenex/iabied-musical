@@ -431,6 +431,11 @@ struct Renderer {
             street.prepare(*this,cmd,time);
             street.weather.develop(*this,cmd,uniforms(cam,light,w,h,{},time));
             street.harbour.reflect(*this,cmd,street.weather);
+            // Briefly narrow the shutter angle for the near fly-by.
+            // Spend extra temporal samples while each wing sweeps
+            // dozens of pixels. Ease into and out of the faster shutter.
+            float flyby=moving?curtain::Flight::flyby(time):0;
+            if(samples>=8)samples=std::min(64,samples+2*int(roundf(flyby*samples)));
 #endif
             bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
             if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);
@@ -442,6 +447,9 @@ struct Renderer {
                 P sub={k*.754877666f,k*.569840296f};
                 P shift={sub.x-roundf(sub.x),sub.y-roundf(sub.y)};
                 float dt=moving?k*exposure->shutter/samples:0;
+#ifdef JF_CURTAIN
+                dt*=1-.317f*flyby;
+#endif
                 Light source=moving?exposure->sources(light,dt):light;
                 bool area=samples>=6;
                 if(area){

@@ -221,6 +221,83 @@ struct Sounding {
         return low.x<=b.high.x&&high.x>=b.low.x&&low.z<=b.high.z&&high.z>=b.low.z;
     }
 };
+// Conservative clearance over an entire interval, even between the
+// motion samples. Include every primary, the fork and the beak.
+struct Formation {
+    vector<Sounding> route;
+    float separation=1e9,roof=1e9,force=0,speed=0,radius=0;
+    int projected[2][3]{};
+    Formation(){
+        int stride=0;
+        for(auto v:Flight::shapes(stride)){
+            float r=len(v.p.xyz)*.001f;
+            if(!std::isfinite(r+len(v.n.xyz)))throw std::runtime_error("Invalid swift vertex");
+            radius=std::max(radius,r);
+        }
+        // Intervals are 1/120 s. The 4 cm margin covers the vertical
+        // wingbeat and the sagitta of a turn between either endpoint.
+        V padding=vec(radius+.04f);
+        for(int k=60*120;k<=105*120;++k){
+            float t=float(k)/120;
+            for(int i=0;i<Flight::birds;++i){
+                auto a=Flight::path(i,t);
+                V b=Flight::path(i,t+1.f/120).p;
+                speed=std::max(speed,len(a.v));
+                force=std::max(force,len(a.a));
+                route.push_back({simd_min(a.p,b)-padding,simd_max(a.p,b)+padding});
+                for(int j=0;j<i;++j){
+                    V q=Flight::path(j,t).p;
+                    separation=std::min(separation,len(a.p-q)-2*radius);
+                }
+            }
+        }
+    }
+    void check(const Mesh& g){
+        vector<Sounding> sites;
+        for(size_t i=0;i<g.tri.size();i+=3){
+            if(int(g.v[g.tri[i]].p.w)%32==SKY)continue;
+            V p=g.v[g.tri[i]].p.xyz;
+            V q=g.v[g.tri[i+1]].p.xyz;
+            V r=g.v[g.tri[i+2]].p.xyz;
+            V high=simd_max(simd_max(p,q),r)*.001f;
+            if(high.y<9||high.z< -311||high.x< -367)continue;
+            V low=simd_min(simd_min(p,q),r)*.001f;
+            if(low.z>71||low.x>27)continue;
+            sites.push_back({low,high});
+        }
+        // Use the envelope for a third of a second as a broad pass.
+        for(size_t base=0;base<route.size();base+=Flight::birds*40){
+            size_t end=std::min(base+Flight::birds*40,route.size());
+            Sounding span;
+            for(size_t j=base;j<end;++j){
+                span.add(route[j].low);span.add(route[j].high);
+            }
+            for(auto& box:sites){
+                if(!span.overlap(box)||span.low.y-box.high.y>=roof)continue;
+                for(size_t j=base;j<end;++j){
+                    auto& bird=route[j];
+                    if(bird.overlap(box))
+                        roof=std::min(roof,bird.low.y-box.high.y);
+                }
+            }
+        }
+    }
+    void gate(Lens lens,float aspect,float t){
+        if(t<68||t>76)return;
+        for(int i=0;i<Flight::birds;++i){
+            P p=project(Flight::frame(i,t).o,lens,aspect);
+            if(p.x>.05f&&p.x<.95f&&p.y>.05f&&p.y<.95f)
+                ++projected[aspect<1][i];
+        }
+    }
+    bool ready()const{
+        int frames=1000;
+        for(auto& gate:projected)for(int n:gate)frames=std::min(frames,n);
+        printf("Swifts, %.1f m/s, %.1f m/s². %.2f m above roofs, %.2f m apart, %d frames in both gates or more.\n",
+               speed,force,roof,separation,frames);
+        return frames>120&&speed<18&&force<13&&roof>.3f&&separation>.7f;
+    }
+};
 struct Crossing {
     Sounding vessel;
     int projected=0,outside=0;
@@ -270,9 +347,10 @@ struct Crossing {
 };
 // Surface contact is checked against the emitted triangle strips, so
 // the test also covers changes in lane width or deck tessellation.
-static bool verifyPassage(const Take& take,const Crossing& crossing){
+static bool verifyPassage(const Take& take,const Crossing& crossing,Formation& swifts){
     Mesh g;
     Coast(g).build();
+    swifts.check(g);
     vector<P> profile;
     for(auto& v:g.v){
         if(v.p.w==float(JERSEY)&&v.uv.y<0)
@@ -319,6 +397,7 @@ static bool verifyPassage(const Take& take,const Crossing& crossing){
     return crossing.sail(g,take)&&!blocked&&wheels>0&&error<.0001f&&edge>.8f&&gap>12&&grade<.1f;
 }
 int main(){
+    Formation swifts;
     Crossing crossing;
     DriftCheck drifts;
     WindowCheck window;
@@ -399,6 +478,7 @@ int main(){
     if(grips<1200||separation>.25f||minimum<-.1f||angles!=7)errors++;
     if(!window.ready())++errors;
     Sightline world;
+    swifts.check(world.set.mesh);
     int lines=0,hidden=0;
     float error=0;
     for(const Action& a:performance.frames){
@@ -432,6 +512,7 @@ int main(){
             Lens c=lens.cover(a);
             river.frame(c,a.time,edit);
             crossing.gate(c,aspect,a.time);
+            swifts.gate(c,aspect,a.time);
             float t=a.time;
             auto point=[&](V p,Role role){
                 P q=project(p,c,aspect);
@@ -472,7 +553,8 @@ int main(){
         errors+=clipped+hidden;
         if(!river.ready())++errors;
     }
-    if(!verifyPassage(performance,crossing))++errors;
+    if(!verifyPassage(performance,crossing,swifts))++errors;
+    if(!swifts.ready())++errors;
     if(!drifts.land())++errors;
     return errors?1:0;
 }
