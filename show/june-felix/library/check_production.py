@@ -16,6 +16,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from check_playback import Measures,Playback,check_leaves
 from production import metadata
+import exposure
 from rigging import up
 from set_design import LIGHT_SCALE
 from timeline import CAST, Timeline, VIEWS
@@ -312,6 +313,7 @@ def compare(path,source,screening,quick,every=False):
     m=Measures()
     m.counts.update(check_finishes(source))
     check_lights(t,m.maxima,m.counts)
+    exposure.check(t,m.counts)
     error=m.test
     cast=Playback(source,t)
     main=bpy.data.scenes[VIEWS[0]]

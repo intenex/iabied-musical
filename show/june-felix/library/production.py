@@ -21,6 +21,7 @@ from actions import Curves
 import crystal
 import finishes
 import photography
+import exposure
 from rigging import up
 from set_design import LIGHT_SCALE, build, practical_lights, preview_eyes, material
 from carpentry import parquet, PARQUET
@@ -495,6 +496,7 @@ def assemble(args):
     setup(scene,timeline)
     for view in VIEWS:
         photography.process(bpy.data.scenes[view],timeline)
+    exposure.expose(timeline)
     notes=bpy.data.texts.new('About this stage.txt')
     notes.write((HERE/'STAGE.md').read_text())
     data=metadata(timeline)

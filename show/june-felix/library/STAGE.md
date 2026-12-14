@@ -104,6 +104,15 @@ behind the foreground. Street defocus adds the extra blur needed for the
 miniature at the back of the set. Fade controls the rise from black on the
 opening title. Leave compositing on for a finished render.
 
+## Change the shutter
+
+Cycles integrates motion over 0.42 of a frame, centred on each picture.
+At a cut the last picture looks back over half the exposure and the first
+one looks forward. A one-frame insert has zero exposure time. Each scene
+has its own stepped Shutter and Position keys. Move them along with the
+cut points if you change the edit. Turn off Motion Blur under Render
+Properties for sharp pose studies.
+
 ## Render a new angle
 
 Make a copy of the project before changing the original performance.

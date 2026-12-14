@@ -227,14 +227,13 @@ def passes():
         v.location=560,-302
 
 
-def process(s,t):
-    """Build a self-contained finishing graph with a separate aperture per cut."""
+def optics(s):
+    """Set up the shared city defocus, diffusion and finishing controls."""
     # Contain isolated caustic samples from the plates and the kettle
     # without clipping the luminous city and sun on primary rays.
     s.cycles.sample_clamp_indirect=3.68
     s.cycles.sample_clamp_direct=18.
     s.cycles.adaptive_threshold=.009
-    view=s.name
     layer=s.view_layers[0]
     for name,kind in [('Distant light','COLOR'),('Distance gate','VALUE')]:
         channel=layer.aovs.add()
@@ -252,11 +251,6 @@ def process(s,t):
         return g.node('CompositorNodeMath',a,b,operation=mode).outputs[0]
     pupil=g.node('CompositorNodeBokehImage',9,.1,.696,title='Aperture').outputs[0]
     angle=g.node('CompositorNodeValue',title='Street defocus').outputs[0]
-    # Only the forced-perspective miniature needs the larger light discs.
-    radius=t[view+' radius']*t[view+' lens']/(36.*t[view+' distance'])
-    limit=np.minimum(radius*2.61,np.maximum(radius,.00871))
-    width=100.*np.sqrt(np.maximum(limit*limit-radius*radius,0.))
-    width*=.926 if view=='Landscape' else 9./16.
     def blur(name):
         return g.node('CompositorNodeBokehBlur',src.outputs[name],pupil,angle,title=name).outputs[0]
     light=blur('Distant light')
@@ -288,6 +282,19 @@ def process(s,t):
     for node in tree.nodes:
         if node.type=='MATH':
             node.hide=True
+    return angle,dimmer
+
+
+def process(s,t):
+    """Build a self-contained finishing graph with a separate aperture per cut."""
+    angle,dimmer=optics(s)
+    tree=s.node_tree
+    view=s.name
+    # Only the forced-perspective miniature needs the larger light discs.
+    radius=t[view+' radius']*t[view+' lens']/(36.*t[view+' distance'])
+    limit=np.minimum(radius*2.61,np.maximum(radius,.00871))
+    width=100.*np.sqrt(np.maximum(limit*limit-radius*radius,0.))
+    width*=.926 if view=='Landscape' else 9./16.
     curves=Curves(tree,view+' · Distant focus')
     curves.add('Lens',angle.path_from_id('default_value'),width,.00013)
     stop=t[view+' lighting'][:,19]
