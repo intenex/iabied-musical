@@ -109,6 +109,27 @@ void bake(int samples,float density){
     out.write(reinterpret_cast<char*>(uv.coord.data()),uv.coord.size()*sizeof(P));
     out.write(static_cast<char*>(lamp.contents),lamp.length);
     out.write(static_cast<char*>(sky.contents),sky.length);
+    // Append unclipped, linear RGBA reflections after the two diffuse
+    // maps. The sky visibility channel remains separate.
+#ifdef JF_CURTAIN
+    {
+        auto reflection=kernel(@"highStreet");
+        auto spec=curtain::Motors::probes(std::clamp(unsigned(samples)/12,2u,20u));
+        auto views=buffer(size_t(spec.w)*spec.h*spec.count*8);
+        auto cmd=[queue commandBuffer];auto enc=[cmd computeCommandEncoder];
+        [enc setComputePipelineState:reflection];
+        [enc setBuffer:positions offset:0 atIndex:0];
+        [enc setBuffer:indices offset:0 atIndex:1];
+        [enc setAccelerationStructure:scene atBufferIndex:2];
+        [enc setBuffer:views offset:0 atIndex:3];
+        [enc setBytes:&spec length:sizeof(spec) atIndex:4];
+        [enc setBytes:curtain::Motors::sites length:sizeof(curtain::Motors::sites) atIndex:5];
+        [enc dispatchThreads:MTLSizeMake(spec.w,spec.h,spec.count) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+        [enc endEncoding];waitFor(cmd);
+        out.write(reinterpret_cast<char*>(&spec),sizeof(spec));
+        out.write(static_cast<char*>(views.contents),views.length);
+    }
+#endif
     out.close();
     if(!out||rename(tmp.c_str(),path.c_str()))throw std::runtime_error("Failed to write light cache");
     fprintf(stderr,"%s written in %.1fs\n",path.c_str(),seconds());

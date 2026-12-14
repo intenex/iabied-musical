@@ -10,6 +10,7 @@ struct Illumination {
     id<MTLRenderPipelineState> world,shade,flight;
     id<MTLTexture> sun,sky,lamps,figure,silver,mirrorNormals,mirrorDepth;
     id<MTLBuffer> coord;
+    id<MTLTexture> streetView;
     id<MTLDepthStencilState> lensTest,behindGlass;
     id<MTLRenderPipelineState> sheet;
 
@@ -60,6 +61,35 @@ struct Illumination {
         [enc setDepthStencilState:behindGlass];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:60];
     }
+    // Each layer contains the same world-space latitude and longitude
+    // plus a fourth channel for the unobstructed sky. Mip level follows
+    // roughness, independently of the image resolution.
+    template<class Renderer> void probes(Renderer& film,std::ifstream* file){
+        auto spec=Motors::probes();
+        if(file){
+            Motors::Spec header;
+            if(!file->read(reinterpret_cast<char*>(&header),sizeof(header))||header.w!=spec.w||
+               header.h!=spec.h||header.count!=spec.count||!header.rays)
+                throw std::runtime_error("Missing reflection layers. Run light.sh --curtain");
+        }else spec.w=spec.h=1;
+        auto d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:film.hdr
+                                  width:spec.w height:spec.h mipmapped:file!=nullptr];
+        d.textureType=MTLTextureType2DArray;d.arrayLength=spec.count;
+        d.usage=MTLTextureUsageShaderRead;d.storageMode=MTLStorageModeShared;
+        streetView=[film.device newTextureWithDescriptor:d];check(streetView,nil);
+        vector<uint16_t> img(size_t(spec.w)*spec.h*4);
+        for(unsigned i=0;i<spec.count;i++){
+            if(file&&!file->read(reinterpret_cast<char*>(img.data()),img.size()*2))
+                throw std::runtime_error("Truncated reflections in street.bin");
+            [streetView replaceRegion:MTLRegionMake2D(0,0,spec.w,spec.h) mipmapLevel:0 slice:i
+                          withBytes:img.data() bytesPerRow:spec.w*8 bytesPerImage:spec.w*spec.h*8];
+        }
+        if(file){
+            auto cmd=[film.queue commandBuffer];auto enc=[cmd blitCommandEncoder];
+            [enc generateMipmapsForTexture:streetView];[enc endEncoding];[cmd commit];[cmd waitUntilCompleted];
+            if(cmd.status==MTLCommandBufferStatusError)throw std::runtime_error(cmd.error.localizedDescription.UTF8String);
+        }
+    }
     template<class Renderer> void load(Renderer& film,size_t first,const Mesh& road){
         vector<P> charts(first+road.v.size());
         if(!getenv("JF_SCOUT")){
@@ -69,7 +99,9 @@ struct Illumination {
             auto head=light.read(file,road);
             std::copy(light.coord.begin(),light.coord.end(),charts.begin()+first);
             film.plates(file,head,lamps,sky);
+            probes(film,&file);
         }else{
+            probes(film,nullptr);
             lamps=film.bulb;
             sky=film.window;
         }
@@ -136,6 +168,8 @@ struct Illumination {
         [enc setFragmentTexture:sky atIndex:8];
         [enc setFragmentTexture:figure?:sun atIndex:9];
         [enc setFragmentTexture:(reflect||!silver)?lamps:silver atIndex:10];
+        [enc setFragmentTexture:streetView atIndex:11];
+        [enc setFragmentBytes:Motors::sites length:sizeof(Motors::sites) atIndex:6];
     }
     void moving(id<MTLRenderCommandEncoder> enc,id<MTLBuffer> indices){
         if(!count)return;

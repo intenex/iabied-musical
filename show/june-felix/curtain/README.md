@@ -85,3 +85,9 @@ The main apartment also needs its usual `light.bin`.
   and checks the street against the petiole and rim. The same moving mesh
   goes into the window reflections, direct shadows and the shutter pass.
   [Check](check.cpp) tests face clearance in both gates and the landings.
+* [Motors](motors.hpp) builds the red and mint cars. The light bake
+  records seven panoramic reflection maps on the same coordinates as
+  the car bodies and the road. Each layer holds radiance and a sky mask.
+  The glass, paint, metal and damp tarmac sample them with parallax
+  correction and blur according to roughness. Rebuild the street atlas
+  after changing the cars, adding scenery or moving a capture site.

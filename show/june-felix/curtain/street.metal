@@ -250,7 +250,7 @@ Finish roadMix(float2 p,float3 color,float water){
     float wear=streetGrain(p*.074)+streetGrain(p*.021);
     float2 edge=float2(abs(fract((p.x+891)/4115)-.5)*4115,abs(p.y+10120));
     float center=max(edge.x-1042,edge.y-66);
-    float crossing=max(max(abs(fract(p.x/946)-.5)*946-246,abs(p.y+10120)-3387),abs(p.x+8608)-3760);
+    float crossing=max(max(abs(fract(p.x/946)-.5)*946-246,abs(p.y+10120)-3387),abs(p.x+12711)-2760);
     float tee=max(abs(p.y+8440)-41,abs(fract((p.x-1501)/5178)-.5)*5178-449);
     float stroke=min(min(center,crossing),tee);
     float paint=ss(6,-6,stroke+19*wear)*ss(-.441,-.063,wear-.121*stones);
@@ -266,7 +266,53 @@ Finish kerbstone(float2 p,float3 base){
     float wear=streetGrain(p*float2(.003,.040));
     return {base*(.817+.41*grain+.19*inlay+.211*wear),.406*inlay+1.82*grain,.827};
 }
-float3 puddleLight(float3 p,float3 R,float3 base,float wet,float angle,float t){
+// Correct the direction of each lookup for the displacement from the
+// capture site. The box meets the building fronts and the plane of the
+// road. Use the actual reflected ray for the distant sky.
+constexpr sampler streetFilter(coord::normalized,s_address::repeat,t_address::clamp_to_edge,
+                               filter::linear,mip_filter::linear);
+float3 streetMirror(texture2d_array<float> view,constant float4* sites,
+                    uint layer,float3 p,float3 d,float rough,float seconds){
+    float3 center=sites[layer].xyz;
+    float3 r=select(float3(-1),float3(1),d>0);
+    float3 side=select(float3(center.x-12580,-9605,-16602),
+                       float3(center.x+12580,8130,-2590),d>0);
+    float3 t=(side-p)*r/max(abs(d),.00001f);
+    float far=max(.0f,min(t.x,min(t.y,t.z)));
+    float3 dir=normalize(p+d*far-center);
+    float2 uv=.5+float2(atan2(dir.x,dir.z),asin(clamp(dir.y,-1.f,1.f)))/float2(2*M_PI_F,M_PI_F);
+    float mip=clamp(rough*9.6f-.47f,.272f,7.f);
+    float4 scene=view.sample(streetFilter,uv,layer,level(mip));
+    float3 sky=dawnSky(d,seconds);
+    if(view.get_width()<=1)return mix(float3(.09f,.08f,.07f),sky*.69f,ss(.03,.36,d.y));
+    float down=ss(-.014f,-.164f,d.y);
+    return scene.xyz+scene.w*mix(sky,float3(.089,.064,.057),down);
+}
+float3 roadster(texture2d_array<float> view,constant float4* sites,float3 p,float3 N,
+                float3 V,uint kind,float rough,float3 color,float3 albedo,float seconds){
+    uint id=p.x<0?0:1;
+    float3 R=reflect(-V,N);
+    float grazing=powr(1.f-saturate(dot(N,V)),4.86f);
+    float3 body=streetMirror(view,sites,id,p,R,rough,seconds);
+    float3 upper=streetMirror(view,sites,id,p,normalize(R+float3(.0f,.071,.024)),rough+.233,seconds);
+    body=mix(body,upper,.067f+.37f*rough);
+    float dust=ss(.102,.45,streetGrain(p.xz*.122)+streetGrain(p.xy*.018));
+    if(kind==13){
+        float3 tint=float3(.51,.687,.754);
+        float3 back=color*.385f+albedo*.517f;
+        float light=.264f+.523f*grazing;
+        return mix(back,body*tint,light)+.026f*dust;
+    }
+    if(kind==22){
+        return mix(color*.654f,body*albedo,.574f+.256f*grazing)+.016f*dust;
+    }
+    float varnish=kind==11?ss(.516f,.219f,rough):.09f;
+    float speck=streetGrain(p.xz*.297)+streetGrain(p.xy*.564);
+    float3 coat=body*(.092+.53*grazing)*(1-.36*dust+.15*speck);
+    float wax=ss(.69,.94,albedo.r);
+    return color*(.97f-.151f*grazing+.041f*speck)+varnish*coat+.023f*dust+.04f*albedo*wax;
+}
+float3 puddleLight(texture2d_array<float> view,constant float4* sites,float3 p,float3 R,float3 base,float wet,float angle,float t){
     float2 ripple=float2(noise(p.xz*19),noise(p.xz*27))-.5;
     float cold=noise(p.xz*float2(3.1,27.16))*2-1;
     float3 d=normalize(R+float3(.022*ripple.x,.011*cold+.007*ripple.y,0));
@@ -278,6 +324,13 @@ float3 puddleLight(float3 p,float3 R,float3 base,float wet,float angle,float t){
     float reflect=ss(height-.085,height+.13,wall.y);
     reflect=mix(reflect,1.f,canyon);
     float3 street=mix(float3(.149,.159,.218),sky,reflect);
+    if(abs(p.x)<13.7&&view.get_width()>1){
+        float coord=clamp(4+p.x/5.175f,2.f,5.9999f);
+        uint a=uint(coord);
+        float3 lo=streetMirror(view,sites,a,p*1000,d,.193,t);
+        float3 hi=streetMirror(view,sites,a+1,p*1000,d,.193,t);
+        street=mix(lo,hi,smoothstep(.073f,.927f,fract(coord)));
+    }
     float fresnel=.043+.417*powr(1-saturate(angle),4.7f);
     return mix(base,street,(.057+.943*wet)*(.787+.453*abs(cold))*fresnel);
 }
@@ -340,7 +393,8 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
                           depth2d<float> sunMap [[texture(6)]],
                           texture2d<float> lamps [[texture(7)]],texture2d<float> blue [[texture(8)]],
                           depth2d<float> figure [[texture(9)]],
-                          texture2d<float> reflection [[texture(10)]]){
+                          texture2d<float> reflection [[texture(10)]],
+                          texture2d_array<float> view [[texture(11)]],constant float4* sites [[buffer(6)]]){
     float3 E=u.eye.xyz-f.pos;
     float z=dot(E,u.back.xyz);
     float3 N=normalize(f.normal),V=normalize(E);
@@ -486,7 +540,7 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
             c*=.97+.14*vein+.19*streetGrain(v*.126);
         }
     }
-    if(m==26)c=puddleLight(p,R,c,wet,dot(V,N),u.jitter.z);
+    if(m==26)c=puddleLight(view,sites,p,R,c,wet,dot(V,N),u.jitter.z);
     bool bread=p.z> -2.632&&p.y> -9.01&&p.y< -7.362&&p.x< -.079&&p.x> -7.81;
     if(bread){
         float j=round((p.x+3.931)/1.571);
@@ -516,10 +570,12 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         c=mix(c,float3(.017,.024,.027),sash*.946);
     }
     if(f.kind&32u)c*=float3(.593,.649,.733);
-    if(m==13)c*=.247f;
+    bool motor=f.tz> -6.5&&f.tz< -5.5;
+    if(motor)c=roadster(view,sites,f.pos,N,V,m,rough,c,albedo,u.jitter.z);
+    else if(m==13)c*=.247f;
     if(m==12)c=albedo*4.82;
     if(m==15)c=dawnSky(-V,u.jitter.z);
-    if(!mirrored&&(m==13||bread||(f.kind&32u))){
+    if(!mirrored&&!motor&&(m==13||bread||(f.kind&32u))){
         float2 st=f.position.xy/u.film.xy;
         float sky=ss(-2970,-3840,u.eye.z)*ss(-.2,-.37,u.back.z);
         float3 glassN=m==13?ng:float3(0,0,-1);

@@ -78,3 +78,53 @@ kernel void daylight(device const Point* points [[buffer(0)]],
     if(batch.start){sample.bulb+=result[id].bulb;sample.window+=result[id].window;}
     result[id]=sample;
 }
+
+// Capture the street from the driver's seats and from the centre of
+// the wet roadway. Alpha is the fraction of each texel seeing the sky,
+// so that morning colour and the bright disk can change at render time.
+// The exit point of a car's enclosing box keeps its own metalwork out
+// of its reflections, including the underside of the luggage rack.
+kernel void highStreet(device const Vertex* vertices [[buffer(0)]],
+                       device const uint* indices [[buffer(1)]],
+                       primitive_acceleration_structure scene [[buffer(2)]],
+                       device half4* swatch [[buffer(3)]],
+                       constant uint4& dim [[buffer(4)]],
+                       constant float4* sites [[buffer(5)]],
+                       uint3 ix [[thread_position_in_grid]]){
+    uint k=(ix.z*dim.y+ix.y)*dim.x+ix.x;
+    float4 site=sites[ix.z];
+    float3 origin=site.xyz;
+    intersector<triangle_data> trace;
+    trace.assume_geometry_type(geometry_type::triangle);
+    float4 result=0;
+    RNG rng={k*292531u+88751u};
+    for(uint i=0;i<dim.w;i++){
+        float2 uv=(float2(ix.xy)+float2(rng.next(),rng.next()))/float2(dim.xy);
+        float2 angle=(uv-.5f)*float2(2*M_PI_F,M_PI_F);
+        float3 d=float3(cos(angle.y)*sin(angle.x),sin(angle.y),cos(angle.y)*cos(angle.x));
+        float3 bound=float3(2071,d.y<0?534:911,931);
+        float3 edge=bound/max(abs(d),.0001f);
+        float skip=site.w>0?min(min(edge.x,edge.y),edge.z):1.5f;
+        auto hit=trace.intersect(ray(origin,d,skip,95001.f),scene);
+        if(hit.type!=intersection_type::triangle){result.w++;continue;}
+        uint a=3*hit.primitive_id;
+        Vertex face=vertices[indices[a]];
+        uint m=uint(face.p.w+.5)%32;
+        if(m==15){result.w++;continue;}
+        Vertex b=vertices[indices[a+1]],c=vertices[indices[a+2]];
+        float2 q=hit.triangle_barycentric_coord;
+        float3 n=normalize(face.n.xyz*(1-q.x-q.y)+q.x*b.n.xyz+q.y*c.n.xyz);
+        if(dot(d,n)>0)n=-n;
+        float3 p=origin+d*hit.distance+n*2.1f;
+        float3 base=powr(max(.001f,face.c.xyz),2.2f);
+        float direct=saturate(dot(n,winterSun()));
+        if(direct>.001)direct*=disc(scene,p,n,rng);
+        float3 ambient=mix(float3(.194,.147,.129),float3(.612,.652,.954),.5f+.5f*n.y);
+        float3 rgb=base*(ambient+float3(3.17,1.984,1.042)*direct);
+        if(m==12)rgb=base*4.82;
+        if(m==13)rgb=base*.44+.047*clearLight(reflect(d,n));
+        if(m==24)rgb+=base*float3(.364,.237,.102);
+        result.rgb+=rgb;
+    }
+    swatch[k]=half4(result/float(dim.w));
+}
