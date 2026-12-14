@@ -297,6 +297,20 @@ into [the apartment](review/Rooms.blend), use File → Append, open the
 character file and choose the collection with their name. This leaves
 the portrait lights behind.
 
+
+[Performances.blend](review/actors/Performances.blend) contains 74 actions
+with preview frames from the films. Append one take or bring in the whole
+scene by choosing each actor’s clip with the same scene number. Follow
+[the cast guide](library/REPERTORY.md) to put a take on a rig. Each actor
+also comes with a separate studio action.
+
+To rebuild this library from the standard acting copies and the finished
+landscape films, refresh the programme with the shot lists, then run
+`bash "$src/repertory.sh" "$out"`. The builder uses Blender, FFmpeg and
+Zstandard. It reopens each file, appends the performer into a new scene
+and checks the body and facial motion against the film poses. The files
+go into `characters/repertory/`. Supply a new folder as a second argument
+to keep multiple versions.
 ### Build the character files
 
 Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to
