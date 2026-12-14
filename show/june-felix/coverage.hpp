@@ -631,7 +631,15 @@ struct Coverage {
         l.skyRGB+=soft*(june?V{.095f,.081f,.053f}:V{.078f,.065f,.027f});
         l.keyRGB+=soft*(june?V{.137f,.023f,-.08f}:V{.073f,.055f,-.01f});
         l.exposure=(.545f+.194f*moon-.023f*sun)*(1-a.blackout)*(1-.062f*soft);
+        // The first clear patch of sky reaches the table. Hold the
+        // ambient sky and practicals steady as the shadow clears.
         l.dawn=dawn;l.lamp=lamp;l.sun=sun;
+        if(take.id=="19"&&a.time<1.661f){
+            float gap=.127f+.873f*ss(-.171f,1.661f,a.time);
+            l.sun*=gap;
+            l.keyRGB*=.751f+.249f*gap;
+            l.rimRGB*=.621f+.379f*gap;
+        }
         l.floor.openings=Q{a.window,a.door,a.freezer,a.clock};
         for(int i=0;i<4;i++)if(a.actor[i].visible){
             auto b=a.actor[i].bone;

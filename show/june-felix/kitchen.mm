@@ -72,6 +72,10 @@ struct Kit {
         mesh.v.erase(mesh.v.begin()+start,mesh.v.end());mesh.tri.resize(mesh.tri.size()-street.tri.size());
         part("Bay window and plants");
         mesh=std::move(street);part("City");
+        for(int i=0;i<Swift::count;i++)for(int j=0;j<Swift::poses;j++){
+            Swift{mesh}.build(float(j)/Swift::poses);
+            part(Swift::name(i)+(j?"."+std::to_string(j):""));
+        }
         room.kitchen();part("Kitchen");
         dress.lounge();part("Sitting room");
         Parlour nook{mesh};
@@ -127,6 +131,8 @@ struct Kit {
         a.bitten=0;a.squeeze=1;props.sandwich(a);part("Sandwich.press");
         a.velvet=1;props.crate(a);part("Box from the office.press");
         props.carton();part("Ice cream");
+        props.carton(.99f,1);part("Ice cream.scoop");
+        props.carton(3);part("Ice cream.thaw");
         props.spoon(1);part("Spoon");
         props.spoon(.000001f);part("Spoon.empty");
         props.kettle(0);part("Kettle");
@@ -184,6 +190,14 @@ struct Sample {
     void props(const Action& a,const string& id){
         pose("Front door",entranceHinge(a.door));
         pose("Casement",windowPivot(a.window));
+        for(int i=0;i<Swift::count;i++){
+            auto bird=Swift::flight(a,i);
+            string name=Swift::name(i);
+            pose(name,bird.f,bird.visible);
+            float phase=bird.phase*Swift::poses;
+            for(int j=1;j<Swift::poses;j++)
+                value(name+"."+std::to_string(j),sat(1-fabsf(j-phase)));
+        }
         pose("Freezer",freezerHinge(a.freezer));
         pose("Walnut chair",seat(a.chair[0]));
         pose("Ochre chair",seat(a.chair[1]));
@@ -229,6 +243,9 @@ struct Sample {
         value("Box from the office.press",a.velvet);
         value("Sandwich.bite",a.bitten);
         value("Sandwich.press",a.squeeze);
+        float melt=Props::melted(a.clock);
+        value("Ice cream.scoop",Props::scrape(a)*(1-melt));
+        value("Ice cream.thaw",melt);
         value("Spoon.empty",1-root(a.scoop));
         value("Kettle.open",a.lid());
         value("Teal mug.full",(a.teaLevel()-52)/24);

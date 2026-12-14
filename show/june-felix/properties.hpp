@@ -318,7 +318,11 @@ struct Props : Craft {
         },true);
         bread(36,1);
     }
-    void carton(){
+    static float scrape(const Action& a){
+        return a.clock>1.1f?1:ss(22.81f,23.153f,a.time);
+    }
+    static float melted(float clock){return ss(1.04f,2.63f,clock);}
+    void carton(float clock=.99f,float drag=0){
         spin({},{{0,0},{46,0},{48,2},{52,108},{51,110},{49,107},{47,68},{0,68}},Paint(0xffdb98,PAPER),40);
         band({0,108,0},51,2.4f,coral);
         band({0,4,0},47,1.75,coral);
@@ -327,10 +331,50 @@ struct Props : Craft {
             V dir={sinf(a),0,cosf(a)};
             return Vertex(dir*(48.4f+3.8f*t)+Y*(4+101*t),Paint(0xffffff,PRINT),paperUV(ICECREAM,u*2,t),dir);
         },true);
+        // Marks from the spoon run across the whole surface. The
+        // furrows settle into a shallow pool long before sunrise. Keep
+        // the meniscus at the paper wall, even after the last ridge goes.
+        float thaw=melted(clock);
+        float soft=ss(.99f,1.87f,clock);
+        auto vanilla=Paint(mix(rgb(0xffe6bd),rgb(0xffedc6),soft),GLAZE,.56f-.37f*soft);
+        auto cream=[&](float x,float z,float r){
+            float y=94.3f-8.71f*bell((z-19+.48f*x)/16);
+            y-=12.6f*bell((z+13+.39f*x+.0083f*x*x)/16,(x-4)/41);
+            y-=9*drag*bell((x+6)/27,(z-.23f*x)/14);
+            float lip=bell((z-4+.37f*x)/4.5f,(x-5)/41)+bell((z+27+.46f*x)/6,(x+19)/34);
+            y+=5.31f*lip;
+            float rough=.66f*sinf(z*1.137f+x*.249f)+.87f*cosf(.78f*x-2.16f*z)*sinf(x-.752f*z);
+            y+=rough*(.7f+lip*.32f)*(1-soft);
+            float peak=mix(y,75.14f,thaw);
+            return peak+1.73f*bell((r-49)/2.18f);
+        };
+        g.patch(88,42,[&](float u,float t){
+            float r=t*49,a=tau*u,x=r*sinf(a),z=r*cosf(a);
+            float h=cream(x,z,r);
+            float grain=.013f*sinf(x*3+z*2)*cosf(z*8+x*5);
+            float dark=bell((t-.98f)/.073f);
+            return Vertex(V{x,h,z},vanilla.tint(.99f+grain-.195f*dark),Q{x,z,0,0},
+                          t==0?Y:V{});
+        },true,-1);
         Dice dice{20};
-        for(int i=0;i<9;i++){
-            float a=i*2.4f;
-            g.oval({23*sinf(a),dice.range(68,81),21*cosf(a)},{22,21,22},Paint(0xffe6b3,MATTE),16,10);
+        // Vanilla bean fragments, and tiny bubbles left around the edges.
+        for(int i=0;i<48;i++){
+            float a=i*2.4f,r=dice.range(7,46);
+            bool bubble=i>26;
+            if(bubble)r=dice.range(40.2f,46.4f);
+            float x=r*sinf(a),z=r*cosf(a);
+            float size=bubble?dice.range(.36f,1.31f)*(.13f+.87f*soft):dice.range(.12f,.48f);
+            auto tint=bubble?vanilla.tint(.91f):Paint(0x633825);
+            g.oval({x,cream(x,z,r)-.094f*size,z},V{1,.52f,bubble?1:.65f}*size,tint,7,5);
+        }
+        // Residue just inside the lip, untouched when the centre melts.
+        for(int i=0;i<17;i++){
+            float a=i*2.42f;
+            float r=dice.range(.58f,2.36f);
+            float h=dice.range(90,100);
+            float d=47+(h-68)*.051f;
+            Scope spot(g,Frame{{d*sinf(a),h,d*cosf(a)}}.turn(Y,a));
+            g.oval({0,0,0},{r*1.69f,r*.832f,r*.61f},vanilla.tint(.942f),9,6);
         }
     }
     void spoon(float scoop){
@@ -487,7 +531,7 @@ struct Props : Craft {
                 case TUMBLER:break; // resolved analytically in water.metal
                 case PHONE:phone(a);break;
                 case SANDWICH:sandwich(a);break;
-                case CARTON:carton();break;
+                case CARTON:carton(a.clock,scrape(a));break;
                 case SPOON:spoon(a.scoop);break;
                 case KETTLE:kettle(a.lid());stream(a);break;
                 case MUG:mug(coral);break;

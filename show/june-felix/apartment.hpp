@@ -1,5 +1,6 @@
 #pragma once
 #include "interior.hpp"
+#include "swifts.hpp"
 
 namespace jf {
 struct Apartment : Interior {
@@ -125,6 +126,7 @@ struct Apartment : Interior {
         chair(a.chair[0],false);chair(a.chair[1],true);
         size_t start=g.v.size();
         openings(a);
+        Swift{g}.flock(a);
         scenery(start);
     }
 };

@@ -29,7 +29,7 @@ struct Renderer {
     id<MTLRenderPipelineState> draw,shade,setDraw;
     id<MTLDepthStencilState> depthTest;
     id<MTLComputePipelineState> scatter,finish,reduce,flare,grade;
-    id<MTLTexture> shadow,overhead,color,geo,z,lit,accum,glow,veil,flareRow,flareImage;
+    id<MTLTexture> shadow,overhead,solar,color,geo,z,lit,accum,glow,veil,flareRow,flareImage;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
     id<MTLTexture> pages,bulb,window;
     id<MTLBuffer> coords,velocity,fault;
@@ -157,7 +157,8 @@ struct Renderer {
     }
     void pass(id<MTLCommandBuffer> cmd,bool cast,const Params &u,NSUInteger count,bool above=false){
         auto d=[MTLRenderPassDescriptor renderPassDescriptor];
-        d.depthAttachment.texture=cast?(above?overhead:shadow):z;
+        const bool sunrise=cast&&u.motion.y==-10;
+        d.depthAttachment.texture=sunrise?solar:cast?(above?overhead:shadow):z;
         d.depthAttachment.loadAction=MTLLoadActionClear;
         d.depthAttachment.storeAction=cast?MTLStoreActionStore:MTLStoreActionDontCare;
         d.depthAttachment.clearDepth=1;
@@ -184,10 +185,11 @@ struct Renderer {
             [enc setFragmentTexture:bulb?:accum atIndex:2];
             [enc setFragmentTexture:window?:accum atIndex:3];
             [enc setFragmentTexture:overhead atIndex:4];
+            [enc setFragmentTexture:solar?:overhead atIndex:5];
         }
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:count indexType:MTLIndexTypeUInt32 indexBuffer:indices indexBufferOffset:0];
-        if(!cast&&setCount){
-            [enc setRenderPipelineState:setDraw];
+        if((!cast||sunrise)&&setCount){
+            if(!cast)[enc setRenderPipelineState:setDraw];
             [enc setVertexBuffer:coords offset:0 atIndex:2];
             [enc setVertexBuffer:setPoints offset:0 atIndex:0];
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:setCount indexType:MTLIndexTypeUInt32 indexBuffer:setIndices indexBufferOffset:0];
@@ -201,6 +203,7 @@ struct Renderer {
         [enc setTexture:geo atIndex:1];
         [enc setTexture:last?accum:lit atIndex:2];
         if(!last)[enc setTexture:gi.result?:color atIndex:3];
+        if(!last)[enc setTexture:solar?:overhead atIndex:4];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
 
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
@@ -294,6 +297,11 @@ struct Renderer {
                     Params top=u;top.center=Q{0,652,0,1210};
                     top.sx=four(X);top.sy=four(-Z);top.key=four(Y);top.motion.x=0;
                     pass(cmd,true,top,scene.tri.size(),true);
+                    if(light.sun>.02&&setCount){
+                        if(!solar)solar=surface(2048,2048,depthFmt);
+                        top.motion.y=-10;
+                        pass(cmd,true,top,scene.tri.size());
+                    }
                 }
                 pass(cmd,false,u,scene.tri.size());
                 if(trace&&!i)gi.illuminate(cmd,u,color,geo,points,setPoints,setIndices);

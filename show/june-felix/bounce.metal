@@ -139,7 +139,7 @@ Sources illuminate(primitive_acceleration_structure scene,float3 p,float3 n,thre
         float aperture=smoothstep(-1200.f,600.f,p.z)*east.x;
         daylight+=testLight(scene,p,n,side,10,2.93e6f*aperture/max(4.46e5f,distance2));
     }
-    float3 sun=normalize(float3(-.58,.256,-1)+float3(rng.disk()*.035,0));
+    float3 sun=normalize(float3(-.47,.256,-1)+float3(rng.disk()*.035,0));
     float3 onGlass=p+sun*((-2450-p.z)/sun.z);
     float sunlight=0;
     if(p.z>-2350&&abs(onGlass.x+750)<899&&abs(onGlass.y-1588)<702)

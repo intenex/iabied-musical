@@ -40,10 +40,24 @@ inline float3 projectLight(float3 p,constant Params &u){
     float3 v=(p-u.center.xyz)/u.center.w;
     return float3(dot(v,u.sx.xyz),dot(v,u.sy.xyz),-dot(v,u.key.xyz)*.25+.5);
 }
+// Project a point along the solar ray onto the plane of the outer sash.
+// X and Y are millimetres at the glass. A parallel projection keeps the
+// shaft continuous from the small leaves on the sill to the floor.
+inline float3 throughWindow(float3 p){
+    float d=p.z+2304;
+    float2 glass=p.xy-float2(.47,-.256)*d;
+    return float3((glass-float2(-750,1570))*float2(1,-1)/2304+.5,(d+200)/8192);
+}
 vertex float4 sunVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]],constant Params& u [[buffer(1)]],
                     device const float3* velocity [[buffer(2)]]){
     float4 p=vs[i].p;
     float k=p.w;
+    if(u.motion.y==-10){
+        uint m=uint(k+.5)%32;
+        float3 q=throughWindow(p.xyz);
+        if(m==13||m==15||m==25||m==26||m==27)return float4(0,0,-1,1);
+        return float4((q.xy-.5)*float2(2,-2),q.z,1);
+    }
     if(u.motion.x!=0)p.xyz+=velocity[i]*u.motion.x;
     return k>=32||k==13||k==27?float4(0,0,-1,1):float4(projectLight(p.xyz,u),1);
 }
@@ -117,6 +131,37 @@ float visibility(depth2d<float> map,float3 p,float3 N,constant Params& u){
         disk=turn(disk);
     }
     return mix(.65f,1-sum/34,ss(-.61,-.08,cosine));
+}
+// Shadow from every moving form, including the narrower fingers, at
+// the fixed low angle of the sun. The blocker distance sets the blur in
+// world units. A cup leaves a sharp foot and a softer rim on the wood.
+float firstLight(depth2d<float> map,float3 p,float3 N,float sampleNo){
+    float3 q=throughWindow(p+1.21*N);
+    float2 v=abs((q.xy-.5)*2304);
+    if(v.x>964||v.y>768||q.z<0||q.z>1)return 0;
+    float cosine=dot(N,float3(-.47,.256,-1));
+    if(cosine<=.003)return 0;
+    float2 slope=float2(N.x,-N.y)/max(.139f,cosine);
+    float depth=q.z*8192-1.23;
+    float d=0,weight=.0001;
+    float phi=2.399963*sampleNo;
+    float2 disk=float2(cos(phi),sin(phi));
+    for(int i=0;i<10;i++){
+        float2 o=disk*(.42+.42*i*i);
+        float h=depth-map.sample(nearEdge,q.xy+o/2304)*8192+dot(slope,o);
+        float w=ss(.97,3.31+.53*length(o),h);
+        weight+=w;d+=w*h;
+        disk=turn(disk);
+    }
+    float r=clamp(d/weight*.0117,.72,62.);
+    float shade=0;
+    for(int i=0;i<21;i++){
+        float2 o=disk*(r*sqrt((i+.48)/21));
+        float z=depth+dot(slope,o);
+        shade+=map.sample_compare(compare,q.xy+o/2304,z/8192);
+        disk=turn(disk);
+    }
+    return shade/21*ss(.01,.123,cosine);
 }
 float topSoft(depth2d<float> map,float3 p,float3 n){
     float2 uv=p.xz/2420.f+.5;
@@ -208,7 +253,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     device const float4* paint [[buffer(4)]],constant float4* glass [[buffer(3)]],constant float4* meter [[buffer(2)]],
 #endif
     constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
-                           texture2d<float> lampMap [[texture(2)]],texture2d<float> windowMap [[texture(3)]],depth2d<float> overhead [[texture(4)]]){
+                           texture2d<float> lampMap [[texture(2)]],texture2d<float> windowMap [[texture(3)]],depth2d<float> overhead [[texture(4)]],
+                           depth2d<float> solar [[texture(5)]]){
     float3 V=normalize(u.eye.xyz-f.pos),N=normalize(f.normal),L=u.key.xyz,B=u.rim.xyz;
     float z=dot(u.eye.xyz-f.pos,u.back.xyz);
     float4 uv=f.uv;
@@ -453,7 +499,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float lamp=u.key.w,dawn=u.rim.w,sun=u.keyRGB.w;
     float3 area=float3(1,.686,.461);
     float3 cool=mix(float3(.119,.312,.873),float3(.95,1.15,1.37),dawn);
-    float3 beam=float3(4.84,2.16,.772)*sun;
+    float3 beam=float3(6.137,3.148,1.36)*sun;
     float3 p=f.pos*.001;
     bool room=f.chart.x>0;
     bool hard=m==10||m==22;
@@ -979,17 +1025,21 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             c*=1-.183*sun;
         }
     }
+    float3 S=normalize(float3(-.47,.256,-1));
+    float solarPass=0;
+    if(sun>.02&&u.floor.chair[0].w>0&&p.z> -2.47)
+        solarPass=firstLight(solar,f.pos,N,u.jitter.w);
+    float sunlight=solarPass*saturate(dot(N,S));
     if(room){
         float4 light=lampMap.sample(linearEdge,f.chart);
         float4 day=windowMap.sample(linearEdge,f.chart);
         float ao=saturate(light.w);
         float3 P=normalize(float3(0,1.769,0)-p);
         float3 W=normalize(float3(-.75,1.56,-2.46)-p);
-        float3 S=normalize(float3(-.58,.256,-1));
         float table=float(p.y>.591&&p.y<.634&&abs(p.x)<.56&&abs(p.z)<.40);
         float pass=table>.5?.18+.82*topSoft(overhead,f.pos,N):1;
         float3 pool=area*lamp*light.rgb*pass;
-        float3 bounce=day.rgb*cool+day.w*beam;
+        float3 bounce=day.rgb*cool+beam*(day.w*.176+sunlight);
         float3 indirect=mix(float3(.035,.057,.113),float3(.083,.153,.28),dawn)*(.75+.25*N.y);
         indirect+=area*lamp*(.044+.15*fall(length(p-float3(0,1,0))*.79));
         indirect+=float3(.113,.204,.362)*moon*fall(length(p-float3(-.27,.78,.04))*1.14);
@@ -1031,11 +1081,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         }
         if(p.x< -1.47&&p.z< -1.44)
             indirect+=(cool+.44*area*lamp)*fall((p.z+1.913)/.379)*fall((p.y-1.39)/.962)*.81;
-        float3 morning=float3(.64,.358,.158)*sun*(.36+.59*saturate(-N.z+.2*N.y));
+        float3 morning=float3(.503,.323,.194)*sun*(.36+.59*saturate(-N.z+.2*N.y));
         float3 lights=(indirect+morning+.45*fromScreen)*ao+pool+bounce;
         float3 specular=gloss(N,V,P,max(r,.32f),f0)*area*lamp*min(1.f,light.x)*pass;
         specular+=gloss(N,V,W,max(r,.39f),f0)*cool*min(.66f,day.x);
-        specular+=gloss(N,V,S,max(r,.28f),f0)*beam*day.w;
+        specular+=gloss(N,V,S,max(r,.28f),f0)*beam*(day.w*.15+solarPass*.63);
         c=albedo*lights+specular+lights*.042*edge;
         // The satchel is dynamic (it leaves with Ada). Restore the
         // contact on the two fixed coats until she takes it off the peg.
@@ -1152,6 +1202,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         c+=icy*(albedo*strength*(inside*1.64+spill*1.77+.186)+albedo*inside*.454);
         c+=icy*gloss(N,V,normalize(v),max(.31f,r),f0)*strength*spill;
     }
+    if(sunlight>0&&!room&&m!=4&&m!=3&&m!=19&&m!=27){
+        float weight=skin?.124:m==18||m==14?.31:.53;
+        c+=weight*beam*(albedo*sunlight+gloss(N,V,S,max(r,.38f),f0)*solarPass*.37);
+    }
     if(m==22&&!room&&f.kind<32){
         // The two tiny clips reflect the bright side of the window.
         float strip=fall((dot(N,normalize(B+V))-.94)/.132);
@@ -1239,6 +1293,13 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float falloff=.69+.31*ss(-.1,.86,uv.y);
         c=(tea*.39+sparkle+edge*float3(.61,.54,.42))*falloff;
     }
+    if(m==31){
+        float h=ss(-3.71,-12.3,p.z);
+        float grazing=sq(1-saturate(abs(dot(N,V))));
+        float3 skyLight=float3(.29,.326,.462)*(.68+.32*N.y);
+        c=albedo*(.95+skyLight)+float3(.008,.012,.026)+h*float3(.037,.044,.072);
+        c+=grazing*float3(.103,.074,.045)*ss(.157,.86,-N.z);
+    }
     if(m==25||m==26||m==15){
         // Light pollution lifts the skyline. Nearby roofs stay silhouetted
         // against the more distant blocks. Split panes and roller shades
@@ -1252,7 +1313,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 fog=mix(ash,float3(2.41,1.19,.489),sun*.66);
         float3 early=mix(float3(.49,.589,.835),float3(.618,.476,.425),sun);
         // Sun coming from the same angle as the beam in the light bake.
-        float2 distanceToSun=look-float2(east?-2.6:-.58,.256);
+        float2 distanceToSun=look-float2(east?-2.6:-.47,.256);
         float aureole=fall(length(distanceToSun)/.316);
         float sunrise=fall(length(distanceToSun)/.103);
         float heightFog=ss(.173,-.081,look.y);
@@ -1310,7 +1371,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float2 pin=fract(sector)-.196-.608*float2(hash(cell+7.871),hash(cell-61.617));
             float mag=ss(.68,.983,chance);
             float d=length(pin)/(.017+mag*.021);
-            night+=float3(.36,.67,1.08)*mag*ss(.016,.206,look.y)*(fall(d)+.053*fall(.39*d));
+            float oneStar=ss(.57,.15,abs(u.floor.openings.w-1.362));
+            night+=float3(.36,.67,1.08)*(1-.976*oneStar)*mag*ss(.016,.206,look.y)*(fall(d)+.053*fall(.39*d));
             float rimGlow=fall((look.y+.047)/.112);
             night+=float3(.029,.038,.062)*rimGlow;
             night+=cover*float3(.018,.027,.047);
@@ -1359,6 +1421,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float2 smear=glass+look*1.75-float2(.87,1.76);
         bounce+=float3(1,.528,.219)*.096*lamp*fall(length(smear)/.235);
         float angle=.051+.42*powr(1-saturate(glassCos),3.5);
+        // At one twenty-one the open sash frames June's star. Keep the
+        // much broader image of the shaded pendant below it in value.
+        float shade=ss(.22,.046,abs(u.floor.openings.w-1.36));
+        bounce*=1-.827*shade;
         c=mix(c,c*(1-angle)+bounce+veil,clear);
     }
     if(!room&&(fabric||m==9)&&f.pos.y<603&&f.pos.y>301&&u.floor.chair[0].w>0){
@@ -2680,7 +2746,7 @@ float airLight(float3 centre,float3 invSize,float3 from,float3 to){
     float visible=ss(-1.42,1.42,nearest)-ss(-1.42,1.42,nearest-travel);
     return exp(-radius2)*visible;
 }
-void atmosphere(constant Params& u,float2 st,thread float4& image){
+void atmosphere(constant Params& u,float2 st,thread float4& image,depth2d<float> map){
     float2 xy=st-.5-u.jitter.xy/u.film.xy;
     float3 aim=(u.right.xyz*u.right.w*xy.x-u.up.xyz*u.up.w*xy.y)/u.eye.w-u.back.xyz;
     float3 to=aim*min(8.f,image.w*.001f);
@@ -2696,12 +2762,42 @@ void atmosphere(constant Params& u,float2 st,thread float4& image){
     float3 blue=mix(float3(.0011,.0081,.029),float3(.051,.081,.114),dawn);
     float3 gold=float3(.108,.046,.008)*sun;
     image.xyz+=warmth+blue*(glass+.77*side)+gold*(glass+.29*side);
+    // Integrate to the actual surface, clipped to the inside of the
+    // sash. The moving silhouettes in the same depth map cut the air
+    // as well as the table. The solar disc is a very small light.
+    if(sun>.02){
+        float low=0,high=1;
+        if(to.z<-.0001)high=min(high,(-2.304-from.z)/to.z);
+        if(to.z>.0001)low=max(low,(-2.304-from.z)/to.z);
+        float3 q=throughWindow(from*1000);
+        float3 dq=throughWindow((from+to)*1000)-q;
+        for(int i=0;i<2;i++){
+            float dc=abs(dq[i])<.00001?.00001:dq[i];
+            float m=(.5-q[i])/dc;
+            float w=(i==0?.403:.32)/abs(dc);
+            low=max(low,m-w);high=min(high,m+w);
+        }
+        if(high>low){
+            float forward=saturate(dot(normalize(aim),normalize(float3(-.47,.256,-1))));
+            float phase=.43+2.62*powr(forward,5.f);
+            float stride=(high-low)/15;
+            float jitter=fract(.7548777*u.jitter.w+52.982*fract(dot(floor(st*u.film.xy),float2(.06711056,.00583715))));
+            float sum=0;
+            for(int i=0;i<15;i++){
+                float3 a=q+dq*(low+(i+jitter)*stride);
+                float d=map.sample(nearEdge,a.xy);
+                sum+=ss(-.001,.0004,d-a.z)*ss(.021,.059,a.z);
+            }
+            image.xyz+=float3(.044,.023,.008)*sun*phase*sum*stride*length(to);
+        }
+    }
 }
 
 kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     texture2d<float,access::sample> geom [[texture(1)]],
                     texture2d<half,access::write> out [[texture(2)]],
                     texture2d<float,access::sample> lightMap [[texture(3)]],
+                    depth2d<float> solar [[texture(4)]],
                     constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
@@ -2751,7 +2847,7 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     a.xyz=col;
     crystal(src,u,st,a);
     vapor(u,st,a);
-    if(u.motion.y==0&&u.floor.chair[0].w>0)atmosphere(u,st,a);
+    if(u.motion.y==0&&u.floor.chair[0].w>0)atmosphere(u,st,a,solar);
     out.write(half4(a),gid);
 }
 // The street models are miniatures. Keep the focus stop on the

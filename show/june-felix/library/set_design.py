@@ -18,7 +18,7 @@ FINISHES = {
     15:('Sky',1.), 16:('Fleece',.87), 18:('Print',.67), 19:('Display',.25),
     20:('Plaster',.88), 21:('Tile',.32), 22:('Steel',.28), 23:('Bread',.77),
     24:('Foliage',.51), 25:('Masonry',.86), 26:('Apartments',.75),
-    27:('Water',.081), 28:('Ice',.23), 29:('Cloth',.87),
+    27:('Water',.081), 28:('Ice',.23), 29:('Cloth',.87), 31:('Feathers',.79),
 }
 PRINTS = ('Offer','Overture','School','Ada','Postcard','Chat','Mail','Carton',
           'Calendar','Cookbook','Photo','Sketch','Feed','Company','Reply',
