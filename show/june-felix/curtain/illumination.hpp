@@ -170,6 +170,8 @@ struct Illumination {
         [enc setFragmentTexture:(reflect||!silver)?lamps:silver atIndex:10];
         [enc setFragmentTexture:streetView atIndex:11];
         [enc setFragmentBytes:Motors::sites length:sizeof(Motors::sites) atIndex:6];
+        const auto contacts=Bicycle::contacts();
+        [enc setFragmentBytes:contacts.data() length:sizeof(contacts) atIndex:7];
     }
     void moving(id<MTLRenderCommandEncoder> enc,id<MTLBuffer> indices){
         if(!count)return;

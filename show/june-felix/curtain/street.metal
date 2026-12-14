@@ -394,7 +394,8 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
                           texture2d<float> lamps [[texture(7)]],texture2d<float> blue [[texture(8)]],
                           depth2d<float> figure [[texture(9)]],
                           texture2d<float> reflection [[texture(10)]],
-                          texture2d_array<float> view [[texture(11)]],constant float4* sites [[buffer(6)]]){
+                          texture2d_array<float> view [[texture(11)]],constant float4* sites [[buffer(6)]],
+                          constant float4* cycle [[buffer(7)]]){
     float3 E=u.eye.xyz-f.pos;
     float z=dot(E,u.back.xyz);
     float3 N=normalize(f.normal),V=normalize(E);
@@ -440,6 +441,21 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
                  +chalk*float3(.51,.608,.483)+.78*split-.521*groove;
         skin.base=max(skin.base,.008);
         skin.height=(1.66*flake+.617*chalk+2.88*split-2.6*groove+5.76*longWave)*ss(0,24,f.uv.z);
+    }else if(m==23){
+        float2 q=f.uv.xy;
+        float flour=streetGrain(q*.091f);
+        float bubbles=noise(q*1.019);
+        float coarse=streetGrain(q*.391);
+        float score=ss(.12,.749,f.uv.z+coarse*.426);
+        float burnt=saturate(f.uv.w+coarse*.327);
+        float crumb=ss(.184,.065,bubbles);
+        float dust=ss(.13,.411,flour+.51*coarse+.214*(bubbles-.3));
+        float3 crust=albedo*float3(.847,.691,.456)*(1+.418*coarse+.332*flour);
+        crust=mix(crust,float3(.981,.672,.278),score);
+        crust*=1-.73*burnt-.451*crumb;
+        skin.base=mix(crust,float3(.813,.655,.479),dust*.728);
+        skin.rough=mix(.538f,.851f,dust);
+        skin.height=.837f*coarse+1.48f*flour+.251*bubbles-.821*crumb-2*score+1.345*burnt;
     }else if(m==26){
         wet=roadWater(v);
         skin=roadMix(v,albedo,wet);
@@ -503,6 +519,29 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         ambient=ambient*(.246+.766*visible)+green*(1-visible);
         if(blade)ambient+=.073f*float3(1,.866,.672);
     }
+    // The warm display spills through the panes onto the bicycle.
+    if(p.z< -2.614&&p.z> -6.24&&p.x<2.6&&p.x> -10.4&&p.y< -6.11){
+        float spill=0;
+        for(int j=-2;j<=2;j++){
+            float3 delta=float3(-3.931+1.571*j,-7.78,-1.98)-p;
+            spill+=(.246+.754*saturate(dot(normalize(delta),N)))/(.314+dot(delta,delta));
+        }
+        float through=ss(-6.24,-3.18,p.z)*ss(2.6,-.931,p.x)*ss(-10.4,-7.06,p.x);
+        ambient+=float3(.499,.253,.097)*through*spill*ss(-6.11,-7.451,p.y);
+    }
+    if(abs(f.pos.y+9450)<52&&abs(f.pos.z-cycle[0].z)<608){
+        float ao=1;
+        for(int i=0;i<3;i++){
+            float2 d=f.pos.xz-cycle[i].xz;
+            float2 along=float2(cos(cycle[i].w),sin(cycle[i].w));
+            float2 q=float2(dot(d,along),dot(d,float2(-along.y,along.x)));
+            float2 width=i==2?float2(24,26):float2(94,36);
+            ao*=1-.761*fall(length(q/width));
+            ao*=1-.324*fall(length(q/(3.67*width)));
+        }
+        float2 home=f.pos.xz-.5f*(cycle[0].xz+cycle[1].xz);
+        ambient*=ao*(1-.149*fall(length(home/float2(901,184))));
+    }
     float shadow=cloud;
     // Moving feet and fingertips cast onto both the pavement and sill.
     if(room>.121)shadow*=visibility(map,f.pos,ng,u);
@@ -548,9 +587,8 @@ fragment Surface streetFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)
         float light=.38/(.16+dot(delta,delta));
         c+=albedo*float3(1,.618,.272)*light*(.75+.61*saturate(dot(normalize(delta),N)));
         if(m==23){
-            float seed=streetGrain(v*.064);
-            c*=1+.454*seed;
-            c+=float3(.187,.067,.015)*ss(.03,.78,N.y+seed);
+            float warm=ss(.03,.78,N.y+streetGrain(f.uv.xy*.067));
+            c+=albedo*float3(.463,.279,.107)*warm;
         }
     }
     if(m==19){

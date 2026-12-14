@@ -9,6 +9,7 @@
 #include "oriel.hpp"
 #include "planes.hpp"
 #include "motors.hpp"
+#include "bicycle.hpp"
 
 namespace jf::curtain {
 struct Street : Interior {
@@ -73,6 +74,7 @@ struct Street : Interior {
         WalkUps(g).build();
         PlaneTree(g).row();
         Motors(g).build();
+        Bicycle(g).build();
         box({0,0,0},{91000,85100,90520},0,Paint(0x7ebfea,SKY));
     }
 };

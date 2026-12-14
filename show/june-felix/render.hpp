@@ -137,11 +137,21 @@ struct Renderer {
     void print(){
         PrintShop art;
         auto d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:art.w height:art.h mipmapped:YES];
-        d.textureType=MTLTextureType2DArray;d.arrayLength=PAGES;
+#ifdef JF_CURTAIN
+        constexpr int layers=curtain::Tickets::layer+1;
+#else
+        constexpr int layers=PAGES;
+#endif
+        d.textureType=MTLTextureType2DArray;d.arrayLength=layers;
         d.usage=MTLTextureUsageShaderRead;d.storageMode=MTLStorageModeShared;
         pages=[device newTextureWithDescriptor:d];check(pages,nil);
-        for(int i=0;i<PAGES;i++){
+        for(int i=0;i<layers;i++){
+#ifdef JF_CURTAIN
+            if(i==curtain::Tickets::layer)curtain::Tickets::typeset(art);
+            else art.page(Page(i));
+#else
             art.page(Page(i));
+#endif
             [pages replaceRegion:MTLRegionMake2D(0,0,art.w,art.h) mipmapLevel:0 slice:i
                        withBytes:art.data.data() bytesPerRow:art.w*4 bytesPerImage:art.w*art.h*4];
         }

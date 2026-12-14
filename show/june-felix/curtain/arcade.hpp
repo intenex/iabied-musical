@@ -1,5 +1,7 @@
 #pragma once
 #include "pavement.hpp"
+#include "tickets.hpp"
+#include "oven.hpp"
 #include "../interior.hpp"
 
 namespace jf::curtain {
@@ -74,25 +76,10 @@ struct Arcade : Craft {
         for(int i=0;i<8;i++){
             float y=1048.f+35*i;
             box({1038,y,291},{122,23,4},1,linen);
+            Tickets::put(g,{1038,y,293.55f},120,21,10+i);
             stud({1140,y,294},9,12,gold,9);
         }
         box({0,147,354},{1237,14,265},5,walnut);
-    }
-    void boule(V o,float r,Paint dye){
-        Scope bread(g,Frame{o});
-        g.patch(21,9,[&](float u,float v){
-            float a=tau*u,b=.53f*pi*v;
-            float s=1+.014f*sinf(a*5+v);
-            float h=r*sinf(b)*.838f;
-            V p={r*1.26f*s*cosf(b)*sinf(a),h,r*s*cosf(b)*cosf(a)};
-            return Vertex(p,dye.tint(.942f+.167f*v));
-        },true);
-        for(int i=-1;i<=1;i++)
-            g.tube(8,5,[&](float t){
-                float x=i*.527f+(t-.5f)*.31f,z=(t-.5f)*1.151f;
-                float y=.835f*root(1-z*z-x*x/1.59f);
-                return four(V{x,y,z}*r,1+r*.051f*sinf(pi*t));
-            },straw,Y,.72f);
     }
     void basket(V o,int count,int seed){
         Scope rack(g,Frame{o});
@@ -102,16 +89,14 @@ struct Arcade : Craft {
         for(int j=0;j<17;j++)band({0,j*17.f+33,0},140+j*3.98f,7,j%4?honey:oak,23,5);
         for(int j=0;j<count;j++){
             float a=tau*j/count;
-            float length=d.range(413,572);
-            Scope baguette(g,Frame{{125*sinf(a),317,125*cosf(a)}}.turn(Y,a).turn(X,d.range(.124,.377)));
+            bool seeded=o.x>0;
+            float length=d.range(391,552);
+            float outward=ss(-.63f,.24f,(seeded?1:-1)*sinf(a));
+            float turn=d.range(.094f,.291f)*(.448f+.552f*outward);
+            Scope baguette(g,Frame{{125*sinf(a),317,125*cosf(a)}}.turn(Y,a).turn(X,turn));
             float r=d.range(35,42);
             Paint color=crust.tint(d.range(.86,1.141f));
-            g.oval({0,length*.44f,0},{r,length*.619f,r},color,11,14);
-            for(int i=0;i<4;i++){
-                float v=.193f+i*.201f;
-                Scope score(g,Frame{{0,length*v,r*.953f*root(1-sq((v-.44f)/.619f))}}.turn(Z,.604f));
-                g.oval({},{29,7,5},straw,8,4);
-            }
+            Oven(g).baton(length,r,color,a+seed,seeded);
         }
     }
     void display(){
@@ -142,16 +127,15 @@ struct Arcade : Craft {
                 basket({-341,787,-269},8,j+143);
                 basket({164,787,-278},7,j+174);
             }else{
-                for(int k=-2;k<=2;k++)boule({k*248.f,787,-159},87,crust.tint(.966f+.087f*k));
-                for(int k=-2;k<=2;k++)boule({k*247.f+33,787,-392},93,crust.tint(.828f));
+                for(int k=-2;k<=2;k++)Oven(g).boule({k*248.f,787,-159},87,crust.tint(.966f+.087f*k));
+                for(int k=-2;k<=2;k++)Oven(g).boule({k*247.f+33,787,-392},93,crust.tint(.828f));
                 box({0,1121,-305},{1271,33,416},4,honey);
                 for(float s:{-1.f,1.f})box({s*601,944,-301},{37,358,67},4,bronze);
-                for(int k=-2;k<=2;k++)boule({k*253.f,1139,-239},82,crust.tint(1.084f));
+                for(int k=-2;k<=2;k++)Oven(g).boule({k*253.f,1139,-239},82,crust.tint(1.084f));
             }
             for(float d:{-1.f,1.f}){
                 box({d*373,1278,-31},{139,84,7},3,linen);
-                box({d*373,1292,-26},{86,9,3},0,oak);
-                box({d*373,1265,-26},{44,7,3},0,bronze);
+                Tickets::put(g,{d*373,1278,-26.97f},137,81,2*j+4+(d>0));
                 g.rod({d*373,1236,-31},{d*373,777,-31},3,gold,7);
             }
             float y=1720.f-127*(j%2);
@@ -233,6 +217,15 @@ struct Arcade : Craft {
         for(float y:{972.f,1412.f})g.rod({351,y,-62},{351,y,-28},14,bronze);
         box({0,67,-33},{1174,139,428},14,slate);
         box({0,2299,-46},{1166,251,133},7,enamel);
+        // A tiny enamel sign hangs inside the plane of the pull handle.
+        Frame place=Frame{{-11,1478,-64}}.turn(Z,-.052f);
+        V hook={0,1864,-57};
+        stud(hook,11,15,brass);
+        for(float d:{-1.f,1.f})g.rod(hook+Z*7,place.at({d*144,94,0}),2.5f,gold,6);
+        Scope sign(g,place);
+        box({},{433,202,11},5,bronze);
+        Tickets::put(g,Z*6.11f,422,189,18);
+        for(float d:{-1.f,1.f})stud({d*144,94,5},5.1f,4,brass,11);
     }
     void groundBay(){
         Scope flat(g,Frame{{-6059,0,0}});

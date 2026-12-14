@@ -91,3 +91,8 @@ The main apartment also needs its usual `light.bin`.
   The glass, paint, metal and damp tarmac sample them with parallax
   correction and blur according to roughness. Rebuild the street atlas
   after changing the cars, adding scenery or moving a capture site.
+* The [bicycle](bicycle.hpp) and [shop](arcade.hpp) share the same
+  [scored bread](oven.hpp). The bicycle, flowers, spokes, wickerwork
+  and stand are geometry. The bread and pastry names, intercom numbers
+  and hanging sign use the street's own [sheet of lettering](tickets.hpp).
+  The renderer draws it locally when it opens the set.
