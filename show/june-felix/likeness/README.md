@@ -231,3 +231,40 @@ canthus, round the visible edge of the jaw, and fit the upper rim and
 lobe of each ear separately. The same transformation and normal derivatives
 apply to every embedded surface. Coordinates are in millimetres. Earlier
 control arrays are zero-extended.
+
+## Matched performances
+
+[matched.py](matched.py) replays twelve fitted head and camera tracks for
+51 seconds and two frames at 24 fps. The [curves](curves) archives contain
+numeric rig controls only. They use the native head in its editable mode.
+The films use the shared heads with their own animation, cameras and lights.
+
+```sh
+"$out/env/bin/python" -B "$study/test_matched.py"
+"$out/env/bin/python" -B "$study/matched.py" --trajectories
+```
+
+Use `--take j2` for just June's turn or `--take f3` for Felix in profile.
+The default output folder is `out/june-felix/likeness/matched`. Compare
+`landmarks.csv` and `profiles.csv` with the source coordinates in the four
+original clips. The latter includes both endpoints even if the far corner
+of the mouth has turned out of sight. `metrics.json` also separates
+interior lip samples from the endpoints. The short landmark list and
+denser contour traces are independent readings. At the mouth corners
+they can differ by several pixels.
+
+The extra motion CSVs project 32 landmarks and 66 lip edge points per
+frame. Only the 36 views in `views.json` have manual measurements.
+The errors describe how precisely those control points were fitted.
+They do not measure the accuracy of every pixel, the hidden side of a
+face or performance on new dialogue.
+
+To edit the take, read `TAKES['j2'].read()` in Python. Each row starts
+with seven camera parameters, followed by 27 channels in `bench.CHANNELS`
+order and 413 local controls. The latter comprise 57 muscle controls, 96
+offsets in the internal cage, 44 lip controls, 16 dental controls, 12
+nasal controls, 8 lens adjustments, 72 brow and lid controls, 12 orbital
+adjustments and 96 offsets around the outer contour. The first frame
+number in each archive is zero based. Camera positions use the crop for
+the parent take. Projection into a marked view happens after perspective
+division, preserving parallax as the head turns.
