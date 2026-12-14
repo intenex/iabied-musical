@@ -32,7 +32,9 @@ with `-DJF_FINE=1` as well to check the finer tessellation. When Ada
 looks up, it traces rays to her from both eyes of both actors and measures
 their gaze controls. During the featured beats it traces camera sightlines
 through the set and the three moving casements. The test samples eyes,
-temples during the pullback and the cup. Review the picture for the
+temples during the pullback and the cup. On both waves and the group
+shot, it projects the fingers and checks their distance from the other
+hand and from a 120 mm circle around each actor’s eye line. Review the picture for the
 rest of the silhouette and for occlusion by another actor.
 
 ## Print the performance
@@ -44,7 +46,7 @@ to read back both sizes. The check can run without the light and
 motion caches. Keep the source timing file and the render reports.
 
 ```sh
-bash "$src/light.sh" --curtain 1536 12.75
+bash "$src/light.sh" --curtain 1536 7.4
 python3 "$src/movies.py" --curtain --fine --height 2160 --with-hd --samples 18 --rays 24
 python3 "$src/movies.py" --curtain --fine --height 2160 --with-hd --samples 18 --rays 24 --verify
 python3 "$src/stills.py" --curtain 2540 --fine
@@ -86,7 +88,9 @@ The main apartment also needs its usual `light.bin`.
 * [Departure](departure.hpp) sets the stride lengths, foot plants and
   weight transfer on the run from the back hall. The feet follow the
   arc around the jamb. The [short hair at the collar](neckline.hpp)
-  follows Felix's skull as the camera comes up behind him.
+  follows Felix's skull as the camera comes up behind him. The high
+  view of Ada shows the [cardigan facing and padded straps](wadding.hpp)
+  under the webbing, fitted to the same seam lines as the sweater.
 * [Movement](movement.hpp) carries the lever with the door and constrains
   the arms as June and Felix wave. [Cast](cast.hpp) handles the two
   downstairs performances. [Attention](attention.hpp) follows the handoff

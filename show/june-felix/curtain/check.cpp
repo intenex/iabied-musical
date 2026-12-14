@@ -122,6 +122,43 @@ static bool verifyPass(const Take& take){
     printf("%d depth checks in the aisle, %.1f mm clear.\n",tested,clearance);
     return tested&&clearance>30;
 }
+// Project the finger joints with their radii, including the thumb on
+// the returning arc. Leave a circle of 120 mm around each eye line.
+// Report gaps in output pixels, separately for each UHD framing.
+struct SaluteCheck {
+    int frames=0;
+    float face=1e6f,pair=1e6f,close=1e6f;
+    void test(const Action& a,const Lens& c,const Edit& edit,float aspect){
+        float t=a.time;
+        bool featured=t>=edit.groove&&t<edit.child();
+        if(t<32||t>=edit.lift||(t>=edit.child()&&t<edit.company()))return;
+        float width=aspect>1?3840.f:2160.f;
+        auto circle=[&](V p,float r){
+            P centre=project(p,c,aspect)*P{width,width/aspect};
+            float radius=width*len(c.eye-c.target)*r/(-c.frame().local(p).z*c.width);
+            return V{centre.x,centre.y,radius};
+        };
+        auto gap=[](V a,V b){return simd_length(a.xy-b.xy)-a.z-b.z;};
+        V fingers[2][20];
+        for(Role who:{JUNE,FELIX}){
+            V eyes=circle(a.eyes(who),120);
+            int count=0;
+            for(auto& digit:a.actor[who].finger[who==FELIX])for(Q q:digit){
+                V dot=circle(q.xyz,q.w);
+                fingers[who][count++]=dot;
+                face=std::min(face,gap(eyes,dot));
+                if(featured)close=std::min(close,gap(eyes,dot));
+            }
+        }
+        for(V left:fingers[0])for(V right:fingers[1])pair=std::min(pair,gap(left,right));
+        ++frames;
+    }
+    bool ready()const{
+        printf("%d wave frames. Finger marks %.1f px apart, %.1f px from face, %.1f px in close-up.\n",
+               frames,pair,face,close);
+        return frames>500&&pair>17&&face>2&&close>19;
+    }
+};
 // Test the opening walk, the steps into the bay, the pad contacts
 // between greetings and finger clearance as the hands pass one another.
 struct WindowCheck {
@@ -735,10 +772,12 @@ int main(){
     for(float aspect:{16/9.f,9/16.f}){
         Camera lens(performance,aspect);
         RiverCheck river(aspect);
+        SaluteCheck salute;
         int checked=0,clipped=0,hidden=0;
         for(auto& a:performance.frames){
             Lens c=lens.cover(a);
             river.frame(c,a.time,edit);
+            salute.test(a,c,edit,aspect);
             crossing.gate(c,aspect,a.time);
             swifts.gate(c,aspect,a.time);
             float t=a.time;
@@ -780,6 +819,7 @@ int main(){
         printf("%.4f aspect, %d projected subjects, %d clipped, %d obscured.\n",aspect,checked,clipped,hidden);
         errors+=clipped+hidden;
         if(!river.ready())++errors;
+        if(!salute.ready())++errors;
     }
     if(!verifyPassage(performance,crossing,swifts))++errors;
     if(!atBerth(performance))++errors;

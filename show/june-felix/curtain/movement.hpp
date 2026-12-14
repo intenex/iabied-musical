@@ -340,6 +340,9 @@ struct Blocking {
         if(offset>20.846f){
             float cycles=offset*(j?1.141f:1.022f)+.087f*breathe;
             V centre=j?V{-603,1274,-2048}:V{-891,1329,-2036};
+            // In the audience close-up keep both thumbs off their
+            // temples. The greeting over the street stays wider.
+            centre.x+=(j?-14.f:43.f)*again+(j?-12.f:6.f)*last;
             // On the window side, the two hands frame the opening.
             fromSill(p,j?0:1,offset,greet,cycles,centre,-s*X,see);
         }

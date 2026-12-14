@@ -2,6 +2,7 @@
 #include "../apartment.hpp"
 #include "departure.hpp"
 #include "neckline.hpp"
+#include "wadding.hpp"
 #include "photography.hpp"
 #include "street.hpp"
 #include "casement.hpp"
@@ -45,6 +46,7 @@ struct Call {
             pot.band({0,9,0},38.61f,1.23f,pot.ochre,48);
         }
         if(a.actor[FELIX].visible)neckline(g,a.actor[FELIX].skull(FELIX));
+        if(a.actor[ADA].visible)shoulderPads(g,a.actor[ADA]);
         Drifts::air().draw(g,a.time);
     }
 };
