@@ -15,6 +15,9 @@ in the musical.
 | Film | Running time | Chapters |
 | --- | ---: | ---: |
 | [Act I](review/act-one.mp4) · Overture to A Knock | 8m 41s | 11 |
+| [Act II](review/act-two.mp4) · The Neighbour to Morning | 9m 31s | 10 |
+
+[![Morning light falls on June and Felix at the kitchen table](review/morning.jpg)](review/act-two.mp4)
 
 ![June, Felix, Mr Okafor and Ada in the studio](review/cast.jpg)
 
@@ -106,7 +109,7 @@ The small samples above are derived from the landscape master, a UHD still
 and the cast portraits. Rebuild them with `nice -n 10 bash show/june-felix/samples.sh`
 after making those files. Run the same command with `--curtain`
 for the send-off, including the harbour still. Use `--curtain-portrait`
-for the vertical camera.
+for the vertical camera and `--morning` for the Act II still.
 
 The large generated files stay under the repository's ignored `out/`
 directory. Keep them on the rendering machine or copy the screening folder
