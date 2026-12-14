@@ -435,10 +435,16 @@ struct Coverage {
            (take.id=="13"&&sh.start>3.38f&&sh.start<3.73f)){
             float u=a.time-(take.id=="10"?44.75f:4.12f);
             float reach=ss(-.7f,-.096f,u)*ss(.71f,.237f,u);
-            V point={-1860,1322,-77};
-            V eye={-1821,1339,551};
+            // Get under the cabinet so we see the eye as well as the
+            // fingertip. Leave room for the half turn back to Felix.
+            V point={tall?-1846.f:-1824.f,1323,-78};
+            V eye={-1902,1265,402};
+            if(tall){
+                point.y-=62;
+                point.x+=(take.id=="10"?176.f:255.f)*ss(.132f,.592f,u);
+            }
             V target=mix(a.mark(JUNE)+V{0,5,45},V{-2069,1110,-119},reach*.93f);
-            return setup(point,eye-point,len(eye-point),tall?671:1155,4.1,target);
+            return setup(point,eye-point,len(eye-point),tall?728:1188,3.67f,target);
         }
         if(take.id=="13"&&sh.start>4.6f&&sh.start<5.f){
             // Follow her away from the light switch. Let the handheld
@@ -535,8 +541,14 @@ struct Coverage {
         }
         if(take.id=="15"&&sh.start>3&&sh.start<4){
             float move=ss(10.98f,11.64f,a.time);
-            return setup(mix(V{1191,1281,-1196},V{930,1160,-429},move),V{-.77f,.14f,.683f},1640,
-                         (tall?810.f:1410.f)+194*move,8,m);
+            auto lens=setup(mix(V{1191,1281,-1196},V{930,1160,-429},move),V{-.81f,.14f,.642f},1640,
+                            (tall?810.f:1410.f)+194*move,8,m);
+            if(tall){
+                V side=lens.frame().x;
+                lens.target-=side*(123*ss(11.33f,10.23f,a.time))+Y*92;
+                lens.focus=dot(lens.eye-m,lens.frame().z);
+            }
+            return lens;
         }
         if(book=="18"&&r==JUNE){
             direction=unit(V{over?.235f:.47f,0,-1});D=over?1660:1410;
