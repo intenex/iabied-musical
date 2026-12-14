@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode=True
 
+from portable import portable, restore_output
 from props import PIECES, assemble, points
 
 
@@ -149,7 +150,7 @@ def photograph(scene,space,p,angle,elevation,colour,*,hanging=False,pad=1.213):
 
 
 def picture(scene,path):
-    scene.render.filepath=str(path)
+    restore_output(scene,str(path))
     bpy.ops.render.render(write_still=True,scene=scene.name)
 
 
@@ -314,7 +315,8 @@ def catalogue(folder,source,size=672,samples=56):
     opening(scene,space,groups)
     scene.cycles.samples=2*samples
     picture(scene,directory/'table.png')
-    scene.render.filepath='//preview/props-'
+    restore_output(scene,'//preview/props-')
+    portable('Props.blend')
     scene.cycles.use_adaptive_sampling=True
     scene.cycles.adaptive_threshold=.013
     scene.cycles.samples=256

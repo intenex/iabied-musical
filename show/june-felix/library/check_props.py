@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode=True
 
+from portable import check_paths
 from props import PIECES, points
 from prop_studio import details
 
@@ -24,6 +25,7 @@ def require(test,message):
 def assets(file):
     bpy.ops.wm.open_mainfile(filepath=str(file),load_ui=True,use_scripts=False)
     scene=bpy.context.scene
+    check_paths()
     require(scene.camera and scene.camera.data.dof.use_dof,'Missing opening shot')
     require(len(bpy.data.libraries)==0,'External library reference')
     require(len(bpy.data.sounds)==len(bpy.data.actions)==0,'Timeline data')
