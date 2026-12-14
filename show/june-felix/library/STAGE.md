@@ -2,18 +2,21 @@
 
 Open Apartment.blend in Blender 4.5 LTS. Everything needed for the
 timeline lives inside the file, including the recorded voices, the set
-artwork and the four actors. The project opens on Felix reading the offer.
+artwork and the actors who appear in the selected scenes. The full
+project opens on Felix reading the offer. A shorter selection without
+the Prologue opens in the first included scene.
 
 ## Find a shot
 
 * Choose Landscape or Portrait in the scene menu. The two cameras share
   the same actors, props and lights. Editing a gesture changes both views.
 * Each marker names the first frame of a film. The Scene list text block
-  gives all 36 ranges. The overture starts at frame 1. The first dialogue
-  scene starts at frame 320. The side questions follow the main story.
+  gives the exact ranges for this edit. In the full project, the overture
+  starts at frame 1 and the Prologue starts at frame 320. The side
+  questions follow the main story. A selection starts at frame 1.
 * The timeline runs at 30 fps. To match a frame in a movie, add its local
   frame number, starting at zero, to the scene's first Blender frame.
-  The screening room can show that number for the current picture.
+  The screening room gives this number for the full project.
 * Press Space to play. The Video Sequencer has a packed stereo strip per
   scene, aligned to the first picture. Audio sync can skip pictures on a
   slow machine. Step with the arrow keys for precise animation work.
@@ -21,10 +24,11 @@ artwork and the four actors. The project opens on Felix reading the offer.
 ### Export the dialogue
 
 Use stereo, 44,100 Hz, 16-bit PCM and a mixdown accuracy of 1,470 samples
-for a sample comparison with the packed WAVs. Keep the first 61,613,580
-stereo sample frames, exactly 41,914 pictures. Blender 4.5.1 can append a
-copy of the last buffer to a standalone mixdown. This command writes a
-second file ending precisely with the picture.
+for a sample comparison with the packed WAVs. Blender 4.5.1 can append a
+copy of the last buffer to a standalone mixdown. The full project has
+41,914 pictures, exactly 61,613,580 stereo sample frames. For a selection,
+replace 61613580 below with the last frame number times 1470. This
+command writes a second file ending precisely with the picture.
 
 ```sh
 ffmpeg -i mix.wav -af atrim=end_sample=61613580 -c:a pcm_s16le dialogue.wav

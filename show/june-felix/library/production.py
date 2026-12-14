@@ -148,13 +148,21 @@ def cameras(collection,timeline):
         apply(data,curves)
 
 
-def import_actor(scene,folder,name,timeline,recordings=None):
+def import_actor(scene,folder,name,timeline,recordings=None,*,library=None):
     if not np.max(timeline[name]):
         return
+    prefixes=tuple(name+' · '+f['id']+' · ' for f in timeline.items)
     with bpy.data.libraries.load(str(folder/(name+'.blend')),link=False) as (source,dest):
         dest.objects=[obj for obj in source.objects if obj!='Portrait']
-        prefixes=tuple(name+' · '+f['id']+' · ' for f in timeline.items)
-        dest.actions=[a for a in source.actions if a.startswith(prefixes)]
+        if not library and not recordings:
+            dest.actions=[a for a in source.actions if a.startswith(prefixes)]
+    # The checkout shares a single collection of actions among the four
+    # studio files. Append only the takes used on this timeline.
+    actions=dest.actions
+    if library and not recordings:
+        with bpy.data.libraries.load(str(library/'Performances.blend'),link=False) as (src,clips):
+            clips.actions=[a for a in src.actions if a.startswith(prefixes)]
+        actions=clips.actions
     rig=bpy.data.objects[name]
     rig.animation_data_clear()
     rig.data.display_type='STICK'
@@ -184,7 +192,7 @@ def import_actor(scene,folder,name,timeline,recordings=None):
         raise ValueError('Partial cast member '+name)
     track=rig.animation_data_create().nla_tracks.new()
     track.name=name+(' · Curtain call' if recordings else ' · Interludes')
-    clips={a['Clip']:a for a in dest.actions if a and a.get('Actor','').title()==name}
+    clips={a['Clip']:a for a in actions if a and a.get('Actor','').title()==name}
     for f in timeline.items:
         if not timeline[name][f['start']-1:f['end']].any():
             continue
@@ -192,7 +200,8 @@ def import_actor(scene,folder,name,timeline,recordings=None):
             from transfer import Clip
             from actions import build as act
             actor=name.lower()
-            clip=Clip(actor,recordings/actor/(f['id']+'.jfa'))
+            clip=Clip(actor,recordings/actor/(f['id']+'.jfa'),
+                      studio=recordings.parent/'studio' if library else None)
             if clip.n!=f['frames'] or not np.array_equal(clip.visible,timeline[name][f['start']-1:f['end']]):
                 raise ValueError('Motion disagrees with blocking for '+name)
             action=act(clip,rig,f['title'])
@@ -206,7 +215,7 @@ def import_actor(scene,folder,name,timeline,recordings=None):
     print(name,count,'meshes',len(track.strips),'actions',flush=True)
 
 
-def import_cast(scene,screening,source,timeline,fine,*,curtain=False):
+def import_cast(scene,screening,source,timeline,fine,*,curtain=False,library=None):
     edition='Close-up' if fine else 'Standard'
     if (source/'edition').read_text()!=edition:
         raise ValueError('Compile the stage for the same detail as its cast')
@@ -214,12 +223,13 @@ def import_cast(scene,screening,source,timeline,fine,*,curtain=False):
     if fine:folder=folder/'detail'
     for name in CAST:
         if not np.any(timeline[name]):continue
-        import_actor(scene,folder/'performances',name,timeline,source/'curves' if curtain else None)
+        import_actor(scene,library or folder/'performances',name,timeline,
+                     source/'curves' if curtain else None,library=library)
         if bpy.data.objects[name].get('Detail')!=edition:
             raise ValueError('Mismatched cast detail for '+name)
 
 
-def soundtrack(scene, timeline, folder):
+def soundtrack(scene, timeline, folder, *,relative=False):
     # One video frame equals exactly 1,470 samples. Decode AAC priming for
     # each scene independently. Never accumulate a short frame as drift.
     folder.mkdir(parents=True,exist_ok=True)
@@ -235,7 +245,8 @@ def soundtrack(scene, timeline, folder):
         subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-threads','2','-y',
                         '-i',str(src),'-map','0:a:0','-af',filters,'-ac','2',
                         '-c:a','pcm_s16le',str(path)],check=True)
-        strip=strips.new_sound(film['key'],str(path),1,film['start'])
+        ref='//sound/'+path.name if relative else str(path)
+        strip=strips.new_sound(film['key'],ref,1,film['start'])
         if strip.frame_final_duration!=film['frames']:
             raise ValueError(f"{film['id']} has {strip.frame_final_duration} sound frames, expected {film['frames']}")
     bpy.ops.file.pack_all()
@@ -456,7 +467,7 @@ def setup(scene,timeline):
             space.region_3d.view_camera_zoom=7.
 
 
-def assemble(args):
+def assemble(args,*,library=None):
     start=time.monotonic()
     folder=args.source.resolve()
     timeline=Timeline(folder,args.screening/'programme.json',args.ids)
@@ -464,7 +475,13 @@ def assemble(args):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     scene=bpy.context.scene
-    import_cast(scene,args.screening,folder,timeline,args.fine)
+    if library:
+        # Give Blender a relative base before creating the first strip.
+        # The sequencer keeps a second path even for a packed Sound.
+        result=bpy.ops.wm.save_as_mainfile(filepath=str(folder/'Start.blend'),relative_remap=False)
+        if 'FINISHED' not in result:
+            raise ValueError('Could not prepare the dialogue folder')
+    import_cast(scene,args.screening,folder,timeline,args.fine,library=library)
     static=collection(scene,'Apartment')
     moving=collection(scene,'Props and furniture')
     skyline=collection(scene,'City')
@@ -492,7 +509,7 @@ def assemble(args):
     photography.passes()
     photography.air(timeline)
     crystal.dress(timeline)
-    soundtrack(scene,timeline,folder/'sound')
+    soundtrack(scene,timeline,folder/'sound',relative=bool(library))
     setup(scene,timeline)
     for view in VIEWS:
         photography.process(bpy.data.scenes[view],timeline)
@@ -504,6 +521,9 @@ def assemble(args):
     for film in data['scenes']:
         sheet.write(f"{film['start']:5d} – {film['end']:5d}    {film['id']}  {film['title']}\n")
     path=args.output.resolve()
+    if library:
+        from portable import portable
+        portable(path.name)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.with_suffix('.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     print('Saving',path,flush=True)

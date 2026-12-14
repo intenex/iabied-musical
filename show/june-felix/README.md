@@ -40,6 +40,9 @@ scene and all 15 optional conversations. The renderer reads the existing
 ElevenLabs performances and their word timings. It does not generate voices,
 change the soundtrack, publish files or change the site's film URLs.
 
+[Edit any scene in Blender](#edit-a-scene-from-a-checkout) with the same
+acting takes, camera cuts and recorded lines.
+
 The [curtain call](curtain/README.md) is an additional, silent performance.
 Its own stage follows Ada outside and down to Mr Okafor's window. The show
 retains the medley, cards and credits.
@@ -367,9 +370,54 @@ reopens the saved files, switches actions, samples the evaluated skeleton and
 checks that the face follows. These copies use simple property drivers, with
 no embedded Python code. The clean rig files remain available separately.
 
+### Edit a scene from a checkout
+
+Open any combination of the 36 interludes as a self-contained Blender
+project. The [curtain call](library/SEND-OFF.md) has its own timeline.
+You need Blender 4.5 LTS and, for the apartment dialogue, FFmpeg on your
+path. Set `BLENDER` if the executable is outside your path or the usual
+macOS location. The builder uses Blender's own Python.
+
+From the repository root, run `bash show/june-felix/edit.sh --list` to
+see scene numbers, titles and lengths. Choose one of these examples.
+
+```sh
+src=show/june-felix
+bash "$src/edit.sh" out/Reading.blend 01
+bash "$src/edit.sh" out/Tea.blend 14 16 14~warning
+bash "$src/edit.sh" out/Apartment.blend
+bash "$src/edit.sh" out/Send-off.blend 20
+```
+
+Each command creates a new project and a JSON shot list with the same
+stem. The builder preserves script order and packs both cameras, light
+and prop animation, the Standard cast and their acting strips. It checks
+the source records, reopens the saved file without its working folder,
+and compares both timelines with the packed dialogue. You can move the
+resulting Blender file by itself. See [The apartment](library/STAGE.md)
+to change a performance or find the frame that matches a movie.
+
+For a direct Blender invocation, use the same arguments after `--`.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
+  -P show/june-felix/make_scene.py -- out/Overture.blend 00
+```
+
+Keep [Apartment.zip](review/Apartment.zip) and [Send-off.zip](review/Send-off.zip)
+in the checkout. These contain the geometry, texture pages, motion and
+camera records. The second reuses some of the first. The script reads
+both directly and checks the versions of the [actor files](review/actors)
+and the original sound. To regenerate these packages from the native
+build after exporting the standard cast and programme, use
+`bash "$src/stage.sh" --package "$out"` followed by
+`bash "$src/stage.sh" --curtain --package "$out"`. Both write to
+`$out/review/` and leave the checked-in copies alone.
+
 ### Open the whole production
 
-The [outdoor project](curtain/README.md#open-the-editable-exterior)
+For the more detailed Close-up cast or fresh renders of changed scenes,
+use the native build below. The [outdoor project](curtain/README.md#open-the-editable-exterior)
 has its own build. It carries the same cast into the morning street and
 across the harbour on a second timeline.
 

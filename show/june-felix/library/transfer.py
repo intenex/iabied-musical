@@ -16,8 +16,10 @@ CACHE = HERE.parents[2] / 'out/june-felix'
 
 
 class Clip:
-    def __init__(self, name, path):
+    def __init__(self, name, path, *,studio=None):
         self.name, self.id = name, path.stem
+        # The assembled send-off ships its bind poses alongside the motion.
+        self.studio=studio or CACHE/'studio'
         with path.open('rb') as src:
             magic, actor, fps, self.n, fields, self.first, self.last = struct.unpack('<4s6I', src.read(28))
             if magic != b'JFA1' or ACTORS.index(name) != actor or fps != 30 or fields != 420:
@@ -65,7 +67,7 @@ def targets(clip, armature):
     The root carries the floor path and turn. This lets an editor move the
     actor elsewhere or replace just the walk. Keep the height on the pelvis.
     """
-    bases, rest_axes, hands = basis(CACHE/'studio'/clip.name,'bind')
+    bases, rest_axes, hands = basis(clip.studio/clip.name,'bind')
     p = clip.points.astype('f8')
     axes = clip.axes.astype('f8')
     digit = clip.digits.astype('f8')

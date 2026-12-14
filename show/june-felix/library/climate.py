@@ -13,6 +13,16 @@ import river
 def pack(folder,finite):
     n=512 if finite else 96
     name='Density and optical depth' if finite else 'Cloud turbulence'
+    if folder.suffix=='.blend' and folder.is_file():
+        # Both cameras reuse the actual packed atlas from the harbour.
+        with bpy.data.libraries.load(str(folder),link=False) as (src,dst):
+            dst.images=[name]
+        image,=dst.images
+        if (not image or not image.packed_file or image.get('Slices')!=96
+                or image.get('Period')!=n or image.alpha_mode!='CHANNEL_PACKED'
+                or tuple(image.size)!=((n+2)*12,(n+2)*8)):
+            raise ValueError('Missing cloud field '+name)
+        return image
     if finite:
         raw=np.memmap(folder/'cloud.rgba16','<f2','r',shape=(96,n,n,4))
     else:

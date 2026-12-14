@@ -42,35 +42,19 @@ def timeline(folder):
 
 
 def facing(obj,folder,t):
-    # Express the 1,500+ samples using a handful of corrective poses.
-    # Pivot on the largest remaining error, measured over all vertices
-    # of both straps and the ribbing, until no component differs by 20 µm.
+    import padding
     mask=t['Ada']>.5
     n=len(obj.data.vertices)
-    residual=np.fromfile(folder/'motion'/'facing.raw','<f4').reshape(int(mask.sum()),n*3)
-    base=residual[0].copy()
-    residual-=base
     obj.shape_key_add(name='Basis',from_mix=False)
-    for j in range(24):
-        frame,k=np.unravel_index(np.argmax(np.abs(residual)),residual.shape)
-        peak=float(abs(residual[frame,k]))
-        if peak<.02:
-            print('Facing',j,'poses, peak residual',round(peak,5),'mm',flush=True)
-            return
-        direction=residual[frame].copy()
-        mix=residual[:,k]/direction[k]
-        for start in range(0,len(mix),64):
-            ix=slice(start,start+64)
-            residual[ix]-=mix[ix,None]*direction[None,:]
+    for j,(pose,mix) in enumerate(padding.read(folder/'motion',n,int(mask.sum()))):
         key=obj.shape_key_add(name=f'Padding {j+1}',from_mix=False)
         key.slider_min=-1.
-        key.data.foreach_set('co',up((base+direction).reshape(n,3)).ravel())
+        key.data.foreach_set('co',up(pose).ravel())
         weights=t.data[obj.name+'.'+key.name]=np.zeros(t.n,'f4')
         weights[mask]=mix
-    raise ValueError('Unexpected shoulder deformation')
 
 
-def carry(obj,t,folder,actor,joint,group):
+def carry(obj,t,folder,actor,joint,group,studio):
     # A bone that reaches a fingertip may change length. Follow its
     # placement and turn without stretching the ceramic or the hair.
     rig=bpy.data.objects[actor]
@@ -85,7 +69,7 @@ def carry(obj,t,folder,actor,joint,group):
             link.subtarget=joint
     obj.parent=parent
     actor=actor.lower()
-    clip=Clip(actor,folder/'curves'/actor/'20.jfa')
+    clip=Clip(actor,folder/'curves'/actor/'20.jfa',studio=studio)
     bone=targets(clip,rig)[joint]
     axes=bone[:,:3,:3]
     axes/=np.linalg.norm(axes,axis=1,keepdims=True)
@@ -104,7 +88,8 @@ def carry(obj,t,folder,actor,joint,group):
     motion(obj,{obj.name:poses})
 
 
-def stage(scene,t,folder):
+def stage(scene,t,folder,*,weather=None):
+    studio=folder/'studio' if weather else None
     groups={name:collection(scene,name) for name in daylight.GROUPS}
     mats={}
     for file in sorted((folder/'objects').glob('*.jfm')):
@@ -119,7 +104,7 @@ def stage(scene,t,folder):
         if name in ('Felix nape','Ada facing','Coffee'):
             actor,joint={'Felix nape':('Felix','head'),'Ada facing':('Ada','chest'),
                          'Coffee':('Okafor','hand.R')}[name]
-            carry(obj,t,folder,actor,joint,group)
+            carry(obj,t,folder,actor,joint,group,studio)
         elif not name.startswith('Glass '):
             motion(obj,t)
         shapes(obj,t)
@@ -132,7 +117,7 @@ def stage(scene,t,folder):
     moving=groups[daylight.FURNITURE]
     def steam(ob,t):
         if ob.name=='Steam' and np.array_equal(t['Steam'][:,0],t['Okafor']):
-            carry(ob,t,folder,'Okafor','hand.R',moving)
+            carry(ob,t,folder,'Okafor','hand.R',moving,studio)
         else:
             motion(ob,t)
     make_volumes(moving,t,steam)
@@ -150,7 +135,7 @@ def stage(scene,t,folder):
     field_lights(scene,t,exterior=True)
     river.weather(scene,t)
     river.water_lights()
-    climate.clouds(folder,t,collection(scene,'Weather'))
+    climate.clouds(weather or folder,t,collection(scene,'Weather'))
     dawn.lights()
 
 
@@ -180,19 +165,22 @@ def open_on_window(scene,t,info):
                 area.spaces.active.clip_end=32000.
 
 
-def assemble(args):
+def assemble(args,*,library=None):
     begin=time.monotonic()
     folder=args.source.resolve()
     t,info=timeline(folder)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     scene=bpy.context.scene
-    import_cast(scene,args.screening.resolve(),folder,t,args.fine,curtain=True)
-    stage(scene,t,folder)
+    import_cast(scene,args.screening.resolve(),folder,t,args.fine,curtain=True,library=library)
+    stage(scene,t,folder,weather=library.parent/'Harbour.blend' if library else None)
     open_on_window(scene,t,info)
     exposure.expose(t,exterior=True)
     bpy.data.texts.new('About this stage.txt').write((HERE/'SEND-OFF.md').read_text())
     dest=args.output.resolve()
+    if library:
+        from portable import portable
+        portable(dest.name)
     dest.parent.mkdir(parents=True,exist_ok=True)
     dest.with_suffix('.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     print('Saving',dest,flush=True)

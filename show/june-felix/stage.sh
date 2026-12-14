@@ -20,24 +20,37 @@ if [[ ${1:-} == --curtain ]]; then
   flags+=(-DJF_CURTAIN)
   shift
 fi
-if [[ ${1:-} == --fine ]]; then
+package=false
+if [[ ${1:-} == --package ]]; then
+  package=true
+  shift
+elif [[ ${1:-} == --fine ]]; then
   flags+=(-DJF_FINE=1)
   sourceDir=characters/detail
   args+=(--fine)
   shift
 fi
 verify=()
-if [[ ${1:-} == --every-frame && $name == Apartment ]]; then
+if [[ ${1:-} == --every-frame && $name == Apartment && $package == false ]]; then
   verify+=(--every-frame)
   shift
 fi
 if (( $# > 1 )) || [[ ${1:-} == --* ]]; then
-  echo 'Usage: bash stage.sh [--curtain] [--fine] [--every-frame] [screening-folder]' >&2;exit 2
+  echo 'Usage: bash stage.sh [--curtain] [--package | --fine [--every-frame]] [screening-folder]' >&2;exit 2
 fi
 dest=${1:-$cache}
 blender=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
 if [[ ! -x "$blender" ]]; then blender=$(command -v blender); fi
-assets=("$sourceDir"/performances/{June,Felix,Okafor,Ada}.blend)
+if $package; then
+  proof+="-package"
+  if [[ $name == Send-off ]]; then
+    assets=(review/Apartment.zip)
+  else
+    assets=()
+  fi
+else
+  assets=("$sourceDir"/performances/{June,Felix,Okafor,Ada}.blend)
+fi
 if [[ $name == Apartment ]]; then assets+=(programme.json);fi
 for asset in "${assets[@]}"; do
   if [[ ! -s "$dest/$asset" ]]; then echo "Missing $dest/$asset" >&2;exit 1;fi
@@ -64,15 +77,27 @@ if [[ $name == Apartment ]]; then
   "$job/kitchen" "$job/source" "${ids[@]}" >"$geometry"
 else
   "$job/kitchen" "$job/source" >"$geometry"
-  xcrun -sdk macosx clang++ -std=c++20 -fobjc-arc -O3 -Wall -Wextra -Wno-unused-parameter \
-    -framework Foundation -framework CoreGraphics -framework CoreText -framework Metal \
-    "$src/library/climate.mm" -o "$job/climate"
-  JF_GI=0 "$job/climate" "$job/source"
+  if ! $package; then
+    xcrun -sdk macosx clang++ -std=c++20 -fobjc-arc -O3 -Wall -Wextra -Wno-unused-parameter \
+      -framework Foundation -framework CoreGraphics -framework CoreText -framework Metal \
+      "$src/library/climate.mm" -o "$job/climate"
+    JF_GI=0 "$job/climate" "$job/source"
+  fi
   node_modules/.bin/tsx "$src/curtain/sheet.mts" >"$job/source/scene.json"
 fi
 tail -1 "$geometry"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=1
 runner=("$blender" --factory-startup --background --disable-autoexec -t 3 --python-exit-code 1)
+if $package; then
+  if [[ $name == Send-off ]]; then args+=(--curtain);fi
+  if ! "${runner[@]}" -P "$src/library/pack_stage.py" -- "$job/source" "$dest" "$dest/review" \
+      ${args[@]+"${args[@]}"} >"$log" 2>&1; then
+    tail -18 "$log" >&2;exit 1
+  fi
+  grep '^Matched' "$log"
+  echo "Ready in $dest/review/$name.zip"
+  exit 0
+fi
 if ! "${runner[@]}" -P "$src/library/$script.py" -- "$job/source" "$dest" "$job/$name.blend" \
     ${args[@]+"${args[@]}"} >"$log" 2>&1; then
   tail -18 "$log" >&2;exit 1
