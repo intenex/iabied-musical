@@ -425,6 +425,10 @@ links to each 1920 × 1080, 16-bit RGB PNG, the lens settings and the set.
 
 ### A night at home
 
+Watch the complete eight-shot study in [landscape](review/home.mp4) or
+[portrait](review/home-portrait.mp4). Look for the family photograph,
+the lamp going out and the swifts taking flight.
+
 Open [Home.blend](review/Home.blend) for a 40-second silent tour of the
 apartment while the family sleeps. Space plays the edit. Use the Scene menu
 to switch between Landscape and Portrait. The [camera guide](library/HOME.md)
@@ -436,6 +440,8 @@ print both camera moves at 4K and HD with the following commands.
 ```sh
 nice -n 15 caffeinate -i python3 -B "$src/home.py" --output "$out"
 nice -n 15 python3 -B "$src/home.py" --output "$out" --verify
+nice -n 15 bash "$src/samples.sh" --home "$out"
+nice -n 15 bash "$src/samples.sh" --home-portrait "$out"
 ```
 
 The HD films, both camera tracks and the editable set go in `stage/home/`.
