@@ -19,7 +19,11 @@ There are no characters in it (no June or Felix, no people). Every sung line pla
 | `listen.py` | A second pair of ears: an audio model reviews the mix against the edit list |
 | `serve.py` | Serves `out/trailer/site` with CORS and range requests for local testing |
 | `windows.py` | Finds the cuts in each plate and moves any shot, hero shot or tile that a film's re-edit left crossing one; `probe` looks at every shot's edges and middle at low resolution, with no plates |
+| `hits.py` | Lists the trailer, hero and tile shots whose plate windows (film time, computed as `build2.py`, `hero.py` and `previews.py` do) overlap the release queue's pending ranges, per language, with the plate and shot cache paths; `--json`, `--selftest`, `--compare` (the round 9 hand log). Reads files only |
 | `queue13-trailer.sh` | The whole unattended rev: waits for the film jobs, plates, windows, masters in three languages, hero, tiles, QA, packages, films deploy, site. Copy it to `out/queue/`, change `REV`, `NAME` and the baselines for the next rev |
+
+**Before a trailer rebuild:** run `python3 -I tools/trailer/hits.py` on the final queue to see which shots the film releases change.
+Plate and shot cache keys hold no film rev, so a build that does not move the old caches aside (as `queue17-trailer.sh` step 2 does) must first delete the paths it lists.
 
 All outputs go to `out/trailer/`, which is gitignored and regenerable. The ElevenLabs kit is `out/trailer/sfx/`; `sfx.py` only makes the files that are missing, so keep that folder to keep the exact sounds.
 
