@@ -14,6 +14,7 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
+from check_playback import Measures,Playback
 from production import metadata
 from rigging import up
 from set_design import LIGHT_SCALE
@@ -144,7 +145,7 @@ def check_lights(t,maxima,checks):
         check('Print · Overture','Cover',0,t['Cover'])
 
 
-def compare(path,source,screening,quick):
+def compare(path,source,screening,quick,every=False):
     path=path.resolve()
     manifest=json.loads(path.with_suffix('.json').read_text())
     t=Timeline(source,screening/'programme.json',[row['id'] for row in manifest['scenes']])
@@ -170,16 +171,10 @@ def compare(path,source,screening,quick):
         frames.update((f['start']-1,(f['start']+f['end'])//2-1,f['end']-1))
     subjects=[name for name in CAST if np.any(t[name])]
     for name in subjects:
-        rig=bpy.data.objects[name]
         face=bpy.data.objects[name+' · Face']
         colour=face.data.color_attributes
         if colour.active_color.name!='Preview' or colour.render_color_index!=colour.find('Preview'):
             raise ValueError('Solid mode lost the eyes on '+name)
-        track=rig.animation_data.nla_tracks[0]
-        expected=[(f['start'],f['end'],f['id']) for f in t.items
-                  if t[name][f['start']-1:f['end']].any()]
-        if [(strip.frame_start,strip.frame_end,strip.action['Clip']) for strip in track.strips]!=expected:
-            raise ValueError('Acting strips shifted for '+name)
         rows=np.flatnonzero(t[name])
         frames.update((rows[0],rows[-1],rows[len(rows)//2],int(np.argmax(t[name+' marks'][:,9]))))
     props=[k for k,a in t.data.items() if a.ndim==2 and a.shape[1]==13 and k not in VIEWS]
@@ -199,18 +194,18 @@ def compare(path,source,screening,quick):
         for key in t.data:
             if key.startswith('Tumbler.'):
                 frames.add(int(np.argmax(t[key]*t['Tumbler'][:,0])))
-    maxima={}
-    checks={}
-    check_lights(t,maxima,checks)
-    def error(label,distance,limit,context):
-        maxima[label]=max(maxima.get(label,0.),float(distance))
-        checks[label]=checks.get(label,0)+1
-        if not np.isfinite(distance) or distance>limit:
-            raise ValueError(f'{context} frame {i+1} {label} {distance:.6f} exceeds {limit}')
+    if every:frames=set(range(t.n))
+    m=Measures()
+    check_lights(t,m.maxima,m.counts)
+    error=m.test
+    cast=Playback(source,t)
     main=bpy.data.scenes[VIEWS[0]]
     bpy.context.window.scene=main
     for i in sorted(frames):
-        main.frame_set(int(i)+1)
+        m.frame=int(i)+1
+        main.frame_set(m.frame)
+        cast.check(i,m)
+        if every and i%600==0:print("Checking frame",m.frame,flush=True)
         for view in VIEWS:
             ob=bpy.data.objects[view]
             cam=ob.data
@@ -226,22 +221,15 @@ def compare(path,source,screening,quick):
             width=np.ptp(plane[:,0])/abs(plane[0,2])
             expected=36/t[view+' lens'][i]
             error('angle_ratio',abs(width/expected-1),.0001,view)
+        # The script marks are independent of the armature retarget.
         for name in subjects:
-            rig=bpy.data.objects[name]
-            face=bpy.data.objects[name+' · Face']
-            visible=bool(t[name][i])
-            if face.hide_render==visible or face.hide_viewport==visible:
-                raise ValueError(f'{name} visibility changed at {i+1}')
-            if not visible:
-                continue
+            if not t[name][i]:continue
+            rig,face=cast.actors[name]
             points=t[name+' marks'][i]
             for j,b in enumerate(('head','hand.L','hand.R')):
                 expected=up(points[3*j:3*j+3])
-                error('joint_mm',np.linalg.norm(np.asarray(rig.pose.bones[b].head)-expected)*1000,.42,name+' '+b)
-            keys=face.data.shape_keys
-            if not keys.animation_data or len(keys.animation_data.drivers)<20:
-                raise ValueError('Missing facial drivers for '+name)
-            error('blink',abs(points[-1]-keys.key_blocks['blink'].value),.0015,name)
+                error('mark_mm',np.linalg.norm(np.asarray(rig.pose.bones[b].head)-expected)*1000,.42,name+' '+b)
+            error('blink',abs(points[-1]-face.data.shape_keys.key_blocks['blink'].value),.0015,name)
         for name in props:
             if name not in bpy.data.objects and not np.any(t[name][:,0]):
                 continue
@@ -268,11 +256,12 @@ def compare(path,source,screening,quick):
                         target=t[name+'.'+block.name][i]
                     error('deformation',abs(block.value-target),.0003,name+' '+block.name)
     print(f"{len(t.items)} scenes, {len(packed)} packed images, {len(frames)} sampled frames",flush=True)
-    print('Samples',checks,flush=True)
-    print('Max errors',{k:round(v,7) for k,v in maxima.items()},flush=True)
+    print('Samples',m.counts,flush=True)
+    print('Max errors',{k:round(v,7) for k,v in m.maxima.items()},flush=True)
     with tempfile.TemporaryDirectory() as folder:
         mixes={view:check_mix(bpy.data.scenes[view],Path(folder)) for view in VIEWS}
-    return {'frames_tested':len(frames),'checks':checks,'maxima':maxima,'sound':mixes,
+    return {'frames_tested':len(frames),'checks':m.counts,'maxima':m.maxima,'sound':mixes,
+            'detail':cast.edition,'worst':m.where,
             'scenes':len(t.items),'images':len(packed),'frames':t.n,
             'cameras':{v:len(t.cuts(v)) for v in VIEWS}}
 
@@ -283,8 +272,10 @@ if __name__=='__main__':
     p.add_argument('source',type=Path)
     p.add_argument('screening',type=Path)
     p.add_argument('--report',type=Path)
-    p.add_argument('--quick',action='store_true')
+    scope=p.add_mutually_exclusive_group()
+    scope.add_argument('--quick',action='store_true')
+    scope.add_argument('--every-frame',action='store_true')
     args=p.parse_args(sys.argv[sys.argv.index('--')+1:])
-    report=compare(args.file,args.source,args.screening,args.quick)
+    report=compare(args.file,args.source,args.screening,args.quick,args.every_frame)
     if args.report:
         args.report.write_text(json.dumps(report,indent=2)+'\n')

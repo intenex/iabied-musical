@@ -37,6 +37,9 @@ Editor select an acting strip and press Tab to edit its action. Enter Pose
 Mode to move joints. Key the face_ sliders on the armature to adjust
 expression and speech. Press Tab in the NLA Editor again to leave the strip.
 The actor's meshes carry separate visibility keys for entrances and exits.
+Select the armature and look under Object Properties, Custom Properties,
+Detail to see which edition of the cast is in this project. All four use
+the same edition and the same names for the controls.
 
 The preview opens in solid mode. Press Z and choose Rendered to inspect
 the final materials. Toggle overlays from the viewport header to see bones

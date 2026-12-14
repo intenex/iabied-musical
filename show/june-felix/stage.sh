@@ -20,13 +20,19 @@ if [[ ${1:-} == --curtain ]]; then
   flags+=(-DJF_CURTAIN)
   shift
 fi
-if [[ ${1:-} == --fine && $name == Send-off ]]; then
+if [[ ${1:-} == --fine ]]; then
+  flags+=(-DJF_FINE=1)
   sourceDir=characters/detail
   args+=(--fine)
   shift
 fi
+verify=()
+if [[ ${1:-} == --every-frame && $name == Apartment ]]; then
+  verify+=(--every-frame)
+  shift
+fi
 if (( $# > 1 )) || [[ ${1:-} == --* ]]; then
-  echo 'Usage: bash stage.sh [--curtain [--fine]] [screening-folder]' >&2;exit 2
+  echo 'Usage: bash stage.sh [--curtain] [--fine] [--every-frame] [screening-folder]' >&2;exit 2
 fi
 dest=${1:-$cache}
 blender=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
@@ -72,7 +78,7 @@ grep -E 'scenes? in' "$log"
 # must still work after the original paths cease to exist.
 mv "$job/source" "$job/review"
 testArgs=("$job/$name.blend" "$job/review")
-if [[ $name == Apartment ]]; then testArgs+=("$dest");fi
+if [[ $name == Apartment ]]; then testArgs+=("$dest" ${verify[@]+"${verify[@]}"});fi
 if ! "${runner[@]}" -P "$src/library/check_$script.py" -- "${testArgs[@]}" \
     --report "$job/report.json" >>"$log" 2>&1; then
   tail -18 "$log" >&2;exit 1

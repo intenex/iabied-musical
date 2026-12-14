@@ -15,26 +15,9 @@ sys.dont_write_bytecode=True
 
 from send_off import timeline,CAST,VIEWS
 from rigging import up
-from transfer import Clip,face_values,targets
+from check_playback import Measures,Playback
 from make_cast import part
 from street import smooth
-
-
-class Measures:
-    def __init__(self):
-        self.counts={}
-        self.maxima={}
-        self.where={}
-        self.frame=0
-
-    def test(self,label,error,limit,name):
-        value=float(np.max(error))
-        if not np.isfinite(value) or value>limit:
-            raise ValueError(f'{name} frame {self.frame} {label} {value:.7g} exceeds {limit}')
-        if value>=self.maxima.get(label,-1.):
-            self.maxima[label]=value
-            self.where[label]=[self.frame,name]
-        self.counts[label]=self.counts.get(label,0)+1
 
 
 def check_asset(path,folder,t,data):
@@ -82,21 +65,6 @@ def check_asset(path,folder,t,data):
     return len(packed),points
 
 
-def actors(folder,t):
-    cast={}
-    for name in CAST:
-        rig=bpy.data.objects[name]
-        face=bpy.data.objects[name+' · Face']
-        strips=rig.animation_data.nla_tracks[0].strips
-        if len(strips)!=1 or strips[0].frame_start!=1 or strips[0].frame_end!=t.n or strips[0].action['Clip']!='20':
-            raise ValueError('Missing curtain call for '+name)
-        if len(rig.pose.bones)!=50 or len(face.data.shape_keys.animation_data.drivers)<20:
-            raise ValueError('Missing controls on '+name)
-        clip=Clip(name.lower(),folder/'curves'/name.lower()/'20.jfa')
-        cast[name]=(rig,face,targets(clip,rig),face_values(clip))
-    return cast
-
-
 def check_views(t,i,m):
     for view in VIEWS:
         scene=bpy.data.scenes[view]
@@ -111,26 +79,6 @@ def check_views(t,i,m):
         plane=np.array(cam.view_frame(scene=scene))
         width=np.ptp(plane[:,0])/abs(plane[0,2])
         m.test('angle_ratio',abs(width*t[view+' lens'][i]/36-1),.0001,view)
-
-
-def check_cast(cast,t,i,m):
-    for name,(rig,face,positions,expressions) in cast.items():
-        present=bool(t[name][i])
-        if face.hide_render==present or face.hide_viewport==present or bool(rig['On stage'])!=present:
-            raise ValueError(f'{name} entrance or exit changed at {i+1}')
-        if not present:continue
-        for joint,bone in rig.pose.bones.items():
-            actual=np.asarray(bone.matrix)
-            want=positions[joint][i]
-            head=np.linalg.norm(actual[:3,3]-want[:3,3])
-            tail=want[:3,3]+want[:3,1]*bone.bone.length
-            tip=np.linalg.norm(np.asarray(bone.tail)-tail)
-            m.test('joint_mm',1000*max(head,tip),.48,name+' '+joint)
-            axis=np.linalg.norm(actual[:3,2]-want[:3,2])
-            m.test('roll_degrees',np.degrees(2*np.arcsin(min(1.,axis*.5))),.32,name+' '+joint)
-        keys=face.data.shape_keys.key_blocks
-        for key,values in expressions.items():
-            m.test('face',abs(values[i]-keys[key].value),.0015,name+' '+key)
 
 
 def check_poses(props,t,i,m):
@@ -258,7 +206,7 @@ def verify(path,source,quick):
     packed,points=check_asset(path,source,t,info)
     main=bpy.data.scenes[VIEWS[0]]
     bpy.context.window.scene=main
-    cast=actors(source,t)
+    cast=Playback(source,t)
     props=[k for k,a in t.data.items() if a.ndim==2 and a.shape[1]==13 and k not in VIEWS
            and k!='Casement' and (k in bpy.data.objects or np.any(a[:,0]))]
     wind={0,713,1777,2125,2874}
@@ -281,7 +229,7 @@ def verify(path,source,quick):
         main.frame_set(m.frame)
         check_views(t,i,m)
         atmosphere_time(main,t,i,m)
-        check_cast(cast,t,i,m)
+        cast.check(i,m)
         check_poses(props,t,i,m)
         if t['Ada'][i]:
             m.test('facing_mm',abs(coordinates('Ada facing')-pads[index[i]]),.034,'Ada')
@@ -290,6 +238,7 @@ def verify(path,source,quick):
     print(len(frames),'sampled frames,',packed,'packed images,',points,'mesh points')
     print('Max errors',{k:round(v,7) for k,v in m.maxima.items()})
     return dict(scenes=1,frames=t.n,frames_tested=len(frames),images=packed,points=points,silent=True,
+                detail=cast.edition,
                 cameras={v:len(t.cuts(v)) for v in VIEWS},checks=m.counts,maxima=m.maxima,worst=m.where)
 
 

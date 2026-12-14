@@ -14,7 +14,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 sys.dont_write_bytecode=True
 
-from production import (CAST,VIEWS,Timeline,collection,import_actor,cameras,
+from production import (CAST,VIEWS,Timeline,collection,import_cast,cameras,
                         build,motion,shapes,make_volumes,material,parquet,PARQUET,
                         field_lights,practical_lights,metadata,setup,up)
 from transfer import Clip,targets
@@ -201,10 +201,7 @@ def assemble(args):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     scene=bpy.context.scene
-    cast=args.screening.resolve()/'characters'
-    if args.fine:cast=cast/'detail'
-    for actor in CAST:
-        import_actor(scene,cast/'performances',actor,t,folder/'curves')
+    import_cast(scene,args.screening.resolve(),folder,t,args.fine,curtain=True)
     stage(scene,t,folder)
     open_on_window(scene,t,info)
     bpy.data.texts.new('About this stage.txt').write((HERE/'SEND-OFF.md').read_text())

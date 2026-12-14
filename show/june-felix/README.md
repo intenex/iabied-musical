@@ -262,15 +262,22 @@ timeline. The 36 sound strips and all the artwork are packed. This step
 can run before the movie prints finish.
 
 ```sh
-nice -n 10 bash "$src/stage.sh" "$out"
+nice -n 10 bash "$src/stage.sh" --fine --every-frame "$out"
 nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
 ```
 
-The first command moves the source textures and sound files out of their
-original locations inside a temporary build directory. A new Blender
-process then checks for dependencies, compares the poses at cuts and
-entrances and checks the two cameras using Blender's own projections.
-Only a verified assembly is copied into `stage/`. The second command
+Use `--fine` after exporting the detailed cast and acting clips. The
+export checks each rig's edition against the stage before binding it.
+Omit the flag to use standard rigs for a lighter project.
+
+The build moves the temporary textures and audio out of reach, then
+reopens the file in a fresh Blender process. It checks the fifty bones
+and animated face weights on each visible actor and both cameras using
+Blender's own projections. With `--every-frame` this covers the whole
+performance. Omit it to check shot boundaries, midpoints, entrances,
+exits and prop cues. Both modes compare the complete light tracks and
+stereo mixdowns. Only a verified assembly is copied into `stage/`.
+The second command
 adds a contact sheet for each available film to the player. Each sheet
 uses a middle frame of every shot from that exact print.
 

@@ -1,0 +1,113 @@
+"""Check evaluated NLA playback against the native performance, one film at a time."""
+import bpy
+import numpy as np
+
+from timeline import CAST
+from transfer import Clip,face_values,targets
+
+
+class Measures:
+    def __init__(self):
+        self.counts={}
+        self.maxima={}
+        self.where={}
+        self.frame=0
+
+    def test(self,label,error,limit,name,count=1):
+        value=float(np.max(error))
+        if not np.isfinite(value) or value>limit:
+            raise ValueError(f'{name} frame {self.frame} {label} {value:.7g} exceeds {limit}')
+        if value>=self.maxima.get(label,-1.):
+            self.maxima[label]=value
+            self.where[label]=[self.frame,name]
+        self.counts[label]=self.counts.get(label,0)+count
+
+
+class Acting:
+    """Hold a single actor's reference motion in the armature's bone order."""
+
+    def __init__(self,actor,rig,face,clip):
+        self.name=actor
+        self.rig=rig
+        self.bones=rig.pose.bones
+        self.names=self.bones.keys()
+        self.visible=clip.visible
+        self.matrix=np.empty((len(self.names),4,4),'f4')
+        self.tail=np.empty((len(self.names),3),'f4')
+        frames=targets(clip,rig)
+        goal=np.stack([frames[name] for name in self.names],axis=1)
+        self.origin=goal[:,:,:3,3]
+        self.roll=goal[:,:,:3,2]
+        lengths=np.array([b.bone.length for b in self.bones])[:,None]
+        self.tip=self.origin+goal[:,:,:3,1]*lengths
+        morphs=face_values(clip)
+        keys=face.data.shape_keys.key_blocks
+        self.controls=list(morphs)
+        self.keys=[keys[key] for key in self.controls]
+        self.expected=np.column_stack(list(morphs.values()))
+
+    def check(self,i,m):
+        if abs(self.rig['On stage']-self.visible[i])>.01:
+            raise ValueError(f'Acting strip visibility changed on {self.name} at {m.frame}')
+        if not self.visible[i]:return
+        # Blender stores matrix columns together. Read the whole pose
+        # before checking lengths, so the last finger joint is included.
+        self.bones.foreach_get('matrix',self.matrix.ravel())
+        self.bones.foreach_get('tail',self.tail.ravel())
+        head=np.linalg.norm(self.matrix[:,3,:3]-self.origin[i],axis=1)
+        tail=np.linalg.norm(self.tail-self.tip[i],axis=1)
+        roll=np.linalg.norm(self.matrix[:,2,:3]-self.roll[i],axis=1)
+        weights=np.array([key.value for key in self.keys])
+        for label,error,limit,names in (
+                ('joint_mm',1000.*np.maximum(head,tail),.48,self.names),
+                ('roll_degrees',np.degrees(2.*np.arcsin(np.minimum(1.,roll*.5))),.32,self.names),
+                ('face',abs(weights-self.expected[i]),.0015,self.controls)):
+            j=int(np.argmax(error))
+            m.test(label,error[j],limit,self.name+' '+names[j],len(names))
+
+
+class Playback:
+    def __init__(self,folder,t):
+        self.edition=(folder/'edition').read_text()
+        if self.edition not in ('Standard','Close-up'):raise ValueError('Unknown cast detail')
+        self.source=folder/'curves'
+        self.t=t
+        self.film=None
+        self.actors={}
+        self.active={}
+        for name in CAST:
+            if not np.any(t[name]):continue
+            rig=bpy.data.objects[name]
+            face=bpy.data.objects[name+' · Face']
+            if rig.get('Detail')!=self.edition or len(rig.pose.bones)!=50:
+                raise ValueError('Unexpected skeleton or detail for '+name)
+            if not face.data.shape_keys.animation_data or len(face.data.shape_keys.animation_data.drivers)<20:
+                raise ValueError('Missing facial drivers for '+name)
+            tracks=rig.animation_data.nla_tracks
+            strips=[(s.frame_start,s.frame_end,s.action['Clip']) for track in tracks for s in track.strips]
+            expected=[(f['start'],f['end'],f['id']) for f in t.items if t[name][f['start']-1:f['end']].any()]
+            if strips!=expected or len(tracks)!=1 or tracks[0].mute:
+                raise ValueError('Acting strips changed on '+name)
+            self.actors[name]=(rig,face)
+
+    def load(self,i):
+        self.active.clear()
+        self.film=f=next(f for f in self.t.items if f['start']<=i+1<=f['end'])
+        for name,(rig,face) in self.actors.items():
+            visible=self.t[name][f['start']-1:f['end']]
+            if not visible.any():continue
+            actor=name.lower()
+            clip=Clip(actor,self.source/actor/(f['id']+'.jfa'))
+            if clip.n!=f['frames'] or not np.array_equal(clip.visible,visible):
+                raise ValueError('Motion disagrees with blocking for '+name+' in '+f['id'])
+            self.active[name]=Acting(name,rig,face,clip)
+
+    def check(self,i,m):
+        if self.film is None or not self.film['start']<=i+1<=self.film['end']:
+            self.load(i)
+        for name,(_,face) in self.actors.items():
+            present=bool(self.t[name][i])
+            if face.hide_render==present or face.hide_viewport==present:
+                raise ValueError(f'{name} entrance or exit changed at {i+1}')
+            if name in self.active:
+                self.active[name].check(i+1-self.film['start'],m)

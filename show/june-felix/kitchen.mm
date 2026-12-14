@@ -11,8 +11,8 @@
 #include "curtain/call.hpp"
 #include "curtain/passage.hpp"
 #include "curtain/coast.hpp"
-#include "library/record.hpp"
 #endif
+#include "library/record.hpp"
 
 namespace fs=std::filesystem;
 using namespace jf;
@@ -34,6 +34,10 @@ struct Kit {
     size_t points=0;
     explicit Kit(fs::path dir):folder(dir){
         for(auto sub:{"objects","pages","motion"})fs::create_directories(folder/sub);
+        // The close-up palms and fingertips use their own points of
+        // contact. Guard against combining the two rig editions.
+        const string edition=highDetail?"Close-up":"Standard";
+        write(folder/"edition",edition.data(),edition.size());
     }
     static void write(const fs::path& path,const void* ptr,size_t n){
         std::ofstream file(path,std::ios::binary);
@@ -405,6 +409,10 @@ void recordTake(Kit& kit,const Take& data,More more){
 void take(Kit& kit,const string& id){
     Take data(id);
     rehearse(data);
+    if(data.fps!=30)throw std::runtime_error("Expected a 30 fps take");
+    for(auto role:{JUNE,FELIX,OKAFOR,ADA})
+        portable::track(kit.folder/"curves",data.id,role,int(data.frames.size()),
+            [&](int i)->const Pose&{return data.frames[i].actor[role];});
     recordTake<Coverage>(kit,data,[](Sample&,const Action&){});
 }
 #endif

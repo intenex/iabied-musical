@@ -202,6 +202,19 @@ def import_actor(scene,folder,name,timeline,recordings=None):
     print(name,count,'meshes',len(track.strips),'actions',flush=True)
 
 
+def import_cast(scene,screening,source,timeline,fine,*,curtain=False):
+    edition='Close-up' if fine else 'Standard'
+    if (source/'edition').read_text()!=edition:
+        raise ValueError('Compile the stage for the same detail as its cast')
+    folder=screening/'characters'
+    if fine:folder=folder/'detail'
+    for name in CAST:
+        if not np.any(timeline[name]):continue
+        import_actor(scene,folder/'performances',name,timeline,source/'curves' if curtain else None)
+        if bpy.data.objects[name].get('Detail')!=edition:
+            raise ValueError('Mismatched cast detail for '+name)
+
+
 def soundtrack(scene, timeline, folder):
     # One video frame equals exactly 1,470 samples. Decode AAC priming for
     # each scene independently. Never accumulate a short frame as drift.
@@ -444,8 +457,7 @@ def assemble(args):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     scene=bpy.context.scene
-    for actor in CAST:
-        import_actor(scene,args.screening/'characters/performances',actor,timeline)
+    import_cast(scene,args.screening,folder,timeline,args.fine)
     static=collection(scene,'Apartment')
     moving=collection(scene,'Props and furniture')
     skyline=collection(scene,'City')
@@ -491,4 +503,5 @@ if __name__=='__main__':
     p.add_argument('screening',type=Path)
     p.add_argument('output',type=Path)
     p.add_argument('--ids',nargs='+')
+    p.add_argument('--fine',action='store_true')
     assemble(p.parse_args(sys.argv[sys.argv.index('--')+1:]))

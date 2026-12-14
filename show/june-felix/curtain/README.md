@@ -229,8 +229,9 @@ nice -n 10 bash "$src/stage.sh" --curtain --fine "$out"
 nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
 ```
 
-Use `--fine` with the detailed performance files, or omit it to use
-the lighter rigs. The [Blender guide](../library/SEND-OFF.md) describes
+Use `--fine` with the detailed performance files. This also selects the
+sill height and finger contacts fitted to the smaller pads of the close-up
+hands. Omit it to use the lighter rigs with their own contact points. The [Blender guide](../library/SEND-OFF.md) describes
 the controls. A second Blender process reopens Send-off.blend after
 the source directory has moved. It checks every frame of both camera
 tracks, all 50 bones on each visible actor, face controls, folding
