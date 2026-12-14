@@ -127,6 +127,17 @@ def check_lights(t,maxima,checks):
         ('Freezer',8.,t['Cold bulb']*(1.-t['Blackout'])),
     ):
         check(f'Practical · {area} · {power}','Principled BSDF','Emission Strength',power*dimmer*LIGHT_SCALE)
+    for name,output,goal in (
+        ('Burner','Gas',t['Flame']*LIGHT_SCALE),
+        ('Steam','Jet',(.063+.066*t['Boil'])*(1.-t['Cup steam'])),
+        ('Steam','Rise',-.212*t['Seconds in scene']*t['Steam'][:,0]),
+        ('Steam','Along',t['Drift along']),
+        ('Steam','Across',t['Drift across']),
+    ):
+        if np.any(t[name][:,0]):
+            tree=bpy.data.objects[name].active_material.node_tree
+            pin=tree.nodes[output].outputs[0]
+            compare(tree,pin.path_from_id('default_value'),goal,name+' · '+output,.0001)
     if any(f['id']=='00' for f in t.items):
         for line in ('Clause','Subtitle'):
             check('Print · Overture',line,1,1.-t[line])
@@ -182,7 +193,8 @@ def compare(path,source,screening,quick):
         frames.update(np.flatnonzero(t['Pour frame']>=0))
     if not quick:
         frames.update(np.flatnonzero(t['Ripple frame']>=0))
-        for key in ('Landscape sun','Light through door','Cold bulb','Cold spill','Cover'):
+        for key in ('Landscape sun','Light through door','Cold bulb','Cold spill','Cover',
+                    'Boil','Flame','Drift along','Drift across','Cup steam'):
             frames.add(int(np.argmax(t[key])))
         for key in t.data:
             if key.startswith('Tumbler.'):

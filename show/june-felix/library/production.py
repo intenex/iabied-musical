@@ -21,6 +21,7 @@ from actions import Curves
 from rigging import up
 from set_design import LIGHT_SCALE, build, practical_lights, preview_eyes, material
 from carpentry import parquet, PARQUET
+from heat import make_volumes
 from timeline import CAST, Timeline, VIEWS
 
 REPO = HERE.parents[2]
@@ -441,6 +442,7 @@ def assemble(args):
         if animated:
             motion(obj,timeline)
             shapes(obj,timeline)
+    make_volumes(moving,timeline,motion)
     flooring=(9,PARQUET,0.)
     materials[flooring]=material(folder,flooring)
     parquet(static,materials[flooring])

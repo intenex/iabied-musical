@@ -241,6 +241,25 @@ struct Sample {
         put(source.keyRGB);put(source.rimRGB);put(source.skyRGB);
         put({source.dawn,source.exposure,source.lamp});
         value(name+" sun",source.sun);
+        if(name=="Landscape"){
+            // The two active domains are shared by both cameras. Use
+            // the lens-independent origin, direction and residual motion
+            // from the film's volume integrator.
+            bool fresh=source.drift.w>.5f;
+            float heat=source.jet.w,boil=sat(.5f*(source.spout.w-1));
+            V dir=fresh?V{-.6f,0,.8f}:unit(horizontal(source.jet.xyz),X);
+            V origin=fresh?source.drift.xyz:source.spout.xyz;
+            Frame plume{origin,dir,Y,cross(dir,Y)};
+            V trail=fresh?V{}:plume.local(origin+source.drift.xyz);
+            pose("Steam",plume,boil>.001f);
+            pose("Burner",Frame{{1270,935,-1850}},heat>.001f);
+            value("Flame",heat);
+            value("Boil",boil);
+            value("Cup steam",fresh?1:0);
+            value("Drift along",trail.x*.001f);
+            value("Drift across",-trail.z*.001f);
+            value("Seconds in scene",a.time);
+        }
     }
     void props(const Action& a,const string& id){
         pose("Front door",entranceHinge(a.door));

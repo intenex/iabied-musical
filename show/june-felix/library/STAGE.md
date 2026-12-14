@@ -50,6 +50,12 @@ the water level and the moving ripples. The splash beads travel on their
 own track. The four directional keys on the tumbler tip the water
 surface, moving its contact with the glass at the same time.
 
+Burner and Steam are Cycles volumes. Their wire boxes show the limits of
+the simulation in solid view. The gas ring flickers on its own time
+track. The Steam object follows the spout, trails the whistle as Felix
+lifts the kettle, and moves to the surface in the mug during the pour.
+The controls in each material travel with the project.
+
 The letter and phone use separate visible objects for their changes of
 artwork. Edit a screen or page in its packed image. The overture uses
 the Clause, Subtitle and Cover nodes to introduce the lines of type and
