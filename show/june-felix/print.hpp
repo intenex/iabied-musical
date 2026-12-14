@@ -43,8 +43,14 @@ struct PrintShop {
         auto line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);
         double length=CTLineGetTypographicBounds(line,nullptr,nullptr,nullptr);
         color(k);
-        CGContextSetTextMatrix(c,CGAffineTransformMakeScale(room>0&&length>room?room/length:1,1));
-        CGContextSetTextPosition(c,x,y);CTLineDraw(line,c);
+        // Core Text positions individual glyphs independently. Apply
+        // the fit to the whole line, including the advance widths.
+        CGContextSaveGState(c);
+        CGContextTranslateCTM(c,x,y);
+        if(room>0&&length>room)CGContextScaleCTM(c,room/length,1);
+        CGContextSetTextMatrix(c,CGAffineTransformIdentity);
+        CGContextSetTextPosition(c,0,0);CTLineDraw(line,c);
+        CGContextRestoreGState(c);
         CFRelease(line);CFRelease(f);
     }
     void logo(float x,float y,float s){
@@ -197,31 +203,124 @@ struct PrintShop {
         pencil({{165,27},{174,15},{192,39}},3.12f,red,r);
         pencil({{33,20},{39,39},{45,20},{29,31},{50,31},{33,20}},1.71f,orange,r);
     }
-    void kid(float x,float y,float s,unsigned shirt,float hair,bool dress){
+    void kid(float x,float y,float s,unsigned shirt,float hair,bool adult,bool skirt,Dice& r){
         CGContextSaveGState(c);CGContextTranslateCTM(c,x,y);CGContextScaleCTM(c,s,s);
-        stroke({{-12,3},{-5,3},{-4,30},{6,30},{8,3},{15,3}},3,0x614135);
-        stroke({{-31,43},{-22,38},{-4,53},{6,53},{23,39},{34,52}},3,0x614135);
+        float lean=r.sym()*.068f;
+        CGContextRotateCTM(c,lean);
+        unsigned chestnut=0x60342d,face=0xe79e5b,plaits=0x40262a;
+        pencil({{-12,3},{-5,3},{-4,30},{6,30},{8,3},{15,3}},3,chestnut,r);
+        pencil({{-31,42},{-23,38},{-4,53},{6,53},{23,39},{34,50}},3,chestnut,r);
         for(int j=0;j<10;j++){
-            float w=8+float(j)*.48f*(dress?3:.3f);
-            stroke({{-w,57-j*3.f},{w,56-j*3.1f}},4,shirt);
+            float w=9+j*.48f*(skirt?3:.3f);
+            pencil({{-w+r.sym()*2,57-j*3.1f},{w+r.sym()*1.61f,57-j*3.14f}},3.476f,shirt,r);
         }
-        dot(0,74,16,0xe0a06a);
-        for(int j=0;j<14;j++){
-            float t=-1.54f+j*.235f;dot(15*sinf(t),74+cosf(t)*13,hair,0x3b2724);
+        pencil({{-6,56},{0,52},{5,56}},1.87f,0xffe1a2,r);
+        for(int j=0;j<12;j++){
+            float yy=(j-6)*2.7f;
+            float w=16*root(1-sq(yy/16.8f));
+            pencil({{-w,74+yy},{w,73+yy}},3.51f,face,r);
         }
-        if(dress)dot(12,95,8,0x3b2724);
+        for(int j=0;j<16;j++){
+            float t=-1.52f+j*.211f;
+            float x=15*sinf(t),y=74+cosf(t)*13;
+            pencil({{x-hair,y-2},{x,y+hair},{x+hair*.6f,y-hair},{x-hair,y+1}},2.17f,plaits,r);
+        }
+        if(skirt){
+            dot(12,95,8,plaits);dot(-12,94,9,plaits);
+            pencil({{9,91},{17,87}},2.34f,0x386da0,r);
+        }else if(!adult){
+            dot(6,97,9,plaits);pencil({{6,88},{14,91}},1.7f,0xe7c54f,r);
+        }else{
+            for(int i=0;i<9;i++)stroke({{-11+i*2.75f,63+3*sq((i-4)/4.f)},{-10+i*2.75f,61+3*sq((i-4)/4.f)}},1.3f,plaits);
+        }
         dot(-6,74,1.8,0x342431);dot(6,74,1.8,0x342431);
-        stroke({{-6,68},{0,65},{6,69}},1.5,0x692423);
+        pencil({{-6,69},{0,66},{6,69}},1.51f,0x692423,r);
+        dot(10,70,1.31f,0xdd6351);dot(-10,70,1.31f,0xdd6351);
         CGContextRestoreGState(c);
     }
     void drawing(){
-        dot(39,240,21,0xffc134);
-        for(int j=0;j<12;j++){
-            P d={sinf(j*.524f),cosf(j*.524f)},p={39,240};stroke({p+d*25,p+d*36},3.1,0xe89033);
+        Dice r{23521};
+        P center={52,229};
+        for(int j=0;j<15;j++){
+            float y=(j-7)*2.86f,x=21*root(1-sq(y/21));
+            pencil({center+P{-x,y},center+P{x+.93f*r.sym(),y+1}},3.83f,0xffc134,r);
         }
-        for(int j=0;j<16;j++)stroke({{j*14.f,59},{5+j*14.f,78+6*cosf(j)},{12+j*14.f,57}},3.3,0x82a436);
-        kid(46,72,1.18,0x446aac,5,false);kid(104,71,.76,0xf09433,5,true);kid(160,72,1.11,0xa03c62,4,true);
-        type(@"DAD   ME   AUNT JUNE",14,27,14,0x533f49,script,185);
+        for(int j=0;j<12;j++){
+            P d={sinf(j*.524f),cosf(j*.524f)};
+            pencil({center+d*25,center+d*r.range(33,41)},3.1f,0xf28d2e,r);
+        }
+        for(int j=0;j<18;j++){
+            float x=12.f*j;
+            pencil({{x,61},{x+5,78+6*cosf(j)},{x+13,56},{x+1,62}},3.31f,0x82a436,r);
+            pencil({{x+2,55},{x+11,59}},2.13f,0x488c43,r);
+        }
+        for(int i=0;i<13;i++){
+            float x=110+5*i,d=(x-135)*.039f;
+            float y=229+12*cosf(.82f*d);
+            pencil({{x,y-11},{x-2,y+4+5*sinf(4.3f*d)},{x+8,y-11}},2.86f,0x71b1db,r);
+        }
+        for(int i=0;i<3;i++){
+            float x=108+i*22.f,y=199+9*sinf(i*1.3f);
+            pencil({{x-8,y+5},{x,y},{x+8,y+6}},1.811f,0x345487,r);
+        }
+        kid(46,72,1.18,0x446aac,5,true,false,r);
+        kid(104,71,.76,0xe9923c,4,false,true,r);
+        kid(160,72,1.11,0xab5058,4,false,false,r);
+        type(@"DAD",22,27,14,0x533f49,script,47);
+        type(@"ME",85,30,14,0x533f49,script,34);
+        type(@"AUNT JUNE",123,26,14,0x533f49,script,78);
+    }
+    void vanilla(){
+        unsigned raspberry=0x863535,cream=0xffefca,leaf=0x4b6740,gold=0xcf944a;
+        rect(0,0,210,297,0xedc084);
+        for(int x=0;x<210;x+=12){
+            rect(x,0,6,297,0xf4ce97);
+            for(int j=0;j<14;j++)dot(x+3,j*23,1.24f,0xf7d9a9);
+        }
+        for(float y:{18.f,265.f}){
+            rect(0,y-3,210,2,gold);rect(0,y+1,210,9,raspberry);rect(0,y+13,210,1.4f,raspberry);
+        }
+        for(int j=0;j<43;j++)dot(105+88*sinf(j*tau/43),153+99*cosf(j*tau/43),8,cream);
+        auto oval=[&](float w,float h,unsigned dye){
+            color(dye);CGContextFillEllipseInRect(c,CGRectMake(105-w,153-h,2*w,2*h));
+        };
+        oval(92,104,raspberry);oval(90.2f,102,cream);oval(88,99.5f,gold);oval(87,98.36f,cream);
+        type(@"VANILLA",34,146,35,raspberry,@"Georgia-Bold",143);
+        type(@"ice cream",48,111,24,raspberry,@"Georgia-Italic",115);
+        stroke({{61,103},{149,103}},1.2f,gold);
+        for(int j=0;j<4;j++){
+            CGContextSaveGState(c);CGContextTranslateCTM(c,105,214);
+            CGContextRotateCTM(c,(j-1.5f)*1.04f);
+            color(leaf);CGContextFillEllipseInRect(c,CGRectMake(-5,-5,11,36));
+            stroke({{0,2},{0,27}},.65f,0xd4d977);
+            CGContextRestoreGState(c);
+        }
+        for(int j=0;j<5;j++){
+            CGContextSaveGState(c);CGContextTranslateCTM(c,105,210);CGContextRotateCTM(c,j*tau/5);
+            color(gold);CGContextFillEllipseInRect(c,CGRectMake(-6,-1,12,22));
+            color(0xfffaf0);CGContextFillEllipseInRect(c,CGRectMake(-5,-1,10,21));
+            CGContextRestoreGState(c);
+        }
+        dot(105,210,6,0xfabe53);
+        type(@"ORIGINAL",78,79,8.2f,raspberry,@"Georgia-Bold",57);
+    }
+    void calendar(){
+        unsigned scarlet=0xa03438,ink=0x2d3548;
+        rect(0,225,210,72,scarlet);rect(0,222,210,3,0xe39954);
+        type(@"THURSDAY",46,249,22,0xfff5db,label,117);
+        const char *days[]={"M","T","W","T","F","S","S"};
+        for(int i=0;i<7;i++)
+            type([NSString stringWithUTF8String:days[i]],17+27*i,200,11,i<5?ink:scarlet);
+        for(int i=0;i<6;i++)rect(12,191-i*33,186,.42f,0xd4b397);
+        for(int j=0;j<31;j++){
+            int day=j%7;
+            float x=16+day*27,y=169-33*(j/7);
+            type([NSString stringWithFormat:@"%d",j+1],x-(j>8?2:0),y,13,day<5?ink:scarlet);
+            if(j<10)stroke({{x-6,y-5},{x+15,y+16}},1.52f,0x858080);
+        }
+        color(scarlet);CGContextSetLineWidth(c,1.66);
+        CGContextStrokeEllipseInRect(c,CGRectMake(90,131,26,22));
+        stroke({{104,130},{112,133}},1.01f,scarlet);
     }
     void photograph(Page id){
 #ifndef JF_ALBUM
@@ -245,6 +344,7 @@ struct PrintShop {
         CGContextSetAlpha(c,1);
 #endif
     }
+#include "inlet.inc"
     void scenery(int id){
         bool blue=id==POSTCARD;
         constexpr unsigned red=0xcd6048,sun=0xffebb7;
@@ -434,6 +534,7 @@ struct PrintShop {
                 CGContextSetAlpha(c,1);break;
             case TERMS:terms();break;
             case SCHOOL:school();break;
+            case INLET:inlet();break;
             case CRAYON:drawing();break;
             case CHAT:case FEED:case MAIL:case LATE:screen(id!=MAIL,id==FEED,id==LATE);break;
             case KEYCAPS:{
@@ -455,23 +556,15 @@ struct PrintShop {
                 });
                 break;
             }
-            case ICECREAM:
-                rect(0,0,210,297,0xf6d395);rect(0,21,210,8,0xa74733);rect(0,268,210,8,0xa74733);
-                dot(105,154,83,0xf8edcd);
-                type(@"VANILLA",35,148,32,0x7d3034,@"Georgia-Bold",140);
-                type(@"ice cream",49,108,23,0x7d3034,@"Georgia-Italic");
-                break;
-            case CALENDAR:
-                rect(0,239,210,58,0xad4638);type(@"THURSDAY",18,254,23,0xffffff);
-                for(int j=0;j<31;j++)type([NSString stringWithFormat:@"%d",j+1],12+(j%7)*28,196-38*(j/7),14,0x292f41);
-                break;
+            case ICECREAM:vanilla();break;
+            case CALENDAR:calendar();break;
             case COOKBOOK:rect(0,0,210,297,0x84474a);type(@"Supper",17,207,42,0xffdfba,book);break;
             case PHOTO:case SKETCH:case YEARBOOK:case SIBLINGS:photograph(id);break;
             case POSTCARD:case LANDSCAPE:scenery(id);break;
             case BERRIES:case PEAS:case WAFFLES:freezer(id);break;
             case ADDRESS:
                 rect(0,0,210,297,0xd4ac68);
-                type(@"4B",24,51,243,0x372923,@"Georgia-Bold",162);break;
+                type(@"4B",24,72,231,0x372923,@"Georgia-Bold",162);break;
             default:break;
         }
         CGContextRestoreGState(c);CGContextFlush(c);

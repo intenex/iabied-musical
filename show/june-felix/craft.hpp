@@ -5,7 +5,7 @@ namespace jf {
 // Each page has its own aspect ratio. XY goes from the lower left to the
 // upper right in modelling space. The print shop can replace any page.
 enum Page {OFFER,TERMS,SCHOOL,CRAYON,POSTCARD,CHAT,MAIL,ICECREAM,CALENDAR,COOKBOOK,
-           PHOTO,SKETCH,FEED,COVER,LATE,VERSO,PEAS,BERRIES,WAFFLES,LANDSCAPE,ADDRESS,KEYCAPS,YEARBOOK,SIBLINGS,PAGES};
+           PHOTO,SKETCH,FEED,COVER,LATE,VERSO,PEAS,BERRIES,WAFFLES,LANDSCAPE,ADDRESS,KEYCAPS,YEARBOOK,SIBLINGS,INLET,PAGES};
 inline Q paperUV(Page page,float u,float v,float extra=0){
     return {u,v,float(page),extra};
 }

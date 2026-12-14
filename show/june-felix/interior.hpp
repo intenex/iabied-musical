@@ -453,7 +453,7 @@ struct Interior : Craft {
         box({718,1223,-1392},{53,2572,2851},0,dusk);
         box({0,67,-2716},{1340,136,41},3,putty);
         panel({134,1008,-2689},857,2017,54,Paint(0x617a75,GLAZE));
-        box({119,1226,-2661},{327,112,12},4,honey);
+        Dressing(g).bedroom();
         stud({455,912,-2644},37,52,brass);
         for(int i=0;i<11;i++){
             V o={-641,1513+145*sinf(i*.65f),-186.f-211*i};
@@ -490,7 +490,17 @@ struct Interior : Craft {
         {
             Scope s(g,Frame{{1103,0,0}});
             panel({0,1450,40},704,860,53,honey);
-            card({0,1450,60},574,732,LANDSCAPE);
+            // Linen mount, fine brass inner bead and a stepped fillet.
+            box({0,1450,56},{599,754,3},1,linen);
+            for(float s:{-1.f,1.f}){
+                box({0,1450+s*378,64},{604,9,12},2,walnut);
+                box({0,1450+s*374,67},{594,2,5},.93f,brass);
+                box({s*300,1450,64},{9,748,12},2,walnut);
+                box({s*296,1450,67},{2,748,5},.93f,brass);
+                box({0,1450+s*423,63},{701,7,6},2,oak);
+                box({s*346,1450,63},{7,840,6},2,oak);
+            }
+            card({0,1450,58},574,732,INLET);
             box({0,438,77},{879,49,166},7,oak);
             plant({171,465,121},1.32,2,42);
         }

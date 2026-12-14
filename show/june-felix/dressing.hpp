@@ -111,6 +111,35 @@ struct Dressing : Craft {
         box({-614,1684,-1852},{168,75,9},4,brass);
         card({-614,1684,-1846},151,61,ADDRESS);
     }
+    void bedroom(){
+        // Three little hand-cut letters pinned to the oak plaque.
+        // The cord comes off the same brass hook as the star garland.
+        Scope door(g,Frame{{119,1226,-2654}});
+        auto gold=Paint(0xf4c24a,GLAZE,.43f);
+        auto coral=Paint(0xec705c,GLAZE,.414f);
+        auto mint=Paint(0x92d6be,GLAZE,.413f);
+        stud({0,128,-5},6,14,brass);
+        g.rod({-124,53,-5},{0,128,4},2.72f,linen,9);
+        g.rod({124,53,-5},{0,128,4},2.72f,linen,9);
+        box({0,0,-7},{327,112,12},7,honey,2);
+        for(float side:{-1.f,1.f}){
+            for(float y:{-39.f,39.f})stud({147*side,y,-1},3,2,brass);
+            Scope star(g,Frame{{125*side,7,0}});
+            for(int k=0;k<5;k++){
+                float t=tau*k/5;
+                V d={sinf(t),cosf(t),0};
+                g.curve({Q{0,0,3,8},four(d*7+3*Z,5),four(d*18+3*Z,1)},gold,8,8,Z,.5f);
+            }
+        }
+        for(float x:{-68.f,68.f}){
+            Scope letter(g,Frame{{x,-3,5}}.turn(Z,x>0?.06f:-.072f));
+            auto colour=x>0?gold:coral;
+            g.curve({Q{-23,-30,0,6},Q{-19,-17,0,7},Q{0,31,0,8},Q{6,16,0,7},Q{22,-31,0,6}},colour,31,10,Z,.78f);
+            g.rod({-16,-11,0},{15,-11,0},6,colour,12);
+        }
+        g.curve({Q{-18,-32,5,7},Q{-18,1,5,7},Q{-18,31,5,7},Q{5,29,5,7},
+                 Q{20,18,5,7},Q{23,1,5,7},Q{18,-16,5,7},Q{4,-28,5,7},Q{-17,-32,5,7}},mint,51,11,Z,.79f);
+    }
     void family(){
         // A second row of hooks for Ada. The marks on the doorjamb are
         // her heights. Her childhood sketch hangs in the hall below the
@@ -149,8 +178,13 @@ struct Dressing : Craft {
         for(float y:{215.f,829.f,1815.f})box({135,y,-2658},{702,52,31},5,enamel);
         // Constellations on the bedroom door.
         for(int i=0;i<8;i++){
-            float x=65+173*cosf(i*2.31f),y=1413+241*sinf(i*6.9f);
-            stud({x,y,-2656},i%3==0?11:6,2,trim,6);
+            float x=65+239*cosf(i*2.31f),y=1544+149*sinf(i*6.9f);
+            stud({x,y,-2656},i%3==0?9:5,3,trim,7);
+            if(i%3==0)for(int k=0;k<4;k++){
+                float a=pi*.5f*k;
+                V d={sinf(a),cosf(a),0},p={x,y,-2653};
+                g.curve({four(p,7),four(p+d*10,3),four(p+d*(k%2?17.f:24.f),.87f)},trim,7,6,Z,.49f);
+            }
         }
         box({67,104,-2661},{675,6,7},0,Paint(0xffca71,LAMP,1.3));
         light({-671,1575,0},2.98f);
