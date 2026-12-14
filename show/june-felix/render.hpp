@@ -15,6 +15,13 @@ inline void check(id item,NSError *error){
 
 namespace jf {
 struct Renderer {
+#ifdef JF_TAKE
+    // Keep the complete set below Metal's 4 KiB setFragmentBytes limit.
+    std::array<Q,188+64> meter{};
+    std::array<Q,8> glass{};
+    id<MTLBuffer> coat;
+    vector<Q> paint;
+#endif
     Transport gi;
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
@@ -101,6 +108,12 @@ struct Renderer {
         NSString *code=[NSString stringWithContentsOfFile:@"show/june-felix/film.metal" encoding:NSUTF8StringEncoding error:&err];check(code,err);
         NSString *water=[NSString stringWithContentsOfFile:@"show/june-felix/water.metal" encoding:NSUTF8StringEncoding error:&err];check(water,err);
         code=[code stringByReplacingOccurrencesOfString:@"#include \"water.metal\"" withString:water];
+#ifdef JF_TAKE
+        NSString *response=[NSString stringWithContentsOfFile:@"show/june-felix/likeness/coats.metal"
+                                              encoding:NSUTF8StringEncoding error:&err];check(response,err);
+        code=[@"#define JF_TAKE 1\n" stringByAppendingString:code];
+        code=[code stringByReplacingOccurrencesOfString:@"#include \"likeness/coats.metal\"" withString:response];
+#endif
         gi.available=device.supportsRaytracing;
         if(auto setting=getenv("JF_GI"))gi.quality=std::clamp(atoi(setting),0,128);
         if(!gi.quality)gi.available=false;
@@ -161,6 +174,11 @@ struct Renderer {
         [enc setVertexBuffer:velocity?:points offset:0 atIndex:2];
         if(!cast){
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
+#ifdef JF_TAKE
+            [enc setFragmentBytes:meter.data() length:sizeof(meter) atIndex:2];
+            [enc setFragmentBytes:glass.data() length:sizeof(glass) atIndex:3];
+            [enc setFragmentBuffer:coat offset:0 atIndex:4];
+#endif
             [enc setFragmentTexture:shadow atIndex:0];
             [enc setFragmentTexture:pages atIndex:1];
             [enc setFragmentTexture:bulb?:accum atIndex:2];

@@ -757,6 +757,9 @@ struct Costume {
         }
     }
     void build(bool full=true){
+#ifdef JF_TAKE
+        size_t below=g.v.size();
+#endif
         if(full)lowerBody();
         neck();tops();
         if(kid)schoolbag();
@@ -765,6 +768,10 @@ struct Costume {
             limb(b[arm].o,b[arm+1].o,b[arm+2].o,i?-1:1,true);
             Hand(g,pose,face,w,i).build();
         }
+#ifdef JF_TAKE
+        // Keep the coat response separate from the portrait.
+        for(;below<g.v.size();++below)g.v[below].p.w+=.4375f;
+#endif
         Scope skull(g,head);
         Groom(face,g,pose.fringe,pose.knot).portrait();
     }

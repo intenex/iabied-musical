@@ -268,3 +268,32 @@ adjustments and 96 offsets around the outer contour. The first frame
 number in each archive is zero based. Camera positions use the crop for
 the parent take. Projection into a marked view happens after perspective
 division, preserving parallax as the head turns.
+
+## Play the measured takes
+
+The optional `motion` build renders the camera studies with their own
+hair and lighting at 24 fps. The 30 fps book scenes use the production
+rig and their existing spoken performances. They share the modelling
+code. They do not use the studies' take-specific fits or silent clips.
+
+```sh
+"$out/env/bin/python" -B "$study/test_take.py"
+"$out/env/bin/python" -B "$study/take.py" --check
+"$out/env/bin/python" -B "$study/take.py" --still f2 --figure --size 1200
+"$out/env/bin/python" -B "$study/take.py" j2 f3 --samples 8
+```
+
+Omit the take names for all 12. The default destination is
+`out/june-felix/likeness/performances`. Use `--output DIR` for a separate
+pass. The default crop isolates the head. Add `--figure` for the costume
+and shoulders, which may extend beyond the measurement crop.
+
+`surfaces/*.npz` holds the hair comb, sparse pigment coefficients and the
+motion of guide hairs, highlights, lighting and the upper body. The same
+record can be sampled at different resolutions. Surface coefficients are
+fitted to the lighting and angle of each source take. They are not an
+all-angle skin texture. `take.performance(name)` returns static arrays
+and frame-indexed controls. Pass the former to `take.camera` and a row of
+each of the latter to its renderer to vary the pose or light independently.
+Rendered frames are RGB. The optional second result with `surfaces=True`
+is the per-pixel coordinate pass for measurements.

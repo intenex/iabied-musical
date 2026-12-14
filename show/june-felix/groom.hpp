@@ -75,6 +75,55 @@ struct Groom {
         }
     };
     Shade* shade=nullptr;
+#ifdef JF_TAKE
+    void tendrils(const HairStyle& style){
+        // Short flyaways and longer loose locks use the same parallel
+        // transport frame. Follow a tapered centre and let a few fibres
+        // fan apart and meet again where the lock changes direction.
+        int i=0;
+        for(const auto& guide:style.wisps){
+            Dice random{1721u+uint32_t(i++)*2221u};
+            float radius=0;
+            for(Q p:guide.path)radius=std::max(radius,p.w);
+            int count=radius>1.61f?13:radius>.72f?7:radius>.32f?3:0;
+            V tint=guide.tint.xyz;
+            auto start=g.v.size();
+            if(radius>1.82f){
+                // A wider tuft uses the same winding, cuticle variation and
+                // raised secondary fibres as the rest of the hairstyle.
+                Head plain=h;
+                plain.detail=nullptr;
+                Groom braid(plain,g);
+                braid.rng=random;
+                braid.combType=PART;
+                braid.base=base*tint;
+                vector<Q> shape(guide.path.begin(),guide.path.end());
+                braid.lock(shape,guide.tint.w,7,41,axis(shape[5].xyz),1,true,true);
+            }else for(int strand=0;strand<=count;strand++){
+                float phase=random.range(0.f,tau);
+                float spin=random.range(-1.83f,1.83f);
+                float bow=random.range(.81f,1.321f);
+                float tone=strand?random.range(.753f,1.51f):1;
+                auto colour=Paint(base*tint*tone,HAIR,.46f);
+                auto point=[&](float t){
+                    Q knot=spline(guide.path,t);
+                    knot.w=std::max(.004f,knot.w);
+                    if(strand){
+                        float a=phase+spin*t+.318f*sinf(t*6.f);
+                        float amount=(bow+.115f*sinf(5*t+phase))*knot.w;
+                        float lift=ss(0,.429f,t)*ss(1,.81f,t)*(.183f+.211f*sinf(t*12.f+phase));
+                        V radial={cosf(a),sinf(a),sinf(a*.783f)};
+                        knot.xyz+=(amount+lift)*radial;
+                        knot.w=std::min(knot.w*.421f,.057f+.032f*bow);
+                    }
+                    return knot;
+                };
+                g.tube(strand?38:59,strand?4:9,point,colour,Z,guide.tint.w,phase);
+            }
+            for(size_t j=start;j<g.v.size();j++)g.v[j].p.w=float(HAIR)+float(300+i)/1024.f;
+        }
+    }
+#endif
     void portrait(){
         size_t start=g.v.size();
         h.shell(g);h.ears(g);
@@ -83,7 +132,20 @@ struct Groom {
         if(h.kid||h.elder){build();return;}
         h.fit(g,start);
         Shade volume;
+#ifdef JF_TAKE
+        size_t firstLock=g.v.size();
+#endif
         shade=&volume;build();shade=nullptr;
+#ifdef JF_TAKE
+        // Bend the entire comb in skull coordinates. The scalp and the
+        // corneas never receive a lock displacement.
+        if(h.detail&&h.detail->style&&h.detail->style->motion){
+            HairField movement{h.detail->style->motion};
+            movement.gather(g,firstLock);
+        }
+        // Loose ends have their own time samples in the same frame.
+        if(h.detail&&h.detail->style)tendrils(*h.detail->style);
+#endif
         float coeff=1/dot(g.f.x,g.f.x);
         for(size_t i=start;i<end;i++){
             auto& vertex=g.v[i];
@@ -480,6 +542,10 @@ struct Groom {
             }
             Vertex pt(p,pigment,Q{u+64*family,v,t.x,t.y},normal);
             pt.c.w=t.z;
+#ifdef JF_TAKE
+            // Negative chart addresses identify locks in the study light.
+            pt.p.w+=float(lockIndex)/1024.f;
+#else
             if(h.detail&&h.detail->style&&!h.kid&&!h.elder){
                 const auto& tone=crown::undertone(h.man);
                 V change=tone.colour(p,lockIndex,v)+1.257f*tone.sheen(lockIndex,v,spin);
@@ -489,6 +555,7 @@ struct Groom {
                 pt.n.w=-(1.f+roundf(2048*pt.c.x)+pt.n.w);
                 pt.c.xyz*=1.f+change*.207f;
             }
+#endif
             return pt;
         };
         g.patch(strands<7?15:24,n,[&](float u,float t){

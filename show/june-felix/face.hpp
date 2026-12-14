@@ -311,7 +311,13 @@ struct Head {
         for(int i=0;i<6;i++){
             float w=bell((t-knot[i][0])/knot[i][1]);
             float c=0;
-            for(int j=0;j<4;j++)c+=relief[4*i+j]*s[j];
+            for(int j=0;j<4;j++){
+                float r=relief[4*i+j];
+#ifdef JF_TAKE
+                if(detail)r+=detail->naris.bridge[4*i+j];
+#endif
+                c+=r*s[j];
+            }
             z+=w*c;
         }
         return z;

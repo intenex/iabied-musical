@@ -14,6 +14,9 @@ struct Articulation {
     const HairStyle* style=nullptr;
     struct Naris {
         std::array<float,12> wall{};
+#ifdef JF_TAKE
+        std::array<float,24> bridge{};
+#endif
         float aperture(float x,float u,float q,float w,float upper)const{
             auto side=[&](int i){return mix(wall[i],wall[6+i],ss(-1.34f,1.34f,x));};
             // Local shifts, slope and two log radii. The long axis points

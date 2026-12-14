@@ -60,6 +60,9 @@ vertex Fragment lensVS(uint i [[vertex_id]],device const Vertex* vs [[buffer(0)]
     Vertex v=vs[i];
     if(u.motion.x!=0)v.p.xyz+=velocity[i]*u.motion.x;
     float2 chart=0;
+#ifdef JF_TAKE
+    chart.x=(floor(v.p.w+.5f)-v.p.w)*1024.f;
+#endif
     if(v.n.w<0.f&&uint(v.p.w+.5)==4u){
         float intensity=floor(-v.n.w);
         v.n.w=-v.n.w-intensity;
@@ -197,7 +200,14 @@ float freckles(float2 st,float pixel,bool felix){
          + ephelis(st,float4(15.25,-16.35,0.58,0.26),spread)
          + ephelis(st,float4(26.93,-39.94,0.813,0.821),spread);
 }
-fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
+#ifdef JF_TAKE
+#include "likeness/coats.metal"
+#endif
+fragment Surface surfaceFS(Fragment f [[stage_in]],
+#ifdef JF_TAKE
+    device const float4* paint [[buffer(4)]],constant float4* glass [[buffer(3)]],constant float4* meter [[buffer(2)]],
+#endif
+    constant Params& u [[buffer(1)]],depth2d<float> map [[texture(0)]],texture2d_array<float> pages [[texture(1)]],
                            texture2d<float> lampMap [[texture(2)]],texture2d<float> windowMap [[texture(3)]],depth2d<float> overhead [[texture(4)]]){
     float3 V=normalize(u.eye.xyz-f.pos),N=normalize(f.normal),L=u.key.xyz,B=u.rim.xyz;
     float z=dot(u.eye.xyz-f.pos,u.back.xyz);
@@ -2063,6 +2073,16 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             st.x+=(him?.008:.018)*mirror*st.y;
             st.y+=(him?.005:.009)*mirror*st.x;
         }
+#ifdef JF_TAKE
+        int lobe=(f.rough>(f.rough>.246?.252:.218))?4:0;
+        float4 polar=glass[lobe],center=glass[lobe+1],bulb=glass[lobe+2],tint=glass[lobe+3];
+        float2 corneal=st;
+        // The iris and entrance pupil can be slightly eccentric. Keep the
+        // dark pupil's centre fixed. The ellipse describes the limbus.
+        st+=float2(polar.x*st.x+polar.z*st.y,polar.z*st.x+polar.y*st.y);
+        float pupilRadius=length(st);
+        st+=center.xy;
+#endif
         float d=length(st),angle=atan2(st.y,st.x);
         float grain=.58*noise(float2(51*angle,9*d))+.42*noise(float2(19*angle,4*d));
         float resolved=ss(.122,.018,fwidth(d));
@@ -2087,8 +2107,13 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             iris*=june?mix(float3(1.61,.861,.74),float3(.795,1.239,1.097),low):
                        mix(float3(1.431,1.016,.613),float3(.738,1.09,.647),low);
         }
+#ifdef JF_TAKE
+        float pupil=clamp(f.tz+polar.w,.399f,.752f);
+        iris=mix(float3(.00061,.00021,.00027),iris,ss(pupil-.052,pupil+.043,pupilRadius));
+#else
         float pupil=clamp(f.tz,.422f,.746f);
         iris=mix(float3(.00061,.00021,.00027),iris,ss(pupil-.052,pupil+.043,d));
+#endif
         float canthus=ss(.63,1,abs(uv.w));
         float caustic=ss(.21,.83,abs(uv.w));
         float trailing=noise(float2(uv.w*13,st.y*7));
@@ -2174,7 +2199,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // Convex tear film. The key reflection slides relative to the
         // pupil when the camera or an eye turns. Keep the window cooler
         // and much broader than the two bare bulbs.
+#ifdef JF_TAKE
+        float2 glint=.892*corneal+.411*(q-aim);
+#else
         float2 glint=.892*st+.411*(q-aim);
+#endif
         float wet=.096+.904*ss(.12,.76,uv.z);
         float light=.46+.54*max(lamp,dawn);
         float2 rectangle=abs(st-float2(-.096,-.36));
@@ -2186,6 +2215,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         // the source moves sideways. Only the part of the source
         // visible beneath the lid remains on a downward glance.
         float2 spot=glint-float2(.051+.586*keyX,.235+.241*keyY);
+#ifdef JF_TAKE
+        if(bulb.w<.5){
+#endif
         // Approximate the optical axis at the centre of the
         // cornea from the two principal directions of the dome.
         // Subtract its local curvature so the glints move as a pair.
@@ -2251,6 +2283,19 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c+=keyPin*light*wet*(float3(3.93,3.738,3.721)*ss(.124,.063,length(spot*float2(1.04,.96)))+float3(.174,.161,.148)*fall(length(spot)/.134)+
            float3(.391,.344,.289)*fall(length(spot-float2(.113,-.134))/.035)+
            float3(.023,.029,.046)*strip+float3(.004,.005,.007)*fall(length(spot)/.366));
+#ifdef JF_TAKE
+        }
+        // A fitted soft source, moving across the curved tear film.
+        if(bulb.w>.5){
+            float2 hit=glint-center.zw;
+            float3 softness=float3(1,.968,.925);
+            float spread=max(.031,bulb.y);
+            float highlight=length(hit*float2(1+bulb.z,1-bulb.z))/spread;
+            float bounce=fall(highlight/.873);
+            float radiance=ss(1.211,.526,highlight)+.126*bounce+.023*fall(highlight/1.91);
+            c+=bulb.x*wet*softness*radiance;
+        }
+#endif
         c+=sky*fall((d-.77)/.39)*saturate(st.y)*.028;
         if(june||felix){
             // The rim of the iris and the opposing window are visible
@@ -2363,6 +2408,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
             float white=ss(1.014,1.28,d);
             c*=1+white*(june?float3(.018,.084,.103):float3(-.041,.052,.087));
         }
+#ifdef JF_TAKE
+        float edgeColor=ss(.966,1.044,d);
+        c*=exp(mix(tint.xyz,float3(tint.w),edgeColor)*(1.-ss(.068,.258,dot(c,float3(.29,.586,.124)))*(1.-edgeColor)));
+#endif
         float water=ss(.941,.474,abs(uv.w))*ss(.14,-.451,st.y)*fall((uv.z-.548)/.058);
         c+=float3(.09,.086,.087)*light*water*(.41+.59*fall((uv.w-.24)/.37));
         c+=key*.077*ss(-.03,-.74,st.y)*fall((uv.z-.78)/.072)*ss(.937,.36,abs(uv.w));
@@ -2439,6 +2488,13 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],constant Params& u [[buffer(1
         c*=1.+float3(.128,.094,.078)*dark;
     }
     float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
+#ifdef JF_TAKE
+    if(f.chart.x> -400.f){
+        c=fillResponse(c,f,f.pos-u.center.xyz,meter);
+        c=studioCoat(c,f,paint);
+        c=grazingLight(c,f,meter,paint);
+    }
+#endif
     switch (int(u.motion.y)){
         case 1: c=n*.5+.5;break;
         case 2: c=float3(vis);break;

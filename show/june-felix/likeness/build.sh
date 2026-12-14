@@ -11,3 +11,6 @@ xcrun -sdk macosx clang++ "${flags[@]}" "$src/likeness/measure.cpp" -o "$out/mea
 xcrun -sdk macosx clang++ "${flags[@]}" -fobjc-arc -Wno-unused-parameter \
   -framework Metal -framework Foundation -framework CoreGraphics -framework CoreText \
   "$src/likeness/photo.mm" -o "$out/photo"
+xcrun -sdk macosx clang++ "${flags[@]}" -fobjc-arc -Wno-unused-parameter -DJF_TAKE=1 \
+  -framework Metal -framework Foundation -framework CoreGraphics -framework CoreText \
+  "$src/likeness/photo.mm" -o "$out/motion"

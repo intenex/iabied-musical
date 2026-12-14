@@ -51,7 +51,7 @@ struct HairField {
             V n=local(x.n.xyz);
             V normal=cross(a.y,a.z)*n.x+cross(a.z,a.x)*n.y+cross(a.x,a.y)*n.z;
             x.n.xyz=f.normal(normal);
-            if(x.p.w==float(HAIR)){
+            if(int(x.p.w)==int(HAIR)){
                 V t={x.uv.z,x.uv.w,x.c.w};
                 float r=len(t);
                 t=f.normal(a.dir(local(t)))*r;
@@ -66,6 +66,14 @@ struct HairStyle {
     // Each station stores three offsets in mm, then log radius.
     vector<Q> offsets;
     vector<Q> roots;
+#ifdef JF_TAKE
+    const Q* motion=nullptr;
+    struct Wisp {
+        std::array<Q,12> path;
+        Q tint;
+    };
+    vector<Wisp> wisps;
+#endif
     vector<Q> curves;
     static constexpr int knots=11;
     Q guide(size_t index,float t)const{
