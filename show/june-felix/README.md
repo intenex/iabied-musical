@@ -191,6 +191,16 @@ therefore preserves the placement of the strands. These tables are
 compiled into the renderer. You can take the cast into a new scene
 without the calibration clips.
 
+Watch June make room for the box as she turns through the door.
+Her shoulder takes the load before the elbow straightens. When she
+sets the box down, the fingers keep their grip until the bottom reaches
+the table. [clearance.hpp](clearance.hpp) stages the transfer of weight,
+the reach for the paper and the passing of two hands. [stride.hpp](stride.hpp)
+carries a free hand around the hip and turns it onto the lap. The coat
+hem rises with the moving thigh. When Felix rests his chin on his hand,
+[settle.hpp](settle.hpp) measures his curled knuckles against the animated
+surface of his jaw so the hand can follow a breath or a smile.
+
 ## Make the films
 
 Use the repository root on macOS with Apple silicon, a Metal device with
@@ -932,7 +942,7 @@ the entire lip seam for M, B and P. `envelope.csv` compares each
 speaker to the mix. Its correlation is a timing diagnostic, especially
 sensitive to pauses and interruptions.
 
-For the tight inserts, run three additional geometry checks. The offer
+For the hands and tight inserts, run four additional geometry checks. The offer
 test checks UV orientation and compares the reader and the two cameras
 to the moving paper. In the Overture and through the reading in 01 it
 also measures the wrist angle and both pads against opposite faces.
@@ -944,14 +954,24 @@ moving skin and page at 240 Hz as the thumb pad rounds the edge,
 checking the correct side of the paper for each grip.
 The handles test samples the skin against the actual kettle handle,
 spoon stem and outside lever. Its clearance is a signed local distance
-to the nearest triangle, capped at 99 mm. The spoon test interpolates
+to the nearest triangle, capped at 99 mm. It also checks the approach
+and release at 240 Hz for the kettle and the outside lever.
+The spoon test interpolates
 the two freezer bites eight times per frame. It measures vertical
 clearance to each side of the bowl for the lips and incisors, leaving a
-blank when that surface is outside the bowl. These are sampling tests.
-Review the films in motion as well.
+blank when that surface is outside the bowl.
+
+The gestures test follows the hands against the box and mug, the
+knuckles against Felix's jaw, and both hands as they pass each other
+or come to rest on a thigh. It reports signed gaps in millimetres and
+counts frames within 1 mm of contact. Hand 0 is the actor's left and
+hand 1 is the right. A value of −1 compares both hands. The thigh and
+finger checks use approximate volumes. Review the movement in both
+cameras, especially through turns. Pass book IDs to `check-gestures`
+to test other scenes in the apartment.
 
 ```sh
-for test in offer handles spoon; do
+for test in offer handles spoon gestures; do
   xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-$test.cpp" -o "$out/check-$test"
   nice -n 16 "$out/check-$test" > "$out/qa/$test.csv"
 done
@@ -1028,7 +1048,8 @@ the first two columns.
 | --- | --- |
 | Script, timing and existing stage movement | [motion.mts](motion.mts), [rehearsal.ts](../../src/show/stage/rehearsal.ts) |
 | Rehearsal, contact and secondary motion | [direction.hpp](direction.hpp), [gesture.hpp](gesture.hpp), [at-table.hpp](at-table.hpp), [settle.hpp](settle.hpp) |
-| Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp) |
+| Reach, walking and sitting | [clearance.hpp](clearance.hpp), [stride.hpp](stride.hpp), [steps.hpp](steps.hpp) |
+| Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp), [diction.hpp](diction.hpp) |
 | Hair, fingers, clothes and shoes | [groom.hpp](groom.hpp), [hands.hpp](hands.hpp), [wardrobe.hpp](wardrobe.hpp), [footwear.hpp](footwear.hpp) |
 | Apartment, street and props | [apartment.hpp](apartment.hpp), [parlour.hpp](parlour.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
 | Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |

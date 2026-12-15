@@ -33,7 +33,7 @@ inline void cradle(Action& a,bool sideScene){
     float hands=sideScene?0:std::max(ss(6.126f,5.215f,t),bump(33.62f,34.42f,38.93f,40.08f,t));
     float relax=sideScene?0:ss(5.54f,7.72f,t);
     float closer=sideScene?0:bump(38.76f,41.38f,46.03f,50.49f,t);
-    V o={428+18*relax+35*closer,630,124-14*relax-5*closer};
+    V o={428+18*relax+12*closer,630,124-14*relax-5*closer};
     mug=Frame{o};
     for(int hand=0;hand<2;hand++){
         float weight=hand?1:hands;
@@ -68,6 +68,18 @@ inline void teaContact(Action& a,const string& id){
     if(!id.starts_with("16")||!a.prop[MUG].visible||!a.actor[FELIX].visible)return;
     auto& p=a.actor[FELIX];
     auto& cup=a.prop[MUG].model;
+    // Free the upper thumb before the hand rolls off the cup. Keep it
+    // above the lower thumb during the return to the glaze as well.
+    if(id=="16"){
+        auto pulse=[&](float t,float width){return bell((a.time-t)/width);};
+        float lift=13.13f*pulse(5.702f,.108f)+13.62f*pulse(34.012f,.119f)+
+                   10.41f*pulse(39.537f,.125f);
+        auto& thumb=p.finger[0][4];
+        V up=V{.072f,1,0}*lift+X*(2.14f*pulse(34.022f,.063f)+.54f*pulse(39.6f,.066f));
+        thumb[1].xyz+=up*.26f;
+        thumb[2].xyz+=up*.71f;
+        thumb[3].xyz+=up;
+    }
     for(int side:{0,1}){
         if(!side&&id!="16")continue;
         for(int j=0;j<5;j++)for(int k=1;k<4;k++){

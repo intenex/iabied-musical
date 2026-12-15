@@ -69,7 +69,14 @@ inline void aroundHandle(Action& a,const string& id){
     float arc=bump(.152f,.312f,.404f,.613f,dt);
     if(arc>0)hand.shift(fixture.y*(arc*(lever?81:off?23:41)));
     if(off){
-        hand.shift(fixture.y*(7.1f*bell((t-2.389f)/.052f)));
+        // Leave room for the moving index pad between exposures.
+        // Rise before wrapping the arch, then roll to the far side
+        // of the handle as the thumb comes in underneath.
+        float high=bell((t-2.389f)/.052f);
+        float roll=bump(2.366f,2.399f,2.435f,2.466f,t);
+        V clear={-.28f,1.13f,-2.17f};
+        hand.shift(fixture.y*(7.1f*high+4.36f*bell((t-2.4f)/.033f))
+                   +fixture.dir(clear)*roll);
         supportGrip(actor,side,bump(2.21f,2.377f,3.517f,3.736f,t)*.864f);
     }
     if(pour)supportGrip(actor,side,weight*.833f);

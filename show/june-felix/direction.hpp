@@ -16,6 +16,8 @@
 #include "belongings.hpp"
 #include "desktop.hpp"
 #include "at-table.hpp"
+#include "stride.hpp"
+#include "clearance.hpp"
 #include "satchel.hpp"
 
 namespace jf {
@@ -1036,6 +1038,8 @@ inline void rehearse(Take& take){
         seatTumbler(a,take.id,i);
         seatPhone(a,knuckles);
         chinSeat(a.actor[FELIX],listening[i],knuckles);
+        if(take.id=="17")transferLetter(a);
+        if(take.id=="18~enforce")leaveKeys(a);
         if(a.prop[TUMBLER].visible){
             // The glass remains upright. The free surface and floating
             // solid can coast independently after the hand has stopped.
@@ -1048,7 +1052,11 @@ inline void rehearse(Take& take){
         if(take.id=="13"&&a.time>=61.36f&&a.time<62.49f)
             a.shot={INSERT,61.36f,62.49f,-1,-1,TUMBLER,.48f};
     }
+    swingClear(take);
+    gestureRoom(take);
+    separateHands(take);
     easeElbows(take);
+    sleeveArc(take);
     releaseTools(take);
     if(take.id=="00"){
         Take next("01");

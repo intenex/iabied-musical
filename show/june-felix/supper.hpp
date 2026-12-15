@@ -128,6 +128,12 @@ inline void carryLunch(Action& a,const string& id){
         // Seat the corner between his lips just before the bread gives.
         meal.o+=head.dir({0,1.433f,-2.482f})*bump(-.228f,-.062f,.066f,.195f,u);
     }
+    if(plate){
+        // During the quick turn at the door, carry the sandwich in
+        // front of his ribs. The holding hand follows the same arc.
+        float turn=bump(.657f,.897f,1.681f,2.014f,t);
+        meal.o+=p.bone[CHEST].dir({-17,4,34})*turn;
+    }
     int side=plate?1:0;
     float sign=side?-1:1;
     // Slide the thumb clear of the bottom crust before bringing it

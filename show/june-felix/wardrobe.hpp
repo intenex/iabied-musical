@@ -322,6 +322,28 @@ struct Costume {
             q.z+=on*ss(158,125,width)*ss(793,703,q.y)*ss(-288,-216,q.z)*ramp(rail-q.z);
             world=chair.at(q);
         }
+        if(jacket&&pose.stride>0&&t<.54f){
+            // The advancing thigh carries the front panel with it.
+            // Project along the panel normal as the foot swings, then
+            // gather upward over a raised knee. Trim uses the same map.
+            const auto& hip=b[HIPS];
+            int leg=sa>0?THIGH_L:THIGH_R;
+            V from=b[leg].o,axis=b[leg+1].o-from;
+            V along=unit(axis);
+            float u=sat(dot(world-from,axis)/dot(axis,axis));
+            V gap=world-from-axis*u;
+            float radius=w*(79.5f-24.f*ss(0,1,u)-7.1f*ss(.47f,.03f,u));
+            float ease=pose.stride*ss(.54f,.22f,t)*ss(-.65f,-.05f,ca);
+            if(ease>0&&len(gap)<radius+28){
+                float load=ss(.01f,.866f,dot(hip.z,along));
+                V out=unit(hip.dir({.83f*sa,.12f+.75f*load,ca}));
+                V normal=unit(gap,out);
+                float overlap=radius+6.4f+offset-len(gap);
+                float shift=.5f*(overlap+sqrtf(sq(overlap)+55.f))*ss(-28,0,overlap);
+                V lift=unit(normal+out*.61f,normal);
+                world+=lift*(ease*shift/fmaxf(.66f,dot(normal,lift)));
+            }
+        }
         return world;
     }
     float edge(float t,float s)const{

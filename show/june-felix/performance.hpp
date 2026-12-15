@@ -23,6 +23,7 @@ struct Voice {
 };
 struct Pose {
     Voice voice;
+    float stride=0;
     float anchor[2]{}; // Grip pressure on a rigid handle, left and right.
     bool visible=false;
     Frame bone[JOINTS];

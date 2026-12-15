@@ -105,7 +105,7 @@ inline float listen(Action& a){
     float support=std::clamp((raise-37)*.111f,-4.15f,5.44f);
     base.o+=body.z*(48*sinf(w*pi))+head.y*(support*ss(-52,0,raise));
     hand.solve(base,w,body.dir({-.28f,-1,.85f}));
-    hand.shape(4,w,{25,-6,11},{40,-21,36},{41,-43,54},{19,-47,59});
+    hand.shape(4,w,{25,-6,11},{40,-15,35},{50,-22,56},{47,-35,69});
     return w;
 }
 
@@ -134,34 +134,103 @@ inline void elbowArc(Pose& p,int i,float scale){
     elbow=mix(elbow,goal,weight);
 }
 
-// A curled fist has its high point between bones. During the contact
-// portion only, sample the hand surface after the finger solve. Approximate
-// the curved underside of Felix's chin locally, in jaw coordinates. Carry
-// the hand with the chin, allowing a millimetre of soft contact.
-inline void chinSeat(Pose& p,float weight,Mesh& surface){
-    if(weight<=.915f)return;
-    auto head=p.skull(FELIX);
-    Head face(FELIX,p.e);
-    float w=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+// Project the facing surfaces into the head's horizontal plane. One
+// height per cell suffices because the fist approaches from below.
+struct SupportPatch {
+    static constexpr int n=101;
+    float height[n*n];
+    float sign;
+    SupportPatch(float s):sign(s){std::fill_n(height,n*n,-1000.f);}
+    void triangle(V a,V b,V c){
+        auto map=[&](V v){return V{50+1.45f*v.x,sign*v.y,1.45f*v.z-27};};
+        a=map(a);b=map(b);c=map(c);
+        auto lo=simd_min(a,simd_min(b,c)),hi=simd_max(a,simd_max(b,c));
+        int x0=std::max(0,int(ceilf(lo.x))),x1=std::min(n-1,int(floorf(hi.x)));
+        int z0=std::max(0,int(ceilf(lo.z))),z1=std::min(n-1,int(floorf(hi.z)));
+        if(x1<x0||z1<z0)return;
+        b-=a;c-=a;
+        float det=b.x*c.z-b.z*c.x;
+        if(fabsf(det)<1.e-7f)return;
+        for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){
+            float u=((x-a.x)*c.z-(z-a.z)*c.x)/det;
+            float v=((z-a.z)*b.x-(x-a.x)*b.z)/det;
+            if(u<0||v<0||u+v>1)continue;
+            auto& highest=height[z*n+x];
+            highest=fmaxf(highest,a.y+b.y*u+c.y*v);
+        }
+    }
+};
+
+// A curled fist has its high point between bones. Solve against the
+// fitted chin, including its movement on quiet consonants. The underside
+// of the chin shares the same contour and pole as Head::shell.
+inline float chinGap(const Pose& p,Mesh& surface){
+    Head face(FELIX,p.e,p.convergence);face.tissue=p.tissue;
+    Frame head=p.skull(FELIX);
+    float scale=len(head.y);
+    SupportPatch jaw(-1),knuckles(1);
+    constexpr int segments=48;
+    V ring[2][segments+1];
+    for(int row=0;row<=14;row++){
+        float t=row*1.5f/54.f;
+        float y=mix(-112.999f,face.mouthY,mix(t,.5f-.5f*cosf(t*pi),.61f));
+        V *a=ring[row%2],*b=ring[1-row%2];
+        for(int i=0;i<=segments;i++){
+            float angle=tau*float(i)/segments-pi;
+            a[i]=face.fitted(face.skin(angle,y,false,false).p.xyz);
+            if(i&&row){
+                jaw.triangle(b[i-1],b[i],a[i]);
+                jaw.triangle(b[i-1],a[i],a[i-1]);
+            }
+        }
+    }
     surface.reset();
-    Hand hand(surface,p,face,w,1);
-    hand.sweep();hand.finger(0);hand.finger(1);hand.finger(2);
-    float scale=len(head.z);
-    float closest=20;
-    for(const auto& v:surface.v){
-        auto q=head.local(v.p.xyz)/(scale*scale);
-        float d=q.z-51+3.5f*p.e.jaw;
-        if(fabsf(q.x)>30||d< -19||d>22)continue;
-        float x2=sq(q.x);
-        float z=d+.0064f*x2;
-        float rise=x2*.00774f+z*z*(.00984f+.00039f*fmaxf(0,z-3));
-        closest=fminf(closest,scale*(rise-105.59f-face.jawDrop()-q.y));
+    float width=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+    Hand(surface,p,face,width,1).build();
+    for(auto& vertex:surface.v)vertex.p.xyz=head.local(vertex.p.xyz)/sq(scale);
+    auto point=[&](int k){return surface.v[surface.tri[k]].p.xyz;};
+    for(int k=0;k<int(surface.tri.size());k+=3){
+        auto a=point(k),b=point(k+1),c=point(k+2);
+        if(a.y<-143&&b.y<-143&&c.y<-143)continue;
+        knuckles.triangle(a,b,c);
     }
-    float travel=std::clamp(closest+.524f,-4.f,6.f)*ss(.915f,.995f,weight)*ss(14,6,closest);
-    if(fabsf(travel)>.001f){
-        Gesture(p,1).shift(p.bone[HEAD].y*travel);
-        elbowArc(p,1,1.06f);
+    float gap=24;
+    for(int i=0;i<SupportPatch::n*SupportPatch::n;i++)
+        gap=fminf(gap,-scale*(jaw.height[i]+knuckles.height[i]));
+    return gap;
+}
+
+// The bracing knuckles stay under the front curve of the chin. Let the
+// weight roll onto the first joint. Make room for the folded thumb
+// between the shirt and the fist as he lowers his head.
+inline void chinSeat(Pose& p,float weight,Mesh& surface){
+    if(weight<.4f)return;
+    Gesture hand(p,1);
+    Frame chest=p.bone[CHEST];
+    auto& w=hand.wrist;
+    V base=hand.finger[1][1].xyz;
+    float low=chest.local(base).z;
+    float amount=ss(.4f,.96f,weight);
+    float arc=std::clamp(138.f-low,4.f,33.f)*amount;
+    V lead=chest.z*(arc*.82f);
+    V axis=chest.z;
+    float cant=-.342f*amount;
+    auto turn=[&](V v){return rot(rot(rot(v,axis,cant),chest.y,.119f*amount),chest.x,-.071f*amount);};
+    V to=base+turn(w.o-base)+lead;
+    hand.move({to,turn(w.x),turn(w.y),turn(w.z)},.59f);
+    if(weight>.688f){
+        float gap=chinGap(p,surface);
+        float pressure=ss(.816f,.99f,weight);
+        float travel=std::clamp(gap+.291f*pressure,-24.f,10.f*pressure);
+        float contact=ss(.688f,.855f,weight)*ss(24,11,gap);
+        hand.shift(p.bone[HEAD].y*(travel*contact));
     }
+    V shoulder=p.bone[UPPER_R].o,ray=unit(w.o-shoulder);
+    V center=mix(shoulder,w.o,.5f);
+    V pole=chest.dir({-.162f,-1,1.103f});
+    V goal=center+unit(pole-ray*dot(ray,pole))*root(sq(187*1.06f)-sq(len(w.o-center)));
+    hand.elbow.o=mix(hand.elbow.o,goal,.574f*amount);
+    elbowArc(p,1,1.06f);
 }
 
 // A projected distance solve after blending hand shapes. Bounds allow
