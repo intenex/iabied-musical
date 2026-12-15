@@ -6,7 +6,7 @@ int main(int argc, char** argv){
     try{
         if(argc<2)throw std::runtime_error("Pass one or more book IDs");
         const char* cast[]={"JUNE","FELIX","OKAFOR","ADA"};
-        puts("id,speaker,frame,aperture,peak,jaw,press,blink");
+        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding");
         for(int n=1;n<argc;n++){
             Take take(argv[n]);rehearse(take);
             for(int i=0;i<int(take.frames.size());i++)for(int k=0;k<4;k++){
@@ -23,7 +23,11 @@ int main(int argc, char** argv){
                     peak=std::max(peak,mm);
                     if(!q)center=mm;
                 }
-                printf("%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f\n",argv[n],cast[k],i,center,peak,e.jaw,e.close,e.blink);
+                // Sample the expression after gesture and dialogue blending.
+                // Keep the jaw rounding control before it saturates.
+                printf("%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",
+                       argv[n],cast[k],i,center,peak,e.jaw,e.close,e.blink,
+                       e.tuck,e.th,e.pucker+.69f*e.funnel);
             }
         }
     }catch(const std::exception& e){fprintf(stderr,"speech: %s\n",e.what());return 1;}

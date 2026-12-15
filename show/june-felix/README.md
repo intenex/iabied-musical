@@ -958,9 +958,16 @@ and the biggest change in speed for each line. `closures.csv` measures
 the entire lip seam for M, B and P. `releases.csv` records the peak centre
 opening between separate holds up to ten frames apart within a line.
 Review any opening shorter than two frames or smaller than 0.5 mm in the
-picture and against the voice. `envelope.csv` compares each
-speaker to the mix. Its correlation is a timing diagnostic, especially
-sensitive to pauses and interruptions.
+picture and against the voice.
+
+`articulation.csv` gives the frame of the strongest lower lip tuck
+(F or V), tongue tip (TH) or rounding (W) near each cue. Step through
+the adjacent pictures when a gesture is weak. The strength is an
+animation control. A value below 0.25 calls for a closer look. A speaker
+can soften the V before TH in “give them”.
+
+`envelope.csv` compares each speaker to the mix. Its correlation is a
+timing diagnostic, especially sensitive to pauses and interruptions.
 
 For the hands and tight inserts, run four additional geometry checks. The offer
 test checks UV orientation and compares the reader and the two cameras

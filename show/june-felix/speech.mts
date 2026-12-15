@@ -11,16 +11,19 @@ import type { SceneInfo } from '../../src/show/stage/look.ts';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
 
 const dest='out/june-felix/qa/';
-type Pose={gap:number, peak:number, jaw:number, contact:number};
+type Pose={gap:number, peak:number, jaw:number, contact:number, tuck:number, dental:number, rounding:number};
 const performances=new Map<string,Map<string,Pose[]>>();
 const rows=readFileSync(dest+'speech.csv','utf8').trimEnd().split('\n');
 for(const row of rows.slice(1)){
-  const [id,role,frame,gap,peak,jaw,contact]=row.split(',');
+  const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding]=row.split(',');
+  if(![tuck,dental,rounding].every(x=>x&&Number.isFinite(+x)))
+    throw Error('Missing articulation samples. Rebuild speech.csv with audit.sh.');
   if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
   if(!performances.has(id))performances.set(id,new Map());
   const cast=performances.get(id)!;
   if(!cast.has(role))cast.set(role,[]);
-  cast.get(role)![+frame]={gap:+gap,peak:+peak,jaw:+jaw,contact:+contact};
+  cast.get(role)![+frame]={gap:+gap,peak:+peak,jaw:+jaw,contact:+contact,
+                           tuck:+tuck,dental:+dental,rounding:+rounding};
 }
 const mix=(id:string)=>{
   const raw=execFileSync('ffmpeg',['-v','error','-nostdin','-i','public/show/audio/book-'+id+'.m4a',
@@ -50,6 +53,8 @@ const lags=Array.from({length:13},(_,i)=>i-6);
 const seals=['id,role,key,sound,first,last,consecutive'];
 const openings=['id,role,lastClosed,nextClosed,frames,peakFrame,openingMM'];
 let faint=0;
+const gestures=['id,role,shape,key,sound,frame,strength,openingMM,contact'];
+let reduced=0;
 const timingRows=['id,role,line,firstFrame,lastFrame,lagFrames,corr,atZero'];
 const all:number[][]=[];
 const travel=['id,role,line,first,last,largestStepFrame,stepMM,largestSecondDiffFrame,secondDiffMM'];
@@ -63,6 +68,25 @@ for(const [id,cast] of performances){
     const seq=cast.get(role);
     if(!seq)throw Error('No performance for '+role+' in '+id);
     const tr=lipKeysOf({timing} as SceneInfo,role);
+    // A laugh or a hand gesture can mute the lips even with a moving jaw.
+    // Report low amplitudes for playback. Speech can be quiet by design.
+    // Allow 50 ms either side of the cue and at most 200 ms of the hold.
+    for(const k of tr.lips){
+      const control=k.shape==='FV'?'tuck':k.shape==='TH'?'dental':k.shape==='W'?'rounding':null;
+      if(!control)continue;
+      const first=k.t0*30,last=Math.min(first+6,Math.max(k.t1,k.holdTo??k.t1)*30);
+      let best=-1;
+      for(let i=Math.ceil(first-1.5);i<=Math.max(first+.1,last)+1.5;i++){
+        const s=seq[i];
+        if(!s)continue;
+        if(best<0||s[control]>seq[best][control]||
+           (s[control]===seq[best][control]&&Math.abs(i-first-1)<Math.abs(best-first-1)))best=i;
+      }
+      if(best<0)throw Error('Missing '+k.shape+' gesture in '+id+' at '+k.t0);
+      const s=seq[best];
+      if(s[control]<.25)reduced++;
+      gestures.push([id,role,k.shape,k.t0.toFixed(4),(k.snd??k.t0).toFixed(4),best,s[control],s.gap,s.contact].join(','));
+    }
     // A moving cue can start as early as one frame before its key and
     // continue into the following syllable. Count complete consecutive
     // seals only. The centre alone is not enough for a pursed mouth.
@@ -126,6 +150,8 @@ for(const [id,cast] of performances){
     }
   }
 }
+writeFileSync(dest+'articulation.csv',gestures.join('\n')+'\n');
+if(gestures.length>1)console.log(gestures.length-1,'F/V, TH and W cues.',reduced,'with peak control below 0.25.');
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');
 writeFileSync(dest+'releases.csv',openings.join('\n')+'\n');
 if(openings.length>1)console.log(openings.length-1,'quick releases.',faint,'under two frames or 0.5 mm.');
