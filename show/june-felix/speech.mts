@@ -48,6 +48,8 @@ const corr=(x:number[],y:number[])=>{
 };
 const lags=Array.from({length:13},(_,i)=>i-6);
 const seals=['id,role,key,sound,first,last,consecutive'];
+const openings=['id,role,lastClosed,nextClosed,frames,peakFrame,openingMM'];
+let faint=0;
 const timingRows=['id,role,line,firstFrame,lastFrame,lagFrames,corr,atZero'];
 const all:number[][]=[];
 const travel=['id,role,line,first,last,largestStepFrame,stepMM,largestSecondDiffFrame,secondDiffMM'];
@@ -64,6 +66,10 @@ for(const [id,cast] of performances){
     // A moving cue can start as early as one frame before its key and
     // continue into the following syllable. Count complete consecutive
     // seals only. The centre alone is not enough for a pursed mouth.
+    // A full seal on both keys can still hide the vowel in between.
+    // Count only distinct holds within the same utterance. Adjacent
+    // sounds such as M and P in "computer" share a single closure.
+    let previous:{key:number,last:number}|undefined;
     for(const k of tr.lips.filter(k=>k.close)){
       const start=Math.floor((k.t0-.058)*30);
       const end=Math.ceil((Math.max(k.t0+.056,k.t1,k.holdTo??k.t1)+.017)*30);
@@ -76,6 +82,20 @@ for(const [id,cast] of performances){
       seals.push([id,role,k.t0.toFixed(4),(k.snd??k.t0).toFixed(4),best?at-best+1:'',best?at:'',best].join(','));
       if(!best)missed++;
       if(best===1)brief++;
+      const first=at-best+1;
+      if(previous&&best&&first>previous.last+1&&first<=previous.last+11){
+        const {key,last}=previous;
+        if(timing.lines.some(l=>l.speaker===role&&l.t0<=key+.09&&l.t1>=k.t0)){
+          let peak=0,frame=last+1;
+          for(let i=last+1;i<first;i++){
+            if(!seq[i])throw Error('Missing lip sample '+id+' '+role+' '+i);
+            if(seq[i].gap>peak){peak=seq[i].gap;frame=i;}
+          }
+          openings.push([id,role,last,first,first-last-1,frame,peak.toFixed(4)].join(','));
+          if(first-last<3||peak<.5)faint++;
+        }
+      }
+      previous=best?{key:k.t0,last:at}:undefined;
     }
     for(const line of timing.lines.filter(l=>l.speaker===role)){
       // Look for a one-frame snap even on a very short line. Measure
@@ -107,6 +127,8 @@ for(const [id,cast] of performances){
   }
 }
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');
+writeFileSync(dest+'releases.csv',openings.join('\n')+'\n');
+if(openings.length>1)console.log(openings.length-1,'quick releases.',faint,'under two frames or 0.5 mm.');
 writeFileSync(dest+'envelope.csv',timingRows.join('\n')+'\n');
 console.log(seals.length-1,'fitted lip closures.',missed,'missing,',brief,'shorter than two frames.');
 if(all.length){

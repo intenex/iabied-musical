@@ -274,6 +274,14 @@ lets the jaw travel across syllables while the lip edges, corners,
 teeth and tongue articulate individual sounds. The animation keeps
 the actor's gaze, breaths, smiles and asymmetry.
 
+On a fast pair of consonants the two lip contacts can swallow a
+short vowel. [motion.mts](motion.mts) gives that vowel room by releasing
+up to one frame from each hold, with at least two closed frames left
+on each consonant. In *So Far*, step through frames 644–656 as June
+says “people building”. Her lips meet three times. The second opening
+is smaller than the first. In “computer” the M and P share a single
+contact.
+
 Watch Felix say “I’d be building the computers” in the Prologue. Step across
 the two B sounds, the P and the change to a round vowel. Then try
 June's response with the sound off. The corners should carry the
@@ -947,7 +955,10 @@ IDs to expand the selection.
 
 The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
-the entire lip seam for M, B and P. `envelope.csv` compares each
+the entire lip seam for M, B and P. `releases.csv` records the peak centre
+opening between separate holds up to ten frames apart within a line.
+Review any opening shorter than two frames or smaller than 0.5 mm in the
+picture and against the voice. `envelope.csv` compares each
 speaker to the mix. Its correlation is a timing diagnostic, especially
 sensitive to pauses and interruptions.
 

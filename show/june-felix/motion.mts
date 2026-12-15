@@ -124,6 +124,7 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
     props.set('spoon',props.get('carton')!.clone().multiply(new Matrix4().makeTranslation(.003,.146,0)).multiply(new Matrix4().makeRotationX(1.16)));
   }
   const row:number[]=[];
+  const faces=new Map<string,number>();
   const point=(p:V)=>row.push(1000*p.x,1000*p.y,1000*p.z);
   const basis=(m:Matrix4)=>{
     point(new V().setFromMatrixPosition(m));
@@ -185,6 +186,7 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
     const dx=Math.atan2(dir.x,dir.z),dy=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
     const gaze=.345*Math.tanh(dx/.37)*(1-ease((Math.abs(dx)-1.3)/1.6))+(face.eyes?.x??0);
     const tilt=.38*Math.tanh(dy/.435)-(face.eyes?.y??0);
+    faces.set(id,row.length);
     row.push(a.jawOpen,a.mouthClose,a.lipPress,a.lipPucker,a.lipFunnel,a.lipTuckD,
       (a.lipStretchL+a.lipStretchR)/2,(a.upperLipRaiseL+a.upperLipRaiseR)/2,
       (a.lowerLipDepressL+a.lowerLipDepressR)/2,a.mouthSide,a.tongueUp,a.tongueOut,
@@ -200,7 +202,49 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
   }
   for(const name of items){const m=props.get(name);row.push(m?1:0);if(m)basis(m);}
   if(!row.every(Number.isFinite))throw Error(sc.id+' non-finite control at '+t+' channel '+row.findIndex(x=>!Number.isFinite(x)));
-  return {row,shot};
+  return {row,shot,faces};
+}
+
+// A pair of labials can have as little as one exposed frame between
+// them. If the pads press for the entire lead-in to both consonants,
+// the two P sounds in “people” can read as a single long M. Borrow at
+// most one frame from either hold. Even in P-P-B, keep two consecutive
+// frames of complete contact on the middle consonant.
+function shortReleases(samples:ReturnType<typeof sample>[],lines:SceneTiming['lines']){
+  for(const role of new Set(lines.map(l=>l.speaker))){
+    const lip=samples.map(({row,faces})=>{
+      const jaw=faces.get(role);
+      if(jaw===undefined)return;
+      // Offsets from jawOpen in the expression block written by sample().
+      return {row,jaw,close:jaw+1,lift:jaw+7,lower:jaw+8};
+    });
+    const holds:{first:number,last:number}[]=[];
+    for(const [i,p] of lip.entries()){
+      if(!p||p.row[p.close]<.85)continue;
+      const h=holds.at(-1);
+      if(h&&h.last===i-1)h.last=i;
+      else holds.push({first:i,last:i});
+    }
+    for(let j=1;j<holds.length;j++){
+      const left=holds[j-1],right=holds[j];
+      if(right.first-left.last>3)continue;
+      if(!lines.some(l=>l.speaker===role&&l.t0*rate<=left.last+1&&l.t1*rate>=right.first-1))continue;
+      if(left.last-left.first>=2)left.last--;
+      if(right.last-right.first>=2)right.first++;
+      if(right.first-left.last<3)continue;
+      for(let i=left.last+1;i<right.first;i++){
+        const p=lip[i];
+        if(!p)continue;
+        const {row,jaw,close,lift,lower}=p;
+        const edge=i===left.last+1||i===right.first-1;
+        const u=Math.sin(Math.PI*(i-left.last)/(right.first-left.last));
+        row[close]=Math.min(row[close],edge ? .57 : .28);
+        row[jaw]=Math.max(row[jaw],.49*u);
+        row[lift]=Math.max(row[lift],.214*u);
+        row[lower]=Math.max(row[lower],.183*u);
+      }
+    }
+  }
 }
 
 function bake(id:string){
@@ -224,8 +268,9 @@ function bake(id:string){
   const voice=voiceMotion(id,source,roles,n,sc);
   const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?3:2,n,rate,duration]).buffer)];
   const shots=[];
-  for(let i=0;i<n;i++){
-    const {row,shot}=sample(sc,id==='book-00'?0:i,chars,cast,drops);
+  const samples=Array.from({length:n},(_,i)=>sample(sc,id==='book-00'?0:i,chars,cast,drops));
+  if(voice)shortReleases(samples,source.lines);
+  for(const [i,{row,shot}] of samples.entries()){
     if(voice)row.push(...voice[i]);
     if(shots.at(-1)?.t0!==shot.t0)shots.push(shot);
     data.push(Buffer.from(new Float32Array([row.length,...row]).buffer));
