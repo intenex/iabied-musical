@@ -298,6 +298,12 @@ says “people building”. Her lips meet three times. The second opening
 is smaller than the first. In “computer” the M and P share a single
 contact.
 
+Watch June in *The Neighbour*. In “problem” and “remember” she has
+only two frames to release one consonant before closing on the next.
+Her lower lip drops a little further for the stressed E in “remember”.
+Step from 1752 to 1757, then from 1940 to 1945. The consonants on each
+side of the vowel still meet for two full frames.
+
 In *The Race*, Felix rubs his eye as he says “Even if I say no”.
 Step through frames 30–53. His jaw barely opens on the quiet syllables,
 but the lower lip turns in twice for V and F. In “give them” the same
@@ -980,7 +986,7 @@ The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
 the entire lip seam for M, B and P. `releases.csv` records the peak centre
 opening between separate holds up to ten frames apart within a line.
-Review any opening shorter than two frames or smaller than 0.5 mm in the
+Review any opening shorter than two frames or smaller than 1 mm in the
 picture and against the voice.
 
 `articulation.csv` gives the frame of the strongest lower lip tuck

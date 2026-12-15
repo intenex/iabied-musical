@@ -176,6 +176,20 @@ inline void speak(Take& take){
                 return std::max(a,b)+amount*std::min(a,b)*(1-std::max(a,b));
             };
             near=overlap(strain[0],strain[1],.362f);
+            // A quick vowel can have just two frames between the two
+            // seals. Both pressure curves reach across the entire gap.
+            // Ease the pressure without clipping either contact. The
+            // stressed E in “remember” needs more room than the second
+            // syllable in “problem”. Start closing on the second frame.
+            if(!weld[i]&&i>0&&i+1<count){
+                bool opening=weld[i-1]&&!weld[i+1]&&i+2<count&&weld[i+2];
+                bool closing=weld[i+1]&&!weld[i-1]&&i>=2&&weld[i-2];
+                if(opening||closing){
+                    const auto& other=pose(i+(opening?1:-1)).voice;
+                    float stress=ss(.1f,.85f,std::max(p.voice.stress,other.stress));
+                    near=std::min(near,.529f-.143f*stress+(opening?-.012f:.012f));
+                }
+            }
             float fricative=overlap(effort[0],effort[1],.592f);
             float touch=weld[i]?1.f:std::max(near,.528f*target[i].close);
             e.close=mix(e.close,touch,w);

@@ -126,7 +126,7 @@ for(const [id,cast] of performances){
             if(seq[i].gap>peak){peak=seq[i].gap;frame=i;}
           }
           openings.push([id,role,last,first,first-last-1,frame,peak.toFixed(4)].join(','));
-          if(first-last<3||peak<.5)faint++;
+          if(first-last<3||peak<1)faint++;
         }
       }
       previous=best?{key:k.t0,last:at}:undefined;
@@ -164,7 +164,7 @@ writeFileSync(dest+'articulation.csv',gestures.join('\n')+'\n');
 if(gestures.length>1)console.log(gestures.length-1,'F/V, TH and W cues.',reduced,'with peak control below 0.25.');
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');
 writeFileSync(dest+'releases.csv',openings.join('\n')+'\n');
-if(openings.length>1)console.log(openings.length-1,'quick releases.',faint,'under two frames or 0.5 mm.');
+if(openings.length>1)console.log(openings.length-1,'quick releases.',faint,'under two frames or 1 mm.');
 writeFileSync(dest+'envelope.csv',timingRows.join('\n')+'\n');
 console.log(seals.length-1,'fitted lip closures.',missed,'missing,',brief,'shorter than two frames.');
 if(all.length){
