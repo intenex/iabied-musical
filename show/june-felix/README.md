@@ -11,7 +11,8 @@ the overture and the rest of the night.
 From a checkout, open [review/index.html](review/index.html) in a browser.
 The films play directly from disk. Choose a chapter, or let Act I run
 straight into Act II. Choose a question under a scene to watch it and
-return to the same frame. Press C to cycle through English, Japanese,
+return to the same frame. Press P to switch between the landscape and
+portrait cameras at that moment. Press C to cycle through English, Japanese,
 Simplified Chinese and subtitles off. B pauses on a frame and puts a link
 to it in the address bar. Songs play separately in the musical.
 
@@ -24,11 +25,11 @@ The address of each open photograph works as a bookmark.
 To watch in your usual player, download a chaptered MP4. Select the
 language in its subtitle menu.
 
-| Film | Running time | Chapters |
-| --- | ---: | ---: |
-| [Act I](review/act-one.mp4) · Overture to A Knock | 8m 41s | 11 |
-| [Act II](review/act-two.mp4) · [Portrait](review/act-two-portrait.mp4) · The Neighbour to Morning | 9m 31s | 10 |
-| [Side questions](review/questions.mp4) · Optional conversations | 5m 06s | 15 |
+| Film | Landscape | Portrait | Running time | Chapters |
+| --- | --- | --- | ---: | ---: |
+| Act I · Overture to A Knock | [16∶9](review/act-one.mp4) | [9∶16](review/act-one-portrait.mp4) | 8m 41s | 11 |
+| Act II · The Neighbour to Morning | [16∶9](review/act-two.mp4) | [9∶16](review/act-two-portrait.mp4) | 9m 31s | 10 |
+| Side questions · Optional conversations | [16∶9](review/questions.mp4) | [9∶16](review/questions-portrait.mp4) | 5m 06s | 15 |
 
 [![Morning light falls on June and Felix at the kitchen table](review/morning.jpg)](review/act-two.mp4)
 
