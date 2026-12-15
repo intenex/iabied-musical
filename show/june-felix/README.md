@@ -777,6 +777,23 @@ a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the
 prologue. The foreground wipe is much faster than the movement before it.
 
+### Compare the HD and 4K pictures
+
+```sh
+nice -n 16 python3 "$src/check_pairs.py" --output "$out"
+nice -n 16 python3 "$src/check_pairs.py" --output "$out" --empty
+```
+
+The first command pairs each interlude, bow, studio study and apartment
+tour with its other resolution. The second pairs the moving backgrounds.
+Use `--ready` while films are printing. Omit it for the final check so a
+missing pair fails. The checker verifies file hashes, dimensions and every
+presentation timestamp, then compares decoded images after scaling 4K to HD.
+The reports under `checks/pairs` flag zero-based frames below 0.94 SSIM
+or 36 dB PSNR for inspection. These measure agreement between encodes of
+the same shot. Passing them says nothing about agreement with a reference
+performance. Add `--force` to repeat comparisons on unchanged files.
+
 ### Render an individual frame
 
 ```sh
