@@ -412,11 +412,11 @@ try{
   assert(await el('locations').isHidden());
   if(show.plates)assert.equal(await el('plate').getAttribute('href'),show.plates+'#01/landscape/1');
   if(show.props){
-    assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue);
+    assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue+'#office-box');
     assert(await el('propRoom').isVisible());
   }else assert(await el('propRoom').isHidden());
   if(show.rooms){
-    assert.equal(await el('roomSet').getAttribute('href'),show.rooms.catalogue);
+    assert.equal(await el('roomSet').getAttribute('href'),show.rooms.catalogue+'#01/lamplight');
     assert(await el('roomSet').isVisible());
   }else assert(await el('roomSet').isHidden());
   await el('studio').click();
@@ -502,6 +502,22 @@ try{
     assert(await el('film').evaluate(v=>!v.paused));
     await el('film').evaluate(v=>v.pause());
     console.log('Final picture held while paused and advanced on play.');
+    if(show.rooms && show.props){
+      await el('shots').click();
+      for(const [id,frame,detail,object] of [
+        ['10',1342,'08/lamplight','pendant'],['10',1343,'08/night','pendant/1'],
+        ['13',123,'08/night','pendant/1'],['13',124,'08/lamplight','pendant'],
+        ['13',1857,'01/lamplight','ice-water/1'],['16',0,'10/lamplight','teal-mug/2'],
+        ['06~learn-values',27,'03/lamplight','coral-mug']
+      ]){
+        await page.goto(url.href+'#'+id+'/portrait/hd/'+frame);
+        await wait(show.items.find(m=>m.id===id).media.portrait.file);
+        await page.waitForFunction(f=>document.getElementById('time').hash.endsWith('/'+f),frame);
+        assert.equal(await el('roomSet').getAttribute('href'),show.rooms.catalogue+'#'+detail);
+        assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue+'#'+object);
+      }
+      console.log('Props and lights followed both switches, the water and the window.');
+    }
     // Use the presentation timestamp of the picture sent to the
     // compositor. In a silent movie Chromium may report "ended"
     // and round currentTime to duration when showing its last frame.

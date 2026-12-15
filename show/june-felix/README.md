@@ -73,7 +73,11 @@ Open Dialogue to jump to a line. Press P to switch
 framing at the same point, C to change subtitles, comma or period to step
 one frame and ? to see the rest of the controls. When the apartment is
 present, choose Shots to jump to the first picture of a cut and read its
-live Blender frame number.
+live Blender frame number. **Rooms** opens a related view of the apartment
+under the light at that point in the scene. **Props** opens a detail from
+the sequence. Try the switch in *The Neighbour*, the glass in *The Engineer*
+or the pour at the start of *Alarmist*. The links follow the edit in either
+camera. **Empty set** compares the actual shot with its clean background.
 
 To mark an exact frame for review, click the timecode or press B. The
 picture pauses and the address ends with the scene, camera, print size

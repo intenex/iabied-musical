@@ -109,6 +109,7 @@ const to = (host,node,text,cls) => {
 const nav = document.querySelector('nav'), main = document.querySelector('main');
 const count = items.reduce((n,x) => n + x.controls.length,0);
 document.getElementById('total').textContent = items.length + ' pieces  ·  ' + count + ' controls';
+const poses=new Map();
 function prop(host,item,index) {
   const card = to(host,'figure');
   card.id = item.image.split('/').pop().split('.')[0];
@@ -139,6 +140,7 @@ function prop(host,item,index) {
       buttons.push(b);
     }
   }
+  poses.set(card.id,n=>select(Number.isInteger(n)&&views[n]?n:0));
   select(0);
   to(card,'p',item.description);
   if (!item.controls.length) return;
@@ -166,8 +168,10 @@ for (const group of new Set(items.map(x=>x.group))) {
 function highlight(){
   document.querySelector('figure[aria-current]')?.removeAttribute('aria-current');
   document.querySelector('.return')?.remove();
-  const selected=document.getElementById(location.hash.slice(1));
-  if(selected?.tagName!=='FIGURE')return;
+  const [id,pose]=location.hash.slice(1).split('/');
+  const selected=document.getElementById(id);
+  if(selected?.tagName!=='FIGURE'||!poses.has(id))return;
+  poses.get(id)(Number(pose));
   selected.setAttribute('aria-current','location');
   const film=document.querySelector('.top a');
   if(portable&&film.hash)to(selected,'a','← Back to the film','return').href=film.href;

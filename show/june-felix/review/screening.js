@@ -175,7 +175,7 @@
   for (const event of ['wheel','touchmove'])
     lines.addEventListener(event, () => {scrollAfter = performance.now() + 3800;}, {passive:true});
   const cuts = $('cuts');
-  let shotIndex = -1;
+  let shotIndex = -1, detail;
   function chooseShot(index) {
     const board = current.media[aspect].board;
     const shot = board?.shots[index];
@@ -191,10 +191,20 @@
     const offset = farewell() && !data.sendOff ? 0 : board.shots[0].first;
     $('frameNumber').textContent = String(offset + frame);
     const index = board.shots.findIndex(shot => frame < shot.out);
+    // A light can change within a single cut. Point to its photograph
+    // and the current prop pose even when the shot number stays put.
+    const entry = data.galleries[current.id]?.findLast(cue => cue.from <= frame);
+    if (entry && entry !== detail) {
+      detail = entry;
+      if (data.props) {
+        $('propRoom').href = data.props.catalogue + '#' + detail.prop;
+        $('propRoom').title = detail.title;
+      }
+      if (data.rooms) $('roomSet').href = data.rooms.catalogue + '#' + detail.room;
+      if (data.outside && farewell()) $('locations').href = data.outside + '#' + detail.outside;
+    }
     if (index === shotIndex) return;
     if (data.plates) $('plate').href = data.plates + '#' + [current.id,aspect,index+1].join('/');
-    if (data.outside && farewell())
-      $('locations').href = data.outside + '#' + ['01','05','08','02','05','02','11'][index] + '/dawn';
     if (cuts.children[shotIndex]) active(cuts.children[shotIndex],false);
     const el = cuts.children[shotIndex = index];
     if (el) {
@@ -209,6 +219,7 @@
     cuts.classList.toggle('vertical', aspect === 'portrait');
     scrollAfter = 0;
     shotIndex = -1;
+    detail = null;
     for (const [i, shot] of shots.entries()) {
       const row = tag('button','row');
       const imageCell = tag('span','thumb');

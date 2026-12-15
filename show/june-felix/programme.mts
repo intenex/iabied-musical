@@ -4,6 +4,7 @@
  * also works during a render and lists the completed masters only.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { setLinks } from './set-links.mts';
 import { curtainPreview } from './curtain/preview.mts';
 import { curtainEdit } from './curtain/picture.mts';
 import { execFileSync } from 'node:child_process';
@@ -424,7 +425,20 @@ function outsidePage(){
   return page;
 }
 const outside=outsidePage();
-const meta={items,extras,reels,apartment,curtain,sendOff,props,rooms,plates,outside};
+// Both cameras share the edit. Keep the same detail selected if a
+// viewer switches between the landscape and portrait performances.
+const galleries:Record<string,ReturnType<typeof setLinks>>={};
+for(const m of [...items,...(curtain?[curtain]:[])]){
+  const board=m.media.landscape?.board??m.media.portrait?.board;
+  galleries[m.id]=setLinks(m.id,board?.shots.map(s=>s.in));
+}
+for(const m of extras)galleries[m.id]=setLinks(m.id);
+const homeProof=join(root,'checks/home.json');
+if(existsSync(homeProof)){
+  const shots=readJSON(homeProof).stage.shots;
+  galleries.home=setLinks('home',shots.map((s:{first:number})=>s.first-1));
+}
+const meta={items,extras,reels,apartment,curtain,sendOff,props,rooms,plates,outside,galleries};
 write('programme.json',JSON.stringify(meta,null,2)+'\n');
 if((cinema.length||curtain||extras.length)&&existsSync(home+'/screening.html')){
   const safe=JSON.stringify({...meta,items:cinema}).replaceAll('<','\\u003c');
