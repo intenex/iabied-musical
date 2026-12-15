@@ -2,7 +2,8 @@
 
 [![The ferry under the suspension bridge at sunrise](../review/harbour.jpg)](../review/curtain.mp4)
 
-[Watch the seven shots](../review/curtain.mp4) · 104.77 seconds · 720p · silent
+[Watch the finale in the musical](https://everyonewilldie.com/show/book-20) ·
+[Download the silent cut](../review/curtain.mp4) · 104.77 seconds · 720p
 
 The last scene has its own camera and light bake. It reads the duration and
 the groove, lift and button cues from `public/show/timing/book-20.json`. The
@@ -12,9 +13,10 @@ own release list.
 
 ## Screen the bows with the existing cue
 
-The show normally displays its finale card during the book's instrumental
-reprise. To check the new animation against this cue locally, make the
-four silent prints first. Then run these commands from the repository root.
+The film plays over the original instrumental reprise. The title card
+and the same music are available if the stream fails. To check the cut
+locally, make the four silent prints first. Then run these commands from
+the repository root.
 
 ```sh
 src=show/june-felix
@@ -37,6 +39,7 @@ requires no access to the stems, song films or the internet.
 To check the transition in the musical's own player, run the following
 command and open [the local finale](http://127.0.0.1:5196/show/book-20).
 The override lasts only while this local preview is running.
+The [streaming edition](../RELEASE.md) uses the same two scored HD prints.
 
 ```sh
 node_modules/.bin/tsx "$src/local.mts" "$out" 5196 --curtain

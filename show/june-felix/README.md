@@ -11,6 +11,16 @@ Prologue · 720p.
 
 ### Watch the interludes
 
+[Start the musical](https://everyonewilldie.com/show/book-00) ·
+[Watch the Prologue](https://everyonewilldie.com/show/book-01) ·
+[Play along](https://everyonewilldie.com/show/book-01/play) ·
+[Watch the curtain call](https://everyonewilldie.com/show/book-20)
+
+The show chooses the landscape or portrait camera to fit the screen.
+Choose a question in **Play along** to see the extra conversation,
+then return to the interrupted scene. The 21 main scenes, 15 optional
+conversations and finale use the [same release procedure](RELEASE.md).
+
 From a checkout, open [review/index.html](review/index.html) in a browser.
 The films play directly from disk. Choose a chapter, or let Act I run
 straight into Act II. Choose a question under a scene to watch it and
@@ -53,9 +63,9 @@ change the soundtrack, publish files or change the site's film URLs.
 [Edit any scene in Blender](#edit-a-scene-from-a-checkout) with the same
 acting takes, camera cuts and recorded lines.
 
-The [curtain call](curtain/README.md) is an additional, silent performance.
-Its own stage follows Ada outside and down to Mr Okafor's window. The show
-retains the medley, cards and credits.
+The [curtain call](curtain/README.md) has its own stage. The camera follows
+Ada outside and down to Mr Okafor's window. The online version plays with
+the original medley. The two silent edits below are for reuse.
 
 [![June and Felix at the window in the morning light](review/curtain.jpg)](review/curtain.mp4)
 
@@ -323,7 +333,7 @@ This plays the 720p pictures from this branch
 with the original, individual dialogue recordings. The first run makes
 a local copy per chapter under `out/june-felix/cuts-720p`. It checks the
 video and audio packets, including their timing, and reuses unchanged
-files on later runs. Omit `--curtain` to leave the finale to the show.
+files on later runs. Omit `--curtain` to hear the reprise over the finale card.
 You can repeat the checks with a full decode by running
 `python3 show/june-felix/review_show.py --curtain --verify`.
 
@@ -373,6 +383,12 @@ picture, test the common four-second segment boundaries, compare decoded
 audio with the corresponding master and record checksums for each file.
 Keep `adaptive/` beside the HD prints and `checks/` so the preview can
 match their versions.
+
+After making the scored curtain call, run `adaptive.py` again with
+`--curtain` to encode just the finale. The local player with both
+`--adaptive` and `--curtain` uses those streams if present, otherwise
+the scored HD prints. See [Release and playback checks](RELEASE.md)
+for the checks that cover all 74 streams together.
 
 ## Export the cast
 
