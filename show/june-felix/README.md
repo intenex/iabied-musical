@@ -27,7 +27,7 @@ language in its subtitle menu.
 | Film | Running time | Chapters |
 | --- | ---: | ---: |
 | [Act I](review/act-one.mp4) · Overture to A Knock | 8m 41s | 11 |
-| [Act II](review/act-two.mp4) · The Neighbour to Morning | 9m 31s | 10 |
+| [Act II](review/act-two.mp4) · [Portrait](review/act-two-portrait.mp4) · The Neighbour to Morning | 9m 31s | 10 |
 | [Side questions](review/questions.mp4) · Optional conversations | 5m 06s | 15 |
 
 [![Morning light falls on June and Felix at the kitchen table](review/morning.jpg)](review/act-two.mp4)
