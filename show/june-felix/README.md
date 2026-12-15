@@ -265,6 +265,12 @@ on separate lip and corner controls, the [Luca animation interview](https://www.
 on readable shapes and [Disney Research on coarticulation](https://studios.disneyresearch.com/2017/07/20/a-deep-learning-approach-for-generalized-speech-animation/)
 on the influence of neighbouring sounds.
 
+The letter has two different turns. In 17 Felix reads the offer,
+looks up at June, then turns it toward her. In 19 the copy still faces him
+as he says “No.” Watch his right thumb slide out from under the paper
+while the other fingers press the blank side down. Both lenses share
+an eye point during this insert so the print vanishes on the same frame.
+
 **Refitting dialogue is optional.** Run it when replacing a recording,
 adding a line or changing the edit. Set `$weights` to a local copy of
 [myned-ai/wav2arkit_cpu](https://huggingface.co/myned-ai/wav2arkit_cpu)
@@ -618,8 +624,8 @@ to pan. Press Esc to fit. The shot thumbnails follow the edit.
 The empty shot keeps the lens, focus, exposure, shutter and lighting
 of the performance. It clears the cast and portable props. The doors,
 chairs, clock, wind, passing birds and water can still move. On shots with
-a moving background print, use **Motion** to loop the shot in HD. Scrub to a frame and choose **Watch this
-frame** to see how it plays with the actors. The downloads include the
+a moving background print, use **Motion** to loop the shot in HD. Scrub
+to a frame and choose **Watch this frame** to see how it plays with the actors. The downloads include the
 whole camera move for that film at 30 fps, silent, with the same cuts.
 The PNG is the exposure at the middle of the shot.
 
@@ -930,6 +936,12 @@ For the tight inserts, run three additional geometry checks. The offer
 test checks UV orientation and compares the reader and the two cameras
 to the moving paper. In the Overture and through the reading in 01 it
 also measures the wrist angle and both pads against opposite faces.
+In 17 and 19 it checks which face is visible and keeps all four corners
+in shot during the inserts. In 19 it follows both pads through the turn
+and the middle finger through the release, then checks the lowest
+corner of the sheet against the tabletop. For both turns it samples the
+moving skin and page at 240 Hz as the thumb pad rounds the edge,
+checking the correct side of the paper for each grip.
 The handles test samples the skin against the actual kettle handle,
 spoon stem and outside lever. Its clearance is a signed local distance
 to the nearest triangle, capped at 99 mm. The spoon test interpolates

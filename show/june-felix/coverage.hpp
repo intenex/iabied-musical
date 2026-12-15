@@ -399,6 +399,17 @@ struct Coverage {
                 V spot=mix(V{351,890,26},V{286,661,-19},u);
                 V back=mix(V{.39f,.617f,1},V{.33f,1.251f,.908f},u);
                 V focus=a.prop[LETTER].model.at({0,136,0});
+                if(down){
+                    // Both lenses watch from the same point so the
+                    // print disappears on the same frame. Pan the
+                    // narrow gate to catch the far corner as it lands.
+                    spot.y+=43*(1-u);
+                    if(tall){
+                        V eye=spot+unit(back)*788;
+                        spot+=V{-44,0,4}*ss(36.342f,36.602f,a.time);
+                        return setup(spot,eye-spot,len(eye-spot),432,4.45f,focus);
+                    }
+                }
                 return setup(spot,back,788,tall?432:789-158*u,4.45f,focus);
             }
             if(sh.item==SPOON){

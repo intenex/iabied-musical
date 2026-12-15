@@ -14,14 +14,39 @@ inline void seatLetter(Action& a,const string& id,Mesh& scratch){
     float t=a.time;
     bool intro=id=="00",speech=id=="01",flip=id=="17",dawn=id=="19";
     if(!intro&&!speech&&!flip&&!dawn)return;
-    auto page=a.prop[LETTER].model;
+    auto& page=a.prop[LETTER].model;
+    if((dawn&&t>36.61f&&t<36.8f)||(flip&&a.turnPage>35.84f&&a.turnPage<36.01f)){
+        // When the pad centre passes the bottom edge, keep the whole
+        // pad on its original side until its radius clears the edge too.
+        // Otherwise the path between successive frames clips the stock.
+        auto& thumb=p.finger[1][4];
+        V tip=page.local(thumb[3].xyz);
+        float clear=ss(1,-5,tip.y)*ss(-20,-11,tip.y);
+        float side=dawn?1.f:-1.f;
+        V delta=page.z*(side*clear*fmaxf(0,10.38f-side*tip.z));
+        thumb[2].xyz+=delta*.54f;
+        thumb[3].xyz+=delta;
+    }
+    if(dawn&&t>36.857f){
+        // The moving pose is filtered across the impact. Seat the
+        // first corner on the wood while the far edge is still flexing,
+        // and let his fingertips follow only until the hand lifts.
+        float low=1e6f;
+        for(float x:{-105.f,105.f})for(float y:{0.f,297.f}){
+            float z=pageSurface(x,y,a.curl)+.18f;
+            low=std::min(low,page.at({x,y,z}).y);
+        }
+        float touch=(630.02f-low)*ss(36.857f,36.932f,t);
+        page.o.y+=touch;
+        if(t<37.028f)Gesture(p,1).shift(Y*(touch*ss(37.028f,36.977f,t)));
+    }
     for(int side=0;side<2;side++){
         float load=0;
         if(intro)load=side;
         if(speech)load=side?ss(28.289f,28.158f,t):bump(9.015f,9.245f,15.68f,15.93f,t);
         if(flip)load=side?ss(34.617f,34.797f,t)*ss(35.979f,35.868f,a.turnPage)
                      +ss(36.407f,36.715f,a.turnPage):ss(35.606f,35.79f,a.turnPage);
-        if(dawn&&side)load=ss(36.767f,36.583f,t);
+        if(dawn&&side)load=ss(36.798f,36.672f,t);
         if(load<=0)continue;
         scratch.reset();
         Hand hand(scratch,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,side);
