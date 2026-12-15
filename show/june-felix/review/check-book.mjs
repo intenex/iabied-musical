@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {launch} from '../../../render/browser.ts';
 
 const folder=process.argv[2]?resolve(process.argv[2]):fileURLToPath(new URL('.',import.meta.url));
@@ -91,6 +91,22 @@ try {
         assert.equal(await at('chapters').locator('[aria-current=true] strong').textContent(),c.title);
         assert.equal(await at('branch').isVisible(),c.id.includes('~')||films.questions.chapters.some(q=>q.id.startsWith(c.id+'~')));
         assert(!(await at(view).isDisabled()));
+        assert.equal(await at('performer').isVisible(),part===films.studio);
+        if(part===films.studio){
+          const actor=c.actor;
+          assert.equal(await at('gesture').textContent(),c.performance);
+          assert.equal(await at('rigFile').getAttribute('href'),'actors/'+actor+'.blend');
+          assert.equal(await at('portraitLink').getAttribute('href'),'sets/cast/'+actor+'.avif');
+          assert.equal(await at('portraitFile').getAttribute('href'),await at('portraitLink').getAttribute('href'));
+          const dims=await at('headshot').evaluate(async p=>{
+            await p.decode();
+            return [p.naturalWidth,p.naturalHeight];
+          });
+          assert.deepEqual(dims,[2880,3600]);
+          for(const file of await at('performer').locator('a').evaluateAll(as=>as.map(a=>a.href))){
+            assert(existsSync(fileURLToPath(file)),file);
+          }
+        }
         const dims=await main.evaluate(v=>[v.videoWidth,v.videoHeight]);
         assert.deepEqual(dims,view==='portrait'?[720,1280]:[1280,720]);
         assert.equal(await at('chapters').locator('button').count(),part.chapters.length);
@@ -111,7 +127,9 @@ try {
     }
   }
   console.log(copies,'MP4s and',chapters,'chapter links, frame numbers, camera and subtitle controls checked.');
-  for(const [hash,file] of [[back,'act-one.mp4'],['#20/portrait/1890','curtain-portrait.mp4'],['#06~learn-values/landscape/32','questions.mp4']]){
+  const examples=[[back,'act-one.mp4'],['#20/portrait/1890','curtain-portrait.mp4'],['#06~learn-values/landscape/32','questions.mp4']];
+  if(films.studio)examples.push(['#june/landscape/52','studio.mp4']);
+  for(const [hash,file] of examples){
     await page.goto(url+hash);
     await ready(file);
     for(const width of [320,353,375,386,412,436,590,620,621,701,780,915,920,940,941,1024,1131,1181,1310,1410]){
@@ -230,7 +248,7 @@ try {
   }
   if(count4k) console.log(count4k,'full-size stills, zoom, bookmark and return to the matched video frame checked.');
   assert.deepEqual(errors,[]);
-  console.log('Three layouts across 20 widths, all media local.');
+  console.log(examples.length,'layouts across 20 widths, all media local.');
 }finally{
   await browser.close();
 }

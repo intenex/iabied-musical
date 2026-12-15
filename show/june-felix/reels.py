@@ -113,19 +113,31 @@ def pictures(path, sources, cuts):
             listing.write(f"file '{quoted}'\nduration {cut['frames']/FPS:.9f}\n")
 
 
-def assemble(work, title, sources, items, cuts, *, encoding=None):
+def assemble(work, title, sources, items, cuts, *, encoding=None, silent=False):
     # Sub-frame rounding matters here. An AAC file can end several
     # milliseconds before the end of its last displayed frame.
     concat, pcm = work/'pictures.ffconcat', work/'dialogue.raw'
     tags = work/'chapters.ffmeta'
     subtitles = {lang: 'WEBVTT\n\n' for lang, _, _ in LANGUAGES}
     pictures(concat, sources, cuts)
-    with pcm.open('wb') as mix, tags.open('w') as meta_file:
+    with tags.open('w') as meta_file:
         meta_file.write(';FFMETADATA1\ntitle=' + meta(title) + '\n')
-        for src, item, cut in zip(sources, items, cuts, strict=True):
+        for cut in cuts:
             n, f = cut['frames'], cut['start']
             meta_file.write(f'[CHAPTER]\nTIMEBASE=1/{FPS}\nSTART={f}\nEND={f+n}\n'
                             f'title={meta(cut["title"])}\n')
+    target = work/'print.mp4'
+    if silent:
+        subprocess.run([
+            *FFMPEG, '-threads', '2', '-f', 'concat', '-safe', '0', '-i', concat,
+            '-f', 'ffmetadata', '-i', tags, '-map', '0:v:0', '-map_metadata', '1',
+            '-map_chapters', '1', '-an', *encoding, '-movflags', '+faststart',
+            '-movie_timescale', '90000', '-video_track_timescale', '90000', target,
+        ], check=True)
+        return target
+    with pcm.open('wb') as mix:
+        for src, item, cut in zip(sources, items, cuts, strict=True):
+            n, f = cut['frames'], cut['start']
             for lang in subtitles:
                 subtitles[lang] += ''.join(caption(c, f/FPS) for c in item['cues'][lang])
             samples = n * SAMPLES
@@ -146,7 +158,6 @@ def assemble(work, title, sources, items, cuts, *, encoding=None):
         inputs.extend(['-f', 'webvtt', '-i', vtt])
         maps.extend(['-map', f'{3+i}:s:0', f'-metadata:s:s:{i}', 'language='+iso,
                      f'-metadata:s:s:{i}', 'handler_name='+label, f'-disposition:s:{i}', '0'])
-    target = work/'print.mp4'
     if encoding is None:
         encoding = ['-c:v', 'copy', '-b:a', '256k']
     subprocess.run([
@@ -164,18 +175,24 @@ def probe(path, *args):
     return json.loads(subprocess.check_output([*FFPROBE, *args, path]))
 
 
-def check_timeline(path, items, cuts, width, height):
+def check_timeline(path, items, cuts, width, height, *, silent=False):
     info = probe(path, '-show_streams', '-show_chapters')
     n = sum(m['frames'] for m in items)
-    video, audio = info['streams'][:2]
+    video, = (s for s in info['streams'] if s['codec_type'] == 'video')
+    voices = [s for s in info['streams'] if s['codec_type'] == 'audio']
     if (video['codec_name'], video['width'], video['height'], int(video['nb_frames'])) != (
             'h264', width, height, n):
         raise ValueError(f'Bad image format or frame count in {path}')
     if any(video.get(k) != 'bt709' for k in ('color_space','color_transfer','color_primaries')):
         raise ValueError(f'BT.709 tags missing from {path}')
-    if audio['codec_name'] != 'aac' or audio['sample_rate'] != '44100' or audio['channels'] != 2:
-        raise ValueError(f'Bad sound format in {path}')
-    for stream in (video, audio):
+    if silent:
+        if voices:
+            raise ValueError(f'Unexpected soundtrack in {path}')
+    else:
+        audio, = voices
+        if audio['codec_name'] != 'aac' or audio['sample_rate'] != '44100' or audio['channels'] != 2:
+            raise ValueError(f'Bad sound format in {path}')
+    for stream in (video, *voices):
         if abs(float(stream['start_time'])) > .0001 or abs(float(stream['duration']) - n/FPS) > .001:
             raise ValueError(f'Invalid {stream["codec_name"]} timing at {path}: '
                              f'{stream["start_time"]}, {stream["duration"]} expected {n/FPS:.5f}')
@@ -197,7 +214,7 @@ def check_timeline(path, items, cuts, width, height):
     if len(packets) != n or any(c['start'] not in keyframes for c in cuts):
         raise ValueError(f'Missing key picture in {path}')
     tracks = [s for s in info['streams'] if s['codec_type'] == 'subtitle']
-    for track, (lang, iso, _) in zip(tracks, LANGUAGES, strict=True):
+    for track, (lang, iso, _) in zip(tracks, () if silent else LANGUAGES, strict=True):
         if track['codec_name'] != 'mov_text' or track['tags']['language'] != iso:
             raise ValueError(f'Bad {lang} subtitle stream on {path}')
         expected = [(cut['start']/FPS + a, b-a) for m, cut in zip(items, cuts)

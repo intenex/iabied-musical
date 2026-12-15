@@ -268,7 +268,7 @@ nice -n 17 python3 -B "$src/photographs.py" --output "$out"
 nice -n 17 python3 -B "$src/photographs.py" --output "$out" --verify
 ```
 
-After copying the approved MP4s to `$src/review` and making the two silent
+After copying the approved MP4s to `$src/review` and making the silent
 studies, rebuild the checkout player’s index and contact sheet. Add
 `--available` to the first command if still printing the portrait films.
 
@@ -732,6 +732,12 @@ checks the tabletop arrangement for collisions before releasing the file.
 
 ## Photograph the cast
 
+Open **Studio** in [the checkout player](review/index.html) to see June,
+Felix, Mr Okafor and Ada. Each performer has a downloadable 2,880 × 3,600
+portrait, a Blender rig and a link to the shared action library. For a
+standalone player, download the [landscape](review/studio.mp4) or
+[portrait](review/studio-portrait.mp4) study. Both run for 88 seconds.
+
 These silent studies use the same sculpt and wardrobe on a seamless paper
 sweep. The first and last shots are short acting tests, with an eleven-second
 turn between them. The build checks the two arms and all finger segments on
@@ -753,6 +759,18 @@ nice -n 10 python3 "$src/stills.py" --output "$out" --fine --cast
 nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --height 2160 --with-hd --samples 14
 nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --height 2160 --with-hd --samples 14 --verify
 nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+For the checkout, make both silent chapter films from the checked HD
+studies. Make the cast portraits from their full-size originals. Copy
+`studio.mp4` and `studio-portrait.mp4` from `$out/review` to `$src/review`
+and refresh the player with `screening_book.py` as above.
+
+```sh
+nice -n 15 python3 -B "$src/screeners.py" --output "$out" --part studio --aspect both
+nice -n 15 python3 -B "$src/screeners.py" --output "$out" --part studio --aspect both --verify
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group cast
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group cast --verify
 ```
 
 A 4K frame can also be taken directly from the performance. Frame numbers

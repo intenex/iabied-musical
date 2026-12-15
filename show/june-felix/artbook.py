@@ -10,14 +10,25 @@ import re
 import struct
 from tempfile import TemporaryDirectory
 
-from movies import CACHE, HERE, record, sha
+from movies import CACHE, CAST, HERE, record, sha
 from photographs import encode, fine_enough, measure
 from room_plates import label
 
-GROUPS = {'props': 49, 'rooms': 39, 'outside': 32}
+GROUPS = {'props': 49, 'rooms': 39, 'outside': 32, 'cast': len(CAST)}
 
 
 def references(root, group):
+    if group == 'cast':
+        portraits = {}
+        for name in CAST:
+            original = root / 'characters' / (name + '.png')
+            with original.open('rb') as stream:
+                header = stream.read(26)
+            if (header[:8] != b'\x89PNG\r\n\x1a\n' or
+                    struct.unpack('>IIBB', header[16:]) != (2880, 3600, 8, 2)):
+                raise ValueError('Check the portrait ' + str(original))
+            portraits[name + '.avif'] = original, sha(original), (2880, 3600)
+        return None, portraits
     stage = root / 'stage'
     file = stage / (group.title() + '.json')
     name = 'outside-photos' if group == 'outside' else group
@@ -95,6 +106,10 @@ def gallery(root, output, group, verify):
             print(group, name, result['psnr'], result['ssim'], flush=True)
     if set(previous) != set(sources) or {p.name for p in folder.glob('*.avif')} != set(sources):
         raise ValueError('Unmatched images for ' + group)
+    # The Studio tab links directly to the four portrait files.
+    if data is None:
+        print(group, len(previous), 'studio portraits checked', flush=True)
+        return
     # A classic script works on disk without a fetch or a server.
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     script = folder.with_suffix('.js')

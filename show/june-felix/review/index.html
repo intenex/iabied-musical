@@ -45,6 +45,11 @@ h1{margin:5px 0 7px;font:normal clamp(26px,2.7vw,44px)/1.14 var(--serif);letter-
 select{padding:8px 5px;border:1px solid var(--edge);border-radius:6px;background:var(--ink)}
 #download{color:var(--dim);white-space:nowrap}
 #download:hover{color:var(--gold)}
+#performer{margin-top:21px;padding-top:19px;border-top:1px solid var(--edge);display:flex;gap:clamp(12px,2vw,24px);align-items:center}
+#performer img{display:block;border-radius:7px;width:clamp(86px,11vw,148px);height:auto}
+#performer p{font:normal clamp(18px,1.6vw,23px)/1.3 var(--serif);text-wrap:pretty;margin:5px 0 12px}
+#performer .library{display:flex;gap:6px 17px;flex-wrap:wrap;font-size:14px;color:var(--gold)}
+#performer a:hover{text-decoration:underline}
 #branch{margin-top:20px;text-align:left;display:flex;align-items:center;gap:16px;border-top:1px solid var(--edge);border-radius:0;width:100%;padding:17px 0 8px}
 #branch .label{min-width:max-content}
 #branch .question{font:20px/1.3 var(--serif)}
@@ -95,6 +100,9 @@ footer{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:s
   .tools{gap:8px}
   .switch button{padding:6px 11px}
   #download{font-size:13px}
+}
+@media(max-width:520px){
+  nav{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;justify-items:start;column-gap:8px}
 }
 #stills{display:flex;align-items:center;gap:8px;padding:8px;color:var(--gold);font-size:14px;font-weight:500}
 #stills svg{width:20px;height:18px}
@@ -169,6 +177,19 @@ html:has(#lightbox[open]){overflow:hidden}
         </button>
       </div>
       <a download id="download"></a>
+    </div>
+    <div id="performer" hidden>
+      <a id="portraitLink"><img id="headshot" width="2880" height="3600" alt=""></a>
+      <div>
+        <span class="label">Character study</span>
+        <p id="gesture"></p>
+        <div class="library">
+          <a id="portraitFile" download>Portrait ↓</a>
+          <a id="rigFile" download></a>
+          <a href="actors/Performances.blend" download>74 actions ↓</a>
+          <a href="../library/CAST.md">Rig guide</a>
+        </div>
+      </div>
     </div>
     <button id="branch" hidden>
       <span class="label"></span>
@@ -280,7 +301,8 @@ const props={
   '08':'Teal mug','09':'Teaspoon','09b':'Teaspoon','10':'Pendant',
   '11':'Phone','12':'Phone','13':'Ice water','14':'Whistling kettle',
   '15':'Coral mug','16':'Laptop','17':'Maple table','18':'Swift',
-  '19':'Reverse of the offer','20':'School bag','home':'Record cabinet'
+  '19':'Reverse of the offer','20':'School bag','home':'Record cabinet',
+  june:'Pendant',felix:'Teal mug',okafor:'Reading lamp',ada:'School bag'
 };
 const propRoom=$('propRoom');
 propRoom.onclick=()=>{
@@ -309,6 +331,14 @@ function describe(c){
     panel.scrollTop=b.offsetTop-panel.clientHeight/4;
   }
   $('stills').hidden=!album().some(row=>row.id===c.id);
+  $('performer').hidden=!c.actor;
+  if(c.actor){
+    $('gesture').textContent=c.performance;
+    $('headshot').alt='Open the full-size portrait of '+c.title;
+    $('portraitLink').href=$('portraitFile').href=$('headshot').src='sets/cast/'+c.actor+'.avif';
+    $('rigFile').href='actors/'+c.actor+'.blend';
+    $('rigFile').textContent=c.actor+'.blend ↓';
+  }
   const extra=other.get(c.id);
   $('branch').hidden=!extra;
   if(extra){

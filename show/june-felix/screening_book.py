@@ -7,7 +7,7 @@ import subprocess
 from movies import CACHE, HERE, ORIENTATIONS, sha, streams
 from photographs import name as photo_name
 from reels import FFMPEG, chapters
-from screeners import SIZES, TITLES, sequences
+from screeners import SIZES, STUDIO, TITLES, sequences, studies
 
 FOLDER=HERE/'review'
 
@@ -16,7 +16,7 @@ def movie(root,folder,slug,items,view):
     file=slug+('-portrait' if view=='portrait' else '')+'.mp4'
     src=folder/file
     n=sum(s['frames'] for s in items)
-    if slug in TITLES:
+    if slug in TITLES or slug=='studio':
         receipt=json.loads((root/'review'/(src.stem+'.json')).read_text())
         if (receipt['chapters']!=list(chapters(items)) or receipt['mp4_sha256']!=sha(src)
                 or receipt['source_sha256']!=[s['media'][view]['sha'] for s in items]):
@@ -68,7 +68,13 @@ def write_book(root,folder,available=False):
     parts['curtain']=[data['curtain']]
     if not available or (folder/'home.mp4').is_file():
         parts['home']=[dict(id='home',frames=1201,title='A Night at Home')]
-    names={**TITLES,'curtain':'Curtain call','home':'At home'}
+    if (folder/'studio.mp4').is_file():
+        parts['studio']=studies(root)
+        for artist in parts['studio']:
+            stem=artist['key']
+            if not (folder/'sets/cast'/(stem+'.avif')).is_file() or not (folder/'actors'/(stem+'.blend')).is_file():
+                raise ValueError('Missing portrait or rig for '+stem)
+    names={**TITLES,'curtain':'Curtain call','home':'At home','studio':STUDIO}
     films={}
     cards=[]
     for slug,items in parts.items():
@@ -82,6 +88,8 @@ def write_book(root,folder,available=False):
         for item in items:
             cuts.append(dict(id=item['id'],title=item['title'],clock=item.get('clock',''),
                              start=offset,frames=item['frames'],poster=len(cards),cues=item.get('cues',{})))
+            if slug=='studio':
+                cuts[-1].update(actor=item['key'],performance=item['description'])
             cards.append(still(root,item))
             offset+=item['frames']
         films[slug]=dict(title=names[slug],files=files,chapters=cuts)
