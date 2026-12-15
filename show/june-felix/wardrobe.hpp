@@ -322,6 +322,31 @@ struct Costume {
             q.z+=on*ss(158,125,width)*ss(793,703,q.y)*ss(-288,-216,q.z)*ramp(rail-q.z);
             world=chair.at(q);
         }
+#ifdef JF_CURTAIN
+        if(kid&&!jacket&&pose.stride>0&&t<.46f&&ca>-.10f){
+            // At the top of a running step the tee can start deep inside
+            // the thigh. Lift it along the upper tangent of the leg,
+            // without turning the cloth inside out at the centreline.
+            auto& h=b[HIPS];
+            V above{};
+            float lift=0;
+            for(int leg:{THIGH_L,THIGH_R}){
+                V start=b[leg].o,axis=b[leg+1].o-start;
+                V normal=unit(cross(h.x,-axis),h.z);
+                float u=sat(dot(world-start,axis)/dot(axis,axis));
+                V offset=world-start-u*axis;
+                float d=dot(normal,offset);
+                float r=w*(79.5f-24.f*ss(0,1,u)-7.1f*ss(.47f,.03f,u))+3.8f;
+                float width=sq(r)-dot(offset,offset)+d*d;
+                if(width<=-280)continue;
+                float top=root(.5f*(width+sqrtf(sq(width)+122500.f)));
+                float shift=top-d;
+                shift=.5f*(shift+sqrtf(sq(shift)+19.f))*ss(-280,248,width)*ss(-15,0,shift);
+                if(shift>lift){above=normal;lift=shift;}
+            }
+            world+=above*(lift*pose.stride*ss(.46f,.14f,t)*ss(-.10f,.265f,ca));
+        }
+#endif
         if(jacket&&pose.stride>0&&t<.54f){
             // The advancing thigh carries the front panel with it.
             // Project along the panel normal as the foot swings, then

@@ -21,6 +21,23 @@ inline void arm(Pose& p,const Pose& rest,int hand){
     }
 }
 
+// Blend back into the walk in the moving chest frame. The fingers
+// follow their wrist through the turn instead of cutting across it.
+inline void toRest(Pose& p,const Pose& rest,int hand,float ease){
+    if(ease<=0)return;
+    if(ease>=1){arm(p,rest,hand);return;}
+    Pose still=p;
+    arm(still,rest,hand);
+    Gesture src(p,hand),dst(still,hand);
+    src.move(shortTurn(src.wrist,dst.wrist,ease),0);
+    src.elbow.o=mix(src.elbow.o,dst.elbow.o,ease);
+    for(int d=0;d<5;d++)for(int j=0;j<4;j++){
+        auto& q=src.finger[d][j];
+        auto v=dst.wrist.local(dst.finger[d][j].xyz);
+        q.xyz=mix(q.xyz,src.wrist.at(v),ease);
+    }
+}
+
 // A wave has three nested arcs. The hand goes out before it comes up,
 // the fingers lag behind the wrist and the thumb opens last. Keep the
 // pole of the elbow in a consistent plane as the palm turns over.
@@ -45,22 +62,60 @@ inline void greeting(Pose& p,int hand,float weight,float cycles,V centre,V out,V
     studio::open(g,4,ss(.142f,1,weight),{-.693f*side,-.183f,.816f});
 }
 
-// An inside pull, then a loose hold of the hall-side handle. The door
-// closer takes over when Felix lets go. Solve shoulder reach first so
-// the fingertips do not slide while the door is swinging.
-inline void lever(Action& a,bool hall){
-    float t=a.time;
-    float weight=hall?bump(4.81f,5.244f,7.893f,8.522f,t):bump(1.763f,2.269f,2.534f,3.013f,t);
-    if(weight<=0)return;
-    Pose& p=a.actor[FELIX];
-    // Let the arm decelerate along the arc after it loses contact.
-    float follow=hall?std::max(a.door,.95f):std::min(a.door,.229f);
-    Frame local=hall?outsideLever(follow):entranceHinge(follow).offset({737,917,81}).turn(Y,pi);
-    float free=1-(hall?bump(5.06f,5.39f,7.744f,8.039f,t):bump(2.147f,2.328f,2.497f,2.699f,t));
-    float rise=24*free;
-    float draw=19*free+(hall?38*ss(7.86f,8.23f,t):38*ss(2.52f,2.765f,t));
-    V wrist={1,44+rise,-68-draw};
-    Frame goal=local*Frame::look(wrist,Z-.295f*Y,Y);
+// Preserve a single bend plane through the sweep. At the closest
+// approach the hand crosses the axis of the upper arm, where blending
+// two independently solved elbows would change sides.
+inline void doorReach(Gesture& g,Frame goal,float weight,V pole,Frame via,float guide){
+    Frame start=g.wrist;
+    V upper=g.p.bone[UPPER_L].o;
+    V old=g.elbow.o-upper;
+    float a=len(old),b=len(start.o-g.elbow.o);
+    V ray=mix(start.o,goal.o,weight)-upper;
+    V axis=unit(ray);
+    float d=std::clamp(len(ray),fabsf(a-b)+1,a+b-.64f);
+    float along=(a*a-b*b+d*d)/(2*d);
+    V elbow=mix(unit(old),unit(pole),guide);
+    V dir=unit(elbow-axis*dot(axis,elbow),g.p.bone[CHEST].x);
+    g.elbow.o=upper+axis*along+dir*root(a*a-sq(along));
+    Frame wrist=shortTurn(shortTurn(start,via,weight),shortTurn(via,goal,weight),weight);
+    wrist.o=upper+axis*d;
+    g.move(wrist,0);
+}
+
+// Integrate the angular speed. The door accelerates under the hand,
+// coasts after release, then runs into the stop without a bounce.
+inline float opening(float frame){
+    auto ramp=[](float x,float a,float b){
+        float t=sat((x-a)/(b-a));
+        return (b-a)*t*t*t*(1-.5f*t)+fmaxf(0,x-b);
+    };
+    return sat((ramp(frame,68,76)-ramp(frame,93,103))/26);
+}
+
+// Felix pulls the lever on the room side. As the door swings, the
+// fingertips first uncurl above the bar. The hand then rolls over
+// the rose and clears the near corner of the door.
+inline void pullDoor(Action& a){
+    float i=30*a.time;
+    if(i<104)a.door=opening(i);
+    float weight=bump(49,63.5f,75.5f,86,i);
+    if(!weight)return;
+    auto& p=a.actor[FELIX];
+    // Ease out of the rotating frame before returning to the stride.
+    float followThrough=a.door;
+    if(followThrough>.17f){
+        float u=sat((followThrough-.17f)/.17f);
+        followThrough=.17f*(1+u-.5f*u*u);
+    }
+    auto leaf=entranceHinge(followThrough);
+    Frame fixture=leaf.offset({737,917,81});
+    float lift=1-bump(60.8f,66.75f,73,75.47f,i);
+    float away=ss(73.64f,80.42f,i);
+    float entering=ss(63.7f,59.2f,i);
+    V slide={227*away,37*lift+44*away+42*entering,
+             84*entering+8*lift+42*away+9*bell((i-74.05f)/.81f)};
+    V at=V{-1,44,68}+slide;
+    Frame goal=fixture*Frame::look(at,-Z-.295f*Y);
     auto& shoulder=p.bone[UPPER_L];
     auto& elbow=p.bone[ELBOW_L];
     float reach=len(elbow.o-shoulder.o)+len(p.bone[WRIST_L].o-elbow.o)-8;
@@ -74,20 +129,52 @@ inline void lever(Action& a,bool hall){
         studio::carry(p,studio::about(pivot,Frame{}.turn(axis,turn*weight)),SPINE,WRIST_R);
     }
     Gesture g(p,0);
-    V pole=hall?V{-.79f,-.77f,-.46f}:V{.12f,-.96f,-.82f};
-    g.solve(goal,weight,pole);
-    auto bend=[&](int j,V a,V b,V c,V d){
-        auto point=[&](V v){return goal.local(local.at(v));};
-        g.shape(j,weight,point(a),point(b),point(c),point(d));
+    float follow=ss(72,78,i);
+    V pole=mix(V{.12f,-.96f,-.82f},V{-1,-.57f,-.18f},follow);
+    Frame via=Frame::look({},V{.52f,-.75f,-.3f},V{.59f,.42f,-.6f});
+    doorReach(g,goal,weight,pole,via,ss(0,.86f,weight));
+    for(int j=0;j<4;j++){
+        float offset=(j-1.4f)*.236f;
+        float open=1-bump(61.6f+offset,67.65f,71.81f+offset,75.45f+offset,i);
+        V knuckle={26.1f-j*17.3f,25.09f,3};
+        V b=knuckle+rot(V{0,j==3?-15.7f:-15,j==3?-22.6f:j==1?-25.4f:-23.6f},X,.536f*open);
+        V c=b+rot(V{0,j==3?-19.3f:j==1?-21.5f:-21.14f,j==3?.83f:2.34f},X,1.398f*open);
+        V d=c+rot(V{0,j==3?-10.45f:-11.13f,j==3?11.3f:14.18f},X,2.21f*open);
+        auto pt=[&](V v){return goal.local(fixture.at(v+slide));};
+        g.shape(j,weight,pt(knuckle),pt(b),pt(c),pt(d));
+    }
+    auto base=[&](V v){return goal.local(fixture.at(v+slide));};
+    V swing=V{4,5,17}*(1-bump(63,68,72,76,i));
+    g.shape(4,weight,base(V{20,25,53}),base(V{28,12,34}+swing*.24f),
+            base(V{31,-5,26.03f}+swing*.74f),base(V{27,-18,14.51f}+swing));
+}
+
+// Catch the door by its free edge while Ada crosses the landing.
+// The thumb carries the near corner. The four finger pads settle
+// against the panel on the room side, clear of the brass rosette.
+inline void holdDoor(Action& a){
+    float i=a.time*30;
+    float weight=bump(148,165,235,251,i);
+    if(!weight)return;
+    auto leaf=entranceHinge(fmaxf(a.door,.969f));
+    float free=1-bump(159,166,230,237,i);
+    V offset=V{42,13,39}*free;
+    Frame palm=Frame::look(V{978,1053,42}+offset,-X-.12f*Y-.23f*Z,Z);
+    auto& p=a.actor[FELIX];
+    auto chest=p.bone[CHEST];
+    Gesture g(p,0);
+    Frame via=Frame::look({},chest.z-Y*.912f,chest.x);
+    doorReach(g,leaf*palm,weight,chest.dir({.617f,-.83f,-1}),via,ss(.01f,.9f,weight));
+    auto finger=[&](int d,V a,V b,V c,V e){
+        auto pos=[&](V v){return palm.local(v+offset);};
+        g.shape(d,weight,pos(a),pos(b),pos(c),pos(e));
     };
     for(int j=0;j<4;j++){
-        float x=-26.1f+j*17.3f,z=j==3?6:0;
-        bend(j,V{x,28+rise,-3-z-draw},V{x,10+rise+13*free,22-z*.43f-draw},
-             V{x,-12+rise+31*free,20+24*free-z*.42f-draw},
-             V{x,-22+rise+39*free,5+53*free-draw});
+        float y=1076-18*j,x=j==3?9.f:j==1?-2.f:0.f;
+        finger(j,V{914+x,y,25},V{885+x,y-4,16+3*free},V{864+x,y-7,8.9f+11*free},
+               V{849+1.53f*x,y-10-j,5.56f+(j==1?.38f:j==3?-.85f:0)+17*free});
     }
-    bend(4,V{-20,25+rise,-53-draw},V{-28,12+rise,-34-draw},
-         V{-31,-5+rise,-25-draw-7*free},V{-27,-18+rise,-14-draw-15*free});
+    finger(4,V{975,1078,26},V{945,1092,-3},V{920,1099,-31-7*free},V{908.14f,1095,-53-12*free});
 }
 
 inline Frame orient(Frame from,Frame aim,float w){
@@ -198,7 +285,7 @@ inline void fromSill(Pose& p,int hand,float t,float greet,float cycles,V centre,
     high.move(high.wrist.turn(X,.193f+.689f*down),0);
     Frame goal=orient(rest,high.wrist,ss(.08f,.924f,greet));
     goal.o=mix(rest.o,high.wrist.o,greet)+V{s*28,43,69}*sinf(pi*greet);
-    goal.o+=V{0,111,272}*sq(sinf(pi*here))+Y*(649*sq(here)*(1-here));
+    goal.o+=V{0,66,46}*sq(sinf(pi*here))+Y*(649*sq(here)*(1-here));
     V pole=unit(out*.67f-Y*.81f+Z*.42f);
     arm.solve(goal,here,pole);
     arm.rest(arm.wrist,here);
@@ -270,20 +357,18 @@ struct Blocking {
             child.e.cheek+=.178f*back;
             blink(child.e,t,{4.833f});
         }
-        if(t<3.16f || (t>4.4f&&t<8.73f)){
-            arm(f,window.actor[FELIX],0);
-        }
-        lever(a,false);
-        lever(a,true);
+        toRest(f,window.actor[FELIX],0,ss(3.41f,2.94f,t)+bump(4.15f,4.64f,8.49f,8.94f,t));
+        pullDoor(a);
+        holdDoor(a);
         auto& e=f.e;
         float watching=bump(2.693f,3.807f,5.831f,7.353f,t);
         float wave=bump(5.39f,5.94f,6.421f,7.091f,t);
         float smile=bump(3.07f,4.181f,6.4f,8.514f,t);
         float nod=bell((t-6.842f)/.284f);
         float shared=bump(8.811f,9.504f,9.955f,10.638f,t);
-        if(t>4.99f&&t<7.6f)arm(f,window.actor[FELIX],1);
+        toRest(f,window.actor[FELIX],1,bump(4.74f,5.27f,7.28f,7.84f,t));
         if(wave>0){
-            greeting(f,1,wave,(t-5.916f)*1.096f,V{1354,1356,-765},Z,X,45,51);
+            greeting(f,1,wave,(t-5.916f)*1.096f,V{1254,1356,-765},Z,X,45,51);
         }
         e.smile=.176f+.371f*smile+.21f*wave+.132f*shared;
         e.cheek=.33f*e.smile;
@@ -322,10 +407,7 @@ struct Blocking {
         walkIn(p,j,shift,arriving,t);
         if(arriving<=0)return;
         toSill(p,j,offset);
-        if(t>20.14f){
-            arm(p,window.actor[who],0);
-            arm(p,window.actor[who],1);
-        }
+        for(int hand:{0,1})toRest(p,window.actor[who],hand,ss(20.02f,20.66f,t));
         Frame forward=Frame{}.turn(Y,pi+s*.054f);
         Frame bend=Frame{}.turn(Y,s*(.061f*share+.116f*close))
                      .turn(X,-(.016f+.008f*breathe+.109f*lookDown+.302f*release+.074f*see))
