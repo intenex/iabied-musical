@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 import time
+import tempfile
 
 import bpy
 import numpy as np
@@ -12,6 +13,7 @@ from mathutils import Matrix
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from transfer import ACTORS, CACHE, Clip, face_values, targets
+from lip_fit import PREFIX, sculpt
 
 LINEAR = bpy.types.Keyframe.bl_rna.properties['interpolation'].enum_items['LINEAR'].value
 HOLD = bpy.types.Keyframe.bl_rna.properties['interpolation'].enum_items['CONSTANT'].value
@@ -89,7 +91,8 @@ def bind_controls(rig,labels):
     for label in labels:
         field = 'face_'+label
         rig[field] = 0.
-        rig.id_properties_ui(field).update(min=0.,max=1.,description=label+' facial weight')
+        rig.id_properties_ui(field).update(min=float(keys.key_blocks[label].slider_min),
+                                           max=1.,description=label+' facial weight')
         driver = keys.key_blocks[label].driver_add('value').driver
         driver.type='AVERAGE'
         var = driver.variables.new()
@@ -148,8 +151,9 @@ def build(clip,rig,title):
     name = rig.name+' · '+('Studio' if clip.id=='study' else clip.id+' · '+title)
     curves = Curves(rig,name)
     local_motion(clip,rig,curves)
-    for label,value in face_values(clip).items():
-        curves.add('Face','["face_'+label+'"]',value,.001)
+    for label,value in face_values(clip,rig).items():
+        group='Lip detail' if label.startswith(PREFIX) else 'Face'
+        curves.add(group,'["face_'+label+'"]',value,.001)
     curves.add('Performance','["On stage"]',clip.visible,0,step=True)
     action = curves.action
     action['Clip'] = clip.id
@@ -209,7 +213,10 @@ def main():
         labels.update({m['id']:m['title'] for m in json.loads(args.programme.read_text())['items']})
     ids = args.ids or sorted(f.stem for f in folder.glob('*.jfa'))
     studio = Clip(actor,folder/'study.jfa')
-    bind_controls(rig,face_values(studio))
+    sampler=CACHE/('cast-fine' if rig.get('Detail')=='Close-up' else 'cast')
+    with tempfile.TemporaryDirectory(dir=args.output) as work:
+        sculpt(bpy.data.objects['Face'],rig,folder,Path(work),sampler)
+    bind_controls(rig,face_values(studio,rig))
     current = build(studio,rig,labels['study'])
     for key in ids:
         if key=='study':

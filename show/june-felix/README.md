@@ -501,6 +501,18 @@ reopens the saved files, switches actions, samples the evaluated skeleton and
 checks that the face follows. These copies use simple property drivers, with
 no embedded Python code. The clean rig files remain available separately.
 
+[lip_fit.py](library/lip_fit.py) samples the upper and lower lip at 41
+locations across the opening, with a second row on each lip to capture
+the roll. It measures how the acting pose differs from the sum of the
+basic controls and fits 27 corrective keys to 640 selected poses for
+each speaking actor. The two casts share the same control names.
+Fingertip contact is measured separately on each mesh, so the final
+hand poses match the surface used on that stage. When retiming a word,
+move **Face** and **Lip detail** together.
+The [playback check](library/check_lips.py) measures the lip separation
+again on the saved Blender shapes, including the corners and sealed
+consonants. These distances are in the head model's local millimetres.
+
 ### Edit a scene from a checkout
 
 Open any combination of the 36 interludes as a self-contained Blender
@@ -597,7 +609,7 @@ optics, atmospheric effects and colour treatment.
 
 ### Reuse a shot with its original camera
 
-Each of the 348 cuts has two clean plates, landscape and portrait.
+Each of the 349 cuts has two clean plates, landscape and portrait.
 **Shots → Empty set** opens the current shot. The 4K film still is
 on the left, the empty background on the right. Drag the divider, or
 choose either picture by itself. Press Z to magnify the pair and drag
@@ -605,8 +617,8 @@ to pan. Press Esc to fit. The shot thumbnails follow the edit.
 
 The empty shot keeps the lens, focus, exposure, shutter and lighting
 of the performance. It clears the cast and portable props. The doors,
-chairs, clock, wind, passing birds and water can still move. Use **Motion**
-to loop the current shot in HD. Scrub to a frame and choose **Watch this
+chairs, clock, wind, passing birds and water can still move. On shots with
+a moving background print, use **Motion** to loop the shot in HD. Scrub to a frame and choose **Watch this
 frame** to see how it plays with the actors. The downloads include the
 whole camera move for that film at 30 fps, silent, with the same cuts.
 The PNG is the exposure at the middle of the shot.

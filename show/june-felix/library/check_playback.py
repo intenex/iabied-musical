@@ -4,6 +4,7 @@ import numpy as np
 
 from timeline import CAST
 from transfer import Clip,face_values,targets
+from check_lips import LipSeam
 
 
 def check_enamel():
@@ -79,11 +80,12 @@ class Acting:
         self.roll=goal[:,:,:3,2]
         lengths=np.array([b.bone.length for b in self.bones])[:,None]
         self.tip=self.origin+goal[:,:,:3,1]*lengths
-        morphs=face_values(clip)
+        morphs=face_values(clip,rig)
         keys=face.data.shape_keys.key_blocks
         self.controls=list(morphs)
         self.keys=[keys[key] for key in self.controls]
         self.expected=np.column_stack(list(morphs.values()))
+        self.lips=LipSeam(keys,clip,self.controls) if clip.measured else None
 
     def check(self,i,m):
         if abs(self.rig['On stage']-self.visible[i])>.01:
@@ -97,6 +99,7 @@ class Acting:
         tail=np.linalg.norm(self.tail-self.tip[i],axis=1)
         roll=np.linalg.norm(self.matrix[:,2,:3]-self.roll[i],axis=1)
         weights=np.array([key.value for key in self.keys])
+        if self.lips is not None:self.lips.test(weights,i,m,self.name)
         for label,error,limit,names in (
                 ('joint_mm',1000.*np.maximum(head,tail),.48,self.names),
                 ('roll_degrees',np.degrees(2.*np.arcsin(np.minimum(1.,roll*.5))),.32,self.names),
