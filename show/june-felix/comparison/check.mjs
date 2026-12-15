@@ -93,7 +93,11 @@ try{
     ['03~look-inside','Give them time',329,'mouth',317,360],
     ['04','Something',816,'mouth',786,836],
     ['05','thought experiment',1688,'mouth',1654,1714],
+    ['06','Prime?',447,'mouth',408,465],
+    ['06','Somebody might',1124,'face',1098,1160],
     ['07','rests his chin',1237,'R',1216,1267],
+    ['10','Problem in math',1754,'mouth',1732,1785],
+    ['10','Remember training',1942,'mouth',1927,1966],
     ['12','draws his hand away',1402,'shot',1384,1436],
     ['14','releases the kettle',42,'L',0,69],
     ['16','being alarmist',1364,'face',1336,1389],
@@ -103,7 +107,7 @@ try{
     if(!installed.includes(id))continue
     await at('moment').focus()
     await jump(label)
-    await check(f,'beat-'+id)
+    await check(f,'beat-'+id+'-'+f)
     assert.equal(await at('scene').inputValue(),id)
     assert.equal(await page.locator('#focus [aria-pressed=true]').getAttribute('data-value'),lens)
     assert.equal(await at('start').evaluate(el=>document.activeElement===el),true)
