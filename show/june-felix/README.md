@@ -29,6 +29,10 @@ portrait cameras at that moment. Press C to cycle through English, Japanese,
 Simplified Chinese and subtitles off. B pauses on a frame and puts a link
 to it in the address bar. Songs play separately in the musical.
 
+The photographs below the player follow the action. Open the apartment,
+the street or the prop room for a closer look. Follow the return link to
+pause on the same frame.
+
 Press S to pause on the closest 4K still for the chapter. Use the arrow
 keys to move through the photographs. Click the part of the picture you
 want to inspect or press Z for actual size. Drag to pan. **Play from here**
@@ -708,8 +712,11 @@ are reused if the build is interrupted.
 
 Open `stage/Rooms.html` or choose **Shots → Rooms** in the player.
 The arrow keys move between cameras. Press 1, 2 or 3 for the light, then
-C to compare two exposures of the same shot. Drag the divider. The page
-links to each 1920 × 1080, 16-bit RGB PNG, the lens settings and the set.
+C to compare two exposures of the same shot. Drag the divider. Click a
+detail in a single photograph or press Z to see the original pixels. Drag
+elsewhere on the picture to pan both exposures together. Esc returns to
+the full view. The page links to each 1920 × 1080, 16-bit RGB PNG, the
+lens settings and the set.
 
 ### A night at home
 
@@ -774,9 +781,9 @@ nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
 
 Open `stage/Outside.html` in the screening folder or choose **Outside**
 from the curtain call's shot list. Use the arrow keys to change camera,
-1 and 2 to switch the light, and C to drag a comparison across the
-image. Each angle links to a full HD 16-bit RGB PNG and the corresponding
-Blender location. Omit `--metal` for CPU rendering. An interrupted build
+1 and 2 to switch the light, C to compare exposures and Z to inspect
+the details. Each angle links to a full HD 16-bit RGB PNG and the
+corresponding Blender location. Omit `--metal` for CPU rendering. An interrupted build
 can resume at the next unchecked image.
 
 ### Take a prop to a new scene

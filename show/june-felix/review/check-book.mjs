@@ -86,7 +86,12 @@ try {
           await image.decode();
           return [a.hash,image.getAttribute('src'),image.naturalWidth,image.naturalHeight];
         });
-        assert.deepEqual(prop.slice(1),['sets/props/'+prop[0].slice(1)+'.avif',672,672]);
+        assert.deepEqual(prop.slice(1),['sets/props/'+prop[0].slice(1).replace('/','-')+'.avif',672,672]);
+        for(const [key,dir] of [['interior','rooms'],['exterior','outside']]){
+          const shot=await at(key).evaluate(a=>[a.hash,a.querySelector('img').getAttribute('src')]);
+          assert.equal(shot[1],'sets/'+dir+'/'+shot[0].slice(1).replace('/','-')+'.avif');
+          assert(existsSync(join(folder,shot[1])));
+        }
         assert.equal(await at('captions').isVisible(),!!part.chapters.some(ch=>ch.cues.en?.length));
         assert.equal(await at('chapters').locator('[aria-current=true] strong').textContent(),c.title);
         assert.equal(await at('branch').isVisible(),c.id.includes('~')||films.questions.chapters.some(q=>q.id.startsWith(c.id+'~')));
@@ -149,6 +154,8 @@ try {
   await at('propRoom').click();
   const ice=page.locator('figure#ice-water[aria-current] .photo');
   await ice.waitFor();
+  assert.equal(await ice.getAttribute('href'),'sets/props/ice-water-1.avif');
+  assert.equal(await page.locator('figure#ice-water [aria-pressed=true]').innerText(),'Tilt');
   assert.equal(new URL(page.url()).searchParams.get('cut'),cut);
   await page.waitForFunction(()=>{
     const box=document.querySelector('figure[aria-current] .photo').getBoundingClientRect();
@@ -160,6 +167,18 @@ try {
   assert.equal(await f(),original);
   assert(await main.evaluate(v=>v.paused));
   console.log('Glass from The Engineer and return to the paused frame passed.');
+  await at('interior').click();
+  await at('main').waitFor();
+  assert.equal(await at('main').getAttribute('src'),'sets/rooms/01-lamplight.avif');
+  await at('list').click();
+  await at('main').waitFor();
+  assert(new URL(page.url()).searchParams.has('outside'));
+  assert.equal(new URL(page.url()).searchParams.get('cut'),cut);
+  await at('backToFilm').click();
+  await ready('act-two.mp4');
+  assert.equal(await f(),original);
+  assert(await main.evaluate(v=>v.paused));
+  console.log('Set galleries and return to the same frame passed.');
   let count4k=0;
   for(const [view,photos] of Object.entries(stills??{})){
     if(!photos.length) continue;

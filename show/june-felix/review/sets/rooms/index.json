@@ -1,0 +1,275 @@
+{
+  "01-lamplight.avif": {
+    "source": "f6960831e7a5b728f2fcc1fbfdd7e4581be6978401f2f51c61d2fed21c6ef5e4",
+    "sha256": "50b3394bfb9c56c590611397332b590cafa0173a5e927d037c4c617249c0141d",
+    "quality": 78,
+    "psnr": 45.923544,
+    "ssim": 0.990788
+  },
+  "01-morning.avif": {
+    "source": "e6e0d297e86ab5933e90ddb483f4972c46054710bcde6b1c6f69bc038e8398ef",
+    "sha256": "9995511f04274f41ec5ac86aafe79afc011ea214658fde78f4906af0578b1f74",
+    "quality": 78,
+    "psnr": 46.258424,
+    "ssim": 0.991665
+  },
+  "01-night.avif": {
+    "source": "47c054dbc5d8e4bd75acf6efa4d3d13efbfc497491e6b75ea55506d4e99fb579",
+    "sha256": "e3aa490c825c668e8a2f7b7548b170f1fd9c7093d7455f87eef644b48a7220d5",
+    "quality": 78,
+    "psnr": 46.931958,
+    "ssim": 0.989708
+  },
+  "02-lamplight.avif": {
+    "source": "d403e19285b478a169ee9c3c268f24fa77aac38bc8ab250ea93fa0b1b25332ee",
+    "sha256": "c267237bffc2a6a890e660f937126a12cd5fdd985b5b587ce0134feb3abc17c3",
+    "quality": 78,
+    "psnr": 47.104236,
+    "ssim": 0.992843
+  },
+  "02-morning.avif": {
+    "source": "451c6dac571ed41b906fce5670bd492e5694d476a1df700becd26ec0dc395ba1",
+    "sha256": "275aadd685fe4cb259b4e7821d5764ca78fe7c42f1912504bb79762c18b43e83",
+    "quality": 78,
+    "psnr": 47.651828,
+    "ssim": 0.993335
+  },
+  "02-night.avif": {
+    "source": "1aede1e57e4a552f880cb241c7de452438562436792a42c9ac9a083dad16f74b",
+    "sha256": "34e3cd4c12ed751488bf54493c75234c9bcd9d9a8ec5ced2a2dfa9a0b7d36dfe",
+    "quality": 78,
+    "psnr": 48.967433,
+    "ssim": 0.991269
+  },
+  "03-lamplight.avif": {
+    "source": "b499b8c481bbd31dfc56b66d6258ff1b2908321241a33dd70e00e364f5247e43",
+    "sha256": "c7da6ec7318fa7b8b647b2f0a71b900f879db901a21112b6328bb6be6ebbd411",
+    "quality": 78,
+    "psnr": 48.918228,
+    "ssim": 0.993134
+  },
+  "03-morning.avif": {
+    "source": "5545e211155ddeb2b76b2ef558b8f3c3d1e1f4a3d7febba3b9c76b4cabecd8f6",
+    "sha256": "7877dae781be198d7d13a26fc5a4a8334b76c4257eb8fe428da9e8deac2d7c4d",
+    "quality": 78,
+    "psnr": 48.550788,
+    "ssim": 0.99393
+  },
+  "03-night.avif": {
+    "source": "7804cb4e03143184fa7655d18452ba4a18478899eaac25255e855538d2da0e19",
+    "sha256": "a10e8dad152ef6d05865ecb81721f472b26af193116fd10182856bba4efcd649",
+    "quality": 78,
+    "psnr": 49.197593,
+    "ssim": 0.988997
+  },
+  "04-lamplight.avif": {
+    "source": "d3733b65af88afb3d2b52808e478e1b81afa46bd7a19329c24c782c87d6a3a58",
+    "sha256": "ef98bc152c1837b9588b9ae364024759f134e9021b2d0473030f5f07100bb0d3",
+    "quality": 78,
+    "psnr": 48.917517,
+    "ssim": 0.992764
+  },
+  "04-morning.avif": {
+    "source": "590809e8250a029deecbec2e645e66373ecf81f81ec84a98f8a3748f2a589cb2",
+    "sha256": "bec52c5ff9d46b2fe723d615eb10dbd5694c8bcda18a81d103c6d8e4549ee136",
+    "quality": 78,
+    "psnr": 48.948357,
+    "ssim": 0.994277
+  },
+  "04-night.avif": {
+    "source": "43c7b55b948a5f9792b2cfa5d241eece25de5fa12906d7ee2cb993801c7e2df3",
+    "sha256": "774ce9fd25581725278d5d6a8d08a8a75a77828d726da5ecf959ad1f29d5cb99",
+    "quality": 78,
+    "psnr": 49.345458,
+    "ssim": 0.993059
+  },
+  "05-lamplight.avif": {
+    "source": "850807deecf2031a70dc8b1d7db43ae04e7235df35ebb3c4c359a4870c5ab9d3",
+    "sha256": "90da9b2882b110a5c444e5f3feed20b5d4c2fbf7976dabe2c5c6cfada6df7c53",
+    "quality": 78,
+    "psnr": 49.278881,
+    "ssim": 0.994552
+  },
+  "05-morning.avif": {
+    "source": "d09c1635b8db9a00b27cceddac4489c978290090108b8b3ffce040c3170f1e7d",
+    "sha256": "a8c3e80d4f293a10382031716f08b297e7721015017ea3215d76447e641ac40b",
+    "quality": 78,
+    "psnr": 49.338533,
+    "ssim": 0.995165
+  },
+  "05-night.avif": {
+    "source": "bb058fe60da7c70fef30814ba91a30a8d6804dd9975cec5f79d757f001c0f249",
+    "sha256": "9b9518f1c98e151f9a7d230e3ca3447e1ec083ea4969f6c5519000f6f0699354",
+    "quality": 78,
+    "psnr": 49.349472,
+    "ssim": 0.994528
+  },
+  "06-lamplight.avif": {
+    "source": "c95bf69d20bb7ea0b6dfe5e21bdd610da066847e8120ac6f9197663ba2107eb2",
+    "sha256": "86111396e4045e33782a8ba65945aec9bdbd3dc2a53b114535d3e6fd50b917fc",
+    "quality": 78,
+    "psnr": 46.258469,
+    "ssim": 0.98501
+  },
+  "06-morning.avif": {
+    "source": "d104418926f4aa446d16d0a4ea869f4b9fc9bdd22c61e57a3270e90f1b873bfa",
+    "sha256": "37b9f0e5966380ff89c2e7db0e2685549fa71dbbf518fa317b61e2c87859a5e6",
+    "quality": 78,
+    "psnr": 45.868287,
+    "ssim": 0.992225
+  },
+  "06-night.avif": {
+    "source": "fbc18b51b4d4139f2a79469e77576b4055644df9f8a979ce57a01dd89d934d5d",
+    "sha256": "dfc4a36e71672da1fde8d1105737df27584448e129eb98b3311ec105c87a7030",
+    "quality": 85,
+    "psnr": 49.211273,
+    "ssim": 0.982147
+  },
+  "07-lamplight.avif": {
+    "source": "7273ddd22019675632b5289ef62101ad5a2b1a5f90c7350033c41990f68f8d1d",
+    "sha256": "f7ec153d26a42389fc06ef870ff30b2d57342a6940ddb5c7f8e9d428b3fa549b",
+    "quality": 78,
+    "psnr": 48.331692,
+    "ssim": 0.987209
+  },
+  "07-morning.avif": {
+    "source": "ba3b9a6c521d23ea711f768cd51415dc109ed95b64dc8e1779bb35e16f55c121",
+    "sha256": "084726ce3ceb636efa706ae894e3f23fc0d3e1f78b4167be7fd6c73bdfc52d3d",
+    "quality": 78,
+    "psnr": 48.276165,
+    "ssim": 0.992369
+  },
+  "07-night.avif": {
+    "source": "2df6e2e15c6035a4f8c64368b15b1eb7e37c870b02fbf5940b340add2ac48eac",
+    "sha256": "b531cb84c1162699cd457e0ae1d30a2c3faa303bce0ba284d041579858535897",
+    "quality": 78,
+    "psnr": 50.306634,
+    "ssim": 0.980516
+  },
+  "08-lamplight.avif": {
+    "source": "7cc69d3826036ab42c61e6a78a26b2995cc8ea081ca105a606b2a7967e13126d",
+    "sha256": "ebd968068dc9663b50197671157371d614bf985ee5f355f2213ca5cceca900e9",
+    "quality": 78,
+    "psnr": 49.017152,
+    "ssim": 0.99274
+  },
+  "08-morning.avif": {
+    "source": "b745194a26c81465e2b4f6c90b708ba95169bd4960c19c61aac9151e57d11986",
+    "sha256": "6c7a28e8e50d7c8316454393a373b0b62e477b41f05b037ae439ef99c5c3c731",
+    "quality": 78,
+    "psnr": 48.822449,
+    "ssim": 0.993157
+  },
+  "08-night.avif": {
+    "source": "5bb0899694bd0123b0f795fa5f6a1978ba58253c2ec3d38dc1dd67a1e243f55c",
+    "sha256": "dae3b93dc543bf20229913fee367bf17e2f7ecabb730efc35d81d7589a2f0beb",
+    "quality": 78,
+    "psnr": 50.240426,
+    "ssim": 0.992661
+  },
+  "09-lamplight.avif": {
+    "source": "17bd915b88d16b79154f6f170d7cc25f000416a747421bc0bf0179398997de3f",
+    "sha256": "3b59a06a8aaacbe9fb3a0b3dbc7fdf9b9259368a6430caa91468c8af4c13b1f6",
+    "quality": 78,
+    "psnr": 51.769737,
+    "ssim": 0.996768
+  },
+  "09-morning.avif": {
+    "source": "5ae44543a62745f6d2812bf7daef98285ece488f99192acdc1a2c97b36a074f8",
+    "sha256": "2582a144ad5ad8059f63d78028ae6817290088d88ca00329c3ccbfa2e3271e01",
+    "quality": 78,
+    "psnr": 52.0727,
+    "ssim": 0.997134
+  },
+  "09-night.avif": {
+    "source": "0e6b18ca90b645f0dd85ed1b7da97396d546a60a13004c292cd54fbc9c96722f",
+    "sha256": "a42f4ff1915fe5a98176f33a484a6f64e039e2d915f15780e9917ee090ff5088",
+    "quality": 78,
+    "psnr": 53.551573,
+    "ssim": 0.997483
+  },
+  "10-lamplight.avif": {
+    "source": "68bce43cca614eb4805090ff9365553b8ef15052e2b1b723560e440d3ab93d7a",
+    "sha256": "0dbee45ade5c8f7ad99a0d654b434999826a09ac5f076698217f743e8ea648d0",
+    "quality": 78,
+    "psnr": 48.962771,
+    "ssim": 0.992334
+  },
+  "10-morning.avif": {
+    "source": "cba312bb8ae196cd3a8fccbad9a195a654d8974d5a1843384f21de1990c6cec5",
+    "sha256": "28e2e9205fb1ecccdf5dd74e1de0c6024787c38ccf89dd9f07cd8feefe0741d1",
+    "quality": 78,
+    "psnr": 49.847582,
+    "ssim": 0.993414
+  },
+  "10-night.avif": {
+    "source": "11546badaa97d0a6573301f4dcd3c3657e938b9f30d0d9a1c0513e1226daffd3",
+    "sha256": "0f9e2a5f4f6a03b90c3a9d5eaafb261cc561b31cd9a73e450824a25f3e7031d1",
+    "quality": 78,
+    "psnr": 51.4167,
+    "ssim": 0.990882
+  },
+  "11-lamplight.avif": {
+    "source": "370b71bf28437e6133ae728dc9acd6fd7c28944f17f1a24a7aed25baabd27b7b",
+    "sha256": "a56c611d3032dd8407adc40743a463973cc513f729cff5d134ed70d770d1be88",
+    "quality": 78,
+    "psnr": 48.526457,
+    "ssim": 0.988812
+  },
+  "11-morning.avif": {
+    "source": "715e7771ba4b5dc9e8e56eddbc12b5ebde5befbad310d9e2d180b8318e1a32dc",
+    "sha256": "4664afb1e14f51cce4b835925094d2ece3ef149be54500c9f22f4cba538a21cd",
+    "quality": 78,
+    "psnr": 48.915438,
+    "ssim": 0.993461
+  },
+  "11-night.avif": {
+    "source": "c10eb7088f2d074463562540e197705a754a9ec0916b4fcb4e95cfef072daa9a",
+    "sha256": "88d40794400b050dc4f66e7dcfda962f4f8995fd5a99d84c4ba51019f4cbd936",
+    "quality": 78,
+    "psnr": 50.586957,
+    "ssim": 0.988025
+  },
+  "12-lamplight.avif": {
+    "source": "9fda76a9d8a9a081c6847461d08a63d9099652d93b12d56b34e126b450e4722b",
+    "sha256": "cc6b76e9094c59be553d52ca3a0d936e38a54428bf3b940f1de648fb12bb0db8",
+    "quality": 78,
+    "psnr": 46.833636,
+    "ssim": 0.993165
+  },
+  "12-morning.avif": {
+    "source": "d492d2b1a6ea4a0171c5c128a8fbf811c5a1b0ecad710a254dee64ebc7f28d07",
+    "sha256": "1bf2a90271ceb55df9d51011bf014cd8ca18ab7291bc54dc2918fea763443b4c",
+    "quality": 78,
+    "psnr": 46.885655,
+    "ssim": 0.993478
+  },
+  "12-night.avif": {
+    "source": "00d78236d5493d73afab5caaf87ebc643b49d60f85682e546e3cee01a87e2dec",
+    "sha256": "77f24f53956585f267f2dfb59ee88c6d8a09f6804cc327d1d80baba23c64b67d",
+    "quality": 78,
+    "psnr": 47.615669,
+    "ssim": 0.993302
+  },
+  "13-lamplight.avif": {
+    "source": "04cca00202728b4dddf4d38414dd996935cad0e3fb59337c9544be9b139f567b",
+    "sha256": "f783e502b593525b4486dec386808abfe6e92817a90f4aabb899bbfd3f691c69",
+    "quality": 78,
+    "psnr": 47.676072,
+    "ssim": 0.98786
+  },
+  "13-morning.avif": {
+    "source": "af876c728b7b432910e8307c9435edec7e9ac02b1a8a389133c791d674e0f518",
+    "sha256": "57ca04d08354d454cb4b7be6f63fd9349d92ef99a4ab90978bc4314efe7a5fbc",
+    "quality": 78,
+    "psnr": 47.723392,
+    "ssim": 0.990475
+  },
+  "13-night.avif": {
+    "source": "8654d524effe3eb41bf994e88e49665ed82f20db87bd883ea888dc42f0445bb9",
+    "sha256": "81ea64e16c31edb0f1666c068f74a30298f0dbb9ccf4132bdd69d1c6b9c146f9",
+    "quality": 91,
+    "psnr": 53.04028,
+    "ssim": 0.984452
+  }
+}

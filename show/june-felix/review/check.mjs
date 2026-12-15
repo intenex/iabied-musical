@@ -178,6 +178,37 @@ async function checkRooms(page,folder,exterior=false){
   assert.equal(await bar.inputValue(),'50');
   assert(await page.locator('#before').isVisible());
   assert(await page.locator('#after').isVisible());
+  await page.keyboard.press('z');
+  const zoom=page.locator('#zoom');
+  const panel=page.locator('#picture');
+  const area=await panel.boundingBox();
+  async function match(){
+    const a=await main.boundingBox(), b=await compare.boundingBox();
+    assert.deepEqual([a.width,a.height],[width,height]);
+    assert.deepEqual(a,b);
+    return a;
+  }
+  const basePhoto=await match();
+  assert.equal(await zoom.getAttribute('aria-pressed'),'true');
+  async function drag(start,end,down){
+    const y=area.y+area.height*.54;
+    await page.mouse.move(area.x+area.width*start,y);
+    await page.mouse.down();
+    await page.mouse.move(area.x+area.width*end,y+down,{steps:5});
+    await page.mouse.up();
+  }
+  await drag(.21,.29,19);
+  const moved=await match();
+  assert(moved.x>basePhoto.x && moved.y>basePhoto.y);
+  assert.equal(await bar.inputValue(),'50');
+  await drag(.50,.75,0);
+  assert.equal(await bar.inputValue(),'75');
+  assert.deepEqual(await match(),moved);
+  await page.keyboard.press('Escape');
+  assert.equal(await zoom.getAttribute('aria-pressed'),'false');
+  assert(await compare.isVisible());
+  assert((await main.boundingBox()).width<=area.width+1);
+  await bar.fill('50');
   if(exterior){
     await page.goto(start+'#09/dawn');
     await page.waitForFunction(()=>document.getElementById('setProject').getAttribute('href')==='Harbour.blend');

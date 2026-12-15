@@ -71,11 +71,22 @@ h2{font:normal 20px/1.25 var(--serif);letter-spacing:-.02em}
 footer{margin-top:25px;border-top:1px solid var(--edge);padding:18px 0;font-size:13px;color:var(--dim)}
 footer em{font-family:var(--serif);font-size:15px}
 footer{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-#propRoom{display:flex;align-items:center;gap:14px;color:var(--paper)}
-#propRoom img{width:70px;height:70px;border-radius:6px;background:#29262a}
-#propRoom strong{display:block;font:normal 23px/1.2 var(--serif);margin:3px 0}
-#propRoom:hover strong{color:var(--gold)}
-#propRoom small{font-size:12px;color:var(--dim)}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;flex-basis:100%}
+.sets a{display:flex;align-items:center;gap:clamp(10px,1vw,16px);color:var(--paper)}
+.sets img{width:38%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:7px;background:#29262a}
+#propRoom img{object-fit:contain;background:#131a23}
+.sets strong{display:block;font:normal clamp(19px,1.6vw,25px)/1.12 var(--serif);margin:4px 0}
+.sets a:hover strong{color:var(--gold)}
+.sets small{font-size:12px;color:var(--dim)}
+@media(max-width:1030px) and (min-width:648px){
+  .sets a{display:block}
+  .sets img{display:block;width:100%;aspect-ratio:16/9;margin-bottom:13px}
+}
+@media(max-width:647px){
+  .sets{grid-template-columns:1fr;gap:15px}
+  .sets img{width:min(37%,157px)}
+  .sets strong{font-size:21px}
+}
 @media(max-width:940px){
   header{display:block;padding:22px 0 16px}
   nav{margin-top:11px;gap:0 clamp(13px,4vw,26px)}
@@ -234,11 +245,23 @@ html:has(#lightbox[open]){overflow:hidden}
   </div>
 </dialog>
 <footer>
-  <a id="propRoom" href="props.html">
-    <img alt="" width="70" height="70">
-    <span><span class="label">The prop room</span><strong id="propTitle"></strong>
-    <small>25 objects · 48 poses · Blender library</small></span>
-  </a>
+  <div class="sets" role="group" aria-label="Explore the sets">
+    <a id="interior" href="rooms.html">
+      <img loading="lazy" decoding="async" alt="" width="1920" height="1080">
+      <span><span class="label">At home</span><strong>The apartment →</strong>
+      <small>13 cameras · 3 lighting cues</small></span>
+    </a>
+    <a id="exterior" href="rooms.html?outside">
+      <img loading="lazy" decoding="async" alt="" width="1920" height="1080">
+      <span><span class="label">At dawn</span><strong>Street &amp; river →</strong>
+      <small>16 cameras · 2 lighting cues</small></span>
+    </a>
+    <a id="propRoom" href="props.html">
+      <img loading="lazy" decoding="async" alt="" width="672" height="672">
+      <span><span class="label">The prop room</span><strong id="propTitle"></strong>
+      <small>25 objects · 48 poses</small></span>
+    </a>
+  </div>
   <div><em>If Anyone Builds It, Everyone Dies</em> &nbsp; · &nbsp; The spoken scenes and silent studies
   <p>Press P to switch cameras, C for captions, B to bookmark a frame or S for available stills.</p></div>
 </footer>
@@ -294,30 +317,39 @@ function cards(){
     b.append(thumbnail,body);
   }
 }
-// A chapter is also an entry point into the prop library.
-const props={
-  '00':'Overture','01':'Office box','02':'Sandwich','03':'Laptop',
-  '04':'Vanilla','05':'Teaspoon','06':'Offer letter','07':'Maple table',
-  '08':'Teal mug','09':'Teaspoon','09b':'Teaspoon','10':'Pendant',
-  '11':'Phone','12':'Phone','13':'Ice water','14':'Whistling kettle',
-  '15':'Coral mug','16':'Laptop','17':'Maple table','18':'Swift',
-  '19':'Reverse of the offer','20':'School bag','home':'Record cabinet',
-  june:'Pendant',felix:'Teal mug',okafor:'Reading lamp',ada:'School bag'
-};
-const propRoom=$('propRoom');
-propRoom.onclick=()=>{
-  video.pause();
-  tick();
-  bookmark();
-  propRoom.href='props.html?cut='+encodeURIComponent(location.hash.slice(1))+propRoom.hash;
-};
+// Hold the selected detail across reverse angles. Follow the prop
+// or the light when it changes, including within one continuous shot.
+let detail;
+function galleries(frame){
+  const cues=programme.galleries?.[scene.id];
+  const next=cues?.findLast(cue=>cue.from<=frame);
+  if(next===detail)return;
+  detail=next;
+  if(!detail)return;
+  for(const [key,folder,hash,page] of [
+    ['interior','rooms',detail.room,'rooms.html'],
+    ['exterior','outside',detail.outside,'rooms.html?outside'],
+    ['propRoom','props',detail.prop,'props.html']
+  ]){
+    const link=$(key);
+    if(link.hash==='#'+hash)continue;
+    link.href=page+'#'+hash;
+    link.querySelector('img').src='sets/'+folder+'/'+hash.replace('/','-')+'.avif';
+  }
+  $('propTitle').textContent=detail.title+' →';
+}
+for(const link of document.querySelectorAll('.sets a')){
+  link.onclick=()=>{
+    video.pause();
+    tick();
+    bookmark();
+    const entry=new URL(link.href);
+    entry.searchParams.set('cut',location.hash.slice(1));
+    link.href=entry.href;
+  };
+}
 function describe(c){
   scene=c;
-  const title=props[c.id.split('~')[0]]??'Maple table';
-  const stem=title.toLowerCase().replaceAll(' ','-');
-  propRoom.href='props.html#'+stem;
-  propRoom.querySelector('img').src='sets/props/'+stem+'.avif';
-  $('propTitle').textContent=title+' →';
   const i=part.chapters.indexOf(c);
   $('context').textContent=[part.title,c.clock,c.clock?'':'Silent'].filter(Boolean).join('    ·    ');
   document.title=c.title+' · June & Felix';
@@ -384,6 +416,7 @@ function bookmark(){
 }
 function readout(){
   const f=localFrame();
+  galleries(f);
   $('mark').textContent=duration(Math.floor(f/30))+' · '+pad(f%30)+'f';
 }
 function tick(){
