@@ -9,6 +9,14 @@ Watch the conversation at the window in 4K.
 [Watch June bring in the box](review/offer.mp4) · The first 36.5 seconds of the
 Prologue · 720p.
 
+### Compare the performances
+
+[Watch the dialogue study](review/dialogue.mp4) · 35 seconds. The earlier
+cut is on the left and the revision on the right. Watch the full face
+above the close-up. Listen for “people building” in *So Far* and
+“something” in *Going Hard*. In *The Freezer*, follow the quick P and M
+in “experiment”. Both takes play at normal speed against one soundtrack.
+
 ### Watch the interludes
 
 [Start the musical](https://everyonewilldie.com/show/book-00) ·
