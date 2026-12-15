@@ -1,115 +1,115 @@
 {
   "01-dawn.avif": {
-    "source": "2a7d4bdb629859b71553d103257e89d33ed58977718506626316c991f4b39a8e",
-    "sha256": "8fab40d43b222e4311a39a7950e5d99e78c30fa83b4d75391cf249352bd5fa2e",
+    "source": "fb2cc8c2906b6fd4cf57218b447c7ab4daaa2b7f9e443c86ada5c7b1dd19bb26",
+    "sha256": "7722d90d5f40d491a68260c16252c545c0848d446166476c2dea4d6b500c3d02",
     "quality": 78,
-    "psnr": 47.619586,
-    "ssim": 0.986269
+    "psnr": 47.676698,
+    "ssim": 0.986957
   },
   "01-soft.avif": {
-    "source": "9cbb220f123280815c996aff40593fedf95635bda6cad52e3acb163ec5262224",
-    "sha256": "34750d160b92d5a05ac7c51a40e68fa1d1a81dc80924fc9495d4438db5f8a1ce",
+    "source": "de02d9b210317536e13b77c6eaa075678ceaac719592ca7d863bbe7d03af6d3a",
+    "sha256": "bc80cfa9e02eb5abdec9a6ab789e7ee97523bb15eec4ac64294e5fe4b3dac83b",
     "quality": 78,
-    "psnr": 49.613742,
-    "ssim": 0.986716
+    "psnr": 49.591288,
+    "ssim": 0.986949
   },
   "02-dawn.avif": {
-    "source": "3f1c3cabdf78416959f8ae116053e0c45d471dd0584babf9730589b0b239e441",
-    "sha256": "8e5aa1fff64d1b68cc8b58453e89e51d61b5c7330306ac35b74a25f62af3a0bf",
+    "source": "5d7e0477bfbbe7f9df69c4efb62add0debddf5028a6f102a181078ec76c3db17",
+    "sha256": "8c4de11d098cf92241508bc77e5fcea31da70ebccc6439c45c552a0585c002fa",
     "quality": 78,
-    "psnr": 45.099225,
-    "ssim": 0.980175
+    "psnr": 45.108335,
+    "ssim": 0.980516
   },
   "02-soft.avif": {
-    "source": "2309aa6a9427d273160ad1ccb269ddf4d15b95a3a0967899cc6cdc73b1dd4883",
-    "sha256": "a94211670e69625c76c8fbc220c50c5cccaf184ce9528824470040c45b58e09b",
+    "source": "5c912738b796129f05917e449fed7f827e8d893681764f730f093095cbde9208",
+    "sha256": "dde8239a18318ca65474118ec242aced9501fdb547f4d59d2b078b707547275f",
     "quality": 85,
-    "psnr": 48.99647,
-    "ssim": 0.980375
+    "psnr": 48.989499,
+    "ssim": 0.980208
   },
   "03-dawn.avif": {
-    "source": "c298b3c2053d21da1b3bf08782ea75743258785bb4016ba60a0d0a307ec31057",
-    "sha256": "808f5e538916043e346570bff02f055eb1dc7e99ad2d84b4667787922d05c36f",
+    "source": "7bc72f7da1bc2e5fc9aaaf5f2ba7c56ae6743e227e7aa9e355f14eb235dbbcfb",
+    "sha256": "c719af24e7308fca1ce430312f090ad0a962251f40f20c3145b90f24589f4634",
     "quality": 78,
-    "psnr": 46.788712,
-    "ssim": 0.982136
+    "psnr": 46.809406,
+    "ssim": 0.982179
   },
   "03-soft.avif": {
-    "source": "6a64154aa8b2b722aa8bb28fcae393019f4069aab5dda32951b2eb14bbe4aecb",
-    "sha256": "2f687568f6eadcd12af3e41691f9b0c69d652659e8a1515753d43b09894b7913",
+    "source": "895458cd8b75b2fdf2fd306acce0d3e5cb84e490247fce45ee2201f991650e71",
+    "sha256": "6a57cb25e29db95786cc5b30250b094f69dd07b7787b348ae3c0950f44fae65b",
     "quality": 78,
-    "psnr": 46.057609,
-    "ssim": 0.982239
+    "psnr": 46.070158,
+    "ssim": 0.982106
   },
   "04-dawn.avif": {
-    "source": "fed1755a973c937877620460731bbfbf57a95863b9e0de1165f4d9400a297b9f",
-    "sha256": "f7b833ffde3761812177e20e88a3d6fa470b6abad3b2e9b9b86c05667727bd33",
+    "source": "bebf073b7c65752c6a0064c6682b214d806b8a849b035e1b217e34566c3fba86",
+    "sha256": "fcf7f7aa1e751f4a87ed1b163105bcef31bb31815e6ab795fec4bb663aa71b89",
     "quality": 78,
-    "psnr": 47.781978,
-    "ssim": 0.989101
+    "psnr": 47.786307,
+    "ssim": 0.988944
   },
   "04-soft.avif": {
-    "source": "1265b5e1406538e16ebc544521726a37ec6c9100ebfdaee5fe8d34cd751322be",
-    "sha256": "f7210c4d976565d0c33f6c4edc3c389b079485bad885555bc712ae8786695516",
+    "source": "8f4d02ebe312ace31b17bfb4240b18ec33b3f5d7f0d47e768af712fee2c525d9",
+    "sha256": "d86f97ee29da5486f0c9e9dd259ccffb450f3e0dd97d0f1ba3b55f5fc88a5937",
     "quality": 78,
-    "psnr": 47.407053,
-    "ssim": 0.988909
+    "psnr": 47.405321,
+    "ssim": 0.988907
   },
   "05-dawn.avif": {
-    "source": "94f07c830e20397ebc3bf9cf7e495e1bf592f7708fee4bdc5058e265b3d28270",
-    "sha256": "8825d82e08ab92395ab59e0a9a9262254f88ae6e01b2395b187344474d7bfa2f",
+    "source": "f9d7c2d5aec9fa456fc5a72f244ade620c028454dc05f60aab1e90bf10139543",
+    "sha256": "aae90fba598024480e8b47996b605fa5d010808a2211adc418743a7eedf14fcb",
     "quality": 91,
-    "psnr": 47.051494,
-    "ssim": 0.992132
+    "psnr": 47.051785,
+    "ssim": 0.992138
   },
   "05-soft.avif": {
-    "source": "5bd2c36473bfa86d53de8801f1466fa0e7bc7d20cd0625e958bd63f69ef05171",
-    "sha256": "3552b624242a82cde77fa05342b2f1f99046670dc5012a8a7cf01f19ff14f715",
+    "source": "7e05084b4bf434e574696d0fd690c904becc471309bbd9ad847bb2cddaff7399",
+    "sha256": "ccb9f8d05afb3d64d01c8869f2a688b927ca0a54210cbec64077a4e6dbf557bc",
     "quality": 91,
-    "psnr": 47.174203,
-    "ssim": 0.99211
+    "psnr": 47.175736,
+    "ssim": 0.992114
   },
   "06-dawn.avif": {
-    "source": "72f475460cf8c05e0491a03fb096fd65682be5f58cb372044ec5316f37b9d34c",
-    "sha256": "238fac6e2cf21ebee1b9bd7bc9d6816e4e30d83762482a0d306c7da7ad4316e1",
+    "source": "0adde21f5d5d5cf266d35cdb7a128a795c29dff2c53b57a8a2c9e1b0ac9d2203",
+    "sha256": "3e8f8edc1c762a0be39bf60dfd98addce9f41761c5d04a64880c02032b6dd35a",
     "quality": 91,
-    "psnr": 47.14744,
-    "ssim": 0.99196
+    "psnr": 47.151351,
+    "ssim": 0.991951
   },
   "06-soft.avif": {
-    "source": "dc6393ebf05093e78d19d5b5453150df5083e65b9e842e119a0eb23082d1f703",
-    "sha256": "aca03311db91de9161ff00de3febaae8ef516197b3f7eee3fa13e055048ceaf8",
+    "source": "1d4cfd8836e8559724bb8a392f68c830b8a217a1e151572aab240ee159a9b1d5",
+    "sha256": "34e60d46dacddd344081411db0bc9da0330f8989c68104dc1602f46c38f81794",
     "quality": 91,
-    "psnr": 47.470398,
-    "ssim": 0.992094
+    "psnr": 47.469607,
+    "ssim": 0.992134
   },
   "07-dawn.avif": {
-    "source": "d692919a7c01256d66609d772e4f796f918f4bddd36cde130d040259083973bb",
-    "sha256": "0343098bcd25be13ffcd1006340edef420a48aa97062eee24e590ff2b821ea81",
+    "source": "ccd88ae30b27513e12b4f69a0e13addd222db74c54b64955e12b336a9b212362",
+    "sha256": "9e8d43816177f5e95d211294fd28e6b3155cbd3ee5237dd376c2a40eb41ffddb",
     "quality": 96,
-    "psnr": 48.214611,
-    "ssim": 0.996663
+    "psnr": 48.225845,
+    "ssim": 0.99667
   },
   "07-soft.avif": {
-    "source": "76ee8c52f11b0e9e14f528e333095fdfa44f16c0969625f93e43de2638052ba6",
-    "sha256": "8d013ae0468f044759937a68e4ed5967e89245b007d53554e16a42971beb0b43",
+    "source": "7ff9dfa389baef0a20f0ffc045424b4c5df364bcac4b4aeaee327cb0173274bc",
+    "sha256": "d6cd5b5ce170898ce220c01775b593f07b536bfb2cfffb6a0bf869ea9954a657",
     "quality": 96,
-    "psnr": 49.248763,
-    "ssim": 0.995621
+    "psnr": 49.247466,
+    "ssim": 0.995602
   },
   "08-dawn.avif": {
-    "source": "23f2e52c9d54202cb68de719cb6df94343b0c33f02cd9d47a0327dae2115c0aa",
-    "sha256": "86be81060b70bc77920a48f46a21d5c54624b640a9ef6b8d7930a9775c70bb4f",
+    "source": "0350e49faa2dd66a3de9e788e6701d00c94e1b2c3d1b5f2b45baa075ecf104c7",
+    "sha256": "35597aad3f6ae960927cfa6b37e2e6a27777f1b4b6b7274af4d45d08bb5a12a9",
     "quality": 96,
-    "psnr": 47.775166,
-    "ssim": 0.997326
+    "psnr": 47.760336,
+    "ssim": 0.997315
   },
   "08-soft.avif": {
-    "source": "5815ad06302463c2a34a7065db7cb14e10ce292d9b2e5908937a993a11513296",
-    "sha256": "33f112a4701e3e66f332cc877900b97775550e9ee4bb3d213409371d335981b4",
+    "source": "a770316fb1efd7ff91e0249035358bed88fa9a7b155188bd265d1bfdcbfb8845",
+    "sha256": "0f60b281113a850d03d2225d2a6847fccc95eb320f1cd3de695e0672be6dc3fa",
     "quality": 96,
-    "psnr": 48.524429,
-    "ssim": 0.996315
+    "psnr": 48.52841,
+    "ssim": 0.996323
   },
   "09-dawn.avif": {
     "source": "7401f70544eab47aec23ff1bb1590f4219da5b8c40ea82cccdcbb22e800fda0e",
