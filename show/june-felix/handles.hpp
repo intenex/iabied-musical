@@ -1,0 +1,130 @@
+#pragma once
+#include "settle.hpp"
+
+namespace jf {
+// Place the hand on the moving handle, after the follow-through
+// of the wrist and the object. Local +Z points toward the heel of the
+// hand. Open the fingers by rotating the three phalanges in sequence,
+// so that they unwrap along the outside of the arch on the release.
+inline void aroundHandle(Action& a,const string& id){
+    const bool lever=id=="10",lift=id=="14",off=id=="15",pour=id=="16";
+    if(!lever&&!lift&&!off&&!pour)return;
+    const float t=a.time;
+    const float set=lever?32.438f:lift?1.093f:off?3.118f:2.905f;
+    float dt=t-set;
+    float weight=ss(off?.427f:.449f,off?.092f:.162f,dt)*(off?ss(2.21f,2.442f,t):1.f);
+    if(dt>.614f||(off&&t<2.12f))return;
+    auto who=lever||off?FELIX:JUNE;
+    auto& actor=a.actor[who];
+    int side=lift||lever?0:1;
+    auto fixture=lever?outsideLever(a.door):a.prop[KETTLE].model;
+    if(pour||lever)fixture=fixture.turn(Y,pi);
+    if(!lever)fixture=fixture.offset({0,260,0});
+    float take=off?ss(2.478f,2.351f,t):0;
+    float raise=ss(.011f,.237f,dt);
+    float press=off?ss(2.478f,2.346f,t):0;
+    float reach=off?ss(2.475f,1.982f,t):0;
+    float rise=18*raise+30*press;
+    float away=ss(.084f,.332f,dt);
+    float s=side?-1:1;
+    V slide={s*(lever?-102:off?128:lift?-29:-41)*away,
+             rise,(lever?38:off?77:23)*away+537*reach};
+    // Draw the little finger back from the rosette before the turn.
+    if(lever)slide.z+=13.38f*bell((dt-.144f)/.068f);
+    V at=V{lever?-1.f:-6*s,lever?44.f:34.f,lever?68.f:75.f}+slide;
+    Frame goal=fixture*Frame::look(at,{0,lever?-.295f:-.144f,-1});
+    Gesture hand(actor,side);
+    hand.move(shortTurn(hand.wrist,goal,weight));
+    Grip hold(actor,fixture,side,at);
+    hold.amount=weight;
+    hold.follow(goal);
+    for(int j=0;j<4;j++){
+        float x=s*(lever?26.1f-j*17.3f:25.f-16.52f*j);
+        float arch=lever?0:-.0039f*x*x;
+        float shift=(j-1.5f)*.008f;
+        float open=ss(-.025f+shift,.176f+shift,dt)+(off?ss(2.511f+shift,2.345f+shift,t):0.f);
+        V knuckle=V{x,arch+(lever?25.74f:off?26.932f:25.795f),lever?3.f:1.1f}+slide;
+        auto joint=[&](float y,float z,float angle){
+            return rot(V{0,y,z},X,angle*open);
+        };
+        bool large=off||lever;
+        float length=j==3?(large?-22.6f:-21.5f):j==1?-25.4f:-23.6f;
+        V b=knuckle+joint(j==3?-15.7f:-15,length,.536f);
+        float drop=j==3?(large?-19.3f:-17.84f):j==1?-21.5f:large?-21.14f:-20.f;
+        V c=b+joint(drop,j==3?.83f:2.34f,1.398f);
+        V tip=c+joint(j==3?-10.45f:large?-11.13f:-10.f,j==3?11.3f:14.18f,2.21f);
+        hold.bend(j,knuckle,b,c,tip);
+    }
+    float free=ss(-.044f,.125f,dt)+take;
+    V swing={s*4*free,5*free,17*free};
+    if(lever){
+        hold.bend(4,V{20,25,53}+slide,V{28,12,34}+slide+swing*.24f,
+            V{31,-5,23.72f}+slide+swing*.74f,V{27,-18,13}+slide+swing);
+    }else{
+        float close=off?0:1.21f;
+        hold.bend(4,V{s*21,24,56}+slide,V{s*20,11,32}+slide+swing*.24f,
+            V{s*9,-10,22-close}+slide+swing*.74f,V{-s*8,-20,13-close}+slide+swing);
+    }
+    // Clear the bar before lowering the wrist toward the resting pose.
+    float arc=bump(.152f,.312f,.404f,.613f,dt);
+    if(arc>0)hand.shift(fixture.y*(arc*(lever?81:off?23:41)));
+    if(off){
+        hand.shift(fixture.y*(7.1f*bell((t-2.389f)/.052f)));
+        supportGrip(actor,side,bump(2.21f,2.377f,3.517f,3.736f,t)*.864f);
+    }
+    if(pour)supportGrip(actor,side,weight*.833f);
+    actor.anchor[side]=weight;
+}
+// The stem of a spoon is only a few mm thick. Plant the two
+// opposing pads on its own axes after the roll into the microphone.
+inline void carrySpoon(Action& a,const string& id){
+    if(!a.prop[SPOON].visible)return;
+    auto& spoon=a.prop[SPOON].model;
+    if(id=="09"||id=="09b"){
+        auto& j=a.actor[JUNE];
+        float close=id=="09b"?1:ss(27.911f,28.215f,a.time);
+        if(!close)return;
+        Grip grip(j,spoon,1,{});
+        float up=id=="09b"?0:ss(28.635f,28.441f,a.time);
+        grip.amount=close;grip.spoon(up);
+        if(id=="09")Gesture(j,1).shift(spoon.y*(close*ss(28.318f,28.114f,a.time)*19));
+        j.anchor[1]=close;
+        supportGrip(j,1,close);
+    }
+}
+// Once clear of a latch or handle the wrist can turn back toward
+// neutral. Link the last finger joints during that change of pose, so
+// a curved fingertip never folds back against a straightened knuckle.
+inline void releaseTools(Take& take){
+    const bool door=take.id=="10",spoon=take.id=="09";
+    const bool fire=take.id=="15",tap=take.id=="14",pour=take.id=="16";
+    if(!door&&!spoon&&!fire&&!tap&&!pour)return;
+    for(auto& a:take.frames){
+        float t=a.time;
+        float w=door?bump(32.815f,32.918f,33.242f,33.57f,t):
+                fire?bump(3.232f,3.384f,3.664f,3.816f,t):
+                spoon?bump(27.74f,28.01f,28.114f,28.264f,t):
+                tap?bump(1.296f,1.437f,1.871f,2.08f,t):
+                bump(3.18f,3.34f,3.71f,3.964f,t);
+        if(!w)continue;
+        Gesture hand(a.actor[door||fire?FELIX:JUNE],tap||door?0:1);
+        V forward=unit((hand.finger[1][0].xyz+hand.finger[2][0].xyz)*.5f-hand.wrist.o);
+        V fore=unit(hand.wrist.o-hand.elbow.o);
+        float angle=acosf(std::clamp(dot(forward,fore),-1.f,1.f));
+        if(angle>1){
+            float ease=w*ss(1,1.45f,angle)*(angle-1.014f);
+            V axis=unit(cross(forward,fore));
+            auto& h=hand.wrist;
+            hand.move({h.o,rot(h.x,axis,ease),rot(h.y,axis,ease),rot(h.z,axis,ease)});
+        }
+        for(int j=0;j<4;j++){
+            auto& d=hand.finger[j];
+            V u=unit(d[2].xyz-d[1].xyz);
+            V v=d[3].xyz-d[2].xyz;
+            float bend=acosf(std::clamp(dot(u,unit(v)),-1.f,1.f));
+            float turn=.888f*w*ss(1.02f,1.483f,bend)*std::max(0.f,bend-1.037f);
+            if(turn>0)d[3].xyz=d[2].xyz+rot(v,unit(cross(v,u)),turn);
+        }
+    }
+}
+} // namespace jf

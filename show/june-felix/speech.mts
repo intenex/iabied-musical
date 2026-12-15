@@ -50,6 +50,9 @@ const lags=Array.from({length:13},(_,i)=>i-6);
 const seals=['id,role,key,sound,first,last,consecutive'];
 const timingRows=['id,role,line,firstFrame,lastFrame,lagFrames,corr,atZero'];
 const all:number[][]=[];
+const travel=['id,role,line,first,last,largestStepFrame,stepMM,largestSecondDiffFrame,secondDiffMM'];
+const steps:number[]=[];
+const changes:number[]=[];
 let missed=0,brief=0;
 for(const [id,cast] of performances){
   const timing:SceneTiming=JSON.parse(readFileSync('public/show/timing/book-'+id+'.json','utf8'));
@@ -75,6 +78,22 @@ for(const [id,cast] of performances){
       if(best===1)brief++;
     }
     for(const line of timing.lines.filter(l=>l.speaker===role)){
+      // Look for a one-frame snap even on a very short line. Measure
+      // each performer separately through interruptions, without joining
+      // a pause, an exit or an adjacent take to the start of a line.
+      const first=Math.round(line.t0*30),last=Math.round(line.t1*30)-1;
+      let at=first,peak=0,turn=first,change=0;
+      for(let i=first+1;i<=last;i++){
+        if(!seq[i]||!seq[i-1])continue;
+        const speed=seq[i].gap-seq[i-1].gap;
+        steps.push(Math.abs(speed));
+        if(Math.abs(speed)>peak){peak=Math.abs(speed);at=i;}
+        if(i===first+1||!seq[i-2])continue;
+        const diff=Math.abs(speed-(seq[i-1].gap-seq[i-2].gap));
+        changes.push(diff);
+        if(diff>change){change=diff;turn=i;}
+      }
+      travel.push([id,role,line.i,first,last,at,peak.toFixed(4),turn,change.toFixed(4)].join(','));
       const start=Math.max(6,Math.ceil((line.t0+.05)*30)),end=Math.min(env.length-6,Math.floor((line.t1-.05)*30));
       if(end-start<18)continue;
       const samples=Array.from({length:end-start},(_,i)=>i+start).filter(i=>seq[i]);
@@ -95,5 +114,12 @@ if(all.length){
   const peak=Math.max(...mean),lead=lags[mean.indexOf(peak)];
   console.log(all.length,'lines. Mean aperture vs soundtrack correlation peaks at',peak.toFixed(3),
               'with a picture lead of',lead,'frames.');
+}
+writeFileSync(dest+'lip-motion.csv',travel.join('\n')+'\n');
+if(steps.length&&changes.length){
+  steps.sort((a,b)=>a-b);
+  const p99=steps[Math.ceil(.99*steps.length)-1];
+  console.log(travel.length-1,'spoken lines. Frame-to-frame aperture change (mm)   99th percentile',
+    p99.toFixed(3),'  max',steps.at(-1)!.toFixed(3),'  largest second difference',changes.reduce((a,b)=>Math.max(a,b)).toFixed(3));
 }
 if(missed||brief)process.exitCode=1;

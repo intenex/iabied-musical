@@ -241,6 +241,49 @@ nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --heigh
 nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24 --verify
 ```
 
+### Dialogue and contact
+
+The speech curves in [diction](diction/) travel with the films. Each of
+the 302 lines has its own performance, even when two people talk over
+one another. The baker checks the edit against both the isolated voice
+and the final mix. [diction.mts](diction.mts) combines the recorded motion
+with the pronunciation keys and acting notes. [diction.hpp](diction.hpp)
+lets the jaw travel across syllables while the lip edges, corners,
+teeth and tongue articulate individual sounds. The animation keeps
+the actor's gaze, breaths, smiles and asymmetry.
+
+Watch Felix say “I’d be building the computers” in the Prologue. Step across
+the two B sounds, the P and the change to a round vowel. Then try
+June's response with the sound off. The corners should carry the
+expression while the central pads do the speaking. Useful references
+include the [Inside Out 2 rigging talk](https://research.pixar.com/docs/2024.SiggraphTalks.HNSZ.pdf)
+on separate lip and corner controls, the [Luca animation interview](https://www.awn.com/animationworld/creating-stylized-2d-inspired-fun-pixars-luca)
+on readable shapes and [Disney Research on coarticulation](https://studios.disneyresearch.com/2017/07/20/a-deep-learning-approach-for-generalized-speech-animation/)
+on the influence of neighbouring sounds.
+
+**Refitting dialogue is optional.** Run it when replacing a recording,
+adding a line or changing the edit. Set `$weights` to a local copy of
+[myned-ai/wav2arkit_cpu](https://huggingface.co/myned-ai/wav2arkit_cpu)
+with `wav2arkit_cpu.onnx` and `wav2arkit_cpu.onnx.data` side by side.
+[diction.py](diction.py) pins the SHA-256 of both files. The fit was
+checked with Python 3.12.8, NumPy 2.5.5, ONNX Runtime 1.32.0 and FFmpeg.
+The model runs on the CPU. Only the resulting curves belong in Git.
+
+```sh
+# Verify every saved take without writing any curves.
+nice -n 16 python3.12 "$src/diction.py" "$weights" --verify
+# After a new recording or edit in scene 01, fit and bake it again.
+nice -n 16 python3.12 "$src/diction.py" "$weights" 01
+node_modules/.bin/tsx "$src/motion.mts" 00 01
+```
+
+The word timings define the edit. The fitter aligns each clip to the
+original soundtrack at 16 kHz, samples mouth shapes at 30 fps and
+measures sibilance independently. `--verify` permits a single unit of
+rounding in the saved thousandths. An audio hash mismatch or a different
+line order requires a fresh fit. Changing the opening pose of 01 also
+affects the last shot of 00.
+
 ## Assemble a screening folder
 
 The catalogue can also be refreshed partway through a render. Only completed
@@ -857,6 +900,31 @@ aperture check measures closure on fitted M, B and P sounds and compares lip
 opening with the recorded mix. The mouth surface check is a separate, more
 expensive sampling test for tooth or tongue breakthrough. Give it more scene
 IDs to expand the selection.
+
+The `qa/lip-motion.csv` rows identify the biggest change in opening
+and the biggest change in speed for each line. `closures.csv` measures
+the entire lip seam for M, B and P. `envelope.csv` compares each
+speaker to the mix. Its correlation is a timing diagnostic, especially
+sensitive to pauses and interruptions.
+
+For the tight inserts, run three additional geometry checks. The offer
+test checks UV orientation and compares the reader and the two cameras
+to the moving paper. In the Overture and through the reading in 01 it
+also measures the wrist angle and both pads against opposite faces.
+The handles test samples the skin against the actual kettle handle,
+spoon stem and outside lever. Its clearance is a signed local distance
+to the nearest triangle, capped at 99 mm. The spoon test interpolates
+the two freezer bites eight times per frame. It measures vertical
+clearance to each side of the bowl for the lips and incisors, leaving a
+blank when that surface is outside the bowl. These are sampling tests.
+Review the films in motion as well.
+
+```sh
+for test in offer handles spoon; do
+  xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-$test.cpp" -o "$out/check-$test"
+  nice -n 16 "$out/check-$test" > "$out/qa/$test.csv"
+done
+```
 
 The tumbler check follows Felix’s left palm and all five fingers through
 the set-down in 01 and the pickup in 13. Each number is the closest signed

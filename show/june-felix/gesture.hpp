@@ -2,6 +2,14 @@
 #include "performance.hpp"
 
 namespace jf {
+inline Frame shortTurn(Frame a,Frame b,float t){
+    if(t<=0)return a;
+    if(t>=1)return b;
+    auto qa=simd_quaternion(simd_matrix(a.x,a.y,a.z));
+    auto qb=simd_quaternion(simd_matrix(b.x,b.y,b.z));
+    auto q=simd_slerp(qa,qb,t);
+    return {mix(a.o,b.o,t),simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+}
 // Transfer a hand in its own wrist frame. Blending the fingertips in
 // world space would shorten each finger during a roll of the palm.
 struct Gesture {

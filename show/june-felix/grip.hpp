@@ -18,9 +18,17 @@ struct Grip {
          finger(arm.finger[hand]){
         amount=ss(fade,12,len(object.local(wrist.o)-binding));
     }
+    // On an approach the fingers already belong to the moving wrist.
+    // Blend the shape in the wrist's frame until the pads seat on the
+    // object. A world-space blend stretches the palm at half travel.
+    Frame goal{};
+    bool approach=false;
+    void follow(Frame destination){goal=destination;approach=true;}
     void set(int j,int k,V target){
         Q& q=finger[j][k];
-        q.xyz=mix(q.xyz,object.at(target),amount);
+        V end=object.at(target);
+        if(approach)end=mix(wrist.at(goal.local(end)),end,ss(.67f,1.f,amount));
+        q.xyz=mix(q.xyz,end,amount);
     }
     void bend(int j,V a,V b,V c,V d){
         set(j,0,a);set(j,1,b);set(j,2,c);set(j,3,d);
@@ -77,13 +85,17 @@ struct Grip {
         auto x=unit(mix(object.x,tilted.x,amount));
         object=Frame::look(mix(object.o,tilted.o,amount),cross(x,y),y);
         carry(anchor,Frame::look({},-X+.216f*Y,Y));
+        holdToast(sign);
+    }
+    void holdToast(float sign){
         for(int j=0;j<4;j++){
             float z=sign*(j*18.35f-17.7f);
             float d=j==3?16.f:j==2?6.f:j==1?-4.f:0.f;
-            bend(j,{49+.62f*d,65.5f,z},{17+d,60.37f,z*1.08f},
-                   {-4+1.25f*d,53.67f,z*1.1f},{-19+1.53f*d,50.91f,z*1.08f});
+            float pressure=j==0?.49f:j==1?1.06f:j==2?.31f:1.51f;
+            bend(j,{49+.62f*d,65.5f,z},{17+d,60.37f-.4f*pressure,z*1.08f},
+                   {-4+1.25f*d,53.67f-.78f*pressure,z*1.1f},{-19+1.53f*d,50.91f-pressure,z*1.08f});
         }
-        bend(4,{93,27,-sign*11},{75,5,-sign*12},{53,-8,-sign*9},{32,-7,sign*2});
+        bend(4,{93,27,-sign*11},{80,7,-sign*12},{57,-12.54f,-sign*9},{32,-8.15f,sign*2});
     }
     void crate(){
         if(amount<=0)return;
@@ -105,20 +117,52 @@ struct Grip {
         }
         carry({s*201,bind.y,bind.z},Frame::look({},V{0,-.33f,-.944f},X*s));
     }
-    void phone(float open,float scroll){
+    static Frame phonePalm(float wrap){
+        V w=mix(V{0,-29,-89},V{-61,-33,-76},wrap);
+        w.y-=4.53f*(1-wrap);
+        return Frame::look(w,Z+.18f*Y+X*wrap*.866f,-Y);
+    }
+    void phone(float open,float scroll,float wrap,float time,float reset){
         if(amount<=0)return;
-        // Support the back of the phone. Thumb rests on the bezel.
+        auto pose=phonePalm(wrap);
+        follow(object*pose);
+        // First lift the handset with four fingers across its back.
+        // Once it clears the tabletop, roll the weight into the fingers
+        // on the far rail. The little finger trails, then curls under it.
+        float settle=wrap*sinf(time*3.91f)*.93f;
+        V under[4][4]={
+            {{-28,-18,4},{-2,-11.8f,24},{18,-10,30},{35,-8.65f,31}},
+            {{-16,-17,-9},{15,-11.5f,6},{36,-9.64f,11},{45.32f,3,14}},
+            {{-4,-16,-24},{21,-11.6f,-11},{38,-9.4f,-8},{45.5f,2,-10}},
+            {{5,-16,-41},{24,-11,-37},{37,-8.9f,-36},{44.6f,1,-39}}
+        };
+        V half[4][4]={
+            {{-27,-18,-7},{-10,-12,22},{5,-11,34},{19,-10,43}},
+            {{-12,-18,-12},{6,-11,16},{20,-11,29},{34,-11,36}},
+            {{4,-18,-20},{22,-12,6},{35,-11,16},{47,-11,21}},
+            {{18,-18,-33},{30,-11,-12},{40,-9,-3},{47,-10,2}}
+        };
         for(int j=0;j<4;j++){
             float x=-27.f+18*j;
             float d=j==3?19:j==2?6:0;
-            bend(j,{x,-17.2f,-14-d*.4f},{x-1,-9.45f,18-d},{x-1,-8.41f,38-d},{x,-7.2f,53-d});
+            V flat[4]={{x,-17.2f,-14-d*.4f},{x-1,-9.45f,18-d},{x-1,-8.41f,38-d},{x,-7.2f,53-d}};
+            for(int k=0;k<4;k++){
+                float w=wrap;
+                V end=under[j][k]+Z*(k*(1.33f-j)*settle*.213f);
+                V target=mix(flat[k],end,w)+(half[j][k]-(flat[k]+end)*.5f)*(4*w*(1-w));
+                if(j>0&&k==3)target.y=mix(-9.84f,end.y,ss(36.1f,46.2f,target.x));
+                set(j,k,target);
+            }
         }
         // Clear the near edge before the tip sweeps across the glass.
-        V t=mix(V{-48,-.4f,-17},V{-28,20,-25},open);
-        t+=V{-9,6.3f,0}*sinf(pi*open);
-        t+=V{6,-1,13}*scroll;
-        bend(4,{-26,-26,-72},{-47,-10,-54+7*scroll},{-49+2*scroll,-2+20*open+2.7f*scroll,-35+10*scroll},t);
-        carry({0,-29,-89},Frame::look({},Z+.18f*Y,-Y));
+        V tip=mix(V{-48,-.4f,-17},V{-28,19,-25},open);
+        tip+=V{-9,6.3f,0}*sinf(pi*open);
+        tip+=V{7,-1.36f,17}*scroll+V{.6f,.17f,1.34f}*settle;
+        tip+=V{-.93f,5.13f,0}*reset;
+        bend(4,mix(V{-26,-26,-72},V{-55,-22,-48},wrap),
+            mix(V{-47,-10,-54},V{-55,-2,-28},wrap)+Z*(7*scroll),
+            mix(V{-49,-2+20*open,-35},V{-46,14,-21},wrap)+V{2,2.1f,10}*scroll,tip);
+        if(amount==1)carry(pose.o,pose);
     }
     void kettle(){
         if(amount<=0)return;
@@ -130,16 +174,20 @@ struct Grip {
         }
         bend(4,{s*21,284,56},{s*20,271,32},{s*9,250,22},{-s*8,240,13});
     }
-    void spoon(){
+    void spoon(float flat=0){
         if(amount<=0)return;
         float s=side?-1:1;
-        // A pinch at the shank, three fingers folded away underneath.
+        // Pinch from both sides while the spoon lies on the table.
+        // Only curl beneath the shank once it has cleared the wood.
+        float arc=sinf(pi*flat);
         carry({6*s,52,-114},Frame::look({},Z,Y));
-        bend(0,{-s*21,53,-38},{-s*19,31,-17},{-s*12,14,-21},{-s,14,-32});
-        bend(1,{-s*4,53,-36},{s*10,26,-18},{s*12,6,-27},{s*3,-1,-42});
-        bend(2,{s*15,52,-39},{s*26,26,-24},{s*26,6,-36},{s*19,2,-52});
-        bend(3,{s*31,48,-46},{s*41,25,-41},{s*38,11,-53},{s*32,10,-66});
-        bend(4,{-s*20,48,-91},{-s*26,39,-65},{-s*18,27,-47},{-s*3,34,-39});
+        bend(0,{-s*21,53+7*flat,-38},{-s*17,31+9*flat,-17},{-s*(12+3*flat),14+9*flat,-21},
+             {-s*(1+10.11f*flat+2.02f*arc),18.35f+5.1f*flat-1.323f*arc,-32});
+        bend(1,{-s*4,53+8*flat,-36},{s*14,26+11*flat,-18},{s*14,6+16*flat,-27},
+             {s*(3+8.65f*flat+1.83f*arc),-1+24*flat,-42});
+        bend(2,{s*15,52+9*flat,-39},{s*26,26+13*flat,-24},{s*26,6+17*flat,-36},{s*19,2+21*flat,-52});
+        bend(3,{s*31,48+8*flat,-46},{s*41,25+11*flat,-41},{s*38,11+13*flat,-53},{s*32,10+14*flat,-66});
+        bend(4,{-s*20,48,-91},{-s*26,39,-65},{-s*20,32+1.042f*flat,-47},{-s*3,35.98f-.341f*flat,-39});
     }
 };
 

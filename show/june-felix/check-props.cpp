@@ -38,6 +38,7 @@ const Surface solids[]={
     {"plate",PLATE,{0,6,0},{88,6,88}},
 };
 void review(const Take& t){
+    Mesh skin;
     Coverage landscape(t,16.f/9),portrait(t,9.f/16);
     for(auto& a:t.frames){
         View wide(landscape.cover(a),16.f/9),tall(portrait.cover(a),9.f/16);
@@ -66,6 +67,26 @@ void review(const Take& t){
                 V knuckles=(hand[1][0].xyz+hand[2][0].xyz)*.5f;
                 for(int k=0;k<=6;k++)test(mix(w,knuckles,k/6.f),scale*(k==0?18.f:k<5?14.4f:10),palm);
                 for(int k=1;k<=8;k++)test(mix(w,el,k/8.f),scale*(19+11.4f*k/8),arm);
+                // A spherical bone envelope can be several mm wider than an
+                // oval pad. Resolve close passes against the posed skin, including
+                // the thumb web, rounded case corners and protruding camera lenses.
+                if(solid.item==PHONE&&len(plane.o-w)<268){
+                    skin.reset();
+                    Hand grip(skin,p,Head(Role(j),p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,side);
+                    grip.sweep();grip.web();
+                    size_t first=skin.v.size();
+                    for(int k=0;k<5;k++)grip.finger(k);
+                    size_t end=skin.v.size();
+                    grip.knuckles();
+                    const Frame& phone=a.prop[PHONE].model;
+                    finger=palm=0;
+                    for(size_t u=0;u<skin.v.size();u++){
+                        V v=skin.v[u].p.xyz;
+                        float overlap=-phoneDistance(phone.local(v));
+                        auto& peak=u>=first&&u<end?finger:palm;
+                        if(overlap>peak&&(wide.sees(v)||tall.sees(v)))peak=overlap;
+                    }
+                }
                 if(finger+palm+arm>0)printf("%s,%.3f,%d,%d,%s,%.3f,%.3f,%.3f\n",
                     t.id.c_str(),a.time,j,side,solid.name,finger,palm,arm);
             }

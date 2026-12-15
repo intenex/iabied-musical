@@ -65,7 +65,10 @@ struct PrintShop {
         type(@"Offer of",15,221,23,navy);
         type(@"Employment",15,197,23,navy);
         type(@"Senior Infrastructure Engineer",17,181,8,0x395888);
-        for(int i=0;i<4;i++)rect(17,163-i*5,i==3?98:168-9*(i%2),1.35,0xa1958a);
+        type(@"Dear Felix,",17,163,5.7,navy,book);
+        type(@"Galvanic is pleased to offer you the position of Senior",17,153,5.4,navy,book,175);
+        type(@"Infrastructure Engineer.",17,145,5.4,navy,book);
+        rect(17,137,176,.41,0xc1c6c8);
         int y=128;
         for(NSString *s in @[@"Stock options",@"Relocation support",@"Company fleece vest"]){
             dot(20,y+2,1.4,0x315883);type(s,27,y,6.8,navy);y-=11;
@@ -74,18 +77,14 @@ struct PrintShop {
         stroke({{21,36},{46,56},{34,38},{54,48},{49,39},{66,46},{62,40},{91,42}},.83,0x283653);
         rect(16,34,87,.44,navy);type(@"Talent Team",17,25,5.3,navy);
     }
-    void cover(){
-        unsigned navy=0x1b304f;
-        logo(24,273,7.2);
-        type(@"GALVANIC",37,270,9.1,navy);
-        rect(16,254,177,.85,0xb4babc);
-        type(@"Offer of",15,214,26,navy);
-        type(@"Employment",15,187,26,navy);
-        rect(16,175,126,2.1,0xe7ad44);
-        type(@"Senior Infrastructure Engineer",16,148,8.7,0x405f82);
-        for(int i=0;i<5;i++)rect(16,126-i*5,137-7*(i%3),1.17,0xb1a699);
-        rect(16,30,176,.68,0xa7a498);
-        type(@"Private & confidential",16,19,4.86,0x927a66);
+    // The headline and signature only exist on the face that Felix sees.
+    // The reverse is unprinted laid stock, with a blind company watermark.
+    void back(){
+        rect(0,0,210,297,0xfffbf2);
+        CGContextSaveGState(c);
+        CGContextSetAlpha(c,.043);
+        logo(105,148,21);
+        CGContextRestoreGState(c);
     }
     void terms(){
         unsigned ink=0x212533, muted=0x665f62,carmine=0xaa3034;
@@ -524,14 +523,8 @@ struct PrintShop {
         rect(0,0,210,297,0xfffaeb);
         switch(id){
             case OFFER:offer();break;
-            case COVER:cover();break;
-            case VERSO:
-                // A slight ghost of the ink through the back of the stock.
-                CGContextSaveGState(c);
-                CGContextTranslateCTM(c,210,0);CGContextScaleCTM(c,-1,1);
-                offer();CGContextRestoreGState(c);
-                CGContextSetAlpha(c,.948);rect(0,0,210,297,0xfffbf2);
-                CGContextSetAlpha(c,1);break;
+            case COVER:
+            case VERSO:back();break;
             case TERMS:terms();break;
             case SCHOOL:school();break;
             case INLET:inlet();break;

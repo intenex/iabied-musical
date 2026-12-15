@@ -7,11 +7,12 @@
 #include "dessert.hpp"
 #include "quiz.hpp"
 #include "letter.hpp"
-#include "settle.hpp"
+#include "handles.hpp"
 #include "supper.hpp"
 #include "steps.hpp"
 #include "counterpoint.hpp"
 #include "rhythm.hpp"
+#include "diction.hpp"
 #include "belongings.hpp"
 #include "desktop.hpp"
 #include "at-table.hpp"
@@ -84,6 +85,13 @@ inline void readOffer(Action& a){
                 {s*(59+shortfall),h+12.61f+2.04f*drop,-6.67f-(j==3?1.09f:0.f)});
         }
         grip.bend(4,{s*133,y+14,32},{s*114,y+22,23},{s*89,y+42,14.7f},{s*74,y+53,10.28f});
+        // Spread the fingers before the other edge enters the pinch.
+        // The first knuckle leads, the thumb waits on the near face.
+        if(!side){
+            float clear=bump(8.416f,8.786f,8.914f,9.219f,t);
+            for(int j=0;j<4;j++)for(int k=0;k<4;k++)
+                f.finger[0][j][k].xyz-=paper.z*((3+2.64f*k+(j?0:4.4f))*clear);
+        }
         // Rotate the elbow around the shoulder-to-wrist axis, retaining
         // the two original arm lengths and a little soft tissue slack.
         V reach=wrist.o-shoulder;
@@ -158,6 +166,54 @@ inline void drowsy(Action& a){
                           b.dir({.684f,.74f,-.198f}),b.dir({-.65f,.65f,1}));
     hand.solve(goal,u,b.dir({-.758f,-1,.42f}));
 }
+// The arm swings up from the last step, brushes the closed lid, then
+// drops only as far as the schoolbag. Plot the path on the moving torso
+// so turning her head does not pull the reaching hand through her face.
+inline void wake(Take& take){
+    if(take.id!="19"||take.frames.size()<=1828)return;
+    for(auto& a:take.frames){
+        drowsy(a);
+        auto& kid=a.actor[ADA];
+        kid.e.blink=std::max(kid.e.blink,bump(59.241f,59.37f,60.042f,60.227f,a.time));
+    }
+    auto arc=[&](int start,int end,bool rise){
+        const auto& from=take.at(start).actor[ADA];
+        const auto& to=take.at(end).actor[ADA];
+        auto relative=[](Frame c,Frame w){
+            return Frame::look(c.local(w.o),c.local(c.o+w.z),c.local(c.o+w.y));
+        };
+        Frame a=relative(from.bone[CHEST],from.bone[WRIST_R]);
+        Frame b=relative(to.bone[CHEST],to.bone[WRIST_R]);
+        for(int i=start+1;i<end;i++){
+            auto& p=take.frames[i].actor[ADA];
+            float t=float(i-start)/(end-start);
+            float w=ss(0,1,t);
+            float bow=4*w*(1-w);
+            Frame c=p.bone[CHEST];
+            Frame local=shortTurn(a,b,w+(rise?.062f:-.046f)*bow);
+            local.o=mix(a.o,b.o,w)+(rise?V{-27,5,64}:V{-15,-41,54})*bow;
+            auto& hand=p.bone[WRIST_R];
+            auto& elbow=p.bone[ELBOW_R];
+            float blend=bump(0,.164f,.862f,1,t);
+            Frame old=hand;
+            hand=shortTurn(old,c*local,blend);
+            V pole=mix(from.bone[CHEST].local(from.bone[ELBOW_R].o),
+                       to.bone[CHEST].local(to.bone[ELBOW_R].o),w);
+            elbow.o=mix(elbow.o,c.at(pole+V{-63,-27,13}*bow),blend);
+            for(int j=0;j<5;j++)for(int k=0;k<4;k++){
+                auto& q=p.finger[1][j][k];
+                V start=from.bone[WRIST_R].local(from.finger[1][j][k].xyz);
+                V finish=to.bone[WRIST_R].local(to.finger[1][j][k].xyz);
+                float trail=ss(.023f*k,.945f+.014f*k,t);
+                V v=mix(start,finish,trail);
+                if(j!=4)v.y-=float(k)*(.74f+.63f*j)*bow;
+                q.xyz=hand.at(mix(old.local(q.xyz),v,blend));
+            }
+        }
+    };
+    arc(1765,1787,true);
+    arc(1796,1825,false);
+}
 inline void beat(Action& a,const string& id){
     float t=a.time;
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
@@ -189,6 +245,11 @@ inline void beat(Action& a,const string& id){
         Gesture(j,0).shift(j.bone[HEAD].z*29*bell((t-25.638f)/.122f));
     }
     counterpoint(a,id,aim);
+    if(id=="09"){
+        // Clear the lip of the table as he walks around the corner.
+        // The elbow lifts a little before the fingers pass over it.
+        Gesture(f,1).shift(V{8,63,-4}*bump(3.654f,3.947f,4.006f,4.296f,t),.57f);
+    }
     if(id=="09"&&t>26.58f){
         float eyes=bump(27.987f,28.113f,28.634f,28.853f,t);
         aim(JUNE,a.prop[SPOON].model.at({0,24,-36}),.044f,-.16f,.79f*eyes,.967f*eyes,.106f);
@@ -269,6 +330,7 @@ inline void beat(Action& a,const string& id){
             f.bone[ELBOW_R].o+=(wrist.o-old)*.33f;
             for(auto& finger:f.finger[1])for(auto& joint:finger)joint.xyz=paper.at(original.local(joint.xyz));
         }
+        holdFirstPage(a,time);
         if(!intro){
             readOffer(a);
             // He keeps his right hand on that corner through the
@@ -276,9 +338,10 @@ inline void beat(Action& a,const string& id){
             float keep=bump(16.49f,16.92f,28.373f,28.786f,t);
             if(keep>0){
                 float letGo=ss(28.187f,28.509f,t);
-                float lift=ss(28.31f,28.54f,t);
-                auto grip=paper.offset({0,0,69*lift});
-                corner(f,grip,1,27-31*letGo,keep,1-letGo,91*letGo,40);
+                float lift=ss(28.362f,28.524f,t);
+                auto grip=paper.offset({0,0,86*lift});
+                corner(f,grip,1,27-31*letGo,keep,1-letGo,100*letGo,40);
+                Gesture(f,1).shift(Y*(47*bump(28.36f,28.521f,28.642f,28.899f,t)));
                 // As he slides his grip up, keep the four pads on the back.
                 if(t<17)for(int k=0;k<4;k++)for(auto& q:f.finger[1][k]){
                     auto v=grip.local(q.xyz);
@@ -295,14 +358,30 @@ inline void beat(Action& a,const string& id){
         }
         // Carry the same reading motion across the two files. The last
         // overture frame is a fraction of a second before the prologue.
-        auto line=paper.at({-26+16*sinf(time*4),180+14*cosf(time*2),1});
+        // Read the name, the first line and the job title. The eyes
+        // land on each phrase. Let the head follow only a little of
+        // those jumps before the glance up at his sister.
+        float first=ss(-.48f,-1.24f,time);
+        float sweep=ss(-3.49f,-3.389f,time),returning=ss(-3.119f,-3.016f,time);
+        float title=ss(-2.754f,-2.639f,time);
+        V phrase={-53+36*sweep-52*returning+43*title,163-11*returning-7*title,1};
+        V line=paper.at(mix(V{-26+16*sinf(time*4),180+14*cosf(time*2),1},phrase,first));
         float read=ss(2.41f,1.48f,time);
         if(read>0){
             float lookUp=ss(-1.09f,-.41f,time);
-            aim(FELIX,line,.054f,-.082f-.131f*lookUp,read,read,-.036f);
-            f.e.smile=mix(f.e.smile,.44f+.09f*sinf(time*1.92f),ss(.73f,.13f,time));
-            f.e.cheek=mix(f.e.cheek,.18f,read);
-            f.e.inner=mix(f.e.inner,.32f+.35f*lookUp,read);
+            float caught=ss(-3.23f,-2.497f,time)*first;
+            V follow=paper.at({-36+9*ss(-3.38f,-3.08f,time)-14*ss(-3.009f,-2.53f,time),
+                               167-11*ss(-3.007f,-2.38f,time),1});
+            aim(FELIX,mix(line,follow,first),.054f,-.082f-.131f*lookUp,read,read,-.036f-.025f*caught);
+            if(first>0)fixate(f,line,first);
+            float grin=mix(.44f+.09f*sinf(time*1.92f),.283f+.244f*caught,first);
+            f.e.smile=mix(f.e.smile,grin,ss(.73f,.13f,time));
+            f.e.cheek=mix(f.e.cheek,.18f+.094f*caught,read);
+            f.e.inner=mix(f.e.inner,.32f+.35f*lookUp+.126f*bell((time+2.947f)/.273f),read);
+            f.e.droop+=first*.252f;
+            f.e.squint+=first*.154f+.116f*caught;
+            f.e.wry+=.094f*caught;
+            f.e.blink=fmaxf(f.e.blink,.088f*first+.127f*bell((time+3.074f)/.111f));
             f.e.blink=std::max(f.e.blink,bump(-1.39f,-1.33f,-1.29f,-1.17f,time));
         }
         if(!intro){
@@ -564,6 +643,12 @@ inline void beat(Action& a,const string& id){
         aim(FELIX,a.prop[KETTLE].model.at({0,233,0}),-.041f,-.151f,.974f*move,
             .96f*bump(1.212f,1.96f,2.83f,3.44f,t));
         if(t>2.51f&&t<3.53f)f.e.blink=bump(3.017f,3.095f,3.14f,3.291f,t);
+        // The two-finger count opens from the index. The thumb stays
+        // outside the ring finger, then rolls off as his hand drops.
+        float count=bump(7.852f,8.139f,8.671f,9.055f,t);
+        float open=ss(8.22f,8.908f,t);
+        Gesture(f,0).shape(4,count,{-25,-7,12},{-22,-32,34},
+                           {-8,-51-5*open,49},{12-5*open,-54-11*open,59+7*open});
     }
     if(id=="16"){
         eyeRub(a,true);
@@ -823,7 +908,7 @@ inline void matchCut(Action& a,const Action& start,float w){
         for(int j=0;j<JOINTS;j++)p.bone[j]=shortTurn(p.bone[j],q.bone[j],w);
         for(int h=0;h<2;h++)for(int k=0;k<5;k++)for(int i=0;i<4;i++)
             p.finger[h][k][i]=mix(p.finger[h][k][i],q.finger[h][k][i],w);
-        using Controls=std::array<float,27>;
+        using Controls=std::array<float,sizeof(Expression)/sizeof(float)>;
         auto src=std::bit_cast<Controls>(p.e),dst=std::bit_cast<Controls>(q.e);
         for(size_t j=0;j<src.size();j++)src[j]=mix(src[j],dst[j],w);
         p.e=std::bit_cast<Expression>(src);
@@ -839,6 +924,7 @@ inline void matchCut(Action& a,const Action& start,float w){
 }
 inline void rehearse(Take& take){
     phraseBlinks(take,beat);
+    speak(take);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
     stagger(take);
@@ -932,11 +1018,23 @@ inline void rehearse(Take& take){
     for(int i=0;i<n;i++)listening[i]=listen(take.frames[i]);
     easePalms(take);
     aroundGlass(take);
+    wake(take);
     for(int i=0;i<n;i++){
         auto& a=take.frames[i];
-        if(take.id=="19")drowsy(a);
+        // The outdoor curtain call has no table setting.
+        if(take.id!="20"){
+            landPhone(a,take.id);
+            carryLunch(a,take.id);
+        }
+        dessertGrip(a,take.id);
+        aroundHandle(a,take.id);
+        carrySpoon(a,take.id);
         settleHands(a);
+        seatCarton(a,take.id);
+        teaContact(a,take.id);
+        seatLetter(a,take.id,knuckles);
         seatTumbler(a,take.id,i);
+        seatPhone(a,knuckles);
         chinSeat(a.actor[FELIX],listening[i],knuckles);
         if(a.prop[TUMBLER].visible){
             // The glass remains upright. The free surface and floating
@@ -950,6 +1048,8 @@ inline void rehearse(Take& take){
         if(take.id=="13"&&a.time>=61.36f&&a.time<62.49f)
             a.shot={INSERT,61.36f,62.49f,-1,-1,TUMBLER,.48f};
     }
+    easeElbows(take);
+    releaseTools(take);
     if(take.id=="00"){
         Take next("01");
         rehearse(next);

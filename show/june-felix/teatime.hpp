@@ -20,6 +20,7 @@ inline void carryKettle(Action& a,Role actor,int side,Frame kettle,float weight,
     moving.o+=hand.wrist.o-goal.o;
     Grip grasp(p,moving,side,pos);
     grasp.amount=weight*closure;
+    grasp.follow(moving*Frame::look(pos,V{0,-.144f,-1}));
     grasp.kettle();
 }
 // Keep the ceramic on the table. Felix cups his palms around the
@@ -61,6 +62,28 @@ inline void cradle(Action& a,bool sideScene){
         }
     }
 }
+// The side of the mug widens under the fingertips. The oval pad of
+// the thumb rolls off last, clear of the glaze as the palm turns.
+inline void teaContact(Action& a,const string& id){
+    if(!id.starts_with("16")||!a.prop[MUG].visible||!a.actor[FELIX].visible)return;
+    auto& p=a.actor[FELIX];
+    auto& cup=a.prop[MUG].model;
+    for(int side:{0,1}){
+        if(!side&&id!="16")continue;
+        for(int j=0;j<5;j++)for(int k=1;k<4;k++){
+            auto& q=p.finger[side][j][k];
+            V v=cup.local(q.xyz);
+            V radial={v.x,0,v.z};
+            float r=len(radial)-q.w;
+            if(v.y>110||v.y<0||r>47)continue;
+            float band=ss(47,41,r)*ss(110,100,v.y);
+            float delta=(j==4?(side?41.54f:42.75f)-r:
+                         39.47f+.0202f*v.y-r);
+            float shift=(j==4?std::max(0.f,delta):std::clamp(delta,-.71f,1.f));
+            q.xyz+=cup.dir(unit(radial))*(shift*band*(k==1?.16f:1));
+        }
+    }
+}
 inline void tea(Action& a,const string& id){
     float t=a.time;
     if(id=="14"){
@@ -80,8 +103,8 @@ inline void tea(Action& a,const string& id){
     if(id=="15"){
         // The recorded whistle cuts out as Felix lifts the vessel. Set it
         // down one grate to the right before he turns back with his line.
-        float shift=ss(2.474f,3.072f,t);
-        float lift=ss(2.405f,2.719f,t)*ss(3.135f,2.813f,t);
+        float shift=ss(2.512f,3.072f,t);
+        float lift=ss(2.484f,2.756f,t)*ss(3.135f,2.813f,t);
         V pos=mix(V{1270,956,-1850},V{1492,956,-1850},shift);
         pos+=V{0,87,37}*lift;
         Frame pot=Frame{pos}.turn(Y,mix(.4f,-.104f,shift)).turn(Z,-.067f*sinf(shift*tau));

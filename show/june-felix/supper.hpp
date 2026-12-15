@@ -1,5 +1,6 @@
 #pragma once
 #include "gesture.hpp"
+#include "grip.hpp"
 #include "letter.hpp"
 
 namespace jf {
@@ -22,13 +23,13 @@ inline void supper(Action& a,const string& id,Aim aim){
     float u=t-23.286f;
     float lift=main?bump(-.707f,-.07f,.183f,.804f,u):0;
     float arrival=main?ss(.64f,-.21f,t):0;
-    float bite=main?bump(-.268f,-.101f,.051f,.216f,u):0;
+    float bite=main?bump(-.351f,-.105f,.039f,.249f,u):0;
     float look=main?bump(-1.02f,-.68f,.007f,.244f,u):0;
     float chew=main?sat(ss(.6f,.29f,t)+bump(.13f,.241f,.482f,.67f,u)
                        +bump(44.48f,44.772f,45.048f,45.573f,t)):0;
     auto& e=f.e;
     if(main){
-        a.bitten=ss(.036f,.162f,u);
+        a.bitten=ss(.048f,.184f,u);
         a.squeeze=bump(-.246f,-.071f,.176f,.342f,u);
         float rest=bell((t-2.87f)/.224f);
         float pulse=.5f+.5f*cosf(19.6f*u+.087f);
@@ -87,5 +88,76 @@ inline void supper(Action& a,const string& id,Aim aim){
     hand.solve(wrist,1,mix(pole,body.dir({.884f,-1,.421f}),std::max(lift,arrival)));
     goal.o+=hand.wrist.o-wrist.o;
     meal=goal;
+}
+// Rebuild the pinch after the walk. Smoothing the sandwich and
+// the finger bones separately cuts the inside corner of a quick turn.
+inline void carryLunch(Action& a,const string& id){
+    bool plate=id=="04";
+    float fall=0;
+    // Leave room for the handset beside the saucer. The bread follows
+    // the plate only as he sets it down, never on the walk past the chair.
+    if(a.prop[PLATE].visible&&a.prop[PLATE].model.o.y<635){
+        constexpr V shift={-18,0,-8};
+        a.prop[PLATE].model.o+=shift;
+        if(a.prop[SANDWICH].visible){
+            auto& food=a.prop[SANDWICH].model;
+            float set=plate?ss(29.746f,30.226f,a.time):1;
+            food.o+=(shift-Y*2.72f)*set;
+            food=food.turn(Y,-.309f*set);
+            if(plate){
+                // Centre the sandwich while it is still supported.
+                // The last few centimetres are a short free fall.
+                float dt=a.time-30.281f;
+                float down=std::max(dt,0.f);
+                float height=std::max(0.f,35.f-43.f*dt-4905.f*down*down);
+                V at=a.prop[PLATE].model.o+Y*(9.28f+height);
+                // The wrist follows through without dropping with the bread.
+                fall=std::max(0.f,35.f-43.f*down-height);
+                food.o=mix(food.o,at,ss(-.331f,-.015f,dt));
+            }
+        }
+    }
+    if((!plate&&!id.starts_with("03"))||!a.prop[SANDWICH].visible||!a.actor[FELIX].visible)return;
+    float t=a.time;
+    if(plate&&t>31.03f)return;
+    auto& p=a.actor[FELIX];
+    auto& meal=a.prop[SANDWICH].model;
+    if(id=="03"){
+        float u=t-23.286f;
+        auto head=p.bone[HEAD];
+        // Seat the corner between his lips just before the bread gives.
+        meal.o+=head.dir({0,1.433f,-2.482f})*bump(-.228f,-.062f,.066f,.195f,u);
+    }
+    int side=plate?1:0;
+    float sign=side?-1:1;
+    // Slide the thumb clear of the bottom crust before bringing it
+    // up. Unweight the other fingers in sequence. Finish the reach
+    // above the plate, then let the forearm settle onto the table.
+    float slide=plate?ss(30.165f,30.36f,t):0;
+    float lift=plate?ss(30.272f,30.444f,t):0;
+    float off=plate?ss(30.423f,31.03f,t):0;
+    // Let the pad roll under the rounded edge before it lifts.
+    float thumb=1.28f*slide+12*lift-1.91f*bump(.446f,.811f,.86f,1.f,slide);
+    V shift={37*slide,6.5f*lift+fall,5*lift};
+    auto goal=meal*Frame::look(V{111,44,sign*11}+shift,-X+.216f*Y,Y);
+    Gesture hand(p,side);
+    V relaxed[5][4];
+    for(int j=0;j<5;j++)for(int k=0;k<4;k++)
+        relaxed[j][k]=hand.wrist.local(hand.finger[j][k].xyz);
+    hand.move(shortTurn(goal,hand.wrist,off));
+    Grip grip(p,meal,side,{});
+    grip.amount=1;
+    grip.holdToast(sign);
+    for(int j=0;j<5;j++)for(int k=0;k<4;k++){
+        V move=shift;
+        float release=plate?ss(30.219f+.005f*j,30.431f+.01f*j,t):0;
+        if(j==4)move+=V{8.97f*slide,thumb,0}*(k/3.f);
+        else move.y+=11*release*k/3.f;
+        auto& q=hand.finger[j][k];
+        V hold=goal.local(q.xyz+meal.dir(move));
+        q.xyz=hand.wrist.at(mix(hold,relaxed[j][k],off));
+    }
+    if(plate)hand.shift(Y*(80*sinf(pi*off))+meal.x*(32*bump(30.475f,30.601f,30.638f,30.931f,t)));
+    p.anchor[side]=1-off;
 }
 } // namespace jf

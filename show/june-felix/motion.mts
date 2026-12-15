@@ -15,6 +15,7 @@ import { ToyCharacter } from '../../src/cinema/look/toy/character.ts';
 import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
 import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
+import { voiceMotion } from './diction.mts';
 import { lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
@@ -220,10 +221,12 @@ function bake(id:string){
   const cast=new Performer(sc,chars),drops=dropMarks(sc);
   const n=Math.ceil(duration*rate-1e-5);
   const prefix=out+'/'+id;
-  const data:Buffer[]=[Buffer.from(new Float32Array([1246,2,n,rate,duration]).buffer)];
+  const voice=voiceMotion(id,source,roles,n,sc);
+  const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?3:2,n,rate,duration]).buffer)];
   const shots=[];
   for(let i=0;i<n;i++){
     const {row,shot}=sample(sc,id==='book-00'?0:i,chars,cast,drops);
+    if(voice)row.push(...voice[i]);
     if(shots.at(-1)?.t0!==shot.t0)shots.push(shot);
     data.push(Buffer.from(new Float32Array([row.length,...row]).buffer));
   }

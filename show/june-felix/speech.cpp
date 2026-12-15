@@ -14,10 +14,12 @@ int main(int argc, char** argv){
                 if(!p.visible)continue;
                 auto& e=p.e;
                 Head h(Role(k),e);
+                const float x=h.mouthCenter(),width=h.mouthWidth();
                 float peak=0,center=0;
                 for(int q=-20;q<=20;q++){
-                    auto mouth=h.lips(2*e.side+h.mouthWidth()*q/20);
+                    auto mouth=h.lips(x+width*q/20);
                     float mm=mouth.top-mouth.low;
+                    if(!std::isfinite(mm)||mm<-.001f)throw std::runtime_error("Invalid lip opening");
                     peak=std::max(peak,mm);
                     if(!q)center=mm;
                 }

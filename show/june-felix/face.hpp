@@ -12,6 +12,8 @@ struct Expression {
     float blink=0,squint=0,wide=0,droop=0;
     float inner=0,outer=0,knit=0,arch=0;
     float gazeX=0,gazeY=0;
+    float speech=0;  // solved after the 27 authored channels have been loaded
+    float sibilant=0;
 };
 struct Head {
     Role who;
@@ -92,7 +94,14 @@ struct Head {
         if(who==FELIX)return profile(felix,y);
         return profile(z,y);
     }
-    float jawDrop()const{return 11.85f*e.jaw-1.3f*e.pout;}
+    // A close rounded vowel can still have space between the teeth.
+    // Let the lower arch and the soft tissue over the chin descend as
+    // one. The lips hold the smaller opening in front of that space.
+    float roundingSpace()const{
+        float round=sat(e.pucker+.69f*e.funnel);
+        return e.speech*(1-.886f*e.sibilant)*(man?3.51f:3.323f)*round*round*(1-.63f*sat(e.tuck))*(1-.76f*sat(e.close));
+    }
+    float jawDrop()const{return 11.85f*e.jaw-1.3f*e.pout+roundingSpace();}
     float smile(float side)const{return e.smile+side*e.wry;}
     float browHeight(float x,float s)const{
         float t=(x-9.f)/49.f;
@@ -584,7 +593,7 @@ struct Head {
         float d=q/lipOpening();
         float arc=powf(sat(1-d*d),(kid||elder?.581f:man?.613f:.669f)-.079f*round)*ss(1,.894f,d);
         float th=sat(e.th)*(1-sat(e.tuck));
-        float aperture=(.054f+e.jaw*(elder||kid?18.26f:man?18.21f:16.768f)+e.lift*3.39f+e.lower*2.76f+e.funnel*(elder||kid?3.19f:man?3.542f:2.681f)+e.pucker*2.07f+e.smile*(elder||kid?4.66f:man?2.919f:4.126f)+2.35f*th)
+        float aperture=(.054f+e.jaw*(elder||kid?18.26f:man?18.21f:16.768f)+e.lift*3.39f+e.lower*2.76f+e.funnel*(elder||kid?3.19f:man?3.542f:2.681f)+e.pucker*2.07f+e.smile*(elder||kid?4.66f:man?2.919f:4.126f)+(2.35f-1.49f*e.speech)*th)
             *(1-ss(.16f,.88f,e.close))*(1-.585f*sat(e.tuck));
         float line=(mouthY-(elder||kid?.35f:man?.324f:.298f)*bell(q/.26f)+.12f*bell((q-.37f)/.24f)
             +ss(.096f,1.108f,q)*((elder||kid?11.93f:man?13.778f:12.108f)*tip-(elder||kid?5.58f:man?5.869f:5.236f)*e.frown-1.03f*e.jaw)*(1-.54f*round)
@@ -650,6 +659,28 @@ struct Head {
             }
         }
         float top=line+(((elder||kid?.26f:man?.282f:.316f)+.108f*round)*aperture+e.lift*1.54f+e.smile*(elder||kid?3.24f:man?1.99f:2.085f)-.19f*th)*arc;
+        // The upper arch cannot lift to hide behind a pursed lip.
+        // Instead both pads roll down over the enamel. The move falls
+        // away toward the commissures, with a wider arc on an open O.
+        if(e.speech>0){
+            float seal=1-ss(.28f,.91f,e.close);
+            // Pull back the lower pad as the teeth approach. Show a
+            // glimpse of the lower edge on a strong S. Keep the rising
+            // corners and the compression on a neighbouring M or F.
+            float hiss=e.sibilant*seal*(1-.97f*sat(e.tuck));
+            aperture=mix(aperture,4.59f+.54f*e.smile+.29f*round,.681f*hiss);
+            top-=arc*hiss*(man?.104f:.586f);
+            float roll=round*(.42f+.58f*round)*seal*(1-.73f*e.tuck);
+            float pad=ss(1.283f,.245f,q);
+            float oo=e.speech*roll*(1-.244f*hiss)*(1-.752f*th);
+            top-=(man?4.473f:3.914f)*oo*(.316f+.684f*pad);
+            top-=e.speech*e.tuck*(man?.831f:1.521f)*pad*seal;
+            float roundEdge=powf(sat(1-d*d),.56f)*ss(1,.954f,d);
+            float diff=.686f*oo*(roundEdge-arc);
+            top+=diff*aperture*.48f;
+            arc+=diff;
+            top+=oo*(.57f*bell(d/.338f)-.238f*bell((d-.611f)/.274f))*arc;
+        }
         float gap=aperture*arc;
         if(detail)detail->seam(k<0?-d:d,arc,e.close,top,gap);
         return {q,arc,top,top-gap};
@@ -1706,6 +1737,16 @@ struct Head {
             float gap=man?1.056f:.441f+.461f*ss(.102f,.182f,jaw)+1.094f*contact;
             lower=std::min(upper-gap,lower);
         }
+        // An actor can open the jaw behind a seal, but the maxilla
+        // is part of the skull. In a spoken line use each actor's
+        // resting dental arch. The lips reveal the teeth, never the
+        // other way around. Keep the calibrated portrait poses at rest.
+        float speak=e.speech,still=1.f-speak;
+        const Articulation* arch=detail&&speak>0?identity::principal(man):detail;
+        upper=mix(upper,mouthY-(elder||kid?1.73f:man?.928f:1.683f),speak);
+        lower=mix(lower,mouthY-(elder||kid?3.57f:man?2.25f:2.44f)-
+                  (elder||kid?11.3f:man?12.26f:12.04f)*jaw-1.29f*e.th,speak)-roundingSpace();
+        lower=mix(lower,upper-(kid||elder?1.16f:man?.438f:.638f),.974f*e.sibilant);
         for(bool top:{true,false})for(float s:{-1.f,1.f}){
             const float incisor[]={8.74f,7.43f,6.47f,5.15f,4.27f};
             const float small[]={5.87f,6.24f,6.52f,5.73f,4.87f};
@@ -1755,8 +1796,8 @@ struct Head {
                         float peak=bell((fabsf(x)-3.81f)/5.052f);
                         float arch=ss(7.67f,19.13f,fabsf(x));
                         float tilt=std::clamp(x/14.7f,-1.f,1.f);
-                        float lift=ss(.151f,.68f,e.smile);
-                        float spread=ss(.387f,.751f,e.jaw);
+                        float lift=ss(.151f,.68f,e.smile)*still;
+                        float spread=ss(.387f,.751f,e.jaw)*still;
                         float plane=ss(.678f,.16f,t);
                         float curve=corner*(k==0?.11f:.161f)-.091f*bell(angle/.77f);
                         if(man){
@@ -1775,26 +1816,28 @@ struct Head {
                         if(top){
                             y+=(man?1.418f:1.717f)*sq(x/21)+(man?.184f:.387f)*lateral;
                             if(man){
-                                float smile=ss(.32f,.731f,e.smile);
+                                float smile=ss(.32f,.731f,e.smile)*still;
                                 y-=.433f*smile*bell((fabsf(x)-16.4f)/7.9f);
                                 y-=.618f*smile*ss(15.f,24.f,fabsf(x));
                             }
                         }
                         else {
+                            float atRest=y;
                             float lift=bell((fabsf(x)-9.4f)/5.62f)*ss(.128f,.219f,jaw)*ss(.66f,.36f,jaw);
                             y+=(man?.273f:.463f)*lift;
                             if(!man)y+=.302f*bell((fabsf(x)-14.f)/5.29f)*ss(.091f,.202f,jaw);
                             else y+=ss(.23f,.757f,e.smile)*(.872f*lateral-.313f-.371f*s)*ss(.23f,.47f,jaw);
-                            y+=(man?1.061f:.312f)*sq(x/21)+(man?.437f:.591f)*lateral;
                             y+=(man?.29f:.652f)*ss(5.72f,15.88f,fabsf(x))*ss(.05f,.22f,jaw);
+                            y=mix(y,atRest,speak);
+                            y+=(man?1.061f:.312f)*sq(x/21)+(man?.437f:.591f)*lateral;
                         }
                     }
                     if(detail){
-                        float raise=detail->incisor(x);
+                        float raise=mix(detail->incisor(x),arch->incisor(x),speak);
                         if(top)y+=raise;
-                        else y+=std::min(detail->mandible(x),upper-lower+raise-.36f);
+                        else y+=std::min(mix(detail->mandible(x),arch->mandible(x),speak),upper-lower+raise-.36f);
                     }
-                    float z=(top?78.56f:75.4f-2.43f*jaw)-.022f*x*x;
+                    float z=(top?78.56f:75.4f-2.43f*jaw-.171f*roundingSpace())-.022f*x*x;
                     if(!top&&!kid&&!elder)z+=.767f-.677f*sq(x/26);
                     if(!kid&&!elder&&top){
                         float side=ss(7.f,22.f,fabsf(x));
@@ -1887,7 +1930,10 @@ struct Head {
                     }else enamel*=1-.018f*k;
                     enamel=mix(enamel,rgb(0xa1685d),ss(.66f,.91f,t));
                     V point{x,y,z};
-                    if(detail&&detail->surfaces)point=detail->bite.move(top?Articulation::Bite::UpperTeeth:Articulation::Bite::LowerTeeth,point);
+                    if(detail&&detail->surfaces){
+                        auto row=top?Articulation::Bite::UpperTeeth:Articulation::Bite::LowerTeeth;
+                        point=mix(detail->bite.move(row,point),arch->bite.move(row,point),speak);
+                    }
                     return Vertex(point,Paint(enamel*light,ENAMEL,.38f),Q{u,t,kid||elder?0.f:top?1.f:-1.f,sat(fabsf(x)/29)});
                 },false,dir*s);
                 start+=width;
@@ -1896,6 +1942,11 @@ struct Head {
         float th=sat(e.th)*(1-sat(e.close))*(1-sat(e.tuck));
         float tongue=sat(e.tongue);
         float tip=mix(mouthY-6.08f-10.52f*jaw+3.96f*tongue-1.93f*round,upper-1.65f,th);
+        // The tongue rises behind the teeth for L, N, D and T.
+        // Ease it forward on TH without pushing through the lower lip.
+        tip+=speak*(1-th)*(.79f+1.38f*tongue+.68f*jaw-.55f*round);
+        tip=mix(tip,upper-1.579f,speak*ss(.09f,.764f,tongue)*(1-th)*.868f);
+        tip=mix(tip,std::min(tip,upper-.938f),speak);
         // A flattened tip brushes the upper incisors on TH. An alveolar
         // lifts the dorsum behind them. Keep the centre furrow in the mesh.
         g.patch(44,20,[&](float u,float t){
@@ -1921,6 +1972,10 @@ struct Head {
                 y+=dorsum*(1.706f*sq(x/19.f)-.416f)*(1-tongue);
                 tint+=dorsum*(.119f+.159f*(1-front))*(1-.15f*round);
             }
+            // Curl the tip up behind the teeth as the blade rises.
+            // TH is flatter and advances between the incisors.
+            z-=speak*(.379f*th+1.76f*tongue*(1-th));
+            tint*=1+speak*(.299f+.167f*tongue);
             V point{x,y,z};
             if(detail&&detail->surfaces)point=detail->bite.move(Articulation::Bite::Tongue,point);
             return Vertex(point,Paint(rgb(kid||elder?0xc35d5e:0xb36361)*tint,LIP,.49f),Q{u*63,t*41,-6,tint});
