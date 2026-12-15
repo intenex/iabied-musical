@@ -19,9 +19,9 @@ FORMAT=dict(codec_name='av1',pix_fmt='yuv444p10le',color_space='bt709',color_ran
             color_transfer='iec61966-2-1',color_primaries='bt709')
 
 
-def measure(src,photo,view):
+def measure(src,photo,dimensions):
     stream,=streams(photo)
-    if ((stream['width'],stream['height'])!=SIZE[view] or
+    if ((stream['width'],stream['height'])!=dimensions or
             any(stream.get(k)!=v for k,v in FORMAT.items())):
         raise ValueError('Wrong colour or format for '+str(photo))
     graph=('[0:v]format=gbrp,split[a][c];'
@@ -61,14 +61,14 @@ def fine_enough(scores):
     return scores['psnr']>=44.5 and scores['ssim']>=.98
 
 
-def encode(src,film,view):
+def encode(src,film,dimensions):
     # A face against distant bokeh compresses well. Brickwork, moving
     # leaves and the water below the bridge need more of the fine detail.
     for quality in (78,85,91,96):
         subprocess.run(['avifenc','-j','1','-c','aom','-q',str(quality),'-s','6','-d','10',
                         '-y','444','-r','full','--cicp','1/13/1',src,film],
                        stdout=subprocess.DEVNULL,check=True)
-        scores=measure(src,film,view)
+        scores=measure(src,film,dimensions)
         if fine_enough(scores):
             return dict(quality=quality,**scores)
         film.unlink()
@@ -101,7 +101,7 @@ def produce(root,directory,verify,available,aspect):
                     if any(old.get(k)!=v for k,v in match.items()) or sha(dest)!=old['sha256']:
                         raise ValueError('Unmatched '+str(dest))
                     if verify:
-                        measured=measure(src,dest,view)
+                        measured=measure(src,dest,SIZE[view])
                         if (not fine_enough(old) or abs(old['psnr']-measured['psnr'])>.3
                                 or abs(old['ssim']-measured['ssim'])>.003):
                             raise ValueError('Unexpected 4K quality in '+entry)
@@ -112,7 +112,7 @@ def produce(root,directory,verify,available,aspect):
                     raise ValueError('Missing photo record for '+entry)
                 with TemporaryDirectory(dir=folder) as tmp:
                     film=Path(tmp)/entry
-                    scores=encode(src,film,view)
+                    scores=encode(src,film,SIZE[view])
                     saved[entry]=dict(**match,sha256=sha(film),**scores)
                     film.replace(dest)
                     record(index,dict(sorted(saved.items())))

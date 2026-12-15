@@ -694,6 +694,11 @@ can resume at the next unchecked image.
 
 [![The offer on the kitchen table with two mugs, a laptop and a tub of ice cream](review/props.jpg)](review/Props.blend)
 
+Open [the prop room](review/props.html) in a local checkout to see all 25
+objects, their controls and dimensions. The link below the player takes
+you to a piece from the current scene. **Back to the films** returns
+to the paused frame.
+
 Download [Props.blend](review/Props.blend) and follow the
 [placement guide](library/PROPS.md). To rebuild the library and photograph
 all 48 poses, run these commands after making the apartment. This step uses
@@ -708,6 +713,15 @@ Open `stage/Props.html` or choose **Shots → Props** in the offline player.
 Choose a pose below a picture to inspect a new exposure through the same
 camera. Select a picture to see the full PNG. The page lists the controls
 and physical dimensions. The .blend file also works alone.
+
+To refresh the checkout after a new shoot, make 10-bit AVIF copies and
+check them against the PNGs. This also tests the gallery from disk.
+
+```sh
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group props
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group props --verify
+nice -n 15 node_modules/.bin/tsx "$src/review/check-art.mjs" "$src/review" --props
+```
 
 The library contains the actual set pieces, with packed textures and
 a new placement point for each. Each component of the glass responds

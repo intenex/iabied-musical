@@ -1,0 +1,345 @@
+{
+  "breakfast-plate.avif": {
+    "source": "f25c411ed5027405e6a6b6e2556d91cd06c3c1d4aa0f86b0fa93db94fda6fc9e",
+    "sha256": "46eec3703c1d41624b24cf21fcf823c46a4e67434762a6b144ad8e07dd1b23de",
+    "quality": 78,
+    "psnr": 47.866802,
+    "ssim": 0.994913
+  },
+  "coral-mug.avif": {
+    "source": "84ad04208491529cf0c91267112077183beba09b7990a4421596179b174b80bf",
+    "sha256": "e8924a62e459feb8a28118f2a33a8e2bc246c640db13b2e8c043658ce891e622",
+    "quality": 78,
+    "psnr": 47.809721,
+    "ssim": 0.993105
+  },
+  "ficus.avif": {
+    "source": "b7b090f3d3ca4e91ec6b047cd52485a46c0ac4e743b00f86409452337e004483",
+    "sha256": "e2fd8d16cf630dda014cb61738fa0367b74bf5cc959fdf686e8bdea698c85f90",
+    "quality": 78,
+    "psnr": 46.583113,
+    "ssim": 0.993361
+  },
+  "ice-water-1.avif": {
+    "source": "48287dc35556a916b3164711f356e2e538ab831702fc9d69d03f933ded3c67e0",
+    "sha256": "d39e01f2f5fce9e23008d1859ad5511a4ebaac2abc8fdaecd3a1e16f2e10f5d2",
+    "quality": 78,
+    "psnr": 46.868829,
+    "ssim": 0.992395
+  },
+  "ice-water-2.avif": {
+    "source": "65eafe3c7df475a90bd3c7d15e94b9eb45e6144e89471ee892cb56a0cb63bef0",
+    "sha256": "db2eb33569ead13aa165173c00f0e8fe54b4d90ed7905474ec83a2f316092b2d",
+    "quality": 78,
+    "psnr": 47.826237,
+    "ssim": 0.993719
+  },
+  "ice-water.avif": {
+    "source": "e6e7d756085b496a66f8ed1d12ed7ee9dc118a10700b317a307f1ddcb46d0b63",
+    "sha256": "df825b35063b26382d46d7e5dcbc1bc2fc6c272b505491734ba68aa7dcc9e4ca",
+    "quality": 78,
+    "psnr": 46.594067,
+    "ssim": 0.992077
+  },
+  "laptop-1.avif": {
+    "source": "075619d942efb3858169e13a2dec0f9984a1f0c8e7d71f117aaed4e6e608e2c3",
+    "sha256": "3981fdc6a780a87e8e501b08f2ba5cc1be956bdfa55a004a36f33e386ea081b4",
+    "quality": 78,
+    "psnr": 45.818282,
+    "ssim": 0.993513
+  },
+  "laptop-2.avif": {
+    "source": "53127c6c38d636cc02fdcd1f9e02fc65e16c441c811e25459896e7eb0d2deaca",
+    "sha256": "b876adbe4f60e720f76b5930648f9a0d5030eeacb6077f51f61ce94b62774e65",
+    "quality": 78,
+    "psnr": 48.233327,
+    "ssim": 0.994771
+  },
+  "laptop.avif": {
+    "source": "36b296e29edd2ddbd2128f32dbc313ce86f3fa52a983d2ada33f64c4ead00ada",
+    "sha256": "a432ef4226e5cfc11d147d58884feba100d24ae0b2d187fd34303b8ae47ec519",
+    "quality": 78,
+    "psnr": 45.309203,
+    "ssim": 0.993643
+  },
+  "maple-table.avif": {
+    "source": "1132dc3cd1b1b547d533e77db58d76b55a6957bd2821e3d6c7ca5e992662491c",
+    "sha256": "1a90d2e1936ee5af47043d1cac2c6b16b36da550ce67f04399b461fec5be4634",
+    "quality": 78,
+    "psnr": 48.291932,
+    "ssim": 0.992889
+  },
+  "ochre-chair.avif": {
+    "source": "90f300596736556ab1c2289bbb0f3f0d7d186d496d574fa36ec15bf7b448957b",
+    "sha256": "65caa13d2f6b838e4a01f1a9698ed52dccbcec0c83b3e419cadc417ed49d3153",
+    "quality": 78,
+    "psnr": 46.581106,
+    "ssim": 0.992907
+  },
+  "offer-letter-1.avif": {
+    "source": "d05271e99891acb9f869a3ce0707628d419eac85f9479bf5acf9f865b0d4322d",
+    "sha256": "d9ffaa8976b3c0d07a8f9e30bbf36bd7dfeb38182741285d606061c5451b43cf",
+    "quality": 78,
+    "psnr": 46.776119,
+    "ssim": 0.994597
+  },
+  "offer-letter.avif": {
+    "source": "6c8a9ad3114e9cc7e0e850f33c8ab20e5a9e2a927db91c2dd692e0d50c6e1b63",
+    "sha256": "0fb7d1b8f722a53723ee6050b3b65efc2c515fcd050faab4a4f75c6e1751418e",
+    "quality": 78,
+    "psnr": 46.819756,
+    "ssim": 0.994664
+  },
+  "office-box-1.avif": {
+    "source": "06342787606544965361ab3582e0a4d255604b4f187b4adac61bed6bba4da743",
+    "sha256": "db6fc148a9f77f771ea7c25a7e33b0052b073be9a75135cb38582b1641ef55cf",
+    "quality": 78,
+    "psnr": 44.742732,
+    "ssim": 0.990351
+  },
+  "office-box.avif": {
+    "source": "874aaff28adf4c46ef8a9d4c411ce7dc9787009de3f453aef8a0f2ffd7807818",
+    "sha256": "c8bb9ad8d10040436cc08fa2deed9f33580bd8dfaa590a22a5792e4d51d8a2a1",
+    "quality": 78,
+    "psnr": 44.709475,
+    "ssim": 0.990389
+  },
+  "overture-1.avif": {
+    "source": "3076952eab486075a9d76096eda90e735ef4cb0e8e4a1a7d4a3d5bc46ee4697b",
+    "sha256": "db2426466894c61930db92166dc066af61ea04be742fb5a4fcfa653b0dcba29d",
+    "quality": 78,
+    "psnr": 47.579338,
+    "ssim": 0.994298
+  },
+  "overture-2.avif": {
+    "source": "99ec43fb7db55ac8bee4f39f17079e7b264fb4c646ed666b00a668862df9ed04",
+    "sha256": "76a10126e15afb7f9a3d6be89b4c575ff602d14091e2b642518e4b1fcc3278b0",
+    "quality": 78,
+    "psnr": 47.529437,
+    "ssim": 0.994342
+  },
+  "overture.avif": {
+    "source": "46cfff23a67f30bafc7e1b10d47fcba803fd595b6bafca7252f76f4fa393b05d",
+    "sha256": "19649dc30ade8ce2d46d06c41f4fbc76a98d85ea1273a8c89ce60dc3945226d9",
+    "quality": 78,
+    "psnr": 46.622508,
+    "ssim": 0.994412
+  },
+  "pendant-1.avif": {
+    "source": "9ba8c31853a8d556d29ef9b2459a23e5d4560962b035d546f043151b7486e49b",
+    "sha256": "8a264b03f03ac4933c9a1341ec362f99409860330579a81fadf51498d636f33b",
+    "quality": 78,
+    "psnr": 50.354275,
+    "ssim": 0.995539
+  },
+  "pendant.avif": {
+    "source": "3e3fad57e5f539ca10aad640a07dc40f5a3aa81f5ab8f360f7cfb6fb1a4d8edc",
+    "sha256": "2656d32fd82f0c39f5d7a7ac5ea6085867c9fd9fd261c936ebb19427e34c0972",
+    "quality": 78,
+    "psnr": 50.170132,
+    "ssim": 0.995524
+  },
+  "phone-1.avif": {
+    "source": "8ae9060cc00e2a6e05e2fce444935efed025737ee51c4c4a62c90ef25df609f5",
+    "sha256": "ab17a06ad66e855a56e491995cc83ef08764b2f333fdfa25397cdf9f98c372c3",
+    "quality": 78,
+    "psnr": 46.396944,
+    "ssim": 0.993545
+  },
+  "phone-2.avif": {
+    "source": "6d5731adc3ff619f66b0ad2c22103efd64e26818fc3f4b65811944b307f98552",
+    "sha256": "f8fc01273dcb767206681cdbad9ecd0ebc0959f5bdd358520c489875cef7d1fc",
+    "quality": 78,
+    "psnr": 47.166646,
+    "ssim": 0.993839
+  },
+  "phone.avif": {
+    "source": "1d0f8117df9519e1652059d7f46258d30671482d6af455c54ef691e76d708b7b",
+    "sha256": "63d24290318838c49e3f622b07d8b512bc798d64d2726c5c8fb430b493928e38",
+    "quality": 78,
+    "psnr": 47.186445,
+    "ssim": 0.99385
+  },
+  "reading-lamp-1.avif": {
+    "source": "d59be8d6b04e829143805a329388333ffab660245db49b735553cf4a61a80e32",
+    "sha256": "6373a06c326adb3ad693bd1342f29445f3f7d8144e13a868e5b5133cb5b23e20",
+    "quality": 78,
+    "psnr": 49.54039,
+    "ssim": 0.994688
+  },
+  "reading-lamp.avif": {
+    "source": "70fcdcd1ea2b4a942d5830ef4580b8af4e3b496c4d25c3bd561f9226b4d00be0",
+    "sha256": "b8024bc54b3b6ca85774a6c3f60f772269a426c21b75f66cc653b3422e61a181",
+    "quality": 78,
+    "psnr": 49.386372,
+    "ssim": 0.994558
+  },
+  "record-cabinet.avif": {
+    "source": "26836214e31d256d24107493b2308171e1f9e8ff793bb5101e64045075286423",
+    "sha256": "47e41ff482f0744ecedde438673c4e750b5600c87cad226d611b05d61eefa23b",
+    "quality": 85,
+    "psnr": 44.927695,
+    "ssim": 0.992622
+  },
+  "reverse-of-the-offer-1.avif": {
+    "source": "06ae2b488b5f60972abc1d19910e5ea1ff9d22c78134f60496c6d31335bcc7ea",
+    "sha256": "e561ff12f45687f0562fbcb2cb894f5376f923a3b5ff63ec1f1e0f68a5fcd24b",
+    "quality": 78,
+    "psnr": 49.572551,
+    "ssim": 0.993569
+  },
+  "reverse-of-the-offer.avif": {
+    "source": "3b24fc4fc1aea5476171535999c68517c1b2c09e935103d922faebc33eaa0e21",
+    "sha256": "956649c4d1036831f6f1a6a20fd37b30c9ebb01ba501376b534373956f22c798",
+    "quality": 78,
+    "psnr": 49.423387,
+    "ssim": 0.993543
+  },
+  "sandwich-1.avif": {
+    "source": "8aff9a22edcffdbe38b9415008824299f17b3230d0627230545cedc571d9c3bb",
+    "sha256": "accce0f48bad73afb28cda7a2bc368fae96cd43aab3c0797c64e4e37a5f1da00",
+    "quality": 78,
+    "psnr": 45.523955,
+    "ssim": 0.984824
+  },
+  "sandwich-2.avif": {
+    "source": "128ddb009352f82f730ca6b520e9b1fb8b678423de9229e0af943e218b8391f7",
+    "sha256": "da440d5c62d2cd051cdc892c33660d2c05ecbe6e2cddc5d967b8b8bc65f2f8cf",
+    "quality": 78,
+    "psnr": 45.607474,
+    "ssim": 0.987117
+  },
+  "sandwich.avif": {
+    "source": "969aeba3dd3ac4c88957c81d53e8c4e11683949a92a91218c1b747c75aee4e25",
+    "sha256": "43bfbe087bab1a81c459d1cc51206743f59b76ebf391c272c0eba1ed6205f0fd",
+    "quality": 78,
+    "psnr": 45.453929,
+    "ssim": 0.985958
+  },
+  "school-bag.avif": {
+    "source": "b3cba136a80990a83c7f8fdb2c1d3b98f88f1ca95370b53abc0d0e32dd2166a7",
+    "sha256": "a2867a7cd38a25a0e10ea8618c3f3810c8833e190ee378e1886de5dbda18f30b",
+    "quality": 78,
+    "psnr": 47.864233,
+    "ssim": 0.993109
+  },
+  "settee-and-throw.avif": {
+    "source": "6bb7d4a23089753000437ff526ed580b4967fffc7484d9e599601fb80bf9c2be",
+    "sha256": "edc47b4b851bda80bd7429ee60f20639475c6641fc1b6c315d9f2fc6081f8c76",
+    "quality": 78,
+    "psnr": 46.481136,
+    "ssim": 0.992656
+  },
+  "side-table.avif": {
+    "source": "f4ee6b4d59077eb98dc2612911b5e94495207680a12eef35d3dffbd19bcdc577",
+    "sha256": "47bd5561d69c5e9a023b5ccf4e3eebd8fc8e01ebf569de7271e391736aafdc43",
+    "quality": 78,
+    "psnr": 46.089284,
+    "ssim": 0.992898
+  },
+  "swift-1.avif": {
+    "source": "b4d86cfccbc596627fc544511401248144c2151c75a4d7acde445be253352d49",
+    "sha256": "09dd951783eaa83b7d12aec212c18592f531d3ac55cd2a5e9f90c11fe5973e79",
+    "quality": 78,
+    "psnr": 49.214182,
+    "ssim": 0.994514
+  },
+  "swift-2.avif": {
+    "source": "a32a6aaba4f4436af51f8d052ce0754cc2d25fa15dbccd4c2e857f85246d5e83",
+    "sha256": "557a2bd2f17c82a5c6d16ca5ca335dcdde7ab51db07c5159c334b635ac864324",
+    "quality": 78,
+    "psnr": 49.909033,
+    "ssim": 0.994671
+  },
+  "swift.avif": {
+    "source": "b1d21518a375646ed868d87b8a8ada303313d4336d57f0b6d9a6a0656d6fc95c",
+    "sha256": "74aab4931414ea4a5a27b7a99f258534be509209e8f1ea5abb01d547d0659d9a",
+    "quality": 78,
+    "psnr": 49.635497,
+    "ssim": 0.994712
+  },
+  "table.avif": {
+    "source": "5c7a0af517ad8d89705890efc064c12f11baa6d4e6e2cf2cdf5c2887f0740813",
+    "sha256": "4f607b64f35217c1bcadae00d3a4604fe1980d082b1531552e58007c971827f2",
+    "quality": 78,
+    "psnr": 45.877538,
+    "ssim": 0.990918
+  },
+  "teal-mug-1.avif": {
+    "source": "3962af1afd8ad5e7560b8de1c07d9ca6c8556c97ef618ed4a88b29b380f3ddb6",
+    "sha256": "39cfbbfeed50955e4b6fa2e61428da7b4edd429f87de910d866d2de40d09382d",
+    "quality": 78,
+    "psnr": 47.754171,
+    "ssim": 0.984567
+  },
+  "teal-mug-2.avif": {
+    "source": "321361c923844eccb7d0f6b645f4cf0cd58b0a0b703e8e14e106c2b13d9b2049",
+    "sha256": "2dd6a0330723274a9797f35788fa767d2050ee5d92bfd8bcd2a6b0ab6b9704a2",
+    "quality": 78,
+    "psnr": 46.972585,
+    "ssim": 0.985643
+  },
+  "teal-mug.avif": {
+    "source": "d722a4f46c12d457af4182f83c87eb27cbc2f90c1fa51b911c8642c150d69e49",
+    "sha256": "afc897ead4bb2724ac29af8bc2a35f53fd78d7db854d39967bb75dc3f3672d91",
+    "quality": 78,
+    "psnr": 47.347311,
+    "ssim": 0.985752
+  },
+  "teaspoon-1.avif": {
+    "source": "a21b7abb729f054f3ef28e8fb3624346812bd4ec9f8ca720c0f754c8c104b7b5",
+    "sha256": "33d7b33a35a0d824ce730a26c5ce42992524f7a31bb1df1dab3c4170da2a32cd",
+    "quality": 78,
+    "psnr": 49.609983,
+    "ssim": 0.994739
+  },
+  "teaspoon.avif": {
+    "source": "c46f4216a783b664b28351431c082c23d9b80f04858d1a5cd3325474e0d9ac91",
+    "sha256": "43ba99a897e0532520a33c70d24c37f919c5dbe37f095105f187e655c1c1e7aa",
+    "quality": 78,
+    "psnr": 49.449649,
+    "ssim": 0.994637
+  },
+  "vanilla-1.avif": {
+    "source": "8e18db41f5d9387da2fa7ed3ff748db09ab91835ee4ba8de264a572012ba1e80",
+    "sha256": "4bcd24f28b600f2d4fb509e300353372d5a70b4eadc403c005bbab63df427a57",
+    "quality": 85,
+    "psnr": 45.408253,
+    "ssim": 0.992278
+  },
+  "vanilla-2.avif": {
+    "source": "5638109a1905b535cf904fca19295d9bb8d2f52187e633325bde7a2e22d490f3",
+    "sha256": "c5c80a102c709b0d1e7ffad946adeebb97b563204fbc1e7db4a86627929965e3",
+    "quality": 85,
+    "psnr": 45.448159,
+    "ssim": 0.992445
+  },
+  "vanilla.avif": {
+    "source": "5d6c0c964f8c0368e0b31ec810f96885655f167c953f7631651b76339c174343",
+    "sha256": "6456e7407bb1ea305d38e4296733141ee5c6a41b72567c531a8a0f9570756d16",
+    "quality": 85,
+    "psnr": 45.424719,
+    "ssim": 0.992306
+  },
+  "walnut-chair.avif": {
+    "source": "3cea3242e84930c914ed8656ea936560ddfbd568113244483f7962f1085c31bd",
+    "sha256": "7f12394cadbffbdf9f43c346ecdce2584361b00b613ce0ba6a93f4c2d61587f1",
+    "quality": 78,
+    "psnr": 46.913468,
+    "ssim": 0.992824
+  },
+  "whistling-kettle-1.avif": {
+    "source": "993625550b44d7f5320fae7173cb7453ef0ce45852b13e960c01853119c341eb",
+    "sha256": "f1f825d56aac481c3c6ff3d437cae94c674c0ae0f56bf9a157a65f72d2d404d9",
+    "quality": 78,
+    "psnr": 45.443105,
+    "ssim": 0.989883
+  },
+  "whistling-kettle.avif": {
+    "source": "54e8034b8e492c3f4995f0214f1c13da8472750f410a41cfe745ee3337c04f31",
+    "sha256": "eb2e07dc29944d44ac7fff2b4226d4920e72e98d4cc86f382805d24b0d4944b3",
+    "quality": 78,
+    "psnr": 45.534565,
+    "ssim": 0.990049
+  }
+}

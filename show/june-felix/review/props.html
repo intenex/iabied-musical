@@ -58,6 +58,10 @@ footer{padding:22px 0;margin-top:42px;border-top:1px solid var(--edge);color:var
 @media(max-width:1100px){.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:25px 18px}header{grid-template-columns:1fr 1.26fr}}
 @media(max-width:755px){.rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.top{padding:20px 0}.intro{padding:23px}.cover{grid-row:1}header{grid-template-columns:1fr}.intro p{max-width:none}.links{margin-top:17px}nav{gap:6px 17px;padding:15px 0}}
 @media(max-width:414px){.brand{font-size:21px}figure p{font-size:13px}.number{display:none}.measure{font-size:11px}button{padding:6px 8px}.rail{column-gap:13px}}
+figure[id]{scroll-margin-top:84px}
+.return{display:inline-block;font-size:13px;margin-top:10px;color:var(--gold)}
+figure[aria-current] .photo{outline:2px solid var(--gold);outline-offset:4px}
+figure[aria-current] h3{color:var(--gold)}
 </style>
 <body>
 <div class="top" id="top"><a class="brand" href="../index.html">June <i>&amp;</i> Felix</a><a class="small" href="../index.html">Back to the films</a></div>
@@ -68,7 +72,7 @@ footer{padding:22px 0;margin-top:42px;border-top:1px solid var(--edge);color:var
     <p>Bring the apartment into another scene. Append a collection in Blender and animate the controls on its Move object.</p>
     <div class="links"><a class="main" href="Props.blend" download>Get Props.blend</a><a href="PROPS.md" download>Save guide</a></div>
   </div>
-  <a class="cover" href="props/table.png"><img alt="The offer on the maple table between the two mugs" width="1920" height="960" src="props/table.png"></a>
+  <a class="cover"><img alt="The offer on the maple table between the two mugs" width="1920" height="960"></a>
 </header>
 <nav aria-label="Groups"></nav>
 <main></main>
@@ -76,7 +80,26 @@ footer{padding:22px 0;margin-top:42px;border-top:1px solid var(--edge);color:var
 <script type="application/json" id="catalogue"><!--CATALOGUE--></script>
 <script>
 'use strict';
-const items = JSON.parse(document.getElementById('catalogue').textContent).items;
+const source=document.getElementById('catalogue').textContent.trim();
+if(source.startsWith('{')){
+  showGallery(JSON.parse(source));
+}else{
+  const script=document.createElement('script');
+  script.src='sets/props.js';
+  script.onerror=()=>{document.querySelector('main').textContent='Keep the sets folder next to this page to view the photographs.';};
+  document.head.append(script);
+}
+function showGallery({items,portable,cover='props/table.png'}) {
+const picture=document.querySelector('.cover');
+picture.href=picture.firstElementChild.src=cover;
+if(portable){
+  const cut=new URLSearchParams(location.search).get('cut');
+  const fromFilm=cut&&/^[a-z0-9~-]+\/(landscape|portrait)\/\d+$/.test(cut);
+  document.querySelectorAll('.top a').forEach(a=>a.href='index.html'+(fromFilm?'#'+cut:''));
+  document.querySelector('.intro a:last-child').href='../library/PROPS.md';
+  const footer=document.querySelector('footer');
+  footer.textContent=footer.textContent.replace('the full PNG','the full photograph');
+}
 const to = (host,node,text,cls) => {
   const value = document.createElement(node);
   if (cls) value.className = cls;
@@ -88,6 +111,7 @@ const count = items.reduce((n,x) => n + x.controls.length,0);
 document.getElementById('total').textContent = items.length + ' pieces  ·  ' + count + ' controls';
 function prop(host,item,index) {
   const card = to(host,'figure');
+  card.id = item.image.split('/').pop().split('.')[0];
   const photo = to(card,'a','','photo');
   const img = to(photo,'img');
   img.loading = 'lazy';
@@ -136,6 +160,21 @@ for (const group of new Set(items.map(x=>x.group))) {
   to(header,'a','Back to top').href = '#top';
   const rail = to(section,'div','','rail');
   items.forEach((item,i)=>{ if(item.group===group) prop(rail,item,i); });
+}
+// A chapter can point straight to an object, even when the gallery
+// was loaded asynchronously from a checkout.
+function highlight(){
+  document.querySelector('figure[aria-current]')?.removeAttribute('aria-current');
+  document.querySelector('.return')?.remove();
+  const selected=document.getElementById(location.hash.slice(1));
+  if(selected?.tagName!=='FIGURE')return;
+  selected.setAttribute('aria-current','location');
+  const film=document.querySelector('.top a');
+  if(portable&&film.hash)to(selected,'a','← Back to the film','return').href=film.href;
+  selected.scrollIntoView({block:'start'});
+}
+addEventListener('hashchange',highlight);
+highlight();
 }
 </script>
 </body>

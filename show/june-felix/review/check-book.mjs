@@ -81,6 +81,12 @@ try {
         await ready(file);
         assert.equal(await f(),c.start+n,h);
         assert.equal(await at('download').getAttribute('href'),file);
+        const prop=await at('propRoom').evaluate(async a=>{
+          const image=a.querySelector('img');
+          await image.decode();
+          return [a.hash,image.getAttribute('src'),image.naturalWidth,image.naturalHeight];
+        });
+        assert.deepEqual(prop.slice(1),['sets/props/'+prop[0].slice(1)+'.avif',672,672]);
         assert.equal(await at('captions').isVisible(),!!part.chapters.some(ch=>ch.cues.en?.length));
         assert.equal(await at('chapters').locator('[aria-current=true] strong').textContent(),c.title);
         assert.equal(await at('branch').isVisible(),c.id.includes('~')||films.questions.chapters.some(q=>q.id.startsWith(c.id+'~')));
@@ -118,6 +124,24 @@ try {
       }
     }
   }
+  const cut='13/landscape/1857';
+  await page.goto(url+'#'+cut);
+  await ready('act-two.mp4');
+  const original=await f();
+  await at('propRoom').click();
+  const ice=page.locator('figure#ice-water[aria-current] .photo');
+  await ice.waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('cut'),cut);
+  await page.waitForFunction(()=>{
+    const box=document.querySelector('figure[aria-current] .photo').getBoundingClientRect();
+    return box.top>=0&&box.top<innerHeight&&box.bottom>0;
+  });
+  assert.equal(await page.locator('.return').getAttribute('href'),url+'#'+cut);
+  await page.locator('.return').click();
+  await ready('act-two.mp4');
+  assert.equal(await f(),original);
+  assert(await main.evaluate(v=>v.paused));
+  console.log('Glass from The Engineer and return to the paused frame passed.');
   let count4k=0;
   for(const [view,photos] of Object.entries(stills??{})){
     if(!photos.length) continue;
@@ -186,12 +210,21 @@ try {
     await page.reload();
     await ready(film);
     await loadPhoto(shot);
-    // Capture the actual requested time at the point playback begins.
-    await main.evaluate(v=>v.addEventListener('play',()=>{
-      v.dataset.started=String(Math.floor(v.currentTime*30+1e-5));
-    },{once:true}));
+    // Sample the request synchronously. The queued play event may fire
+    // after the first frame has advanced when the decoder is busy.
+    await main.evaluate(v=>{
+      const play=v.play.bind(v);
+      v.play=()=>{
+        delete v.play;
+        v.dataset.started=String(Math.floor(v.currentTime*30+1e-5));
+        return play();
+      };
+    });
     await at('plateWatch').click();
-    await page.waitForFunction(()=>!!document.querySelector('video').dataset.started);
+    await page.waitForFunction(()=>{
+      const v=document.querySelector('video');
+      return v.dataset.started&&!v.paused&&v.readyState>=2;
+    });
     assert.equal(Number(await main.getAttribute('data-started')),first);
     await main.evaluate(v=>v.pause());
   }
