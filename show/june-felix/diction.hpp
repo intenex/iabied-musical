@@ -190,6 +190,23 @@ inline void speak(Take& take){
                     near=std::min(near,.529f-.143f*stress+(opening?-.012f:.012f));
                 }
             }
+            // The tongue makes the T in “have to be” and the N in
+            // “if nobody”. Release the lower lip from the teeth for
+            // the vowel before the B. Use the tongue cue to distinguish
+            // these from a direct transition from F or V to closed lips.
+            for(int d=1;d<=3&&i+d<count;d++){
+                int end=i+d,from=end-3;
+                if(from<0||weld[from]||!weld[end]||weld[end-1]||weld[end-2]||
+                    !bite[from]||bite[from+1]||bite[from+2])continue;
+                float stop=ss(.33f,.62f,std::min(pose(from).voice.stop,pose(from+1).voice.stop));
+                constexpr float timing[]={0,.507f,1.f,.358f};
+                float air=stop*timing[d];
+                near*=1-.632f*air;
+                e.jaw+=.096f*air*w;
+                e.lift+=.091f*air*w;
+                e.lower+=.128f*air*w;
+                break;
+            }
             float fricative=overlap(effort[0],effort[1],.592f);
             float touch=weld[i]?1.f:std::max(near,.528f*target[i].close);
             e.close=mix(e.close,touch,w);

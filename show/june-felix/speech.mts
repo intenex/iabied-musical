@@ -52,6 +52,8 @@ const corr=(x:number[],y:number[])=>{
 const lags=Array.from({length:13},(_,i)=>i-6);
 const seals=['id,role,key,sound,first,last,consecutive'];
 const openings=['id,role,lastClosed,nextClosed,frames,peakFrame,openingMM'];
+const fromTeeth=['id,role,lipToTeeth,firstGap,secondGap,closed,firstMM,secondMM'];
+let quiet=0;
 let faint=0;
 const gestures=['id,role,shape,key,sound,frame,strength,openingMM,contact'];
 let reduced=0;
@@ -131,6 +133,17 @@ for(const [id,cast] of performances){
       }
       previous=best?{key:k.t0,last:at}:undefined;
     }
+    // F/V rolling into a labial can look like a single long hold.
+    // Find two-frame releases in the posed mouth independently of the
+    // fitting code. Count each transition once, including shared M/B.
+    for(let i=3;i<seq.length;i++){
+      const end=seq[i],bite=seq[i-3],a=seq[i-2],b=seq[i-1];
+      if(!bite||!a||!b||!end||end.peak>.01||end.contact<.8)continue;
+      if(bite.tuck<.9||bite.contact>=.8||Math.max(a.tuck,b.tuck)>=.9||
+        Math.max(a.contact,b.contact)>=.8)continue;
+      fromTeeth.push([id,role,i-3,i-2,i-1,i,a.gap.toFixed(4),b.gap.toFixed(4)].join(','));
+      if(Math.max(a.gap,b.gap)<1)quiet++;
+    }
     for(const line of timing.lines.filter(l=>l.speaker===role)){
       // Look for a one-frame snap even on a very short line. Measure
       // each performer separately through interruptions, without joining
@@ -165,6 +178,8 @@ if(gestures.length>1)console.log(gestures.length-1,'F/V, TH and W cues.',reduced
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');
 writeFileSync(dest+'releases.csv',openings.join('\n')+'\n');
 if(openings.length>1)console.log(openings.length-1,'quick releases.',faint,'under two frames or 1 mm.');
+writeFileSync(dest+'from-teeth.csv',fromTeeth.join('\n')+'\n');
+if(fromTeeth.length>1)console.log(fromTeeth.length-1,'two-frame releases after F/V.',quiet,'under 1 mm.');
 writeFileSync(dest+'envelope.csv',timingRows.join('\n')+'\n');
 console.log(seals.length-1,'fitted lip closures.',missed,'missing,',brief,'shorter than two frames.');
 if(all.length){

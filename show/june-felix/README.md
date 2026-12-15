@@ -986,8 +986,11 @@ The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
 the entire lip seam for M, B and P. `releases.csv` records the peak centre
 opening between separate holds up to ten frames apart within a line.
-Review any opening shorter than two frames or smaller than 1 mm in the
-picture and against the voice.
+For quick transitions from F or V to a full lip seal, `from-teeth.csv`
+measures each of the two intervening frames. In “have to be” and “if
+nobody”, the teeth release the lower lip as the tongue rises. Look for
+a small opening before the B. Review any opening shorter than two
+frames or smaller than 1 mm in the picture and against the voice.
 
 `articulation.csv` gives the frame of the strongest lower lip tuck
 (F or V), tongue tip (TH) or rounding (W) near each cue. Step through
