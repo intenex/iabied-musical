@@ -340,6 +340,36 @@
   function rateLabel() {
     video.playbackRate = Number($('rate').value);
   }
+  // A question opened from a scene plays once, then returns to that scene.
+  // Opening it in the Side questions collection keeps the normal play order.
+  let visit = null;
+  function returnToScene() {
+    const {parent, frame, run} = visit;
+    pick(parent, (frame + .5) / 30, run);
+    if (!run) replaceHash(address(frame));
+  }
+  function related(context, m) {
+    const question = collections.sides.find(q => q.id.split('~')[0] === m.id);
+    const target = m.side ? lookup(m.id.split('~')[0]) : question;
+    if (!target) return;
+    const row = tag('div', 'question');
+    const link = tag('button');
+    link.id = 'related';
+    const label = question ? 'Side question' : visit ? 'Return to' : 'From scene';
+    link.append(glyph(question ? 'play' : 'back'), tag('span','',target.title));
+    const time = visit ? tc(visit.frame) : timestamp(target.frames/30);
+    link.append(tag('span','stamp',time));
+    link.onclick = () => {
+      if (visit) returnToScene();
+      else {
+        const resumeAt = question ? {parent:m,frame:frameAt(now()),run:playing()} : null;
+        pick(target,0,true,aspect,resumeAt);
+      }
+      stage.scrollIntoView({block:'nearest'});
+    };
+    row.append(tag('span','edition',label),link);
+    context.append(row);
+  }
   function info() {
     const m = current, src = picture(m.media[aspect]);
     $('uhd').hidden = !src.uhd;
@@ -390,6 +420,7 @@
     } else $('reel').removeAttribute('href');
     const context = $('context');
     context.replaceChildren();
+    if (group === 'story' || group === 'sides') related(context,m);
     if (m.description) context.append(tag('p','',m.description));
     const resources = new Map();
     for (const item of [...(m.downloads || []), ...(src.stills || [])]) {
@@ -444,8 +475,9 @@
     seek.max = current.frames - 1;
     update();
   }
-  function pick(m,t=0,run=false,format=aspect) {
+  function pick(m,t=0,run=false,format=aspect,returnPoint=null) {
     if (!m) return;
+    visit = returnPoint;
     const n = ++loading;
     const swap = current === m;
     const leavingCurtain = farewell() && groupOf(m) !== 'curtain';
@@ -535,7 +567,7 @@
   };
   window.onhashchange = openAddress;
   function reframe(format) {
-    if (format !== aspect && current.media[format]) pick(current, now(), playing(), format);
+    if (format !== aspect && current.media[format]) pick(current, now(), ready ? playing() : playOnLoad, format, visit);
   }
   $('landscape').onclick = () => reframe('landscape');
   $('portrait').onclick = () => reframe('portrait');
@@ -578,17 +610,19 @@
   video.onplay = video.onpause = refresh;
   video.onseeked = video.ontimeupdate = update;
   video.onended = () => {
-    if (!farewell() && $('auto').checked && !video.loop && !dragging && video.ended) move(1,true);
+    if (video.loop || dragging || !video.ended) return;
+    if (visit) returnToScene();
+    else if (!farewell() && $('auto').checked) move(1,true);
   };
   $('score').onclick = () => {
     if (!current.score) return;
     scoreOn = !scoreOn;
-    pick(current,now(),ready ? playing() : playOnLoad);
+    pick(current,now(),ready ? playing() : playOnLoad,aspect,visit);
   };
   $('uhd').onclick = () => {
     if (!current.media[aspect].uhd) return;
     useUHD = !useUHD;
-    pick(current,now(),ready ? playing() : playOnLoad);
+    pick(current,now(),ready ? playing() : playOnLoad,aspect,visit);
   };
   video.onerror = () => {
     if (!video.error) return;
@@ -601,7 +635,7 @@
     }
     if (useUHD && current.media[aspect].uhd) {
       useUHD = false;
-      pick(current,now(),ready ? playing() : playOnLoad);
+      pick(current,now(),ready ? playing() : playOnLoad,aspect,visit);
       return;
     }
     $('problem').textContent = 'Cannot open ' + current.media[aspect].file + '. Keep the video folders beside this page.';

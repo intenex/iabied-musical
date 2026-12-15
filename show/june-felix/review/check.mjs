@@ -429,6 +429,46 @@ try{
   await el('curtain').click();
   await wait('uhd/'+clip);
   assert(await el('cuts').isVisible());
+  const offer=show.items.find(m=>m.id==='01');
+  const question=show.items.find(m=>m.id==='01~why-quit');
+  if(offer?.media.landscape?.uhd && question?.media.landscape?.uhd &&
+     offer.media.portrait && question.media.portrait){
+    const anchor=416;
+    const enter=async()=>{
+      await page.goto(url.href+'#01/landscape/4k/'+anchor);
+      await wait(offer.media.landscape.uhd.file);
+      assert.equal(await at(),anchor);
+      assert((await el('related').innerText()).includes(question.title));
+      await el('related').click();
+      await wait(question.media.landscape.uhd.file);
+      assert((await el('related').innerText()).includes(offer.title));
+    };
+    await enter();
+    await fit();
+    await el('portrait').click();
+    if(await el('uhd').getAttribute('aria-pressed')==='true') await el('uhd').click();
+    await wait(question.media.portrait.file);
+    // Let the question finish naturally. The next chapter must not open.
+    await el('film').evaluate(async v=>{v.currentTime=v.duration-.25;await v.play();});
+    await wait(offer.media.portrait.file);
+    assert.equal(await at(),anchor);
+    assert(await el('film').evaluate(v=>v.paused));
+    assert.equal(new URL(page.url()).hash,'#01/portrait/hd/'+anchor);
+    await enter();
+    await el('related').click();
+    await wait(offer.media.landscape.uhd.file);
+    assert.equal(await at(),anchor);
+    await el('play').click();
+    await page.waitForFunction(()=>!document.querySelector('video').paused);
+    await el('related').click();
+    await wait(question.media.landscape.uhd.file);
+    await el('related').click();
+    await wait(offer.media.landscape.uhd.file);
+    assert(await el('film').evaluate(v=>!v.paused));
+    assert(await at()>=anchor);
+    await el('film').evaluate(v=>v.pause());
+    console.log('Side question returned to the bookmarked frame and respected play and pause.');
+  }
   if(complete){
     assert(show.apartment && show.sendOff);
     assert.equal(show.extras.length,4);
@@ -439,6 +479,9 @@ try{
     for(const m of [...show.items,...show.extras,show.curtain]){
       await page.goto(url.href+'#'+m.id);
       await page.waitForFunction(id=>document.body.dataset.id===id,m.id);
+      const other=show.items.find(x=>m.side?x.id===m.id.split('~')[0]:x.id.startsWith(m.id+'~'));
+      if(other) assert((await el('related').innerText()).includes(other.title));
+      else assert.equal(await el('related').count(),0);
       if(m.downloads)await assets(m);
       for(const aspect of ['landscape','portrait']){
         if(await el(aspect).getAttribute('aria-pressed')!=='true')await el(aspect).click();

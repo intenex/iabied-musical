@@ -62,7 +62,10 @@ Watch the whole curtain call in [landscape](review/curtain.mp4) or
 
 Open `out/june-felix/index.html` in a browser. Keep the folders beside it.
 There is no server or sign-in. The Interludes and Side questions collections
-play in script order. Open Dialogue to jump to a line. Press P to switch
+play in script order. Open a **Side question** beneath an interlude to watch
+just that exchange and return to the same frame. Choose **Return to** for
+an early return. You can change the camera or print size during the question.
+Open Dialogue to jump to a line. Press P to switch
 framing at the same point, C to change subtitles, comma or period to step
 one frame and ? to see the rest of the controls. When the apartment is
 present, choose Shots to jump to the first picture of a cut and read its

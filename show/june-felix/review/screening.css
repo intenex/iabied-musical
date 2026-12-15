@@ -87,6 +87,10 @@ h1{font:normal clamp(27px,2.3vw,40px)/1.11 var(--serif);letter-spacing:-.95px;ma
 #context .resources{display:flex;flex-wrap:wrap;align-items:center}
 #context .edition{min-width:94px;font-size:10.5px;font-weight:600;letter-spacing:1.1px;text-transform:uppercase}
 #context p{margin-bottom:4px}
+#context .question{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
+#related{color:var(--amber);text-align:left;min-width:0;line-height:1.4;min-height:36px;gap:9px}
+#related:hover{color:var(--amber2)}
+#related .stamp{color:var(--soft);font:12px var(--mono);white-space:nowrap}
 #context .stills{align-items:flex-start;gap:7px 12px;margin-top:8px}
 #context .stills .edition{min-width:82px;padding-top:3px}
 #context .still{margin:0;display:grid;justify-items:center}
