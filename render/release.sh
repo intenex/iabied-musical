@@ -17,7 +17,7 @@ for p in "${pairs[@]}"; do
 import re, sys
 id, rev = sys.argv[1], sys.argv[2]
 p = 'src/show/scene-films.ts'; s = open(p).read()
-pat = re.compile(r"(  '" + re.escape(id) + r"': ')r\d+(',)")
+pat = re.compile(r"(  '" + re.escape(id) + r"': ')(?:r\d+|jf-[0-9a-f]{12})(',)")
 if not pat.search(s): sys.exit(1)
 open(p, 'w').write(pat.sub(lambda m: m.group(1) + rev + m.group(2), s, count=1))
 PY
