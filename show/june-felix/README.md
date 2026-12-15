@@ -27,11 +27,16 @@ straight into Act II. Choose a question under a scene to watch it and
 return to the same frame. Press P to switch between the landscape and
 portrait cameras at that moment. Press C to cycle through English, Japanese,
 Simplified Chinese and subtitles off. B pauses on a frame and puts a link
-to it in the address bar. Songs play separately in the musical.
+to it in the address bar. Use comma and period or the buttons on either
+side of the clock to step one frame at a time. Hover over the clock to
+see the frame number within the chapter. Songs play separately in the musical.
 
 The photographs below the player follow the action. Open the apartment,
-the street or the prop room for a closer look. Follow the return link to
-pause on the same frame.
+the street or the prop room for a closer look. The prop room follows
+the paper through the cut from Felix’s view to the reverse angle in
+the Prologue. In *Morning*, step from frame 1094 to 1095 to see the
+back appear and advance to 1101 as it flattens. Follow the return
+link to pause on the same frame.
 
 Press S to pause on the closest 4K still for the chapter. Use the arrow
 keys to move through the photographs. Click the part of the picture you

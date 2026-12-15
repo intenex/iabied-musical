@@ -34,7 +34,10 @@ video::cue{font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:white;b
 #warning{position:absolute;max-width:85%;padding:15px 20px;background:#382520;border:1px solid #bd8e6d;border-radius:10px}
 .metadata{margin-top:23px;font-variant-numeric:tabular-nums}
 .label,#mark{font-size:11px;letter-spacing:1.7px;font-weight:600;text-transform:uppercase;color:var(--gold)}
-#mark{color:var(--dim);font-variant-numeric:tabular-nums}
+.frames{display:flex;align-items:center;color:var(--dim);margin-left:auto;gap:3px}
+.frames button{display:grid;place-items:center;min-width:32px;min-height:32px}
+.frames svg{width:14px;height:14px;fill:currentColor}
+#mark{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 h1{margin:5px 0 7px;font:normal clamp(26px,2.7vw,44px)/1.14 var(--serif);letter-spacing:-.025em;text-wrap:balance}
 .row{flex-wrap:wrap;margin-top:16px}
 .tools{flex-wrap:wrap;gap:10px}
@@ -165,7 +168,15 @@ html:has(#lightbox[open]){overflow:hidden}
     </div>
     <div class="metadata">
       <span id="context" class="label"></span>
-      <button id="mark" title="Pause and save this frame in the address (B)"></button>
+      <div class="frames" role="group" aria-label="Step through this chapter">
+        <button id="frameBack" aria-label="Previous frame" aria-keyshortcuts="," title="Previous frame (,)">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2 5 8l9 6z"/></svg>
+        </button>
+        <button id="mark" aria-keyshortcuts="b"></button>
+        <button id="frameAhead" aria-label="Next frame" aria-keyshortcuts="." title="Next frame (.)">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2l9 6-9 6z"/></svg>
+        </button>
+      </div>
     </div>
     <h1 id="title"></h1>
     <div class="row">
@@ -263,7 +274,8 @@ html:has(#lightbox[open]){overflow:hidden}
     </a>
   </div>
   <div><em>If Anyone Builds It, Everyone Dies</em> &nbsp; · &nbsp; The spoken scenes and silent studies
-  <p>Press P to switch cameras, C for captions, B to bookmark a frame or S for available stills.</p></div>
+  <p>Press P to switch cameras, C for captions, B to bookmark a frame or S for available stills.
+    Use comma and period to step one frame at a time.</p></div>
 </footer>
 <script src="chapters.js"></script>
 <script>
@@ -417,6 +429,7 @@ function bookmark(){
 function readout(){
   const f=localFrame();
   galleries(f);
+  $('mark').title='Frame '+f+' · Pause and save this frame in the address (B)';
   $('mark').textContent=duration(Math.floor(f/30))+' · '+pad(f%30)+'f';
 }
 function tick(){
@@ -481,7 +494,7 @@ function followQuestion(visit){
   if(!video.requestVideoFrameCallback) return;
   video.requestVideoFrameCallback((_,info)=>{
     if(excursion!==visit) return;
-    if(!pending&&!video.seeking&&info.mediaTime*30>=scene.start+scene.frames-1.1) back();
+    if(!pending&&!video.seeking&&!video.paused&&info.mediaTime*30>=scene.start+scene.frames-1.1) back();
     else followQuestion(visit);
   });
 }
@@ -503,6 +516,17 @@ for(const camera of ['landscape','portrait']){
   $(camera).onclick=()=>{if(aspect!==camera)go(scene,localFrame(),camera,pending?.play??!video.paused)};
 }
 $('mark').onclick=()=>{video.pause();tick();bookmark()};
+function step(delta){
+  video.pause();
+  tick();
+  const frame=Math.max(0,Math.min(scene.frames-1,localFrame()+delta));
+  pending={frame,play:false};
+  readout();
+  bookmark();
+  seek();
+}
+$('frameBack').onclick=()=>step(-1);
+$('frameAhead').onclick=()=>step(1);
 video.onloadedmetadata=()=>{cue();seek()};
 video.ontimeupdate=tick;
 video.onseeked=()=>{tick();if(!pending)bookmark()};
@@ -615,7 +639,13 @@ box.onkeydown=e=>{
   e.preventDefault();
 };
 addEventListener('keydown',e=>{
-  if(box.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat||e.target.tagName==='SELECT') return;
+  if(box.open||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT') return;
+  if(e.key===','||e.key==='.'){
+    e.preventDefault();
+    step(e.key===','?-1:1);
+    return;
+  }
+  if(e.repeat)return;
   switch(e.key.toLowerCase()){
     case 'p': $(aspect==='portrait'?'landscape':'portrait').click();break;
     case 'c':
