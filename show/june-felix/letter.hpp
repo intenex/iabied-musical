@@ -46,6 +46,19 @@ inline void eyeRub(Action& a,bool left=false){
     float press=bell((t-1.026f)/.077f);
     float lid=left?1.96f*finish-2.31f*press-1.93f*bell((t-1.229f)/.054f):
                    .67f-.43f*home-1.41f*finish;
+    // Follow the ridge of the nose as the index slides along the closed
+    // eyelid. The fine hand ends its pads in a rounder, shorter cap.
+    if(left){
+        ridge+=(highDetail?.126f:1.16f)*press;
+        lid+=(highDetail?.063f:.421f)-1.551f*bell((t-1.247f)/.061f);
+    }else{
+        float first=bell((t-1.047f)/.102f);
+        float pass=bell((t-1.311f)/.052f);
+        float pad=highDetail?.177f:-.164f;
+        ridge+=2.87f*first+2.97f*finish-1.38f*pad*home;
+        roll+=1.99f*home+.464f*finish;
+        lid-=.411f+.645f*first+.91f*finish-.743f*pass+pad;
+    }
     contact.bend(0,{-61,2,27},{-34,13,16},{-13,11,6+.62f*lid},{0,2,-1+lid});
     contact.bend(1,{-48,-13,33},{-20,-6,15+.28f*ridge},{0,-8,8+.66f*ridge},{14,-16,8+ridge});
     contact.bend(2,{-41,-28,37},{-16,-25,16+.18f*roll},{1,-31,12+.65f*roll},{3,-47,19+roll});

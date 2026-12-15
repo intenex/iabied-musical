@@ -89,10 +89,60 @@ float thigh(const Hand& hand,const Pose& p,int side,float scale){
     return least;
 }
 
+// Compare the posed skin and the fingers looking down the head's Z
+// axis. The fingertip can slide on the closed lid while the longer
+// fingers pass much closer to the slope of the nose. Measure both.
+void eyeContact(Mesh& mesh,const Pose& p,int i,int side,Contact& lid,Contact& cheek){
+    Head h(FELIX,p.e,p.convergence);
+    h.tissue=p.tissue;
+    Frame head=p.skull(FELIX);
+    float size=len(head.x);
+    // SupportPatch looks down Y. Centre the patch on this cheek,
+    // extending from the eyelid to the side of the nose.
+    // SupportPatch maps X to the middle column and Z to row 1.45 Z − 27.
+    constexpr float middle=SupportPatch::n/2,grid=1.45f;
+    constexpr float offset=(middle+27)/grid;
+    auto draw=[&](SupportPatch& patch,bool hand){
+        for(auto& vert:mesh.v){
+            V q=vert.p.xyz;
+            if(hand)q=head.local(q)/sq(size);
+            vert.p.xyz=V{q.x+(side?31.f:-31.f),q.z,q.y+18.f+offset};
+        }
+        auto at=[&](size_t k){return mesh.v[mesh.tri[k]].p.xyz;};
+        for(size_t k=0;k<mesh.tri.size();k+=3)patch.triangle(at(k),at(k+1),at(k+2));
+    };
+    SupportPatch face(1);
+    mesh.reset();
+    h.shell(mesh);
+    h.fit(mesh);
+    draw(face,false);
+    float width=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+    for(bool index:{false,true}){
+        SupportPatch pad(-1);
+        mesh.reset();
+        Hand hand(mesh,p,h,width,side);
+        if(index)hand.finger(0);
+        else hand.build();
+        draw(pad,true);
+        float gap=1000;
+        for(int k=0;k<SupportPatch::n*SupportPatch::n;k++){
+            if(index){
+                float x=(k%SupportPatch::n-middle)/grid;
+                float y=(k/SupportPatch::n-middle)/grid-18;
+                if(sq(x/17)+sq(y/13)>1)continue;
+            }
+            gap=fminf(gap,-size*(face.height[k]+pad.height[k]));
+        }
+        if(gap<1&&p.e.blink<.98f)throw std::runtime_error("Hand arrived before blink");
+        (index?lid:cheek).sample(i,side,gap);
+    }
+}
+
 bool examine(const string& id){
     Take take(id);rehearse(take);
     Mesh mesh;
-    Contact lap[2],hands[2],chin,carton[2],mug[2];
+    Contact lap[2],hands[2],chin,lid,cheek,carton[2],mug[2];
+    const bool rub=id=="16"||id=="17";
     for(int i=0;i<int(take.frames.size());i++){
         auto& a=take.frames[i];
         for(Role role:{JUNE,FELIX}){
@@ -111,6 +161,10 @@ bool examine(const string& id){
                     len(h.wrist.o-a.prop[MUG].model.o)<275)
                     grip(mesh,p,role,s,i,a.prop[MUG].model,mug[s]);
             }
+            if(rub&&role==FELIX){
+                float t=a.time-(id=="16"?44.13f:0);
+                if(t>=.6f&&t<=1.92f)eyeContact(mesh,p,i,id=="17",lid,cheek);
+            }
             if(role==FELIX&&b[HIPS].o.y<565){
                 Frame head=p.skull(FELIX);
                 V base=head.local(p.finger[1][1][1].xyz)/dot(head.x,head.x);
@@ -125,6 +179,10 @@ bool examine(const string& id){
     ok&=lap[JUNE].check(id,"June lap",2);
     ok&=lap[FELIX].check(id,"Felix lap",2);
     ok&=chin.check(id,"chin",.6f,id=="12"?100:0);
+    if(rub){
+        ok&=lid.check(id,"index at eyelid",.25f,8);
+        ok&=cheek.check(id,"hand at cheek",.25f,12);
+    }
     for(int s:{0,1}){
         ok&=carton[s].check(id,"box",.72f,id=="00"?300:id=="01"?800:0);
         ok&=mug[s].check(id,"cup",.6f,id=="16"?(s?1600:320):0);
