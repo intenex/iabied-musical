@@ -11,11 +11,12 @@ case ${1:-} in
   --home-portrait) mode=home-portrait;scale=720:1280;shift ;;
   --props) mode=props;shift ;;
   --morning) mode=morning;shift ;;
+  --window) mode=window;shift ;;
   --curtain) mode=curtain;shift ;;
   --curtain-portrait) mode=curtain-portrait;scale=720:1280;shift ;;
 esac
 if [[ $# -gt 1 || ${1:-} == --* ]]; then
-  echo "usage: $0 [--curtain|--curtain-portrait|--home|--home-portrait|--morning|--props] [screening-folder]" >&2
+  echo "usage: $0 [--curtain|--curtain-portrait|--home|--home-portrait|--morning|--props|--window] [screening-folder]" >&2
   exit 2
 fi
 out=${1:-out/june-felix}
@@ -34,7 +35,23 @@ sample_movie() {
     -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
     -movflags +faststart "$work/$mode.mp4"
 }
-if [[ $mode == morning ]]; then
+if [[ $mode == window ]]; then
+  # Two reverse angles of the same exchange. Keep all 554 pictures,
+  # the original AAC and three selectable subtitle tracks per camera.
+  film=book-06~learn-values
+  sample_image window -i "$out/stills/$film-0210-landscape.png" \
+    -threads 2 -i "$out/stills/$film-0302-landscape.png" -filter_complex_threads 2 \
+    -filter_complex '[0:v]crop=1916:2160:660:0,pad=1924:2160:0:0:color=0x17181A[j];[1:v]crop=1916:2160:1190:0[f];[j][f]hstack=2,scale=1920:1080:flags=lanczos'
+  for view in landscape portrait; do
+    ffmpeg -nostdin -y -v error -xerror -threads 2 -i "$out/uhd/$view/$film.mp4" \
+      -i "$out/captions/$film.en.vtt" -i "$out/captions/$film.ja.vtt" -i "$out/captions/$film.zh-Hans.vtt" \
+      -map 0:v:0 -map 0:a:0 -map 1:s:0 -map 2:s:0 -map 3:s:0 -map_metadata -1 -filter_threads 1 \
+      -c:v libx264 -threads:v 3 -crf 17 -preset slow -g 120 -pix_fmt yuv420p \
+      -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a copy -c:s mov_text \
+      -metadata:s:a:0 language=eng -metadata:s:s:0 language=eng -metadata:s:s:1 language=jpn \
+      -metadata:s:s:2 language=zho -disposition:s 0 -movflags +faststart "$work/window-$view.mp4"
+  done
+elif [[ $mode == morning ]]; then
   sample_image morning -i "$out/stills/book-19-0524-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
 elif [[ $mode == props ]]; then
   sample_image props -i "$out/stage/props/table.png" -vf 'scale=1440:-2:flags=lanczos'

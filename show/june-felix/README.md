@@ -1,10 +1,13 @@
 # June & Felix
 
-[![Felix reads the offer as June comes in with a box](review/offer.jpg)](review/offer.mp4)
+[![June and Felix in two close-ups by the open window](review/window.jpg)](review/window-landscape.mp4)
 
-[Watch the opening of The Offer](review/offer.mp4) · 36.5 seconds · 720p.
-This is the first dialogue scene. The screening folder also includes
-the overture and the rest of the night.
+Watch the conversation at the window in 4K.
+[Landscape](review/window-landscape.mp4) · [Portrait](review/window-portrait.mp4)
+· 18.5 seconds · English audio with English, Japanese and Simplified Chinese subtitles.
+
+[Watch June bring in the box](review/offer.mp4) · The first 36.5 seconds of the
+Prologue · 720p.
 
 ### Watch the interludes
 
@@ -135,9 +138,12 @@ bookmark controls work in both modes.
 * `checks/` contains render settings, frame counts, checksums and review
   notes from the print checks.
 
-The small samples above are derived from the landscape master, a UHD still
-and the cast portraits. Rebuild them with `nice -n 10 bash show/june-felix/samples.sh`
-after making those files. Run the same command with `--curtain`
+To make the [opening sample](review/offer.jpg) and the cast picture, run
+`nice -n 10 bash show/june-felix/samples.sh` after making the landscape film,
+stills and cast portraits. Add `--window` to make the two 4K samples and the
+pair of close-ups at the top of this page. These use the UHD prints of
+`06~learn-values`, the caption files and landscape stills 210 and 302.
+Run the same command with `--curtain`
 for the send-off, including the harbour still. Use `--curtain-portrait`
 for the vertical camera and `--morning` for the Act II still. The switches
 `--home` and `--home-portrait` make the two apartment studies. Use `--props`
@@ -304,7 +310,7 @@ and FFmpeg including ffprobe, run this at the repository root.
 node_modules/.bin/tsx show/june-felix/local.mts --review --curtain
 ```
 
-Open [The Offer](http://127.0.0.1:5196/show/book-01) and use the show's
+Open [the Prologue](http://127.0.0.1:5196/show/book-01) and use the show's
 menu to move between scenes. For the optional conversations choose
 [Play along](http://127.0.0.1:5196/show/book-01/play) and select a question
 near the end of a scene.
@@ -820,7 +826,7 @@ nice -n 10 "$out/check-tumbler" > "$out/qa/tumbler.csv"
 ```
 
 The audit checks framing, contact, movement and speech. The overture
-settles into the first pose of The Offer, so baking 00 also bakes 01.
+settles into the first pose of the Prologue, so baking 00 also bakes 01.
 The audit compares the lens, vertices and normals across that join in
 both orientations. The sky test looks through the window at three steep
 angles in each composition. The GPU also
