@@ -58,6 +58,45 @@ def write_track(folder,view,scene,cuts,engine):
     return file
 
 
+def centre_step(a, b, width):
+    """Distance in pixels of the previous aim point from the new centre.
+
+    Project a fixed mark in the room. This is independent of cast
+    movement and ignores a change in target distance on the same ray.
+    """
+    point = tuple(x-y for x,y in zip(a[6:9], b[3:6]))
+    axis = tuple(x-y for x,y in zip(b[6:9], b[3:6]))
+    depth = sum(x*y for x,y in zip(point, axis)) / math.hypot(*axis)
+    if depth <= 0:
+        return math.inf
+    radius = math.sqrt(max(0., sum(x*x for x in point) - depth*depth))
+    return radius / depth * width * b[11] / b[10]
+
+
+def jumps(file, width):
+    """Isolated jolts within a shot. Leave whip pans and edit points alone."""
+    with file.open(newline='') as source:
+        reader = csv.reader(source)
+        if tuple(next(reader)) != FIELDS:
+            raise ValueError('Different camera columns in ' + str(file))
+        rows = [tuple(map(float,r)) for r in reader]
+    steps = [centre_step(a,b,width) if a[2] == b[2] else None
+             for a,b in zip(rows,rows[1:])]
+    for i in range(1, len(steps)-1):
+        before, step, after = steps[i-1:i+2]
+        if None not in (before, step, after) and step > max(6., 4*before, 4*after):
+            yield i+1, step, before, after
+
+def check_framing(folder, files):
+    suspect = []
+    for file in files:
+        width, _ = DIMENSIONS[Path(file).parts[0]]
+        for frame, movement, before, after in jumps(folder / file, width):
+            suspect.append(f'{file} frame {frame} ({before:.2f}, {movement:.2f}, {after:.2f} px)')
+    if suspect:
+        raise ValueError('Inspect camera discontinuities at ' + ', '.join(suspect))
+
+
 def check(root):
     folder=root/'stage/tracks'
     report=json.loads((root/'checks/tracks.json').read_text())
@@ -75,6 +114,7 @@ def check(root):
                 if file in expected:
                     raise ValueError('Duplicate camera path '+file)
                 expected[file]=label(folder/file)
+    check_framing(folder,expected)
     if expected!=report['files']:
         raise ValueError('Changed film camera track')
     print('Checked',len(expected),'paths and',sum(r['frames'] for r in report['registration'].values())*2,
@@ -107,6 +147,7 @@ def generate(root):
                             '--python-exit-code','1','-P',HERE/'library/check_tracks.py','--',root,work,name],
                            check=True,cwd=ROOT,env=env)
             result['registration'][name]=json.loads((work/(name+'.json')).read_text())
+        check_framing(work,result['files'])
         if stages!={'Apartment':apartment(root),'Send-off':send_off(root)}:
             raise ValueError('The stages changed during export')
         for file in result['files']:

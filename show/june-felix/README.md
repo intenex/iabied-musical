@@ -585,7 +585,13 @@ nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
 ```
 
 The first two commands make the camera paths in `stage/tracks/` and a
-portable `review/Cameras.zip`. The third renders 64 samples per pixel
+portable `review/Cameras.zip`. The camera check also projects each aim
+point through the next frame's lens. It flags a step over six pixels
+at 4K when that step is more than four times both neighbouring steps.
+The test skips edit points. Run `tracks.py --verify` to repeat it on
+the saved paths.
+
+The third command renders 64 samples per pixel
 and 128 lighting rays, then pairs each PNG with the same frame in the
 4K master. Use `--render-only` to make the stills before all the prints
 are available and `--pair-only` to finish later. Open `stage/Plates.html`

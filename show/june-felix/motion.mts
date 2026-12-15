@@ -128,7 +128,12 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
     point(new V().setFromMatrixPosition(m));
     for(let k=0;k<3;k++)row.push(...new V().setFromMatrixColumn(m,k).normalize().toArray());
   };
-  const shot=f.shot;
+  // The reverse on June ends at the cut to the spoon in direction.hpp.
+  // Coverage averages head positions across that interval. Give it the
+  // same bounds from the very first exposure, including the quiet beat
+  // before the microphone action starts.
+  const shot=sc.id==='book-09'&&Math.abs(f.shot.t0-25.59)<.001&&t<28.159
+    ?{...f.shot,t1:28.159}:f.shot;
   const lamp=st.lamp, dark=st.blackout;
   const fade=lamp?ease((t-lamp.since)/.15):1;
   const level=!lamp||lamp.prev===undefined?(lamp?.value==='off'?0:1):lamp.value==='off'?1-fade:fade;
