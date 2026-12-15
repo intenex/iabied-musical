@@ -156,7 +156,10 @@ bookmark controls work in both modes.
 * `checks/` contains render settings, frame counts, checksums and review
   notes from the print checks.
 
-To make the [opening sample](review/offer.jpg) and the cast picture, run
+The [offer insert](review/offer.jpg) shows the print from Felix’s side of
+the page at frame 307. When the camera cuts back to Felix, the plain
+side faces the lens. You can see both hands on the page at frame 368.
+To make the opening sample and cast picture, run
 `nice -n 10 bash show/june-felix/samples.sh` after making the landscape film,
 stills and cast portraits. Add `--window` to make the two 4K samples and the
 pair of close-ups at the top of this page. These use the UHD prints of
@@ -903,6 +906,7 @@ start at zero. To render a whole UHD film, set a separate destination so the
 
 ```sh
 nice -n 10 bash "$src/build.sh" --fine
+nice -n 10 python3 "$src/stills.py" --output "$out" --fine --film 01 307
 nice -n 10 python3 "$src/stills.py" --output "$out" --fine --film 01 368
 nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --fine --aspect landscape --height 2160 01
 ```
@@ -990,6 +994,50 @@ areas with discontinuous edges and local one-frame excursions. An alert is
 a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the
 prologue. The foreground wipe is much faster than the movement before it.
+
+### Compare a performance with an earlier take
+
+Use [the comparison viewer](comparison/) to play two local editions on
+the same soundtrack. Try **Featured moments** → **Felix · “By nine a.m.”**
+and select **Lip timing**. Press W to repeat just “a.m.” with a few
+frames of the surrounding sounds. Click another word to repeat it instead.
+The top trace follows the isolated recording. The other two show the gap
+between the lip edges in millimetres, before the camera projects them.
+The green intervals mark contact across the revised lip seam. Use the
+arrows beside the closure count to step through those intervals.
+
+Press L to loop the line or G to repeat the current gesture. Try Felix
+gripping the page in the Overture, reading the offer in the Prologue,
+or holding the door for Ada in the curtain call. P changes cameras.
+**Mark this frame** pauses both films and puts the frame, detail,
+camera and loop in the address bar. Copy that address to return to it.
+During playback the earlier film follows the revised film's clock.
+Use the frame buttons for precise comparisons.
+
+Capture each edition **while its source, pose cache and fine renderer are
+still in place**. Run the audit above and refresh the programme first.
+For a full comparison include both camera angles, the HD and 4K prints,
+the scored curtain preview and their checks. Use Python 3.11 or newer
+with NumPy, SciPy, FFmpeg and the Xcode command line tools.
+
+```sh
+# Run once per edition, before changing the performance.
+nice -n 16 python3 "$src/comparison/capture.py" "$out"
+
+# Point these at the two screening folders, each with checks/comparison.
+before="out/previous-edition"
+after="out/june-felix"
+dest="out/june-felix-comparison"
+nice -n 16 python3 "$src/comparison/compare.py" "$before" "$after" "$dest"
+nice -n 16 node_modules/.bin/tsx "$src/comparison/check.mjs" "$dest"
+```
+
+For a short comparison append the same IDs, for example `00 01 20`,
+to each Python command. Those three scenes are enough for the playback test.
+The builder checks the poses, render versions, timing and audio, then reads
+back the SHA-256 of each copied film. Choose a new destination on the same
+APFS volume to share disk space. Open its `index.html` directly. Keep
+the two sets of master films and their measurements local.
 
 ### Compare the HD and 4K pictures
 

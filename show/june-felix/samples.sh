@@ -74,7 +74,7 @@ else
     -i "$out/characters/Okafor.png" -i "$out/characters/Ada.png" \
     -filter_complex_threads 3 -filter_complex \
     '[0:v]scale=480:600:flags=lanczos[a];[1:v]scale=480:600:flags=lanczos[b];[2:v]scale=480:600:flags=lanczos[c];[3:v]scale=480:600:flags=lanczos[d];[a][b][c][d]hstack=4'
-  sample_image offer -i "$out/stills/book-01-0368-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
+  sample_image offer -i "$out/stills/book-01-0307-landscape.png" -vf 'scale=1920:1080:flags=lanczos'
   sample_movie -map 0:a -t 36.5 -c:a copy
 fi
 mv "$work"/* "$src/"
