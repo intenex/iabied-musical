@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from statistics import median
 import subprocess
+import sys
 
 from movies import CACHE, CAST, ROOT, ORIENTATIONS, SEND_OFF, cast_names, selected, record, sha, send_off
 
@@ -105,18 +106,26 @@ def examine(root, name, aspect, force):
                 record(result, data)
             return data
     dimensions = '320:180' if aspect == 'landscape' else '180:320'
-    ff = ['ffmpeg','-nostdin','-v','error','-xerror','-threads','4','-i',file,
-          '-map','0:v:0','-vf','scale='+dimensions+':flags=area,format=rgb24',
-          '-fps_mode','passthrough','-f','rawvideo','-']
+    # A 4K scan can share the machine with the next print. Keep both
+    # conversions single-threaded. Planar 4:2:0 before scaling gives
+    # the same pixels for VideoToolbox's NV12 and software H.264.
+    readers = [['-hwaccel','videotoolbox'], []] if sys.platform=='darwin' else [[]]
     tmp = report.with_suffix('.csv.part')
-    with tmp.open('w') as out, subprocess.Popen(ff,stdout=subprocess.PIPE) as reader:
-        try:
-            completed = subprocess.run([exe,take,aspect],stdin=reader.stdout,cwd=ROOT,stdout=out)
-        finally:
-            reader.stdout.close()
-        completed.check_returncode()
-        if reader.wait():
-            raise RuntimeError('Decode failed: ' + str(file))
+    for accel in readers:
+        ff = ['ffmpeg','-nostdin','-v','error','-xerror','-threads','2',*accel,'-i',file,
+              '-filter_threads','1','-map','0:v:0','-vf','format=yuv420p,scale='+dimensions+
+              ':flags=area,format=rgb24','-fps_mode','passthrough','-threads','1','-f','rawvideo','-']
+        with tmp.open('w') as out, subprocess.Popen(ff,stdout=subprocess.PIPE) as reader:
+            try:
+                completed = subprocess.run([exe,take,aspect],stdin=reader.stdout,cwd=ROOT,stdout=out)
+            finally:
+                reader.stdout.close()
+            if reader.wait():
+                if accel:
+                    continue
+                raise RuntimeError('Decode failed: ' + str(file))
+            completed.check_returncode()
+            break
     data = inspect(proof,tmp)
     tmp.replace(report)
     data.update(program=program, analysis=sha(Path(__file__)))
