@@ -20,11 +20,13 @@ function flag(name:string){
   return true;
 }
 const adaptive=flag('--adaptive'),curtain=flag('--curtain'),review=flag('--review');
-if(adaptive&&review)throw Error('Choose --review for 720p or --adaptive for the local HLS prints');
+const uhd=flag('--uhd');
+if([adaptive,review,uhd].filter(Boolean).length>1)
+  throw Error('Choose one of --review for 720p, --adaptive for HLS or --uhd for 4K');
 const folder=resolve(options[0]??'out/june-felix');
 const port=Number(options[1]??5196);
 if(options.length>2||options[0]?.startsWith('-')||!Number.isInteger(port)||port<1024||port>65535)
-  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive | --review] [--curtain]');
+  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive | --review | --uhd] [--curtain]');
 const origin='http://127.0.0.1:'+port;
 type Print={source:string,size:number,mime:string};
 type Versions={landscape:string;portrait?:string};
@@ -61,13 +63,16 @@ function stream(id:string,aspect:'landscape'|'portrait',hash:string){
   return base+'master.m3u8';
 }
 function master(id:string,aspect:'landscape'|'portrait'){
-  const source=resolve(folder,aspect,id+'.mp4');
-  const proof=resolve(folder,'checks',aspect,id+'.json');
+  const root=uhd?resolve(folder,'uhd'):folder;
+  const source=resolve(root,aspect,id+'.mp4');
+  const proof=resolve(root,'checks',aspect,id+'.json');
   if(!existsSync(source)||!existsSync(proof))return;
   const meta=JSON.parse(readFileSync(proof,'utf8'));
   const size=statSync(source).size;
   if(meta.scene!==id||meta.orientation!==aspect||meta.bytes!==size||!/^[a-f0-9]{64}$/.test(meta.mp4_sha256))
     throw Error('Mismatched or missing proof for '+source);
+  if(uhd&&(meta.width!==(aspect==='portrait'?2160:3840)||meta.height!==(aspect==='portrait'?3840:2160)))
+    throw Error('Expected a 4K print in '+source);
   if(adaptive)return stream(id,aspect,meta.mp4_sha256);
   const url='/__book/'+meta.mp4_sha256.slice(0,16)+'/'+aspect+'/'+id+'.mp4';
   urls.set(url,{source,size,mime:'video/mp4'});
@@ -107,7 +112,8 @@ if(curtain&&!review){
     urls.set(url,{source:resolve(folder,print.file),size:print.bytes,mime:'video/mp4'});
     return url;
   }
-  local['book-20']={landscape:finale(score.landscape.hd),portrait:finale(score.portrait.hd)};
+  const size=uhd?'uhd':'hd';
+  local['book-20']={landscape:finale(score.landscape[size]),portrait:finale(score.portrait[size])};
 }
 if(!urls.size)throw Error('No completed June and Felix films in '+folder);
 

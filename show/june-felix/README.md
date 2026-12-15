@@ -326,9 +326,17 @@ the show's radio version. Songs keep their usual streams and need internet.
 Ctrl+C stops the preview. The override exists only in this process.
 
 To include the optional [scored curtain call](curtain/README.md#screen-the-bows-with-the-existing-cue),
-add `--curtain` to the local server command. It uses the two HD preview
-files for the last book scene. The other scenes can still use adaptive
-playback. The switch has no effect on the live site or the song streams.
+add `--curtain` to the local server command. The bows play in HD with the
+HD and adaptive screenings. To watch the whole book in 4K, including the
+scored bows, point the server at the same screening folder and run
+
+```sh
+nice -n 10 node_modules/.bin/tsx show/june-felix/local.mts out/june-felix --uhd --curtain
+```
+
+This reads the two native cameras in `uhd/`. Use one of `--uhd`,
+`--review` or `--adaptive` at a time. None of these switches affect the
+live site or the song streams.
 
 #### Adaptive playback
 
