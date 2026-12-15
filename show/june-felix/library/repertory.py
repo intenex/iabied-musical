@@ -112,9 +112,11 @@ def still(screen,folder,row,name):
         return (shot['lead']==name,not shot['lead'],shot['framing']!='Insert',
                 shot['framing']=='Close',shot['framing']=='Single',shot['out']-shot['in'])
     shot=max(board['shots'],key=rank)
-    # Keep Ada's smile after the rub of her eye, and June's reaction
-    # after the long blink. Address the encoded frames from zero.
-    beats={('June','16'):1463,('June','18'):1734,('Felix','19'):1760,('Ada','19'):1824}
+    # In the Overture, wait for the page to clear each face. Keep Ada's
+    # smile after she rubs her eye and June's reactions between blinks.
+    # Address the encoded frames from zero.
+    beats={('Felix','00'):235,('June','00'):305,('June','16'):1463,
+           ('June','18'):1734,('June','18~enforce'):467,('Felix','19'):1760,('Ada','19'):1824}
     index=beats.get((name,row['id']),(shot['in']+shot['out']-1)//2)
     if not 0<=index<row['frames']:
         raise ValueError('Check the picture cue for '+row['id'])
