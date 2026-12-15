@@ -113,7 +113,13 @@ if(curtain&&!review){
     return url;
   }
   const size=uhd?'uhd':'hd';
-  local['book-20']={landscape:finale(score.landscape[size]),portrait:finale(score.portrait[size])};
+  const bows=(view:'landscape'|'portrait')=>{
+    const print=score[view][size];
+    // Allow older screening folders with just a scored MP4. Prefer the
+    // adaptive copies when present, under the same checks as the scenes.
+    return (adaptive && stream('book-20',view,print.sha)) || finale(print);
+  };
+  local['book-20']={landscape:bows('landscape'),portrait:bows('portrait')};
 }
 if(!urls.size)throw Error('No completed June and Felix films in '+folder);
 
