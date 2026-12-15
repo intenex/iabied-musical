@@ -75,8 +75,18 @@ for(const [id,cast] of performances){
       const control=k.shape==='FV'?'tuck':k.shape==='TH'?'dental':k.shape==='W'?'rounding':null;
       if(!control)continue;
       const first=k.t0*30,last=Math.min(first+6,Math.max(k.t1,k.holdTo??k.t1)*30);
+      let end=Math.max(first+.1,last)+1.5;
+      // The tongue can arrive while the lips are still sealed for M.
+      // Include the first two frames of its release, for example in
+      // “something”. Never follow a hold beyond this syllable.
+      const cue=Math.round(first);
+      if(control==='dental'&&seq[cue]?.contact>=.85){
+        let release=cue;
+        while(release<=cue+2&&seq[release]?.contact>=.85)release++;
+        if(release<=cue+2&&seq[release]?.gap>0)end=Math.max(end,release+1);
+      }
       let best=-1;
-      for(let i=Math.ceil(first-1.5);i<=Math.max(first+.1,last)+1.5;i++){
+      for(let i=Math.ceil(first-1.5);i<=end;i++){
         const s=seq[i];
         if(!s)continue;
         if(best<0||s[control]>seq[best][control]||

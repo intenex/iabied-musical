@@ -16,7 +16,7 @@ import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
 import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
 import { voiceMotion } from './diction.mts';
-import { lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
+import { lipKeysOf, lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
 import { restMatrix } from '../../src/cinema/look/toy/set-props.ts';
@@ -165,11 +165,11 @@ function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Perfor
     }
     let a=c.faceRig.channels;
     // The performer's protective rub pose scales back the entire oral
-    // track. The new temple contact leaves the lips free. Keep a quieter
-    // delivery on this line, with audible consonants all the way through.
+    // track. The new hand placement leaves the lips free. Keep a quieter
+    // delivery on these lines, with audible consonants all the way through.
     // During a laugh retain the cheek and jaw accents but allow a labial
     // seal on “Abraham” and “password”. Work on a copy of the channels.
-    const rub=sc.id==='book-16'&&t>44.69&&t<46.38;
+    const rub=(sc.id==='book-16'&&t>44.69&&t<46.38)||(sc.id==='book-17'&&t>.83&&t<1.9);
     const chuckle=(sc.id==='book-02'&&t>4.08&&t<4.76)||(sc.id==='book-04'&&t>18.46&&t<18.88);
     if(id==='FELIX'&&(rub||chuckle)){
       const voice=lipsyncAt(sc,id,t).ch;
@@ -247,6 +247,57 @@ function shortReleases(samples:ReturnType<typeof sample>[],lines:SceneTiming['li
   }
 }
 
+// Sometimes the recording fits a V and the next TH into a single
+// frame. Show the lower lip turning in before the tongue comes forward.
+// On an M, keep the seal and let the tongue arrive as the lips part.
+function joinDentals(sc:SceneInfo,samples:ReturnType<typeof sample>[]){
+  for(const role of new Set(sc.timing.lines.map(l=>l.speaker))){
+    function at(i:number){
+      const pose=samples[i],j=pose?.faces.get(role);
+      if(j===undefined)return;
+      return {row:pose.row,jaw:j,close:j+1,tuck:j+5,lower:j+8,tip:j+11};
+    }
+    const keys=lipKeysOf(sc,role).lips;
+    for(const key of keys){
+      if(key.shape!=='TH')continue;
+      const other=keys.findLast(k=>(k.shape==='FV'||k.shape==='MBP')&&k.t0<key.t0);
+      if(!other||(key.t0-other.t0)*rate>=1.1)continue;
+      if(other.shape==='FV'){
+        // A full vowel in “give them” can sustain more contact than
+        // the reduced one in “of the”. Ease between those two weights.
+        const vowel=keys.findLast(k=>k.vowel&&k.wd===other.wd&&k.t0<other.t0);
+        const weight=.647+(.821-.647)*ease(2*(vowel?.w??0)-1);
+        const center=other.t0*rate-1.36;
+        for(let i=Math.ceil(center-3);i<=center+3;i++){
+          const p=at(i);
+          if(!p)continue;
+          const {row,close,tuck,jaw,lower}=p;
+          const u=Math.exp(-.5*((i-center)/1.03)**2);
+          const roll=weight*u;
+          if(row[tuck]>=roll||row[close]>=.85)continue;
+          row[tuck]=roll;
+          row[jaw]-=.584*u*Math.max(0,row[jaw]-.062);
+          row[lower]*=1-.47*u;
+        }
+      }else{
+        const held=(i:number)=>{
+          const p=at(i);
+          return p&&p.row[p.close]>=.85;
+        };
+        let release=Math.round(key.t0*rate);
+        if(!held(release))continue;
+        while(held(release))release++;
+        for(let i=release-1;i<=release+3;i++){
+          const p=at(i);
+          if(!p)continue;
+          const u=Math.exp(-.5*((i-release-.79)/.941)**2);
+          p.row[p.tip]=Math.max(p.row[p.tip],.809*u);
+        }
+      }
+    }
+  }
+}
+
 function bake(id:string){
   const out=id==='book-20'?poseRoot+'/curtain':poseRoot;
   mkdirSync(out,{recursive:true});
@@ -269,7 +320,10 @@ function bake(id:string){
   const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?3:2,n,rate,duration]).buffer)];
   const shots=[];
   const samples=Array.from({length:n},(_,i)=>sample(sc,id==='book-00'?0:i,chars,cast,drops));
-  if(voice)shortReleases(samples,source.lines);
+  if(voice){
+    shortReleases(samples,source.lines);
+    joinDentals(sc,samples);
+  }
   for(const [i,{row,shot}] of samples.entries()){
     if(voice)row.push(...voice[i]);
     if(shots.at(-1)?.t0!==shot.t0)shots.push(shot);

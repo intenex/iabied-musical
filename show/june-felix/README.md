@@ -282,6 +282,13 @@ says “people building”. Her lips meet three times. The second opening
 is smaller than the first. In “computer” the M and P share a single
 contact.
 
+In *The Race*, Felix rubs his eye as he says “Even if I say no”.
+Step through frames 30–53. His jaw barely opens on the quiet syllables,
+but the lower lip turns in twice for V and F. In “give them” the same
+lip starts its turn before the tongue moves forward. The lighter V in
+“of the” takes less effort. June keeps a full M in “something” and
+brings the tongue forward as her lips part for TH.
+
 Watch Felix say “I’d be building the computers” in the Prologue. Step across
 the two B sounds, the P and the change to a round vowel. Then try
 June's response with the sound off. The corners should carry the
@@ -964,7 +971,8 @@ picture and against the voice.
 (F or V), tongue tip (TH) or rounding (W) near each cue. Step through
 the adjacent pictures when a gesture is weak. The strength is an
 animation control. A value below 0.25 calls for a closer look. A speaker
-can soften the V before TH in “give them”.
+can soften the V before TH in “of the”. When an M masks the start
+of a TH, the check includes the first two frames after the lips part.
 
 `envelope.csv` compares each speaker to the mix. Its correlation is a
 timing diagnostic, especially sensitive to pauses and interruptions.
