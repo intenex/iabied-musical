@@ -28,9 +28,12 @@ const moments=[
  ['02',162,'R',1,'Scrolling with the thumb'],
  ['02',436,'shot',1,'Turning the phone over'],
  ['02',526,'face',-1,'June · In 2015'],
+ ['02',653,'mouth',-1,'June · “People building”'],
  ['02',943,'mouth',-1,'Felix · Smarter than us'],
  ['02',1137,'mouth',0,'June · “Bet on us?”'],
  ['03',699,'face',1,'Biting the sandwich'],
+ ['03~look-inside',329,'mouth',-1,'Felix · “Give them time”'],
+ ['04',816,'mouth',-1,'June · “Something”'],
  ['04',850,'face',0,'June · “Past whatever’s in the way”'],
  ['05',716,'face',1,'The spoon'],
  ['06',447,'mouth',0,'June · “Prime?”'],
@@ -48,8 +51,11 @@ const moments=[
  ['16',15,'shot',0,'June pours the tea'],
  ['16',1192,'shot',1,'Warming both hands'],
  ['16',1028,'face',-1,'June · “I’m counting…”'],
+ ['16',1364,'face',1,'Felix · “You’re being alarmist”'],
+ ['17',40,'face',1,'Felix · “Even if I say no”'],
  ['17',1030,'shot',1,'Picking up the letter'],
  ['17',1080,'shot',1,'Turning the letter'],
+ ['18',1443,'mouth',-1,'June · “Part of the book”'],
  ['19',1069,'face',1,'Felix · “No”'],
  ['19',1087,'shot',1,'Setting down the letter'],
  ['19',1802,'shot',1,'“Yeah, bug. It’s morning.”'],
@@ -69,8 +75,10 @@ $('count').textContent=takes.length+' films · '+takes.reduce((n,x)=>n+x.lines.l
 const gestures={
  '00':[[118,284,'The title clears the page']],
  '01':[[0,114,'June carries the box'],[256,431,'Felix reads the offer'],[2748,2944,'Reaching for the glass']],
- '02':[[0,46,'A scroll'],[133,190,'Another scroll'],[395,459,'Setting the phone down']],
+ '02':[[0,46,'A scroll'],[133,190,'Another scroll'],[395,459,'Setting the phone down'],[635,675,'Separating P and B']],
  '03':[[671,752,'The first bite']],
+ '03~look-inside':[[317,360,'The lip and tongue in “give them”']],
+ '04':[[786,836,'The M and TH in “something”']],
  '05':[[0,45,'The spoon'],[677,779,'A spoonful']],
  '09':[[813,912,'A make-believe microphone']],
  '09b':[[0,177,'The knock']],
@@ -80,8 +88,9 @@ const gestures={
  '13':[[90,156,'Lighting the room'],[1807,2036,'The glass of water']],
  '14':[[0,69,'Putting the kettle on']],
  '15':[[51,119,'Taking the kettle off']],
- '16':[[0,126,'The pour'],[148,211,'The mug'],[982,1056,'The mug'],[1150,1249,'Both hands around the mug']],
- '17':[[1002,1166,'Picking up and turning the letter']],
+ '16':[[0,126,'The pour'],[148,211,'The mug'],[982,1056,'The mug'],[1150,1249,'Both hands around the mug'],[1336,1389,'The first eye rub']],
+ '17':[[11,96,'The second eye rub'],[1002,1166,'Picking up and turning the letter']],
+ '18':[[1398,1468,'The V and TH in “of the”']],
  '19':[[1033,1141,'Felix’s answer']],
  '20':[[36,102,'Opening the door'],[102,148,'June waves'],[148,247,'Holding the door'],[498,616,'Coffee at the window'],[646,740,'Looking up']]
 }
@@ -606,8 +615,14 @@ $('moment').onchange=e=>{
   subject=(part==='mouth'&&byId.get(id).lines.length)?-1:r
   focus=part
   setLoop(-1)
-  openScene(id,f)
-  e.target.value=''
+  // This menu resets after each choice. Return keyboard control to the
+  // player once it is ready, unless focus has already moved elsewhere.
+  const menu=e.target
+  menu.value=''
+  openScene(id,f).then(()=>{
+    if(document.activeElement===menu&&ready&&scene.id===id&&frame===f)
+      $('start').focus({preventScroll:true})
+  })
 }
 $('subject').onchange=e=>{subject=Number(e.target.value);dimensions();save()}
 $('jump').onchange=e=>chooseLine(Number(e.target.value))

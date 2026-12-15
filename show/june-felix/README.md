@@ -1042,7 +1042,12 @@ arrows beside the closure count to step through those intervals.
 
 Press L to loop the line or G to repeat the current gesture. Try Felix
 gripping the page in the Overture, reading the offer in the Prologue,
-or holding the door for Ada in the curtain call. P changes cameras.
+or holding the door for Ada in the curtain call. For quick consonants,
+choose **June · “People building”** or **Felix · “Give them time”** and
+press G. The loop includes the sounds on either side of the transition.
+To follow the fingers as they touch the eyelid and pull away, try
+**Felix · “You’re being alarmist”** or **Felix · “Even if I say no”**.
+P changes cameras.
 **Mark this frame** pauses both films and puts the frame, detail,
 camera and loop in the address bar. Copy that address to return to it.
 During playback the earlier film follows the revised film's clock.

@@ -87,6 +87,26 @@ try{
   await check(166,'door')
   await click('quality','hd')
   await check(166)
+  const installed=await at('scene').evaluate(s=>[...s.options].map(x=>x.value))
+  for(const [id,label,f,lens,first,stop] of [
+    ['02','People building',653,'mouth',635,675],
+    ['03~look-inside','Give them time',329,'mouth',317,360],
+    ['04','Something',816,'mouth',786,836],
+    ['16','being alarmist',1364,'face',1336,1389],
+    ['17','Even if I say no',40,'face',11,96],
+    ['18','Part of the book',1443,'mouth',1398,1468]
+  ]){
+    if(!installed.includes(id))continue
+    await at('moment').focus()
+    await jump(label)
+    await check(f,'beat-'+id)
+    assert.equal(await at('scene').inputValue(),id)
+    assert.equal(await page.locator('#focus [aria-pressed=true]').getAttribute('data-value'),lens)
+    assert.equal(await at('start').evaluate(el=>document.activeElement===el),true)
+    await page.keyboard.press('g')
+    await cycle('action',first,stop)
+    assert(page.url().endsWith('/gesture-'+first))
+  }
   await page.setViewportSize({width:375,height:812})
   await jump('By nine')
   await check(661,'phone')
