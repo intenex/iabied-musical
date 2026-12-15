@@ -1,0 +1,1222 @@
+{
+  "book-00-0193-landscape.avif": {
+    "frame": 193,
+    "id": "00",
+    "camera": "landscape",
+    "source": "bbebf6d05ce3deeda5d5fbcf215d38fecba47da3ac9557f746b3df491ae5f7e4",
+    "sha256": "5a70a658166bc163de093a6297ee6d77a720e560a9bdd1122575ffc9fa3cd2c7",
+    "psnr": 46.353365,
+    "ssim": 0.985037,
+    "quality": 78
+  },
+  "book-00-0193-portrait.avif": {
+    "frame": 193,
+    "id": "00",
+    "camera": "portrait",
+    "source": "1c8a265b1cfca09bbfdb7711c670795cf0f5e043f6c0a3f103090763a1ee7999",
+    "sha256": "a2c477ed14c61c1d00bb08abc1783af47b660ebf4b691edbe72bf4dd93c5d37f",
+    "psnr": 46.31165,
+    "ssim": 0.984763,
+    "quality": 78
+  },
+  "book-00-0229-portrait.avif": {
+    "frame": 229,
+    "id": "00",
+    "camera": "portrait",
+    "source": "b249ce7a10b3ea539647ec0a3f2a1a91f184659e001bbcebc9e7c5bbaca07390",
+    "sha256": "09025ebf7df86e361036b9f2234d0c67976f6190a9077a782cf9d93d8cb5277a",
+    "psnr": 46.796731,
+    "ssim": 0.983925,
+    "quality": 78
+  },
+  "book-00-0318-portrait.avif": {
+    "frame": 318,
+    "id": "00",
+    "camera": "portrait",
+    "source": "47a441949100e27dbbdf35583060de07d7bb91dc88d19e7a7db0eadfb3e68c49",
+    "sha256": "206f74ce6cfd36ba97c426fbd159968516990472e89fafc84e2e68763e068225",
+    "psnr": 45.602312,
+    "ssim": 0.982179,
+    "quality": 78
+  },
+  "book-01-0047-portrait.avif": {
+    "frame": 47,
+    "id": "01",
+    "camera": "portrait",
+    "source": "5e3ddecdb529074fdd4eb96ad63ede67abf821ed591bd1c2762fb74fc9281ea9",
+    "sha256": "f6cc43062232dc16e2bf780c7deb0c5129bf837c04575194ac1518e620ed15a5",
+    "psnr": 46.969441,
+    "ssim": 0.983794,
+    "quality": 78
+  },
+  "book-01-0368-landscape.avif": {
+    "frame": 368,
+    "id": "01",
+    "camera": "landscape",
+    "source": "84d51e6735e5fcf4cac759a12c1ed9540ebde43bf506db33314dc11b86f755d6",
+    "sha256": "32ed4475c09b6656473a852a31aae94136f2f0b941e6956385e6510cf19bfad4",
+    "psnr": 46.158535,
+    "ssim": 0.983354,
+    "quality": 78
+  },
+  "book-01-0368-portrait.avif": {
+    "frame": 368,
+    "id": "01",
+    "camera": "portrait",
+    "source": "21fa1c5109eb51a51c6e5509712340b3c120e1b85a872b1d2f35a9f1bda8e84a",
+    "sha256": "024f79879b6643ec68f8d99c81a736cbdb6eba6e4ac97735d56f8dade4b76624",
+    "psnr": 46.470359,
+    "ssim": 0.983278,
+    "quality": 78
+  },
+  "book-01-1331-portrait.avif": {
+    "frame": 1331,
+    "id": "01",
+    "camera": "portrait",
+    "source": "c6a56f9f5f84f7fec2c9283679f443176701a945dd2693b702194cd5bcdfe7ae",
+    "sha256": "b367b2a2acef51856f5829bd37a202516b3ee605548e42ecaf6820fec5d4b9df",
+    "psnr": 46.198468,
+    "ssim": 0.984294,
+    "quality": 78
+  },
+  "book-01-2418-landscape.avif": {
+    "frame": 2418,
+    "id": "01",
+    "camera": "landscape",
+    "source": "84eb35d29114fce8e2027a63375daaad1bd88641f335e9dd6b2da105628a4924",
+    "sha256": "718b77ae8dd34cb1b0f76af63ed850de315ae58fa8f8cc60a6d705e09005e59e",
+    "psnr": 45.505558,
+    "ssim": 0.983936,
+    "quality": 78
+  },
+  "book-01-2657-portrait.avif": {
+    "frame": 2657,
+    "id": "01",
+    "camera": "portrait",
+    "source": "be66b7a49928e06cf3fa340c98796d250a67062e906b93b70e23875b72ba2f07",
+    "sha256": "571f0f4f88d5006eed3fceb5477d357f08a6b9758ea4913f56f8c0c0a3d09993",
+    "psnr": 45.75265,
+    "ssim": 0.984108,
+    "quality": 78
+  },
+  "book-01-2961-landscape.avif": {
+    "frame": 2961,
+    "id": "01",
+    "camera": "landscape",
+    "source": "ce5e888dd29df0711b929ce52123d7e08f8702947b7698a3682b3dd9adbb2288",
+    "sha256": "da414fd3cbe37e22894e14cb6f441c4aabb9aaf57d7cf40fd3cb981bd521895a",
+    "psnr": 46.93526,
+    "ssim": 0.984234,
+    "quality": 78
+  },
+  "book-01-2961-portrait.avif": {
+    "frame": 2961,
+    "id": "01",
+    "camera": "portrait",
+    "source": "badc9f026fdd6aacf0e945ac9280fd14aa95ca5c83172a2c66187632ba699ecd",
+    "sha256": "cbae7e942807dbddd6f176cfccde1fb53bcc59231965676643d2c3f0e2760af6",
+    "psnr": 47.140817,
+    "ssim": 0.984415,
+    "quality": 78
+  },
+  "book-01~why-quit-0048-landscape.avif": {
+    "frame": 48,
+    "id": "01~why-quit",
+    "camera": "landscape",
+    "source": "2db87627fdc2916ab698ea4550a3521d24568678a84cd3e07f358357d222efd4",
+    "sha256": "4d612069526f37fb10a54beae5c2755ce944c5252523a94e985c7c9af7e80e9a",
+    "psnr": 45.524747,
+    "ssim": 0.982975,
+    "quality": 78
+  },
+  "book-01~why-quit-0636-landscape.avif": {
+    "frame": 636,
+    "id": "01~why-quit",
+    "camera": "landscape",
+    "source": "10ba5fd9435dc9525973c0d0dc63f9d7cadc2c662dd4df0473cea2029d552df9",
+    "sha256": "8fbe8772e70950caa0888e94ce8f615ec33a54f7a02ba265f998c82fe97ec846",
+    "psnr": 46.024065,
+    "ssim": 0.984042,
+    "quality": 78
+  },
+  "book-02-0198-landscape.avif": {
+    "frame": 198,
+    "id": "02",
+    "camera": "landscape",
+    "source": "b799ced96ab9dca08114fda5aee3eaecfebcbaedaba35248e51b5ddf2a339886",
+    "sha256": "ca8e2ea69feb6501b11d8f1d83e51901f53c4da4113d70561d57efea1c35d480",
+    "psnr": 47.200856,
+    "ssim": 0.984928,
+    "quality": 78
+  },
+  "book-02-0198-portrait.avif": {
+    "frame": 198,
+    "id": "02",
+    "camera": "portrait",
+    "source": "8e9f535982c3293d4b8efd55115bf47efcb5d03eb6fac01be8d40bc5b1cbe436",
+    "sha256": "f78a4bd1a5f438e1f6654f7a4956b450b1f71ceb0f6515c18443d33664a42c21",
+    "psnr": 47.092571,
+    "ssim": 0.985236,
+    "quality": 78
+  },
+  "book-02-0624-landscape.avif": {
+    "frame": 624,
+    "id": "02",
+    "camera": "landscape",
+    "source": "08616f37caecee5e5c5456e0b722835614677d1b1420bd3d07a8603945c6d9be",
+    "sha256": "62174a6e342dbca7d01f00df70b8c3ab94b63145424ade386a9a3d63a6606bf2",
+    "psnr": 46.033121,
+    "ssim": 0.984198,
+    "quality": 78
+  },
+  "book-02-0624-portrait.avif": {
+    "frame": 624,
+    "id": "02",
+    "camera": "portrait",
+    "source": "71e6a8a05c8601d3225805bb5971efa001c493a9f45ffbea4fa8c12e2f5b392b",
+    "sha256": "1d1dc84d93f705608164426abad7b5e18dd9a3622a2fc8b4a7c38f67cccda1f8",
+    "psnr": 45.167793,
+    "ssim": 0.983532,
+    "quality": 78
+  },
+  "book-02-1218-portrait.avif": {
+    "frame": 1218,
+    "id": "02",
+    "camera": "portrait",
+    "source": "fa7665d4fd99341b2c9b5337ae343d892311af7d36dbedc23313bc43dfa5c680",
+    "sha256": "8256996699ca59457144e6d615bde5bfc09d347adc947abcf0b8a41dc1aabd4c",
+    "psnr": 46.092691,
+    "ssim": 0.984243,
+    "quality": 78
+  },
+  "book-02-1675-portrait.avif": {
+    "frame": 1675,
+    "id": "02",
+    "camera": "portrait",
+    "source": "c3e079fcb04303d3d83779cb9ac770e279ba84b9c7bc2a3f77b5c0c2ee08da63",
+    "sha256": "c9a12d63ea9151f810cecf9c357ffd296d6cb9d8547cd2a75f4832111dd3024a",
+    "psnr": 45.807665,
+    "ssim": 0.982513,
+    "quality": 78
+  },
+  "book-03-0628-landscape.avif": {
+    "frame": 628,
+    "id": "03",
+    "camera": "landscape",
+    "source": "8ed1feddb2e464c72e2fdc274f39ab090e5840ac8fee0624de06987a1048eed2",
+    "sha256": "b4c1afe116fc37109020838e86a9474d1bbc3391a04b5f949f15bf6c75517e80",
+    "psnr": 46.363831,
+    "ssim": 0.984195,
+    "quality": 78
+  },
+  "book-03-1408-landscape.avif": {
+    "frame": 1408,
+    "id": "03",
+    "camera": "landscape",
+    "source": "9c6154ae27b2d99d679645fd47cff2680706feef3aac915c1be1be91957eabc5",
+    "sha256": "da1850c2695428ef7f45daeac937cfbd754dd54ad557e0c166a22962670968b6",
+    "psnr": 46.1915,
+    "ssim": 0.983568,
+    "quality": 78
+  },
+  "book-03~look-inside-0059-landscape.avif": {
+    "frame": 59,
+    "id": "03~look-inside",
+    "camera": "landscape",
+    "source": "6b1be14d5ab26d53525e47d24b7dfbde3f6c5be1e0560bd4766d86db634d9491",
+    "sha256": "0ba382c6ac55203a00cd02af7c5795e593888553d6368d14e9e51336b1c53b38",
+    "psnr": 45.457954,
+    "ssim": 0.983917,
+    "quality": 78
+  },
+  "book-03~look-inside-0339-landscape.avif": {
+    "frame": 339,
+    "id": "03~look-inside",
+    "camera": "landscape",
+    "source": "ee87df4731f18d2b0b0ce9219e0d73e5aaa5bb53a5c00d45c2c4dbafc779e5b8",
+    "sha256": "26a7c5d0691b8ed72630b4ac3d5d0add55a0098d679d31d50a64d7b092cc1c60",
+    "psnr": 46.330055,
+    "ssim": 0.983802,
+    "quality": 78
+  },
+  "book-04-0070-landscape.avif": {
+    "frame": 70,
+    "id": "04",
+    "camera": "landscape",
+    "source": "c8891d33db990c033d0e90e6bf3d67db9f34fb94c9537f3b1f110dceae86ba6a",
+    "sha256": "fc606b6c3c9cd3a72e9b888c9ac86a47ecb4434e5308fd97a91a5dc1438d0cdf",
+    "psnr": 46.005995,
+    "ssim": 0.983933,
+    "quality": 78
+  },
+  "book-04-1328-landscape.avif": {
+    "frame": 1328,
+    "id": "04",
+    "camera": "landscape",
+    "source": "755c9e998ea65df504f90839982d830b12243bfda887d62224c8d834e3af8a4d",
+    "sha256": "89307a47ed0b2567296e461a07299962f322f0d508ef3e33ecb0de4498f5f55e",
+    "psnr": 46.217034,
+    "ssim": 0.9832,
+    "quality": 78
+  },
+  "book-04~real-case-0266-landscape.avif": {
+    "frame": 266,
+    "id": "04~real-case",
+    "camera": "landscape",
+    "source": "e4bd052c916abaae7019fc80378a13cf6ec5be3a0b1e8eef8703ef33ed4ceb57",
+    "sha256": "94e13c752e447fe974568a753495324623df45416b34a24e7cb72e9c111d59df",
+    "psnr": 46.680545,
+    "ssim": 0.984367,
+    "quality": 78
+  },
+  "book-04~real-case-0625-landscape.avif": {
+    "frame": 625,
+    "id": "04~real-case",
+    "camera": "landscape",
+    "source": "52c9097c7e8c1bc5e30d66981a3cac470ecc72b542e4f1c87726e663fabc2bcd",
+    "sha256": "0d1b79bcce0313f8b5c6b0aefa9f85f76b5138966d901f1f6f09e534fffeba67",
+    "psnr": 46.362017,
+    "ssim": 0.984536,
+    "quality": 78
+  },
+  "book-05-0212-landscape.avif": {
+    "frame": 212,
+    "id": "05",
+    "camera": "landscape",
+    "source": "6341b1a0fcbf201fff3d19e96fc7c1b868486155cb4fafbeabeb9e2740a1bc0d",
+    "sha256": "8e38d05042b1a561861b9985dbd244d8650d8e9bc016044feb075fd985753f36",
+    "psnr": 46.102049,
+    "ssim": 0.984037,
+    "quality": 78
+  },
+  "book-05-0501-landscape.avif": {
+    "frame": 501,
+    "id": "05",
+    "camera": "landscape",
+    "source": "99164f4187f878a2bb7ba12be022c11b87923b889865458b1df8ee1a1895590c",
+    "sha256": "7e6721dc664de4826de11eb964852f2ddb1b7a3945f96eea4b6cf36dec8e4317",
+    "psnr": 46.150188,
+    "ssim": 0.984421,
+    "quality": 78
+  },
+  "book-05~retrain-0208-landscape.avif": {
+    "frame": 208,
+    "id": "05~retrain",
+    "camera": "landscape",
+    "source": "a58048efc2e434b0741c4aac7a1de397165490cc0778cc9596c82b6151dfa9cc",
+    "sha256": "cf188f8b3b16e7e88d837dd9c92e7969b84419c7d2c21f782cb333a96d9e1bb6",
+    "psnr": 46.044111,
+    "ssim": 0.984335,
+    "quality": 78
+  },
+  "book-05~retrain-0334-landscape.avif": {
+    "frame": 334,
+    "id": "05~retrain",
+    "camera": "landscape",
+    "source": "c21a4bca6a81c7a2e1313a29855734f105baf41ff34dfc3bd4f067291eaf45d8",
+    "sha256": "043ea0e7d8400fce4f6b122e60864e10ed54951f9ddd34dfb3f01f937cf41550",
+    "psnr": 45.986836,
+    "ssim": 0.983797,
+    "quality": 78
+  },
+  "book-06-0310-landscape.avif": {
+    "frame": 310,
+    "id": "06",
+    "camera": "landscape",
+    "source": "16b7c93f48e53f0f195303491622d34c69e91ae3ddbb50af3919f569e68754ab",
+    "sha256": "6159ed744e2db904f1d514d8337bb864c316408806679c647b655ee4bada6a0b",
+    "psnr": 46.931804,
+    "ssim": 0.985031,
+    "quality": 78
+  },
+  "book-06-0636-landscape.avif": {
+    "frame": 636,
+    "id": "06",
+    "camera": "landscape",
+    "source": "46a505227d2abc2000bb5497603c9251cbfc3cbf69875467f50be381d20ded01",
+    "sha256": "7530a1a7502ea8d98a246497579bfe58060d36caebf2a987c8ee9df3fc09847b",
+    "psnr": 45.285538,
+    "ssim": 0.983639,
+    "quality": 78
+  },
+  "book-06-1196-landscape.avif": {
+    "frame": 1196,
+    "id": "06",
+    "camera": "landscape",
+    "source": "a5a98bd034927d3f78ca4cd560f1fff333741f564d56c2e46e1e3b551d08b5e3",
+    "sha256": "bb562a0ec88efc265c4711f61f6e8fefc5442cfffcfc6eb2d6fa43ddbc2414be",
+    "psnr": 47.602853,
+    "ssim": 0.9847,
+    "quality": 78
+  },
+  "book-06~learn-values-0071-landscape.avif": {
+    "frame": 71,
+    "id": "06~learn-values",
+    "camera": "landscape",
+    "source": "f5da4ccdbef95d9f279e8fb04cd7c2d6dfa6ac0a809cb200a9165a785b00bc25",
+    "sha256": "7d41401e1f40b3a130fc00315427c2a613cdfaa445442a394e1c31e2ca369e5c",
+    "psnr": 45.337153,
+    "ssim": 0.983966,
+    "quality": 78
+  },
+  "book-06~learn-values-0210-landscape.avif": {
+    "frame": 210,
+    "id": "06~learn-values",
+    "camera": "landscape",
+    "source": "a941f205d972961b168dc8e5590449f0a2a714d661ec050db0516ef8e46449b7",
+    "sha256": "6eb1167b9f82c004652761c80b4a4513439f9065ea68b4b3271142d21fb6df46",
+    "psnr": 46.043457,
+    "ssim": 0.98418,
+    "quality": 78
+  },
+  "book-06~learn-values-0302-landscape.avif": {
+    "frame": 302,
+    "id": "06~learn-values",
+    "camera": "landscape",
+    "source": "ac4e377adce08fd4653d6d92e2570071450294bac8f50e4a677eb862d2708e42",
+    "sha256": "e1920e6265f0a8ff833334d25c146bcddde0d8ed6dd8b1446b52ca1866e3dc9c",
+    "psnr": 46.140416,
+    "ssim": 0.983232,
+    "quality": 78
+  },
+  "book-07-0893-landscape.avif": {
+    "frame": 893,
+    "id": "07",
+    "camera": "landscape",
+    "source": "8b3dbf568225fc485710a87857a2059fca7cd5f717e6a65edf07f40d517d6cc4",
+    "sha256": "c266afe7b61ed591588a5d838d2b3a90478a193906bfef9a9cddcf74b861b4fb",
+    "psnr": 46.121099,
+    "ssim": 0.984164,
+    "quality": 78
+  },
+  "book-07-1263-landscape.avif": {
+    "frame": 1263,
+    "id": "07",
+    "camera": "landscape",
+    "source": "c3d674b96ce5cdde9f742bff908fac14d683aea6bd41234db10a2076692030a7",
+    "sha256": "4445950d31872ec2c2e6b6ccbd7cbfba529ab4926baf0abff9e84e688c05deac",
+    "psnr": 45.779022,
+    "ssim": 0.984444,
+    "quality": 78
+  },
+  "book-07~a-little-care-0081-landscape.avif": {
+    "frame": 81,
+    "id": "07~a-little-care",
+    "camera": "landscape",
+    "source": "8673e10a3bcc4921c98e45b984e6450aab7a0e8c8a86a808ddfc1c79d71df836",
+    "sha256": "e90c129372368eca32599ae03d7e9824d557da1f760b479b1ce721253338db30",
+    "psnr": 45.428735,
+    "ssim": 0.983242,
+    "quality": 78
+  },
+  "book-07~a-little-care-0469-landscape.avif": {
+    "frame": 469,
+    "id": "07~a-little-care",
+    "camera": "landscape",
+    "source": "ddc6412753063970691c5529967e557d7c6a08549a9b667ddd6b4ce7c3d53d14",
+    "sha256": "3d6c645fb8173e0bb1f72f4d35e3f92d27b66a452891afa59fdf07926a39dcd9",
+    "psnr": 46.484204,
+    "ssim": 0.983433,
+    "quality": 78
+  },
+  "book-08-0475-landscape.avif": {
+    "frame": 475,
+    "id": "08",
+    "camera": "landscape",
+    "source": "63561f1b3585a5b92eaa06a71f1a5ea12b8a89941fd182f828ef18c7bc9ebdf7",
+    "sha256": "03d68d9bac38f4774e0176653161adc89a1e87045b3fa8d2452898db90daa1d0",
+    "psnr": 46.051107,
+    "ssim": 0.984903,
+    "quality": 78
+  },
+  "book-08-0564-landscape.avif": {
+    "frame": 564,
+    "id": "08",
+    "camera": "landscape",
+    "source": "631fa585f9462187b131059e03bfd5a36e61ee8173280201e7e572e081af684a",
+    "sha256": "519d21a16cd57671fd9fc64979f862db78e0edaa8f09c1d8d99d80fef013e679",
+    "psnr": 46.612912,
+    "ssim": 0.984006,
+    "quality": 78
+  },
+  "book-08-0633-landscape.avif": {
+    "frame": 633,
+    "id": "08",
+    "camera": "landscape",
+    "source": "1908114ec68e2668ee8f078d5ba5ebd6aff732c20ed41168f3253de380ea71af",
+    "sha256": "432f94cc94d902d5bf6e9d8b0c1e2ae894b47e9f90c126f5435f063431d4ee40",
+    "psnr": 46.477041,
+    "ssim": 0.984535,
+    "quality": 78
+  },
+  "book-08-0905-landscape.avif": {
+    "frame": 905,
+    "id": "08",
+    "camera": "landscape",
+    "source": "d449fb5c9e54414585d51417b31dff4470d56045de2e435a92515b7e360b83a9",
+    "sha256": "1e2ec89ec3104c6dcec3d17cdd6d82c92a56d714afd1460eee6bc57cf83cdb52",
+    "psnr": 46.686531,
+    "ssim": 0.984193,
+    "quality": 78
+  },
+  "book-08~air-gap-0050-landscape.avif": {
+    "frame": 50,
+    "id": "08~air-gap",
+    "camera": "landscape",
+    "source": "a9345626c287f7bea2ba4850dd1787606600e6c00cf51ee3f2f92d4ccec49db2",
+    "sha256": "015efafce2bc5a24443fed53ab9cc55b2ba991ffe21c0cd6933ec0fa3512629d",
+    "psnr": 46.089591,
+    "ssim": 0.984808,
+    "quality": 78
+  },
+  "book-08~air-gap-0489-landscape.avif": {
+    "frame": 489,
+    "id": "08~air-gap",
+    "camera": "landscape",
+    "source": "946ce236a637df29f25e3e9f2e516603aae0c8448aa5c8e9d61b2d5ddaa508d9",
+    "sha256": "f04abdd87a20d63ad2ea9ab8ee0b747103a77de3991f8e6b769be35e2e2a2165",
+    "psnr": 46.815825,
+    "ssim": 0.984867,
+    "quality": 78
+  },
+  "book-09-0070-landscape.avif": {
+    "frame": 70,
+    "id": "09",
+    "camera": "landscape",
+    "source": "a74f26bc66b2cf1df93f6d2c524b07b927dccbd636e847815fd1544f7fbb0d65",
+    "sha256": "2caec106ba47d8aa1da99a54d5bf61a71f48c28d5f7134b288bb68c3aae53a14",
+    "psnr": 45.524237,
+    "ssim": 0.983629,
+    "quality": 78
+  },
+  "book-09-0137-landscape.avif": {
+    "frame": 137,
+    "id": "09",
+    "camera": "landscape",
+    "source": "730085e0392e4b23251ced0a3acd0d8400e4cb874968e92957dec6503b055f33",
+    "sha256": "c45d6b68875180368981d2fc2bb0b30e30edc1d3a828a3c325f85e443266863a",
+    "psnr": 45.262144,
+    "ssim": 0.983352,
+    "quality": 78
+  },
+  "book-09-0904-landscape.avif": {
+    "frame": 904,
+    "id": "09",
+    "camera": "landscape",
+    "source": "79703dd9461be7d3fec4bb2d71db0ec4954552936b521d8fda286bb6a8dc6b67",
+    "sha256": "60754aa7e404688a8ea29e1f4b9fea482744c514eaf23d5fe253ff7af6fcc2d0",
+    "psnr": 46.163283,
+    "ssim": 0.984671,
+    "quality": 78
+  },
+  "book-09-0963-landscape.avif": {
+    "frame": 963,
+    "id": "09",
+    "camera": "landscape",
+    "source": "4cb8eb6cbf2e06f5863c83f25b89a38d9187f33b240ea8d8913c6d6192586a37",
+    "sha256": "e184d7d27ce880c0c16cb21d97993f6f3455a3b3065943dd26ff74df98f3d415",
+    "psnr": 46.981772,
+    "ssim": 0.984267,
+    "quality": 78
+  },
+  "book-09b-0000-landscape.avif": {
+    "frame": 0,
+    "id": "09b",
+    "camera": "landscape",
+    "source": "c3289fc1d8610d5b17c0c7e59b3488615418612cfa06e04868329dbfb452cde8",
+    "sha256": "81d12a241d2c1f17ad29052581f5fd1afbc8751f00dc4e9409670c1191432e11",
+    "psnr": 44.936299,
+    "ssim": 0.982824,
+    "quality": 78
+  },
+  "book-09b-0054-landscape.avif": {
+    "frame": 54,
+    "id": "09b",
+    "camera": "landscape",
+    "source": "0ebe6152a7825e9191242e2b3d0557957ddddd4b467f03edb7216262718a19b8",
+    "sha256": "566abd049677ea3d80c2f5acdcd824e855a5a3b2592a913b4fb3cec1f8b42b1d",
+    "psnr": 46.882738,
+    "ssim": 0.984659,
+    "quality": 78
+  },
+  "book-09b-0093-landscape.avif": {
+    "frame": 93,
+    "id": "09b",
+    "camera": "landscape",
+    "source": "94c7e960631febebb06bb442b4f203f2333329aa9e4044414834d54ae3c95202",
+    "sha256": "1915df027e81bee0bec242a99886f05e0dae0d754a695beb7910f697cc9fea21",
+    "psnr": 46.632404,
+    "ssim": 0.98392,
+    "quality": 78
+  },
+  "book-09~speed-limits-0028-landscape.avif": {
+    "frame": 28,
+    "id": "09~speed-limits",
+    "camera": "landscape",
+    "source": "4411f37eb954ae9ccc2aa70e74074514b8b7e27ad10a35ccf8fbb2cdc501c382",
+    "sha256": "d7bf80e62647939db4b6cc4da57af203130f66340ff9d10ea21bfc3aec713fbe",
+    "psnr": 45.467836,
+    "ssim": 0.983033,
+    "quality": 78
+  },
+  "book-09~speed-limits-0173-landscape.avif": {
+    "frame": 173,
+    "id": "09~speed-limits",
+    "camera": "landscape",
+    "source": "185d53c247c3f0c60407638fb0a459164cc417527ba7f0ed38072196e7525a0f",
+    "sha256": "aa11915b3f198baa7c8e332ed0480f7840dd37a4bc1c9f221597d32d81d8f210",
+    "psnr": 46.552913,
+    "ssim": 0.983387,
+    "quality": 78
+  },
+  "book-09~speed-limits-0401-landscape.avif": {
+    "frame": 401,
+    "id": "09~speed-limits",
+    "camera": "landscape",
+    "source": "5c720cf382829c4d724df4f233329ff4cdbbfbf561bba86dd94840ca5f1bfaf4",
+    "sha256": "ef4afec1826cd1e8a7d9132a2d36d79e902573cc2c614feb8ce619da31b56304",
+    "psnr": 46.130747,
+    "ssim": 0.984269,
+    "quality": 78
+  },
+  "book-10-0476-landscape.avif": {
+    "frame": 476,
+    "id": "10",
+    "camera": "landscape",
+    "source": "d81e8ee160407224184ca8ca76248b67a7cee9ab5c0910075eb448bcec5a0404",
+    "sha256": "72e9deec1fa8e95142f036ba338c6437d22470e8b3fd4f06e211a7ec9f5b3bd5",
+    "psnr": 46.744437,
+    "ssim": 0.983249,
+    "quality": 78
+  },
+  "book-10-0628-landscape.avif": {
+    "frame": 628,
+    "id": "10",
+    "camera": "landscape",
+    "source": "a3582c928fac751e4d586c65b2f24da9a3185383319bc7d6fb32bff436143d51",
+    "sha256": "7f0abdfe4df4a595455bcec06e346b7b66804aec476d3aa1506ebca0a5e6f569",
+    "psnr": 45.79731,
+    "ssim": 0.983068,
+    "quality": 78
+  },
+  "book-10-1378-landscape.avif": {
+    "frame": 1378,
+    "id": "10",
+    "camera": "landscape",
+    "source": "c50b2e9c4555ad25c3127acc1ce1a31454c47b748b4b9c5f590ead306a024ceb",
+    "sha256": "93cb402da54caf0141a0483e736fffcdd24a8ab89788f9bd0b9ac244c293c6ad",
+    "psnr": 46.302988,
+    "ssim": 0.982194,
+    "quality": 78
+  },
+  "book-10-1690-landscape.avif": {
+    "frame": 1690,
+    "id": "10",
+    "camera": "landscape",
+    "source": "9a1af78a6fc34c213dd6a344eed4fa309433579e386cebc567e76557b5e7a20c",
+    "sha256": "163d17dce79235c3078ea1b4fe14a3974e442e297b6e55ef5c67ec44128958ef",
+    "psnr": 46.335038,
+    "ssim": 0.98398,
+    "quality": 78
+  },
+  "book-11-0974-landscape.avif": {
+    "frame": 974,
+    "id": "11",
+    "camera": "landscape",
+    "source": "23254dcba22fd860f975fd9cf98bb624d876084f994b4990b472eed0a36ce359",
+    "sha256": "ee5e415c64e63da24f9a5a057f5537ae6156b4976aa1702f2185ac5bf2589ddd",
+    "psnr": 46.401851,
+    "ssim": 0.984245,
+    "quality": 78
+  },
+  "book-11-1361-landscape.avif": {
+    "frame": 1361,
+    "id": "11",
+    "camera": "landscape",
+    "source": "091de16999e9205b146d235965cfe9ae6b7f8651f07a5ff39832579db82d1333",
+    "sha256": "546ab6e6fde1665db787d07ba46ccd38e71e450fa821426c537eed034c032883",
+    "psnr": 46.648977,
+    "ssim": 0.983627,
+    "quality": 78
+  },
+  "book-11-1407-landscape.avif": {
+    "frame": 1407,
+    "id": "11",
+    "camera": "landscape",
+    "source": "80ef7549166df4d14f2a3de1f69debccf989385c8d5991462c64e37a28c59f87",
+    "sha256": "3a0104ae435f649aa44fc7cff1382497917e03f272c8a987c0b8f347a6308cdf",
+    "psnr": 47.448156,
+    "ssim": 0.984882,
+    "quality": 78
+  },
+  "book-11~balance-0056-landscape.avif": {
+    "frame": 56,
+    "id": "11~balance",
+    "camera": "landscape",
+    "source": "651f1ec58016960cb323c4c2de09cfaa6c70630a3913312204004472ec02c63b",
+    "sha256": "6d61bcf671eedce1752e132c5180c26a29a51d306287ae72b53cb82bdbcd4e86",
+    "psnr": 45.980185,
+    "ssim": 0.981144,
+    "quality": 78
+  },
+  "book-11~balance-0181-landscape.avif": {
+    "frame": 181,
+    "id": "11~balance",
+    "camera": "landscape",
+    "source": "6508819939e0c531523c654e4702279b5a4308b31c309c4101fb16e4cb4f37c6",
+    "sha256": "93398cdb1f388820db5ab3f1e32d24ae44d38f361a1c8f6911519e9c52593841",
+    "psnr": 46.581189,
+    "ssim": 0.984241,
+    "quality": 78
+  },
+  "book-12-0029-landscape.avif": {
+    "frame": 29,
+    "id": "12",
+    "camera": "landscape",
+    "source": "3567dd556227a7152b876b1d0aac6c4fbfed76c1e4c2186c073852731643d343",
+    "sha256": "eb219a70d89082b90fc8eeadd31ebd49afd3cdaf0c18d81dde749deaf8b2fd3a",
+    "psnr": 47.361946,
+    "ssim": 0.983372,
+    "quality": 78
+  },
+  "book-12-0607-landscape.avif": {
+    "frame": 607,
+    "id": "12",
+    "camera": "landscape",
+    "source": "c58c62ec5b646e7ad925c4eef7681c6bd92c6df83bf3c5e16919fd4d663af02f",
+    "sha256": "e0e9190e8d9fea46859190d44ba8e0dee377104412cbca2ce26179134ebba63a",
+    "psnr": 46.523944,
+    "ssim": 0.98428,
+    "quality": 78
+  },
+  "book-12-1113-landscape.avif": {
+    "frame": 1113,
+    "id": "12",
+    "camera": "landscape",
+    "source": "930b6df4553df1ae03288bc2013f1aa6530a13637361309e1f251adfc98c6e21",
+    "sha256": "d7121b5c3082cbd7f80feeb5e17205ed43d5d17e40b452d22674ca748e99c1e2",
+    "psnr": 46.362047,
+    "ssim": 0.982465,
+    "quality": 78
+  },
+  "book-13-0126-landscape.avif": {
+    "frame": 126,
+    "id": "13",
+    "camera": "landscape",
+    "source": "82292758d0d9ac30f9471418a2c48bee42fe148153987d021ef400590b97b813",
+    "sha256": "db94282e6a19d07d6f2ce39827b4bde6a6f01d1b2c8d150873ee4cc5bc1f2a7f",
+    "psnr": 46.963941,
+    "ssim": 0.98478,
+    "quality": 78
+  },
+  "book-13-0807-landscape.avif": {
+    "frame": 807,
+    "id": "13",
+    "camera": "landscape",
+    "source": "b0a08092a54c87587178df4a94d0ae983a8217b7433d64647bbb6eb9df0f8369",
+    "sha256": "9b293c3176637459cc9d3cec93f0296c5b6948bf0c78b19193a9b0d273c25916",
+    "psnr": 46.154906,
+    "ssim": 0.98433,
+    "quality": 78
+  },
+  "book-13-1856-landscape.avif": {
+    "frame": 1856,
+    "id": "13",
+    "camera": "landscape",
+    "source": "7b700c824438f3a598beffccdba755c21c324624400ad9f654af3c56997b583d",
+    "sha256": "7842e95703b50b86f270f991c7ca5220a47f9562e91577a20a4e2bb295327746",
+    "psnr": 47.251717,
+    "ssim": 0.984187,
+    "quality": 78
+  },
+  "book-13~ai-checks-ai-0065-landscape.avif": {
+    "frame": 65,
+    "id": "13~ai-checks-ai",
+    "camera": "landscape",
+    "source": "b580dbc5c50a35d1b8c1bad5f2aae87acdbc80cc3bc40057ccc771e19e167954",
+    "sha256": "ea1169b2ce12cc1c98443b570fd9a56caafc0541a6cb9a0f34db169d00efa159",
+    "psnr": 45.492838,
+    "ssim": 0.983214,
+    "quality": 78
+  },
+  "book-13~ai-checks-ai-0274-landscape.avif": {
+    "frame": 274,
+    "id": "13~ai-checks-ai",
+    "camera": "landscape",
+    "source": "330eab49663d523bd92ce66fd920c79299366cc6772ccfbb29fdb3c9692c4bbd",
+    "sha256": "bb1bc7d38bc2dab094531c60f6f8d077cb6e9e34f78bbf7b2d97f24571246636",
+    "psnr": 46.375078,
+    "ssim": 0.984356,
+    "quality": 78
+  },
+  "book-13~ai-checks-ai-0451-landscape.avif": {
+    "frame": 451,
+    "id": "13~ai-checks-ai",
+    "camera": "landscape",
+    "source": "48a100c106c9b07f2384224901f0a73477dee19f97fbf9b6ce7374816fd2e3b1",
+    "sha256": "d692c31490d141e6d94cacfb54cad07241f5cd1e84727c6902e8b079db65c841",
+    "psnr": 46.570989,
+    "ssim": 0.983615,
+    "quality": 78
+  },
+  "book-14-0013-landscape.avif": {
+    "frame": 13,
+    "id": "14",
+    "camera": "landscape",
+    "source": "7c031732a1f4c89660b8f0c170085d1d1410e7ca85a31f00e993a8ae25b1f04c",
+    "sha256": "44dd39ffb110b0d8c69b57380365aa07a2baf441c339a28f5c224203f94396d6",
+    "psnr": 46.489198,
+    "ssim": 0.98442,
+    "quality": 78
+  },
+  "book-14-0424-landscape.avif": {
+    "frame": 424,
+    "id": "14",
+    "camera": "landscape",
+    "source": "f28b3a57554d4475069619cc4540ffc2c3da15dad60f734926d65316b1a2a55c",
+    "sha256": "7d77e448cd2f498f102bd1a362bf9947d7cc067d3397c13dcb52fcf6ec46c942",
+    "psnr": 47.115325,
+    "ssim": 0.985103,
+    "quality": 78
+  },
+  "book-14-1065-landscape.avif": {
+    "frame": 1065,
+    "id": "14",
+    "camera": "landscape",
+    "source": "8b061f67f4b2551401db7db6c81359448bb98856b8b8af8709ca2fe3d449504a",
+    "sha256": "c2673238b6d9ada1acd0da78d3620771dc1127fcee9bb3ceafcbad7c505e3930",
+    "psnr": 47.06069,
+    "ssim": 0.985541,
+    "quality": 78
+  },
+  "book-14~warning-0073-landscape.avif": {
+    "frame": 73,
+    "id": "14~warning",
+    "camera": "landscape",
+    "source": "03f1eec805e556f2b54fd6308bb2a225406c350e3826787b3c42a1d5de3b281a",
+    "sha256": "f7e0ea484f434b2b815d0080b8bc69cccae0c6f35895a08f7484c55bed660f44",
+    "quality": 85,
+    "psnr": 45.441322,
+    "ssim": 0.985565
+  },
+  "book-14~warning-0247-landscape.avif": {
+    "frame": 247,
+    "id": "14~warning",
+    "camera": "landscape",
+    "source": "ac90e76c3efdc4948385e259a2885e2de1d7d227eb5b0effc75da96623ab9276",
+    "sha256": "5178d9b9317fa29ee43c12f2154bd0f0b2684c1ec84cc069f73a1863d6e6fbe4",
+    "psnr": 46.029413,
+    "ssim": 0.98414,
+    "quality": 78
+  },
+  "book-14~warning-0372-landscape.avif": {
+    "frame": 372,
+    "id": "14~warning",
+    "camera": "landscape",
+    "source": "05cc5875fc905bf14fc913c149b345f2a347efce82e5c1e5481110f05820f53a",
+    "sha256": "3358e0a4a76e5977408ba6ff9d1ae5f169bae2cb453b6fe941053db4ddef64dc",
+    "psnr": 46.521748,
+    "ssim": 0.982864,
+    "quality": 78
+  },
+  "book-15-0086-landscape.avif": {
+    "frame": 86,
+    "id": "15",
+    "camera": "landscape",
+    "source": "1bc1ece76d95e317f3b6cda3fba3cddce5062d4310130f4ea942a21addee8f49",
+    "sha256": "884526969b89f48a72d053d7a348c0c8d0689773e20bc14dc702cc84a7d3597d",
+    "psnr": 47.279416,
+    "ssim": 0.985004,
+    "quality": 78
+  },
+  "book-15-1114-landscape.avif": {
+    "frame": 1114,
+    "id": "15",
+    "camera": "landscape",
+    "source": "e5592b452c2d7d76adee01f6948c055247845e837398cda1dcddb4fd7f300448",
+    "sha256": "e0d7cffe909d12b4407c5cc113d9527d6e523d87d40ddc8da83712bae2788b27",
+    "psnr": 46.131525,
+    "ssim": 0.984295,
+    "quality": 78
+  },
+  "book-15-1732-landscape.avif": {
+    "frame": 1732,
+    "id": "15",
+    "camera": "landscape",
+    "source": "584150f706328d5eb3ab0b7efd3c3dc710b4f5964d6042812f93511fcf481c84",
+    "sha256": "573342a0f8e4fb8d322c32b05fdccfea92f36483f370d839f2e804ddb2c08f96",
+    "psnr": 46.529761,
+    "ssim": 0.983125,
+    "quality": 78
+  },
+  "book-15~the-cures-0093-landscape.avif": {
+    "frame": 93,
+    "id": "15~the-cures",
+    "camera": "landscape",
+    "source": "91f3b190a9e68c5c7bf6ab2fca580f359b3dfec43ac4790c45a44c03ddda2898",
+    "sha256": "2a2d9fde44053b7c72a5c77045e7f00b042d8060d9b26f10341575261130a897",
+    "psnr": 46.812514,
+    "ssim": 0.983627,
+    "quality": 78
+  },
+  "book-15~the-cures-0295-landscape.avif": {
+    "frame": 295,
+    "id": "15~the-cures",
+    "camera": "landscape",
+    "source": "70f4fd48ac3971a0735edae34fc3d349930fec6c4abc4840dadf482d92b2dd09",
+    "sha256": "c4c87f5da801841ce4c461d941d26fa95f81847fc3400d981f7b89931c87c586",
+    "psnr": 46.494467,
+    "ssim": 0.98465,
+    "quality": 78
+  },
+  "book-16-0026-landscape.avif": {
+    "frame": 26,
+    "id": "16",
+    "camera": "landscape",
+    "source": "04ed65382f1a83843a2d99f51ab49902b7efcf22c6092905850fdf071946fd4a",
+    "sha256": "077ab40ff2dd3429ff3503bf47008509db25a88a6e8c4a9803b2b3985f879753",
+    "psnr": 46.528104,
+    "ssim": 0.985317,
+    "quality": 78
+  },
+  "book-16-0914-landscape.avif": {
+    "frame": 914,
+    "id": "16",
+    "camera": "landscape",
+    "source": "d3b82b04aac46c45169dce1c8ac99f70b9205416d7a979330e32c76fa6aa5834",
+    "sha256": "92618a3ccc56b46fe7a8ae9e4489ecc6d8ee917fd7b2c9d71b41b47b71dfa079",
+    "psnr": 46.859047,
+    "ssim": 0.983848,
+    "quality": 78
+  },
+  "book-16-1463-landscape.avif": {
+    "frame": 1463,
+    "id": "16",
+    "camera": "landscape",
+    "source": "9e45221bf99ef2f8814a9c6cb2d86ae63c0a9bc33caa23d54f14b92221fc7c06",
+    "sha256": "9024fef10994ac25284f86728b75b937f9609a03dda6137f22023c4733b52f16",
+    "psnr": 46.143029,
+    "ssim": 0.984504,
+    "quality": 78
+  },
+  "book-16~the-number-0052-landscape.avif": {
+    "frame": 52,
+    "id": "16~the-number",
+    "camera": "landscape",
+    "source": "8e2f21fc3d825ec2b02d2add3b8697099228e2dc38d5cdba6c3a651ab26d3f3d",
+    "sha256": "030f254abc878093d62d7b0ddebcca53dd36523956152a12410a1fa813f57a73",
+    "psnr": 45.449866,
+    "ssim": 0.983481,
+    "quality": 78
+  },
+  "book-16~the-number-0289-landscape.avif": {
+    "frame": 289,
+    "id": "16~the-number",
+    "camera": "landscape",
+    "source": "256da0d6da2362f75d31596aa0458d51ce6c8b94ceafd1ccf1ae3138cb7daef0",
+    "sha256": "788251340cf682a6d43cfd5f683d9539cab83e0b0860c76c33e8a5f960273683",
+    "psnr": 46.485902,
+    "ssim": 0.984692,
+    "quality": 78
+  },
+  "book-16~the-number-0501-landscape.avif": {
+    "frame": 501,
+    "id": "16~the-number",
+    "camera": "landscape",
+    "source": "458bdcd56898cc8097d803c94ac537ee731dc73fd691ddca2ba9042fd77bcbbd",
+    "sha256": "0027da25072c145c32571705ceb9b849d282f593aa0ac034efbdf86c0328e114",
+    "psnr": 46.355896,
+    "ssim": 0.983408,
+    "quality": 78
+  },
+  "book-17-0039-landscape.avif": {
+    "frame": 39,
+    "id": "17",
+    "camera": "landscape",
+    "source": "65df78839c5ef6d6cef07b1f9eb086c4ec6be527b48152725aa10455ac50fd5f",
+    "sha256": "756cd14d958a2d8871b64da9979c85623fcad755042b888236f5d061b80f015f",
+    "psnr": 46.678094,
+    "ssim": 0.98354,
+    "quality": 78
+  },
+  "book-17-0864-landscape.avif": {
+    "frame": 864,
+    "id": "17",
+    "camera": "landscape",
+    "source": "0205e0056c9950f1fb5c4f957b52941056d3c5e6a5a1ae72373a8edde2bad756",
+    "sha256": "7a054e124927d07090ea657a0822b4278ad2cebe9dd2c3e254dbf25c734d521e",
+    "psnr": 46.653317,
+    "ssim": 0.984724,
+    "quality": 78
+  },
+  "book-17-1036-landscape.avif": {
+    "frame": 1036,
+    "id": "17",
+    "camera": "landscape",
+    "source": "bfd62fad29515aa01179460ff0e698531de482bd1e8786ca1c610a55ee45a98b",
+    "sha256": "e07485cdfb91ca9003456b5b7cfbe0c04118d71e3b68bcaab64ed6037dfde296",
+    "psnr": 46.713073,
+    "ssim": 0.984549,
+    "quality": 78
+  },
+  "book-17-1203-landscape.avif": {
+    "frame": 1203,
+    "id": "17",
+    "camera": "landscape",
+    "source": "2d66c3f41c42c874601c36c432ca6c1b0c9d98a51c71c2dfdcdfc8a0c793eca6",
+    "sha256": "b0a6e2b4f8e7617fa81455c226db42505ed366160d2d7f0849598b2e06d2beae",
+    "psnr": 45.533543,
+    "ssim": 0.984542,
+    "quality": 78
+  },
+  "book-17~china-0052-landscape.avif": {
+    "frame": 52,
+    "id": "17~china",
+    "camera": "landscape",
+    "source": "3515ef6ec486643dfc64a6df1c04a6bcba9af78f11750e054722ba61480fdde6",
+    "sha256": "a1d832a92363c16c9054d63837542a1a08f98fb43722a974ef1d85069fab7542",
+    "psnr": 45.420456,
+    "ssim": 0.983417,
+    "quality": 78
+  },
+  "book-17~china-0281-landscape.avif": {
+    "frame": 281,
+    "id": "17~china",
+    "camera": "landscape",
+    "source": "162196365a3b23ceabfbaa64c1ce482f4aabf077f70868a8886a775b3ec08ac0",
+    "sha256": "d33e7d32aaf521cb14b21f502f8192c4f2095a598bc0cf5fc4b152f86c9b13ef",
+    "psnr": 46.748594,
+    "ssim": 0.984461,
+    "quality": 78
+  },
+  "book-17~china-0485-landscape.avif": {
+    "frame": 485,
+    "id": "17~china",
+    "camera": "landscape",
+    "source": "16c7e89186013d8892b38ddec6d729c7f0fe3664c3cb4a9b0dd1f5d053eeea15",
+    "sha256": "ade65769a06ac161f5d1c85bf781f4542408aa9c4be701c527de3b3a4a88d9bb",
+    "psnr": 46.324306,
+    "ssim": 0.983677,
+    "quality": 78
+  },
+  "book-17~china-0570-landscape.avif": {
+    "frame": 570,
+    "id": "17~china",
+    "camera": "landscape",
+    "source": "715550bca08406c422c4ae46965852e1809029e42d5fc59a364d090544307f91",
+    "sha256": "93c605bd749873a8925ddd1685a8e14daaefbfae2b8d309895c89cc4fd00c634",
+    "psnr": 46.426632,
+    "ssim": 0.984611,
+    "quality": 78
+  },
+  "book-18-0448-landscape.avif": {
+    "frame": 448,
+    "id": "18",
+    "camera": "landscape",
+    "source": "706f14e911069f7e8f12eea634d9496ac5913ce371eaf14919d83bdd49dfef71",
+    "sha256": "178fa8a591a415585762b166917b09c45a717cbccfc42cd208656e379f02b8ca",
+    "psnr": 46.278826,
+    "ssim": 0.984182,
+    "quality": 78
+  },
+  "book-18-0735-landscape.avif": {
+    "frame": 735,
+    "id": "18",
+    "camera": "landscape",
+    "source": "56a87d505ac9baab926825c002c30e3228d750db72c263cfcf5384c5f7ef61f2",
+    "sha256": "3d4ec1e7cbcc1a56100fa9d7844b1b37e486dccec8486841b2cc724beeaa540a",
+    "psnr": 46.11912,
+    "ssim": 0.984705,
+    "quality": 78
+  },
+  "book-18-1647-landscape.avif": {
+    "frame": 1647,
+    "id": "18",
+    "camera": "landscape",
+    "source": "d075e17d974ab962fefcfb14d3638ec8107ab0379f0ae70a4dba4b007475a65c",
+    "sha256": "5b07aa56a4abf12c5ff431c5b55c1a7ef217ee47d8e85a9316aacd4c6f3eb701",
+    "psnr": 46.162693,
+    "ssim": 0.983923,
+    "quality": 78
+  },
+  "book-18~enforce-0046-landscape.avif": {
+    "frame": 46,
+    "id": "18~enforce",
+    "camera": "landscape",
+    "source": "30c7713f91d11fc4430ede2a229b4e183d7ecc35dace4040fd6a2d29c6ffa3c6",
+    "sha256": "7d06a568b8ac1c45c85810e0f88b37297f4e6242114896f31c182ff4a1393b14",
+    "psnr": 46.093478,
+    "ssim": 0.98482,
+    "quality": 78
+  },
+  "book-18~enforce-0180-landscape.avif": {
+    "frame": 180,
+    "id": "18~enforce",
+    "camera": "landscape",
+    "source": "6819b2903a8a11607705ae10d8cdb136a849a668f0418c3e8490a2a58baec6d2",
+    "sha256": "64cb034be3c77d358115a8b0d8e19c303ecc957c807758d625bd0ac05ff8ff11",
+    "psnr": 46.248741,
+    "ssim": 0.98462,
+    "quality": 78
+  },
+  "book-18~enforce-0292-landscape.avif": {
+    "frame": 292,
+    "id": "18~enforce",
+    "camera": "landscape",
+    "source": "32a73fbec2ebdabcbb79961a3d9d993c77c5d432f522c3d2b6f3206feca7406c",
+    "sha256": "46a91592b038cc82313404eea4e03de4067655c4564124b96aaf64cecb8f2b74",
+    "psnr": 46.282388,
+    "ssim": 0.984059,
+    "quality": 78
+  },
+  "book-18~enforce-0418-landscape.avif": {
+    "frame": 418,
+    "id": "18~enforce",
+    "camera": "landscape",
+    "source": "a4112d565bf25962f96f0d695dc2e9d6a605f188528aa5a64cbd09cc0852d215",
+    "sha256": "2c31fc15b4a2232992de8c57346802a6b7744319b893b1627902d1e7a852e0b7",
+    "psnr": 46.296338,
+    "ssim": 0.984088,
+    "quality": 78
+  },
+  "book-19-0024-landscape.avif": {
+    "frame": 24,
+    "id": "19",
+    "camera": "landscape",
+    "source": "4cd5eacf436a6c399c120037df10d4424183280e8d30e7a56d7227bf250f2a1e",
+    "sha256": "c876b1bd1d35dcc53806e1d3cefb52ce8cc82b6bfbf1a3502620e8095c223a08",
+    "psnr": 45.527428,
+    "ssim": 0.983632,
+    "quality": 78
+  },
+  "book-19-0524-landscape.avif": {
+    "frame": 524,
+    "id": "19",
+    "camera": "landscape",
+    "source": "75b74925a9e01394724a2a179a66bf5bdfe07d111ad47e083956b015f6e22843",
+    "sha256": "6982d61bd886e2126b88b4be20806f080bfcd82910c32a204acf860469a3dcf7",
+    "psnr": 46.242027,
+    "ssim": 0.984248,
+    "quality": 78
+  },
+  "book-19-1760-landscape.avif": {
+    "frame": 1760,
+    "id": "19",
+    "camera": "landscape",
+    "source": "a9da2efba60fda1fce0f30d9fa0646137703039fa2b82c6bf07c92b4a064bab0",
+    "sha256": "566141de8e91b2fa9b3dee042e5c512551e4aec7e53e4e482d4d286a2c6bea8b",
+    "psnr": 46.136414,
+    "ssim": 0.982954,
+    "quality": 78
+  },
+  "book-19-1824-landscape.avif": {
+    "frame": 1824,
+    "id": "19",
+    "camera": "landscape",
+    "source": "68a8d5239dd0e140bd52007250e8f3dd1546bb6f59bef816965cc74aa3ef8f1c",
+    "sha256": "63d10142d6255aea3f91b968489b481e28ff77a023b20082e89f52d0368ec03d",
+    "psnr": 46.590099,
+    "ssim": 0.984024,
+    "quality": 78
+  },
+  "book-20-0828-landscape.avif": {
+    "frame": 828,
+    "id": "20",
+    "camera": "landscape",
+    "source": "e948eeac01df506891a2a3f638b0b606743e07d40505b6b648bae6db7f88c502",
+    "sha256": "6b29c9f218187fa5aab6363c349ca1bca49d5ed0e6b513a35e87851c1c51b081",
+    "psnr": 44.898295,
+    "ssim": 0.982038,
+    "quality": 78
+  },
+  "book-20-1113-landscape.avif": {
+    "frame": 1113,
+    "id": "20",
+    "camera": "landscape",
+    "source": "7e2e2a8dff69b2c334f40aaa23332888d52f8179d92e6e6b50d4478775aa9beb",
+    "sha256": "482dd8a9044bdd56bfb78714c2eff08a3490320877a38e7e4e99b95c91914363",
+    "psnr": 44.86936,
+    "ssim": 0.982574,
+    "quality": 78
+  },
+  "book-20-1199-landscape.avif": {
+    "frame": 1199,
+    "id": "20",
+    "camera": "landscape",
+    "source": "b9c4b25adfc20dd23ced2fb1a249de635caa80e0649e6b0b8168a12bdc6ba0bc",
+    "sha256": "e3697b59d0151bbb11f0134a9a3fc1b53bc4da28fc68cb8997557d1b30b02781",
+    "quality": 85,
+    "psnr": 45.544303,
+    "ssim": 0.984648
+  },
+  "book-20-1433-landscape.avif": {
+    "frame": 1433,
+    "id": "20",
+    "camera": "landscape",
+    "source": "f4ce1fd2bc93288d6a68f1cfcd7a35200690d9c672da1298be2a5baa379b43d6",
+    "sha256": "0bc89c7b9fe4b432f4555536355cbe7bed82ff0258e209e40e952302ee883462",
+    "psnr": 46.74441,
+    "ssim": 0.983095,
+    "quality": 78
+  },
+  "book-20-1570-landscape.avif": {
+    "frame": 1570,
+    "id": "20",
+    "camera": "landscape",
+    "source": "d7158929bd87dfa26b14e9a4b120257c673f75d8798750fdde3df326e9c2d9cd",
+    "sha256": "f131c2957a53a3a0499ff82dc90be1b7c8730c369ff287ff107ea0c61812aa9f",
+    "psnr": 45.774924,
+    "ssim": 0.980092,
+    "quality": 78
+  },
+  "book-20-1720-portrait.avif": {
+    "frame": 1720,
+    "id": "20",
+    "camera": "portrait",
+    "source": "46190292ddcc6c0a590d77a6db7d3c6f2dbe0cc6602fe5d09a657e5e9406a7ec",
+    "sha256": "1c786f908334521d1a5d340f6ad230ca9d3bf86a268dd2c1dc4d7ac7929bd8dd",
+    "quality": 91,
+    "psnr": 46.109239,
+    "ssim": 0.990031
+  },
+  "book-20-1793-landscape.avif": {
+    "frame": 1793,
+    "id": "20",
+    "camera": "landscape",
+    "source": "e940a46fd0401cab6a988bf4078d55c8fa3ff2623b78d8ebbe1172d14505c591",
+    "sha256": "e7ef0bda94ee44545ab26d6bff0f53fe7b105c472480b6b0cb14fd955715347b",
+    "quality": 91,
+    "psnr": 45.314797,
+    "ssim": 0.990213
+  },
+  "book-20-2070-landscape.avif": {
+    "frame": 2070,
+    "id": "20",
+    "camera": "landscape",
+    "source": "af368b48d088286cf326d2c472016eedfa938306850b2c749210bf33ee88afcb",
+    "sha256": "966456de92543285c70de6bb21729e2e037b721376bd45067005cb8a4c11f988",
+    "psnr": 45.628001,
+    "ssim": 0.982817,
+    "quality": 78
+  },
+  "book-20-2642-landscape.avif": {
+    "frame": 2642,
+    "id": "20",
+    "camera": "landscape",
+    "source": "29d152757b73e32ea775735b516dc963c9c8aa90ab72ceb6835c95ea48e59bdc",
+    "sha256": "806fa78ea2f768f9d4dfccfb409dfa165d334b9d6c69ced1d0a0c6b8db5c8791",
+    "quality": 91,
+    "psnr": 46.661759,
+    "ssim": 0.989204
+  },
+  "book-20-2880-portrait.avif": {
+    "frame": 2880,
+    "id": "20",
+    "camera": "portrait",
+    "source": "ac770c07c4827dc4d04bb53398b008dd5723e16a77530bea5cd6fa217068c1f8",
+    "sha256": "69bfcbd24428d42a2679831a7d3022e862b664a779806d65713e48d5f72f7f82",
+    "quality": 91,
+    "psnr": 46.09469,
+    "ssim": 0.98957
+  }
+}

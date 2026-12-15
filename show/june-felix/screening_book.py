@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 
 from movies import CACHE, HERE, ORIENTATIONS, sha, streams
+from photographs import name as photo_name
 from reels import FFMPEG, chapters
 from screeners import SIZES, TITLES, sequences
 
@@ -38,6 +39,29 @@ def still(root,item):
             '-c:v','mjpeg','-q:v','2','-pix_fmt','yuvj444p','-threads','1','-f','image2pipe','-'])
 
 
+def photographs(folder,films):
+    # The optional 4K exposures are separate from both the MP4s and the
+    # chapter contact sheet. A camera can be added as soon as it is cut.
+    index=folder/'stills/index.json'
+    if not index.is_file():
+        return {}
+    shots=json.loads(index.read_text())
+    chapters={c['id']:(c,f['files']) for f in films.values() for c in f['chapters']}
+    result={view:[] for view in ORIENTATIONS}
+    for file,row in shots.items():
+        view=row['camera']
+        scene,files=chapters[row['id']]
+        frame=row['frame']
+        if (file!=photo_name(scene,frame,view)+'.avif' or view not in result
+                or sha(folder/'stills'/file)!=row['sha256']):
+            raise ValueError('Missing or changed still '+file)
+        if view in files:
+            result[view].append(dict(id=row['id'],frame=frame,file='stills/'+file))
+    for rows in result.values():
+        rows.sort(key=lambda p:(chapters[p['id']][0]['poster'],p['frame']))
+    return result
+
+
 def write_book(root,folder,available=False):
     data=json.loads((root/'programme.json').read_text())
     parts=sequences(root)
@@ -63,6 +87,8 @@ def write_book(root,folder,available=False):
         films[slug]=dict(title=names[slug],files=files,chapters=cuts)
     cols,rows=6,(len(cards)+5)//6
     payload=dict(cols=cols,rows=rows,films=films)
+    if photos:=photographs(folder,films):
+        payload['stills']=photos
     # One small contact sheet and a plain script work over file:// on
     # machines where the browser refuses to fetch local caption tracks.
     sheet=folder/'chapters.jpg'

@@ -9,7 +9,7 @@ const folder=process.argv[2]?resolve(process.argv[2]):fileURLToPath(new URL('.',
 const url=pathToFileURL(join(folder,'index.html')).href;
 const browser=await launch();
 try {
-  const {films}=JSON.parse(readFileSync(join(folder,'chapters.js'),'utf8').split('const programme=')[1].trim().slice(0,-1));
+  const {films,stills}=JSON.parse(readFileSync(join(folder,'chapters.js'),'utf8').split('const programme=')[1].trim().slice(0,-1));
   const page=await browser.newPage({viewport:{width:1400,height:900}});
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
@@ -118,6 +118,84 @@ try {
       }
     }
   }
+  let count4k=0;
+  for(const [view,photos] of Object.entries(stills??{})){
+    if(!photos.length) continue;
+    // Decode serially so the browser need only keep one full plate in
+    // memory. Check the original pixel size in addition to the toolbar.
+    for(const photo of photos){
+      const dims=await page.evaluate(async file=>{
+        const pic=new Image();
+        pic.src=file;
+        await pic.decode();
+        return [pic.naturalWidth,pic.naturalHeight];
+      },photo.file);
+      assert.deepEqual(dims,view==='landscape'?[3840,2160]:[2160,3840]);
+      count4k++;
+    }
+    const index=Math.max(0,photos.findIndex(p=>p.id==='01'));
+    const shot=photos[index];
+    const reel=Object.values(films).find(f=>f.chapters.some(c=>c.id===shot.id));
+    const entry=reel.chapters.find(c=>c.id===shot.id);
+    const film=reel.files[view];
+    const hash=p=>'#'+p.id+'/'+view+'/'+p.frame;
+    const h=hash(shot);
+    await page.goto(url+h);
+    await ready(film);
+    const first=await f();
+    assert.equal(first,entry.start+shot.frame);
+    const loadPhoto=async p=>{
+      await page.waitForFunction(file=>{
+        const pic=document.getElementById('exposure');
+        return document.getElementById('lightbox').open&&pic.complete&&pic.naturalWidth&&pic.getAttribute('src')===file;
+      },p.file);
+      assert.equal(new URL(page.url()).hash,hash(p)+'/still');
+      assert.equal(await at('saveStill').getAttribute('href'),p.file);
+      assert(await at('lensError').isHidden());
+    };
+    await at('stills').click();
+    await loadPhoto(shot);
+    for(const width of [320,353,386,520,620,655,656,720,900,1280,1400]){
+      await page.setViewportSize({width,height:width===720?360:width<520?824:880});
+      const visible=await page.evaluate(()=>['plateWatch','plateZoom','saveStill','plateExit','later','earlier'].every(key=>{
+        const b=document.getElementById(key).getBoundingClientRect();
+        return b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1;
+      }));
+      assert(visible,'4K controls outside '+width+' '+view);
+      if(process.env.REVIEW_SAMPLES&&[386,1400].includes(width)){
+        await page.screenshot({path:join(process.env.REVIEW_SAMPLES,'still-'+view+'-'+width+'.jpg'),quality:95});
+      }
+    }
+    await page.keyboard.press('z');
+    assert(await at('plateScroll').evaluate(b=>b.scrollWidth>b.clientWidth&&b.scrollHeight>b.clientHeight&&b.scrollTop>0));
+    await page.keyboard.press('z');
+    const next=photos[index+1];
+    if(next){
+      await page.keyboard.press('ArrowRight');
+      await loadPhoto(next);
+      await page.keyboard.press('ArrowLeft');
+      await loadPhoto(shot);
+    }
+    await page.keyboard.press('Escape');
+    assert(await at('lightbox').isHidden());
+    assert.equal(await f(),first);
+    assert.equal(new URL(page.url()).hash,h);
+    await page.goto(url+h+'/still');
+    await ready(film);
+    await loadPhoto(shot);
+    await page.reload();
+    await ready(film);
+    await loadPhoto(shot);
+    // Capture the actual requested time at the point playback begins.
+    await main.evaluate(v=>v.addEventListener('play',()=>{
+      v.dataset.started=String(Math.floor(v.currentTime*30+1e-5));
+    },{once:true}));
+    await at('plateWatch').click();
+    await page.waitForFunction(()=>!!document.querySelector('video').dataset.started);
+    assert.equal(Number(await main.getAttribute('data-started')),first);
+    await main.evaluate(v=>v.pause());
+  }
+  if(count4k) console.log(count4k,'full-size stills, zoom, bookmark and return to the matched video frame checked.');
   assert.deepEqual(errors,[]);
   console.log('Three layouts across 20 widths, all media local.');
 }finally{
