@@ -507,6 +507,43 @@ use the eye and aim to match the angle, then import the empty movie as
 the background. Both views were checked against the animated cameras in
 the saved Blender projects.
 
+#### Start at a specific cut
+
+From a checkout, take either the whole camera move of a film or a
+single cut. For example, shot 5 of the Prologue is Felix reading the
+letter. Both cameras open on the first frame of the selected shot.
+
+```sh
+bash show/june-felix/edit.sh --camera out/Letter.blend 01 --shot 5 --guide
+bash show/june-felix/edit.sh --camera out/Ferry.blend 20 --shot 7
+```
+
+In Blender, add your subject to **Foreground** to see it from both
+scenes. Change the camera angle in the scene menu. The lens, focus
+distance and shutter are animated. Select the camera data to read
+the original film frame, full project frame and clock time. With
+`--guide`, Camera View shows the corresponding performance from
+`review/` behind your subject. Toggle **Background Images** to hide
+it. The guide stays out of the render.
+
+If you have the complete screening folder with the clean backgrounds,
+use the following instead. Each film starts on frame 1 of the new
+project. For a single shot, the background advances to its first frame
+automatically.
+
+```sh
+bash show/june-felix/edit.sh --camera out/NewView.blend 01 --shot 5 --plates out/june-felix
+```
+
+F12 composites the foreground over the matching empty set. Set the
+lights for your new subject. To have a subject pass behind furniture
+or cast shadows on it, use the full 3D set or add matching geometry.
+The movies are linked relative to the project. Keep their folders
+in place when moving it. Omit both media options for a self-contained
+pair of cameras. Add `--hd` for 1080p. The default is 4K.
+
+#### Build the camera package and clean backgrounds
+
 After building both editable sets and the detailed film masters, run
 these commands locally. The plate renderer uses the same Metal device
 as the films. Run the GPU builds one at a time.

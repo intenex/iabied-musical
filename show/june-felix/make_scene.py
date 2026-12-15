@@ -134,9 +134,22 @@ if __name__=='__main__':
     cli.add_argument('output',nargs='?',type=Path)
     cli.add_argument('ids',nargs='*',help='Scene numbers, in script order by default')
     cli.add_argument('--list',action='store_true',help='Show the scene numbers and titles')
+    cli.add_argument('--camera',action='store_true',help='Make an empty project with both camera moves')
+    cli.add_argument('--shot',type=int,help='One cut in a camera project, starting at 1')
+    media=cli.add_mutually_exclusive_group()
+    media.add_argument('--guide',action='store_true',help='Reference the performance in camera view')
+    media.add_argument('--plates',type=Path,help='Link both clean movies from a screening folder')
+    cli.add_argument('--hd',action='store_true',help='Use HD instead of 4K for a camera project')
     args=cli.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     if args.list:
         playbill()
+    elif args.camera:
+        if not args.output or len(args.ids)!=1:
+            cli.error('Give an output path and one film for --camera')
+        from shot import make as make_shot
+        make_shot(args.output,ASSETS/'Cameras.zip',args.ids[0],args.shot,args.plates,args.hd,guide=args.guide)
+    elif args.shot is not None or args.plates or args.hd or args.guide:
+        cli.error('--shot, --guide, --plates and --hd need --camera')
     elif not args.output:
         cli.error('Give an output path and optionally one or more scene IDs')
     else:
