@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory, TemporaryFile
 import time
 
 from movies import CACHE, ORIENTATIONS, ROOT, record, sha, verify, video_output
-from plates import DIMENSIONS, FF, STAGES, build, inputs, label, requests
+from plates import DIMENSIONS, FF, STAGES, build, inputs, label, publish, requests
 from tracks import check as check_tracks
 
 
@@ -209,16 +209,17 @@ def run():
                 engines[name]=build(name,Path(tmp))
                 if sha(engines[name])!=book['sources'][name]['renderer']:
                     raise ValueError('The empty set geometry changed. Run plates.py again for '+name)
-        for view in views:
-            for key in keys:
-                if chosen and key not in chosen:
-                    continue
-                name='Send-off' if key=='20' else 'Apartment'
+        # Finish both cameras for a film before starting another. The
+        # gallery can loop each verified pair during a long print run.
+        for key in keys:
+            if chosen and key not in chosen:
+                continue
+            name='Send-off' if key=='20' else 'Apartment'
+            for view in views:
                 item=render(root,book,tracks,view,key,engines.get(name),args.height,args.replace)
                 total+=item['files'][0]['frames']
-    if not args.verify:
-        from plates import publish
-        publish(root,book)
+            if not args.verify:
+                publish(root,book)
     print('Complete',total,'moving background frames',flush=True)
 
 

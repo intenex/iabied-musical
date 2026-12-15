@@ -624,7 +624,9 @@ The motion command prints HD and 4K together, under `stage/empty/` and
 `--aspect portrait` to limit the camera, or add film numbers such as
 `09b 20`. Use the same options when verifying. Each export decodes the
 movie and checks the framing at the middle of every shot against the
-high-sample PNG. Rerunning resumes at the first missing print.
+high-sample PNG. Both cameras finish for one film before the next one
+starts. Reload the gallery to see each new pair. Rerunning resumes at
+the first missing print.
 
 ### Photograph the empty apartment
 
