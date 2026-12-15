@@ -75,6 +75,10 @@
   let lineNodes = [], latest = -1, raf = 0, scrollAfter = 0;
   const playing = () => !video.paused && !video.ended;
   const now = () => ready ? video.currentTime : pendingTime;
+  // A film ends on a picture boundary. Its original AAC can finish
+  // as early as 3.3 ms into that picture. A mid-frame seek past the
+  // last sample can trigger "ended" even when the player is paused.
+  const seekTime = t => Math.max(0, Math.min(t,(current.frames - 1)/30 + .001));
   const frameAt = t => Math.max(0, Math.min(current.frames - 1, Math.floor(t * 30 + .00001)));
   const currentIndex = () => collections[group].indexOf(current);
   const currentShot = () => current.media[aspect].board.shots.findIndex(s => frameAt(now()) < s.out);
@@ -488,7 +492,7 @@
     const src = picture(m.media[aspect]);
     playOnLoad = run;
     ready = false; dragging = false; resume = false;
-    pendingTime = t;
+    pendingTime = seekTime(t);
     video.pause();
     $('problem').hidden = true;
     $('start').hidden = run || t > 0;
@@ -607,10 +611,13 @@
   }
   const toggle = () => playing() ? video.pause() : play();
   $('start').onclick = $('play').onclick = video.onclick = toggle;
-  video.onplay = video.onpause = refresh;
+  let pausedSeek = false;
+  video.onseeking = () => { pausedSeek = video.paused; };
+  video.onplay = () => { pausedSeek = false; refresh(); };
+  video.onpause = refresh;
   video.onseeked = video.ontimeupdate = update;
   video.onended = () => {
-    if (video.loop || dragging || !video.ended) return;
+    if (video.loop || dragging || pausedSeek || !video.ended) return;
     if (visit) returnToScene();
     else if (!farewell() && $('auto').checked) move(1,true);
   };
@@ -648,7 +655,7 @@
   };
   function go(t) {
     $('start').hidden = true;
-    pendingTime = Math.max(0, Math.min(t,(current.frames-.5)/30));
+    pendingTime = seekTime(t);
     if (ready) video.currentTime = pendingTime;
     update();
   }

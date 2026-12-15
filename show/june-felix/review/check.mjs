@@ -275,7 +275,13 @@ try{
     await page.waitForFunction(file=>{
       const v=document.querySelector('video');
       return v.readyState>=2&&!v.seeking&&v.currentSrc===new URL(file,location.href).href;
-    },file);
+    },file).catch(async error=>{
+      const state=await el('film').evaluate(v=>({
+        file: v.currentSrc, time: v.currentTime, duration: v.duration, ready: v.readyState,
+        seeking: v.seeking, error: v.error?.message
+      }));
+      throw new Error('Could not load or seek '+file+' '+JSON.stringify(state),{cause:error});
+    });
     assert.equal(await el('file').getAttribute('href'),file);
     assert(await el('problem').isHidden());
   };
@@ -473,6 +479,40 @@ try{
     assert(show.apartment && show.sendOff);
     assert.equal(show.extras.length,4);
     assert.equal(show.reels.length,8);
+    // The original audio of scene 06 finishes only 3 ms into its
+    // last frame. A paused bookmark or camera change must stay there.
+    const film=show.items.find(m=>m.id==='06'),last=film.frames-1;
+    await page.goto(url.href+'#06/landscape/hd/'+last);
+    for(const [button,print] of [[null,film.media.landscape],
+                                ['portrait',film.media.portrait],
+                                ['uhd',film.media.portrait.uhd]]){
+      if(button)await el(button).click();
+      await wait(print.file);
+      assert.equal(await at(),last);
+      assert(await el('film').evaluate(v=>v.paused && !v.ended),print.file);
+    }
+    await el('rewind').click();
+    await wait(film.media.portrait.uhd.file);
+    assert.equal(await at(),last-1);
+    await el('forward').click();
+    await wait(film.media.portrait.uhd.file);
+    assert.equal(await at(),last);
+    await el('play').click();
+    await wait(show.items.find(m=>m.id==='07').media.portrait.uhd.file);
+    assert(await el('film').evaluate(v=>!v.paused));
+    await el('film').evaluate(v=>v.pause());
+    console.log('Final picture held while paused and advanced on play.');
+    // Use the presentation timestamp of the picture sent to the
+    // compositor. In a silent movie Chromium may report "ended"
+    // and round currentTime to duration when showing its last frame.
+    await el('film').evaluate(v=>{
+      const remember=(_,info)=>{
+        v.dataset.shownFile=v.currentSrc;
+        v.dataset.shownFrame=String(Math.round(info.mediaTime*30));
+        v.requestVideoFrameCallback(remember);
+      };
+      v.requestVideoFrameCallback(remember);
+    });
     let visited=0;
     // Traverse the same links a viewer sees, including the last picture
     // of every print. A file can have a poster yet still fail to seek.
@@ -515,9 +555,20 @@ try{
               assert.equal(await at(),still.frame,still.file);
             }
           }
-          await el('film').evaluate((v,n)=>{v.currentTime=(n-.5)/30},m.frames);
+          // Exercise the same path as a viewer dragging to the last
+          // picture. Some original audio streams end inside that frame.
+          await el('seek').fill(String(m.frames-1));
           await wait(print.file);
-          assert.equal(await at(),m.frames-1,print.file);
+          await page.waitForFunction(([file,n])=>{
+            const v=document.getElementById('film');
+            return v.dataset.shownFile===new URL(file,location.href).href &&
+                   Number(v.dataset.shownFrame)===n;
+          },[print.file,m.frames-1]);
+          assert(await el('film').evaluate(v=>v.paused),print.file);
+          if(m.key){
+            assert(!await el('film').evaluate(v=>v.ended),print.file);
+            assert.equal(await at(),m.frames-1,print.file);
+          }
           const link='#'+[m.id,aspect,uhd?'4k':'hd',m.frames-1].join('/');
           await page.waitForFunction(h=>document.getElementById('time').getAttribute('href')===h,link);
           if(m.key){
