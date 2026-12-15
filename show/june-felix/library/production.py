@@ -113,7 +113,14 @@ def shapes(obj,timeline):
             phase=int(block.name.split()[-1])
             weights=np.maximum(0.,1-np.abs(timeline['Ripple frame']-phase))
         elif block.name=='curl':
-            weights=timeline['curl']/32.
+            # One shape unit is a 32 mm bend. When the page lands, it
+            # briefly goes beyond that bend and rebounds through flat.
+            # Fit the slider to the take in whole mm so Blender can play
+            # both extrema without clipping the authored curve.
+            curl=timeline['curl']
+            block.slider_min=min(0.,float(np.floor(curl.min()))/32.)
+            block.slider_max=max(1.,float(np.ceil(curl.max()))/32.)
+            weights=curl/32.
         else:
             weights=timeline[obj.name+'.'+block.name]
         curves.add(obj.name,block.path_from_id('value'),weights,.00015)
