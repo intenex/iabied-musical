@@ -300,6 +300,44 @@ try{
     assert.equal(await el('apartment').getAttribute('href'),'stage/Send-off.blend');
     assert.equal(await el('editGuide').getAttribute('href'),'stage/SEND-OFF.md');
   }else assert(await el('apartment').isHidden());
+  if(show.curtain.score){
+    const score=show.curtain.score;
+    assert(await el('score').isVisible());
+    await el('cuts').locator('button').nth(3).click();
+    await wait('uhd/'+clip);
+    const cue=edit.shots[3].in;
+    assert.equal(await at(),cue);
+    await el('score').click();
+    await wait(score.landscape.uhd.file);
+    assert.equal(await el('score').getAttribute('aria-pressed'),'true');
+    assert(await el('mute').isVisible());
+    for(const id of ['autoLabel','reel','captionChoice'])assert(await el(id).isHidden());
+    for(const view of ['landscape','portrait']){
+      await el(view).click();
+      await wait(score[view].uhd.file);
+      assert.equal(await at(),cue);
+      await el('uhd').click();
+      await wait(score[view].hd.file);
+      assert.equal(await at(),cue);
+      await el('uhd').click();
+      await wait(score[view].uhd.file);
+    }
+    await page.keyboard.press('b');
+    const mark='#20/portrait/4k/'+cue+'/score';
+    assert.equal(new URL(page.url()).hash,mark);
+    await page.reload();
+    await wait(score.portrait.uhd.file);
+    assert.equal(await at(),cue);
+    assert.equal(await el('score').getAttribute('aria-pressed'),'true');
+    await fit();
+    await el('score').click();
+    await wait('uhd/'+tall);
+    assert.equal(await at(),cue);
+    assert(await el('mute').isHidden());
+    await el('landscape').click();
+    await wait('uhd/'+clip);
+    console.log('Existing finale cue matched across camera, resolution and saved frame.');
+  }else assert(await el('score').isHidden());
   await fit();
   for(const [i,shot] of edit.shots.entries()){
     await el('cuts').locator('button').nth(i).click();

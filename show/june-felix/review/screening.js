@@ -64,8 +64,13 @@
       parent.scrollTop = (top + bottom - parent.clientHeight) / 2;
   }
   let current, aspect = 'landscape', group = 'story', lineIndex = -1;
-  let useUHD = true, playOnLoad = false;
-  const picture = media => useUHD && media.uhd ? {...media,...media.uhd} : media;
+  let useUHD = true, playOnLoad = false, scoreOn = false;
+  const picture = media => {
+    const high = useUHD && media.uhd;
+    const base = high ? {...media,...media.uhd} : media;
+    if (!farewell() || !scoreOn) return base;
+    return {...base,...current.score[aspect][high ? 'uhd' : 'hd']};
+  };
   let ready = false, pendingTime = 0, loading = 0, dragging = false, resume = false;
   let lineNodes = [], latest = -1, raf = 0, scrollAfter = 0;
   const playing = () => !video.paused && !video.ended;
@@ -346,7 +351,10 @@
     replaceHash('#' + m.id);
     video.setAttribute('aria-label',m.title);
     $('title').textContent = m.title;
-    $('number').textContent = ordinal(m);
+    $('number').textContent = farewell() && scoreOn ? 'With score' : ordinal(m);
+    $('score').hidden = !m.score;
+    $('score').title = scoreOn ? 'Return to the silent print' : 'Hear the original finale cue';
+    pressed('score',scoreOn);
     $('clock').replaceChildren();
     $('clock').hidden = !m.clock;
     if (m.clock) $('clock').append(glyph('clock'),m.clock);
@@ -358,7 +366,7 @@
     stage.classList.toggle('tall',aspect === 'portrait');
     $('file').href = src.file;
     $('file').title = src.width + ' × ' + src.height + '  ·  ' + (src.bytes / 1e6).toFixed(1) + ' MB';
-    const silent = farewell() || group === 'studio';
+    const silent = (farewell() && !scoreOn) || group === 'studio';
     $('volumeBox').hidden = $('mute').hidden = silent;
     $('autoLabel').hidden = $('listing').hidden = farewell();
     $('dialogue').textContent = farewell() ? 'Moments' : 'Dialogue';
@@ -371,7 +379,7 @@
       $(id).setAttribute('aria-label',$(id).title);
     }
     const reels = data.reels.filter(r => r.aspect === aspect && r.side === m.side);
-    const reel = !silent && (reels.find(r => r.uhd === !!(src.uhd && useUHD)) || reels[0]);
+    const reel = !farewell() && !silent && (reels.find(r => r.uhd === !!(src.uhd && useUHD)) || reels[0]);
     $('reel').hidden = !reel;
     if (reel) {
       const size = reel.uhd ? '4K' : 'HD';
@@ -443,6 +451,7 @@
     const leavingCurtain = farewell() && groupOf(m) !== 'curtain';
     const wasFocused = list.contains(document.activeElement);
     current = m; group = groupOf(m);
+    if (!m.score) scoreOn = false;
     aspect = m.media[format] ? format : m.media.landscape ? 'landscape' : 'portrait';
     const src = picture(m.media[aspect]);
     playOnLoad = run;
@@ -480,7 +489,7 @@
   // integer so it can be reopened without rounding to an adjacent picture.
   function address(frame) {
     const size = useUHD && current.media[aspect].uhd ? '4k' : 'hd';
-    return '#' + [current.id,aspect,size,frame].join('/');
+    return '#' + [current.id,aspect,size,frame].join('/') + (scoreOn ? '/score' : '');
   }
   function replaceHash(hash) {
     if (location.hash === hash) return;
@@ -494,11 +503,14 @@
       if (m !== current) pick(m,0,playing());
       return true;
     }
-    if (parts.length !== 4 || !['portrait','landscape'].includes(format) ||
+    const sound = parts.length === 5 && parts[4] === 'score' && id === '20';
+    if ((!sound && parts.length !== 4) || !['portrait','landscape'].includes(format) ||
         !['hd','4k'].includes(size) || !/^\d{1,7}$/.test(value) || Number(value) >= m.frames)
       return false;
     const frame = Number(value), t = (frame+.5)/30;
-    const same = m === current && aspect === format && useUHD === (size === '4k');
+    const scored = sound && !!m.score;
+    const same = m === current && aspect === format && useUHD === (size === '4k') && scored === scoreOn;
+    scoreOn = scored;
     useUHD = size === '4k';
     if (same) {
       playOnLoad = false;
@@ -568,6 +580,11 @@
   video.onended = () => {
     if (!farewell() && $('auto').checked && !video.loop && !dragging && video.ended) move(1,true);
   };
+  $('score').onclick = () => {
+    if (!current.score) return;
+    scoreOn = !scoreOn;
+    pick(current,now(),ready ? playing() : playOnLoad);
+  };
   $('uhd').onclick = () => {
     if (!current.media[aspect].uhd) return;
     useUHD = !useUHD;
@@ -575,6 +592,13 @@
   };
   video.onerror = () => {
     if (!video.error) return;
+    if (scoreOn) {
+      scoreOn = false;
+      pick(current,now(),false);
+      $('problem').textContent = 'The scored preview could not open. The silent print is ready.';
+      $('problem').hidden = false;
+      return;
+    }
     if (useUHD && current.media[aspect].uhd) {
       useUHD = false;
       pick(current,now(),ready ? playing() : playOnLoad);

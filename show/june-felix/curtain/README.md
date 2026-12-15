@@ -10,6 +10,38 @@ result is a clean performance for the existing edit. The credits, film
 heroes, score and final card stay in the show. The 36 book films keep their
 own release list.
 
+## Screen the bows with the existing cue
+
+The show normally displays its finale card during the book's instrumental
+reprise. To check the new animation against this cue locally, make the
+four silent prints first. Then run these commands from the repository root.
+
+```sh
+src=show/june-felix
+out=out/june-felix
+nice -n 17 python3 -B "$src/curtain_preview.py" --output "$out"
+nice -n 17 python3 -B "$src/curtain_preview.py" --output "$out" --verify
+node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Open `index.html` in the screening folder. Under **Curtain call** choose
+**Score**. The Save link follows the selected version. Press B for a
+bookmark that remembers the score, camera, resolution and frame.
+
+The previews live in `curtain-call/preview/` and `uhd/curtain-call/preview/`.
+Each pairs one silent print with the existing `public/show/audio/book-20.m4a`.
+The checks compare every compressed audio and video packet, its timestamps,
+the audio priming and both track lengths against the originals. Playback
+requires no access to the stems, song films or the internet.
+
+To check the transition in the musical's own player, run the following
+command and open [the local finale](http://127.0.0.1:5196/show/book-20).
+The override lasts only while this local preview is running.
+
+```sh
+node_modules/.bin/tsx "$src/local.mts" "$out" 5196 --curtain
+```
+
 ## Rehearse
 
 Use the [same local tools and apartment light bake](../README.md#make-the-films)

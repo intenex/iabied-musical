@@ -4,6 +4,7 @@
  * also works during a render and lists the completed masters only.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { curtainPreview } from './curtain/preview.mts';
 import { curtainEdit } from './curtain/picture.mts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -363,6 +364,7 @@ const sendMedia={
 };
 const curtain=sendMedia.landscape||sendMedia.portrait?{
   id:'20',label:'Silent film',title:'Curtain call',frames:farewell.frames,lines:farewell.lines,media:sendMedia,
+  score:curtainPreview(root),
   description:'Ada sets off for school. From the kitchen window, June and Felix wave her down the street.'
 }:undefined;
 // Link a comparison only when both cameras refer to the exact UHD

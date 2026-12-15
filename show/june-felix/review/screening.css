@@ -70,8 +70,8 @@ select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer
 .label{flex-wrap:wrap;gap:6px 14px;font-size:11px;font-weight:600;letter-spacing:1.45px;text-transform:uppercase;color:var(--amber)}
 #clock{gap:5px;color:var(--dim);font-size:11px;letter-spacing:.4px;font-weight:500}
 #clock .ico{width:14px;height:14px}
-#uhd{font-size:11px;letter-spacing:.35px;line-height:18px;border-radius:5px;padding:1px 7px;color:var(--soft);border:1px solid var(--line)}
-#uhd[aria-pressed=true]{color:var(--band);border-color:var(--amber);background:var(--amber)}
+#uhd,#score{font-size:11px;letter-spacing:.35px;line-height:18px;border-radius:5px;padding:1px 7px;color:var(--soft);border:1px solid var(--line)}
+#uhd[aria-pressed=true],#score[aria-pressed=true]{color:var(--band);border-color:var(--amber);background:var(--amber)}
 h1{font:normal clamp(27px,2.3vw,40px)/1.11 var(--serif);letter-spacing:-.95px;margin-top:5px;text-wrap:balance}
 .aspect{align-self:center;padding:3px;gap:4px;border:1px solid var(--line);border-radius:11px}
 .aspect button{padding:7px 12px;gap:6px;line-height:19px;font-weight:550;font-size:13px;border-radius:7px;color:var(--dim)}

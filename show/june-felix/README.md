@@ -87,7 +87,11 @@ Select **Curtain call** or open `index.html#20` for the silent final scene.
 Shots shows its seven cuts. Previous, Next and the square bracket keys
 move between those cuts. Choose Moments to search for a gesture or jump
 to the flight over the roofs, the birds or the ferry. This film plays on
-its own and is excluded from both dialogue reels.
+its own and is excluded from both dialogue reels. If you have prepared the
+[local finale preview](curtain/README.md#screen-the-bows-with-the-existing-cue),
+press **Score** to hear the book's instrumental cue at the current frame.
+Press it again to return to the silent master. The camera, 4K and frame
+bookmark controls work in both modes.
 
 * `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
   original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
@@ -303,6 +307,11 @@ port. The server listens on loopback and reads the list of finished films at
 startup. Restart it to pick up new prints. Scenes without a local print use
 the show's radio version. Songs keep their usual streams and need internet.
 Ctrl+C stops the preview. The override exists only in this process.
+
+To include the optional [scored curtain call](curtain/README.md#screen-the-bows-with-the-existing-cue),
+add `--curtain` to the local server command. It uses the two HD preview
+files for the last book scene. The other scenes can still use adaptive
+playback. The switch has no effect on the live site or the song streams.
 
 #### Adaptive playback
 

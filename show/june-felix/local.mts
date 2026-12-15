@@ -1,6 +1,6 @@
 /**
  * Optional in-context screening. The ordinary site, release catalogue and
- * production build never import this development server. Only the spoken
+ * production build never import this development server. Only the book
  * film lookup changes, in memory, for this process.
  */
 import { createReadStream, existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
@@ -8,15 +8,21 @@ import { resolve } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { curtainPreview } from './curtain/preview.mts';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
 
 const options=process.argv.slice(2);
-const adaptive=options.at(-1)==='--adaptive';
-if(adaptive)options.pop();
+function flag(name:string){
+  const i=options.indexOf(name);
+  if(i<0)return false;
+  options.splice(i,1);
+  return true;
+}
+const adaptive=flag('--adaptive'),curtain=flag('--curtain');
 const folder=resolve(options[0]??'out/june-felix');
 const port=Number(options[1]??5196);
 if(options.length>2||options[0]?.startsWith('-')||!Number.isInteger(port)||port<1024||port>65535)
-  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive]');
+  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive] [--curtain]');
 const origin='http://127.0.0.1:'+port;
 type Print={source:string,size:number,mime:string};
 type Versions={landscape:string;portrait?:string};
@@ -68,6 +74,16 @@ function master(id:string,aspect:'landscape'|'portrait'){
 for(const id of Object.keys(SCENE_FILMS)){
   const wide=master(id,'landscape'),portrait=master(id,'portrait');
   if(wide||portrait)local[id]={landscape:wide??portrait!,portrait};
+}
+if(curtain){
+  const score=curtainPreview(folder);
+  if(!score)throw Error('Prepare the optional local cut with curtain_preview.py first');
+  function finale(print:{file:string;sha:string;bytes:number}){
+    const url='/__book/'+print.sha.slice(0,16)+'/curtain-call.mp4';
+    urls.set(url,{source:resolve(folder,print.file),size:print.bytes,mime:'video/mp4'});
+    return url;
+  }
+  local['book-20']={landscape:finale(score.landscape.hd),portrait:finale(score.portrait.hd)};
 }
 if(!urls.size)throw Error('No completed June and Felix films in '+folder);
 
@@ -137,7 +153,7 @@ const server=await createServer({
 });
 await server.listen();
 const total=Object.keys(local).length;
-console.log(urls.size,adaptive?'local HLS files for':'local prints for',total,total===1?'scene':'scenes');
+console.log(urls.size,adaptive?(curtain?'local HLS and finale files for':'local HLS files for'):'local prints for',total,total===1?'scene':'scenes');
 console.log(origin+'/show/'+Object.keys(local)[0]);
 console.log('Stop the local screening with Ctrl+C.');
 let closing=false;
