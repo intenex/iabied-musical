@@ -143,6 +143,53 @@ def render(engine,size,rows,stage,receipt,proof,quality):
                     process.terminate()
 
 
+def unchanged(stage,receipt,proof):
+    """A retake invalidates its entire clip, including both sides of the shutter.
+
+    The renderer loads one take at a time. Opening a take resets the shutter
+    and clamps its two neighbours to that take. A new Blender file changes
+    the cache directory, but doesn't change the other films' native inputs.
+    Only validate copies already present here, never import outside files.
+    """
+    inputs=proof['inputs']
+    common={k:v for k,v in inputs.items() if k!='poses'}
+    current={}
+    # Prefer this build. A fine or standard rebuild can also have a fresh
+    # directory with exactly the same print geometry.
+    def candidates():
+        if receipt.is_file():
+            yield receipt
+        for file in sorted(receipt.parent.parent.glob('*/'+receipt.name)):
+            if file!=receipt:
+                yield file
+    for file in candidates():
+        try:
+            old=json.loads(file.read_text())
+        except (OSError,ValueError):
+            continue
+        if not isinstance(old,dict) or old.get('size')!=proof['size'] or old.get('rows')!=proof['rows']:
+            continue
+        previous=old.get('inputs')
+        if not isinstance(previous,dict) or {k:v for k,v in previous.items() if k!='poses'}!=common:
+            continue
+        takes,images,cameras=previous.get('poses'),old.get('images'),old.get('cams')
+        if not all(isinstance(part,dict) for part in (takes,images,cameras)):
+            continue
+        for p in proof['rows']:
+            key='book-'+p['id']
+            fn=p['plate']
+            if fn in current or fn not in images or takes.get(key)!=inputs['poses'][key]:
+                continue
+            if cameras.get(fn)!=proof['cams'][fn]:
+                continue
+            path=stage/fn
+            if path.is_file() and label(path)==images[fn]:
+                current[fn]=images[fn]
+        if len(current)==len(proof['rows']):
+            break
+    return current
+
+
 def expose(root,work,name):
     engine=build(name,work)
     setup=inputs(root,name)
@@ -151,17 +198,9 @@ def expose(root,work,name):
         receipt=work/(name+'-'+view+'.json')
         rows=shooting_order(root,name,view)
         proof=dict(rows=rows,cams=measured(engine,size,rows),inputs=setup,size=list(size))
-        current={}
-        if receipt.is_file():
-            old=json.loads(receipt.read_text())
-            images=old.pop('images',{})
-            # Keep valid plates even if a file was later moved or damaged.
-            if old==json.loads(json.dumps(proof)):
-                for p in rows:
-                    fn=p['plate']
-                    path=root/'stage'/fn
-                    if path.is_file() and fn in images and label(path)==images[fn]:
-                        current[fn]=images[fn]
+        current=unchanged(root/'stage',receipt,json.loads(json.dumps(proof)))
+        if current:
+            print(name,view,len(current),'unchanged exposures checked',flush=True)
         proof.update(images=current)
         todo=[p for p in rows if p['plate'] not in current]
         record(receipt,proof)
