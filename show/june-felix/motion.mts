@@ -1,0 +1,246 @@
+/**
+ * Bake the book performance to a seekable stream of poses in millimetres.
+ * No browser, network, voice generation, music-video import or time stepping.
+ * npx tsx show/june-felix/motion.mts [01 09b 14~warning ...]
+ */
+import { readFileSync, readdirSync, mkdirSync, writeFileSync, renameSync } from 'node:fs';
+import { Vector3 as V, Matrix4, Quaternion, Box3 } from 'three';
+import { parseScript } from '../../src/show/script.ts';
+import type { SceneTiming } from '../../src/show/types.ts';
+import { Blocking } from '../../src/show/stage/blocking.ts';
+import type { SceneInfo, StageFrame } from '../../src/show/stage/look.ts';
+import { rehearse } from '../../src/show/stage/rehearsal.ts';
+import { SCENE_FILMS } from '../../src/show/scene-films.ts';
+import { ToyCharacter } from '../../src/cinema/look/toy/character.ts';
+import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
+import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
+import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
+import { lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
+import { openness } from '../../src/cinema/look/toy/set-openings.ts';
+import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
+import { restMatrix } from '../../src/cinema/look/toy/set-props.ts';
+
+const poseRoot = 'out/june-felix/poses';
+const rate = 30;
+const roles = ['JUNE', 'FELIX', 'OKAFOR', 'ADA'];
+const items: PropName[] = ['letter','box','glass','phone','sandwich','carton','spoon','kettle','mug','mug2','laptop','plate'];
+const kinds = ['establish','wide','two','single','close','ots','insert'];
+const num = (a: string | undefined) => roles.indexOf(a ?? '');
+const timing = (id: string): SceneTiming => JSON.parse(readFileSync('public/show/timing/' + id + '.json', 'utf8'));
+const clamp = (v: number, limit=1) => Math.max(0,Math.min(limit,v));
+const ease = (t: number) => clamp(t)**2*(3-2*clamp(t));
+
+function sceneFor(id: string) {
+  const [base,side] = id.split('~');
+  const name = readdirSync('show/book').find(n => n.startsWith(base.slice(5)+'-'));
+  if (!name) throw Error('Missing script for ' + id);
+  const sc = rehearse(id,parseScript(readFileSync('show/book/'+name,'utf8'),name),timing(id),side?timing(base):undefined);
+  if (sc.timing.scratch) throw Error('Scratch track: ' + id);
+  return sc;
+}
+
+// Local grip frame of each moving object. The dimensions are the ones the IK
+// solver was authored against in set-props.ts, including the tilted phone.
+function frame(y: V,z: V,position: V) {
+  y.normalize(); z.addScaledVector(y,-z.dot(y)).normalize();
+  return new Matrix4().makeBasis(new V().crossVectors(y,z),y,z).setPosition(position);
+}
+const grips: Record<string,Matrix4> = {
+  letter:frame(new V(0,0,-1),new V(0,1,0),new V(.075,.035,0)),
+  box:frame(new V(1,0,0),new V(0,-.35,-1),new V(.206,.121,0)),
+  box2:frame(new V(-1,0,0),new V(0,-.35,-1),new V(-.206,.121,0)),
+  glass:frame(new V(1,0,0),new V(0,0,-1),new V(0,.115*.48,0)),
+  phone:frame(new V(0,-1,.25),new V(0,0,-1),new V(0,.0045,.01)),
+  sandwich:frame(new V(0,1,0),new V(1,0,0),new V(0,.025,0)),
+  carton:frame(new V(1,0,0),new V(0,0,-1),new V(0,.0495,0)),
+  spoon:frame(new V(0,1,0),new V(0,0,1),new V(0,.025,-.035)),
+  kettle:frame(new V(0,1,0),new V(0,0,-1),new V(0,.26,0)),
+  mug:frame(new V(-1,0,0),new V(0,0,1),new V(0,.05,0)),
+  laptop:frame(new V(0,1,0),new V(1,0,0),new V(0,.006,.1))
+};
+grips.mug2 = grips.mug;
+const sizes: Record<string,number[]> = {
+  letter:[210,297,4],box:[360,315,280],glass:[77,115,77],phone:[74,9,155],
+  sandwich:[127,45,119],carton:[104,110,104],spoon:[36,34,165],kettle:[245,265,200],
+  mug:[95,101,82],mug2:[95,101,82],laptop:[320,202,230],plate:[192,12,192],
+};
+function bounds(name: string) {
+  if (!sizes[name]) return null;
+  const [x,y,z]=sizes[name].map(k=>k*.0005);
+  return new Box3(new V(-x,0,-z),new V(x,2*y,z));
+}
+
+function dropMarks(sc:SceneInfo) {
+  return sc.timing.events.flatMap((e,i) => {
+    if (e.kind!=='do')return [];
+    const [actor,verb,name]=e.text.split(/\s+/);
+    if (verb!=='drop' && verb!=='hold')return [];
+    const block = new Blocking({events:sc.timing.events.slice(0,i+1)},sc.cast);
+    const mark=block.at(e.t+.01).actors[actor]?.to ?? 'table';
+    return [{t:e.t,name,mark:verb==='drop'?mark:undefined}];
+  });
+}
+
+function propsOf(f:StageFrame,drops:ReturnType<typeof dropMarks>) {
+  const result = new Map<string,Matrix4>();
+  const h=f.scene.clock0, st=f.state.props;
+  for(const name of items){
+    if(h<.25&&(name==='plate'||name==='sandwich'))continue;
+    if(h<.9&&(name==='carton'||name==='spoon'))continue;
+    if(h<0&&(name==='mug2'||(name==='laptop'&&st.laptop?.value==='closed')))continue;
+    let mark=drops.findLast(d=>d.t<=f.t&&d.name===name)?.mark;
+    if(!mark&&name==='kettle'&&h>=5.49&&h<5.8)mark='table';
+    const spot=mark?dropSpot(name,mark):PROP_REST[name];
+    let m=restMatrix(name,spot.pos,spot.yaw,
+      (name==='letter'&&st.letter?.value==='facedown') || (name==='phone'&&st.phone?.value!=='up'));
+    if((name==='plate'||name==='sandwich')&&h<.55&&!mark)
+      m=restMatrix(name,[.75,name==='plate'?.9:.912,-1.93],0);
+    result.set(name,m);
+  }
+  return result;
+}
+function stage(sc:SceneInfo,t:number):StageFrame{
+  const cues:StageFrame['cues']={};
+  for(const name of sc.cast)cues[name]=sc.director.actor(name,t);
+  return {t,frameT:t,state:sc.blocking.at(t),cues,shot:sc.director.shot(t),clock:sc.clock0+t/3600,scene:sc,sinceSwitch:t};
+}
+
+function sample(sc:SceneInfo,i:number,chars:Map<string,ToyCharacter>,cast:Performer,drops:ReturnType<typeof dropMarks>){
+  const t=i/rate, f=stage(sc,t), props=propsOf(f,drops),st=f.state.props;
+  const ctx:PerformCtx={
+    cam:new V(0,1.12,2.6),side:new V(0,1.2,2.6),cheat:0,
+    target(name){
+      if(LOOK_AT[name])return new V(...LOOK_AT[name]);
+      if(props.has(name))return new V(0,(sizes[name]?.[1]??0)*.0005,0).applyMatrix4(props.get(name)!);
+      return null;
+    },
+    box:bounds,present:name=>props.has(name),grip:(name,second)=>grips[second?name+'2':name]??null
+  };
+  const holds=cast.pose(f,ctx);
+  for(const {prop,grip} of holds)if(grip&&grips[prop])
+    props.set(prop,grip.clone().multiply(grips[prop].clone().invert()));
+  if(sc.clock0>=.9&&sc.clock0<1.3&&props.has('carton')&&!holds.some(p=>p.prop==='spoon'&&p.grip)){
+    props.set('spoon',props.get('carton')!.clone().multiply(new Matrix4().makeTranslation(.003,.146,0)).multiply(new Matrix4().makeRotationX(1.16)));
+  }
+  const row:number[]=[];
+  const point=(p:V)=>row.push(1000*p.x,1000*p.y,1000*p.z);
+  const basis=(m:Matrix4)=>{
+    point(new V().setFromMatrixPosition(m));
+    for(let k=0;k<3;k++)row.push(...new V().setFromMatrixColumn(m,k).normalize().toArray());
+  };
+  // The reverse on June ends at the cut to the spoon in direction.hpp.
+  // Coverage averages head positions across that interval. Give it the
+  // same bounds from the very first exposure, including the quiet beat
+  // before the microphone action starts.
+  const shot=sc.id==='book-09'&&Math.abs(f.shot.t0-25.59)<.001&&t<28.159
+    ?{...f.shot,t1:28.159}:f.shot;
+  const lamp=st.lamp, dark=st.blackout;
+  const fade=lamp?ease((t-lamp.since)/.15):1;
+  const level=!lamp||lamp.prev===undefined?(lamp?.value==='off'?0:1):lamp.value==='off'?1-fade:fade;
+  row.push(t,f.clock,level,dark?Number(dark.value)*ease((t-dark.since)/.32):0,
+    openness(f.state,'door'),openness(f.state,'window'),openness(f.state,'freezer'),
+    sc.clock0>4.5?0:Number(st.icecube?.value??1),
+    st.laptop?.value==='closed'?0:st.laptop?.value==='dim'?.33:1,st.phone?.value==='up'?1:0,
+    ['off','on','hiss','shriek'].indexOf(String(st.kettle?.value??'off')),
+    kinds.indexOf(shot.kind),shot.t0,shot.t1,num(shot.subject),num(shot.other),
+    items.indexOf(shot.prop as PropName),shot.push??0);
+  for(const seat of ['chair-june','chair-felix'] as const){
+    const {x,z,yaw}=SEATS[seat].chair, offset=chairOffsetAt(sc,seat,t);
+    row.push(1000*(x-offset*Math.sin(yaw)),1000*(z-offset*Math.cos(yaw)),yaw);
+  }
+  for(const id of roles){
+    const c=chars.get(id), face=cast.posedFace(id);
+    row.push(c?.root.visible&&face?1:0);
+    if(!c?.root.visible||!face)continue;
+    c.root.updateMatrixWorld(true);
+    for(const b of c.bones.slice(0,BONES.length))basis(b.matrixWorld);
+    for(const s of ['L','R'] as const){
+      const h=c.hands[s],m=c.handWorld(s),scale=1000*c.S*DIMS[c.id].hand;
+      for(const seg of handCapsules(h.bones,h.mirror))if(seg.bone>0){
+        if(seg.bone%3===1){point(seg.a.applyMatrix4(m));row.push(seg.ra*scale);}
+        point(seg.b.applyMatrix4(m));row.push(seg.rb*scale);
+      }
+    }
+    let a=c.faceRig.channels;
+    // The performer's protective rub pose scales back the entire oral
+    // track. The new temple contact leaves the lips free. Keep a quieter
+    // delivery on this line, with audible consonants all the way through.
+    // During a laugh retain the cheek and jaw accents but allow a labial
+    // seal on “Abraham” and “password”. Work on a copy of the channels.
+    const rub=sc.id==='book-16'&&t>44.69&&t<46.38;
+    const chuckle=(sc.id==='book-02'&&t>4.08&&t<4.76)||(sc.id==='book-04'&&t>18.46&&t<18.88);
+    if(id==='FELIX'&&(rub||chuckle)){
+      const voice=lipsyncAt(sc,id,t).ch;
+      a={...a,mouthClose:Math.max(a.mouthClose,voice.mouthClose??0)};
+      if(rub){
+        for(const key of ['jawOpen','lipFunnel','lipPucker','lipPress','lipTuckD','upperLipRaiseL','upperLipRaiseR',
+                          'lowerLipDepressL','lowerLipDepressR','tongueUp','tongueOut','lipStretchL','lipStretchR'] as const)
+          a[key]=Math.max(a[key],(voice[key]??0)*(key==='jawOpen'?.808:.894));
+      }else{
+        a.jawOpen*=1-.433*ease(a.mouthClose);
+      }
+    }
+    const dir=face.look?face.look.clone().sub(c.eyeWorld()).normalize().applyQuaternion(c.headGroup.quaternion.clone().invert()):new V(0,0,1);
+    const dx=Math.atan2(dir.x,dir.z),dy=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+    const gaze=.345*Math.tanh(dx/.37)*(1-ease((Math.abs(dx)-1.3)/1.6))+(face.eyes?.x??0);
+    const tilt=.38*Math.tanh(dy/.435)-(face.eyes?.y??0);
+    row.push(a.jawOpen,a.mouthClose,a.lipPress,a.lipPucker,a.lipFunnel,a.lipTuckD,
+      (a.lipStretchL+a.lipStretchR)/2,(a.upperLipRaiseL+a.upperLipRaiseR)/2,
+      (a.lowerLipDepressL+a.lowerLipDepressR)/2,a.mouthSide,a.tongueUp,a.tongueOut,
+      (a.lipCornerPullL+a.lipCornerPullR)/2,(a.lipCornerPullL-a.lipCornerPullR)/2,
+      (a.lipCornerDepressL+a.lipCornerDepressR)/2,a.chinRaise,(a.cheekRaiseL+a.cheekRaiseR)/2,
+      Math.max(face.blink??0,a.blinkL,a.blinkR),(a.squintL+a.squintR)/2,(a.lidUpL+a.lidUpR)/2,
+      (a.lidDownL+a.lidDownR)/2,(a.browInnerUpL+a.browInnerUpR)/2,(a.browOuterUpL+a.browOuterUpR)/2,
+      (a.browDownL+a.browDownR)/2,a.browOuterUpL-a.browOuterUpR,gaze,tilt);
+    // Retain the actual fixation in world space. This includes the
+    // performer's tiny darts and shifts of attention before the head turn.
+    point(face.look??new V());
+    row.push(face.eyes?.x??0,-(face.eyes?.y??0));
+  }
+  for(const name of items){const m=props.get(name);row.push(m?1:0);if(m)basis(m);}
+  if(!row.every(Number.isFinite))throw Error(sc.id+' non-finite control at '+t+' channel '+row.findIndex(x=>!Number.isFinite(x)));
+  return {row,shot};
+}
+
+function bake(id:string){
+  const out=id==='book-20'?poseRoot+'/curtain':poseRoot;
+  mkdirSync(out,{recursive:true});
+  const sc=sceneFor(id==='book-00'?'book-01':id);
+  const source=timing(id);
+  const duration=source.duration;
+  if(id==='book-20'){
+    // Only the edit marks travel to the silent send-off stage. The
+    // existing medley and the show's release list are independent.
+    const {medley=[]}=source as SceneTiming & {medley?:{name:string,t0:number}[]};
+    const marks=['groove','lift','button'].map(label=>medley.find(m=>m.name===label)?.t0);
+    if(marks.some(mark=>!Number.isFinite(mark)))throw Error('Missing curtain-call marks');
+    writeFileSync(out+'/'+id+'.marks',marks.join(' ')+'\n');
+  }
+  const chars=new Map(sc.cast.map(name=>[name,ToyCharacter.motionRig(name.toLowerCase() as CharId)]));
+  const cast=new Performer(sc,chars),drops=dropMarks(sc);
+  const n=Math.ceil(duration*rate-1e-5);
+  const prefix=out+'/'+id;
+  const data:Buffer[]=[Buffer.from(new Float32Array([1246,2,n,rate,duration]).buffer)];
+  const shots=[];
+  for(let i=0;i<n;i++){
+    const {row,shot}=sample(sc,id==='book-00'?0:i,chars,cast,drops);
+    if(shots.at(-1)?.t0!==shot.t0)shots.push(shot);
+    data.push(Buffer.from(new Float32Array([row.length,...row]).buffer));
+  }
+  const meta={id,duration,rate,n,clock:sc.clock0,cast:sc.cast,shots};
+  writeFileSync(prefix+'.json',JSON.stringify(meta,null,2)+'\n');
+  writeFileSync(prefix+'.tmp',Buffer.concat(data));
+  renameSync(prefix+'.tmp',prefix+'.pose');
+  if(id==='book-20')console.log(id,n,'frames, base motion. See curtain/check.cpp for cast and shots.');
+  else console.log(id,sc.cast.join('/'),n,'frames',shots.length,'shots');
+}
+const requested=process.argv.slice(2).map(k=>k.startsWith('book-')?k:'book-'+k);
+// The last frame of the overture settles into The Offer's first pose.
+// Keep that input available even on an isolated build of the overture.
+const jobs=new Set(requested.length?requested:Object.keys(SCENE_FILMS));
+if(jobs.has('book-00'))jobs.add('book-01');
+for(const id of jobs){
+  // The send-off is a separate clean plate. Never add it to the release list.
+  if(id!=='book-20'&&!Object.hasOwn(SCENE_FILMS,id))throw Error('Unknown book scene '+id);
+  bake(id);
+}

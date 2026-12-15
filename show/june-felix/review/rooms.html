@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>At home · June &amp; Felix</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--edge:#393536;--dim:#c4bbb5;--gold:#efb483;--paper:#fff6eb;--serif:Georgia,serif}
+body{margin:0 auto;max-width:1690px;padding:0 3.8vw 5rem;color:var(--paper);background:#121215;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,a,input{font:inherit;color:inherit;touch-action:manipulation}
+a{text-decoration:none}
+button{cursor:pointer;background:transparent;border:0}
+a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+header,nav,.row,.switches,.step,.credits{display:flex;align-items:center;gap:18px}
+header,.row,.step,.credits{justify-content:space-between}
+header{padding:25px 0}
+.brand{font:600 24px/1 var(--serif);letter-spacing:-1px}
+.brand i{font-weight:normal;color:var(--gold)}
+nav{font-size:14px}
+.download{background:var(--gold);padding:10px 17px;border-radius:40px;color:#322014;font-weight:600}
+.download:hover{text-decoration:none;background:#ffcc9f}
+main{scroll-margin-top:15px}
+figure,p,h1,h2,dl,dd{margin:0}
+.feature{display:grid;grid-template-columns:minmax(0,3fr) minmax(310px,1fr);border-radius:14px;overflow:hidden;background:#221f20}
+figure,.image{position:relative}
+figure{align-self:center}
+.image{--split:50%;aspect-ratio:16/9;background:#16171a;isolation:isolate}
+.image img,.still img{display:block;width:100%;height:100%;object-fit:cover}
+#other{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split))}
+#divider{position:absolute;background:#fff7;top:0;bottom:0;width:1.5px;left:var(--split);pointer-events:none}
+#divider:after{content:'‹  ›';font:500 18px/32px system-ui;text-align:center;position:absolute;top:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:#141413cc;box-shadow:0 0 1px #fff;white-space:pre}
+input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.image:has(:focus-visible){outline:2px solid var(--gold);outline-offset:-4px}
+[hidden]{display:none!important}
+.side{display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,1.45vw,24px);padding:clamp(20px,2vw,35px)}
+.label,.step span{color:var(--gold);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:2px}
+.arrows{display:flex;gap:6px}
+.arrows button{width:32px;height:32px;border:1px solid #5a504b;border-radius:50%;display:grid;place-content:center}
+.arrows button:hover{background:#3e3531}
+svg{height:17px;width:17px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linejoin:round}
+h1,h2{font:400 clamp(32px,2.9vw,50px)/1.07 var(--serif);letter-spacing:-.035em}
+h2{font-size:clamp(27px,2.3vw,36px)}
+.switches{gap:3px;background:#131416;border-radius:9px;padding:4px}
+.switches button{font-size:13px;flex:1;padding:8px 3px;color:var(--dim);border-radius:6px;white-space:nowrap}
+.switches button[aria-pressed=true]{background:#49403b;color:#fff3e9}
+.switches button:hover,.text:hover{color:white}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;color:var(--dim);font-size:13px}
+dd{text-align:right;color:var(--paper);font-variant-numeric:tabular-nums}
+.links{display:flex;gap:13px 20px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid #49403c;padding-top:16px}
+.text,.links a{font-size:14px;color:var(--gold);padding:1px 0}
+.text[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+.row{margin:2.6em 0 1.2em;align-items:baseline}
+.small{font-size:13px;color:var(--dim)}
+#tour{display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(24px,3.2vw,49px);font-size:14px;border-block:1px solid var(--edge);margin-bottom:23px;padding:14px 0}
+#tour span{display:flex;gap:14px;align-items:baseline}
+#tour small{color:var(--dim);font-size:13px}
+#tour a{color:var(--gold)}
+#tour span:last-child{margin-left:auto}
+@media(max-width:920px){#tour{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#tour span:last-child{margin:0}#tour span:nth-child(2){grid-row:2}}
+@media(max-width:590px){#tour{grid-template-columns:auto}#tour span{gap:17px}}
+#angles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 17px}
+.still{display:block;text-align:left;padding:0;margin:0;overflow:visible}
+.still img{height:auto;aspect-ratio:16/9;border-radius:7px;background:#25262b}
+.still[aria-current=true] img{outline:2px solid var(--gold);outline-offset:3px}
+.still:hover img{filter:brightness(1.08)}
+.still span{display:block;line-height:1.35;font-size:14px;margin-top:10px}
+.still b{font-size:11px;color:var(--dim);letter-spacing:1px;font-weight:500;padding-right:9px}
+.still[aria-current=true] :is(span,b){color:var(--gold)}
+.credits{margin-top:2.7em;padding-top:1.2em;border-top:1px solid var(--edge)}
+#before,#after{position:absolute;top:13px;left:14px;background:#121215c9;color:#fff;border-radius:4px;font-size:12px;padding:5px 10px;pointer-events:none}
+#after{left:auto;right:14px}
+@media(max-width:1180px){#angles{grid-template-columns:repeat(4,minmax(0,1fr))}.feature{grid-template-columns:minmax(0,1fr) 317px}.side{gap:14px}}
+@media(max-width:920px){.feature{display:block}.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(258px,1fr);align-items:center;gap:13px 26px}.side .step{grid-column:1/-1}.links{grid-column:1/-1}h1{font-size:34px}#angles{grid-template-columns:repeat(3,minmax(0,1fr))}dl{grid-column:1/-1;grid-template-columns:auto 1fr auto 1fr;column-gap:13px}.row .small{display:none}}
+@media(max-width:590px){header{padding:18px 0}.brand{font-size:21px}nav{gap:12px;font-size:13px}.download{padding:8px 11px}.side{display:flex;align-items:stretch;padding:17px}h1{font-size:30px}#angles{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 13px}.still span{font-size:13px}.still b{padding-right:6px}dl{display:grid;grid-template-columns:1fr auto}.row{margin:1.8em 0 1.1em}.credits{flex-wrap:wrap;gap:9px}.links{padding-top:13px}}
+@media(max-width:385px){header{align-items:flex-start;gap:17px;flex-direction:column}.switches button{font-size:12px}}
+</style>
+<body>
+<header>
+  <div class="brand">June <i>&amp;</i> Felix</div>
+  <nav aria-label="Project">
+    <a id="setGuide" href="ROOMS.md">Set guide</a>
+    <a id="setProject" download class="download" href="Rooms.blend">Rooms.blend ↓</a>
+  </nav>
+</header>
+<main id="home">
+  <div class="feature">
+    <figure>
+      <div class="image" id="picture">
+        <img id="main" alt="">
+        <img id="other" alt="" hidden>
+        <div id="divider" hidden></div>
+        <div id="before" hidden></div><div id="after" hidden></div>
+        <input type="range" id="wipe" min="0" max="100" value="50" aria-label="Move the light comparison" hidden>
+      </div>
+    </figure>
+    <div class="side">
+      <div class="step">
+        <span id="number"></span>
+        <div class="arrows">
+          <button id="prev" aria-label="Previous camera"><svg viewBox="0 0 18 18"><path d="m10.8 3-6 6 6 6"/></svg></button>
+          <button id="next" aria-label="Next camera"><svg viewBox="0 0 18 18"><path d="m7.2 3 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <h1 id="title"></h1>
+      <div role="group" aria-label="Time of day" class="switches" id="lights"></div>
+      <dl>
+        <dt>Lens</dt><dd id="lens"></dd>
+        <dt>Focus</dt><dd id="focus"></dd>
+        <dt id="cue">Sunrise cue</dt><dd id="frame" aria-live="polite"></dd>
+        <dt id="door"></dt><dd id="value"></dd>
+      </dl>
+      <div class="links">
+        <button class="text" id="compare" aria-pressed="false">Compare light</button>
+        <a id="save" download>Save PNG ↓</a>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <h2 id="group">A night at home</h2>
+    <p id="keys" class="small">← → change camera &nbsp; · &nbsp; 1 2 3 change light &nbsp; · &nbsp; C compares</p>
+  </div>
+  <section id="tour" aria-label="A night at home film" hidden>
+    <span>Watch the film <small>40s · Silent</small></span>
+    <span>Landscape <a href="home/landscape.mp4" aria-label="Landscape film in HD">HD</a> <a href="../uhd/stage/home/landscape.mp4" aria-label="Landscape film in 4K">4K</a></span>
+    <span>Portrait <a href="home/portrait.mp4" aria-label="Portrait film in HD">HD</a> <a href="../uhd/stage/home/portrait.mp4" aria-label="Portrait film in 4K">4K</a></span>
+    <span><a href="home/HOME.md">Camera guide</a> <a download href="home/Home.blend">Home.blend ↓</a></span>
+  </section>
+  <div id="angles" role="group" aria-label="Camera angles"></div>
+  <div class="credits small"><span id="dimensions"></span><a id="list" href="Rooms.json" download>Camera list ↓</a></div>
+</main>
+<script type="application/json" id="data"><!--CATALOGUE--></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {angles,tour,exterior,width,height} = JSON.parse($('data').textContent);
+$('tour').hidden = !tour;
+const times = angles[0].images;
+const labels = times.map(t=>t.light);
+$('dimensions').textContent=angles.length+' cameras · '+angles.length*times.length+
+  ' clean plates · '+width+' × '+height+' · 16-bit RGB';
+if(exterior){
+  document.title='Morning outside · June & Felix';
+  $('setGuide').href='OUTSIDE.md';
+  $('group').textContent='From the bakery to the river';
+  $('cue').textContent='Frame';
+  $('keys').textContent='← → change camera  ·  1 2 change light  ·  C compares';
+  $('list').href='Outside.json';
+  $('lights').setAttribute('aria-label','Lighting');
+}
+const options = {block:'start',behavior:'instant'};
+let active=0, light=0, reference=-1;
+function button(target,text,fn) {
+  const el = document.createElement('button');
+  el.textContent = text;
+  el.addEventListener('click',fn);
+  $(target).append(el);
+  return el;
+}
+function choose(k) {
+  if (k===reference) reference=light;
+  light=k;
+  show();
+}
+function step(d) {
+  active=(active+d+angles.length)%angles.length;
+  show();
+}
+function toggle() {
+  const last=times.length-1;
+  reference=reference>=0?-1:(light===last?0:last);
+  show();
+}
+function wipe() {
+  const split=Number($('wipe').value);
+  $('picture').style.setProperty('--split',split+'%');
+  $('before').hidden=reference<0||split<28;
+  $('after').hidden=reference<0||split>72;
+}
+const lights = labels.map((name,i)=>button('lights',name,()=>choose(i)));
+const shots = angles.map((row,i)=>{
+  const b=button('angles','',()=>{
+    active=i;
+    show();
+    $('home').scrollIntoView(options);
+  });
+  b.className='still';
+  const pic=document.createElement('img');
+  pic.alt='';
+  pic.loading='lazy';
+  const title=document.createElement('span');
+  const id=document.createElement('b');
+  id.textContent=row.id;
+  title.append(id,row.title);
+  b.append(pic,title);
+  return b;
+});
+function show(write=true) {
+  const row=angles[active], view=row.images[light];
+  const split=reference>=0;
+  // Opening a comparison after examining an endpoint should show both
+  // exposures. Keep the chosen split while moving between cameras.
+  if (split && $('wipe').hidden) $('wipe').value='50';
+  $('number').textContent=(row.location||'At home')+'  /  '+row.id+' of '+angles.length;
+  if(exterior){
+    $('setProject').href=row.location+'.blend';
+    $('setProject').textContent=row.location+'.blend ↓';
+  }
+  $('title').textContent=row.title;
+  $('main').src=view.image;
+  $('main').alt=row.title+' in '+view.light.toLowerCase();
+  $('lens').textContent=Number(row.lens.toFixed(1))+' mm · ƒ/'+Number(row.fstop.toFixed(2));
+  $('focus').textContent=row.focus.toFixed(2)+' m';
+  $('frame').textContent=view.light+' · '+view.frame;
+  const setting=Object.entries(row.set)[0];
+  $('door').hidden=$('value').hidden=!setting;
+  if (setting) {
+    $('door').textContent=setting[0];
+    $('value').textContent=setting[1];
+  }
+  $('save').href=view.image;
+  $('save').title='Save '+row.title+' · '+view.light;
+  $('compare').setAttribute('aria-pressed',String(split));
+  $('compare').textContent=split?'Single view':'Compare light';
+  for (const key of ['other','divider','wipe']) $(key).hidden=!split;
+  if (split) {
+    const second=row.images[reference];
+    $('other').src=second.image;
+    $('other').alt=row.title+' in '+second.light.toLowerCase();
+    $('before').textContent=view.light;
+    $('after').textContent=second.light;
+    $('wipe').setAttribute('aria-label','Compare '+view.light+' on the left and '+second.light+' on the right');
+  }
+  wipe();
+  lights.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===light)));
+  shots.forEach((b,i)=>{
+    b.setAttribute('aria-current',String(active===i));
+    b.firstChild.src=angles[i].images[light].thumb;
+  });
+  if (write) {
+    const addr='#'+row.id+'/'+view.key+(split?'/'+times[reference].key:'');
+    history.replaceState(null,'',addr);
+  }
+}
+function read() {
+  const [id,key,right]=location.hash.slice(1).split('/');
+  active=Math.max(0,angles.findIndex(x=>x.id===id));
+  light=Math.max(0,times.findIndex(x=>x.key===key));
+  reference=times.findIndex(x=>x.key===right&&x.key!==key);
+  show(false);
+}
+$('compare').onclick=toggle;
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('wipe').oninput=wipe;
+addEventListener('hashchange',read);
+addEventListener('keydown',event=>{
+  if(event.altKey||event.metaKey||event.ctrlKey) return;
+  if(event.key.toLowerCase()==='c') toggle();
+  else if(event.key==='Escape'&&reference>=0) toggle();
+  else if(/^[1-9]$/.test(event.key)&&Number(event.key)<=times.length) choose(Number(event.key)-1);
+  else if(event.target===$('wipe')) return;
+  else if(event.key==='ArrowRight') step(1);
+  else if(event.key==='ArrowLeft') step(-1);
+  else return;
+  event.preventDefault();
+});
+read();
+</script>
+</body>
+</html>

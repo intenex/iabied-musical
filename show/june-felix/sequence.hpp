@@ -1,0 +1,108 @@
+#pragma once
+#include "wardrobe.hpp"
+#include "apartment.hpp"
+#include "coverage.hpp"
+#include "direction.hpp"
+#include <future>
+
+namespace jf {
+// Reconstruct both sides of the shutter at the start of a render, including
+// a partial export. Never use the previous *requested* pose as velocity.
+struct SampledFrame {
+    Mesh mesh;
+    int index=-1;
+    std::array<size_t,5+COUNT> lengths{};
+    Lens lens;
+    Light light;
+};
+struct Book {
+    using Camera=Coverage;
+    static void prepare(Take& take){rehearse(take);}
+    static void dress(Mesh& g,const Action& a){Apartment(g).action(a);}
+};
+
+template<class Scene> struct Playback {
+    Take take;
+    typename Scene::Camera cam;
+    SampledFrame frames[3];
+    Mesh body[4];
+    Exposure exposure;
+    explicit Playback(string id,float aspect,int samples):take(id),cam(take,aspect){
+        Scene::prepare(take);
+        // The light transport pass follows a coarser tessellation of the
+        // same animated patches. No extra skinned character copy is needed.
+        for(auto& bodyMesh:body)bodyMesh.charted=true;
+        for(auto& sample:frames)sample.mesh.charted=true;
+        if(samples>=4){
+            const char* override=getenv("JF_SHUTTER");
+            exposure.shutter=override?std::clamp(float(atof(override)),0.f,1.f):.42f;
+        }
+    }
+    SampledFrame &frame(int i){
+        i=std::clamp(i,0,int(take.frames.size())-1);
+        SampledFrame& out=frames[i%3];
+        if(out.index==i)return out;
+        auto& a=take.at(i);
+        out.index=i;
+        out.lens=cam.cover(a);
+        out.light=cam.lights(a,out.lens);
+        out.lengths={};
+        Mesh& g=out.mesh;
+        g.reset();
+        std::future<void> jobs[4];
+        for(int j=0;j<4;j++)if(a.actor[j].visible)
+            jobs[j]=std::async(std::launch::async,[&,j]{
+                body[j].reset();
+                Costume(body[j],Role(j),a.actor[j]).build();
+            });
+        for(int j=0;j<4;j++)if(jobs[j].valid()){
+            jobs[j].get();
+            out.lengths[j]=body[j].v.size();
+            g.append(body[j]);
+        }
+        std::array<size_t,COUNT> props{};
+        Props(g).build(a,take.id=="00",&props);
+        std::copy(props.begin(),props.end(),out.lengths.begin()+4);
+        size_t start=g.v.size();
+        Scene::dress(g,a);
+        out.lengths.back()=g.v.size()-start;
+        return out;
+    }
+    SampledFrame& prepare(int i){
+        if(i<0||i>=int(take.frames.size()))throw std::runtime_error("Frame out of bounds");
+        auto& b=frame(i);
+        if(exposure.shutter==0)return b;
+        auto& a=frame(i-1);
+        auto& c=frame(i+1);
+        auto lens=[&](const SampledFrame& s){
+            // Guard additional cuts made inside a single script cue.
+            if(cam.shot(take.at(i)).start!=cam.shot(take.at(s.index)).start||
+               dot(b.lens.frame().z,s.lens.frame().z)<.966f||
+               fabsf(s.lens.width/b.lens.width-1)>.075f||
+               len(b.lens.eye-s.lens.eye)>.14f*b.lens.width)return b.lens;
+            return s.lens;
+        };
+        exposure.before=lens(a);exposure.after=lens(c);
+        exposure.prior=a.light;exposure.next=c.light;
+        auto& v=exposure.velocity;
+        v.resize(b.mesh.v.size());
+        size_t ai=0,bi=0,ci=0;
+        for(size_t k=0;k<b.lengths.size();k++){
+            size_t n=b.lengths[k];
+            if(n&&a.lengths[k]==n&&c.lengths[k]==n){
+                for(size_t j=0;j<n;j++){
+                    V vel=.5f*(c.mesh.v[ci+j].p.xyz-a.mesh.v[ai+j].p.xyz);
+                    v[bi+j]=dot(vel,vel)<sq(185)?vel:V{};
+                }
+            }else{
+                std::fill_n(v.begin()+bi,n,V{});
+                if(k<4&&n&&a.lengths[k]&&c.lengths[k])
+                    throw std::runtime_error("Actor topology changed during exposure");
+            }
+            ai+=a.lengths[k];bi+=n;ci+=c.lengths[k];
+        }
+        return b;
+    }
+};
+using Sequence=Playback<Book>;
+} // namespace jf

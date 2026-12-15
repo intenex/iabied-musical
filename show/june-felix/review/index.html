@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>June &amp; Felix · The interludes</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff6eb;--gold:#f7c393;--dim:#c0b7b1;--ink:#141417;--edge:#3e393a;--serif:Georgia,serif}
+body{margin:0 auto;max-width:1660px;padding:0 3.6vw 50px;color:var(--paper);background:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,a,select{font:inherit;color:inherit;border:none;border-radius:4px;background:transparent;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button{padding:0}
+a:hover,button:hover:not(:disabled){color:var(--gold)}
+button:disabled{color:#797271;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+p,h1,h2{margin:0}
+header,nav,.metadata,.row,.tools,.step{display:flex;align-items:center}
+header,.metadata,.row{justify-content:space-between;gap:14px}
+header{padding:28px 0 24px}
+.brand{font:600 29px/1 var(--serif);letter-spacing:-1px;white-space:nowrap}
+.brand i{color:var(--gold);font-weight:normal}
+nav{gap:clamp(18px,2.3vw,37px);flex-wrap:wrap;color:var(--dim)}
+nav button{padding:10px 0;position:relative;font-weight:500}
+nav button[aria-current=true]{color:var(--gold)}
+nav button[aria-current=true]::after{content:'';position:absolute;left:0;right:0;bottom:1px;background:var(--gold);height:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(302px,25vw,384px);gap:clamp(18px,2.3vw,38px)}
+.player{min-width:0;scroll-margin-top:15px}
+.screen{position:relative;display:grid;place-items:center;border-radius:13px;overflow:hidden;background:#08080a}
+video{display:block;width:100%;aspect-ratio:16/9;max-height:74vh;object-fit:contain}
+video::cue{font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:white;background-color:rgba(10,8,9,.77)}
+.tall{background:radial-gradient(ellipse at top,#3b302d,#100f11 80%)}
+.tall video{width:auto;height:min(70vh,850px);max-width:100%;aspect-ratio:9/16}
+#warning{position:absolute;max-width:85%;padding:15px 20px;background:#382520;border:1px solid #bd8e6d;border-radius:10px}
+.metadata{margin-top:23px;font-variant-numeric:tabular-nums}
+.label,#mark{font-size:11px;letter-spacing:1.7px;font-weight:600;text-transform:uppercase;color:var(--gold)}
+#mark{color:var(--dim);font-variant-numeric:tabular-nums}
+h1{margin:5px 0 7px;font:normal clamp(26px,2.7vw,44px)/1.14 var(--serif);letter-spacing:-.025em;text-wrap:balance}
+.row{flex-wrap:wrap;margin-top:16px}
+.tools{flex-wrap:wrap;gap:10px}
+.switch{display:flex;border-radius:24px;padding:4px;background:#272527}
+.switch button,select,#download{font-size:14px;line-height:20px;font-weight:500}
+.switch button{padding:6px 13px;border-radius:18px}
+.switch button[aria-pressed=true]{background:var(--gold);color:#321d12}
+select{padding:8px 5px;border:1px solid var(--edge);border-radius:6px;background:var(--ink)}
+#download{color:var(--dim);white-space:nowrap}
+#download:hover{color:var(--gold)}
+#performer{margin-top:21px;padding-top:19px;border-top:1px solid var(--edge);display:flex;gap:clamp(12px,2vw,24px);align-items:center}
+#performer img{display:block;border-radius:7px;width:clamp(86px,11vw,148px);height:auto}
+#performer p{font:normal clamp(18px,1.6vw,23px)/1.3 var(--serif);text-wrap:pretty;margin:5px 0 12px}
+#performer .library{display:flex;gap:6px 17px;flex-wrap:wrap;font-size:14px;color:var(--gold)}
+#performer a:hover{text-decoration:underline}
+#branch{margin-top:20px;text-align:left;display:flex;align-items:center;gap:16px;border-top:1px solid var(--edge);border-radius:0;width:100%;padding:17px 0 8px}
+#branch .label{min-width:max-content}
+#branch .question{font:20px/1.3 var(--serif)}
+#branch .arrow{margin-left:auto;color:var(--gold)}
+aside{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0}
+aside .row{margin:0;flex-wrap:nowrap}
+h2{font:normal 20px/1.25 var(--serif);letter-spacing:-.02em}
+.step{gap:8px}
+.step button{width:35px;height:35px;border-radius:50%;border:1px solid var(--edge);font-size:19px}
+#chapters{position:relative;max-height:min(79vh,960px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#615556 transparent;padding:5px 6px 9px 4px;overscroll-behavior-y:contain}
+.card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:8px;border-radius:9px}
+.card:not(:last-child){margin-bottom:4px}
+.card[aria-current=true]{color:var(--gold);background:#372e2b}
+.card:hover:not([aria-current=true]){background:#211f21}
+.still{display:block;flex:0 0 37%;aspect-ratio:16/9;border-radius:5px;background:#27252a url("chapters.jpg") no-repeat}
+.card span:last-child{min-width:0}
+.card strong{display:block;font-size:15px;font-weight:500;line-height:1.3}
+.card small{display:block;font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim);margin-top:6px}
+footer{margin-top:25px;border-top:1px solid var(--edge);padding:18px 0;font-size:13px;color:var(--dim)}
+footer em{font-family:var(--serif);font-size:15px}
+footer{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#propRoom{display:flex;align-items:center;gap:14px;color:var(--paper)}
+#propRoom img{width:70px;height:70px;border-radius:6px;background:#29262a}
+#propRoom strong{display:block;font:normal 23px/1.2 var(--serif);margin:3px 0}
+#propRoom:hover strong{color:var(--gold)}
+#propRoom small{font-size:12px;color:var(--dim)}
+@media(max-width:940px){
+  header{display:block;padding:22px 0 16px}
+  nav{margin-top:11px;gap:0 clamp(13px,4vw,26px)}
+  main{display:block}
+  #chapters{display:grid;grid-template-columns:repeat(2,1fr);max-height:none;gap:4px;margin:0 -8px;padding:5px}
+  aside{margin-top:24px;padding-top:18px;border-top:1px solid var(--edge)}
+  .card:not(:last-child){margin:0}
+  .tall video{height:auto;max-height:67vh}
+}
+@media(max-width:620px){
+  video::cue{font-size:clamp(13px,3.7vw,17px)}
+  video:fullscreen::cue{font-size:4.5vmin}
+  nav{font-size:14px}
+  #chapters{display:block}
+  .card{padding:7px 4px}
+  .still{flex-basis:34%}
+  .metadata{margin-top:16px;flex-wrap:wrap;gap:7px}
+  .label,#mark{font-size:10px;letter-spacing:1.3px}
+  .row{gap:9px}
+  #branch{display:grid;grid-template-columns:1fr auto;gap:6px}
+  #branch .label{grid-column:1/-1}
+  .tools{gap:8px}
+  .switch button{padding:6px 11px}
+  #download{font-size:13px}
+}
+@media(max-width:520px){
+  nav{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;justify-items:start;column-gap:8px}
+}
+#stills{display:flex;align-items:center;gap:8px;padding:8px;color:var(--gold);font-size:14px;font-weight:500}
+#stills svg{width:20px;height:18px}
+#lightbox{width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;border:0;padding:0;background:#0a0a0d;color:var(--paper)}
+#lightbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+html:has(#lightbox[open]){overflow:hidden}
+#lightbox::backdrop{background:#0a0a0d}
+#lightbox .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(12px,2vw,34px);font-size:14px}
+#lightbox .intro{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#lightbox .intro>div{min-width:0}
+#plateTitle{font:normal clamp(19px,2vw,26px)/1.38 var(--serif);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#lightbox .tools{gap:18px}
+#plateExit{font-size:28px;width:38px;line-height:38px;border-radius:50%;border:1px solid var(--edge)}
+#plateWatch{color:var(--gold);font-weight:600;padding:7px 0}
+#saveStill{color:var(--dim);padding:7px 0}
+#plateCount{min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+#plateZoom{border:1px solid var(--edge);border-radius:5px;min-width:55px;padding:7px 11px}
+#plateScroll{position:relative;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+#plateScroll.zoom{cursor:grab}
+#plateScroll.grip{cursor:grabbing;user-select:none}
+#exposure{display:block;cursor:zoom-in;margin:auto;object-fit:contain;touch-action:manipulation}
+#plateScroll:not(.zoom) #exposure{width:100%;height:100%}
+#plateScroll.zoom #exposure{cursor:inherit;min-width:100%;min-height:100%;touch-action:pan-x pan-y pinch-zoom}
+#lensError{position:absolute;inset:40% 8% auto;margin:auto;text-align:center}
+@media(max-width:655px){
+  #lightbox .bar{gap:8px;padding:10px 12px}
+  #lightbox .tools{gap:10px}
+  #plateCount{min-width:52px;font-size:12px}
+  #plateMeta{font-size:10px;letter-spacing:1.3px}
+  #saveStill{font-size:13px}
+  #plateZoom{min-width:45px;font-size:12px;padding:7px}
+  #lightbox .foot{flex-wrap:wrap;justify-content:space-evenly}
+}
+@media(max-height:480px){
+  #lightbox .bar{padding:5px 12px}
+  #plateTitle{display:none}
+  #plateExit{width:30px;line-height:28px;font-size:22px}
+}
+</style>
+<header>
+  <div class="brand">June <i>&amp;</i> Felix</div>
+  <nav id="parts" aria-label="Films"></nav>
+</header>
+<main>
+  <section class="player" aria-labelledby="title">
+    <div class="screen">
+      <video playsinline controls preload="metadata" aria-label="June and Felix"></video>
+      <p id="warning" role="alert" hidden></p>
+    </div>
+    <div class="metadata">
+      <span id="context" class="label"></span>
+      <button id="mark" title="Pause and save this frame in the address (B)"></button>
+    </div>
+    <h1 id="title"></h1>
+    <div class="row">
+      <div class="tools">
+        <div class="switch" role="group" aria-label="Camera">
+          <button id="landscape" title="Change camera (P)">Landscape</button>
+          <button id="portrait" title="Change camera (P)">Portrait</button>
+        </div>
+        <select id="captions" aria-label="Subtitles" title="Subtitles (C)">
+          <option value="">Subtitles off</option>
+          <option value="en">English</option>
+          <option value="ja" lang="ja">日本語</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+        <button id="stills" hidden title="Open 4K stills (S)">
+          <svg viewBox="0 0 22 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="1.5" y="1.5" width="19" height="15" rx="2.4"/><circle cx="7" cy="6" r="1" fill="currentColor"/>
+            <path d="m2 14 5-4 3 2 5-6 5 6"/>
+          </svg>4K stills
+        </button>
+      </div>
+      <a download id="download"></a>
+    </div>
+    <div id="performer" hidden>
+      <a id="portraitLink"><img id="headshot" width="2880" height="3600" alt=""></a>
+      <div>
+        <span class="label">Character study</span>
+        <p id="gesture"></p>
+        <div class="library">
+          <a id="portraitFile" download>Portrait ↓</a>
+          <a id="rigFile" download></a>
+          <a href="actors/Performances.blend" download>74 actions ↓</a>
+          <a href="../library/CAST.md">Rig guide</a>
+        </div>
+      </div>
+    </div>
+    <button id="branch" hidden>
+      <span class="label"></span>
+      <span class="question"></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+  </section>
+  <aside aria-labelledby="heading">
+    <div class="row">
+      <h2 id="heading"></h2>
+      <div class="step">
+        <button id="prev" aria-label="Previous chapter">←</button>
+        <button id="next" aria-label="Next chapter">→</button>
+      </div>
+    </div>
+    <div id="chapters"></div>
+  </aside>
+</main>
+<dialog id="lightbox" aria-labelledby="plateTitle" aria-describedby="plateMeta">
+  <div class="bar intro">
+    <div aria-live="polite">
+      <span id="plateMeta" class="label"></span>
+      <h2 id="plateTitle"></h2>
+    </div>
+    <button id="plateExit" aria-label="Close stills" title="Close (Esc)" autofocus>×</button>
+  </div>
+  <div id="plateScroll" tabindex="0" aria-label="4K picture">
+    <img id="exposure" alt="" draggable="false">
+    <p id="lensError" role="alert" hidden></p>
+  </div>
+  <div class="bar foot">
+    <div class="tools">
+      <button id="plateZoom" title="Actual size or fit (Z)">100%</button>
+      <a id="saveStill" download>↓ 4K AVIF</a>
+    </div>
+    <div class="step">
+      <button id="earlier" aria-label="Previous still">←</button>
+      <span id="plateCount"></span>
+      <button id="later" aria-label="Next still">→</button>
+    </div>
+    <button id="plateWatch">Play from here &nbsp;▶</button>
+  </div>
+</dialog>
+<footer>
+  <a id="propRoom" href="props.html">
+    <img alt="" width="70" height="70">
+    <span><span class="label">The prop room</span><strong id="propTitle"></strong>
+    <small>25 objects · 48 poses · Blender library</small></span>
+  </a>
+  <div><em>If Anyone Builds It, Everyone Dies</em> &nbsp; · &nbsp; The spoken scenes and silent studies
+  <p>Press P to switch cameras, C for captions, B to bookmark a frame or S for available stills.</p></div>
+</footer>
+<script src="chapters.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const video=document.querySelector('video'), panel=$('chapters');
+const {films,cols,rows}=programme;
+const all=Object.values(films).flatMap(f=>f.chapters);
+const byId=new Map(all.map(c=>[c.id,c]));
+const other=new Map();
+for(const c of all){
+  if(c.id.includes('~')){
+    const parent=c.id.split('~')[0];
+    other.set(parent,c);
+    other.set(c.id,byId.get(parent));
+  }
+}
+const buttons=new Map();
+const tracks=new Map();
+const labels=[...$('captions').options].slice(1);
+const pad=n=>String(n).padStart(2,'0');
+const duration=n=>Math.floor(n/60)+':'+pad(n%60);
+function button(parent,action){
+  const b=document.createElement('button');
+  b.onclick=action;
+  parent.append(b);
+  return b;
+}
+for(const f of Object.values(films)){
+  const tab=button($('parts'),()=>choose(f.chapters[0]));
+  tab.textContent=f.title;
+  buttons.set(f,tab);
+}
+let part, scene, aspect='landscape', pending, excursion;
+function cards(){
+  for(const [f,b] of buttons) b.setAttribute('aria-current',String(f===part));
+  panel.replaceChildren();
+  const n=part.chapters.length;
+  $('heading').textContent=n>1?n+' chapters':'Silent study';
+  for(const c of part.chapters){
+    const b=button(panel,()=>choose(c));
+    b.className='card';
+    const thumbnail=document.createElement('span');
+    thumbnail.className='still';
+    thumbnail.style.backgroundSize=cols*100+'% '+rows*100+'%';
+    thumbnail.style.backgroundPosition=(c.poster%cols)/(cols-1)*100+'% '+Math.floor(c.poster/cols)/(rows-1)*100+'%';
+    const body=document.createElement('span'), title=document.createElement('strong'), time=document.createElement('small');
+    title.textContent=c.title;
+    time.textContent=[c.clock,duration(Math.round(c.frames/30))].filter(Boolean).join('   ·   ');
+    body.append(title,time);
+    b.append(thumbnail,body);
+  }
+}
+// A chapter is also an entry point into the prop library.
+const props={
+  '00':'Overture','01':'Office box','02':'Sandwich','03':'Laptop',
+  '04':'Vanilla','05':'Teaspoon','06':'Offer letter','07':'Maple table',
+  '08':'Teal mug','09':'Teaspoon','09b':'Teaspoon','10':'Pendant',
+  '11':'Phone','12':'Phone','13':'Ice water','14':'Whistling kettle',
+  '15':'Coral mug','16':'Laptop','17':'Maple table','18':'Swift',
+  '19':'Reverse of the offer','20':'School bag','home':'Record cabinet',
+  june:'Pendant',felix:'Teal mug',okafor:'Reading lamp',ada:'School bag'
+};
+const propRoom=$('propRoom');
+propRoom.onclick=()=>{
+  video.pause();
+  tick();
+  bookmark();
+  propRoom.href='props.html?cut='+encodeURIComponent(location.hash.slice(1))+propRoom.hash;
+};
+function describe(c){
+  scene=c;
+  const title=props[c.id.split('~')[0]]??'Maple table';
+  const stem=title.toLowerCase().replaceAll(' ','-');
+  propRoom.href='props.html#'+stem;
+  propRoom.querySelector('img').src='sets/props/'+stem+'.avif';
+  $('propTitle').textContent=title+' →';
+  const i=part.chapters.indexOf(c);
+  $('context').textContent=[part.title,c.clock,c.clock?'':'Silent'].filter(Boolean).join('    ·    ');
+  document.title=c.title+' · June & Felix';
+  $('title').textContent=c.title;
+  video.setAttribute('aria-label',c.title);
+  $('prev').disabled=c===all[0];
+  $('next').disabled=c===all.at(-1);
+  Array.from(panel.children).forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));
+  const b=panel.children[i];
+  if(b.offsetTop<panel.scrollTop||b.offsetTop+b.offsetHeight>panel.scrollTop+panel.clientHeight){
+    panel.scrollTop=b.offsetTop-panel.clientHeight/4;
+  }
+  $('stills').hidden=!album().some(row=>row.id===c.id);
+  $('performer').hidden=!c.actor;
+  if(c.actor){
+    $('gesture').textContent=c.performance;
+    $('headshot').alt='Open the full-size portrait of '+c.title;
+    $('portraitLink').href=$('portraitFile').href=$('headshot').src='sets/cast/'+c.actor+'.avif';
+    $('rigFile').href='actors/'+c.actor+'.blend';
+    $('rigFile').textContent=c.actor+'.blend ↓';
+  }
+  const extra=other.get(c.id);
+  $('branch').hidden=!extra;
+  if(extra){
+    $('branch').querySelector('.label').textContent=extra.id.includes('~')?'Side question':'Back to the story';
+    $('branch').querySelector('.question').textContent=extra.title;
+  }
+}
+function subtitles(){
+  for(const t of video.textTracks){
+    const active=tracks.get($('captions').value);
+    t.mode=t===active&&!$('captions').hidden?'showing':'disabled';
+  }
+}
+function cue(){
+  $('captions').hidden=!part.chapters.some(c=>c.cues.en?.length);
+  for(const label of labels){
+    const lang=label.value;
+    if(!tracks.has(lang)) tracks.set(lang,video.addTextTrack('subtitles',label.text,lang));
+    const track=tracks.get(lang);
+    track.mode='hidden';
+    while(track.cues.length) track.removeCue(track.cues[0]);
+    for(const c of part.chapters){
+      for(const [a,b,text] of c.cues[lang]??[]){
+        track.addCue(new VTTCue(c.start/30+a,c.start/30+b,text));
+      }
+    }
+  }
+  subtitles();
+}
+video.textTracks.onchange=()=>{
+  if(pending||$('captions').hidden) return;
+  const on=[...video.textTracks].find(t=>t.mode==='showing');
+  $('captions').value=labels.find(o=>o.value===on?.language)?.value??'';
+};
+$('captions').onchange=subtitles;
+function localFrame(){
+  if(pending) return pending.frame;
+  return Math.max(0,Math.min(scene.frames-1,Math.floor(30*video.currentTime+1e-5)-scene.start));
+}
+function bookmark(){
+  if(box.open) return;
+  history.replaceState(null,'','#'+scene.id+'/'+aspect+'/'+localFrame());
+}
+function readout(){
+  const f=localFrame();
+  $('mark').textContent=duration(Math.floor(f/30))+' · '+pad(f%30)+'f';
+}
+function tick(){
+  if(!part||pending||video.seeking) return;
+  const f=Math.floor(30*video.currentTime+1e-5);
+  if(excursion&&f>=scene.start+scene.frames){
+    if(!video.paused) return back();
+    excursion=null;
+  }
+  if(f<scene.start||f>=scene.start+scene.frames){
+    const c=part.chapters.find(item=>item.start+item.frames>f)??part.chapters.at(-1);
+    if(c!==scene){
+      excursion=null;
+      describe(c);
+      bookmark();
+    }
+  }
+  readout();
+}
+function seek(){
+  if(!pending||!video.readyState) return;
+  const {frame,play}=pending;
+  video.currentTime=(scene.start+frame+.1)/30;
+  pending=null;
+  readout();
+  if(play) video.play().catch(()=>{});
+}
+function go(c,frame=0,camera=aspect,play=!video.paused){
+  const f=Object.values(films).find(x=>x.chapters.includes(c));
+  aspect=camera==='portrait'&&f.files.portrait?'portrait':'landscape';
+  const file=f.files[aspect];
+  const changed=video.getAttribute('src')!==file;
+  pending={frame:Math.max(0,Math.min(c.frames-1,Math.floor(frame)||0)),play};
+  video.pause();
+  if(f!==part){
+    part=f;
+    cards();
+  }
+  document.querySelector('.screen').classList.toggle('tall',aspect==='portrait');
+  for(const key of ['landscape','portrait']){
+    $(key).disabled=!f.files[key];
+    $(key).setAttribute('aria-pressed',String(aspect===key));
+  }
+  $('download').href=file;
+  $('download').textContent='↓  '+f.title+' MP4';
+  describe(c);
+  readout();
+  bookmark();
+  if(changed){
+    $('warning').hidden=true;
+    video.src=file;
+  }else seek();
+}
+function choose(c){
+  excursion=null;
+  go(c,0,aspect,true);
+  if(matchMedia('(max-width:940px)').matches) document.querySelector('.player').scrollIntoView();
+}
+// A side question is one chapter of a longer reel. Watch its last
+// presented frame so the next question does not flash on screen.
+function followQuestion(visit){
+  if(!video.requestVideoFrameCallback) return;
+  video.requestVideoFrameCallback((_,info)=>{
+    if(excursion!==visit) return;
+    if(!pending&&!video.seeking&&info.mediaTime*30>=scene.start+scene.frames-1.1) back();
+    else followQuestion(visit);
+  });
+}
+function back(){
+  const {parent,frame,play}=excursion;
+  excursion=null;
+  go(parent,frame,aspect,play);
+}
+$('branch').onclick=()=>{
+  if(excursion) return back();
+  const to=other.get(scene.id);
+  if(to.id.includes('~')) excursion={parent:scene,frame:localFrame(),play:!video.paused};
+  go(to,0,aspect,true);
+  if(excursion) followQuestion(excursion);
+};
+$('prev').onclick=()=>choose(all[all.indexOf(scene)-1]);
+$('next').onclick=()=>choose(all[all.indexOf(scene)+1]);
+for(const camera of ['landscape','portrait']){
+  $(camera).onclick=()=>{if(aspect!==camera)go(scene,localFrame(),camera,pending?.play??!video.paused)};
+}
+$('mark').onclick=()=>{video.pause();tick();bookmark()};
+video.onloadedmetadata=()=>{cue();seek()};
+video.ontimeupdate=tick;
+video.onseeked=()=>{tick();if(!pending)bookmark()};
+video.onpause=()=>{if(!pending&&!video.seeking){tick();bookmark()}};
+video.onended=()=>{
+  if(excursion) back();
+  else if(part===films['act-one']) choose(films['act-two'].chapters[0]);
+};
+video.onerror=()=>{
+  $('warning').textContent='Unable to play '+video.getAttribute('src')+'. Keep the MP4s beside index.html and open it in a browser with H.264 support.';
+  $('warning').hidden=false;
+};
+// The still folder is optional. Keep video transport and picture inspection
+// separate so browsing a sequence of photos never loses a line of dialogue.
+const box=$('lightbox'), scrollbox=$('plateScroll'), image=$('exposure');
+const album=()=>programme.stills?.[aspect]??[];
+let chosen=0, resume=false, drag=null;
+function zoom(on,x=.5,y=.5){
+  if(!image.naturalWidth) on=false;
+  scrollbox.classList.toggle('zoom',on);
+  $('plateZoom').textContent=on?'Fit':'100%';
+  scrollbox.scrollLeft=on?scrollbox.scrollWidth*x-scrollbox.clientWidth/2:0;
+  scrollbox.scrollTop=on?scrollbox.scrollHeight*y-scrollbox.clientHeight/2:0;
+}
+function present(index){
+  const list=album(), photo=list[index];
+  if(!photo) return;
+  if(!box.open){
+    resume=pending?.play??!video.paused;
+    if(pending) pending.play=false;
+    video.pause();
+    box.showModal();
+  }
+  chosen=index;
+  const c=byId.get(photo.id), t=photo.frame;
+  const time=duration(Math.floor(t/30))+' · '+pad(t%30)+'f';
+  $('plateTitle').textContent=c.title;
+  $('plateMeta').textContent=['4K',aspect,time].join('  ·  ');
+  $('plateCount').textContent=(index+1)+' / '+list.length;
+  $('earlier').disabled=!index;
+  $('later').disabled=index===list.length-1;
+  $('saveStill').href=photo.file;
+  $('lensError').hidden=true;
+  image.alt=c.title+', '+aspect+' at '+time;
+  zoom(false);
+  image.src=photo.file;
+  history.replaceState(null,'','#'+photo.id+'/'+aspect+'/'+t+'/still');
+}
+function closePhotos(play){
+  if(!box.open) return;
+  box.close();
+  zoom(false);
+  image.removeAttribute('src');
+  bookmark();
+  if(play){
+    if(pending) pending.play=true;
+    else video.play().catch(()=>{});
+  }
+}
+$('stills').onclick=()=>{
+  const f=localFrame(), list=album();
+  let best=-1;
+  for(const [i,item] of list.entries()){
+    if(item.id===scene.id&&(best===-1||Math.abs(item.frame-f)<Math.abs(list[best].frame-f))) best=i;
+  }
+  present(best);
+};
+$('earlier').onclick=()=>present(chosen-1);
+$('later').onclick=()=>present(chosen+1);
+$('plateZoom').onclick=()=>zoom(!scrollbox.classList.contains('zoom'));
+$('plateExit').onclick=()=>closePhotos(resume);
+box.oncancel=e=>{e.preventDefault();closePhotos(resume)};
+$('plateWatch').onclick=()=>{
+  const photo=album()[chosen];
+  closePhotos(false);
+  if(photo.id!==scene.id) excursion=null;
+  go(byId.get(photo.id),photo.frame,aspect,true);
+};
+image.onerror=()=>{
+  if(!box.open) return;
+  $('lensError').textContent='Keep the stills folder beside the films and use a browser that supports AVIF.';
+  $('lensError').hidden=false;
+};
+image.onclick=e=>{
+  if(scrollbox.classList.contains('zoom')) return;
+  const rect=image.getBoundingClientRect();
+  if(!image.naturalWidth) return;
+  const scale=Math.min(rect.width/image.naturalWidth,rect.height/image.naturalHeight);
+  zoom(true,.5+(e.clientX-rect.left-rect.width/2)/(image.naturalWidth*scale),
+            .5+(e.clientY-rect.top-rect.height/2)/(image.naturalHeight*scale));
+};
+scrollbox.onpointerdown=e=>{
+  if(e.pointerType==='touch'||e.button!==0||!scrollbox.classList.contains('zoom')) return;
+  drag={x:e.clientX,y:e.clientY,l:scrollbox.scrollLeft,t:scrollbox.scrollTop};
+  scrollbox.classList.add('grip');
+  scrollbox.setPointerCapture(e.pointerId);
+};
+scrollbox.onpointermove=e=>{
+  if(!drag) return;
+  scrollbox.scrollLeft=drag.l+drag.x-e.clientX;
+  scrollbox.scrollTop=drag.t+drag.y-e.clientY;
+};
+scrollbox.onlostpointercapture=()=>{drag=null;scrollbox.classList.remove('grip')};
+box.onkeydown=e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey) return;
+  if(e.key==='ArrowLeft') $('earlier').click();
+  else if(e.key==='ArrowRight') $('later').click();
+  else if(e.key.toLowerCase()==='z') $('plateZoom').click();
+  else return;
+  e.preventDefault();
+};
+addEventListener('keydown',e=>{
+  if(box.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat||e.target.tagName==='SELECT') return;
+  switch(e.key.toLowerCase()){
+    case 'p': $(aspect==='portrait'?'landscape':'portrait').click();break;
+    case 'c':
+      if(!$('captions').hidden){
+        const menu=$('captions');
+        menu.selectedIndex=(menu.selectedIndex+1)%menu.options.length;
+        subtitles();
+      }
+      break;
+    case 'b': $('mark').click();break;
+    case 's': if(!$('stills').hidden) $('stills').click();break;
+  }
+});
+function route(){
+  excursion=null;
+  const [id,view,frame,what]=location.hash.slice(1).split('/');
+  closePhotos(false);
+  go(byId.get(id)??all[0],Number(frame),view||'landscape',false);
+  if(what==='still') present(album().findIndex(p=>p.id===id&&p.frame===Number(frame)));
+}
+addEventListener('hashchange',route);
+route();
+</script>
+</html>

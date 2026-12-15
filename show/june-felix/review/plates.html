@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The empty set · June &amp; Felix</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff6eb;--dim:#c2bab4;--edge:#423b38;--gold:#efb483;--serif:Georgia,serif;--mono:ui-monospace,"SF Mono",monospace}
+body{margin:0 auto;max-width:1840px;padding:0 3.6vw 4rem;background:#121215;color:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,a,input,select{font:inherit;color:inherit;touch-action:manipulation}
+a{text-decoration:none}
+button,select{cursor:pointer;border:1px solid transparent;background:transparent}
+button:hover,select:hover,a:hover{color:var(--gold)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+header,nav,.bar,.action,.strip,.choices,.group,.download{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.bar,.action,.strip{justify-content:space-between}
+header{padding:25px 0;border-bottom:1px solid var(--edge)}
+h1,h2,p,dl,dd,figure{margin:0}
+h1{font:normal clamp(23px,2.1vw,37px)/1.15 var(--serif)}
+h1 span{color:var(--gold)}
+nav{gap:21px;font-size:14px}
+#play{border-bottom:1px solid var(--gold);padding:4px 0}
+.bar{padding:23px 0 18px}
+select{font-size:16px;max-width:100%;width:clamp(290px,33vw,445px);font-weight:530;border-radius:8px;background:#201e20;border-color:var(--edge);padding:10px 12px;text-overflow:ellipsis}
+.group{border:1px solid var(--edge);border-radius:32px;gap:2px;padding:3px;flex-wrap:nowrap}
+.group button{color:var(--dim);border-radius:32px;min-height:35px;padding:5px 16px;font-size:14px}
+.group button[aria-pressed=true]{background:#49392e;color:#ffdabb}
+.group button:hover{color:var(--paper)}
+.view{display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,21vw,361px);align-items:center;border-radius:14px;background:#221f20;overflow:hidden}
+#monitor{background:#0a0a0b;display:grid;place-items:center;width:100%;min-width:0;aspect-ratio:16/9;grid-template:100%/100%}
+#picture{--at:50%;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9}
+.tall #picture{height:100%;width:auto;max-width:100%;aspect-ratio:9/16}
+.tall #monitor{height:clamp(485px,70vh,1020px);aspect-ratio:auto}
+#picture{overflow:hidden;user-select:none;-webkit-user-select:none}
+.zoomed{cursor:grab;touch-action:none}
+.sliding{cursor:grabbing}
+.wiping{cursor:ew-resize}
+#picture img,#moving{display:block;position:absolute;left:var(--dx,0);top:var(--dy,0);width:var(--size,100%);height:var(--size,100%);pointer-events:none}
+#film{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#guide{position:absolute;left:clamp(0px,var(--at),calc(100% - 2px));top:0;bottom:0;width:2px;background:var(--paper);box-shadow:0 0 2px #16110c}
+#guide::after{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:39px;height:39px;border-radius:50%;background:#181719cf;border:1px solid;display:grid;place-items:center;font:600 22px/1 var(--serif);white-space:pre}
+#handle{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize}
+#picture.zoomed #handle{pointer-events:none}
+#picture:has(#handle:focus-visible){outline:3px solid var(--gold);outline-offset:-3px}
+.label{position:absolute;bottom:16px;left:16px;font-size:12px;padding:5px 10px;border-radius:5px;background:#141316c7;pointer-events:none}
+#right{left:auto;right:16px}
+#wait{text-align:center;color:var(--dim);font:14px var(--mono);position:absolute;inset:0;display:grid;place-items:center;background:#111113b8;pointer-events:none}
+aside{padding:22px clamp(18px,1.8vw,30px)}
+.eyebrow{font:500 12px/1.5 var(--mono);letter-spacing:.06em;color:var(--gold);text-transform:uppercase}
+h2{font:normal clamp(23px,2vw,37px)/1.15 var(--serif);margin:8px 0}
+dl{display:grid;grid-template-columns:1fr auto;gap:9px 11px;padding:19px 0 22px}
+dd{font:500 14px/1.6 var(--mono);text-align:right}
+dt,p{color:var(--dim)}
+aside p{font-size:13px;margin-top:17px;max-width:56ch;line-height:1.52}
+.download{border-radius:9px;justify-content:center;color:#2a2018;background:var(--gold);padding:10px 16px;font-weight:600}
+.download:hover{color:#2a2018;background:#ffcd9f}
+#downloads{display:flex;gap:10px 17px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:13px;color:#ffdabc}
+#downloads:has(>a:not([hidden])){border-top:1px solid var(--edge);padding-top:12px}
+#downloads a:hover{text-decoration:underline}
+#transport{display:flex;align-items:center;gap:13px;padding:14px 0 0;font:13px var(--mono)}
+#transport button{width:73px;background:#49392e;color:#ffdabb;border-radius:7px;min-height:38px}
+#transport input{flex:1;min-width:0;accent-color:var(--gold)}
+.strip{padding:18px 0;border-bottom:1px solid var(--edge);gap:11px}
+.action{gap:8px}
+.action button{border:1px solid var(--edge);border-radius:9px;min-height:42px;padding:6px 14px;font-weight:500;font-size:14px}
+#window{font-family:var(--mono);font-size:12px;color:var(--dim)}
+#scene{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;padding-top:18px}
+#scene button{min-width:0;text-align:left;border:1px solid var(--edge);padding:0 0 8px;border-radius:9px;overflow:hidden;font-size:14px;font-weight:550}
+#scene button:hover{border-color:#997659}
+#scene button[aria-current=true]{box-shadow:0 0 0 1px var(--gold)}
+#scene .tile{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;margin-bottom:8px;background:#18171a}
+#scene img{position:absolute;display:block;pointer-events:none}
+#scene .shot{display:block;padding:0 10px}
+#scene.tall{grid-template-columns:repeat(auto-fill,minmax(134px,1fr))}
+#scene.tall .tile{aspect-ratio:9/16}
+#scene small{display:block;color:var(--dim);font:12px/1.7 var(--mono)}
+#scene button[aria-current=true]{border-color:var(--gold);background:#302620;color:#fff1e3}
+#scene button[aria-current=true] small{color:var(--gold)}
+footer{border-top:1px solid var(--edge);margin-top:28px;padding-top:16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:13px}
+@media(max-width:1119px){
+  .view{grid-template-columns:minmax(0,1fr)}
+  aside{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+  #info{grid-row:1;grid-column:1}
+  h2{margin:5px 0}
+  .download{grid-row:1;grid-column:2}
+  aside p,dl,#downloads{grid-column:1/-1}
+  #downloads{margin-top:4px}
+  aside p{margin:3px 0 0}
+  dl{grid-template-columns:repeat(3,1fr auto);gap:12px 16px;padding:13px 0}
+  dt:nth-of-type(n+4),dd:nth-of-type(n+4){display:none}
+}
+@media(max-width:750px){
+  header{padding:18px 0;gap:10px}
+  nav{font-size:13px;gap:14px}
+  .bar{padding:14px 0;gap:9px}
+  select{width:100%}
+  #window{display:none}
+  .strip .group{order:-1}
+  .tall #monitor{height:min(145vw,62vh)}
+  .group button{padding:5px 12px}
+  #scene{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
+  #scene.tall{grid-template-columns:repeat(auto-fill,minmax(127px,1fr))}
+  .label{font-size:11px;bottom:7px;left:7px}
+  #right{right:7px}
+  #guide::after{width:32px;height:32px}
+  dl{grid-template-columns:1fr auto;gap:6px;padding:8px 0}
+  aside{padding:16px}
+  .download{grid-row:auto;grid-column:1/-1}
+  aside p{display:none}
+}
+@media(max-width:454px){.strip .group{width:100%}.strip .group button{padding:5px 4px;flex:auto;font-size:13px}.action{width:100%}.action button{flex:1}nav{gap:13px}}
+</style>
+<header>
+  <h1>June &amp; Felix <span>·</span> The empty set</h1>
+  <nav aria-label="Files">
+    <a id="project" download>Apartment.blend</a>
+    <a id="play">Watch this frame ↗</a>
+  </nav>
+</header>
+<main>
+  <div class="bar">
+    <select id="chapter" aria-label="Film"></select>
+    <div class="group" role="group" aria-label="Camera">
+      <button data-aspect="landscape">Landscape</button>
+      <button data-aspect="portrait">Portrait</button>
+    </div>
+  </div>
+  <div class="view" id="view">
+    <div id="monitor">
+      <figure id="picture">
+        <img id="clean" alt="Empty location">
+        <div id="film"><img id="take" alt="Matching film frame"></div>
+        <video id="moving" muted playsinline preload="none" aria-label="Empty set with the original camera movement" hidden></video>
+        <div id="guide" hidden></div>
+        <span class="label" id="left" hidden>Film</span>
+        <span class="label" id="right" hidden>Empty set</span>
+        <input id="handle" aria-label="Film on the left, empty set on the right" type="range" min="0" max="100" value="50">
+        <div id="wait" role="status">Loading…</div>
+      </figure>
+    </div>
+    <aside>
+      <div id="info" aria-live="polite" aria-atomic="true">
+        <div class="eyebrow" id="ordinal"></div>
+        <h2 id="title"></h2>
+      </div>
+      <dl>
+        <dt>Blender frame</dt><dd id="frame"></dd>
+        <dt id="glassLabel">Lens</dt><dd id="lens"></dd>
+        <dt id="focusLabel">Focus</dt><dd id="distance"></dd>
+        <dt>Film frame</dt><dd id="still"></dd>
+        <dt>Timecode</dt><dd id="mark"></dd>
+        <dt id="timeLabel">Set clock</dt><dd id="clock"></dd>
+      </dl>
+      <a class="download" id="save" download>Save 4K background ↓</a>
+      <div id="downloads" hidden>
+        <a id="path" download hidden>Camera CSV ↓</a>
+        <a id="hdClip" download hidden>HD video ↓</a>
+        <a id="uhdClip" download hidden>4K video ↓</a>
+      </div>
+      <p>Each plate keeps the original framing and focus. The actors and their props have been cleared from the set.</p>
+    </aside>
+  </div>
+  <div id="transport" hidden>
+    <button id="toggle">Play</button>
+    <input id="scrub" type="range" step="1" aria-label="Frame in this shot">
+    <span id="elapsed">00:00:00</span>
+  </div>
+  <div class="strip">
+    <div class="action">
+      <button id="back" title="Previous shot (left arrow)">← Previous</button>
+      <button id="next" title="Next shot (right arrow)">Next →</button>
+      <button id="zoom" aria-keyshortcuts="z">Zoom 2×</button>
+    </div>
+    <span id="window"></span>
+    <div class="group" role="group" aria-label="Picture">
+      <button data-mode="take">Film</button>
+      <button data-mode="wipe">Compare</button>
+      <button data-mode="clean">Empty set</button>
+      <button id="motion" data-mode="motion" hidden>Motion</button>
+    </div>
+  </div>
+  <section id="scene" aria-label="Shots in this film"></section>
+</main>
+<footer>
+  <span id="hint">Drag over the picture to reveal the background.</span>
+  <span>30 fps · Film frames start at zero · Blender frames start at one</span>
+</footer>
+<script id="book" type="application/json"><!--PLATES--></script>
+<script id="files" type="application/json"><!--ASSETS--></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const views=JSON.parse($('book').textContent);
+const assets=JSON.parse($('files').textContent);
+const chapter=$('chapter');
+const pad=n=>String(n).padStart(2,'0');
+const fmt=f=>[Math.floor(f/1800),Math.floor(f/30)%60,f%30].map(pad).join(':');
+const stamp=h=>{
+  const minutes=(Math.floor(h*60+.00001)%1440+1440)%1440;
+  return pad(Math.floor(minutes/60))+':'+pad(minutes%60);
+};
+let view='landscape',index=0,mode='wipe',request=0;
+const films=new Set();
+for(const shot of views.landscape){
+  if(films.has(shot.id)) continue;
+  films.add(shot.id);
+  const num=shot.id.includes('~')?'Side question':shot.id==='20'?'Finale':shot.id;
+  chapter.add(new Option(num+' · '+shot.title,shot.id));
+}
+function showMode(value){
+  mode=value;
+  const wipe=mode==='wipe',fraction=wipe ? Number($('handle').value) : (mode==='take'?100:0);
+  $('picture').style.setProperty('--at',fraction+'%');
+  $('handle').hidden=$('guide').hidden=!wipe;
+  $('left').hidden=!wipe||fraction<30;
+  $('right').hidden=!wipe||fraction>66;
+  $('hint').textContent=scale>1?'Drag the picture to pan. Press Esc to fit.':
+    mode==='motion'?'The shot loops in HD. Download the silent film for the whole camera move.':
+    wipe?'Drag over the picture to reveal the background.':'Choose Compare to see both exposures.';
+  for(const b of document.querySelectorAll('[data-mode]'))
+    b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+}
+// Keep the two full-resolution files registered. Only their common
+// viewport moves. The divider and the download always refer to the originals.
+const picture=$('picture');
+let scale=1,offsetX=0,offsetY=0,drag=null;
+function translate(x,y){
+  offsetX=Math.max(1-scale,Math.min(0,x));
+  offsetY=Math.max(1-scale,Math.min(0,y));
+  picture.style.setProperty('--dx',offsetX*100+'%');
+  picture.style.setProperty('--dy',offsetY*100+'%');
+}
+function zoom(next){
+  const k=next/scale;
+  scale=next;
+  picture.style.setProperty('--size',scale*100+'%');
+  translate(.5-(.5-offsetX)*k,.5-(.5-offsetY)*k);
+  picture.classList.toggle('zoomed',scale>1);
+  $('zoom').textContent=next===1?'Zoom 2×':next===2?'Zoom 4×':'Fit';
+  $('zoom').title='Now at '+scale+'× · Press Z to cycle, Esc to fit';
+  showMode(mode);
+}
+function magnify(){
+  zoom(scale===4?1:scale*2);
+  if(scale!==1) picture.scrollIntoView({block:'nearest'});
+}
+$('zoom').onclick=magnify;
+picture.onpointerdown=e=>{
+  if(scale===1||drag||e.button!==0) return;
+  const rect=picture.getBoundingClientRect();
+  const divider=rect.left+rect.width*Number($('handle').value)/100;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,offsetX,offsetY,rect,
+        split:mode==='wipe'&&Math.abs(e.clientX-divider)<23};
+  picture.setPointerCapture(e.pointerId);
+  picture.classList.add(drag.split?'wiping':'sliding');
+  e.preventDefault();
+};
+picture.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId||scale===1) return;
+  const {rect}=drag;
+  if(drag.split){
+    $('handle').value=(e.clientX-rect.left)*100/rect.width;
+    showMode('wipe');
+  }else{
+    translate(drag.offsetX+(e.clientX-drag.x)/rect.width,drag.offsetY+(e.clientY-drag.y)/rect.height);
+  }
+};
+picture.onlostpointercapture=e=>{
+  if(drag?.id!==e.pointerId) return;
+  drag=null;picture.classList.remove('sliding','wiping');
+};
+function showShots(id){
+  const children=[];
+  for(const [i,row] of views[view].entries()){
+    if(row.id!==id) continue;
+    const b=document.createElement('button'),tile=document.createElement('span');
+    const label=document.createElement('span'),time=document.createElement('small');
+    const {columns,rows,file}=row.thumb;
+    const n=row.number-1,frame=new Image();
+    frame.src=file;frame.alt='';
+    frame.style.width=columns*100+'%';frame.style.height=rows*100+'%';
+    frame.style.left=-(n%columns)*100+'%';frame.style.top=-Math.floor(n/columns)*100+'%';
+    tile.className='tile';tile.append(frame);
+    time.textContent=pad(row.number)+' · '+fmt(row.frame);
+    label.className='shot';label.append(time,row.lead||row.framing);
+    b.append(tile,label);
+    b.onclick=()=>{
+      pick(i);
+      picture.scrollIntoView({block:'nearest'});
+    };
+    children.push(b);
+  }
+  $('scene').classList.toggle('tall',view==='portrait');
+  $('scene').replaceChildren(...children);
+}
+// Use the HD moving background for playback. Both downloads keep the
+// original scene length. The slider and the film link address exact frames.
+const clip=$('moving'),slider=$('scrub');
+let callback=0;
+function frameAt(n){
+  const shot=views[view][index];
+  $('frame').textContent=shot.stage+n-shot.frame;
+  $('still').textContent=n;
+  $('mark').textContent=$('elapsed').textContent=fmt(n);
+  $('play').href='../index.html#'+[shot.id,view,'4k',n].join('/');
+  slider.value=n;
+  slider.setAttribute('aria-valuetext','Frame '+n);
+}
+function observe(time){
+  if(mode!=='motion'||clip.seeking) return;
+  const shot=views[view][index];
+  const frame=Math.floor(time*30+.0001);
+  if(frame>=shot.stop){
+    if(!clip.paused) rewind();
+    return;
+  }
+  if(frame<shot.start) return;
+  clip.style.visibility='visible';
+  frameAt(frame);
+  if(!clip.paused&&frame===shot.stop-1) clip.currentTime=(shot.start+.5)/30;
+}
+function updateVideo(_,meta){
+  observe(meta.mediaTime);
+  if(mode==='motion')callback=clip.requestVideoFrameCallback(updateVideo);
+}
+function rewind(){
+  if(mode!=='motion') return;
+  clip.currentTime=(views[view][index].start+.5)/30;
+}
+function playClip(){
+  clip.play().catch(e=>{
+    if(mode==='motion'&&e.name!=='AbortError') $('toggle').textContent='Play';
+  });
+}
+function playShot(file){
+  const shot=views[view][index];
+  slider.min=shot.start;slider.max=shot.stop-1;
+  clip.style.visibility='hidden';
+  if(clip.getAttribute('src')!==file) clip.src=file;
+  clip.hidden=false;
+  $('wait').hidden=true;
+  rewind();
+  frameAt(shot.start);
+  if(clip.requestVideoFrameCallback) callback=clip.requestVideoFrameCallback(updateVideo);
+  playClip();
+}
+function stopClip(){
+  if(callback){
+    clip.cancelVideoFrameCallback(callback);
+    callback=0;
+  }
+  clip.pause();
+  clip.hidden=true;
+  $('wait').hidden=true;
+}
+function selectMode(next){
+  const shot=views[view][index],files=assets[view+'/'+shot.id];
+  if(next==='motion'&&!files?.hd) next='wipe';
+  if(mode==='motion') stopClip();
+  showMode(next);
+  const moving=next==='motion';
+  $('transport').hidden=!moving;
+  $('save').textContent=moving?'Save mid-shot still ↓':'Save 4K background ↓';
+  $('window').textContent=moving?'HD · Shot loop':(view==='portrait'?'2160 × 3840':'3840 × 2160')+' · PNG';
+  $('focusLabel').textContent=moving?'Focus at still':'Focus';
+  $('glassLabel').textContent=moving?'Lens at still':'Lens';
+  $('timeLabel').textContent=moving?'Clock at still':'Set clock';
+  if(moving) playShot(files.hd);
+  else frameAt(shot.frame);
+}
+clip.onplaying=()=>{$('toggle').textContent='Pause';};
+clip.onpause=()=>{$('toggle').textContent='Play';};
+clip.onloadedmetadata=rewind;
+clip.onseeked=()=>observe(clip.currentTime);
+clip.onerror=()=>{
+  if(mode==='motion'){
+    $('wait').textContent='The moving background could not be loaded.';
+    $('wait').hidden=false;
+  }
+};
+clip.ontimeupdate=()=>{
+  if(mode!=='motion'||clip.seeking||clip.requestVideoFrameCallback) return;
+  if(!clip.paused&&clip.currentTime*30>=views[view][index].stop-1) rewind();
+  else observe(clip.currentTime);
+};
+clip.onended=()=>{
+  if(mode==='motion'){rewind();playClip();}
+};
+slider.oninput=()=>{
+  clip.pause();
+  clip.currentTime=(Number(slider.value)+.5)/30;
+  frameAt(Number(slider.value));
+};
+function playPause(){
+  if(clip.paused) playClip();
+  else clip.pause();
+}
+$('toggle').onclick=playPause;
+function pair(row){
+  const serial=++request;
+  $('wait').textContent='Loading…';
+  $('wait').hidden=mode==='motion';
+  for(const id of ['clean','take']) $(id).style.visibility='hidden';
+  $('take').src=row.film;
+  $('clean').src=row.plate;
+  Promise.all([$('clean').decode(),$('take').decode()]).then(()=>{
+    if(request!==serial) return;
+    for(const id of ['clean','take']) $(id).style.visibility='visible';
+    $('wait').hidden=true;
+  },()=>{
+    if(request===serial) $('wait').textContent='Check the plate and film files for this shot.';
+  });
+}
+function pick(i,camera=view){
+  const shots=views[camera];
+  if(!shots||!Number.isInteger(i)||i<0||i>=shots.length) return;
+  const row=shots[i],tall=camera==='portrait';
+  const refresh=!$('scene').children.length||view!==camera||views[view][index].id!==row.id;
+  view=camera;index=i;chapter.value=row.id;
+  if(refresh) showShots(row.id);
+  for(const [j,el] of [...$('scene').children].entries())
+    el.setAttribute('aria-current',String(j===row.number-1));
+  const project=row.id==='20'?'Send-off.blend':'Apartment.blend';
+  $('view').classList.toggle('tall',tall);
+  for(const b of document.querySelectorAll('[data-aspect]'))
+    b.setAttribute('aria-pressed',String(b.dataset.aspect===view));
+  $('project').href=$('project').textContent=project;
+  const files=assets[view+'/'+row.id];
+  $('downloads').hidden=!files;
+  $('motion').hidden=!files?.hd;
+  for(const [label,name,ext] of [['path','path','csv'],['hdClip','hd','mp4'],['uhdClip','uhd','mp4']]){
+    const a=$(label);a.hidden=!files?.[name];
+    if(a.hidden) a.removeAttribute('href');
+    else{
+      a.href=files[name];
+      a.download='June-Felix-'+[row.id,view,name].join('-')+'.'+ext;
+    }
+  }
+  $('save').href=row.plate;
+  $('save').download='June-Felix-'+[row.id,pad(row.number),view].join('-')+'.png';
+  $('ordinal').textContent='Shot '+pad(row.number)+' of '+pad($('scene').children.length);
+  $('title').textContent=row.framing+(row.lead?' · '+row.lead:'');
+  $('lens').textContent=row.cam.lens.toFixed(1)+' mm';
+  $('distance').textContent=(row.cam.focus/1000).toFixed(3)+' m';
+  $('clock').textContent=stamp(row.cam.clock);
+  try {history.replaceState(null,'','#'+[row.id,view,row.number].join('/'));} catch {}
+  zoom(1);
+  pair(row);
+  selectMode(mode);
+}
+function gotoShot(id,camera,number){
+  if(!['landscape','portrait'].includes(camera)) return pick(0,'landscape');
+  const i=views[camera].findIndex(s=>s.id===id&&s.number===number);
+  if(i>=0) pick(i,camera);
+  else pick(0,'landscape');
+}
+function jump(){
+  const [id,v,n]=location.hash.slice(1).split('/');
+  gotoShot(id,v,Number(n));
+}
+function step(delta){
+  const n=views[view].length;
+  pick((index+n+delta)%n);
+}
+$('back').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+chapter.onchange=()=>gotoShot(chapter.value,view,1);
+$('handle').oninput=()=>showMode('wipe');
+for(const b of document.querySelectorAll('[data-aspect]')) b.onclick=()=>{
+  const row=views[view][index];
+  gotoShot(row.id,b.dataset.aspect,row.number);
+};
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+  if(b.dataset.mode==='wipe'&&['0','100'].includes($('handle').value)) $('handle').value='50';
+  selectMode(b.dataset.mode);
+};
+window.addEventListener('hashchange',jump);
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.tagName==='SELECT') return;
+  if(e.key==='Escape') zoom(1);
+  if(e.key==='z'&&!e.repeat) magnify();
+  if(e.target.tagName==='INPUT') return;
+  if(mode==='motion'&&e.code==='Space'&&e.target.tagName!=='BUTTON'){
+    e.preventDefault();playPause();
+  }
+  if(scale>1&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)){
+    e.preventDefault();
+    translate(offsetX+({ArrowRight:-.1,ArrowLeft:.1}[e.key]||0),
+              offsetY+({ArrowDown:-.1,ArrowUp:.1}[e.key]||0));
+    return;
+  }
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();step(e.key==='ArrowLeft'?-1:1);
+  }
+});
+jump();
+</script>

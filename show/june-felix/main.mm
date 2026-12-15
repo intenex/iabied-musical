@@ -1,0 +1,252 @@
+#include "render.hpp"
+#include "sequence.hpp"
+#include <chrono>
+#include <iostream>
+#include <memory>
+using namespace jf;
+using Clock=std::chrono::steady_clock;
+#ifdef JF_CURTAIN
+#include "curtain/call.hpp"
+using CameraRun=Playback<curtain::Call>;
+#else
+using CameraRun=Sequence;
+#endif
+
+size_t setUp(Renderer& film){
+    Mesh room;
+    Apartment home(room);
+    home.fixed();
+#ifdef JF_CURTAIN
+    film.prepare(room,curtain::buildStreet,[&](Mesh& m){curtain::fitInterior(m,home.mount);});
+#else
+    film.prepare(room);
+#endif
+    return room.v.size();
+}
+
+void shoot(int argc,const char** argv){
+#ifdef JF_CURTAIN
+    if(argc==2&&string(argv[1])=="--cuts"){
+        Take take("20");
+        curtain::Edit edit(take);
+        int previous=-1;
+        for(size_t i=0;i<take.frames.size();i++){
+            int angle=edit.angle(take.frames[i].time);
+            if(angle!=previous)std::cout<<i<<"\n";
+            previous=angle;
+        }
+        return;
+    }
+#endif
+    int w=argc>1?atoi(argv[1]):960, h=argc>2?atoi(argv[2]):540,samples=argc>3?atoi(argv[3]):1;
+    if(w<16||w>8192||h<16||h>8192||samples<1||samples>64)throw std::runtime_error("Bad raster size or sample count");
+    Renderer film(w,h,2048);
+    Lens lens;
+    Light light;
+    Mesh g;
+    string mode=argc>4?argv[4]:"";
+    // Scout a lens anywhere on the set. Use a four-bit cast mask to
+    // inspect hidden props, or keep the current blocking for a new angle.
+    if(mode=="view"){
+        if(argc<14)throw std::runtime_error("view ID SECOND EX EY EZ TX TY TZ WIDTH [APERTURE] [CAST]");
+        string name=argv[5];
+        if(name.empty()||name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
+            throw std::runtime_error("Invalid take name");
+        auto read=[&](int i){
+            float n=atof(argv[i]);
+            if(!std::isfinite(n)||fabsf(n)>30000)throw std::runtime_error("Bad coordinate");
+            return n;
+        };
+        lens.eye={read(7),read(8),read(9)};
+        lens.target={read(10),read(11),read(12)};
+        lens.width=read(13);lens.focus=len(lens.eye-lens.target);
+        lens.aperture=argc>14?read(14):2;
+        if(lens.width<1||lens.focus<1||lens.aperture<0)throw std::runtime_error("Bad lens");
+        int cast=argc>15?atoi(argv[15]):15;
+        setUp(film);
+        CameraRun src(name,float(w)/h,1);
+        int i=int(roundf(read(6)*src.take.fps));
+        if(i<0||i>=int(src.take.frames.size()))throw std::runtime_error("Frame out of bounds");
+        auto& a=src.take.frames[i];
+        for(int r=0;r<4;r++)if(!(cast&(1<<r)))a.actor[r].visible=false;
+        auto& b=src.frame(i);
+        film.render(b.mesh,lens,src.cam.lights(a,lens),samples,a.time);
+        film.write(stdout);return;
+    }
+    if(mode=="scene"||mode=="scan"||mode=="scout"){
+        auto roomPoints=setUp(film);
+        std::unique_ptr<CameraRun> current;
+        size_t verts=0;
+        auto paint=[&](const string& id,int i,const Lens *custom=nullptr){
+            if(id.empty()||id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
+                throw std::runtime_error("Invalid take name");
+            if(!current||id!=current->take.id)current=std::make_unique<CameraRun>(id,float(w)/h,samples);
+            if(i<0||i>=int(current->take.frames.size()))throw std::runtime_error("Frame out of bounds");
+            auto& b=custom?current->frame(i):current->prepare(i);
+            verts=b.mesh.v.size()+roomPoints;
+            // CPU builds N+1 while Metal develops N.
+            if(film.pending)film.queueFrame(stdout);
+            const auto& a=current->take.at(i);
+            if(custom)film.render(b.mesh,*custom,current->cam.lights(a,*custom),samples,a.time);
+            else film.render(b.mesh,b.lens,b.light,samples,a.time,&current->exposure);
+        };
+        if(mode=="scout"){
+            // Beat boards. Reuse geometry across lenses on one frame and
+            // shade each with its own lens-dependent lighting and focus.
+            string id;int i;
+            while(std::cin>>id){
+                auto xyz=[](V& p){
+                    float x,y,z;
+#ifdef JF_CURTAIN
+                    constexpr float extent=2400000;
+#else
+                    constexpr float extent=30000;
+#endif
+                    if(!(std::cin>>x>>y>>z)||!std::isfinite(x+y+z)
+                        ||std::max({fabsf(x),fabsf(y),fabsf(z)})>extent)
+                        throw std::runtime_error("Bad scout point");
+                    p={x,y,z};
+                };
+                if(!(std::cin>>i))throw std::runtime_error("Expected frame index");
+                xyz(lens.eye);xyz(lens.target);
+                lens.focus=len(lens.eye-lens.target);
+                if(!(std::cin>>lens.width>>lens.aperture)||!std::isfinite(lens.width+lens.aperture)
+                   ||lens.width<1||lens.width>30000||lens.focus<1||lens.aperture<0||lens.aperture>30000)
+                    throw std::runtime_error("Bad scout lens");
+                paint(id,i,&lens);
+            }
+            if(!std::cin.eof())throw std::runtime_error("Expected scout row");
+            if(film.pending)film.write(stdout);
+            return;
+        }
+        if(mode=="scan"){
+            string id;int i;
+            while(std::cin>>id>>i)paint(id,i);
+            if(film.pending)film.write(stdout);
+            if(!std::cin.eof())throw std::runtime_error("Expected ID FRAME pairs");
+            return;
+        }
+        if(argc<8)throw std::runtime_error("scene ID START COUNT [STEP]");
+        int start=atoi(argv[6]),count=atoi(argv[7]),step=argc>8?atoi(argv[8]):1;
+        if(start<0||step<1||count<1||start+int64_t(count-1)*step>=50000)throw std::runtime_error("Frames out of bounds");
+        auto t0=Clock::now();
+        for(int k=0;k<count;k++){
+            paint(argv[5],start+k*step);
+            if(k==count-1)film.write(stdout);
+            if(count>=10&&((k+1)%120==0||k+1==count)){
+                double ms=std::chrono::duration<double>(Clock::now()-t0).count()*1000/(k+1);
+                fprintf(stderr,"%s %d/%d   %.1f ms/frame   %zu vertices\n",argv[5],k+1,count,ms,verts);
+            }
+        }
+        return;
+    }
+    if(mode=="grips"||mode=="feet"){
+        std::unique_ptr<CameraRun> seq;
+        string id;
+        float t,yaw,pitch,width;
+        int role,side;
+        while(std::cin>>id>>t>>role>>side>>yaw>>pitch>>width){
+            if(id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
+               ||role<0||role>3||side<0||side>1||width<10||width>4000||!std::isfinite(t))
+                throw std::runtime_error("Invalid grip study");
+            if(!seq||id!=seq->take.id)seq=std::make_unique<CameraRun>(id,float(w)/h,1);
+            auto& f=seq->frame(lroundf(t*seq->take.fps));
+            const auto& p=seq->take.at(f.index).actor[role];
+            if(!p.visible)throw std::runtime_error("Not on stage");
+            auto& d=p.finger[side];
+            auto wrist=p.bone[side?WRIST_R:WRIST_L];
+            V center=mix(wrist.o,d[1][2].xyz,.668f);
+            Frame l=f.lens.frame().turn(Y,yaw*deg).turn(X,-pitch*deg);
+            if(mode=="feet"){
+                auto foot=p.bone[side?FOOT_R:FOOT_L];
+                center=foot.at({0,1,38});
+                l=Frame::look(center,foot.z*V{1,0,1}).turn(Y,yaw*deg).turn(X,-pitch*deg);
+            }
+            lens.eye=center+l.z*651;lens.target=center;
+            lens.width=width;lens.focus=651;lens.aperture=.045;
+            light=f.light;
+            light.center=lens.target;
+            light.span=308;
+            light.key=l.dir(V{-.63f,.87f,.951f});
+            light.rim=l.dir(V{.85f,.25f,-.39f});
+            light.keyRGB={1.74f,1.49f,1.27f};light.skyRGB={.32f,.34f,.419f};
+            light.exposure=.613f;
+            film.render(f.mesh,lens,light,samples,t);
+            film.write(stdout);
+        }
+        if(!std::cin.eof())throw std::runtime_error("Expected ID SECOND ROLE HAND YAW PITCH WIDTH");
+        return;
+    }
+    if(mode=="study"||mode=="details"){
+        std::unique_ptr<Take> current;
+        auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y){
+            if(shot.empty()||shot.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
+               ||actor<0||actor>=4||width<=0||!std::isfinite(t))throw std::runtime_error("Invalid study");
+            if(!current||shot!=current->id){
+                current=std::make_unique<Take>(shot);rehearse(*current);
+            }
+            Role id=Role(actor);
+            const auto& a=current->sec(t);
+            auto& p=a.actor[id];
+            if(!p.visible)throw std::runtime_error("Not on stage");
+            g.reset();
+            Costume(g,id,p).build();
+            float yaw=azimuth*deg;
+            V mark=a.mark(id);
+            V d=unit(rot(p.bone[HEAD].z,Y,-yaw)*V{1,0,1});
+            lens.target=mark-Y*(width*.116f);
+            lens.eye=lens.target+d*(width*1.58f)+Y*54;
+            lens.width=width;lens.focus=len(a.eyes(id)-lens.eye);
+            lens.aperture=7;
+            if(mode=="details"){
+                auto head=p.skull(id);
+                V target=head.at({0,y,75});
+                V dir=unit(head.turn(Y,-yaw).z);
+                lens.target=target;lens.eye=target+dir*720;
+                lens.focus=720;lens.aperture=.82;
+            }
+            auto r=lens.frame();
+            light.center=mark;
+            light.span=std::max(290.f,width*.94f);
+            float sign=id==FELIX?-1:1;
+            light.key=r.dir(V{sign*.78f,.84f,.95f});
+            light.rim=r.dir(V{-sign,.35f,-.57f});
+            light.exposure=.67f;
+            film.render(g,lens,light,samples);
+            film.write(stdout);
+        };
+        if(mode=="study"){
+            if(argc<10)throw std::runtime_error("study ID SECOND ROLE YAW WIDTH");
+            closeup(argv[5],atof(argv[6]),atoi(argv[7]),atof(argv[8]),atof(argv[9]),0);
+        }else{
+            string id;float time,az,width,y;int role;
+            while(std::cin>>id>>time>>role>>az>>width>>y)closeup(id,time,role,az,width,y);
+            if(!std::cin.eof())throw std::runtime_error("Expected ID SECOND ROLE YAW WIDTH HEIGHT");
+        }
+        return;
+    }
+    Role role=Role(argc>4?atoi(argv[4]):0);
+    float yaw=(argc>5?atof(argv[5]):16)*deg;
+    float pitch=(argc>6?atof(argv[6]):0)*deg;
+    Expression e;
+    e.jaw=argc>7?atof(argv[7]):.13f;
+    e.smile=argc>8?atof(argv[8]):0;
+    e.cheek=e.smile*.75f;e.knit=.12f;e.inner=.34f;e.gazeX=-yaw*.10f;
+    e.blink=argc>9?atof(argv[9]):0;
+    g.f=Frame{}.turn(Y,yaw).turn(X,pitch);
+    Head face(role,e);
+    Groom(face,g).portrait();
+    lens.eye={0,0,890};lens.target={0,10,0};lens.width=argc>10?atof(argv[10]):490;
+    lens.focus=819;lens.aperture=1.85f;
+    light.exposure=.72;
+    auto t=Clock::now();
+    for(int i=0;i<5;i++)film.render(g,lens,light,samples);
+    fprintf(stderr,"%zu vertices, %.2f ms/frame\n",g.v.size(),std::chrono::duration<double>(Clock::now()-t).count()*200);
+    film.write(stdout);
+}
+int main(int argc,const char** argv){
+    @autoreleasepool{
+        try{shoot(argc,argv);}catch(const std::exception& e){fprintf(stderr,"stage: %s\n",e.what());return 1;}
+    }
+    return 0;
+}

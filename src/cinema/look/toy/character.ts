@@ -395,16 +395,8 @@ export class ToyCharacter {
     const { faceM, lidM } = this.faceRig.skinMaterials(wear);
     this.skinMats.push(skinM, faceM, lidM);
 
-    // the body skeleton: flat bones under the root, posed in figure space every sub-frame
-    const inv: THREE.Matrix4[] = [];
-    for (const b of BONES) {
-      const bone = new THREE.Bone();
-      bone.name = b;
-      bone.position.copy(this.bind[b]);
-      this.root.add(bone);
-      this.bones.push(bone);
-      inv.push(new THREE.Matrix4().makeTranslation(-this.bind[b].x, -this.bind[b].y, -this.bind[b].z));
-    }
+    this.mountBones();
+    const inv = BONES.map((b) => new THREE.Matrix4().makeTranslation(-this.bind[b].x, -this.bind[b].y, -this.bind[b].z));
     // (the garments' follow-through panels, follow.ts CLOTH: bones after the body's, one per panel per source bone (clothBones),
     // each its source's transform turned about the panel's pivot, posed by poseCloth)
     for (const { spec: c, src } of clothBones(id)) {
@@ -501,13 +493,38 @@ export class ToyCharacter {
     if (geo.bands) rigid(geo.bands, look(W.bands), this.headGroup, 'bands');
     this.faceRig.build(geo, wear, rigid, lidM);
     // hands: one skinned hand (right), mirrored for the left, each with its own small skeleton
+    this.mountHands(handGeo, skinM);
+  }
+
+  /** Only the book's joint hierarchy, finger controls and expression channels.
+   * Offline renderers can retarget a performance without baking any Toy sculpts. */
+  static motionRig(id: CharId) {
+    const c = new ToyCharacter(id);
+    c.mountBones();
+    c.root.add(c.neckGroup, c.chestGroup, c.feet.L, c.feet.R, c.headGroup);
+    c.headGroup.scale.setScalar(DIMS[id].headScale);
+    c.mountHands();
+    return c;
+  }
+
+  private mountBones() {
+    // the body skeleton: flat bones under the root, posed in figure space every sub-frame
+    for (const b of BONES) {
+      const bone = new THREE.Bone();
+      bone.name = b;
+      bone.position.copy(this.bind[b]);
+      this.root.add(bone);
+      this.bones.push(bone);
+    }
+  }
+
+  private mountHands(handGeo?: THREE.BufferGeometry, skinM?: THREE.Material) {
     const hb = handBindJoints();
     for (const side of ['R', 'L'] as const) {
       const mir = side === 'L';
       const frame = new THREE.Group();
-      frame.scale.setScalar(DIMS[id].hand);
+      frame.scale.setScalar(DIMS[this.id].hand);
       this.root.add(frame);
-      const g = mir ? mirrorX(handGeo) : handGeo;
       const bind = hb.map((p) => new THREE.Vector3(mir ? -p[0] : p[0], p[1], p[2]));
       const bones = HAND_BONES.map((n, i) => {
         const b = new THREE.Bone();
@@ -516,6 +533,7 @@ export class ToyCharacter {
         frame.add(b);
         return b;
       });
+      const g = handGeo && mir ? mirrorX(handGeo) : handGeo;
       const sk = new THREE.Skeleton(bones, bind.map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
       const mesh = new THREE.SkinnedMesh(g, skinM);
       mesh.name = `hand${side}`;

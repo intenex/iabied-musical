@@ -1,0 +1,928 @@
+# June & Felix
+
+[![June and Felix in two close-ups by the open window](review/window.jpg)](review/window-landscape.mp4)
+
+Watch the conversation at the window in 4K.
+[Landscape](review/window-landscape.mp4) · [Portrait](review/window-portrait.mp4)
+· 18.5 seconds · English audio with English, Japanese and Simplified Chinese subtitles.
+
+[Watch June bring in the box](review/offer.mp4) · The first 36.5 seconds of the
+Prologue · 720p.
+
+### Watch the interludes
+
+From a checkout, open [review/index.html](review/index.html) in a browser.
+The films play directly from disk. Choose a chapter, or let Act I run
+straight into Act II. Choose a question under a scene to watch it and
+return to the same frame. Press P to switch between the landscape and
+portrait cameras at that moment. Press C to cycle through English, Japanese,
+Simplified Chinese and subtitles off. B pauses on a frame and puts a link
+to it in the address bar. Songs play separately in the musical.
+
+Press S to pause on the closest 4K still for the chapter. Use the arrow
+keys to move through the photographs. Click the part of the picture you
+want to inspect or press Z for actual size. Drag to pan. **Play from here**
+starts the film on that frame. Esc returns to the point where you left it.
+The address of each open photograph works as a bookmark.
+
+To watch in your usual player, download a chaptered MP4. Select the
+language in its subtitle menu.
+
+| Film | Landscape | Portrait | Running time | Chapters |
+| --- | --- | --- | ---: | ---: |
+| Act I · Overture to A Knock | [16∶9](review/act-one.mp4) | [9∶16](review/act-one-portrait.mp4) | 8m 41s | 11 |
+| Act II · The Neighbour to Morning | [16∶9](review/act-two.mp4) | [9∶16](review/act-two-portrait.mp4) | 9m 31s | 10 |
+| Side questions · Optional conversations | [16∶9](review/questions.mp4) | [9∶16](review/questions-portrait.mp4) | 5m 06s | 15 |
+
+[![Morning light falls on June and Felix at the kitchen table](review/morning.jpg)](review/act-two.mp4)
+
+![June, Felix, Mr Okafor and Ada in the studio](review/cast.jpg)
+
+A local renderer and character library for the spoken scenes in *If Anyone
+Builds It, Everyone Dies*. Every pose is a three-dimensional mesh built at
+the requested moment in the performance. The camera can move independently
+of the actors. The same models work on the kitchen set and in the studio.
+
+The standard render covers the 36 entries in
+[the book film catalogue](../../src/show/scene-films.ts). They include the
+overture, the knock, the neighbour, the morning
+scene and all 15 optional conversations. The renderer reads the existing
+ElevenLabs performances and their word timings. It does not generate voices,
+change the soundtrack, publish files or change the site's film URLs.
+
+[Edit any scene in Blender](#edit-a-scene-from-a-checkout) with the same
+acting takes, camera cuts and recorded lines.
+
+The [curtain call](curtain/README.md) is an additional, silent performance.
+Its own stage follows Ada outside and down to Mr Okafor's window. The show
+retains the medley, cards and credits.
+
+[![June and Felix at the window in the morning light](review/curtain.jpg)](review/curtain.mp4)
+
+Watch the whole curtain call in [landscape](review/curtain.mp4) or
+[portrait](review/curtain-portrait.mp4) · 104.77 seconds · 720p · silent
+
+## Watch
+
+Open `out/june-felix/index.html` in a browser. Keep the folders beside it.
+There is no server or sign-in. The Interludes and Side questions collections
+play in script order. Open a **Side question** beneath an interlude to watch
+just that exchange and return to the same frame. Choose **Return to** for
+an early return. You can change the camera or print size during the question.
+Open Dialogue to jump to a line. Press P to switch
+framing at the same point, C to change subtitles, comma or period to step
+one frame and ? to see the rest of the controls. When the apartment is
+present, choose Shots to jump to the first picture of a cut and read its
+live Blender frame number. **Rooms** opens a related view of the apartment
+under the light at that point in the scene. **Props** opens a detail from
+the sequence. Try the switch in *The Neighbour*, the glass in *The Engineer*
+or the pour at the start of *Alarmist*. The links follow the edit in either
+camera. **Empty set** compares the actual shot with its clean background.
+
+To mark an exact frame for review, click the timecode or press B. The
+picture pauses and the address ends with the scene, camera, print size
+and frame number, for example `#13/landscape/4k/1856`. Save the address
+as a browser bookmark. On a different machine, use the part beginning
+with `#` after that machine's screening folder URL.
+
+The player opens an available 4K print first. Use the 4K button beside
+the clock to compare it with HD at the same frame. Both files must carry
+the same shot timing, pose recording and compressed dialogue. The download
+link follows the current choice. Each available 4K still is listed by
+timecode under the matching film. Choose its thumbnail to pause the
+movie on that exact frame. Choose the timecode to save the full PNG.
+The Studio tab groups downloadable
+assets for each character by edition and plays each study in either size.
+
+Select **Curtain call** or open `index.html#20` for the silent final scene.
+Shots shows its seven cuts. Previous, Next and the square bracket keys
+move between those cuts. Choose Moments to search for a gesture or jump
+to the flight over the roofs, the birds or the ferry. This film plays on
+its own and is excluded from both dialogue reels. If you have prepared the
+[local finale preview](curtain/README.md#screen-the-bows-with-the-existing-cue),
+press **Score** to hear the book's instrumental cue at the current frame.
+Press it again to return to the silent master. The camera, 4K and frame
+bookmark controls work in both modes.
+
+* `landscape/` and `portrait/` hold the individual MP4 masters. Each has the
+  original AAC packets, H.264 video at 30 fps and BT.709 colour tags.
+* `reels/` holds chaptered MP4s of the interludes and side questions.
+  With `--with-uhd`, matching 4K reels live in `uhd/reels/`. The reel
+  button follows the camera and print size. The video slices are
+  copied losslessly. Each reel decodes the individual
+  AAC streams at their own start, aligns each scene to its first frame, then
+  encodes the joined track once at 256 kbps.
+* `captions/` contains English, Japanese and Simplified Chinese WebVTT files
+  for the 34 spoken films. The player also carries them inline so they work
+  over file URLs. The reels carry selectable text tracks.
+* `characters/` contains Blender and binary glTF editions of the four
+  performers. [Using the rigs](library/CAST.md) covers the face controls,
+  fingers, stance and differences between portable and film materials.
+* `stage/Apartment.blend` holds all 36 editable interludes. See
+  [the apartment guide](library/STAGE.md) for scene changes, camera
+  switches, acting strips and rendering.
+* `stage/Plates.html` pairs each shot with its empty background, the
+  matching moving camera and a link back to the performance.
+* [Rooms.blend](review/Rooms.blend) opens the furnished apartment for
+  new shots. It includes 13 cameras, the working clock, the lights and
+  a dawn cue. See [At home](library/ROOMS.md) for placement and controls.
+* [Props.blend](review/Props.blend) contains 25 individual assets for other scenes.
+  [The prop guide](library/PROPS.md) covers placement and animation.
+* `stage/Send-off.blend` holds the four actors, the street, the harbour
+  and both views of the curtain call. See [the exterior guide](library/SEND-OFF.md).
+* [Avenue.blend](review/Avenue.blend) and [Harbour.blend](review/Harbour.blend)
+  open separately with no cast. See [Morning outside](library/OUTSIDE.md)
+  for the weather, materials, light controls and camera marks.
+  Open `stage/Outside.html` to compare the two lighting setups.
+* `curtain-call/` holds the [silent send-off](curtain/README.md). Its 4K
+  counterpart lives in `uhd/curtain-call/`.
+* `studio/` holds the silent cast performances. The turn shows the whole
+  figure and a synchronised portrait in the landscape version. The vertical
+  version gives the full height of the frame to the actor.
+* `checks/` contains render settings, frame counts, checksums and review
+  notes from the print checks.
+
+To make the [opening sample](review/offer.jpg) and the cast picture, run
+`nice -n 10 bash show/june-felix/samples.sh` after making the landscape film,
+stills and cast portraits. Add `--window` to make the two 4K samples and the
+pair of close-ups at the top of this page. These use the UHD prints of
+`06~learn-values`, the caption files and landscape stills 210 and 302.
+Run the same command with `--curtain`
+for the send-off, including the harbour still. Use `--curtain-portrait`
+for the vertical camera and `--morning` for the Act II still. The switches
+`--home` and `--home-portrait` make the two apartment studies. Use `--props`
+for the tabletop photograph.
+
+The large generated files stay under the repository's ignored `out/`
+directory. Keep them on the rendering machine or copy the screening folder
+as a unit. The checked-in sources build them independently of the web app.
+
+The [reference study](likeness/README.md) uses 36 registered views to
+check the face geometry and expression controls. The comparison can be
+repeated locally with the original clips.
+
+### How June and Felix move
+
+[identity.hpp](identity.hpp) builds each head from a shared set of fitted
+measurements for that performer. The two sides share the same skull. The
+rig adds changes to the lips, teeth, nostrils, eyelids and brows as the
+performer speaks. The jaw, smile and lip rounding also drive combinations
+of shapes. A held lip seal uses the same edge for the upper and lower lip.
+
+[identity.inc](identity.inc) contains the facial controls and a field for
+the scalp and pins. [drape.inc](drape.inc) varies the path and radius along
+each lock. Colour and sheen travel around and along that path in
+[undertone.hpp](undertone.hpp). Changing the light or moving the camera
+therefore preserves the placement of the strands. These tables are
+compiled into the renderer. You can take the cast into a new scene
+without the calibration clips.
+
+## Make the films
+
+Use the repository root on macOS with Apple silicon, a Metal device with
+ray tracing support, Xcode command-line tools, Node, Python 3.10 or later,
+and FFmpeg with libx264 and ffprobe. The render uses the machine locally.
+There is no cloud or API key dependency. Keep one render running at a time.
+
+```sh
+npm ci --ignore-scripts
+src=show/june-felix
+out=out/june-felix
+node_modules/.bin/tsc -p "$src/tsconfig.json" --noEmit
+nice -n 10 node_modules/.bin/tsx "$src/motion.mts"
+nice -n 10 bash "$src/build.sh"
+nice -n 10 bash "$src/light.sh" 2048 5.35
+nice -n 10 caffeinate -i python3 "$src/movies.py"
+nice -n 10 python3 "$src/movies.py" --verify
+```
+
+The light bake traces both the pendant and the window across the furnished
+apartment. Local lights follow the room switch, the refrigerator door
+and the hour. At daybreak a low sun casts soft shadows through the
+window. The second argument
+is millimetres per texel. A room fingerprint prevents stale lighting from
+being applied to a changed set. For a fast local check use `light.sh 32 12`
+and `movies.py --output out/look --height 360 --samples 2 --rays 0 01`.
+Use a separate checkout for experiments during a long render. The stage,
+lighting cache and pose files in a checkout are shared by its render jobs.
+
+`movies.py` accepts one or more scene IDs such as `01 09b 16 '01~why-quit'`.
+Use `--aspect portrait` or `--aspect landscape` to isolate a format. The
+default is both. It prints to a temporary file, checks it and publishes by
+rename. Rerunning the same command skips verified masters. Use a different
+`--output` or explicitly choose `--replace` if the inputs changed.
+
+The default print uses 40 samples per pixel, a 0.42-frame shutter, 64
+secondary light samples and CRF 14. Both cameras are native compositions,
+including separately directed portrait cuts. The short side is 1,080 pixels.
+
+To develop UHD and HD together using the finer cast, build the second
+renderer and print from a single sequence of 3840 × 2160 or 2160 × 3840
+frames. The following settings produce both sizes from one exposure.
+At 2160p the bounce pass uses a 1280 × 720 lattice for 1 to 24 secondary
+rays and a 1920 × 1080 lattice above that. Primary shading stays at full
+resolution. Rotate both dimensions for portrait. At 14 or more shutter
+samples, the lens spreads its small and medium aperture samples over
+the exposure. Very soft highlights keep the full 52-point disc.
+
+```sh
+nice -n 10 bash "$src/build.sh" --fine
+nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24 --verify
+```
+
+## Assemble a screening folder
+
+The catalogue can also be refreshed partway through a render. Only completed
+films appear in the player. The second pass below adds the reel links.
+
+```sh
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+nice -n 10 python3 "$src/reels.py" --output "$out"
+nice -n 10 python3 "$src/reels.py" --output "$out" --verify
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+To assemble both sizes from matching HD and UHD prints, add
+`--with-uhd` to both calls to `reels.py`. For a single collection add
+`--aspect landscape --collection interludes`, for example. If a chapter
+changes, rerun the assembly. The player hides stale reel links on the
+next catalogue refresh.
+
+The reel checks inspect presentation timestamps for every frame, verify key
+pictures at chapter boundaries, compare the coded-picture hashes and test
+subtitle timing. They compare decoded audio samples with the source on each
+chapter, including chapters after the overture.
+
+For smaller, chaptered review copies, run the following after the HD
+masters and the programme are ready. Landscape is the default. Choose
+`--aspect portrait` for the vertical camera or `--aspect both` for the pair.
+The copies are 1280 × 720 and 720 × 1280 respectively. The vertical copies
+have `-portrait` in their filenames. Add `--part act-one`, `--part act-two`
+or `--part questions` to process one section. Each copy carries the same
+chapter boundaries and subtitle tracks as the corresponding full reel.
+The check compares every picture with the corresponding scaled master,
+tests each chapter's audio alignment and checks the presentation times.
+
+```sh
+nice -n 15 python3 "$src/screeners.py" --output "$out"
+nice -n 15 python3 "$src/screeners.py" --output "$out" --verify
+```
+
+The default destination is `review/` inside the screening folder. Add
+`--directory "$src/review" --verify` to check the copies in this checkout.
+For the optional 4K gallery, first make the original RGB exposures
+with `stills.py` and refresh the screening folder. The following commands
+use avifenc with the AOM encoder and FFmpeg with AV1 decoding. They keep
+full chroma resolution and check the decoded RGB against the source.
+Add `--available` during a partial print.
+
+```sh
+nice -n 17 python3 -B "$src/photographs.py" --output "$out"
+nice -n 17 python3 -B "$src/photographs.py" --output "$out" --verify
+```
+
+After copying the approved MP4s to `$src/review` and making the silent
+studies, rebuild the checkout player’s index and contact sheet. Add
+`--available` to the first command if still printing the portrait films.
+
+```sh
+nice -n 15 python3 -B "$src/screening_book.py" --output "$out"
+node_modules/.bin/tsx "$src/review/check-book.mjs"
+```
+
+After making the 4K and HD films, both curtain-call cameras, the cast
+studies and the editable apartment, test the offline player with the
+repository’s Chrome for Testing installation. This opens local files,
+checks every cut in the final scene, searches the long crane shot and
+switches print sizes and cameras at the same frame.
+
+```sh
+node_modules/.bin/tsx "$src/review/check.mjs" "$out"
+```
+
+Add `--complete` after building all eight reels and refreshing the
+catalogue. This also loads every film, curtain call and studio print,
+seeks to the final picture and checks the reel links for both sizes.
+
+### Preview in the musical
+
+From a checkout with the project's npm dependencies installed, Python 3.10+
+and FFmpeg including ffprobe, run this at the repository root.
+
+```sh
+node_modules/.bin/tsx show/june-felix/local.mts --review --curtain
+```
+
+Open [the Prologue](http://127.0.0.1:5196/show/book-01) and use the show's
+menu to move between scenes. For the optional conversations choose
+[Play along](http://127.0.0.1:5196/show/book-01/play) and select a question
+near the end of a scene.
+
+This plays the 720p pictures from this branch
+with the original, individual dialogue recordings. The first run makes
+a local copy per chapter under `out/june-felix/cuts-720p`. It checks the
+video and audio packets, including their timing, and reuses unchanged
+files on later runs. Omit `--curtain` to leave the finale to the show.
+You can repeat the checks with a full decode by running
+`python3 show/june-felix/review_show.py --curtain --verify`.
+
+To use the full HD prints from the renderer instead, run
+
+```sh
+nice -n 10 node_modules/.bin/tsx show/june-felix/local.mts out/june-felix
+```
+
+The optional first argument selects a screening folder. The second sets the
+port. The server listens on loopback and reads the list of finished films at
+startup. Restart it to pick up new prints. Scenes without a local print use
+the show's radio version. Songs keep their usual streams and need internet.
+Ctrl+C stops the preview. The override exists only in this process.
+
+To include the optional [scored curtain call](curtain/README.md#screen-the-bows-with-the-existing-cue),
+add `--curtain` to the local server command. The bows play in HD with the
+HD and adaptive screenings. To watch the whole book in 4K, including the
+scored bows, point the server at the same screening folder and run
+
+```sh
+nice -n 10 node_modules/.bin/tsx show/june-felix/local.mts out/june-felix --uhd --curtain
+```
+
+This reads the two native cameras in `uhd/`. Use one of `--uhd`,
+`--review` or `--adaptive` at a time. None of these switches affect the
+live site or the song streams.
+
+#### Adaptive playback
+
+Use the following to check the show's transition between streaming sizes.
+The packer reads verified HD masters, one camera at a time. It invokes
+the existing HLS encoder in a temporary directory under the screening
+folder. It never writes to the release map or the site's film folder.
+
+```sh
+nice -n 18 python3 "$src/adaptive.py" --output "$out"
+nice -n 18 python3 "$src/adaptive.py" --output "$out" --verify
+nice -n 10 node_modules/.bin/tsx "$src/local.mts" "$out" 5196 --adaptive
+```
+
+For one scene and camera, add `--aspect landscape 09b` to the Python
+commands. In adaptive mode the server uses only the local packages that
+were available at startup. The player can switch between four encodes
+with short sides of 1080, 720, 480 and 360 pixels. The checks read every
+picture, test the common four-second segment boundaries, compare decoded
+audio with the corresponding master and record checksums for each file.
+Keep `adaptive/` beside the HD prints and `checks/` so the preview can
+match their versions.
+
+## Export the cast
+
+### Start a new performance
+
+Open [June](review/actors/June.blend), [Felix](review/actors/Felix.blend),
+[Mr Okafor](review/actors/Okafor.blend) or [Ada](review/actors/Ada.blend)
+in Blender 4.5 LTS and press Space. Each standard rig comes with the painted
+surfaces, a portrait studio and a 22-second performance. To bring a performer
+into [the apartment](review/Rooms.blend), use File → Append, open the
+character file and choose the collection with their name. This leaves
+the portrait lights behind.
+
+
+[Performances.blend](review/actors/Performances.blend) contains 74 actions
+with preview frames from the films. Append one take or bring in the whole
+scene by choosing each actor’s clip with the same scene number. Follow
+[the cast guide](library/REPERTORY.md) to put a take on a rig. Each actor
+also comes with a separate studio action.
+
+To rebuild this library from the standard acting copies and the finished
+landscape films, refresh the programme with the shot lists, then run
+`bash "$src/repertory.sh" "$out"`. The builder uses Blender, FFmpeg and
+Zstandard. It reopens each file, appends the performer into a new scene
+and checks the body and facial motion against the film poses. The files
+go into `characters/repertory/`. Supply a new folder as a second argument
+to keep multiple versions.
+### Build the character files
+
+Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to
+point at another installation. The command below exports June, Felix, Mr
+Okafor and Ada. Pass names in lowercase to select a subset.
+
+```sh
+CAST_DIR="$out/characters" nice -n 10 bash "$src/cast.sh"
+CAST_DIR="$out/characters/detail" nice -n 10 bash "$src/cast.sh" --fine
+```
+
+The exporter builds both files from the film sculpt and clothing panels. It
+reopens them in a fresh process and exercises the mouth, eyelids, brow, eyes,
+arm and fingers before moving the files into the output directory.
+The optional second build binds the finer surfaces to the same bones.
+The two meshes have different vertex counts. Actions work on either.
+
+### Reuse an acting clip
+
+```sh
+CAST_DIR="$out/characters" nice -n 10 bash "$src/actions.sh"
+CAST_DIR="$out/characters/detail" nice -n 10 bash "$src/actions.sh" --fine
+```
+
+The [acting copies](library/ACTING.md) live under `characters/performances`.
+The armature's Action Editor selects the whole performance, including the face.
+June and Felix have one action for each of the 36 films and one studio study.
+Mr Okafor and Ada have one scene and a study each. All clips share the original
+30 fps timeline. The root carries the stage position and turn.
+
+[acting.cpp](acting.cpp) samples the rehearsed motion. [transfer.py](library/transfer.py)
+maps the rest axes, reach and knuckle planes into the Blender rig. [actions.py](library/actions.py)
+reduces redundant keys, tests the remaining linear segments against the source
+frames and groups the resulting channels by bone. [check_actions.py](library/check_actions.py)
+reopens the saved files, switches actions, samples the evaluated skeleton and
+checks that the face follows. These copies use simple property drivers, with
+no embedded Python code. The clean rig files remain available separately.
+
+### Edit a scene from a checkout
+
+Open any combination of the 36 interludes as a self-contained Blender
+project. The [curtain call](library/SEND-OFF.md) has its own timeline.
+You need Blender 4.5 LTS and, for the apartment dialogue, FFmpeg on your
+path. Set `BLENDER` if the executable is outside your path or the usual
+macOS location. The builder uses Blender's own Python.
+
+From the repository root, run `bash show/june-felix/edit.sh --list` to
+see scene numbers, titles and lengths. Choose one of these examples.
+
+```sh
+src=show/june-felix
+bash "$src/edit.sh" out/Reading.blend 01
+bash "$src/edit.sh" out/Tea.blend 14 16 14~warning
+bash "$src/edit.sh" out/Apartment.blend
+bash "$src/edit.sh" out/Send-off.blend 20
+```
+
+Each command creates a new project and a JSON shot list with the same
+stem. The builder preserves script order and packs both cameras, light
+and prop animation, the Standard cast and their acting strips. It checks
+the source records, reopens the saved file without its working folder,
+and compares both timelines with the packed dialogue. You can move the
+resulting Blender file by itself. See [The apartment](library/STAGE.md)
+to change a performance or find the frame that matches a movie.
+
+For a direct Blender invocation, use the same arguments after `--`.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
+  -P show/june-felix/make_scene.py -- out/Overture.blend 00
+```
+
+Keep [Apartment.zip](review/Apartment.zip) and [Send-off.zip](review/Send-off.zip)
+in the checkout. These contain the geometry, texture pages, motion and
+camera records. The second reuses some of the first. The script reads
+both directly and checks the versions of the [actor files](review/actors)
+and the original sound. To regenerate these packages from the native
+build after exporting the standard cast and programme, use
+`bash "$src/stage.sh" --package "$out"` followed by
+`bash "$src/stage.sh" --curtain --package "$out"`. Both write to
+`$out/review/` and leave the checked-in copies alone.
+
+### Open the whole production
+
+For the more detailed Close-up cast or fresh renders of changed scenes,
+use the native build below. The [outdoor project](curtain/README.md#open-the-editable-exterior)
+has its own build. It carries the same cast into the morning street and
+across the harbour on a second timeline.
+
+Older builds put the standard executable at `out/june-felix/stage`. If
+you have that **file**, move it aside and run `build.sh` again. The standard
+renderer now lives at `stage-standard` so the `stage/` directory can hold
+both the apartment and the exterior.
+
+After exporting the performances and running `programme.mts`, build the
+apartment. Both cameras, the four actors and the furniture share one
+timeline. The 36 sound strips and all the artwork are packed. This step
+can run before the movie prints finish.
+
+```sh
+nice -n 10 bash "$src/stage.sh" --fine --every-frame "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Use `--fine` after exporting the detailed cast and acting clips. The
+export checks each rig's edition against the stage before binding it.
+Omit the flag to use standard rigs for a lighter project.
+
+The build moves the temporary textures and audio out of reach, then
+reopens the file in a fresh Blender process. It checks the fifty bones
+and animated face weights on each visible actor and both cameras using
+Blender's own projections. With `--every-frame` this covers the whole
+performance. Omit it to check shot boundaries, midpoints, entrances,
+exits and prop cues. Both modes compare the complete light tracks and
+stereo mixdowns. Only a verified assembly is copied into `stage/`.
+The second command
+adds a contact sheet for each available film to the player. Each sheet
+uses a middle frame of every shot from that exact print.
+
+The Blender edition has editable lights for the fixtures, the laptop,
+the open doors and the sun. The street changes with the hour. The set
+includes the letter reveal, individual floorboards, the moving surface
+in Felix's glass and the splashes in June's cup. The
+[glass and ice shaders](library/crystal.py) follow the waterline and
+project a moving caustic onto the maple. The
+[apartment lighting](library/photography.py) places the early sun in the
+air and focuses the distant windows separately for the two cameras.
+The checks evaluate the light and material animation against the scene
+cues at every frame.
+Use the native renderer below for the final hair and cloth response, water
+optics, atmospheric effects and colour treatment.
+
+### Reuse a shot with its original camera
+
+Each of the 348 cuts has two clean plates, landscape and portrait.
+**Shots → Empty set** opens the current shot. The 4K film still is
+on the left, the empty background on the right. Drag the divider, or
+choose either picture by itself. Press Z to magnify the pair and drag
+to pan. Press Esc to fit. The shot thumbnails follow the edit.
+
+The empty shot keeps the lens, focus, exposure, shutter and lighting
+of the performance. It clears the cast and portable props. The doors,
+chairs, clock, wind, passing birds and water can still move. Use **Motion**
+to loop the current shot in HD. Scrub to a frame and choose **Watch this
+frame** to see how it plays with the actors. The downloads include the
+whole camera move for that film at 30 fps, silent, with the same cuts.
+The PNG is the exposure at the middle of the shot.
+
+[Download the camera tracks](review/Cameras.zip) to get the shot table
+and 74 paths. Each CSV has one row per picture. The [camera guide](library/CAMERAS.md)
+explains the coordinates, lenses and focus controls. To place a new prop,
+use the eye and aim to match the angle, then import the empty movie as
+the background. Both views were checked against the animated cameras in
+the saved Blender projects.
+
+#### Start at a specific cut
+
+From a checkout, take either the whole camera move of a film or a
+single cut. For example, shot 5 of the Prologue is Felix reading the
+letter. Both cameras open on the first frame of the selected shot.
+
+```sh
+bash show/june-felix/edit.sh --camera out/Letter.blend 01 --shot 5 --guide
+bash show/june-felix/edit.sh --camera out/Ferry.blend 20 --shot 7
+```
+
+In Blender, add your subject to **Foreground** to see it from both
+scenes. Change the camera angle in the scene menu. The lens, focus
+distance and shutter are animated. Select the camera data to read
+the original film frame, full project frame and clock time. With
+`--guide`, Camera View shows the corresponding performance from
+`review/` behind your subject. Toggle **Background Images** to hide
+it. The guide stays out of the render.
+
+If you have the complete screening folder with the clean backgrounds,
+use the following instead. Each film starts on frame 1 of the new
+project. For a single shot, the background advances to its first frame
+automatically.
+
+```sh
+bash show/june-felix/edit.sh --camera out/NewView.blend 01 --shot 5 --plates out/june-felix
+```
+
+F12 composites the foreground over the matching empty set. Set the
+lights for your new subject. To have a subject pass behind furniture
+or cast shadows on it, use the full 3D set or add matching geometry.
+The movies are linked relative to the project. Keep their folders
+in place when moving it. Omit both media options for a self-contained
+pair of cameras. Add `--hd` for 1080p. The default is 4K.
+
+#### Build the camera package and clean backgrounds
+
+After building both editable sets and the detailed film masters, run
+these commands locally. The plate renderer uses the same Metal device
+as the films. Run the GPU builds one at a time.
+
+```sh
+nice -n 15 caffeinate -i python3 -B "$src/tracks.py" --output "$out"
+nice -n 15 python3 -B "$src/tracks.py" --output "$out" --package
+nice -n 15 caffeinate -i python3 -B "$src/plates.py" --output "$out"
+nice -n 15 caffeinate -i python3 -B "$src/moving_plates.py" --output "$out"
+nice -n 15 python3 -B "$src/plates.py" --output "$out" --verify
+nice -n 15 python3 -B "$src/moving_plates.py" --output "$out" --verify
+nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+The first two commands make the camera paths in `stage/tracks/` and a
+portable `review/Cameras.zip`. The camera check also projects each aim
+point through the next frame's lens. It flags a step over six pixels
+at 4K when that step is more than four times both neighbouring steps.
+The test skips edit points. Run `tracks.py --verify` to repeat it on
+the saved paths.
+
+The third command renders 64 samples per pixel
+and 128 lighting rays, then pairs each PNG with the same frame in the
+4K master. Use `--render-only` to make the stills before all the prints
+are available and `--pair-only` to finish later. Open `stage/Plates.html`
+for the full contact sheet.
+
+The motion command prints HD and 4K together, under `stage/empty/` and
+`uhd/stage/empty/`. For a smaller job, use `--height 1080` for HD only,
+`--aspect portrait` to limit the camera, or add film numbers such as
+`09b 20`. Use the same options when verifying. Each export decodes the
+movie and checks the framing at the middle of every shot against the
+high-sample PNG. Both cameras finish for one film before the next one
+starts. Reload the gallery to see each new pair. Rerunning resumes at
+the first missing print.
+
+### Photograph the empty apartment
+
+The [furnished set](review/Rooms.blend) also works by itself. Use the
+[set guide](library/ROOMS.md) to adjust the practical lights, move a door,
+change the clock or run the 40-second night-to-morning cue. For clean
+backgrounds, make the apartment first, then run the following.
+
+```sh
+nice -n 10 bash "$src/rooms.sh" --metal "$out"
+nice -n 10 bash "$src/rooms.sh" --verify "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Cycles uses the CPU by default. The optional `--metal` selects the local GPU.
+The build checks the doors at the limits of their travel, appends the room
+into a new scene and verifies all 1,201 frames of the light cue. It renders
+13 angles in lamplight, after midnight and in the morning. Completed exposures
+are reused if the build is interrupted.
+
+Open `stage/Rooms.html` or choose **Shots → Rooms** in the player.
+The arrow keys move between cameras. Press 1, 2 or 3 for the light, then
+C to compare two exposures of the same shot. Drag the divider. The page
+links to each 1920 × 1080, 16-bit RGB PNG, the lens settings and the set.
+
+### A night at home
+
+Watch the complete eight-shot study in [landscape](review/home.mp4) or
+[portrait](review/home-portrait.mp4). Look for the family photograph,
+the lamp going out and the swifts taking flight.
+
+Open [Home.blend](review/Home.blend) for a 40-second silent tour of the
+apartment while the family sleeps. Space plays the edit. Use the Scene menu
+to switch between Landscape and Portrait. The [camera guide](library/HOME.md)
+covers the light switch, the swifts and the cut back to the two chairs.
+
+Once the fine renderer, the light bake and the checked apartment are ready,
+print both camera moves at 4K and HD with the following commands.
+
+```sh
+nice -n 15 caffeinate -i python3 -B "$src/home.py" --output "$out"
+nice -n 15 python3 -B "$src/home.py" --output "$out" --verify
+nice -n 15 bash "$src/samples.sh" --home "$out"
+nice -n 15 bash "$src/samples.sh" --home-portrait "$out"
+```
+
+The HD films, both camera tracks and the editable set go in `stage/home/`.
+Look in `uhd/stage/home/` for the two 4K prints.
+When you have made both the film and the clean plates, open `stage/Rooms.html`
+to watch either camera in HD or 4K beside the photographs. The film and
+plates can be made in either order.
+
+### Take the camera outside
+
+[![The bicycle, bakery and plane trees in the morning](review/avenue.jpg)](review/Avenue.blend)
+
+[Avenue](review/Avenue.blend) includes the two furnished windows, the
+bakery, the bicycle and the surrounding blocks. Walk a new camera around
+the corner to see the crosswalks, shutters, balconies and geraniums.
+Wind moves the plane trees. Rain changes the sheen of the pavement.
+
+[![The ferry and the harbour at sunrise](review/harbour.jpg)](review/Harbour.blend)
+
+[Harbour](review/Harbour.blend) includes the ferry, the bridge, the clock,
+the birds, the moving cloud layer and the reflections in the river. Each
+file keeps the two film cameras and adds eight new camera positions. Both
+sets can be appended to other projects. See the [set guide](library/OUTSIDE.md).
+
+After building the editable send-off, rebuild and check both locations
+with Blender 4.5 LTS and Zstandard.
+
+```sh
+nice -n 15 bash "$src/outside.sh" "$out"
+nice -n 15 bash "$src/outside.sh" --verify "$out"
+```
+
+To photograph the sixteen extra angles, render the two versions of the
+morning light. Each pair uses the same instant of the animation, down
+to the ferry wake and falling leaves.
+
+```sh
+nice -n 15 caffeinate -i python3 -B "$src/outside_photos.py" --output "$out" --metal
+nice -n 15 python3 -B "$src/outside_photos.py" --output "$out" --verify
+nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Open `stage/Outside.html` in the screening folder or choose **Outside**
+from the curtain call's shot list. Use the arrow keys to change camera,
+1 and 2 to switch the light, and C to drag a comparison across the
+image. Each angle links to a full HD 16-bit RGB PNG and the corresponding
+Blender location. Omit `--metal` for CPU rendering. An interrupted build
+can resume at the next unchecked image.
+
+### Take a prop to a new scene
+
+[![The offer on the kitchen table with two mugs, a laptop and a tub of ice cream](review/props.jpg)](review/Props.blend)
+
+Open [the prop room](review/props.html) in a local checkout to see all 25
+objects, their controls and dimensions. The link below the player takes
+you to a piece from the current scene. **Back to the films** returns
+to the paused frame.
+
+Download [Props.blend](review/Props.blend) and follow the
+[placement guide](library/PROPS.md). To rebuild the library and photograph
+all 48 poses, run these commands after making the apartment. This step uses
+Cycles on the local CPU.
+
+```sh
+nice -n 10 bash "$src/props.sh" "$out"
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+Open `stage/Props.html` or choose **Shots → Props** in the offline player.
+Choose a pose below a picture to inspect a new exposure through the same
+camera. Select a picture to see the full PNG. The page lists the controls
+and physical dimensions. The .blend file also works alone.
+
+To refresh the checkout after a new shoot, make 10-bit AVIF copies and
+check them against the PNGs. This also tests the gallery from disk.
+
+```sh
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group props
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group props --verify
+nice -n 15 node_modules/.bin/tsx "$src/review/check-art.mjs" "$src/review" --props
+```
+
+The library contains the actual set pieces, with packed textures and
+a new placement point for each. Each component of the glass responds
+to its parent controls. The laptop folds on a continuous hinge and
+the whistle has four positions above the closed stop. The exporter
+appends every collection into an empty scene, exercises each driver and
+checks the tabletop arrangement for collisions before releasing the file.
+
+## Photograph the cast
+
+Open **Studio** in [the checkout player](review/index.html) to see June,
+Felix, Mr Okafor and Ada. Each performer has a downloadable 2,880 × 3,600
+portrait, a Blender rig and a link to the shared action library. For a
+standalone player, download the [landscape](review/studio.mp4) or
+[portrait](review/studio-portrait.mp4) study. Both run for 88 seconds.
+
+These silent studies use the same sculpt and wardrobe on a seamless paper
+sweep. The first and last shots are short acting tests, with an eleven-second
+turn between them. The build checks the two arms and all finger segments on
+every frame before rendering. It measures the wrist rotation, fingertip
+velocity and change of velocity inside each shot. Add an actor's name to
+the movie commands to make just one study. The index links each actor to
+their available rigs and 2,880 × 3,600 portrait.
+
+Use `--fine` for the studio, insert shots and large prints. The renderer
+adds shorter hairs between the locks, layers of individual brow hairs,
+a fitted inner eye fold, rounded tooth edges and articulated nail beds.
+The two builds coexist as `stage-standard` and `stage-fine`, or `studies` and
+`studies-fine`. Omit the switch consistently for the regular edition.
+The verifier checks which edition made a movie.
+
+```sh
+nice -n 10 bash "$src/studio.sh" --fine
+nice -n 10 python3 "$src/stills.py" --output "$out" --fine --cast
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --height 2160 --with-hd --samples 14
+nice -n 10 python3 "$src/movies.py" --output "$out" --fine --studio --height 2160 --with-hd --samples 14 --verify
+nice -n 10 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+For the checkout, make both silent chapter films from the checked HD
+studies. Make the cast portraits from their full-size originals. Copy
+`studio.mp4` and `studio-portrait.mp4` from `$out/review` to `$src/review`
+and refresh the player with `screening_book.py` as above.
+
+```sh
+nice -n 15 python3 -B "$src/screeners.py" --output "$out" --part studio --aspect both
+nice -n 15 python3 -B "$src/screeners.py" --output "$out" --part studio --aspect both --verify
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group cast
+nice -n 15 python3 -B "$src/artbook.py" --output "$out" --group cast --verify
+```
+
+A 4K frame can also be taken directly from the performance. Frame numbers
+start at zero. To render a whole UHD film, set a separate destination so the
+1080p masters stay available.
+
+```sh
+nice -n 10 bash "$src/build.sh" --fine
+nice -n 10 python3 "$src/stills.py" --output "$out" --fine --film 01 368
+nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --fine --aspect landscape --height 2160 01
+```
+
+## Inspect the performance
+
+```sh
+nice -n 10 bash "$src/audit.sh"
+nice -n 10 bash "$src/check-sky.sh"
+python3 "$src/report.py"
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/continuity.cpp" -o "$out/continuity"
+for edition in "$out" "$out/uhd"; do
+  nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready
+  nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready --curtain
+  nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready --studio
+done
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
+nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
+xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-tumbler.cpp" -o "$out/check-tumbler"
+nice -n 10 "$out/check-tumbler" > "$out/qa/tumbler.csv"
+```
+
+The audit checks framing, contact, movement and speech. The overture
+settles into the first pose of the Prologue, so baking 00 also bakes 01.
+The audit compares the lens, vertices and normals across that join in
+both orientations. The sky test looks through the window at three steep
+angles in each composition. The GPU also
+checks every developed frame for invalid colour before it can be encoded. The
+aperture check measures closure on fitted M, B and P sounds and compares lip
+opening with the recorded mix. The mouth surface check is a separate, more
+expensive sampling test for tooth or tongue breakthrough. Give it more scene
+IDs to expand the selection.
+
+The tumbler check follows Felix’s left palm and all five fingers through
+the set-down in 01 and the pickup in 13. Each number is the closest signed
+distance in millimetres to the tapered glass. A negative number means the
+skin overlaps the glass. Rows marked `lift` include the frame range in
+which the glass is off the table.
+
+The continuity check decodes every available film against its actual cut
+list. The studio uses the same three shots as the animation code. You can
+pass a cast name after `--studio` to check just one study. The CSV contains per-frame brightness, clipping, change, flat dark
+areas with discontinuous edges and local one-frame excursions. An alert is
+a request to look at the surrounding frames.
+For example, June carries the box across the lens 2.2 seconds into the
+prologue. The foreground wipe is much faster than the movement before it.
+
+### Compare the HD and 4K pictures
+
+```sh
+nice -n 16 python3 "$src/check_pairs.py" --output "$out"
+nice -n 16 python3 "$src/check_pairs.py" --output "$out" --empty
+```
+
+The first command pairs each interlude, bow, studio study and apartment
+tour with its other resolution. The second pairs the moving backgrounds.
+Use `--ready` while films are printing. Omit it for the final check so a
+missing pair fails. The checker verifies file hashes, dimensions and every
+presentation timestamp, then compares decoded images after scaling 4K to HD.
+The reports under `checks/pairs` flag zero-based frames below 0.94 SSIM
+or 36 dB PSNR for inspection. These measure agreement between encodes of
+the same shot. Passing them says nothing about agreement with a reference
+performance. Add `--force` to repeat comparisons on unchanged files.
+
+### Render an individual frame
+
+```sh
+nice -n 10 "$out/stage-standard" 1920 1080 40 scene 01 368 1 |
+  ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1920x1080 -i - \
+  -frames:v 1 -y "$out/offer.png"
+```
+
+The last three arguments are scene ID, first frame and frame count. Frames
+are zero-based. The same command with both sizes swapped produces portrait
+framing. For a close study of the actual expression try
+a line of `01 74.4 0 14 360 7` on standard input to `"$out/stage-standard" 960 960 16 details`.
+Use `study 01 74.4 0 14 620` in place of `scene 01 368 1` above for an
+individual actor.
+
+### Compare lenses for a scene
+
+Pipe one line per view into `scout`. Give the scene ID and frame index,
+then the XYZ eye and target, the width of the frame at the target and the
+aperture radius. All lengths are millimetres. Each row uses the scene's
+actual performance and lighting at the indicated frame. The camera is
+stationary during this comparison.
+
+```sh
+printf '%s\n' '07 19 -181 972 -619 -465 691 -234 427 3' \
+  '07 19 -157 723 2142 -5 494 0 2021 3' |
+  "$out/stage-standard" 1280 720 8 scout |
+  ffmpeg -v error -f rawvideo -pix_fmt rgba -s 1280x720 -i - \
+    -start_number 1 -y "$out/lens-%02d.png"
+```
+
+For the director's lenses with shutter motion use `scan` and supply just
+the first two columns.
+
+## Where to work
+
+| Area | Starting point |
+| --- | --- |
+| Script, timing and existing stage movement | [motion.mts](motion.mts), [rehearsal.ts](../../src/show/stage/rehearsal.ts) |
+| Rehearsal, contact and secondary motion | [direction.hpp](direction.hpp), [gesture.hpp](gesture.hpp), [at-table.hpp](at-table.hpp), [settle.hpp](settle.hpp) |
+| Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp) |
+| Hair, fingers, clothes and shoes | [groom.hpp](groom.hpp), [hands.hpp](hands.hpp), [wardrobe.hpp](wardrobe.hpp), [footwear.hpp](footwear.hpp) |
+| Apartment, street and props | [apartment.hpp](apartment.hpp), [parlour.hpp](parlour.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
+| Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |
+| Lighting, optics and materials | [lighting.mm](lighting.mm), [transport.metal](transport.metal), [film.metal](film.metal), [water.metal](water.metal) |
+| Acting clips | [acting.cpp](acting.cpp), [library/transfer.py](library/transfer.py), [library/actions.py](library/actions.py) |
+| Studio | [portrait.hpp](portrait.hpp), [manners.hpp](manners.hpp), [studio.mm](studio.mm) |
+| Character interchange | [cast.cpp](cast.cpp), [library/make_cast.py](library/make_cast.py) |
+
+The native stage uses millimetres with +Y up and +Z out of the face.
+June, Felix, Mr Okafor and Ada have actor indices 0, 1, 2 and 3. The stage
+evaluates adjacent poses for motion blur even when rendering a single
+frame. It rejects shutter samples across a cut.
