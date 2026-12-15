@@ -305,7 +305,12 @@ def animate(root,ob,group,objects):
         control(root,'Softening','Increase the sheen as the ice cream softens.')
         drive(root,'Softening',slot.material.node_tree.nodes['Softening'].outputs[0])
     elif ob.name.startswith('Letter -'):
-        shape('curl','Curl','Curl the paper away from the hand.',.76 if ob.name=='Letter - back' else 0.)
+        # Match the film shape key, including the bend beyond a full curl
+        # and the brief spring through flat as the page hits the table.
+        bend=keys.key_blocks['curl']
+        control(root,'Curl','One unit bends the free edge by 32 mm. Negative values reverse the bend.',
+                .76 if ob.name=='Letter - back' else 0.,bend.slider_min,bend.slider_max)
+        drive(root,'Curl',bend,'value')
         if ob.name=='Letter - title':
             art=ob.material_slots['Set · Print · Overture'].material.node_tree
             for key in ('Clause','Subtitle'):
