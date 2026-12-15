@@ -36,8 +36,8 @@ def engine(studio, fine, *, curtain=False):
 
 
 def catalogue():
-    # This is the release list, not a glob over audio. In particular the
-    # separate curtain-call medley has no released book animation.
+    # The medley at the curtain call uses a separate silent render
+    # and scored remux. This list is only the standard book scenes.
     mapping = (ROOT / 'src/show/scene-films.ts').read_text()
     keys = re.findall(r"""^\s*['"](book-[0-9a-z~-]+)['"]\s*:""", mapping, re.M)
     if not keys or len(keys) != len(set(keys)):

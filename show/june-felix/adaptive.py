@@ -1,4 +1,4 @@
-"""Prepare and check local HLS copies of the 36 book films.
+"""Prepare and check local HLS copies of the book films or the scored curtain call.
 
 Use the site's existing encoder in an isolated directory. Nothing in
 out/films-site, the release map, or the music catalogue is written here.
@@ -13,7 +13,7 @@ import re
 import subprocess
 import tempfile
 
-from movies import CACHE, ROOT, ORIENTATIONS, dialogue, record, selected, sha, verify
+from movies import AUDIO, CACHE, ROOT, ORIENTATIONS, SEND_OFF, TIMING, dialogue, record, selected, sha, verify
 from reels import mono, sound_score
 
 ENCODER = ROOT/'render/hls.sh'
@@ -121,9 +121,33 @@ def revision(spec):
     return 'jf-' + hashlib.sha256(data).hexdigest()[:12]
 
 
+def master(root, name, aspect):
+    if name != SEND_OFF:
+        return root/aspect/(name+'.mp4'), json.loads((root/'checks'/aspect/(name+'.json')).read_text())
+
+    # The renderer supplies a silent plate. Package only the verified remux
+    # of those frames with the site's own curtain cue. Include both prints
+    # in the shared revision, even if just one camera is being encoded.
+    report = json.loads((root/'checks/curtain-preview.json').read_text())
+    cue = dialogue(name)
+    if (report['scene'] != name or report['audio'] != sha(AUDIO/(name+'.m4a'))
+            or report['timing'] != sha(TIMING/(name+'.json')) or report['frames'] != cue['frames']
+            or report['aac_sha256'] != cue['aac_sha256']):
+        raise ValueError('Run curtain_preview.py against the current curtain call')
+    pair = {v:report['files']['curtain-call/preview/'+v+'.mp4'] for v in ORIENTATIONS}
+    item = pair[aspect]
+    silent = json.loads((root/'checks/curtain-call'/aspect/(name+'.json')).read_text())
+    if (item['camera'] != aspect or item['source'] != silent['mp4_sha256']
+            or item['video_packets'] != cue['frames'] or silent['frames'] != cue['frames']):
+        raise ValueError('Different curtain call pictures for ' + aspect)
+    spec = {k:item[k] for k in ('width', 'height', 'audio_seconds', 'mp4_sha256')}
+    spec.update(cue, orientation=aspect, timing=report['timing'],
+                prints={v:p['mp4_sha256'] for v,p in pair.items()})
+    return root/'curtain-call/preview'/(aspect+'.mp4'), spec
+
+
 def package(root, name, aspect, check):
-    source = root/aspect/(name+'.mp4')
-    spec = json.loads((root/'checks'/aspect/(name+'.json')).read_text())
+    source, spec = master(root, name, aspect)
     size = (1920, 1080) if aspect == 'landscape' else (1080, 1920)
     if (spec['orientation'] != aspect or (spec['width'], spec['height']) != size or
             any(spec.get(k) != v for k, v in dialogue(name).items()) or
@@ -172,9 +196,12 @@ def run():
     p.add_argument('--output', type=Path, default=CACHE)
     p.add_argument('--aspect', choices=(*ORIENTATIONS, 'both'), default='both')
     p.add_argument('--verify', action='store_true', help='Read every variant without writing')
+    p.add_argument('--curtain', action='store_true', help='Package the scored curtain call only')
     args = p.parse_args()
     aspects = ORIENTATIONS if args.aspect == 'both' else (args.aspect,)
-    for name in selected(args.ids):
+    if args.curtain and args.ids:
+        p.error('--curtain takes no scene IDs')
+    for name in ([SEND_OFF] if args.curtain else selected(args.ids)):
         if not re.fullmatch(r'book-[0-9a-z~-]+', name):
             raise ValueError('Unexpected scene ID')
         revisions = {package(args.output.resolve(), name, view, args.verify) for view in aspects}
