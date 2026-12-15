@@ -15,6 +15,12 @@ return to the same frame. Press C to cycle through English, Japanese,
 Simplified Chinese and subtitles off. B pauses on a frame and puts a link
 to it in the address bar. Songs play separately in the musical.
 
+Press S to pause on the closest 4K still for the chapter. Use the arrow
+keys to move through the photographs. Click the part of the picture you
+want to inspect or press Z for actual size. Drag to pan. **Play from here**
+starts the film on that frame. Esc returns to the point where you left it.
+The address of each open photograph works as a bookmark.
+
 To watch in your usual player, download a chaptered MP4. Select the
 language in its subtitle menu.
 
@@ -100,6 +106,8 @@ its own and is excluded from both dialogue reels.
 * `stage/Apartment.blend` holds all 36 editable interludes. See
   [the apartment guide](library/STAGE.md) for scene changes, camera
   switches, acting strips and rendering.
+* `stage/Plates.html` pairs each shot with its empty background, the
+  matching moving camera and a link back to the performance.
 * [Rooms.blend](review/Rooms.blend) opens the furnished apartment for
   new shots. It includes 13 cameras, the working clock, the lights and
   a dawn cue. See [At home](library/ROOMS.md) for placement and controls.
@@ -245,6 +253,17 @@ nice -n 15 python3 "$src/screeners.py" --output "$out" --verify
 
 The default destination is `review/` inside the screening folder. Add
 `--directory "$src/review" --verify` to check the copies in this checkout.
+For the optional 4K gallery, first make the original RGB exposures
+with `stills.py` and refresh the screening folder. The following commands
+use avifenc with the AOM encoder and FFmpeg with AV1 decoding. They keep
+full chroma resolution and check the decoded RGB against the source.
+Add `--available` during a partial print.
+
+```sh
+nice -n 17 python3 -B "$src/photographs.py" --output "$out"
+nice -n 17 python3 -B "$src/photographs.py" --output "$out" --verify
+```
+
 After copying the approved MP4s to `$src/review` and making the two silent
 studies, rebuild the checkout player’s index and contact sheet. Add
 `--available` to the first command if still printing the portrait films.
@@ -464,6 +483,57 @@ The checks evaluate the light and material animation against the scene
 cues at every frame.
 Use the native renderer below for the final hair and cloth response, water
 optics, atmospheric effects and colour treatment.
+
+### Reuse a shot with its original camera
+
+Each of the 348 cuts has two clean plates, landscape and portrait.
+**Shots → Empty set** opens the current shot. The 4K film still is
+on the left, the empty background on the right. Drag the divider, or
+choose either picture by itself. Press Z to magnify the pair and drag
+to pan. Press Esc to fit. The shot thumbnails follow the edit.
+
+The empty shot keeps the lens, focus, exposure, shutter and lighting
+of the performance. It clears the cast and portable props. The doors,
+chairs, clock, wind, passing birds and water can still move. Use **Motion**
+to loop the current shot in HD. Scrub to a frame and choose **Watch this
+frame** to see how it plays with the actors. The downloads include the
+whole camera move for that film at 30 fps, silent, with the same cuts.
+The PNG is the exposure at the middle of the shot.
+
+[Download the camera tracks](review/Cameras.zip) to get the shot table
+and 74 paths. Each CSV has one row per picture. The [camera guide](library/CAMERAS.md)
+explains the coordinates, lenses and focus controls. To place a new prop,
+use the eye and aim to match the angle, then import the empty movie as
+the background. Both views were checked against the animated cameras in
+the saved Blender projects.
+
+After building both editable sets and the detailed film masters, run
+these commands locally. The plate renderer uses the same Metal device
+as the films. Run the GPU builds one at a time.
+
+```sh
+nice -n 15 caffeinate -i python3 -B "$src/tracks.py" --output "$out"
+nice -n 15 python3 -B "$src/tracks.py" --output "$out" --package
+nice -n 15 caffeinate -i python3 -B "$src/plates.py" --output "$out"
+nice -n 15 caffeinate -i python3 -B "$src/moving_plates.py" --output "$out"
+nice -n 15 python3 -B "$src/plates.py" --output "$out" --verify
+nice -n 15 python3 -B "$src/moving_plates.py" --output "$out" --verify
+nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
+```
+
+The first two commands make the camera paths in `stage/tracks/` and a
+portable `review/Cameras.zip`. The third renders 64 samples per pixel
+and 128 lighting rays, then pairs each PNG with the same frame in the
+4K master. Use `--render-only` to make the stills before all the prints
+are available and `--pair-only` to finish later. Open `stage/Plates.html`
+for the full contact sheet.
+
+The motion command prints HD and 4K together, under `stage/empty/` and
+`uhd/stage/empty/`. For a smaller job, use `--height 1080` for HD only,
+`--aspect portrait` to limit the camera, or add film numbers such as
+`09b 20`. Use the same options when verifying. Each export decodes the
+movie and checks the framing at the middle of every shot against the
+high-sample PNG. Rerunning resumes at the first missing print.
 
 ### Photograph the empty apartment
 

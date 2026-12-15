@@ -17,19 +17,133 @@ const edit=curtainEdit(JSON.parse(readFileSync('public/show/timing/book-20.json'
 assert.equal(show.items.length,36);
 assert(!show.items.some((m)=>m.id==='20'));
 assert.equal(show.curtain?.frames,edit.frames);
-async function checkRooms(page,folder){
+async function checkPlates(page,folder){
+  const file=pathToFileURL(join(folder,'stage/Plates.html')).href;
+  const at=sel=>page.locator('#'+sel);
+  async function loaded(){
+    await page.waitForFunction(()=>document.getElementById('wait').hidden);
+    await page.evaluate(()=>Promise.all([...document.images].map(im=>im.decode())));
+  }
+  await page.goto(file+'#20/portrait/4');
+  await loaded();
+  assert.equal(await at('chapter').inputValue(),'20');
+  assert.equal(await at('scene').locator('button').count(),7);
+  assert.equal(await at('frame').innerText(),'1231');
+  assert.equal(await at('still').innerText(),'1230');
+  assert.equal(await at('save').getAttribute('href'),'plates/portrait/book-20/04.png');
+  assert.equal(await at('project').getAttribute('href'),'Send-off.blend');
+  assert.equal(await at('play').getAttribute('href'),'../index.html#20/portrait/4k/1230');
+  const tiles=at('scene').locator('img');
+  assert.equal(await tiles.count(),7);
+  assert.equal(await tiles.first().getAttribute('src'),'plates/portrait/book-20/shots.jpg');
+  assert.deepEqual(await tiles.first().evaluate(img=>[img.naturalWidth,img.naturalHeight]),[7*180,320]);
+  await at('zoom').click();
+  const area=await at('picture').boundingBox();
+  const {x,y,width,height}=area;
+  const aligned=async factor=>{
+    const a=await at('take').boundingBox(),b=await at('clean').boundingBox();
+    assert.deepEqual(a,b);
+    assert(Math.abs(a.width-width*factor)<1&&Math.abs(a.height-height*factor)<1);
+    return a;
+  };
+  const before=await aligned(2);
+  async function drag(x1,y1,x2,y2){
+    await page.mouse.move(x1,y1);
+    await page.mouse.down();
+    await page.mouse.move(x2,y2,{steps:3});
+    await page.mouse.up();
+  }
+  await drag(x+width*.23,y+height*.3,x+width*.37,y+height*.44);
+  const shifted=await aligned(2);
+  assert(shifted.x>before.x+width*.11&&shifted.y>before.y+height*.11);
+  await drag(x+width*.5,y+height*.5,x+width*.75,y+height*.5);
+  assert(Math.abs(Number(await at('handle').inputValue())-75)<=1);
+  assert.deepEqual(await aligned(2),shifted);
+  await page.keyboard.press('z');
+  await aligned(4);
+  await page.keyboard.press('Escape');
+  await aligned(1);
+  await at('handle').focus();
+  await page.keyboard.press('End');
+  assert.equal(await at('handle').inputValue(),'100');
+  await page.locator('[data-mode=clean]').click();
+  assert(await at('handle').isHidden());
+  await page.locator('[data-mode=wipe]').click();
+  assert.equal(await at('handle').inputValue(),'50');
+  await page.locator('[data-aspect=landscape]').click();
+  await loaded();
+  assert.equal(await at('take').getAttribute('src'),'plates/landscape/book-20/04.jpg');
+  await page.keyboard.press('ArrowRight');
+  await loaded();
+  assert.equal(new URL(page.url()).hash,'#20/landscape/5');
+  await at('back').click();
+  await loaded();
+  assert.equal(await at('scene').locator('[aria-current=true]').count(),1);
+  assert.equal(await at('frame').innerText(),'1231');
+  await at('scene').locator('button').last().click();
+  await loaded();
+  await at('next').click();
+  await loaded();
+  assert.equal(await at('project').getAttribute('href'),'Apartment.blend');
+  assert.equal(await at('save').getAttribute('href'),'plates/landscape/book-00/01.png');
+  await at('chapter').selectOption('20');
+  await loaded();
+  assert.equal(new URL(page.url()).hash,'#20/landscape/1');
+  if(await at('chapter').locator('option[value="09b"]').count()){
+    await at('chapter').selectOption('09b');
+    await loaded();
+    if(await at('path').isVisible())
+      assert.equal(await at('path').getAttribute('href'),'tracks/landscape/book-09b.csv');
+    if(await at('motion').isVisible()){
+      await at('motion').click();
+      const running=()=>page.waitForFunction(()=>{
+        const m=document.getElementById('moving');
+        return !m.paused&&!m.seeking&&m.readyState>=2&&m.currentTime>0;
+      });
+      await running();
+      await at('toggle').click();
+      await page.waitForFunction(()=>document.getElementById('moving').paused);
+      assert(await at('moving').isVisible());
+      await at('scrub').focus();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(()=>{
+        const m=document.getElementById('moving');
+        return !m.seeking&&Math.floor(m.currentTime*30)===1;
+      });
+      assert.equal(await at('still').innerText(),'1');
+      assert.equal(await at('play').getAttribute('href'),'../index.html#09b/landscape/4k/1');
+      await page.keyboard.press('End');
+      await at('toggle').click();
+      await running();
+      await page.waitForFunction(()=>document.getElementById('moving').currentTime<.9);
+      await page.locator('[data-mode=wipe]').click();
+      assert(await at('moving').evaluate(m=>m.paused&&m.hidden));
+      assert.equal(await at('still').innerText(),'19');
+      assert(await at('handle').isVisible());
+      console.log('Moving set, shot loop, seek and return to the still passed.');
+    }
+  }
+  console.log('Registered camera switch, film cue, comparison, chapter selection and both project links passed.');
+}
+
+async function checkRooms(page,folder,exterior=false){
   const stage=join(folder,'stage');
-  const {angles,width,height}=JSON.parse(readFileSync(join(stage,'Rooms.json'),'utf8'));
-  const start=pathToFileURL(join(stage,'Rooms.html')).href;
+  const name=exterior?'Outside':'Rooms';
+  const {angles,width,height}=JSON.parse(readFileSync(join(stage,name+'.json'),'utf8'));
+  const start=pathToFileURL(join(stage,name+'.html')).href;
   await page.goto(start);
   const shots=page.locator('#angles button'),lights=page.locator('#lights button');
   const main=page.locator('#main');
-  assert.equal(await shots.count(),13);
-  assert.equal(await lights.count(),3);
-  assert.equal(await page.locator('nav [download]').getAttribute('href'),'Rooms.blend');
+  assert.equal(await shots.count(),exterior?16:13);
+  assert.equal(await lights.count(),exterior?2:3);
+  assert.equal(await page.locator('#list').getAttribute('href'),name+'.json');
+  assert.equal(await page.locator('#setGuide').getAttribute('href'),name.toUpperCase()+'.md');
   for(const [i,angle] of angles.entries()){
     await shots.nth(i).click();
     assert.equal(await page.locator('#title').innerText(),angle.title);
+    const studio=exterior?(i<8?'Avenue':'Harbour'):'Rooms';
+    assert.equal(await page.locator('nav [download]').getAttribute('href'),studio+'.blend');
     assert.equal(await shots.nth(i).getAttribute('aria-current'),'true');
     for(const [j,view] of angle.images.entries()){
       await lights.nth(j).click();
@@ -47,8 +161,8 @@ async function checkRooms(page,folder){
   await page.keyboard.press('c');
   const compare=page.locator('#other');
   await compare.evaluate(img=>img.decode());
-  assert.equal(await compare.getAttribute('src'),angles[0].images[2].image);
-  assert.equal(page.url(),start+'#01/night/morning');
+  assert.equal(await compare.getAttribute('src'),angles[0].images[exterior?0:2].image);
+  assert.equal(page.url(),start+(exterior?'#01/soft/dawn':'#01/night/morning'));
   await page.reload();
   assert(await compare.isVisible());
   const bar=page.locator('#wipe');
@@ -64,6 +178,16 @@ async function checkRooms(page,folder){
   assert.equal(await bar.inputValue(),'50');
   assert(await page.locator('#before').isVisible());
   assert(await page.locator('#after').isVisible());
+  if(exterior){
+    await page.goto(start+'#09/dawn');
+    await page.waitForFunction(()=>document.getElementById('setProject').getAttribute('href')==='Harbour.blend');
+    assert(await page.locator('#tour').isHidden());
+    assert(await page.locator('#door').isHidden());
+    await page.locator('#prev').click();
+    assert.equal(await page.locator('#setProject').getAttribute('href'),'Avenue.blend');
+    console.log('16 exterior cameras, 32 plates, lighting and both location files passed.');
+    return;
+  }
   await page.goto(start+'#12/lamplight');
   assert.equal(await page.locator('#door').innerText(),'Freezer');
   await page.locator('#prev').click();
@@ -182,6 +306,13 @@ try{
     await wait('uhd/'+clip);
     assert.equal(await at(),shot.in);
     assert.equal(await el('frameNumber').innerText(),String(shot.in+(show.sendOff?1:0)));
+    if(show.outside){
+      const location=['01','05','08','02','05','02','11'][i];
+      assert.equal(await el('locations').getAttribute('href'),show.outside+'#'+location+'/dawn');
+      assert(await el('locations').isVisible());
+    }else assert(await el('locations').isHidden());
+    if(show.plates)assert.equal(await el('plate').getAttribute('href'),show.plates+'#20/landscape/'+(i+1));
+    else assert(await el('plate').isHidden());
     assert.equal(await el('cuts').locator('button').nth(i).getAttribute('aria-current'),'true');
   }
   assert(await el('next').isDisabled());
@@ -234,6 +365,8 @@ try{
   assert(await el('mute').isVisible());
   await el('shots').click();
   assert.equal(await el('apartment').getAttribute('href'),'stage/Apartment.blend');
+  assert(await el('locations').isHidden());
+  if(show.plates)assert.equal(await el('plate').getAttribute('href'),show.plates+'#01/landscape/1');
   if(show.props){
     assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue);
     assert(await el('propRoom').isVisible());
@@ -244,6 +377,13 @@ try{
   }else assert(await el('roomSet').isHidden());
   await el('studio').click();
   await wait('studio/landscape/June.mp4');
+  async function assets(item){
+    const links=el('context').locator('[role=group]:not(.stills) a');
+    assert.deepEqual(await links.evaluateAll(list=>list.map(a=>a.getAttribute('href'))),
+                     item.downloads.map(d=>d.file));
+    for(const d of item.downloads)assert(existsSync(join(folder,d.file)),d.file);
+  }
+  await assets(show.extras.find(m=>m.id==='june'));
   assert(await el('dialogue').isHidden());
   await el('uhd').click();
   await wait('uhd/studio/landscape/June.mp4');
@@ -261,6 +401,7 @@ try{
     for(const m of [...show.items,...show.extras,show.curtain]){
       await page.goto(url.href+'#'+m.id);
       await page.waitForFunction(id=>document.body.dataset.id===id,m.id);
+      if(m.downloads)await assets(m);
       for(const aspect of ['landscape','portrait']){
         if(await el(aspect).getAttribute('aria-pressed')!=='true')await el(aspect).click();
         const movie=m.media[aspect];
@@ -309,6 +450,14 @@ try{
       }
     }
     console.log(visited,'prints opened at full dimensions and sought to the last frame, eight chaptered reels linked.');
+  }
+  if(show.plates){
+    await checkPlates(page,folder);
+    await fit();
+  }
+  if(show.outside){
+    await checkRooms(page,folder,true);
+    await fit();
   }
   if(show.rooms){
     await checkRooms(page,folder);

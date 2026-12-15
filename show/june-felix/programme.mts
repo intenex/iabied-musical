@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { curtainEdit } from './curtain/picture.mts';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
 import { indexSubs, timeCards, type SubFile } from '../../src/i18n/subs.ts';
@@ -17,6 +18,9 @@ if(options.length>1||options[0]?.startsWith('-'))throw Error('Usage: tsx show/ju
 const root=resolve(options[0]??'out/june-felix');
 const read=(file:string)=>readFileSync(file,'utf8');
 const readJSON=(file:string)=>JSON.parse(read(file));
+const digest=(file:string)=>createHash('sha256').update(readFileSync(file)).digest('hex');
+// The contact sheets are often updated while the next print is running.
+const photoArgs=['-v','error','-nostdin','-y','-filter_threads','1','-threads','2'];
 const write=(file:string,contents:string)=>{
   const path=join(root,file);
   writeFileSync(path+'.part',contents);
@@ -187,9 +191,9 @@ function largeStills(key:string,aspect:Aspect,n:number):Still[]|undefined{
     const target=join(root,thumb);
     if(!existsSync(target)){
       const size=aspect==='landscape'?'320:180':'180:320';
-      execFileSync('ffmpeg',['-v','error','-nostdin','-y','-threads','2','-i',join(root,file),
+      execFileSync('ffmpeg',[...photoArgs,'-i',join(root,file),
         '-vf','scale='+size+':flags=lanczos,format=yuvj444p',
-        '-frames:v','1','-q:v','2','-update','1',target+'.part.jpg']);
+        '-frames:v','1','-q:v','2','-threads','1','-update','1',target+'.part.jpg']);
       renameSync(target+'.part.jpg',target);
     }
     frames.push({file,thumb,width:w,height:h,frame:p.frame,bytes:statSync(join(root,file)).size,sha:p.png_sha256});
@@ -201,7 +205,8 @@ function stageFiles(name:string,documentation:string){
   const report=join(root,'checks',documentation.toLowerCase()+'.json');
   if(!existsSync(report)||![file,list,guide].every(f=>existsSync(join(root,f))))return;
   const proof=readJSON(report);
-  if(proof.blend.bytes!==statSync(join(root,file)).size||proof.json.bytes!==statSync(join(root,list)).size)
+  if(proof.blend.bytes!==statSync(join(root,file)).size||proof.json.bytes!==statSync(join(root,list)).size||
+     proof.json.sha256!==digest(join(root,list)))
     throw Error('The Blender file and its index must travel together');
   return {file,list,guide,bytes:proof.blend.bytes,key:proof.json.sha256.slice(0,10)};
 }
@@ -239,8 +244,8 @@ function board(key:string,aspect:Aspect,frames:number,path:string,stem:string):B
       // Let the filter flush an incomplete row at EOF. Supplying a
       // shorter tile count leaves the unused chroma planes uninitialised.
       'out_color_matrix=bt601:out_range=pc,format=yuvj444p,tile='+cols+'x'+rows+':color=0x18191c';
-    execFileSync('ffmpeg',['-v','error','-nostdin','-y','-threads','3','-i',path,'-map','0:v:0',
-      '-frames:v','1','-vf',filter,'-q:v','2','-update','1',target+'.part.jpg']);
+    execFileSync('ffmpeg',[...photoArgs,'-i',path,'-map','0:v:0',
+      '-frames:v','1','-vf',filter,'-q:v','2','-threads','1','-update','1',target+'.part.jpg']);
     renameSync(target+'.part.jpg',target);
   }
   return {image,cols,rows,shots};
@@ -262,10 +267,10 @@ function movie(key:string,aspect:Aspect,frames:number,second:number,section:Sect
     // Grab the same source frame in each composition. An in-progress
     // encoder never supplies this frame because its path is private.
     const target=join(root,dest);
-    execFileSync('ffmpeg',['-v','error','-nostdin','-y','-ss',String(Math.round(second*30)/30),'-i',path,
+    execFileSync('ffmpeg',[...photoArgs,'-ss',String(Math.round(second*30)/30),'-i',path,
       '-map','0:v:0','-frames:v','1','-vf',(size?'scale='+size+':-2:flags=lanczos:':'scale=')+
       'in_color_matrix=bt709:out_color_matrix=bt601:out_range=pc,format=yuvj444p',
-      '-q:v',size?'3':'2','-update','1',target+'.part.jpg']);
+      '-q:v',size?'3':'2','-threads','1','-update','1',target+'.part.jpg']);
     renameSync(target+'.part.jpg',target);
   }
   return {file,poster,thumb,width:p.width,height:p.height,bytes:p.bytes,sha:p.mp4_sha256,
@@ -323,6 +328,9 @@ const extras=studies.flatMap(([name,frame,title,description])=>{
   const downloads=[
     ...rig('characters/detail/','Close-up'),
     ...rig('characters/','Standard'),
+    {file:'characters/repertory/'+name+'.blend',label:'Studio rig',edition:'Portable'},
+    {file:'characters/repertory/Performances.blend',label:'All 74 actions',edition:'Portable'},
+    {file:'characters/repertory/REPERTORY.md',label:'Cast guide',edition:'Portable'},
     {file:'characters/'+name+'.png',label:'Portrait',edition:'Reference'},
     {file:'characters/CAST.md',label:'Rig guide',edition:'Reference'},
     {file:'characters/performances/ACTING.md',label:'Action guide',edition:'Reference'}
@@ -357,7 +365,64 @@ const curtain=sendMedia.landscape||sendMedia.portrait?{
   id:'20',label:'Silent film',title:'Curtain call',frames:farewell.frames,lines:farewell.lines,media:sendMedia,
   description:'Ada sets off for school. From the kitchen window, June and Felix wave her down the street.'
 }:undefined;
-const meta={items,extras,reels,apartment,curtain,sendOff,props,rooms};
+// Link a comparison only when both cameras refer to the exact UHD
+// prints under review. During a new render, leave the stills independent.
+function registeredPlates(){
+  const receipt=join(root,'checks/plates.json'),file='stage/Plates.html';
+  if(!apartment||!sendOff||!curtain||!existsSync(receipt)||!existsSync(join(root,file)))return;
+  const report=readJSON(receipt);
+  if(report.page.sha256!==digest(join(root,file))||!report.sheets||
+     report.sources.Apartment.edit!==digest(join(root,apartment.list))||
+     report.sources['Send-off'].edit!==digest(join(root,sendOff.list))||
+     report.stages.Apartment!==readJSON(join(root,'checks/stage.json')).blend.sha256||
+     report.stages['Send-off']!==readJSON(join(root,'checks/send-off.json')).blend.sha256)return;
+  const films:{id:string,media:Record<Aspect,Movie|undefined>}[]=[...items,curtain];
+  for(const camera of ['landscape','portrait'] as const){
+    const plates=report.views[camera];
+    let index=0;
+    for(const m of films){
+      const print=m.media[camera];
+      if(!print?.board||!print.uhd||report.prints[camera+'/'+m.id]!==print.uhd.sha)return;
+      const prefix:string='plates/'+camera+'/book-'+m.id+'/';
+      const sheet=prefix+'shots.jpg',thumbnail=join(root,'stage',sheet);
+      if(!existsSync(thumbnail)||digest(thumbnail)!==report.sheets[sheet]?.sha256)return;
+      for(const [i,shot] of print.board.shots.entries()){
+        const p=plates[index++],stem=prefix+String(i+1).padStart(2,'0');
+        if(!p||p.id!==m.id||p.number!==i+1||p.frame!==Math.floor((shot.in+shot.out-1)/2)||
+           p.stage!==shot.first+p.frame-shot.in||p.plate!==stem+'.png'||p.film!==stem+'.jpg'||
+           p.thumb?.file!==sheet)return;
+        for(const path of [p.plate,p.film]){
+          const full=join(root,'stage',path);
+          if(!existsSync(full)||statSync(full).size!==report.images[path]?.bytes)return;
+        }
+      }
+    }
+    if(index!==plates.length)return;
+  }
+  return file;
+}
+const plates=registeredPlates();
+function outsidePage(){
+  const page='stage/Outside.html',studios=join(root,'checks/outside.json');
+  const log=join(root,'checks/outside-photos.json');
+  if(!sendOff||!existsSync(studios)||!existsSync(log)||!existsSync(join(root,page)))return;
+  const proof=readJSON(log),pair=readJSON(studios);
+  const list=join(root,'stage/Outside.json');
+  if(proof.key!==digest(studios)||!existsSync(list)||proof.index.sha256!==digest(list)||
+     pair.source!==readJSON(join(root,'checks/send-off.json')).blend.sha256||
+     proof.page.sha256!==digest(join(root,page)))return;
+  for(const path of Object.keys(pair.files)){
+    const f=join(root,'stage',path);
+    if(!existsSync(f)||statSync(f).size!==pair.files[path].bytes)return;
+  }
+  if(Object.keys(proof.images).length!==64||!Object.keys(proof.images).every(p=>{
+    const image=join(root,'stage',p);
+    return existsSync(image)&&digest(image)===proof.images[p];
+  }))return;
+  return page;
+}
+const outside=outsidePage();
+const meta={items,extras,reels,apartment,curtain,sendOff,props,rooms,plates,outside};
 write('programme.json',JSON.stringify(meta,null,2)+'\n');
 if((cinema.length||curtain||extras.length)&&existsSync(home+'/screening.html')){
   const safe=JSON.stringify({...meta,items:cinema}).replaceAll('<','\\u003c');

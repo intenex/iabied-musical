@@ -183,6 +183,9 @@
     $('frameNumber').textContent = String(offset + frame);
     const index = board.shots.findIndex(shot => frame < shot.out);
     if (index === shotIndex) return;
+    if (data.plates) $('plate').href = data.plates + '#' + [current.id,aspect,index+1].join('/');
+    if (data.outside && farewell())
+      $('locations').href = data.outside + '#' + ['01','05','08','02','05','02','11'][index] + '/dawn';
     if (cuts.children[shotIndex]) active(cuts.children[shotIndex],false);
     const el = cuts.children[shotIndex = index];
     if (el) {
@@ -217,6 +220,8 @@
     }
     $('counterLabel').textContent = set ? 'Blender frame' : 'Film frame';
     $('apartment').hidden = $('editGuide').hidden = !set;
+    $('plate').hidden = !data.plates;
+    $('locations').hidden = !(data.outside && farewell());
     $('roomSet').hidden = !data.rooms;
     if (data.rooms) $('roomSet').href = data.rooms.catalogue;
     $('propRoom').hidden = !data.props;
