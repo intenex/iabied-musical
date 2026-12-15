@@ -5,6 +5,7 @@
  */
 import { createReadStream, existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -18,11 +19,12 @@ function flag(name:string){
   options.splice(i,1);
   return true;
 }
-const adaptive=flag('--adaptive'),curtain=flag('--curtain');
+const adaptive=flag('--adaptive'),curtain=flag('--curtain'),review=flag('--review');
+if(adaptive&&review)throw Error('Choose --review for 720p or --adaptive for the local HLS prints');
 const folder=resolve(options[0]??'out/june-felix');
 const port=Number(options[1]??5196);
 if(options.length>2||options[0]?.startsWith('-')||!Number.isInteger(port)||port<1024||port>65535)
-  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive] [--curtain]');
+  throw Error('Usage: tsx show/june-felix/local.mts [output-folder] [port] [--adaptive | --review] [--curtain]');
 const origin='http://127.0.0.1:'+port;
 type Print={source:string,size:number,mime:string};
 type Versions={landscape:string;portrait?:string};
@@ -71,11 +73,33 @@ function master(id:string,aspect:'landscape'|'portrait'){
   urls.set(url,{source,size,mime:'video/mp4'});
   return url;
 }
-for(const id of Object.keys(SCENE_FILMS)){
-  const wide=master(id,'landscape'),portrait=master(id,'portrait');
-  if(wide||portrait)local[id]={landscape:wide??portrait!,portrait};
+if(review){
+  const cuts=resolve(folder,'cuts-720p');
+  console.log('Preparing the checkout films with the original book audio…');
+  const script=['-B','show/june-felix/review_show.py','--output',cuts,...(curtain?['--curtain']:[])];
+  const data:Record<string,Record<string,string>>=JSON.parse(
+    execFileSync(process.env.PYTHON||'python3',script,{encoding:'utf8',stdio:['ignore','pipe','inherit']}));
+  function chapter(id:string,view:'landscape'|'portrait'){
+    const hash=data[id]?.[view];
+    if(!hash||!/^[0-9a-f]{64}$/.test(hash))throw Error('Missing chapter for '+id+' '+view);
+    const source=resolve(cuts,view,id+'.mp4');
+    const file=lstatSync(source);
+    if(!file.isFile())throw Error('Missing cut in '+source);
+    const url='/__book/'+hash.slice(0,16)+'/'+view+'/'+id+'.mp4';
+    urls.set(url,{source,size:file.size,mime:'video/mp4'});
+    return url;
+  }
+  for(const id of [...Object.keys(SCENE_FILMS),...(curtain?['book-20']:[])]){
+    local[id]={landscape:chapter(id,'landscape'),
+               portrait:data[id]?.portrait?chapter(id,'portrait'):undefined};
+  }
+}else{
+  for(const id of Object.keys(SCENE_FILMS)){
+    const wide=master(id,'landscape'),portrait=master(id,'portrait');
+    if(wide||portrait)local[id]={landscape:wide??portrait!,portrait};
+  }
 }
-if(curtain){
+if(curtain&&!review){
   const score=curtainPreview(folder);
   if(!score)throw Error('Prepare the optional local cut with curtain_preview.py first');
   function finale(print:{file:string;sha:string;bytes:number}){

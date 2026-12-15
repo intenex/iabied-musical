@@ -293,10 +293,27 @@ seeks to the final picture and checks the reel links for both sizes.
 
 ### Preview in the musical
 
-To see the local films with the show's controls and transitions, run the
-following from the repository root. Open
-[The Offer](http://127.0.0.1:5196/show/book-01) and use the show's menu to
-move between scenes.
+From a checkout with the project's npm dependencies installed, Python 3.10+
+and FFmpeg including ffprobe, run this at the repository root.
+
+```sh
+node_modules/.bin/tsx show/june-felix/local.mts --review --curtain
+```
+
+Open [The Offer](http://127.0.0.1:5196/show/book-01) and use the show's
+menu to move between scenes. For the optional conversations choose
+[Play along](http://127.0.0.1:5196/show/book-01/play) and select a question
+near the end of a scene.
+
+This plays the 720p pictures from this branch
+with the original, individual dialogue recordings. The first run makes
+a local copy per chapter under `out/june-felix/cuts-720p`. It checks the
+video and audio packets, including their timing, and reuses unchanged
+files on later runs. Omit `--curtain` to leave the finale to the show.
+You can repeat the checks with a full decode by running
+`python3 show/june-felix/review_show.py --curtain --verify`.
+
+To use the full HD prints from the renderer instead, run
 
 ```sh
 nice -n 10 node_modules/.bin/tsx show/june-felix/local.mts out/june-felix
