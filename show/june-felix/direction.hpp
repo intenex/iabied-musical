@@ -1052,6 +1052,12 @@ inline void rehearse(Take& take){
         if(take.id=="13"&&a.time>=61.36f&&a.time<62.49f)
             a.shot={INSERT,61.36f,62.49f,-1,-1,TUMBLER,.48f};
     }
+    // These cuts stay on the approaching or withdrawing fist. Let the
+    // forearm settle before the knuckles take the weight of his head.
+    const auto& id=take.id;
+    if(id=="07"||id=="09"||id=="12"||id=="13"||id=="14"||
+       id=="04~real-case"||id=="11~balance"||id=="17~china")
+        easeBrace(take,listening,knuckles);
     swingClear(take);
     gestureRoom(take);
     separateHands(take);

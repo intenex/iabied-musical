@@ -92,6 +92,10 @@ try{
     ['02','People building',653,'mouth',635,675],
     ['03~look-inside','Give them time',329,'mouth',317,360],
     ['04','Something',816,'mouth',786,836],
+    ['05','thought experiment',1688,'mouth',1654,1714],
+    ['07','rests his chin',1237,'R',1216,1267],
+    ['12','draws his hand away',1402,'shot',1384,1436],
+    ['14','releases the kettle',42,'L',0,69],
     ['16','being alarmist',1364,'face',1336,1389],
     ['17','Even if I say no',40,'face',11,96],
     ['18','Part of the book',1443,'mouth',1398,1468]

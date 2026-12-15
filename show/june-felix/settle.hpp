@@ -200,6 +200,52 @@ inline float chinGap(const Pose& p,Mesh& surface){
     return gap;
 }
 
+// Before putting his weight on his fist Felix brakes with the elbow.
+// Follow the approach in head space so the fingers do not coast through
+// the jaw. Keep the sustained, speech-driven contact exactly as played.
+inline void easeBrace(Take& take,const vector<float>& support,Mesh& surface){
+    const int n=int(take.frames.size());
+    auto pose=[&](int i)->Pose&{return take.frames[i].actor[FELIX];};
+    vector<V> wrist(n);
+    vector<float> weight(n);
+    for(int i=0;i<n;i++){
+        auto& p=pose(i);
+        if(!p.visible)continue;
+        Frame h=p.skull(FELIX);
+        wrist[i]=h.local(p.bone[WRIST_R].o)/dot(h.x,h.x);
+    }
+    for(int i=2;i<n-2;i++){
+        if(support[i]<.64f||!pose(i).visible)continue;
+        int from=i-1,to=i+1;
+        if(!pose(from).visible||!pose(to).visible)continue;
+        float abrupt=len(wrist[from]+wrist[to]-2*wrist[i]);
+        float brake=ss(6,19,abrupt)*ss(.016f,.12f,fabsf(support[to]-support[from]));
+        if(brake>0)for(int j=std::max(3,i-4);j<=std::min(n-4,i+4);j++)
+            weight[j]=fmaxf(weight[j],brake*ss(5,1,abs(j-i)));
+    }
+    for(int i=3;i<n-3;++i){
+        if(!weight[i]||support[i]<.1f||!pose(i).visible)continue;
+        // A seven-frame binomial filter, centred at zero displacement.
+        V shift={};
+        for(int j=-3;j<=3;j++){
+            if(!j||!pose(i+j).visible)continue;
+            float w=abs(j)==1?15:abs(j)==2?6:1;
+            shift+=(wrist[i+j]-wrist[i])*w;
+        }
+        auto& p=pose(i);
+        Gesture hand(p,1);
+        Frame h=p.skull(FELIX);
+        V step=h.dir(shift)*(weight[i]*(.95f/64));
+        if(len(step)<.03f)continue;
+        hand.shift(step,.55f);
+        if(support[i]>.67f){
+            float gap=chinGap(p,surface);
+            if(gap<-.21f)hand.shift(unit(h.y)*(gap+.21f),.55f);
+        }
+        elbowArc(p,1,1.06f);
+    }
+}
+
 // The bracing knuckles stay under the front curve of the chin. Let the
 // weight roll onto the first joint. Make room for the folded thumb
 // between the shirt and the fist as he lowers his head.

@@ -216,6 +216,14 @@ carries a free hand around the hip and turns it onto the lap. The coat
 hem rises with the moving thigh. When Felix rests his chin on his hand,
 [settle.hpp](settle.hpp) measures his curled knuckles against the animated
 surface of his jaw so the hand can follow a breath or a smile.
+In *The Hopes*, watch frames 1231–1242. His forearm slows as the fist
+approaches, then the knuckles settle under his chin. The movement is
+measured relative to the head so a nod carries the hand with it.
+
+At the start of *The Kettle*, June unwraps her fingers from the handle
+and arcs her wrist past the shoulder as she turns. Follow her left hand
+from frame 33 to 50. The fingers clear the handle before the arm begins
+to swing back toward her hip.
 
 ## Make the films
 
@@ -1009,7 +1017,10 @@ knuckles against Felix's jaw, and both hands as they pass each other
 or come to rest on a thigh. When Felix rubs an eye in 16 and 17, it
 compares the index pad with the closed eyelid and the whole hand with
 the cheek and nose. The eyelid must close before the fingers arrive.
-The test reports signed gaps in millimetres and
+The test also measures the change in the wrist’s movement from one
+frame to the next as June releases the kettle and Felix brings his
+knuckles to his chin or draws them away.
+It reports signed gaps in millimetres and
 counts frames within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and
 finger checks use approximate volumes. Review the movement in both

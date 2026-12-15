@@ -407,16 +407,17 @@ inline void swingClear(Take& take){
             // Both hands still carry the carton through the first step.
             if(id=="01"&&take.frames[i].time<28.89f)continue;
             p.stride=ss(490,645,p.bone[HIPS].o.y);
-            if(!loose(take,i,who,side))continue;
             Gesture hand(p,side);
             Frame h=p.bone[HIPS];
             if(id=="14"&&!man&&!side){
-                // Let the wrist pass in front of the turned shoulder
-                // after the kettle lands, then return beside the ribs.
+                // Start the arc after the fingers unwrap. The wrist
+                // clears the shoulder while the arm is still following
+                // the handle. Wait to start the ordinary arm swing.
                 float t=take.frames[i].time;
-                float wide=bump(1.21f,1.527f,1.63f,1.938f,t);
+                float wide=bump(1.281f,1.555f,1.63f,1.938f,t);
                 if(wide)hand.shift(p.bone[CHEST].dir({32,3,48})*wide,.78f);
             }
+            if(!loose(take,i,who,side))continue;
             if(id=="10"&&man&&!side){
                 // Bring the forearm round the open door with his turn.
                 float t=take.frames[i].time;

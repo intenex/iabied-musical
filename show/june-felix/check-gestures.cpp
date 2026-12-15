@@ -138,6 +138,41 @@ void eyeContact(Mesh& mesh,const Pose& p,int i,int side,Contact& lid,Contact& ch
     }
 }
 
+// At a release the hand can clear the prop in every frame yet snap
+// sideways on the very first free pose. Measure the change of the 3D
+// step vector over the neighbouring exposures, in mm per frame squared.
+bool wristArc(Take& take,Role role,int joint,int centre,float limit){
+    if(centre<5||centre+5>=int(take.frames.size()))return false;
+    auto point=[&](int i){
+        const auto& p=take.frames[i].actor[role];
+        if(!p.visible)throw std::runtime_error("Missing wrist in "+take.id);
+        return p.bone[joint].o;
+    };
+    for(int i=centre-4;i<=centre+4;++i){
+        float change=len(point(i+1)+point(i-1)-2*point(i));
+        if(!(change<=limit)){
+            fprintf(stderr,"%s  wrist step changed by %.2f mm at %d (limit %.2f)\n",
+                    take.id.c_str(),change,i,limit);
+            return false;
+        }
+    }
+    return true;
+}
+
+bool braceAndRelease(Take& take){
+    const auto& id=take.id;
+    auto brace=[&](int i){return wristArc(take,FELIX,WRIST_R,i,16);};
+    if(id=="07")return brace(1237);
+    if(id=="09")return brace(312)&&brace(647);
+    if(id=="12")return brace(239)&&brace(1402);
+    if(id=="13")return brace(2062);
+    if(id=="14")return wristArc(take,JUNE,WRIST_L,42,23)&&brace(569);
+    if(id=="04~real-case")return brace(152)&&brace(383);
+    if(id=="11~balance")return brace(374);
+    if(id=="17~china")return brace(135)&&brace(432);
+    return true;
+}
+
 bool examine(const string& id){
     Take take(id);rehearse(take);
     Mesh mesh;
@@ -173,7 +208,7 @@ bool examine(const string& id){
             }
         }
     }
-    bool ok=true;
+    bool ok=braceAndRelease(take);
     ok&=hands[JUNE].check(id,"June hands",.25f);
     ok&=hands[FELIX].check(id,"Felix hands",.25f);
     ok&=lap[JUNE].check(id,"June lap",2);
@@ -196,7 +231,8 @@ int main(int argc,char** argv){
         puts("scene,contact,frame,hand,least_mm,close_frames");
         bool ok=true;
         if(argc==1){
-            for(auto id:{"00","01","04","09","10","12","13","15","16","17","19"})
+            for(auto id:{"00","01","04","07","09","10","12","13","14","15","16","17","19",
+                         "04~real-case","11~balance","17~china"})
                 ok&=examine(id);
         }else for(int k=1;k<argc;k++)ok&=examine(argv[k]);
         return ok?0:1;
