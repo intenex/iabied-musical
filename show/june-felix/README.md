@@ -1106,6 +1106,33 @@ back the SHA-256 of each copied film. Choose a new destination on the same
 APFS volume to share disk space. Open its `index.html` directly. Keep
 the two sets of master films and their measurements local.
 
+### Watch on a phone
+
+The screening room plays the dialogue scenes, curtain call and side questions.
+It uses the HD films, streaming copies, subtitles and programme from the
+screening folder. Build into a new directory and serve that directory over HTTP.
+
+```sh
+nice -n 16 python3 -B show/june-felix/phone/build.py --output out/june-felix out/june-felix-phone
+python3 -m http.server --bind 127.0.0.1 --directory out/june-felix-phone 5159
+```
+
+For a shorter selection, append `--only 00 01 02 04 05 07 20` to the build
+command. Run `node_modules/.bin/tsx show/june-felix/phone/check.mjs http://127.0.0.1:5159/`
+in another terminal to test playback with the Prologue and Overture. Set
+`WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
+The local server only listens on this computer. To watch remotely, the
+generated folder can be published manually to a static host that serves
+HLS, with the included `_headers` rules. Anyone with the address can
+watch a public copy.
+
+Tap Play. Rotate to change cameras at the same instant, or select one to
+keep it fixed. The moment buttons include the lead-in to each gesture.
+Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
+Open **Step through frames & save a link** to pause on a detail, move
+in 1/30-second steps and copy the address for that moment. **Play next**
+follows the main scenes in order, leaving the side questions for you to select.
+
 ### Compare the HD and 4K pictures
 
 ```sh
