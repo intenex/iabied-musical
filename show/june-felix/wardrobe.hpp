@@ -6,6 +6,37 @@
 #include "satchel.hpp"
 
 namespace jf {
+// When the arm crosses the placket, the cuff and the wool at the
+// inside of the elbow can try to occupy the same space. Drive the
+// corrective folds in the rotating chest frame. Elbow and wrist
+// positions are in mm and are mirrored for the opposite sleeve.
+struct CardiganFold {
+    float roll=0,pinch=0,across=0,underarm=0;
+#if !JF_FINE
+    float flex=0;
+#endif
+
+    void pose(V elbow,V wrist,float side){
+        elbow.x*=side;
+        wrist.x*=side;
+        auto weight=[&](V e,V w,float radius){
+            V a=elbow-e,b=wrist-w;
+            return ss(sq(radius),.09f*sq(radius),dot(a,a)+dot(b,b));
+        };
+        // The elbow leads the hand across the torso, then drops as
+        // the wrist rolls up. Keep the underside of the turn free.
+        float rising=weight(V{101,-55,60},V{114,18,229},54);
+        underarm=fmaxf(rising,weight(V{92,-36,87},V{60,6,264},40));
+        pinch=fmaxf(rising,weight(V{183,-83,7},V{241,54,118},54));
+#if !JF_FINE
+        flex=weight(V{224,-81,0},V{198,28,144},57);
+#endif
+        roll=fmaxf(underarm,fmaxf(weight(V{125,-72,49},V{151,54,179},56),
+                                weight(V{112,-62,50},V{144,24,210},67)));
+        across=ss(18,-8,wrist.x);
+    }
+};
+
 struct Costume {
     Mesh& g;
     SleeveFit fit;
@@ -726,6 +757,8 @@ struct Costume {
             float turn=sign*(.055f+.046f*sinf(3.1f*q)-.12f*ss(.02f,.71f,q));
             return 59.f*sign*sinf(a-turn);
         };
+        CardiganFold wool;
+        if(arm&&who==JUNE)wool.pose(chest.local(b0),chest.local(c),sign);
         if(arm&&!elder&&!kid){
             fit.begin(chest,k,upper);
             for(int j=0;j<=40;j++){
@@ -733,6 +766,13 @@ struct Costume {
                 for(int i=0;i<=38;i++){
                     float a=mix(edge(t,sign)*.86f,pi,i/38.f)*sign;
                     fit.add(chest.local(trunk(a,t,1)),i<3?5.f:1.5f);
+                }
+                // A sleeve moving across June's body rests on the tee
+                // between the open fronts. Otherwise the lower layers
+                // sink into the opening and snap out on the other side.
+                if(wool.across>0)for(int i=0;i<=7;i++){
+                    float a=sign*i*.073f;
+                    fit.add(chest.local(trunk(a,t,0)),(wool.across-1)*186);
                 }
             }
         }
@@ -805,6 +845,18 @@ struct Costume {
                 float load=ss(-.32f,-.85f,sign*cosf(a))*ss(.86f,.98f,cosine);
                 r-=.68f*rumple*load*bell((q+.08f)/.35f);
             }
+            if(wool.pinch>0){
+                float inner=ss(.54f,.84f,sinf(a))*ss(-.03f,-.41f,cosf(a));
+                r-=.35f*rumple*inner*wool.pinch*bell((q+.038f)/.14f);
+            }
+#if !JF_FINE
+            // The lower resolution mesh samples opposite crests of a
+            // pleat at full flexion. Keep those ridges shallower there.
+            if(wool.flex>0){
+                float inner=ss(.34f,.86f,sinf(a));
+                r-=.4f*inner*wool.flex*rumple*bell((q+.265f)/.26f);
+            }
+#endif
             V unit=f.x*cosf(a)+f.y*sinf(a);
             V point=f.o+unit*(thick*r*dome);
             if(ease>0){
@@ -819,6 +871,7 @@ struct Costume {
                 float x=width*sinf(angle);
                 if(inward>0&&fabsf(s)>.0001f){
                     float cap=fmaxf(.001f,fabsf(s)*ca*.784f);
+                    if(wool.pinch>0)cap*=1-.215f*wool.pinch*bell((q+.01f)/.22f);
                     float ratio=sq(inward*x/cap);
                     x*=1/sqrtf(sqrtf(1+ratio*ratio));
                 }
@@ -840,7 +893,17 @@ struct Costume {
                 float rest=398.12f+.5f*(h+sqrtf(h*h+13.6f));
                 point.y=mix(point.y,rest,contact);
             }
-            return arm?fit.yield(point,q,cuff>0?(man?3.86f:2.51f):0):point;
+            if(!arm)return point;
+            // The lower edge of the cuff must clear the body before
+            // the sleeve can give into the soft hollow under the arm.
+            float trim=cuff>0?(man?3.86f:2.51f):0;
+            if(wool.roll>0&&cuff>0)trim*=1-wool.roll*ss(.51f,0,cuff);
+            V dressed=fit.yield(point,q,trim);
+            if(wool.underarm>0&&cuff==0){
+                float give=wool.underarm*ss(-.26f,-.79f,sinf(a))*bell((q+.421f)/.192f);
+                dressed=mix(dressed,point,.05f*give);
+            }
+            return dressed;
         };
         if(!arm){
             // The double-turned hem adds a little weight around the ankle.
