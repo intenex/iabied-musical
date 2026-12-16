@@ -202,6 +202,10 @@ export const Player = forwardRef<PlayerHandle, { videoId: string; onState?: (s: 
   },
 );
 
+/** Only June and Felix have compact, whole-file backups on the interludes host. */
+export const hasSceneBackup = (film: Film) =>
+  !!film.fallback?.landscape.startsWith('https://iabied-interludes.pages.dev/play/book-');
+
 /**
  * Film player: plays a rendered Cinema film (the videos are too heavy to
  * render live on a phone). Picks the 9:16 cut when the frame is taller than
@@ -257,6 +261,7 @@ export const FilmPlayer = forwardRef<
     /** the film wants to play and is waiting for data (a quiet spinner: a stall must never look like a freeze) */
     const [buffering, setBuffering] = useState(false);
     const [useFallback, setUseFallback] = useState(false);
+    const sceneBackup = hasSceneBackup(film);
     const [cleanFailed, setCleanFailed] = useState(false);
     const [burnedFailed, setBurnedFailed] = useState(false);
     /** where to pick up when the <video> is replaced (a new cut, the fallback, Try again) */
@@ -278,6 +283,12 @@ export const FilmPlayer = forwardRef<
     const st = useRef<PlayerState>({ t: 0, duration: 1, playing: false, sections: [], ready: false });
     const cbs = useRef({ onState, onEnded });
     cbs.current = { onState, onEnded };
+    // A failed native retry has no metadata. Its paused, zero-time element
+    // must not overwrite the scene's last position before the MP4 arrives.
+    const remember = () => {
+      if (sceneBackup && resume.current) return;
+      resume.current = { t: st.current.t, playing: st.current.playing };
+    };
     // live lyrics over the clean cut (any language but English; English too with ?livelyrics=1), or English drawn
     // over the burned-in cut with ?livelyrics=over (the two must coincide: the sync and parity check)
     const burned = lyrics && lyrics.lang !== 'en' && !burnedFailed ? lyrics.burned ?? null : null;
@@ -289,9 +300,13 @@ export const FilmPlayer = forwardRef<
     useImperativeHandle(ref, () => ({
       play: () => {
         startLoad();
+        if (sceneBackup && resume.current) resume.current.playing = true;
         void vid.current?.play().catch(() => {});
       },
-      pause: () => vid.current?.pause(),
+      pause: () => {
+        if (sceneBackup && resume.current) resume.current.playing = false;
+        vid.current?.pause();
+      },
       toggle: () => {
         const v = vid.current;
         if (!v) return;
@@ -346,7 +361,7 @@ export const FilmPlayer = forwardRef<
     // keep time and play state across a source switch
     useEffect(() => {
       // the element remounts on a new src: carry over the last known position and state
-      if (st.current.ready) resume.current = { t: st.current.t, playing: st.current.playing };
+      if (st.current.ready) remember();
     }, [src]);
 
     useEffect(() => {
@@ -386,11 +401,12 @@ export const FilmPlayer = forwardRef<
       const end = () => cbs.current.onEnded?.();
       /** the same stream again from where the film was (a new attempt remounts or re-sources the <video>) */
       const again = () => {
-        resume.current = { t: st.current.t, playing: st.current.playing };
+        remember();
         setAttempt((a) => a + 1);
       };
       const fail = () => {
         if (dead) return;
+        if (sceneBackup && st.current.ready) remember();
         // the network itself is out: nothing has failed. Wait for it and carry on (hls.js rarely gets this far: it keeps retrying)
         void networkDown().then((down) => {
           if (dead) return;
@@ -414,7 +430,7 @@ export const FilmPlayer = forwardRef<
             triedNative.current = false;
             setCleanFailed(true);
           } else if (!useFallback && film.fallback) {
-            resume.current = { t: st.current.t, playing: st.current.playing };
+            remember();
             triedNative.current = false;
             setUseFallback(true);
           } else setErr('unavailable');
@@ -424,7 +440,8 @@ export const FilmPlayer = forwardRef<
       // the browser's own player gets the stream again from the same place a few times once it has played
       const onError = () => {
         if (hlsRef.current) return;
-        if (src.endsWith('.m3u8') && st.current.ready && nativeRetries.current < 4) {
+        if (src.endsWith('.m3u8') && st.current.ready && nativeRetries.current < (sceneBackup ? 1 : 4)) {
+          if (sceneBackup) remember();
           nativeRetries.current++;
           window.setTimeout(() => !dead && again(), 800 * nativeRetries.current);
           return;
@@ -466,7 +483,7 @@ export const FilmPlayer = forwardRef<
           });
           // the stream player couldn't be fetched (offline, or a deploy replaced it): the MP4 fallback needs none
         }).catch(fail);
-      } else if (useFallback && src.startsWith('https://iabied-interludes.pages.dev/play/book-')) {
+      } else if (useFallback && sceneBackup) {
         // These June and Felix MP4s are each under 24 MiB. Pages returns a
         // whole file for Safari's two-byte probe. Give WebKit a seekable
         // local object only after the scene's adaptive stream has failed.
@@ -490,10 +507,18 @@ export const FilmPlayer = forwardRef<
       } else {
         v.src = src;
       }
+      // A native player can sit on a missing manifest without raising an
+      // error. Give a scene time to fetch its backup before audio takes over.
+      const firstPicture = sceneBackup && !useFallback && wantLoad.current
+        ? window.setTimeout(() => {
+            if (!dead && !hasFrame(v) && (!v.paused || !v.readyState)) fail();
+          }, 15000)
+        : undefined;
       const stopWatch = watchPlayback(v, { hls: () => hlsRef.current, reload: again });
       tick();
       return () => {
         dead = true;
+        window.clearTimeout(firstPicture);
         stopWatch();
         cancelWait?.();
         complete.delete(v);

@@ -21,7 +21,6 @@ namespace {
 Frame entry(){return Frame{{2300,0,-700}}.turn(Y,-jf::pi*.5f);}
 Frame timepiece(){return entry().offset({1123,2089,0});}
 Frame windowPivot(float u){return Frame{{-1045,938,-2304}}.turn(Y,u*1.07f);}
-Frame wallSwitch(float u){return Frame{{-2072,1110,-119}}.turn(Y,jf::pi*.5f).turn(X,.224f*(1-2*u));}
 Frame seat(V p){return Frame{{p.x,0,p.y}}.turn(Y,p.z);}
 
 struct Kit {

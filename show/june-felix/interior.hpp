@@ -578,7 +578,7 @@ struct Interior : Craft {
         for(size_t i=start;i<g.v.size();i++)g.v[i].p.w+=64;
         if(casementInPlace)casement(a.window);
         {
-            Scope switchPlate(g,Frame{{-2072,1110,-119}}.turn(Y,pi*.5f).turn(X,.224f*(1-2*a.lamp)));
+            Scope switchPlate(g,wallSwitch(a.lamp));
             box({},{38,61,12},4,white);
             box({0,22,6.4f},{14,2,1},0,sage);
         }

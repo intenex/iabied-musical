@@ -439,19 +439,63 @@ inline void reachSwitch(Take& take){
         }
     }
 }
-inline void rocker(Action& a,bool off){
-    float u=a.time-(off?44.75f:4.12f);
-    if(fabsf(u)>.39f)return;
-    Gesture hand(a.actor[JUNE],1);
-    auto& digit=hand.finger[0];
-    float touch=off?bump(-.177f,-.05f,.075f,.171f,u):bump(-.181f,-.045f,.143f,.237f,u);
-    float y=off?-14.f:14.f;
-    float x=-2072+6.1f+y*.224f*(1-2*a.lamp);
-    V p={x+digit[3].w-.64f,1110+y,-119};
-    V delta=(p-digit[3].xyz)*touch;
-    V move=delta*ss(1,43,len(delta))*.82f;
-    hand.shift(move,.4f);
-    for(int n=0;n<4;n++)digit[n].xyz+=(delta-move)*(.157f+.843f*n/3.f);
+// The plate is recessed. Meet the high end from in front, then pull
+// away before the index sweeps past the opposite end. Work on the posed
+// hand so neither wrist damping nor the finger joints undo the contact.
+inline void pressSwitch(Take& take,Mesh& skin){
+    const bool off=take.id=="10";
+    if(!off&&take.id!="13")return;
+    const float click=off?44.75f:4.12f, release=off?.064f:.10f;
+    const float peak=off?.194f:.282f, end=off?.38f:.526f;
+    const int start=std::max(0,int((click-.52f)*take.fps));
+    const int n=std::min(int(take.frames.size()),int((click+end+.18f)*take.fps))-start;
+    if(n<=0)return;
+    vector<V> initial(n),path(n),next(n);
+    vector<float> mobility(n);
+    for(int i=0;i<n;i++){
+        auto& a=take.frames[start+i];
+        float u=a.time-click;
+        auto& p=a.actor[JUNE];
+        Gesture h(p,1);
+        V tip=h.finger[0][3].xyz;
+        initial[i]=mix(h.wrist.o,tip,.56f);
+        float rise=bump(-.336f,-.169f,-.169f,-.073f,u);
+        float lift=bump(release,peak,peak,end,u);
+        path[i]=initial[i]+X*(30*rise+(off?33:51)*lift);
+        float press=bump(-.184f,-.073f,release,.222f,u);
+        if(press>0){
+            Frame face=wallSwitch(a.lamp);
+            skin.reset();
+            Hand hand(skin,p,Head(JUNE,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+            hand.sweep();
+            size_t first=skin.v.size();
+            hand.finger(0);
+            float pad=0;
+            for(size_t j=first;j<skin.v.size();j++)
+                pad=fmaxf(pad,dot(tip-skin.v[j].p.xyz,face.z));
+            // Allow a fraction of a millimetre for pad compression.
+            V target=face.at({0,off?-14.f:14.f,6.f+pad-.16f});
+            path[i]+=(target-tip)*press;
+        }
+        mobility[i]=bump(-.412f,-.318f,end-.018f,end+.076f,u)*
+                    (1-bump(-.116f,-.073f,release,release+.04f,u));
+    }
+    // Minimize change in velocity between the fixed keys. Each pass
+    // follows the gradient of the squared second differences of the
+    // hand path. The frames riding the switch have zero mobility.
+    next=path;
+    for(int pass=0;pass<60;pass++){
+        for(int i=2;i<n-2;i++)if(mobility[i]){
+            V gradient=path[i-2]+path[i+2]-4*(path[i-1]+path[i+1])+6*path[i];
+            next[i]=path[i]-.054f*mobility[i]*gradient;
+        }
+        path.swap(next);
+    }
+    for(int i=0;i<n;i++)if(len(path[i]-initial[i])>.0001f){
+        auto& p=take.frames[start+i].actor[JUNE];
+        Gesture(p,1).shift(path[i]-initial[i],.43f);
+        elbowArc(p,1,1);
+    }
 }
 // Felix stands on the latch side of the open door. He can only
 // reach the lever on the hall face. Hook the pads around it in its

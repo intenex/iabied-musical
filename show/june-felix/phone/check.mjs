@@ -4,6 +4,7 @@ import {launch} from '../../../render/browser.ts'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {checkFiles} from './check-files.mjs'
 import {checkPictures} from './check-pictures.mjs'
 
 const [site, snapshots, folder] = process.argv.slice(2)
@@ -213,6 +214,7 @@ try {
   await at('play').tap()
   await moving(true)
   if(folder) await checkPictures(page,site,folder)
+  await checkFiles(page,site,ids,shot)
   assert.deepEqual(errors,[])
   console.log(ids.size,'films and studies. Camera, quality, captions, moments, frame steps and mobile playback passed.')
 } catch(e){

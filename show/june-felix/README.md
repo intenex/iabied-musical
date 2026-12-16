@@ -1028,7 +1028,9 @@ compares the index pad with the closed eyelid and the whole hand with
 the cheek and nose. The eyelid must close before the fingers arrive.
 The test also measures the change in the wrist’s movement from one
 frame to the next as June releases the kettle and Felix brings his
-knuckles to his chin or draws them away.
+knuckles to his chin or draws them away. In 10 and 13, it checks June’s
+right index against the moving switch and follows the hand past the
+opposite end and the wall plate at eight samples per frame.
 It reports signed gaps in millimetres and
 counts frames within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and
@@ -1127,6 +1129,22 @@ The local server only listens on this computer. To watch remotely, the
 generated folder can be published manually to a static host that serves
 HLS, with the included `_headers` rules. Anyone with the address can
 watch a public copy.
+
+The player streams by default. If playback fails it tries one compact
+MP4 from the same moment. Select **MP4** under **Auto quality** or open
+`?mp4=1#11/43` to go straight to the phone pickup in *Just a Tool*.
+Allow the file to finish loading. Then tap Play if the browser asks for
+a second tap. **Download MP4** under the frame controls saves a copy.
+The build checks both orientations, the 30 fps timeline and the original
+AAC dialogue. The `play/` folder contains the matching files for the main
+site. Keep it alongside the checked streams when staging a release.
+
+Test the Show independently with `node_modules/.bin/tsx show/june-felix/phone/check-site.mjs http://127.0.0.1:5178/`
+while the local site is running. It uses the published media. Chromium
+starts with a missing playlist. With `WEBKIT_PATH` set, the test interrupts
+the playing stream at the phone pickup, blocks the retry and checks that
+the backup keeps playing through a rotation. Append `--stall` in WebKit
+to test a playlist that never answers.
 
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
