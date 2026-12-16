@@ -295,6 +295,19 @@ lets the jaw travel across syllables while the lip edges, corners,
 teeth and tongue articulate individual sounds. The animation keeps
 the actor's gaze, breaths, smiles and asymmetry.
 
+[enunciation.hpp](enunciation.hpp) measures how far those shapes actually
+move after the jaw and consonant controls combine. Listen to June's whole
+explanation in *Going Hard*. In “do” her lips gather, while in “we” they
+spread again. On Felix’s “It’s” at 0:42 the corners lengthen before the
+opening narrows. These short words can disappear into the shape on
+either side even during a strong reading.
+
+[retakes.mts](retakes.mts) moves individual phonetic cues within a take.
+The recording, captions and other acting stay on the original clock.
+If a recording changes, the adjustments for its old clip ID stop
+applying. Review the new voice against the scene before moving any
+of those keys.
+
 On a fast pair of consonants the two lip contacts can swallow a
 short vowel. [motion.mts](motion.mts) gives that vowel room by releasing
 up to one frame from each hold, with at least two closed frames left
@@ -991,6 +1004,19 @@ opening with the recorded mix. The mouth surface check is a separate, more
 expensive sampling test for tooth or tongue breakthrough. Give it more scene
 IDs to expand the selection.
 
+Read `qa/word-motion.csv` for each word’s range and path in millimetres.
+The comparison uses landmarks relative to the head, including the
+corners and the upper and lower lips. A quiet jaw can accompany clear
+articulation. A range below 1 mm is a cue to watch the line in context.
+
+In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
+compares the first opening after a seal with eight listening marks
+in the original takes. These marks follow the recording independently
+of the pose keys. In scene 02, step through frames 809–815 of June’s
+“Maybe” with sound. The lips need to meet on the B and part in time
+for the second vowel. Stepping through the whole word also catches
+a misplaced seal that a range check would miss.
+
 The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
 the entire lip seam for M, B and P. `releases.csv` records the peak centre
@@ -1040,8 +1066,13 @@ frame to the next as June releases the kettle and Felix brings his
 knuckles to his chin or draws them away. In 10 and 13, it checks June’s
 right index against the moving switch and follows the hand past the
 opposite end and the wall plate at eight samples per frame.
-It reports signed gaps in millimetres and
-counts frames within 1 mm of contact. Hand 0 is the actor's left and
+The palm check compares all three axes on consecutive frames, including
+the turn around the forearm. A wrist can stay in place while its fingers
+flip over. It checks both leads throughout each selected scene and flags
+turns over 12 degrees in a frame.
+
+The contact report gives signed gaps in millimetres and counts frames
+within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and
 finger checks use approximate volumes. Review the movement in both
 cameras, especially through turns. Pass book IDs to `check-gestures`
