@@ -587,14 +587,16 @@ no embedded Python code. The clean rig files remain available separately.
 [lip_fit.py](library/lip_fit.py) samples the upper and lower lip at 41
 locations across the opening, with a second row on each lip to capture
 the roll. It measures how the acting pose differs from the sum of the
-basic controls and fits 27 corrective keys to 640 selected poses for
+basic controls and fits 42 corrective keys to 640 selected poses for
 each speaking actor. The two casts share the same control names.
 Fingertip contact is measured separately on each mesh, so the final
 hand poses match the surface used on that stage. When retiming a word,
 move **Face** and **Lip detail** together.
-The [playback check](library/check_lips.py) measures the lip separation
-again on the saved Blender shapes, including the corners and sealed
-consonants. These distances are in the head model's local millimetres.
+The [playback check](library/check_lips.py) replays the saved facial
+curves at every visible frame, including the one or two frames between
+consonants. It measures the gap across the lips in local millimetres and
+checks the centre and the sealed poses separately. The skeleton test
+also samples the face through Blender's evaluated drivers.
 
 ### Edit a scene from a checkout
 
@@ -1037,7 +1039,7 @@ of a TH, the check includes the first two frames after the lips part.
 `envelope.csv` compares each speaker to the mix. Its correlation is a
 timing diagnostic, especially sensitive to pauses and interruptions.
 
-For the hands and tight inserts, run four additional geometry checks. The offer
+For the hands and tight inserts, run the following six geometry checks. The offer
 test checks UV orientation and compares the reader and the two cameras
 to the moving paper. In the Overture and through the reading in 01 it
 also measures the wrist angle and both pads against opposite faces.
@@ -1056,6 +1058,15 @@ the two freezer bites eight times per frame. It measures vertical
 clearance to each side of the bowl for the lips and incisors, leaving a
 blank when that surface is outside the bowl.
 
+[check-food.cpp](check-food.cpp) follows the food through the cuts.
+It measures the retreat of both slices, cheese, tomato and lettuce as
+Felix bites and checks the distance to his lips. In the following scene
+it checks where the sandwich lands on the plate. For the ice cream, it
+samples the spoon against the surface in the tub and the inside wall.
+The spoon should fill during the dig, leave a furrow and come back empty
+after each mouthful. The clearance tests use the actual mesh vertices
+and a circular approximation to the wall and the plate rim.
+
 The gestures test follows the hands against the box and mug, the
 knuckles against Felix's jaw, and both hands as they pass each other
 or come to rest on a thigh. When Felix rubs an eye in 16 and 17, it
@@ -1071,15 +1082,22 @@ the turn around the forearm. A wrist can stay in place while its fingers
 flip over. It checks both leads throughout each selected scene and flags
 turns over 12 degrees in a frame.
 
+The fingertip check uses four consecutive poses to measure the change
+in acceleration of each fingertip. It flags values over 20 mm/frame³ in
+these 30 fps takes. That threshold leaves room for a firm grip or a tap.
+A cut or camera move has no effect on this test. The log gives the first
+of the two middle frames, the actor, hand and finger.
+
 The contact report gives signed gaps in millimetres and counts frames
 within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and
 finger checks use approximate volumes. Review the movement in both
-cameras, especially through turns. Pass book IDs to `check-gestures`
-to test other scenes in the apartment.
+cameras, especially through turns. By default `check-gestures` reads all
+baked book poses, including side questions. Pass book IDs to select a
+smaller set.
 
 ```sh
-for test in offer handles spoon gestures; do
+for test in offer handles spoon tumbler food gestures; do
   xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-$test.cpp" -o "$out/check-$test"
   nice -n 16 "$out/check-$test" > "$out/qa/$test.csv"
 done
@@ -1098,6 +1116,34 @@ areas with discontinuous edges and local one-frame excursions. An alert is
 a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the
 prologue. The foreground wipe is much faster than the movement before it.
+
+### Check the delivered word shapes
+
+After the speech audit, the HD picture checks and local HLS packaging,
+use [check_dialogue.py](check_dialogue.py) to compare the master with the
+lowest streaming size. It needs FFmpeg, NumPy and OpenCV for Python.
+Pass the scene IDs before the options, or omit them for every dialogue
+scene in the audit.
+
+```sh
+xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/mouth-camera.cpp" -o "$out/mouth-camera"
+nice -n 16 python3 -B "$src/check_dialogue.py" 03 04 05 --levels master 360
+```
+
+In `qa/word-pictures/04.csv`, sort by `change` within each camera and
+size. `start` and `end` give the pair of frames with the greatest change
+in brightness across the mouth within 300 ms. The window follows a
+fixed point on the skull. Light on the surrounding skin provides a
+reference. This helps isolate the tongue, lip edges, teeth and corners
+from a nod, a push in or a change in exposure.
+
+Empty scores mean there was too little usable picture in a single angle.
+The test needs four frames covering at least 65% of the word, a face
+large enough on the screen and a clear angle. A hand or an object in
+front of the mouth can still affect the score. Watch low scores in
+context. For example, step through Felix’s “They want” in the Prologue
+from frame 613. The tongue comes forward for TH, the opening changes
+little for a few frames and then the lips round for W.
 
 ### Compare a performance with an earlier take
 

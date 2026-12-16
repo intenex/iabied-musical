@@ -16,7 +16,7 @@ PREFIX='lipDetail'
 RINGS=208
 POINTS=41
 EMPHASIS=28.
-COUNT=27
+COUNT=42
 
 
 def opening(rings):
