@@ -1015,6 +1015,9 @@ Read `qa/word-motion.csv` for each word’s range and path in millimetres.
 The comparison uses landmarks relative to the head, including the
 corners and the upper and lower lips. A quiet jaw can accompany clear
 articulation. A range below 1 mm is a cue to watch the line in context.
+The audit also flags a voiced word if the gap stays below 0.3 mm
+across the entire lip seam for the full word. A change in width can
+otherwise disguise a missing vowel.
 
 A word can pass the range check while both syllables share one open
 smile. `check-glides` measures the centre of the lips in the fourteen
@@ -1025,12 +1028,15 @@ recovery under 0.7 mm or a gap under 1 mm between these open vowels.
 The two quickest readings are too short to measure this way.
 
 In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
-compares the first opening after a seal with eight listening marks
+compares the first opening after a seal with nine listening marks
 in the original takes. These marks follow the recording independently
 of the pose keys. In scene 02, step through frames 809–815 of June’s
 “Maybe” with sound. The lips need to meet on the B and part in time
 for the second vowel. Stepping through the whole word also catches
-a misplaced seal that a range check would miss.
+a misplaced seal that a range check would miss. In scene 05, check
+June’s “end up wanting” at frames 1112–1120. The vowel in “up” is
+still visible at frame 1114. The lips meet for three frames, then
+round forward for the W.
 
 The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
@@ -1056,6 +1062,10 @@ For the hands and tight inserts, run the following seven geometry checks. The of
 test checks UV orientation and compares the reader and the two cameras
 to the moving paper. In the Overture and through the reading in 01 it
 also measures the wrist angle and both pads against opposite faces.
+Follow Felix’s right hand past frame 844 as he releases the sheet.
+The check follows all five pads through the release and measures
+the turn of his palm, the speed of his fingertips and the clearance
+above the page, phone and desk.
 In 17 and 19 it checks which face is visible and keeps all four corners
 in shot during the inserts. In 19 it follows both pads through the turn
 and the middle finger through the release, then checks the lowest
@@ -1066,10 +1076,11 @@ The handles test samples the skin against the actual kettle handle,
 spoon stem and outside lever. Its clearance is a signed local distance
 to the nearest triangle, capped at 99 mm. It also checks the approach
 and release at 240 Hz for the kettle and the outside lever.
-The spoon test interpolates
-the two freezer bites eight times per frame. It measures vertical
-clearance to each side of the bowl for the lips and incisors, leaving a
-blank when that surface is outside the bowl.
+The spoon test checks the tilt of the handle, the speed of the
+fingertips and their clearance above the carton as Felix lifts the
+spoon. It samples the two bites eight times per frame and measures
+vertical clearance to each side of the bowl for the lips and incisors,
+leaving a blank when that surface is outside the bowl.
 
 [check-food.cpp](check-food.cpp) follows the food through the cuts.
 It measures the retreat of both slices, cheese, tomato and lettuce as

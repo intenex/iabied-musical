@@ -554,9 +554,69 @@ inline void releaseGlass(Take& take){
     if(take.id=="01"){soften(2759,2779);soften(2934,2912);}
     else{soften(1820,1840);soften(2026,2007);}
 }
+// As the offer lands the last supporting finger slides under the
+// corner. Following the sheet all the way to the desk flexed the wrist
+// twice, once on release and again as the hand cleared the phone.
+inline void releasePaper(Take& take){
+    if(take.id!="01"||take.frames.size()<868)return;
+    auto pose=[&](int i)->Pose&{return take.frames[i].actor[FELIX];};
+    std::array<V,11> pad;
+    for(int i=845;i<=855;i++)pad[i-845]=pose(i).finger[1][1][3].xyz;
+    // Rotate about the supporting pad first. Carry the rotation back
+    // to the wrist as the page falls away. The forearm at extension
+    // gives a stable swing axis through the change in elbow direction.
+    Frame peak=Hand::plane(pose(851),1);
+    V arc=unit(cross(peak.z,peak.o-pose(851).bone[ELBOW_R].o));
+    for(int i=845;i<865;i++){
+        auto& p=pose(i);
+        Gesture hand(p,1);
+        Frame palm=Hand::plane(p,1),w=hand.wrist;
+        V fore=unit(w.o-hand.elbow.o);
+        V axis=unit(mix(unit(cross(palm.z,fore)),arc,.72f));
+        auto q=simd_quaternion(.484f*bump(844,851.7f,854,865,i),axis);
+        auto turn=[&](V v){return simd_act(q,v);};
+        V pivot=mix(w.o,p.finger[1][1][3].xyz,.9f*ss(856.5f,848,i));
+        V origin=pivot+turn(w.o-pivot);
+        hand.move({origin,turn(w.x),turn(w.y),turn(w.z)},.682f);
+    }
+    // Filter the translation and the shortest turn together. Leave the
+    // fingers in wrist space to retain their length and the open pinch.
+    std::array<Frame,27> path;
+    for(int i=841;i<=867;i++)path[i-841]=pose(i).bone[WRIST_R];
+    auto quat=[](Frame f){return simd_quaternion(simd_matrix(f.x,f.y,f.z)).vector;};
+    for(int i=846;i<=862;i++){
+        Gesture hand(pose(i),1);
+        Q center=quat(hand.wrist),sum{};
+        V origin{};
+        float weight=0;
+        for(int j=-5;j<=5;j++){
+            auto& sample=path[i+j-841];
+            float g=bell(j/2.19f);
+            weight+=g;
+            origin+=sample.o*g;
+            Q r=quat(sample);
+            sum+=r*(simd_dot(center,r)<0?-g:g);
+        }
+        auto q=simd_quaternion(simd_normalize(sum));
+        Frame goal{origin/weight,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+        hand.move(shortTurn(hand.wrist,goal,bump(845,849,856,863,i)),.42f);
+    }
+    // Keep the pad behind the moving paper until it clears the edge.
+    // Relax the thumb on the printed side instead of dragging it across.
+    for(int i=845;i<=855;i++){
+        Gesture hand(pose(i),1);
+        V normal=take.at(i).prop[LETTER].model.z;
+        float drift=dot(hand.finger[1][3].xyz-pad[i-845],normal);
+        float gap=4.4f*bump(844,848.5f,850,853,i);
+        hand.shift(-normal*((drift+gap)*ss(853,849,i)),.56f);
+        float lift=5.4f*bump(844,848,851,856,i);
+        for(int j=1;j<4;j++)hand.finger[4][j].xyz+=normal*(ss(0,2.65f,j)*lift);
+    }
+}
 // As a handle slips free, slow the palm and fingertips together.
 // Keep this easing outside the loaded part of the grip.
 inline void guideRelease(Take& take){
+    releasePaper(take);
     auto glide=[&](int side,int lo,int hi,float strength){
         if(hi+2>=int(take.frames.size()))return;
         auto pose=[&](int i)->Pose&{return take.frames[i].actor[FELIX];};

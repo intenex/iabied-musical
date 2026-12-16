@@ -27,6 +27,8 @@ void printSide(bool title,bool watermark=false){
     if(!printed||printed!=reverse)throw std::runtime_error("Incomplete sheet");
 }
 
+void letGo(const Take& take);
+
 void check(const string& id){
     Take take(id);
     rehearse(take);
@@ -80,6 +82,7 @@ void check(const string& id){
     if(!rows||(!title&&!cuts))throw std::runtime_error("Missing reading shot");
     fprintf(stderr,"%s  %d frames, nearest reader %.2f mm, peak bend %.2f degrees, pad error %.3f mm\n",
             id.c_str(),rows,least,wrist,maxGap);
+    if(!title)letGo(take);
 }
 
 // Interpolate the moving pad and the two neighbouring positions
@@ -116,6 +119,60 @@ struct ThumbPath{
         points.swap(next);
     }
 };
+
+// Follow the right hand past its last print-side contact. Slowing the
+// wrist alone can still whip the fingertips around the edge of the page.
+void letGo(const Take& take){
+    if(take.frames.size()<871)throw std::runtime_error("Incomplete offer release");
+    auto pose=[&](int i)->const Pose&{return take.at(i).actor[FELIX];};
+    Mesh skin;
+    ThumbPath pads[5];
+    float flex=0,turn=0,speed=0,jerk=0,desk=999,phone=999,edge=999;
+    auto degrees=[](float d){return acosf(std::clamp(d,-1.f,1.f))/deg;};
+    for(int i=844;i<=868;i++){
+        const auto& a=take.at(i);
+        const auto& p=pose(i);
+        if(!p.visible||!a.prop[LETTER].visible||!a.prop[PHONE].visible)
+            throw std::runtime_error("Missing actor, offer or phone during release");
+        skin.reset();
+        float scale=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+        Hand hand(skin,p,Head(FELIX,p.e),scale,1);
+        hand.sweep();
+        hand.web();
+        Frame u=hand.palm,v=Hand::plane(pose(i-1),1);
+        float angle=degrees(.5f*(dot(u.x,v.x)+dot(u.y,v.y)+dot(u.z,v.z)-1));
+        float bend=degrees(dot(hand.fore,u.z));
+        if(!std::isfinite(angle+bend))throw std::runtime_error("Invalid palm rotation");
+        flex=std::max(flex,bend);
+        turn=std::max(turn,angle);
+        auto sheet=a.prop[LETTER].model;
+        for(int d=0;d<5;d++){
+            auto tip=[&](int k){return pose(i+k).finger[1][d][3].xyz;};
+            speed=std::max(speed,len(tip(0)-tip(-1)));
+            jerk=std::max(jerk,len(tip(2)-3*tip(1)+3*tip(0)-tip(-1)));
+            size_t from=skin.v.size();
+            hand.finger(d);
+            if(i<=852)pads[d].step(sheet,a.curl,skin,from,skin.v.size(),d==4?1:-1);
+        }
+        for(auto& vertex:skin.v){
+            V w=vertex.p.xyz,q=sheet.local(w);
+            float z=q.z-pageSurface(q.x,q.y,a.curl);
+            float x=fmaxf(0,fabsf(q.x)-105),y=std::max({0.f,q.y-297,-q.y});
+            float dist=hypotf(z,hypotf(x,y));
+            if(!std::isfinite(dist))throw std::runtime_error("Invalid hand sample");
+            if(i>844)edge=std::min(edge,dist-.18f);
+            if(fabsf(w.x)<550&&fabsf(w.z)<390)desk=std::min(desk,w.y-630);
+            phone=std::min(phone,phoneDistance(a.prop[PHONE].model.local(w)));
+        }
+    }
+    float pressure=0;
+    for(auto& pad:pads)pressure=std::max(pressure,pad.worst);
+    fprintf(stderr,"01 release  bend %.2f° step %.2f° tip %.2f mm/frame third difference %.2f  "
+            "paper %.3f, compression %.3f, desk %.2f, phone %.2f mm\n",
+            flex,turn,speed,jerk,edge,pressure,desk,phone);
+    if(flex>65||turn>10.3f||speed>41||jerk>12.5f||edge<.35f||pressure>.1f||desk<6||phone<48)
+        throw std::runtime_error("Review offer release");
+}
 
 // A pinch through a moving edge needs two distances. Check contact
 // against the finite sheet (including its lower rim), then check for

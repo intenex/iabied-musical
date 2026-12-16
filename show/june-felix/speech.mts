@@ -57,7 +57,7 @@ const lags=Array.from({length:13},(_,i)=>i-6);
 // Lip depth counts at a reduced weight because we usually see the
 // face in three-quarter view. Raw ranges also go into the CSV.
 const wordTravel=['id,role,line,word,text,first,last,samples,rmsRangeMM,pathMM,gapRangeMM,widthRangeMM,peakPower,review'];
-let still=0;
+let still=0, shut=0;
 function checkWords(id:string,role:string,seq:Pose[],line:SceneTiming['lines'][number]){
   const spans=voiceWordSpans(line);
   for(const [j,word] of line.words.entries()){
@@ -85,7 +85,11 @@ function checkWords(id:string,role:string,seq:Pose[],line:SceneTiming['lines'][n
     const power=Math.max(...poses.map(p=>p.power));
     // A short article or held M can move very little by design.
     // Flag for review, don't drive the animation from this threshold.
-    const check=reach<1&&power>=.36;
+    // Width can change while a P covers the entire vowel, as in
+    // “end up wanting”. Check for an opening independently of travel.
+    const covered=power>=.36&&poses.every(p=>p.peak<.3);
+    if(covered)shut++;
+    const check=covered||(reach<1&&power>=.36);
     if(check)still++;
     wordTravel.push([...prefix,...[reach,path,gap,width,power].map(x=>x.toFixed(4)),check?'check':''].join(','));
   }
@@ -216,7 +220,7 @@ for(const [id,cast] of performances){
   }
 }
 writeFileSync(dest+'word-motion.csv',wordTravel.join('\n')+'\n');
-if(wordTravel.length>1)console.log(wordTravel.length-1,'spoken words.',still,'voiced words below 1 mm RMS range for review.');
+if(wordTravel.length>1)console.log(wordTravel.length-1,'spoken words.',still,'voiced words to review, including',shut,'with no opening.');
 writeFileSync(dest+'articulation.csv',gestures.join('\n')+'\n');
 if(gestures.length>1)console.log(gestures.length-1,'F/V, TH and W cues.',reduced,'with peak control below 0.25.');
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');

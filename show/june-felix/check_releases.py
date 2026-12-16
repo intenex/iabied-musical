@@ -13,6 +13,7 @@ from pathlib import Path
 RELEASES = (
     ('02', '6620c775b1d574b8', 'Maybe', 'B', 22.0),
     ('02', '2e7c5d329b221924', 'nobody', 'B', 21.2),
+    ('05', '3596a953e961d9f9', 'up', 'P', 120.0),
     ('06', 'b4294db7b9a2d04a', 'numbers', 'B', 50.5),
     ('09~speed-limits', '09fcef6c1f7c714b', 'Maybe', 'M', 40.3),
     ('09~speed-limits', '09fcef6c1f7c714b', 'Maybe', 'B', 44.8),
@@ -67,6 +68,14 @@ def check(qa, timing):
             # Flag a hold that covers the vowel, or a release much too early.
             if visible is None or not -2 <= visible-at <= 1:
                 errors.append(f'{key} {who} {word} ({sound}) sound {at}, lip release {visible}')
+            if clip == '3596a953e961d9f9':
+                # The vowel peaks 116–117 frames into June’s recording.
+                # She starts forming the P just before the sound cuts off.
+                # A release alone also passed with four closed frames.
+                vowel = round(30 * line['t0'] + 115.6)
+                opening = tracks[key, who].get(vowel, (0, 0))[0]
+                if not math.isfinite(opening) or opening < 2.5:
+                    errors.append(f'{key} {who} {word} vowel covered by P at {vowel}')
             report.append((key, who, word, sound, at, visible))
     with (qa/'labial-releases.csv').open('w', newline='') as out:
         writer = csv.writer(out, lineterminator='\n')

@@ -42,6 +42,7 @@ inline void cutlery(Pose& f,Frame& spoon,float nudge){
     spoon.o+=left.wrist.o-goal.o;
     silverware(f,spoon);
 }
+inline float tasteClock(float t){return t<8?t-.061f:t-24.114f;}
 // The broad wrist swing does not shorten the spoon. Reseat the pads
 // in utensil coordinates after the motion of the two hands has settled.
 inline void dessertGrip(Action& a,const string& id){
@@ -50,6 +51,24 @@ inline void dessertGrip(Action& a,const string& id){
     auto& spoon=a.prop[SPOON].model;
     float t=a.time;
     if(id=="05"){
+        // As he brings the scoop up, steer with the forearm. The handle
+        // sweeps out clear of the carton, then rises around the front of
+        // the bowl to follow the line of his lips. The spoon and all its
+        // contact points still share one rigid frame.
+        float u=tasteClock(t);
+        float carry=bump(-.835f,-.153f,-.058f,.564f,u);
+        if(carry>0){
+            float level=(t<8?12.9f:15.9f)*carry+6.5f*bump(-.824f,-.36f,-.281f,.019f,u);
+            float seat=bump(-.41f,-.194f,.164f,.387f,u);
+            V fulcrum={0,22,64};
+            float yaw=t<8?-1.5f:-4.6f;
+            spoon=spoon.offset(fulcrum).turn(Y,yaw*carry*deg).turn(X,level*deg)
+                .offset(-fulcrum+V{0,1,t<8?-.542f:-1.26f}*seat);
+            Gesture arm(f,0);
+            auto goal=spoon*spoonWrist();
+            arm.solve(goal,1,arm.elbow.o-f.bone[UPPER_L].o);
+            spoon.o+=arm.wrist.o-goal.o;
+        }
         // Clear the rolled rim of the carton as the bowl goes in.
         float dig=bell((t-22.921f)/.201f)+.479f*bell((t-22.993f)/.234f);
         if(dig>.0001f){
@@ -135,7 +154,7 @@ inline void dessert(Action& a,const string& id,Aim aim){
     bool main=id=="05";
     // Come in on the tail of a mouthful. His next scoop crosses the cut
     // from June. She catches him just as he is trying to get rid of it.
-    float u=main?(t<8?t-.061f:t-24.114f):8;
+    float u=main?tasteClock(t):8;
     float down=bump(-1.999f,-1.563f,-1.283f,-.937f,u);
     float dig=bump(-1.548f,-1.221f,-1.045f,-.631f,u);
     float scoop=bump(-1.294f,-.996f,-.038f,.141f,u);
