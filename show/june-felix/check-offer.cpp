@@ -188,7 +188,8 @@ void turn(const string& id){
     int front=0,back=0,flips=0;
     float previous=0,peak=0,error=0,clearance=1e6f;
     bool finish=false;
-    ThumbPath release;
+    float headroom=1e6f;
+    ThumbPath release,catching,tips[2];
     PickupPath pickup;
     for(size_t frame=0;frame<take.frames.size();frame++){
         auto& a=take.frames[frame];
@@ -223,15 +224,43 @@ void turn(const string& id){
         }
         if(!morning){
             if(frame>=1032&&frame<=1045)pickup.step(a,skin);
-            // He holds the reverse as he presents the print to June.
-            if(a.turnPage>35.80f&&a.turnPage<36.05f){
+            // Check the swept corner against the posed head too. At
+            // mid-turn it passes between his nose and the camera.
+            if(a.time>=36.07f&&a.time<=37.36f){
                 skin.reset();
-                Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+                Head face(FELIX,p.e,p.convergence);
+                face.tissue=p.tissue;
+                face.shell(skin);
+                Frame head=p.skull(FELIX);
+                for(const auto& v:skin.v){
+                    V q=page.local(head.at(v.p.xyz));
+                    float d=pageSurface(std::clamp(q.x,-105.f,105.f),std::clamp(q.y,0.f,297.f),a.curl);
+                    float u=fmaxf(0,fabsf(q.x)-105),h=fmaxf(0,fabsf(q.y-148.5f)-148.5f);
+                    headroom=fminf(headroom,sqrtf(sq(u)+sq(h)+sq(q.z-d))-.18f);
+                }
+                if(!(headroom>18))fail("Page too close to his face");
+            }
+            // His right-hand pinch travels around the bottom corner.
+            // The left fingertips approach from behind, clear the
+            // outer edge, then take the print side of the page.
+            if(a.time>=35.97f&&a.time<=37.86f)for(int side:{1,0}){
+                if(!side&&frame<1102)continue;
+                skin.reset();
+                Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,side);
                 hand.sweep();
-                size_t first=skin.v.size();
+                hand.web();
+                size_t start=skin.v.size();
+                for(int j=0;j<4;j++)hand.finger(j);
+                size_t thumb=skin.v.size();
                 hand.finger(4);
-                release.step(page,a.curl,skin,first,skin.v.size(),-1);
-                if(release.worst>.5f)fail("Thumb through edge between frames");
+                tips[side].step(page,a.curl,skin,start,thumb,1);
+                ThumbPath& path=side?release:catching;
+                path.step(page,a.curl,skin,thumb,skin.v.size(),-1);
+                if(path.worst>.5f||tips[side].worst>.5f)
+                    fail(string(side?"Right":"Left")+" pad through edge between frames");
+                float bend=acosf(std::clamp(dot(hand.fore,hand.palm.z),-1.f,1.f))/deg;
+                if(!(bend<60))fail("Turnover wrist bend");
+                peak=std::max(peak,bend);
             }
             continue;
         }
@@ -274,8 +303,10 @@ void turn(const string& id){
             }
             return d;
         };
-        if(a.time>35.75f&&a.time<36.79f){
-            release.step(page,a.curl,skin,part[4],part[5],1);
+        if(a.time>35.75f&&a.time<36.97f){
+            // After the thumb clears the bottom edge, it can return
+            // over the other face as the sheet lands on the table.
+            release.step(page,a.curl,skin,part[4],part[5],a.time<36.787f?1:-1);
             if(release.worst>.5f)fail("Thumb through edge between frames");
         }
         bool opposed=a.time<36.68f;
@@ -298,6 +329,12 @@ void turn(const string& id){
     if(!morning){
         if(pickup.samples!=105||!pickup.under)throw std::runtime_error("Incomplete pickup");
         fprintf(stderr,"Pickup at 240 Hz, pad error %.3f mm, hand %.3f mm above table\n",pickup.error,pickup.wood);
+    }
+    if(!morning){
+        fprintf(stderr,"Face clearance %.2f mm\n",headroom);
+        if(catching.points.empty())throw std::runtime_error("Missing left-hand catch");
+        fprintf(stderr,"Turn peak bend %.2f degrees, maximum pad pressure %.3f mm at 240 Hz\n",
+                peak,std::max({catching.worst,release.worst,tips[0].worst,tips[1].worst}));
     }
     if(release.points.empty())throw std::runtime_error("Did not test thumb release in "+id);
     fprintf(stderr,"Thumb compression between frames %.3f mm at 240 Hz\n",release.worst);

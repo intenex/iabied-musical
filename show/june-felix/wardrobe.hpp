@@ -8,6 +8,7 @@
 namespace jf {
 struct Costume {
     Mesh& g;
+    SleeveFit fit;
     Role who;
     const Pose& pose;
     const Frame *b;
@@ -674,6 +675,25 @@ struct Costume {
         float thick=w*(arm?(elder?1.147f:man?.942f:kid?.951f:.964f):.981f);
         V axis=arm?chest.x:b[HIPS].x;
         V side=unit(axis-dot(axis,upper)*upper,chest.z);
+        const float cosine=std::clamp(dot(upper,lower),-1.f,1.f);
+        const float half=acosf(cosine)*.5f;
+        const V tangent=unit(upper+lower,upper);
+        const V inside=unit(lower-upper,chest.z);
+        const V normal=unit(cross(tangent,inside),chest.x);
+        const float ca=fmaxf(.09f,cosf(half)),sa=sinf(half);
+        float ease=arm&&!kid&&!elder?ss(9*deg,26*deg,half):0;
+        if(arm){
+            // Transport the shoulder seam rather than projecting the
+            // collarbone onto a nearly parallel upper arm.
+            V v=cross(-chest.y,upper);
+            side=unit(axis+cross(v,axis)+cross(v,cross(v,axis))/fmaxf(.01f,1-dot(chest.y,upper)),side);
+        }
+        auto armCenter=[&](float q){
+            float s=q*(q<0?l1:l2);
+            float radius=43;
+            float arc=fabsf(s)<radius?.5f*(radius+s*s/radius):fabsf(s);
+            return b0+tangent*(ca*s)+inside*(sa*arc);
+        };
         auto dir=[&](float q){return unit(mix(upper,lower,ss(-.39f,.41f,q)),upper);};
         auto section=[&](float q){
             float d=arm?.255f:.18f;
@@ -689,6 +709,14 @@ struct Costume {
             V tangent=dir(q);
             V guide=rot(side,cross(upper,lower)/std::max(.001f,len(cross(upper,lower))),
                 acosf(std::clamp(dot(upper,lower),-1.f,1.f))*ss(-.39f,.41f,q));
+            if(ease>0){
+                center=mix(center,armCenter(q),ease);
+                float x=ss(-.39f,.39f,q);
+                float a=2*half*x;
+                V axis=rot(upper,normal,a);
+                tangent=unit(mix(tangent,axis,ease),tangent);
+                guide=unit(mix(guide,rot(side,normal,a),ease),guide);
+            }
             V y=unit(cross(tangent,guide),chest.z);
             return Frame{center,cross(y,tangent),y,tangent};
         };
@@ -698,6 +726,16 @@ struct Costume {
             float turn=sign*(.055f+.046f*sinf(3.1f*q)-.12f*ss(.02f,.71f,q));
             return 59.f*sign*sinf(a-turn);
         };
+        if(arm&&!elder&&!kid){
+            fit.begin(chest,k,upper);
+            for(int j=0;j<=40;j++){
+                float t=j/40.f;
+                for(int i=0;i<=38;i++){
+                    float a=mix(edge(t,sign)*.86f,pi,i/38.f)*sign;
+                    fit.add(chest.local(trunk(a,t,1)),i<3?5.f:1.5f);
+                }
+            }
+        }
         auto surface=[&](float q,float a,float cuff){
             auto f=section(q);
             float wave=arm?.11f:.085f;
@@ -748,6 +786,8 @@ struct Costume {
                 float u=q-roll+span+.026f*sinf(a+sign);
                 float bend=sat(1-dot(upper,lower));
                 float hollow=dot(f.x*cosf(a)+f.y*sinf(a),lower-upper);
+                if(man)r-=.759f*rumple*bell((q-roll+span)/.092f);
+                else r-=.68f*rumple*bend*ss(.69f,1.34f,hollow)*bell((q+.17f)/.23f);
                 float rollFold=bell((u+.083f)/.063f);
                 float trough=bell((u+.017f)/.041f);
                 r+=(man?3.41f:6.64f)*rollFold-2.57f*trough;
@@ -755,12 +795,37 @@ struct Costume {
                 r+=bend*(1.88f+1.25f*hollow)*bell((u+.19f)/.163f)*sinf(41*u+1.4f*cosf(a));
                 if(cuff>0){
                     float arc=root(1-sq((sat(cuff)-.5f)*2));
-                    r+=3.91f+(man?4.62f:6.77f)*arc-rumple*.41f;
+                    r+=(man?6.48f:4.471f)+(man?2.96f:6.37f)*arc-rumple*.32f;
                     r+=1.08f*bell((cuff-.882f)/.08f);
                 }
             }else if(cuff>0)r+=3.15f+2.67f*sinf(pi*cuff);
+            if(arm&&!man&&!kid&&!elder){
+                // Crush the fine wrinkles on the hidden side of the
+                // elbow as it slides over the front of the cardigan.
+                float load=ss(-.32f,-.85f,sign*cosf(a))*ss(.86f,.98f,cosine);
+                r-=.68f*rumple*load*bell((q+.08f)/.35f);
+            }
             V unit=f.x*cosf(a)+f.y*sinf(a);
             V point=f.o+unit*(thick*r*dome);
+            if(ease>0){
+                // The inner meridian cannot travel back through the
+                // upper sleeve. Let the wool turn gradually through the
+                // joint, while the far side wraps around the elbow.
+                V around=rot(side,upper,a);
+                float inward=dot(around,cross(normal,upper));
+                float width=thick*r*dome;
+                float s=q*(q<0?l1:l2);
+                float angle=half*(2*ss(-.39f,.39f,q)-1);
+                float x=width*sinf(angle);
+                if(inward>0&&fabsf(s)>.0001f){
+                    float cap=fmaxf(.001f,fabsf(s)*ca*.784f);
+                    float ratio=sq(inward*x/cap);
+                    x*=1/sqrtf(sqrtf(1+ratio*ratio));
+                }
+                float y=root(sq(width)-sq(x));
+                V target=f.o+normal*(dot(around,normal)*width)+(inside*y-tangent*x)*inward;
+                point=mix(point,target,ease);
+            }
             if(!arm&&!elder&&!kid&&pose.seat.x!=0&&q<-.19f&&point.y<496&&b[HIPS].o.y<610){
                 // Load the underside of the thigh against the cushion of
                 // the carved seat. Let the cloth fall back to the knee
@@ -775,7 +840,7 @@ struct Costume {
                 float rest=398.12f+.5f*(h+sqrtf(h*h+13.6f));
                 point.y=mix(point.y,rest,contact);
             }
-            return point;
+            return arm?fit.yield(point,q,cuff>0?(man?3.86f:2.51f):0):point;
         };
         if(!arm){
             // The double-turned hem adds a little weight around the ankle.
@@ -913,7 +978,7 @@ struct Costume {
         for(int i=0;i<2;i++){
             int arm=i?UPPER_R:UPPER_L;
             limb(b[arm].o,b[arm+1].o,b[arm+2].o,i?-1:1,true);
-            Hand(g,pose,face,w,i).build();
+            Hand(g,pose,face,w,i).build(&fit);
         }
 #ifdef JF_TAKE
         // Keep the coat response separate from the portrait.

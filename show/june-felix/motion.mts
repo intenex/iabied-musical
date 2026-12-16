@@ -15,7 +15,8 @@ import { ToyCharacter } from '../../src/cinema/look/toy/character.ts';
 import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
 import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
-import { voiceMotion } from './diction.mts';
+import { spokenScene } from './retakes.mts';
+import { syllables, voiceMotion } from './diction.mts';
 import { lipKeysOf, lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
@@ -37,7 +38,7 @@ function sceneFor(id: string) {
   if (!name) throw Error('Missing script for ' + id);
   const sc = rehearse(id,parseScript(readFileSync('show/book/'+name,'utf8'),name),timing(id),side?timing(base):undefined);
   if (sc.timing.scratch) throw Error('Scratch track: ' + id);
-  return sc;
+  return spokenScene(sc);
 }
 
 // Local grip frame of each moving object. The dimensions are the ones the IK
@@ -317,7 +318,7 @@ function bake(id:string){
   const n=Math.ceil(duration*rate-1e-5);
   const prefix=out+'/'+id;
   const voice=voiceMotion(id,source,roles,n,sc);
-  const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?3:2,n,rate,duration]).buffer)];
+  const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?4:2,n,rate,duration]).buffer)];
   const shots=[];
   const samples=Array.from({length:n},(_,i)=>sample(sc,id==='book-00'?0:i,chars,cast,drops));
   if(voice){
@@ -329,6 +330,7 @@ function bake(id:string){
     if(shots.at(-1)?.t0!==shot.t0)shots.push(shot);
     data.push(Buffer.from(new Float32Array([row.length,...row]).buffer));
   }
+  if(voice)data.push(Buffer.from(new Float32Array(syllables(sc,roles)).buffer));
   const meta={id,duration,rate,n,clock:sc.clock0,cast:sc.cast,shots};
   writeFileSync(prefix+'.json',JSON.stringify(meta,null,2)+'\n');
   writeFileSync(prefix+'.tmp',Buffer.concat(data));

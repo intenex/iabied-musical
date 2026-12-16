@@ -49,6 +49,42 @@ function contacts(scene:SceneInfo,role:string,frames:number){
   return data;
 }
 
+// Keep independent targets for each vowel. The first and last shape of
+// a glide share one jaw beat. Use the recorded syllable's own clock so
+// short pickups don't vanish when the jaw and the sibilants are eased.
+export function syllables(scene:SceneInfo, roles:string[]){
+  const rows:number[][]=[];
+  for(const [actor,role] of roles.entries()){
+    if(!scene.timing.lines.some(l=>l.speaker===role))continue;
+    const {lips,words}=lipKeysOf(scene,role);
+    const groups=new Map<object,typeof lips>();
+    for(const k of lips){
+      if(!k.vowel||!k.jk)continue;
+      const part=groups.get(k.jk)??[];
+      part.push(k);
+      groups.set(k.jk,part);
+    }
+    for(const keys of groups.values()){
+      const first=keys[0], last=keys[keys.length-1];
+      const beat=first.jk!;
+      const word=words[first.wd!];
+      // Front, spread, open and back vowels pull different corners.
+      const shape=(s:string)=>s==='I'?1:s==='E'?.81:s==='A'?.24:
+        s==='AW'?-.42:s==='R'?-.63:s==='O'?-.9:s==='U'||s==='UL'?-1:0;
+      const start=Math.max(first.t0,beat.tn-.045);
+      const end=Math.max(start,Math.min(last.t1,beat.te+.052));
+      const spoken=first.vt??(start+.05);
+      // Use the aligned interval here. The leading edge of a lip pose
+      // can move far into the preceding silence, even on a very short
+      // word. That is a preparation, not the duration of the word.
+      const a=word.r?word.r[0]-.05:word.t0, b=word.r?word.r[1]-.05:word.t1;
+      rows.push([actor,first.wd!,a,b,start,end,spoken,
+        shape(first.shape),shape(last.shape),beat.J,beat.prim?1:0,first.weak?1:0,beat.db??0]);
+    }
+  }
+  return [rows.length,...rows.flat()];
+}
+
 export function voiceMotion(id:string,timing:SceneTiming,roles:string[],frames:number,scene:SceneInfo){
   if(!timing.lines.length)return null;
   const book:Diction=JSON.parse(readFileSync('show/june-felix/diction/'+id+'.json','utf8'));

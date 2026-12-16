@@ -74,6 +74,19 @@ inline void pickUpOffer(Action& a){
     q[3].xyz=tip;
 }
 
+inline void seatTurn(Action& a){
+    if(a.time<35.82f||a.time>37.813f)return;
+    // Register the pinch on the filtered page after the free wrist
+    // solve. The lower hand can slide along the edge without letting go.
+    auto& p=a.actor[FELIX];
+    Pose dest=p;
+    turnGrip(dest,a.prop[LETTER].model,a.time);
+    for(int it=0;it<7;it++)projectHand(dest,1);
+    float apply=bump(35.82f,36.078f,37.595f,37.813f,a.time);
+    p.bone[WRIST_R]=shortTurn(p.bone[WRIST_R],dest.bone[WRIST_R],apply);
+    for(int j=0;j<5;j++)for(int k=0;k<4;k++)
+        p.finger[1][j][k]=mix(p.finger[1][j][k],dest.finger[1][j][k],apply);
+}
 // As the upper corner swings between the hands, carry the sheet
 // forward in the same arc as both shoulders. Keep the spread of the
 // fingers and the slip of each pad in the sheet's own frame.
@@ -82,10 +95,10 @@ inline void transferLetter(Action& a){
     float t=a.time;
     float lead=bump(36.08f,36.49f,36.57f,36.998f,t);
     float extend=bump(36.19f,36.61f,36.68f,37.21f,t);
-    float out=bump(36.042f,36.372f,36.97f,37.38f,t);
+    float out=bump(36.042f,36.372f,37.46f,37.781f,t);
     if(!out&&!extend&&!lead)return;
     auto& p=a.actor[FELIX];auto& chest=p.bone[CHEST];
-    V delta=chest.dir({44*lead,3*extend,66*extend});
+    V delta=chest.dir({12*lead,23*extend,7*extend});
     a.prop[LETTER].model.o+=delta;
     for(int side:{0,1}){
         Gesture hand(p,side);
@@ -97,16 +110,25 @@ inline void transferLetter(Action& a){
         shoulder+=chest.dir({-12*s,5,23})*brace;
         auto& w=hand.wrist;
         V from=(hand.finger[1][0].xyz+hand.finger[2][0].xyz)*.5f-w.o;
-        V axis=chest.dir(side?V{-.028f,.716f,.697f}:V{-.692f,.437f,.614f});
-        V to=unit(mix(unit(from),axis,(side?.676f:.786f)*brace))*len(from);
+        V axis=chest.dir({-.692f,.437f,.614f});
+        float weight=.34f*brace;
+        if(side){
+            V line=unit(w.o-shoulder);
+            V pole=chest.dir({-.42f,-1,.21f});
+            V middle=.5f*(shoulder+w.o);
+            V elbow=middle+unit(pole-line*dot(line,pole))*root(sq(187.f*1.06f)-sq(len(middle-w.o)));
+            axis=unit(w.o-elbow);
+            weight=(.527f-.157f*bell((t-37.312f)/.173f))*bump(36.126f,36.645f,37.257f,37.71f,t);
+        }
+        V to=unit(mix(unit(from),axis,weight))*len(from);
         V shift=from-to;
         w.o+=shift;
-        hand.finger[4][0].xyz+=shift*.47f;
-        hand.finger[4][1].xyz+=shift*.16f;
+        hand.finger[4][0].xyz+=shift*(side?.348f:.47f);
+        hand.finger[4][1].xyz+=shift*(side?.063f:.16f);
         if(!side){
             // The thumb slips behind the corner while the fingertips are
             // still open on the printed side. Touch only after it clears.
-            float pad=1.17f*bell((t-36.737f)/.047f);
+            float pad=1.17f*bell((t-36.931f)/.047f);
             V slide=a.prop[LETTER].model.z*pad;
             hand.finger[4][2].xyz-=slide*.84f;
             hand.finger[4][3].xyz-=slide;
@@ -178,6 +200,17 @@ inline void gestureRoom(Take& take){
         };
         if(id=="01"){
             braceCarton(a);
+            // She lifts off the folded vest and clears the near corner
+            // of the box before letting her hands fall to her sides.
+            auto& box=a.prop[BOX];
+            if(box.visible&&a.actor[JUNE].visible&&t>35.4f&&t<37.4f){
+                auto& j=a.actor[JUNE];
+                for(int side:{0,1}){
+                    float swing=side?bell((t-35.862f)/.137f):bell((t-36.802f)/.134f);
+                    Gesture(j,side).shift(box.model.dir(side?V{5,1,19}:V{0,0,3})*swing);
+                    elbowArc(j,side,1);
+                }
+            }
             redirect(FELIX,0,V{10,0,7},bump(103.51f,104.092f,106.41f,107.002f,t));
             float pass=bell((t-29.073f)/.218f)+bell((t-35.63f)/.236f);
             redirect(JUNE,1,V{-18,0,13},pass);

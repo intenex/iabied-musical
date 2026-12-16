@@ -143,9 +143,18 @@ struct Props : Craft {
                 float z=117*sinf(pi*(v-.5f));
                 V p=vest.cloth(i,tau*u,z);
                 float shade=0;
-                if(i==2&&vest.press>0)for(V q:contact){
-                    V d=p-q;
-                    shade=std::max(shade,expf(-dot(d,d)*.00452f));
+                if(i==2&&vest.press>0){
+                    // The broad depression belongs to the weight of
+                    // her hand. Each fingertip leaves a shallower local
+                    // impression in the pile as she strokes the fleece.
+                    float pressure=0;
+                    for(V q:contact){
+                        V d=p-q;
+                        shade=std::max(shade,expf(-dot(d,d)*.00452f));
+                        float near=ss(19,6,fabsf(d.y))*ss(85,112,p.y);
+                        pressure=std::max(pressure,near*bell(d.x/12.8f,d.z/15.4f));
+                    }
+                    p.y-=2.24f*pressure*ss(.09f,.713f,vest.press);
                 }
                 return Vertex(p,cloth,Q{u*357,z,-3171,shade*sat(vest.press*2)});
             },true);
@@ -286,15 +295,35 @@ struct Props : Craft {
             float angle=tau*u;
             float c=cosf(angle),s=sinf(angle);
             float d=1/powf(powf(fabsf(c)*58/x,9)+powf(fabsf(s)*58/z,9),1.f/9.f)*58;
-            float old=bell((c+.747f)/.248f,(s-.664f)/.248f);
-            float recent=bell((c+.705f)/.324f,(s+.709f)/.324f);
-            float notch=old*24.3f+recent*25.1f*a.bitten;
+            // A scalloped cut across the far corner, in millimetres.
+            // Intersect each layer with the same incisor arc. Subtracting
+            // a fraction of its radius left a round corner and a full
+            // ring of crust where the bite should have been.
+            float facing=-.746f*c-.666f*s;
+            float across=.666f*c-.746f*s;
+            // Measure across the cut near the edge. Once the jaw
+            // releases, compressed crumb rebounds less than the crust.
+            float u0=59*across,u2=u0*u0;
+            float depth=31.27f+.0141f*u2+.0000166f*u2*u2;
+            float scallop=1.5f*cosf(u0*.619f+.047f*y)+.93f*cosf(1.23f*u0+.21f);
+            float crumb=.575f*sinf(angle*54+.44f*y)+.461f*sinf(angle*91+.76f*y);
+            float plane=(depth+scallop+crumb+.081f*wave)/fmaxf(.32f,facing);
+            float old=bell((c+.772f)/.195f,(s-.635f)/.195f);
             float rim=1.45f*sinf(angle*5+.027f*y)+.63f*cosf(angle*12+.08f*y)+wave;
-            float tooth=.77f*sinf(48*angle)+.43f*sinf(27*angle+2.83f)+.18f*sin(17*angle);
-            float l=(d+rim-notch*(1+tooth*.064f))*radius;
-            float press=bell((l*c+52)/33,(l*s+48)/31);
+            float notch=old*(15.38f+scallop*.57f)+fmaxf(0,d+rim-plane)*a.bitten;
+            float l=(d+rim-notch)*radius;
+            float press=ss(32.5f,42.f,facing*l)*ss(50.f,34.f,fabsf(l*across));
             V p={c*l,y,s*l};
-            p.y=22+(y-22)*(1-a.squeeze*press*.66f);
+            // At contact, the softer outer edge flattens against the
+            // corner of his mouth while the crust inside tips down
+            // between the two incisors.
+            float corner=ss(-29,-12,p.x)*ss(-33,-48,p.z);
+            float point=ss(-21,-38,p.x)*ss(-29,-45,p.z);
+            float crush=.796f+.02f*ss(58.f,72.f,l)+.137f*corner;
+            p.y=22+(y-22)*(1-a.squeeze*press*crush)
+                +a.squeeze*press*(2.07f*corner-3.357f*point);
+            float crumbs=a.bitten*ss(5,21,notch)*ss(.68f,1,radius);
+            p.y+=crumbs*(.46f*crumb-.159f*(y-22));
             p.y+=radius*(.74f*sinf(angle*3+1.8f)+.56f*cosf(angle*5.1f));
             return four(p,ss(2.2f,14,notch));
         };
@@ -336,7 +365,9 @@ struct Props : Craft {
         bread(36,1);
     }
     static float scrape(const Action& a){
-        return a.clock>1.1f?1:ss(22.81f,23.153f,a.time);
+        // The question takes place after the dig. Its local film
+        // clock starts over, but the carton is the same one.
+        return a.clock>.976f?1:ss(22.813f,23.197f,a.time);
     }
     static float melted(float clock){return ss(1.04f,2.63f,clock);}
     void carton(float clock=.99f,float drag=0){
@@ -357,12 +388,20 @@ struct Props : Craft {
         auto cream=[&](float x,float z,float r){
             float y=94.3f-8.71f*bell((z-19+.48f*x)/16);
             y-=12.6f*bell((z+13+.39f*x+.0083f*x*x)/16,(x-4)/41);
-            y-=9*drag*bell((x+6)/27,(z-.23f*x)/14);
+            // The leading lip enters near (32,27), then the bowl
+            // cuts towards (1,4). Leave a depression the size of
+            // the scoop and a little curl of displaced cream.
+            float along=.8f*(x-15)+.6f*(z-14);
+            float across=.8f*(z-14)-.6f*(x-15);
+            float shelf=bell((along+2)/22);
+            float cut=shelf*bell(across/12.72f);
+            float fold=shelf*bell((across+14.1f)/3.5f);
+            y+=drag*(3.36f*fold-14.86f*cut);
             float lip=bell((z-4+.37f*x)/4.5f,(x-5)/41)+bell((z+27+.46f*x)/6,(x+19)/34);
             y+=5.31f*lip;
             float rough=.66f*sinf(z*1.137f+x*.249f)+.87f*cosf(.78f*x-2.16f*z)*sinf(x-.752f*z);
             y+=rough*(.7f+lip*.32f)*(1-soft);
-            float peak=mix(y,75.14f,thaw);
+            float peak=mix(std::max(69.1f,y),75.14f,thaw);
             return peak+1.73f*bell((r-49)/2.18f);
         };
         g.patch(88,42,[&](float u,float t){
@@ -415,11 +454,12 @@ struct Props : Craft {
                 float r=sqrtf(scoop);
                 // Offset the lower hemisphere from the actual spoon
                 // profile. The ice recedes toward the lip of the bowl.
-                float bx=12.84f*x*r,bz=74-13*r+17.21f*z*r;
+                float curl=bell((z-.28f)/.5f,(x+.21f)/.41f);
+                float bx=(12.84f*x-.36f*n)*r,bz=74-13*r+(17.21f*z+.34f*n)*r;
                 float base=11.36f+11*(sq(bx/18)+sq((bz-50)/31));
-                float height=base+r*(.34f+sat(y+.096f)*(15.72f+2.9f*h+n));
+                float height=base+r*(.34f+sat(y+.096f)*(14.36f+2.3f*h+.86f*curl+n));
                 V point={bx,height,bz};
-                return Vertex(point,vanilla.tint(.974f+.041f*n),Q{u,v,0,0});
+                return Vertex(point,vanilla.tint(.971f+.041f*n-.065f*curl+.022f*sinf(z*24+r*5)),Q{u,v,0,0});
             },true);
         }
     }

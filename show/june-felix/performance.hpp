@@ -134,7 +134,14 @@ struct Row {
         return a;
     }
 };
+// Times use seconds in the uncut performance. A glide has two
+// corner targets but only one vowel nucleus and one mandibular stroke.
+struct Syllable {
+    int word;
+    float start,end,from,to,sound,initial,final,height,stress,weak,db;
+};
 struct Take {
+    vector<Syllable> syllables[4];
     string id;
     vector<Action> frames;
     float duration;
@@ -153,7 +160,8 @@ struct Take {
         if(!file)throw std::runtime_error("Truncated motion cache");
         Row r{data.data(),data.data()+data.size()};
         if(r.get()!=1246)throw std::runtime_error("Unknown motion version");
-        bool spoken=r.integer(2,3)==3;
+        int version=r.integer(2,4);
+        bool spoken=version>=3;
         int count=r.integer(1,50000);
         fps=r.integer(1,240);duration=r.get();
         frames.reserve(count);
@@ -163,6 +171,17 @@ struct Take {
             Row sample{r.ptr,r.ptr+n};
             frames.push_back(sample.decode(spoken));r.ptr+=n;
             frames.back().time=float(i)/fps;
+        }
+        if(version>=4){
+            for(int count=r.integer(0,100000);count>0;--count){
+                auto& track=syllables[r.integer(0,3)];
+                Syllable s{r.integer(0,100000),r.get(),r.get(),r.get(),r.get(),r.get(),
+                           r.get(),r.get(),r.get(),r.get(),r.get(),r.get()};
+                if(s.from<-.5f||s.to<s.from||s.to>duration+.5f||s.end<s.start||
+                   fabsf(s.initial)>1||fabsf(s.final)>1||s.height<0||s.height>3)
+                    throw std::runtime_error("Invalid syllable timing or shape");
+                track.push_back(s);
+            }
         }
         if(r.ptr!=r.end)throw std::runtime_error("Trailing motion data");
         settle();

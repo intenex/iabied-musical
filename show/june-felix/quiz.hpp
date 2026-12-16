@@ -9,7 +9,7 @@ inline void microphone(Action& a,bool encore){
     Pose& j=a.actor[JUNE];
     auto& p=a.prop[SPOON].model;
     float t=a.time;
-    float reach=encore?1:ss(27.796f,28.352f,t);
+    float reach=encore?1:ss(27.338f,28.324f,t);
     if(!encore){
         float rest=ss(27.304f,28.083f,t);
         if(rest>0){
@@ -20,8 +20,8 @@ inline void microphone(Action& a,bool encore){
         }
     }
     if(reach<=0)return;
-    float lift=encore?1:ss(28.518f,29.161f,t);
-    float turn=encore?1:ss(28.553f,29.011f,t);
+    float lift=encore?1:ss(28.423f,29.277f,t);
+    float turn=encore?1:ss(28.481f,29.166f,t);
     float ring=encore?0:bell((t-29.245f)/.232f);
     float finish=encore?0:bell((t-31.17f)/.397f);
     float retreat=encore?ss(1.37f,2.642f,t):ss(31.591f,32.47f,t);
@@ -39,19 +39,20 @@ inline void microphone(Action& a,bool encore){
         auto qa=simd_quaternion(simd_matrix(p.x,p.y,p.z));
         auto qb=simd_quaternion(simd_matrix(goal.x,goal.y,goal.z));
         auto q=simd_slerp(qa,qb,turn);
-        V arc=mix(p.o,goal.o,lift)+V{-24,59,39}*sinf(lift*pi);
+        V arc=mix(p.o,goal.o,lift)+V{-35,44,21}*sinf(lift*pi);
         goal={arc,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
     }
     p=goal;
     Gesture hand(j,1);
-    Frame hold=goal*Frame::look({-6,52,-114},Z,Y);
-    hold.o.y+=38*bell((t-28.109f)/.176f)*(encore?0:1);
+    float pivot=Grip::swivel(t,encore);
+    Frame hold=goal*Grip::microphonePalm(pivot);
+    if(!encore)hold.o.y+=57*bump(27.31f,27.789f,27.947f,28.293f,t);
     hand.solve(hold,reach,V{-.37f,-1,.569f});
-    float close=encore?1:ss(28.158f,28.44f,t);
+    float close=encore?1:ss(28.224f,28.44f,t);
     if(close<=0)return;
     p.o+=(hand.wrist.o-hold.o)*close;
     Grip grip(j,p,1,{});
     grip.amount=close;
-    grip.spoon();
+    grip.spoon(encore?0:ss(28.613f,28.47f,t),pivot);
 }
 } // namespace jf

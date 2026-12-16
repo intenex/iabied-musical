@@ -27,6 +27,16 @@ inline void seatLetter(Action& a,const string& id,Mesh& scratch){
         thumb[2].xyz+=delta*.54f;
         thumb[3].xyz+=delta;
     }
+    if(dawn&&t>36.54f&&t<36.875f){
+        // The thumb traces an arc around the lower corner as it clears
+        // the page. Keep the middle finger in contact through landing.
+        auto& thumb=p.finger[1][4];
+        float phase=t*30-1101;
+        V turn=page.dir({0,2.18f*bell(phase/.814f)-.57f*bell((phase-1.28f)/.64f),
+                         .59f*bell(phase/.76f)-2.01f*bell((phase-1.23f)/.77f)});
+        thumb[2].xyz+=turn*.56f;
+        thumb[3].xyz+=turn;
+    }
     if(dawn&&t>36.857f){
         // The moving pose is filtered across the impact. Seat the
         // first corner on the wood while the far edge is still flexing,
@@ -44,8 +54,7 @@ inline void seatLetter(Action& a,const string& id,Mesh& scratch){
         float load=0;
         if(intro)load=side;
         if(speech)load=side?ss(28.289f,28.158f,t):bump(9.015f,9.245f,15.68f,15.93f,t);
-        if(flip)load=side?ss(34.617f,34.797f,t)*ss(35.979f,35.868f,a.turnPage)
-                     +ss(36.407f,36.715f,a.turnPage):ss(35.606f,35.79f,a.turnPage);
+        if(flip)load=side?ss(34.617f,34.797f,t):ss(35.606f,35.79f,a.turnPage);
         if(dawn&&side)load=ss(36.798f,36.672f,t);
         if(load<=0)continue;
         scratch.reset();
@@ -383,9 +392,9 @@ inline void wristArc(Pose& p,int i){
 // and a follow-through. In particular, keep the arm swinging while
 // someone crosses the room, rather than changing direction on one frame.
 struct Swing {
-    float mixIn[4][2]{};
+    float mixIn[4][2]{},turn[4]{};
 };
-inline vector<Swing> swingTimes(const vector<Action>& frames){
+inline vector<Swing> swingTimes(const vector<Action>& frames,const string& id){
     int size=int(frames.size());
     vector<Swing> amount(size);
     for(int n=1;n<size;n++){
@@ -402,6 +411,32 @@ inline vector<Swing> swingTimes(const vector<Action>& frames){
                 float f=ss(12,4,fabsf(k-n+.5f));
                 float& m=amount[k].mixIn[j][i];
                 m=std::max(m,v*f);
+            }
+        }
+    }
+    // An angular corner in the walk pulls the suspended hand along
+    // with the shoulder. Share the turn across the upper body. Keep
+    // planted feet and weight transfer on their original marks.
+    for(int i=2;i<size-2;i++)for(int j=0;j<2;j++){
+        auto at=[&](int d)->const Pose&{return frames[i+d].actor[j];};
+        if(!at(0).visible||!at(-2).visible||!at(2).visible)continue;
+        float walking=ss(554,684,at(0).bone[HIPS].o.y);
+        if(!walking||(id=="01"&&i<871))continue;
+        bool loaded=j==FELIX&&((id=="15"&&i<133)||(id=="10"&&i>=902&&i<1044));
+        float bend=0;
+        for(auto joint:{CHEST,UPPER_R,UPPER_L}){
+            auto p=[&](int q){return at(q).bone[joint].o;};
+            bend=fmaxf(bend,.25f*len(p(2)+p(-2)-2*p(0)));
+        }
+        float v=walking*ss(4.2f,15.1f,bend);
+        if(v==0)continue;
+        for(int k=std::max(0,i-16);k<=std::min(size-1,i+16);k++){
+            float part=ss(17,5,abs(k-i))*v;
+            amount[k].turn[j]=fmaxf(amount[k].turn[j],part);
+            for(int h:{0,1}){
+                if(loaded&&h==(id=="15"?1:0))continue;
+                auto& w=amount[k].mixIn[j][h];
+                w=fmaxf(w,part*.947f);
             }
         }
     }

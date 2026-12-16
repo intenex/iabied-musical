@@ -21,18 +21,18 @@ inline void supper(Action& a,const string& id,Aim aim){
     // Play a small counterpoint to the dialogue: the interruption
     // before "Go on", a pause while processing the idea, a swallow.
     float u=t-23.286f;
-    float lift=main?bump(-.707f,-.07f,.183f,.804f,u):0;
+    float lift=main?bump(-1.027f,-.061f,.081f,1.04f,u):0;
     float arrival=main?ss(.64f,-.21f,t):0;
-    float bite=main?bump(-.351f,-.105f,.039f,.249f,u):0;
+    float bite=main?bump(-.527f,-.219f,-.009f,.217f,u):0;
     float look=main?bump(-1.02f,-.68f,.007f,.244f,u):0;
-    float chew=main?sat(ss(.6f,.29f,t)+bump(.13f,.241f,.482f,.67f,u)
+    float chew=main?sat(ss(.6f,.29f,t)+bump(.124f,.29f,.505f,.654f,u)
                        +bump(44.48f,44.772f,45.048f,45.573f,t)):0;
     auto& e=f.e;
     if(main){
-        a.bitten=ss(.048f,.184f,u);
-        a.squeeze=bump(-.246f,-.071f,.176f,.342f,u);
+        a.bitten=ss(.041f,.186f,u);
+        a.squeeze=bump(-.378f,-.193f,.194f,.377f,u);
         float rest=bell((t-2.87f)/.224f);
-        float pulse=.5f+.5f*cosf(19.6f*u+.087f);
+        float pulse=.5f+.5f*cosf(15.3f*u+.812f);
         aim(FELIX,meal.o,-.082f,-.346f,.42f*look,look,.04f);
         float stuck=bump(.026f,.376f,1.353f,1.865f,u);
         aim(FELIX,a.eyes(JUNE),.16f,.063f,.676f*stuck,.969f*ss(-.053f,.189f,u)*stuck,.067f);
@@ -43,11 +43,12 @@ inline void supper(Action& a,const string& id,Aim aim){
         e.blink=mix(e.blink,bump(.021f,.109f,.153f,.291f,u),bump(-.78f,-.431f,.56f,.895f,u));
         e.squint+=.138f*chew+.179f*bite;
         e.pout+=.14f*chew;
-        e.jaw=mix(mix(e.jaw,1.16f,bite),.141f+.213f*pulse,chew);
+        e.jaw=mix(mix(e.jaw,1.125f-.246f*ss(-.19f,.036f,u),bite),.141f+.213f*pulse,chew);
         e.close=mix(e.close*(1-bite),.996f,chew);
         e.press+=.222f*chew;
         e.smile*=1-.63f*lift;
-        e.lift+=.16f*bite;
+        e.lift+=.242f*bite;
+        e.lower+=.679f*bite;
         e.stretch+=.227f*bite;
         f.bone[HEAD]=f.bone[HEAD].turn(X,.037f*chew*pulse-.057f*rest);
         if(t>=19.28f&&t<22.58f)a.shot.end=22.58f;
@@ -61,6 +62,15 @@ inline void supper(Action& a,const string& id,Aim aim){
     Frame rest=meal.offset(bind).turn(Y,roll*scale).turn(Z,.088f*drift*scale).offset(-bind);
     rest.o+=body.dir({(side?-1.f:1.f)*(12*drift+14*beat),9*drift+42*beat+47*taste,
                       10*sinf(1.136f*t)+27*beat-19*taste})*scale;
+    // Bring the open side towards the camera as he tears away.
+    // Keep it in view while he chews, then let the forearm settle.
+    float reveal=main?bump(.069f,.693f,1.196f,1.97f,u):0;
+    if(reveal>0){
+        rest=rest.turn(Y,-.225f*reveal).turn(Z,.005f*reveal).turn(X,.512f*reveal);
+        float tilt=bump(.317f,.854f,1.362f,2.02f,u);
+        rest=rest.turn(Y,-.481f*tilt).turn(Z,.374f*tilt);
+        rest.o+=Y*(114*reveal);
+    }
     Frame goal=rest;
     if(lift>0||arrival>0){
         // Derive the bite point from the animated lips. The top crust
@@ -71,12 +81,15 @@ inline void supper(Action& a,const string& id,Aim aim){
         V low=shape.skin(0,shape.mouthY,false,false).p.xyz;
         V mouth=skull.at(mix(top,low,.48f));
         auto h=f.bone[HEAD];
-        Frame next=Frame::look(mouth,h.dir({-.242f,-.039f,1}),h.dir({-.052f,1,-.11f}));
-        next.o=mouth-next.dir({-47.7f,22,-48.6f});
-        next.o+=h.dir({3.6f,-.23f,1.8f+19*arrival});
+        Frame next=Frame::look(mouth,h.dir({-.198f,.059f,.983f}),h.dir({.069f,1,-.113f}));
+        next.o=mouth-next.dir({-41.1f,22,-38.78f});
+        next.o+=h.dir({.34f,1.99f,2.4f+12*arrival});
         float reach=std::max(lift,arrival);
         goal=shortTurn(rest,next,reach);
-        goal.o+=h.dir({17,-16,48})*sinf(pi*reach);
+        float exit=ss(.067f,.389f,u);
+        goal=goal.turn(Y,.192f*reach*std::max(exit,arrival));
+        goal.o+=h.dir({6,-1,35})*sinf(pi*reach);
+        goal.o+=h.dir({8,-6,25})*(exit*reach);
     }
     Frame old=hand.wrist;
     auto map=[&](V v){return goal.dir(V{dot(v,meal.x),dot(v,meal.y),dot(v,meal.z)});};
@@ -88,6 +101,35 @@ inline void supper(Action& a,const string& id,Aim aim){
     hand.solve(wrist,1,mix(pole,body.dir({.884f,-1,.421f}),std::max(lift,arrival)));
     goal.o+=hand.wrist.o-wrist.o;
     meal=goal;
+}
+// Let the weight of his lunch damp the bounce of his steps. The grip
+// is rebuilt from this single rigid transform, including the thumb.
+inline void steadyLunch(Take& t){
+    bool carry=t.id=="04";
+    if(t.id!="03"&&!carry)return;
+    vector<Frame> samples;
+    for(const auto& a:t.frames)samples.push_back(a.prop[SANDWICH].model);
+    int n=int(samples.size());
+    for(int i=0;i<n;i++){
+        auto& a=t.frames[i];
+        float pass=carry?bump(.032f,.674f,3.144f,3.835f,a.time)
+                        :bump(23.81f,24.29f,25.691f,26.316f,a.time);
+        if(!pass)continue;
+        auto& food=a.prop[SANDWICH].model;
+        V center{};
+        Q q{},ref=simd_quaternion(simd_matrix(food.x,food.y,food.z)).vector;
+        float total=0;
+        for(int j=std::max(0,i-10);j<=std::min(n-1,i+10);j++){
+            auto& p=samples[j];
+            float w=bell((j-i)*(carry?.179f:.254f));
+            auto r=simd_quaternion(simd_matrix(p.x,p.y,p.z)).vector;
+            q+=r*(simd_dot(r,ref)<0?-w:w);
+            center+=p.o*w;
+            total+=w;
+        }
+        auto r=simd_quaternion(simd_normalize(q));
+        food=shortTurn(food,{center/total,simd_act(r,X),simd_act(r,Y),simd_act(r,Z)},pass*.938f);
+    }
 }
 // Rebuild the pinch after the walk. Smoothing the sandwich and
 // the finger bones separately cuts the inside corner of a quick turn.
@@ -126,7 +168,7 @@ inline void carryLunch(Action& a,const string& id){
         float u=t-23.286f;
         auto head=p.bone[HEAD];
         // Seat the corner between his lips just before the bread gives.
-        meal.o+=head.dir({0,1.433f,-2.482f})*bump(-.228f,-.062f,.066f,.195f,u);
+        meal.o+=head.dir({0,.125f,-4.29f})*bump(-.237f,-.106f,.024f,.153f,u);
     }
     if(plate){
         // During the quick turn at the door, carry the sandwich in
@@ -156,6 +198,8 @@ inline void carryLunch(Action& a,const string& id){
     grip.holdToast(sign);
     for(int j=0;j<5;j++)for(int k=0;k<4;k++){
         V move=shift;
+        // Ease the index pad into the dent left in the top slice.
+        if(!plate&&!j)move.y-=.878f*ss(.758f,1.021f,a.bitten)*(k/3.f);
         float release=plate?ss(30.219f+.005f*j,30.431f+.01f*j,t):0;
         if(j==4)move+=V{8.97f*slide,thumb,0}*(k/3.f);
         else move.y+=11*release*k/3.f;
@@ -164,6 +208,14 @@ inline void carryLunch(Action& a,const string& id){
         q.xyz=hand.wrist.at(mix(hold,relaxed[j][k],off));
     }
     if(plate)hand.shift(Y*(80*sinf(pi*off))+meal.x*(32*bump(30.475f,30.601f,30.638f,30.931f,t)));
+    if(id=="03"){
+        // Roll from the elbow to show the missing corner. The fingers
+        // and food keep the same frame throughout the withdrawal.
+        float weight=bump(23.856f,24.384f,24.528f,25.329f,t);
+        V pivot=p.bone[UPPER_L].o;
+        V axis=unit(hand.wrist.o-pivot);
+        hand.elbow.o=pivot+rot(hand.elbow.o-pivot,axis,-.146f*weight);
+    }
     p.anchor[side]=1-off;
 }
 } // namespace jf

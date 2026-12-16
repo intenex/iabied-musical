@@ -668,7 +668,10 @@ struct Head {
             // glimpse of the lower edge on a strong S. Keep the rising
             // corners and the compression on a neighbouring M or F.
             float hiss=e.sibilant*seal*(1-.97f*sat(e.tuck));
-            aperture=mix(aperture,4.59f+.54f*e.smile+.29f*round,.681f*hiss);
+            // The teeth hold the channel through S and Z. The lips
+            // stay mobile as the jaw settles under the consonant.
+            float resist=mix(.312f,.681f,ss(4.5f,8.6f,aperture));
+            aperture=mix(aperture,4.59f+.54f*e.smile+.29f*round,resist*hiss);
             top-=arc*hiss*(man?.104f:.586f);
             float roll=round*(.42f+.58f*round)*seal*(1-.73f*e.tuck);
             float pad=ss(1.283f,.245f,q);
