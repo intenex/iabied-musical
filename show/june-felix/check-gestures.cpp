@@ -1,6 +1,7 @@
 // Check the final pose, after easing, IK and transitions. Run from the
-// repository root with one or more book IDs. All distances in millimetres.
+// repository root. Optional book IDs limit the selection. Distances in mm.
 #include "sequence.hpp"
+#include <filesystem>
 using namespace jf;
 
 namespace {
@@ -251,6 +252,37 @@ struct Turn {
     }
 };
 
+// Four consecutive poses distinguish a fast, smooth sweep from a
+// one-frame finger correction. Test the fingertips in world space, so
+// a cut or a zoom cannot register as a change in the hand's motion.
+struct FingerMotion {
+    float peak=0;
+    int frame=-1,actor=-1,hand=-1,digit=-1;
+    int windows=0;
+    void sample(const Take& take,int i,Role who,int side){
+        if(i<3)return;
+        const auto& frames=take.frames;
+        for(int j=i-3;j<=i;j++)if(!frames[j].actor[who].visible)return;
+        windows++;
+        for(int d=0;d<5;d++){
+            auto tip=[&](int n){return frames[n].actor[who].finger[side][d][3].xyz;};
+            V before=tip(i-2)-tip(i-3),during=tip(i-1)-tip(i-2),after=tip(i)-tip(i-1);
+            float jerk=len((after-during)-(during-before));
+            if(!std::isfinite(jerk))throw std::runtime_error("Invalid fingertip position");
+            if(digit<0||jerk>peak){
+                peak=jerk;frame=i-2;actor=who;hand=side;digit=d;
+            }
+        }
+    }
+    bool check(const string& id)const{
+        if(!windows)return true;
+        static const char* names[]={"index","middle","ring","little","thumb"};
+        fprintf(stderr,"%s  %d four-frame hand samples, peak %.3f mm/frame^3 at %d, %s %s %s\n",
+                id.c_str(),windows,peak,frame,actor==JUNE?"June":"Felix",hand?"right":"left",names[digit]);
+        return peak<=20.f;
+    }
+};
+
 // The left hand can clear a vessel at both exposures and still
 // catch the rim in between. Sweep the posed mesh against the moving
 // cup at 240 Hz, including the side of the thumb and the webbing.
@@ -302,6 +334,7 @@ bool examine(const string& id){
     Mesh mesh;
     Contact lap[2],hands[2],chin,lid,cheek,carton[2],mug[2];
     Turn turn;
+    FingerMotion fingers;
     const bool rub=id=="16"||id=="17";
     for(int i=0;i<int(take.frames.size());i++){
         auto& a=take.frames[i];
@@ -318,6 +351,7 @@ bool examine(const string& id){
                     auto prev=Hand::plane(take.frames[i-1].actor[role],s);
                     turn.add(prev,h.palm,i,role,s);
                 }
+                fingers.sample(take,i,role,s);
                 lap[role].sample(i,s,thigh(h,p,s,scale));
                 if(role==JUNE&&(id=="00"||id=="01")&&a.time<30&&a.prop[BOX].visible)
                     grip(mesh,p,role,s,i,a.prop[BOX].model,carton[s]);
@@ -339,6 +373,7 @@ bool examine(const string& id){
     }
     bool ok=braceAndRelease(take);
     ok&=turn.check(id);
+    ok&=fingers.check(id);
     ok&=pastRim(take,mesh);
     if(id=="10"||id=="13")ok&=switchContact(take);
     ok&=hands[JUNE].check(id,"June hands",.25f);
@@ -363,9 +398,16 @@ int main(int argc,char** argv){
         puts("scene,contact,frame,hand,least_mm,close_frames");
         bool ok=true;
         if(argc==1){
-            for(auto id:{"00","01","04","07","09","10","12","13","14","15","16","17","19",
-                         "04~real-case","11~balance","17~china"})
-                ok&=examine(id);
+            namespace fs=std::filesystem;
+            vector<string> ids;
+            for(const auto& file:fs::directory_iterator(fs::path(Take::prefix("")).parent_path())){
+                auto stem=file.path().stem().string();
+                if(file.is_regular_file()&&stem.starts_with("book-")&&file.path().extension()==".pose")
+                    ids.push_back(stem.substr(5));
+            }
+            if(ids.empty())throw std::runtime_error("No book poses. Run motion.mts first.");
+            std::sort(ids.begin(),ids.end());
+            for(const auto& id:ids)ok&=examine(id);
         }else for(int k=1;k<argc;k++)ok&=examine(argv[k]);
         return ok?0:1;
     }catch(const std::exception& e){
