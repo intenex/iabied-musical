@@ -62,6 +62,18 @@ try {
   assert(result.ok())
   const interrupt = native && !hung
   const first = interrupt ? film.portrait : film.fallback.portrait
+  // WebKit may require a tap for audible playback after a slow load.
+  // Only press the actual Show overlay. A missing frame still fails.
+  const prompt = 'button.ov.tap'
+  await page.waitForFunction(([selector,url,prompt]) => {
+    const v = document.querySelector(selector)
+    return v?.dataset.stream === url && v.readyState >= 2 && v.videoWidth > 0 &&
+      ((!v.paused && v.currentTime > .1) || document.querySelector(prompt)?.offsetWidth > 0)
+  }, [selector,first,prompt], {timeout:45000})
+  if(await page.locator(prompt).isVisible()){
+    await page.locator(prompt).tap({timeout:5000})
+    console.log('WebKit or Chromium requested a tap to play')
+  }
   await playing(first, .1)
   await video.evaluate(v => { v.currentTime = 43.2 })
   await playing(first, 43.32)
