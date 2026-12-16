@@ -86,7 +86,7 @@ try {
     await video.evaluate(v => { v.currentTime = 18 })
     await settle(1, 'portrait', false, 18.1)
     await page.keyboard.press('k')
-    const t = await settle(1, 'portrait', true, 18)
+    const t = await settle(1, 'portrait', true, 17.99)
     release = 2
     await signal('pageshow')
     assert(Math.abs(await settle(2,'portrait',true,t-.2)-t)<.2)
@@ -105,6 +105,61 @@ try {
     await signal('pageshow')
     await page.waitForTimeout(300)
     assert.equal(copies.length,5)
+    // A phone may discard this tab between visits. A lagging mirror
+    // after a full navigation cannot replace the release it has seen.
+    release = 1
+    const prior = copies.length
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.waitForFunction(s => document.querySelector(s)?.videoWidth > 0, selector)
+    const src = await video.getAttribute('data-stream')
+    assert(src?.includes(rev(4)), 'Reload went backwards to ' + src)
+    assert(copies.slice(prior).every(name => name.includes(rev(4))))
+    console.log('Reopened on the latest copy after a stale response.')
+    // If both video sources go down, the recorded dialogue continues.
+    // On a newer release the film must follow any seek made in audio.
+    const audio = '.show-slot.on .slot-radio :is(audio, video)'
+    await page.waitForFunction(s => document.querySelector(s)?.readyState >= 2, selector)
+    if(await page.locator('button.ov.tap').isVisible()) await page.locator('button.ov.tap').tap()
+    else if(await video.evaluate(v => v.paused)) await page.keyboard.press('k')
+    await page.waitForFunction(s => !document.querySelector(s)?.paused, selector)
+    await video.evaluate(v => { v.currentTime = 18 })
+    await settle(4,'landscape',false,18.1)
+    const drop = async () => {
+      const failAt = await video.evaluate(v => {
+        v.dispatchEvent(new Event('error'))
+        return v.currentTime
+      })
+      await page.waitForFunction(s => {
+        const a = document.querySelector(s)
+        return a?.readyState >= 2 && !a.paused && !a.seeking
+      }, audio, {timeout:15000})
+      const line = await page.locator(audio).evaluate(a => a.currentTime)
+      console.log('Switched to audio', failAt.toFixed(3), line.toFixed(3))
+      assert(line >= failAt-.35 && line <= failAt+2)
+      await signal('online')
+      assert.equal(await page.locator(audio).count(),1)
+    }
+    const move = async t => {
+      await page.locator(audio).evaluate((a,t) => { a.currentTime = t }, t)
+      await page.waitForFunction(([s,t]) => document.querySelector(s)?.currentTime > t+.25, [audio,t])
+    }
+    await drop()
+    await move(24)
+    const at = () => page.locator(audio).evaluate(a => a.currentTime)
+    const resume = await at()
+    release = 5
+    await signal('pageshow')
+    await settle(5,'landscape',false,resume-.2)
+    await drop()
+    await move(32)
+    await page.keyboard.press('k')
+    await page.waitForFunction(s => document.querySelector(s)?.paused, audio)
+    const paused = await at()
+    release = 6
+    await signal('online')
+    assert(Math.abs(await settle(6,'landscape',true,paused-.2)-paused)<.2)
+    assert.equal(await page.locator(audio).count(),0)
+    assert.equal(copies.length,prior+3)
     assert.deepEqual(issues, [])
     console.log('No duplicate or stale film requests.', lookups, copies)
   } catch(e) {

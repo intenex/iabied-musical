@@ -770,8 +770,11 @@ The first two commands make the camera paths in `stage/tracks/` and a
 portable `review/Cameras.zip`. The camera check also projects each aim
 point through the next frame's lens. It flags a step over six pixels
 at 4K when that step is more than four times both neighbouring steps.
-The test skips edit points. Run `tracks.py --verify` to repeat it on
-the saved paths.
+At the start and end of a shot it uses the nearest two other steps
+in that shot. A camera can jump between frames zero and one if they
+use different intervals for the same move, as happened when framing
+June’s walk to the light switch in 13. The test skips edit points.
+Run `tracks.py --verify` to repeat it on the saved paths.
 
 The third command renders 64 samples per pixel
 and 128 lighting rays, then pairs each PNG with the same frame in the
@@ -991,6 +994,8 @@ for edition in "$out" "$out/uhd"; do
 done
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
 nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-glides.cpp" -o "$out/check-glides"
+nice -n 10 "$out/check-glides" 01 05 08 10 05~retrain 11~balance 13~ai-checks-ai 15~the-cures 16~the-number > "$out/qa/glides.csv"
 xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-tumbler.cpp" -o "$out/check-tumbler"
 nice -n 10 "$out/check-tumbler" > "$out/qa/tumbler.csv"
 ```
@@ -1010,6 +1015,14 @@ Read `qa/word-motion.csv` for each word’s range and path in millimetres.
 The comparison uses landmarks relative to the head, including the
 corners and the upper and lower lips. A quiet jaw can accompany clear
 articulation. A range below 1 mm is a cue to watch the line in context.
+
+A word can pass the range check while both syllables share one open
+smile. `check-glides` measures the centre of the lips in the fourteen
+longer readings of “AI” and “AIs”. Look for the lower lip to come up
+at the end of “ay” and drop again on “eye”. In scene 10, step through
+frames 394–400 for Felix and 1450–1462 for June. The test flags a
+recovery under 0.7 mm or a gap under 1 mm between these open vowels.
+The two quickest readings are too short to measure this way.
 
 In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
 compares the first opening after a seal with eight listening marks
@@ -1039,7 +1052,7 @@ of a TH, the check includes the first two frames after the lips part.
 `envelope.csv` compares each speaker to the mix. Its correlation is a
 timing diagnostic, especially sensitive to pauses and interruptions.
 
-For the hands and tight inserts, run the following six geometry checks. The offer
+For the hands and tight inserts, run the following seven geometry checks. The offer
 test checks UV orientation and compares the reader and the two cameras
 to the moving paper. In the Overture and through the reading in 01 it
 also measures the wrist angle and both pads against opposite faces.
@@ -1088,6 +1101,16 @@ these 30 fps takes. That threshold leaves room for a firm grip or a tap.
 A cut or camera move has no effect on this test. The log gives the first
 of the two middle frames, the actor, hand and finger.
 
+The sleeve check tests the triangles of the bent sleeve, rolled cuff
+and bare forearm at every visible pose, including parts outside the
+camera frame. It also checks the centre of June’s shirt as she reaches
+across the open cardigan. The shoulder seam and the inside return of
+the roll are intentional joins. The check reports crossings elsewhere,
+with separate columns for each pair of surfaces. It reads the baked
+poses including the curtain call if available. Pass scene IDs to
+check individual gestures. Run it once with `-DJF_FINE=0` and again
+with `-DJF_FINE=1` to cover both mesh densities.
+
 The contact report gives signed gaps in millimetres and counts frames
 within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and
@@ -1097,7 +1120,7 @@ baked book poses, including side questions. Pass book IDs to select a
 smaller set.
 
 ```sh
-for test in offer handles spoon tumbler food gestures; do
+for test in offer handles spoon tumbler food gestures sleeves; do
   xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-$test.cpp" -o "$out/check-$test"
   nice -n 16 "$out/check-$test" > "$out/qa/$test.csv"
 done
@@ -1235,12 +1258,14 @@ the playing stream at the phone pickup, blocks the retry and checks that
 the backup keeps playing through a rotation. Append `--stall` in WebKit
 to test a playlist that never answers.
 
-To exercise four releases without publishing, run
+To exercise six releases without publishing, run
 `node_modules/.bin/tsx show/june-felix/phone/check-release.mjs http://127.0.0.1:5178/ out/june-felix-phone`
 against a local Show and matching phone build. It tests the MP4 backup
 in Chromium or, with `WEBKIT_PATH`, in WebKit. It changes the published
 revision while paused, then while playing. It also rotates the phone
-and checks that a stale response cannot take it back to the earlier film.
+and reloads the page against an earlier release. Then it interrupts the
+MP4, seeks in the radio play and checks that the next film resumes at
+the same line. The last interruption tests the same handoff on pause.
 
 With the local Show and a phone build that includes *Just a Tool*, run
 `node_modules/.bin/tsx show/june-felix/phone/check-segment.mjs http://127.0.0.1:5178/ out/june-felix-phone`.

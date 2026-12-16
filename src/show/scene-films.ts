@@ -56,38 +56,60 @@ const bundled = (id: string) =>
 let published = new Map<string, string>();
 let pending: Promise<void> | undefined;
 
-// A tab can outlive several deployments, including a trip through Safari's
-// back/forward cache. Only advance from a release the new snapshot actually
-// contains. A lagging edge must never switch us back to an older print.
-async function discover() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2200);
+// Keep just the public release metadata, never a URL, viewing history or
+// position. A phone can discard a tab, then wake up on a lagging edge.
+// The saved and fetched lists must both cover every bundled camera pair.
+const savedRelease = 'show.june-felix.v1';
+const valid = (rev: unknown): rev is string => typeof rev === 'string' && revisionPattern.test(rev);
+
+function accept(body: string | null) {
+  if (!body || body.length > 128 * 1024) return;
   try {
-    const res = await fetch(sceneHost + '/current.json', {
-      signal: controller.signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
-    });
-    if (!res.ok || !res.headers.get('content-type')?.startsWith('application/json')) return;
-    const body = await res.text();
-    if (body.length > 128 * 1024) return;
     const index = JSON.parse(body);
     if (index?.version !== 1 || !index.films) return;
     const next = new Map<string, string>();
+    const films: Record<string, { revision: string; backup: true; replaces: string[] }> = {};
     for (const id of [...Object.keys(SCENE_FILMS), 'book-20']) {
       const base = bundled(id);
-      if (!base || !revisionPattern.test(base)) continue; // a separately released rN cut
+      if (!valid(base)) continue; // a separately released rN cut
       const row = index.films[id];
-      if (typeof row?.revision !== 'string' || !revisionPattern.test(row.revision) ||
-          row.backup !== true || !Array.isArray(row.replaces)) return;
+      if (!valid(row?.revision) || row.backup !== true ||
+          !Array.isArray(row.replaces) || !row.replaces.every(valid)) return;
       for (const required of [base, published.get(id)]) {
         if (required && required !== row.revision && !row.replaces.includes(required)) return;
       }
       next.set(id, row.revision);
+      films[id] = { revision: row.revision, backup: true, replaces: row.replaces };
     }
     published = next;
+    return JSON.stringify({ version: 1, films });
+  } catch {
+    // Ignore broken or partial copies as a unit.
+  }
+}
+
+async function discover() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2200);
+  let body = null;
+  try {
+    const res = await fetch(sceneHost + '/current.json', {
+      signal: controller.signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    });
+    if (res.ok && res.headers.get('content-type')?.startsWith('application/json')) body = await res.text();
   } catch {
     // Offline, blocked or incomplete. Keep the most recent verified choice.
   } finally {
     clearTimeout(timer);
+  }
+  // Read after the request: another tab may have found a newer release
+  // in the meantime. Storage is optional, including in private browsing.
+  let saved = null;
+  try { saved = localStorage.getItem(savedRelease); } catch { /* memory only */ }
+  accept(saved);
+  const next = accept(body);
+  if (next && next !== saved) {
+    try { localStorage.setItem(savedRelease, next); } catch { /* memory only */ }
   }
 }
 

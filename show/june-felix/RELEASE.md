@@ -92,10 +92,16 @@ for a missing playlist and a stall during a line.
 pairs available at this host. The Show requests it without caching when
 a scene loads, comes on stage, resumes or returns to the foreground.
 There is no background polling. The lookup runs alongside the timing
-request and times out after 2.2 seconds. If it fails, the tab keeps its
-last valid release or uses the one in the site build. An older response
-that omits a release already seen by the tab cannot replace it. A new
-release retains the playhead, pause state and choice of camera.
+request and times out after 2.2 seconds. The browser saves only the
+public list of revisions and their predecessors. After a reload or a
+change of network, a server still on an earlier release cannot move the
+player back. The saved list must also cover the version in the site
+build. With storage blocked, the same check runs in memory for the life
+of the tab. If the lookup fails, the player uses the newest valid list
+it has or the version in the site build. Switching releases in an open
+scene retains the playhead, pause state and choice of camera. If both
+video sources failed, a newer release picks up from the radio play,
+including any change of position while the picture was unavailable.
 
 The snapshot is a release as soon as the host serves its index. Verify
 the complete set, including the phone copies, **before** uploading.

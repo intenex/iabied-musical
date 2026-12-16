@@ -1,4 +1,4 @@
-// Run directly with tsx. No network, storage or hosted tests.
+// Run directly with tsx. Fake network and storage, no hosted tests.
 import assert from 'node:assert/strict';
 import {SCENE_FILMS, sceneFilm, refreshSceneFilms} from '../../src/show/scene-films.ts';
 
@@ -14,6 +14,20 @@ function snapshot(current: string, history: string[] = []) {
   ])) };
 }
 const original = globalThis.fetch;
+const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+let saved: string | null = null;
+let writes = 0;
+let blocked = false;
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => {
+  if (blocked) throw Error('private browsing');
+  return {
+    getItem: () => saved,
+    setItem: (_: string, value: string) => { saved = value; writes++; },
+  };
+} });
+// Isolated module instances give each simulated tab its own memory.
+const tab = (key: string): Promise<typeof import('../../src/show/scene-films.ts')> =>
+  import('../../src/show/scene-films.ts?test=' + key);
 let requests = 0;
 let lookup = () => Response.json({});
 globalThis.fetch = async (url, opts) => {
@@ -46,6 +60,7 @@ try {
   }
   for (const bad of [
     () => Response.json(snapshot(first), { status: 503 }),
+    () => Response.json(snapshot(second, [first, '../invalid'])),
     () => Response.json(snapshot(second)), // old index cannot replace a newer one it doesn't include
     () => Response.json(snapshot('../not-a-release', [first])),
     () => new Response(JSON.stringify(snapshot(second, [first]))),
@@ -64,7 +79,44 @@ try {
   assert.equal(sceneFilm('toString'), undefined);
   assert.equal(sceneFilm('../other'), undefined);
   assert.equal(sceneFilm('book-11')!.portrait?.includes(first), false);
-  console.log(known.length, 'release pairs and backups checked, including stale, partial and offline responses');
+  assert.equal(writes, 2);
+  const latest = saved;
+  const closed = await tab('closed');
+  assert.deepEqual(closed.sceneFilm(id), before);
+  lookup = () => Response.json(snapshot(first));
+  await closed.refreshSceneFilms();
+  assert.deepEqual(closed.sceneFilm(id), sceneFilm(id));
+  assert.equal(writes, 2);
+  const offline = await tab('offline');
+  lookup = () => { throw Error('offline'); };
+  await offline.refreshSceneFilms();
+  assert.deepEqual(offline.sceneFilm(id), sceneFilm(id));
+  for (const [k, text] of [
+    'malformed', JSON.stringify(draft), JSON.stringify(snapshot('../invalid')),
+    JSON.stringify(snapshot(first)).replaceAll(SCENE_FILMS[id], 'jf-000000000000'),
+    ' '.repeat(131072) + latest,
+  ].entries()) {
+    saved = text;
+    const corrupt = await tab('corrupt' + k);
+    await corrupt.refreshSceneFilms();
+    assert.deepEqual(corrupt.sceneFilm(id), before);
+  }
+  blocked = true;
+  const privateTab = await tab('private');
+  await privateTab.refreshSceneFilms();
+  assert.deepEqual(privateTab.sceneFilm(id), before);
+  lookup = () => Response.json(snapshot(first));
+  await privateTab.refreshSceneFilms();
+  assert(privateTab.sceneFilm(id)!.portrait?.includes(first));
+  blocked = false;
+  // A newer list can arrive in another tab while an older request is in flight.
+  lookup = () => { saved = latest; return Response.json(snapshot(first)); };
+  await privateTab.refreshSceneFilms();
+  assert.deepEqual(privateTab.sceneFilm(id), sceneFilm(id));
+  assert.equal(writes, 2);
+  console.log(known.length, 'release pairs and backups checked, including reloads, private tabs, stale, partial and offline responses');
 } finally {
   globalThis.fetch = original;
+  if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+  else Reflect.deleteProperty(globalThis, 'localStorage');
 }
