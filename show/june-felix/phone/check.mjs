@@ -75,6 +75,12 @@ try {
     const v = document.querySelector('video')
     return v.paused && !v.seeking
   })
+  const startFrame = await frame()
+  assert.equal(+await at('scrub').inputValue(),startFrame)
+  await at('scrub').press('ArrowRight')
+  await page.waitForFunction(() => !document.querySelector('video').seeking)
+  assert.equal(+await at('scrub').inputValue(),startFrame+1)
+  assert.equal(await frame(),startFrame+1)
   for(const which of ['forward','back']){
     const start = await frame()
     await at(which).tap()
@@ -114,9 +120,11 @@ try {
       await moving(false,id === '00' ? 3.9 : 6.4)
     }
     if(compare){
+      // Establish a speaking frame even if a long browser load hold
+      // allowed the clip to reach the end before this check.
+      await video(v => { v.pause(); v.currentTime=1 })
       await subtitles('en',true)
       if(id==='dialogue') await page.waitForFunction(() => document.querySelector('#words').textContent.includes('building'))
-      await at('play').tap()
       if(!await at('forward').isVisible()) await page.locator('summary').tap()
       await at('forward').tap()
       await page.waitForFunction(() => {
@@ -133,11 +141,19 @@ try {
         assert(!await at('words').isVisible())
         await subtitles('en',true)
       }
-      await at('play').tap()
+      await at('player').tap()
       await moving(false,.3,936)
+      assert(!await video(v => v.controls))
       await at('angle').selectOption('landscape')
       await moving(true)
       await shot(id+'-wide')
+      await page.setViewportSize({width:852,height:393})
+      await fits()
+      const buttons = await at('steps').boundingBox()
+      const screen = await at('player').boundingBox()
+      assert(buttons.y+buttons.height<=393 && screen.x+screen.width<=buttons.x)
+      await shot(id+'-rotated')
+      await page.setViewportSize(device)
       assert((await at('detail').textContent()).includes('left'))
       await at('angle').selectOption('auto')
       await moving(false,.3,936)

@@ -1130,11 +1130,13 @@ watch a public copy.
 
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
-in portrait, and on the right in landscape. The moment buttons include
-the lead-in to each gesture.
+in portrait, and on the right in landscape. Subtitles appear beneath the
+two takes. The moment buttons include the lead-in to each gesture.
 Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
-Open **Step through frames & save a link** to pause on a detail, move
-in 1/30-second steps and copy the address for that moment. **Play next**
+Open **Step through frames & save a link** to move the controls below
+the picture. Drag the slider to pause on a detail, step in 1/30-second
+intervals or tap the picture to play or pause. **Copy link here** saves
+an address for that moment. **Play next**
 follows the main scenes in order, leaving the side questions for you to select.
 
 ### Compare the HD and 4K pictures

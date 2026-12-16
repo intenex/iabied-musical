@@ -9,6 +9,7 @@ const titles = $('#titles')
 const button = $('#play')
 const notice = $('#notice')
 const review = $('details')
+const scrub = $('#scrub')
 const words = $('#words')
 const wide = matchMedia('(orientation: landscape)')
 const {films, studies} = JSON.parse($('#catalogue').textContent)
@@ -60,6 +61,8 @@ const running = () => !player.paused && !player.ended
 function updateClock(){
   const f = clamp(Math.floor(position()*30 + 0.001), 0, selected.frames - 1)
   $('#stamp').value = stamp(f/30) + ' · ' + String(f%30).padStart(2, '0')
+  scrub.value = f
+  scrub.setAttribute('aria-valuetext', stamp(f/30) + ', frame ' + f%30)
   $('#back').disabled = !f
   $('#forward').disabled = f === selected.frames-1
 }
@@ -127,6 +130,7 @@ function waitForPicture(token, attempt){
 function load(f, start, seconds = 0, attempt = 0){
   const token = ++serial
   selected = f
+  scrub.max = f.frames - 1
   camera = aspect()
   const adaptive = !f.playlists
   const variant = quality.value ? 'v' + quality.value + '/index.m3u8' : 'master.m3u8'
@@ -272,6 +276,11 @@ button.onclick = () => {
   else if(player.paused) play()
   else player.pause()
 }
+scrub.oninput = () => {
+  const frame = +scrub.value
+  player.pause()
+  seek((frame + .5)/30)
+}
 $('#back').onclick = () => step(-1)
 $('#forward').onclick = () => step(1)
 $('#copy').onclick = async () => {
@@ -286,11 +295,15 @@ $('#copy').onclick = async () => {
     notice.textContent = 'This moment is in the address bar. Copy the address to save it.'
   }
 }
-// The native controls can sit directly over the lower lip in a comparison.
+// Keep the picture clear, including during the first seconds of a replay.
 function controls(){
-  player.controls = !(review.open && player.paused)
+  player.controls = !review.open
 }
-player.onclick = () => { if(review.open && !player.controls && player.paused) play() }
+player.onclick = () => {
+  if(!review.open || player.controls) return
+  if(player.paused) play()
+  else player.pause()
+}
 review.ontoggle = () => {
   controls()
   if(review.open) window.scrollTo(0, 0)
