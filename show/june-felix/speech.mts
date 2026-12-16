@@ -11,16 +11,19 @@ import type { SceneInfo } from '../../src/show/stage/look.ts';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
 
 const dest='out/june-felix/qa/';
-type Pose={gap:number, peak:number, jaw:number, contact:number};
+type Pose={gap:number, peak:number, jaw:number, contact:number, tuck:number, dental:number, rounding:number};
 const performances=new Map<string,Map<string,Pose[]>>();
 const rows=readFileSync(dest+'speech.csv','utf8').trimEnd().split('\n');
 for(const row of rows.slice(1)){
-  const [id,role,frame,gap,peak,jaw,contact]=row.split(',');
+  const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding]=row.split(',');
+  if(![tuck,dental,rounding].every(x=>x&&Number.isFinite(+x)))
+    throw Error('Missing articulation samples. Rebuild speech.csv with audit.sh.');
   if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
   if(!performances.has(id))performances.set(id,new Map());
   const cast=performances.get(id)!;
   if(!cast.has(role))cast.set(role,[]);
-  cast.get(role)![+frame]={gap:+gap,peak:+peak,jaw:+jaw,contact:+contact};
+  cast.get(role)![+frame]={gap:+gap,peak:+peak,jaw:+jaw,contact:+contact,
+                           tuck:+tuck,dental:+dental,rounding:+rounding};
 }
 const mix=(id:string)=>{
   const raw=execFileSync('ffmpeg',['-v','error','-nostdin','-i','public/show/audio/book-'+id+'.m4a',
@@ -48,8 +51,17 @@ const corr=(x:number[],y:number[])=>{
 };
 const lags=Array.from({length:13},(_,i)=>i-6);
 const seals=['id,role,key,sound,first,last,consecutive'];
+const openings=['id,role,lastClosed,nextClosed,frames,peakFrame,openingMM'];
+const fromTeeth=['id,role,lipToTeeth,firstGap,secondGap,closed,firstMM,secondMM'];
+let quiet=0;
+let faint=0;
+const gestures=['id,role,shape,key,sound,frame,strength,openingMM,contact'];
+let reduced=0;
 const timingRows=['id,role,line,firstFrame,lastFrame,lagFrames,corr,atZero'];
 const all:number[][]=[];
+const travel=['id,role,line,first,last,largestStepFrame,stepMM,largestSecondDiffFrame,secondDiffMM'];
+const steps:number[]=[];
+const changes:number[]=[];
 let missed=0,brief=0;
 for(const [id,cast] of performances){
   const timing:SceneTiming=JSON.parse(readFileSync('public/show/timing/book-'+id+'.json','utf8'));
@@ -58,9 +70,42 @@ for(const [id,cast] of performances){
     const seq=cast.get(role);
     if(!seq)throw Error('No performance for '+role+' in '+id);
     const tr=lipKeysOf({timing} as SceneInfo,role);
+    // A laugh or a hand gesture can mute the lips even with a moving jaw.
+    // Report low amplitudes for playback. Speech can be quiet by design.
+    // Allow 50 ms either side of the cue and at most 200 ms of the hold.
+    for(const k of tr.lips){
+      const control=k.shape==='FV'?'tuck':k.shape==='TH'?'dental':k.shape==='W'?'rounding':null;
+      if(!control)continue;
+      const first=k.t0*30,last=Math.min(first+6,Math.max(k.t1,k.holdTo??k.t1)*30);
+      let end=Math.max(first+.1,last)+1.5;
+      // The tongue can arrive while the lips are still sealed for M.
+      // Include the first two frames of its release, for example in
+      // “something”. Never follow a hold beyond this syllable.
+      const cue=Math.round(first);
+      if(control==='dental'&&seq[cue]?.contact>=.85){
+        let release=cue;
+        while(release<=cue+2&&seq[release]?.contact>=.85)release++;
+        if(release<=cue+2&&seq[release]?.gap>0)end=Math.max(end,release+1);
+      }
+      let best=-1;
+      for(let i=Math.ceil(first-1.5);i<=end;i++){
+        const s=seq[i];
+        if(!s)continue;
+        if(best<0||s[control]>seq[best][control]||
+           (s[control]===seq[best][control]&&Math.abs(i-first-1)<Math.abs(best-first-1)))best=i;
+      }
+      if(best<0)throw Error('Missing '+k.shape+' gesture in '+id+' at '+k.t0);
+      const s=seq[best];
+      if(s[control]<.25)reduced++;
+      gestures.push([id,role,k.shape,k.t0.toFixed(4),(k.snd??k.t0).toFixed(4),best,s[control],s.gap,s.contact].join(','));
+    }
     // A moving cue can start as early as one frame before its key and
     // continue into the following syllable. Count complete consecutive
     // seals only. The centre alone is not enough for a pursed mouth.
+    // A full seal on both keys can still hide the vowel in between.
+    // Count only distinct holds within the same utterance. Adjacent
+    // sounds such as M and P in "computer" share a single closure.
+    let previous:{key:number,last:number}|undefined;
     for(const k of tr.lips.filter(k=>k.close)){
       const start=Math.floor((k.t0-.058)*30);
       const end=Math.ceil((Math.max(k.t0+.056,k.t1,k.holdTo??k.t1)+.017)*30);
@@ -73,8 +118,49 @@ for(const [id,cast] of performances){
       seals.push([id,role,k.t0.toFixed(4),(k.snd??k.t0).toFixed(4),best?at-best+1:'',best?at:'',best].join(','));
       if(!best)missed++;
       if(best===1)brief++;
+      const first=at-best+1;
+      if(previous&&best&&first>previous.last+1&&first<=previous.last+11){
+        const {key,last}=previous;
+        if(timing.lines.some(l=>l.speaker===role&&l.t0<=key+.09&&l.t1>=k.t0)){
+          let peak=0,frame=last+1;
+          for(let i=last+1;i<first;i++){
+            if(!seq[i])throw Error('Missing lip sample '+id+' '+role+' '+i);
+            if(seq[i].gap>peak){peak=seq[i].gap;frame=i;}
+          }
+          openings.push([id,role,last,first,first-last-1,frame,peak.toFixed(4)].join(','));
+          if(first-last<3||peak<1)faint++;
+        }
+      }
+      previous=best?{key:k.t0,last:at}:undefined;
+    }
+    // F/V rolling into a labial can look like a single long hold.
+    // Find two-frame releases in the posed mouth independently of the
+    // fitting code. Count each transition once, including shared M/B.
+    for(let i=3;i<seq.length;i++){
+      const end=seq[i],bite=seq[i-3],a=seq[i-2],b=seq[i-1];
+      if(!bite||!a||!b||!end||end.peak>.01||end.contact<.8)continue;
+      if(bite.tuck<.9||bite.contact>=.8||Math.max(a.tuck,b.tuck)>=.9||
+        Math.max(a.contact,b.contact)>=.8)continue;
+      fromTeeth.push([id,role,i-3,i-2,i-1,i,a.gap.toFixed(4),b.gap.toFixed(4)].join(','));
+      if(Math.max(a.gap,b.gap)<1)quiet++;
     }
     for(const line of timing.lines.filter(l=>l.speaker===role)){
+      // Look for a one-frame snap even on a very short line. Measure
+      // each performer separately through interruptions, without joining
+      // a pause, an exit or an adjacent take to the start of a line.
+      const first=Math.round(line.t0*30),last=Math.round(line.t1*30)-1;
+      let at=first,peak=0,turn=first,change=0;
+      for(let i=first+1;i<=last;i++){
+        if(!seq[i]||!seq[i-1])continue;
+        const speed=seq[i].gap-seq[i-1].gap;
+        steps.push(Math.abs(speed));
+        if(Math.abs(speed)>peak){peak=Math.abs(speed);at=i;}
+        if(i===first+1||!seq[i-2])continue;
+        const diff=Math.abs(speed-(seq[i-1].gap-seq[i-2].gap));
+        changes.push(diff);
+        if(diff>change){change=diff;turn=i;}
+      }
+      travel.push([id,role,line.i,first,last,at,peak.toFixed(4),turn,change.toFixed(4)].join(','));
       const start=Math.max(6,Math.ceil((line.t0+.05)*30)),end=Math.min(env.length-6,Math.floor((line.t1-.05)*30));
       if(end-start<18)continue;
       const samples=Array.from({length:end-start},(_,i)=>i+start).filter(i=>seq[i]);
@@ -87,7 +173,13 @@ for(const [id,cast] of performances){
     }
   }
 }
+writeFileSync(dest+'articulation.csv',gestures.join('\n')+'\n');
+if(gestures.length>1)console.log(gestures.length-1,'F/V, TH and W cues.',reduced,'with peak control below 0.25.');
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');
+writeFileSync(dest+'releases.csv',openings.join('\n')+'\n');
+if(openings.length>1)console.log(openings.length-1,'quick releases.',faint,'under two frames or 1 mm.');
+writeFileSync(dest+'from-teeth.csv',fromTeeth.join('\n')+'\n');
+if(fromTeeth.length>1)console.log(fromTeeth.length-1,'two-frame releases after F/V.',quiet,'under 1 mm.');
 writeFileSync(dest+'envelope.csv',timingRows.join('\n')+'\n');
 console.log(seals.length-1,'fitted lip closures.',missed,'missing,',brief,'shorter than two frames.');
 if(all.length){
@@ -95,5 +187,12 @@ if(all.length){
   const peak=Math.max(...mean),lead=lags[mean.indexOf(peak)];
   console.log(all.length,'lines. Mean aperture vs soundtrack correlation peaks at',peak.toFixed(3),
               'with a picture lead of',lead,'frames.');
+}
+writeFileSync(dest+'lip-motion.csv',travel.join('\n')+'\n');
+if(steps.length&&changes.length){
+  steps.sort((a,b)=>a-b);
+  const p99=steps[Math.ceil(.99*steps.length)-1];
+  console.log(travel.length-1,'spoken lines. Frame-to-frame aperture change (mm)   99th percentile',
+    p99.toFixed(3),'  max',steps.at(-1)!.toFixed(3),'  largest second difference',changes.reduce((a,b)=>Math.max(a,b)).toFixed(3));
 }
 if(missed||brief)process.exitCode=1;

@@ -10,6 +10,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from transfer import ACTORS, CACHE, Clip, face_values, targets
 from actions import choose
+from check_lips import LipSeam
+from check_playback import Measures
 
 
 def sample(rig, action, clip, extra):
@@ -23,8 +25,10 @@ def sample(rig, action, clip, extra):
     if not channels or len(channels.fcurves)<200:
         raise ValueError(f'{clip.id} is missing body curves')
     frames = targets(clip, rig)
-    expected = face_values(clip)
+    expected = face_values(clip,rig)
     keys = bpy.data.objects['Face'].data.shape_keys
+    lips=LipSeam(keys.key_blocks,clip,expected) if clip.measured else None
+    report=Measures()
     worst = [0.,0.,0.]
     count = 0
     tests = {0,clip.n-1,clip.first,clip.last,clip.first+(clip.last-clip.first)//2,
@@ -49,6 +53,9 @@ def sample(rig, action, clip, extra):
             worst[1] = max(worst[1],np.degrees(2*np.arcsin(min(1.,axis*.5))))
         for k,v in expected.items():
             worst[2] = max(worst[2],abs(v[i]-keys.key_blocks[k].value))
+        if lips is not None and clip.visible[i]:
+            report.frame=int(i)
+            lips.test(np.array([keys.key_blocks[k].value for k in expected]),i,report,clip.id)
         if abs(rig['On stage']-clip.visible[i])>.01:
             raise ValueError(f'Entrance or exit changed on {i}')
     print(f'{clip.name} {clip.id}  {count} samples  max {worst[0]:.4f} mm  '

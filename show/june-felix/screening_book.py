@@ -94,7 +94,7 @@ def write_book(root,folder,available=False):
             offset+=item['frames']
         films[slug]=dict(title=names[slug],files=files,chapters=cuts)
     cols,rows=6,(len(cards)+5)//6
-    payload=dict(cols=cols,rows=rows,films=films)
+    payload=dict(cols=cols,rows=rows,films=films,galleries=data.get('galleries',{}))
     if photos:=photographs(folder,films):
         payload['stills']=photos
     # One small contact sheet and a plain script work over file:// on

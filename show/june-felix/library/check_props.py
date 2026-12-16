@@ -194,6 +194,30 @@ def special(root,ob,shut,report):
             error=max(error,float(np.linalg.norm(p-target,axis=1).max()))
         require(error<.000001,'Display drift')
         report.update(hinge_error_mm=1000*error,hinge_samples=21*len(p))
+    elif ob.name.startswith('Letter -'):
+        bend=ob.data.shape_keys.key_blocks['curl']
+        ui=root.id_properties_ui('Curl').as_dict()
+        require((ui['min'],ui['max'])==(bend.slider_min,bend.slider_max),
+                'Curl control clips the film range')
+        flat=points(ob.data)
+        target=np.empty_like(flat)
+        bend.data.foreach_get('co',target.ravel())
+        delta=target-flat
+        require(abs(np.linalg.norm(delta,axis=1).max()-.032)<1e-6,'Wrong paper scale')
+        # Inspect evaluated mesh positions after appending the collection.
+        # Testing driver values alone misses shape key clamping.
+        saved=root['Curl']
+        error=0.
+        for value in (bend.slider_min,0.,1.,bend.slider_max):
+            update(root,Curl=value)
+            graph=bpy.context.evaluated_depsgraph_get()
+            actual=points(ob.evaluated_get(graph).data)
+            error=max(error,float(np.linalg.norm(actual-(flat+value*delta),axis=1).max()))
+        update(root,Curl=saved)
+        require(error<1e-6,'Clipped paper bend on '+ob.name)
+        report.setdefault('paper',{})[ob.name]=dict(
+            limits_mm=[32*bend.slider_min,32*bend.slider_max],
+            error_mm=1000*error,vertices_tested=4*len(flat))
     elif ob.name=='Tumbler':
         ice=bpy.data.objects['Ice']
         for x,y in [(-1.,0.),(1.,-1.),(-.4,-.7),(.57,.34),(0.,1.)]:

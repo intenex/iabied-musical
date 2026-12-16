@@ -9,7 +9,22 @@ enum Joint {HIPS,SPINE,CHEST,NECK,HEAD,CLAV_L,UPPER_L,ELBOW_L,WRIST_L,
 enum Item {LETTER,BOX,TUMBLER,PHONE,SANDWICH,CARTON,SPOON,KETTLE,MUG,MUG2,LAPTOP,PLATE,COUNT};
 enum ShotKind {ESTABLISH,WIDE,TWO,SINGLE,CLOSE,OVER,INSERT};
 
+// Both the prop mesh and the finger solver use this curved sheet.
+// The printed face points along the sheet's positive local Z.
+inline float pageSurface(float x,float y,float curl){
+    float u=x/105.f,v=y/297.f;
+    return 1.58f*sq(u)-.5f+2*sq(v-.45f)*sinf(.02f*x)
+           +curl*sq(ss(.193f,1,v))*(.45f+.55f*sq(u));
+}
+struct Voice {
+    float weight=0,gain=1;
+    float jaw=0,close=0,purse=0,round=0,upper=0,lower=0,spread=0,roll=0,side=0,power=0;
+    float hiss=0,hush=0,stop=0,lateral=0,dental=0,stress=0,breath=0;
+};
 struct Pose {
+    Voice voice;
+    float stride=0;
+    float anchor[2]{}; // Grip pressure on a rigid handle, left and right.
     bool visible=false;
     Frame bone[JOINTS];
     Q finger[2][5][4]{};
@@ -58,6 +73,8 @@ struct Action {
     V slosh{};
     float pouring=-1,scoop=0,curl=0,bitten=1,squeeze=0,velvet=0;
     bool verso=false;
+    float handset=0,tap=0;
+    float turnPage=-1; // time along the turnover in The Race
     float lid()const{return pouring<0?0:ss(1.97f,1.632f,pouring);}
     float teaLevel()const{return pouring<0?76:52+24*ss(-.258f,1.471f,pouring);}
     V chair[2];
@@ -80,7 +97,7 @@ struct Row {
     }
     V xyz(){return {get(),get(),get()};}
     Frame basis(){return {xyz(),xyz(),xyz(),xyz()};}
-    Action decode(){
+    Action decode(bool spoken){
         Action a{};
         a.time=get();a.clock=get();a.lamp=get();a.blackout=get();
         a.door=get();a.window=get();a.freezer=get();a.ice=get();a.screen=get();a.phone=get();a.kettle=get();
@@ -92,12 +109,22 @@ struct Row {
             for(auto &hand:p.finger)for(auto &digit:hand)for(auto &j:digit)j=Q{get(),get(),get(),get()};
             float channels[27];
             for(float& v:channels)v=get();
-            static_assert(sizeof(Expression)==sizeof(channels));
+            static_assert(offsetof(Expression,speech)==sizeof(channels));
             memcpy(&p.e,channels,sizeof(channels));
             p.fixation=xyz();
             p.dart={get(),get()};
         }
         for(auto &item:a.prop)if((item.visible=integer(0,1)))item.model=basis();
+        if(spoken){
+            for(int count=integer(0,4);count>0;count--){
+                auto& voice=a.actor[integer(0,3)].voice;
+                if(voice.weight>0)throw std::runtime_error("Duplicate speaker");
+                voice={get(),get(),get(),get(),get(),get(),get(),get(),get(),get(),get(),get(),
+                       get(),get(),get(),get(),get(),get(),get()};
+                if(voice.weight<=0||voice.weight>1||voice.gain>1.5f||voice.gain<=0)
+                    throw std::runtime_error("Invalid speech weight");
+            }
+        }
         if(ptr!=end)throw std::runtime_error("Motion schema mismatch");
         return a;
     }
@@ -120,7 +147,8 @@ struct Take {
         file.seekg(0);file.read(reinterpret_cast<char*>(data.data()),bytes);
         if(!file)throw std::runtime_error("Truncated motion cache");
         Row r{data.data(),data.data()+data.size()};
-        if(r.get()!=1246||r.get()!=2)throw std::runtime_error("Unknown motion version");
+        if(r.get()!=1246)throw std::runtime_error("Unknown motion version");
+        bool spoken=r.integer(2,3)==3;
         int count=r.integer(1,50000);
         fps=r.integer(1,240);duration=r.get();
         frames.reserve(count);
@@ -128,7 +156,7 @@ struct Take {
             int n=r.integer(1,4096);
             if(n>r.end-r.ptr)throw std::runtime_error("Truncated pose");
             Row sample{r.ptr,r.ptr+n};
-            frames.push_back(sample.decode());r.ptr+=n;
+            frames.push_back(sample.decode(spoken));r.ptr+=n;
             frames.back().time=float(i)/fps;
         }
         if(r.ptr!=r.end)throw std::runtime_error("Trailing motion data");

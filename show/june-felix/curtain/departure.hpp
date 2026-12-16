@@ -93,7 +93,8 @@ struct Dash : Threshold {
         Frame shoe=orient(a.mark,b.mark,v);
         float up=sinf(pi*u);
         float kick=up*(1+.417f*cosf(pi*u));
-        float lift=kick*(49+speed*81);
+        // As the foot comes forward the knee leads and the heel lowers.
+        float lift=kick*(49+speed*81)*(1-.375f*ss(.14f,.5f,u)*ss(.954f,.667f,u));
         float turn=.51f*ss(0,.27f,u)*ss(.846f,.39f,u)-.139f*ss(.62f,.86f,u)*ss(1,.892f,u);
         turn*=.393f+speed;
         shoe=shoe.turn(X,turn);
@@ -197,7 +198,33 @@ inline void brace(Take& take,const Threshold& floor){
     fix(0,176,184,193,224,230);
     fix(1,176,184,193,221,226);
 }
+// Cut a slightly wider arc past the latch so the sleeve goes around
+// the end of the door. Each shoe takes its part of the offset while
+// the toe is lifted. Keep the plant and the swing on the same plane.
+inline void roundDoor(Take& take){
+    constexpr V room={-105,0,0};
+    for(int i=88;i<289;i++){
+        auto& p=take.frames[i].actor[FELIX];
+        float body=1.63f*ss(88,116,i)-.63f*ss(123,150,i)
+                   -.49f*ss(221,255,i)-.51f*ss(260,288,i);
+        float left=1.51f*ss(101,108,i)+.03f*ss(124,130,i)-.54f*ss(139,148,i)
+                   -.12f*ss(225,230,i)-.15f*ss(234,239,i)-.15f*ss(247,251,i)-.58f*ss(260,276,i);
+        float right=.86f*ss(95,102,i)+.77f*ss(108,116,i)-.38f*ss(129,135,i)-.25f*ss(147,153,i)
+                    -.07f*ss(221,225,i)-.17f*ss(229,234,i)-.15f*ss(238,243,i)
+                    -.12f*ss(250,254,i)-.49f*ss(275,288,i);
+        studio::carry(p,Frame{room*body},HIPS,WRIST_R);
+        for(int j:{0,1}){
+            auto k=j?THIGH_R:THIGH_L;
+            V v=p.bone[k+1].o-p.bone[k].o;
+            Frame foot=p.bone[k+2];
+            for(int b=k;b<=k+2;b++)p.bone[b].o+=room*body;
+            foot.o+=room*(j?right:left);
+            Threshold::place(p,j,foot,v);
+        }
+    }
+}
 inline void departure(Take& take){
+    roundDoor(take);
     // Carry the satchel and both puffs wide of the resting hand.
     // Apply the bend to the route before laying down contact marks.
     for(int i=141;i<=175;++i){

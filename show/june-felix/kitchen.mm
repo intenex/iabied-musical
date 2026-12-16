@@ -355,7 +355,7 @@ struct Sample {
         value("Ripple frame",a.pouring<0||a.pouring>=2.38f?-1:a.pouring*30);
         value("Clause",id=="00"?ss(2.34f,2.79f,a.time):0);
         value("Subtitle",id=="00"?ss(5.57f,5.64f,a.time)*ss(7.5f,6.9f,a.time):0);
-        value("Cover",id=="00"?ss(8.21f,9.33f,a.time):0);
+        value("Cover",id=="00"?ss(6.96f,7.79f,a.time):0);
         value("Teal mug.full",(a.teaLevel()-52)/24);
         value("Backlight",a.phone);
         value("Mail",a.screen);

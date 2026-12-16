@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>June &amp; Felix · Performance review</title>
+<style>
+:root{color-scheme:dark;--bg:#121214;--panel:#1b1b1e;--border:#393638;--ink:#f6eee2;--ash:#bdb8b5;--gold:#ffc38c;--deep:#2c2522;--serif:Georgia,'Times New Roman',serif;font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0 auto;max-width:1930px;padding:20px clamp(14px,3.5vw,74px) 46px}
+header,.filters,.controls,.options,.pair,footer,.title,.rail,.textHead,nav{display:flex;align-items:center;gap:10px}
+header,.filters,.options,footer,.textHead{flex-wrap:wrap}
+header{justify-content:space-between;gap:6px 20px;margin-bottom:16px}
+h1{font:normal clamp(25px,2.2vw,35px)/1.4 var(--serif);letter-spacing:-.8px;margin:0}
+h1 span,#after,.speaking,.actor,#moment{color:var(--gold)}
+.title{align-items:baseline;gap:23px}
+.upper,.actor,.eyebrow{font-weight:650;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ash)}
+.actor{color:var(--gold)}
+select,button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--border);border-radius:8px;line-height:1.15;letter-spacing:.003em;min-height:38px;padding:8px 13px;white-space:nowrap}
+select{background:var(--panel);text-overflow:ellipsis;min-width:0;max-width:100%;font-size:14px}
+button:hover,select:hover{background-color:#302e31}
+button[aria-pressed=true]{color:var(--gold);border-color:#856146;background:#32271f}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:default;opacity:.45}
+#scene{max-width:min(32vw,340px);font-weight:540}
+.filters{justify-content:space-between;gap:10px 2rem;border-top:1px solid var(--border);padding:16px 0 13px}
+nav{display:inline-flex;gap:0}
+nav button{border-radius:0;margin-left:-1px;min-height:37px}
+nav button:first-child{border-radius:8px 0 0 8px;margin-left:0}
+nav button:last-child{border-radius:0 8px 8px 0}
+#subject{max-width:137px}
+#moment{background-color:transparent;max-width:min(230px,100%)}
+.pair{align-items:stretch;gap:11px}
+figure{flex:1;min-width:0;margin:0}
+figcaption{font:normal 20px/1.4 var(--serif);display:flex;align-items:baseline;justify-content:space-between;padding:0 1px 7px}
+figcaption small{font:12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ash)}
+.window{position:relative;background:#090909;isolation:isolate;overflow:hidden;aspect-ratio:16/10;border-radius:5px;box-shadow:0 1px 0 #ffffff0c}
+.shot .window{aspect-ratio:16/9}
+.tall.shot .window{aspect-ratio:auto;height:clamp(322px,59vh,1080px)}
+.window video{position:absolute;left:0;top:0;transform-origin:top left;will-change:transform;display:block;pointer-events:none;user-select:none}
+.loading video{opacity:0}
+.loading .window::before{content:'Loading film…';position:absolute;inset:47% 12px auto;text-align:center;color:var(--ash)}
+.rail{gap:14px;padding:10px 2px 8px}
+#seek{margin:0;accent-color:var(--gold);width:100%;cursor:pointer}
+output{font-variant-numeric:tabular-nums;letter-spacing:.05em;min-width:68px;text-align:center;color:var(--ash);font-size:13px}
+#now{color:var(--ink);text-align:left}
+#duration{text-align:right}
+.controls{flex-wrap:wrap;gap:9px}
+#start{min-width:82px;border-color:var(--gold);background:var(--gold);color:#1a1513;font-weight:620}
+#start:hover{background:#ffd5ad}
+.controls>*{font-size:14px}
+.options{gap:9px}
+#jump{flex:1 1 258px;overflow:hidden;min-width:0}
+.quote{border-top:1px solid var(--border);margin-top:19px;padding-top:13px;min-height:124px}
+#words{padding:7px 0 1px;margin:0 -3px;font-size:0}
+#words button,#words span{display:inline-block;font:normal clamp(19px,1.62vw,27px)/1.42 var(--serif);min-height:0;border-radius:5px;padding:0 .155em;border:0;white-space:normal;vertical-align:baseline}
+#words button.speaking{color:#221811;background:var(--gold)}
+#words button.repeating{text-decoration:underline;text-underline-offset:.15em}
+#words button:hover{color:var(--gold);background:var(--deep)}
+.textHead{justify-content:space-between;gap:6px 20px}
+#hint,#count{font-size:13px;color:var(--ash)}
+footer{margin-top:14px;padding-top:15px;border-top:1px solid var(--border);justify-content:space-between;font-size:13px;color:var(--ash)}
+footer button{padding:5px 9px;min-height:30px}
+footer kbd{font:500 13px -apple-system,sans-serif;color:var(--ink)}
+#alert{color:var(--gold)}
+#alert:empty{display:none}
+@media(max-width:1030px){
+ .filters{gap:9px}
+ .title .upper,#count{display:none}
+ header{margin-bottom:10px}
+ .options{gap:6px}
+ button,select{font-size:13px;padding:7px 10px}
+ #moment{max-width:189px}
+}
+@media(max-width:875px){
+ #jump{order:2;flex-basis:100%}
+ .filters{padding-top:12px}
+ .title{flex:1}
+}
+@media(max-width:670px){
+ body{padding-top:10px}
+ header>.options{width:100%}
+ #scene,#moment{flex:1;max-width:50%}
+ .pair{gap:6px}
+ .wide .pair{display:block}
+ .wide .window{max-height:32vh;aspect-ratio:auto;height:46vw}
+ .wide figure+figure{margin-top:8px}
+ .tall:not(.shot) .window{aspect-ratio:3/4}
+ .tall.shot .window{height:76vw}
+ .controls,.options{gap:5px}
+ figcaption{font-size:16px;padding-bottom:3px}
+ figcaption small{font-size:10px}
+ .rail{gap:3px;padding:7px 0 4px}
+ .filters{padding:10px 0}
+ nav button,button,select,.controls>*{font-size:13px;padding:7px 9px;min-height:35px}
+ .filters .options{flex:1;justify-content:space-between}
+ .filters .options>nav{flex-grow:1}
+ nav button{flex:1}
+ #subject{max-width:100px}
+ #start{min-width:62px}
+ #hint{font-size:11px}
+ #keys{display:none}
+ .quote{padding-top:10px;margin-top:12px}
+}
+@media(max-width:670px){.filters .options:first-child nav{flex:1 1 100%}.filters .options:nth-child(2){flex:1 1 65%}.filters .options:first-child{display:contents}.filters{gap:6px 7px}#subject{max-width:87px}.filters .options:nth-child(2) nav button{padding:6px 7px}.wide .window{height:50.9vw}.wide.shot .window{height:51.8vw}}
+@media(max-width:410px){nav button,button,select,.controls>*{font-size:12px;padding:7px 6px}.options{gap:4px}#subject{max-width:80px}.tall figcaption small{display:none}}
+#word,#tapTiming,#action{padding:3px 9px;min-height:26px;font-size:12px}
+#word:disabled,#tapTiming:disabled,#action:disabled{display:none}
+.textHead{justify-content:flex-start;gap:5px 14px}
+#hint{margin-left:auto}
+@media(max-width:510px){.textHead{gap:4px 6px}.textHead #who{flex:1 0 100%}}
+#evidence{padding-top:7px}
+#evidence[hidden]{display:none}
+#evidence div.chartTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;font-size:13px;color:var(--ash)}
+#evidence .tick{background:currentColor;width:18px;height:2px;vertical-align:middle;margin-right:6px;display:inline-block}
+#evidence .now{font-variant-numeric:tabular-nums;display:inline-block;margin-left:5px;min-width:5.6em}
+#gBefore{color:#a7bed5}
+#gAfter{color:var(--gold)}
+#bindings{display:flex;align-items:center;gap:7px;margin-left:auto}
+#closures{color:#96c7b2}
+#bindings button{border-radius:6px;min-height:25px;font-size:12px;padding:3px 7px}
+#graph{position:relative;overflow:hidden;touch-action:pan-y;margin:7px 0 3px;height:111px;border-radius:6px;background:#1a191b;cursor:ew-resize}
+#graph svg,#graph input{position:absolute;inset:0;margin:0;width:100%;height:100%}
+#graph input{opacity:.00001;cursor:ew-resize}
+#graph:focus-within{box-shadow:0 0 0 2px var(--gold)}
+#needle{pointer-events:none;position:absolute;inset:0 auto 0 0;border-left:1px solid #fff;box-shadow:0 0 2px #000}
+#axis{display:flex;justify-content:space-between;gap:14px;color:var(--ash);font-size:12px}
+#axis .time{font-variant-numeric:tabular-nums;white-space:nowrap}
+#axis #explain{text-align:center}
+@media(min-width:901px){.detail .window,.detail.tall.shot .window{height:clamp(225px,calc(100vh - 544px),670px);aspect-ratio:auto}.detail header{margin-bottom:10px}.detail .quote{min-height:0;margin-top:10px;padding-top:8px}.detail #words button{font-size:20px}.detail footer{padding-top:8px;margin-top:10px}}
+@media(max-width:730px){#evidence div.chartTop{gap:5px 14px;font-size:12px}#stripname{display:none}#bindings{margin-left:0}#hint{display:none}#axis{gap:5px;font-size:11px}.textHead{justify-content:space-between}#graph{height:97px}.detail .quote{min-height:0}.detail .wide .window{height:39vw}}
+@media(max-width:670px){#subject{max-width:104px}.filters .options:nth-child(2){flex:1 1 204px}}
+@media(max-width:410px){#subject{max-width:96px}.filters .options:nth-child(2) nav button{padding-left:5px;padding-right:5px}}
+@media(max-width:343px){#subject{max-width:90px}.filters .options:nth-child(2) nav button,#subject{font-size:11px;padding-left:4px;padding-right:4px}.filters .options:nth-child(2){flex-basis:180px}.filters .options:first-child nav button{padding-left:3px;padding-right:3px}}
+#scrub{-webkit-appearance:none;appearance:none;background:none;padding:0;border:none}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:111px}
+#scrub::-moz-range-thumb{width:1px;height:111px}
+#valA,#valB{font-size:inherit;min-width:4.5em;margin-left:6px;letter-spacing:0;text-align:left;color:inherit}
+#bindings button{min-width:29px}
+@media(max-width:364px){.controls>*:not(#jump),.controls nav button{padding:6px 4px;font-size:11px}.controls #start{min-width:48px}.controls{gap:4px}.controls #rate{appearance:none;text-align:center;width:42px;padding:3px 1px}.controls .options{gap:0}#evidence div.chartTop{gap:4px 11px}#bindings{margin-top:3px}}
+</style>
+<header>
+ <div class="title"><h1>June <span>&amp;</span> Felix</h1><span class="upper">Performance review</span></div>
+ <div class="options">
+   <select id="scene" aria-label="Choose a film"></select>
+   <select id="moment" aria-label="Jump to a featured moment"><option value="">Featured moments</option></select>
+ </div>
+</header>
+<main>
+ <div class="filters">
+   <div class="options">
+    <nav id="focus" aria-label="Detail to follow">
+      <button data-value="shot">Scene</button><button data-value="face">Face</button><button data-value="mouth">Mouth</button><button data-value="L">Left hand</button><button data-value="R">Right hand</button>
+    </nav>
+    <select id="subject" aria-label="Who to follow"><option value="-1">Speaker</option><option value="0">June</option><option value="1">Felix</option><option value="2">Mr Okafor</option><option value="3">Ada</option></select>
+   </div>
+   <div class="options">
+    <nav id="aspect" aria-label="Camera"><button data-value="w">Landscape</button><button data-value="p">Portrait</button></nav>
+    <nav id="quality" aria-label="Resolution"><button data-value="hd">HD</button><button data-value="4k">4K</button></nav>
+   </div>
+ </div>
+ <div class="pair">
+  <figure><figcaption>Earlier cut <small id="aTag"></small></figcaption><div class="window"><video playsinline muted id="a" preload="auto" disablepictureinpicture></video></div></figure>
+  <figure><figcaption id="after">Revised cut <small id="bTag"></small></figcaption><div class="window"><video playsinline id="b" preload="auto" disablepictureinpicture></video></div></figure>
+ </div>
+ <div class="rail">
+   <output id="now" aria-label="Current time and frame">0:00 · 00</output>
+   <input type="range" min="0" max="0" step="1" id="seek" aria-label="Review a frame">
+   <output id="duration" aria-label="Duration"></output>
+ </div>
+ <div class="controls">
+    <button id="start">Play</button>
+    <nav aria-label="Step by frame"><button id="previous" aria-label="Previous frame">−1f</button><button id="next" aria-label="Next frame">+1f</button></nav>
+    <select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value=".75">¾×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+    <button id="repeat" aria-pressed="false">Loop line</button>
+    <select id="jump" aria-label="Choose a line"></select>
+    <button id="silence" aria-label="Mute the dialogue" aria-pressed="false">Mute</button>
+ </div>
+ <p id="alert" role="status"></p>
+ <section class="quote">
+   <div class="textHead"><div id="who" class="actor"></div><button id="action" aria-pressed="false" disabled>Loop action</button><button id="word" aria-pressed="false" disabled title="Replay the nearest word with a few frames on either side">Loop word</button><button id="tapTiming" aria-pressed="false" aria-controls="evidence" title="See lip opening with the speaker’s recorded voice">Lip timing</button><span id="hint">Select a word to see it begin.</span></div>
+   <div id="words"></div>
+   <div id="evidence" hidden>
+    <div class="chartTop">
+     <span id="stripname"></span>
+     <span id="gBefore"><i class="tick"></i>Earlier<output class="now" id="valA"></output></span>
+     <span id="gAfter"><i class="tick"></i>Revised<output class="now" id="valB"></output></span>
+     <div id="bindings"><span id="closures"></span><button id="contactBack" aria-label="Previous closure">‹</button><button id="contactNext" aria-label="Next closure">›</button></div>
+    </div>
+    <div id="graph">
+     <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 1000 110" preserveAspectRatio="none" id="traces"></svg>
+     <div id="needle"></div>
+     <input type="range" min="0" max="1" step="1" id="scrub" aria-label="Scrub the voice and lip opening in the selected line">
+    </div>
+    <div id="axis"><span id="begin" class="time"></span><span id="explain">Voice above, lip opening on the model below. Green marks show where the lips close in the revised take.</span><span id="end" class="time"></span></div>
+   </div>
+ </section>
+</main>
+<footer>
+ <div id="keys"><kbd>Space</kbd> play &nbsp; <kbd>← →</kbd> step &nbsp; <kbd>↑ ↓</kbd> change line &nbsp; <kbd>L</kbd> line &nbsp; <kbd>W</kbd> word &nbsp; <kbd>G</kbd> gesture &nbsp; <kbd>T</kbd> timing &nbsp; <kbd>P</kbd> switch camera</div>
+ <div id="count"></div>
+ <button id="bookmark">Mark this frame</button>
+</footer>
+<script src="strips.js"></script>
+<script src="takes.js"></script>
+<script src="app.js"></script>
+</html>

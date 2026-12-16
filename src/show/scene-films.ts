@@ -7,21 +7,21 @@ import type { Film } from '../content/catalog.ts';
  * See show/june-felix/streams.py for the revisions of the two matched cameras.
  */
 export const SCENE_FILMS: Record<string, string> = {
-  'book-00': 'jf-ed7f1cd10864',
-  'book-01': 'jf-7c80fa801e20',
-  'book-02': 'jf-f93421860a7c',
-  'book-03': 'jf-adb87058b8d2',
-  'book-04': 'jf-7e65ce65349e',
-  'book-05': 'jf-fdfb439cfb4d',
-  'book-06': 'jf-bd432f445344',
-  'book-07': 'jf-d67e42017804',
-  'book-08': 'jf-959b8035a3ce',
-  'book-09': 'jf-f4eb2f60955d',
-  'book-09b': 'jf-51a85c5788f5',
-  'book-10': 'jf-c66ea4ab833f',
-  'book-11': 'jf-843dcadeb6ec',
-  'book-12': 'jf-399009b4ba6a',
-  'book-13': 'jf-4c38980365a1',
+  'book-00': 'jf-bf5c2b815d00',
+  'book-01': 'jf-bb2831101bbc',
+  'book-02': 'jf-4935865bc930',
+  'book-03': 'jf-9ce2addc36e7',
+  'book-04': 'jf-f728e48fb509',
+  'book-05': 'jf-fa833d0bd082',
+  'book-06': 'jf-1dd9d804fe6b',
+  'book-07': 'jf-147437b1328b',
+  'book-08': 'jf-034c171555d6',
+  'book-09': 'jf-c19647666d52',
+  'book-09b': 'jf-87ecc005507d',
+  'book-10': 'jf-2f946db9ebbc',
+  'book-11': 'jf-808ccef883e7',
+  'book-12': 'jf-5ba0ebd113d4',
+  'book-13': 'jf-d807eea31332',
   'book-14': 'jf-00478c026069',
   'book-15': 'jf-e61b2af7f8ba',
   'book-16': 'jf-77600f90a13e',
@@ -46,7 +46,7 @@ export const SCENE_FILMS: Record<string, string> = {
   'book-18~enforce': 'jf-01099847f3f8',
 };
 
-const CURTAIN_CALL = 'jf-921fcd104101';
+const CURTAIN_CALL = 'jf-72dfea1caf2a';
 
 export function sceneFilm(id: string): Film | undefined {
   const rev = id === 'book-20' ? CURTAIN_CALL : Object.hasOwn(SCENE_FILMS, id) ? SCENE_FILMS[id] : undefined;
@@ -55,5 +55,13 @@ export function sceneFilm(id: string): Film | undefined {
   // can still be selected individually with render/release.sh.
   const host = rev.startsWith('jf-') ? 'https://iabied-interludes.pages.dev' : 'https://iabied-films.pages.dev';
   const base = `${host}/${id}/${rev}`;
-  return { landscape: `${base}/landscape/master.m3u8`, portrait: `${base}/portrait/master.m3u8` };
+  // The Show player can keep the picture and sound when a phone rejects HLS.
+  // These cuts include a fast-start MP4 in both orientations.
+  const direct = rev.startsWith('jf-') && /^book-(?:0[0-9]|09b|1[0-3]|20)$/.test(id);
+  const file = `${host}/play/${id}-${rev}`;
+  return {
+    landscape: `${base}/landscape/master.m3u8`,
+    portrait: `${base}/portrait/master.m3u8`,
+    fallback: direct ? { landscape: `${file}-landscape.mp4`, portrait: `${file}-portrait.mp4` } : undefined,
+  };
 }

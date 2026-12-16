@@ -18,6 +18,15 @@ inline void laySpoon(Action& a,const string& id){
 }
 // A three-point grip. The index rolls over the shank and the middle
 // finger carries it from below. Turn in the wrist to present the bowl.
+inline void silverware(Pose& f,Frame& spoon){
+    Grip g(f,spoon,0,{});
+    g.amount=1;
+    g.bend(0,{-36,34,-26},{-9,39,-11},{8,36,-16},{11.61f,24,-26});
+    g.bend(1,{-32,15,-27},{-6,10,-10},{9,7,-22},{4,17.65f,-38});
+    g.bend(2,{-33,-3,-34},{-8,-8,-20},{5,-7,-35},{3,-3,-50});
+    g.bend(3,{-39,-18,-42},{-16,-19,-34},{-6,-20,-47},{-9,-18,-60});
+    g.bend(4,{-42,-5,-65},{-14,1,-75},{12,12,-68},{17.48f,31,-54});
+}
 inline void cutlery(Pose& f,Frame& spoon,float nudge){
     Frame hand=Frame::look({-76,-29,-74},V{46,42,48},V{-1,.25f,.17f});
     auto goal=spoon*hand;
@@ -25,13 +34,54 @@ inline void cutlery(Pose& f,Frame& spoon,float nudge){
     Gesture left(f,0);
     left.solve(goal,1,pole);
     spoon.o+=left.wrist.o-goal.o;
-    Grip g(f,spoon,0,{});
-    g.amount=1;
-    g.bend(0,{-36,34,-26},{-9,39,-11},{8,32,-15},{12,18,-22});
-    g.bend(1,{-32,15,-27},{-6,10,-10},{11,10,-19},{12,7,-35});
-    g.bend(2,{-33,-3,-34},{-8,-8,-20},{5,-7,-35},{3,-3,-50});
-    g.bend(3,{-39,-18,-42},{-16,-19,-34},{-6,-20,-47},{-9,-18,-60});
-    g.bend(4,{-42,-5,-65},{-17,1,-75},{6,12,-68},{9,31,-54});
+    silverware(f,spoon);
+}
+// The broad wrist swing does not shorten the spoon. Reseat the pads
+// in utensil coordinates after the motion of the two hands has settled.
+inline void dessertGrip(Action& a,const string& id){
+    if(!id.starts_with("05")||!a.prop[SPOON].visible||!a.actor[FELIX].visible)return;
+    auto& f=a.actor[FELIX];
+    auto& spoon=a.prop[SPOON].model;
+    float t=a.time;
+    if(id=="05"){
+        // Clear the rolled rim of the carton as the bowl goes in.
+        float dig=bell((t-22.921f)/.201f);
+        if(dig>.0001f){
+            Gesture hand(f,0);
+            V fulcrum=spoon.at({0,17,51});
+            auto pivot=[&](V v){return rot(v,spoon.x,.163f*dig);};
+            auto& h=hand.wrist;
+            V travel=fulcrum+pivot(h.o-fulcrum)-h.o;
+            hand.move({h.o+travel,pivot(h.x),pivot(h.y),pivot(h.z)});
+            spoon=spoon.offset({0,17,51}).turn(X,.163f*dig).offset({0,-17,-51});
+        }
+        V rim=Y*(2.36f*bell((t-22.71f)/.195f));
+        // Tilt into the centre before dipping under the lip.
+        rim-=a.prop[CARTON].model.dir({2.37f,0,1.89f})*bell((t-22.771f)/.186f);
+        // The heel of his hand meets the radius on the lower corner of
+        // the door. Let the hinge carry the last part of the movement.
+        V corner=freezerHinge(a.freezer).dir({-.67f,-.72f,.18f});
+        V roll=corner*(4.891f*bell((t-39.779f)/.102f));
+        V delta=rim+roll;
+        spoon.o+=delta;
+        Gesture(f,0).shift(delta);
+    }
+    silverware(f,spoon);
+}
+inline void seatCarton(Action& a,const string& id){
+    if(!id.starts_with("05")||!a.prop[CARTON].visible||!a.actor[FELIX].visible)return;
+    auto& cup=a.prop[CARTON].model;
+    auto& hand=a.actor[FELIX].finger[1];
+    // The carton flares towards its top. The thumb and index touch the
+    // broad shoulder, the little finger curls around the narrower foot.
+    constexpr float seat[]={52.13f,51.18f,50.24f,49.19f,52.863f};
+    for(int j=0;j<5;j++)for(int k=1;k<4;k++){
+        auto& q=hand[j][k];
+        V radial=cup.local(q.xyz)*V{1,0,1};
+        float d=seat[j]-len(radial)+q.w;
+        float w=k==1?.26f:k==2?.93f:1;
+        q.xyz+=cup.dir(unit(radial))*(std::clamp(d,-2.2f,2.3f)*w);
+    }
 }
 template<class Aim>
 inline void dessert(Action& a,const string& id,Aim aim){
@@ -48,10 +98,10 @@ inline void dessert(Action& a,const string& id,Aim aim){
     float u=main?(t<8?t-.061f:t-24.114f):8;
     float down=bump(-1.999f,-1.563f,-1.283f,-.937f,u);
     float dig=bump(-1.548f,-1.221f,-1.045f,-.631f,u);
-    float scoop=bump(-1.241f,-1.125f,-.058f,.138f,u);
-    float reach=bump(-.854f,-.025f,.128f,.86f,u);
-    float taste=bump(-.343f,-.122f,.047f,.288f,u);
-    float pause=bump(.039f,.287f,.44f,.65f,u);
+    float scoop=bump(-1.241f,-1.125f,-.025f,.143f,u);
+    float reach=bump(-.854f,-.025f,.096f,.836f,u);
+    float taste=bump(-.343f,-.122f,.07f,.304f,u);
+    float pause=bump(.061f,.303f,.44f,.65f,u);
     float lift=bump(-1.953f,-1.316f,.251f,1.15f,u);
     float chew=bump(.245f,.381f,.42f,.591f,u)+
         (t<8?0:bump(.583f,.749f,.852f,1.014f,u));
@@ -72,6 +122,8 @@ inline void dessert(Action& a,const string& id,Aim aim){
     e.inner+=.138f*still;
     e.blink=std::max(e.blink,bump(.101f,.189f,.209f,.311f,u));
     V delta=lift*(Y*43-f.bone[CHEST].z*12-f.bone[CHEST].x*24);
+    // Take the carton clear of the spoon hand as the bowl comes up.
+    delta+=cup.dir({24,-21,22})*bump(-.524f,-.218f,-.073f,.301f,u);
     cup.o+=delta;
     Gesture(f,1).shift(delta);
     aim(FELIX,cup.at({0,97,0}),.046f,-.26f,.809f*peek,bump(-1.981f,-1.683f,-.422f,.133f,u),-.044f);
@@ -87,7 +139,7 @@ inline void dessert(Action& a,const string& id,Aim aim){
     V bowl=cup.at({0,153+5*idle+43*wave,0})+left*(40+5*idle+54*wave)+front*(11+14*idle);
     bowl=mix(bowl,cup.at({0,136,0})-left*19,down);
     bowl=mix(bowl,cup.at({0,90+4*idle,0})+left*(29*ss(-1.25f,-.938f,u)-21),dig);
-    V approach=unit(-left*.86f-front*.41f-Y*(.15f+.29f*dig-.2f*wave));
+    V approach=unit(-left*.86f-front*.41f-Y*(.15f+.534f*dig-.2f*wave));
     Frame rest=Frame::look(bowl,approach).offset({0,-13,-50});
     // Compute the lips after the nod, with the same head scale used
     // by the skin builder. The final few millimetres enter the opening.
@@ -102,6 +154,9 @@ inline void dessert(Action& a,const string& id,Aim aim){
     V path=mix(rest.z,bite.z,reach);
     V tip=mix(rest.at({0,22,81}),bite.at({0,22,81}),reach);
     tip+=Y*(sinf(pi*reach)*-23)+left*(sinf(pi*reach)*37)+front*(sinf(pi*reach)*71);
+    // Roll the spoon over the lower lip as it slides out. A small
+    // lift is enough to let the jaw close behind the rounded tip.
+    tip+=head.y*(4.905f*bell((u-.223f)/.059f)-1.63f*bell((u-.021f)/.114f));
     Frame target=Frame::look(tip,path,mix(Y,head.y,reach)).offset({0,-22,-81});
     a.scoop=scoop;
     float nudge=main?bump(39.069f,39.725f,39.917f,40.79f,t):0;
@@ -122,6 +177,7 @@ inline void dessert(Action& a,const string& id,Aim aim){
     }
     tool=target;
     cutlery(f,tool,nudge);
+    f.anchor[0]=1;
     // Widen for the kitchen geography only after the spoon is clear.
     if(main){
         if(t<1.531f)a.shot={SINGLE,0,1.531f,FELIX,JUNE,-1,.4f};

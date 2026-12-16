@@ -1,0 +1,249 @@
+// The first cut is a reverse angle on a printed sheet. Verify the
+// material, the reader's side and the two contact pads independently.
+// Positions are in millimetres. Slight compression of a pad is expected.
+#include "direction.hpp"
+#include "coverage.hpp"
+#include "properties.hpp"
+using namespace jf;
+
+namespace {
+void printSide(bool title,bool watermark=false){
+    Mesh sheet;
+    Action a;
+    a.verso=watermark;
+    Props(sheet).document(a,title);
+    size_t printed=0,reverse=0;
+    for(const auto& v:sheet.v){
+        V p=v.p.xyz;
+        bool front=p.z>pageSurface(p.x,p.y,0);
+        if(int(v.uv.z)!=(front?OFFER:title?TERMS:watermark?VERSO:COVER))
+            throw std::runtime_error("Wrong printing on offer");
+        if(front){
+            if(fabsf(p.x-(v.uv.x-.5f)*210)>.01f||fabsf(p.y-v.uv.y*297)>.01f)
+                throw std::runtime_error("Turned or mirrored offer");
+            printed++;
+        }else reverse++;
+    }
+    if(!printed||printed!=reverse)throw std::runtime_error("Incomplete sheet");
+}
+
+void check(const string& id){
+    Take take(id);
+    rehearse(take);
+    bool title=id=="00";
+    int cuts=0,rows=0;
+    float wrist=0,least=1e6f,maxGap=0;
+    Mesh skin;
+    Coverage wide(take,16.f/9),tall(take,9.f/16);
+    for(const auto& a:take.frames){
+        // End before the right thumb disengages. The later turn in 17
+        // and face-down landing in 19 deliberately reverse the sheet.
+        if(!title&&a.time>28.14f)break;
+        const auto& p=a.actor[FELIX];
+        auto page=a.prop[LETTER].model;
+        if(!p.visible||!a.prop[LETTER].visible)throw std::runtime_error("Missing offer or reader");
+        float reader=page.local(a.eyes(FELIX)).z;
+        float landscape=page.local(wide.cover(a).eye).z;
+        float portrait=page.local(tall.cover(a).eye).z;
+        auto shot=wide.shot(a);
+        if(!title&&shot.kind==INSERT&&shot.item==LETTER){
+            if(!(landscape>0&&portrait>0))throw std::runtime_error("Insert behind paper");
+            cuts++;
+        }
+        skin.reset();
+        float scale=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+        Hand hand(skin,p,Head(FELIX,p.e),scale,1);
+        hand.sweep();
+        auto contact=[&](int j,float sign){
+            size_t start=skin.v.size();
+            hand.finger(j);
+            float d=1e6f;
+            for(size_t k=start;k<skin.v.size();k++){
+                V q=page.local(skin.v[k].p.xyz);
+                if(fabsf(q.x)>105||q.y<0||q.y>297)continue;
+                float gap=sign*(q.z-pageSurface(q.x,q.y,a.curl))-.18f;
+                if(!std::isfinite(gap))throw std::runtime_error("Invalid finger sample");
+                d=std::min(d,gap);
+            }
+            return d;
+        };
+        float bend=acosf(std::clamp(dot(hand.fore,hand.palm.z),-1.f,1.f))/deg;
+        float thumb=contact(4,1),middle=contact(1,-1);
+        printf("%s,%d,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f\n",
+               id.c_str(),rows++,reader,landscape,portrait,bend,thumb,middle);
+        if(!(reader>0&&bend<(title?35.f:60.f)&&fabsf(thumb)<.5f&&fabsf(middle)<.5f))
+            throw std::runtime_error("Review right hand on offer in "+id);
+        least=std::min(least,reader);
+        wrist=std::max(wrist,bend);
+        maxGap=std::max({maxGap,fabsf(thumb),fabsf(middle)});
+    }
+    if(!rows||(!title&&!cuts))throw std::runtime_error("Missing reading shot");
+    fprintf(stderr,"%s  %d frames, nearest reader %.2f mm, peak bend %.2f degrees, pad error %.3f mm\n",
+            id.c_str(),rows,least,wrist,maxGap);
+}
+
+// Interpolate the moving pad and the two neighbouring positions
+// of the sheet at 240 Hz. A thumb can pass through the paper between
+// two convincing stills when the signed distance changes quickly.
+struct ThumbPath{
+    vector<V> points;
+    Frame last;
+    float curl=0,worst=0;
+    void step(Frame page,float bend,const Mesh& skin,size_t start,size_t end,float sign){
+        vector<V> next;
+        next.reserve(end-start);
+        for(size_t j=start;j<end;j++)next.push_back(skin.v[j].p.xyz);
+        if(!points.empty()){
+            if(points.size()!=next.size())throw std::runtime_error("Thumb topology changed");
+            for(int k=1;k<8;k++){
+                float u=k/8.f;
+                V origin=mix(last.o,page.o,u);
+                auto inv=simd_inverse(simd_matrix(mix(last.x,page.x,u),mix(last.y,page.y,u),mix(last.z,page.z,u)));
+                for(size_t j=0;j<next.size();j++){
+                    V p=simd_mul(inv,mix(points[j],next[j],u)-origin);
+                    if(p.y<0||p.y>297||fabsf(p.x)>105)continue;
+                    float d=p.z-pageSurface(p.x,p.y,mix(curl,bend,u));
+                    // The pad slides past the lower edge before the
+                    // other side of the paper becomes accessible.
+                    float gap=sign*d-.18f;
+                    if(!std::isfinite(gap))throw std::runtime_error("Invalid thumb path");
+                    worst=std::max(worst,-gap);
+                }
+            }
+        }
+        last=page;
+        curl=bend;
+        points.swap(next);
+    }
+};
+
+// The last two turns have different purposes. At night the print
+// faces June after Felix looks up. At breakfast it must land on the wood.
+void turn(const string& id){
+    bool morning=id=="19";
+    Take take(id);
+    rehearse(take);
+    Coverage wide(take,16.f/9),tall(take,9.f/16);
+    Mesh skin;
+    int front=0,back=0,flips=0;
+    float previous=0,peak=0,error=0,clearance=1e6f;
+    bool finish=false;
+    ThumbPath release;
+    for(size_t frame=0;frame<take.frames.size();frame++){
+        auto& a=take.frames[frame];
+        if(!morning&&a.time<34.08f)continue;
+        auto fail=[&](const string& message){
+            throw std::runtime_error(message+" in "+id+" at frame "+std::to_string(frame));
+        };
+        const auto& p=a.actor[FELIX];
+        if(!p.visible||!a.prop[LETTER].visible||!a.verso)fail("Missing offer, reverse or reader");
+        Frame page=a.prop[LETTER].model;
+        float reader=page.local(a.eyes(FELIX)).z;
+        if(a.time<36.21f&&!(reader>0))fail("Reading the back");
+        if(a.time>37.19f&&!(reader<0))fail("Missing turnover");
+        if((previous<0&&reader>=0)||(previous>0&&reader<=0))flips++;
+        previous=reader;
+        auto shot=wide.shot(a);
+        auto w=wide.cover(a),h=tall.cover(a);
+        if(shot.kind==INSERT&&shot.item==LETTER){
+            float ww=page.local(w.eye).z,hh=page.local(h.eye).z;
+            if(ww>0&&hh>0)front++;
+            else if(ww<0&&hh<0)back++;
+            else fail("Camera pair on opposite sides of letter");
+            for(auto& c:{wide,tall}){
+                auto lens=c.cover(a);
+                float scale=len(lens.eye-lens.target)/lens.width;
+                for(float x:{-105.f,105.f})for(float y:{0.f,297.f}){
+                    V v=lens.frame().local(page.at({x,y,pageSurface(x,y,a.curl)}));
+                    float radius=std::max(fabsf(v.x),c.aspect*fabsf(v.y))*scale;
+                    if(!(radius<-.47f*v.z))fail("Cut off a corner of the letter");
+                }
+            }
+        }
+        if(!morning){
+            // He holds the reverse as he presents the print to June.
+            if(a.turnPage>35.80f&&a.turnPage<36.05f){
+                skin.reset();
+                Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+                hand.sweep();
+                size_t first=skin.v.size();
+                hand.finger(4);
+                release.step(page,a.curl,skin,first,skin.v.size(),-1);
+                if(release.worst>.5f)fail("Thumb through edge between frames");
+            }
+            continue;
+        }
+        if(a.time>=36.91f){
+            if(!(page.z.y<-.999f))fail("Print left face up");
+            float low=1e6f;
+            for(float x:{-105.f,105.f})for(float y:{0.f,297.f}){
+                V v=page.at({x,y,pageSurface(x,y,a.curl)+.18f});
+                low=std::min(low,v.y-630);
+            }
+            if(!(low>=-.05f&&low<.05f))fail("Letter missed tabletop");
+            finish=true;
+        }
+        if(a.time>37.075f)continue;
+        skin.reset();
+        Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+        hand.sweep();
+        hand.web();
+        size_t part[6];
+        for(int j=0;j<5;j++){
+            part[j]=skin.v.size();
+            hand.finger(j);
+        }
+        part[5]=skin.v.size();
+        hand.knuckles();
+        float bend=acosf(std::clamp(dot(hand.fore,hand.palm.z),-1.f,1.f))/deg;
+        if(!(bend<60))fail("Wrist bend");
+        peak=std::max(peak,bend);
+        auto gap=[&](int digit,float sign){
+            float d=1e6f;
+            for(size_t i=part[digit];i<part[digit+1];i++){
+                V v=skin.v[i].p.xyz;
+                if(fabsf(v.x)<600&&fabsf(v.z)<416)clearance=std::min(clearance,v.y-630);
+                V q=page.local(v);
+                if(fabsf(q.x)>105||q.y<0||q.y>297)continue;
+                float height=q.z-pageSurface(q.x,q.y,a.curl);
+                float distance=(sign?sign*height:fabsf(height))-.18f;
+                if(!std::isfinite(distance))fail("Invalid finger");
+                d=std::min(d,distance);
+            }
+            return d;
+        };
+        if(a.time>35.75f&&a.time<36.79f){
+            release.step(page,a.curl,skin,part[4],part[5],1);
+            if(release.worst>.5f)fail("Thumb through edge between frames");
+        }
+        bool opposed=a.time<36.68f;
+        float thumb=gap(4,opposed?1.f:0.f);
+        float middle=gap(1,-1);
+        for(int j:{0,2,3})if(gap(j,-1)<-.5f)fail("Finger through page");
+        if(clearance<-.05f)fail("Hand through table");
+        if(opposed){
+            if(!(fabsf(thumb)<.5f&&fabsf(middle)<.5f))fail("Lost pinch");
+            error=std::max({error,fabsf(thumb),fabsf(middle)});
+            printf("%s,%zu,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f\n",id.c_str(),frame,reader,
+                   page.local(w.eye).z,page.local(h.eye).z,bend,thumb,middle);
+        }else if(a.time<36.944f&&!(fabsf(middle)<.5f))fail("Lost contact before landing");
+    }
+    if(!front||flips!=1||(morning?(!back||!finish):back>0))
+        throw std::runtime_error("Missing letter shot or unexpected turn in "+id);
+    fprintf(stderr,"%s  Insert shows %d frames of print and %d of reverse. One turnover.\n",id.c_str(),front,back);
+    if(morning)fprintf(stderr,"Peak bend %.2f degrees, pinch error %.3f mm, fingers %.2f mm above table\n",
+                       peak,error,clearance);
+    if(release.points.empty())throw std::runtime_error("Did not test thumb release in "+id);
+    fprintf(stderr,"Thumb compression between frames %.3f mm at 240 Hz\n",release.worst);
+}
+}
+int main(){
+    try{
+        puts("take,frame,reader,landscape,portrait,wrist,thumb,middle");
+        printSide(true);printSide(false);printSide(false,true);
+        check("00");check("01");turn("17");turn("19");
+    }catch(const std::exception& e){
+        fprintf(stderr,"check-offer: %s\n",e.what());
+        return 1;
+    }
+}

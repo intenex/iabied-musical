@@ -1,6 +1,6 @@
 // Transfer the costume panels, hand topology, sculpt and facial library to
 // the Blender importer. This is an intermediate file, not the film pose cache.
-#include "fitting.hpp"
+#include "library/record.hpp"
 #include <filesystem>
 
 using namespace jf;
@@ -17,7 +17,7 @@ Targets performances(){
     // Each phoneme is a complete mouth. Cross-fade between them rather
     // than stacking full jaw excursions. The individual channels are
     // useful for detail, the expressions for finding an acting beat.
-    return {
+    Targets targets={
         {"jawOpen",{.jaw=1}},
         {"lipSeal",{.close=1,.press=1}},
         {"lipPucker",{.pucker=1}},
@@ -72,6 +72,12 @@ Targets performances(){
         {"resigned",{.close=.829f,.press=.67f,.side=.106f,.frown=.76f,.pout=.21f,.droop=.615f,.inner=.52f,.knit=.213f}},
         {"warmth",{.jaw=.13f,.smile=.678f,.wry=-.046f,.cheek=.447f,.squint=.11f,.inner=.36f,.outer=.14f}},
     };
+    for(auto& t:targets)if(t.label.starts_with("say_")){
+        t.e.speech=1;
+        if(t.label=="say_SZ")t.e.sibilant=1;
+        if(t.label=="say_CH")t.e.sibilant=.86f;
+    }
+    return targets;
 }
 
 void writeBlock(std::ostream& f,const void* data,size_t bytes){
@@ -145,11 +151,68 @@ Mesh portrait(Role id,const Pose& pose,const Target& target){
     for(auto& a:g.v){a.p.xyz=frame.at(a.p.xyz);a.n.xyz=frame.normal(a.n.xyz);}
     return g;
 }
+// Calibrate the shape keys on the same meridians as the movie. Store
+// millimetres in head space so the fine rig can reuse the standard curves.
+void landmarks(std::ostream& out,Role id,Expression e){
+    Head head(id,e);
+    auto split=head.lips(0);
+    float row[portable::samples+1],*q=row;
+    *q++=split.top-split.low;
+    portable::sample(q,head);
+    writeBlock(out,row,sizeof(row));
+}
+
+// Evaluate a small representative subset of the actual takes during
+// rigging. Restrict the correction to the lower face. The eyes, scalp,
+// back of the head and ears retain the freely editable original keys.
+void samples(Role id,const fs::path& folder){
+    constexpr int controls=29;
+    static_assert(sizeof(Expression)==controls*sizeof(float));
+    auto bind=fitting(id);
+    auto frame=bind.skull(id);
+    auto rest=portrait(id,bind,{"Basis",{}});
+    float inverse=1.f/dot(frame.x,frame.x);
+    vector<uint32_t> index;
+    std::ofstream mask(folder/"support.bin",std::ios::binary);
+    for(uint32_t i=0;i<rest.v.size();i++){
+        V at=frame.local(rest.v[i].p.xyz)*inverse;
+        float w=ss(-23,-45,at.y)*ss(68,48,fabsf(at.x))*ss(2,34,at.z);
+        if(w>.001f){
+            index.push_back(i);
+            writeBlock(mask,&i,sizeof(i));
+            writeBlock(mask,&w,sizeof(w));
+        }
+    }
+    if(index.empty())throw std::runtime_error("Missing mouth support");
+    std::ifstream inputs(folder/"expressions.bin",std::ios::binary);
+    std::ofstream out(folder/"surfaces.bin",std::ios::binary);
+    vector<float> row;
+    row.reserve(3*index.size());
+    Expression e;
+    int count=0;
+    while(inputs.read(reinterpret_cast<char*>(&e),sizeof(e))){
+        auto face=portrait(id,bind,{"Speech",e});
+        if(face.v.size()!=rest.v.size())throw std::runtime_error("Mouth topology changed");
+        row.clear();
+        for(auto i:index){
+            V d=face.v[i].p.xyz-rest.v[i].p.xyz;
+            for(int j=0;j<3;j++)row.push_back(d[j]);
+        }
+        writeBlock(out,row.data(),row.size()*sizeof(float));
+        count++;
+    }
+    if(count==0||!inputs.eof()||inputs.gcount())throw std::runtime_error("Invalid speech samples");
+    fprintf(stderr,"%s: %zu vertices in %d lower-face poses\n",castName[id],index.size(),count);
+}
+
 void shapes(const fs::path& folder,Role id,const Pose& p,const Mesh& base){
     std::ofstream names(folder/"faces.txt");
+    std::ofstream measures(folder/"lips.raw",std::ios::binary);
+    landmarks(measures,id,{});
     std::ofstream values(folder/"faces.raw",std::ios::binary);
     vector<float> points(base.v.size()*3);
     for(const auto& target:performances()){
+        landmarks(measures,id,target.e);
         Mesh m=portrait(id,p,target);
         if(m.v.size()!=base.v.size()||m.tri!=base.tri)throw std::runtime_error("Face topology changed");
         float peak=0;
@@ -234,6 +297,10 @@ void exportActor(Role id){
 } // namespace
 int main(int argc,char** argv){
     try{
+        if(argc==4&&string(argv[1])=="--samples"){
+            samples(castRole(argv[2]),argv[3]);
+            return 0;
+        }
         if(argc<2)throw std::runtime_error("cast ACTOR ...");
         for(int i=1;i<argc;i++)exportActor(castRole(argv[i]));
     }catch(const std::exception& e){fprintf(stderr,"cast: %s\n",e.what());return 1;}

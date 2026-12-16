@@ -10,6 +10,7 @@ sys.path.insert(0,str(HERE))
 from check_actions import sample
 from portable import check_paths
 from transfer import ACTORS, Clip
+from lip_fit import COUNT, FIELD, PREFIX
 
 
 def featured(item):
@@ -28,7 +29,16 @@ def surfaces(group,rig):
             raise ValueError('Mesh lost its skin binding on '+ob.name)
     face=next(ob for ob in meshes if ob.data.shape_keys)
     keys=face.data.shape_keys
-    if len(keys.key_blocks)!=54 or len(keys.animation_data.drivers)!=31:
+    additions=0 if rig.name=='Ada' else COUNT
+    if bool(rig.data.get(FIELD))!=bool(additions):
+        raise ValueError('Missing speech calibration')
+    ref=keys.key_blocks.get('Lip reference')
+    detail=[k for k in keys.key_blocks if k.name.startswith(PREFIX)]
+    if len(detail)!=additions or (ref is not None)!=bool(additions):
+        raise ValueError('Missing lip shapes or reference')
+    if ref is not None and (not ref.mute or any(k.relative_key!=ref for k in detail)):
+        raise ValueError('Invalid lip offsets')
+    if len(keys.key_blocks)!=54+additions+bool(additions) or len(keys.animation_data.drivers)!=31+additions:
         raise ValueError('Missing facial controls')
     for curve in keys.animation_data.drivers:
         target=curve.driver.variables[0].targets[0]

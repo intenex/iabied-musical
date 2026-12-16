@@ -442,6 +442,7 @@ export const FilmPlayer = forwardRef<
       // own player on Apple's browsers (AirPlay) and where there's nothing else (src/site/stream.ts)
       let dead = false;
       let cancelWait: (() => void) | null = null;
+      let releaseScene: (() => void) | undefined;
       let usedHlsJs = false;
       // AirPlay and remote playback stay open on the element (set before its source; Safari reads it at load)
       v.setAttribute('x-webkit-airplay', 'allow');
@@ -465,6 +466,27 @@ export const FilmPlayer = forwardRef<
           });
           // the stream player couldn't be fetched (offline, or a deploy replaced it): the MP4 fallback needs none
         }).catch(fail);
+      } else if (useFallback && src.startsWith('https://iabied-interludes.pages.dev/play/book-')) {
+        // These June and Felix MP4s are each under 24 MiB. Pages returns a
+        // whole file for Safari's two-byte probe. Give WebKit a seekable
+        // local object only after the scene's adaptive stream has failed.
+        const request = new AbortController();
+        let local = '';
+        releaseScene = () => {
+          request.abort();
+          if (local) URL.revokeObjectURL(local);
+        };
+        void fetch(src, { signal: request.signal })
+          .then(response => {
+            if (!response.ok) throw Error('Missing scene video');
+            return response.blob();
+          })
+          .then(file => {
+            if (dead) return;
+            local = URL.createObjectURL(file);
+            v.src = local;
+          })
+          .catch(fail);
       } else {
         v.src = src;
       }
@@ -488,6 +510,7 @@ export const FilmPlayer = forwardRef<
           v.removeAttribute('src');
           v.load();
         }
+        releaseScene?.();
       };
     }, [src, attempt]);
 

@@ -1,6 +1,10 @@
 // Run on the 30 Hz pose cache. Check motion before building the costly
 // meshes and make sure the two aspect ratios frame the same beats.
+#ifndef JF_CURTAIN
+#define JF_CURTAIN 1
+#endif
 #include "sightline.hpp"
+#include "check-door.hpp"
 #include "passage.hpp"
 #include "coast.hpp"
 #include "../hands.hpp"
@@ -741,6 +745,7 @@ int main(){
     if(!window.ready())++errors;
     Sightline world;
     if(!verifyDeparture(performance))++errors;
+    if(!verifyDoor(performance))++errors;
     if(!verifyPass(performance))++errors;
     if(!verifyHall(world.set))++errors;
     swifts.check(world.set.mesh);

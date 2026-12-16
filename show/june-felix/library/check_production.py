@@ -317,6 +317,14 @@ def compare(path,source,screening,quick,every=False):
             edges=np.flatnonzero(a[:-1]!=a[1:])
             frames.update(edges)
             frames.update(edges+1)
+    # The largest bend and the rebound may both fall between cut samples.
+    # Check each visible paper surface, including in the short test.
+    for name in props:
+        if name.startswith('Letter - '):
+            visible=np.flatnonzero(t[name][:,0])
+            if len(visible):
+                curl=t['curl'][visible]
+                frames.update((int(visible[np.argmin(curl)]),int(visible[np.argmax(curl)])))
     if 'Pour' in bpy.data.objects and not quick:
         frames.update(np.flatnonzero(t['Pour frame']>=0))
     if not quick:

@@ -6,15 +6,35 @@ function at(shot:number,title:string,room:string,light:Light='lamplight',pose=0,
             street=light==='morning'?'13':'05'):Note{
   return {shot,title,room,light,pose,street};
 }
-// These switches happen within a shot. The poses reach half power
-// on 1343 and 124, and the apartment tour switches off at 445.
-const notes:Record<string,Note[]>={
-  '00':[at(1,'Overture','08')],
-  '01':[
+function on(frame:number,cue:Note):Note{return {...cue,frame}}
+
+// The offer insert splits the old fifth shot at frame 339. Older local
+// screenings still have a single angle there. Keep the box and glass
+// attached to their own cuts when refreshing either edition.
+function prologue(starts?:number[]):Note[]{
+  const insert=starts?.[5]===339;
+  const offset=insert?1:0;
+  return [
     at(1,'Office box','01'),at(2,'Reading lamp','06'),
     at(3,'Office box','01'),at(5,'Offer letter','01'),
-    at(9,'Office box','08','lamplight',1),at(18,'Maple table','01'),
-    at(24,'Ice water','01'),at(28,'Coral mug','03')
+    ...(insert?[
+      at(6,'Reverse of the offer','01','lamplight',1),
+      at(8,'Offer letter','01'),at(9,'Reverse of the offer','01','lamplight',1)
+    ]:[]),
+    at(9+offset,'Office box','08','lamplight',1),at(18+offset,'Maple table','01'),
+    at(24+offset,'Ice water','01'),
+    on(2781,at(24+offset,'Ice water','01','lamplight',1)),
+    on(2909,at(26+offset,'Ice water','01')),
+    at(28+offset,'Coral mug','03')
+  ];
+}
+
+// The letter changes sides in the middle of a shot. Match the visible
+// face and the nearest photographed bend when stepping through a turn.
+const notes:Record<string,Note[]>={
+  '00':[
+    at(1,'Overture','08','lamplight',1),on(169,at(1,'Overture','08')),
+    on(222,at(1,'Overture','08','lamplight',2))
   ],
   '02':[at(1,'Laptop','01'),at(3,'Phone','06'),at(4,'Laptop','01')],
   '03':[at(1,'Sandwich','02'),at(8,'Sandwich','03','lamplight',2)],
@@ -38,15 +58,27 @@ const notes:Record<string,Note[]>={
   '13':[
     at(1,'Pendant','08','night',1),{...at(2,'Pendant','08'),frame:124},
     at(6,'Laptop','01'),at(8,'School bag','04'),at(14,'Ice water','01'),
-    at(15,'Ice water','01','lamplight',1)
+    on(1842,at(15,'Ice water','01','lamplight',1)),on(2005,at(17,'Ice water','01'))
   ],
   '14':[at(1,'Whistling kettle','02'),at(10,'Whistling kettle','10')],
   '15':[at(1,'Whistling kettle','10','lamplight',1),at(6,'Coral mug','01')],
   '16':[at(1,'Teal mug','10','lamplight',2),at(3,'Laptop','01')],
-  '17':[at(1,'Laptop','09'),at(11,'Offer letter','13','lamplight',1)],
+  '17':[
+    at(1,'Laptop','09'),at(11,'Offer letter','13'),
+    at(12,'Reverse of the offer','13','lamplight',1),
+    on(1092,at(12,'Offer letter','13','lamplight',1)),on(1111,at(12,'Offer letter','13')),
+    at(13,'Reverse of the offer','13','lamplight',1)
+  ],
   '18':[at(1,'Swift','13','morning',1),at(7,'Swift','03','morning',2)],
   '19':[
-    at(1,'Offer letter','01','morning'),at(11,'Reverse of the offer','01','morning',1),
+    at(1,'Offer letter','01','morning'),
+    on(13,at(1,'Reverse of the offer','01','morning',1)),on(23,at(1,'Offer letter','01','morning')),
+    at(2,'Reverse of the offer','01','morning',1),at(6,'Offer letter','01','morning'),
+    at(7,'Reverse of the offer','01','morning',1),at(8,'Offer letter','01','morning'),
+    at(10,'Reverse of the offer','01','morning',1),
+    on(1085,at(10,'Offer letter','01','morning',1)),
+    on(1095,at(11,'Reverse of the offer','01','morning')),
+    on(1101,at(11,'Reverse of the offer','01','morning',1)),
     at(17,'School bag','05','morning',0,'05'),at(18,'Maple table','08','morning')
   ],
   '01~why-quit':[at(1,'Office box','01')],
@@ -83,13 +115,13 @@ const notes:Record<string,Note[]>={
 // Convert to film frames once, before either offline player opens.
 // A partial render can have a movie but no camera records yet.
 export function setLinks(id:string,starts?:number[]){
-  const highlights=notes[id]??[];
+  const highlights=id==='01'?prologue(starts):notes[id]??[];
   return highlights.flatMap(({shot,frame,title,room,pose,light,street})=>{
     const start=starts?.[shot-1]??(shot===1?0:undefined);
     if(start===undefined)return [];
     const end=starts?.[shot];
     if(frame!==undefined&&(frame<start||end!==undefined&&frame>=end))
-      throw Error('The light cue moved out of shot '+shot+' in '+id);
+      throw Error('The gallery cue moved out of shot '+shot+' in '+id);
     const prop=title.toLowerCase().replaceAll(' ','-')+(pose?'/'+pose:'');
     return [{from:frame??start,title,prop,room:room+'/'+light,outside:street+'/dawn'}];
   });
