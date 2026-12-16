@@ -36,6 +36,12 @@ async function subtitles(code){
   await page.waitForFunction(code => Array.from(document.querySelector('video').textTracks)
     .some(x => x.language === code && x.mode === 'showing' && x.cues?.length), code)
 }
+function frame(){
+  return at('stamp').evaluate(output => {
+    const [m,s,f] = output.value.match(/\d+/g).map(Number)
+    return 30 * (60*m+s) + f
+  })
+}
 async function fits(){
   assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth &&
     [...document.querySelectorAll('#moments button')].every(b => b.scrollWidth <= b.clientWidth+1)))
@@ -68,19 +74,24 @@ try {
     return v.paused && !v.seeking
   })
   for(const which of ['forward','back']){
-    const start = await video(v => Math.floor(30*v.currentTime+.001))
+    const start = await frame()
     await at(which).tap()
-    await page.waitForFunction(frame => {
+    await page.waitForFunction(() => {
       const v = document.querySelector('video')
-      return v.paused && !v.seeking && Math.floor(30*v.currentTime+.001) === frame
-    }, start + (which === 'forward' ? 1 : -1))
+      return v.paused && !v.seeking && v.readyState >= 2
+    })
+    assert.equal(await frame(),start + (which === 'forward' ? 1 : -1))
   }
+  await page.waitForFunction(() => !document.querySelector('video').controls)
+  await shot('stepping')
   await at('copy').tap()
   assert(page.url().includes('#01/'))
-  const time = await video(v => v.currentTime)
+  const time = Number(new URL(page.url()).hash.split('/')[1])
+  assert.equal(Math.floor(time*30),await frame())
   await page.reload({waitUntil:'domcontentloaded'})
   await at('play').tap()
   await moving(false,time-.05)
+  assert(await video(v => v.controls))
   await page.locator('#moments button').nth(1).tap()
   await moving(false,11.6)
   await page.locator('#moments button').nth(0).tap()
@@ -91,10 +102,30 @@ try {
   for(const id of ['dialogue','offer','07','09','09b','19','20','07~a-little-care','performance','00']){
     if(!ids.has(id)) continue
     await page.locator('[data-key="'+id+'"]').tap()
-    const wide = films.studies.some(f => f.id === id && f.fixed)
-    await moving(wide)
+    const compare = films.studies.some(f => f.id === id && f.panels)
+    await moving(false,.3,compare ? 936 : 0)
     await fits()
     await shot(id)
+    if(compare){
+      await subtitles('en')
+      await at('play').tap()
+      if(!await at('forward').isVisible()) await page.locator('summary').tap()
+      await at('forward').tap()
+      await page.waitForFunction(() => {
+        const v = document.querySelector('video')
+        return v.paused && !v.seeking && !v.controls
+      })
+      await shot(id+'-detail')
+      await at('play').tap()
+      await moving(false,.3,936)
+      await at('angle').selectOption('landscape')
+      await moving(true)
+      await shot(id+'-wide')
+      assert((await at('detail').textContent()).includes('left'))
+      await at('angle').selectOption('auto')
+      await moving(false,.3,936)
+      assert((await at('detail').textContent()).includes('above'))
+    }
   }
   if(ids.has('00')){
     await video(v => { v.currentTime = 10.2 })
@@ -105,6 +136,15 @@ try {
     await page.setViewportSize({width,height})
     await fits()
   }
+  await moving(true)
+  await at('angle').selectOption('landscape')
+  if(!await at('copy').isVisible()) await page.locator('summary').tap()
+  await at('copy').tap()
+  assert(page.url().endsWith('/landscape'))
+  await page.setViewportSize(device)
+  await page.reload({waitUntil:'domcontentloaded'})
+  assert.equal(await at('angle').inputValue(),'landscape')
+  await at('play').tap()
   await moving(true)
   assert.deepEqual(errors,[])
   console.log(ids.size,'films and studies. Camera, quality, captions, moments, frame steps and mobile playback passed.')

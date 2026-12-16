@@ -8,6 +8,7 @@ const language = $('#language')
 const titles = $('#titles')
 const button = $('#play')
 const notice = $('#notice')
+const review = $('details')
 const wide = matchMedia('(orientation: landscape)')
 const {films, studies} = JSON.parse($('#catalogue').textContent)
 const scenes = films.filter(f => !f.side && f.id !== '20')
@@ -41,15 +42,17 @@ const moments = {
   '18': [[46.5, '“Part of the book”']],
   '19': [[34.4, 'Felix’s answer'], [36, 'The letter'], [44.9, '“If nobody”']],
   '20': [[1.15, 'Door handle'], [3.5, 'June waves'], [16.6, 'Coffee at the window']],
-  'offer': [[4.8, 'The offer'], [7.6, 'Reverse angle']],
-  'dialogue': [[0, 'Felix'], [8.37, 'June'], [15, '“Something”'], [27.6, '“Experiment”']]
+  'offer': [[6.4, 'The offer'], [9.2, 'Reverse angle']],
+  'dialogue': [[0, 'Felix'], [8.37, 'June'], [15, '“Something”'], [27.6, '“Experiment”']],
+  'performance': [[0, 'The grip'], [4.47, 'The offer'], [28.14, 'The spoon'], [33.14, 'The kettle'],
+    [68.17, '“Even if I say no”'], [71.07, 'Showing June'], [74.94, 'Putting it down'], [78.17, 'Goodbye']]
 }
 
-let selected, camera, stream, serial = 0, pending = null, loading, retry
+let selected, camera, stream, serial = 0, pending = null, offset = 0, loading, retry
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const stamp = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
-const position = () => pending ?? player.currentTime
-const aspect = () => selected.fixed ? 'landscape' : angle.value !== 'auto' ? angle.value :
+const position = () => pending ?? clamp(player.currentTime - offset, 0, (selected.frames - .5)/30)
+const aspect = () => angle.value !== 'auto' ? angle.value :
   wide.matches ? 'landscape' : 'portrait'
 const running = () => !player.paused && !player.ended
 
@@ -60,8 +63,19 @@ function updateClock(){
   $('#forward').disabled = f === selected.frames-1
 }
 function captions(){
-  for(const el of player.querySelectorAll('track'))
-    el.track.mode = el.srclang === language.value ? 'showing' : 'disabled'
+  for(const el of player.querySelectorAll('track')){
+    const on = el.srclang === language.value
+    el.track.mode = on ? 'showing' : 'disabled'
+    if(!on || !el.track.cues?.length) continue
+    const delta = offset - (Number(el.dataset.offset) || 0)
+    if(delta){
+      for(const cue of Array.from(el.track.cues)){
+        cue.endTime += delta
+        cue.startTime += delta
+      }
+      el.dataset.offset = String(offset)
+    }
+  }
 }
 function stopWait(){
   clearTimeout(loading)
@@ -101,29 +115,33 @@ function load(f, start, seconds = 0, attempt = 0){
   const token = ++serial
   selected = f
   camera = aspect()
-  const adaptive = !f.direct && !f.single
+  const adaptive = !f.direct && !f.panels
   const variant = quality.value ? 'v' + quality.value + '/index.m3u8' : 'master.m3u8'
-  const path = f.direct ? f.base + (f.fixed ? '' : '-' + camera) + '.mp4' :
-    f.single ? f.base + '/index.m3u8' : f.base + '/' + camera + '/' + variant
+  const path = f.direct ? f.base + '-' + camera + '.mp4' :
+    f.panels ? f.panels[camera] + '/index.m3u8' : f.base + '/' + camera + '/' + variant
 
   stopWait()
   player.onerror = player.onloadedmetadata = player.onwaiting = null
   player.pause()
   stream?.destroy()
   stream = null
+  offset = 0
   player.removeAttribute('src')
   player.replaceChildren()
   player.load()
+  controls()
   pending = clamp(seconds, 0, (f.frames - .5) / 30)
   button.textContent = 'Play'
   notice.textContent = attempt ? 'Reconnecting at ' + stamp(pending) + '…' : ''
   $('figure').classList.toggle('tall', camera === 'portrait')
   $('h1').textContent = f.name
-  $('#detail').textContent = f.detail || ''
-  $('#detail').hidden = !f.detail
+  const detail = f.panels
+    ? camera === 'portrait' ? 'Earlier cut above, revised below.' : 'Earlier cut on the left, revised on the right.'
+    : f.detail
+  $('#detail').textContent = detail || ''
+  $('#detail').hidden = !detail
   $('#more').href = path
   titles.value = f.id
-  angle.disabled = !!f.fixed
   quality.hidden = !adaptive
   language.disabled = !Object.keys(f.tracks || {}).length
   $('#moments').replaceChildren()
@@ -142,6 +160,7 @@ function load(f, start, seconds = 0, attempt = 0){
   for(const [code, src] of Object.entries(f.tracks || {})){
     const track = document.createElement('track')
     Object.assign(track, {kind:'subtitles', srclang:code, label:languages[code], src})
+    track.onload = () => { if(token === serial) captions() }
     player.append(track)
   }
   updateClock()
@@ -149,7 +168,7 @@ function load(f, start, seconds = 0, attempt = 0){
     if(token !== serial) return
     const t = pending
     pending = null
-    if(t && Math.abs(player.currentTime - t) > .012) player.currentTime = t
+    if(t && Math.abs(player.currentTime - t - offset) > .005) player.currentTime = t + offset
     player.playbackRate = +speed.value
     captions()
   }
@@ -160,9 +179,20 @@ function load(f, start, seconds = 0, attempt = 0){
   const apple = /^Apple/.test(navigator.vendor) && player.canPlayType('application/vnd.apple.mpegurl')
   if(!f.direct && !apple && window.Hls?.isSupported()){
     const h = stream = new Hls({
-      startPosition: pending || 0, maxBufferLength: 16, maxMaxBufferLength: 35,
+      // Fetch the preceding pictures when a link lands at a segment cut.
+      // Stepping back once must be able to show the outgoing shot.
+      startPosition: Math.max(0, pending - .5), maxBufferLength: 16, maxMaxBufferLength: 35,
       maxBufferSize: 30_000_000, backBufferLength: 20,
       abrEwmaDefaultEstimate: navigator.connection?.saveData ? 800_000 : 6_000_000
+    })
+    // The browser shows the encoded presentation timeline. hls.js shifts
+    // that timeline by the first fragment's base time, which can change
+    // when a bookmark starts in the middle. Native HLS already starts at zero.
+    h.on(Hls.Events.INIT_PTS_FOUND, (_, data) => {
+      if(token === serial && data.id === 'main' && data.timescale > 0){
+        offset = f.starts[camera] - data.initPTS / data.timescale
+        captions()
+      }
     })
     h.on(Hls.Events.ERROR, (_, error) => { if(token === serial && error.fatal) failed() })
     h.loadSource(path)
@@ -184,7 +214,7 @@ function openFilm(f, start = true, t = 0){
 }
 function seek(seconds){
   if(player.readyState < 1 || pending !== null) pending = seconds
-  else player.currentTime = seconds
+  else player.currentTime = seconds + offset
   updateClock()
 }
 function step(inc){
@@ -211,7 +241,7 @@ $('#forward').onclick = () => step(1)
 $('#copy').onclick = async () => {
   player.pause()
   const time = (Math.floor(position() * 30 + .001) + .5) / 30
-  const view = angle.value === 'auto' || selected.fixed ? '' : '/' + camera
+  const view = angle.value === 'auto' ? '' : '/' + camera
   history.replaceState(null, '', '#' + selected.id + '/' + time.toFixed(4) + view)
   try{
     await navigator.clipboard.writeText(location.href)
@@ -220,12 +250,22 @@ $('#copy').onclick = async () => {
     notice.textContent = 'This moment is in the address bar. Copy the address to save it.'
   }
 }
-player.onplay = () => { button.textContent = 'Pause' }
+// The native controls can sit directly over the lower lip in a comparison.
+function controls(){
+  player.controls = !(review.open && player.paused)
+}
+player.onclick = () => { if(review.open && !player.controls && player.paused) play() }
+review.ontoggle = () => {
+  controls()
+  if(review.open) window.scrollTo(0, 0)
+}
+player.onplay = () => { controls(); button.textContent = 'Pause' }
 document.addEventListener('visibilitychange', () => {
   if(!document.hidden && running() && player.readyState < 3) waitForPicture(serial, 1)
 })
 player.onplaying = () => { stopWait(); notice.textContent = '' }
 player.onpause = () => {
+  controls()
   if(player.paused && button.textContent !== 'Retry') { button.textContent = 'Play'; stopWait() }
 }
 player.ontimeupdate = player.onseeked = updateClock

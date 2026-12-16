@@ -1127,7 +1127,9 @@ HLS, with the included `_headers` rules. Anyone with the address can
 watch a public copy.
 
 Tap Play. Rotate to change cameras at the same instant, or select one to
-keep it fixed. The moment buttons include the lead-in to each gesture.
+keep it fixed. In each comparison the revised take is below the earlier one
+in portrait, and on the right in landscape. The moment buttons include
+the lead-in to each gesture.
 Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
 Open **Step through frames & save a link** to pause on a detail, move
 in 1/30-second steps and copy the address for that moment. **Play next**

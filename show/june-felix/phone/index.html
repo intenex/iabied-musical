@@ -10,16 +10,16 @@
   :root {color-scheme: dark; --amber: #f1bb85; --line: #463d37; --soft: #d1c3b6}
   * {box-sizing: border-box}
   body {margin: 0; background: #181515; color: #fbefe2; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif}
-  main {width: min(100%, 1040px); margin: auto; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))}
+  main {display: flex; flex-direction: column; width: min(100%, 1040px); margin: auto; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))}
   header, .row {display: flex; align-items: center; justify-content: space-between; gap: 10px}
-  header {height: 56px}
+  header {height: 56px; order: -4}
   header b, h1 {font-family: Georgia, serif; font-weight: 400}
   header b {font-size: 26px; letter-spacing: -1px}
   i {color: var(--amber)}
   header span, h2 {font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 650; color: var(--amber)}
   h1 {font-size: clamp(22px, 5vw, 30px); letter-spacing: -.5px; margin: 0; line-height: 1.18}
   h2 {margin: 21px 0 9px}
-  figure {position: relative; margin: 0; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #0e0c0b}
+  figure {order: -3; position: relative; margin: 0; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #0e0c0b}
   video {display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; max-height: 68vh; max-height: 68svh}
   figure.tall video {aspect-ratio: 9/16; max-height: 55vh; max-height: 55svh}
   #loading {position: absolute; background: #161311d9; padding: 8px 18px; border-radius: 24px; font-size: 14px; pointer-events: none}
@@ -51,6 +51,9 @@
   .item small {color: #ccbcae; margin-left: auto; font-variant-numeric: tabular-nums}
   .item[aria-current="true"] {border-color: #d8a571; background: #33271f; color: #ffddba}
   details {border-bottom: 1px solid var(--line); margin-top: 6px; color: var(--soft); font-size: 14px}
+  details[open] {order: -2; margin-top: 0}
+  main:has(details[open]) #tools {order: -1; margin-top: 10px}
+  main:has(details[open]) #notice {order: -1; margin-block: 4px}
   summary {padding: 12px 0}
   #steps {display: grid; grid-template-columns: 1fr auto 1fr; gap: 9px; align-items: center; margin-bottom: 8px}
   #stamp {text-align: center; min-width: 9ch; font-variant-numeric: tabular-nums}
@@ -75,6 +78,7 @@
     header {height: 0; overflow: hidden}
     video, figure.tall video {height: 100vh; height: 100svh; max-height: 100vh; max-height: 100svh}
     figure {border-radius: 0}
+    main:has(details[open]) video {height: calc(100svh - 108px)}
     main > :not(figure, header) {margin-inline: 14px !important}
   }
   </style>

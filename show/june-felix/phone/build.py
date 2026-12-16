@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from movies import CACHE, ORIENTATIONS, ROOT, SEND_OFF, catalogue, dialogue, sha
+from movies import CACHE, ORIENTATIONS, ROOT, SEND_OFF, audio_hash, catalogue, dialogue, sha, streams
 from reels import LANGUAGES
 from streams import ENCODER, master, members, revision
 
@@ -47,12 +47,26 @@ def still(source, frame, dest, width):
         raise ValueError(f'Missing image for {source}')
 
 
+def video_start(playlist):
+    """First presentation timestamp, shared by all four verified quality levels."""
+    raw = subprocess.check_output([
+        'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%+#1',
+        '-show_packets', '-show_entries', 'packet=pts_time,flags', '-of', 'json', playlist
+    ], timeout=40)
+    packet = json.loads(raw)['packets'][0]
+    first = float(packet['pts_time'])
+    if 'K' not in packet['flags'] or not 0 <= first < .25:
+        raise ValueError(f'Check the first picture in {playlist}')
+    return first
+
+
 def book(root, folder, item):
     key = item['id']
     name = 'book-' + key
     n = item['frames']
     tracks = {}
     photos = {}
+    starts = {}
     base = None
     cue = dialogue(name)
     for view in ORIENTATIONS:
@@ -74,6 +88,7 @@ def book(root, folder, item):
             for file, expected in proof['files'].items():
                 path = Path(relative)/view/file
                 place(root/'adaptive'/path, folder/path, expected)
+            starts[view] = video_start(folder/relative/view/'v1080/index.m3u8')
 
         # An excerpt can be previewed before the large collection is rebuilt.
         # Use the chosen poster frame but take it from the checked new print.
@@ -98,37 +113,88 @@ def book(root, folder, item):
             place(root/path, folder/path)
             tracks[code] = path
     return dict(id=key, name=item['title'], base=f'open-{rev}' if key == '00' else base,
-                direct=key == '00', side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks)
+                direct=key == '00', starts=starts, side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks)
 
 
 def offer(root, folder, version):
-    base = 'offer-' + version
+    base = 'offer-' + version + '-72'
     pics = {}
     lengths = set()
     for view in ORIENTATIONS:
         src = root/view/'book-01.mp4'
         path = folder/f'{base}-{view}.mp4'
-        subprocess.run([*FF, '-ss', '4', '-i', src, '-t', '19.5', '-map', '0:v:0', '-map', '0:a:0',
+        # Start on the cut at frame 72. Stopping two decode frames early
+        # excludes the next keyframe and its leading pictures. Give the
+        # audio its own out point so the last word can finish.
+        subprocess.run([*FF, '-ss', '2.4', '-t', '21.833333', '-i', src,
+                        '-ss', '2.4', '-t', '21.9', '-i', src, '-map', '0:v:0', '-map', '1:a:0',
                         '-map_chapters', '-1', '-c', 'copy', '-movflags', '+faststart', path],
                        check=True, timeout=90)
-        duration = subprocess.check_output([
-            'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration',
-            '-of', 'csv=p=0', path], timeout=30)
-        lengths.add(round(float(duration)*30))
+        if video_start(path) != 0:
+            raise ValueError('Start the offer excerpt on a keyframe')
+        picture, audio = streams(path)
+        if audio['codec_type'] != 'audio' or abs(float(audio['duration']) - 21.9) >= 1/30:
+            raise ValueError('Check the offer soundtrack')
+        lengths.add(int(picture['nb_frames']))
         pics[view] = f'{base}-{view}.jpg'
-        still(path, 187, folder/pics[view], 720 if view == 'portrait' else 1280)
-    if len(lengths) != 1 or not 585 <= min(lengths) <= 588:
+        still(path, 235, folder/pics[view], 720 if view == 'portrait' else 1280)
+    if lengths != {657}:
         raise ValueError('Check the edit of the Prologue excerpt')
     return dict(id='offer', name='The offer letter', base=base, direct=True, frames=lengths.pop(),
                 pics=pics, thumb=pics['landscape'], detail='Felix reads the printed side. Watch the reverse angle.')
 
 
-def study(root, folder, key, title, digest, frames):
-    src = root/'review'/(key + '.mp4')
-    if sha(src) != digest:
-        raise ValueError('Check the comparison film ' + key)
-    # Rewrap without recompressing close-ups or changing the recorded performance.
-    base = key + '-' + digest[:12]
+def portrait_layout(style):
+    """Read two columns as two rows. Use the same crop and timing for both takes."""
+    mouth = style == 'dialogue'
+    filters = ['[0:v:0]split[left][right]']
+    for i, source in enumerate(('left', 'right')):
+        # The wide master has a single scene name at the middle of the
+        # heading. Keep each take's own label with a small clean margin.
+        branches = '3' if mouth else '2'
+        streams = f'[label{i}][face{i}]' + (f'[detail{i}]' if mouth else '')
+        filters.append(f'[{source}]crop=936:ih:{12 + i*960}:0,split={branches}{streams}')
+        color = '0x161515' if mouth else '0x141417'
+        top = 6 if mouth else 730
+        filters.append(f'[label{i}]crop=380:70:278:{top},pad=936:70:278:0:color={color}[title{i}]')
+        if mouth:
+            filters += [
+                f'[face{i}]crop=936:538:0:112,pad=936:540:0:0:color=0x151415[acting{i}]',
+                f'[detail{i}]crop=936:222:0:770[lips{i}]',
+                f'[title{i}][acting{i}][lips{i}]vstack=inputs=3[take{i}]'
+            ]
+        else:
+            filters += [
+                f'[face{i}]crop=936:720:0:0[acting{i}]',
+                f'[title{i}][acting{i}]vstack,pad=936:832:0:20:color=0x141417[take{i}]'
+            ]
+    filters.append('[take0][take1]vstack,setsar=1,format=yuv420p[aligned]')
+    return ';'.join(filters)
+
+
+def stack(src, target, key, frames):
+    if key not in ('dialogue', 'performance'):
+        raise ValueError('Unknown comparison layout')
+
+    def check(path, w, h):
+        picture, = [s for s in streams(path) if s['codec_type'] == 'video']
+        if ((picture['width'], picture['height'], int(picture['nb_frames'])) != (w, h, frames)
+                or picture['avg_frame_rate'] != '30/1' or picture['color_space'] != 'bt709'):
+            raise ValueError(f'Unexpected comparison layout in {path}')
+
+    check(src, 1920, 1080 if key == 'dialogue' else 810)
+    subprocess.run([*FF, '-i', src, '-filter_complex_threads', '1', '-filter_complex', portrait_layout(key),
+                    '-map', '[aligned]', '-map', '0:a:0', '-map_chapters', '-1',
+                    '-c:v', 'libx264', '-preset', 'fast', '-crf', '15', '-threads', '3', '-g', '60',
+                    '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+                    '-c:a', 'copy', '-movie_timescale', '90000', '-video_track_timescale', '90000', target],
+                   check=True, timeout=900)
+    check(target, 936, 1664)
+    if audio_hash(src) != audio_hash(target):
+        raise ValueError('Audio changed while arranging panels')
+
+
+def wrap(src, folder, base, frames):
     target = folder/base
     target.mkdir()
     subprocess.run([*FF, '-i', src, '-map', '0:v:0', '-map', '0:a:0', '-map_chapters', '-1',
@@ -136,19 +202,44 @@ def study(root, folder, key, title, digest, frames):
                     '-hls_playlist_type', 'vod', '-hls_flags', 'independent_segments',
                     '-hls_segment_filename', 'part-%03d.m4s', 'index.m3u8'],
                    cwd=target, timeout=180, check=True)
+    playlist = (target/'index.m3u8').read_text()
+    duration = sum(float(s) for s in re.findall(r'#EXTINF:([\d.]+)', playlist))
+    if round(duration*30) != frames or '#EXT-X-ENDLIST' not in playlist:
+        raise ValueError(f'Incomplete study in {base}')
+
+
+def study(root, folder, key, title, digest, frames):
+    src = root/'review'/(key + '.mp4')
+    if sha(src) != digest:
+        raise ValueError('Check the comparison film ' + key)
+    # Use the original wide picture. On a phone in portrait, stack the
+    # two takes in one stream so the player can never drift out of sync.
+    base = key + '-' + digest[:12]
+    wrap(src, folder, base, frames)
+    landscape = base + '/cover.jpg'
+    still(src, min(frames-1, 318), folder/landscape, 1280)
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        tall = Path(temp)/'study.mp4'
+        stack(src, tall, key, frames)
+        vertical = key + '-' + sha(tall)[:12]
+        wrap(tall, folder, vertical, frames)
+        portrait = vertical + '/cover.jpg'
+        still(tall, min(frames-1, 318), folder/portrait, 720)
     tracks = {}
     for code, iso, _ in LANGUAGES:
         path = base + '/' + code + '.vtt'
         subprocess.run([*FF, '-i', src, '-map', '0:s:m:language:' + iso, '-c:s', 'webvtt',
                         folder/path], check=True, timeout=45)
-        if '-->' not in (folder/path).read_text():
+        data = (folder/path).read_text()
+        if '-->' not in data:
             raise ValueError('Missing ' + code + ' captions in ' + key)
+        # Leave the revised mouth unobstructed in both layouts.
+        (folder/path).write_text(re.sub(r'(-->.{1,24})\n', r'\1 line:9%\n', data))
         tracks[code] = path
-    poster = base + '/cover.jpg'
-    still(src, min(frames-1, 318), folder/poster, 1280)
-    return dict(id=key, name=title, base=base, frames=frames, fixed=True, single=True,
-                pics=dict(landscape=poster), thumb=poster, tracks=tracks,
-                detail='Earlier cut on the left, revised on the right. Turn your phone sideways for a closer look.')
+    return dict(id=key, name=title, panels=dict(landscape=base, portrait=vertical), frames=frames,
+                starts=dict(landscape=video_start(folder/base/'index.m3u8'),
+                            portrait=video_start(folder/vertical/'index.m3u8')),
+                pics=dict(landscape=landscape, portrait=portrait), thumb=landscape, tracks=tracks)
 
 
 def render(folder, films, studies):
