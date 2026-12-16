@@ -588,7 +588,10 @@ inline void beat(Action& a,const string& id){
         float press=off?44.75f:4.12f,u=t-press;
         float enter=off?-.606f:-.527f,exit=off?.473f:.509f;
         if(u>=enter&&u<exit)a.shot={SINGLE,press+enter,press+exit,JUNE,FELIX,-1,.14f};
-        else if(u<enter&&t>(off?41.82f:0))a.shot.end=press+enter;
+        // The portrait camera aims at the mean position over this
+        // shot. Start the shorter interval on frame zero too. Otherwise
+        // it frames the entire walk for one frame, then snaps to June.
+        else if(u<enter&&(!off||t>41.82f))a.shot.end=press+enter;
         else if(u>=exit&&t<(off?47.54f:6.89f)){
             if(off)a.shot.start=press+exit;
             else a.shot={SINGLE,press+exit,6.89f,JUNE,FELIX,-1,.27f};
