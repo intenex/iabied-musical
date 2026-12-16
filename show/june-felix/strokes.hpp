@@ -43,6 +43,14 @@ struct Stroke {
 
 inline void finishGesture(Take& t){
     if(t.id=="15"){
+        // As her hands come together, lead both palms over the near
+        // corner of the computer. Keep their relative pose intact.
+        for(int i=766;i<=965;i++){
+            float lift=1.71f*bump(766,775,778,789,i)+.73f*bump(944,952,955,965,i);
+            if(lift<=0)continue;
+            auto& june=t.frames.at(i).actor[JUNE];
+            for(int side:{0,1})Gesture(june,side).shift(Y*lift,.478f);
+        }
         // Felix rises first and then hooks his fingers over the arch.
         // Wrist keys in room space. Fitted to the hand at 1/240 s
         // intervals, with a reach limit and continuous velocity at the
@@ -82,7 +90,10 @@ inline void finishGesture(Take& t){
         };
         for(int i=95;i<=130;i++){
             auto& f=t.frames.at(i).actor[FELIX];
-            Stroke::sample(arc,(i-95)/35.f).pose(f,1,ss(94,99,i));
+            float at=(i-95)/35.f;
+            // Make the turnover slower in the middle, after release.
+            at+=.0117f*sinf(8.13f*at)*bump(.02f,.16f,.67f,.84f,at);
+            Stroke::sample(arc,at).pose(f,1,ss(94,99,i));
         }
     }
 }

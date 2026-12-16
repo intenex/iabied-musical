@@ -7,7 +7,7 @@ inline void eyeRub(Action& a,bool left=false){
     auto& p=a.actor[FELIX];
     float t=left?a.time-44.13f:a.time;
     float side=left?-1:1;
-    float hand=bump(.47f,.995f,1.489f,1.974f,t);
+    float hand=bump(.354f,.995f,1.489f,left?2.128f:1.974f,t);
     if(hand<=0)return;
     auto& h=p.bone[HEAD];
     h=h.turn(X,hand*.111f).turn(Z,-.119f*hand*side);
@@ -26,12 +26,23 @@ inline void eyeRub(Action& a,bool left=false){
         dot.y+=14.34f-3.86f*ss(1.18f,1.45f,t);
     }
     dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+(left?7.83f:18.44f+2.43f*stroke);
+    // Clear the cheekbone on the approach. His index touches only
+    // once the lid is shut, and eases off as the eye opens.
+    dot.z+=1.38f*bell((t-.968f)/.062f);
     Frame pad=face.offset(dot);
     // Mirror targets but keep the wrist frame right-handed. Contact
     // slides outward and clears the cheek before the hand drops.
     Gesture arm(p,left?0:1);
     Frame goal=pad*Frame::look({-96*side,-66,52},V{.736f*side,.69f,-.225f},Z);
+    Frame before=arm.wrist;
     arm.solve(goal,hand,h.dir({-.883f*side,-.56f,.352f}));
+    // Start turning the palm before the wrist finishes its arc.
+    if(t<.912f){
+        float alpha=hand+.394f*hand*(1-hand)*ss(.912f,.608f,t);
+        auto change=shortTurn(before,goal,alpha);
+        change.o=arm.wrist.o;
+        arm.move(change,0);
+    }
     pad.x*=side;
     Grip contact(p,pad,left?0:1,{});
     contact.amount=hand;
@@ -302,7 +313,7 @@ inline void letter(Action& a,const string& id,Aim aim){
         // palm down as he lays the letter on the breakfast table.
         float drop=ss(36.181f,36.913f,t);
         float release=ss(36.616f,36.833f,t);
-        float fade=ss(37.431f,36.974f,t);
+        float fade=ss(37.622f,36.974f,t);
         Frame home=Frame::look({391,631.80f,-58},Y,V{-.954f,0,.3f});
         float ready=ss(35.718f,36.257f,t);
         float turn=ss(35.915f,36.752f,t);

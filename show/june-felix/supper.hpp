@@ -161,7 +161,8 @@ inline void carryLunch(Action& a,const string& id){
     }
     if((!plate&&!id.starts_with("03"))||!a.prop[SANDWICH].visible||!a.actor[FELIX].visible)return;
     float t=a.time;
-    if(plate&&t>31.03f)return;
+    constexpr float clearPlate=31.124f;
+    if(plate&&t>clearPlate)return;
     auto& p=a.actor[FELIX];
     auto& meal=a.prop[SANDWICH].model;
     if(id=="03"){
@@ -183,7 +184,7 @@ inline void carryLunch(Action& a,const string& id){
     // above the plate, then let the forearm settle onto the table.
     float slide=plate?ss(30.165f,30.36f,t):0;
     float lift=plate?ss(30.272f,30.444f,t):0;
-    float off=plate?ss(30.423f,31.03f,t):0;
+    float off=plate?ss(30.423f,clearPlate,t):0;
     // Let the pad roll under the rounded edge before it lifts.
     float thumb=1.28f*slide+12*lift-1.91f*bump(.446f,.811f,.86f,1.f,slide);
     V shift={37*slide,6.5f*lift+fall,5*lift};

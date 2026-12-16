@@ -448,7 +448,7 @@ inline void reachSwitch(Take& take){
     if(take.id!="10"&&take.id!="13")return;
     bool off=take.id=="10";
     float click=off?44.75f:4.12f;
-    float up=-.573f,down=off?.454f:.682f;
+    float up=-.694f,down=off?.454f:.682f;
     auto from=take.sec(click+up).actor[JUNE];
     auto pressing=take.sec(click).actor[JUNE];
     auto retreat=take.sec(click+down).actor[JUNE];

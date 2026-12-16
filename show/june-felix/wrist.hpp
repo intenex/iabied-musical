@@ -583,6 +583,31 @@ inline void guideRelease(Take& take){
             }
         }
     };
+    // Felix turns his palm back toward his chest as he leaves the
+    // cup. Take some of the roll earlier, after the last loaded pad.
+    if(take.id=="01"||take.id=="16"){
+        const int pivot=take.id=="01"?2039:1532;
+        auto pose=[&](int i)->Pose&{return take.frames.at(pivot+i).actor[FELIX];};
+        Frame path[37];
+        for(int k=-18;k<=18;k++)path[k+18]=pose(k).bone[WRIST_L];
+        for(int i=-10;i<=10;i++){
+            Gesture h(pose(i),0);
+            auto quat=[](Frame f){return simd_quaternion(simd_matrix(f.x,f.y,f.z)).vector;};
+            Q center=quat(h.wrist),total{};
+            for(int k=-8;k<=8;k++){
+                Q q=quat(path[i+k+18]);
+                total+=q*bell(k/4.44f)*(simd_dot(q,center)<0?-1.f:1.f);
+            }
+            auto q=simd_quaternion(simd_normalize(total));
+            float weight=bump(-10,-3,3,10,i)*(take.id=="01"?.935f:.954f);
+            if(weight>0)h.move(shortTurn(h.wrist,{h.wrist.o,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)},weight),0);
+            if(take.id=="16"){
+                const auto& mug=take.frames.at(pivot+i).prop[MUG].model;
+                float arc=bell((i-0.16f)/4.95f)*bump(-10,-5,5,10,i);
+                h.shift((mug.z*16+Y*13)*arc,.54f);
+            }
+        }
+    }
     if(take.id=="10")glide(0,972,982,.91f);
     if(take.id=="15")glide(1,95,107,.78f);
 }
