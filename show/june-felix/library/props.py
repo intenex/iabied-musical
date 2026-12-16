@@ -26,9 +26,9 @@ PIECES=(
     Piece('Box from the office','Office box','Belongings',-31,26,
           'Packed cardboard box with a folded jumper, a succulent, pencils and a cut-out handle.'),
     Piece('Letter - offer','Offer letter','Belongings',-17,17,
-          'Double-sided sheet, with the company mark on the reverse. The bottom edge stays in the hand.'),
+          'The printed offer faces the reader. A faint watermark is visible on the reverse.'),
     Piece('Letter - title','Overture','Belongings',174,9,
-          'Reveal the last clause and the title separately, then dissolve to the cover sheet.'),
+          'Reveal the last clause and the title separately, then dissolve to the unprinted back.'),
     Piece('Letter - back','Reverse of the offer','Belongings',161,16,
           'The reverse side of the letter carried through the prologue.'),
     Piece('School bag','School bag','Belongings',-38,17,
@@ -305,13 +305,18 @@ def animate(root,ob,group,objects):
         control(root,'Softening','Increase the sheen as the ice cream softens.')
         drive(root,'Softening',slot.material.node_tree.nodes['Softening'].outputs[0])
     elif ob.name.startswith('Letter -'):
-        shape('curl','Curl','Curl the paper away from the hand.',.76 if ob.name=='Letter - back' else 0.)
+        # Match the film shape key, including the bend beyond a full curl
+        # and the brief spring through flat as the page hits the table.
+        bend=keys.key_blocks['curl']
+        control(root,'Curl','One unit bends the free edge by 32 mm. Negative values reverse the bend.',
+                .76 if ob.name=='Letter - back' else 0.,bend.slider_min,bend.slider_max)
+        drive(root,'Curl',bend,'value')
         if ob.name=='Letter - title':
             art=ob.material_slots['Set · Print · Overture'].material.node_tree
             for key in ('Clause','Subtitle'):
                 control(root,key,'Bring up the '+key.lower()+'.',1.)
                 drive(root,key,art.nodes[key].inputs[1],keys=[(0.,1.),(1.,0.)])
-            control(root,'Cover','Dissolve from the text to the cover.')
+            control(root,'Cover','Dissolve the title to the back of the sheet.')
             drive(root,'Cover',art.nodes['Cover'].inputs[0])
     elif ob.name=='Dining table':
         # No permanent link from the empty table to a particular drink.

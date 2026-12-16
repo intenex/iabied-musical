@@ -65,7 +65,11 @@ turns, coffee-cup tilt and the separation between finger capsules and
 glaze, including the bands around the mug. It also checks planted feet
 and the clearance of the actual fingertip meshes above the sill. On
 the way to the door, the check samples the soles against both rugs and
-the landing. At the closest pass it measures depth clearance between
+the landing. The [door check](check-door.hpp) measures Felix’s five
+fingertips against the lever during the pull and the panel during the
+hold. It checks the hand against both handles, the lock and the swinging
+door at 240 Hz, then measures the clearance of the other sleeve as he
+steps around the latch. At the closest pass it measures depth clearance between
 the full meshes of Ada and Felix in columns 26 mm wide and high. Compile
 with `-DJF_FINE=1` as well to check the finer tessellation. When Ada
 looks up, it traces rays to her from both eyes of both actors and measures
@@ -140,8 +144,12 @@ The main apartment also needs its usual `light.bin`.
   follows Felix's skull as the camera comes up behind him. The high
   view of Ada shows the [cardigan facing and padded straps](wadding.hpp)
   under the webbing, fitted to the same seam lines as the sweater.
-* [Movement](movement.hpp) carries the lever with the door and constrains
-  the arms as June and Felix wave. [Cast](cast.hpp) handles the two
+* [Movement](movement.hpp) curls the fingers around the inside lever,
+  lets the door coast as they release and guides the thumb around the
+  edge for the hold. [Crossing](crossing.hpp) steers the free hands
+  past the knees and the coats. June settles her fingers on the closed
+  laptop and lifts her hands one at a time as she gets up.
+  [Cast](cast.hpp) handles the two
   downstairs performances. [Attention](attention.hpp) follows the handoff
   from Ada to each other and then to the audience. [Casement](casement.hpp)
   shares hinges between the glass, the frame and the camera check.

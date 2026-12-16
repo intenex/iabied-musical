@@ -34,7 +34,10 @@ video::cue{font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:white;b
 #warning{position:absolute;max-width:85%;padding:15px 20px;background:#382520;border:1px solid #bd8e6d;border-radius:10px}
 .metadata{margin-top:23px;font-variant-numeric:tabular-nums}
 .label,#mark{font-size:11px;letter-spacing:1.7px;font-weight:600;text-transform:uppercase;color:var(--gold)}
-#mark{color:var(--dim);font-variant-numeric:tabular-nums}
+.frames{display:flex;align-items:center;color:var(--dim);margin-left:auto;gap:3px}
+.frames button{display:grid;place-items:center;min-width:32px;min-height:32px}
+.frames svg{width:14px;height:14px;fill:currentColor}
+#mark{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 h1{margin:5px 0 7px;font:normal clamp(26px,2.7vw,44px)/1.14 var(--serif);letter-spacing:-.025em;text-wrap:balance}
 .row{flex-wrap:wrap;margin-top:16px}
 .tools{flex-wrap:wrap;gap:10px}
@@ -71,11 +74,22 @@ h2{font:normal 20px/1.25 var(--serif);letter-spacing:-.02em}
 footer{margin-top:25px;border-top:1px solid var(--edge);padding:18px 0;font-size:13px;color:var(--dim)}
 footer em{font-family:var(--serif);font-size:15px}
 footer{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-#propRoom{display:flex;align-items:center;gap:14px;color:var(--paper)}
-#propRoom img{width:70px;height:70px;border-radius:6px;background:#29262a}
-#propRoom strong{display:block;font:normal 23px/1.2 var(--serif);margin:3px 0}
-#propRoom:hover strong{color:var(--gold)}
-#propRoom small{font-size:12px;color:var(--dim)}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;flex-basis:100%}
+.sets a{display:flex;align-items:center;gap:clamp(10px,1vw,16px);color:var(--paper)}
+.sets img{width:38%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:7px;background:#29262a}
+#propRoom img{object-fit:contain;background:#131a23}
+.sets strong{display:block;font:normal clamp(19px,1.6vw,25px)/1.12 var(--serif);margin:4px 0}
+.sets a:hover strong{color:var(--gold)}
+.sets small{font-size:12px;color:var(--dim)}
+@media(max-width:1030px) and (min-width:648px){
+  .sets a{display:block}
+  .sets img{display:block;width:100%;aspect-ratio:16/9;margin-bottom:13px}
+}
+@media(max-width:647px){
+  .sets{grid-template-columns:1fr;gap:15px}
+  .sets img{width:min(37%,157px)}
+  .sets strong{font-size:21px}
+}
 @media(max-width:940px){
   header{display:block;padding:22px 0 16px}
   nav{margin-top:11px;gap:0 clamp(13px,4vw,26px)}
@@ -154,7 +168,15 @@ html:has(#lightbox[open]){overflow:hidden}
     </div>
     <div class="metadata">
       <span id="context" class="label"></span>
-      <button id="mark" title="Pause and save this frame in the address (B)"></button>
+      <div class="frames" role="group" aria-label="Step through this chapter">
+        <button id="frameBack" aria-label="Previous frame" aria-keyshortcuts="," title="Previous frame (,)">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2 5 8l9 6z"/></svg>
+        </button>
+        <button id="mark" aria-keyshortcuts="b"></button>
+        <button id="frameAhead" aria-label="Next frame" aria-keyshortcuts="." title="Next frame (.)">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2l9 6-9 6z"/></svg>
+        </button>
+      </div>
     </div>
     <h1 id="title"></h1>
     <div class="row">
@@ -234,13 +256,26 @@ html:has(#lightbox[open]){overflow:hidden}
   </div>
 </dialog>
 <footer>
-  <a id="propRoom" href="props.html">
-    <img alt="" width="70" height="70">
-    <span><span class="label">The prop room</span><strong id="propTitle"></strong>
-    <small>25 objects · 48 poses · Blender library</small></span>
-  </a>
+  <div class="sets" role="group" aria-label="Explore the sets">
+    <a id="interior" href="rooms.html">
+      <img loading="lazy" decoding="async" alt="" width="1920" height="1080">
+      <span><span class="label">At home</span><strong>The apartment →</strong>
+      <small>13 cameras · 3 lighting cues</small></span>
+    </a>
+    <a id="exterior" href="rooms.html?outside">
+      <img loading="lazy" decoding="async" alt="" width="1920" height="1080">
+      <span><span class="label">At dawn</span><strong>Street &amp; river →</strong>
+      <small>16 cameras · 2 lighting cues</small></span>
+    </a>
+    <a id="propRoom" href="props.html">
+      <img loading="lazy" decoding="async" alt="" width="672" height="672">
+      <span><span class="label">The prop room</span><strong id="propTitle"></strong>
+      <small>25 objects · 48 poses</small></span>
+    </a>
+  </div>
   <div><em>If Anyone Builds It, Everyone Dies</em> &nbsp; · &nbsp; The spoken scenes and silent studies
-  <p>Press P to switch cameras, C for captions, B to bookmark a frame or S for available stills.</p></div>
+  <p>Press P to switch cameras, C for captions, B to bookmark a frame or S for available stills.
+    Use comma and period to step one frame at a time.</p></div>
 </footer>
 <script src="chapters.js"></script>
 <script>
@@ -294,30 +329,39 @@ function cards(){
     b.append(thumbnail,body);
   }
 }
-// A chapter is also an entry point into the prop library.
-const props={
-  '00':'Overture','01':'Office box','02':'Sandwich','03':'Laptop',
-  '04':'Vanilla','05':'Teaspoon','06':'Offer letter','07':'Maple table',
-  '08':'Teal mug','09':'Teaspoon','09b':'Teaspoon','10':'Pendant',
-  '11':'Phone','12':'Phone','13':'Ice water','14':'Whistling kettle',
-  '15':'Coral mug','16':'Laptop','17':'Maple table','18':'Swift',
-  '19':'Reverse of the offer','20':'School bag','home':'Record cabinet',
-  june:'Pendant',felix:'Teal mug',okafor:'Reading lamp',ada:'School bag'
-};
-const propRoom=$('propRoom');
-propRoom.onclick=()=>{
-  video.pause();
-  tick();
-  bookmark();
-  propRoom.href='props.html?cut='+encodeURIComponent(location.hash.slice(1))+propRoom.hash;
-};
+// Hold the selected detail across reverse angles. Follow the prop
+// or the light when it changes, including within one continuous shot.
+let detail;
+function galleries(frame){
+  const cues=programme.galleries?.[scene.id];
+  const next=cues?.findLast(cue=>cue.from<=frame);
+  if(next===detail)return;
+  detail=next;
+  if(!detail)return;
+  for(const [key,folder,hash,page] of [
+    ['interior','rooms',detail.room,'rooms.html'],
+    ['exterior','outside',detail.outside,'rooms.html?outside'],
+    ['propRoom','props',detail.prop,'props.html']
+  ]){
+    const link=$(key);
+    if(link.hash==='#'+hash)continue;
+    link.href=page+'#'+hash;
+    link.querySelector('img').src='sets/'+folder+'/'+hash.replace('/','-')+'.avif';
+  }
+  $('propTitle').textContent=detail.title+' →';
+}
+for(const link of document.querySelectorAll('.sets a')){
+  link.onclick=()=>{
+    video.pause();
+    tick();
+    bookmark();
+    const entry=new URL(link.href);
+    entry.searchParams.set('cut',location.hash.slice(1));
+    link.href=entry.href;
+  };
+}
 function describe(c){
   scene=c;
-  const title=props[c.id.split('~')[0]]??'Maple table';
-  const stem=title.toLowerCase().replaceAll(' ','-');
-  propRoom.href='props.html#'+stem;
-  propRoom.querySelector('img').src='sets/props/'+stem+'.avif';
-  $('propTitle').textContent=title+' →';
   const i=part.chapters.indexOf(c);
   $('context').textContent=[part.title,c.clock,c.clock?'':'Silent'].filter(Boolean).join('    ·    ');
   document.title=c.title+' · June & Felix';
@@ -384,6 +428,8 @@ function bookmark(){
 }
 function readout(){
   const f=localFrame();
+  galleries(f);
+  $('mark').title='Frame '+f+' · Pause and save this frame in the address (B)';
   $('mark').textContent=duration(Math.floor(f/30))+' · '+pad(f%30)+'f';
 }
 function tick(){
@@ -448,7 +494,7 @@ function followQuestion(visit){
   if(!video.requestVideoFrameCallback) return;
   video.requestVideoFrameCallback((_,info)=>{
     if(excursion!==visit) return;
-    if(!pending&&!video.seeking&&info.mediaTime*30>=scene.start+scene.frames-1.1) back();
+    if(!pending&&!video.seeking&&!video.paused&&info.mediaTime*30>=scene.start+scene.frames-1.1) back();
     else followQuestion(visit);
   });
 }
@@ -470,6 +516,17 @@ for(const camera of ['landscape','portrait']){
   $(camera).onclick=()=>{if(aspect!==camera)go(scene,localFrame(),camera,pending?.play??!video.paused)};
 }
 $('mark').onclick=()=>{video.pause();tick();bookmark()};
+function step(delta){
+  video.pause();
+  tick();
+  const frame=Math.max(0,Math.min(scene.frames-1,localFrame()+delta));
+  pending={frame,play:false};
+  readout();
+  bookmark();
+  seek();
+}
+$('frameBack').onclick=()=>step(-1);
+$('frameAhead').onclick=()=>step(1);
 video.onloadedmetadata=()=>{cue();seek()};
 video.ontimeupdate=tick;
 video.onseeked=()=>{tick();if(!pending)bookmark()};
@@ -582,7 +639,13 @@ box.onkeydown=e=>{
   e.preventDefault();
 };
 addEventListener('keydown',e=>{
-  if(box.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat||e.target.tagName==='SELECT') return;
+  if(box.open||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT') return;
+  if(e.key===','||e.key==='.'){
+    e.preventDefault();
+    step(e.key===','?-1:1);
+    return;
+  }
+  if(e.repeat)return;
   switch(e.key.toLowerCase()){
     case 'p': $(aspect==='portrait'?'landscape':'portrait').click();break;
     case 'c':

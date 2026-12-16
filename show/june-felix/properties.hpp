@@ -10,8 +10,7 @@ struct Props : Craft {
         for(float s:{1.f,-1.f}){
             g.patch(28,20,[&](float u,float v){
                 float x=210*(u-.5f)*s,y=297*v;
-                float curl=1.58f*sq(x/105.f)-.5f+2*sq(v-.45f)*sinf(.02f*x);
-                curl+=a.curl*sq(ss(.193f,1,v))*(.45f+.55f*sq(2*u-1));
+                float curl=pageSurface(x,y,a.curl);
                 auto paper=Paint(0xfffaef,PAPER,.69);
                 paper.kind=PRINT;
                 return Vertex(V{x,y,curl+.18f*s},paper,paperUV(s>0?OFFER:opening?TERMS:a.verso?VERSO:COVER,u,v,1));

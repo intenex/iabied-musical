@@ -18,7 +18,7 @@ from movies import CACHE, HERE, ORIENTATIONS, ROOT, catalogue, production, recor
 from outside import source as send_off
 from room_plates import label, source as apartment
 
-STAGES={'Apartment':341,'Send-off':7}
+STAGES={'Apartment':342,'Send-off':7}
 QUALITY=dict(samples=64,rays=128,shutter=.42)
 DIMENSIONS={'landscape':(3840,2160),'portrait':(2160,3840)}
 FF=['ffmpeg','-nostdin','-v','error','-xerror','-y','-threads','2']

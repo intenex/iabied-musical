@@ -1,5 +1,6 @@
 #pragma once
 #include "../apartment.hpp"
+#include "crossing.hpp"
 #include "departure.hpp"
 #include "neckline.hpp"
 #include "wadding.hpp"
@@ -32,6 +33,7 @@ struct Call {
                 for(auto& who:a.actor)who.visible=false;
             }
         }
+        passageArms(take);
     }
     static void dress(Mesh& g,const Action& a){
         Apartment(g).action(a,false);

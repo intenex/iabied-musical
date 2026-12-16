@@ -17,6 +17,12 @@ for lips, brows, gaze and eyelids. Each uses a built-in single-property
 driver so one action controls the face and body. The On stage channel marks
 entrances and exits. The rig holds its last pose while off stage.
 
+To retime a word, select the **Face** and **Lip detail** curve groups
+together. The 27 lipDetail keys on June, Felix and Mr Okafor capture
+changes such as the corners turning inward on an O while the jaw stays
+open. They can take positive or negative values. Keep these curves with
+the matching actor. Both mesh resolutions use the same controls.
+
 These are editable performances on skinned models. The set, props, camera
 work and sound remain in the films. The 3D renderer evaluates non-linear
 expressions, cloth, lighting and contact geometry that a portable skeleton

@@ -9,6 +9,14 @@ Watch the conversation at the window in 4K.
 [Watch June bring in the box](review/offer.mp4) · The first 36.5 seconds of the
 Prologue · 720p.
 
+### Compare the performances
+
+[Watch the dialogue study](review/dialogue.mp4) · 35 seconds. The earlier
+cut is on the left and the revision on the right. Watch the full face
+above the close-up. Listen for “people building” in *So Far* and
+“something” in *Going Hard*. In *The Freezer*, follow the quick P and M
+in “experiment”. Both takes play at normal speed against one soundtrack.
+
 ### Watch the interludes
 
 [Start the musical](https://everyonewilldie.com/show/book-00) ·
@@ -27,7 +35,16 @@ straight into Act II. Choose a question under a scene to watch it and
 return to the same frame. Press P to switch between the landscape and
 portrait cameras at that moment. Press C to cycle through English, Japanese,
 Simplified Chinese and subtitles off. B pauses on a frame and puts a link
-to it in the address bar. Songs play separately in the musical.
+to it in the address bar. Use comma and period or the buttons on either
+side of the clock to step one frame at a time. Hover over the clock to
+see the frame number within the chapter. Songs play separately in the musical.
+
+The photographs below the player follow the action. Open the apartment,
+the street or the prop room for a closer look. The prop room follows
+the paper through the cut from Felix’s view to the reverse angle in
+the Prologue. In *Morning*, step from frame 1094 to 1095 to see the
+back appear and advance to 1101 as it flattens. Follow the return
+link to pause on the same frame.
 
 Press S to pause on the closest 4K still for the chapter. Use the arrow
 keys to move through the photographs. Click the part of the picture you
@@ -152,7 +169,10 @@ bookmark controls work in both modes.
 * `checks/` contains render settings, frame counts, checksums and review
   notes from the print checks.
 
-To make the [opening sample](review/offer.jpg) and the cast picture, run
+The [offer insert](review/offer.jpg) shows the print from Felix’s side of
+the page at frame 307. When the camera cuts back to Felix, the plain
+side faces the lens. You can see both hands on the page at frame 368.
+To make the opening sample and cast picture, run
 `nice -n 10 bash show/june-felix/samples.sh` after making the landscape film,
 stills and cast portraits. Add `--window` to make the two 4K samples and the
 pair of close-ups at the top of this page. These use the UHD prints of
@@ -186,6 +206,24 @@ each lock. Colour and sheen travel around and along that path in
 therefore preserves the placement of the strands. These tables are
 compiled into the renderer. You can take the cast into a new scene
 without the calibration clips.
+
+Watch June make room for the box as she turns through the door.
+Her shoulder takes the load before the elbow straightens. When she
+sets the box down, the fingers keep their grip until the bottom reaches
+the table. [clearance.hpp](clearance.hpp) stages the transfer of weight,
+the reach for the paper and the passing of two hands. [stride.hpp](stride.hpp)
+carries a free hand around the hip and turns it onto the lap. The coat
+hem rises with the moving thigh. When Felix rests his chin on his hand,
+[settle.hpp](settle.hpp) measures his curled knuckles against the animated
+surface of his jaw so the hand can follow a breath or a smile.
+In *The Hopes*, watch frames 1231–1242. His forearm slows as the fist
+approaches, then the knuckles settle under his chin. The movement is
+measured relative to the head so a nod carries the hand with it.
+
+At the start of *The Kettle*, June unwraps her fingers from the handle
+and arcs her wrist past the shoulder as she turns. Follow her left hand
+from frame 33 to 50. The fingers clear the handle before the arm begins
+to swing back toward her hip.
 
 ## Make the films
 
@@ -240,6 +278,76 @@ nice -n 10 bash "$src/build.sh" --fine
 nice -n 10 caffeinate -i python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24
 nice -n 10 python3 "$src/movies.py" --output "$out" --fine --height 2160 --with-hd --samples 14 --rays 24 --verify
 ```
+
+### Dialogue and contact
+
+The speech curves in [diction](diction/) travel with the films. Each of
+the 302 lines has its own performance, even when two people talk over
+one another. The baker checks the edit against both the isolated voice
+and the final mix. [diction.mts](diction.mts) combines the recorded motion
+with the pronunciation keys and acting notes. [diction.hpp](diction.hpp)
+lets the jaw travel across syllables while the lip edges, corners,
+teeth and tongue articulate individual sounds. The animation keeps
+the actor's gaze, breaths, smiles and asymmetry.
+
+On a fast pair of consonants the two lip contacts can swallow a
+short vowel. [motion.mts](motion.mts) gives that vowel room by releasing
+up to one frame from each hold, with at least two closed frames left
+on each consonant. In *So Far*, step through frames 644–656 as June
+says “people building”. Her lips meet three times. The second opening
+is smaller than the first. In “computer” the M and P share a single
+contact.
+
+Watch June in *The Neighbour*. In “problem” and “remember” she has
+only two frames to release one consonant before closing on the next.
+Her lower lip drops a little further for the stressed E in “remember”.
+Step from 1752 to 1757, then from 1940 to 1945. The consonants on each
+side of the vowel still meet for two full frames.
+
+In *The Race*, Felix rubs his eye as he says “Even if I say no”.
+Step through frames 30–53. His jaw barely opens on the quiet syllables,
+but the lower lip turns in twice for V and F. In “give them” the same
+lip starts its turn before the tongue moves forward. The lighter V in
+“of the” takes less effort. June keeps a full M in “something” and
+brings the tongue forward as her lips part for TH.
+
+Watch Felix say “I’d be building the computers” in the Prologue. Step across
+the two B sounds, the P and the change to a round vowel. Then try
+June's response with the sound off. The corners should carry the
+expression while the central pads do the speaking. Useful references
+include the [Inside Out 2 rigging talk](https://research.pixar.com/docs/2024.SiggraphTalks.HNSZ.pdf)
+on separate lip and corner controls, the [Luca animation interview](https://www.awn.com/animationworld/creating-stylized-2d-inspired-fun-pixars-luca)
+on readable shapes and [Disney Research on coarticulation](https://studios.disneyresearch.com/2017/07/20/a-deep-learning-approach-for-generalized-speech-animation/)
+on the influence of neighbouring sounds.
+
+The letter has two different turns. In 17 Felix reads the offer,
+looks up at June, then turns it toward her. In 19 the copy still faces him
+as he says “No.” Watch his right thumb slide out from under the paper
+while the other fingers press the blank side down. Both lenses share
+an eye point during this insert so the print vanishes on the same frame.
+
+**Refitting dialogue is optional.** Run it when replacing a recording,
+adding a line or changing the edit. Set `$weights` to a local copy of
+[myned-ai/wav2arkit_cpu](https://huggingface.co/myned-ai/wav2arkit_cpu)
+with `wav2arkit_cpu.onnx` and `wav2arkit_cpu.onnx.data` side by side.
+[diction.py](diction.py) pins the SHA-256 of both files. The fit was
+checked with Python 3.12.8, NumPy 2.5.5, ONNX Runtime 1.32.0 and FFmpeg.
+The model runs on the CPU. Only the resulting curves belong in Git.
+
+```sh
+# Verify every saved take without writing any curves.
+nice -n 16 python3.12 "$src/diction.py" "$weights" --verify
+# After a new recording or edit in scene 01, fit and bake it again.
+nice -n 16 python3.12 "$src/diction.py" "$weights" 01
+node_modules/.bin/tsx "$src/motion.mts" 00 01
+```
+
+The word timings define the edit. The fitter aligns each clip to the
+original soundtrack at 16 kHz, samples mouth shapes at 30 fps and
+measures sibilance independently. `--verify` permits a single unit of
+rounding in the saved thousandths. An audio hash mismatch or a different
+line order requires a fresh fit. Changing the opening pose of 01 also
+affects the last shot of 00.
 
 ## Assemble a screening folder
 
@@ -454,6 +562,18 @@ reopens the saved files, switches actions, samples the evaluated skeleton and
 checks that the face follows. These copies use simple property drivers, with
 no embedded Python code. The clean rig files remain available separately.
 
+[lip_fit.py](library/lip_fit.py) samples the upper and lower lip at 41
+locations across the opening, with a second row on each lip to capture
+the roll. It measures how the acting pose differs from the sum of the
+basic controls and fits 27 corrective keys to 640 selected poses for
+each speaking actor. The two casts share the same control names.
+Fingertip contact is measured separately on each mesh, so the final
+hand poses match the surface used on that stage. When retiming a word,
+move **Face** and **Lip detail** together.
+The [playback check](library/check_lips.py) measures the lip separation
+again on the saved Blender shapes, including the corners and sealed
+consonants. These distances are in the head model's local millimetres.
+
 ### Edit a scene from a checkout
 
 Open any combination of the 36 interludes as a self-contained Blender
@@ -550,7 +670,7 @@ optics, atmospheric effects and colour treatment.
 
 ### Reuse a shot with its original camera
 
-Each of the 348 cuts has two clean plates, landscape and portrait.
+Each of the 349 cuts has two clean plates, landscape and portrait.
 **Shots → Empty set** opens the current shot. The 4K film still is
 on the left, the empty background on the right. Drag the divider, or
 choose either picture by itself. Press Z to magnify the pair and drag
@@ -558,9 +678,9 @@ to pan. Press Esc to fit. The shot thumbnails follow the edit.
 
 The empty shot keeps the lens, focus, exposure, shutter and lighting
 of the performance. It clears the cast and portable props. The doors,
-chairs, clock, wind, passing birds and water can still move. Use **Motion**
-to loop the current shot in HD. Scrub to a frame and choose **Watch this
-frame** to see how it plays with the actors. The downloads include the
+chairs, clock, wind, passing birds and water can still move. On shots with
+a moving background print, use **Motion** to loop the shot in HD. Scrub
+to a frame and choose **Watch this frame** to see how it plays with the actors. The downloads include the
 whole camera move for that film at 30 fps, silent, with the same cuts.
 The PNG is the exposure at the middle of the shot.
 
@@ -665,8 +785,11 @@ are reused if the build is interrupted.
 
 Open `stage/Rooms.html` or choose **Shots → Rooms** in the player.
 The arrow keys move between cameras. Press 1, 2 or 3 for the light, then
-C to compare two exposures of the same shot. Drag the divider. The page
-links to each 1920 × 1080, 16-bit RGB PNG, the lens settings and the set.
+C to compare two exposures of the same shot. Drag the divider. Click a
+detail in a single photograph or press Z to see the original pixels. Drag
+elsewhere on the picture to pan both exposures together. Esc returns to
+the full view. The page links to each 1920 × 1080, 16-bit RGB PNG, the
+lens settings and the set.
 
 ### A night at home
 
@@ -731,9 +854,9 @@ nice -n 15 node_modules/.bin/tsx "$src/programme.mts" "$out"
 
 Open `stage/Outside.html` in the screening folder or choose **Outside**
 from the curtain call's shot list. Use the arrow keys to change camera,
-1 and 2 to switch the light, and C to drag a comparison across the
-image. Each angle links to a full HD 16-bit RGB PNG and the corresponding
-Blender location. Omit `--metal` for CPU rendering. An interrupted build
+1 and 2 to switch the light, C to compare exposures and Z to inspect
+the details. Each angle links to a full HD 16-bit RGB PNG and the
+corresponding Blender location. Omit `--metal` for CPU rendering. An interrupted build
 can resume at the next unchecked image.
 
 ### Take a prop to a new scene
@@ -825,6 +948,7 @@ start at zero. To render a whole UHD film, set a separate destination so the
 
 ```sh
 nice -n 10 bash "$src/build.sh" --fine
+nice -n 10 python3 "$src/stills.py" --output "$out" --fine --film 01 307
 nice -n 10 python3 "$src/stills.py" --output "$out" --fine --film 01 368
 nice -n 10 python3 "$src/movies.py" --output "$out/uhd" --fine --aspect landscape --height 2160 01
 ```
@@ -858,6 +982,67 @@ opening with the recorded mix. The mouth surface check is a separate, more
 expensive sampling test for tooth or tongue breakthrough. Give it more scene
 IDs to expand the selection.
 
+The `qa/lip-motion.csv` rows identify the biggest change in opening
+and the biggest change in speed for each line. `closures.csv` measures
+the entire lip seam for M, B and P. `releases.csv` records the peak centre
+opening between separate holds up to ten frames apart within a line.
+For quick transitions from F or V to a full lip seal, `from-teeth.csv`
+measures each of the two intervening frames. In “have to be” and “if
+nobody”, the teeth release the lower lip as the tongue rises. Look for
+a small opening before the B. Review any opening shorter than two
+frames or smaller than 1 mm in the picture and against the voice.
+
+`articulation.csv` gives the frame of the strongest lower lip tuck
+(F or V), tongue tip (TH) or rounding (W) near each cue. Step through
+the adjacent pictures when a gesture is weak. The strength is an
+animation control. A value below 0.25 calls for a closer look. A speaker
+can soften the V before TH in “of the”. When an M masks the start
+of a TH, the check includes the first two frames after the lips part.
+
+`envelope.csv` compares each speaker to the mix. Its correlation is a
+timing diagnostic, especially sensitive to pauses and interruptions.
+
+For the hands and tight inserts, run four additional geometry checks. The offer
+test checks UV orientation and compares the reader and the two cameras
+to the moving paper. In the Overture and through the reading in 01 it
+also measures the wrist angle and both pads against opposite faces.
+In 17 and 19 it checks which face is visible and keeps all four corners
+in shot during the inserts. In 19 it follows both pads through the turn
+and the middle finger through the release, then checks the lowest
+corner of the sheet against the tabletop. For both turns it samples the
+moving skin and page at 240 Hz as the thumb pad rounds the edge,
+checking the correct side of the paper for each grip.
+The handles test samples the skin against the actual kettle handle,
+spoon stem and outside lever. Its clearance is a signed local distance
+to the nearest triangle, capped at 99 mm. It also checks the approach
+and release at 240 Hz for the kettle and the outside lever.
+The spoon test interpolates
+the two freezer bites eight times per frame. It measures vertical
+clearance to each side of the bowl for the lips and incisors, leaving a
+blank when that surface is outside the bowl.
+
+The gestures test follows the hands against the box and mug, the
+knuckles against Felix's jaw, and both hands as they pass each other
+or come to rest on a thigh. When Felix rubs an eye in 16 and 17, it
+compares the index pad with the closed eyelid and the whole hand with
+the cheek and nose. The eyelid must close before the fingers arrive.
+The test also measures the change in the wrist’s movement from one
+frame to the next as June releases the kettle and Felix brings his
+knuckles to his chin or draws them away.
+It reports signed gaps in millimetres and
+counts frames within 1 mm of contact. Hand 0 is the actor's left and
+hand 1 is the right. A value of −1 compares both hands. The thigh and
+finger checks use approximate volumes. Review the movement in both
+cameras, especially through turns. Pass book IDs to `check-gestures`
+to test other scenes in the apartment.
+
+```sh
+for test in offer handles spoon gestures; do
+  xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-$test.cpp" -o "$out/check-$test"
+  nice -n 16 "$out/check-$test" > "$out/qa/$test.csv"
+done
+```
+
 The tumbler check follows Felix’s left palm and all five fingers through
 the set-down in 01 and the pickup in 13. Each number is the closest signed
 distance in millimetres to the tapered glass. A negative number means the
@@ -871,6 +1056,92 @@ areas with discontinuous edges and local one-frame excursions. An alert is
 a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the
 prologue. The foreground wipe is much faster than the movement before it.
+
+### Compare a performance with an earlier take
+
+Use [the comparison viewer](comparison/) to play two local editions on
+the same soundtrack. Try **Featured moments** → **Felix · “By nine a.m.”**
+and select **Lip timing**. Press W to repeat just “a.m.” with a few
+frames of the surrounding sounds. Click another word to repeat it instead.
+The top trace follows the isolated recording. The other two show the gap
+between the lip edges in millimetres, before the camera projects them.
+The green intervals mark contact across the revised lip seam. Use the
+arrows beside the closure count to step through those intervals.
+
+Press L to loop the line or G to repeat the current gesture. Try Felix
+gripping the page in the Overture, reading the offer in the Prologue,
+or holding the door for Ada in the curtain call. For quick consonants,
+choose **June · “People building”** or **Felix · “Give them time”** and
+press G. The loop includes the sounds on either side of the transition.
+To follow the fingers as they touch the eyelid and pull away, try
+**Felix · “You’re being alarmist”** or **Felix · “Even if I say no”**.
+P changes cameras.
+**Mark this frame** pauses both films and puts the frame, detail,
+camera and loop in the address bar. Copy that address to return to it.
+During playback the earlier film follows the revised film's clock.
+Use the frame buttons for precise comparisons.
+
+Capture each edition **while its source, pose cache and fine renderer are
+still in place**. Run the audit above and refresh the programme first.
+For a full comparison include both camera angles, the HD and 4K prints,
+the scored curtain preview and their checks. Use Python 3.11 or newer
+with NumPy, SciPy, FFmpeg and the Xcode command line tools.
+
+```sh
+# Run once per edition, before changing the performance.
+nice -n 16 python3 "$src/comparison/capture.py" "$out"
+
+# Point these at the two screening folders, each with checks/comparison.
+before="out/previous-edition"
+after="out/june-felix"
+dest="out/june-felix-comparison"
+nice -n 16 python3 "$src/comparison/compare.py" "$before" "$after" "$dest"
+nice -n 16 node_modules/.bin/tsx "$src/comparison/check.mjs" "$dest"
+```
+
+For a short comparison append the same IDs, for example `00 01 20`,
+to each Python command. Those three scenes are enough for the playback test.
+The builder checks the poses, render versions, timing and audio, then reads
+back the SHA-256 of each copied film. Choose a new destination on the same
+APFS volume to share disk space. Open its `index.html` directly. Keep
+the two sets of master films and their measurements local.
+
+### Watch on a phone
+
+The screening room plays the dialogue scenes, curtain call and side questions.
+It uses the HD films, streaming copies, subtitles and programme from the
+screening folder. Build into a new directory and serve that directory over HTTP.
+
+```sh
+nice -n 16 python3 -B show/june-felix/phone/build.py --output out/june-felix out/june-felix-phone
+python3 -m http.server --bind 127.0.0.1 --directory out/june-felix-phone 5159
+```
+
+For a shorter selection, append `--only 00 01 02 04 05 07 20` to the build
+command. Run `node_modules/.bin/tsx show/june-felix/phone/check.mjs http://127.0.0.1:5159/`
+in another terminal to test playback with the Prologue and Overture.
+Append `out/phone-check out/june-felix-phone` to save screenshots and
+compare paused pictures to decoded frames, including a step backwards
+across a streaming segment boundary. Set `WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
+The local server only listens on this computer. To watch remotely, the
+generated folder can be published manually to a static host that serves
+HLS, with the included `_headers` rules. Anyone with the address can
+watch a public copy.
+
+Tap Play. Rotate to change cameras at the same instant, or select one to
+keep it fixed. In each comparison the revised take is below the earlier one
+in portrait, and on the right in landscape. Subtitles appear beneath the
+two takes. The moment buttons include the lead-in to each gesture.
+Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
+Open **Step through frames, loop & save a link** to move the controls
+beside or below the picture. Pick a phrase to hear it repeat while you
+change the camera or speed. In a comparison you can loop a chapter.
+Tap **End loop** to let the scene continue.
+
+Drag the slider to pause on a detail, step in 1/30-second intervals or tap
+the picture to play or pause. **Copy link here** saves an address for that
+moment. **Play next** follows the main scenes in order, leaving the side
+questions for you to select.
 
 ### Compare the HD and 4K pictures
 
@@ -929,7 +1200,8 @@ the first two columns.
 | --- | --- |
 | Script, timing and existing stage movement | [motion.mts](motion.mts), [rehearsal.ts](../../src/show/stage/rehearsal.ts) |
 | Rehearsal, contact and secondary motion | [direction.hpp](direction.hpp), [gesture.hpp](gesture.hpp), [at-table.hpp](at-table.hpp), [settle.hpp](settle.hpp) |
-| Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp) |
+| Reach, walking and sitting | [clearance.hpp](clearance.hpp), [stride.hpp](stride.hpp), [steps.hpp](steps.hpp) |
+| Skin, eyelids and mouth | [face.hpp](face.hpp), [sight.hpp](sight.hpp), [rhythm.hpp](rhythm.hpp), [diction.hpp](diction.hpp) |
 | Hair, fingers, clothes and shoes | [groom.hpp](groom.hpp), [hands.hpp](hands.hpp), [wardrobe.hpp](wardrobe.hpp), [footwear.hpp](footwear.hpp) |
 | Apartment, street and props | [apartment.hpp](apartment.hpp), [parlour.hpp](parlour.hpp), [city.hpp](city.hpp), [properties.hpp](properties.hpp) |
 | Lens and edit decisions | [coverage.hpp](coverage.hpp), [sequence.hpp](sequence.hpp) |

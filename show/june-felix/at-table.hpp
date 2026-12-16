@@ -79,11 +79,20 @@ inline void notebook(Gesture& hand,Frame base,Support place,float u,float t,floa
                       {x-1,-6-2*flick,z+49},{x-1.7f,-15.4f-2*flick,z+64});
             continue;
         }
-        float curl=(pad?1.2f:.48f)+.056f*k;
-        float height=pad?-14+.38f*hover+1.03f*k:-13.3f+.62f*hover+lead*3.46f-press*9.2f;
-        hand.shape(k,u,{x,y,z},{x+fan*.53f,y+5-9*curl-5*press,z+30*s},
-                    {x+fan*.85f,height+15*s,z+(49-4*curl)*s},
-                    {x+fan,height,z+(61-14*curl)*s});
+        // Solve the last two segments on one forward arc. Moving
+        // the tip straight down used to double the last joint back
+        // over the nail on a sustained trackpad gesture.
+        float height=pad?-9.48f+.38f*hover+.92f*k:-10.3f+.62f*hover+lead*3.46f-press*7.36f;
+        float arch=(pad?10.78f:7.31f)-.84f*k+.54f*hover-press*4.95f;
+        float a=31*s,b=20.47f*s,c=15.99f*s;
+        float hinge=(pad?.443f:.375f)+.023f*k-.047f*press;
+        float pitch=asinf(std::clamp((y+arch-height)/hypotf(b+c*cosf(hinge),c*sinf(hinge)),-.88f,.88f))
+                    -atan2f(c*sinf(hinge),b+c*cosf(hinge));
+        float first=z+root(a*a-arch*arch-sq(.44f*fan));
+        float second=first+b*cosf(pitch);
+        hand.shape(k,u,{x,y,z},{x+fan*.44f,y+arch,first},
+                    {x+fan*.791f,y+arch-b*sinf(pitch),second},
+                    {x+fan,height,second+c*cosf(pitch+hinge)});
     }
     hand.shape(4,u,{-21,-5,11},{-34,-11,33},{-48,-15+soft,52},{-59,-16+soft,69});
 }

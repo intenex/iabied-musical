@@ -25,6 +25,57 @@ struct Fleece {
         return cloth(2,asinf(copysignf(u*u,u)),std::clamp(z/(1-.032f*sq(u)),-117.f,117.f));
     }
 };
+// June hooks her thumbs over the rim. Her left hand takes the weight
+// while her right fingers adjust their grip. Travel with the carton
+// until the bottom has landed. Then peel each hand away in succession.
+inline void officeGrip(Pose& p,Frame& box,int side,float t){
+    float sign=side?1:-1;
+    float off=ss(side?28.591f:28.528f,side?28.811f:28.786f,t);
+    if(off>=1)return;
+    Gesture hand(p,side);
+    float hold=bump(2.94f,3.946f,26.733f,27.428f,t);
+    float adjust=bump(17.641f,17.923f,18.19f,18.604f,t);
+    float draw=ss(28.133f,28.58f,t);
+    float z=side?84.1f+3*hold+6.7f*adjust+4*draw:121.8f+18*hold+14*draw;
+    float h=side?188.5f+3.2f*hold+4*draw:197.2f+2.93f*hold+6*draw;
+    float squeeze=bump(1.01f,1.45f,2.23f,2.81f,t)+adjust+.63f*draw;
+    V pt={sign*(side?202.2f:205.6f),h,z};
+    Frame target=box*Frame::look(pt,V{-.106f*sign,-.332f,-.953f},X*sign);
+    auto src=hand.wrist;
+    auto newPalm=shortTurn(target,src,off);
+    hand.move(newPalm,.34f);
+    auto place=[&](int d,int k,V motion){
+        auto& m=hand.finger[d][k];
+        V v=box.at({sign*motion.x,h+motion.y,z+motion.z});
+        m.xyz=mix(v,m.xyz,off);
+    };
+    for(int d=0;d<4;d++){
+        // Let the two longer fingers do most of the work. Flex
+        // the outer fingers on the step and when the load shifts.
+        float fan=(side?.484f:.637f)*(1-.254f*squeeze);
+        float lift=d==3?1.23f*(1-sat(squeeze)):d==2?.261f:0;
+        float base=1.f-16.79f*d;
+        float run=d==3?-.34f:d==2?.22f:d==1?.64f:.83f;
+        float splay=(1.48f-d)*fan*2.674f;
+        float arch=2.43f+.73f*d+.58f*squeeze;
+        float back=-(53.27f+18.16f*run);
+        float step=d==3?23.9f:d==1?31.9f:29.3f;
+        float slope=8.14f+.712f*d-.68f*splay;
+        float tip=d==3?11.53f:d==1?16.42f:14.48f;
+        float reach=d==3?13.47f:d==1?20.74f:18.71f;
+        float x=180.315f+hand.finger[d][3].w;
+        place(d,0,V{196.f+.9f*run,base,back});
+        place(d,1,V{189.f+arch+.48f*lift,base-slope,back-step});
+        place(d,2,V{x+1.81f+.79f*lift,base-1.53f*slope+.33f*splay,back-step-reach});
+        place(d,3,V{x+lift,base-1.92f*slope+.68f*splay,back-step-reach-tip});
+    }
+    // Bear down on the rolled top edge between the notebook and
+    // the folded fleece without putting the thumb through the wall.
+    place(4,0,V{204.3f,19.7f,-15.8f});
+    place(4,1,V{201.374f,224.24f-h,-36.4f});
+    place(4,2,V{190.375f,230.675f-h,-57.7f});
+    place(4,3,V{176.46f,228.423f-h,-72.41f});
+}
 inline void liftBox(Action& a,bool opening){
     auto& j=a.actor[JUNE];
     if(!a.prop[BOX].visible||!j.visible)return;
@@ -64,6 +115,7 @@ inline void liftBox(Action& a,bool opening){
             float draw=std::clamp(141-w.z,0.f,22.f);
             hand.shift(box.dir({h?3.25f:-3.25f,height,draw})*takeUp);
         }
+        for(int side=0;side<2;side++)officeGrip(j,box,side,t);
         V lean=carry*V{-.231f*x,.182f*y,.124f*y};
         j.bone[CHEST].o+=lean;
         j.bone[NECK].o+=lean;

@@ -6,10 +6,26 @@
 // The JFA stream is independent of the camera and the display frame.
 namespace jf::portable {
 namespace fs=std::filesystem;
-constexpr int fields=420;
-inline void put(std::ostream& f,const Pose& p,Role who){
+// Evaluate landmarks on the shared lip rings. The sagittal split
+// stays at index 0 even when one corner pulls sideways in a smile.
+constexpr int around=41, cushion=11;
+constexpr int samples=4*(around+cushion);
+inline void sample(float*& q,const Head& head){
+    auto band=[&](int n,int step,float offset){
+        for(int side:{0,1})for(int i=-n/2;i<=n/2;i++){
+            float a=Head::lipAngle(Head::commissureSpans/2+i*step);
+            V p=head.fitted(head.skin(a,head.mouthY+(side?offset:-offset),false,side).p.xyz);
+            *q++=p.y;
+            *q++=p.z;
+        }
+    };
+    band(around,4,0.f);
+    band(cushion,12,3.65f);
+}
+constexpr int fields=420,dialogue=fields+2+samples;
+inline void put(std::ostream& f,const Pose& p,Role who,bool measured){
     // The geometry portion shares the 388-float fitting.mts convention.
-    float row[fields],*q=row;
+    float row[dialogue],*q=row;
     for(auto& b:p.bone)for(auto v:{b.o,b.x,b.y,b.z}){
         *q++=v.x;*q++=v.y;*q++=v.z;
     }
@@ -27,9 +43,14 @@ inline void put(std::ostream& f,const Pose& p,Role who){
     *q++=p.pupil;
     *q++=seam.top;
     *q++=seam.low;
-    if(q!=row+fields)throw std::runtime_error("Performance row width changed");
-    for(auto v:row)if(!std::isfinite(v))throw std::runtime_error("Invalid pose");
-    f.write(reinterpret_cast<const char*>(row),sizeof(row));
+    if(measured){
+        *q++=e.speech;
+        *q++=e.sibilant;
+        sample(q,head);
+    }
+    if(q!=row+(measured?dialogue:fields))throw std::runtime_error("Performance row width changed");
+    for(auto t=row;t<q;t++)if(!std::isfinite(*t))throw std::runtime_error("Invalid pose");
+    f.write(reinterpret_cast<const char*>(row),(q-row)*sizeof(float));
 }
 template<class Source>
 void track(fs::path root,string id,Role who,int n,Source get){
@@ -42,8 +63,11 @@ void track(fs::path root,string id,Role who,int n,Source get){
     fs::create_directories(folder);
     auto dest=folder/(id+".jfa");
     std::ofstream f(dest,std::ios::binary);
-    uint32_t header[]={uint32_t(who),30,uint32_t(n),uint32_t(fields),uint32_t(start),uint32_t(end)};
-    f.write("JFA1",4);
+    // Keep the existing stream for the studio and the silent send-off.
+    // A book actor keeps the same rig through speaking and listening.
+    bool measured=id!="study"&&id!="20"&&who!=ADA;
+    uint32_t header[]={uint32_t(who),30,uint32_t(n),uint32_t(measured?dialogue:fields),uint32_t(start),uint32_t(end)};
+    f.write(measured?"JFA2":"JFA1",4);
     f.write(reinterpret_cast<const char*>(header),sizeof(header));
     // Keep time relative to the film. Hold the last real pose outside of
     // the entrance and exit, while retaining the actual visibility bit.
@@ -52,7 +76,7 @@ void track(fs::path root,string id,Role who,int n,Source get){
         auto& next=get(i);
         if(next.visible)prev=next;
         prev.visible=next.visible;
-        put(f,prev,who);
+        put(f,prev,who,measured);
     }
     f.close();
     if(!f)throw std::runtime_error("Cannot write "+dest.string());

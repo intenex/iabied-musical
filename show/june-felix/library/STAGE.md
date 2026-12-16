@@ -57,6 +57,11 @@ the water level and the moving ripples. The splash beads travel on their
 own track. The four directional keys on the tumbler tip the water
 surface, moving its contact with the glass at the same time.
 
+On the letter, a curl of 1 bends the corners by 32 mm. Watch the top
+edge in Morning when Felix puts the page down. The curve briefly exceeds
+1 and dips below zero as the sheet springs back. Keep both sides of
+that motion when editing the key.
+
 The ice has a frosted outer shell with trapped air. Its Door and Window
 material controls follow those same tilts. Below the waterline, rays
 pass directly between ice and water. Chill on the Crystal material

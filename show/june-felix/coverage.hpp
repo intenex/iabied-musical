@@ -45,8 +45,12 @@ struct Coverage {
         V up=unit(mix(doc.y,Y,smooth(ramp(0,.65,k))));
         auto r=c.frame();
         c.roll=atan2f(-dot(r.x,up),dot(r.y,up));
-        c.focus=len(c.target-c.eye);
-        c.aperture=mix(1.2f,end.aperture,k);
+        // Pass focus from the title to Felix's eyes while the last
+        // lines of print dissolve. Pick up June in the widening shot.
+        float pull=ss(6.87f,7.47f,t)*ss(9.49f,8.345f,t);
+        float eyes=dot(c.eye-take.sec(t).eyes(FELIX),c.frame().z);
+        c.focus=mix(len(c.target-c.eye),eyes,pull);
+        c.aperture=mix(1.2f,end.aperture,k)+4.13f*pull;
         return c;
     }
     V mean(const Shot& shot,Role id,bool direction=false)const{
@@ -253,8 +257,11 @@ struct Coverage {
     Shot shot(const Action& a)const{
         auto sh=a.shot;
         if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
+            // Read the printed face from his side on "Galvanic is
+            // pleased to offer you". Back on Felix for the job title.
+            if(a.time<11.276f)return {INSERT,sh.start,11.276f,-1,-1,LETTER,.12f};
             bool reads=a.time<14.069f;
-            sh.start=reads?sh.start:14.069f;
+            sh.start=reads?11.276f:14.069f;
             sh.end=reads?14.069f:sh.end;
             sh.kind=reads?SINGLE:CLOSE;
         }
@@ -374,11 +381,35 @@ struct Coverage {
                 return setup(spot,back,809-82*move,tall?472-130*move:862-361*move,6.7f,focus);
             }
             if(sh.item==LETTER){
+                if(take.id=="01"){
+                    // The lens sits on the reader's side of the sheet,
+                    // just in front of his cheek. Let the paper move in
+                    // frame as his eye travels down to the first line.
+                    float u=ss(9.181f,11.493f,a.time);
+                    Frame page=take.sec(10.089f).prop[LETTER].model;
+                    Frame actual=a.prop[LETTER].model;
+                    V aim={-3+5*u,tall?155-4*u:178-11*u,0};
+                    V spot=mix(page.at(aim),actual.at(aim),.26f+.72f*ss(9.77f,9.22f,a.time));
+                    V back=page.dir({.115f-.054f*u,.116f-.061f*u,1});
+                    V focus=a.prop[LETTER].model.at({-1,193-28*u,0});
+                    return setup(spot,back,211-5*u,tall?306-18*u:534-44*u,1.83f,focus);
+                }
                 bool down=take.id=="19";
                 float u=down?ss(36.236f,36.911f,a.time):ss(35.17f,34.455f,a.time);
                 V spot=mix(V{351,890,26},V{286,661,-19},u);
                 V back=mix(V{.39f,.617f,1},V{.33f,1.251f,.908f},u);
                 V focus=a.prop[LETTER].model.at({0,136,0});
+                if(down){
+                    // Both lenses watch from the same point so the
+                    // print disappears on the same frame. Pan the
+                    // narrow gate to catch the far corner as it lands.
+                    spot.y+=43*(1-u);
+                    if(tall){
+                        V eye=spot+unit(back)*788;
+                        spot+=V{-44,0,4}*ss(36.342f,36.602f,a.time);
+                        return setup(spot,eye-spot,len(eye-spot),432,4.45f,focus);
+                    }
+                }
                 return setup(spot,back,788,tall?432:789-158*u,4.45f,focus);
             }
             if(sh.item==SPOON){
@@ -558,7 +589,7 @@ struct Coverage {
             direction=unit(V{over?.235f:.47f,0,-1});D=over?1660:1410;
             s=-1;w=over?1170:close?892:1082;lead=.091f;height=over?229:147;
         }
-        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f){
+        if(take.id=="01"&&fabsf(sh.start-11.276f)<.01f){
             w=1286-45*t;down=-89;D=1457;height=-173;lead=.099f;
             direction=unit(V{.213f-.079f*t,0,1});
         }
@@ -585,7 +616,7 @@ struct Coverage {
         if(tall){w=close?438:over?646:523;down=close?-87:-138;lead*=.66f;}
         if(take.id=="08"&&tall&&sh.start>1.6f&&sh.start<1.8f)
             w+=423*bump(2.19f,2.845f,3.37f,4.37f,a.time);
-        if(take.id=="01"&&sh.start>9.2f&&sh.start<9.3f&&tall){
+        if(take.id=="01"&&fabsf(sh.start-11.276f)<.01f&&tall){
             w=642-46*t;down=-159;lead=.136f;height=132;D=1465;
             direction=unit(V{-.047f+.015f*t,0,1});right=cross(Y,direction);
         }

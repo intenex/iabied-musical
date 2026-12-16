@@ -5,11 +5,13 @@ import subprocess
 import sys
 
 import bpy
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from portable import portable, restore_output
 from transfer import ACTORS
+from lip_fit import PREFIX
 
 
 def preview(block,picture):
@@ -30,12 +32,40 @@ def save(target):
         raise ValueError('Could not save '+target.name)
 
 
+def vectors(face):
+    """Store corrective shapes as offsets from an inactive zero key.
+
+    Blender normally repeats the neutral vertex positions for every shape.
+    Relative keys let the portable copy store actual displacement vectors
+    instead. Preserve the signed, single-property drivers and verify each
+    float32 displacement. The original expression targets stay absolute.
+    """
+    keys=face.data.shape_keys.key_blocks
+    active=[k for k in keys if k.name.startswith(PREFIX)]
+    if not active:return
+    points=np.empty(len(face.data.vertices)*3,dtype='f4')
+    keys['Basis'].data.foreach_get('co',points)
+    origin=face.shape_key_add(name='Lip reference',from_mix=False)
+    origin.data.foreach_set('co',np.zeros_like(points))
+    origin.mute=True
+    scratch=np.empty_like(points)
+    for key in active:
+        if key.relative_key!=keys['Basis']:raise ValueError('Unexpected corrective reference')
+        key.data.foreach_get('co',scratch)
+        delta=scratch-points
+        key.relative_key=origin
+        key.data.foreach_set('co',delta)
+        key.data.foreach_get('co',scratch)
+        if not np.array_equal(delta,scratch):raise ValueError('Changed lip correction')
+
+
 def actor(cast,folder,name):
     # Preserve the actual studio action, skin, morphs and packed material maps.
     # The performance copies already contain the face-to-armature drivers.
     source=cast/'performances'/(name+'.blend')
     bpy.ops.wm.open_mainfile(filepath=str(source),load_ui=True,use_scripts=False)
     rig=bpy.data.objects[name]
+    vectors(bpy.data.objects['Face'])
     take=rig.animation_data.action
     if take.get('Clip')!='study' or take['Actor']!=name.lower():
         raise ValueError('Expected the studio take on '+name)
@@ -82,9 +112,11 @@ def still(screen,folder,row,name):
         return (shot['lead']==name,not shot['lead'],shot['framing']!='Insert',
                 shot['framing']=='Close',shot['framing']=='Single',shot['out']-shot['in'])
     shot=max(board['shots'],key=rank)
-    # Keep Ada's smile after the rub of her eye, and June's reaction
-    # after the long blink. Address the encoded frames from zero.
-    beats={('June','16'):1463,('June','18'):1734,('Felix','19'):1760,('Ada','19'):1824}
+    # In the Overture, wait for the page to clear each face. Keep Ada's
+    # smile after she rubs her eye and June's reactions between blinks.
+    # Address the encoded frames from zero.
+    beats={('Felix','00'):235,('June','00'):305,('June','16'):1463,
+           ('June','18'):1734,('June','18~enforce'):467,('Felix','19'):1760,('Ada','19'):1824}
     index=beats.get((name,row['id']),(shot['in']+shot['out']-1)//2)
     if not 0<=index<row['frames']:
         raise ValueError('Check the picture cue for '+row['id'])

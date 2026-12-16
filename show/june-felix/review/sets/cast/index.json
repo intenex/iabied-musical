@@ -1,30 +1,30 @@
 {
   "Ada.avif": {
-    "source": "bc0467f804b10703e507b70ef47687f83c7d5b60ff05c108fc2a9362d86c8996",
-    "sha256": "b9009d7534094095ffbb3ad5ce9a52ed65aa6442d63816a2ad360ded09d7367a",
+    "source": "78c2efafc0ba6461b36c5d986032bd738de24469aba4e94cab37cd5665d7b6cf",
+    "sha256": "e54ddece1908b6d6687995a8c91434b9e3e50e70728f4b82de1d01c7027f38d5",
     "quality": 78,
-    "psnr": 45.316456,
+    "psnr": 45.316972,
     "ssim": 0.982576
   },
   "Felix.avif": {
-    "source": "734496176b7eda7d13029c4c7fb9315fbfb1031cc8d824e676b7505ff2fee9cc",
-    "sha256": "33c4bb3d4f5be1d37ca1b224a29cd4d48b02b447a09388e6bf432e99cf695c72",
+    "source": "4164acb156fdc3cacf5564b9379c2c1b803837ede98f8ac92a84d881bfa34cf2",
+    "sha256": "eed2a2998bf9654272fec0e26422412f1539fe185c3aed977fe612c58e30c8a6",
     "quality": 78,
-    "psnr": 45.894336,
-    "ssim": 0.983238
+    "psnr": 45.895786,
+    "ssim": 0.983233
   },
   "June.avif": {
-    "source": "30cd95d330221edf53bcf4b0e5ead38d59a1ce82fa98ec9a4c4008f5b69e1fbe",
-    "sha256": "f4b3a931d7f8b343f1bbe7696f6a9b4d3d08ede2c30a1eff2a32373b0bd7b753",
+    "source": "7f3b8c43b48d437bf273df2dee31c4a3bc54b21d23dcf2227fadb126b98b5a2a",
+    "sha256": "7331768f8ff7aed6c51050d481b949558c98eb5580ee315931dfedbadf23c48d",
     "quality": 78,
-    "psnr": 45.61272,
-    "ssim": 0.984444
+    "psnr": 45.610955,
+    "ssim": 0.984433
   },
   "Okafor.avif": {
-    "source": "ed8605b393ee1af67b9bbbfd407499b12c66c9aa60586b97dce9fec7c4800536",
-    "sha256": "2c62da04877f5a38a95f11ecec391a1b52d81a628f7dc7f2a207d779c6dd841f",
+    "source": "0daa6418a1facd8428ef63af8365e253c38f86724159f9da82134ec291d59e49",
+    "sha256": "47e875607037171dae89241913c4f78dff88dfd039f863b2732dcb8e060d75db",
     "quality": 85,
-    "psnr": 45.226564,
-    "ssim": 0.985162
+    "psnr": 45.22563,
+    "ssim": 0.985159
   }
 }

@@ -42,7 +42,11 @@ stay together. The artwork is packed in the file.
 * Animate Flight from 0 to 16 for one complete wingbeat. Repeat the first
   16 pictures to loop it. Move the parent empty for the flight path.
 * Place the pendant by its ceiling fitting and the swift by its body.
-  The letters pivot at their lower edge. Curl bends the page. On
+  The letters pivot at their lower edge. Curl 0 is flat and Curl 1
+  bends the far corners by 32 mm. In the full library the slider runs
+  from −0.0625 to 1.03125. To sketch the landing in *Morning*, key
+  Curl at 1.022 on frame 1093, 0.472 on 1100, 0.017 on 1106, −0.054
+  on 1109 and 0 on 1116. Count local film frames from zero. On
   Overture, use Clause, Subtitle and Cover for the opening reveals.
 
 The set’s timed effects, including the steam, falling stream, splash

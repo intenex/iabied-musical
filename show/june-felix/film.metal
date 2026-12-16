@@ -281,7 +281,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             if(uv.y>.29&&uv.y<.386)ink=mix(stock,ink,reveal);
             if(uv.y>=.386&&uv.y<.526)ink=mix(stock,ink,ss(2.34,2.79,u.jitter.z));
             float3 cover=pages.sample(pageFilter,float2(uv.x,1-uv.y),13).rgb;
-            ink=mix(cover,ink,ss(9.33,8.21,u.jitter.z));
+            // The title clears the reverse of the page during the pullback.
+            ink=mix(cover,ink,ss(7.79,6.96,u.jitter.z));
         }
         albedo*=powr(ink,float3(2.2));
     }
@@ -468,7 +469,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 float relief=.117*color+.148*small+.134*skinCell*detail;
                 albedo*=1+relief*float3(.49,.89,.98)+float3(.11,-.043,-.033)*small;
                 float2 slope=g*.67;
-                if(uv.z<-.19){
+                if(uv.z<-.19&&uv.z>-.34){
                     float a=st.x/8.6, v=st.y;
                     float s=sin(a),c=cos(a);
                     float y=v+1.16*s*s+.51*s+.43*small+.201*sin(uv.w*5.6+s*7);
@@ -480,7 +481,20 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                         lines+=ss(-.16,.63,c)*.48*fall((center-1.66)/.401);
                         lines+=ss(.086,-.34,c)*.78*fall((center+1.59)/.503);
                     }
-                    albedo*=1-float3(.164,.238,.221)*lines;
+                    // A paler ridge and interrupted lines across the
+                    // knuckle. Break the circular band around the finger
+                    // on the two sides, where the skin is taut.
+                    float back=ss(.025,.75,c);
+                    float mask=.38+.69*abs(c)+.17*small;
+                    float run=st.y+1.56*s*s-.71*s+.37*small+.31*sin(3.1*uv.w+5*s);
+                    float2 joint=float2(run-32.,run-48.);
+                    float2 ridge=joint+.193*sin(joint*2.1);
+                    float wrinkle=fall(ridge.x/.386)+fall(ridge.y/.342);
+                    float returnLight=fall((ridge.x-.70)/.44)+fall((ridge.y-.71)/.43);
+                    lines*=mask;
+                    albedo*=1-float3(.119,.21,.188)*lines;
+                    albedo*=1+back*detail*(.072*returnLight-.17*wrinkle);
+                    slope.y+=back*detail*(.78*wrinkle-.62*returnLight);
                     float pad=ss(51,68,v)*ss(85,74,v)*ss(.63,-.61,c);
                     float2 local=float2(s*8.76+.5*uv.w,(v-73)*.55+1.21*s);
                     float ring=length(local+.41*float2(color,small))+.19*local.y;

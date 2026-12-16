@@ -22,7 +22,8 @@ class Clip:
         self.studio=studio or CACHE/'studio'
         with path.open('rb') as src:
             magic, actor, fps, self.n, fields, self.first, self.last = struct.unpack('<4s6I', src.read(28))
-            if magic != b'JFA1' or ACTORS.index(name) != actor or fps != 30 or fields != 420:
+            if ((magic,fields) not in ((b'JFA1',420),(b'JFA2',630))
+                    or ACTORS.index(name) != actor or fps != 30):
                 raise ValueError(f'Wrong motion format or actor in {path}')
             values = np.fromfile(src, dtype='<f4').reshape(self.n, fields)
         if not np.isfinite(values).all() or not 0 <= self.first <= self.last < self.n:
@@ -33,7 +34,11 @@ class Clip:
         self.axes = up(body[:,:,1:],1)
         self.digits = up(hand[:,:,:,:,:3])
         self.face = values[:,388:415]
-        self.visible,self.focus,self.pupil,self.upper,self.lower = values[:,415:].T
+        self.visible,self.focus,self.pupil,self.upper,self.lower = values[:,415:420].T
+        self.measured = fields > 420
+        if self.measured:
+            self.speech,self.hiss = values[:,420:422].T
+            self.rings = values[:,422:]
 
 
 def unit(x):
@@ -117,7 +122,7 @@ def targets(clip, armature):
     return frames
 
 
-def face_values(clip):
+def controls(clip,heights=None):
     """Reconcile nonlinear film controls with relative blend shapes.
 
     A lip seal closes an existing jaw opening in the film. An additive
@@ -138,12 +143,14 @@ def face_values(clip):
     mouth = gate*tooth
     aperture = np.maximum(0,clip.upper-clip.lower)
     smirk = np.minimum(abs(wry)/.37,smile/.34)
-    roundness = pucker*2.07+funnel*3.19
-    effect = smile*4.66+lift*3.39+lower*2.76+roundness+2.35*th*(1-sat(tuck))
-    # Allow the pucker to carry a bit of the jaw on very open vowels.
-    opening = np.maximum(0,aperture-.054*gate)
-    mouth = np.minimum(mouth,opening/np.maximum(.0001,effect))
-    residual = sat((opening-mouth*effect)/18.26)
+    residual = jaw
+    if heights is None:
+        # Preserve the original driver curves in the silent studies.
+        roundness = pucker*2.07+funnel*3.19
+        effect = smile*4.66+lift*3.39+lower*2.76+roundness+2.35*th*(1-sat(tuck))
+        opening = np.maximum(0,aperture-.054*gate)
+        mouth = np.minimum(mouth,opening/np.maximum(.0001,effect))
+        residual = sat((opening-mouth*effect)/18.26)
     values = {
         'jawOpen':residual, 'lipSeal':np.maximum(.82*press,1-gate),
         'lipPucker':pucker*mouth, 'lipFunnel':funnel*mouth,
@@ -160,4 +167,24 @@ def face_values(clip):
         'lookLeft':gaze_x/.303, 'lookRight':-gaze_x/.303,
         'lookUp':gaze_y*lid/.252, 'lookDown':-gaze_y*lid/.319
     }
-    return {name:sat(v) for name,v in values.items()}
+    values = {name:sat(v) for name,v in values.items()}
+    if heights is not None:
+        # The two leads have different smiles and neutral apertures. Fit
+        # these from the exported targets, preserving the corners and
+        # letting the jaw supply the rest of the opening.
+        moving = ('lipPucker','lipFunnel','upperLipRaise','lowerLipDown',
+                  'smile','smirkLeft','smirkRight','tongueOut')
+        fixed = heights['Basis'] + sum(heights[k]*v for k,v in values.items()
+                                      if k not in moving and k!='jawOpen')
+        effect = sum(heights[k]*values[k] for k in moving)
+        opening = np.maximum(0,aperture-fixed)
+        scale = sat(opening/np.maximum(.0001,effect))
+        for key in moving:
+            values[key] = values[key]*scale
+        values['jawOpen'] = sat((opening-scale*effect)/heights['jawOpen'])
+    return values
+
+
+def face_values(clip,rig):
+    from lip_fit import drive
+    return drive(clip,rig,controls)
