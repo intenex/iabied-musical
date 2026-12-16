@@ -124,13 +124,20 @@ try {
   const films = await page.evaluate(() => JSON.parse(document.querySelector('#catalogue').textContent))
   const ids = new Set([...films.films,...films.studies].map(f => f.id))
   assert.equal(ids.size,await page.locator('.item').count())
-  for(const id of ['dialogue','offer','07','09','09b','19','20','07~a-little-care','performance','00']){
+  for(const id of ['dialogue','offer','07','09','09b','16','19','20','07~a-little-care','performance','00']){
     if(!ids.has(id)) continue
     await page.locator('[data-key="'+id+'"]').tap()
     const compare = films.studies.some(f => f.id === id && f.comparison)
     await moving(false,.3,compare ? 936 : 0)
     await fits()
     await shot(id)
+    if(id === '16'){
+      for(const [label,t] of [['The mug',4.9], ['I’m counting her',34.1]]){
+        await page.locator('#moments button').filter({hasText:label}).tap()
+        await moving(false,t)
+        assert(await video(v => v.currentTime) < t + 1.65)
+      }
+    }
     if(id === 'offer' || id === '00'){
       assert(await at('more').evaluate(a => a.hasAttribute('download') && a.href.endsWith('.mp4')))
       await page.locator('#moments button').first().tap()
@@ -142,6 +149,7 @@ try {
       assert.equal(await jumps.count(),reel.moments.length)
       assert(reel.moments.length >= (id === 'performance' ? 10 : 4))
       assert.equal(reel.moments[0][0],0)
+      if(id === 'performance') assert(reel.moments.some(([,label]) => label === '“I’m counting her”'))
       for(const [t] of reel.moments) assert(t >= 0 && t < reel.frames/30)
       // Establish a speaking frame even if a long browser load hold
       // allowed the clip to reach the end before this check.

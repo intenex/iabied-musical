@@ -225,9 +225,10 @@ def study_moments(key, proof):
     speech = {'01': 'Felix', '02': 'June', '04': '“Something”', '05': '“Experiment”',
               '07': '“Coping”', '10': '“Problem”', '13': '“You missed”', '19': '“Hands up”'}
     gestures = {'The hand': 'The grip', 'The offer': 'The offer', 'The spoon': 'The spoon',
-                'The kettle': 'The kettle', 'Counting': 'The mug', 'The reply': 'Rubbing his eye',
+                'The kettle': 'The kettle', 'Counting': '“I’m counting her”', 'The reply': 'Rubbing his eye',
                 'Even if I say no': '“Even if I say no”', 'Showing June': 'Showing June',
-                'Putting it down': 'Putting it down', 'The lever': 'Goodbye'}
+                'Putting it down': 'Putting it down', 'The lever': 'Opening the door',
+                'Goodbye': 'Goodbye'}
     result = []
     cursor = 0
     for chapter in proof['chapters']:
@@ -307,6 +308,8 @@ def build(root, folder, selected):
     if selected and (len(selected) != len(set(selected)) or not set(selected) <= known):
         raise ValueError('Select unique film IDs from the programme')
 
+    for icon in ('favicon.ico', 'apple-touch-icon.png'):
+        place(ROOT/'public'/icon, folder/icon)
     place(ROOT/'node_modules/hls.js/dist/hls.light.min.js', folder/'hls.light.min.js')
     place(ROOT/'node_modules/hls.js/LICENSE', folder/'hls-license.txt')
     headers = (root/'adaptive/_headers').read_text().replace(

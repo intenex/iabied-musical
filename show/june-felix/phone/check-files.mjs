@@ -82,4 +82,23 @@ export async function checkFiles(page, site, ids, shot){
   await shot('recovered')
   console.log('Direct MP4, camera change, step and stream recovery',key,before,
     await get('player').evaluate(v => v.currentTime))
+  if(new URL(site).hostname !== '127.0.0.1') return
+  // A mobile network can answer a file request with an HTML page and
+  // status 200. The viewer must offer Retry at the original bookmark.
+  const direct = '**/play/book-'+key+'-*-portrait.mp4'
+  let rejected = 0
+  const portal = route => {
+    rejected++
+    return route.fulfill({status:200, contentType:'text/html', body:'<p>Connection interrupted</p>'})
+  }
+  await page.route(direct, portal)
+  url.search = '?mp4=1'
+  await page.goto(url.href, {waitUntil:'domcontentloaded'})
+  await get('play').filter({hasText:'Retry'}).waitFor({state:'visible'})
+  assert.equal(rejected, 1)
+  assert.match(await get('notice').innerText(), /Retry/)
+  await page.unroute(direct, portal)
+  await get('play').tap()
+  await ready(false, time+.2, true)
+  console.log('Retried the original bookmark after an HTML response', key, time)
 }

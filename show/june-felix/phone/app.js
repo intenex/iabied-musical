@@ -41,7 +41,7 @@ const moments = {
   '13': [[3, 'Light switch'], [34.95, '“You missed”'], [60, 'The water']],
   '14': [[0.5, 'Letting go'], [10.3, 'A tired laugh']],
   '15': [[1.65, 'Lifting the kettle'], [3.98, '“Safe as a teakettle”']],
-  '16': [[0, 'The pour'], [38.3, 'The mug'], [44.4, 'Rubbing his eye']],
+  '16': [[0, 'The pour'], [4.9, 'The mug'], [34.1, '“I’m counting her”'], [44.4, 'Rubbing his eye']],
   '17': [[0.35, '“Even if I say no”'], [33.4, 'Picking up the letter'], [35.3, 'The turn']],
   '18': [[46.5, '“Part of the book”']],
   '19': [[34.4, 'Felix’s answer'], [36, 'The letter'], [44.9, '“If nobody”']],
@@ -111,6 +111,7 @@ function stopWait(){
   clearTimeout(loading)
   clearTimeout(retry)
   $('#loading').hidden = true
+  $('#loading').removeAttribute('aria-valuenow')
 }
 function pause(){
   wantPlay = false
@@ -147,19 +148,43 @@ function failed(){
   button.textContent = 'Retry'
   notice.textContent = 'Couldn’t load this film. Tap Retry or choose Auto quality to try the stream.'
 }
+function movieBlob(response, token){
+  // Count bytes on their way into the same Blob. No second transfer or
+  // retained copy of every chunk on a phone.
+  if(!response.body?.pipeThrough || typeof TransformStream !== 'function') return response.blob()
+  const total = Number(response.headers.get('Content-Length'))
+  const label = $('#loading')
+  let bytes = 0
+  const body = response.body.pipeThrough(new TransformStream({
+    transform(chunk, sink){
+      bytes += chunk.byteLength
+      if(bytes >= 24 * 1024**2) throw Error('Unexpected file size')
+      const percent = total ? Math.min(100, Math.floor(bytes * 100 / total)) : null
+      const text = 'Loading MP4 · ' + (total ? percent + '%' : (bytes / 1e6).toFixed(1) + ' MB')
+      if(token === serial && label.textContent !== text){
+        label.textContent = text
+        if(total) label.setAttribute('aria-valuenow', percent)
+      }
+      sink.enqueue(chunk)
+    }
+  }))
+  return new Response(body, {headers:{'Content-Type':'video/mp4'}}).blob()
+}
 async function loadFile(path, token){
   // Some static hosts answer Safari’s range probes with the whole file.
   // A local object URL supports seeking even on those connections.
   const request = fileRequest = new AbortController()
   const timeout = setTimeout(() => request.abort(), 90000)
   button.textContent = wantPlay ? 'Pause' : 'Play'
-  notice.textContent = 'Loading MP4…'
+  $('#loading').textContent = 'Loading MP4…'
+  loading = setTimeout(() => { $('#loading').hidden = false }, 650)
   controls()
   try{
     const response = await fetch(path, {signal:request.signal})
     if(!response.ok || !/^video\/mp4\b/i.test(response.headers.get('Content-Type'))) throw Error('Missing film')
-    const file = await response.blob()
+    const file = await movieBlob(response, token)
     if(token !== serial) return
+    stopWait()
     if(!file.size || file.size >= 24 * 1024**2) throw Error('Unexpected file size')
     localURL = URL.createObjectURL(file)
     fileRequest = null
@@ -180,6 +205,7 @@ async function loadFile(path, token){
 function waitForPicture(token){
   stopWait()
   if(!running() || token !== serial || document.hidden) return
+  $('#loading').textContent = 'Loading film…'
   loading = setTimeout(() => { $('#loading').hidden = false }, 650)
   const t = player.currentTime
   retry = setTimeout(() => {
@@ -240,6 +266,7 @@ function load(f, start, seconds = 0){
   const path = f.playlists ? f.playlists[camera] + '/index.m3u8' : f.base + '/' + camera + '/' + variant
 
   stopWait()
+  cancelCheck()
   player.onerror = player.onloadedmetadata = player.onloadeddata = player.oncanplay = player.onwaiting = null
   if(lastPicture != null) player.cancelVideoFrameCallback(lastPicture)
   lastPicture = null
@@ -304,7 +331,7 @@ function load(f, start, seconds = 0){
     const t = pending
     pending = null
     lastTime = t
-    if(t && Math.abs(player.currentTime - t - offset) > .005) player.currentTime = t + offset
+    if(t && Math.abs(player.currentTime - t - offset) > .005) present(t)
     player.playbackRate = +speed.value
     captions()
   }
@@ -350,32 +377,53 @@ function openFilm(f, start = true, t = 0){
   load(f, start, t)
   window.scrollTo(0, 0)
 }
-function seek(seconds){
+// WebKit can report a completed native seek while still displaying the
+// first picture or the preceding frame. When paused, give the compositor
+// a chance to deliver the target. Retry once inside that exact frame.
+let pictureCheck
+function cancelCheck(){
+  if(!pictureCheck) return
+  player.cancelVideoFrameCallback(pictureCheck.callback)
+  clearTimeout(pictureCheck.timer)
+  pictureCheck = null
+}
+function present(t, direction = 0){
+  cancelCheck()
+  if(!stream && player.paused && player.requestVideoFrameCallback){
+    const frame = Math.floor(t * 30 + .001)
+    const later = direction ? direction > 0 : t * 30 - frame < .65
+    const check = pictureCheck = {time:t, retry:(frame + (later ? .8 : .2))/30}
+    function seen(_, data){
+      if(check !== pictureCheck) return
+      if(Math.round(data.mediaTime * 30) === frame) cancelCheck()
+      else check.callback = player.requestVideoFrameCallback(seen)
+    }
+    check.callback = player.requestVideoFrameCallback(seen)
+  }
+  player.currentTime = t + offset
+}
+function settled(){
+  updateClock()
+  const check = pictureCheck
+  if(!check || check.timer) return
+  check.timer = setTimeout(() => {
+    if(check !== pictureCheck) return
+    cancelCheck()
+    if(player.paused && !player.seeking && !player.error && Math.abs(position()-check.time) < .001)
+      player.currentTime = check.retry
+  }, 110)
+}
+function seek(seconds, direction = 0){
   if(loop && (seconds < loop[0] || seconds >= loop[1])) release()
   lastTime = seconds
   if(player.readyState < 1 || pending !== null) pending = seconds
-  else player.currentTime = seconds + offset
+  else present(seconds, direction)
   updateClock()
 }
 function step(inc){
   pause()
   const frame = clamp(Math.floor(position() * 30 + .001) + inc, 0, selected.frames - 1)
-  const target = (frame + .5)/30
-  // Native HLS can finish a one-frame seek while still presenting the
-  // previous sample. If needed, ask once more inside the same frame.
-  if(!stream && pending === null && player.requestVideoFrameCallback){
-    const token = serial
-    let presented
-    const request = player.requestVideoFrameCallback((_, data) => {
-      presented = Math.round(data.mediaTime * 30)
-    })
-    setTimeout(() => {
-      player.cancelVideoFrameCallback(request)
-      if(token !== serial || !player.paused || player.seeking || presented === frame) return
-      if(Math.abs(position()-target) < .001) seek((frame + (inc > 0 ? .8 : .2))/30)
-    }, 110)
-  }
-  seek(target)
+  seek((frame + .5)/30, inc)
 }
 function changeCamera(){
   if(aspect() !== camera) load(selected, active(), position())
@@ -437,6 +485,7 @@ review.ontoggle = () => {
 }
 player.onplay = () => {
   if(fileRequest || player.paused) return
+  cancelCheck()
   wantPlay = true
   controls()
   waitForPicture(serial)
@@ -455,7 +504,8 @@ player.onpause = () => {
     stopWait()
   }
 }
-player.ontimeupdate = player.onseeked = updateClock
+player.ontimeupdate = updateClock
+player.onseeked = settled
 player.onended = () => {
   wantPlay = false
   if(loop){ seek(loop[0]); play(); return }

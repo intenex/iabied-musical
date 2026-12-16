@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#181515">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>June &amp; Felix · Screening room</title>
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
   :root {color-scheme: dark; --amber: #f1bb85; --line: #463d37; --soft: #d1c3b6}
   * {box-sizing: border-box}
@@ -23,7 +25,7 @@
   video {display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; max-height: 68vh; max-height: 68svh}
   figure.tall video {aspect-ratio: 9/16; max-height: 55vh; max-height: 55svh}
   #words {align-content: center; min-height: 3.2em; padding: .35em .6em; line-height: 1.25; font-size: clamp(14px, 4.05vw, 19px); color: #fff; text-align: center; text-wrap: balance}
-  #loading {position: absolute; background: #161311d9; padding: 8px 18px; border-radius: 24px; font-size: 14px; pointer-events: none}
+  #loading {position: absolute; top: 10px; left: max(10px, env(safe-area-inset-left)); background: #161311de; padding: 6px 12px; border-radius: 16px; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none}
   button, select, a, summary {color: inherit; font: inherit; touch-action: manipulation; cursor: pointer}
   button, select {min-height: 44px; min-width: 0; border: 1px solid var(--line); background: #27211f; padding: 7px 10px; border-radius: 10px; font-size: 14px}
   select {appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, #c4a385 50%), linear-gradient(135deg, #c4a385 50%, transparent 50%); background-size: 5px 5px; background-position: right 14px center, right 9px center; background-repeat: no-repeat}
@@ -101,7 +103,7 @@
   <header><b>June <i>&amp;</i> Felix</b><span>Screening room</span></header>
   <figure>
     <video id="player" controls playsinline preload="metadata" aria-label="Selected film"></video>
-    <span id="loading" hidden>Loading film…</span>
+    <span id="loading" role="progressbar" aria-label="Loading film" hidden>Loading film…</span>
     <figcaption id="words" hidden></figcaption>
   </figure>
   <div class="row" id="titleRow">

@@ -220,6 +220,11 @@ In *The Hopes*, watch frames 1231–1242. His forearm slows as the fist
 approaches, then the knuckles settle under his chin. The movement is
 measured relative to the head so a nod carries the hand with it.
 
+In *The Neighbour*, follow June’s index finger at frames 1338–1347 as
+she presses the lower half of the switch. In *The Engineer*, step from
+frame 118 to 129 as she presses the upper half. Her fingertip follows the
+rocker as it tilts. The wall plate stays fixed.
+
 At the start of *The Kettle*, June unwraps her fingers from the handle
 and arcs her wrist past the shoulder as she turns. Follow her left hand
 from frame 33 to 50. The fingers clear the handle before the arm begins
@@ -1124,7 +1129,9 @@ command. Run `node_modules/.bin/tsx show/june-felix/phone/check.mjs http://127.0
 in another terminal to test playback with the Prologue and Overture.
 Append `out/phone-check out/june-felix-phone` to save screenshots and
 compare paused pictures to decoded frames, including a step backwards
-across a streaming segment boundary. Set `WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
+across a streaming segment boundary, the phone pickup in *Just a Tool*,
+the mug release in *Alarmist* and the turn of the letter in *The Race*.
+Set `WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
 The local server only listens on this computer. To watch remotely, the
 generated folder can be published manually to a static host that serves
 HLS, with the included `_headers` rules. Anyone with the address can
@@ -1133,8 +1140,9 @@ watch a public copy.
 The player streams by default. If playback fails it tries one compact
 MP4 from the same moment. Select **MP4** under **Auto quality** or open
 `?mp4=1#11/43` to go straight to the phone pickup in *Just a Tool*.
-Allow the file to finish loading. Then tap Play if the browser asks for
-a second tap. **Download MP4** under the frame controls saves a copy.
+You can tap Play while the file loads. If it takes a moment, look for
+the percentage or the number of megabytes received in the top left corner.
+Tap Play again if the browser asks. **Download MP4** under the frame controls saves a copy.
 The build checks both orientations, the 30 fps timeline and the original
 AAC dialogue. The `play/` folder contains the matching files for the main
 site. Keep it alongside the checked streams when staging a release.
@@ -1151,6 +1159,10 @@ With the local Show and a phone build that includes *Just a Tool*, run
 It serves the portrait stream to WebKit and holds back the segment at
 0:44. A short delay should refill, a pause should hold, and a continuous
 15-second stall during playback should bring in one MP4 at the same line.
+To try the same three cases in the screening room, use
+`http://127.0.0.1:5159/` and append `--room`. The room gives the stream
+12 seconds to recover. Its local `check.mjs` test also checks that **Retry**
+returns to the bookmark if the network delivers HTML in place of video.
 
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
