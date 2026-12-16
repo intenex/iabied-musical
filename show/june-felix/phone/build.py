@@ -10,11 +10,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from compact import MAX_BYTES, film_copy, study_copy
 from movies import CACHE, ORIENTATIONS, ROOT, SEND_OFF, audio_hash, catalogue, dialogue, sha, streams
 from reels import LANGUAGES
 from streams import ENCODER, master, members, revision
 
-MAX_BYTES = 24 * 1024**2
 FF = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-threads', '2']
 
 
@@ -88,6 +88,8 @@ def book(root, folder, item):
             path = Path(relative)/view/file
             place(root/'adaptive'/path, folder/path, expected)
         starts[view] = video_start(folder/relative/view/'v1080/index.m3u8')
+        backup = f'play/{name}-{rev}'
+        film_copy(folder/relative/view, folder/f'{backup}-{view}.mp4', info)
 
         # An excerpt can be previewed before the large collection is rebuilt.
         # Use the chosen poster frame but take it from the checked new print.
@@ -111,7 +113,8 @@ def book(root, folder, item):
                 raise ValueError('Check ' + path)
             place(root/path, folder/path)
             tracks[code] = path
-    return dict(id=key, name=item['title'], base=base, download=f'open-{rev}' if key == '00' else None,
+    return dict(id=key, name=item['title'], base=base, backup=backup,
+                download=f'open-{rev}' if key == '00' else None,
                 starts=starts, side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks,
                 phrases=item.get('cues', {}).get('en', []))
 
@@ -252,6 +255,7 @@ def study(root, folder, key, title, digest, proof):
     # two takes in one stream so the player can never drift out of sync.
     base = key + '-' + digest[:12]
     wrap(src, folder, base, frames)
+    study_copy(src, folder/f'{base}-landscape.mp4', frames)
     landscape = base + '/cover.jpg'
     still(src, min(frames-1, 318), folder/landscape, 1280)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
@@ -259,6 +263,7 @@ def study(root, folder, key, title, digest, proof):
         stack(src, tall, key, frames)
         vertical = key + '-' + sha(tall)[:12]
         wrap(tall, folder, vertical, frames)
+        study_copy(tall, folder/f'{base}-portrait.mp4', frames)
         portrait = vertical + '/cover.jpg'
         still(tall, min(frames-1, 318), folder/portrait, 720)
     tracks = {}
@@ -273,7 +278,7 @@ def study(root, folder, key, title, digest, proof):
         (folder/path).write_text(re.sub(r'(-->.{1,24})\n', r'\1 line:9%\n', data))
         tracks[code] = path
     chapters = [[c['start']/30, (c['start'] + c['frames'])/30, c['title']] for c in proof['chapters']]
-    return dict(id=key, name=title, comparison=True, moments=moments, frames=frames, phrases=chapters,
+    return dict(id=key, name=title, comparison=True, backup=base, moments=moments, frames=frames, phrases=chapters,
                 playlists=dict(landscape=base, portrait=vertical),
                 starts=dict(landscape=video_start(folder/base/'index.m3u8'),
                             portrait=video_start(folder/vertical/'index.m3u8')),

@@ -1130,6 +1130,15 @@ generated folder can be published manually to a static host that serves
 HLS, with the included `_headers` rules. Anyone with the address can
 watch a public copy.
 
+The player streams by default. If playback fails it tries one compact
+MP4 from the same moment. Select **MP4** under **Auto quality** or open
+`?mp4=1#11/43` to go straight to the phone pickup in *Just a Tool*.
+Allow the file to finish loading. Then tap Play if the browser asks for
+a second tap. **Download MP4** under the frame controls saves a copy.
+The build checks both orientations, the 30 fps timeline and the original
+AAC dialogue. The `play/` folder contains the matching files for the main
+site. Keep it alongside the checked streams when staging a release.
+
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
 in portrait, and on the right in landscape. Subtitles appear beneath the
