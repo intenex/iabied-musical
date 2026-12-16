@@ -9,6 +9,7 @@ const titles = $('#titles')
 const button = $('#play')
 const notice = $('#notice')
 const review = $('details')
+const words = $('#words')
 const wide = matchMedia('(orientation: landscape)')
 const {films, studies} = JSON.parse($('#catalogue').textContent)
 const scenes = films.filter(f => !f.side && f.id !== '20')
@@ -62,10 +63,21 @@ function updateClock(){
   $('#back').disabled = !f
   $('#forward').disabled = f === selected.frames-1
 }
+// Keep both faces visible while comparing takes. In the system player,
+// let the browser draw its own captions.
+function showWords(){
+  if(words.hidden) return
+  const track = Array.from(player.textTracks).find(t => t.mode === 'hidden' && t.language === language.value)
+  words.textContent = Array.from(track?.activeCues || [], c => c.getCueAsHTML().textContent).join(' ')
+}
 function captions(){
+  const below = selected.comparison && language.value && !document.fullscreenElement &&
+    !document.pictureInPictureElement && !player.webkitDisplayingFullscreen
+  words.hidden = !below
+  words.lang = language.value
   for(const el of player.querySelectorAll('track')){
     const on = el.srclang === language.value
-    el.track.mode = on ? 'showing' : 'disabled'
+    el.track.mode = on ? (below ? 'hidden' : 'showing') : 'disabled'
     if(!on || !el.track.cues?.length) continue
     const delta = offset - (Number(el.dataset.offset) || 0)
     if(delta){
@@ -76,6 +88,7 @@ function captions(){
       el.dataset.offset = String(offset)
     }
   }
+  showWords()
 }
 function stopWait(){
   clearTimeout(loading)
@@ -127,6 +140,8 @@ function load(f, start, seconds = 0, attempt = 0){
   offset = 0
   player.removeAttribute('src')
   player.replaceChildren()
+  words.hidden = true
+  words.textContent = ''
   player.load()
   controls()
   pending = clamp(seconds, 0, (f.frames - .5) / 30)
@@ -163,6 +178,7 @@ function load(f, start, seconds = 0, attempt = 0){
     const track = document.createElement('track')
     Object.assign(track, {kind:'subtitles', srclang:code, label:languages[code], src})
     track.onload = () => { if(token === serial) captions() }
+    if(f.comparison) track.oncuechange = showWords
     player.append(track)
   }
   updateClock()
@@ -246,6 +262,9 @@ angle.onchange = changeCamera
 wide.addEventListener('change', changeCamera)
 quality.onchange = () => load(selected, running(), position())
 language.onchange = captions
+document.addEventListener('fullscreenchange', captions)
+for(const event of ['webkitbeginfullscreen','webkitendfullscreen','enterpictureinpicture','leavepictureinpicture'])
+  player.addEventListener(event, captions)
 speed.onchange = () => player.playbackRate = +speed.value
 titles.onchange = () => openFilm(byId.get(titles.value))
 button.onclick = () => {

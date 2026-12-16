@@ -32,10 +32,11 @@ async function moving(landscape=false, from=.3, size=0){
   assert.equal(await video(v => v.error?.message), undefined)
   console.log(await at('titles').inputValue(), await video(v => [v.videoWidth,v.videoHeight,v.currentTime]))
 }
-async function subtitles(code){
+async function subtitles(code, below=false){
   await at('language').selectOption(code)
-  await page.waitForFunction(code => Array.from(document.querySelector('video').textTracks)
-    .some(x => x.language === code && x.mode === 'showing' && x.cues?.length), code)
+  await page.waitForFunction(([code,mode]) => Array.from(document.querySelector('video').textTracks)
+    .some(x => x.language === code && x.mode === mode && x.cues?.length), [code,below?'hidden':'showing'])
+  assert.equal(await at('words').isVisible(),below)
 }
 function frame(){
   return at('stamp').evaluate(output => {
@@ -113,7 +114,8 @@ try {
       await moving(false,id === '00' ? 3.9 : 6.4)
     }
     if(compare){
-      await subtitles('en')
+      await subtitles('en',true)
+      if(id==='dialogue') await page.waitForFunction(() => document.querySelector('#words').textContent.includes('building'))
       await at('play').tap()
       if(!await at('forward').isVisible()) await page.locator('summary').tap()
       await at('forward').tap()
@@ -121,7 +123,16 @@ try {
         const v = document.querySelector('video')
         return v.paused && !v.seeking && !v.controls
       })
+      const player = await at('player').boundingBox(), words = await at('words').boundingBox()
+      assert(words.y >= player.y+player.height-.1)
       await shot(id+'-detail')
+      if(id==='dialogue'){
+        await subtitles('ja',true)
+        await page.waitForFunction(() => /[^\x00-\x7f]/.test(document.querySelector('#words').textContent))
+        await at('language').selectOption('')
+        assert(!await at('words').isVisible())
+        await subtitles('en',true)
+      }
       await at('play').tap()
       await moving(false,.3,936)
       await at('angle').selectOption('landscape')

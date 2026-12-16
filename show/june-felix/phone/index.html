@@ -22,6 +22,7 @@
   figure {order: -3; position: relative; margin: 0; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #0e0c0b}
   video {display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; max-height: 68vh; max-height: 68svh}
   figure.tall video {aspect-ratio: 9/16; max-height: 55vh; max-height: 55svh}
+  #words {align-content: center; min-height: 3.2em; padding: .35em .6em; line-height: 1.25; font-size: clamp(14px, 4.05vw, 19px); color: #fff; text-align: center; text-wrap: balance}
   #loading {position: absolute; background: #161311d9; padding: 8px 18px; border-radius: 24px; font-size: 14px; pointer-events: none}
   button, select, a, summary {color: inherit; font: inherit; touch-action: manipulation; cursor: pointer}
   button, select {min-height: 44px; min-width: 0; border: 1px solid var(--line); background: #27211f; padding: 7px 10px; border-radius: 10px; font-size: 14px}
@@ -78,7 +79,9 @@
     header {height: 0; overflow: hidden}
     video, figure.tall video {height: 100vh; height: 100svh; max-height: 100vh; max-height: 100svh}
     figure {border-radius: 0}
-    main:has(details[open]) video {height: calc(100svh - 108px)}
+    figure:has(#words:not([hidden])) {--caption: 62px}
+    figure:has(#words:not([hidden])) video {height: calc(100svh - var(--caption))}
+    main:has(details[open]) video {height: calc(100svh - 108px - var(--caption, 0px))}
     main > :not(figure, header) {margin-inline: 14px !important}
   }
   </style>
@@ -89,6 +92,7 @@
   <figure>
     <video id="player" controls playsinline preload="metadata" aria-label="Selected film"></video>
     <span id="loading" hidden>Loading film…</span>
+    <figcaption id="words" hidden></figcaption>
   </figure>
   <div class="row" id="titleRow">
     <h1></h1>
