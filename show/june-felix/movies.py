@@ -196,17 +196,9 @@ def video_output(spec, path, *, half=False):
     ]
 
 
-def encode(name, spec, temp, log, hd=None):
+def mux_command(name, spec, temp, hd=None):
     w, h = spec['width'], spec['height']
-    env = dict(os.environ, JF_GI=str(spec['rays']), JF_PASS='0', JF_SHUTTER='.42')
-    silent = spec.get('silent', False)
-    source = [] if silent else ['-i', AUDIO / (name + '.m4a')]
-    curtain = name == SEND_OFF
-    studio = silent and not curtain
-    env.pop('JF_SCOUT', None)  # A final print always uses the street atlas.
-    draw_args = [engine(studio, spec.get('fine'), curtain=curtain), str(w), str(h), str(spec['samples'])]
-    selection = [name.lower()] if studio else ['scene', name[5:]]
-    args = draw_args + selection + ['0', str(spec['frames'])]
+    source = [] if spec.get('silent') else ['-i', AUDIO / (name + '.m4a')]
     command = [
         'ffmpeg', '-hide_banner', '-loglevel', 'error', '-nostdin', '-xerror', '-y',
         '-f', 'rawvideo', '-pixel_format', 'rgba', '-s', f'{w}x{h}', '-framerate', '30',
@@ -214,23 +206,51 @@ def encode(name, spec, temp, log, hd=None):
     ]
     if hd is not None:
         command.extend(video_output(hd[0], hd[1], half=True))
+    return command
+
+
+def encode(name, cameras):
+    """Feed one or two independently framed muxers from the same pose evaluations."""
+    spec, _, _, proof = cameras[0][0]
+    env = dict(os.environ, JF_GI=str(spec['rays']), JF_PASS='0', JF_SHUTTER='.42')
+    env.pop('JF_SCOUT', None)
+    curtain = name == SEND_OFF
+    studio = spec.get('silent', False) and not curtain
+    selection = [name.lower()] if studio else ['scene', name[5:]]
+    draw_args = [engine(studio, spec.get('fine'), curtain=curtain),
+                 str(spec['width']), str(spec['height']), str(spec['samples'])]
+    log = proof.with_suffix('.log')
+    workers = []
     with log.open('w') as out:
-        draw = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=out, env=env)
         try:
-            mux = subprocess.Popen(command, cwd=ROOT, stdin=draw.stdout, stderr=out)
-            draw.stdout.close()
-            try:
-                code = mux.wait()
-            finally:
-                if mux.poll() is None:
-                    mux.terminate()
-                    mux.wait()
-            if code or draw.wait():
-                raise RuntimeError(f'{name} failed. See {log}')
+            for targets in cameras:
+                req, temp = targets[0][:2]
+                hd = targets[1][:2] if len(targets) > 1 else None
+                mux = subprocess.Popen(mux_command(name, req, temp, hd), cwd=ROOT,
+                                       stdin=subprocess.PIPE, stderr=out)
+                workers.append(mux)
+            descriptors = ()
+            if len(cameras) == 2:
+                selection[0] = 'pair'
+                descriptors = (workers[1].stdin.fileno(),)
+            command = draw_args + selection + ['0', str(spec['frames'])] + list(map(str, descriptors))
+            draw = subprocess.Popen(command, cwd=ROOT, stdout=workers[0].stdin, stderr=out,
+                                    env=env, pass_fds=descriptors)
+            # Only the renderer may retain the write ends. Both muxers
+            # must see EOF, including after a failed draw or broken pipe.
+            workers.append(draw)
+            for mux in workers[:-1]:
+                mux.stdin.close()
+            for worker in reversed(workers):
+                if worker.wait():
+                    raise RuntimeError(f'{name} failed. See {log}')
         finally:
-            if draw.poll() is None:
-                draw.terminate()
-                draw.wait()
+            for worker in reversed(workers):
+                if worker.stdin:
+                    worker.stdin.close()
+                if worker.poll() is None:
+                    worker.terminate()
+                    worker.wait()
 
 
 def record(path, data):
@@ -247,6 +267,8 @@ def run():
     set_group = p.add_mutually_exclusive_group()
     set_group.add_argument('--studio', action='store_true', help='Silent character studies in the studio subfolder')
     set_group.add_argument('--curtain', action='store_true', help='Silent curtain call in the curtain-call subfolder')
+    p.add_argument('--pair', action='store_true',
+                   help='Share geometry between both dialogue cameras. Use with --aspect both')
     p.add_argument('--aspect', choices=(*ORIENTATIONS, 'both'), default='both')
     p.add_argument('--height', type=int, choices=(360, 540, 720, 1080, 2160), default=1080,
                    help='Short edge in pixels, before rotating for portrait')
@@ -262,6 +284,8 @@ def run():
         p.error('Expected samples 1–64, rays 0–128 and CRF 1–40')
     if args.with_hd and args.height != 2160:
         p.error('--with-hd requires --height 2160')
+    if args.pair and (args.studio or args.curtain or args.aspect != 'both'):
+        p.error('--pair requires both cameras of a dialogue film')
     if args.verify and args.replace:
         p.error('Choose one of --verify and --replace')
     if args.studio:
@@ -315,6 +339,7 @@ def run():
                     sources[name]['match_pose_sha256'] = sha(CACHE / 'poses/book-01.pose')
     audio_status = 'silent' if args.studio or args.curtain else 'AAC identical'
     print(f'{len(names)*len(aspects)} films, {len(aspects)*sum(s["frames"] for s in sources.values())} frames', flush=True)
+    remaining = {}
     for orientation in aspects:
         size = (args.height * 16 // 9, args.height)
         w, h = size if orientation == 'landscape' else size[::-1]
@@ -356,19 +381,38 @@ def run():
                 if done:
                     print(f'Checked {orientation} {name}  {spec["frames"]} frames  {audio_status}', flush=True)
                     continue
+            remaining[(orientation, name)] = targets
+    # Check the proofs on both orientations before starting a pair. If
+    # one camera already passed, finish the other on its own.
+    for orientation in aspects:
+        for name in names:
+            if (orientation, name) not in remaining:
+                continue
+            cameras = [remaining.pop((orientation, name))]
+            if args.pair and (ORIENTATIONS[1], name) in remaining:
+                cameras.append(remaining.pop((ORIENTATIONS[1], name)))
             if shutil.disk_usage(root).free < 2 * (1024 ** 3):
                 raise RuntimeError(f'Less than 2 GiB available for the next movie in {root}')
-            print(f'Rendering {orientation} {name} at {w}×{h}  {spec["frames"]} frames', flush=True)
+            spec = cameras[0][0][0]
+            mode = 'both' if len(cameras) == 2 else orientation
+            w, h = spec['width'], spec['height']
+            print(f'Rendering {mode} {name} at {w}×{h}  {spec["frames"]} frames', flush=True)
             start = time.monotonic()
-            log = targets[0][3].with_suffix('.log')
-            encode(name, spec, targets[0][1], log, targets[1][:2] if args.with_hd else None)
-            # Check both temporary outputs before publishing either.
-            results = [verify(temp, req) for req, temp, _, _ in targets]
+            encode(name, cameras)
+            # Check every output before publishing any member of the set.
+            outputs = [target for group in cameras for target in group]
+            results = [verify(temp, req) for req, temp, _, _ in outputs]
             elapsed = round(time.monotonic() - start, 2)
-            for (req, temp, movie, proof), result in zip(targets, results):
+            for (req, temp, movie, proof), result in zip(outputs, results):
                 temp.replace(movie)
-                record(proof, dict(**req, **result, render_seconds=elapsed))
-                print(f'Finished {orientation} {name}  {elapsed:.1f}s  {audio_status}  {movie}', flush=True)
+                receipt = dict(**req, **result, render_seconds=elapsed)
+                if not args.curtain and not args.studio:
+                    # Require a new HLS path when either encoded master changes,
+                    # even on a reprint with identical pose and light settings.
+                    receipt['revision_source'] = 'both-masters'
+                record(proof, receipt)
+                side = req['orientation']
+                print(f'Finished {side} {name}  {elapsed:.1f}s  {audio_status}  {movie}', flush=True)
     print(f'Complete  {total} frames in {len(names)*len(aspects)} movies', flush=True)
 
 
