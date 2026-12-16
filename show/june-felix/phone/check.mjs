@@ -4,7 +4,6 @@ import {launch} from '../../../render/browser.ts'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
-
 import {checkPictures} from './check-pictures.mjs'
 
 const [site, snapshots, folder] = process.argv.slice(2)

@@ -57,7 +57,7 @@ export async function checkPictures(page, site, folder){
   await page.setViewportSize({width:393,height:852})
   // Include the boundary at 12 seconds. Backing up a single picture there
   // requires the last picture of the previous streaming segment.
-  for(const [id,n] of [['01',360],['00',182],['offer',173],['dialogue',374],['07',591],['09',878]]){
+  for(const [id,n] of [['01',360],['00',182],['offer',173],['dialogue',374],['07',591],['07',655],['09',878]]){
     const clip = [...films,...studies].find(f => f.id === id)
     if(!clip) continue
     const source = clip.playlists ? clip.playlists.portrait : clip.base+'/portrait/v1080'

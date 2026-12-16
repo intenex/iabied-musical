@@ -222,7 +222,22 @@ function seek(seconds){
 function step(inc){
   player.pause()
   const frame = clamp(Math.floor(position() * 30 + .001) + inc, 0, selected.frames - 1)
-  seek((frame + .5)/30)
+  const target = (frame + .5)/30
+  // Native HLS can finish a one-frame seek while still presenting the
+  // previous sample. If needed, ask once more inside the same frame.
+  if(!stream && pending === null && player.requestVideoFrameCallback){
+    const token = serial
+    let presented
+    const request = player.requestVideoFrameCallback((_, data) => {
+      presented = Math.round(data.mediaTime * 30)
+    })
+    setTimeout(() => {
+      player.cancelVideoFrameCallback(request)
+      if(token !== serial || !player.paused || player.seeking || presented === frame) return
+      if(Math.abs(position()-target) < .001) seek((frame + (inc > 0 ? .8 : .2))/30)
+    }, 110)
+  }
+  seek(target)
 }
 function changeCamera(){
   if(aspect() !== camera) load(selected, running(), position())
