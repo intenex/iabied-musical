@@ -45,8 +45,10 @@ python3 -B "$src/streams.py" --output "$out"
 ```
 
 The last command checks all file names, sizes, SHA-256 digests and paired
-revisions. The December release has 3,802 media files and one `_headers`
-file. The output is the revision map for
+revisions. New releases include the hashes of **both HD masters** in the
+revision. Re-encoding either camera changes both stream paths and both
+MP4 paths, even if the animation settings stayed the same. The output
+is the revision map for
 [scene-films.ts](../../src/show/scene-films.ts). Keep `book-20` in
 `CURTAIN_CALL` because its score is attached after the silent render.
 Check the candidate map against the local packages before shipping.
@@ -72,8 +74,9 @@ python3 -B "$src/snapshot.py" --output "$out" --previous "$previous" "$next" --v
 
 The new folder contains `manifest.json` and `media/`. The manifest records
 the current revisions and the size and SHA-256 digest of each file. The
-snapshot retains previous URLs and rejects changes to the bytes behind
-them. Use `--initial` only when starting an empty host. You can run the
+snapshot retains all previous media URLs and rejects changes to the bytes
+behind them. Only `_headers` and `current.json` can change at the same URL.
+Use `--initial` only when starting an empty host. You can run the
 local checks with `python3 -B -m unittest test_snapshot` from this directory.
 
 For each new camera cut, [compact.py](compact.py) pairs the highest
@@ -83,11 +86,31 @@ timestamps, audio packets and the 24 MiB limit. On a phone, open
 during the phone pickup. See the [recovery tests](README.md#watch-on-a-phone)
 for a missing playlist and a stall during a line.
 
+## Returning to an open Show
+
+`current.json` lists the active revision of each film and the previous
+pairs available at this host. The Show requests it without caching when
+a scene loads, comes on stage, resumes or returns to the foreground.
+There is no background polling. The lookup runs alongside the timing
+request and times out after 2.2 seconds. If it fails, the tab keeps its
+last valid release or uses the one in the site build. An older response
+that omits a release already seen by the tab cannot replace it. A new
+release retains the playhead, pause state and choice of camera.
+
+The snapshot is a release as soon as the host serves its index. Verify
+the complete set, including the phone copies, **before** uploading.
+Keep the current map in the site build too. A tab opened before the
+lookup was introduced needs to load the new site once.
+
+Run `node_modules/.bin/tsx show/june-felix/test-current.mts` offline to
+test incomplete, malformed and stale snapshots. The
+[phone tests](README.md#watch-on-a-phone) also exercise a running player.
+
 ## Release order
 
 1. Use the dedicated **iabied-interludes** Pages project for the checked
-   `media/` directory only. It includes the HLS directories, `play/` and
-   `_headers`. A Pages upload replaces a complete snapshot. Keep the
+   `media/` directory only. It includes the HLS directories, `play/`,
+   `current.json` and `_headers`. A Pages upload replaces a complete snapshot. Keep the
    manifest, comparison reels, temporary files, scripts and editable sets
    outside the upload. The song projects have their own release directories.
 2. Verify the new streams with `check-streams.mts --live` against the

@@ -1158,6 +1158,13 @@ the playing stream at the phone pickup, blocks the retry and checks that
 the backup keeps playing through a rotation. Append `--stall` in WebKit
 to test a playlist that never answers.
 
+To exercise four releases without publishing, run
+`node_modules/.bin/tsx show/june-felix/phone/check-release.mjs http://127.0.0.1:5178/ out/june-felix-phone`
+against a local Show and matching phone build. It tests the MP4 backup
+in Chromium or, with `WEBKIT_PATH`, in WebKit. It changes the published
+revision while paused, then while playing. It also rotates the phone
+and checks that a stale response cannot take it back to the earlier film.
+
 With the local Show and a phone build that includes *Just a Tool*, run
 `node_modules/.bin/tsx show/june-felix/phone/check-segment.mjs http://127.0.0.1:5178/ out/june-felix-phone`.
 It serves the portrait stream to WebKit and holds back the segment at

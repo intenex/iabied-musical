@@ -21,7 +21,47 @@ SCENE = r'book-[0-9a-z~-]+'
 REV = r'jf-[0-9a-f]{12}'
 VIEW = r'(?:portrait|landscape)'
 LEVEL = r'v(?:360|480|720|1080)/(?:index\.m3u8|init_\d\.mp4|seg_\d{3}\.m4s)'
-MEDIA = re.compile(rf'_headers|{SCENE}/{REV}/{VIEW}/(?:master\.m3u8|{LEVEL})|play/{SCENE}-{REV}-{VIEW}\.mp4')
+MEDIA = re.compile(rf'_headers|current\.json|{SCENE}/{REV}/{VIEW}/(?:master\.m3u8|{LEVEL})|play/{SCENE}-{REV}-{VIEW}\.mp4')
+
+
+# The addresses of the media stay immutable. This single small document is
+# fetched on entry and resume, including when the page itself was restored.
+HEAD = 'current.json'
+RULE = b'/current.json\n  Cache-Control: no-store\n  Content-Type: application/json\n'
+
+
+def release_index(revisions, files):
+    history = {name: set() for name in revisions}
+    for key in files:
+        if not key.endswith('/landscape/master.m3u8'):
+            continue
+        name, rev, *_ = key.split('/')
+        if name in history and rev != revisions[name] and f'{name}/{rev}/portrait/master.m3u8' in files:
+            history[name].add(rev)
+    films = {}
+    for name, rev in revisions.items():
+        for side in ORIENTATIONS:
+            if (f'{name}/{rev}/{side}/master.m3u8' not in files or
+                    f'play/{name}-{rev}-{side}.mp4' not in files):
+                raise ValueError(f'Incomplete pair for {name} at {rev}')
+        films[name] = dict(revision=rev, replaces=sorted(history[name]), backup=True)
+    return dict(version=1, films=films)
+
+
+def publish_index(media, headers, revisions, files, verify):
+    # Only these two files may change in place in the new copy. Check the
+    # canonical bytes again on --verify, even if the saved receipt was edited.
+    index = json.dumps(release_index(revisions, files), indent=2, sort_keys=True).encode() + b'\n'
+    for name, data in [('_headers', headers.rstrip() + b'\n' + RULE), (HEAD, index)]:
+        path = media/name
+        if path.is_symlink():
+            raise ValueError(f'Unexpected link at {path}')
+        if verify:
+            if not path.is_file() or path.read_bytes() != data:
+                raise ValueError(f'Stale release metadata at {name}')
+        else:
+            path.write_bytes(data)
+        files[name] = describe(path)
 
 
 def describe(path):
@@ -69,6 +109,8 @@ def assemble(root, folder, previous=None, verify=False):
     elif not verify:
         copy_folder(root/'adaptive', media)
     for key, spec in streams.items():
+        if key == '_headers':
+            continue
         if files.setdefault(key, spec) != spec:
             raise ValueError(f'An existing streaming URL would change: {key}')
 
@@ -87,6 +129,7 @@ def assemble(root, folder, previous=None, verify=False):
                 _, spec = master(root, name, view)
                 film_copy(media/group/view, media/key, spec)
                 files[key] = describe(media/key)
+    publish_index(media, (root/'adaptive/_headers').read_bytes(), revisions, files, verify)
     check_media(media, files)
     report = dict(revisions=revisions, files=files)
     if verify:

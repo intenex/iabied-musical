@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
-import { sceneFilm } from '../show/scene-films.ts';
+import { refreshSceneFilms, sceneFilm } from '../show/scene-films.ts';
 import { cleanFilm, langFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
 import type { MediaPool } from './media-pool.ts';
@@ -90,9 +90,44 @@ export function ShowSlot(p: SlotProps) {
 
 type Inner = SlotProps & { k: string };
 
+// Resolve the first picture alongside the scene timing. On a later release
+// only the URL changes. FilmPlayer keeps the pooled element and the playhead
+// as it does when the phone turns. An unchanged revision leaves playback alone.
+function useSceneRelease(clip: string, active: boolean, intent: boolean) {
+  const [print, setPrint] = useState<{ clip: string; film?: Film }>();
+  const last = useRef({ clip: '', active: false });
+  useEffect(() => {
+    let live = true;
+    const check = () => {
+      void refreshSceneFilms().then(() => {
+        if (!live) return;
+        const film = sceneFilm(clip);
+        setPrint(old => old?.clip === clip && old.film?.landscape === film?.landscape ? old : { clip, film });
+      });
+    };
+    const resume = () => {
+      if (active && document.visibilityState === 'visible') check();
+    };
+    // Entry, a prepared scene coming on stage, or a new request to play.
+    if (print?.clip !== clip || clip !== last.current.clip || (active && (!last.current.active || intent))) check();
+    last.current = { clip, active };
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      live = false;
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [clip, active, intent]);
+  return print?.clip === clip ? print : undefined;
+}
+
 function SceneSlot(p: Inner & { item: ShowItem & { kind: 'scene' }; info: ItemInfo; next?: ItemInfo }) {
   const clip = clipId(p.item.id, p.cursor.side);
   const timing = useTiming(clip);
+  const print = useSceneRelease(clip, p.active, p.intent);
   const [audioFailed, setAudioFailed] = useState(false);
   /** the film couldn't load (its host blocked or down, or too slow): where it had got to */
   const [filmFailed, setFilmFailed] = useState<{ t: number } | null>(null);
@@ -100,9 +135,9 @@ function SceneSlot(p: Inner & { item: ShowItem & { kind: 'scene' }; info: ItemIn
     setAudioFailed(false);
     setFilmFailed(null);
   }, [clip]);
-  if (timing === undefined) return <WaitSlot {...p} />;
+  if (timing === undefined || !print) return <WaitSlot {...p} />;
   // a rendered film, the scene's or its side question's (keyed by the clip id, book-NN~side); subtitles from its timing
-  const film = p.cursor.side ? sceneFilm(clip) : p.item.film;
+  const film = print.film ?? (p.cursor.side ? undefined : p.item.film);
   // a film that can't load: the scene still plays, as its radio play (the voice, the subtitles and the slate come from
   // the site itself, not the films' host), from where the film had got to; unvoiced, the Show skips it
   if (film && !filmFailed) {

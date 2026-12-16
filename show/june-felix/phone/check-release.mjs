@@ -1,0 +1,117 @@
+// Test a real Show tab across several releases, including a stale response.
+// This only runs on a loopback Show. It uses Just a Tool's local phone MP4s
+// and makes all the fictional revision URLs unavailable outside this tab.
+import assert from 'node:assert/strict'
+import {join} from 'node:path'
+import {webkit} from 'playwright-core'
+import {launch} from '../../../render/browser.ts'
+import {sceneFilm, SCENE_FILMS} from '../../../src/show/scene-films.ts'
+
+const [site, folder] = process.argv.slice(2)
+if(!site || new URL(site).hostname !== '127.0.0.1' || !folder)
+  throw Error('Pass the local Show URL on 127.0.0.1 and the matching phone build folder.')
+const native = process.env.WEBKIT_PATH
+const browser = native ? await webkit.launch({executablePath:native, headless:true}) : await launch()
+const portrait = {width:393, height:852}
+const id = 'book-11'
+const host = 'https://iabied-interludes.pages.dev'
+const home = new URL('/show/'+id+'?lang=en', site).href
+const rev = i => 'jf-cafe0000000'+i
+const selector = '.show-slot.on video'
+const opts = {isMobile:true, hasTouch:true, deviceScaleFactor:2, viewport:portrait}
+try {
+  const page = await browser.newPage(opts)
+  const video = page.locator(selector)
+  let release = 1
+  const issues = [], copies = [], lookups = []
+  page.on('pageerror', e => issues.push(e.message))
+  await page.addInitScript(() => {
+    // WebKit's native HLS fetches do not pass through route().
+    const p = HTMLMediaElement.prototype
+    const attr = Object.getOwnPropertyDescriptor(p, 'src')
+    Object.defineProperty(p, 'src', {...attr, set(value){
+      if(value?.includes('/book-11/') && value.endsWith('.m3u8')){
+        setTimeout(() => this.dispatchEvent(new Event('error')), 90)
+      } else attr.set.call(this, value)
+    }})
+  })
+  const headers = {'Access-Control-Allow-Origin':'*', 'Cache-Control':'no-store'}
+  await page.route(host+'/**', r => {
+    const path = new URL(r.request().url()).pathname
+    if(path === '/current.json'){
+      lookups.push(release)
+      const films = {}
+      for(const key of [...Object.keys(SCENE_FILMS), 'book-20']){
+        const previous = sceneFilm(key).portrait.split('/').at(-3)
+        films[key] = {revision:key === id ? rev(release) : previous, backup:true,
+          replaces:[previous, ...Array.from({length:release-1}, (_, i) => rev(i+1))]}
+      }
+      return r.fulfill({headers, json:{version:1,films}})
+    }
+    const match = /^\/play\/book-11-jf-([0-9a-f]{12})-(landscape|portrait)\.mp4$/.exec(path)
+    if(!match) return r.fulfill({status:404,headers})
+    copies.push(path)
+    const source = sceneFilm(id).fallback[match[2]]
+    return r.fulfill({path:join(folder, new URL(source).pathname), headers, contentType:'video/mp4'})
+  })
+  const settle = async (n, view, paused, from) => {
+    await page.waitForFunction(([selector, tail, stopped, min]) => {
+      const v = document.querySelector(selector)
+      return v?.dataset.stream?.endsWith(tail) && !v.error && v.readyState >= 2 &&
+        !v.seeking && v.videoWidth && v.paused === stopped && v.currentTime > min
+    }, [selector, rev(n)+'-'+view+'.mp4', paused, from], {timeout:15000})
+    const t = await video.evaluate(v => {
+      if(!v.currentSrc.startsWith('blob:') || v.muted || v.volume <= 0) throw Error('Missing audible backup')
+      return v.currentTime
+    })
+    assert(t < from+2.5)
+    console.log(n, view, paused?'paused':'playing', t.toFixed(3))
+    return t
+  }
+  const signal = async event => {
+    const previous = lookups.length
+    await page.evaluate(ev => window.dispatchEvent(new Event(ev)), event)
+    await page.waitForTimeout(250)
+    assert(lookups.length > previous)
+  }
+  try{
+    assert((await page.goto(home,{waitUntil:'domcontentloaded'})).ok())
+    await page.waitForFunction(s => {
+      const v = document.querySelector(s)
+      return v?.videoWidth && v.readyState >= 2 && (!v.paused || document.querySelector('button.ov.tap')?.offsetWidth)
+    }, selector)
+    if(await page.locator('button.ov.tap').isVisible()) await page.locator('button.ov.tap').tap()
+    await settle(1, 'portrait', false, .05)
+    assert.equal(copies.length, 1)
+    await video.evaluate(v => { v.currentTime = 18 })
+    await settle(1, 'portrait', false, 18.1)
+    await page.keyboard.press('k')
+    const t = await settle(1, 'portrait', true, 18)
+    release = 2
+    await signal('pageshow')
+    assert(Math.abs(await settle(2,'portrait',true,t-.2)-t)<.2)
+    await page.setViewportSize({width:852,height:393})
+    assert(Math.abs(await settle(2,'landscape',true,t-.2)-t)<.2)
+    release = 1
+    await signal('online')
+    assert.equal(copies.length, 3)
+    await settle(2,'landscape',true,t-.2)
+    release = 3
+    await page.keyboard.press('k')
+    const playing = await settle(3,'landscape',false,t+.15)
+    release = 4
+    await signal('pageshow')
+    await settle(4,'landscape',false,playing+.1)
+    await signal('pageshow')
+    await page.waitForTimeout(300)
+    assert.equal(copies.length,5)
+    assert.deepEqual(issues, [])
+    console.log('No duplicate or stale film requests.', lookups, copies)
+  } catch(e) {
+    console.log(issues, lookups, copies, await page.locator('video').evaluateAll(vv =>
+      vv.map(v => [v.dataset.stream, v.currentTime, v.paused, v.readyState, v.error?.message])))
+    throw e
+  }
+} finally {
+  await browser.close()
+}

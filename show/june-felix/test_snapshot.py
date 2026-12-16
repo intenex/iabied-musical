@@ -44,15 +44,46 @@ class Snapshot(unittest.TestCase):
     def test_history_and_rebuild(self):
         self.rev = self.b
         out = snapshot.assemble(self.root, self.new, self.old)
-        self.assertEqual(len(out['files']), 9)
+        self.assertEqual(len(out['files']), 10)
         self.assertEqual(out, snapshot.assemble(self.root, self.new, self.old, verify=True))
         for name, stamp in self.initial['files'].items():
-            self.assertEqual(out['files'][name], stamp)
+            if name != 'current.json':
+                self.assertEqual(out['files'][name], stamp)
         for view in snapshot.ORIENTATIONS:
             f = self.new/'media/play'/f'book-01~why-quit-{self.b}-{view}.mp4'
             self.assertEqual(f.read_text(), view+self.b)
         with patch.object(snapshot, 'film_copy', side_effect=AssertionError):
             self.assertEqual(out, snapshot.assemble(self.root, self.root/'again', self.new))
+
+    def test_discovery(self):
+        self.rev = self.b
+        out = snapshot.assemble(self.root, self.new, self.old)
+        def read(folder):
+            return json.loads((folder/'media/current.json').read_bytes())['films']['book-01~why-quit']
+        self.assertEqual(read(self.old), dict(revision=self.a, replaces=[], backup=True))
+        self.assertEqual(read(self.new), dict(revision=self.b, replaces=[self.a], backup=True))
+        self.assertIn('/current.json\n  Cache-Control: no-store', (self.new/'media/_headers').read_text())
+        # A new page must reject a stale, self-consistent index.
+        path = self.new/'media/current.json'
+        path.write_bytes((self.old/'media/current.json').read_bytes())
+        out['files']['current.json'] = snapshot.describe(path)
+        (self.new/'manifest.json').write_text(json.dumps(out))
+        with self.assertRaisesRegex(ValueError, 'Stale release metadata'):
+            snapshot.assemble(self.root, self.new, self.old, verify=True)
+
+    def test_legacy_snapshot(self):
+        # Older Pages folders have neither the lookup nor its header rule.
+        media = self.old/'media'
+        (media/'current.json').unlink()
+        self.initial['files'].pop('current.json')
+        (media/'_headers').write_text('headers')
+        self.initial['files']['_headers'] = snapshot.describe(media/'_headers')
+        (self.old/'manifest.json').write_text(json.dumps(self.initial))
+        self.rev = self.b
+        snapshot.assemble(self.root, self.new, self.old)
+        newer = self.new/'media/current.json'
+        self.assertEqual(json.loads(newer.read_bytes())['films']['book-01~why-quit']['replaces'], [self.a])
+        self.assertEqual((media/'_headers').read_text(), 'headers')
 
     def test_collision(self):
         (self.source/f'book-01~why-quit/{self.a}/portrait/master.m3u8').write_bytes(b'change')
