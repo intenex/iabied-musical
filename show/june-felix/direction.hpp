@@ -1012,10 +1012,7 @@ inline void rehearse(Take& take){
     desk(take);
     Spring ripple;
     Mesh knuckles;
-    for(auto& a:take.frames){
-        for(int j=0;j<2;j++)a.actor[j].seat=a.chair[j];
-        if(take.id=="10"||take.id=="13")rocker(a,take.id=="10");
-    }
+    for(auto& a:take.frames)for(int j=0;j<2;j++)a.actor[j].seat=a.chair[j];
     vector<float> listening(n);
     for(int i=0;i<n;i++)listening[i]=listen(take.frames[i]);
     easePalms(take);
@@ -1061,6 +1058,7 @@ inline void rehearse(Take& take){
     swingClear(take);
     gestureRoom(take);
     separateHands(take);
+    pressSwitch(take,knuckles);
     easeElbows(take);
     sleeveArc(take);
     releaseTools(take);

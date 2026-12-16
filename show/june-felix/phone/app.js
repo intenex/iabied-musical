@@ -50,14 +50,29 @@ const moments = {
 }
 
 let selected, camera, stream, serial = 0, pending = null, offset = 0, loading, retry
+let fileRequest, localURL, lastPicture, direct = false, wantPlay = false, lastTime = 0
+if(new URLSearchParams(location.search).get('mp4') === '1') quality.value = 'file'
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const stamp = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 const position = () => pending ?? clamp(player.currentTime - offset, 0, (selected.frames - .5)/30)
 const aspect = () => angle.value !== 'auto' ? angle.value :
   wide.matches ? 'landscape' : 'portrait'
 const running = () => !player.paused && !player.ended
+const active = () => fileRequest ? wantPlay : running()
 
+// An element error can empty currentTime before we get the event. Remember the
+// picture the viewer saw, even if the next shot begins between timeupdates.
+function rememberPicture(){
+  if(!player.requestVideoFrameCallback || lastPicture != null || direct || !running()) return
+  lastPicture = player.requestVideoFrameCallback((_, picture) => {
+    lastPicture = null
+    if(!player.error && !player.seeking && pending === null)
+      lastTime = clamp(picture.mediaTime - offset, 0, (selected.frames - .5)/30)
+    rememberPicture()
+  })
+}
 function updateClock(){
+  if(pending !== null || (player.readyState && !player.error)) lastTime = position()
   const f = clamp(Math.floor(position()*30 + 0.001), 0, selected.frames - 1)
   $('#stamp').value = stamp(f/30) + ' · ' + String(f%30).padStart(2, '0')
   scrub.value = f
@@ -97,22 +112,72 @@ function stopWait(){
   clearTimeout(retry)
   $('#loading').hidden = true
 }
+function pause(){
+  wantPlay = false
+  if(fileRequest) button.textContent = 'Play'
+  player.pause()
+}
 function play(){
+  wantPlay = true
+  if(fileRequest){
+    button.textContent = 'Pause'
+    return
+  }
   const token = serial
   player.playbackRate = +speed.value
   player.play().catch(e => {
     if(token !== serial || e.name === 'AbortError') return
-    if(e.name === 'NotAllowedError') notice.textContent = 'Tap Play on the video to continue.'
+    if(e.name === 'NotAllowedError'){
+      wantPlay = false
+      button.textContent = 'Play'
+      notice.textContent = 'Tap Play to continue.'
+    }
     else if(player.error) failed()
   })
 }
 function failed(){
   stopWait()
-  player.pause()
+  if(!direct){
+    // One independent attempt, retaining the last known time and the
+    // viewer's play/pause choice. A failed file waits for an explicit retry.
+    quality.value = 'file'
+    return load(selected, wantPlay, pending ?? (player.readyState && !player.error ? position() : lastTime))
+  }
+  pause()
   button.textContent = 'Retry'
-  notice.textContent = 'Couldn’t load this film. Tap Retry or follow the link under the frame controls.'
+  notice.textContent = 'Couldn’t load this film. Tap Retry or choose Auto quality to try the stream.'
 }
-function waitForPicture(token, attempt){
+async function loadFile(path, token){
+  // Some static hosts answer Safari’s range probes with the whole file.
+  // A local object URL supports seeking even on those connections.
+  const request = fileRequest = new AbortController()
+  const timeout = setTimeout(() => request.abort(), 90000)
+  button.textContent = wantPlay ? 'Pause' : 'Play'
+  notice.textContent = 'Loading MP4…'
+  controls()
+  try{
+    const response = await fetch(path, {signal:request.signal})
+    if(!response.ok || !/^video\/mp4\b/i.test(response.headers.get('Content-Type'))) throw Error('Missing film')
+    const file = await response.blob()
+    if(token !== serial) return
+    if(!file.size || file.size >= 24 * 1024**2) throw Error('Unexpected file size')
+    localURL = URL.createObjectURL(file)
+    fileRequest = null
+    controls()
+    notice.textContent = ''
+    player.src = localURL
+    player.load()
+    if(wantPlay) play()
+  }catch{
+    if(token !== serial) return
+    fileRequest = null
+    controls()
+    failed()
+  }finally{
+    clearTimeout(timeout)
+  }
+}
+function waitForPicture(token){
   stopWait()
   if(!running() || token !== serial || document.hidden) return
   loading = setTimeout(() => { $('#loading').hidden = false }, 650)
@@ -120,9 +185,7 @@ function waitForPicture(token, attempt){
   retry = setTimeout(() => {
     if(token !== serial || !running() || document.hidden || player.currentTime > t + .05) return
     // A native player may obtain the playlist but never show the first picture.
-    // Retry once at the same time, then leave the decision to the viewer.
-    if(attempt) failed()
-    else load(selected, true, position(), 1)
+    failed()
   }, 12000)
 }
 
@@ -165,23 +228,31 @@ phrase.onchange = () => {
   window.scrollTo(0, 0)
 }
 
-function load(f, start, seconds = 0, attempt = 0){
+function load(f, start, seconds = 0){
   const token = ++serial
   if(selected !== f) repeats(f)
   selected = f
   scrub.max = f.frames - 1
   camera = aspect()
   const adaptive = !f.playlists
-  const variant = quality.value ? 'v' + quality.value + '/index.m3u8' : 'master.m3u8'
+  direct = quality.value === 'file'
+  const variant = !direct && quality.value ? 'v' + quality.value + '/index.m3u8' : 'master.m3u8'
   const path = f.playlists ? f.playlists[camera] + '/index.m3u8' : f.base + '/' + camera + '/' + variant
 
   stopWait()
-  player.onerror = player.onloadedmetadata = player.onwaiting = null
+  player.onerror = player.onloadedmetadata = player.onloadeddata = player.oncanplay = player.onwaiting = null
+  if(lastPicture != null) player.cancelVideoFrameCallback(lastPicture)
+  lastPicture = null
+  fileRequest?.abort()
+  fileRequest = null
+  wantPlay = start
   player.pause()
   stream?.destroy()
   stream = null
   offset = 0
   player.removeAttribute('src')
+  if(localURL) URL.revokeObjectURL(localURL)
+  localURL = null
   player.replaceChildren()
   words.hidden = true
   words.textContent = ''
@@ -189,7 +260,7 @@ function load(f, start, seconds = 0, attempt = 0){
   controls()
   pending = clamp(seconds, 0, (f.frames - .5) / 30)
   button.textContent = 'Play'
-  notice.textContent = attempt ? 'Reconnecting at ' + stamp(pending) + '…' : ''
+  notice.textContent = ''
   $('figure').classList.toggle('tall', camera === 'portrait')
   $('h1').textContent = f.name
   const detail = f.comparison
@@ -198,11 +269,12 @@ function load(f, start, seconds = 0, attempt = 0){
   $('#detail').textContent = detail || ''
   $('#detail').hidden = !detail
   const more = $('#more')
-  more.href = f.download ? f.download + '-' + camera + '.mp4' : path
-  more.toggleAttribute('download', !!f.download)
-  more.textContent = f.download ? 'Download MP4' : 'Open stream ↗'
+  const file = (f.backup || f.download) + '-' + camera + '.mp4'
+  more.href = f.download ? f.download + '-' + camera + '.mp4' : file
+  more.download = ''
+  more.textContent = 'Download MP4'
   titles.value = f.id
-  quality.hidden = !adaptive
+  quality.hidden = !adaptive && !direct
   language.disabled = !Object.keys(f.tracks || {}).length
   $('#moments').replaceChildren()
   for(const [t, label] of f.moments || moments[f.id] || []){
@@ -225,16 +297,21 @@ function load(f, start, seconds = 0, attempt = 0){
     player.append(track)
   }
   updateClock()
-  player.onloadedmetadata = () => {
-    if(token !== serial) return
+  // Seeking the native iPhone player at HAVE_METADATA can leave the
+  // clock stuck forever. Wait for the first picture on that source.
+  const cue = () => {
+    if(token !== serial || pending === null || (!stream && player.readyState < 2)) return
     const t = pending
     pending = null
+    lastTime = t
     if(t && Math.abs(player.currentTime - t - offset) > .005) player.currentTime = t + offset
     player.playbackRate = +speed.value
     captions()
   }
-  player.onwaiting = () => waitForPicture(token, attempt)
+  player.onloadedmetadata = player.onloadeddata = player.oncanplay = cue
+  player.onwaiting = () => waitForPicture(token)
   player.onerror = () => { if(token === serial && player.error) failed() }
+  if(direct) return loadFile(file, token)
   // Safari uses the system player. Prefer MSE on Chromium even if its
   // canPlayType also claims native HLS support.
   const apple = /^Apple/.test(navigator.vendor) && player.canPlayType('application/vnd.apple.mpegurl')
@@ -264,7 +341,7 @@ function load(f, start, seconds = 0, attempt = 0){
   }
   if(start){
     play()
-    waitForPicture(token, attempt)
+    waitForPicture(token)
   }
 }
 
@@ -275,12 +352,13 @@ function openFilm(f, start = true, t = 0){
 }
 function seek(seconds){
   if(loop && (seconds < loop[0] || seconds >= loop[1])) release()
+  lastTime = seconds
   if(player.readyState < 1 || pending !== null) pending = seconds
   else player.currentTime = seconds + offset
   updateClock()
 }
 function step(inc){
-  player.pause()
+  pause()
   const frame = clamp(Math.floor(position() * 30 + .001) + inc, 0, selected.frames - 1)
   const target = (frame + .5)/30
   // Native HLS can finish a one-frame seek while still presenting the
@@ -300,11 +378,17 @@ function step(inc){
   seek(target)
 }
 function changeCamera(){
-  if(aspect() !== camera) load(selected, running(), position())
+  if(aspect() !== camera) load(selected, active(), position())
 }
 angle.onchange = changeCamera
 wide.addEventListener('change', changeCamera)
-quality.onchange = () => load(selected, running(), position())
+quality.onchange = () => {
+  const url = new URL(location.href)
+  if(quality.value === 'file') url.searchParams.set('mp4','1')
+  else url.searchParams.delete('mp4')
+  history.replaceState(null, '', url)
+  load(selected, active(), position())
+}
 language.onchange = captions
 document.addEventListener('fullscreenchange', captions)
 for(const event of ['webkitbeginfullscreen','webkitendfullscreen','enterpictureinpicture','leavepictureinpicture'])
@@ -313,20 +397,20 @@ speed.onchange = () => player.playbackRate = +speed.value
 titles.onchange = () => openFilm(byId.get(titles.value))
 button.onclick = () => {
   if(button.textContent === 'Retry') load(selected, true, position())
-  else if(player.paused) play()
-  else return player.pause()
+  else if(active()) return pause()
+  else play()
   // A small landscape screen puts the play button below the picture.
   window.scrollTo(0, 0)
 }
 scrub.oninput = () => {
   const frame = +scrub.value
-  player.pause()
+  pause()
   seek((frame + .5)/30)
 }
 $('#back').onclick = () => step(-1)
 $('#forward').onclick = () => step(1)
 $('#copy').onclick = async () => {
-  player.pause()
+  pause()
   const time = (Math.floor(position() * 30 + .001) + .5) / 30
   const view = angle.value === 'auto' ? '' : '/' + camera
   history.replaceState(null, '', '#' + selected.id + '/' + time.toFixed(4) + view)
@@ -339,12 +423,12 @@ $('#copy').onclick = async () => {
 }
 // Keep the picture clear, including during the first seconds of a replay.
 function controls(){
-  player.controls = !review.open
+  player.controls = !review.open && !fileRequest
 }
 player.onclick = () => {
-  if(!review.open || player.controls) return
-  if(player.paused) play()
-  else player.pause()
+  if(player.controls || (!review.open && !fileRequest)) return
+  if(active()) pause()
+  else play()
 }
 review.ontoggle = () => {
   controls()
@@ -352,20 +436,28 @@ review.ontoggle = () => {
   else release()
 }
 player.onplay = () => {
+  if(fileRequest || player.paused) return
+  wantPlay = true
   controls()
+  waitForPicture(serial)
   button.textContent = 'Pause'
   if(loop && !ticking) tick()
 }
 document.addEventListener('visibilitychange', () => {
-  if(!document.hidden && running() && player.readyState < 3) waitForPicture(serial, 1)
+  if(!document.hidden && running() && player.readyState < 3) waitForPicture(serial)
 })
-player.onplaying = () => { stopWait(); notice.textContent = '' }
+player.onplaying = () => { stopWait(); notice.textContent = ''; rememberPicture() }
 player.onpause = () => {
   controls()
-  if(player.paused && button.textContent !== 'Retry') { button.textContent = 'Play'; stopWait() }
+  if(player.paused && !fileRequest && !player.error && player.readyState && button.textContent !== 'Retry'){
+    wantPlay = false
+    button.textContent = 'Play'
+    stopWait()
+  }
 }
 player.ontimeupdate = player.onseeked = updateClock
 player.onended = () => {
+  wantPlay = false
   if(loop){ seek(loop[0]); play(); return }
   button.textContent = 'Replay'
   if(!$('#advance').checked) return
