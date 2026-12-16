@@ -464,6 +464,49 @@ inline void inflect(Take& take,Role role){
             e.pout-=.072f*drive;
         }
     }
+    // Two glides in the same word can share a long, open smile even
+    // though the voice has two distinct beats. In "AI", finish the
+    // first glide on a high front vowel before dropping into the second.
+    // A single diphthong still uses one jaw stroke.
+    for(size_t j=1;j<keys.size();j++){
+        const auto& one=keys[j-1];
+        const auto& two=keys[j];
+        if(one.word!=two.word||fabsf(one.to-two.from)>.018f)continue;
+        if(one.initial<.63f||one.initial>.91f||one.final<.96f||
+           two.initial<.1f||two.initial>.41f||two.final<.96f)continue;
+        float a=one.from*rate,b=two.to*rate;
+        if(b-a<6.6f)continue;
+        float duration=std::min(one.to-one.from,two.to-two.from)*rate;
+        float at=two.from*rate-std::clamp(.135f*duration,.52f,1.25f);
+        int pivot=std::clamp(int(roundf(at)),0,n-1);
+        auto opening=[&](int i){
+            const auto& f=lips[std::clamp(i,0,n-1)];
+            return f.top-f.low;
+        };
+        int radius=std::clamp(int(roundf(.52f*duration)),2,4);
+        float height=std::min(opening(pivot-radius),opening(pivot+radius));
+        float relief=height-opening(pivot);
+        float effort=ss(8.12f,11.39f,height)*sat((4.57f-relief)*.254f);
+        if(effort<=0)continue;
+        for(int i=std::max(int(floorf(a)),0);i<=std::min(n-1,int(ceilf(b)));i++){
+            auto& p=pose(i);
+            if(!p.visible||!p.voice.weight)continue;
+            auto& e=p.e;
+            float width=std::clamp(duration*.395f,1.53f,3.34f);
+            float phase=(i-at)/width;
+            float arc=ss(1.86f,0.f,fabsf(phase));
+            float keep=1-ss(.095f,.54f,std::max(e.close,e.tuck));
+            float strength=effort*keep*e.speech*ss(5.82f,10.1f,opening(i));
+            float lift=strength*arc;
+            e.jaw-=std::min(.255f*lift,std::max(0.f,e.jaw-.10f));
+            e.lower-=.244f*lift;
+            e.lift-=.071f*lift;
+            e.stretch+=.268f*lift*(1-.65f*sat(e.stretch));
+            e.smile+=.042f*lift*(1-sat(e.smile));
+            e.tongue+=.096f*lift*(1-sat(e.tongue));
+            e.side+=(man?1.f:-1.f)*.058f*lift;
+        }
+    }
     // Sliding a full pressure curve across another can make the lip
     // jump between two perfectly smooth control curves. Measure the
     // actual opening. Round off only the abrupt changes in speed,
