@@ -96,6 +96,22 @@ try {
   assert(page.url().includes('#01/'))
   const time = Number(new URL(page.url()).hash.split('/')[1])
   assert.equal(Math.floor(time*30),await frame())
+  // The phrase should repeat even at half speed. Check the actual
+  // playback position on both sides of the return to the first word.
+  assert.match(await at('phrase').locator('option[value="8"]').textContent(),/Stock options/)
+  await at('phrase').selectOption('8')
+  await moving(false,18.95)
+  await page.waitForFunction(() => {
+    const v = document.querySelector('video')
+    return !v.paused && !v.seeking && v.currentTime > 17.95 && v.currentTime < 18.7
+  })
+  await shot('phrase')
+  await at('angle').selectOption('landscape')
+  await moving(true,18.06)
+  assert.equal(await at('phrase').inputValue(),'8')
+  await at('endLoop').tap()
+  assert(!await at('endLoop').isVisible())
+  await moving(true,19.6)
   await page.reload({waitUntil:'domcontentloaded'})
   await at('play').tap()
   await moving(false,time-.05)
@@ -120,6 +136,12 @@ try {
       await moving(false,id === '00' ? 3.9 : 6.4)
     }
     if(compare){
+      const reel = films.studies.find(f => f.id === id)
+      const jumps = page.locator('#moments button')
+      assert.equal(await jumps.count(),reel.moments.length)
+      assert(reel.moments.length >= (id === 'performance' ? 10 : 4))
+      assert.equal(reel.moments[0][0],0)
+      for(const [t] of reel.moments) assert(t >= 0 && t < reel.frames/30)
       // Establish a speaking frame even if a long browser load hold
       // allowed the clip to reach the end before this check.
       await video(v => { v.pause(); v.currentTime=1 })
@@ -158,6 +180,17 @@ try {
       await at('angle').selectOption('auto')
       await moving(false,.3,936)
       assert((await at('detail').textContent()).includes('above'))
+      assert.equal(await at('phrase').locator('option').count(),reel.phrases.length+1)
+      await at('phrase').selectOption('0')
+      await moving(false,.4,936)
+      assert(await at('endLoop').isVisible())
+      await jumps.last().scrollIntoViewIfNeeded()
+      await jumps.last().tap()
+      const cue = reel.moments.at(-1)[0]
+      await moving(false,cue-.04,936)
+      assert(await video(v=>v.currentTime)<cue+5)
+      assert(!await at('endLoop').isVisible())
+      assert(await video(v => v.getBoundingClientRect().top >= 0))
     }
   }
   if(ids.has('00')){

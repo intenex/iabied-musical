@@ -10,6 +10,8 @@ const button = $('#play')
 const notice = $('#notice')
 const review = $('details')
 const scrub = $('#scrub')
+const phrase = $('#phrase')
+const endLoop = $('#endLoop')
 const words = $('#words')
 const wide = matchMedia('(orientation: landscape)')
 const {films, studies} = JSON.parse($('#catalogue').textContent)
@@ -34,9 +36,9 @@ const moments = {
   '08': [[18.1, 'Pointing'], [33.6, '“More men”']],
   '09': [[26.9, 'The microphone']],
   '10': [[31.2, 'Door latch'], [43.5, 'Lights out'], [57.6, '“Problem”'], [64, '“Remember”']],
-  '11': [[43, 'Picking up the phone']],
+  '11': [[22.4, '“Our?”'], [43, 'Picking up the phone']],
   '12': [[0, 'Phone down'], [46, 'Lifting his chin']],
-  '13': [[3, 'Light switch'], [60, 'The water']],
+  '13': [[3, 'Light switch'], [34.95, '“You missed”'], [60, 'The water']],
   '14': [[0.5, 'Letting go'], [10.3, 'A tired laugh']],
   '15': [[1.65, 'Lifting the kettle'], [3.98, '“Safe as a teakettle”']],
   '16': [[0, 'The pour'], [38.3, 'The mug'], [44.4, 'Rubbing his eye']],
@@ -44,10 +46,7 @@ const moments = {
   '18': [[46.5, '“Part of the book”']],
   '19': [[34.4, 'Felix’s answer'], [36, 'The letter'], [44.9, '“If nobody”']],
   '20': [[1.15, 'Door handle'], [3.5, 'June waves'], [16.6, 'Coffee at the window']],
-  'offer': [[6.4, 'The offer'], [9.2, 'Reverse angle']],
-  'dialogue': [[0, 'Felix'], [8.37, 'June'], [15, '“Something”'], [27.6, '“Experiment”']],
-  'performance': [[0, 'The grip'], [4.47, 'The offer'], [28.14, 'The spoon'], [33.14, 'The kettle'],
-    [68.17, '“Even if I say no”'], [71.07, 'Showing June'], [74.94, 'Putting it down'], [78.17, 'Goodbye']]
+  'offer': [[6.4, 'The offer'], [9.2, 'Reverse angle']]
 }
 
 let selected, camera, stream, serial = 0, pending = null, offset = 0, loading, retry
@@ -127,8 +126,48 @@ function waitForPicture(token, attempt){
   }, 12000)
 }
 
+// Repeat a phrase, an action, or one chapter of a comparison.
+let ranges, loop, ticking = false
+function release(){
+  loop = null
+  phrase.value = ''
+  endLoop.hidden = true
+}
+function repeats(f){
+  // Caption cues already lead the words. Extending them into the
+  // adjacent cue would repeat a fragment of the next word as well.
+  const cues = f.phrases || []
+  const actions = f.moments || moments[f.id] || []
+  const end = f.frames/30
+  ranges = cues.length ? cues : actions.map(([t,text],i) => [t,actions[i+1]?.[0] ?? end,text])
+  $('#repeat').hidden = !ranges.length
+  const label = f.comparison ? 'Loop a chapter…' : cues.length ? 'Loop a phrase…' : 'Loop an action…'
+  phrase.replaceChildren(new Option(label, ''))
+  ranges.forEach(([t,,text],i) => phrase.append(new Option(stamp(t)+'  '+text.replace(/\s+/g,' '), i)))
+  release()
+}
+// Recheck only during playback. A single timer would drift at slow
+// speeds or if a stream stopped to buffer.
+function tick(){
+  ticking = !!loop && running()
+  if(!ticking) return
+  if(pending === null && !player.seeking && player.currentTime-offset >= loop[1]) seek(loop[0])
+  requestAnimationFrame(tick)
+}
+endLoop.onclick = release
+phrase.onchange = () => {
+  if(!phrase.value) return release()
+  loop = ranges[+phrase.value]
+  endLoop.hidden = false
+  seek(loop[0])
+  play()
+  if(!ticking) tick()
+  window.scrollTo(0, 0)
+}
+
 function load(f, start, seconds = 0, attempt = 0){
   const token = ++serial
+  if(selected !== f) repeats(f)
   selected = f
   scrub.max = f.frames - 1
   camera = aspect()
@@ -171,7 +210,7 @@ function load(f, start, seconds = 0, attempt = 0){
     const time = document.createElement('time')
     time.textContent = stamp(Math.round(t))
     jump.append(time, label)
-    jump.onclick = () => { seek(t); play() }
+    jump.onclick = () => { release(); seek(t); play(); window.scrollTo(0, 0) }
     $('#moments').append(jump)
   }
   for(const node of document.querySelectorAll('.item'))
@@ -235,6 +274,7 @@ function openFilm(f, start = true, t = 0){
   window.scrollTo(0, 0)
 }
 function seek(seconds){
+  if(loop && (seconds < loop[0] || seconds >= loop[1])) release()
   if(player.readyState < 1 || pending !== null) pending = seconds
   else player.currentTime = seconds + offset
   updateClock()
@@ -274,7 +314,9 @@ titles.onchange = () => openFilm(byId.get(titles.value))
 button.onclick = () => {
   if(button.textContent === 'Retry') load(selected, true, position())
   else if(player.paused) play()
-  else player.pause()
+  else return player.pause()
+  // A small landscape screen puts the play button below the picture.
+  window.scrollTo(0, 0)
 }
 scrub.oninput = () => {
   const frame = +scrub.value
@@ -307,8 +349,13 @@ player.onclick = () => {
 review.ontoggle = () => {
   controls()
   if(review.open) window.scrollTo(0, 0)
+  else release()
 }
-player.onplay = () => { controls(); button.textContent = 'Pause' }
+player.onplay = () => {
+  controls()
+  button.textContent = 'Pause'
+  if(loop && !ticking) tick()
+}
 document.addEventListener('visibilitychange', () => {
   if(!document.hidden && running() && player.readyState < 3) waitForPicture(serial, 1)
 })
@@ -319,6 +366,7 @@ player.onpause = () => {
 }
 player.ontimeupdate = player.onseeked = updateClock
 player.onended = () => {
+  if(loop){ seek(loop[0]); play(); return }
   button.textContent = 'Replay'
   if(!$('#advance').checked) return
   const index = scenes.indexOf(selected)

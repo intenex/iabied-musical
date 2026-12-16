@@ -112,7 +112,8 @@ def book(root, folder, item):
             place(root/path, folder/path)
             tracks[code] = path
     return dict(id=key, name=item['title'], base=base, download=f'open-{rev}' if key == '00' else None,
-                starts=starts, side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks)
+                starts=starts, side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks,
+                phrases=item.get('cues', {}).get('en', []))
 
 
 def offer(root, folder, version):
@@ -215,7 +216,35 @@ def wrap(src, folder, base, frames):
         raise ValueError(f'Incomplete study in {base}')
 
 
-def study(root, folder, key, title, digest, frames):
+def study_moments(key, proof):
+    # Use the cut list, including later scenes when the reel is extended.
+    # Advance past a cut by half a frame to avoid landing on its outgoing shot.
+    speech = {'01': 'Felix', '02': 'June', '04': '“Something”', '05': '“Experiment”',
+              '07': '“Coping”', '10': '“Problem”', '13': '“You missed”', '19': '“Hands up”'}
+    gestures = {'The hand': 'The grip', 'The offer': 'The offer', 'The spoon': 'The spoon',
+                'The kettle': 'The kettle', 'Counting': 'The mug', 'The reply': 'Rubbing his eye',
+                'Even if I say no': '“Even if I say no”', 'Showing June': 'Showing June',
+                'Putting it down': 'Putting it down', 'The lever': 'Goodbye'}
+    result = []
+    cursor = 0
+    for chapter in proof['chapters']:
+        if chapter['start'] != cursor or chapter['frames'] <= 0:
+            raise ValueError('Discontinuous comparison chapters in ' + key)
+        label = (speech.get(chapter['id']) if key == 'dialogue' else
+                 gestures.get(chapter['title'].rsplit(' • ', 1)[-1]))
+        if label:
+            result.append([((cursor + .5) / 30 if cursor else 0), label])
+        cursor += chapter['frames']
+    if not result or result[0][0] != 0:
+        raise ValueError('Missing opening comparison chapter in ' + key)
+    if cursor != proof['frames']:
+        raise ValueError('Incorrect comparison duration in ' + key)
+    return result
+
+
+def study(root, folder, key, title, digest, proof):
+    frames = proof['frames']
+    moments = study_moments(key, proof)
     src = root/'review'/(key + '.mp4')
     if sha(src) != digest:
         raise ValueError('Check the comparison film ' + key)
@@ -243,7 +272,9 @@ def study(root, folder, key, title, digest, frames):
         # Leave the revised mouth unobstructed in both layouts.
         (folder/path).write_text(re.sub(r'(-->.{1,24})\n', r'\1 line:9%\n', data))
         tracks[code] = path
-    return dict(id=key, name=title, comparison=True, playlists=dict(landscape=base, portrait=vertical), frames=frames,
+    chapters = [[c['start']/30, (c['start'] + c['frames'])/30, c['title']] for c in proof['chapters']]
+    return dict(id=key, name=title, comparison=True, moments=moments, frames=frames, phrases=chapters,
+                playlists=dict(landscape=base, portrait=vertical),
                 starts=dict(landscape=video_start(folder/base/'index.m3u8'),
                             portrait=video_start(folder/vertical/'index.m3u8')),
                 pics=dict(landscape=landscape, portrait=portrait), thumb=landscape, tracks=tracks)
@@ -286,14 +317,16 @@ def build(root, folder, selected):
     ids = {f['id'] for f in films}
     if {'01', '02', '04', '05'} <= ids and (root/'checks/dialogue.json').exists():
         proof = read(root/'checks/dialogue.json')
-        studies.append(study(root, folder, 'dialogue', 'Dialogue comparison', proof['output'], proof['frames']))
+        if {c['id'] for c in proof['chapters']} <= ids:
+            studies.append(study(root, folder, 'dialogue', 'Dialogue comparison', proof['output'], proof))
     if '01' in ids:
         prologue = next(f for f in films if f['id'] == '01')
         studies.append(offer(root, folder, Path(prologue['base']).name))
     if {'00', '01', '17', '19', '20'} <= ids and (root/'checks/comparison.json').exists():
         proof = read(root/'checks/comparison.json')
-        studies.append(study(root, folder, 'performance', 'Hands and expressions',
-                             proof['files']['portable']['sha256'], proof['frames']))
+        if {c['film'] for c in proof['compared']} <= ids:
+            studies.append(study(root, folder, 'performance', 'Hands and expressions',
+                                 proof['files']['portable']['sha256'], proof))
     render(folder, films, studies)
     print('Prepared', len(films), 'films and', len(studies), 'studies')
 

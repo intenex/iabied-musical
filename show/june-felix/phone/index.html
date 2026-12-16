@@ -34,7 +34,7 @@
   #quality {color: var(--amber); flex-shrink: 0}
   #tools {display: grid; gap: 7px; grid-template-columns: 1fr 1.41fr 1fr .95fr}
   #play {background: var(--amber); color: #2c1a0d; border: none; font-weight: 650}
-  #moments {display: flex; flex-wrap: wrap; gap: 6px; margin: 0 -2px; padding: 4px 2px 8px}
+  #moments {display: flex; flex-wrap: wrap; gap: 6px; margin: 9px -2px 0; padding: 4px 2px 8px}
   #moments:empty, #notice:empty {display: none}
   #moments button {flex: none; border-radius: 24px; color: #ffe5ce; background: #211d1b; white-space: nowrap; padding: 8px 11px}
   #moments time {color: var(--amber); font-variant-numeric: tabular-nums; margin-right: 7px}
@@ -58,6 +58,9 @@
   summary {padding: 12px 0; text-wrap: balance}
   #scrub {display: block; width: 100%; height: 38px; margin: 0; cursor: pointer; touch-action: pan-y}
   #steps {display: grid; grid-template-columns: 1fr auto 1fr; gap: 9px; align-items: center; margin-bottom: 8px}
+  #repeat:not([hidden]) {display: flex; gap: 7px; margin-bottom: 8px}
+  #phrase {flex: 1; text-overflow: ellipsis; overflow: hidden}
+  #endLoop {color: var(--amber); flex-shrink: 0}
   #stamp {text-align: center; min-width: 9ch; font-variant-numeric: tabular-nums}
   #more {padding-block: 12px; color: var(--amber); text-decoration: none}
   details .row {margin-bottom: 12px}
@@ -112,7 +115,6 @@
     </select>
   </div>
   <div id="detail" hidden></div>
-  <div id="moments" aria-label="Jump to a moment"></div>
   <div id="tools">
     <button id="play" type="button">Play</button>
     <select id="angle" aria-label="Camera">
@@ -125,18 +127,23 @@
       <option value="1">1×</option><option value=".75">0.75×</option><option value=".5">0.5×</option><option value=".25">0.25×</option>
     </select>
   </div>
+  <div id="moments" aria-label="Jump to a moment"></div>
   <div class="row" id="choose">
     <select id="titles" aria-label="Jump to a film"></select>
     <label><input type="checkbox" id="advance" checked>Play next</label>
   </div>
   <p id="notice" role="status"></p>
   <details>
-    <summary>Step through frames &amp; save a link</summary>
+    <summary>Step through frames, loop &amp; save a link</summary>
     <input id="scrub" type="range" min="0" step="1" value="0" aria-label="Seek by frame">
     <div id="steps">
       <button id="back">−1 frame</button>
       <output id="stamp" aria-label="Minutes, seconds and frame"></output>
       <button id="forward">+1 frame</button>
+    </div>
+    <div id="repeat" hidden>
+      <select id="phrase" aria-label="Choose a line or action to repeat"></select>
+      <button id="endLoop" hidden>End loop</button>
     </div>
     <div class="row">
       <button id="copy">Copy link here</button>
