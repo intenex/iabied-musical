@@ -1179,7 +1179,11 @@ Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
 in portrait, and on the right in landscape. Subtitles appear beneath the
 two takes. The moment buttons include the lead-in to each gesture.
-Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
+Use `#01/8.8` to cue the offer, `#03/22` for the sandwich or `#05/23.6`
+for the spoon. In *Going Hard* compare June at `#04/30.2` with Felix at
+`#04/41.6`. The screening room checks its own `room.json` on returning to
+a tab, changing films or tapping Play. A newer cut keeps the same time
+and camera. An older catalogue leaves the picture alone.
 Every side question has a quoted line you can tap. Try `#14~warning/9.3`
 to see June close her lips for “barely” and again for “paused.” In the
 comparison, choose **June · “Barely paused”** and press G to loop both takes.

@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -287,7 +288,9 @@ def study(root, folder, key, title, digest, proof):
 
 
 def render(folder, films, studies):
-    data = json.dumps(dict(films=films, studies=studies), ensure_ascii=False, separators=(',', ':'))
+    data = json.dumps(dict(films=films, studies=studies, published=time.time_ns()//1_000_000),
+                      ensure_ascii=False, separators=(',', ':'))
+    (folder/'room.json').write_text(data)
     page = (HERE/'index.html').read_text()
     page = page.replace('__PLAYER__', (HERE/'app.js').read_text())
     page = page.replace('__CATALOGUE__', data.replace('<', r'\u003c'))
@@ -314,7 +317,8 @@ def build(root, folder, selected):
     place(ROOT/'node_modules/hls.js/LICENSE', folder/'hls-license.txt')
     headers = (root/'adaptive/_headers').read_text().replace(
         '/*\n', '/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Referrer-Policy: no-referrer\n', 1)
-    (folder/'_headers').write_text(headers + '\n/\n  Cache-Control: no-store\n/index.html\n'
+    (folder/'_headers').write_text(headers + '\n/room.json\n  Cache-Control: no-store\n'
+                                    '/\n  Cache-Control: no-store\n/index.html\n'
                                     '  Cache-Control: no-store\n/*.vtt\n  Content-Type: text/vtt; charset=utf-8\n')
     films = []
     for item in items:

@@ -14,11 +14,7 @@ const phrase = $('#phrase')
 const endLoop = $('#endLoop')
 const words = $('#words')
 const wide = matchMedia('(orientation: landscape)')
-const {films, studies} = JSON.parse($('#catalogue').textContent)
-const scenes = films.filter(f => !f.side && f.id !== '20')
-const finale = films.filter(f => f.id === '20')
-const questions = films.filter(f => f.side)
-const byId = new Map([...films, ...studies].map(f => [f.id, f]))
+let films, scenes, finale, byId, published
 const languages = {en:'English', ja:'日本語', 'zh-Hans':'简体中文'}
 
 // Starts include the approach to the gesture so it can be watched in motion.
@@ -29,15 +25,15 @@ const moments = {
   '02': [[4.4, 'The phone'], [20.7, '“People building”'], [37, '“Bet on us”']],
   '03': [[22, 'The first bite']],
   '03~look-inside': [[10.25, '“Give them time”']],
-  '04': [[26.1, '“Something”']],
+  '04': [[26.1, '“Something”'], [30.2, 'June on agents'], [41.6, '“It’s still a machine”']],
   '04~real-case': [[13.67, '“It wanted the prize”']],
-  '05': [[22.3, 'The spoon'], [55, '“Thought experiment”']],
+  '05': [[22.3, 'The spoon'], [23.6, 'Tasting the ice cream'], [25.45, '“This is a reward”'], [55, '“Thought experiment”']],
   '05~retrain': [[13.33, '“Stopped writing it down”']],
   '06': [[13.5, '“Prime?”'], [36.5, 'Turning to the window']],
   '06~learn-values': [[7.9, '“What we want”']],
   '07': [[19, '“Have to be”'], [40.4, 'Hand under chin']],
   '07~a-little-care': [[14.4, '“Some smart people”']],
-  '08': [[18.1, 'Pointing'], [33.6, '“More men”']],
+  '08': [[0.15, '“It’s still a program”'], [18.1, 'Pointing'], [33.6, '“More men”']],
   '08~air-gap': [[10.83, '“Somebody careful”']],
   '09': [[26.9, 'The microphone']],
   '09~speed-limits': [[17.83, '“So, no magic”']],
@@ -389,6 +385,7 @@ function load(f, start, seconds = 0){
 function openFilm(f, start = true, t = 0){
   history.replaceState(null, '', '#' + f.id + (t ? '/' + t : ''))
   load(f, start, t)
+  refreshRoom()
   window.scrollTo(0, 0)
 }
 // WebKit can report a completed native seek while still displaying the
@@ -461,6 +458,7 @@ button.onclick = () => {
   if(button.textContent === 'Retry') load(selected, true, position())
   else if(active()) return pause()
   else play()
+  refreshRoom()
   // A small landscape screen puts the play button below the picture.
   window.scrollTo(0, 0)
 }
@@ -555,12 +553,64 @@ function list(name, group){
     choices.append(new Option(label.textContent, f.id))
   }
 }
-list('Featured moments', studies)
-list('Scenes', scenes)
-list('Curtain call', finale)
-list('Side questions', questions)
-$('#foot').textContent = films.length + ' films · ' + (films.length < 37
-  ? 'Refresh this page for newly finished scenes.' : 'Both cameras available for every film.')
+function catalogue(data){
+  films = data.films
+  published = data.published
+  byId = new Map([...films, ...data.studies].map(f => [f.id, f]))
+  scenes = films.filter(f => !f.side && f.id !== '20')
+  finale = films.filter(f => f.id === '20')
+  titles.replaceChildren()
+  $('#choices').replaceChildren()
+  list('Featured moments', data.studies)
+  list('Scenes', scenes)
+  list('Curtain call', finale)
+  list('Side questions', films.filter(f => f.side))
+  $('#foot').textContent = films.length + ' films · ' + (films.length < 37
+    ? 'Refresh this page for newly finished scenes.' : 'Both cameras available for every film.')
+}
+catalogue(JSON.parse($('#catalogue').textContent))
+
+// A saved screening-room tab can survive a release. Revalidate this
+// alias's own catalogue, never the site's or another preview's cuts.
+let checking = false
+async function refreshRoom(){
+  if(checking || document.hidden || !/^https?:$/.test(location.protocol)) return
+  checking = true
+  const request = new AbortController()
+  const timer = setTimeout(() => request.abort(), 3500)
+  try {
+    const response = await fetch('./room.json', {cache:'no-store', signal:request.signal, redirect:'error'})
+    if(!response.ok) return
+    const next = await response.json()
+    if(!Number.isSafeInteger(next.published) || next.published <= published ||
+       !Array.isArray(next.films) || !Array.isArray(next.studies)) return
+    const rows = [...next.films, ...next.studies]
+    if(new Set(rows.map(f => f.id)).size !== rows.length ||
+       !rows.every(f => typeof f.id === 'string' && f.frames > 0 && f.pics?.portrait && f.pics.landscape)) return
+    const replacement = rows.find(f => f.id === selected.id)
+    if(!replacement || !next.films.every(f => f.base && f.backup)) return
+    const t = pending ?? (player.error ? lastTime : position())
+    const playing = active() || wantPlay
+    const changed = JSON.stringify(selected) !== JSON.stringify(replacement)
+    catalogue(next)
+    if(changed) load(replacement, playing, t)
+    else {
+      selected = replacement
+      titles.value = selected.id
+      for(const node of document.querySelectorAll('.item'))
+        node.setAttribute('aria-current', String(node.dataset.key === selected.id))
+    }
+  } catch {
+    // Keep the loaded film usable when offline or on an interrupted response.
+  } finally {
+    clearTimeout(timer)
+    checking = false
+  }
+}
+addEventListener('pageshow', event => { if(event.persisted) refreshRoom() })
+addEventListener('online', refreshRoom)
+document.addEventListener('visibilitychange', refreshRoom)
+
 function route(){
   const [id, t, view] = location.hash.slice(1).split('/')
   angle.value = ['landscape','portrait'].includes(view) ? view : 'auto'
