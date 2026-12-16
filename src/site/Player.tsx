@@ -94,6 +94,7 @@ export const filmTime = (v: HTMLVideoElement) => {
 
 /** how long a stall lasts before the spinner comes up (ms): a quick refill or seek shows nothing */
 const BUFFERING_AFTER_MS = 900;
+const SCENE_STALL_MS = 15000;
 
 /** the registry of the films' code (src/videos), loaded only when a player needs a score: most never do */
 const videos = () => import('../videos/index.ts').then((m) => m.VIDEOS);
@@ -372,8 +373,12 @@ export const FilmPlayer = forwardRef<
       let raf = 0;
       let waitingSince = 0;
       let waitingShown = false;
+      const sceneStream = sceneBackup && !useFallback && src.endsWith('.m3u8');
+      let stalledSince = 0;
+      let lastAt = 0;
       const tick = () => {
         raf = requestAnimationFrame(tick);
+        const previous = st.current.t;
         st.current.t = filmTime(v);
         st.current.playing = !v.paused;
         if (Number.isFinite(v.duration) && v.duration > 0) st.current.duration = v.duration;
@@ -383,6 +388,24 @@ export const FilmPlayer = forwardRef<
         const wait = !v.paused && !v.ended && (v.seeking || v.readyState < 3) && hasFrame(v);
         if (wait && !waitingSince) waitingSince = now;
         if (!wait) waitingSince = 0;
+        // On a phone the playlist may load and play, then a segment never
+        // arrives. Switch only after a continuous, visible stall at one point.
+        if (sceneStream) {
+          if (!wait || document.hidden || previous !== st.current.t || now - lastAt > 3000) {
+            stalledSince = 0;
+          } else if (!stalledSince) {
+            stalledSince = now;
+          } else if (now - stalledSince >= SCENE_STALL_MS) {
+            stalledSince = 0;
+            void networkDown().then((down) => {
+              if (dead || down || document.hidden || v.paused || v.ended || v.error ||
+                filmTime(v) !== previous || (!v.seeking && v.readyState >= 3)) return;
+              remember();
+              setUseFallback(true);
+            });
+          }
+          lastAt = now;
+        }
         const show = wait && now - waitingSince > BUFFERING_AFTER_MS;
         if (show !== waitingShown) {
           waitingShown = show;
@@ -509,10 +532,10 @@ export const FilmPlayer = forwardRef<
       }
       // A native player can sit on a missing manifest without raising an
       // error. Give a scene time to fetch its backup before audio takes over.
-      const firstPicture = sceneBackup && !useFallback && wantLoad.current
+      const firstPicture = sceneStream && wantLoad.current
         ? window.setTimeout(() => {
             if (!dead && !hasFrame(v) && (!v.paused || !v.readyState)) fail();
-          }, 15000)
+          }, SCENE_STALL_MS)
         : undefined;
       const stopWatch = watchPlayback(v, { hls: () => hlsRef.current, reload: again });
       tick();

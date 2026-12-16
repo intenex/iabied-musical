@@ -1146,6 +1146,12 @@ the playing stream at the phone pickup, blocks the retry and checks that
 the backup keeps playing through a rotation. Append `--stall` in WebKit
 to test a playlist that never answers.
 
+With the local Show and a phone build that includes *Just a Tool*, run
+`node_modules/.bin/tsx show/june-felix/phone/check-segment.mjs http://127.0.0.1:5178/ out/june-felix-phone`.
+It serves the portrait stream to WebKit and holds back the segment at
+0:44. A short delay should refill, a pause should hold, and a continuous
+15-second stall during playback should bring in one MP4 at the same line.
+
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
 in portrait, and on the right in landscape. Subtitles appear beneath the
