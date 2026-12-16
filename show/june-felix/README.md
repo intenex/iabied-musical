@@ -1119,8 +1119,10 @@ python3 -m http.server --bind 127.0.0.1 --directory out/june-felix-phone 5159
 
 For a shorter selection, append `--only 00 01 02 04 05 07 20` to the build
 command. Run `node_modules/.bin/tsx show/june-felix/phone/check.mjs http://127.0.0.1:5159/`
-in another terminal to test playback with the Prologue and Overture. Set
-`WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
+in another terminal to test playback with the Prologue and Overture.
+Append `out/phone-check out/june-felix-phone` to save screenshots and
+compare paused pictures to decoded frames, including a step backwards
+across a streaming segment boundary. Set `WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
 The local server only listens on this computer. To watch remotely, the
 generated folder can be published manually to a static host that serves
 HLS, with the included `_headers` rules. Anyone with the address can

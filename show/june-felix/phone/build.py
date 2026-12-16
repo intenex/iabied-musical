@@ -84,11 +84,10 @@ def book(root, folder, item):
                 or proof['headers_sha256'] != sha(root/'adaptive/_headers')
                 or set(proof['files']) != set(members(n))):
             raise ValueError(f'Refresh {name} {view} and its streaming copies')
-        if key != '00':
-            for file, expected in proof['files'].items():
-                path = Path(relative)/view/file
-                place(root/'adaptive'/path, folder/path, expected)
-            starts[view] = video_start(folder/relative/view/'v1080/index.m3u8')
+        for file, expected in proof['files'].items():
+            path = Path(relative)/view/file
+            place(root/'adaptive'/path, folder/path, expected)
+        starts[view] = video_start(folder/relative/view/'v1080/index.m3u8')
 
         # An excerpt can be previewed before the large collection is rebuilt.
         # Use the chosen poster frame but take it from the checked new print.
@@ -112,13 +111,15 @@ def book(root, folder, item):
                 raise ValueError('Check ' + path)
             place(root/path, folder/path)
             tracks[code] = path
-    return dict(id=key, name=item['title'], base=f'open-{rev}' if key == '00' else base,
-                direct=key == '00', starts=starts, side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks)
+    return dict(id=key, name=item['title'], base=base, download=f'open-{rev}' if key == '00' else None,
+                starts=starts, side=item.get('side', False), frames=n, pics=photos, thumb=thumb, tracks=tracks)
 
 
 def offer(root, folder, version):
     base = 'offer-' + version + '-72'
     pics = {}
+    playlists = {}
+    starts = {}
     lengths = set()
     for view in ORIENTATIONS:
         src = root/view/'book-01.mp4'
@@ -136,11 +137,17 @@ def offer(root, folder, version):
         if audio['codec_type'] != 'audio' or abs(float(audio['duration']) - 21.9) >= 1/30:
             raise ValueError('Check the offer soundtrack')
         lengths.add(int(picture['nb_frames']))
+        # Some static hosts return the entire MP4 for a range request.
+        # Keep the download but use independent fragments for frame seeks.
+        playlists[view] = path.stem
+        wrap(path, folder, path.stem, int(picture['nb_frames']))
+        starts[view] = video_start(folder/path.stem/'index.m3u8')
         pics[view] = f'{base}-{view}.jpg'
         still(path, 235, folder/pics[view], 720 if view == 'portrait' else 1280)
     if lengths != {657}:
         raise ValueError('Check the edit of the Prologue excerpt')
-    return dict(id='offer', name='The offer letter', base=base, direct=True, frames=lengths.pop(),
+    return dict(id='offer', name='The offer letter', download=base, playlists=playlists, starts=starts,
+                frames=lengths.pop(),
                 pics=pics, thumb=pics['landscape'], detail='Felix reads the printed side. Watch the reverse angle.')
 
 
@@ -236,7 +243,7 @@ def study(root, folder, key, title, digest, frames):
         # Leave the revised mouth unobstructed in both layouts.
         (folder/path).write_text(re.sub(r'(-->.{1,24})\n', r'\1 line:9%\n', data))
         tracks[code] = path
-    return dict(id=key, name=title, panels=dict(landscape=base, portrait=vertical), frames=frames,
+    return dict(id=key, name=title, comparison=True, playlists=dict(landscape=base, portrait=vertical), frames=frames,
                 starts=dict(landscape=video_start(folder/base/'index.m3u8'),
                             portrait=video_start(folder/vertical/'index.m3u8')),
                 pics=dict(landscape=landscape, portrait=portrait), thumb=landscape, tracks=tracks)

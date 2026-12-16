@@ -95,7 +95,7 @@ function failed(){
   stopWait()
   player.pause()
   button.textContent = 'Retry'
-  notice.textContent = 'Couldn’t load this film. Tap Retry or open the video directly below.'
+  notice.textContent = 'Couldn’t load this film. Tap Retry or follow the link under the frame controls.'
 }
 function waitForPicture(token, attempt){
   stopWait()
@@ -115,10 +115,9 @@ function load(f, start, seconds = 0, attempt = 0){
   const token = ++serial
   selected = f
   camera = aspect()
-  const adaptive = !f.direct && !f.panels
+  const adaptive = !f.playlists
   const variant = quality.value ? 'v' + quality.value + '/index.m3u8' : 'master.m3u8'
-  const path = f.direct ? f.base + '-' + camera + '.mp4' :
-    f.panels ? f.panels[camera] + '/index.m3u8' : f.base + '/' + camera + '/' + variant
+  const path = f.playlists ? f.playlists[camera] + '/index.m3u8' : f.base + '/' + camera + '/' + variant
 
   stopWait()
   player.onerror = player.onloadedmetadata = player.onwaiting = null
@@ -135,12 +134,15 @@ function load(f, start, seconds = 0, attempt = 0){
   notice.textContent = attempt ? 'Reconnecting at ' + stamp(pending) + '…' : ''
   $('figure').classList.toggle('tall', camera === 'portrait')
   $('h1').textContent = f.name
-  const detail = f.panels
+  const detail = f.comparison
     ? camera === 'portrait' ? 'Earlier cut above, revised below.' : 'Earlier cut on the left, revised on the right.'
     : f.detail
   $('#detail').textContent = detail || ''
   $('#detail').hidden = !detail
-  $('#more').href = path
+  const more = $('#more')
+  more.href = f.download ? f.download + '-' + camera + '.mp4' : path
+  more.toggleAttribute('download', !!f.download)
+  more.textContent = f.download ? 'Download MP4' : 'Open stream ↗'
   titles.value = f.id
   quality.hidden = !adaptive
   language.disabled = !Object.keys(f.tracks || {}).length
@@ -177,7 +179,7 @@ function load(f, start, seconds = 0, attempt = 0){
   // Safari uses the system player. Prefer MSE on Chromium even if its
   // canPlayType also claims native HLS support.
   const apple = /^Apple/.test(navigator.vendor) && player.canPlayType('application/vnd.apple.mpegurl')
-  if(!f.direct && !apple && window.Hls?.isSupported()){
+  if(!apple && window.Hls?.isSupported()){
     const h = stream = new Hls({
       // Fetch the preceding pictures when a link lands at a segment cut.
       // Stepping back once must be able to show the outgoing shot.

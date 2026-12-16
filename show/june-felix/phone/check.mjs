@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 
-const [site, snapshots] = process.argv.slice(2)
+import {checkPictures} from './check-pictures.mjs'
+
+const [site, snapshots, folder] = process.argv.slice(2)
 if(!site || !/^https?:\/\//.test(site)) throw Error('Provide a screening URL')
 if(snapshots) mkdirSync(snapshots, {recursive:true})
 const browser = process.env.WEBKIT_PATH
@@ -102,10 +104,15 @@ try {
   for(const id of ['dialogue','offer','07','09','09b','19','20','07~a-little-care','performance','00']){
     if(!ids.has(id)) continue
     await page.locator('[data-key="'+id+'"]').tap()
-    const compare = films.studies.some(f => f.id === id && f.panels)
+    const compare = films.studies.some(f => f.id === id && f.comparison)
     await moving(false,.3,compare ? 936 : 0)
     await fits()
     await shot(id)
+    if(id === 'offer' || id === '00'){
+      assert(await at('more').evaluate(a => a.hasAttribute('download') && a.href.endsWith('.mp4')))
+      await page.locator('#moments button').first().tap()
+      await moving(false,id === '00' ? 3.9 : 6.4)
+    }
     if(compare){
       await subtitles('en')
       await at('play').tap()
@@ -146,6 +153,7 @@ try {
   assert.equal(await at('angle').inputValue(),'landscape')
   await at('play').tap()
   await moving(true)
+  if(folder) await checkPictures(page,site,folder)
   assert.deepEqual(errors,[])
   console.log(ids.size,'films and studies. Camera, quality, captions, moments, frame steps and mobile playback passed.')
 } catch(e){
