@@ -1028,7 +1028,9 @@ compares the index pad with the closed eyelid and the whole hand with
 the cheek and nose. The eyelid must close before the fingers arrive.
 The test also measures the change in the wrist’s movement from one
 frame to the next as June releases the kettle and Felix brings his
-knuckles to his chin or draws them away.
+knuckles to his chin or draws them away. In 10 and 13, it checks June’s
+right index against the moving switch and follows the hand past the
+opposite end and the wall plate at eight samples per frame.
 It reports signed gaps in millimetres and
 counts frames within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and

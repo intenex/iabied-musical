@@ -159,6 +159,61 @@ bool wristArc(Take& take,Role role,int joint,int centre,float limit){
     return true;
 }
 
+// Follow the skin at 240 Hz. The free end of the rocker is highest
+// after the click, just where the withdrawing hand passes the plate.
+bool switchContact(const Take& take){
+    const bool off=take.id=="10";
+    const float click=off?44.75f:4.12f;
+    Mesh hand;
+    vector<V> prev;
+    float lastLamp=0;
+    Contact rocker,plate;
+    const Frame wall=wallSwitch(.5f);
+    auto box=[](V point,V size,float radius){
+        V d=simd_abs(point)-size*.5f+vec(radius);
+        return len(simd_max(d,V{}))+fminf(0,simd_reduce_max(d))-radius;
+    };
+    int pushed=0;
+    for(int i=0;i<int(take.frames.size());i++){
+        const auto& a=take.at(i);
+        if(fabsf(a.time-click)>.42f)continue;
+        const auto& p=a.actor[JUNE];
+        if(!p.visible)throw std::runtime_error("Missing hand at light switch");
+        hand.reset();
+        float size=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+        Hand(hand,p,Head(JUNE,p.e),size,1).build();
+        if(!prev.empty()&&prev.size()!=hand.v.size())throw std::runtime_error("Hand topology changed");
+        float key=1e4f,trim=1e4f;
+        for(int step=prev.empty()?8:1;step<=8;step++){
+            float t=step/8.f;
+            Frame face=wallSwitch(mix(lastLamp,a.lamp,t));
+            float gap=1e4f;
+            for(size_t j=0;j<hand.v.size();j++){
+                V w=hand.v[j].p.xyz;
+                if(step<8)w=mix(prev[j],w,t);
+                V q=face.local(w),r=wall.local(w);
+                gap=fminf(gap,box(q,V{38,61,12},4));
+                gap=fminf(gap,box(q-V{0,22,6.4f},V{14,2,1},0));
+                trim=fminf(trim,box(r+V{0,0,7},V{43,66,5},1));
+                trim=fminf(trim,box(r+V{0,0,16},V{92,148,17},7));
+            }
+            key=fminf(key,gap);
+            if(step==8&&a.lamp>.01f&&a.lamp<.99f){
+                V tip=face.local(p.finger[1][0][3].xyz);
+                if(gap>.1f||fabsf(tip.x)>1||fabsf(tip.y-(off?-14.f:14.f))>1)
+                    throw std::runtime_error("Index missed moving rocker in "+take.id+" at "+std::to_string(i));
+                pushed++;
+            }
+        }
+        rocker.sample(i,1,key);
+        plate.sample(i,1,trim);
+        prev.resize(hand.v.size());
+        for(size_t j=0;j<prev.size();j++)prev[j]=hand.v[j].p.xyz;
+        lastLamp=a.lamp;
+    }
+    return pushed>=4&&rocker.check(take.id,"light switch",.26f,4)&&plate.check(take.id,"wall plate",0);
+}
+
 bool braceAndRelease(Take& take){
     const auto& id=take.id;
     auto brace=[&](int i){return wristArc(take,FELIX,WRIST_R,i,16);};
@@ -209,6 +264,7 @@ bool examine(const string& id){
         }
     }
     bool ok=braceAndRelease(take);
+    if(id=="10"||id=="13")ok&=switchContact(take);
     ok&=hands[JUNE].check(id,"June hands",.25f);
     ok&=hands[FELIX].check(id,"Felix hands",.25f);
     ok&=lap[JUNE].check(id,"June lap",2);

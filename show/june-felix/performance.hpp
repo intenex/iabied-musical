@@ -9,6 +9,11 @@ enum Joint {HIPS,SPINE,CHEST,NECK,HEAD,CLAV_L,UPPER_L,ELBOW_L,WRIST_L,
 enum Item {LETTER,BOX,TUMBLER,PHONE,SANDWICH,CARTON,SPOON,KETTLE,MUG,MUG2,LAPTOP,PLATE,COUNT};
 enum ShotKind {ESTABLISH,WIDE,TWO,SINGLE,CLOSE,OVER,INSERT};
 
+// Keep the switch mesh, the contact solve and the editable set on the same hinge.
+inline Frame wallSwitch(float lamp){
+    return Frame{{-2072,1110,-119}}.turn(Y,pi*.5f).turn(X,.224f*(1-2*lamp));
+}
+
 // Both the prop mesh and the finger solver use this curved sheet.
 // The printed face points along the sheet's positive local Z.
 inline float pageSurface(float x,float y,float curl){
