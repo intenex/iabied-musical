@@ -98,7 +98,7 @@ inline float opening(float frame){
 inline void pullDoor(Action& a){
     float i=30*a.time;
     if(i<104)a.door=opening(i);
-    float weight=bump(49,63.5f,75.5f,86,i);
+    float weight=bump(48,63.5f,74.75f,89.46f,i);
     if(!weight)return;
     auto& p=a.actor[FELIX];
     // Ease out of the rotating frame before returning to the stride.
@@ -109,11 +109,11 @@ inline void pullDoor(Action& a){
     }
     auto leaf=entranceHinge(followThrough);
     Frame fixture=leaf.offset({737,917,81});
-    float lift=1-bump(60.8f,66.75f,73,75.47f,i);
+    float lift=1-bump(60.8f,66.75f,72.22f,76.87f,i);
     float away=ss(73.64f,80.42f,i);
     float entering=ss(63.7f,59.2f,i);
     V slide={227*away,37*lift+44*away+42*entering,
-             84*entering+8*lift+42*away+9*bell((i-74.05f)/.81f)};
+             84*entering+8*lift+42*away+12*bell((i-74.39f)/1.96f)*ss(72,74,i)};
     V at=V{-1,44,68}+slide;
     Frame goal=fixture*Frame::look(at,-Z-.295f*Y);
     auto& shoulder=p.bone[UPPER_L];
@@ -135,7 +135,7 @@ inline void pullDoor(Action& a){
     doorReach(g,goal,weight,pole,via,ss(0,.86f,weight));
     for(int j=0;j<4;j++){
         float offset=(j-1.4f)*.236f;
-        float open=1-bump(61.6f+offset,67.65f,71.81f+offset,75.45f+offset,i);
+        float open=1-bump(61.6f+offset,67.65f,71.91f+.3f*offset,77.28f+offset,i);
         V knuckle={26.1f-j*17.3f,25.09f,3};
         V b=knuckle+rot(V{0,j==3?-15.7f:-15,j==3?-22.6f:j==1?-25.4f:-23.6f},X,.536f*open);
         V c=b+rot(V{0,j==3?-19.3f:j==1?-21.5f:-21.14f,j==3?.83f:2.34f},X,1.398f*open);
@@ -144,7 +144,7 @@ inline void pullDoor(Action& a){
         g.shape(j,weight,pt(knuckle),pt(b),pt(c),pt(d));
     }
     auto base=[&](V v){return goal.local(fixture.at(v+slide));};
-    V swing=V{4,5,17}*(1-bump(63,68,72,76,i));
+    V swing=V{4,5,17}*(1-bump(63,68,72,77.03f,i));
     g.shape(4,weight,base(V{20,25,53}),base(V{28,12,34}+swing*.24f),
             base(V{31,-5,26.03f}+swing*.74f),base(V{27,-18,14.51f}+swing));
 }
@@ -283,9 +283,16 @@ inline void fromSill(Pose& p,int hand,float t,float greet,float cycles,V centre,
     // A greeting down to the pavement has the fingers over the street
     // and the palm pitched down. The second one faces the audience.
     high.move(high.wrist.turn(X,.193f+.689f*down),0);
-    Frame goal=orient(rest,high.wrist,ss(.08f,.924f,greet));
-    goal.o=mix(rest.o,high.wrist.o,greet)+V{s*28,43,69}*sinf(pi*greet);
+    Frame goal=orient(rest,high.wrist,.56f*greet+.44f*ss(.02f,.986f,greet));
+    goal.o=mix(rest.o,high.wrist.o,greet)+V{s*3,40,25}*sinf(pi*greet);
     goal.o+=V{0,66,46}*sq(sinf(pi*here))+Y*(649*sq(here)*(1-here));
+    // Let the elbow ease through the last part of a reach.
+    // Keep the planted hand exactly on the sill.
+    if(here==1&&greet>0){
+        V delta=goal.o-shoulder.o;
+        float beyond=len(delta)-(reach-20);
+        if(beyond>0)goal.o-=unit(delta)*(beyond-18*(1-expf(-beyond/18)));
+    }
     V pole=unit(out*.67f-Y*.81f+Z*.42f);
     arm.solve(goal,here,pole);
     arm.rest(arm.wrist,here);
@@ -312,7 +319,7 @@ struct Blocking {
         float hello=bump(2.59f,3.9f,6.32f,8.54f,t);
         if(hello>0){
             float watch=bump(3.14f,4.21f,4.54f,5.58f,t);
-            float hand=bump(3.773f,4.316f,4.956f,5.601f,t);
+            float hand=bump(3.667f,4.331f,4.956f,5.666f,t);
             // The near hand reads in profile. The far hand stays by
             // the mug rather than crossing the silhouette of her bun.
             float hands=bump(2.627f,3.52f,5.674f,7.075f,t);
@@ -362,7 +369,7 @@ struct Blocking {
         holdDoor(a);
         auto& e=f.e;
         float watching=bump(2.693f,3.807f,5.831f,7.353f,t);
-        float wave=bump(5.39f,5.94f,6.421f,7.091f,t);
+        float wave=bump(5.27f,6.081f,6.411f,7.261f,t);
         float smile=bump(3.07f,4.181f,6.4f,8.514f,t);
         float nod=bell((t-6.842f)/.284f);
         float shared=bump(8.811f,9.504f,9.955f,10.638f,t);
