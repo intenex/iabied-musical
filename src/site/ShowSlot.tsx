@@ -5,7 +5,7 @@ import { sceneFilm } from '../show/scene-films.ts';
 import { cleanFilm, langFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
 import type { MediaPool } from './media-pool.ts';
-import { FilmPlayer, filmTime, seekFilm, streamComplete, type PlayerHandle, type PlayerState } from './Player.tsx';
+import { FilmPlayer, filmTime, hasSceneBackup, seekFilm, streamComplete, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { Sky } from './kit/parts.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, sceneNumber, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
@@ -249,6 +249,9 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
     let checking = false;
     const iv = setInterval(() => {
       const failed = !!wrap.current?.querySelector('[data-film-failed]');
+      // A stream can drop a minute into a scene. Count time waiting for
+      // a picture, without charging playback time against its MP4 backup.
+      if (st.current.ready && hasSceneBackup(p.film)) t0 = performance.now();
       setStarting(p.active && !failed && !st.current.ready);
       if (failed) {
         cb.current.onFail(p.k, 'film unavailable', st.current.t);

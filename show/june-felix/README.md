@@ -1139,6 +1139,13 @@ The build checks both orientations, the 30 fps timeline and the original
 AAC dialogue. The `play/` folder contains the matching files for the main
 site. Keep it alongside the checked streams when staging a release.
 
+Test the Show independently with `node_modules/.bin/tsx show/june-felix/phone/check-site.mjs http://127.0.0.1:5178/`
+while the local site is running. It uses the published media. Chromium
+starts with a missing playlist. With `WEBKIT_PATH` set, the test interrupts
+the playing stream at the phone pickup, blocks the retry and checks that
+the backup keeps playing through a rotation. Append `--stall` in WebKit
+to test a playlist that never answers.
+
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
 in portrait, and on the right in landscape. Subtitles appear beneath the
