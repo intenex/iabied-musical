@@ -1028,7 +1028,7 @@ recovery under 0.7 mm or a gap under 1 mm between these open vowels.
 The two quickest readings are too short to measure this way.
 
 In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
-compares the first opening after a seal with nine listening marks
+compares the first opening after a seal with eleven listening marks
 in the original takes. These marks follow the recording independently
 of the pose keys. In scene 02, step through frames 809–815 of June’s
 “Maybe” with sound. The lips need to meet on the B and part in time
@@ -1036,7 +1036,21 @@ for the second vowel. Stepping through the whole word also catches
 a misplaced seal that a range check would miss. In scene 05, check
 June’s “end up wanting” at frames 1112–1120. The vowel in “up” is
 still visible at frame 1114. The lips meet for three frames, then
-round forward for the W.
+round forward for the W. For two fast transitions, watch June’s “some
+of our” in scene 12 (frames 130–140) and Felix’s “stops tomorrow”
+in scene 17 (130–145). The M comes between two distinct vowels in
+both readings. In “tomorrow” the second vowel carries the stress.
+
+A word can cover a large range of expressions while losing a short
+syllable in the middle. `qa/short-vowels.csv` checks nine such beats
+in “from” and “everybody”. Follow the lower lip as it leaves the teeth
+on F or V, opens on the vowel, then meets the upper lip on M or B.
+In scene 09, step through frames 894–903 of “From the kitchen table”.
+The V in the second “everybody” in scene 14 leads into a longer vowel
+than the first. The checks allow timing to vary between readings,
+require at least two frames of each contact and measure the opening
+inside the transition. Run `python3 -B show/june-felix/test_releases.py`
+to test the measurements without baking a new performance.
 
 The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
