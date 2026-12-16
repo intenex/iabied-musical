@@ -88,6 +88,8 @@ try{
   await click('quality','hd')
   await check(166)
   const installed=await at('scene').evaluate(s=>[...s.options].map(x=>x.value))
+  const choices=await at('moment').evaluate(s=>[...s.options].map(x=>x.textContent))
+  assert.equal(new Set(choices).size,choices.length)
   for(const [id,label,f,lens,first,stop] of [
     ['02','People building',653,'mouth',635,675],
     ['03~look-inside','Give them time',329,'mouth',317,360],
@@ -114,8 +116,22 @@ try{
     ['16','Maybe it’s more',1192,'face',1150,1249],
     ['16','being alarmist',1364,'face',1336,1389],
     ['17','Even if I say no',40,'face',11,96],
+    ['17','Picking up the letter',1036,'R',1002,1166],
     ['18','Part of the book',1443,'mouth',1398,1468],
-    ['19','If nobody',1368,'mouth',1350,1409]
+    ['19','If nobody',1368,'mouth',1350,1409],
+    ['01~why-quit','Isn’t a plan',640,'mouth',626,662],
+    ['04~real-case','It wanted the prize',435,'mouth',414,451],
+    ['05~retrain','Stopped writing it down',417,'mouth',404,454],
+    ['06~learn-values','What we want',254,'mouth',241,273],
+    ['08~air-gap','Somebody careful',338,'mouth',329,366],
+    ['09~speed-limits','So, no magic',553,'mouth',539,575],
+    ['11~balance','The whole problem',227,'mouth',208,245],
+    ['13~ai-checks-ai','The first place',395,'mouth',380,413],
+    ['14~warning','Barely paused',315,'mouth',283,342],
+    ['15~the-cures','Stop building minds',374,'mouth',354,404],
+    ['16~the-number','Board a plane',609,'mouth',589,624],
+    ['17~china','The hardest part',545,'mouth',518,569],
+    ['18~enforce','It should be hard to say',543,'mouth',529,579]
   ]){
     if(!installed.includes(id))continue
     await at('moment').focus()

@@ -124,13 +124,30 @@ try {
   const films = await page.evaluate(() => JSON.parse(document.querySelector('#catalogue').textContent))
   const ids = new Set([...films.films,...films.studies].map(f => f.id))
   assert.equal(ids.size,await page.locator('.item').count())
-  for(const id of ['dialogue','offer','07','09','09b','16','19','20','07~a-little-care','performance','00']){
+  const questions = new Map(films.films.filter(f => f.side).map(f => [f.id,f]))
+  for(const id of ['dialogue','offer','07','09','09b','16','19','20',...questions.keys(),'performance','00']){
     if(!ids.has(id)) continue
     await page.locator('[data-key="'+id+'"]').tap()
     const compare = films.studies.some(f => f.id === id && f.comparison)
     await moving(false,.3,compare ? 936 : 0)
     await fits()
     await shot(id)
+    if(questions.has(id)){
+      // Check the jump against the dialogue in this cut, including quotes
+      // such as “Isn’t a plan” that start in the middle of a caption.
+      const cue = page.locator('#moments button').first()
+      const label = await cue.evaluate(el => el.lastChild.textContent)
+      const time = await cue.locator('time').textContent()
+      const target = time.split(':').reduce((n,t) => 60*n + Number(t), 0)
+      const nearby = questions.get(id).phrases
+        .filter(([start,end]) => start < target+1.5 && end > target-.5)
+        .map(([, ,line]) => line).join(' ')
+      const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+      assert(plain(label) && plain(nearby).includes(plain(label)), id+' '+label)
+      await cue.tap()
+      await moving(false,target-.51)
+      assert(await video(v => v.currentTime) < target+2)
+    }
     if(id === '16'){
       for(const [label,t] of [['The mug',4.9], ['I’m counting her',34.1]]){
         await page.locator('#moments button').filter({hasText:label}).tap()

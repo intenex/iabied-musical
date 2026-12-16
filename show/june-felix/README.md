@@ -325,7 +325,11 @@ on separate lip and corner controls, the [Luca animation interview](https://www.
 on readable shapes and [Disney Research on coarticulation](https://studios.disneyresearch.com/2017/07/20/a-deep-learning-approach-for-generalized-speech-animation/)
 on the influence of neighbouring sounds.
 
-The letter has two different turns. In 17 Felix reads the offer,
+The letter has two different turns. In 17 Felix presses the offer with
+his middle finger as his thumb curls around the bottom edge. Check frames
+1032–1045 in the overhead insert. [The contact test](check-offer.cpp)
+samples both pads against the moving edge at 240 Hz, including the moment
+when the thumb passes from one side to the other. He reads the offer,
 looks up at June, then turns it toward her. In 19 the copy still faces him
 as he says “No.” Watch his right thumb slide out from under the paper
 while the other fingers press the blank side down. Both lenses share
@@ -1169,6 +1173,9 @@ keep it fixed. In each comparison the revised take is below the earlier one
 in portrait, and on the right in landscape. Subtitles appear beneath the
 two takes. The moment buttons include the lead-in to each gesture.
 Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
+Every side question has a quoted line you can tap. Try `#14~warning/9.3`
+to see June close her lips for “barely” and again for “paused.” In the
+comparison, choose **June · “Barely paused”** and press G to loop both takes.
 Open **Step through frames, loop & save a link** to move the controls
 beside or below the picture. Pick a phrase to hear it repeat while you
 change the camera or speed. In a comparison you can loop a chapter.

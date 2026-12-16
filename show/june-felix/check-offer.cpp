@@ -117,6 +117,66 @@ struct ThumbPath{
     }
 };
 
+// A pinch through a moving edge needs two distances. Check contact
+// against the finite sheet (including its lower rim), then check for
+// interpenetration on the side each pad currently occupies.
+struct PickupPath{
+    vector<V> prior;
+    Frame last;
+    V tip{};
+    float curl=0,error=0,wood=1e6f;
+    int samples=0;
+    bool under=false;
+    void step(const Action& a,Mesh& skin){
+        const auto& p=a.actor[FELIX];
+        Frame page=a.prop[LETTER].model;
+        V thumb=p.finger[1][4][3].xyz;
+        skin.reset();
+        Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+        hand.sweep();
+        hand.web();
+        size_t start[5];
+        for(int i=0;i<5;i++){
+            start[i]=skin.v.size();
+            hand.finger(i);
+        }
+        if(!prior.empty()&&prior.size()!=skin.v.size())throw std::runtime_error("Pickup topology changed");
+        for(int k=prior.empty()?8:1;k<=8;k++){
+            float u=k/8.f;
+            float bend=mix(curl,a.curl,u);
+            V origin=mix(last.o,page.o,u);
+            auto basis=simd_matrix(mix(last.x,page.x,u),mix(last.y,page.y,u),mix(last.z,page.z,u));
+            auto inv=simd_inverse(basis);
+            V pad=simd_mul(inv,mix(tip,thumb,u)-origin);
+            float side=pad.z<pageSurface(pad.x,fmaxf(0,pad.y),bend)?-1.f:1.f;
+            float thumbGap=1e6f,middleGap=1e6f;
+            for(size_t j=0;j<skin.v.size();j++){
+                V world=skin.v[j].p.xyz;
+                if(k<8)world=mix(prior[j],world,u);
+                wood=std::min(wood,world.y-630);
+                V q=simd_mul(inv,world-origin);
+                if(fabsf(q.x)>105||q.y>297)continue;
+                float z=q.z-pageSurface(q.x,fmaxf(0,q.y),bend);
+                if(!std::isfinite(z))throw std::runtime_error("Invalid pickup sample");
+                if(j>=start[4])thumbGap=std::min(thumbGap,hypotf(fminf(0,q.y),z)-.18f);
+                if(q.y<0)continue;
+                if((j>=start[4]?side:1.f)*z-.18f<-.5f)throw std::runtime_error("Finger through offer");
+                if(j>=start[1]&&j<start[2])middleGap=std::min(middleGap,z-.18f);
+            }
+            error=std::max({error,fabsf(thumbGap),fabsf(middleGap)});
+            if(error>.5f||wood<-.05f)throw std::runtime_error("Missed letter pickup");
+            if(!samples&&(origin.y>632||side<0))throw std::runtime_error("Letter lifted before contact");
+            under=pad.y>0&&side<0&&origin.y>632;
+            samples++;
+        }
+        prior.clear();
+        for(const auto& v:skin.v)prior.push_back(v.p.xyz);
+        last=page;
+        tip=thumb;
+        curl=a.curl;
+    }
+};
+
 // The last two turns have different purposes. At night the print
 // faces June after Felix looks up. At breakfast it must land on the wood.
 void turn(const string& id){
@@ -129,6 +189,7 @@ void turn(const string& id){
     float previous=0,peak=0,error=0,clearance=1e6f;
     bool finish=false;
     ThumbPath release;
+    PickupPath pickup;
     for(size_t frame=0;frame<take.frames.size();frame++){
         auto& a=take.frames[frame];
         if(!morning&&a.time<34.08f)continue;
@@ -161,6 +222,7 @@ void turn(const string& id){
             }
         }
         if(!morning){
+            if(frame>=1032&&frame<=1045)pickup.step(a,skin);
             // He holds the reverse as he presents the print to June.
             if(a.turnPage>35.80f&&a.turnPage<36.05f){
                 skin.reset();
@@ -233,6 +295,10 @@ void turn(const string& id){
     fprintf(stderr,"%s  Insert shows %d frames of print and %d of reverse. One turnover.\n",id.c_str(),front,back);
     if(morning)fprintf(stderr,"Peak bend %.2f degrees, pinch error %.3f mm, fingers %.2f mm above table\n",
                        peak,error,clearance);
+    if(!morning){
+        if(pickup.samples!=105||!pickup.under)throw std::runtime_error("Incomplete pickup");
+        fprintf(stderr,"Pickup at 240 Hz, pad error %.3f mm, hand %.3f mm above table\n",pickup.error,pickup.wood);
+    }
     if(release.points.empty())throw std::runtime_error("Did not test thumb release in "+id);
     fprintf(stderr,"Thumb compression between frames %.3f mm at 240 Hz\n",release.worst);
 }
