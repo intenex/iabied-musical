@@ -1,6 +1,7 @@
 // Check the final pose, after easing, IK and transitions. Run from the
-// repository root with one or more book IDs. All distances in millimetres.
+// repository root. Optional book IDs limit the selection. Distances in mm.
 #include "sequence.hpp"
+#include <filesystem>
 using namespace jf;
 
 namespace {
@@ -228,10 +229,141 @@ bool braceAndRelease(Take& take){
     return true;
 }
 
+// Measure the complete change of orientation of the palm. Looking
+// along only one axis misses the roll when the hand turns and bends
+// at the same time. Evaluate the actual knuckle plane, after posing.
+struct Turn {
+    struct Step { V angle{}; int at=-1; } last[2][2];
+    float largest=0,backtrack=0;
+    int frame=-1,actor=-1,hand=-1;
+    int intervals=0,opposite=0;
+    int reverseFrame=-1,reverseActor=-1,reverseHand=-1;
+    void sample(const Take& take,const Hand& h,int at,Role who,int side){
+        // A mirrored grip can hold perfectly still through a whole shot.
+        // Check the index side of the posed knuckles even on the first frame.
+        if(h.thumb!=(side?1:-1)){
+            if(!opposite)
+                fprintf(stderr,"%s  mirrored palm at %d, %s %s\n",take.id.c_str(),
+                        at,who==JUNE?"June":"Felix",side?"right":"left");
+            ++opposite;
+        }
+        if(!at||!take.frames[at-1].actor[who].visible)return;
+        Frame a=Hand::plane(take.frames[at-1].actor[who],side),b=h.palm;
+        float trace=dot(a.x,b.x)+dot(a.y,b.y)+dot(a.z,b.z);
+        float angle=acosf(std::clamp(.5f*(trace-1),-1.f,1.f))/deg;
+        if(!std::isfinite(angle))throw std::runtime_error("Invalid palm orientation");
+        intervals++;
+        if(angle>largest){
+            largest=angle;frame=at;actor=who;hand=side;
+        }
+
+        // Two small turns can still make a snap if the second undoes
+        // the first. Project the smaller rotation onto the reverse axis
+        // of the larger one. A change of axis alone is not a reversal.
+        V axis=cross(a.x,b.x)+cross(a.y,b.y)+cross(a.z,b.z);
+        V step=axis*(angle/fmaxf(1e-6f,len(axis)));
+        auto& prev=last[who][side];
+        if(prev.at==at-1){
+            float amount=-dot(prev.angle,step)/std::max({.001f,len(prev.angle),len(step)});
+            if(amount>backtrack){
+                backtrack=amount;reverseFrame=prev.at;reverseActor=who;reverseHand=side;
+            }
+        }
+        prev={step,at};
+    }
+    bool check(const string& id)const{
+        fprintf(stderr,"%s  %d palm intervals, peak %.3f degrees at %d, %s %s\n",
+            id.c_str(),intervals,largest,frame,actor==JUNE?"June":"Felix",hand?"right":"left");
+        if(backtrack>2)
+            fprintf(stderr,"%s  palm reversed %.3f degrees at %d, %s %s\n",
+                id.c_str(),backtrack,reverseFrame,reverseActor==JUNE?"June":"Felix",reverseHand?"right":"left");
+        return largest<=12.f&&backtrack<=2.f&&!opposite;
+    }
+};
+
+// Four consecutive poses distinguish a fast, smooth sweep from a
+// one-frame finger correction. Test the fingertips in world space, so
+// a cut or a zoom cannot register as a change in the hand's motion.
+struct FingerMotion {
+    float peak=0;
+    int frame=-1,actor=-1,hand=-1,digit=-1;
+    int windows=0;
+    void sample(const Take& take,int i,Role who,int side){
+        if(i<3)return;
+        const auto& frames=take.frames;
+        for(int j=i-3;j<=i;j++)if(!frames[j].actor[who].visible)return;
+        windows++;
+        for(int d=0;d<5;d++){
+            auto tip=[&](int n){return frames[n].actor[who].finger[side][d][3].xyz;};
+            V before=tip(i-2)-tip(i-3),during=tip(i-1)-tip(i-2),after=tip(i)-tip(i-1);
+            float jerk=len((after-during)-(during-before));
+            if(!std::isfinite(jerk))throw std::runtime_error("Invalid fingertip position");
+            if(digit<0||jerk>peak){
+                peak=jerk;frame=i-2;actor=who;hand=side;digit=d;
+            }
+        }
+    }
+    bool check(const string& id)const{
+        if(!windows)return true;
+        static const char* names[]={"index","middle","ring","little","thumb"};
+        fprintf(stderr,"%s  %d four-frame hand samples, peak %.3f mm/frame^3 at %d, %s %s %s\n",
+                id.c_str(),windows,peak,frame,actor==JUNE?"June":"Felix",hand?"right":"left",names[digit]);
+        return peak<=20.f;
+    }
+};
+
+// The left hand can clear a vessel at both exposures and still
+// catch the rim in between. Sweep the posed mesh against the moving
+// cup at 240 Hz, including the side of the thumb and the webbing.
+bool pastRim(const Take& take,Mesh& skin){
+    const bool mug=take.id=="16";
+    if(!mug&&take.id!="01")return true;
+    int pivot=mug?1532:2039;
+    vector<V> prior;
+    Frame start{};
+    float nearest=1000,when=0;
+    for(int i=pivot-19;i<=pivot+(mug?61:19);i++){
+        const auto& a=take.frames.at(i);
+        const auto& item=a.prop[mug?MUG:TUMBLER];
+        const auto& p=a.actor[FELIX];
+        if(!item.visible||!p.visible)return false;
+        float scale=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+        skin.reset();
+        Hand(skin,p,Head(FELIX,p.e),scale,0).build();
+        if(!prior.empty()){
+            if(prior.size()!=skin.v.size())return false;
+            for(int k=1;k<=8;k++){
+                float u=k/8.f;
+                Frame model=shortTurn(start,item.model,u);
+                for(size_t j=0;j<prior.size();j++){
+                    V q=model.local(mix(prior[j],skin.v[j].p.xyz,u));
+                    float gap;
+                    if(mug)gap=cupDistance(q);
+                    else{
+                        float side=hypotf(q.x,q.z)-33.5f-5*q.y/115;
+                        float cap=fmaxf(q.y-115,-q.y);
+                        gap=fminf(0,fmaxf(side,cap))+hypotf(fmaxf(0,side),fmaxf(0,cap));
+                    }
+                    if(!std::isfinite(gap))return false;
+                    if(gap<nearest){nearest=gap;when=i-1+u;}
+                }
+            }
+        }
+        prior.resize(skin.v.size());
+        for(size_t j=0;j<prior.size();j++)prior[j]=skin.v[j].p.xyz;
+        start=item.model;
+    }
+    fprintf(stderr,"%s  left hand past %s at 240 Hz, %.3f mm clear at %.3f\n",
+        take.id.c_str(),mug?"cup":"glass",nearest,when);
+    return nearest>=0;
+}
+
 bool examine(const string& id){
     Take take(id);rehearse(take);
     Mesh mesh;
     Contact lap[2],hands[2],chin,lid,cheek,carton[2],mug[2];
+    Turn turn;
+    FingerMotion fingers;
     const bool rub=id=="16"||id=="17";
     for(int i=0;i<int(take.frames.size());i++){
         auto& a=take.frames[i];
@@ -244,6 +376,8 @@ bool examine(const string& id){
                 hands[role].sample(i,-1,between(p));
             for(int s:{0,1}){
                 Hand h(mesh,p,Head(role,p.e),scale,s);
+                turn.sample(take,h,i,role,s);
+                fingers.sample(take,i,role,s);
                 lap[role].sample(i,s,thigh(h,p,s,scale));
                 if(role==JUNE&&(id=="00"||id=="01")&&a.time<30&&a.prop[BOX].visible)
                     grip(mesh,p,role,s,i,a.prop[BOX].model,carton[s]);
@@ -264,6 +398,9 @@ bool examine(const string& id){
         }
     }
     bool ok=braceAndRelease(take);
+    ok&=turn.check(id);
+    ok&=fingers.check(id);
+    ok&=pastRim(take,mesh);
     if(id=="10"||id=="13")ok&=switchContact(take);
     ok&=hands[JUNE].check(id,"June hands",.25f);
     ok&=hands[FELIX].check(id,"Felix hands",.25f);
@@ -287,9 +424,16 @@ int main(int argc,char** argv){
         puts("scene,contact,frame,hand,least_mm,close_frames");
         bool ok=true;
         if(argc==1){
-            for(auto id:{"00","01","04","07","09","10","12","13","14","15","16","17","19",
-                         "04~real-case","11~balance","17~china"})
-                ok&=examine(id);
+            namespace fs=std::filesystem;
+            vector<string> ids;
+            for(const auto& file:fs::directory_iterator(fs::path(Take::prefix("")).parent_path())){
+                auto stem=file.path().stem().string();
+                if(file.is_regular_file()&&stem.starts_with("book-")&&file.path().extension()==".pose")
+                    ids.push_back(stem.substr(5));
+            }
+            if(ids.empty())throw std::runtime_error("No book poses. Run motion.mts first.");
+            std::sort(ids.begin(),ids.end());
+            for(const auto& id:ids)ok&=examine(id);
         }else for(int k=1;k<argc;k++)ok&=examine(argv[k]);
         return ok?0:1;
     }catch(const std::exception& e){

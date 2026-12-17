@@ -2,17 +2,103 @@
 #include "settle.hpp"
 
 namespace jf {
+// The Race. Establish contact on the table before picking up the
+// offer. Work after wrist filtering so it cannot separate the pads and
+// the edge of the paper on the way up.
+inline void pickUpOffer(Action& a){
+    float t=a.time;
+    if(t<=34.211f||t>=34.876f)return;
+    Gesture hand(a.actor[FELIX],1);
+    Frame& page=a.prop[LETTER].model;
+
+    // The bottom edge peels away first. Keep the far corner on the
+    // table until the thumb takes the weight, then follow the wrist.
+    float peel=bump(34.306f,34.401f,34.572f,34.824f,t);
+    float rise=fmaxf(0,page.o.y-631.5f-105*fabsf(page.x.y));
+    float tilt=-(atan2f(page.y.y,page.z.y)+asinf(rise/297))*peel;
+    Frame flat=page;
+    page=page.turn(X,tilt);
+    auto turn=[&](V axis){return rot(axis,page.x,tilt);};
+    auto w=hand.wrist;
+    hand.move({page.at(flat.local(w.o)),turn(w.x),turn(w.y),turn(w.z)});
+
+    // Seat the middle finger first. The other fingers curl by different
+    // amounts. Recover the reach from the length of each phalanx.
+    float press=bump(34.211f,34.386f,34.758f,34.876f,t);
+    const float pads[]={6.18f,6.12f,7.43f,8.81f};
+    const float arches[]={2,1.45f,2.18f,2.37f};
+    for(int d=0;d<4;d++){
+        auto& q=hand.finger[d];
+        float stop=pads[d]+(highDetail?0.f:.17f);
+        float bend=press*(stop-page.local(q[3].xyz).z);
+        V last=q[0].xyz;
+        for(int k=1;k<=3;k++){
+            V old=q[k].xyz;
+            V v=page.local(old)-page.local(q[k-1].xyz);
+            v.z+=bend*(k==1?.52f:k==2?.85f:1.f);
+            v.z+=press*arches[d]*(k==1?1.f:k==2?.73f:0.f);
+            v.y=root(sq(len(old-last))-sq(v.x)-sq(v.z));
+            q[k].xyz=q[k-1].xyz+page.dir(v);
+            last=old;
+        }
+    }
+
+    // Roll around the lower edge, then slide under the sheet. The two
+    // hand meshes have slightly different pad radii.
+    auto& q=hand.finger[4];
+    float hold=bump(34.215f,34.39f,34.744f,34.854f,t);
+    if(hold<=0)return;
+    float slip=ss(34.56f,34.747f,t);
+    float phi=mix(.4f,pi,ss(34.433f,34.655f,t));
+    float x=14+18*ss(34.38f,34.737f,t);
+    float y=-(highDetail?10.16f:10.53f)*sinf(phi)+17*ss(34.626f,34.755f,t);
+    float pad=9.62f+(highDetail?.21f:.32f)*ss(1.5f,0,phi);
+    if(highDetail)pad-=.17f*ss(1.96f,2.98f,phi);
+    float z=pageSurface(x,0,a.curl)+pad*cosf(phi);
+    V tip=mix(q[3].xyz,page.at({x,y,z}),hold);
+
+    // Bend the knuckle outwards without stretching either link. Keep
+    // the distal joint clear of the table while the pad turns.
+    float l1=len(q[1].xyz-q[0].xyz);
+    float l2=len(q[2].xyz-q[1].xyz);
+    float l3=len(q[3].xyz-q[2].xyz);
+    float h=mix(4.2f,-5.62f,slip),r=mix(6.1f,3.1f,slip);
+    V from=page.dir({r,-root(sq(l3)-r*r-h*h),h});
+    V mid=tip+unit(mix(q[2].xyz-q[3].xyz,from,hold))*l3;
+    V start=q[0].xyz,axis=unit(mid-start);
+    float span=len(mid-start);
+    float along=(sq(l1)-sq(l2)+sq(span))/(2*span);
+    V pole=q[1].xyz-start;
+    q[1].xyz=start+along*axis+unit(pole-axis*dot(axis,pole))*root(sq(l1)-sq(along));
+    q[2].xyz=mid;
+    q[3].xyz=tip;
+}
+
+inline void seatTurn(Action& a){
+    if(a.time<35.82f||a.time>37.813f)return;
+    // Register the pinch on the filtered page after the free wrist
+    // solve. The lower hand can slide along the edge without letting go.
+    auto& p=a.actor[FELIX];
+    Pose dest=p;
+    turnGrip(dest,a.prop[LETTER].model,a.time);
+    for(int it=0;it<7;it++)projectHand(dest,1);
+    float apply=bump(35.82f,36.078f,37.595f,37.813f,a.time);
+    p.bone[WRIST_R]=shortTurn(p.bone[WRIST_R],dest.bone[WRIST_R],apply);
+    for(int j=0;j<5;j++)for(int k=0;k<4;k++)
+        p.finger[1][j][k]=mix(p.finger[1][j][k],dest.finger[1][j][k],apply);
+}
 // As the upper corner swings between the hands, carry the sheet
 // forward in the same arc as both shoulders. Keep the spread of the
 // fingers and the slip of each pad in the sheet's own frame.
 inline void transferLetter(Action& a){
+    pickUpOffer(a);
     float t=a.time;
     float lead=bump(36.08f,36.49f,36.57f,36.998f,t);
     float extend=bump(36.19f,36.61f,36.68f,37.21f,t);
-    float out=bump(36.042f,36.372f,36.97f,37.38f,t);
+    float out=bump(36.042f,36.372f,37.46f,37.781f,t);
     if(!out&&!extend&&!lead)return;
     auto& p=a.actor[FELIX];auto& chest=p.bone[CHEST];
-    V delta=chest.dir({44*lead,3*extend,66*extend});
+    V delta=chest.dir({12*lead,23*extend,7*extend});
     a.prop[LETTER].model.o+=delta;
     for(int side:{0,1}){
         Gesture hand(p,side);
@@ -24,16 +110,25 @@ inline void transferLetter(Action& a){
         shoulder+=chest.dir({-12*s,5,23})*brace;
         auto& w=hand.wrist;
         V from=(hand.finger[1][0].xyz+hand.finger[2][0].xyz)*.5f-w.o;
-        V axis=chest.dir(side?V{-.028f,.716f,.697f}:V{-.692f,.437f,.614f});
-        V to=unit(mix(unit(from),axis,(side?.676f:.786f)*brace))*len(from);
+        V axis=chest.dir({-.692f,.437f,.614f});
+        float weight=.34f*brace;
+        if(side){
+            V line=unit(w.o-shoulder);
+            V pole=chest.dir({-.42f,-1,.21f});
+            V middle=.5f*(shoulder+w.o);
+            V elbow=middle+unit(pole-line*dot(line,pole))*root(sq(187.f*1.06f)-sq(len(middle-w.o)));
+            axis=unit(w.o-elbow);
+            weight=(.527f-.157f*bell((t-37.312f)/.173f))*bump(36.126f,36.645f,37.257f,37.71f,t);
+        }
+        V to=unit(mix(unit(from),axis,weight))*len(from);
         V shift=from-to;
         w.o+=shift;
-        hand.finger[4][0].xyz+=shift*.47f;
-        hand.finger[4][1].xyz+=shift*.16f;
+        hand.finger[4][0].xyz+=shift*(side?.348f:.47f);
+        hand.finger[4][1].xyz+=shift*(side?.063f:.16f);
         if(!side){
             // The thumb slips behind the corner while the fingertips are
             // still open on the printed side. Touch only after it clears.
-            float pad=1.17f*bell((t-36.737f)/.047f);
+            float pad=1.17f*bell((t-36.931f)/.047f);
             V slide=a.prop[LETTER].model.z*pad;
             hand.finger[4][2].xyz-=slide*.84f;
             hand.finger[4][3].xyz-=slide;
@@ -105,6 +200,17 @@ inline void gestureRoom(Take& take){
         };
         if(id=="01"){
             braceCarton(a);
+            // She lifts off the folded vest and clears the near corner
+            // of the box before letting her hands fall to her sides.
+            auto& box=a.prop[BOX];
+            if(box.visible&&a.actor[JUNE].visible&&t>35.4f&&t<37.4f){
+                auto& j=a.actor[JUNE];
+                for(int side:{0,1}){
+                    float swing=side?bell((t-35.862f)/.137f):bell((t-36.802f)/.134f);
+                    Gesture(j,side).shift(box.model.dir(side?V{5,1,19}:V{0,0,3})*swing);
+                    elbowArc(j,side,1);
+                }
+            }
             redirect(FELIX,0,V{10,0,7},bump(103.51f,104.092f,106.41f,107.002f,t));
             float pass=bell((t-29.073f)/.218f)+bell((t-35.63f)/.236f);
             redirect(JUNE,1,V{-18,0,13},pass);

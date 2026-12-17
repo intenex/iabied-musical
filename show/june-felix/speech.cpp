@@ -6,14 +6,14 @@ int main(int argc, char** argv){
     try{
         if(argc<2)throw std::runtime_error("Pass one or more book IDs");
         const char* cast[]={"JUNE","FELIX","OKAFOR","ADA"};
-        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding");
+        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding,power,top,low,leftTop,leftLow,rightTop,rightLow,leftX,rightX,topZ,lowZ");
         for(int n=1;n<argc;n++){
             Take take(argv[n]);rehearse(take);
             for(int i=0;i<int(take.frames.size());i++)for(int k=0;k<4;k++){
                 const auto& p=take.at(i).actor[k];
                 if(!p.visible)continue;
                 auto& e=p.e;
-                Head h(Role(k),e);
+                Head h(Role(k),e);h.tissue=p.tissue;
                 const float x=h.mouthCenter(),width=h.mouthWidth();
                 float peak=0,center=0;
                 for(int q=-20;q<=20;q++){
@@ -25,9 +25,17 @@ int main(int argc, char** argv){
                 }
                 // Sample the expression after gesture and dialogue blending.
                 // Keep the jaw rounding control before it saturates.
-                printf("%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",
+                printf("%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",
                        argv[n],cast[k],i,center,peak,e.jaw,e.close,e.blink,
                        e.tuck,e.th,e.pucker+.69f*e.funnel);
+                const auto d=h.lips(x),l=h.lips(x-width*.57f),r=h.lips(x+width*.57f);
+                const auto a=h.skin(0,h.mouthY,false,true).p.xyz;
+                const auto b=h.skin(0,h.mouthY,false,false).p.xyz;
+                for(float value:{p.voice.power,d.top,d.low,l.top,l.low,r.top,r.low,x-width,x+width,a.z,b.z}){
+                    if(!std::isfinite(value))throw std::runtime_error("Invalid landmark");
+                    printf(",%.5f",value);
+                }
+                puts("");
             }
         }
     }catch(const std::exception& e){fprintf(stderr,"speech: %s\n",e.what());return 1;}

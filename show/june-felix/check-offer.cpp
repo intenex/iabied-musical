@@ -27,6 +27,8 @@ void printSide(bool title,bool watermark=false){
     if(!printed||printed!=reverse)throw std::runtime_error("Incomplete sheet");
 }
 
+void letGo(const Take& take);
+
 void check(const string& id){
     Take take(id);
     rehearse(take);
@@ -80,6 +82,7 @@ void check(const string& id){
     if(!rows||(!title&&!cuts))throw std::runtime_error("Missing reading shot");
     fprintf(stderr,"%s  %d frames, nearest reader %.2f mm, peak bend %.2f degrees, pad error %.3f mm\n",
             id.c_str(),rows,least,wrist,maxGap);
+    if(!title)letGo(take);
 }
 
 // Interpolate the moving pad and the two neighbouring positions
@@ -117,6 +120,120 @@ struct ThumbPath{
     }
 };
 
+// Follow the right hand past its last print-side contact. Slowing the
+// wrist alone can still whip the fingertips around the edge of the page.
+void letGo(const Take& take){
+    if(take.frames.size()<871)throw std::runtime_error("Incomplete offer release");
+    auto pose=[&](int i)->const Pose&{return take.at(i).actor[FELIX];};
+    Mesh skin;
+    ThumbPath pads[5];
+    float flex=0,turn=0,speed=0,jerk=0,desk=999,phone=999,edge=999;
+    auto degrees=[](float d){return acosf(std::clamp(d,-1.f,1.f))/deg;};
+    for(int i=844;i<=868;i++){
+        const auto& a=take.at(i);
+        const auto& p=pose(i);
+        if(!p.visible||!a.prop[LETTER].visible||!a.prop[PHONE].visible)
+            throw std::runtime_error("Missing actor, offer or phone during release");
+        skin.reset();
+        float scale=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
+        Hand hand(skin,p,Head(FELIX,p.e),scale,1);
+        hand.sweep();
+        hand.web();
+        Frame u=hand.palm,v=Hand::plane(pose(i-1),1);
+        float angle=degrees(.5f*(dot(u.x,v.x)+dot(u.y,v.y)+dot(u.z,v.z)-1));
+        float bend=degrees(dot(hand.fore,u.z));
+        if(!std::isfinite(angle+bend))throw std::runtime_error("Invalid palm rotation");
+        flex=std::max(flex,bend);
+        turn=std::max(turn,angle);
+        auto sheet=a.prop[LETTER].model;
+        for(int d=0;d<5;d++){
+            auto tip=[&](int k){return pose(i+k).finger[1][d][3].xyz;};
+            speed=std::max(speed,len(tip(0)-tip(-1)));
+            jerk=std::max(jerk,len(tip(2)-3*tip(1)+3*tip(0)-tip(-1)));
+            size_t from=skin.v.size();
+            hand.finger(d);
+            if(i<=852)pads[d].step(sheet,a.curl,skin,from,skin.v.size(),d==4?1:-1);
+        }
+        for(auto& vertex:skin.v){
+            V w=vertex.p.xyz,q=sheet.local(w);
+            float z=q.z-pageSurface(q.x,q.y,a.curl);
+            float x=fmaxf(0,fabsf(q.x)-105),y=std::max({0.f,q.y-297,-q.y});
+            float dist=hypotf(z,hypotf(x,y));
+            if(!std::isfinite(dist))throw std::runtime_error("Invalid hand sample");
+            if(i>844)edge=std::min(edge,dist-.18f);
+            if(fabsf(w.x)<550&&fabsf(w.z)<390)desk=std::min(desk,w.y-630);
+            phone=std::min(phone,phoneDistance(a.prop[PHONE].model.local(w)));
+        }
+    }
+    float pressure=0;
+    for(auto& pad:pads)pressure=std::max(pressure,pad.worst);
+    fprintf(stderr,"01 release  bend %.2f° step %.2f° tip %.2f mm/frame third difference %.2f  "
+            "paper %.3f, compression %.3f, desk %.2f, phone %.2f mm\n",
+            flex,turn,speed,jerk,edge,pressure,desk,phone);
+    if(flex>65||turn>10.3f||speed>41||jerk>12.5f||edge<.35f||pressure>.1f||desk<6||phone<48)
+        throw std::runtime_error("Review offer release");
+}
+
+// A pinch through a moving edge needs two distances. Check contact
+// against the finite sheet (including its lower rim), then check for
+// interpenetration on the side each pad currently occupies.
+struct PickupPath{
+    vector<V> prior;
+    Frame last;
+    V tip{};
+    float curl=0,error=0,wood=1e6f;
+    int samples=0;
+    bool under=false;
+    void step(const Action& a,Mesh& skin){
+        const auto& p=a.actor[FELIX];
+        Frame page=a.prop[LETTER].model;
+        V thumb=p.finger[1][4][3].xyz;
+        skin.reset();
+        Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+        hand.sweep();
+        hand.web();
+        size_t start[5];
+        for(int i=0;i<5;i++){
+            start[i]=skin.v.size();
+            hand.finger(i);
+        }
+        if(!prior.empty()&&prior.size()!=skin.v.size())throw std::runtime_error("Pickup topology changed");
+        for(int k=prior.empty()?8:1;k<=8;k++){
+            float u=k/8.f;
+            float bend=mix(curl,a.curl,u);
+            V origin=mix(last.o,page.o,u);
+            auto basis=simd_matrix(mix(last.x,page.x,u),mix(last.y,page.y,u),mix(last.z,page.z,u));
+            auto inv=simd_inverse(basis);
+            V pad=simd_mul(inv,mix(tip,thumb,u)-origin);
+            float side=pad.z<pageSurface(pad.x,fmaxf(0,pad.y),bend)?-1.f:1.f;
+            float thumbGap=1e6f,middleGap=1e6f;
+            for(size_t j=0;j<skin.v.size();j++){
+                V world=skin.v[j].p.xyz;
+                if(k<8)world=mix(prior[j],world,u);
+                wood=std::min(wood,world.y-630);
+                V q=simd_mul(inv,world-origin);
+                if(fabsf(q.x)>105||q.y>297)continue;
+                float z=q.z-pageSurface(q.x,fmaxf(0,q.y),bend);
+                if(!std::isfinite(z))throw std::runtime_error("Invalid pickup sample");
+                if(j>=start[4])thumbGap=std::min(thumbGap,hypotf(fminf(0,q.y),z)-.18f);
+                if(q.y<0)continue;
+                if((j>=start[4]?side:1.f)*z-.18f<-.5f)throw std::runtime_error("Finger through offer");
+                if(j>=start[1]&&j<start[2])middleGap=std::min(middleGap,z-.18f);
+            }
+            error=std::max({error,fabsf(thumbGap),fabsf(middleGap)});
+            if(error>.5f||wood<-.05f)throw std::runtime_error("Missed letter pickup");
+            if(!samples&&(origin.y>632||side<0))throw std::runtime_error("Letter lifted before contact");
+            under=pad.y>0&&side<0&&origin.y>632;
+            samples++;
+        }
+        prior.clear();
+        for(const auto& v:skin.v)prior.push_back(v.p.xyz);
+        last=page;
+        tip=thumb;
+        curl=a.curl;
+    }
+};
+
 // The last two turns have different purposes. At night the print
 // faces June after Felix looks up. At breakfast it must land on the wood.
 void turn(const string& id){
@@ -128,7 +245,9 @@ void turn(const string& id){
     int front=0,back=0,flips=0;
     float previous=0,peak=0,error=0,clearance=1e6f;
     bool finish=false;
-    ThumbPath release;
+    float headroom=1e6f;
+    ThumbPath release,catching,tips[2];
+    PickupPath pickup;
     for(size_t frame=0;frame<take.frames.size();frame++){
         auto& a=take.frames[frame];
         if(!morning&&a.time<34.08f)continue;
@@ -161,15 +280,44 @@ void turn(const string& id){
             }
         }
         if(!morning){
-            // He holds the reverse as he presents the print to June.
-            if(a.turnPage>35.80f&&a.turnPage<36.05f){
+            if(frame>=1032&&frame<=1045)pickup.step(a,skin);
+            // Check the swept corner against the posed head too. At
+            // mid-turn it passes between his nose and the camera.
+            if(a.time>=36.07f&&a.time<=37.36f){
                 skin.reset();
-                Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,1);
+                Head face(FELIX,p.e,p.convergence);
+                face.tissue=p.tissue;
+                face.shell(skin);
+                Frame head=p.skull(FELIX);
+                for(const auto& v:skin.v){
+                    V q=page.local(head.at(v.p.xyz));
+                    float d=pageSurface(std::clamp(q.x,-105.f,105.f),std::clamp(q.y,0.f,297.f),a.curl);
+                    float u=fmaxf(0,fabsf(q.x)-105),h=fmaxf(0,fabsf(q.y-148.5f)-148.5f);
+                    headroom=fminf(headroom,sqrtf(sq(u)+sq(h)+sq(q.z-d))-.18f);
+                }
+                if(!(headroom>18))fail("Page too close to his face");
+            }
+            // His right-hand pinch travels around the bottom corner.
+            // The left fingertips approach from behind, clear the
+            // outer edge, then take the print side of the page.
+            if(a.time>=35.97f&&a.time<=37.86f)for(int side:{1,0}){
+                if(!side&&frame<1102)continue;
+                skin.reset();
+                Hand hand(skin,p,Head(FELIX,p.e),len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f,side);
                 hand.sweep();
-                size_t first=skin.v.size();
+                hand.web();
+                size_t start=skin.v.size();
+                for(int j=0;j<4;j++)hand.finger(j);
+                size_t thumb=skin.v.size();
                 hand.finger(4);
-                release.step(page,a.curl,skin,first,skin.v.size(),-1);
-                if(release.worst>.5f)fail("Thumb through edge between frames");
+                tips[side].step(page,a.curl,skin,start,thumb,1);
+                ThumbPath& path=side?release:catching;
+                path.step(page,a.curl,skin,thumb,skin.v.size(),-1);
+                if(path.worst>.5f||tips[side].worst>.5f)
+                    fail(string(side?"Right":"Left")+" pad through edge between frames");
+                float bend=acosf(std::clamp(dot(hand.fore,hand.palm.z),-1.f,1.f))/deg;
+                if(!(bend<60))fail("Turnover wrist bend");
+                peak=std::max(peak,bend);
             }
             continue;
         }
@@ -212,8 +360,10 @@ void turn(const string& id){
             }
             return d;
         };
-        if(a.time>35.75f&&a.time<36.79f){
-            release.step(page,a.curl,skin,part[4],part[5],1);
+        if(a.time>35.75f&&a.time<36.97f){
+            // After the thumb clears the bottom edge, it can return
+            // over the other face as the sheet lands on the table.
+            release.step(page,a.curl,skin,part[4],part[5],a.time<36.787f?1:-1);
             if(release.worst>.5f)fail("Thumb through edge between frames");
         }
         bool opposed=a.time<36.68f;
@@ -233,6 +383,16 @@ void turn(const string& id){
     fprintf(stderr,"%s  Insert shows %d frames of print and %d of reverse. One turnover.\n",id.c_str(),front,back);
     if(morning)fprintf(stderr,"Peak bend %.2f degrees, pinch error %.3f mm, fingers %.2f mm above table\n",
                        peak,error,clearance);
+    if(!morning){
+        if(pickup.samples!=105||!pickup.under)throw std::runtime_error("Incomplete pickup");
+        fprintf(stderr,"Pickup at 240 Hz, pad error %.3f mm, hand %.3f mm above table\n",pickup.error,pickup.wood);
+    }
+    if(!morning){
+        fprintf(stderr,"Face clearance %.2f mm\n",headroom);
+        if(catching.points.empty())throw std::runtime_error("Missing left-hand catch");
+        fprintf(stderr,"Turn peak bend %.2f degrees, maximum pad pressure %.3f mm at 240 Hz\n",
+                peak,std::max({catching.worst,release.worst,tips[0].worst,tips[1].worst}));
+    }
     if(release.points.empty())throw std::runtime_error("Did not test thumb release in "+id);
     fprintf(stderr,"Thumb compression between frames %.3f mm at 240 Hz\n",release.worst);
 }

@@ -5,6 +5,49 @@ namespace jf {
 inline float rolledCuff(Role who){
     return who==OKAFOR?.855f:who==ADA?.824f:who==FELIX?.329f:.546f;
 }
+// A common contact surface for three layers — facing, sleeve and
+// forearm. Measured in the turning chest frame, from the actual knit.
+struct SleeveFit {
+    static constexpr int N=32;
+    Frame chest;
+    float height=0,reach=0;
+    float form[N+1][N+1];
+    P map(V v) const {
+        return {atan2f(fabsf(v.x),v.z)*(N/pi),21+v.y/(16*height)};
+    }
+    void begin(Frame frame,float k,V upper){
+        reach=ss(.104f,.402f,dot(upper,frame.y));
+        chest=frame;
+        height=k;
+        for(auto& r:form)std::fill_n(r,N+1,0.f);
+    }
+    void add(V pt,float allowance){
+        P q=map(pt);
+        float r=hypotf(pt.x,pt.z)+allowance;
+        for(int v=std::max(0,int(q.y)-2);v<=std::min(N,int(q.y)+3);v++)
+            for(int u=std::max(0,int(q.x)-2);u<=std::min(N,int(q.x)+3);u++){
+                float d=4.9f*sq(v-q.y)+3.7f*sq(u-q.x);
+                form[v][u]=fmaxf(form[v][u],r-d);
+            }
+    }
+    V yield(V p,float q,float trim) const {
+        if(!height||q<-.89f)return p;
+        V v=chest.local(p);
+        float radial=hypotf(v.x,v.z);
+        if(radial<21.f||radial>298.f)return p;
+        P cell=map(v);
+        if(cell.y<=0||cell.y>=N)return p;
+        int r=int(cell.y),j=std::min(N-1,int(cell.x));
+        float x=cell.x-j;
+        float limit=mix(mix(form[r][j],form[r][j+1],x),
+                        mix(form[r+1][j],form[r+1][j+1],x),cell.y-r);
+        float seam=ss(-.84f,-.364f,q);
+        float u=limit+14.43f-radial-trim;
+        float force=.5f*(u+sqrtf(u*u+51.f))*ss(-21,2,u);
+        float d=fminf(81,force*.837f)*seam*ss(0,3,cell.y)*mix(ss(31,26,cell.y),ss(28,22,cell.y),reach);
+        return p+chest.dir(V{v.x,0,v.z})*(d/radial);
+    }
+};
 // The hand is modelled around the actual solved phalanges. Its forward
 // axis runs through the middle metacarpals and the positive normal comes
 // out of the back of the hand. Local lengths are in millimetres.
@@ -13,22 +56,40 @@ struct Hand {
     const Q (&digits)[5][4];
     Frame wrist,palm;
     V elbow,center,fore,skin;
+    V bisector{};
+    float bendLoad=0;
     float length,reach,thumb,k,width,sleeve;
-    Hand(Mesh& m,const Pose& p,const Head& head,float body,int i)
-        :g(m),digits(p.finger[i]),wrist(p.bone[i?WRIST_R:WRIST_L]),elbow(p.bone[i?ELBOW_R:ELBOW_L].o),
-        center((digits[1][0].xyz+digits[2][0].xyz)*.5f),
-        fore(unit(wrist.o-elbow)),skin(head.complexion),length(len(wrist.o-elbow)),
-        reach(len(center-wrist.o)){
+    static Frame plane(const Pose& p,int i){
+        const auto& digits=p.finger[i];
+        const auto& wrist=p.bone[i?WRIST_R:WRIST_L];
+        V center=(digits[1][0].xyz+digits[2][0].xyz)*.5f;
         V forward=unit(center-wrist.o);
         V along=unit(digits[0][0].xyz-digits[3][0].xyz);
         V normal=unit(cross(forward,along),wrist.y);
         float alignment=dot(normal,wrist.y);
         normal=mix(wrist.y,normal*(alignment<0?-1.f:1.f),.73f*ss(.09f,.53f,fabsf(alignment)));
-        palm=Frame::look(wrist.o,forward,normal);
+        return Frame::look(wrist.o,forward,normal);
+    }
+    Hand(Mesh& m,const Pose& p,const Head& head,float body,int i)
+        :g(m),digits(p.finger[i]),wrist(p.bone[i?WRIST_R:WRIST_L]),elbow(p.bone[i?ELBOW_R:ELBOW_L].o),
+        center((digits[1][0].xyz+digits[2][0].xyz)*.5f),
+        fore(unit(wrist.o-elbow)),skin(head.complexion),length(len(wrist.o-elbow)),
+        reach(len(center-wrist.o)){
+        palm=plane(p,i);
         thumb=dot(palm.x,digits[0][0].xyz-center)<0?-1:1;
         k=head.who==FELIX?1.085f:head.kid?.695f:head.elder?1.15f:1;
         width=body*(head.elder?1.147f:head.man?.938f:.951f);
         sleeve=rolledCuff(head.who);
+        if(!head.kid&&!head.elder){
+            auto b=p.bone;
+            auto chest=b[CHEST];
+            float h=len(b[NECK].o-chest.o)/156.2f;
+            V shoulder=b[i?UPPER_R:UPPER_L].o-(i?-1:1)*chest.x*((head.man?18.61f:20.11f)*body)
+                -chest.y*((head.man?25.54f:29.81f)*h);
+            V upper=unit(elbow-shoulder);
+            bisector=unit(upper+fore,fore);
+            bendLoad=ss(.921f,.715f,dot(bisector,fore));
+        }
     }
     V creaseTint(float crease,float warm,float pad)const{
         return skin*(1+warm*V{.033f,-.043f,-.039f}+pad*V{.083f,.063f,.05f})
@@ -107,7 +168,7 @@ struct Hand {
             v.n.xyz=unit(mix(v.n.xyz,unit(sum[i],v.n.xyz),weight));
         });
     }
-    void sweep(){
+    void sweep(const SleeveFit* fit=nullptr){
         float from=-length*(1.173f-sleeve),to=reach-7.3f*k;
         float radius=std::min(32*k,.55f*reach);
         float arc=acosf(std::clamp(dot(palm.z,fore),-1.f,1.f));
@@ -171,6 +232,28 @@ struct Hand {
             crease+=ss(0,-1,c)*.51f*pleat;
             float flesh=1.38f*sq(s)*blend+(thenar+hypothenar)*(.25f+.75f*pad);
             V p=point+side*(rx*s)+up*((ry+k*tendon)*c-k*flesh+k*crease*.68f);
+            if(q<sleeve+.07f){
+                float ease=fit&&fit->height&&sleeve>.5f?.138f:0;
+                float compression=fmaxf(ease,(sleeve>.5f?.117f:.051f)*bendLoad);
+                p=mix(p,point,compression*ss(sleeve+.07f,sleeve-.047f,q));
+            }
+            if(bendLoad&&q<.83f){
+                // Soft tissue yields against the inside of the sleeve
+                // at a folded elbow. Leave the wrist and grip untouched.
+                float x=dot(point-elbow,bisector);
+                float pressure=ss(.83f,sleeve-.03f,q)*bendLoad;
+                float limit=.522f*x;
+                float offset=dot(point-p,bisector);
+                if(offset>0&&limit>0){
+                    float z=offset/limit;
+                    float f=1/sqrtf(sqrtf(1+z*z*z*z));
+                    p+=bisector*(offset*(1-f)*pressure);
+                }
+            }
+            if(fit&&q<sleeve+.28f){
+                float w=ss(sleeve+.28f,sleeve+.045f,q);
+                p=mix(p,fit->yield(p,q,-2.24f),w);
+            }
             float join=ss(-63,-9,(d-reach)/k);
             int ix=lroundf(72*u);
             float band=ix<18?ix:ix<54?36-ix:ix-72;
@@ -462,8 +545,8 @@ struct Hand {
             },false,-1);
         }
     }
-    void build(){
-        sweep();web();
+    void build(const SleeveFit* fit=nullptr){
+        sweep(fit);web();
         for(int i=0;i<5;i++)finger(i);
         knuckles();
     }

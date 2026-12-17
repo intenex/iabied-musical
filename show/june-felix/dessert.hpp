@@ -16,19 +16,25 @@ inline void laySpoon(Action& a,const string& id){
         p.o.y-=14.188f*rest;
     }
 }
-// A three-point grip. The index rolls over the shank and the middle
-// finger carries it from below. Turn in the wrist to present the bowl.
+// A left hand, with the thumb nearest the bowl. Keep the handle
+// across the palm. The index through little finger wrap over the steel
+// with the pads on the underside and the thumb opposing from the side.
+inline Frame spoonWrist(){
+    return Frame::look({-83,-1,-48},V{60,52,5},V{-.64f,.77f,.05f});
+}
 inline void silverware(Pose& f,Frame& spoon){
+    Gesture hand(f,0);
+    hand.move(spoon*spoonWrist());
     Grip g(f,spoon,0,{});
     g.amount=1;
-    g.bend(0,{-36,34,-26},{-9,39,-11},{8,36,-16},{11.61f,24,-26});
-    g.bend(1,{-32,15,-27},{-6,10,-10},{9,7,-22},{4,17.65f,-38});
-    g.bend(2,{-33,-3,-34},{-8,-8,-20},{5,-7,-35},{3,-3,-50});
-    g.bend(3,{-39,-18,-42},{-16,-19,-34},{-6,-20,-47},{-9,-18,-60});
-    g.bend(4,{-42,-5,-65},{-14,1,-75},{12,12,-68},{17.48f,31,-54});
+    g.bend(0,{-24,47,-15},{7,44,-14},{15.1f,25,-14},{1.7f,15.7f,-17});
+    g.bend(1,{-22,51,-34},{10.9f,47,-33},{16.3f,25,-34},{.3f,14.8f,-35});
+    g.bend(2,{-24,51,-52},{7.1f,48,-51},{16.1f,29,-51},{5.6f,15.04f,-53});
+    g.bend(3,{-30,47,-68},{-5,46,-66},{9.7f,37,-66},{13.1f,22,-66});
+    g.bend(4,{-54,-4,-27},{-32,-6,-5},{-8,3,-16},{-15.93f,24,-25.4f});
 }
 inline void cutlery(Pose& f,Frame& spoon,float nudge){
-    Frame hand=Frame::look({-76,-29,-74},V{46,42,48},V{-1,.25f,.17f});
+    Frame hand=spoonWrist();
     auto goal=spoon*hand;
     auto pole=mix(f.bone[CHEST].dir({.88f,-1,.102f}),V{.441f,-1,-.379f},nudge);
     Gesture left(f,0);
@@ -36,6 +42,7 @@ inline void cutlery(Pose& f,Frame& spoon,float nudge){
     spoon.o+=left.wrist.o-goal.o;
     silverware(f,spoon);
 }
+inline float tasteClock(float t){return t<8?t-.061f:t-24.114f;}
 // The broad wrist swing does not shorten the spoon. Reseat the pads
 // in utensil coordinates after the motion of the two hands has settled.
 inline void dessertGrip(Action& a,const string& id){
@@ -44,29 +51,81 @@ inline void dessertGrip(Action& a,const string& id){
     auto& spoon=a.prop[SPOON].model;
     float t=a.time;
     if(id=="05"){
+        // As he brings the scoop up, steer with the forearm. The handle
+        // sweeps out clear of the carton, then rises around the front of
+        // the bowl to follow the line of his lips. The spoon and all its
+        // contact points still share one rigid frame.
+        float u=tasteClock(t);
+        float carry=bump(-.835f,-.153f,-.058f,.564f,u);
+        if(carry>0){
+            float level=(t<8?12.9f:15.9f)*carry+6.5f*bump(-.824f,-.36f,-.281f,.019f,u);
+            float seat=bump(-.41f,-.194f,.164f,.387f,u);
+            V fulcrum={0,22,64};
+            float yaw=t<8?-1.5f:-4.6f;
+            spoon=spoon.offset(fulcrum).turn(Y,yaw*carry*deg).turn(X,level*deg)
+                .offset(-fulcrum+V{0,1,t<8?-.542f:-1.26f}*seat);
+            Gesture arm(f,0);
+            auto goal=spoon*spoonWrist();
+            arm.solve(goal,1,arm.elbow.o-f.bone[UPPER_L].o);
+            spoon.o+=arm.wrist.o-goal.o;
+        }
         // Clear the rolled rim of the carton as the bowl goes in.
-        float dig=bell((t-22.921f)/.201f);
+        float dig=bell((t-22.921f)/.201f)+.479f*bell((t-22.993f)/.234f);
         if(dig>.0001f){
             Gesture hand(f,0);
             V fulcrum=spoon.at({0,17,51});
-            auto pivot=[&](V v){return rot(v,spoon.x,.163f*dig);};
+            auto pivot=[&](V v){return rot(v,spoon.x,.223f*dig);};
             auto& h=hand.wrist;
             V travel=fulcrum+pivot(h.o-fulcrum)-h.o;
             hand.move({h.o+travel,pivot(h.x),pivot(h.y),pivot(h.z)});
-            spoon=spoon.offset({0,17,51}).turn(X,.163f*dig).offset({0,-17,-51});
+            spoon=spoon.offset({0,17,51}).turn(X,.223f*dig).offset({0,-17,-51});
         }
-        V rim=Y*(2.36f*bell((t-22.71f)/.195f));
+        V rim=Y*(2.36f*bell((t-22.71f)/.195f)+2.2f*bell((t-23.049f)/.164f));
         // Tilt into the centre before dipping under the lip.
         rim-=a.prop[CARTON].model.dir({2.37f,0,1.89f})*bell((t-22.771f)/.186f);
         // The heel of his hand meets the radius on the lower corner of
         // the door. Let the hinge carry the last part of the movement.
         V corner=freezerHinge(a.freezer).dir({-.67f,-.72f,.18f});
-        V roll=corner*(4.891f*bell((t-39.779f)/.102f));
+        V roll=corner*(-.183f*bell((t-39.77f)/.056f)+.603f*bell((t-39.84f)/.061f));
         V delta=rim+roll;
+        // Reach over the tub with the whole forearm as the bowl
+        // rolls down. The wrist and all five contact points stay put.
+        auto& elbow=f.bone[ELBOW_L];
+        auto shoulder=f.bone[UPPER_L].o;
+        auto axis=unit(f.bone[WRIST_L].o-shoulder);
+        float rotation=.55f*bell((t-22.97f)/.224f);
+        elbow.o=shoulder+rot(elbow.o-shoulder,axis,rotation);
         spoon.o+=delta;
         Gesture(f,0).shift(delta);
     }
     silverware(f,spoon);
+}
+// Let the spoon and carton lag the first stride back from the
+// freezer just enough to absorb the transfer of weight. Translate the
+// whole grip and its prop together, preserving every point of contact.
+inline void balanceDessert(Take& take){
+    if(take.id!="05"||take.frames.size()<=1411)return;
+    for(int side=0;side<2;side++){
+        int k=side?WRIST_R:WRIST_L;
+        auto wrist=[&](int i){return take.frames[i].actor[FELIX].bone[k].o;};
+        V shifts[21]{};
+        for(int i=1387;i<=1407;i++){
+            V delta{};
+            float total=0;
+            for(int j=-4;j<=4;j++){
+                float w=bell(j*.505f);
+                delta+=w*(wrist(i+j)-wrist(i));
+                total+=w;
+            }
+            shifts[i-1387]=delta*(.901f*bump(1387,1393,1401,1407,i)/total);
+        }
+        for(int i=1387;i<=1407;i++){
+            auto& a=take.frames[i];
+            V step=shifts[i-1387];
+            Gesture(a.actor[FELIX],side).shift(step);
+            a.prop[side?CARTON:SPOON].model.o+=step;
+        }
+    }
 }
 inline void seatCarton(Action& a,const string& id){
     if(!id.starts_with("05")||!a.prop[CARTON].visible||!a.actor[FELIX].visible)return;
@@ -95,15 +154,15 @@ inline void dessert(Action& a,const string& id,Aim aim){
     bool main=id=="05";
     // Come in on the tail of a mouthful. His next scoop crosses the cut
     // from June. She catches him just as he is trying to get rid of it.
-    float u=main?(t<8?t-.061f:t-24.114f):8;
+    float u=main?tasteClock(t):8;
     float down=bump(-1.999f,-1.563f,-1.283f,-.937f,u);
     float dig=bump(-1.548f,-1.221f,-1.045f,-.631f,u);
-    float scoop=bump(-1.241f,-1.125f,-.025f,.143f,u);
+    float scoop=bump(-1.294f,-.996f,-.038f,.141f,u);
     float reach=bump(-.854f,-.025f,.096f,.836f,u);
-    float taste=bump(-.343f,-.122f,.07f,.304f,u);
+    float taste=bump(-.396f,-.122f,.07f,.304f,u);
     float pause=bump(.061f,.303f,.44f,.65f,u);
     float lift=bump(-1.953f,-1.316f,.251f,1.15f,u);
-    float chew=bump(.245f,.381f,.42f,.591f,u)+
+    float chew=bump(.245f,.381f,.42f,t<8?.493f:.591f,u)+
         (t<8?0:bump(.583f,.749f,.852f,1.014f,u));
     float still=main?bump(24.33f,24.733f,26.511f,27.31f,t):0;
     float peek=bump(-1.845f,-1.39f,-.244f,.372f,u);
@@ -111,6 +170,15 @@ inline void dessert(Action& a,const string& id,Aim aim){
     e.jaw=mix(e.jaw,.93f,taste);
     e.close*=1-taste;
     e.close=mix(e.close,.994f,sat(chew+.833f*pause));
+    // The tongue clears the spoon before the jaw settles. Keep the
+    // first reaction short so that he can get the F in "Fine" out.
+    float savor=t<8?ss(.524f,.378f,u):1.f;
+    float swallow=bell((u-.943f)/.176f)*savor;
+    e.jaw+=savor*(.191f*bell((u-.396f)/.128f)+.117f*bell((u-.677f)/.156f));
+    e.press+=savor*(.111f*chew+.19f*swallow);
+    e.lower+=savor*.051f*chew;
+    e.squint+=.123f*swallow;
+    e.wry+=savor*(.058f*chew-.04f*swallow);
     e.pucker+=.18f*taste+.172f*chew;
     e.pout+=.138f*pause+.25f*chew;
     e.lift+=.148f*taste;
@@ -159,16 +227,20 @@ inline void dessert(Action& a,const string& id,Aim aim){
     tip+=head.y*(4.905f*bell((u-.223f)/.059f)-1.63f*bell((u-.021f)/.114f));
     Frame target=Frame::look(tip,path,mix(Y,head.y,reach)).offset({0,-22,-81});
     a.scoop=scoop;
-    float nudge=main?bump(39.069f,39.725f,39.917f,40.79f,t):0;
+    float nudge=main?bump(38.816f,39.725f,39.917f,40.936f,t):0;
     if(main)a.freezer=ss(40.59f,39.748f,t);
     if(nudge>0){
         // The outside of the wrist nudges the lower edge of the door.
         // Let the hinge coast through the last part of its travel.
         Frame door=freezerHinge(std::max(.872f,a.freezer));
-        V point=door.at({-695+6*ss(39.766f,39.91f,t),1343,184});
-        V wrist={-76,-29,-74};
-        V direction=unit(V{-.164f,.947f,.504f});
-        Frame lift=Frame::look(point,direction,X).turn(Z,-.34f).offset({36,-34,26});
+        auto hand=spoonWrist();
+        V wrist=hand.o;
+        // Carry the door on the outside of the palm. The spoon and
+        // fingers ride on the same rotation, clear of the hinge.
+        Frame palm=Frame::look(door.at({-657+4*ss(39.766f,39.91f,t),1320,105}),
+                          door.dir({-.351f,.389f,.852f}),door.dir({.75f,.65f,.024f}));
+        auto axis=[&](V v){return palm.dir(hand.local(hand.o+v));};
+        Frame lift{palm.at(hand.local({})),axis(X),axis(Y),axis(Z)};
         auto a0=simd_quaternion(simd_matrix(target.x,target.y,target.z));
         auto a1=simd_quaternion(simd_matrix(lift.x,lift.y,lift.z));
         auto r=simd_slerp(a0,a1,nudge);

@@ -340,9 +340,13 @@ struct Coverage {
             float t=ss(23.29f,25.41f,a.time);
             V mark{};
             for(int i=-7;i<=11;i++)mark+=take.sec(a.time+i/30.f).mark(FELIX)/19;
-            V back=unit(V{-.851f+.38f*t,.064f+.045f*t,1});
-            V target=mark-Y*(tall?82+51*t:29+50*t)-cross(Y,back)*(37+52*t);
-            return setup(target,back,1092+346*t,tall?475+167*t:883+321*t,7.7f,a.eyes(FELIX)+back*22);
+            float curve=ss(23.116f,25.25f,a.time);
+            V back=unit(V{-1.87f+1.385f*curve,.146f+.092f*t,1});
+            // Leave room on the side of the frame occupied by his
+            // hand, then lead his glance across the table to June.
+            float lead=ss(23.953f,25.305f,a.time);
+            V target=mark-Y*(tall?74+55*t:34+58*t)+unit(cross(Y,back))*(44-119*lead);
+            return setup(target,back,1079+386*t,tall?465+187*t:811+411*t,6.8f,a.eyes(FELIX)+back*22);
         }
         if(take.id=="06"&&a.time>=36.71f){
             if(sh.kind==CLOSE){

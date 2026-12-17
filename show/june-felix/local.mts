@@ -166,6 +166,7 @@ const book:Plugin={
       'export const SCENE_FILMS='+JSON.stringify(SCENE_FILMS)+';',
       'const prints=new Map(Object.entries('+JSON.stringify(local)+'));',
       'export const sceneFilm=(id)=>prints.get(id);',
+      'export const refreshSceneFilms=async()=>{};',
     ].join('\n');
   },
   transformIndexHtml: {order:'pre',handler:html=>html.replaceAll('%SITE_ORIGIN%',origin)},

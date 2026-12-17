@@ -15,7 +15,8 @@ import { ToyCharacter } from '../../src/cinema/look/toy/character.ts';
 import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
 import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
-import { voiceMotion } from './diction.mts';
+import { spokenScene } from './retakes.mts';
+import { syllables, voiceMotion } from './diction.mts';
 import { lipKeysOf, lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
@@ -37,7 +38,7 @@ function sceneFor(id: string) {
   if (!name) throw Error('Missing script for ' + id);
   const sc = rehearse(id,parseScript(readFileSync('show/book/'+name,'utf8'),name),timing(id),side?timing(base):undefined);
   if (sc.timing.scratch) throw Error('Scratch track: ' + id);
-  return sc;
+  return spokenScene(sc);
 }
 
 // Local grip frame of each moving object. The dimensions are the ones the IK
@@ -298,6 +299,78 @@ function joinDentals(sc:SceneInfo,samples:ReturnType<typeof sample>[]){
   }
 }
 
+// In “everybody” and “from”, lip-to-teeth contact can run straight
+// into the B or M. Make room for the intervening vowel without losing
+// the consonants. A reduced “from” can be shorter than both holds.
+function voicedReleases(sc:SceneInfo,samples:ReturnType<typeof sample>[]){
+  for(const role of new Set(sc.timing.lines.map(l=>l.speaker))){
+    const {lips,words}=lipKeysOf(sc,role);
+    const lip=samples.map(({row,faces})=>{
+      const jaw=faces.get(role);
+      if(jaw===undefined)return;
+      return {row,jaw,close:jaw+1,tuck:jaw+5,stretch:jaw+6,lift:jaw+7,lower:jaw+8};
+    });
+    const tooth=(i:number)=>{const p=lip[i];return p&&p.row[p.tuck]>.68&&p.row[p.close]<.85;};
+    const sealed=(i:number)=>{const p=lip[i];return p&&p.row[p.close]>=.85;};
+
+    // Felix carries the S of “stops” straight into the T of “tomorrow”.
+    // Let his lower lip come free on the unstressed vowel before the M.
+    const take=sc.id==='book-17'&&sc.timing.lines.find(l=>
+      l.speaker===role&&l.clip==='show/voice/186a62cf393b73f7.mp3');
+    if(take){
+      const center=take.t0*rate+116.72;
+      for(let i=Math.ceil(center-3);i<=center+3;i++){
+        const p=lip[i];
+        if(!p||sealed(i)||tooth(i))continue;
+        const {row,jaw,lift,lower}=p;
+        const u=Math.exp(-.5*((i-center)/1.07)**2);
+        row[jaw]=Math.max(row[jaw],0.622*u);
+        row[lift]=Math.max(row[lift],0.323*u);
+        row[lower]=Math.max(row[lower],0.348*u);
+      }
+    }
+
+    const byWord=words.map(():typeof lips=>[]);
+    for(const key of lips)if(key.wd!==undefined)byWord[key.wd].push(key);
+    for(const f of lips){
+      if(f.shape!=='FV'||f.wd===undefined)continue;
+      const word=words[f.wd];
+      if((word.t1-word.t0)*rate<5)continue;
+      const keys=byWord[f.wd];
+      const end=keys.find(k=>k.t0>f.t0&&k.shape==='MBP');
+      if(!end||(end.t0-f.t1)*rate>7)continue;
+      if(!keys.some(k=>k.shape==='R'&&k.t0<end.t0))continue;
+      const vowel=keys.find(k=>k.vowel&&k.t0>=f.t0&&k.t0<end.t0);
+      if(!vowel)continue;
+      let a=Math.round(f.t0*rate),b=Math.round(end.t0*rate);
+      while(!tooth(a)&&a>=Math.round(f.t0*rate)-2)a--;
+      while(!sealed(b)&&b>=Math.round(end.t0*rate)-2)b--;
+      if(!tooth(a)||!sealed(b))continue;
+      while(tooth(a+1))a++;
+      while(sealed(b-1))b--;
+      if(b-a<2||b-a>5)continue;
+      // Borrow at most one frame per side. Never shorten a hold below two.
+      if(tooth(a-2)&&tooth(a-1)&&a>f.t0*rate+.6)a--;
+      if(b-a<5&&sealed(b+1)&&sealed(b+2))b++;
+      if(b-a<3)continue;
+      for(let i=a+1;i<b;i++){
+        const p=lip[i];
+        if(!p)continue;
+        const {row,jaw,close,tuck,lift,lower,stretch}=p;
+        const u=Math.sin(Math.PI*(i-a)/(b-a));
+        row[tuck]=Math.min(row[tuck],i===a+1 ? .42 : .16);
+        row[close]=Math.min(row[close],i===b-1 ? .46 : .22);
+        row[jaw]=Math.max(row[jaw],.52*u);
+        row[lift]=Math.max(row[lift],.235*u);
+        row[lower]=Math.max(row[lower],.226*u);
+        // Spread the lips on the short I. Keep the R in “from” rounded.
+        if(vowel.shape==='I')row[stretch]=Math.max(row[stretch],.46*u);
+      }
+    }
+  }
+}
+
+
 function bake(id:string){
   const out=id==='book-20'?poseRoot+'/curtain':poseRoot;
   mkdirSync(out,{recursive:true});
@@ -317,18 +390,20 @@ function bake(id:string){
   const n=Math.ceil(duration*rate-1e-5);
   const prefix=out+'/'+id;
   const voice=voiceMotion(id,source,roles,n,sc);
-  const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?3:2,n,rate,duration]).buffer)];
+  const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?4:2,n,rate,duration]).buffer)];
   const shots=[];
   const samples=Array.from({length:n},(_,i)=>sample(sc,id==='book-00'?0:i,chars,cast,drops));
   if(voice){
     shortReleases(samples,source.lines);
     joinDentals(sc,samples);
+    voicedReleases(sc,samples);
   }
   for(const [i,{row,shot}] of samples.entries()){
     if(voice)row.push(...voice[i]);
     if(shots.at(-1)?.t0!==shot.t0)shots.push(shot);
     data.push(Buffer.from(new Float32Array([row.length,...row]).buffer));
   }
+  if(voice)data.push(Buffer.from(new Float32Array(syllables(sc,roles)).buffer));
   const meta={id,duration,rate,n,clock:sc.clock0,cast:sc.cast,shots};
   writeFileSync(prefix+'.json',JSON.stringify(meta,null,2)+'\n');
   writeFileSync(prefix+'.tmp',Buffer.concat(data));

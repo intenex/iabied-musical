@@ -123,7 +123,18 @@ def revision(spec):
 
 def master(root, name, aspect):
     if name != SEND_OFF:
-        return root/aspect/(name+'.mp4'), json.loads((root/'checks'/aspect/(name+'.json')).read_text())
+        spec = json.loads((root/'checks'/aspect/(name+'.json')).read_text())
+        if spec.get('revision_source') == 'both-masters':
+            # Both cameras must be finished before either can be packaged.
+            # Old proofs used a recipe-only key. Preserve their lookup.
+            pair = {v:json.loads((root/'checks'/v/(name+'.json')).read_text())
+                    for v in ORIENTATIONS}
+            if any(p.get('revision_source') != 'both-masters' or p['scene'] != name
+                   or p['orientation'] != v or revision(p) != revision(spec)
+                   for v,p in pair.items()):
+                raise ValueError('Expected two matching HD masters for ' + name)
+            spec['prints'] = {v:p['mp4_sha256'] for v,p in pair.items()}
+        return root/aspect/(name+'.mp4'), spec
 
     # The renderer supplies a silent plate. Package only the verified remux
     # of those frames with the site's own curtain cue. Include both prints

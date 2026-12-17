@@ -20,8 +20,28 @@ class LipSeam:
         self.rest=read(keys['Basis'])
         self.change=np.stack([read(keys[name])-(self.rest if keys[name].relative_key==keys['Basis']
                                                 else read(keys[name].relative_key)) for name in labels])
+        self.ranges=np.array([(keys[label].slider_min,keys[label].slider_max) for label in labels])
         self.target=opening(clip.rings)
         self.seal=(clip.upper-clip.lower)<.015
+
+    def test_action(self,channels,expected,clip,report):
+        """Play the saved F-curves on the saved shapes, including short closures."""
+        curves={f.data_path:f for f in channels.fcurves if f.array_index==0}
+        weights=np.empty((clip.n,len(expected)))
+        for j,label in enumerate(expected):
+            curve=curves[f'["face_{label}"]']
+            weights[:,j]=np.fromiter((curve.evaluate(i) for i in range(1,clip.n+1)),
+                                     dtype=float,count=clip.n)
+        np.clip(weights,*self.ranges.T,out=weights)
+        source=np.column_stack(list(expected.values()))
+        for i in np.flatnonzero(clip.visible):
+            report.frame=int(i)+1
+            report.test('face',abs(weights[i]-source[i]),.0011,clip.id,len(expected))
+            self.test(weights[i],i,report,clip.id)
+        if report.counts:
+            print(f'{clip.name} {clip.id}: {report.counts["lip_centre_mm"]} lip poses, '
+                  f'peak separation error {report.maxima["lip_gap_mm"]:.5f} mm, '
+                  f'centre {report.maxima["lip_centre_mm"]:.5f} mm',flush=True)
 
     def test(self,weights,i,report,name):
         actual=self.rest+weights@self.change

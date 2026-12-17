@@ -22,7 +22,7 @@ viewport. In the renderer, it supplies the paper sweep, camera and lights.
    has 53 expression keys. The armature drives 31 of them, including gaze,
    speech and blinks. The fingers have individual joints.
 
-June, Felix and Mr Okafor also have 27 corrective keys in **Lip detail**.
+June, Felix and Mr Okafor also have 42 corrective keys in **Lip detail**.
 These capture the curl of a lip, the meeting of the two pads and changes
 around the teeth as the jaw moves. Edit the named **Face** controls for
 ordinary expression changes. When moving a syllable in time, box-select

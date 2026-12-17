@@ -37,11 +37,19 @@ const notes:Record<string,Note[]>={
     on(222,at(1,'Overture','08','lamplight',2))
   ],
   '02':[at(1,'Laptop','01'),at(3,'Phone','06'),at(4,'Laptop','01')],
-  '03':[at(1,'Sandwich','02'),at(8,'Sandwich','03','lamplight',2)],
+  // Follow the nearest of the three photographed states. Pressure is
+  // transient. The missing corner survives the cut and the question.
+  '03':[
+    at(1,'Sandwich','02'),at(8,'Sandwich','03'),
+    on(691,at(8,'Sandwich','03','lamplight',2)),
+    on(702,at(8,'Sandwich','03','lamplight',1))
+  ],
   '04':[at(1,'Pendant','08'),at(2,'Laptop','01'),at(6,'Sandwich','01','lamplight',1)],
   '05':[
-    at(1,'Vanilla','12'),at(4,'Teaspoon','02'),
-    at(10,'Vanilla','03','lamplight',1)
+    at(1,'Teaspoon','12'),on(4,at(1,'Teaspoon','12','lamplight',1)),
+    at(2,'Vanilla','12'),at(4,'Teaspoon','02','lamplight',1),
+    on(690,at(5,'Teaspoon','02')),on(725,at(5,'Teaspoon','02','lamplight',1)),
+    at(6,'Vanilla','03','lamplight',1)
   ],
   '06':[at(1,'Coral mug','03'),at(4,'School bag','12'),at(5,'Coral mug','03')],
   '07':[at(1,'Maple table','01'),at(6,'Vanilla','01','lamplight',2)],
@@ -82,7 +90,7 @@ const notes:Record<string,Note[]>={
     at(17,'School bag','05','morning',0,'05'),at(18,'Maple table','08','morning')
   ],
   '01~why-quit':[at(1,'Office box','01')],
-  '03~look-inside':[at(1,'Sandwich','03','lamplight',2)],
+  '03~look-inside':[at(1,'Sandwich','03','lamplight',1)],
   '04~real-case':[at(1,'Laptop','01')],
   '05~retrain':[at(1,'Vanilla','02','lamplight',1)],
   '06~learn-values':[at(1,'Coral mug','03')],

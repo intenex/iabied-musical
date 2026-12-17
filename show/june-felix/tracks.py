@@ -82,17 +82,30 @@ def jumps(file, width):
         rows = [tuple(map(float,r)) for r in reader]
     steps = [centre_step(a,b,width) if a[2] == b[2] else None
              for a,b in zip(rows,rows[1:])]
-    for i in range(1, len(steps)-1):
-        before, step, after = steps[i-1:i+2]
-        if None not in (before, step, after) and step > max(6., 4*before, 4*after):
-            yield i+1, step, before, after
+    def at(i):
+        return steps[i] if 0 <= i < len(steps) else None
+
+    for i, step in enumerate(steps):
+        if step is None:
+            continue
+        # At either end of a shot, take both reference steps on the
+        # same side. Never use motion from the other side of an edit.
+        before, after = at(i-1), at(i+1)
+        if before is None:
+            neighbours = (after, at(i+2))
+        elif after is None:
+            neighbours = (at(i-2), before)
+        else:
+            neighbours = (before, after)
+        if None not in neighbours and step > max(6., 4*max(neighbours)):
+            yield i+1, step, *neighbours
 
 def check_framing(folder, files):
     suspect = []
     for file in files:
         width, _ = DIMENSIONS[Path(file).parts[0]]
         for frame, movement, before, after in jumps(folder / file, width):
-            suspect.append(f'{file} frame {frame} ({before:.2f}, {movement:.2f}, {after:.2f} px)')
+            suspect.append(f'{file} frame {frame} ({movement:.2f} px, nearby steps {before:.2f} and {after:.2f} px)')
     if suspect:
         raise ValueError('Inspect camera discontinuities at ' + ', '.join(suspect))
 

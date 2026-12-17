@@ -20,10 +20,10 @@ inline void aroundHandle(Action& a,const string& id){
     auto fixture=lever?outsideLever(a.door):a.prop[KETTLE].model;
     if(pour||lever)fixture=fixture.turn(Y,pi);
     if(!lever)fixture=fixture.offset({0,260,0});
-    float take=off?ss(2.478f,2.351f,t):0;
+    float take=off?ss(2.533f,2.384f,t):0;
     float raise=ss(.011f,.237f,dt);
     float press=off?ss(2.478f,2.346f,t):0;
-    float reach=off?ss(2.475f,1.982f,t):0;
+    float reach=off?ss(2.45f,1.975f,t):0;
     float rise=18*raise+30*press;
     float away=ss(.084f,.332f,dt);
     float s=side?-1:1;
@@ -42,7 +42,7 @@ inline void aroundHandle(Action& a,const string& id){
         float x=s*(lever?26.1f-j*17.3f:25.f-16.52f*j);
         float arch=lever?0:-.0039f*x*x;
         float shift=(j-1.5f)*.008f;
-        float open=ss(-.025f+shift,.176f+shift,dt)+(off?ss(2.511f+shift,2.345f+shift,t):0.f);
+        float open=ss(-.025f+shift,(off?.242f:.176f)+shift,dt)+(off?ss(2.531f+shift,2.256f+shift,t):0.f);
         V knuckle=V{x,arch+(lever?25.74f:off?26.932f:25.795f),lever?3.f:1.1f}+slide;
         auto joint=[&](float y,float z,float angle){
             return rot(V{0,y,z},X,angle*open);
@@ -55,7 +55,7 @@ inline void aroundHandle(Action& a,const string& id){
         V tip=c+joint(j==3?-10.45f:large?-11.13f:-10.f,j==3?11.3f:14.18f,2.21f);
         hold.bend(j,knuckle,b,c,tip);
     }
-    float free=ss(-.044f,.125f,dt)+take;
+    float free=ss(-.044f,off?.16f:.125f,dt)+take;
     V swing={s*4*free,5*free,17*free};
     if(lever){
         hold.bend(4,V{20,25,53}+slide,V{28,12,34}+slide+swing*.24f,
@@ -72,10 +72,10 @@ inline void aroundHandle(Action& a,const string& id){
         // Leave room for the moving index pad between exposures.
         // Rise before wrapping the arch, then roll to the far side
         // of the handle as the thumb comes in underneath.
-        float high=bell((t-2.389f)/.052f);
-        float roll=bump(2.366f,2.399f,2.435f,2.466f,t);
+        float high=bell((t-2.314f)/.09f);
+        float roll=bump(2.21f,2.351f,2.408f,2.466f,t);
         V clear={-.28f,1.13f,-2.17f};
-        hand.shift(fixture.y*(7.1f*high+4.36f*bell((t-2.4f)/.033f))
+        hand.shift(fixture.y*(17.4f*high+16.8f*bell((t-2.361f)/.073f))
                    +fixture.dir(clear)*roll);
         supportGrip(actor,side,bump(2.21f,2.377f,3.517f,3.736f,t)*.864f);
     }
@@ -89,12 +89,12 @@ inline void carrySpoon(Action& a,const string& id){
     auto& spoon=a.prop[SPOON].model;
     if(id=="09"||id=="09b"){
         auto& j=a.actor[JUNE];
-        float close=id=="09b"?1:ss(27.911f,28.215f,a.time);
+        float close=id=="09b"?1:ss(27.981f,28.288f,a.time);
         if(!close)return;
         Grip grip(j,spoon,1,{});
-        float up=id=="09b"?0:ss(28.635f,28.441f,a.time);
-        grip.amount=close;grip.spoon(up);
-        if(id=="09")Gesture(j,1).shift(spoon.y*(close*ss(28.318f,28.114f,a.time)*19));
+        float up=id=="09b"?0:ss(28.613f,28.47f,a.time);
+        grip.amount=close;grip.spoon(up,Grip::swivel(a.time,id=="09b"));
+        if(id=="09")Gesture(j,1).shift(spoon.y*(close*ss(28.318f,28.078f,a.time)*18));
         j.anchor[1]=close;
         supportGrip(j,1,close);
     }

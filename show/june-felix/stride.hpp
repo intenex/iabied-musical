@@ -104,6 +104,54 @@ inline void lapSupport(Take& take){
                 elbowArc(p,side,scale);
             }
         }
+        // The load can pass onto the other knee, or reach the outside
+        // seam mid-stride. Keep the whole hand together and start to
+        // ease it out several frames before the closest approach.
+        vector<V> correction(n);
+        for(int i=0;i<n;i++){
+            auto& p=take.frames[i].actor[who];
+            if(!p.visible||p.anchor[side]>.01f)continue;
+            Gesture h(p,side);
+            V start=h.wrist.o;
+            if(start.y>p.bone[HIPS].o.y+314)continue;
+            V palm=(h.finger[1][0].xyz+h.finger[2][0].xyz)*.5f;
+            float depth=0;
+            for(int k:{THIGH_L,THIGH_R}){
+                V origin=p.bone[k].o,v=p.bone[k+1].o-origin;
+                if(dot(v,v)<.01f)continue;
+                auto measure=[&](V pt,float r){
+                    float t=sat(dot(pt-origin,v)/dot(v,v));
+                    V d=pt-origin-v*t;
+                    float reach=scale*.981f*(78-24*ss(0,1,t)-7.15f*ss(.47f,.03f,t));
+                    float overlap=reach+r+.32f-len(d);
+                    if(overlap>depth){
+                        correction[i]=unit(d,Y)*fminf(23,overlap);
+                        depth=overlap;
+                    }
+                };
+                measure(start,24*scale);
+                measure(mix(start,palm,.55f),22*scale);
+                for(auto& finger:h.finger)for(auto& q:finger)measure(q.xyz,q.w);
+            }
+        }
+        for(int i=0;i<n;i++){
+            auto& p=take.frames[i].actor[who];
+            if(!p.visible||p.anchor[side]>.01f)continue;
+            V lift={};
+            float weight=0;
+            for(int j=std::max(0,i-8);j<=std::min(n-1,i+8);j++){
+                float w=ss(9,0,abs(i-j));
+                float m=w*w*len(correction[j]);
+                lift+=correction[j]*(w*m);
+                weight+=m;
+            }
+            if(weight<.0001f)continue;
+            lift/=weight;
+            V normal=unit(correction[i],Y);
+            lift+=normal*fmaxf(0,len(correction[i])-dot(lift,normal));
+            Gesture(p,side).shift(lift,.49f);
+            elbowArc(p,side,scale);
+        }
     }
 }
 
@@ -124,7 +172,7 @@ inline float overOak(const Pose& p,int side){
 // A feathered anchor includes several exposures after the fingertips
 // leave the handle. Let the elbow lead the return during that tail.
 inline float loose(const Take& take,int i,Role who,int side){
-    if(take.id=="01"&&who==JUNE&&take.frames[i].time<28.89f)return 0;
+    if(take.id=="01"&&who==JUNE&&i<877)return ss(865,876,i);
     float contact=take.frames[i].actor[who].anchor[side];
     if(take.id=="10"&&who==FELIX&&!side)return ss(.976f,.015f,contact);
     return ss(.408f,.004f,contact);
@@ -381,10 +429,7 @@ inline void swingClear(Take& take){
     bool walking=id=="01"||id=="03"||id=="04"||id=="06"||id=="08"||id=="09"||id=="10"||
                  id=="13"||id=="14"||id=="15"||id=="16"||id=="18"||id=="18~enforce"||
                  id=="06~learn-values"||id=="13~ai-checks-ai"||id=="14~warning";
-    if(!walking){
-        if(id!="00"&&id!="20")lapSupport(take);
-        return;
-    }
+    if(!walking)return;
     const int n=int(take.frames.size());
     for(Role who:{JUNE,FELIX})for(int side:{0,1}){
         const float sign=side?-1.f:1.f;
@@ -405,7 +450,7 @@ inline void swingClear(Take& take){
             auto& p=pose(i);
             if(!p.visible)continue;
             // Both hands still carry the carton through the first step.
-            if(id=="01"&&take.frames[i].time<28.89f)continue;
+            if(id=="01"&&i<=865)continue;
             p.stride=ss(490,645,p.bone[HIPS].o.y);
             Gesture hand(p,side);
             Frame h=p.bone[HIPS];
@@ -492,6 +537,5 @@ inline void swingClear(Take& take){
         turnArc(take,who,side);
         carryPalm(take,who,side);
     }
-    lapSupport(take);
 }
 } // namespace jf

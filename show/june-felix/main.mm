@@ -45,6 +45,69 @@ void shoot(int argc,const char** argv){
     Light light;
     Mesh g;
     string mode=argc>4?argv[4]:"";
+#ifndef JF_CURTAIN
+    // The two cameras use the same sculpt, cloth and shutter velocities.
+    // Render each with its own light transport, depth of field and cuts.
+    // A pipe for each camera lets both encoders work as frames arrive.
+    if(mode=="pair"){
+        if(argc!=9||w<=h)throw std::runtime_error("pair ID START COUNT PORTRAIT_FD");
+        int start=atoi(argv[6]),count=atoi(argv[7]),fd=atoi(argv[8]);
+        if(start<0||count<1||int64_t(start)+count>50000||fd<3)
+            throw std::runtime_error("Invalid two-camera range or descriptor");
+        FILE* other=fdopen(fd,"wb");
+        if(!other)throw std::runtime_error("Cannot open portrait pipe");
+        CameraRun current(argv[5],float(w)/h,samples);
+        if(start+count>int(current.take.frames.size()))throw std::runtime_error("Past end of take");
+        Renderer upright(h,w,2048);
+        setUp(film);
+        setUp(upright);
+        Coverage portrait(current.take,float(h)/w);
+        auto t0=Clock::now();
+        double cpu=0,sync=0;
+        for(int k=0;k<count;k++){
+            auto begin=Clock::now();
+            int i=start+k;
+            auto& b=current.prepare(i);
+            const auto& action=current.take.at(i);
+            auto& shutter=current.exposure;
+            cpu+=std::chrono::duration<double>(Clock::now()-begin).count();
+            auto wait=Clock::now();
+            if(film.pending)film.queueFrame(stdout);
+            sync+=std::chrono::duration<double>(Clock::now()-wait).count();
+            film.render(b.mesh,b.lens,b.light,samples,action.time,&shutter);
+            // render() has copied the uniforms and the shared velocities.
+            // Keep each shutter on its own side of the cut.
+            Lens lens=portrait.cover(action);
+            auto neighbor=[&](int frame,Light& light){
+                auto& a=current.take.at(frame);
+                auto c=portrait.cover(a);
+                light=portrait.lights(a,c);
+                if(portrait.shot(action).start!=portrait.shot(a).start||
+                    dot(lens.frame().z,c.frame().z)<.966f||
+                    fabsf(c.width/lens.width-1)>.075f||
+                    len(c.eye-lens.eye)>.14f*lens.width)return lens;
+                return c;
+            };
+            shutter.before=neighbor(i-1,shutter.prior);
+            shutter.after=neighbor(i+1,shutter.next);
+            wait=Clock::now();
+            if(upright.pending)upright.queueFrame(other);
+            sync+=std::chrono::duration<double>(Clock::now()-wait).count();
+            upright.render(b.mesh,lens,portrait.lights(action,lens),samples,action.time,&shutter);
+            if(k+1==count){
+                film.write(stdout);
+                upright.write(other);
+            }
+            if((k+1)%60==0||k+1==count){
+                double ms=1000./(k+1);
+                fprintf(stderr,"%s %d/%d   %.1f ms/pair   %.1f geometry %.1f wait\n",
+                        argv[5],k+1,count,ms*std::chrono::duration<double>(Clock::now()-t0).count(),cpu*ms,sync*ms);
+            }
+        }
+        if(fclose(other)||fflush(stdout))throw std::runtime_error("Two-camera write failed");
+        return;
+    }
+#endif
     // Scout a lens anywhere on the set. Use a four-bit cast mask to
     // inspect hidden props, or keep the current blocking for a new angle.
     if(mode=="view"){

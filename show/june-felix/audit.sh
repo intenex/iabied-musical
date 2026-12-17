@@ -20,3 +20,4 @@ fi
 "$out/contacts" "$@" > "$out/qa/contacts.csv"
 "$out/speech" "$@" > "$out/qa/speech.csv"
 node_modules/.bin/tsx "$src/speech.mts"
+python3 -B "$src/check_releases.py"
