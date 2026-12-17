@@ -96,11 +96,14 @@ type Inner = SlotProps & { k: string };
 function useSceneRelease(clip: string, active: boolean, intent: boolean) {
   const [print, setPrint] = useState<{ clip: string; film?: Film }>();
   const last = useRef({ clip: '', active: false });
+  const checking = useRef(false);
   useEffect(() => {
     let live = true;
     const check = () => {
+      checking.current = true;
       void refreshSceneFilms().then(() => {
         if (!live) return;
+        checking.current = false;
         const film = sceneFilm(clip);
         setPrint(old => old?.clip === clip && old.film?.landscape === film?.landscape ? old : { clip, film });
       });
@@ -108,8 +111,9 @@ function useSceneRelease(clip: string, active: boolean, intent: boolean) {
     const resume = () => {
       if (active && document.visibilityState === 'visible') check();
     };
-    // Entry, a prepared scene coming on stage, or a new request to play.
-    if (print?.clip !== clip || clip !== last.current.clip || (active && (!last.current.active || intent))) check();
+    // A quick pause retires the previous effect while the request from
+    // Play can still be in flight. Subscribe to the shared request again.
+    if (checking.current || print?.clip !== clip || clip !== last.current.clip || (active && (!last.current.active || intent))) check();
     last.current = { clip, active };
     window.addEventListener('pageshow', resume);
     window.addEventListener('online', resume);

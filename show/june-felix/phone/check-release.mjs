@@ -23,6 +23,9 @@ try {
   const page = await browser.newPage(opts)
   const video = page.locator(selector)
   let release = 1
+  let delayed
+  let signalStart
+  const started = new Promise(resolve => { signalStart = resolve })
   const issues = [], copies = [], lookups = []
   page.on('pageerror', e => issues.push(e.message))
   await page.addInitScript(() => {
@@ -46,7 +49,11 @@ try {
         films[key] = {revision:key === id ? rev(release) : previous, backup:true,
           replaces:[previous, ...Array.from({length:release-1}, (_, i) => rev(i+1))]}
       }
-      return r.fulfill({headers, json:{version:1,films}})
+      const respond = () => r.fulfill({headers, json:{version:1,films}})
+      if(release !== 7 || delayed) return respond()
+      // Allow pause to land while the response from pressing Play is in flight.
+      signalStart()
+      return new Promise(resolve => { delayed = () => resolve(respond()) })
     }
     const match = /^\/play\/book-11-jf-([0-9a-f]{12})-(landscape|portrait)\.mp4$/.exec(path)
     if(!match) return r.fulfill({status:404,headers})
@@ -160,6 +167,23 @@ try {
     assert(Math.abs(await settle(6,'landscape',true,paused-.2)-paused)<.2)
     assert.equal(await page.locator(audio).count(),0)
     assert.equal(copies.length,prior+3)
+    const playButton = label => page.locator('button.ib.play[aria-label^="'+label+'"]').waitFor({state:'attached'})
+    await playButton('Play')
+    release = 7
+    await page.keyboard.press('k')
+    await Promise.race([started, page.waitForTimeout(2500).then(() => { throw Error('Missing lookup on play') })])
+    // The media element can start before the controls show Pause.
+    await playButton('Pause')
+    await page.keyboard.press('k')
+    await playButton('Play')
+    await page.waitForFunction(s => document.querySelector(s)?.paused, selector)
+    const atPause = await video.evaluate(v => v.currentTime)
+    delayed()
+    const changed = await settle(7,'landscape',true,atPause-.2)
+    assert(Math.abs(changed-atPause)<1/30, 'Moved from '+atPause+' to '+changed)
+    assert.equal(copies.length,prior+4)
+    assert.equal(lookups.filter(n => n === 7).length,1)
+    console.log('A delayed release survived a pause and kept the exact frame.')
     assert.deepEqual(issues, [])
     console.log('No duplicate or stale film requests.', lookups, copies)
   } catch(e) {
