@@ -45,7 +45,7 @@ inline void messages(Action& a,const string& id,Aim aim){
     if(!(text||scroll||id=="12"))return;
     float t=a.time;
     float u=phoneTime(id,t);
-    float grip=ss(-.37f,-.103f,u),lift=ss(0,.609f,u),roll=ss(.059f,.486f,u);
+    float grip=ss(-.741f,-.117f,u),lift=ss(0,.609f,u),roll=ss(.057f,.863f,u);
     float thumb=ss(.135f,.342f,u);
     float cradle=ss(.313f,.83f,u);
     auto& cell=a.prop[PHONE].model;
@@ -59,8 +59,13 @@ inline void messages(Action& a,const string& id,Aim aim){
     a.handset=ss(-.172f,-.068f,u);
     // Pressure migrates from the rim to the display as the palm rolls.
     a.tap=a.handset*ss(.235f,.128f,u)+(1-reset)*ss(.32f,.41f,u);
-    float beat=ss(.15f,.58f,u);
+    // Continue rolling after the phone clears the table. Let the
+    // elbow finish the turn before he settles into the reading pose.
+    float beat=ss(.184f,.647f,u);
     V hold=mix(V{403,799,36},V{335,914,42},read)+V{7,-12,7}*accent;
+    // His phone used to hide the start of the question in the
+    // close shot. Read a little lower and away from the mouth.
+    if(scroll)hold+=V{13,-39,-4}*read;
     hold+=V{4.1f*sinf(2.346f*t),2.5f*cosf(4.151f*t)-3*swipe,3.2f*sinf(3.5f*t)};
     V foot=mix(rest,hold,lift)+V{-18,61,-13}*sinf(pi*lift);
     V forward=mix(V{-.995f,0,.09983f},V{-.978f,.03f,.176f},beat);
@@ -74,7 +79,7 @@ inline void messages(Action& a,const string& id,Aim aim){
         palm.amount=grip;
         palm.phone(thumb,swipe,cradle,t,reset);
         // His palm lifts on the way out. The fingertips leave last.
-        Gesture(f,1).shift(Y*(26*bump(-.448f,-.249f,-.206f,-.108f,u)));
+        Gesture(f,1).shift(Y*(37*bump(-.76f,-.495f,-.346f,-.118f,u)));
     }
     float eye=text?bump(43.214f,43.405f,49.673f,49.89f,t):
               scroll?1-bump(3.064f,3.52f,5.291f,5.689f,t)-ss(7.22f,7.547f,t):ss(1.584f,.798f,t);

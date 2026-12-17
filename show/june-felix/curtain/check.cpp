@@ -726,7 +726,7 @@ int main(){
             for(int j:{WRIST_L,WRIST_R}){
                 Frame f=before.bone[j],g=p.bone[j];
                 float angle=rotation(f,g),d=len(f.o-g.o);
-                if(!(angle<=29&&d<=140)){
+                if(!(angle<=13&&d<=123)){
                     if(errors<12)fprintf(stderr,"frame %d, actor %d, wrist %d, %.2f degrees and %.2f mm\n",i,role,j,angle,d);
                     errors++;
                 }

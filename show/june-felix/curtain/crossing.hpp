@@ -81,6 +81,135 @@ inline void atDesk(Take& take){
     }
 }
 
+// Put the recoveries of a wave or a release in the forearm first.
+// Rotate the fingers with the palm. The opening of the fingers has a
+// shorter follow-through, and a planted grip must retain its timing.
+inline void carryArm(Take& take,Role who,int side,int lo,int hi,int fade,float radius){
+    int joint=side?WRIST_R:WRIST_L;
+    auto pose=[&](int i)->Pose&{return take.frames[i].actor[who];};
+    auto start=std::max(0,lo-10),end=std::min(int(take.frames.size())-1,hi+10);
+    vector<Pose> sample;
+    for(int i=start;i<=end;i++)sample.push_back(pose(i));
+    auto quaternion=[](Frame f){return simd_quaternion(simd_matrix(f.x,f.y,f.z)).vector;};
+    for(int i=lo+1;i<hi;i++){
+        auto& p=pose(i);
+        if(!p.visible)continue;
+        auto& b=p.bone;
+        float ease=bump(lo,lo+fade,hi-fade,hi,i);
+        Gesture hand(p,side);
+        Q at=quaternion(hand.wrist),sum{};
+        V wrist{},elbow{},shoulder{},local[5][4]{};
+        float total=0,pads=0;
+        for(int j=std::max(start,i-10);j<=std::min(end,i+10);j++){
+            auto& q=sample[j-start];
+            if(!q.visible)continue;
+            auto& f=q.bone[joint];
+            float g=bell((j-i)/radius);
+            Q next=quaternion(f);
+            sum+=next*(simd_dot(at,next)<0?-g:g);
+            wrist+=f.o*g;
+            elbow+=q.bone[joint-1].o*g;
+            shoulder+=q.bone[joint-2].o*g;
+            total+=g;
+            float h=bell((j-i)*.541f);
+            for(int d=0;d<5;d++)for(int k=0;k<4;k++)
+                local[d][k]+=h*f.local(q.finger[side][d][k].xyz);
+            pads+=h;
+        }
+        auto q=simd_quaternion(simd_normalize(sum));
+        Frame goal={wrist/total,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
+        float weight=.938f*ease;
+        hand.move(shortTurn(hand.wrist,goal,weight),0);
+        for(int d=0;d<5;d++)for(int k=0;k<4;k++){
+            auto& f=hand.finger[d][k];
+            f.xyz=mix(f.xyz,hand.wrist.at(local[d][k]/pads),weight);
+        }
+        auto& top=b[joint-2].o;
+        top=mix(top,shoulder/total,.522f*ease);
+        hand.elbow.o=mix(hand.elbow.o,elbow/total,weight);
+    }
+}
+
+inline void settleArms(Take& take){
+    carryArm(take,FELIX,0,18,67,5,3.18f);
+    carryArm(take,FELIX,0,72,103,6,3.84f);
+    carryArm(take,FELIX,0,135,165,5,2.72f);
+    carryArm(take,FELIX,0,231,270,6,3.01f);
+    carryArm(take,FELIX,1,147,188,7,4.11f);
+    carryArm(take,FELIX,1,190,225,8,3.35f);
+    carryArm(take,JUNE,0,101,126,6,2.57f);
+    carryArm(take,JUNE,1,99,128,6,2.90f);
+    carryArm(take,JUNE,1,476,501,6,2.93f);
+    carryArm(take,FELIX,1,83,112,6,2.8f);
+    carryArm(take,JUNE,0,438,468,8,2.87f);
+    for(int side:{0,1}){
+        for(Role who:{JUNE,FELIX})carryArm(take,who,side,536,616,12,2.76f);
+        carryArm(take,ADA,side,3,107,8,2.62f);
+        carryArm(take,ADA,side,114,206,9,2.64f);
+    }
+    carryArm(take,ADA,1,656,698,8,6.96f);
+    carryArm(take,ADA,1,743,778,7,4.67f);
+    carryArm(take,ADA,1,1344,1396,8,5.24f);
+    carryArm(take,ADA,1,1401,1449,8,4.73f);
+    carryArm(take,ADA,1,1697,1747,8,6.07f);
+    // Wrist offsets in room space, fitted at 240 Hz against both
+    // levers, the door edge and the lock. Frames 67–72 stay on the bar.
+    static const V lever[]={
+        {0.358f,1.309f,-0.865f},{0.912f,3.958f,-2.308f},{1.443f,7.088f,-3.672f},
+        {1.678f,10.222f,-4.291f},{1.497f,13.019f,-3.735f},{1.083f,15.100f,-1.973f},
+        {0.877f,16.066f,0.638f},{1.309f,15.578f,3.527f},{2.538f,13.493f,6.039f},
+        {4.247f,9.948f,7.641f},{5.741f,5.298f,8.061f},{5.994f,0.153f,7.331f},
+        {4.281f,-4.629f,5.727f},{1.422f,-7.864f,3.693f},{-3.349f,-9.183f,2.058f},
+        {-7.702f,-6.375f,0.972f},{-6.636f,-1.032f,0.322f},{-2.721f,1.776f,0.037f},
+        {4.826f,0.189f,-2.631f},{14.135f,2.050f,-7.673f},{17.062f,5.458f,-23.143f},
+        {15.868f,16.187f,-34.688f},{5.321f,31.354f,-35.433f},{-11.136f,41.396f,-28.898f},
+        {-25.996f,44.673f,-20.244f},{-37.941f,43.671f,-11.371f},{-45.453f,40.053f,-3.668f},
+        {-47.600f,35.299f,1.760f},{-45.279f,30.161f,4.464f},{-40.219f,24.940f,4.492f},
+        {-34.229f,19.800f,2.546f},{-28.646f,14.936f,-0.209f},{-24.557f,10.606f,-3.205f},
+        {-21.237f,6.774f,-5.261f},{-18.389f,3.470f,-6.510f},{-15.442f,0.957f,-7.129f},
+        {-12.286f,-0.686f,-7.697f},{-9.093f,-1.555f,-8.378f},{-6.038f,-1.799f,-8.929f},
+        {-3.219f,-1.625f,-8.918f},{-0.724f,-1.267f,-8.080f},{1.174f,-0.940f,-6.349f},
+        {2.302f,-0.748f,-3.957f},{2.498f,-0.491f,-2.455f},{1.529f,-0.203f,-1.343f}
+    };
+    static_assert(sizeof(lever)/sizeof(*lever)==45);
+    for(int i=49;i<100;i++){
+        if(i>=67&&i<73)continue;
+        auto& p=take.frames[i].actor[FELIX];
+        Gesture(p,0).shift(lever[i<67?i-49:i-55],.49f);
+        elbowArc(p,0,1.06f);
+    }
+    // Once the last finger clears the door edge, take a little
+    // longer to turn the palm back into its walking orientation.
+    Frame arc[21];
+    for(int i=0;i<=20;i++)arc[i]=take.frames[79+i].actor[FELIX].bone[WRIST_L];
+    for(int i=1;i<20;i++){
+        float phase=i-1.81f*bump(0,11,11,20,i);
+        int left=int(phase);
+        Frame target=shortTurn(arc[left],arc[left+1],phase-left);
+        Gesture hand(take.frames[79+i].actor[FELIX],0);
+        target.o=hand.wrist.o;
+        hand.move(target,0);
+    }
+    // Let the shoulder and forearm absorb the load on release,
+    // without loosening the hand on the lever.
+    for(auto joint:{UPPER_L,UPPER_R,ELBOW_L,ELBOW_R}){
+        auto mark=[&](int i)->V&{return take.frames[i].actor[FELIX].bone[joint].o;};
+        V path[46];
+        for(int i=51;i<=96;i++)path[i-51]=mark(i);
+        for(int i=62;i<=85;i++){
+            V at{};
+            float sum=0;
+            for(int j=-7;j<=7;j++){
+                float g=bell(j/2.73f);
+                sum+=g;
+                at+=g*path[i+j-51];
+            }
+            mark(i)=mix(mark(i),at/sum,.836f*bump(61,68,79,86,i));
+        }
+    }
+}
+
+
 // Carry the trailing hand around the advancing knee. Measure the
 // knuckles as well as the fingertips, and let the wrist turn out
 // before it passes the widest part of the coat.
@@ -172,6 +301,7 @@ inline void passageArms(Take& take){
             elbowArc(p,side,scale);
         }
     }
+    settleArms(take);
     atDesk(take);
 }
 } // namespace jf::curtain

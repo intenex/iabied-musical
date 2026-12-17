@@ -29,6 +29,10 @@ def sample(rig, action, clip, extra):
     keys = bpy.data.objects['Face'].data.shape_keys
     lips=LipSeam(keys.key_blocks,clip,expected) if clip.measured else None
     report=Measures()
+    # A sampled skeleton check can miss a one-frame lip error. Replay
+    # every stored facial curve, then also test evaluated drivers below.
+    if lips is not None:
+        lips.test_action(channels,expected,clip,report)
     worst = [0.,0.,0.]
     count = 0
     tests = {0,clip.n-1,clip.first,clip.last,clip.first+(clip.last-clip.first)//2,

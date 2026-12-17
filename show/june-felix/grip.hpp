@@ -174,20 +174,38 @@ struct Grip {
         }
         bend(4,{s*21,284,56},{s*20,271,32},{s*9,250,22},{-s*8,240,13});
     }
-    void spoon(float flat=0){
+    // June's right hand. Pick up the stem between the side of the
+    // index and thumb. As she turns it into a microphone let the
+    // handle pivot between those pads, rather than levering her wrist.
+    static float swivel(float t,bool encore){
+        float up=encore?1:ss(28.497f,29.109f,t);
+        float away=encore?ss(1.41f,2.63f,t):ss(31.596f,32.485f,t);
+        return up*(1-.323f*away);
+    }
+    static Frame microphonePalm(float pivot){
+        return Frame{{0,25,-36}}.turn(Y,-.944f*pivot).offset({-6,27,-78});
+    }
+    void spoon(float flat,float pivot){
         if(amount<=0)return;
-        float s=side?-1:1;
-        // Pinch from both sides while the spoon lies on the table.
-        // Only curl beneath the shank once it has cleared the wood.
         float arc=sinf(pi*flat);
-        carry({6*s,52,-114},Frame::look({},Z,Y));
-        bend(0,{-s*21,53+7*flat,-38},{-s*17,31+9*flat,-17},{-s*(12+3*flat),14+9*flat,-21},
-             {-s*(1+10.11f*flat+2.02f*arc),18.35f+5.1f*flat-1.323f*arc,-32});
-        bend(1,{-s*4,53+8*flat,-36},{s*14,26+11*flat,-18},{s*14,6+16*flat,-27},
-             {s*(3+8.65f*flat+1.83f*arc),-1+24*flat,-42});
-        bend(2,{s*15,52+9*flat,-39},{s*26,26+13*flat,-24},{s*26,6+17*flat,-36},{s*19,2+21*flat,-52});
-        bend(3,{s*31,48+8*flat,-46},{s*41,25+11*flat,-41},{s*38,11+13*flat,-53},{s*32,10+14*flat,-66});
-        bend(4,{-s*20,48,-91},{-s*26,39,-65},{-s*20,32+1.042f*flat,-47},{-s*3,35.98f-.341f*flat,-39});
+        auto palm=microphonePalm(pivot);
+        carry(palm.o,palm);
+        follow(object*palm);
+        auto curl=[&](V p){return palm.at(p-V{-6,52,-114});};
+        // The tip slides towards the bowl a little. Keep the proximal
+        // joint to the right of the stem and the pad directly underneath.
+        bend(0,curl(V{21,53+7*flat,-38}),
+             {17-2.6f*pivot,31+11*flat-6*pivot,-17+1.2f*flat+10.9f*pivot},
+             {12+3*flat+.8f*pivot,14+11*flat-1.77f*pivot,-21-2*flat+3.6f*pivot},
+             {1+10.11f*flat+2.02f*arc,18.18f+6.31f*flat-1.323f*arc,-32-4.3f*flat+7*pivot});
+        bend(1,curl(V{4,53+8*flat,-36}),curl(V{-14,26+15*flat,-18+4*flat}),
+             curl(V{-14-.5f*flat,6+20.24f*flat,-27-flat}),curl(V{-3-8.65f*flat-1.83f*arc,-1+25.49f*flat,-42-2*flat}));
+        bend(2,curl(V{-15,52+9*flat,-39}),curl(V{-26,26+13*flat,-24}),
+             curl(V{-26,6+19.82f*flat,-36}),curl(V{-19,2+23.71f*flat,-52}));
+        bend(3,curl(V{-31,48+8*flat,-46}),curl(V{-41,25+12.48f*flat,-41}),
+             curl(V{-38,11+14.58f*flat,-53}),curl(V{-32,10+18.55f*flat,-66}));
+        bend(4,curl(V{20,48,-91}),curl(V{26,39,-65}),curl(V{20,32+1.042f*flat,-47}),
+             curl(V{3,35.98f-.341f*flat-.772f*sinf(pivot*2.304f),-39}));
     }
 };
 

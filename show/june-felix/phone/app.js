@@ -14,36 +14,46 @@ const phrase = $('#phrase')
 const endLoop = $('#endLoop')
 const words = $('#words')
 const wide = matchMedia('(orientation: landscape)')
-const {films, studies} = JSON.parse($('#catalogue').textContent)
-const scenes = films.filter(f => !f.side && f.id !== '20')
-const finale = films.filter(f => f.id === '20')
-const questions = films.filter(f => f.side)
-const byId = new Map([...films, ...studies].map(f => [f.id, f]))
+let films, scenes, finale, byId, published
 const languages = {en:'English', ja:'日本語', 'zh-Hans':'简体中文'}
 
 // Starts include the approach to the gesture so it can be watched in motion.
 const moments = {
   '00': [[3.9, 'The grip'], [6.7, 'The reveal']],
   '01': [[8.8, 'The offer'], [11.6, 'Reverse angle'], [20.9, '“By nine a.m.”'], [91.5, 'The glass']],
+  '01~why-quit': [[20.73, '“Isn’t a plan”']],
   '02': [[4.4, 'The phone'], [20.7, '“People building”'], [37, '“Bet on us”']],
   '03': [[22, 'The first bite']],
   '03~look-inside': [[10.25, '“Give them time”']],
-  '04': [[26.1, '“Something”']],
-  '05': [[22.3, 'The spoon'], [55, '“Thought experiment”']],
+  '04': [[26.1, '“Something”'], [30.2, 'June on agents'], [41.6, '“It’s still a machine”']],
+  '04~real-case': [[13.67, '“It wanted the prize”']],
+  '05': [[22.3, 'The spoon'], [23.6, 'Tasting the ice cream'], [25.45, '“This is a reward”'], [55, '“Thought experiment”']],
+  '05~retrain': [[13.33, '“Stopped writing it down”']],
   '06': [[13.5, '“Prime?”'], [36.5, 'Turning to the window']],
+  '06~learn-values': [[7.9, '“What we want”']],
   '07': [[19, '“Have to be”'], [40.4, 'Hand under chin']],
   '07~a-little-care': [[14.4, '“Some smart people”']],
-  '08': [[18.1, 'Pointing'], [33.6, '“More men”']],
+  '08': [[0.15, '“It’s still a program”'], [18.1, 'Pointing'], [33.6, '“More men”']],
+  '08~air-gap': [[10.83, '“Somebody careful”']],
   '09': [[26.9, 'The microphone']],
+  '09~speed-limits': [[17.83, '“So, no magic”']],
+  '09b': [[1.15, 'June looks up']],
   '10': [[31.2, 'Door latch'], [43.5, 'Lights out'], [57.6, '“Problem”'], [64, '“Remember”']],
   '11': [[22.4, '“Our?”'], [43, 'Picking up the phone']],
+  '11~balance': [[6.8, '“The whole problem”']],
   '12': [[0, 'Phone down'], [46, 'Lifting his chin']],
   '13': [[3, 'Light switch'], [34.95, '“You missed”'], [60, 'The water']],
+  '13~ai-checks-ai': [[12.53, '“The first place”']],
   '14': [[0.5, 'Letting go'], [10.3, 'A tired laugh']],
+  '14~warning': [[9.3, '“Barely paused”']],
   '15': [[1.65, 'Lifting the kettle'], [3.98, '“Safe as a teakettle”']],
-  '16': [[0, 'The pour'], [38.3, 'The mug'], [44.4, 'Rubbing his eye']],
+  '15~the-cures': [[11.67, '“Stop building minds”']],
+  '16': [[0, 'The pour'], [4.9, 'The mug'], [34.1, '“I’m counting her”'], [44.4, 'Rubbing his eye']],
+  '16~the-number': [[19.5, '“Board a plane”']],
   '17': [[0.35, '“Even if I say no”'], [33.4, 'Picking up the letter'], [35.3, 'The turn']],
+  '17~china': [[17.13, '“The hardest part”']],
   '18': [[46.5, '“Part of the book”']],
+  '18~enforce': [[17.5, '“It should be hard to say”']],
   '19': [[34.4, 'Felix’s answer'], [36, 'The letter'], [44.9, '“If nobody”']],
   '20': [[1.15, 'Door handle'], [3.5, 'June waves'], [16.6, 'Coffee at the window']],
   'offer': [[6.4, 'The offer'], [9.2, 'Reverse angle']]
@@ -111,6 +121,7 @@ function stopWait(){
   clearTimeout(loading)
   clearTimeout(retry)
   $('#loading').hidden = true
+  $('#loading').removeAttribute('aria-valuenow')
 }
 function pause(){
   wantPlay = false
@@ -147,19 +158,43 @@ function failed(){
   button.textContent = 'Retry'
   notice.textContent = 'Couldn’t load this film. Tap Retry or choose Auto quality to try the stream.'
 }
+function movieBlob(response, token){
+  // Count bytes on their way into the same Blob. No second transfer or
+  // retained copy of every chunk on a phone.
+  if(!response.body?.pipeThrough || typeof TransformStream !== 'function') return response.blob()
+  const total = Number(response.headers.get('Content-Length'))
+  const label = $('#loading')
+  let bytes = 0
+  const body = response.body.pipeThrough(new TransformStream({
+    transform(chunk, sink){
+      bytes += chunk.byteLength
+      if(bytes >= 24 * 1024**2) throw Error('Unexpected file size')
+      const percent = total ? Math.min(100, Math.floor(bytes * 100 / total)) : null
+      const text = 'Loading MP4 · ' + (total ? percent + '%' : (bytes / 1e6).toFixed(1) + ' MB')
+      if(token === serial && label.textContent !== text){
+        label.textContent = text
+        if(total) label.setAttribute('aria-valuenow', percent)
+      }
+      sink.enqueue(chunk)
+    }
+  }))
+  return new Response(body, {headers:{'Content-Type':'video/mp4'}}).blob()
+}
 async function loadFile(path, token){
   // Some static hosts answer Safari’s range probes with the whole file.
   // A local object URL supports seeking even on those connections.
   const request = fileRequest = new AbortController()
   const timeout = setTimeout(() => request.abort(), 90000)
   button.textContent = wantPlay ? 'Pause' : 'Play'
-  notice.textContent = 'Loading MP4…'
+  $('#loading').textContent = 'Loading MP4…'
+  loading = setTimeout(() => { $('#loading').hidden = false }, 650)
   controls()
   try{
     const response = await fetch(path, {signal:request.signal})
     if(!response.ok || !/^video\/mp4\b/i.test(response.headers.get('Content-Type'))) throw Error('Missing film')
-    const file = await response.blob()
+    const file = await movieBlob(response, token)
     if(token !== serial) return
+    stopWait()
     if(!file.size || file.size >= 24 * 1024**2) throw Error('Unexpected file size')
     localURL = URL.createObjectURL(file)
     fileRequest = null
@@ -180,6 +215,7 @@ async function loadFile(path, token){
 function waitForPicture(token){
   stopWait()
   if(!running() || token !== serial || document.hidden) return
+  $('#loading').textContent = 'Loading film…'
   loading = setTimeout(() => { $('#loading').hidden = false }, 650)
   const t = player.currentTime
   retry = setTimeout(() => {
@@ -240,6 +276,7 @@ function load(f, start, seconds = 0){
   const path = f.playlists ? f.playlists[camera] + '/index.m3u8' : f.base + '/' + camera + '/' + variant
 
   stopWait()
+  cancelCheck()
   player.onerror = player.onloadedmetadata = player.onloadeddata = player.oncanplay = player.onwaiting = null
   if(lastPicture != null) player.cancelVideoFrameCallback(lastPicture)
   lastPicture = null
@@ -304,7 +341,7 @@ function load(f, start, seconds = 0){
     const t = pending
     pending = null
     lastTime = t
-    if(t && Math.abs(player.currentTime - t - offset) > .005) player.currentTime = t + offset
+    if(t && Math.abs(player.currentTime - t - offset) > .005) present(t)
     player.playbackRate = +speed.value
     captions()
   }
@@ -348,34 +385,56 @@ function load(f, start, seconds = 0){
 function openFilm(f, start = true, t = 0){
   history.replaceState(null, '', '#' + f.id + (t ? '/' + t : ''))
   load(f, start, t)
+  refreshRoom()
   window.scrollTo(0, 0)
 }
-function seek(seconds){
+// WebKit can report a completed native seek while still displaying the
+// first picture or the preceding frame. When paused, give the compositor
+// a chance to deliver the target. Retry once inside that exact frame.
+let pictureCheck
+function cancelCheck(){
+  if(!pictureCheck) return
+  player.cancelVideoFrameCallback(pictureCheck.callback)
+  clearTimeout(pictureCheck.timer)
+  pictureCheck = null
+}
+function present(t, direction = 0){
+  cancelCheck()
+  if(!stream && player.paused && player.requestVideoFrameCallback){
+    const frame = Math.floor(t * 30 + .001)
+    const later = direction ? direction > 0 : t * 30 - frame < .65
+    const check = pictureCheck = {time:t, retry:(frame + (later ? .8 : .2))/30}
+    function seen(_, data){
+      if(check !== pictureCheck) return
+      if(Math.round(data.mediaTime * 30) === frame) cancelCheck()
+      else check.callback = player.requestVideoFrameCallback(seen)
+    }
+    check.callback = player.requestVideoFrameCallback(seen)
+  }
+  player.currentTime = t + offset
+}
+function settled(){
+  updateClock()
+  const check = pictureCheck
+  if(!check || check.timer) return
+  check.timer = setTimeout(() => {
+    if(check !== pictureCheck) return
+    cancelCheck()
+    if(player.paused && !player.seeking && !player.error && Math.abs(position()-check.time) < .001)
+      player.currentTime = check.retry
+  }, 110)
+}
+function seek(seconds, direction = 0){
   if(loop && (seconds < loop[0] || seconds >= loop[1])) release()
   lastTime = seconds
   if(player.readyState < 1 || pending !== null) pending = seconds
-  else player.currentTime = seconds + offset
+  else present(seconds, direction)
   updateClock()
 }
 function step(inc){
   pause()
   const frame = clamp(Math.floor(position() * 30 + .001) + inc, 0, selected.frames - 1)
-  const target = (frame + .5)/30
-  // Native HLS can finish a one-frame seek while still presenting the
-  // previous sample. If needed, ask once more inside the same frame.
-  if(!stream && pending === null && player.requestVideoFrameCallback){
-    const token = serial
-    let presented
-    const request = player.requestVideoFrameCallback((_, data) => {
-      presented = Math.round(data.mediaTime * 30)
-    })
-    setTimeout(() => {
-      player.cancelVideoFrameCallback(request)
-      if(token !== serial || !player.paused || player.seeking || presented === frame) return
-      if(Math.abs(position()-target) < .001) seek((frame + (inc > 0 ? .8 : .2))/30)
-    }, 110)
-  }
-  seek(target)
+  seek((frame + .5)/30, inc)
 }
 function changeCamera(){
   if(aspect() !== camera) load(selected, active(), position())
@@ -399,6 +458,7 @@ button.onclick = () => {
   if(button.textContent === 'Retry') load(selected, true, position())
   else if(active()) return pause()
   else play()
+  refreshRoom()
   // A small landscape screen puts the play button below the picture.
   window.scrollTo(0, 0)
 }
@@ -437,6 +497,7 @@ review.ontoggle = () => {
 }
 player.onplay = () => {
   if(fileRequest || player.paused) return
+  cancelCheck()
   wantPlay = true
   controls()
   waitForPicture(serial)
@@ -455,7 +516,8 @@ player.onpause = () => {
     stopWait()
   }
 }
-player.ontimeupdate = player.onseeked = updateClock
+player.ontimeupdate = updateClock
+player.onseeked = settled
 player.onended = () => {
   wantPlay = false
   if(loop){ seek(loop[0]); play(); return }
@@ -491,12 +553,64 @@ function list(name, group){
     choices.append(new Option(label.textContent, f.id))
   }
 }
-list('Featured moments', studies)
-list('Scenes', scenes)
-list('Curtain call', finale)
-list('Side questions', questions)
-$('#foot').textContent = films.length + ' films · ' + (films.length < 37
-  ? 'Refresh this page for newly finished scenes.' : 'Both cameras available for every film.')
+function catalogue(data){
+  films = data.films
+  published = data.published
+  byId = new Map([...films, ...data.studies].map(f => [f.id, f]))
+  scenes = films.filter(f => !f.side && f.id !== '20')
+  finale = films.filter(f => f.id === '20')
+  titles.replaceChildren()
+  $('#choices').replaceChildren()
+  list('Featured moments', data.studies)
+  list('Scenes', scenes)
+  list('Curtain call', finale)
+  list('Side questions', films.filter(f => f.side))
+  $('#foot').textContent = films.length + ' films · ' + (films.length < 37
+    ? 'Refresh this page for newly finished scenes.' : 'Both cameras available for every film.')
+}
+catalogue(JSON.parse($('#catalogue').textContent))
+
+// A saved screening-room tab can survive a release. Revalidate this
+// alias's own catalogue, never the site's or another preview's cuts.
+let checking = false
+async function refreshRoom(){
+  if(checking || document.hidden || !/^https?:$/.test(location.protocol)) return
+  checking = true
+  const request = new AbortController()
+  const timer = setTimeout(() => request.abort(), 3500)
+  try {
+    const response = await fetch('./room.json', {cache:'no-store', signal:request.signal, redirect:'error'})
+    if(!response.ok) return
+    const next = await response.json()
+    if(!Number.isSafeInteger(next.published) || next.published <= published ||
+       !Array.isArray(next.films) || !Array.isArray(next.studies)) return
+    const rows = [...next.films, ...next.studies]
+    if(new Set(rows.map(f => f.id)).size !== rows.length ||
+       !rows.every(f => typeof f.id === 'string' && f.frames > 0 && f.pics?.portrait && f.pics.landscape)) return
+    const replacement = rows.find(f => f.id === selected.id)
+    if(!replacement || !next.films.every(f => f.base && f.backup)) return
+    const t = pending ?? (player.error ? lastTime : position())
+    const playing = active() || wantPlay
+    const changed = JSON.stringify(selected) !== JSON.stringify(replacement)
+    catalogue(next)
+    if(changed) load(replacement, playing, t)
+    else {
+      selected = replacement
+      titles.value = selected.id
+      for(const node of document.querySelectorAll('.item'))
+        node.setAttribute('aria-current', String(node.dataset.key === selected.id))
+    }
+  } catch {
+    // Keep the loaded film usable when offline or on an interrupted response.
+  } finally {
+    clearTimeout(timer)
+    checking = false
+  }
+}
+addEventListener('pageshow', event => { if(event.persisted) refreshRoom() })
+addEventListener('online', refreshRoom)
+document.addEventListener('visibilitychange', refreshRoom)
+
 function route(){
   const [id, t, view] = location.hash.slice(1).split('/')
   angle.value = ['landscape','portrait'].includes(view) ? view : 'auto'

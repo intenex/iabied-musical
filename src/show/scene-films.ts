@@ -48,12 +48,83 @@ export const SCENE_FILMS: Record<string, string> = {
 
 const CURTAIN_CALL = 'jf-72dfea1caf2a';
 
+const sceneHost = 'https://iabied-interludes.pages.dev';
+const revisionPattern = /^jf-[0-9a-f]{12}$/;
+const bundled = (id: string) =>
+  id === 'book-20' ? CURTAIN_CALL : Object.hasOwn(SCENE_FILMS, id) ? SCENE_FILMS[id] : undefined;
+
+let published = new Map<string, string>();
+let pending: Promise<void> | undefined;
+
+// Keep just the public release metadata, never a URL, viewing history or
+// position. A phone can discard a tab, then wake up on a lagging edge.
+// The saved and fetched lists must both cover every bundled camera pair.
+const savedRelease = 'show.june-felix.v1';
+const valid = (rev: unknown): rev is string => typeof rev === 'string' && revisionPattern.test(rev);
+
+function accept(body: string | null) {
+  if (!body || body.length > 128 * 1024) return;
+  try {
+    const index = JSON.parse(body);
+    if (index?.version !== 1 || !index.films) return;
+    const next = new Map<string, string>();
+    const films: Record<string, { revision: string; backup: true; replaces: string[] }> = {};
+    for (const id of [...Object.keys(SCENE_FILMS), 'book-20']) {
+      const base = bundled(id);
+      if (!valid(base)) continue; // a separately released rN cut
+      const row = index.films[id];
+      if (!valid(row?.revision) || row.backup !== true ||
+          !Array.isArray(row.replaces) || !row.replaces.every(valid)) return;
+      for (const required of [base, published.get(id)]) {
+        if (required && required !== row.revision && !row.replaces.includes(required)) return;
+      }
+      next.set(id, row.revision);
+      films[id] = { revision: row.revision, backup: true, replaces: row.replaces };
+    }
+    published = next;
+    return JSON.stringify({ version: 1, films });
+  } catch {
+    // Ignore broken or partial copies as a unit.
+  }
+}
+
+async function discover() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2200);
+  let body = null;
+  try {
+    const res = await fetch(sceneHost + '/current.json', {
+      signal: controller.signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    });
+    if (res.ok && res.headers.get('content-type')?.startsWith('application/json')) body = await res.text();
+  } catch {
+    // Offline, blocked or incomplete. Keep the most recent verified choice.
+  } finally {
+    clearTimeout(timer);
+  }
+  // Read after the request: another tab may have found a newer release
+  // in the meantime. Storage is optional, including in private browsing.
+  let saved = null;
+  try { saved = localStorage.getItem(savedRelease); } catch { /* memory only */ }
+  accept(saved);
+  const next = accept(body);
+  if (next && next !== saved) {
+    try { localStorage.setItem(savedRelease, next); } catch { /* memory only */ }
+  }
+}
+
+// A scene warming up behind the current one can share the same request.
+// No polling and no release lookup on a song.
+export function refreshSceneFilms() {
+  return pending ??= discover().finally(() => { pending = undefined; });
+}
+
 export function sceneFilm(id: string): Film | undefined {
-  const rev = id === 'book-20' ? CURTAIN_CALL : Object.hasOwn(SCENE_FILMS, id) ? SCENE_FILMS[id] : undefined;
+  const rev = published.get(id) ?? bundled(id);
   if (!rev) return undefined;
   // Independent releases keep the music video URLs intact. A legacy rN print
   // can still be selected individually with render/release.sh.
-  const host = rev.startsWith('jf-') ? 'https://iabied-interludes.pages.dev' : 'https://iabied-films.pages.dev';
+  const host = rev.startsWith('jf-') ? sceneHost : 'https://iabied-films.pages.dev';
   const base = `${host}/${id}/${rev}`;
   // The Show player can keep the picture and sound when a phone rejects HLS.
   // These cuts include a fast-start MP4 in both orientations.
@@ -62,6 +133,6 @@ export function sceneFilm(id: string): Film | undefined {
   return {
     landscape: `${base}/landscape/master.m3u8`,
     portrait: `${base}/portrait/master.m3u8`,
-    fallback: direct ? { landscape: `${file}-landscape.mp4`, portrait: `${file}-portrait.mp4` } : undefined,
+    fallback: direct || published.has(id) ? { landscape: `${file}-landscape.mp4`, portrait: `${file}-portrait.mp4` } : undefined,
   };
 }

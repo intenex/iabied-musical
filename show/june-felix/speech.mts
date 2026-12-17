@@ -5,25 +5,27 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { lipKeysOf } from '../../src/cinema/look/toy/lipsync.ts';
+import { spokenScene } from './retakes.mts';
+import { lipKeysOf, voiceWordSpans } from '../../src/cinema/look/toy/lipsync.ts';
 import type { SceneTiming } from '../../src/show/types.ts';
 import type { SceneInfo } from '../../src/show/stage/look.ts';
 import { SCENE_FILMS } from '../../src/show/scene-films.ts';
 
 const dest='out/june-felix/qa/';
-type Pose={gap:number, peak:number, jaw:number, contact:number, tuck:number, dental:number, rounding:number};
+type Pose={gap:number, peak:number, jaw:number, contact:number, tuck:number, dental:number, rounding:number, power:number, points:number[]};
 const performances=new Map<string,Map<string,Pose[]>>();
 const rows=readFileSync(dest+'speech.csv','utf8').trimEnd().split('\n');
 for(const row of rows.slice(1)){
-  const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding]=row.split(',');
-  if(![tuck,dental,rounding].every(x=>x&&Number.isFinite(+x)))
+  const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding,power,...points]=row.split(',');
+  if(points.length!==10||![tuck,dental,rounding,power,...points].every(x=>x&&Number.isFinite(+x)))
     throw Error('Missing articulation samples. Rebuild speech.csv with audit.sh.');
   if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
   if(!performances.has(id))performances.set(id,new Map());
   const cast=performances.get(id)!;
   if(!cast.has(role))cast.set(role,[]);
   cast.get(role)![+frame]={gap:+gap,peak:+peak,jaw:+jaw,contact:+contact,
-                           tuck:+tuck,dental:+dental,rounding:+rounding};
+                           tuck:+tuck,dental:+dental,rounding:+rounding,power:+power,
+                           points:points.map((v,i)=>Number(v)*(i>=8?.48:1))};
 }
 const mix=(id:string)=>{
   const raw=execFileSync('ffmpeg',['-v','error','-nostdin','-i','public/show/audio/book-'+id+'.m4a',
@@ -50,6 +52,49 @@ const corr=(x:number[],y:number[])=>{
   return (n*ab-a*b)/Math.max(1e-6,Math.sqrt(Math.max(0,(n*aa-a*a)*(n*bb-b*b))));
 };
 const lags=Array.from({length:13},(_,i)=>i-6);
+// Motion in head coordinates. The eight in-plane coordinates are
+// the centre seam, the same seam on each side, and the two corners.
+// Lip depth counts at a reduced weight because we usually see the
+// face in three-quarter view. Raw ranges also go into the CSV.
+const wordTravel=['id,role,line,word,text,first,last,samples,rmsRangeMM,pathMM,gapRangeMM,widthRangeMM,peakPower,review'];
+let still=0, shut=0;
+function checkWords(id:string,role:string,seq:Pose[],line:SceneTiming['lines'][number]){
+  const spans=voiceWordSpans(line);
+  for(const [j,word] of line.words.entries()){
+    // Sampling at 30 fps, with the same 50 ms visual lead as the lips.
+    // Include the two neighbouring frames of a sub-frame syllable.
+    const from=spans[j][0]*30-1.5,to=spans[j][1]*30-1.5;
+    let a=Math.max(0,Math.floor(from)),b=Math.min(seq.length-1,Math.ceil(to));
+    if(b-a<3){
+      const middle=Math.round(.5*(from+to));
+      a=Math.max(0,middle-2);b=Math.min(seq.length-1,middle+2);
+    }
+    const poses=seq.slice(a,b+1).filter(Boolean);
+    const text='"'+word.text.replaceAll('"','""')+'"';
+    const prefix=[id,role,line.i,j,text,a,b,poses.length];
+    if(poses.length<2){
+      wordTravel.push([...prefix,'','','','','','offstage'].join(','));
+      continue;
+    }
+    const range=(v:number[])=>Math.max(...v)-Math.min(...v);
+    const norm=(v:number[])=>Math.hypot(...v)/Math.sqrt(v.length);
+    const reach=norm(poses[0].points.map((_,c)=>range(poses.map(p=>p.points[c]))));
+    const path=poses.slice(1).reduce((total,p,i)=>total+norm(p.points.map((x,c)=>x-poses[i].points[c])),0);
+    const width=range(poses.map(p=>p.points[7]-p.points[6]));
+    const gap=range(poses.map(p=>p.gap));
+    const power=Math.max(...poses.map(p=>p.power));
+    // A short article or held M can move very little by design.
+    // Flag for review, don't drive the animation from this threshold.
+    // Width can change while a P covers the entire vowel, as in
+    // “end up wanting”. Check for an opening independently of travel.
+    const covered=power>=.36&&poses.every(p=>p.peak<.3);
+    if(covered)shut++;
+    const check=covered||(reach<1&&power>=.36);
+    if(check)still++;
+    wordTravel.push([...prefix,...[reach,path,gap,width,power].map(x=>x.toFixed(4)),check?'check':''].join(','));
+  }
+}
+
 const seals=['id,role,key,sound,first,last,consecutive'];
 const openings=['id,role,lastClosed,nextClosed,frames,peakFrame,openingMM'];
 const fromTeeth=['id,role,lipToTeeth,firstGap,secondGap,closed,firstMM,secondMM'];
@@ -69,7 +114,7 @@ for(const [id,cast] of performances){
   for(const role of new Set(timing.lines.map(l=>l.speaker))){
     const seq=cast.get(role);
     if(!seq)throw Error('No performance for '+role+' in '+id);
-    const tr=lipKeysOf({timing} as SceneInfo,role);
+    const tr=lipKeysOf(spokenScene({timing} as SceneInfo),role);
     // A laugh or a hand gesture can mute the lips even with a moving jaw.
     // Report low amplitudes for playback. Speech can be quiet by design.
     // Allow 50 ms either side of the cue and at most 200 ms of the hold.
@@ -145,6 +190,7 @@ for(const [id,cast] of performances){
       if(Math.max(a.gap,b.gap)<1)quiet++;
     }
     for(const line of timing.lines.filter(l=>l.speaker===role)){
+      checkWords(id,role,seq,line);
       // Look for a one-frame snap even on a very short line. Measure
       // each performer separately through interruptions, without joining
       // a pause, an exit or an adjacent take to the start of a line.
@@ -173,6 +219,8 @@ for(const [id,cast] of performances){
     }
   }
 }
+writeFileSync(dest+'word-motion.csv',wordTravel.join('\n')+'\n');
+if(wordTravel.length>1)console.log(wordTravel.length-1,'spoken words.',still,'voiced words to review, including',shut,'with no opening.');
 writeFileSync(dest+'articulation.csv',gestures.join('\n')+'\n');
 if(gestures.length>1)console.log(gestures.length-1,'F/V, TH and W cues.',reduced,'with peak control below 0.25.');
 writeFileSync(dest+'closures.csv',seals.join('\n')+'\n');

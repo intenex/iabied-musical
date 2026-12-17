@@ -220,6 +220,11 @@ In *The Hopes*, watch frames 1231–1242. His forearm slows as the fist
 approaches, then the knuckles settle under his chin. The movement is
 measured relative to the head so a nod carries the hand with it.
 
+In *The Neighbour*, follow June’s index finger at frames 1338–1347 as
+she presses the lower half of the switch. In *The Engineer*, step from
+frame 118 to 129 as she presses the upper half. Her fingertip follows the
+rocker as it tilts. The wall plate stays fixed.
+
 At the start of *The Kettle*, June unwraps her fingers from the handle
 and arcs her wrist past the shoulder as she turns. Follow her left hand
 from frame 33 to 50. The fingers clear the handle before the arm begins
@@ -290,6 +295,19 @@ lets the jaw travel across syllables while the lip edges, corners,
 teeth and tongue articulate individual sounds. The animation keeps
 the actor's gaze, breaths, smiles and asymmetry.
 
+[enunciation.hpp](enunciation.hpp) measures how far those shapes actually
+move after the jaw and consonant controls combine. Listen to June's whole
+explanation in *Going Hard*. In “do” her lips gather, while in “we” they
+spread again. On Felix’s “It’s” at 0:42 the corners lengthen before the
+opening narrows. These short words can disappear into the shape on
+either side even during a strong reading.
+
+[retakes.mts](retakes.mts) moves individual phonetic cues within a take.
+The recording, captions and other acting stay on the original clock.
+If a recording changes, the adjustments for its old clip ID stop
+applying. Review the new voice against the scene before moving any
+of those keys.
+
 On a fast pair of consonants the two lip contacts can swallow a
 short vowel. [motion.mts](motion.mts) gives that vowel room by releasing
 up to one frame from each hold, with at least two closed frames left
@@ -320,7 +338,11 @@ on separate lip and corner controls, the [Luca animation interview](https://www.
 on readable shapes and [Disney Research on coarticulation](https://studios.disneyresearch.com/2017/07/20/a-deep-learning-approach-for-generalized-speech-animation/)
 on the influence of neighbouring sounds.
 
-The letter has two different turns. In 17 Felix reads the offer,
+The letter has two different turns. In 17 Felix presses the offer with
+his middle finger as his thumb curls around the bottom edge. Check frames
+1032–1045 in the overhead insert. [The contact test](check-offer.cpp)
+samples both pads against the moving edge at 240 Hz, including the moment
+when the thumb passes from one side to the other. He reads the offer,
 looks up at June, then turns it toward her. In 19 the copy still faces him
 as he says “No.” Watch his right thumb slide out from under the paper
 while the other fingers press the blank side down. Both lenses share
@@ -565,14 +587,16 @@ no embedded Python code. The clean rig files remain available separately.
 [lip_fit.py](library/lip_fit.py) samples the upper and lower lip at 41
 locations across the opening, with a second row on each lip to capture
 the roll. It measures how the acting pose differs from the sum of the
-basic controls and fits 27 corrective keys to 640 selected poses for
+basic controls and fits 42 corrective keys to 640 selected poses for
 each speaking actor. The two casts share the same control names.
 Fingertip contact is measured separately on each mesh, so the final
 hand poses match the surface used on that stage. When retiming a word,
 move **Face** and **Lip detail** together.
-The [playback check](library/check_lips.py) measures the lip separation
-again on the saved Blender shapes, including the corners and sealed
-consonants. These distances are in the head model's local millimetres.
+The [playback check](library/check_lips.py) replays the saved facial
+curves at every visible frame, including the one or two frames between
+consonants. It measures the gap across the lips in local millimetres and
+checks the centre and the sealed poses separately. The skeleton test
+also samples the face through Blender's evaluated drivers.
 
 ### Edit a scene from a checkout
 
@@ -746,8 +770,11 @@ The first two commands make the camera paths in `stage/tracks/` and a
 portable `review/Cameras.zip`. The camera check also projects each aim
 point through the next frame's lens. It flags a step over six pixels
 at 4K when that step is more than four times both neighbouring steps.
-The test skips edit points. Run `tracks.py --verify` to repeat it on
-the saved paths.
+At the start and end of a shot it uses the nearest two other steps
+in that shot. A camera can jump between frames zero and one if they
+use different intervals for the same move, as happened when framing
+June’s walk to the light switch in 13. The test skips edit points.
+Run `tracks.py --verify` to repeat it on the saved paths.
 
 The third command renders 64 samples per pixel
 and 128 lighting rays, then pairs each PNG with the same frame in the
@@ -967,6 +994,8 @@ for edition in "$out" "$out/uhd"; do
 done
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
 nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
+xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-glides.cpp" -o "$out/check-glides"
+nice -n 10 "$out/check-glides" 01 05 08 10 05~retrain 11~balance 13~ai-checks-ai 15~the-cures 16~the-number > "$out/qa/glides.csv"
 xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-tumbler.cpp" -o "$out/check-tumbler"
 nice -n 10 "$out/check-tumbler" > "$out/qa/tumbler.csv"
 ```
@@ -981,6 +1010,47 @@ aperture check measures closure on fitted M, B and P sounds and compares lip
 opening with the recorded mix. The mouth surface check is a separate, more
 expensive sampling test for tooth or tongue breakthrough. Give it more scene
 IDs to expand the selection.
+
+Read `qa/word-motion.csv` for each word’s range and path in millimetres.
+The comparison uses landmarks relative to the head, including the
+corners and the upper and lower lips. A quiet jaw can accompany clear
+articulation. A range below 1 mm is a cue to watch the line in context.
+The audit also flags a voiced word if the gap stays below 0.3 mm
+across the entire lip seam for the full word. A change in width can
+otherwise disguise a missing vowel.
+
+A word can pass the range check while both syllables share one open
+smile. `check-glides` measures the centre of the lips in the fourteen
+longer readings of “AI” and “AIs”. Look for the lower lip to come up
+at the end of “ay” and drop again on “eye”. In scene 10, step through
+frames 394–400 for Felix and 1450–1462 for June. The test flags a
+recovery under 0.7 mm or a gap under 1 mm between these open vowels.
+The two quickest readings are too short to measure this way.
+
+In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
+compares the first opening after a seal with eleven listening marks
+in the original takes. These marks follow the recording independently
+of the pose keys. In scene 02, step through frames 809–815 of June’s
+“Maybe” with sound. The lips need to meet on the B and part in time
+for the second vowel. Stepping through the whole word also catches
+a misplaced seal that a range check would miss. In scene 05, check
+June’s “end up wanting” at frames 1112–1120. The vowel in “up” is
+still visible at frame 1114. The lips meet for three frames, then
+round forward for the W. For two fast transitions, watch June’s “some
+of our” in scene 12 (frames 130–140) and Felix’s “stops tomorrow”
+in scene 17 (130–145). The M comes between two distinct vowels in
+both readings. In “tomorrow” the second vowel carries the stress.
+
+A word can cover a large range of expressions while losing a short
+syllable in the middle. `qa/short-vowels.csv` checks nine such beats
+in “from” and “everybody”. Follow the lower lip as it leaves the teeth
+on F or V, opens on the vowel, then meets the upper lip on M or B.
+In scene 09, step through frames 894–903 of “From the kitchen table”.
+The V in the second “everybody” in scene 14 leads into a longer vowel
+than the first. The checks allow timing to vary between readings,
+require at least two frames of each contact and measure the opening
+inside the transition. Run `python3 -B show/june-felix/test_releases.py`
+to test the measurements without baking a new performance.
 
 The `qa/lip-motion.csv` rows identify the biggest change in opening
 and the biggest change in speed for each line. `closures.csv` measures
@@ -1002,10 +1072,14 @@ of a TH, the check includes the first two frames after the lips part.
 `envelope.csv` compares each speaker to the mix. Its correlation is a
 timing diagnostic, especially sensitive to pauses and interruptions.
 
-For the hands and tight inserts, run four additional geometry checks. The offer
+For the hands and tight inserts, run the following seven geometry checks. The offer
 test checks UV orientation and compares the reader and the two cameras
 to the moving paper. In the Overture and through the reading in 01 it
 also measures the wrist angle and both pads against opposite faces.
+Follow Felix’s right hand past frame 844 as he releases the sheet.
+The check follows all five pads through the release and measures
+the turn of his palm, the speed of his fingertips and the clearance
+above the page, phone and desk.
 In 17 and 19 it checks which face is visible and keeps all four corners
 in shot during the inserts. In 19 it follows both pads through the turn
 and the middle finger through the release, then checks the lowest
@@ -1016,10 +1090,20 @@ The handles test samples the skin against the actual kettle handle,
 spoon stem and outside lever. Its clearance is a signed local distance
 to the nearest triangle, capped at 99 mm. It also checks the approach
 and release at 240 Hz for the kettle and the outside lever.
-The spoon test interpolates
-the two freezer bites eight times per frame. It measures vertical
-clearance to each side of the bowl for the lips and incisors, leaving a
-blank when that surface is outside the bowl.
+The spoon test checks the tilt of the handle, the speed of the
+fingertips and their clearance above the carton as Felix lifts the
+spoon. It samples the two bites eight times per frame and measures
+vertical clearance to each side of the bowl for the lips and incisors,
+leaving a blank when that surface is outside the bowl.
+
+[check-food.cpp](check-food.cpp) follows the food through the cuts.
+It measures the retreat of both slices, cheese, tomato and lettuce as
+Felix bites and checks the distance to his lips. In the following scene
+it checks where the sandwich lands on the plate. For the ice cream, it
+samples the spoon against the surface in the tub and the inside wall.
+The spoon should fill during the dig, leave a furrow and come back empty
+after each mouthful. The clearance tests use the actual mesh vertices
+and a circular approximation to the wall and the plate rim.
 
 The gestures test follows the hands against the box and mug, the
 knuckles against Felix's jaw, and both hands as they pass each other
@@ -1031,15 +1115,40 @@ frame to the next as June releases the kettle and Felix brings his
 knuckles to his chin or draws them away. In 10 and 13, it checks June’s
 right index against the moving switch and follows the hand past the
 opposite end and the wall plate at eight samples per frame.
-It reports signed gaps in millimetres and
-counts frames within 1 mm of contact. Hand 0 is the actor's left and
+The palm check uses the line of the knuckles to verify left and right
+hands on every pose, even when a character holds a spoon perfectly still.
+It also measures the turn of all three palm axes, including rotation
+around the forearm. It flags turns over 12 degrees in one frame and
+abrupt reversals over 2 degrees. For the reversal check, it measures how
+much of the smaller of two consecutive turns goes back along the axis of
+the larger one. It skips the comparison when the actor leaves the scene.
+
+The fingertip check uses four consecutive poses to measure the change
+in acceleration of each fingertip. It flags values over 20 mm/frame³ in
+these 30 fps takes. That threshold leaves room for a firm grip or a tap.
+A cut or camera move has no effect on this test. The log gives the first
+of the two middle frames, the actor, hand and finger.
+
+The sleeve check tests the triangles of the bent sleeve, rolled cuff
+and bare forearm at every visible pose, including parts outside the
+camera frame. It also checks the centre of June’s shirt as she reaches
+across the open cardigan. The shoulder seam and the inside return of
+the roll are intentional joins. The check reports crossings elsewhere,
+with separate columns for each pair of surfaces. It reads the baked
+poses including the curtain call if available. Pass scene IDs to
+check individual gestures. Run it once with `-DJF_FINE=0` and again
+with `-DJF_FINE=1` to cover both mesh densities.
+
+The contact report gives signed gaps in millimetres and counts frames
+within 1 mm of contact. Hand 0 is the actor's left and
 hand 1 is the right. A value of −1 compares both hands. The thigh and
 finger checks use approximate volumes. Review the movement in both
-cameras, especially through turns. Pass book IDs to `check-gestures`
-to test other scenes in the apartment.
+cameras, especially through turns. By default `check-gestures` reads all
+baked book poses, including side questions. Pass book IDs to select a
+smaller set.
 
 ```sh
-for test in offer handles spoon gestures; do
+for test in offer handles spoon tumbler food gestures sleeves; do
   xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/check-$test.cpp" -o "$out/check-$test"
   nice -n 16 "$out/check-$test" > "$out/qa/$test.csv"
 done
@@ -1058,6 +1167,34 @@ areas with discontinuous edges and local one-frame excursions. An alert is
 a request to look at the surrounding frames.
 For example, June carries the box across the lens 2.2 seconds into the
 prologue. The foreground wipe is much faster than the movement before it.
+
+### Check the delivered word shapes
+
+After the speech audit, the HD picture checks and local HLS packaging,
+use [check_dialogue.py](check_dialogue.py) to compare the master with the
+lowest streaming size. It needs FFmpeg, NumPy and OpenCV for Python.
+Pass the scene IDs before the options, or omit them for every dialogue
+scene in the audit.
+
+```sh
+xcrun -sdk macosx clang++ -std=c++20 -O3 -DJF_FINE=1 "$src/mouth-camera.cpp" -o "$out/mouth-camera"
+nice -n 16 python3 -B "$src/check_dialogue.py" 03 04 05 --levels master 360
+```
+
+In `qa/word-pictures/04.csv`, sort by `change` within each camera and
+size. `start` and `end` give the pair of frames with the greatest change
+in brightness across the mouth within 300 ms. The window follows a
+fixed point on the skull. Light on the surrounding skin provides a
+reference. This helps isolate the tongue, lip edges, teeth and corners
+from a nod, a push in or a change in exposure.
+
+Empty scores mean there was too little usable picture in a single angle.
+The test needs four frames covering at least 65% of the word, a face
+large enough on the screen and a clear angle. A hand or an object in
+front of the mouth can still affect the score. Watch low scores in
+context. For example, step through Felix’s “They want” in the Prologue
+from frame 613. The tongue comes forward for TH, the opening changes
+little for a few frames and then the lips round for W.
 
 ### Compare a performance with an earlier take
 
@@ -1124,7 +1261,9 @@ command. Run `node_modules/.bin/tsx show/june-felix/phone/check.mjs http://127.0
 in another terminal to test playback with the Prologue and Overture.
 Append `out/phone-check out/june-felix-phone` to save screenshots and
 compare paused pictures to decoded frames, including a step backwards
-across a streaming segment boundary. Set `WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
+across a streaming segment boundary, the phone pickup in *Just a Tool*,
+the mug release in *Alarmist* and the turn of the letter in *The Race*.
+Set `WEBKIT_PATH` to Playwright’s WebKit launcher for a second pass.
 The local server only listens on this computer. To watch remotely, the
 generated folder can be published manually to a static host that serves
 HLS, with the included `_headers` rules. Anyone with the address can
@@ -1133,8 +1272,9 @@ watch a public copy.
 The player streams by default. If playback fails it tries one compact
 MP4 from the same moment. Select **MP4** under **Auto quality** or open
 `?mp4=1#11/43` to go straight to the phone pickup in *Just a Tool*.
-Allow the file to finish loading. Then tap Play if the browser asks for
-a second tap. **Download MP4** under the frame controls saves a copy.
+You can tap Play while the file loads. If it takes a moment, look for
+the percentage or the number of megabytes received in the top left corner.
+Tap Play again if the browser asks. **Download MP4** under the frame controls saves a copy.
 The build checks both orientations, the 30 fps timeline and the original
 AAC dialogue. The `play/` folder contains the matching files for the main
 site. Keep it alongside the checked streams when staging a release.
@@ -1146,17 +1286,41 @@ the playing stream at the phone pickup, blocks the retry and checks that
 the backup keeps playing through a rotation. Append `--stall` in WebKit
 to test a playlist that never answers.
 
+To exercise seven releases without publishing, run
+`node_modules/.bin/tsx show/june-felix/phone/check-release.mjs http://127.0.0.1:5178/ out/june-felix-phone`
+against a local Show and matching phone build. It tests the MP4 backup
+in Chromium or, with `WEBKIT_PATH`, in WebKit. It changes the published
+revision while paused, then while playing. It also rotates the phone
+and reloads the page against an earlier release. Then it interrupts the
+MP4, seeks in the radio play and checks that the next film resumes at
+the same line. It repeats that handoff while paused. Finally, the test
+presses Play and immediately pauses while the seventh release check
+is in flight. The new picture must arrive within one frame of the pause
+position and stay paused. Only one lookup and one video request should
+appear for that release.
+
 With the local Show and a phone build that includes *Just a Tool*, run
 `node_modules/.bin/tsx show/june-felix/phone/check-segment.mjs http://127.0.0.1:5178/ out/june-felix-phone`.
 It serves the portrait stream to WebKit and holds back the segment at
 0:44. A short delay should refill, a pause should hold, and a continuous
 15-second stall during playback should bring in one MP4 at the same line.
+To try the same three cases in the screening room, use
+`http://127.0.0.1:5159/` and append `--room`. The room gives the stream
+12 seconds to recover. Its local `check.mjs` test also checks that **Retry**
+returns to the bookmark if the network delivers HTML in place of video.
 
 Tap Play. Rotate to change cameras at the same instant, or select one to
 keep it fixed. In each comparison the revised take is below the earlier one
 in portrait, and on the right in landscape. Subtitles appear beneath the
 two takes. The moment buttons include the lead-in to each gesture.
-Use `#01/8.8` to cue the offer or `#07/19` for June’s “have to be.”
+Use `#01/8.8` to cue the offer, `#03/22` for the sandwich or `#05/23.6`
+for the spoon. In *Going Hard* compare June at `#04/30.2` with Felix at
+`#04/41.6`. The screening room checks its own `room.json` on returning to
+a tab, changing films or tapping Play. A newer cut keeps the same time
+and camera. An older catalogue leaves the picture alone.
+Every side question has a quoted line you can tap. Try `#14~warning/9.3`
+to see June close her lips for “barely” and again for “paused.” In the
+comparison, choose **June · “Barely paused”** and press G to loop both takes.
 Open **Step through frames, loop & save a link** to move the controls
 beside or below the picture. Pick a phrase to hear it repeat while you
 change the camera or speed. In a comparison you can loop a chapter.

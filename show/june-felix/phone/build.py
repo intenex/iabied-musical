@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -225,9 +226,10 @@ def study_moments(key, proof):
     speech = {'01': 'Felix', '02': 'June', '04': '“Something”', '05': '“Experiment”',
               '07': '“Coping”', '10': '“Problem”', '13': '“You missed”', '19': '“Hands up”'}
     gestures = {'The hand': 'The grip', 'The offer': 'The offer', 'The spoon': 'The spoon',
-                'The kettle': 'The kettle', 'Counting': 'The mug', 'The reply': 'Rubbing his eye',
+                'The kettle': 'The kettle', 'Counting': '“I’m counting her”', 'The reply': 'Rubbing his eye',
                 'Even if I say no': '“Even if I say no”', 'Showing June': 'Showing June',
-                'Putting it down': 'Putting it down', 'The lever': 'Goodbye'}
+                'Putting it down': 'Putting it down', 'The lever': 'Opening the door',
+                'Goodbye': 'Goodbye'}
     result = []
     cursor = 0
     for chapter in proof['chapters']:
@@ -286,7 +288,9 @@ def study(root, folder, key, title, digest, proof):
 
 
 def render(folder, films, studies):
-    data = json.dumps(dict(films=films, studies=studies), ensure_ascii=False, separators=(',', ':'))
+    data = json.dumps(dict(films=films, studies=studies, published=time.time_ns()//1_000_000),
+                      ensure_ascii=False, separators=(',', ':'))
+    (folder/'room.json').write_text(data)
     page = (HERE/'index.html').read_text()
     page = page.replace('__PLAYER__', (HERE/'app.js').read_text())
     page = page.replace('__CATALOGUE__', data.replace('<', r'\u003c'))
@@ -307,11 +311,14 @@ def build(root, folder, selected):
     if selected and (len(selected) != len(set(selected)) or not set(selected) <= known):
         raise ValueError('Select unique film IDs from the programme')
 
+    for icon in ('favicon.ico', 'apple-touch-icon.png'):
+        place(ROOT/'public'/icon, folder/icon)
     place(ROOT/'node_modules/hls.js/dist/hls.light.min.js', folder/'hls.light.min.js')
     place(ROOT/'node_modules/hls.js/LICENSE', folder/'hls-license.txt')
     headers = (root/'adaptive/_headers').read_text().replace(
         '/*\n', '/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Referrer-Policy: no-referrer\n', 1)
-    (folder/'_headers').write_text(headers + '\n/\n  Cache-Control: no-store\n/index.html\n'
+    (folder/'_headers').write_text(headers + '\n/room.json\n  Cache-Control: no-store\n'
+                                    '/\n  Cache-Control: no-store\n/index.html\n'
                                     '  Cache-Control: no-store\n/*.vtt\n  Content-Type: text/vtt; charset=utf-8\n')
     films = []
     for item in items:

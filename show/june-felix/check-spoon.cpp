@@ -25,6 +25,31 @@ struct Bite {
             if(int(v.p.w)==ENAMEL)point[v.uv.z>0?2:3].push_back(skull.at(v.p.xyz));
     }
 };
+// The early tilt during the lift matters as much as the final contact.
+// Check the full hand against the flared top while it passes the tub.
+void carry(const Take& take){
+    float pitch=0,step=0,clear=999;
+    for(int i=0;i<=733;i++){
+        if(i>11&&i<706)continue;
+        const auto& a=take.at(i);
+        auto spoon=a.prop[SPOON].model,cup=a.prop[CARTON].model;
+        float tilt=asinf(std::clamp(spoon.z.y,-1.f,1.f))/deg;
+        if(!std::isfinite(tilt))throw std::runtime_error("Invalid spoon attitude");
+        pitch=std::max(pitch,tilt);
+        const auto& p=a.actor[FELIX];
+        for(int d=0;d<5;d++){
+            V tip=p.finger[0][d][3].xyz;
+            if(i>0)step=std::max(step,len(tip-take.at(i-1).actor[FELIX].finger[0][d][3].xyz));
+            for(auto joint:p.finger[0][d]){
+                V q=cup.local(joint.xyz);
+                float r=fmaxf(0,hypotf(q.x,q.z)-54);
+                clear=std::min(clear,hypotf(r,fmaxf(0,q.y-112))-joint.w);
+            }
+        }
+    }
+    fprintf(stderr,"05  spoon pitch %.2f°, fingertip step %.2f mm, carton clearance %.2f mm\n",pitch,step,clear);
+    if(pitch>19||step>23.5f||clear<12)throw std::runtime_error("Review spoon carry");
+}
 void test(const Take& take,int first,int end){
     float worst=99;
     bool seated=false,clear=false;
@@ -72,6 +97,7 @@ int main(){
         puts("frame,upper,lower,upperTeeth,lowerTeeth");
         test(take,0,11);
         test(take,719,733);
+        carry(take);
     }catch(const std::exception& e){
         fprintf(stderr,"check-spoon: %s\n",e.what());
         return 1;

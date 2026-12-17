@@ -7,7 +7,7 @@ inline void eyeRub(Action& a,bool left=false){
     auto& p=a.actor[FELIX];
     float t=left?a.time-44.13f:a.time;
     float side=left?-1:1;
-    float hand=bump(.47f,.995f,1.489f,1.974f,t);
+    float hand=bump(.354f,.995f,1.489f,left?2.128f:1.974f,t);
     if(hand<=0)return;
     auto& h=p.bone[HEAD];
     h=h.turn(X,hand*.111f).turn(Z,-.119f*hand*side);
@@ -26,12 +26,23 @@ inline void eyeRub(Action& a,bool left=false){
         dot.y+=14.34f-3.86f*ss(1.18f,1.45f,t);
     }
     dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+(left?7.83f:18.44f+2.43f*stroke);
+    // Clear the cheekbone on the approach. His index touches only
+    // once the lid is shut, and eases off as the eye opens.
+    dot.z+=1.38f*bell((t-.968f)/.062f);
     Frame pad=face.offset(dot);
     // Mirror targets but keep the wrist frame right-handed. Contact
     // slides outward and clears the cheek before the hand drops.
     Gesture arm(p,left?0:1);
     Frame goal=pad*Frame::look({-96*side,-66,52},V{.736f*side,.69f,-.225f},Z);
+    Frame before=arm.wrist;
     arm.solve(goal,hand,h.dir({-.883f*side,-.56f,.352f}));
+    // Start turning the palm before the wrist finishes its arc.
+    if(t<.912f){
+        float alpha=hand+.394f*hand*(1-hand)*ss(.912f,.608f,t);
+        auto change=shortTurn(before,goal,alpha);
+        change.o=arm.wrist.o;
+        arm.move(change,0);
+    }
     pad.x*=side;
     Grip contact(p,pad,left?0:1,{});
     contact.amount=hand;
@@ -165,8 +176,8 @@ inline void morningGrip(Pose& p,Frame sheet,float t,float hold,float open,float 
             {x-6*d+fan*2,y+53*d-1.94f*curl,9.42f+.06f*open+7.83f*curl},
             {x-8*d+fan*3,y+70*d-3.57f*curl,7.06f-press+4.84f*curl});
     }
-    float clear=ss(0,.537f,open),across=ss(.423f,.889f,open);
-    float rise=ss(36.716f,36.904f,t);
+    float clear=ss(36.584f,36.828f,t),across=ss(36.716f,36.844f,t);
+    float rise=ss(36.765f,36.929f,t);
     // Oppose the two pads, then circle the lower edge without
     // letting the nail drag on the paper during the release.
     grip.bend(4,{-18,-38,16},{-32-4*clear-5*across+3*rise,-22-8*clear+6*rise,-.8f+21*across},
@@ -197,6 +208,25 @@ inline void corner(Pose& p,Frame doc,int side,float y,float hold,float close,flo
             {s*(56+d),lower+18+dy,-6.89f-17*open});
     }
     grip.bend(4,{s*131,11,26},{s*112,22,19+7*open},{s*88,38,13.43f+14*open},{s*69,48,10.3f+19*open});
+}
+// When he shows the offer, let his lower hand travel round the
+// corner. Keep the thumb on the reverse and all four pads on the print.
+inline void turnGrip(Pose& p,Frame page,float t){
+    float slide=ss(36.123f,37.041f,t);
+    float angle=-.5f*pi*ss(36.454f,37.591f,t);
+    float slip=ss(36.864f,37.645f,t);
+    float settle=ss(37.208f,37.791f,t);
+    Frame guide=page.offset({32-137*slide,55*slip,0}).turn(Z,angle).offset({-32,0,0});
+    edgeGrip(p,guide,1,1,0);
+    int side=1;
+    auto& w=p.bone[WRIST_R];
+    Frame target=guide*Frame::look({87,-56,32},V{-.467f,.827f,-.16f},Z);
+    w=target;
+    Pose rest=p;
+    corner(rest,page.turn(Y,pi),side,5,1,1,0,37);
+    w=shortTurn(w,rest.bone[WRIST_R],settle);
+    for(int j=0;j<5;j++)for(int l=0;l<4;l++)
+        p.finger[side][j][l]=mix(p.finger[side][j][l],rest.finger[side][j][l],settle);
 }
 // The first reading ends with an expansive gesture. Let the back of the
 // page describe the arc. Felix keeps his palm facing him, thumb in front.
@@ -241,41 +271,37 @@ inline void letter(Action& a,const string& id,Aim aim){
         float turn=a.turnPage=t-.96f;
         float flip=ss(35.126f,36.361f,turn);
         float pass=sinf(pi*flip);
-        float angle=-pi*flip;
+        float angle=pi*flip;
         float set=ss(36.43f,37.41f,turn);
         float bob=2.97f*sinf(t*4.236f)+1.84f*sinf(t*1.93f);
         Frame home=Frame::look({401.87f,631.51f,-73.88f},Y,V{-.96f,0,.296f});
-        Frame hold=Frame::look({397-19*pass+34*set,753+4*pass-16*set+bob,51+2*pass+20*set},
-                               V{1,.658f-.383f*pass+.18f*set,-.079f}).turn(Z,-.036f+.051f*pass);
+        Frame hold=Frame::look({397+51*pass+34*set,753+4*pass-16*set+bob,51-27*pass+20*set},
+                               V{1,.658f-.297f*pass+.18f*set,-.079f}).turn(Z,-.036f+.051f*pass);
         page=shortTurn(home,hold,lift).turn(Y,angle);
         page.o+=V{48,39,7}*sinf(pi*lift);
         a.curl=6*lift+21*pass;
         // Let the far edge come round before intercepting it. Until
         // then, his left hand waits on the near side of the table.
-        float arc=ss(33.971f,34.428f,t)*ss(36.423f,36.054f,turn);
-        float pinch=ss(34.556f,34.787f,t)*ss(36.062f,35.872f,turn);
-        float reach=turn+.066f*ss(35.11f,35.514f,turn);
-        float touch=ss(35.191f,35.811f,reach);
-        float close=ss(35.605f,35.845f,reach);
-        Frame support=page;
-        support.o+=Y*(4*ss(.26f,0,lift)+32*bell((t-34.224f)/.122f));
-        float withdraw=ss(35.895f,36.146f,turn);
-        support.o+=page.dir({-182*ss(35.941f,36.308f,turn),0,4*withdraw});
-        edgeGrip(p,support,arc,pinch,14*ss(.351f,0,lift)+69*withdraw);
-        float second=ss(36.116f,36.707f,turn);
-        corner(p,page.turn(Y,pi),1,5,second,second,94*(1-second),37);
+        float reach=turn-.149f;
+        float touch=ss(34.985f,35.927f,reach);
+        float close=ss(35.598f,35.899f,reach);
+        if(t<36.16f){
+            Frame support=page;
+            support.o+=Y*(4*ss(.26f,0,lift)+32*bell((t-34.224f)/.122f));
+            edgeGrip(p,support,ss(33.971f,34.428f,t),ss(34.556f,34.787f,t),14*ss(.351f,0,lift));
+        }else turnGrip(p,page,t);
         float near=64-30*ss(.582f,1,flip);
-        corner(p,page.turn(Y,pi),0,near,touch,close,69*(1-close),35-10*pass);
+        Frame aimCorner=hold.turn(Y,(angle-pi)*ss(35.403f,35.945f,turn));
+        corner(p,aimCorner,0,near,touch,close,39*(1-close),35-10*pass);
         float wait=bump(35.156f,35.443f,35.523f,35.752f,reach);
-        if(wait>0)Gesture(p,0).shift(V{123,-18,12}*wait);
+        if(wait>0)Gesture(p,0).shift(V{11,-27,14}*wait);
         // Keep the leading pads outside the paper until the edge
         // crosses between them. His right wrist circles the corner.
-        float catchEdge=bump(35.573f,35.735f,35.793f,35.921f,reach);
-        Gesture(p,0).shift(page.dir({22,0,31})*catchEdge);
+        float catchEdge=bump(35.432f,35.621f,35.725f,35.969f,reach);
+        Gesture(p,0).shift(page.dir({73,0,13})*catchEdge);
         float spread=bump(35.576f,35.726f,35.835f,35.918f,reach);
         for(int j=0;j<=3;j++)
-            p.finger[0][4][j].xyz-=page.z*spread*(2.1f+8.09f*j);
-        Gesture(p,1).shift(-page.x*(34*bump(36.087f,36.251f,36.421f,36.733f,turn)));
+            p.finger[0][4][j].xyz-=page.z*spread*(1.f+1.6f*j);
         aim(FELIX,page.at({0,114,0}),.052f,-.138f,.84f*bump(34.04f,34.452f,36.137f,36.687f,t),
             .971f*bump(33.98f,34.289f,35.996f,36.316f,t));
         aim(FELIX,a.eyes(JUNE),.063f,.016f,.79f*bump(36.167f,36.682f,37.887f,38.387f,t),
@@ -287,7 +313,7 @@ inline void letter(Action& a,const string& id,Aim aim){
         // palm down as he lays the letter on the breakfast table.
         float drop=ss(36.181f,36.913f,t);
         float release=ss(36.616f,36.833f,t);
-        float fade=ss(37.431f,36.974f,t);
+        float fade=ss(37.622f,36.974f,t);
         Frame home=Frame::look({391,631.80f,-58},Y,V{-.954f,0,.3f});
         float ready=ss(35.718f,36.257f,t);
         float turn=ss(35.915f,36.752f,t);

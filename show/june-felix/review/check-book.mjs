@@ -147,6 +147,49 @@ try {
       }
     }
   }
+  // Inspect the contact frames on either side of a cut or a turn.
+  // Check the browser's clock as well as the linked photograph.
+  for(const [id,n,front,back] of [
+    ['00',221,'overture','overture/2'],
+    ['01',338,'offer-letter','reverse-of-the-offer/1'],
+    ['03',690,'sandwich','sandwich/2'],
+    ['03',701,'sandwich/2','sandwich/1'],
+    ['05',3,'teaspoon','teaspoon/1'],
+    ['05',689,'teaspoon/1','teaspoon'],
+    ['05',724,'teaspoon','teaspoon/1'],
+    ['17',1091,'reverse-of-the-offer/1','offer-letter/1'],
+    ['19',1094,'offer-letter/1','reverse-of-the-offer']
+  ]){
+    const part=Object.values(films).find(p=>p.chapters.some(c=>c.id===id));
+    const c=part.chapters.find(c=>c.id===id);
+    for(const [view,file] of Object.entries(part.files)){
+      const hash='#'+id+'/'+view+'/';
+      await page.goto(url+hash+n);
+      async function checkFrame(frame,prop){
+        await ready(file);
+        assert.equal(await f(),c.start+frame);
+        assert.equal(new URL(page.url()).hash,hash+frame);
+        assert(await main.evaluate(v=>v.paused));
+        if(prop)assert.equal(await at('propRoom').evaluate(a=>a.hash),'#'+prop);
+      }
+      await checkFrame(n,front);
+      await page.keyboard.press('.');
+      await checkFrame(n+1,back);
+      await at('frameBack').click();
+      await checkFrame(n,front);
+      await at('frameAhead').click();
+      await checkFrame(n+1,back);
+      await page.keyboard.press(',');
+      await checkFrame(n,front);
+      for(const [key,frame] of [[',',0],['.',c.frames-1]]){
+        await page.goto(url+hash+frame);
+        await checkFrame(frame);
+        await page.keyboard.press(key);
+        await checkFrame(frame);
+      }
+    }
+  }
+  console.log('Single frames, chapter limits, bites, paper turns and both cameras passed.');
   const cut='13/landscape/1857';
   await page.goto(url+'#'+cut);
   await ready('act-two.mp4');

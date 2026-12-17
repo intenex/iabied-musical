@@ -82,4 +82,64 @@ export async function checkFiles(page, site, ids, shot){
   await shot('recovered')
   console.log('Direct MP4, camera change, step and stream recovery',key,before,
     await get('player').evaluate(v => v.currentTime))
+  if(new URL(site).hostname !== '127.0.0.1') return
+  // A mobile network can answer a file request with an HTML page and
+  // status 200. The viewer must offer Retry at the original bookmark.
+  const direct = '**/play/book-'+key+'-*-portrait.mp4'
+  let rejected = 0
+  const portal = route => {
+    rejected++
+    return route.fulfill({status:200, contentType:'text/html', body:'<p>Connection interrupted</p>'})
+  }
+  await page.route(direct, portal)
+  url.search = '?mp4=1'
+  await page.goto(url.href, {waitUntil:'domcontentloaded'})
+  await get('play').filter({hasText:'Retry'}).waitFor({state:'visible'})
+  assert.equal(rejected, 1)
+  assert.match(await get('notice').innerText(), /Retry/)
+  await page.unroute(direct, portal)
+  await get('play').tap()
+  await ready(false, time+.2, true)
+  console.log('Retried the original bookmark after an HTML response', key, time)
+  // Model a return to a saved tab. Substitute only the revision in the
+  // catalogue. The fictional new MP4 is the checked local file.
+  await get('play').tap()
+  const bookmark = await get('player').evaluate(v => v.currentTime)
+  const catalogue = await page.evaluate(() => JSON.parse(document.querySelector('#catalogue').textContent))
+  const row = catalogue.films.find(f => f.id === key)
+  const latest = 'jf-0000cafe0001'
+  const original = row.backup
+  const earlier = row.base.split('/').at(-1)
+  const newer = structuredClone(catalogue)
+  const changed = newer.films.find(f => f.id === key)
+  changed.base = row.base.replace(earlier,latest)
+  changed.backup = row.backup.replace(earlier,latest)
+  newer.published++
+  let served = newer, downloads = 0
+  const pointer = '**/room.json'
+  const reply = route => route.fulfill({json:served})
+  const download = route => {
+    downloads++
+    return route.continue({url:new URL(original+'-portrait.mp4',site).href})
+  }
+  await page.route(pointer,reply)
+  await page.route(direct,download)
+  const resume = async () => {
+    const pending = page.waitForResponse(r => r.url().endsWith('/room.json'))
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await pending
+  }
+  await resume()
+  await page.waitForFunction(rev => document.querySelector('#more').href.includes(rev), latest)
+  await ready(false, bookmark-.17, false)
+  served = catalogue
+  await resume()
+  await page.waitForTimeout(240)
+  await ready(false, bookmark-.17, false)
+  assert(Math.abs(await get('player').evaluate(v => v.currentTime) - bookmark) < .2)
+  assert((await get('more').getAttribute('href')).includes(latest))
+  assert.equal(downloads,1)
+  await page.unroute(pointer,reply)
+  await page.unroute(direct,download)
+  console.log('Kept the bookmark through a new release and ignored an older catalogue', key, bookmark)
 }

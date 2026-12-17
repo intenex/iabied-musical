@@ -19,6 +19,8 @@
 #include "stride.hpp"
 #include "clearance.hpp"
 #include "satchel.hpp"
+#include "strokes.hpp"
+#include "room.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -586,7 +588,10 @@ inline void beat(Action& a,const string& id){
         float press=off?44.75f:4.12f,u=t-press;
         float enter=off?-.606f:-.527f,exit=off?.473f:.509f;
         if(u>=enter&&u<exit)a.shot={SINGLE,press+enter,press+exit,JUNE,FELIX,-1,.14f};
-        else if(u<enter&&t>(off?41.82f:0))a.shot.end=press+enter;
+        // The portrait camera aims at the mean position over this
+        // shot. Start the shorter interval on frame zero too. Otherwise
+        // it frames the entire walk for one frame, then snaps to June.
+        else if(u<enter&&(!off||t>41.82f))a.shot.end=press+enter;
         else if(u>=exit&&t<(off?47.54f:6.89f)){
             if(off)a.shot.start=press+exit;
             else a.shot={SINGLE,press+exit,6.89f,JUNE,FELIX,-1,.27f};
@@ -925,6 +930,13 @@ inline void matchCut(Action& a,const Action& start,float w){
     }
 }
 inline void rehearse(Take& take){
+    if(take.id=="09"){
+        // The guide take is already rolling the spoon as she reaches
+        // for it. Build the entire lift from its resting frame. Using
+        // that animated position twice gives the handle two starts.
+        auto rest=take.sec(27.91f).prop[SPOON].model;
+        for(auto& a:take.frames)if(a.time>=27.91f)a.prop[SPOON].model=rest;
+    }
     phraseBlinks(take,beat);
     speak(take);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
@@ -935,7 +947,7 @@ inline void rehearse(Take& take){
     // The head has a little more inertia. Eye and lip controls are already
     // temporally resolved and do not pass through this low-pass filter.
     auto raw=take.frames;
-    auto pace=swingTimes(raw);
+    auto pace=swingTimes(raw,take.id);
     int n=int(raw.size());
     for(int i=0;i<n;i++){
         Action& frame=take.frames[i];
@@ -972,6 +984,7 @@ inline void rehearse(Take& take){
             auto rate=[&](int h){return .634f/(1.f+2.79f*weights[h]);};
             for(int b=0;b<JOINTS;b++){
                 float inv=b==HEAD?.47f-.21f*ss(.32f,1.34f,jerk):.634f;
+                if(b>=SPINE&&b<=UPPER_R)inv=fminf(inv,.634f/(1.f+2.32f*pace[i].turn[j]));
                 if(b==ELBOW_L||b==WRIST_L)inv=rate(0);
                 if(b==ELBOW_R||b==WRIST_R)inv=rate(1);
                 pose.bone[b]=smoothBasis([&](const Action& a){return src(a).bone[b];},inv);
@@ -1016,6 +1029,7 @@ inline void rehearse(Take& take){
     vector<float> listening(n);
     for(int i=0;i<n;i++)listening[i]=listen(take.frames[i]);
     easePalms(take);
+    steadyLunch(take);
     aroundGlass(take);
     wake(take);
     for(int i=0;i<n;i++){
@@ -1028,9 +1042,15 @@ inline void rehearse(Take& take){
         dessertGrip(a,take.id);
         aroundHandle(a,take.id);
         carrySpoon(a,take.id);
+    }
+    wristPerformance(take);
+    for(auto r:{JUNE,FELIX})for(int h=0;h<2;h++)wrist::decelerate(take,r,h,false);
+    for(int i=0;i<n;i++){
+        auto& a=take.frames[i];
         settleHands(a);
         seatCarton(a,take.id);
         teaContact(a,take.id);
+        if(take.id=="17")seatTurn(a);
         seatLetter(a,take.id,knuckles);
         seatTumbler(a,take.id,i);
         seatPhone(a,knuckles);
@@ -1055,13 +1075,27 @@ inline void rehearse(Take& take){
     if(id=="07"||id=="09"||id=="12"||id=="13"||id=="14"||
        id=="04~real-case"||id=="11~balance"||id=="17~china")
         easeBrace(take,listening,knuckles);
+    wrist::decelerate(take,FELIX,1,false,&knuckles);
     swingClear(take);
     gestureRoom(take);
+    for(auto r:{JUNE,FELIX})for(int h=0;h<2;h++)wrist::decelerate(take,r,h,true);
+    if(id!="00"&&id!="20")lapSupport(take);
+    desk(take,true);
     separateHands(take);
     pressSwitch(take,knuckles);
     easeElbows(take);
     sleeveArc(take);
     releaseTools(take);
+    finishGesture(take);
+    for(Role r:{JUNE,FELIX})for(int h=0;h<2;h++)wrist::follow(take,r,h);
+    wrist::releaseGlass(take);
+    wrist::guideRelease(take);
+    balanceDessert(take);
+    if(take.id!="00"&&take.id!="20")
+        for(Role r:{JUNE,FELIX})for(int h=0;h<2;h++)
+            passKnee(n,[&](int i)->Pose&{return take.frames[i].actor[r];},r,h);
+    for(Role r:{JUNE,FELIX})for(int h=0;h<2;h++)
+        roomForSleeve(n,[&](int i)->Pose&{return take.frames[i].actor[r];},r,h);
     if(take.id=="00"){
         Take next("01");
         rehearse(next);

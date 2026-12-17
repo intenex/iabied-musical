@@ -536,6 +536,20 @@ try{
     if(show.rooms && show.props){
       await el('shots').click();
       for(const [id,frame,detail,object] of [
+        ['00',222,'08/lamplight','overture/2'],
+        ['01',338,'01/lamplight','offer-letter'],['01',339,'01/lamplight','reverse-of-the-offer/1'],
+        ['01',840,'08/lamplight','office-box/1'],['01',2781,'01/lamplight','ice-water/1'],
+        ['01',2909,'01/lamplight','ice-water'],
+        ['03',690,'03/lamplight','sandwich'],['03',691,'03/lamplight','sandwich/2'],
+        ['03',701,'03/lamplight','sandwich/2'],['03',702,'03/lamplight','sandwich/1'],
+        ['03~look-inside',0,'03/lamplight','sandwich/1'],['04',912,'01/lamplight','sandwich/1'],
+        ['05',3,'12/lamplight','teaspoon'],['05',4,'12/lamplight','teaspoon/1'],
+        ['05',689,'02/lamplight','teaspoon/1'],['05',690,'02/lamplight','teaspoon'],
+        ['05',724,'02/lamplight','teaspoon'],['05',725,'02/lamplight','teaspoon/1'],
+        ['05~retrain',8,'02/lamplight','vanilla/1'],
+        ['17',1091,'13/lamplight','reverse-of-the-offer/1'],['17',1092,'13/lamplight','offer-letter/1'],
+        ['19',1094,'01/morning','offer-letter/1'],['19',1095,'01/morning','reverse-of-the-offer'],
+        ['19',1101,'01/morning','reverse-of-the-offer/1'],
         ['10',1342,'08/lamplight','pendant'],['10',1343,'08/night','pendant/1'],
         ['13',123,'08/night','pendant/1'],['13',124,'08/lamplight','pendant'],
         ['13',1857,'01/lamplight','ice-water/1'],['16',0,'10/lamplight','teal-mug/2'],
@@ -547,7 +561,7 @@ try{
         assert.equal(await el('roomSet').getAttribute('href'),show.rooms.catalogue+'#'+detail);
         assert.equal(await el('propRoom').getAttribute('href'),show.props.catalogue+'#'+object);
       }
-      console.log('Props and lights followed both switches, the water and the window.');
+      console.log('The page turns, meals, glass, lights and window all matched the gallery.');
     }
     // Use the presentation timestamp of the picture sent to the
     // compositor. In a silent movie Chromium may report "ended"

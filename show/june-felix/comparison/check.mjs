@@ -88,6 +88,8 @@ try{
   await click('quality','hd')
   await check(166)
   const installed=await at('scene').evaluate(s=>[...s.options].map(x=>x.value))
+  const choices=await at('moment').evaluate(s=>[...s.options].map(x=>x.textContent))
+  assert.equal(new Set(choices).size,choices.length)
   for(const [id,label,f,lens,first,stop] of [
     ['02','People building',653,'mouth',635,675],
     ['03~look-inside','Give them time',329,'mouth',317,360],
@@ -95,14 +97,41 @@ try{
     ['05','thought experiment',1688,'mouth',1654,1714],
     ['06','Prime?',447,'mouth',408,465],
     ['06','Somebody might',1124,'face',1098,1160],
+    ['07','Have to be nice',613,'mouth',593,650],
     ['07','rests his chin',1237,'R',1216,1267],
+    ['07~a-little-care','Some smart people',465,'mouth',432,503],
+    ['08','points across the table',560,'shot',543,589],
+    ['08','more men',1039,'mouth',1009,1055],
+    ['10','Lights out',1343,'R',1308,1374],
     ['10','Problem in math',1754,'mouth',1732,1785],
     ['10','Remember training',1942,'mouth',1927,1966],
     ['12','draws his hand away',1402,'shot',1384,1436],
+    ['13','Turning on the light',124,'R',90,156],
     ['14','releases the kettle',42,'L',0,69],
+    ['14','five in the morning',348,'face',309,384],
+    ['15','false start',137,'face',119,158],
+    ['15','Safe as a teakettle',168,'mouth',158,201],
+    ['16','warms both hands',154,'L',148,211],
+    ['16','counting her',1028,'face',982,1064],
+    ['16','Maybe it’s more',1192,'face',1150,1249],
     ['16','being alarmist',1364,'face',1336,1389],
     ['17','Even if I say no',40,'face',11,96],
-    ['18','Part of the book',1443,'mouth',1398,1468]
+    ['17','Picking up the letter',1036,'R',1002,1166],
+    ['18','Part of the book',1443,'mouth',1398,1468],
+    ['19','If nobody',1368,'mouth',1350,1409],
+    ['01~why-quit','Isn’t a plan',640,'mouth',626,662],
+    ['04~real-case','It wanted the prize',435,'mouth',414,451],
+    ['05~retrain','Stopped writing it down',417,'mouth',404,454],
+    ['06~learn-values','What we want',254,'mouth',241,273],
+    ['08~air-gap','Somebody careful',338,'mouth',329,366],
+    ['09~speed-limits','So, no magic',553,'mouth',539,575],
+    ['11~balance','The whole problem',227,'mouth',208,245],
+    ['13~ai-checks-ai','The first place',395,'mouth',380,413],
+    ['14~warning','Barely paused',315,'mouth',283,342],
+    ['15~the-cures','Stop building minds',374,'mouth',354,404],
+    ['16~the-number','Board a plane',609,'mouth',589,624],
+    ['17~china','The hardest part',545,'mouth',518,569],
+    ['18~enforce','It should be hard to say',543,'mouth',529,579]
   ]){
     if(!installed.includes(id))continue
     await at('moment').focus()
