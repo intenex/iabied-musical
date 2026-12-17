@@ -1,7 +1,7 @@
 /**
  * Check the actual Show lookup, cuts, camera orientation and HLS segment timing.
- * Read the local screening folder by default. --live checks just playlists
- * on the public film host, with no login, video downloads or deployment.
+ * Read the local screening folder by default. --live checks the release index,
+ * playlists and MP4 headers without downloading video or changing the site.
  */
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
@@ -25,19 +25,44 @@ assert.equal(sceneFilm('unknown'), undefined);
 
 const stop = AbortSignal.timeout(180_000);
 let count = 0;
-async function playlist(path: string) {
-  ++count;
-  if (!live) return readFile(join(root, 'adaptive', path), 'utf8');
+async function request(path: string, method: 'GET' | 'HEAD') {
   const response = await fetch(origin + '/' + path, {
+    method,
+    cache: 'no-store',
     signal: AbortSignal.any([stop, AbortSignal.timeout(15_000)]),
     redirect: 'error',
     headers: { Origin: 'https://everyonewilldie.com' },
   });
   assert.equal(response.status, 200, path);
   assert.equal(response.headers.get('access-control-allow-origin'), '*', path);
+  return response;
+}
+async function playlist(path: string) {
+  ++count;
+  if (!live) return readFile(join(root, 'adaptive', path), 'utf8');
+  const response = await request(path, 'GET');
   assert.match(response.headers.get('content-type') ?? '', /^application\/vnd\.apple\.mpegurl\b/i, path);
   return response.text();
 }
+if (live) {
+  const response = await request('current.json', 'GET');
+  assert.match(response.headers.get('content-type') ?? '', /^application\/json\b/i);
+  assert.match(response.headers.get('cache-control') ?? '', /(?:^|,)\s*no-store\s*(?:,|$)/i);
+  const body = await response.text();
+  assert(body.length <= 128 * 1024, 'Index exceeds the player limit');
+  const index = JSON.parse(body);
+  assert.equal(index.version, 1);
+  assert.deepEqual(Object.keys(index.films).sort(), ids.slice().sort());
+  for (const id of ids) {
+    const { revision, replaces, backup } = index.films[id];
+    assert.equal(backup, true, id);
+    assert.equal(sceneFilm(id)?.portrait, origin + '/' + id + '/' + revision + '/portrait/master.m3u8', id);
+    assert(Array.isArray(replaces) && !replaces.includes(revision), id);
+    assert.equal(new Set(replaces).size, replaces.length, id);
+    for (const previous of replaces) assert.match(previous, /^jf-[a-f0-9]{12}$/, id);
+  }
+}
+
 const lines = (s: string) => s.trim().split(/\r?\n/).filter(Boolean);
 const files = (s: string) => lines(s).filter(row => !row.startsWith('#'));
 async function check(id: string) {
@@ -53,6 +78,13 @@ async function check(id: string) {
     assert.match(revision, /^jf-[a-f0-9]{12}$/, id);
     const directory = [id, revision, view].join('/') + '/';
     assert.equal(url.href, origin + '/' + directory + 'master.m3u8');
+    const backup = 'play/' + id + '-' + revision + '-' + view + '.mp4';
+    assert.equal(film.fallback?.[view], origin + '/' + backup);
+    if (live) {
+      // A missing file on a static host may return an HTML page with status 200.
+      const response = await request(backup, 'HEAD');
+      assert.match(response.headers.get('content-type') ?? '', /^video\/mp4\b/i, backup);
+    }
     const master = await playlist(directory + 'master.m3u8');
     const sizes = [[1920, 1080], [1280, 720], [854, 480], [640, 360]];
     assert.deepEqual(files(master), sizes.map(([, h]) => 'v' + h + '/index.m3u8'), directory);
@@ -75,4 +107,4 @@ async function check(id: string) {
 }
 
 for (let i = 0; i < ids.length; i += 4) await Promise.all(ids.slice(i, i + 4).map(check));
-console.log('Verified', ids.length, 'films in both cameras and', count, 'playlists at', live ? origin : root);
+console.log('Verified', ids.length, 'films in both cameras with MP4 backups and', count, 'playlists at', live ? origin : root);

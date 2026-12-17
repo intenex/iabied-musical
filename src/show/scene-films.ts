@@ -7,19 +7,19 @@ import type { Film } from '../content/catalog.ts';
  * See show/june-felix/streams.py for the revisions of the two matched cameras.
  */
 export const SCENE_FILMS: Record<string, string> = {
-  'book-00': 'jf-bf5c2b815d00',
-  'book-01': 'jf-bb2831101bbc',
-  'book-02': 'jf-4935865bc930',
-  'book-03': 'jf-9ce2addc36e7',
-  'book-04': 'jf-f728e48fb509',
-  'book-05': 'jf-fa833d0bd082',
-  'book-06': 'jf-1dd9d804fe6b',
-  'book-07': 'jf-147437b1328b',
-  'book-08': 'jf-034c171555d6',
-  'book-09': 'jf-c19647666d52',
-  'book-09b': 'jf-87ecc005507d',
-  'book-10': 'jf-2f946db9ebbc',
-  'book-11': 'jf-808ccef883e7',
+  'book-00': 'jf-6015c3aa3978',
+  'book-01': 'jf-dbb7a6b3e718',
+  'book-02': 'jf-3c699598135d',
+  'book-03': 'jf-1c6d102c6839',
+  'book-04': 'jf-860be1782a28',
+  'book-05': 'jf-c3d4b2a4b30d',
+  'book-06': 'jf-2a661d193ab9',
+  'book-07': 'jf-fb0ca8bdfa98',
+  'book-08': 'jf-fcab0f07036b',
+  'book-09': 'jf-1d0b7e791f8f',
+  'book-09b': 'jf-06d86b2cad6d',
+  'book-10': 'jf-c7f98ff316a1',
+  'book-11': 'jf-e4765a103520',
   'book-12': 'jf-5ba0ebd113d4',
   'book-13': 'jf-d807eea31332',
   'book-14': 'jf-00478c026069',
@@ -124,15 +124,15 @@ export function sceneFilm(id: string): Film | undefined {
   if (!rev) return undefined;
   // Independent releases keep the music video URLs intact. A legacy rN print
   // can still be selected individually with render/release.sh.
-  const host = rev.startsWith('jf-') ? sceneHost : 'https://iabied-films.pages.dev';
+  const interlude = rev.startsWith('jf-');
+  const host = interlude ? sceneHost : 'https://iabied-films.pages.dev';
   const base = `${host}/${id}/${rev}`;
   // The Show player can keep the picture and sound when a phone rejects HLS.
   // These cuts include a fast-start MP4 in both orientations.
-  const direct = rev.startsWith('jf-') && /^book-(?:0[0-9]|09b|1[0-3]|20)$/.test(id);
   const file = `${host}/play/${id}-${rev}`;
   return {
     landscape: `${base}/landscape/master.m3u8`,
     portrait: `${base}/portrait/master.m3u8`,
-    fallback: direct || published.has(id) ? { landscape: `${file}-landscape.mp4`, portrait: `${file}-portrait.mp4` } : undefined,
+    fallback: interlude ? { landscape: `${file}-landscape.mp4`, portrait: `${file}-portrait.mp4` } : undefined,
   };
 }
