@@ -1,5 +1,22 @@
 # June & Felix
 
+## Next step for June and Felix
+
+**Lip sync · 2026-12-17.** The user reports that mouth movements are slightly
+out of sync with the spoken words in the latest live cuts. Check both June
+and Felix. The direction and size of the offset are still unknown.
+**Keep rendering paused on the overloaded Mac.**
+
+Start with the 13 cuts released in `c09800206` (Overture through *Just a Tool*,
+including *A Knock*). Compare the [live streams](https://everyonewilldie.com/show/book-01)
+and their MP4 backups against the recorded dialogue in both orientations.
+Use the [speech timing checks](#inspect-the-performance) to measure where lip
+closures and releases fall relative to the sound. Check whether the offset
+is constant, varies by word, or occurs only during playback before changing
+the animation. Confirm the fix at normal speed for both speakers.
+
+## Watch the films
+
 [![June and Felix in two close-ups by the open window](review/window.jpg)](review/window-landscape.mp4)
 
 Watch the conversation at the window in 4K.
