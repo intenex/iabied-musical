@@ -233,10 +233,22 @@ bool braceAndRelease(Take& take){
 // along only one axis misses the roll when the hand turns and bends
 // at the same time. Evaluate the actual knuckle plane, after posing.
 struct Turn {
-    float largest=0;
+    struct Step { V angle{}; int at=-1; } last[2][2];
+    float largest=0,backtrack=0;
     int frame=-1,actor=-1,hand=-1;
-    int intervals=0;
-    void add(Frame a,Frame b,int at,int who,int side){
+    int intervals=0,opposite=0;
+    int reverseFrame=-1,reverseActor=-1,reverseHand=-1;
+    void sample(const Take& take,const Hand& h,int at,Role who,int side){
+        // A mirrored grip can hold perfectly still through a whole shot.
+        // Check the index side of the posed knuckles even on the first frame.
+        if(h.thumb!=(side?1:-1)){
+            if(!opposite)
+                fprintf(stderr,"%s  mirrored palm at %d, %s %s\n",take.id.c_str(),
+                        at,who==JUNE?"June":"Felix",side?"right":"left");
+            ++opposite;
+        }
+        if(!at||!take.frames[at-1].actor[who].visible)return;
+        Frame a=Hand::plane(take.frames[at-1].actor[who],side),b=h.palm;
         float trace=dot(a.x,b.x)+dot(a.y,b.y)+dot(a.z,b.z);
         float angle=acosf(std::clamp(.5f*(trace-1),-1.f,1.f))/deg;
         if(!std::isfinite(angle))throw std::runtime_error("Invalid palm orientation");
@@ -244,11 +256,28 @@ struct Turn {
         if(angle>largest){
             largest=angle;frame=at;actor=who;hand=side;
         }
+
+        // Two small turns can still make a snap if the second undoes
+        // the first. Project the smaller rotation onto the reverse axis
+        // of the larger one. A change of axis alone is not a reversal.
+        V axis=cross(a.x,b.x)+cross(a.y,b.y)+cross(a.z,b.z);
+        V step=axis*(angle/fmaxf(1e-6f,len(axis)));
+        auto& prev=last[who][side];
+        if(prev.at==at-1){
+            float amount=-dot(prev.angle,step)/std::max({.001f,len(prev.angle),len(step)});
+            if(amount>backtrack){
+                backtrack=amount;reverseFrame=prev.at;reverseActor=who;reverseHand=side;
+            }
+        }
+        prev={step,at};
     }
     bool check(const string& id)const{
         fprintf(stderr,"%s  %d palm intervals, peak %.3f degrees at %d, %s %s\n",
             id.c_str(),intervals,largest,frame,actor==JUNE?"June":"Felix",hand?"right":"left");
-        return largest<=12.f;
+        if(backtrack>2)
+            fprintf(stderr,"%s  palm reversed %.3f degrees at %d, %s %s\n",
+                id.c_str(),backtrack,reverseFrame,reverseActor==JUNE?"June":"Felix",reverseHand?"right":"left");
+        return largest<=12.f&&backtrack<=2.f&&!opposite;
     }
 };
 
@@ -347,10 +376,7 @@ bool examine(const string& id){
                 hands[role].sample(i,-1,between(p));
             for(int s:{0,1}){
                 Hand h(mesh,p,Head(role,p.e),scale,s);
-                if(i>0&&take.frames[i-1].actor[role].visible){
-                    auto prev=Hand::plane(take.frames[i-1].actor[role],s);
-                    turn.add(prev,h.palm,i,role,s);
-                }
+                turn.sample(take,h,i,role,s);
                 fingers.sample(take,i,role,s);
                 lap[role].sample(i,s,thigh(h,p,s,scale));
                 if(role==JUNE&&(id=="00"||id=="01")&&a.time<30&&a.prop[BOX].visible)

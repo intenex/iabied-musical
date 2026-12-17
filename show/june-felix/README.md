@@ -1115,10 +1115,13 @@ frame to the next as June releases the kettle and Felix brings his
 knuckles to his chin or draws them away. In 10 and 13, it checks June’s
 right index against the moving switch and follows the hand past the
 opposite end and the wall plate at eight samples per frame.
-The palm check compares all three axes on consecutive frames, including
-the turn around the forearm. A wrist can stay in place while its fingers
-flip over. It checks both leads throughout each selected scene and flags
-turns over 12 degrees in a frame.
+The palm check uses the line of the knuckles to verify left and right
+hands on every pose, even when a character holds a spoon perfectly still.
+It also measures the turn of all three palm axes, including rotation
+around the forearm. It flags turns over 12 degrees in one frame and
+abrupt reversals over 2 degrees. For the reversal check, it measures how
+much of the smaller of two consecutive turns goes back along the axis of
+the larger one. It skips the comparison when the actor leaves the scene.
 
 The fingertip check uses four consecutive poses to measure the change
 in acceleration of each fingertip. It flags values over 20 mm/frame³ in
@@ -1283,14 +1286,18 @@ the playing stream at the phone pickup, blocks the retry and checks that
 the backup keeps playing through a rotation. Append `--stall` in WebKit
 to test a playlist that never answers.
 
-To exercise six releases without publishing, run
+To exercise seven releases without publishing, run
 `node_modules/.bin/tsx show/june-felix/phone/check-release.mjs http://127.0.0.1:5178/ out/june-felix-phone`
 against a local Show and matching phone build. It tests the MP4 backup
 in Chromium or, with `WEBKIT_PATH`, in WebKit. It changes the published
 revision while paused, then while playing. It also rotates the phone
 and reloads the page against an earlier release. Then it interrupts the
 MP4, seeks in the radio play and checks that the next film resumes at
-the same line. The last interruption tests the same handoff on pause.
+the same line. It repeats that handoff while paused. Finally, the test
+presses Play and immediately pauses while the seventh release check
+is in flight. The new picture must arrive within one frame of the pause
+position and stay paused. Only one lookup and one video request should
+appear for that release.
 
 With the local Show and a phone build that includes *Just a Tool*, run
 `node_modules/.bin/tsx show/june-felix/phone/check-segment.mjs http://127.0.0.1:5178/ out/june-felix-phone`.
