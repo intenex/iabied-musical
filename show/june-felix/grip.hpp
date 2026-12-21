@@ -118,50 +118,58 @@ struct Grip {
         carry({s*201,bind.y,bind.z},Frame::look({},V{0,-.33f,-.944f},X*s));
     }
     static Frame phonePalm(float wrap){
-        V w=mix(V{0,-29,-89},V{-61,-33,-76},wrap);
-        w.y-=4.53f*(1-wrap);
-        return Frame::look(w,Z+.18f*Y+X*wrap*.866f,-Y);
+        // Roll the metacarpals together as the phone comes upright.
+        V w=mix(V{14,-30,-104},V{-78,-19,-93},wrap);
+        return Frame::look(w,rot(Z,Y,-.193f+1.012f*wrap)+(.2f-.186f*wrap)*Y,-Y);
     }
     void phone(float open,float scroll,float wrap,float time,float reset){
         if(amount<=0)return;
         auto pose=phonePalm(wrap);
         follow(object*pose);
-        // First lift the handset with four fingers across its back.
-        // Once it clears the tabletop, roll the weight into the fingers
-        // on the far rail. The little finger trails, then curls under it.
-        float settle=wrap*sinf(time*3.91f)*.93f;
-        V under[4][4]={
-            {{-28,-18,4},{-2,-11.8f,24},{18,-10,30},{35,-8.65f,31}},
-            {{-16,-17,-9},{15,-11.5f,6},{36,-9.64f,11},{45.32f,3,14}},
-            {{-4,-16,-24},{21,-11.6f,-11},{38,-9.4f,-8},{45.5f,2,-10}},
-            {{5,-16,-41},{24,-11,-37},{37,-8.9f,-36},{44.6f,1,-39}}
-        };
-        V half[4][4]={
-            {{-27,-18,-7},{-10,-12,22},{5,-11,34},{19,-10,43}},
-            {{-12,-18,-12},{6,-11,16},{20,-11,29},{34,-11,36}},
-            {{4,-18,-20},{22,-12,6},{35,-11,16},{47,-11,21}},
-            {{18,-18,-33},{30,-11,-12},{40,-9,-3},{47,-10,2}}
-        };
+        // Three pads balance the phone against the thumb. Sweep them
+        // across its back on arcs of fixed length, below the lenses.
+        float settle=wrap*sinf(time*3.91f);
+        constexpr float advance[]={0,1,-1,-6};
+        constexpr float reach[]={31.8f,34.f,31.6f,25.55f};
+        constexpr float fan[]={-.175f,-.02f,.11f,.676f};
+        float turn=1.123f*wrap;
+        V axis=rot(Z,Y,turn),across=rot(X,Y,turn);
+        V center={-31.6f*wrap,-16.75f,-42.f-6.75f*wrap};
         for(int j=0;j<4;j++){
-            float x=-27.f+18*j;
-            float d=j==3?19:j==2?6:0;
-            V flat[4]={{x,-17.2f,-14-d*.4f},{x-1,-9.45f,18-d},{x-1,-8.41f,38-d},{x,-7.2f,53-d}};
-            for(int k=0;k<4;k++){
-                float w=wrap;
-                V end=under[j][k]+Z*(k*(1.33f-j)*settle*.213f);
-                V target=mix(flat[k],end,w)+(half[j][k]-(flat[k]+end)*.5f)*(4*w*(1-w));
-                if(j>0&&k==3)target.y=mix(-9.84f,end.y,ss(36.1f,46.2f,target.x));
-                set(j,k,target);
+            V base=center+across*((j-1.5f)*18.15f)+axis*advance[j];
+            // The little finger fans out under the bottom rail. Wait
+            // until it has passed the rounded edge before curling up.
+            float aim=turn+fan[j]*wrap+.007f*(1-j)*settle;
+            if(j==3){
+                base.z-=5.1f*ss(.44f,1.f,wrap);
+                aim=mix(aim,1.599f,ss(.473f,.914f,wrap))+.132f*bell((wrap-.788f)/.157f)-.022f*wrap;
             }
+            V direction=rot(Z,Y,aim);
+            V pip=base+direction*reach[j],dip,tip;
+            if(j==3){
+                float cradle=ss(.84f,.997f,wrap);
+                float raise=3.5f+3.13f*cradle,close=4.6f+5.1f*cradle;
+                pip.y=-14.1f;
+                dip=pip+Y*raise+direction*root(sq(17.1f)-sq(raise));
+                tip=dip+Y*close+direction*root(sq(14.7f)-sq(close));
+                tip.y-=3.64f*bump(.02f,.15f,.42f,.796f,wrap);
+            }else{
+                pip.y=-16.1f;
+                dip=pip+direction*(j==1?22.67f:20.42f);
+                dip.y=-12.21f;
+                tip=dip+direction*(j==1?17.8f:16.51f);
+                tip.y=j==1?-7.25f:-6.82f;
+            }
+            bend(j,base,pip,dip,tip);
         }
         // Clear the near edge before the tip sweeps across the glass.
         V tip=mix(V{-48,-.4f,-17},V{-28,19,-25},open);
         tip+=V{-9,6.3f,0}*sinf(pi*open);
         tip+=V{7,-1.36f,17}*scroll+V{.6f,.17f,1.34f}*settle;
         tip+=V{-.93f,5.13f,0}*reset;
-        bend(4,mix(V{-26,-26,-72},V{-55,-22,-48},wrap),
-            mix(V{-47,-10,-54},V{-55,-2,-28},wrap)+Z*(7*scroll),
-            mix(V{-49,-2+20*open,-35},V{-46,14,-21},wrap)+V{2,2.1f,10}*scroll,tip);
+        bend(4,mix(V{-25,-24,-77},V{-63,-18,-60},wrap),
+            mix(V{-48,-10,-59},V{-61,0,-39},wrap)+Z*(6*scroll),
+            mix(V{-49,-2+18*open,-37},V{-47,15,-26},wrap)+V{2,2.1f,12}*scroll,tip);
         if(amount==1)carry(pose.o,pose);
     }
     void kettle(){
