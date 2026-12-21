@@ -620,6 +620,20 @@ struct Coverage {
         if(tall){w=close?438:over?646:523;down=close?-87:-138;lead*=.66f;}
         if(take.id=="08"&&tall&&sh.start>1.6f&&sh.start<1.8f)
             w+=423*bump(2.19f,2.845f,3.37f,4.37f,a.time);
+        // Keep the warning finger in the cut. The reverse on “Ada”
+        // needs a little more profile or the finger covers his lips.
+        if(take.id=="08"&&r==FELIX&&fabsf(sh.start-18.1f)<.05f){
+            w=tall?612:1218-44*t;
+            down=-143;
+            lead=tall?.108f:.088f;
+        }
+        if(take.id=="16"&&r==FELIX&&fabsf(sh.start-29.4f)<.05f){
+            direction=rot(direction,Y,.56f);
+            right=cross(Y,direction);
+            down=tall?-112:-81;
+            height=233;
+            lead=tall?.092f:.1f;
+        }
         if(take.id=="01"&&fabsf(sh.start-11.276f)<.01f&&tall){
             w=642-46*t;down=-159;lead=.136f;height=132;D=1465;
             direction=unit(V{-.047f+.015f*t,0,1});right=cross(Y,direction);

@@ -12,6 +12,7 @@
 #include "steps.hpp"
 #include "pivots.hpp"
 #include "counterpoint.hpp"
+#include "pointing.hpp"
 #include "rhythm.hpp"
 #include "phrasing.hpp"
 #include "exchanges.hpp"
@@ -1001,6 +1002,7 @@ inline void rehearse(Take& take){
     // The head has a little more inertia. Eye and lip controls are already
     // temporally resolved and do not pass through this low-pass filter.
     auto raw=take.frames;
+    preparePoint(take,raw);
     auto pace=swingTimes(raw,take.id);
     int n=int(raw.size());
     for(int i=0;i<n;i++){
@@ -1151,6 +1153,7 @@ inline void rehearse(Take& take){
     wrist::releaseGlass(take);
     wrist::guideRelease(take);
     balanceDessert(take);
+    finishPoint(take);
     if(take.id!="00"&&take.id!="20")
         for(Role r:{JUNE,FELIX})for(int h=0;h<2;h++)
             passKnee(n,[&](int i)->Pose&{return take.frames[i].actor[r];},r,h);
