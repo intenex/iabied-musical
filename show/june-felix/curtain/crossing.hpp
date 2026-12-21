@@ -313,5 +313,13 @@ inline void passageArms(Take& take){
         auto& felix=take.frames[i].actor[FELIX];
         if(felix.visible)tableActing::trailHem(felix,0,1.55f*ss(631,666,i),false);
     }
+    // Lead the handle release from the elbow and round the two
+    // recoveries of June's free hands once the crossing is settled.
+    for(int i=51;i<102&&i<int(take.frames.size());i++){
+        auto& f=take.frames[i].actor[FELIX];
+        if(f.visible)tableActing::swing(f,0,58*bump(51,72,81,102,i));
+    }
+    wrist::easeHand(take,JUNE,0,540,620);
+    wrist::easeHand(take,JUNE,1,140,200);
 }
 } // namespace jf::curtain

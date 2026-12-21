@@ -652,6 +652,113 @@ inline void guideRelease(Take& take){
     if(take.id=="10")glide(0,972,982,.91f);
     if(take.id=="15")glide(1,95,107,.78f);
 }
+// The angle to the forearm has changed since path() because sleeve
+// clearance, table contact and loaded grips set the elbow last.
+inline void easeHand(Take& take,Role who,int side,int start,int end){
+    int n=int(take.frames.size());
+    start=std::max(start,0);end=std::min(n,end);
+    if(end<=start)return;
+    vector<V> correction(n);
+    vector<float> weight(n);
+    const auto& id=take.id;
+    auto pose=[&](int i)->Pose&{return take.frames[i].actor[who];};
+    for(int i=start;i<end;i++){
+        auto& p=pose(i);
+        if(!p.visible)continue;
+        // Preserve the contact interval and taper through the
+        // approach and release, including the jaw and the spoon.
+        float mask=1-ss(.006f,.31f,p.anchor[side]);
+        if(start>0)mask*=ss(start,start+7,i);
+        if(end<n)mask*=ss(end-1,end-8,i);
+        if(who==FELIX&&side){
+            // The letter can lie nearly flush with the tabletop. The
+            // fingertips must skim across the page even when the hand
+            // itself has no anchor. Fade before the closest approach.
+            auto& page=take.frames[i].prop[LETTER];
+            if(page.visible){
+                float gap=39;
+                for(auto& digit:p.finger[1])for(auto point:digit){
+                    V q=simd_abs(page.model.local(point.xyz)-V{0,148.5f,0})-V{105,148.5f,.3f};
+                    gap=fminf(gap,len(simd_max(q,V{}))-point.w);
+                }
+                mask*=ss(6,39,gap);
+            }
+            float distance=len(p.finger[1][1][1].xyz-p.bone[HEAD].o);
+            mask*=ss(169,209,distance);
+            if(id=="01")mask*=ss(892,934,i);
+            if(id=="19")mask*=ss(1140,1175,i);
+            if(id=="17")mask*=ss(995,943,i);
+            if(id=="05"||id=="05~retrain")mask=0;
+        }
+        if(who==JUNE&&side){
+            if(id=="01")mask*=ss(1086,1130,i);
+            if(id=="15")mask*=1-.69f*bump(124,136,145,156,i);
+            if(id=="10"||id=="13"){
+                int j=id=="10"?1343:124;
+                mask*=1-bump(j-10,j-5,j+4,j+10,i);
+            }
+        }
+        auto plane=Hand::plane(p,side);
+        V fore=unit(plane.o-p.bone[side?ELBOW_R:ELBOW_L].o);
+        float sign=side?-1:1;
+        auto value=[&](V axis,float knee,float high){
+            float angle=asinf(std::clamp(dot(axis,fore),-1.f,1.f))/deg;
+            return sinf(deg*soften(angle,knee,high));
+        };
+        // Different travel toward the thumb and the little finger.
+        // Limit the combined bend on the hemisphere, keeping roll.
+        float r=dot(plane.x,fore)*sign;
+        float f=dot(plane.y,fore);
+        float x=r>0?value(plane.x,21,26):value(plane.x,28,34);
+        float y=f>0?value(plane.y,38,47):value(plane.y,45,53);
+        V d=plane.x*x+plane.y*y;
+        float radius=len(d);
+        if(radius>0)d*=soften(radius,.76f,.839f)/radius;
+        V goal=d+plane.z*root(1-dot(d,d));
+        weight[i]=mask;
+        correction[i]=HandShape::turn(goal,fore)*mask;
+    }
+    // Average the change in orientation, leaving the original beats
+    // in the performance. Apply the mask again so no correction can
+    // leak through the filter into a planted palm.
+    for(int i=start;i<end;i++){
+        if(!weight[i])continue;
+        V delta{};float total=0;
+        for(int j=std::max(0,i-8);j<=std::min(n-1,i+8);j++){
+            float w=bell((id=="20"?.463f:.269f)*(i-j));
+            delta+=correction[j]*w;total+=w;
+        }
+        delta*=weight[i]/total;
+        float angle=len(delta);
+        if(angle<1.e-6f)continue;
+        V axis=delta/angle;
+        auto turn=[&](V v){return rot(v,axis,angle);};
+        auto& p=pose(i);
+        Gesture hand(p,side);
+        Frame w=hand.wrist;
+        V pivot=w.o;
+        if(who==FELIX&&side){
+            V base=p.finger[1][1][1].xyz;
+            float brace=ss(236,175,len(base-p.bone[HEAD].o))*ss(592,519,p.bone[HIPS].o.y);
+            pivot=mix(w.o,base,.58f*brace);
+        }
+        hand.move({pivot+turn(w.o-pivot),turn(w.x),turn(w.y),turn(w.z)},.48f);
+    }
+}
+
+// The free palm is still able to follow a change of elbow pole at
+// the very end of the solve. Leave the instrument, keyboard, glass,
+// phone and food grips in their own contact frames.
+inline void finish(Take& take){
+    int n=int(take.frames.size());
+    const auto& id=take.id;
+    easeHand(take,FELIX,1,0,n);
+    easeHand(take,JUNE,1,0,n);
+    if(id=="01"||id=="14~warning"||id=="08"||id=="18"||id=="03"||id=="15")
+        easeHand(take,JUNE,0,id=="01"?1100:0,n);
+    if(id=="13~ai-checks-ai"||id=="13")easeHand(take,FELIX,0,67,291);
+    if(id=="16")easeHand(take,FELIX,0,170,232);
+}
 } // namespace wrist
 inline void wristPerformance(Take& take){
     for(auto who:{JUNE,FELIX})for(int side=0;side<2;side++)wrist::path(take,who,side);

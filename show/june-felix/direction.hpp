@@ -1201,6 +1201,8 @@ inline void rehearse(Take& take){
     // Resolve the loaded wrist from the elbow's final position.
     supportKettle(take);
     tableActing::finish(take,touches);
+    if(id!="20")wrist::finish(take);
+    if(id=="10")separateHands(take,FELIX);
     if(take.id=="00"){
         Take next("01");
         rehearse(next);

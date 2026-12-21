@@ -352,7 +352,12 @@ struct Blocking {
                 Gesture original(j,side),target(still,side);
                 Frame goal=target.wrist;
                 goal.o.y+=58*4*(1-hands)*hands;
-                original.solve(goal,hands,target.elbow.o-still.bone[side?UPPER_R:UPPER_L].o);
+                // The pole describes the elbow's offset from the reach
+                // axis. A vector from the shoulder also has a large
+                // axial component and can flip during the high return.
+                V shoulder=still.bone[side?UPPER_R:UPPER_L].o;
+                V pole=target.elbow.o-mix(shoulder,target.wrist.o,.5f);
+                original.solve(goal,hands,pole);
                 for(int d=0;d<5;d++)for(int k=0;k<4;k++){
                     auto& pt=original.finger[d][k];
                     V local=target.wrist.local(target.finger[d][k].xyz);

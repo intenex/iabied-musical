@@ -277,6 +277,30 @@ inline void freeArm(Pose& p,const string& id,int i){
     else if(id=="14")trailHem(p,1,5.3f*bump(1022,1038,1046,1064,i));
     else if(id=="15")trailHem(p,0,3.1f*bump(348,362,374,389,i),false);
 }
+// On the second release the cup stops turning under his left palm.
+// Ease the elbow pole through that change without touching the wrist
+// path, the length of either arm segment, or the time of release.
+inline void releaseMug(Take& take){
+    constexpr int start=1177,end=1204,radius=6;
+    if(int(take.frames.size())<=end+radius)return;
+    std::array<V,end-start+2*radius+1> elbows{};
+    auto sample=[&](int i)->V&{return elbows[i-start+radius];};
+    for(int i=start-radius;i<=end+radius;i++)
+        sample(i)=take.frames[i].actor[FELIX].bone[ELBOW_L].o;
+    for(int i=start;i<=end;i++){
+        auto b=take.frames[i].actor[FELIX].bone+UPPER_L;
+        V target{};float mass=0;
+        for(int j=i-radius;j<=i+radius;j++){
+            float w=bell(.34f*(j-i));
+            target+=sample(j)*w;mass+=w;
+        }
+        V axis=unit(b[2].o-b[0].o);
+        V c=b[0].o+axis*dot(axis,b[1].o-b[0].o);
+        V d=target/mass-c;
+        V radial=d-axis*dot(d,axis);
+        b[1].o=c+unit(mix(b[1].o-c,radial,bump(start,1188,1197,end,i)))*len(b[1].o-c);
+    }
+}
 inline void finish(Take& take,const vector<Touch>& touch){
     int n=int(take.frames.size());
     const auto& id=take.id;
@@ -329,6 +353,12 @@ inline void finish(Take& take,const vector<Touch>& touch){
             // Ease the rolled sleeve clear as June lets go of the cup.
             if(id=="16")angle+=3.25f*bump(1441,1454,1458,1471,i);
             swing(june,0,angle);
+            // Support the high hand at the box and the two short
+            // returns to the tabletop from below the wrist.
+            if(id=="01")swing(june,1,28*bump(40,126,720,832,i)+12*bump(178,223,282,342,i)
+                                    +37*bump(824,872,1060,1099,i));
+            if(id=="10")swing(june,1,44*bump(1326,1337,1351,1359,i));
+            if(id=="13")swing(june,1,36*bump(109,121,137,153,i));
             if(id=="18")swing(june,1,-9*bump(1013,1025,1034,1046,i));
         }
         auto& felix=frame.actor[FELIX];
@@ -368,7 +398,41 @@ inline void finish(Take& take,const vector<Touch>& touch){
             }
             swing(felix,1,-54);
         }
+        // When the palm is spoken for, carry the correction in the
+        // elbow. Keep the fingertip contacts fixed in world space.
+        if(id=="16"){
+            float held=1-bump(162,180,981,1016,i)-ss(1176,1217,i);
+            float cradle=bump(47,118,151,169,i);
+            swing(felix,0,-29*held-9*cradle-35*bump(987,1008,1015,1029,i)
+               +11*bump(1018,1032,1057,1084,i)+9*bump(1110,1143,1163,1189,i));
+        }else if(id=="01"){
+            swing(felix,1,-31*bump(613,692,845,866,i)-18*bump(813,837,848,861,i));
+            swing(felix,0,-32*bump(1604,1627,1645,1672,i)-25*bump(3012,3052,3085,3123,i));
+        }else if(id=="10"){
+            swing(felix,0,-27*bump(333,366,488,550,i)-27*bump(811,895,974,1008,i)
+                          -15*bump(956,976,985,1004,i));
+        }else if(id=="07")swing(felix,0,-13*bump(419,442,462,492,i));
+        else if(id=="13")swing(felix,0,-17*bump(1224,1240,1265,1281,i));
+        else if(id=="14")swing(felix,1,-21*bump(420,448,492,521,i));
+        else if(id=="17")swing(felix,0,-10*bump(51,62,72,89,i));
+        else if(id=="19"){
+            // On the lean the elbow needs the space beside the
+            // table. Turn the page with the hand about his wrist,
+            // keeping the print facing him and all five pads planted.
+            float lean=bump(391,436,481,522,i);
+            swing(felix,1,33*(ss(1114,1080,i)-lean)+7*bump(1052,1077,1087,1107,i));
+            if(lean>0){
+                auto& page=frame.prop[LETTER].model;
+                Gesture hand(felix,1);
+                Frame w=hand.wrist;
+                auto turn=[&](V v){return rot(v,page.z,24*deg*lean);};
+                page.o=w.o+turn(page.o-w.o);
+                page.x=turn(page.x);page.y=turn(page.y);
+                hand.move({w.o,turn(w.x),turn(w.y),turn(w.z)},0);
+            }
+        }
     }
+    if(id=="16")releaseMug(take);
 }
 } // namespace tableActing
 } // namespace jf

@@ -41,7 +41,10 @@ inline void cradle(Action& a,bool sideScene){
         float sign=hand?-1:1;
         Frame wall=Frame{o}.turn(Y,-pi*.5f*sign);
         V slip={17*(1-weight),22*(1-weight),0};
-        auto goal=wall*Frame::look(V{64,50,-sign*69}+slip,Z*sign,X);
+        // Leave room for the heel of the returning hand to clear
+        // the rim. The fingers still land on the same wall below.
+        float heel=hand?64:77;
+        auto goal=wall*Frame::look(V{heel,50,-sign*69}+slip,Z*sign,X);
         Gesture hold(p,hand);
         hold.solve(goal,weight,V{.33f,-.684f,sign});
         Grip grasp(p,wall,hand,{});

@@ -299,7 +299,9 @@ inline void chinSeat(Pose& p,float weight,Mesh& surface){
     float arc=std::clamp(138.f-low,4.f,33.f)*amount;
     V lead=chest.z*(arc*.82f);
     V axis=chest.z;
-    float cant=-.342f*amount;
+    // As he props his chin further in, let the palm follow the
+    // forearm about the knuckle that bears the weight.
+    float cant=-(.342f+.543f*ss(-118,-47,chest.local(base).x))*amount;
     auto turn=[&](V v){return rot(rot(rot(v,axis,cant),chest.y,.119f*amount),chest.x,-.071f*amount);};
     V to=base+turn(w.o-base)+lead;
     hand.move({to,turn(w.x),turn(w.y),turn(w.z)},.59f);
