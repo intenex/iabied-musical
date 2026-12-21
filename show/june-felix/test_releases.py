@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_releases import between_contacts, cluster, marks, release
+from check_releases import between_contacts, closure, cluster, give_me, marks, release
 
 
 class ReleaseTests(unittest.TestCase):
@@ -16,7 +16,38 @@ class ReleaseTests(unittest.TestCase):
 
     def test_contact_vowel_and_release(self):
         self.assertEqual((3, 5, 7, 5.), between_contacts(self.track, self.tuck, 5))
+        self.assertEqual((7, 5.), closure(self.track, 7.4))
         self.assertEqual(9, release(self.track, 9.1))
+
+    def test_release_on_time_but_vowel_cut_short(self):
+        self.track[5] = self.track[6] = (0., 1.)
+        self.assertEqual(9, release(self.track, 9.1))
+        with self.assertRaisesRegex(ValueError, 'mistimed contact'):
+            closure(self.track, 7.4)
+
+    def test_must_part_before_closing(self):
+        self.track[4] = self.track[5] = self.track[6] = (.4, .46)
+        with self.assertRaisesRegex(ValueError, 'vowel covered'):
+            closure(self.track, 7.4)
+        self.track[6] = (math.nan, .46)
+        with self.assertRaisesRegex(ValueError, 'invalid pose'):
+            closure(self.track, 7.4)
+
+    def test_single_frame_does_not_seal(self):
+        self.track[8] = (1.7, .48)
+        with self.assertRaisesRegex(ValueError, 'contact'):
+            closure(self.track, 7.)
+
+    def test_quick_v_between_vowel_and_m(self):
+        self.track[6] = (.6, .5)
+        self.tuck[6] = .9
+        give_me(self.track, self.tuck, 7)
+        self.tuck[5] = .9
+        with self.assertRaisesRegex(ValueError, 'V covered'):
+            give_me(self.track, self.tuck, 7)
+        self.tuck[5] = self.tuck[6] = .3
+        with self.assertRaisesRegex(ValueError, 'V lost'):
+            give_me(self.track, self.tuck, 7)
 
     def test_smaller_pulse_in_a_fast_word(self):
         self.track[4] = (2., .2)

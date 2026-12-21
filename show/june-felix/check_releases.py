@@ -1,4 +1,4 @@
-"""Check the timing of labial releases against the recording, independently of the rig."""
+"""Check visible contacts and releases against the recording, independently of the rig."""
 import argparse
 import csv
 import json
@@ -121,6 +121,63 @@ def release(track, sound, teeth=None):
                 hits.append(j)
                 break
     return min(hits, key=lambda t: abs(t-sound), default=None)
+
+
+def closure(track, vowel_end):
+    """First full contact after a readable vowel. Do not use the rig's key or hold duration."""
+    if not math.isfinite(vowel_end):
+        raise ValueError('Invalid vowel time')
+    first, last = math.ceil(vowel_end-1), math.floor(vowel_end+1)
+    for i in range(first-3, last+2):
+        if i not in track or not all(map(math.isfinite, track[i])):
+            raise ValueError(f'Missing or invalid pose at {i}')
+
+    def shut(f):
+        gap, pressure = track[f]
+        return 0 <= gap < .015 and pressure >= .85
+
+    for i in range(first, last+1):
+        if not shut(i-1) and shut(i) and shut(i+1):
+            opening = max(track[j][0] for j in range(i-3, i))
+            if opening < 1:
+                raise ValueError(f'Preceding vowel covered at {i}')
+            return i, opening
+    raise ValueError('Missing or mistimed contact')
+
+
+def give_me(track, tuck, meet):
+    """The lower lip makes a quick, distinct V between the vowel and M."""
+    if track[meet-2][0] < 2.5 or tuck[meet-2] >= .68:
+        raise ValueError('V covered the vowel in “give”')
+    if tuck[meet-1] < .8 or track[meet-1][1] >= .85 or track[meet-1][0] >= 1:
+        raise ValueError('V lost before “me”')
+
+
+def check_closures(qa, lines, tracks, tucks, errors):
+    # The audio measurement stays fixed when the approach, final hold
+    # or the preceding consonant is revised. Ignore replacement voices.
+    report = []
+    with Path(__file__).with_name('seal-marks.tsv').open(encoding='utf-8') as src:
+        for row in csv.DictReader(src, delimiter='\t'):
+            key, word = row['id'], row['word']
+            for line in lines.get(key, []):
+                if line.get('clip') != 'show/voice/'+row['clip']+'.mp3':
+                    continue
+                who = line['speaker']
+                at = round(30*line['t0']+float(row['vowelEnd']), 3)
+                try:
+                    track = tracks[key, who]
+                    meet, opening = closure(track, at)
+                    if word == 'me' and row['clip'] in ('ace94cf09a9137ba', '719a3fc1c850e879'):
+                        give_me(track, tucks[key, who], meet)
+                    report.append((key, who, word, at, meet, opening))
+                except ValueError as exc:
+                    errors.append(f'{key} {who} {word} at {at} — {exc}')
+    with (qa/'labial-contacts.csv').open('w', newline='') as out:
+        writer = csv.writer(out, lineterminator='\n')
+        writer.writerow(('id','role','word','vowelEnd','contactFrame','openingMM'))
+        writer.writerows(report)
+    print(f'{len(report)} vowel endings checked against the first full lip contact.')
 
 
 def cluster(track, tuck, sounds, first, last):
@@ -268,6 +325,7 @@ def check(qa, timing):
         writer.writerows(report)
     check_vowels(qa, timing, tracks, tucks, scenes, errors)
     check_clusters(qa, lines, tracks, tucks, errors)
+    check_closures(qa, lines, tracks, tucks, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
     for role in ('JUNE', 'FELIX'):
         delta = [row[-1]-row[-2] for row in report if row[1] == role and row[-1] is not None]

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { lipKeysOf } from '../../src/cinema/look/toy/lipsync.ts';
 import type { SceneInfo } from '../../src/show/stage/look.ts';
 
@@ -323,6 +324,77 @@ function clock(points: Mark[], seconds:number){
   return (u+(v-u)*(x-a)/(b-a))/30;
 }
 
+// A release can be exactly on the beat while the preceding vowel has
+// disappeared. "It stops" is a particularly audible example. The key
+// identifies the first contact in the retimed take. vowelEnd marks the
+// recorded transition into the stop or nasal. off is the first free
+// exposure. All three are in 30 Hz frames from the start of the line.
+function readContacts(){
+  const [header,...rows]=readFileSync(new URL('./seal-marks.tsv', import.meta.url),'utf8')
+    .trimEnd().split(/\r?\n/);
+  if(header!=='id\tclip\tword\tkey\tvowelEnd\toff'||!rows.length)
+    throw Error('Missing or invalid contact sheet');
+  const previous=new Map<string,number>();
+  return rows.map(row=>{
+    const [book,clip,word,...times]=row.split('\t');
+    const [key,vowelEnd,off]=times.map(Number);
+    const take=book+'/'+clip;
+    if(!book||!/^[0-9a-f]{16}$/.test(clip)||!word||times.length!==3||
+       times.some(t=>!t.trim()||!Number.isFinite(+t))||key<0||vowelEnd<0||
+       key<=(previous.get(take)??-1)||off<vowelEnd+1-1e-5)
+      throw Error('Invalid contact: '+row);
+    previous.set(take,key);
+    return {book,clip,word,key,vowelEnd,off};
+  });
+}
+const contactNotes=readContacts();
+
+function finishVowels(scene:SceneInfo) {
+  const {id,side,lines}=scene.timing;
+  const touched=new Set<string>();
+  for(const {book,clip,word,key,vowelEnd,off} of contactNotes){
+    if(id+(side?'~'+side:'')!=='book-'+book)continue;
+    const line=lines.find(l=>l.clip==='show/voice/'+clip+'.mp3');
+    if(!line)continue;
+    const lips=lipKeysOf(scene,line.speaker).lips;
+    const base=line.t0*30;
+    const free=Math.round(base+off);
+    const first=lips.filter(k=>k.close&&Math.abs(k.t0*30-base-key)<.015);
+    if(first.length!==1||free>Math.ceil(line.t1*30)+2)
+      throw Error('Review the contact on “'+word+'” in '+book+' '+clip);
+    const from=first[0].t0;
+    // In both readings of “give me” the two consonants were keyed less
+    // than one frame apart. Give the V one exposure of its own. The
+    // lower lip comes off the incisor as it meets the upper lip.
+    const teeth=lips.filter(k=>k.shape==='FV'&&k.t0<from&&(from-k.t0)*30<4);
+    const quick=teeth.some(k=>(from-k.t0)*30<1);
+    const target=base+vowelEnd;
+    const meet=Math.min(quick?Math.ceil(target-1e-6):Math.floor(target+1e-6),free-2);
+    if(Math.abs(meet-target)>1.001)
+      throw Error('Too little room for “'+word+'” in '+book+' '+clip);
+    // Finish a preceding V against the incisors before the lips meet.
+    // Do not replay it after the M in “of mine”.
+    for(const k of teeth){
+      k.t0=Math.max(k.t0,(meet-(quick ? .14 : 1.31))/30);
+      if(quick)k.rise=.051;
+      k.t1=Math.max(k.t1,k.t0);
+      k.holdTo=Math.min(k.holdTo??Infinity,(meet+.53)/30);
+    }
+    // The generic rig samples almost one frame ahead. Set the pad's
+    // arrival in that clock. Neighboring M/P or M/B keys share one
+    // uninterrupted seal. Prevent the long resting tail on a final M
+    // from adding another frame of pressure past its release.
+    for(const k of lips){
+      if(!k.close||k.t0<from||(k!==first[0]&&k.t0*30>=free-.35))continue;
+      k.t0=k===first[0]?(meet+1)/30:Math.max(k.t0,(meet+1)/30);
+      k.t1=k.holdTo=free/30;
+      k.fall=Math.min(k.fall??.09,.105);
+    }
+    touched.add(line.speaker);
+  }
+  for(const role of touched)lipKeysOf(scene,role).lips.sort((a,b)=>a.t0-b.t0);
+}
+
 // The rehearsal caches its phonetic keys by scene object. Use a
 // private scene for the film and for its check, leaving the player's
 // regular character rig and all other users of the timing alone.
@@ -363,5 +435,6 @@ export function spokenScene(source:SceneInfo){
         k.holdTo=1093.08/30;
     }
   }
+  finishVowels(scene);
   return scene;
 }

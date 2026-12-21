@@ -259,13 +259,17 @@ function shortReleases(samples:ReturnType<typeof sample>[],lines:SceneTiming['li
         const end=Math.round(word.t1*rate);
         const hold=holds.findLast(h=>h.last<end+2&&h.last>=Math.max(end-7,word.t0*rate-1));
         if(!hold||hold.last===hold.first)continue;
+        // The pads stay together while the jaw begins to drop. Let
+        // the air out on the burst before settling into the pause.
+        const ready=lip[hold.last]!;
+        ready.row[ready.jaw]=Math.max(ready.row[ready.jaw],.191);
         for(const [k,weight] of [1,.86,.58,.29,.08].entries()){
           const p=lip[hold.last+1+k];
           if(!p||p.row[p.close]>=.85||p.row[p.tuck]>.5)break;
           const {row,jaw,lift,lower}=p;
-          row[jaw]=Math.max(row[jaw],.135*weight);
-          row[lift]=Math.max(row[lift],.24*weight);
-          row[lower]=Math.max(row[lower],.56*weight);
+          row[jaw]=Math.max(row[jaw],.246*weight);
+          row[lift]=Math.max(row[lift],.392*weight);
+          row[lower]=Math.max(row[lower],.798*weight);
         }
       }
     }
