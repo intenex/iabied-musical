@@ -49,8 +49,13 @@ struct Renderer {
             }
         };
         NSUInteger first=0,base=0;
+        size_t cursor=0;
         for(auto p:scene.charts){
             auto n=NSUInteger(p.nu)*p.nv*6;
+            if(auto s=scene.stitch(p,cursor)){
+                if(first!=s->first)throw std::logic_error("Displaced surface indices");
+                n=s->count;
+            }
             auto end=base+(p.nu+1)*(p.nv+1);
             if(p.base!=base||end<=base||end>scene.v.size()){spans.clear();return;}
             unsigned kind=family(scene.v[base].p.w);

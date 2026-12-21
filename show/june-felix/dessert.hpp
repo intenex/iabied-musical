@@ -30,12 +30,12 @@ inline void silverware(Pose& f,Frame& spoon,float ease=0){
     // Take the tight part of the curl at the middle joint. The end
     // pads continue that arc, with the little finger resting lightly
     // on the end of the handle until the weight comes off the spoon.
-    g.bend(0,{-24,47,-15},{8.3f,44,-14},{11.62f,22.8f,-15},{1.8f,9.9f,-16});
-    g.bend(1,{-22,51,-34},{11.5f,47,-33},{13.53f,23.9f,-34},{-.36f,11,-35});
+    g.bend(0,{-24,47,-15},{8.3f,44,-14},{11.62f,22.8f,-15},{5.11f,9.9f,-16});
+    g.bend(1,{-22,51,-33.45f},{11.5f,47,-32.45f},{13.53f,23.9f,-33.45f},{-.36f,11,-34.45f});
     g.bend(2,{-24,51,-52},{8.8f,48,-51},{14.86f,27,-51},{3.6f+1.83f*ease,13-ease,-52});
-    g.bend(3,{-30,47,-68},{-4.8f,47,-67},{10+ease,37+1.71f*ease,-66-ease},
-           {13+4.43f*ease,22+3.24f*ease,-66-2.14f*ease});
-    g.bend(4,{-54,-4,-27},{-32.5f,-5.69f,-10.55f},{-13.21f,9.82f,-15.02f},
+    g.bend(3,{-30,47,-68.91f},{-4.8f,47,-67.91f},{10+ease,37+1.71f*ease,-66.91f-ease},
+           {13+4.43f*ease,22+3.24f*ease,-66.91f-2.14f*ease});
+    g.bend(4,{-54,-4,-27},{-32.5f,-5.37f,-10.55f},{-13.21f,9.82f,-15.02f},
            {-16.32f,26.26f,-27.91f});
 }
 inline void cutlery(Pose& f,Frame& spoon,float nudge){

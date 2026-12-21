@@ -174,6 +174,7 @@ def skin(part, xyz, charts, pos, digits):
     # The high-resolution edition adds a cuticle and two lateral
     # folds to each nail. Bind all four patches to the distal joint.
     stride = (len(charts)-2)//len(DIGITS)
+    joined_thumb = tuple(charts[1,1:]) == (24,4)
     for j,finger in enumerate(DIGITS):
         first = 2+stride*j
         start, nx, ny = charts[first]
@@ -192,7 +193,7 @@ def skin(part, xyz, charts, pos, digits):
         else:
             raise ValueError('Hand ring layout changed')
         s = np.repeat(s,nx+1)
-        root = smooth(.23,1.57,s)
+        root = smooth(-.6,1.57,s) if joined_thumb and finger=='thumb' else smooth(.23,1.57,s)
         pip = smooth(1.58,2.47,s)
         dip = smooth(2.54,3.42,s)
         weights[fore][start:end]=0
@@ -206,9 +207,17 @@ def skin(part, xyz, charts, pos, digits):
             weights[segment(finger,k+1,side)] = field
     start,nx,ny = charts[1]
     stop = start+(nx+1)*(ny+1)
-    joints = digits[SIDES.index(side),4]
-    d = np.linalg.norm(xyz[start:stop]-joints[1],axis=-1)
-    influence = .82*smooth(.052,.013,d)
+    if joined_thumb:
+        # Five rings sit between the palm's extra row and the first
+        # section of the thumb. Continue the same weight across the
+        # chart boundary, even as the thumb opens away from the palm.
+        rows = np.linspace(-.5,-.1,ny+1,dtype=F32)
+        influence = np.repeat(smooth(-.6,1.57,rows),nx+1)
+    else:
+        # Older JFM1 cast exports have a separate web across the palm.
+        joints = digits[SIDES.index(side),4]
+        d = np.linalg.norm(xyz[start:stop]-joints[1],axis=-1)
+        influence = .82*smooth(.052,.013,d)
     weights[fore][start:stop]*=1-influence
     weights[wrist][start:stop]*=1-influence
     weights[segment('thumb',1,side)][start:stop]=influence

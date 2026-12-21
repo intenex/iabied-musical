@@ -197,11 +197,12 @@ struct Grip {
             answer=encore?bell((t-1.83f)/.483f):
                 .73f*bell((t-29.643f)/.319f)+bell((t-31.186f)/.462f);
         }
+        float roll()const{return ss(.225f,.581f,pivot);}
         Frame palm()const{
             // Pass around the handle as a unit. A rotation about its
             // centre alone takes the knuckle through the steel.
             float slide=.29f-23.41f*(1-pivot)+.255f*arc-1.19f*flat+1.1f*sinf(pi*flat);
-            return Frame{{slide,25,-36}}.turn(Y,-.944f*pivot).offset({-6,27,-78});
+            return Frame{{slide,25,-36}}.turn(Y,-.944f*pivot).offset({-6,27+3*roll(),-78});
         }
     };
     void spoon(const Microphone& hold){
@@ -226,28 +227,40 @@ struct Grip {
         // Both ends of each bend belong to the same palm. In particular
         // the nail follows the second knuckle in its own plane even when
         // the handle has turned through 54 degrees.
-        auto curl=[&](V p){return palm.at(p-V{-6,52,-114});};
+        float roll=hold.roll(),arch=ss(.676f,.963f,hold.pivot);
+        auto curl=[&](V p){return palm.at(p-V{-6,52+3*roll,-114});};
         auto lift=[&](V gripped,V resting){return curl(mix(gripped,resting,hold.flat));};
-        bend(0,lift(V{21,53,-38},V{21,60,-38}),lift(V{12,31,-14},V{13,39,-14}),
+        // Raise the knuckle line as the handle turns upright. The
+        // opposing thumb needs room under the middle finger.
+        bend(0,lift(V{21-.6f*arch,53+2.1f*arch,-38},V{21,60,-38}),lift(V{12,31,-14},V{13,39,-14}),
                lift(V{9,11,-18},V{12,24,-26}),lift(V{8,1.2f,-30.6f},V{13,24,-42}));
-        bend(1,lift(V{4,53,-36},V{4,61,-36}),lift(V{-5,23,-21.7f},V{-1,38,-14}),
-               lift(V{-6,7.85f,-37.3f},V{-2,23,-30}),lift(V{-3,10,-54},V{-2,24,-47}));
+        // While the spoon is flat, let the three trailing fingers fan
+        // out beside the index before they fold around the handle.
+        auto trail=[&](V grip,V rest){return lift(grip,rest-X*3.44f);};
+        bend(1,trail(V{4-arch,53+3*arch,-36},V{4,61,-36}),trail(V{-5,23,-21.7f},V{-1,38,-14}),
+               trail(V{-6,7.85f,-37.3f},V{-2,23,-30}),trail(V{-3,10,-54},V{-2,24,-47}));
         float ease=hold.answer;
-        bend(2,lift(V{-15,52,-39},V{-15,61,-39}),lift(V{-21,26,-24},V{-18,37,-21}),
-               lift(V{-21,10-.82f*ease,-38+ease},V{-19,24,-36}),
-               lift(V{-18,9-2.46f*ease,-54+1.21f*ease},V{-20,25,-52}));
-        bend(3,lift(V{-31,48,-46},V{-31,56,-46}),lift(V{-37,26.3f,-35},V{-34,36,-31}),
-               lift(V{-37,11-ease,-43+1.9f*ease},V{-33,25,-43}),
-               lift(V{-35,6-3.67f*ease,-56+3.34f*ease},V{-32,23,-56}));
+        bend(2,trail(V{-15,52+3*arch,-39},V{-15,61,-39}),trail(V{-21,26,-24},V{-18,37,-21}),
+               trail(V{-21,10-.82f*ease,-38+ease},V{-19,24,-36}),
+               trail(V{-18,9-2.46f*ease,-54+1.21f*ease},V{-20,25,-52}));
+        bend(3,trail(V{-31,48+3*arch,-46},V{-31,56,-46}),trail(V{-37,26.3f,-35},V{-34,36,-31}),
+               trail(V{-37,11-ease,-43+1.9f*ease},V{-33,25,-43}),
+               trail(V{-35,6-3.67f*ease,-56+3.34f*ease},V{-32,23,-56}));
         // The ball of the thumb rolls from the edge onto the flat of
-        // the stem. Advance it towards the bowl during opposition.
+        // the stem. Slide down the handle as the thumb passes the
+        // index. Keep the soft base clear of the palm as it folds.
         float u=hold.pivot,s=hold.arc,angle=.219f+1.37f*u;
-        V first=V{31-4*u,41,-68+u}+s*V{5,1.5f,-1};
-        V second={40-20*u+7.7f*s+u*u*(1.4f+2.6f*s),33-u+.2f*s,-48+1.15f*u-.65f*s};
-        V pad={4.68f+(9.55f-.41f*s)*cosf(angle),
+        float cross=bell((u-.517f)/.136f);
+        V first=V{31-4*u,41,-68+u}+s*V{5,1.5f,-1}+roll*V{2,-2,0};
+        // Follow the last few degrees with the thumb joint too.
+        // Leave room for the nail under the middle knuckle.
+        float slide=1.45f*arch;
+        V second={40-20*u+7.7f*s+u*u*(1.4f+2.6f*s)-1.88f*roll-.3f*slide,
+                  33-u+.2f*s,-48+1.15f*u-.65f*s-1.4f*cross};
+        V pad={4.68f+(9.55f-.41f*s)*cosf(angle)+.23f*cross-.23f*bell((u-.087f)/.082f),
                24.82f+(10.37f-.46f*s-.27f*u-.81f*s*u)*sinf(angle),
-               -29-5.2f*u+11.05f*s};
-        bend(4,curl(V{20,48,-91}),curl(first),curl(second),pad);
+               -29-5.2f*u+11.05f*s-5.47f*roll-slide};
+        bend(4,curl(V{20+3*roll,48+1.5f*roll,-91}),curl(first),curl(second),pad-palm.z*(1.4f*cross));
     }
 };
 

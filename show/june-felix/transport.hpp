@@ -20,7 +20,13 @@ struct Transport {
     }
     void coarse(const Mesh& m){
         tris.clear();
+        size_t cursor=0;
         for(auto& a:m.charts){
+            if(auto s=m.stitch(a,cursor)){
+                auto begin=m.tri.begin()+s->first;
+                tris.insert(tris.end(),begin,begin+s->count);
+                continue;
+            }
             int mat=int(m.v[a.base].p.w)%32;
             int x=a.nu,y=a.nv;
             if(mat==BEARD&&x<18)continue;

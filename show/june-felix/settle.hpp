@@ -285,6 +285,39 @@ inline void easeBrace(Take& take,const vector<float>& support,Mesh& surface){
     }
 }
 
+// Let the ends of the folded fingers settle on the soft part of the
+// palm. The knuckles and their support under the chin stay in place.
+inline void restPads(Pose& p){
+    auto& finger=p.finger[1];
+    Frame palm=Hand::plane(p,1);
+    float size=finger[1][0].w/8.61f;
+    for(int j=0;j<4;j++){
+        auto& d=finger[j];
+        V at=d[1].xyz;
+        V mid=d[2].xyz-at,end=d[3].xyz-d[2].xyz;
+        float active=ss(4,17,dot(d[0].xyz-d[3].xyz,palm.z)/size)*
+            ss(6,15,-dot(mid+end,palm.z)/size)*ss(13,23,-dot(at-palm.o,palm.y)/size);
+        if(active==0)continue;
+        constexpr float stop[]={18.4f,18.6f,19.15f,17.55f};
+        float depth=stop[j]*size;
+        V axis=unit(cross(at-d[0].xyz,mid),palm.x);
+        if(dot(axis,palm.x)<0)axis=-axis;
+        float contact=-depth-dot(at-palm.o,palm.y);
+        float delta=dot(mid+end,palm.y)-contact;
+        float target=dot(mid+end,palm.y)-.5f*(delta+hypotf(delta,1.f))*ss(-3,.75f,delta);
+        // Solve for the tip height, sharing the extension across the
+        // two hinges. Keep the lengths and the original bend plane.
+        float angle=0;
+        for(int i=0;i<4;i++){
+            V a=rot(mid,axis,-angle),b=rot(end,axis,-1.63f*angle);
+            float speed=dot(cross(axis,a+1.63f*b),palm.y);
+            angle=std::clamp(angle+(dot(a+b,palm.y)-target)/fmaxf(speed,8.f),0.f,.66f);
+        }
+        angle*=active;
+        d[2].xyz=at+rot(mid,axis,-angle);
+        d[3].xyz=d[2].xyz+rot(end,axis,-1.63f*angle);
+    }
+}
 // The bracing knuckles stay under the front curve of the chin. Let the
 // weight roll onto the first joint. Make room for the folded thumb
 // between the shirt and the fist as he lowers his head.

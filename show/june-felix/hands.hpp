@@ -142,7 +142,7 @@ struct Hand {
     // Four phalange rings, with a shared row in each web. The 72
     // outer vertices match the last section of the palm exactly.
     V joint[81]{};
-    uint32_t palmBase=0,digitBase[4]{};
+    uint32_t palmBase=0,digitBase[5]{};
     int adjoin(int j,int a)const{
         int x=thumb>0?3-j:j;
         if(a>=20||a<=4)return (72+8*x-12+(a>=20?a-24:a))%72;
@@ -190,7 +190,7 @@ struct Hand {
                 link(i,previous);link(previous,i);
             }
         });
-        for(int pass=0;pass<6;pass++){
+        for(int pass=0;pass<14;pass++){
             for(int i=0;i<count;i++){
                 auto& near=around[i];
                 V avg{};
@@ -198,6 +198,20 @@ struct Hand {
                 sum[i]=mix(p[i],avg/float(near.n),strength[i]);
             }
             p=sum;
+        }
+        // Relax pinched folds where the shared saddle opens into
+        // separate columns on the two sides of a finger.
+        for(int pass=0;pass<4;pass++){
+            for(int j=0;j<4;j++)for(int t=1;t<=12;t++)for(int a=0;a<24;a++){
+                int k=node(j,a,t);
+                V pre=p[node(j,a,t-1)],nxt=p[node(j,a,t+1)];
+                float turn=dot(unit(p[k]-pre),unit(nxt-p[k]));
+                sum[k]=mix(p[k],(pre+nxt)*.5f,.61f*ss(.567f,.127f,turn));
+            }
+            for(int j=0;j<4;j++)for(int t=1;t<=12;t++)for(int a=0;a<24;a++){
+                int k=node(j,a,t);
+                p[k]=sum[k];
+            }
         }
         sum.fill(V{});
         each([&](int j,int a,int t,int n,int i,Vertex&){
@@ -211,6 +225,100 @@ struct Hand {
             float weight=ss(j==4?arm:digit,j==4?5:14,t);
             v.n.xyz=unit(mix(v.n.xyz,unit(sum[i],v.n.xyz),weight));
         });
+        padContact();
+    }
+    void padContact(){
+        if(!digitBase[4])return;
+        // Give opposed pads a common contact surface. The centre lines
+        // follow the actual cross sections including a finger that
+        // bends around the side of its neighbour.
+        constexpr int cap=highDetail?140:60;
+        // Ten straight segments per digit, sampled at the same
+        // distance along the phalanges in either mesh.
+        constexpr int n=10;
+        struct Axis{
+            Q point[n+1];
+            V low{1e5,1e5,1e5},high{-1e5,-1e5,-1e5};
+            bool touches(V p)const{
+                return simd_all(low<p)&&simd_all(high>p);
+            }
+            Q nearest(V p)const{
+                float best=1e9f;
+                Q q{};
+                for(int r=0;r<n;r++){
+                    V d=point[r+1].xyz-point[r].xyz;
+                    V v=p-point[r].xyz;
+                    float t=sat(dot(d,v)/fmaxf(.01f,dot(d,d)));
+                    V b=v-d*t;
+                    float s=dot(b,b);
+                    if(s<best){best=s;q=mix(point[r],point[r+1],t);}
+                }
+                return q;
+            }
+        } axis[5];
+        auto pick=[&](int i,int u,int t)->Vertex&{return g.v[digitBase[i]+u+25*t];};
+        for(int i=0;i<5;i++){
+            auto& a=axis[i];
+            for(int r=0;r<=n;r++){
+                int t=r*4;
+                if(highDetail&&r>5)t=20+(r-5)*12;
+                V center{};
+                for(int u=0;u<24;u+=3)center+=pick(i,u,t).p.xyz*.125f;
+                float radius=0;
+                for(int u=0;u<24;u+=3)radius+=len(pick(i,u,t).p.xyz-center)*.125f;
+                a.point[r]=four(center,radius);
+                a.low=simd_min(a.low,center-vec(radius+2*k));
+                a.high=simd_max(a.high,center+vec(radius+2*k));
+            }
+        }
+        for(int i=0;i<5;i++)for(int j=i+1;j<5;j++){
+            if(j!=4&&j>i+1)continue;
+            const auto& a=axis[i];const auto& b=axis[j];
+            if(simd_any(a.low>b.high)||simd_any(b.low>a.high))continue;
+            auto press=[&](int id,const Axis& own,const Axis& other){
+                int lo=cap,hi=0;
+                float change[cap+1][24]{};
+                // The difference between the two signed distances
+                // vanishes midway through the contact. Move only the
+                // side facing the opposing pad, fading the pressure
+                // towards the edge. Leave the shared first row fixed.
+                for(int t=1;t<=cap;t++)for(int u=0;u<24;u++){
+                    auto& vertex=pick(id,u,t);
+                    V p=vertex.p.xyz;
+                    if(!other.touches(p))continue;
+                    Q b=other.nearest(p);
+                    V sb=p-b.xyz;
+                    float db=len(sb);
+                    if(db>b.w+2*k)continue;
+                    Q a=own.nearest(p);
+                    V sa=p-a.xyz;
+                    float da=len(sa);
+                    V v=unit(sa)-unit(sb);
+                    float m=len(v);
+                    if(m<.7f)continue;
+                    float d=(da-a.w-(db-b.w))/m;
+                    if(d<-.59f*k)continue;
+                    float e=ss(.7f,1.4f,m)*ss(2*k,.7f*k,db-b.w)*ss(0,2.f,t);
+                    change[t][u]=e*(d>.43f*k?d+.08f*k:sq(d+.59f*k)/(2.04f*k));
+                    vertex.p.xyz-=v*(change[t][u]/m);
+                    if(u==0)pick(id,24,t).p.xyz=vertex.p.xyz;
+                    lo=std::min(lo,t);hi=std::max(hi,t);
+                }
+                for(int t=std::max(1,lo-1);t<=std::min(cap-1,hi+1);t++)for(int u=0;u<=24;u++){
+                    // Keep the original shading wherever the stencil
+                    // has not moved. No normal pop on first contact.
+                    float motion=change[t][u%24]+change[t][(u+1)%24]+change[t][(u+23)%24]
+                              +change[t-1][u%24]+change[t+1][u%24];
+                    if(motion<=0)continue;
+                    auto& v=pick(id,u,t);
+                    V du=pick(id,(u+1)%24,t).p.xyz-pick(id,(u+23)%24,t).p.xyz;
+                    V dv=pick(id,u,t+1).p.xyz-pick(id,u,t-1).p.xyz;
+                    V n=unit(cross(dv,du),v.n.xyz);
+                    v.n.xyz=unit(mix(v.n.xyz,n,ss(0,6,t)*ss(0,.125f*k,motion)));
+                }
+            };
+            press(i,a,b);press(j,b,a);
+        }
     }
     void sweep(const SleeveFit* fit=nullptr){
         float from=-length*(1.173f-sleeve),to=reach-7.3f*k;
@@ -330,40 +438,204 @@ struct Hand {
             }
             return Vertex(p,Paint(col,SKIN,.584f),highDetail?Q{u*172,d,-.125f,c}:Q{u*172,d,0,0});
         },true,-1)+82*73;
+        // The crotch between two fingers follows their shared bend.
+        // Stop short of the nearer joint even when the fingers stagger
+        // as they slide off an edge.
         for(int slot=0;slot<3;slot++){
             V dorsal=joint[(64+slot*8)%72],ventral=joint[44-8*slot];
+            int f=thumb>0?2-slot:slot;
+            V reach{};
+            for(int d:{f,f+1})reach+=unit(digits[d][1].xyz-digits[d][0].xyz);
+            V bisect=unit(reach,palm.z);
+            float bend=ss(.945f,.34f,dot(palm.z,bisect));
+            V web=unit(mix(palm.z,bisect,.36f+.28f*bend));
+            V foot=mix(dorsal,ventral,.5f);
+            float shorter=std::min(dot(digits[f][1].xyz-foot,web),dot(digits[f+1][1].xyz-foot,web));
+            web*=std::clamp(shorter*(.64f-.12f*bend)/k,5.f,15.31f);
             for(int i=1;i<4;i++){
                 float angle=pi*.25f*i;
                 joint[72+slot*3+i-1]=mix(dorsal,ventral,.5f-.5f*cosf(angle))
-                     +palm.z*(17.38f*k*sinf(angle));
+                     +web*(k*sinf(angle));
             }
         }
     }
+    // Six rings connect the edge of the palm opening to the thumb.
+    static constexpr int u0=24,v0=58,bridge=5,thumbStart=bridge+2;
+    uint32_t webBase=0;
+    float thenarAngle()const{
+        V b=palm.local(digits[4][1].xyz)/k;
+        return .25f+.63f*atan2f(-b.y,b.x*thumb);
+    }
+    uint32_t palmIndex(int dx,int dy)const{
+        int u=thumb>0?u0+dx:72-u0-dx;
+        return palmBase-73*(82-v0-dy)+u;
+    }
+    int rimX(int u)const{return std::clamp(6-std::abs(u-12),-3,3);}
+    int rimY(int u)const{
+        return int(thumb)*std::clamp(std::min(std::abs(u-6)-6,24-u),-3,3);
+    }
+    uint32_t rim(int u)const{return palmIndex(rimX(u),rimY(u));}
+    uint32_t join(int i)const{return palmIndex(i%5-2,i/5-2);}
     void web(){
-        // A thenar eminence and saddle-shaped web run continuously from
-        // the heel to the inside of the thumb. Both boundaries move with
-        // their respective bones, including the adducted pinch.
-        auto& b=digits[4];
-        auto& a=digits[0];
-        V start=wrist.at({0,-3*k,5*k});
-        std::array<V,5> inner={start,mix(wrist.o,center,.31f)-palm.y*6.6f*k,
-            mix(center,a[0].xyz,.38f)-palm.z*(25*k)-palm.y*(6.46f*k),
-            a[0].xyz-palm.z*(16*k)-palm.x*(thumb*3*k),a[0].xyz};
-        std::array<V,5> outer={start,b[0].xyz,mix(b[0].xyz,b[1].xyz,.53f),
-                              mix(b[1].xyz,b[2].xyz,.1f),mix(b[1].xyz,b[2].xyz,.49f)};
-        g.patch(36,32,[&](float u,float t){
-            V a=spline(inner,t),d=spline(outer,t);
-            float s=cosf(tau*u),v=sinf(tau*u);
-            float q=.5f+.5f*s;
-            float arch=ss(.63f,1,t)*root(1-sq(s));
-            float thick=(9.87f+2.18f*bell((t-.47f)/.227f)-5.86f*ss(.51f,1,t))*ss(0,.32f,t);
-            thick*=root(1-sq(ss(.88f,1.f,t)));
-            V n=unit(cross(d-a,palm.z)*(-thumb),palm.y);
-            n=unit(mix(palm.y,n,.73f));
-            V p=mix(a,d,q)+n*((v-.042f)*k*thick)-palm.z*(arch*k*9.91f);
-            float fold=bell((t-.399f-.058f*s)/.032f)*ss(-.21f,-.68f,v);
-            return Vertex(p,Paint(creaseTint(fold,.21f,ss(.16f,-.86f,v)),SKIN,.574f),highDetail?Q{u*93,65*t,-.125f,v}:Q{u*93,65*t,0,0});
-        },true,thumb);
+        // A six by six opening in the radial side of the palm. Its
+        // perimeter matches all 24 columns of a finger. Use the 25
+        // vertices in its interior for the next ring, seam included.
+        size_t end=g.tri.size();
+        int x=(thumb>0?u0:72-u0)-3;
+        for(int j=2;j>=-3;j--){
+            size_t slot=end-6*(72*(82-v0-j)-x);
+            g.tri.erase(g.tri.begin()+slot,g.tri.begin()+slot+36);
+        }
+        g.stitchedFrom(end-6*72*82);
+        // Resample the skin surrounding the opening so that a small
+        // square on the grid becomes a broad, elliptical palm pad.
+        float phase=18+thenarAngle()*72/tau;
+        float offset=2.97f*tanhf((phase-u0)*.21f);
+        constexpr int R=14;
+        struct Sample{Q p,n,c,uv;};
+        std::array<std::array<Sample,2*R+1>,2*R+1> rows{};
+        for(int y=-R;y<=R;y++)for(int x=-R;x<=R;x++){
+            auto& q=g.v[palmIndex(x,y)];
+            rows[y+R][x+R]={q.p,q.n,q.c,q.uv};
+        }
+        for(int y=-R+1;y<R;y++)for(int x=-R+1;x<R;x++){
+            int r=std::max(std::abs(x),std::abs(y));
+            if(r<3)continue;
+            float rad=hypotf(x,y);
+            if(rad>=R)continue;
+            float t=(rad-3.f)/(R-3);
+            float u=mix(offset+8.4f*x/rad,x*float(R)/rad,t);
+            float v=mix(9.74f*y/rad,y*float(R)/rad,t);
+            int i=int(floorf(u)),j=int(floorf(v));
+            auto a0=rows[j+R][i+R],a1=rows[j+R][i+R+1];
+            auto b0=rows[j+R+1][i+R],b1=rows[j+R+1][i+R+1];
+            auto read=[&](Q x1,Q x2,Q y1,Q y2){
+                return mix(mix(x1,x2,u-i),mix(y1,y2,u-i),v-j);
+            };
+            auto& out=g.v[palmIndex(x,y)];
+            out.p=read(a0.p,a1.p,b0.p,b1.p);
+            out.c=read(a0.c,a1.c,b0.c,b1.c);
+            out.n=read(a0.n,a1.n,b0.n,b1.n);
+            out.n.xyz=unit(out.n.xyz);
+            out.uv=read(a0.uv,a1.uv,b0.uv,b1.uv);
+        }
+        // Reserve the transition in the same order in every pose.
+        // Fit it once the thumb and its distal tangent are available.
+        size_t start=g.tri.size();
+        webBase=g.patch(24,bridge-1,[&](float u,float){
+            return g.v[rim(lroundf(u*24))];
+        },true,-1);
+        for(int i=0;i<=24;i++)g.v[join(i)]=g.v[rim(i)];
+        for(int i=0;i<24;i++){
+            g.quad(rim(i),join(i),join(i+1),rim(i+1));
+            g.quad(join(i),webBase+i,webBase+i+1,join(i+1));
+        }
+        g.stitchedFrom(start);
+    }
+    void thenarPad(uint32_t first,size_t indices){
+        if(!webBase)return;
+        auto endStrip=webBase+25*(bridge-1);
+        for(int i=0;i<24;i++)g.quad(endStrip+i,first+i,first+i+1,endStrip+i+1);
+        g.stitchedFrom(indices);
+        // Pin the outer edge at the palm and the inner one halfway
+        // along the proximal phalanx. Match the tangent at each end.
+        constexpr int last=thumbStart+(highDetail?35:25);
+        auto q=[&](int i,int j)->Vertex&{
+            if(j==0)return g.v[rim(i)];
+            if(j==1)return g.v[join(i)];
+            if(j<thumbStart)return g.v[webBase+(j-2)*25+i];
+            return g.v[first+(j-thumbStart)*25+i];
+        };
+        auto pos=[&](int i,int j){return q((i+24)%24,j).p.xyz;};
+        float alpha=thenarAngle();
+        V n=palm.x*(thumb*cosf(alpha))-palm.y*sinf(alpha);
+        V center{};
+        for(int i=0;i<24;i++)center+=pos(i,0)/24;
+        for(int u=0;u<=24;u++){
+            V origin=pos(u,0),normal=q(u,0).n.xyz;
+            V inner=center-origin;
+            V tangent=unit(inner-normal*dot(inner,normal));
+            float z=-thumb*sinf(tau*u/24);
+            V tip=pos(u,last);
+            V dest=unit(pos(u,last+1)-pos(u,last-1));
+            float span=len(tip-origin);
+            float width=std::clamp(.821f*span,7*k,34*k);
+            V out=tangent*k*(21.2f+8.22f*std::max(-z,0.f));
+            for(int j=1;j<last;j++){
+                // The high-detail mesh triples density after row 20.
+                float ring=j<=thumbStart+20||!highDetail?float(j):thumbStart+20+(j-thumbStart-20)/3.f;
+                float t=ring/(thumbStart+25);
+                V p=mix(origin,tip,smooth(t))+(out*(1-t)-dest*width*t)*(1-t)*t;
+                p+=n*k*(4.90f-.46f*z+.31f*z*z)*sq(sinf(pi*t));
+                q(u,j).p.xyz=p;
+                q(u,j).c=mix(q(u,0).c,q(u,last).c,t);
+                q(u,j).n.w=mix(q(u,0).n.w,q(u,last).n.w,t);
+                // A separate grain for this pad stops the fingertip
+                // crease pattern from continuing onto the palm.
+                q(u,j).uv=q(u,last).uv;
+                q(u,j).uv.y*=t;
+                if constexpr(highDetail)q(u,j).uv.z=mix(-.125f,-.25f,ss(.63f,1,t));
+            }
+        }
+        // Relax the palm and thumb together, sharing the entire rim.
+        // Keep the surrounding forearm and all contact pads pinned.
+        constexpr int R=13,W=2*R+1;
+        V panel[W][W]{};
+        V surface[W][W]{};
+        V thumbPos[24][last+1]{},avg[24][last]{};
+        auto panelAt=[&](int x,int y)->V&{return panel[x+R][y+R];};
+        auto surfaceAt=[&](int x,int y)->V&{return surface[x+R][y+R];};
+        auto inside=[](int x,int y){return std::max(std::abs(x),std::abs(y));};
+        for(int x=-R;x<=R;x++)for(int y=-R;y<=R;y++)
+            if(inside(x,y)>=3)panelAt(x,y)=g.v[palmIndex(x,y)].p.xyz;
+        for(int u=0;u<24;u++)for(int j=1;j<=last;j++)thumbPos[u][j]=pos(u,j);
+        auto patch=[&](int u,int j)->V&{
+            u=(u+24)%24;
+            return j?thumbPos[u][j]:panelAt(rimX(u),rimY(u));
+        };
+        for(int pass=0;pass<10;pass++){
+            for(int x=1-R;x<R;x++)for(int y=1-R;y<R;y++){
+                int r=inside(x,y);
+                if(r<=3)continue;
+                V avg=(panelAt(x+1,y)+panelAt(x-1,y)+panelAt(x,y+1)+panelAt(x,y-1))*.25f;
+                surfaceAt(x,y)=mix(panelAt(x,y),avg,.63f*ss(R,6,r));
+            }
+            for(int u=0;u<24;u++){
+                int x=rimX(u),y=rimY(u);
+                V sum=patch(u+1,0)+patch(u-1,0)+patch(u,1);
+                float mass=3;
+                if(std::abs(x)==3){sum+=panelAt(x*4/3,y);mass++;}
+                if(std::abs(y)==3){sum+=panelAt(x,y*4/3);mass++;}
+                surfaceAt(x,y)=mix(panelAt(x,y),sum/mass,.63f);
+                for(int j=1;j<last;j++){
+                    V center=(patch(u+1,j)+patch(u-1,j)+patch(u,j-1)+patch(u,j+1))*.25f;
+                    avg[u][j]=mix(patch(u,j),center,.59f*ss(last,last-6,j));
+                }
+            }
+            for(int x=1-R;x<R;x++)for(int y=1-R;y<R;y++)if(inside(x,y)>=3)
+                panelAt(x,y)=surfaceAt(x,y);
+            for(int u=0;u<24;u++)for(int j=1;j<last;j++)thumbPos[u][j]=avg[u][j];
+        }
+        for(int x=1-R;x<R;x++)for(int y=1-R;y<R;y++){
+            int r=inside(x,y);
+            if(r<3)continue;
+            auto& v=g.v[palmIndex(x,y)];
+            v.p.xyz=panelAt(x,y);
+            if(r==3)continue;
+            V du=panelAt(x+1,y)-panelAt(x-1,y),dv=panelAt(x,y+1)-panelAt(x,y-1);
+            V normal=unit(cross(dv,du)*thumb,v.n.xyz);
+            v.n.xyz=unit(mix(v.n.xyz,normal,ss(R,8,r)));
+        }
+        for(int j=0;j<=last;j++)for(int u=0;u<=24;u++){
+            int i=u%24;
+            V du=patch(i+1,j)-patch(i-1,j);
+            V post=j<last?patch(i,j+1):pos(i,j+1);
+            int x=rimX(i),y=rimY(i);
+            V prev=j?patch(i,j-1):panelAt(std::abs(x)==3?x*4/3:x,std::abs(y)==3?y*4/3:y);
+            V normal=unit(cross(post-prev,du),q(u,j).n.xyz);
+            q(u,j).p.xyz=patch(i,j);
+            q(u,j).n.xyz=normal;
+        }
     }
 
     void finger(int j){
@@ -373,8 +645,8 @@ struct Hand {
         // A rounded pad with a flatter dorsal face at the distal joint.
         // Carry the nail frame up the same curve as the skin.
         std::array<Q,7> pts;
-        // The thumb starts inside the thenar pad. Keep the root
-        // buried when the thumb opens to oppose the fingers.
+        // A root guide carries the frame into the thumb. The surface
+        // here is replaced by the branch from the palm in thenarPad.
         pts[0]=j==4?four(mix(wrist.o,bone[0].xyz,.237f),bone[0].w*.72f):
                      four(mix(wrist.o,bone[0].xyz,.67f),bone[0].w*1.28f);
         for(int l=0;l<4;l++){
@@ -399,26 +671,18 @@ struct Hand {
             Frame f=Frame::look(at.xyz,forward,up);
             section[i]=f;
             sizes[i]=at.w;
-            if constexpr(highDetail){
-                // Finish the pad as a tangent half ellipsoid. A separate
-                // end-cap formed a ridge under the free edge in a macro lens.
-                if(i>=80){
-                    float q=(extent(i)-4)*.5f;
-                    float angle=.5f*pi*q*(.77f+.23f*q);
-                    section[i].o=bone[3].xyz+d*(r*1.112f*sinf(angle));
-                    float slope=std::clamp(.822f-bone[2].w*1.033f/r,-.61f,-.04f);
-                    sizes[i]=r*(1.049f*std::max(0.f,cosf(angle))+.47f*slope*q*sq(1-q));
-                }
-            }else{
-                if(t>=5.f/6){
-                    float q=t*6-5;
-                    float step=.6f*q+.4f*sinf(1.571f*q);
-                    section[i].o=bone[3].xyz+d*(r*(.695f+.417f*step));
-                    sizes[i]=r*.822f*root(1-sq(step));
-                }
+            // Both resolutions end in the same cap. Match the slope
+            // where the straight segment meets the round pad.
+            if(i>=(highDetail?80:40)){
+                float q=(t*6-4)*.5f;
+                float angle=.5f*pi*q*(.77f+.23f*q);
+                section[i].o=bone[3].xyz+d*(r*1.112f*sinf(angle));
+                float slope=std::clamp(.822f-bone[2].w*1.033f/r,-.61f,-.04f);
+                sizes[i]=r*(1.049f*std::max(0.f,cosf(angle))+.47f*slope*q*sq(1-q));
             }
             up=f.y;
         }
+        size_t indices=g.tri.size();
         auto base=g.patch(24,rings,[&](float u,float t){
             int i=lroundf(t*rings);
             Frame f=section[i];
@@ -459,6 +723,9 @@ struct Hand {
                     +span*(.389f*ridge-.224f)-.127f*crease);
                 width*=1+(.024f*pip+.019f*dip-.032f*span)*ss(-.33f,.56f,c);
             }
+            // The inside of the thumb narrows towards the first flexion
+            // crease. Leave a channel down the radial edge of the palm.
+            if(j==4)width*=1-.053f*ss(.32f,.91f,-s*thumb)*bell((v-2.47f)/.365f);
             V p=f.o+f.x*(s*width)+f.y*y;
             if(j!=4&&i<17){
                 // Span from the metacarpals to the first phalanx.
@@ -475,7 +742,7 @@ struct Hand {
                 float tip=std::clamp(distance,8*k,36*k);
                 V m0=palm.z*heel;
                 V m1=target.z*tip;
-                if(index>=72)m0*=.51f;
+                if(index>=72)m0*=.38f;
                 V blend=mix(start,endPoint,smooth(t))+(m0*inv-m1*t)*inv*t;
                 float flex=sat(1-dot(palm.z,target.z));
                 blend+=palm.y*(k*(1.43f+2.14f*flex)*dorsal*sq(sinf(pi*t)))*
@@ -484,7 +751,7 @@ struct Hand {
                     float dome=bell((t-.273f)/.24f,s/.731f)*ss(0,.083f,t);
                     blend+=target.y*(k*dorsal*dome*(1.217f+.369f*flex));
                 }
-                p=mix(blend,p,ss(13.f,17.f,i));
+                p=blend;
             }
             if constexpr(highDetail){
                 float warmth=.163f+swelling*5.59f+.42f*end+.37f*bell((v-4.87f)/.68f);
@@ -505,7 +772,60 @@ struct Hand {
                 return Vertex(p,Paint(col,SKIN,.553f),Q{tau*u*8.6f,t*96,0,0},i==rings?d:V{});
             }
         },true,-1);
-        if(j!=4)digitBase[j]=base;
+        digitBase[j]=base;
+        if(j==4)thenarPad(base,indices);
+
+        // Inside a deep bend, a swept circle can run backwards through
+        // its neighbour. Redistribute the compressed rows along the
+        // joint bisector. Preserve the crease depth and outside arc.
+        auto pick=[&](int u,int v)->Vertex&{return g.v[base+25*v+u];};
+        auto hinge=[&](int joint,int lo,int mid,int hi){
+            V center=bone[joint].xyz;
+            V a=unit(center-bone[joint-1].xyz);
+            V b=unit(bone[joint+1].xyz-center);
+            float flex=ss(.985f,.945f,dot(a,b));
+            if(flex<=0)return;
+            V tangent=unit(a+b),up=unit(a-b);
+            auto at=[&](int i){return highDetail?extent(i):i*.1f;};
+            bool moved=false;
+            for(int u=0;u<=24;u++){
+                auto xyz=[&](int i)->V{return pick(u,i).p.xyz;};
+                V lower=xyz(lo),upper=xyz(hi);
+                float start=dot(lower-center,tangent);
+                float end=dot(upper-center,tangent);
+                float top=dot(xyz(mid)-center,up);
+                if(top>0)continue;
+                float span=end-start;
+                float slope=span/(at(hi)-at(lo));
+                float low=slope;
+                for(int i=lo;i<hi;i++){
+                    float v=dot(xyz(i+1)-xyz(i),tangent)/(at(i+1)-at(i));
+                    low=std::min(low,v);
+                }
+                float ease=ss(6.f,-2.f,low)*flex*ss(0,-.4f*k,top);
+                if(ease<=0)continue;
+                moved=true;
+                for(int i=lo+1;i<hi;i++){
+                    float t=(at(i)-at(lo))/(at(hi)-at(lo));
+                    V point=xyz(i)-center;
+                    float y=dot((i<=mid?lower:upper)-center,up);
+                    float s=i<=mid?(at(mid)-at(i))/(at(mid)-at(lo)):(at(i)-at(mid))/(at(hi)-at(mid));
+                    float depth=mix(top,y,s*s*(1.41f-.41f*s));
+                    V delta=tangent*(mix(start,end,t)-dot(point,tangent))+up*(depth-dot(point,up))*.82f;
+                    pick(u,i).p.xyz+=delta*ease;
+                }
+            }
+            if(!moved)return;
+            for(int i=lo;i<=hi;i++)for(int u=0;u<=24;u++){
+                auto& vert=pick(u,i);
+                V du=pick((u+1)%24,i).p.xyz-pick((u+23)%24,i).p.xyz;
+                V dv=pick(u,i+1).p.xyz-pick(u,i-1).p.xyz;
+                vert.n.xyz=unit(cross(dv,du),vert.n.xyz);
+            }
+        };
+        if(j!=4)hinge(1,13,20,highDetail?35:25);
+        hinge(2,highDetail?35:25,highDetail?50:30,highDetail?65:35);
+
         if constexpr(highDetail){
             // A translucent nail and the surrounding skin use the same
             // cross-sections. The side walls turn down into a recessed groove.

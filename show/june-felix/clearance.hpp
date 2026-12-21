@@ -29,7 +29,7 @@ inline void pickUpOffer(Action& a){
     const float arches[]={2,1.45f,2.18f,2.37f};
     for(int d=0;d<4;d++){
         auto& q=hand.finger[d];
-        float stop=pads[d]+(highDetail?0.f:.17f);
+        float stop=pads[d];
         float bend=press*(stop-page.local(q[3].xyz).z);
         V last=q[0].xyz;
         for(int k=1;k<=3;k++){
@@ -43,17 +43,16 @@ inline void pickUpOffer(Action& a){
         }
     }
 
-    // Roll around the lower edge, then slide under the sheet. The two
-    // hand meshes have slightly different pad radii.
+    // Roll the round pad around the lower edge, then slide under the sheet.
     auto& q=hand.finger[4];
     float hold=bump(34.215f,34.39f,34.744f,34.854f,t);
     if(hold<=0)return;
     float slip=ss(34.56f,34.747f,t);
     float phi=mix(.4f,pi,ss(34.433f,34.655f,t));
     float x=14+18*ss(34.38f,34.737f,t);
-    float y=-(highDetail?10.16f:10.53f)*sinf(phi)+17*ss(34.626f,34.755f,t);
-    float pad=9.62f+(highDetail?.21f:.32f)*ss(1.5f,0,phi);
-    if(highDetail)pad-=.17f*ss(1.96f,2.98f,phi);
+    float y=-10.16f*sinf(phi)+17*ss(34.626f,34.755f,t);
+    float pad=9.62f+.21f*ss(1.5f,0,phi);
+    pad-=.17f*ss(1.96f,2.98f,phi);
     float z=pageSurface(x,0,a.curl)+pad*cosf(phi);
     V tip=mix(q[3].xyz,page.at({x,y,z}),hold);
 

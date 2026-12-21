@@ -116,7 +116,20 @@ struct Mesh {
     struct Chart {uint32_t base;int nu,nv;};
     bool charted=false;
     vector<Chart> charts;
-    void reset(){v.clear();tri.clear();charts.clear();f={};}
+    // Most vertex grids also describe their own faces. At a branch
+    // (the thumb leaving the palm), preserve the actual index range
+    // for both shading and ray tracing. Keep the JFM chart format.
+    struct Stitch {uint32_t base;size_t first,count;};
+    vector<Stitch> stitches;
+    void stitchedFrom(size_t first){
+        if(charted)stitches.push_back({charts.back().base,first,tri.size()-first});
+    }
+    const Stitch* stitch(Chart chart,size_t& cursor)const{
+        if(cursor<stitches.size()&&stitches[cursor].base==chart.base)
+            return &stitches[cursor++];
+        return nullptr;
+    }
+    void reset(){v.clear();tri.clear();charts.clear();stitches.clear();f={};}
     void append(const Mesh& src){
         // Already in world space. The component buffers are filled
         // independently and concatenated in actor order.
@@ -126,6 +139,7 @@ struct Mesh {
             patch.base+=base;charts.push_back(patch);
         }
         size_t start=tri.size();
+        if(charted)for(auto s:src.stitches)stitches.push_back({base+s.base,start+s.first,s.count});
         tri.resize(start+src.tri.size());
         for(size_t i=0;i<src.tri.size();i++)tri[start+i]=base+src.tri[i];
     }

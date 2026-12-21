@@ -1155,6 +1155,7 @@ inline void rehearse(Take& take){
         seatLetter(a,take.id,knuckles);
         seatTumbler(a,take.id,i);
         seatPhone(a,knuckles);
+        if(listening[i]>0)restPads(a.actor[FELIX]);
         chinSeat(a.actor[FELIX],listening[i],knuckles);
         if(take.id=="17")transferLetter(a);
         if(take.id=="18~enforce")leaveKeys(a);
