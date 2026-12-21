@@ -134,4 +134,64 @@ inline void releaseTools(Take& take){
         }
     }
 }
+
+// June takes the kettle to the stove in her left hand and pours with
+// her right. Keep the loaded pads on the arch while the elbow swings
+// about the shoulder-to-wrist line and the wrist rolls under the load.
+inline void supportKettle(Take& take){
+    const bool pour=take.id=="16";
+    if(take.id!="14"&&!pour)return;
+    const int side=pour?1:0;
+    int end=std::min(int(take.frames.size()),pour?110:65);
+    for(int i=0;i<end;i++){
+        auto& a=take.frames[i];
+        auto& p=a.actor[JUNE];
+        if(!p.visible||!a.prop[KETTLE].visible)continue;
+        Gesture hand(p,side);
+        Frame u=Hand::plane(p,side);
+        auto& wrist=hand.wrist;
+        auto& elbow=hand.elbow.o;
+        V shoulder=p.bone[pour?UPPER_R:UPPER_L].o;
+        float swing=pour?25*deg*bump(54,69,96,110,i):27*deg*bell((i-15)/8.9f);
+        elbow=shoulder+rot(elbow-shoulder,unit(wrist.o-shoulder),swing);
+        if(pour&&i>=61)continue;
+        V fore=unit(wrist.o-elbow);
+        float tilt=asinf(std::clamp(dot(u.x,fore),-1.f,1.f));
+        V knuckles=(hand.finger[1][0].xyz+hand.finger[2][0].xyz)*.5f;
+        float free=pour?0:ss(37,48,i);
+        float angle=tilt*(pour?.266f*ss(61,49,i):(.334f+.125f*free)*ss(65,52,i));
+        float pitch=pour?.291f*atan2f(-dot(fore,u.y),dot(fore,u.z))*ss(56,44,i):0;
+        auto turn=[&](V d){return rot(rot(d,u.y,angle),u.x,pitch);};
+        // On release, move the pivot back from the knuckles to the
+        // palm. By the time she turns away the fingers turn with it.
+        V pivot=mix(knuckles,wrist.o,.62f*free);
+        Frame next{pivot+turn(wrist.o-pivot),turn(wrist.x),turn(wrist.y),turn(wrist.z)};
+        V delta=next.o-wrist.o;
+        for(auto& digit:hand.finger)for(auto& q:digit)
+            q.xyz=mix(q.xyz,pivot+turn(q.xyz-pivot),free);
+        auto& thumb=hand.finger[4];
+        thumb[0].xyz+=delta*(.81f*(1-free));
+        wrist=next;
+        const auto& pot=a.prop[KETTLE].model;
+        if(!pour){
+            // Lift the trailing index clear of the brass collar.
+            hand.shift(pot.dir({-16,11,-12})*bump(34,42,44,54,i),.52f);
+        }else{
+            // Nest the thumb in the palm. Allow for the varying
+            // thickness of the pads over the curved grip.
+            Frame palm=Hand::plane(p,side);
+            float tip=ss(56,44,i);
+            thumb[0].xyz+=palm.dir({-8.6f,-5.64f,.87f})*tip;
+            thumb[1].xyz+=palm.dir({4.28f,-8.64f,1.65f})*tip;
+            constexpr float shift[]={.283f,.671f,.774f,1.17f};
+            for(int j=0;j<4;j++){
+                V room=pot.y*(shift[j]*ss(54,42,i));
+                hand.finger[j][0].xyz+=room;
+                hand.finger[j][1].xyz+=room*.49f;
+            }
+        }
+        elbow+=delta*.41f;
+        elbowArc(p,side,1);
+    }
+}
 } // namespace jf

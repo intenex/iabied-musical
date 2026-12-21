@@ -309,7 +309,9 @@ struct FingerMotion {
         static const char* names[]={"index","middle","ring","little","thumb"};
         fprintf(stderr,"%s  %d four-frame hand samples, peak %.3f mm/frame^3 at %d, %s %s %s joint %d\n",
                 id.c_str(),windows,peak,frame,actor==JUNE?"June":"Felix",hand?"right":"left",names[digit],joint);
-        return peak<=(id=="05"?9.f:20.f);
+        // Tighter limits on the dessert stop and kettle pickup, where
+        // a moving prop and a slowing hand must meet without a jolt.
+        return peak<=(id=="05"?9.f:id=="15"?13.f:20.f);
     }
 };
 

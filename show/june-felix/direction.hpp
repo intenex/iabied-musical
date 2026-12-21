@@ -1156,6 +1156,8 @@ inline void rehearse(Take& take){
             passKnee(n,[&](int i)->Pose&{return take.frames[i].actor[r];},r,h);
     for(Role r:{JUNE,FELIX})for(int h=0;h<2;h++)
         roomForSleeve(n,[&](int i)->Pose&{return take.frames[i].actor[r];},r,h);
+    // Resolve the loaded wrist from the elbow's final position.
+    supportKettle(take);
     if(take.id=="00"){
         Take next("01");
         rehearse(next);

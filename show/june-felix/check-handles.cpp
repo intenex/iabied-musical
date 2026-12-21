@@ -45,6 +45,7 @@ void examine(const Handle& bar,const string& id){
     Mesh skin;
     Sweep sweep;
     int i=0,run=0,longest=0,held=0;
+    float bend=0,across=0;
     float worst=99;
     for(const auto& a:take.frames){
         int frame=i++;
@@ -52,6 +53,16 @@ void examine(const Handle& bar,const string& id){
         if(!p.visible){run=0;continue;}
         const auto& object=a.prop[kettle?KETTLE:SPOON];
         if(!latch&&!object.visible){run=0;continue;}
+        // The pads can all stay on the arch even when the wrist
+        // buckles under it. Measure the palm itself from the row of
+        // knuckles, through the last frames of the release.
+        if((id=="14"&&frame<65)||(id=="16"&&frame<110)||
+           (id=="15"&&frame>=60&&frame<110)){
+            Frame palm=Hand::plane(p,side);
+            V fore=unit(palm.o-p.bone[side?ELBOW_R:ELBOW_L].o);
+            bend=std::max(bend,acosf(std::clamp(dot(palm.z,fore),-1.f,1.f))/deg);
+            across=std::max(across,asinf(std::clamp(fabsf(dot(palm.x,fore)),0.f,1.f))/deg);
+        }
         Frame fixture=latch?outsideLever(a.door):object.model;
         if(bar.cells[0].square(fixture.local(p.bone[side?WRIST_R:WRIST_L].o))>sq(204)){run=0;continue;}
         skin.reset();
@@ -86,6 +97,11 @@ void examine(const Handle& bar,const string& id){
             id.c_str(),held,longest,worst);
     // Both dessert scenes and the short pickup retain the spoon throughout.
     if(latch||kettle)sweep.check(id);
+    if(kettle){
+        fprintf(stderr,"%s  peak wrist bend %.2f degrees, sideways %.2f degrees\n",
+                id.c_str(),bend,across);
+        if(bend>56||across>44)throw std::runtime_error("Check kettle wrist in "+id);
+    }
     bool throughout=dessert||id=="09b";
     if(worst<-.5f||longest<10||(throughout&&held!=i))
         throw std::runtime_error("Review grip in "+id);
