@@ -3,6 +3,34 @@
 #include "gesture.hpp"
 
 namespace jf {
+inline void unfold(Gesture& hand,int j,float reach,float curl,float spread){
+    const auto& w=hand.wrist;
+    auto& finger=hand.finger[j];
+    float s=hand.side?-1.f:1.f;
+    V old=finger[0].xyz,now=old;
+    for(int k=1;k<4;k++){
+        V d=finger[k].xyz-old;
+        old=finger[k].xyz;
+        V q=unit(V{dot(d,w.x),dot(d,w.y),dot(d,w.z)});
+        if(j==4){
+            V open=k==1?V{-.5f*s,-.28f,.82f}:k==2?V{-.53f*s,-.4f,.75f}:V{-.36f*s,-.46f,.82f};
+            q=unit(mix(q,open,reach));
+        }else{
+            // Uncurl around the knuckle. Interpolating a fingertip
+            // through the palm would shorten the finger mid-turn.
+            float bend=atan2f(-q.y,q.z);
+            if(bend<-.5f)bend+=tau;
+            float soft=(.027f+.027f*j)*k+curl;
+            float x=mix(q.x,s*(j-1.5f)*spread,reach);
+            float length=root(1-x*x);
+            bend=mix(bend,soft,reach);
+            q={x,-length*sinf(bend),length*cosf(bend)};
+        }
+        now+=w.dir(q)*len(d);
+        finger[k].xyz=now;
+    }
+}
+
 // “Then I'll go first.” He tries out the gesture here at the table.
 // Let the index lead. The other fingers open as the hand comes up
 // beside his face. The fingers soften before the elbow comes down.
@@ -20,33 +48,34 @@ inline void volunteer(Pose& p,float frame){
     V palm=seat.at({93+6*rise,81+12*rise,167-8*rise});
     auto goal=Frame::look(palm,seat.dir({.188f,1,.16f}),seat.dir({.16f,0,-1}));
     hand.solve(goal,take,seat.dir({.43f,-1,.14f}));
-    const auto& w=hand.wrist;
     for(int j=0;j<5;j++){
-        auto& finger=hand.finger[j];
         float delay=j==4?1.f:j*1.41f;
         float reach=bump(1435+delay,1454+delay,1478-delay,1499-delay,frame);
-        V old=finger[0].xyz,now=old;
-        for(int k=1;k<4;k++){
-            V d=finger[k].xyz-old;
-            old=finger[k].xyz;
-            V q=unit(V{dot(d,w.x),dot(d,w.y),dot(d,w.z)});
-            if(j==4){
-                V open=k==1?V{-.5f,-.28f,.82f}:k==2?V{-.53f,-.4f,.75f}:V{-.36f,-.46f,.82f};
-                q=unit(mix(q,open,reach));
-            }else{
-                // Uncurl around the knuckle. Interpolating a fingertip
-                // through the palm would shorten the finger mid-turn.
-                float bend=atan2f(-q.y,q.z);
-                if(bend<-.5f)bend+=tau;
-                float soft=(.027f+.027f*j)*k+.034f*rise;
-                float x=mix(q.x,(j-1.5f)*.112f,reach);
-                float length=root(1-x*x);
-                bend=mix(bend,soft,reach);
-                q={x,-length*sinf(bend),length*cosf(bend)};
-            }
-            now+=w.dir(q)*len(d);
-            finger[k].xyz=now;
-        }
+        unfold(hand,j,reach,.034f*rise,.112f);
+    }
+}
+
+// “That's the idea.” His left hand stays on the door. He starts a
+// shrug with the other shoulder, half offers the palm and thinks
+// better of it. Okafor is still considering his answer as it falls.
+inline void unsure(Pose& f,float t){
+    float take=bump(489,514,574,598,t);
+    if(take<=0)return;
+    Gesture hand(f,1);
+    auto chest=f.bone[CHEST];
+    float shoulder=bump(500,518,527,550,t);
+    float offer=bump(503,529,536,579,t);
+    float accent=bell((t-532)/6.8f);
+    f.bone[UPPER_R].o+=Y*(16*shoulder);
+    f.bone[CLAV_R].o+=Y*(9*shoulder);
+    V wrist=chest.at({-222+56*offer,-246+311*offer+19*accent,138+39*offer});
+    Frame goal=Frame::look(wrist,chest.dir({-.136f+.731f*offer,-.69f+1.22f*offer,1}),
+                          chest.dir({-.96f+.67f*offer,.26f-1.21f*offer,.1f}));
+    hand.solve(goal,take,chest.dir({-.75f,-1,-.26f}));
+    for(int j=0;j<5;j++){
+        float wait=j==4?1.3f:j*1.12f;
+        float reach=bump(504+wait,527+wait,559-wait,583-wait,t);
+        unfold(hand,j,reach,.132f+.064f*j-.066f*accent,.09f);
     }
 }
 
@@ -177,6 +206,85 @@ inline void exchanges(Action& a,const string& id){
         turn(j,0,.93f*tip+1.67f*beat(1633,7),-2.22f*tip);
         fixate(j,a.eyes(FELIX),.78f*play(1600,1612,1646,1667));
     }
+    if(id=="10"&&t>324&&t<858&&a.actor[OKAFOR].visible){
+        // He is proud of the offer until “smarter than you?” The
+        // question takes a moment to land. He looks down in the
+        // pause and tries to recover his smile as he faces Okafor.
+        float proud=play(327,348,361,412),listen=play(465,491,553,675);
+        float doubt=play(501,517,548,597),glance=beat(502,7);
+        fe.smile*=1-.37f*proud-.74f*listen;
+        fe.wry+=.139f*doubt;
+        fe.squint*=1-.77f*listen;
+        fe.outer*=1-.66f*listen;
+        fe.inner+=.171f*doubt;
+        fe.arch-=.25f*doubt;
+        fe.droop+=.129f*glance;
+        turn(f,-2.13f*glance,2.9f*glance+1.78f*beat(539,8),-2.91f*doubt);
+        V eyes=a.eyes(OKAFOR);
+        fixate(f,eyes-Y*(171*glance),.85f*play(467,487,550,580));
+        unsure(f,t);
+        // A polite laugh at the boss story dies on “needed me”.
+        float needed=play(677,720,800,852);
+        fe.smile*=1-.82f*needed;
+        fe.knit+=.123f*needed;
+        fe.cheek+=.085f*beat(666,9);
+        turn(f,0,1.46f*beat(670,7)-1.78f*beat(802,8),1.29f*needed);
+    }
+    if(id=="10"&&t>1781&&t<1956){
+        // Watching its thoughts. His first answer is to himself.
+        // During the blink he starts seeking confirmation from June.
+        float wish=play(1792,1815,1834,1864),ask=play(1834,1855,1898,1937);
+        fe.smile*=1-.69f*wish-.63f*ask;
+        fe.inner+=.218f*ask;
+        fe.arch-=.162f*beat(1881,10);
+        fe.wide+=.136f*ask;
+        fe.knit*=1-.55f*ask;
+        turn(f,-12.7f*ask,-1.81f*beat(1861,7)+1.71f*beat(1882,8),2.53f*ask);
+        lean(f,8.9f*ask,1.92f*wish);
+        fixate(f,a.eyes(JUNE),.991f*play(1833,1845,1908,1933));
+    }
+    if(id=="13"&&t>185&&t<792){
+        // “Planes crashed. Bridges fell.” Let the wrist finish each
+        // fall before the chin. Pride comes back through the three
+        // things engineers did, then drains out on “the problem”.
+        float weight=play(213,297,395,494),facts=play(293,330,388,425);
+        float fall=beat(348,6)+beat(386,7);
+        float learn=play(400,426,470,503);
+        float win=play(631,658,678,703),loss=play(695,716,751,790);
+        fe.smile*=1-.881f*weight-.93f*loss;
+        fe.cheek*=1-.63f*weight-.81f*loss;
+        fe.squint*=1-.64f*weight-.74f*loss;
+        fe.outer*=1-.45f*facts-.56f*loss;
+        fe.inner*=1-.36f*facts;
+        fe.knit+=.19f*facts+.133f*learn+.225f*loss;
+        fe.droop+=.097f*fall+.164f*loss;
+        fe.arch+=.22f*win-.277f*loss;
+        fe.wry+=.114f*win;
+        fe.frown+=.12f*loss;
+        float drive=beat(418,6)+.86f*beat(443,6)+1.22f*beat(474,7);
+        float plane=beat(344,6.4f),bridge=beat(383,7.1f);
+        Gesture(f,1).shift(Y*(14*beat(335,5)-28*plane+15*beat(373,6)-29*bridge),.65f);
+        Gesture(f,0).shift(Y*(27*beat(476,8)-19*beat(488,7)),.49f);
+        lean(f,10*learn+4.1f*drive-5*loss,-3.1f*fall-4.9f*loss);
+        turn(f,1.44f*learn,2.26f*fall+1.34f*drive-2.52f*win+2.43f*loss,
+             -2.03f*facts+1.77f*win);
+        fixate(f,a.eyes(JUNE),.89f*play(394,409,491,529)+.8f*play(687,703,746,774));
+        float sorry=play(609,653,719,756);
+        je.smile*=1-.79f*sorry;
+        je.inner+=.12f*sorry;
+        je.knit+=.073f*sorry;
+        turn(j,0,1.23f*beat(631,8)+2.13f*beat(713,9),-1.57f*sorry);
+    }
+    if(id=="13"&&t>1130&&t<1275){
+        // The confidence starts to sound like a question.
+        float plea=play(1146,1177,1225,1265);
+        fe.smile*=1-.86f*plea;
+        fe.squint*=1-.61f*plea;
+        fe.inner+=.23f*plea;
+        fe.wide+=.102f*beat(1221,9);
+        turn(f,0,-2.63f*beat(1220,9),1.43f*plea);
+        fixate(f,a.eyes(JUNE),.9f*play(1183,1206,1248,1274));
+    }
     if(id=="15"&&t>1690){
         // “Handsome?” He gives her the good side. She tries to keep
         // a straight face through “idiot”. He takes it as a yes.
@@ -208,6 +316,30 @@ inline void exchanges(Action& a,const string& id){
         fixate(j,a.eyes(FELIX),.916f*play(1258,1274,1338,1361));
         turn(j,0,1.77f*her-.93f*beat(1321,8),1.9f*steady);
         lean(j,6.3f*play(1271,1307,1329,1369),-1.7f*steady);
+    }
+    if(id=="18"&&t>422&&t<792){
+        // She is offering him a precedent. Hold back the smile
+        // through “nuclear weapons”. A small admission on “not
+        // perfect”, then the first unguarded nod on “good enough”.
+        float tryIt=play(424,441,457,490),steady=play(460,500,553,607);
+        float honest=play(615,643,661,686),enough=play(660,679,696,739);
+        float doubt=beat(645,6)-beat(657,6);
+        je.smile*=1-.37f*tryIt-.827f*steady-.94f*honest-.351f*enough;
+        je.squint*=1-.64f*steady-.61f*honest;
+        je.inner*=1-.39f*steady-.52f*enough;
+        je.knit+=.178f*steady+.11f*honest;
+        je.arch-=.142f*honest;
+        je.wry+=.077f*enough;
+        je.cheek+=.093f*enough;
+        turn(j,2.72f*doubt,1.44f*beat(517,8)-1.04f*beat(667,7)+2.47f*beat(686,7),
+             1.57f*honest-1.64f*enough);
+        fixate(j,a.eyes(FELIX),.947f*play(656,669,707,735));
+        float listen=play(697,725,747,785);
+        je.smile*=1-.53f*listen;
+        je.knit+=.076f*listen;
+        fe.knit*=1-.52f*enough;
+        fe.squint+=.126f*enough;
+        turn(f,0,1.33f*beat(698,8),-.87f*enough);
     }
     if(id=="19"&&t>1396&&t<1535){
         // The breath after “then” gives him a moment to decide. He

@@ -6,23 +6,26 @@
 using namespace jf;
 
 static float angle(V a,V b){return acosf(std::clamp(dot(a,b),-1.f,1.f))/deg;}
-// On "I'll go first", test the raised silhouette as well as the
-// wrist. The thumb passes closest to the face during the lift.
-static void checkVolunteer(const Take& take,int i){
+// Project both sides of the hand. An in-frame wrist can still leave
+// all the fingers out of shot on “That's the idea”. On “I'll go first”
+// the thumb passes closest to the face during the lift.
+static void checkHand(const Take& take,int i,int side){
     const auto& a=take.at(i);
     const auto& p=a.actor[FELIX];
     auto fail=[&](const char* reason){
-        throw std::runtime_error("19 Felix frame "+std::to_string(i)+" "+reason);
+        throw std::runtime_error(take.id+" Felix frame "+std::to_string(i)+" "+reason);
     };
-    Frame palm=Hand::plane(p,0);
-    if(i>=1459&&i<=1477){
+    Frame palm=Hand::plane(p,side);
+    bool shrug=take.id=="10";
+    if(shrug&&palm.y.y>-.39f)fail("lost the open palm");
+    if(!shrug&&i>=1459&&i<=1477){
         if(palm.o.y<a.eyes(FELIX).y-120)fail("lost the hand raise");
         for(int j=0;j<4;j++)if(p.finger[0][j][3].y<palm.o.y+110)
             fail("fingers closed too early");
     }
     Mesh skin;
     float width=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334;
-    Hand(skin,p,Head(FELIX,p.e),width,0).build();
+    Hand(skin,p,Head(FELIX,p.e),width,side).build();
     for(float aspect:{16.f/9,9.f/16}){
         Lens lens=Coverage(take,aspect).cover(a);
         Frame cam=lens.frame(),head=p.skull(FELIX);
@@ -37,6 +40,7 @@ static void checkVolunteer(const Take& take,int i){
             if(dot(v.p.xyz-palm.o,palm.z)<-10)continue;
             P q=project(v.p.xyz);
             if(q.x>.97f||q.y<.06f)fail("cropped the raised hand");
+            if(shrug&&(q.x<.05f||q.y>.96f))fail("cropped the shrug");
             for(P mark:{left,right,lips})if(simd_length((q-mark)*P{aspect,1})<.10f)
                 fail("hand too close to the eyes or mouth");
         }
@@ -90,7 +94,12 @@ static void checkActing(const Take& take,Role who){
             if(i>=725&&i<=727&&(e.close<.95f||e.press<.09f))fail(i,"lost the scoff closure");
             if(i==729&&(e.close>.35f||e.jaw<.17f))fail(i,"late scoff release");
         }
-        if(take.id=="19"&&who==FELIX&&i>=1431&&i<=1501)checkVolunteer(take,i);
+        if(take.id=="10"&&who==FELIX&&i>=526&&i<=541)checkHand(take,i,1);
+        if(take.id=="19"&&who==FELIX&&i>=1431&&i<=1501)checkHand(take,i,0);
+        if(take.id=="13"&&who==FELIX&&i==512&&e.smile-pose(385).e.smile<.34f)
+            fail(i,"no change from bridges fell to engineering");
+        if(take.id=="18"&&who==JUNE&&i==686&&e.smile-pose(651).e.smile<.22f)
+            fail(i,"lost the smile on good enough");
         // Measure the played direction from the final skull. Reading
         // the requested lookAt would miss a head turned too far away
         // for the eyes to follow. Exclude blinks and the turn itself.
@@ -103,14 +112,16 @@ static void checkActing(const Take& take,Role who){
         };
         if(who==FELIX){
             if((take.id=="02"&&((i>=744&&i<=765)||(i>=946&&i<=978)))||
-               (take.id=="03"&&i>=1545&&i<=1571)||(take.id=="15"&&i>=1732&&i<=1751)||
+               (take.id=="03"&&i>=1545&&i<=1571)||(take.id=="10"&&i>=1851&&i<=1895)||
+               (take.id=="13"&&((i>=711&&i<=742)||(i>=1208&&i<=1247)))||
+               (take.id=="15"&&i>=1732&&i<=1751)||
                (take.id=="18"&&i>=125&&i<=158)||(take.id=="19"&&i>=1449&&i<=1477))
                 looking(a.eyes(JUNE));
             if(take.id=="18"&&i>=70&&i<=100)
                 looking(a.prop[LAPTOP].model.at({-86,132,-151}));
         }else if(who==JUNE){
             if((take.id=="15"&&i>=1764&&i<=1792)||(take.id=="16"&&i>=1278&&i<=1335)||
-               (take.id=="18"&&i>=896&&i<=932))
+               (take.id=="18"&&((i>=672&&i<=696)||(i>=896&&i<=932))))
                 looking(a.eyes(FELIX));
             if(take.id=="18"&&i>=844&&i<=868)
                 looking(a.prop[LAPTOP].model.at({-122,170,-162}));
