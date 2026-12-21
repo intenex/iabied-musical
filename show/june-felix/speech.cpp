@@ -28,7 +28,7 @@ int main(int argc, char** argv){
         if(argc<2)throw std::runtime_error("Pass one or more book IDs");
         const char* cast[]={"JUNE","FELIX","OKAFOR","ADA"};
         Mesh oral;
-        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding,power,top,low,leftTop,leftLow,rightTop,rightLow,leftX,rightX,topZ,lowZ,sibilant,incisors,tipDepth");
+        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding,power,top,low,leftTop,leftLow,rightTop,rightLow,leftX,rightX,topZ,lowZ,sibilant,incisors,tipDepth,openingWidth,openingArea");
         for(int n=1;n<argc;n++){
             Take take(argv[n]);rehearse(take);
             for(int i=0;i<int(take.frames.size());i++)for(int k=0;k<4;k++){
@@ -37,12 +37,14 @@ int main(int argc, char** argv){
                 auto& e=p.e;
                 Head h(Role(k),e);h.tissue=p.tissue;
                 const float x=h.mouthCenter(),width=h.mouthWidth();
-                float peak=0,center=0;
+                float peak=0,center=0,area=0;
                 for(int q=-20;q<=20;q++){
                     auto mouth=h.lips(x+width*q/20);
                     float mm=mouth.top-mouth.low;
                     if(!std::isfinite(mm)||mm<-.001f)throw std::runtime_error("Invalid lip opening");
                     peak=std::max(peak,mm);
+                    // Trapezoids in head space, excluding the red border.
+                    area+=mm*width*(abs(q)==20?.025f:.05f);
                     if(!q)center=mm;
                 }
                 // Sample the expression after gesture and dialogue blending.
@@ -62,7 +64,7 @@ int main(int argc, char** argv){
                     auto teeth=section(h,oral);
                     printf("%.5f,%.5f",teeth.clearance,teeth.tipDepth);
                 }else printf(",");
-                puts("");
+                printf(",%.5f,%.5f\n",2*width*h.lipOpening(),area);
             }
         }
     }catch(const std::exception& e){fprintf(stderr,"speech: %s\n",e.what());return 1;}

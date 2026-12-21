@@ -19,7 +19,7 @@ for(const row of rows.slice(1)){
   const fields=row.split(',');
   const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding,power]=fields;
   const points=fields.slice(12,22);
-  if(fields.length!==25||![tuck,dental,rounding,power,...points,fields[22]].every(x=>x&&Number.isFinite(+x)))
+  if(fields.length!==27||![tuck,dental,rounding,power,...points,fields[22],...fields.slice(25)].every(x=>x&&Number.isFinite(+x)))
     throw Error('Missing articulation samples. Rebuild speech.csv with audit.sh.');
   if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
   if(!performances.has(id))performances.set(id,new Map());

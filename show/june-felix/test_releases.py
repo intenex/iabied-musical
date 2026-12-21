@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_releases import between_contacts, closure, cluster, dental_after_m, give_me, marks, release, sibilant
+from check_releases import (between_contacts, closure, cluster, dental_after_m,
+                            give_me, marks, release, rounded_onset, sibilant)
 
 
 class ReleaseTests(unittest.TestCase):
@@ -18,6 +19,20 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((3, 5, 7, 5.), between_contacts(self.track, self.tuck, 5))
         self.assertEqual((7, 5.), closure(self.track, 7.4))
         self.assertEqual(9, release(self.track, 9.1))
+
+    def test_w_finds_the_vowel_before_a_stop(self):
+        track = {3: (23., 77., .81, .1), 4: (29., 94., .63, .2),
+                 5: (40., 144., .23, .3), 6: (44., 80., .1, .54)}
+        self.assertEqual((3, 5, 23., 40., 77., 144.), rounded_onset(track, 4.4, 6.1))
+        for bad in ((39., 140., .75, .1), (24., 151., .25, .1),
+                    (38., 87., .3, .1), (39., 140., .2, .95), (math.nan, 140., .2, .1)):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                rounded_onset({**track, 5: bad}, 4.4, 6.1)
+
+    def test_w_requires_the_recorded_order_and_visible_samples(self):
+        for a, b in ((3., 2.), (3., 5.), (3., 3.1), (math.nan, 4.)):
+            with self.assertRaises(ValueError):
+                rounded_onset({}, a, b)
 
     def test_dental_on_release(self):
         tip = {8: (0., 3.), 9: (-2., 4.), 10: (-.4, 3.5)}

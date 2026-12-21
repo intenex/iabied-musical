@@ -17,6 +17,7 @@ import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
 import { spokenScene } from './retakes.mts';
 import { sibilants } from './sibilants.mts';
+import { roundedOnsets } from './rounded.mts';
 import { syllables, voiceMotion } from './diction.mts';
 import { lipKeysOf, lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
@@ -456,7 +457,9 @@ function bake(id:string){
   const n=Math.ceil(duration*rate-1e-5);
   const prefix=out+'/'+id;
   const voice=voiceMotion(id,source,roles,n,sc);
-  const data:Buffer[]=[Buffer.from(new Float32Array([1246,voice?4:2,n,rate,duration]).buffer)];
+  const glides=voice?roundedOnsets(sc,roles):[];
+  const version=glides.length?5:voice?4:2;
+  const data:Buffer[]=[Buffer.from(new Float32Array([1246,version,n,rate,duration]).buffer)];
   const shots=[];
   const samples=Array.from({length:n},(_,i)=>sample(sc,id==='book-00'?0:i,chars,cast,drops));
   if(voice){
@@ -471,6 +474,7 @@ function bake(id:string){
     data.push(Buffer.from(new Float32Array([row.length,...row]).buffer));
   }
   if(voice)data.push(Buffer.from(new Float32Array(syllables(sc,roles)).buffer));
+  if(glides.length)data.push(Buffer.from(new Float32Array([glides.length,...glides.flat()]).buffer));
   const meta={id,duration,rate,n,clock:sc.clock0,cast:sc.cast,shots};
   writeFileSync(prefix+'.json',JSON.stringify(meta,null,2)+'\n');
   writeFileSync(prefix+'.tmp',Buffer.concat(data));

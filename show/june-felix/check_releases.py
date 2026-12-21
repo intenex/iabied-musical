@@ -356,15 +356,64 @@ def check_dentals(qa, lines, tracks, tongues, errors):
     print(f'{len(report)} M-to-TH transitions in “something” confirmed on the mesh.')
 
 
+def rounded_onset(track, rounded, vowel):
+    """Compare the actual opening on W and the following vowel."""
+    if not all(map(math.isfinite, (rounded, vowel))) or not .6 <= vowel-rounded <= 6:
+        raise ValueError('Invalid W timing')
+
+    def window(start, end):
+        for i in range(math.ceil(start), math.floor(end)+1):
+            if i not in track or not all(map(math.isfinite, track[i])):
+                raise ValueError(f'Missing or invalid mouth measurement at {i}')
+            yield (i, *track[i])
+
+    # W can already be visible during the preceding sound. Find the
+    # narrowest opening up to the resonance, then the largest area on
+    # the vowel. In "we'd be" the *widest* frame is already closing.
+    a, w0, area0, p0, contact0 = min(window(rounded-2, rounded), key=lambda x: x[1])
+    b, w1, area1, p1, contact1 = max(window(vowel-1.5, vowel+.33), key=lambda x: x[2])
+    if b <= a or max(contact0, contact1) >= .8 or min(w0, area0) <= 0:
+        raise ValueError('Missing two distinct open poses on W and the vowel')
+    if w0 > 34 or p0 < .55 or p0-p1 < .12 or w1-w0 < 3 or area1-area0 < 15:
+        raise ValueError(f'Weak W transition at {a}–{b} ({w0:.1f} to {w1:.1f} mm, '
+                         f'{area0:.1f} to {area1:.1f} mm²)')
+    return a, b, w0, w1, area0, area1
+
+
+def check_rounding(qa, lines, apertures, errors):
+    report = []
+    with Path(__file__).with_name('round-marks.tsv').open(encoding='utf-8') as src:
+        for row in csv.DictReader(src, delimiter='\t', quoting=csv.QUOTE_NONE):
+            key, word = row['id'], row['word']
+            for line in lines.get(key, []):
+                if line.get('clip') != 'show/voice/'+row['clip']+'.mp3':
+                    continue
+                who = line['speaker']
+                at, vowel = (round(line['t0']*30+float(row[k]), 3) for k in ('rounded','vowel'))
+                try:
+                    hit = rounded_onset(apertures[key, who], at, vowel)
+                except ValueError as exc:
+                    errors.append(f'{key} {who} {word} at {at}–{vowel} — {exc}')
+                    continue
+                report.append((key, who, word, at, vowel, *hit))
+    with (qa/'rounded-onsets.csv').open('w', newline='') as out:
+        writer = csv.writer(out, lineterminator='\n')
+        writer.writerow(('id','role','word','rounded','vowel','narrow','open',
+                         'widthW','widthVowel','areaW','areaVowel'))
+        writer.writerows(report)
+    print(f'{len(report)} W-to-vowel transitions confirmed by mouth width and opening area.')
+
+
 def check(qa, timing):
     tracks = {}
     tucks = {}
     incisors = {}
     tongues = {}
+    apertures = {}
     with (qa/'speech.csv').open() as src:
         rows = csv.DictReader(src)
-        if not {'sibilant', 'incisors', 'tipDepth'}.issubset(rows.fieldnames or ()):
-            raise ValueError('Missing incisor or tongue samples. Rebuild speech.csv with audit.sh.')
+        if not {'sibilant', 'incisors', 'tipDepth', 'openingWidth', 'openingArea'}.issubset(rows.fieldnames or ()):
+            raise ValueError('Missing mouth measurements. Rebuild speech.csv with audit.sh.')
         for row in rows:
             samples = tracks.setdefault((row['id'], row['speaker']), {})
             i = int(row['frame'])
@@ -374,6 +423,9 @@ def check(qa, timing):
             if not all(map(math.isfinite, (gap, pressure, tuck))):
                 raise ValueError(f'Invalid speech sample at frame {i}')
             samples[i] = gap, pressure
+            apertures.setdefault((row['id'], row['speaker']), {})[i] = (
+                float(row['openingWidth']), float(row['openingArea']), float(row['rounding']),
+                max(pressure, tuck))
             tucks.setdefault((row['id'], row['speaker']), {})[i] = tuck
             if row['incisors'] or row['tipDepth']:
                 depth, space = float(row['tipDepth']), float(row['incisors'])
@@ -445,6 +497,7 @@ def check(qa, timing):
     check_closures(qa, lines, tracks, tucks, errors)
     check_sibilants(qa, lines, tracks, tucks, incisors, errors)
     check_dentals(qa, lines, tracks, tongues, errors)
+    check_rounding(qa, lines, apertures, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
     for role in ('JUNE', 'FELIX'):
         delta = [row[-1]-row[-2] for row in report if row[1] == role and row[-1] is not None]

@@ -21,6 +21,81 @@ struct LipTrack {
     }
 };
 
+// The W in "we'd be" used to finish in the silence. Its vowel was
+// already closing for the B as the voice came in. Hold a small aperture
+// through the low resonance of W, then let the corners lead into the
+// vowel. Keep the original cheek action and the adjacent lip contacts.
+inline void shapeRoundedOnsets(Take& take,Role role){
+    for(const auto& g:take.glides[role]){
+        float peak=g.rounded-1.14f,span=g.vowel-g.rounded;
+        float stress=ss(1.12f,2.93f,span);
+        int last=std::min(int(take.frames.size()),int(g.vowel)+5);
+        // The V in "we've" can cover the entire vowel. Let the lower
+        // lip come up toward the teeth on the E, keeping two full
+        // contacts and the release intact. Don't soften the F of "if we".
+        auto tuck=[&](int i)->float&{return take.frames[i].actor[role].e.tuck;};
+        int end=int(roundf(g.vowel));
+        if(end+2<last&&tuck(end)>.85f&&tuck(end+1)>.85f&&tuck(end+2)>.85f){
+            for(int i=std::max(0,end-3);i<=end;i++){
+                tuck(i)=std::min(tuck(i),.075f+.337f*ss(-2.45f,.2f,i-end));
+            }
+        }
+        for(int i=std::max(0,int(peak)-4);i<last;i++){
+            auto& p=take.frames[i].actor[role];
+            if(!p.visible||!p.voice.weight)continue;
+            auto& e=p.e;
+            float free=(1-ss(.43f,.85f,e.close))*(1-ss(.29f,.78f,e.tuck))*
+                (1-.77f*e.th)*(1-.82f*e.sibilant)*(1-.68f*p.voice.breath);
+            float t=i-peak;
+            float shape=ss(-3.9f,-.51f,t)*(1-ss(-.48f,3.14f+.64f*stress,t));
+            float pull=free*shape;
+            float need=std::max(0.f,.807f+.145f*stress-e.pucker-.69f*e.funnel);
+            e.pucker+=.734f*pull*need;
+            e.funnel+=.386f*pull*need;
+            e.stretch*=1-.64f*pull;
+            e.smile*=1-.245f*pull;
+            e.jaw*=1-.62f*pull;
+            e.lift*=1-.61f*pull;
+            e.lower*=1-.54f*pull;
+            // The second stroke can be short and quite lateral, as
+            // in "we watch", or vertical, as in "what". Don't add
+            // another accent to a jaw already in full swing.
+            float open=free*(1-shape)*bell((t-span-.26f)/1.83f);
+            float spread=open*(g.front?.287f:.146f);
+            e.pucker*=1-spread;
+            e.funnel*=1-.74f*spread;
+            e.stretch+=.51f*spread*(1-sat(e.stretch));
+            e.lift+=.113f*open;
+            e.jaw+=open*(g.front?.126f:.187f)*ss(.42f,.15f,e.jaw);
+            e.close*=1-.32f*open;
+        }
+    }
+}
+
+// Keep the sides of the opening moving through a fast change of
+// direction in "we wait". Ease just the lateral channels. The vertical
+// stroke and the frame of the next closure stay on the recorded beat.
+inline void softenCorners(Take& take,Role role,const vector<Expression>& source){
+    for(const auto& g:take.glides[role]){
+        auto width=[&](int i){
+            Head h(role,source[i]);
+            return 2*h.mouthWidth()*h.lipOpening();
+        };
+        int last=std::min(int(source.size())-1,int(g.vowel)+3);
+        for(int i=std::max(1,int(g.rounded)-4);i<last;i++){
+            auto& p=take.frames[i].actor[role];
+            if(!p.visible||!p.voice.weight)continue;
+            float left=width(i)-width(i-1),right=width(i+1)-width(i);
+            float abrupt=ss(3.2f,7.2f,fabsf(left-right));
+            float fast=ss(7.12f,10.31f,std::max(fabsf(left),fabsf(right)));
+            float w=std::max(.168f*abrupt,.245f*fast);
+            auto& e=p.e;
+            for(auto k:{&Expression::pucker,&Expression::funnel,&Expression::stretch})
+                e.*k=source[i].*k+w*(source[i-1].*k+source[i+1].*k-2*source[i].*k);
+        }
+    }
+}
+
 // Keep the recording's accents and the actor's timing. The preliminary
 // pass has resolved consonant contacts, gaze and the acoustic prediction.
 // Work on that result, before setting either actor's head or hand motion.
@@ -369,6 +444,7 @@ inline void inflect(Take& take,Role role){
             e.jaw+=release*(.069f*full-.051f*free*bell((t-2.319f)/1.781f))*ss(.501f,.287f,e.jaw);
         }
     }
+    shapeRoundedOnsets(take,role);
     // Ease the extra pull separately from the original consonant.
     // A lip can change direction quickly. Give the mass of the chin
     // and the softer cheek a little longer to follow it.
@@ -411,6 +487,10 @@ inline void inflect(Take& take,Role role){
         e.sibilant=sat(e.sibilant);
         e.smile=std::max(0.f,e.smile);
         if(e.stretch>.737f)e.stretch=.737f+.177f*tanhf((e.stretch-.737f)/.177f);
+    }
+    if(!take.glides[role].empty()){
+        for(int i=0;i<n;i++)active[i]=pose(i).e;
+        softenCorners(take,role,active);
     }
     // Two fast syllables can share almost the same jaw and gather.
     // Follow through in the direction of the existing lip movement.
