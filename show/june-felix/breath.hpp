@@ -67,6 +67,13 @@ inline void breathe(Take& take,Role who){
                 e.squint+=.145f*pulse(116,3,5);
                 pitch+=1.04f*pulse(119,4,5)-1.61f*pulse(731,3.3f,6.5f);
                 e.wry-=.128f*pulse(730,2.8f,6.1f);
+                // Close just before the burst of air at 728. Let
+                // one corner go first, then drop the lower lip.
+                float lips=bump(721,725,727,730,t);
+                e.close=std::max(e.close,lips);
+                e.press+=.11f*lips;
+                e.pucker+=.165f*pulse(729,3.7f,3.1f);
+                e.side-=.162f*pulse(730,2.6f,4.8f);
             }
             if(id=="04")chuckle=.49f*pulse(540,3.2f,4.7f);
             if(id=="06")chuckle=.55f*pulse(598,2.8f,2.4f)+.78f*pulse(604,2.5f,4.1f);

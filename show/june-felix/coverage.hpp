@@ -638,6 +638,15 @@ struct Coverage {
             float reach=bump(90.23f,90.91f,91.49f,92.36f,a.time);
             lead=.052f+.076f*reach;w=605+95*reach;down=-112-36*reach;
         }
+        // Frame the small show of hands on “I'll go first” from the
+        // cut. Leave space for the thumb to pass beside his cheek
+        // in both directions, especially in the portrait close-up.
+        if(take.id=="19"&&r==FELIX&&fabsf(sh.start-47.28f)<.05f){
+            direction=rot(direction,Y,-.249f);
+            right=cross(Y,direction);
+            lead=tall?-.08f:.029f;
+            if(tall)w=591;
+        }
         V center=m+Y*down+right*(s*lead*w);
         if(tall&&take.id=="08"&&sh.start>1.6f&&sh.start<1.8f)
             center+=right*(91*bump(2.23f,2.76f,3.34f,4.32f,a.time));

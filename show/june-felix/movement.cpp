@@ -6,6 +6,42 @@
 using namespace jf;
 
 static float angle(V a,V b){return acosf(std::clamp(dot(a,b),-1.f,1.f))/deg;}
+// On "I'll go first", test the raised silhouette as well as the
+// wrist. The thumb passes closest to the face during the lift.
+static void checkVolunteer(const Take& take,int i){
+    const auto& a=take.at(i);
+    const auto& p=a.actor[FELIX];
+    auto fail=[&](const char* reason){
+        throw std::runtime_error("19 Felix frame "+std::to_string(i)+" "+reason);
+    };
+    Frame palm=Hand::plane(p,0);
+    if(i>=1459&&i<=1477){
+        if(palm.o.y<a.eyes(FELIX).y-120)fail("lost the hand raise");
+        for(int j=0;j<4;j++)if(p.finger[0][j][3].y<palm.o.y+110)
+            fail("fingers closed too early");
+    }
+    Mesh skin;
+    float width=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334;
+    Hand(skin,p,Head(FELIX,p.e),width,0).build();
+    for(float aspect:{16.f/9,9.f/16}){
+        Lens lens=Coverage(take,aspect).cover(a);
+        Frame cam=lens.frame(),head=p.skull(FELIX);
+        float scale=len(lens.eye-lens.target)/lens.width;
+        auto project=[&](V v){
+            V q=cam.local(v);
+            return P{.5f,.5f}+P{q.x,-aspect*q.y}*scale/std::max(.1f,-q.z);
+        };
+        P left=project(head.at({41,0,83})),right=project(head.at({-41,0,83}));
+        P lips=project(head.at({0,-64,83}));
+        for(const auto& v:skin.v){
+            if(dot(v.p.xyz-palm.o,palm.z)<-10)continue;
+            P q=project(v.p.xyz);
+            if(q.x>.97f||q.y<.06f)fail("cropped the raised hand");
+            for(P mark:{left,right,lips})if(simd_length((q-mark)*P{aspect,1})<.10f)
+                fail("hand too close to the eyes or mouth");
+        }
+    }
+}
 // Inspect the final performance, including the late contact and waking
 // poses. Don't measure across a cut to an absent character. A blink that
 // begins or ends out of shot needn't have a full arc on screen.
@@ -48,6 +84,13 @@ static void checkActing(const Take& take,Role who){
            (e.blink>.1f||e.wide<.44f||e.jaw<.24f))fail(i,"lost the mock gasp");
         if(take.id=="01"&&who==JUNE&&i==1320&&e.jaw<.15f)
             fail(i,"lost the intake before Nobody");
+        if(take.id=="01"&&who==FELIX&&i==2125&&pose(2074).e.smile-e.smile<.38f)
+            fail(i,"smile held through the second everyone dies");
+        if(take.id=="02"&&who==FELIX){
+            if(i>=725&&i<=727&&(e.close<.95f||e.press<.09f))fail(i,"lost the scoff closure");
+            if(i==729&&(e.close>.35f||e.jaw<.17f))fail(i,"late scoff release");
+        }
+        if(take.id=="19"&&who==FELIX&&i>=1431&&i<=1501)checkVolunteer(take,i);
         // Measure the played direction from the final skull. Reading
         // the requested lookAt would miss a head turned too far away
         // for the eyes to follow. Exclude blinks and the turn itself.
@@ -59,8 +102,9 @@ static void checkActing(const Take& take,Role who){
             if(!std::isfinite(error)||error>3)fail(i,"lost the eyeline");
         };
         if(who==FELIX){
-            if((take.id=="02"&&i>=946&&i<=978)||(take.id=="03"&&i>=1545&&i<=1571)||
-               (take.id=="15"&&i>=1732&&i<=1751)||(take.id=="18"&&i>=125&&i<=158))
+            if((take.id=="02"&&((i>=744&&i<=765)||(i>=946&&i<=978)))||
+               (take.id=="03"&&i>=1545&&i<=1571)||(take.id=="15"&&i>=1732&&i<=1751)||
+               (take.id=="18"&&i>=125&&i<=158)||(take.id=="19"&&i>=1449&&i<=1477))
                 looking(a.eyes(JUNE));
             if(take.id=="18"&&i>=70&&i<=100)
                 looking(a.prop[LAPTOP].model.at({-86,132,-151}));
