@@ -424,6 +424,22 @@ inline void exchanges(Action& a,const string& id,Aim aim){
         turn(f,0,-2.63f*beat(1220,9),1.43f*plea);
         fixate(f,a.eyes(JUNE),.9f*play(1183,1206,1248,1274));
     }
+    if(id=="15"&&t>139&&t<221){
+        // His second gasp interrupts the laugh. Keep a trace of it on
+        // one side through “safe”, then let the joke go before “fine”.
+        float half=play(141,153,165,190),cover=play(152,163,184,205);
+        fe.smile+=.237f*half;
+        fe.cheek+=.291f*half;
+        fe.squint+=.196f*half+.098f*beat(181,6);
+        fe.inner*=1-.38f*half-.126f*cover;
+        fe.arch*=1-.53f*cover;
+        fe.wry-=.128f*play(147,157,167,182);
+        fe.outer*=1-.36f*cover;
+        float sober=play(184,202,208,220);
+        fe.smile*=1-.74f*sober;
+        fe.cheek*=1-.64f*sober;
+        fe.knit+=.116f*sober;
+    }
     if(id=="15"&&t>1690){
         // “Handsome?” He gives her the good side. She tries to keep
         // a straight face through “idiot”. He takes it as a yes.
@@ -455,6 +471,29 @@ inline void exchanges(Action& a,const string& id,Aim aim){
         fixate(j,a.eyes(FELIX),.916f*play(1258,1274,1338,1361));
         turn(j,0,1.77f*her-.93f*beat(1321,8),1.9f*steady);
         lean(j,6.3f*play(1271,1307,1329,1369),-1.7f*steady);
+    }
+    if(id=="17"&&t>905&&t<1041){
+        // “Silver?” A tired attempt at a joke. The nearer corner of
+        // the mouth comes up first. Let it fall away in the blink.
+        float offer=play(914,930,945,962),hope=play(924,937,949,961);
+        fe.smile+=.195f*offer+.059f*hope;
+        fe.cheek+=.172f*offer;
+        fe.wry+=.161f*play(914,925,941,958);
+        fe.frown*=1-.87f*offer;
+        fe.squint+=.172f*offer;
+        fe.inner*=1-.44f*offer;
+        fe.arch+=.214f*hope;
+        turn(f,0,-2.52f*hope,2.37f*offer);
+        fixate(f,a.eyes(JUNE),.92f*play(913,925,952,976));
+        // She gives him a level look on “everybody”. The sadness
+        // leaks through on “last”, just before we see his hand.
+        float even=play(951,967,987,1007),last=play(993,1007,1016,1038);
+        je.smile*=1-.89f*even;
+        je.inner*=1-.59f*even;
+        je.droop+=.111f*even;
+        je.knit+=.139f*last;
+        je.squint+=.093f*last;
+        fixate(j,a.eyes(FELIX),.89f*play(955,970,1006,1027));
     }
     if(id=="18"&&t>422&&t<792){
         // She is offering him a precedent. Hold back the smile

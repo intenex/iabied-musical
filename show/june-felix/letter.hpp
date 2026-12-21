@@ -302,10 +302,13 @@ inline void letter(Action& a,const string& id,Aim aim){
         float spread=bump(35.576f,35.726f,35.835f,35.918f,reach);
         for(int j=0;j<=3;j++)
             p.finger[0][4][j].xyz-=page.z*spread*(1.f+1.6f*j);
-        aim(FELIX,page.at({0,114,0}),.052f,-.138f,.84f*bump(34.04f,34.452f,36.137f,36.687f,t),
-            .971f*bump(33.98f,34.289f,35.996f,36.316f,t));
-        aim(FELIX,a.eyes(JUNE),.063f,.016f,.79f*bump(36.167f,36.682f,37.887f,38.387f,t),
-            .954f*bump(36.024f,36.299f,37.994f,38.219f,t));
+        // He reads the amount through “every”. On “year” the eyes
+        // come back to June. Start raising his chin a little earlier so
+        // the pupils can reach her without disappearing under his lids.
+        aim(FELIX,page.at({0,114,0}),.052f,-.138f,.84f*bump(34.04f,34.452f,35.933f,36.52f,t),
+            .971f*bump(33.98f,34.289f,36.036f,36.352f,t));
+        aim(FELIX,a.eyes(JUNE),.063f,.016f,.79f*bump(35.978f,36.495f,37.887f,38.387f,t),
+            .954f*bump(36.117f,36.369f,37.994f,38.219f,t));
         if(t>=34.08f&&t<35.218f)a.shot={INSERT,34.08f,35.218f,-1,-1,LETTER,.45f};
         else if(t>=35.218f&&t<37.95f)a.shot.start=35.218f;
     }else{
