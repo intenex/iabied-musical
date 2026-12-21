@@ -10,9 +10,9 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { acquire, pace, polite, release, state } from '../../render/load.ts';
 
 type Cut = [end: number, actor: 'June' | 'Felix', yaw: number, width: number,
-            height: number, anchor: number, prop?: number, pan?: number];
+            height: number, anchor: number, prop?: number, pan?: number, elevation?: number];
 type Line = { scene: string, first: number, size: number, cuts: Cut[] };
-const sandwich = 4, spoon = 6;
+const sandwich = 4, spoon = 6, tea = 9, laptop = 10;
 const lines = new Map<string, Line>([
   ['Fleece-vest', {scene: '01', first: 614, size: 616, cuts: [
     [673, 'Felix', -12, 433, -10, 657], [731, 'June', 15, 464, -6, 696],
@@ -30,12 +30,23 @@ const lines = new Map<string, Line>([
   ['Tonight', {scene: '02', first: 784, size: 584, cuts: [
     [944, 'June', 3, 445, 0, 861], [994, 'Felix', -12, 440, 8, 951],
   ]}],
+  ['Scroll', {scene: '02', first: 1203, size: 616, cuts: [
+    [1280, 'June', -30, 219, -13, 1240, laptop, -52, 53],
+    [1341, 'Felix', -12, 482, -9, 1313],
+  ]}],
+  ['Typing', {scene: '03', first: 6, size: 616, cuts: [
+    [62, 'June', -28, 209, 23, 40, laptop, -44, 48],
+    [112, 'Felix', -13, 530, -29, 88, sandwich],
+  ]}],
   ['Time', {scene: '03', first: 1447, size: 672, cuts: [
     [1511, 'June', 16, 548, -29, 1475], [1555, 'Felix', -15, 640, -70, 1524, sandwich],
     [1666, 'June', 12, 472, -7, 1602],
   ]}],
   ['Ow', {scene: '06', first: 588, size: 672, cuts: [
     [683, 'Felix', -17, 535, -15, 630],
+  ]}],
+  ['Every', {scene: '09', first: 541, size: 672, cuts: [
+    [674, 'June', 12, 495, -11, 591],
   ]}],
   ['Live', {scene: '09', first: 866, size: 672, cuts: [
     [950, 'June', 12, 635, -37, 920, spoon, 18], [1014, 'Felix', -14, 565, -7, 978],
@@ -46,6 +57,9 @@ const lines = new Map<string, Line>([
   ['English', {scene: '10', first: 1784, size: 672, cuts: [
     [1897, 'Felix', -10, 500, -13, 1833], [1928, 'June', 10, 478, -9, 1911],
   ]}],
+  ['Technology', {scene: '13', first: 246, size: 672, cuts: [
+    [321, 'Felix', -12, 449, -10, 255],
+  ]}],
   ['Engineering', {scene: '13', first: 321, size: 768, cuts: [
     [542, 'Felix', -11, 915, -125, 435, -1, -84],
   ]}],
@@ -55,6 +69,9 @@ const lines = new Map<string, Line>([
   ]}],
   ['Plane', {scene: '16', first: 1100, size: 672, cuts: [
     [1344, 'June', 9, 432, 3, 1240],
+  ]}],
+  ['Teacup', {scene: '16', first: 1206, size: 616, cuts: [
+    [1283, 'June', 139, 243, 65, 1238, tea, 19, 26],
   ]}],
   ['Treaty', {scene: '18', first: 479, size: 672, cuts: [
     [703, 'June', 14, 457, 3, 558, -1, -29],
@@ -106,11 +123,11 @@ async function rehearse(line: Line, file: string, slot: string) {
   async function* frames() {
     const raw = native.stdout[Symbol.asyncIterator]();
     let frame = first;
-    for (const [end, actor, yaw, width, height, anchor, prop = -1, pan = 0] of cuts) {
+    for (const [end, actor, yaw, width, height, anchor, prop = -1, pan = 0, elevation = 0] of cuts) {
       assert(frame < end && anchor >= frame && anchor < end);
       for (; frame < end; frame++) {
         const interval = await room(slot);
-        const request = [scene, frame, Number(actor==='Felix'), yaw, width, height, anchor, prop, pan];
+        const request = [scene, frame, Number(actor==='Felix'), yaw, width, height, anchor, prop, pan, elevation];
         const limit = setTimeout(() => native.kill('SIGKILL'), 30_000);
         try {
           native.stdin.write(request.join(' ')+'\n');

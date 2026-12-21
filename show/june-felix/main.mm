@@ -244,7 +244,7 @@ void shoot(int argc,const char** argv){
     if(mode=="study"||mode=="details"||mode=="rehearsal"){
         std::unique_ptr<Take> current;
         auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y,
-                         int anchor=-1,int prop=-1,float pan=0){
+                         int anchor=-1,int prop=-1,float pan=0,float elevation=0){
             if(shot.empty()||shot.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
                ||actor<0||actor>=4||width<=0||!std::isfinite(t))throw std::runtime_error("Invalid study");
             if(!current||shot!=current->id){
@@ -285,19 +285,31 @@ void shoot(int argc,const char** argv){
                     for(int j=0;j<COUNT;j++)held.prop[j].visible=j==prop;
                     Props(g).build(held,shot=="00");
                 }
-                auto head=current->at(anchor).actor[id].skull(id);
-                mark=head.o;
-                lens.target=head.at({0,y,70});
                 // Back up for a broad gesture. Widening a face lens
                 // in place exaggerates the hand nearest the camera.
                 float distance=std::max(810.f,width*1.25f);
-                lens.eye=lens.target+unit(head.turn(Y,-yaw).z)*distance;
+                if(elevation>0){
+                    // Inserts stay on the table, so a hand can enter
+                    // and leave the frame without the camera chasing it.
+                    if(prop!=MUG&&prop!=MUG2&&prop!=LAPTOP)
+                        throw std::runtime_error("Expected a table prop");
+                    Apartment(g).table();
+                    mark=current->at(anchor).prop[prop].model.o+Y*y;
+                    lens.target=mark;
+                    float tilt=elevation*deg;
+                    lens.eye=mark+(rot(Z,Y,yaw)*cosf(tilt)+Y*sinf(tilt))*distance;
+                }else{
+                    auto head=current->at(anchor).actor[id].skull(id);
+                    mark=head.o;
+                    lens.target=head.at({0,y,70});
+                    lens.eye=lens.target+unit(head.turn(Y,-yaw).z)*distance;
+                }
                 // Make room for an action beside the face without
                 // following the moving hand or changing its perspective.
                 V slide=lens.frame().x*pan;
                 lens.target+=slide;
                 lens.eye+=slide;
-                lens.focus=distance;lens.aperture=1.44f;
+                lens.focus=distance;lens.aperture=elevation>0?.82f:1.44f;
             }
             auto r=lens.frame();
             light.center=mark;
@@ -316,12 +328,13 @@ void shoot(int argc,const char** argv){
             string line;
             while(std::getline(std::cin,line)){
                 std::istringstream row(line);
-                string id,extra;int frame,role,anchor,prop;float az,width,y,pan=0;
+                string id,extra;int frame,role,anchor,prop;float az,width,y,pan=0,elevation=0;
                 if(!(row>>id>>frame>>role>>az>>width>>y>>anchor>>prop)||frame<0||prop< -1||
                    !std::isfinite(az)||!std::isfinite(width)||!std::isfinite(y)||width>4000||
-                   (!(row>>std::ws).eof()&&(!(row>>pan)||!std::isfinite(pan)||fabsf(pan)>width||row>>extra)))
-                    throw std::runtime_error("Expected ID FRAME ROLE YAW WIDTH HEIGHT ANCHOR PROP [PAN]");
-                closeup(id,frame/30.f,role,az,width,y,anchor,prop,pan);
+                   (!(row>>std::ws).eof()&&(!(row>>pan)||!std::isfinite(pan)||fabsf(pan)>width))||
+                   (!(row>>std::ws).eof()&&(!(row>>elevation)||!(elevation>=0&&elevation<89)||row>>extra)))
+                    throw std::runtime_error("Expected ID FRAME ROLE YAW WIDTH HEIGHT ANCHOR PROP [PAN [ELEVATION]]");
+                closeup(id,frame/30.f,role,az,width,y,anchor,prop,pan,elevation);
             }
         }else{
             string id;float time,az,width,y;int role;
