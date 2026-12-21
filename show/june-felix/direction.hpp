@@ -10,6 +10,7 @@
 #include "handles.hpp"
 #include "supper.hpp"
 #include "steps.hpp"
+#include "pivots.hpp"
 #include "counterpoint.hpp"
 #include "rhythm.hpp"
 #include "phrasing.hpp"
@@ -1019,6 +1020,7 @@ inline void rehearse(Take& take){
             },inv);
         }
     }
+    for(Role who:{JUNE,FELIX})pivotSteps(take,raw,who);
     for(int role=0;role<4;role++){
         for(int i:{0,1})support(take,raw,Role(role),i);
         settleTurns(take,role);followThrough(take,role);

@@ -50,6 +50,22 @@ static void checkActing(const Take& take,Role who){
             fail(i,"lost the intake before Nobody");
     }
 }
+
+// The upper body can pass the lens and contact tests while the lower
+// body turns too quickly, especially at the door and by the switch.
+static void checkPivot(const Take& take,int i,Role r){
+    if(take.id=="20"||(r!=JUNE&&r!=FELIX))return;
+    auto& a=take.at(i-1).actor[r];auto& b=take.at(i).actor[r];
+    auto hips=[](const Pose& p){return len(p.bone[THIGH_L].o-p.bone[THIGH_R].o);};
+    float rate=angle(a.bone[HIPS].z,b.bone[HIPS].z)*take.fps;
+    float twist=angle(b.bone[HIPS].z,b.bone[CHEST].z);
+    float step=fabsf(hips(a)-hips(b));
+    if(rate>300||twist>65||step>1.25f){
+        fprintf(stderr,"%s %d %s pelvis %.2f deg/s, twist %.2f deg, socket width change %.3f mm\n",
+                take.id.c_str(),i,r==JUNE?"June":"Felix",rate,twist,step);
+        throw std::runtime_error("Review weight transfer");
+    }
+}
 // Check the hem and the two rows above it against a conservative
 // seat profile. The shirt can touch the wood without passing through it.
 // Measure at the original sample rate, including the chair slides.
@@ -99,6 +115,7 @@ static void measure(const Take& take,int i,Role r,Lens lens){
     auto& a=take.at(i);auto& p=take.at(i-1);
     auto& h=a.actor[r];auto& o=p.actor[r];
     if(!h.visible||!o.visible)return;
+    checkPivot(take,i,r);
     auto b=h.bone;auto prev=o.bone;
     float turn=angle(b[HEAD].z,prev[HEAD].z);
     float twist=angle(b[HEAD].z,b[CHEST].z);
