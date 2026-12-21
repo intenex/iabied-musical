@@ -3,6 +3,7 @@
 #include <chrono>
 #include <iostream>
 #include <memory>
+#include <sstream>
 using namespace jf;
 using Clock=std::chrono::steady_clock;
 #ifdef JF_CURTAIN
@@ -243,7 +244,7 @@ void shoot(int argc,const char** argv){
     if(mode=="study"||mode=="details"||mode=="rehearsal"){
         std::unique_ptr<Take> current;
         auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y,
-                         int anchor=-1,int prop=-1){
+                         int anchor=-1,int prop=-1,float pan=0){
             if(shot.empty()||shot.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
                ||actor<0||actor>=4||width<=0||!std::isfinite(t))throw std::runtime_error("Invalid study");
             if(!current||shot!=current->id){
@@ -288,6 +289,11 @@ void shoot(int argc,const char** argv){
                 mark=head.o;
                 lens.target=head.at({0,y,70});
                 lens.eye=lens.target+unit(head.turn(Y,-yaw).z)*810;
+                // Make room for an action beside the face without
+                // following the moving hand or changing its perspective.
+                V slide=lens.frame().x*pan;
+                lens.target+=slide;
+                lens.eye+=slide;
                 lens.focus=810;lens.aperture=1.44f;
             }
             auto r=lens.frame();
@@ -304,12 +310,15 @@ void shoot(int argc,const char** argv){
             if(argc<10)throw std::runtime_error("study ID SECOND ROLE YAW WIDTH");
             closeup(argv[5],atof(argv[6]),atoi(argv[7]),atof(argv[8]),atof(argv[9]),0);
         }else if(mode=="rehearsal"){
-            string id;int frame,role,anchor,prop;float az,width,y;
-            while(std::cin>>id){
-                if(!(std::cin>>frame>>role>>az>>width>>y>>anchor>>prop)||frame<0||prop< -1||
-                   !std::isfinite(az)||!std::isfinite(width)||!std::isfinite(y)||width>4000)
-                    throw std::runtime_error("Expected ID FRAME ROLE YAW WIDTH HEIGHT ANCHOR PROP");
-                closeup(id,frame/30.f,role,az,width,y,anchor,prop);
+            string line;
+            while(std::getline(std::cin,line)){
+                std::istringstream row(line);
+                string id,extra;int frame,role,anchor,prop;float az,width,y,pan=0;
+                if(!(row>>id>>frame>>role>>az>>width>>y>>anchor>>prop)||frame<0||prop< -1||
+                   !std::isfinite(az)||!std::isfinite(width)||!std::isfinite(y)||width>4000||
+                   (!(row>>std::ws).eof()&&(!(row>>pan)||!std::isfinite(pan)||fabsf(pan)>width||row>>extra)))
+                    throw std::runtime_error("Expected ID FRAME ROLE YAW WIDTH HEIGHT ANCHOR PROP [PAN]");
+                closeup(id,frame/30.f,role,az,width,y,anchor,prop,pan);
             }
         }else{
             string id;float time,az,width,y;int role;

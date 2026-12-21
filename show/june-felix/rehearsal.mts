@@ -10,13 +10,19 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { acquire, pace, polite, release, state } from '../../render/load.ts';
 
 type Cut = [end: number, actor: 'June' | 'Felix', yaw: number, width: number,
-            height: number, anchor: number, prop?: number];
+            height: number, anchor: number, prop?: number, pan?: number];
 type Line = { scene: string, first: number, size: number, cuts: Cut[] };
 const sandwich = 4;
 const lines = new Map<string, Line>([
   ['Fleece-vest', {scene: '01', first: 614, size: 616, cuts: [
     [673, 'Felix', -12, 433, -10, 657], [731, 'June', 15, 464, -6, 696],
-    [842, 'Felix', -13, 440, -9, 766],
+    [851, 'Felix', -13, 440, -9, 766],
+  ]}],
+  ['Everyone', {scene: '01', first: 2041, size: 672, cuts: [
+    [2143, 'Felix', -12, 495, -7, 2120], [2246, 'June', 12, 459, -9, 2182],
+  ]}],
+  ['Years', {scene: '02', first: 634, size: 672, cuts: [
+    [724, 'June', 12, 480, -15, 665], [785, 'Felix', -12, 470, -14, 750],
   ]}],
   ['Tonight', {scene: '02', first: 784, size: 584, cuts: [
     [944, 'June', 3, 445, 0, 861], [994, 'Felix', -12, 440, 8, 951],
@@ -25,12 +31,15 @@ const lines = new Map<string, Line>([
     [1511, 'June', 16, 548, -29, 1475], [1555, 'Felix', -15, 640, -70, 1524, sandwich],
     [1666, 'June', 12, 472, -7, 1602],
   ]}],
-  ['Alchemist', {scene: '15', first: 1694, size: 672, cuts: [
+  ['Alchemist', {scene: '15', first: 1701, size: 672, cuts: [
     [1761, 'Felix', -13, 448, -10, 1730], [1804, 'June', 16, 462, -8, 1787],
     [1876, 'Felix', -14, 430, -9, 1830],
   ]}],
   ['Plane', {scene: '16', first: 1100, size: 672, cuts: [
-    [1352, 'June', 9, 432, 3, 1240],
+    [1344, 'June', 9, 432, 3, 1240],
+  ]}],
+  ['First', {scene: '19', first: 1350, size: 672, cuts: [
+    [1419, 'June', 14, 449, -9, 1391], [1504, 'Felix', -22, 610, -24, 1454, -1, 92],
   ]}],
 ]);
 
@@ -76,11 +85,11 @@ async function rehearse(line: Line, file: string, slot: string) {
   async function* frames() {
     const raw = native.stdout[Symbol.asyncIterator]();
     let frame = first;
-    for (const [end, actor, yaw, width, height, anchor, prop = -1] of cuts) {
+    for (const [end, actor, yaw, width, height, anchor, prop = -1, pan = 0] of cuts) {
       assert(frame < end && anchor >= frame && anchor < end);
       for (; frame < end; frame++) {
         const interval = await room(slot);
-        const request = [scene, frame, Number(actor==='Felix'), yaw, width, height, anchor, prop];
+        const request = [scene, frame, Number(actor==='Felix'), yaw, width, height, anchor, prop, pan];
         const limit = setTimeout(() => native.kill('SIGKILL'), 30_000);
         try {
           native.stdin.write(request.join(' ')+'\n');
