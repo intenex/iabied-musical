@@ -1,6 +1,7 @@
 #pragma once
 #include "performance.hpp"
 #include "enunciation.hpp"
+#include "breath.hpp"
 
 namespace jf {
 // Stage the syllable on three overlapping movements. The jaw carries
@@ -275,6 +276,7 @@ inline void speak(Take& take){
             e.pucker+=.174f*coast*(1-.58f*e.pucker);
             e.funnel+=.063f*coast;
         }
+        if(leads)breathe(take,Role(role));
         inflect(take,Role(role));
     }
 }

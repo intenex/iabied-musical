@@ -6,6 +6,50 @@
 using namespace jf;
 
 static float angle(V a,V b){return acosf(std::clamp(dot(a,b),-1.f,1.f))/deg;}
+// Inspect the final performance, including the late contact and waking
+// poses. Don't measure across a cut to an absent character. A blink that
+// begins or ends out of shot needn't have a full arc on screen.
+static void checkActing(const Take& take,Role who){
+    if(take.id=="20")return;
+    const int n=int(take.frames.size());
+    auto pose=[&](int i)->const Pose&{return take.frames[i].actor[who];};
+    auto fail=[&](int i,const char* problem){
+        throw std::runtime_error(take.id+" "+(who==JUNE?"June":"Felix")+
+                                 " frame "+std::to_string(i)+" "+problem);
+    };
+    int start=-1;
+    float peak=0;
+    for(int i=0;i<n;i++){
+        if(!pose(i).visible){start=-1;continue;}
+        const auto& e=pose(i).e;
+        if(e.blink>.08f){
+            if(start<0){start=i;peak=0;}
+            peak=fmaxf(peak,e.blink);
+        }else if(start>=0){
+            if(start>0&&pose(start-1).visible&&peak>.42f&&i-start<4)
+                fail(start,"interrupted blink");
+            start=-1;
+        }
+        if(i>0&&pose(i-1).visible){
+            const auto& last=pose(i-1).e;
+            if(fabsf(e.arch-last.arch)>.26f||
+               (last.arch*e.arch<-.01f&&fabsf(e.arch-last.arch)>.21f))
+                fail(i,"brow jumped between sides");
+            P delta={e.gazeX-last.gazeX,e.gazeY-last.gazeY};
+            if(simd_length(delta)>9.5f*deg)fail(i,"abrupt gaze change");
+            if(i+1<n&&pose(i+1).visible){
+                const auto& next=pose(i+1).e;
+                if(simd_dot(delta,P{e.gazeX-next.gazeX,e.gazeY-next.gazeY})>.0006f)
+                    fail(i,"one-frame gaze reversal");
+            }
+        }
+        // These pauses have consonants on either side but no vowel key.
+        if(take.id=="01"&&who==FELIX&&i>=783&&i<=790&&
+           (e.blink>.1f||e.wide<.44f||e.jaw<.24f))fail(i,"lost the mock gasp");
+        if(take.id=="01"&&who==JUNE&&i==1320&&e.jaw<.15f)
+            fail(i,"lost the intake before Nobody");
+    }
+}
 // Check the hem and the two rows above it against a conservative
 // seat profile. The shirt can touch the wood without passing through it.
 // Measure at the original sample rate, including the chair slides.
@@ -104,6 +148,7 @@ int main(int argc,char** argv){
         printf("id,frame,role,move,turn,hip,twist,hand,jaw,gaze,arm1,arm2,footL,footR,under,leg,near,slip,ankle,knee,swivel,wristBend,wristStep,seat\n");
         for(int t=1;t<argc;t++){
             Take take(argv[t]);rehearse(take);
+            for(Role who:{JUNE,FELIX})checkActing(take,who);
             Coverage cam(take,16.f/9);
             for(int i=0;i<int(take.frames.size());i++)checkBinding(take,i);
             for(int i=1;i<int(take.frames.size());i++){

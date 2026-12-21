@@ -12,6 +12,7 @@
 #include "steps.hpp"
 #include "counterpoint.hpp"
 #include "rhythm.hpp"
+#include "phrasing.hpp"
 #include "diction.hpp"
 #include "belongings.hpp"
 #include "desktop.hpp"
@@ -938,6 +939,7 @@ inline void rehearse(Take& take){
         for(auto& a:take.frames)if(a.time>=27.91f)a.prop[SPOON].model=rest;
     }
     phraseBlinks(take,beat);
+    for(Role who:{JUNE,FELIX})phraseFace(take,who);
     speak(take);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);

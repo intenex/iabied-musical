@@ -57,16 +57,36 @@ inline void sight(Take& take,Role who){
         iris.push_back(want);
     }
     int n=int(iris.size());
+    // A head turn and a new fixation can cross between two samples.
+    // If an uncommitted dart goes out and back in under a quarter of a
+    // second, resolve it as one glance. Keep small darts, settled looks
+    // and the directed reading marks on the page at their original pace.
+    vector<float> turn(n);
+    if((who==JUNE||who==FELIX)&&take.id!="20"){
+        for(int i=1;i<n-1;i++){
+            auto& p=take.at(i).actor[who];
+            if(!p.visible||p.deliberate>.6f)continue;
+            int a=std::max(0,i-4),b=std::min(n-1,i+4);
+            if(!take.at(a).actor[who].visible||!take.at(b).actor[who].visible)continue;
+            P before=iris[i].xy-iris[a].xy,after=iris[i].xy-iris[b].xy;
+            float reversal=ss(.028f,.105f,simd_dot(before,after));
+            float speed=ss(.166f,.426f,simd_length(iris[i+1].xy-iris[i-1].xy));
+            float broaden=std::max(reversal,speed*.54f);
+            for(int j=a;j<=b;j++)turn[j]=std::max(turn[j],broaden*bell((j-i)*.367f));
+        }
+    }
     float aperture=-1,film=0;
     for(int i=0;i<n;i++){
         auto& p=take.frames[i].actor[who];
         if(!p.visible)continue;
         V value{};
         float sum=0;
-        for(int k=-3;k<=3;k++){
+        float rate=.872f/(1.f+1.64f*turn[i]);
+        int radius=turn[i]>.14f?6:3;
+        for(int k=-radius;k<=radius;k++){
             int j=std::clamp(i+k,0,n-1);
             if(!take.at(j).actor[who].visible)continue;
-            float w=bell(k*.872f);
+            float w=bell(k*rate);
             value+=w*iris[j];sum+=w;
         }
         value/=sum;

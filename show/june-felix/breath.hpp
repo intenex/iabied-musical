@@ -1,0 +1,117 @@
+#pragma once
+#include "performance.hpp"
+
+namespace jf {
+// Short performances in the gaps between words. Frame numbers refer to
+// the actual takes at 30 fps. A laugh has several expirations on a single
+// breath. Separate the quick chin and cheek response from the slower
+// return of the shoulders. The hands stay on their marks.
+inline void breathe(Take& take,Role who){
+    const auto& id=take.id;
+    for(auto& a:take.frames){
+        auto& p=a.actor[who];
+        if(!p.visible)continue;
+        auto& e=p.e;
+        float t=a.time*30;
+        auto pulse=[&](float at,float in,float out){
+            return bell((t-at)/(t<at?in:out));
+        };
+        float rise=0,pitch=0,air=0,chuckle=0,catchUp=0;
+        if(id=="01"&&who==FELIX){
+            // He demonstrates the reaction he wanted. Let the eyes
+            // lead the inhale, then hold the surprise right through
+            // the silence before the A of “a fleece vest”.
+            float astonished=bump(772,782,797,817,t);
+            float draw=bump(775,781,788,799,t);
+            if(astonished>0){
+                e.blink*=1-astonished;
+                e.wide=mix(e.wide,.68f,astonished);
+                e.squint*=1-.83f*astonished;
+                e.outer=mix(e.outer,.87f,astonished);
+                e.inner=mix(e.inner,.76f,astonished);
+                e.knit*=1-astonished;
+                e.arch=mix(e.arch,-.32f,astonished);
+                e.funnel+=.187f*draw;
+                e.smile*=1-.51f*draw;
+                e.cheek*=1-.36f*draw;
+                air+=.286f*draw;
+                rise+=6.8f*bump(773,785,791,805,t);
+                pitch-=2.72f*pulse(783,5.4f,10.5f);
+            }
+            // Each attempt to laugh this off is shorter than the last.
+            chuckle+=.58f*pulse(1475,2.8f,2.7f)+.99f*pulse(1480,2.3f,3.3f)
+                    +.61f*pulse(1486,2.1f,3.8f)+.38f*pulse(1492,2.8f,3.f);
+            chuckle+=.47f*pulse(2050,3.3f,3.2f)+.68f*pulse(2057,3.5f,4.5f);
+            chuckle+=.68f*pulse(2308,2.7f,3.f)+.63f*pulse(2313,2.3f,3.9f);
+            catchUp+=.85f*pulse(2321,4.6f,5.2f);
+            // The concession on “Fine” comes after the sigh.
+            rise+=3.4f*pulse(2442,7.f,7.f)-4.2f*pulse(2458,8.f,14.f);
+            pitch+=1.7f*pulse(2457,8.7f,11.f);
+            air+=.062f*pulse(2452,6.9f,5.4f);
+            // The triumphant “Ha!” already has a large jaw key.
+            // Catch his intake, then give the scoff a much smaller kick.
+            catchUp+=.56f*pulse(2696,3.4f,4.2f);
+            pitch-=1.73f*pulse(2853,3.5f,6.6f);
+            e.wry+=.107f*pulse(2852,2.9f,7.1f);
+        }else if(id=="01"&&who==JUNE){
+            // Settle under the box. She can manage a laugh about
+            // the desk but has to catch her breath before “Nobody”.
+            pitch+=1.31f*pulse(178,8.1f,12.f);
+            air+=.077f*pulse(173,5.2f,7.8f);
+            chuckle+=.41f*pulse(930,2.4f,2.2f)+.77f*pulse(935,2.6f,3.7f);
+            catchUp+=.48f*pulse(945,3.4f,5.5f)+.85f*pulse(1320,4.3f,5.3f)
+                    +.56f*pulse(1334,3.8f,3.1f);
+        }else if(who==FELIX){
+            if(id=="02"){
+                // Stifled laugh, then a very different dismissive puff.
+                e.squint+=.145f*pulse(116,3,5);
+                pitch+=1.04f*pulse(119,4,5)-1.61f*pulse(731,3.3f,6.5f);
+                e.wry-=.128f*pulse(730,2.8f,6.1f);
+            }
+            if(id=="04")chuckle=.49f*pulse(540,3.2f,4.7f);
+            if(id=="06")chuckle=.55f*pulse(598,2.8f,2.4f)+.78f*pulse(604,2.5f,4.1f);
+            if(id=="09")chuckle=.44f*pulse(956,3.6f,3.8f)+.72f*pulse(965,3.8f,4.7f);
+            if(id=="13~ai-checks-ai")chuckle=.55f*pulse(427,3.9f,3.9f);
+            if(id=="14"){
+                chuckle=.49f*pulse(304,3,4.3f)+.87f*pulse(314,3.1f,4.1f);
+                catchUp=.68f*pulse(325,4.f,5.f);
+            }
+            if(id=="15"){
+                // The kettle startles him. Two short gasps interrupt
+                // the false start before he gets “safe” out.
+                chuckle=.88f*pulse(112,3.1f,3.6f)+.54f*pulse(141,2.8f,3.1f);
+                catchUp=.79f*pulse(121,3.7f,5.2f)+.57f*pulse(151,3.7f,4.5f)
+                       +.42f*pulse(204,3.2f,3.f);
+            }
+        }else{
+            if(id=="16")catchUp=.96f*pulse(1115,5.f,6.4f);
+            if(id=="19"){
+                catchUp=.49f*pulse(1510,4.f,4.f);
+                chuckle=.51f*pulse(1530,3.8f,4.4f)+.35f*pulse(1535,2.8f,3.2f);
+            }
+        }
+        if(chuckle>0||catchUp>0){
+            // Lead the rebound with one cheek. The eyes narrow with
+            // the smile and the chin follows the outgoing air.
+            e.squint+=.135f*chuckle*(1-sat(e.squint));
+            e.cheek+=.126f*chuckle*(1-sat(e.cheek));
+            e.wry+=(who==JUNE?-1.f:1.f)*.063f*chuckle;
+            e.inner+=.104f*catchUp*(1-sat(e.inner));
+            rise+=4.3f*catchUp-2.5f*chuckle;
+            pitch+=1.12f*chuckle-.89f*catchUp;
+            air+=.165f*chuckle+.181f*catchUp;
+        }
+        // Never add a vowel across a consonant. The mouth still goes
+        // through the contact checks and final acceleration pass.
+        float open=air*e.speech*(1-ss(.12f,.68f,std::max(e.close,e.tuck)));
+        e.jaw+=open*(1-sat(e.jaw));
+        e.lower+=.37f*open;
+        e.lift+=.21f*open;
+        if(fabsf(pitch)>.001f)p.bone[HEAD]=p.bone[HEAD].turn(X,deg*pitch);
+        if(fabsf(rise)>.001f){
+            for(auto j:{CHEST,NECK,HEAD,CLAV_L,CLAV_R,UPPER_L,UPPER_R})p.bone[j].o.y+=rise;
+            for(auto j:{ELBOW_L,ELBOW_R})p.bone[j].o.y+=.41f*rise;
+        }
+    }
+}
+} // namespace jf
