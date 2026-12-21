@@ -5,10 +5,15 @@
 namespace jf {
 struct Apartment : Interior {
     using Interior::Interior;
+    // Half width and height from the underside. The hand and sleeve
+    // check uses this same bullnose profile, including the bevel below.
+    inline static const std::array<Pair,15> block={{
+        {0,0},{456,0},{514,0},{535,.6f},{543,3},{548,7},{550,14},{550,27},
+        {549,32},{546,35},{542,37},{536,38},{510,38},{434,38},{0,38}
+    }};
     void table(){
         // A maple butcher block with bullnose edge and splayed legs.
-        vector<Pair> contour={{0,0},{456,0},{514,0},{535,.6f},{543,3},{548,7},{550,14},
-                              {550,27},{549,32},{546,35},{542,37},{536,38},{510,38},{434,38},{0,38}};
+        const auto& contour=block;
         g.patch(52,int(contour.size())-1,[&](float u,float v){
             int k=roundf(v*(contour.size()-1));
             int i=int(roundf(u*52))%52;

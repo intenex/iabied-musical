@@ -528,7 +528,23 @@ struct Props : Craft {
         g.rod({20,11,0},{32,23,0},2.3,silver,10);
         box({35,22,0},{16,6,14},2.79f,rubber,3);
     }
-    void laptop(float screen,const Action* action=nullptr){
+    // One set of pad positions drives both the film and the editable
+    // laptop in the apartment. A prop on a shelf has all its keys up.
+    struct Pads {
+        V tips[5];
+        explicit Pads(const Action* a){
+            if(!a||!a->actor[JUNE].visible||a->screen<=0||!a->prop[LAPTOP].visible){
+                for(auto& pad:tips)pad=Y*80;
+                return;
+            }
+            const auto& deck=a->prop[LAPTOP].model;
+            for(int k=0;k<5;k++){
+                Q f=a->actor[JUNE].finger[0][k][3];
+                tips[k]=deck.local(f.xyz)-Y*f.w;
+            }
+        }
+    };
+    void laptop(float screen,const Action* action=nullptr,const string& held={}){
         auto shell=Paint(0x97999f,STEEL,.37);
         auto bevel=Paint(0xc7c7c7,STEEL,.28);
         auto gasket=Paint(0x303036,MATTE,.58);
@@ -538,23 +554,10 @@ struct Props : Craft {
         box({0,11.6f,0},{319,1.1f,229},.52,shell);
         box({0,12,-28},{296,1,125},.46f,gasket,2);
         box({0,12.4f,-28},{294,.5f,123},.23f,ink);
-        V pads[5]{};
-        if(action&&action->actor[JUNE].visible&&screen>0){
-            auto& hand=action->actor[JUNE].finger[0];
-            auto& deck=action->prop[LAPTOP].model;
-            for(int k=0;k<5;k++){
-                auto f=hand[k][3];
-                pads[k]=deck.local(f.xyz)-Y*f.w;
-            }
-        }else for(auto& pad:pads)pad=Y*80;
-        keyboard([&](int,float x,float z,float w,float h,const char*){
-            float stroke=0;
-            for(auto pad:pads){
-                float pressure=ss(16.19f,14.96f,pad.y);
-                float edge=std::max(fabsf(x-pad.x)-w*.5f,fabsf(z-pad.z)-h*.5f);
-                stroke=fmaxf(stroke,pressure*ss(.45f,-2,edge));
-            }
-            float top=15.61f-.65f*stroke;
+        Pads pads(action);
+        keyboard([&](int,float x,float z,float w,float h,const char* name){
+            float travel=!held.empty()&&held==name?keyStroke:keyTravel(pads.tips,x,z,w,h);
+            float top=15.61f-travel;
             box({x,top-1.45f,z},{w,2.9f,h},1.17f,gasket);
             g.patch(1,1,[&](float u,float v){
                 V p{x+(w-2.39f)*(u-.5f),top+.027f,z+(h-2.39f)*(.5f-v)};

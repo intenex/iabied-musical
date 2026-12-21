@@ -996,7 +996,7 @@ inline void rehearse(Take& take){
     if(take.id=="14")for(int i:{0,1})
         stepTurn(take,JUNE,i,1.219f,2.457f,i?.319f:0,i?23:17);
     if(take.id!="20")for(Role who:{JUNE,FELIX})weightTransfer(take,who);
-    tableActing::seat(take);
+    auto touches=tableActing::seat(take);
     // Convolve joints and their props in the same frame of reference.
     // The head has a little more inertia. Eye and lip controls are already
     // temporally resolved and do not pass through this low-pass filter.
@@ -1158,6 +1158,7 @@ inline void rehearse(Take& take){
         roomForSleeve(n,[&](int i)->Pose&{return take.frames[i].actor[r];},r,h);
     // Resolve the loaded wrist from the elbow's final position.
     supportKettle(take);
+    tableActing::finish(take,touches);
     if(take.id=="00"){
         Take next("01");
         rehearse(next);

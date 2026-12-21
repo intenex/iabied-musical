@@ -698,6 +698,7 @@ struct Costume {
         }
     }
     void limb(V a,V b0,V c,float sign,bool arm){
+        size_t first=g.v.size();
         if(arm)a-=sign*chest.x*((elder||kid?20:man?18.61f:20.11f)*w)+chest.y*((elder||kid?30:man?25.54f:29.81f)*k);
         const V upper=unit(b0-a),lower=unit(c-b0);
         const float l1=len(b0-a),l2=len(c-b0);
@@ -968,6 +969,7 @@ struct Costume {
                 V p=surface(q,u*tau,0);
                 return Vertex(mix(p,section(q).o,t*.55f),fabric.tint(1-.46f*t),Q{u*311,40*t,0,0});
             },true);
+            if(!elder&&!kid&&pose.seat.x!=0)restOnMaple(g,first);
         }
     }
     void schoolbag(){

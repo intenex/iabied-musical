@@ -5,6 +5,35 @@ namespace jf {
 inline float rolledCuff(Role who){
     return who==OKAFOR?.855f:who==ADA?.824f:who==FELIX?.329f:.546f;
 }
+// Once the wrist and elbow have landed, the last few millimetres are
+// compression of the wool and the heel of the hand. Follow the rounded
+// plan and upper lip of Apartment::table, tapering off outside the rim.
+inline float mapleLift(V p){
+    if(p.y>=633||p.y<=614||fabsf(p.x)>555||fabsf(p.z)>395)return 0;
+    float x=fabsf(p.x)-489,z=fabsf(p.z)-329;
+    float edge=fminf(0,fmaxf(x,z))+hypotf(fmaxf(0,x),fmaxf(0,z))-61;
+    if(edge>=5)return 0;
+    float top=630-.0375f*sq(fmaxf(0,edge+8));
+    float gap=p.y-top;
+    return .5f*(sqrtf(gap*gap+.36f)-gap)*ss(614,623,p.y)*ss(5,0,edge)*ss(3,0,gap);
+}
+// Press the finished mesh, including the braid around the cuff and
+// both sides of the weld at the knuckles. Transform the normals with
+// the local slope so the highlight flattens with the contact.
+inline void restOnMaple(Mesh& g,size_t first){
+    for(size_t j=first;j<g.v.size();j++){
+        auto& v=g.v[j];
+        V p=v.p.xyz;
+        float lift=mapleLift(p);
+        if(lift<=0)continue;
+        auto slope=[&](V axis){
+            return (mapleLift(p+axis*.125f)-mapleLift(p-axis*.125f))*4;
+        };
+        V change={slope(X),slope(Y),slope(Z)},n=v.n.xyz;
+        v.n.xyz=unit(n*(1+change.y)-change*n.y,n);
+        v.p.y+=lift;
+    }
+}
 // A common contact surface for three layers — facing, sleeve and
 // forearm. Measured in the turning chest frame, from the actual knit.
 struct SleeveFit {
@@ -57,6 +86,8 @@ struct Hand {
     Frame wrist,palm;
     V elbow,center,fore,skin;
     V bisector{};
+    bool atTable=false;
+    float indexSupport=0;
     float bendLoad=0;
     float length,reach,thumb,k,width,sleeve;
     static Frame plane(const Pose& p,int i){
@@ -76,11 +107,13 @@ struct Hand {
         fore(unit(wrist.o-elbow)),skin(head.complexion),length(len(wrist.o-elbow)),
         reach(len(center-wrist.o)){
         palm=plane(p,i);
+        if(i==0)indexSupport=p.indexSupport;
         thumb=dot(palm.x,digits[0][0].xyz-center)<0?-1:1;
         k=head.who==FELIX?1.085f:head.kid?.695f:head.elder?1.15f:1;
         width=body*(head.elder?1.147f:head.man?.938f:.951f);
         sleeve=rolledCuff(head.who);
         if(!head.kid&&!head.elder){
+            atTable=p.seat.x!=0;
             auto b=p.bone;
             auto chest=b[CHEST];
             float h=len(b[NECK].o-chest.o)/156.2f;
@@ -546,9 +579,21 @@ struct Hand {
         }
     }
     void build(const SleeveFit* fit=nullptr){
+        size_t first=g.v.size();
         sweep(fit);web();
         for(int i=0;i<5;i++)finger(i);
         knuckles();
+        if(indexSupport>0)for(size_t i=digitBase[0];i<digitBase[1];i++){
+            auto& v=g.v[i];
+            float h=v.p.y-indexSupport;
+            if(h>=.12f)continue;
+            // The same half-millimetre of yielding skin on either
+            // tessellation. Keep a continuous slope into the flat pad.
+            float slope=ramp(-.12f,.12f,h);
+            v.p.y=indexSupport+.12f*slope*slope;
+            v.n.xyz=unit(v.n.xyz*V{slope,1,slope},v.n.xyz);
+        }
+        if(fit&&atTable)restOnMaple(g,first);
     }
 };
 } // namespace jf

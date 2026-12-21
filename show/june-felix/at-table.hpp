@@ -1,5 +1,7 @@
 #pragma once
 #include "gesture.hpp"
+#include "hands.hpp"
+#include "keyboard.hpp"
 
 namespace jf {
 // The far hand of the leaning rest used to turn up into the laptop. Find
@@ -8,12 +10,21 @@ namespace jf {
 // hand nor a single noisy frame can trigger a change of business.
 namespace tableActing {
 enum Support { EDGE, KEYS, PAD, CUP };
+inline constexpr V teaMark={-405,630,-233};
+
+// Keep the two kinds of index contact through the broad arm filters.
+// A key has a downstroke. On the trackpad the return travels in air.
+struct Touch {
+    float weight=0;
+    float x=0;      // key in the frame of the laptop, zero on the pad
+    float drop=0;
+};
 
 inline Support place(const Action& a,const string& id){
     if(!a.prop[LAPTOP].visible||!a.screen)return EDGE;
     string book=id.substr(0,2);
     float t=a.time;
-    if(a.prop[MUG2].visible&&len(a.prop[MUG2].model.o-V{-420,630,-220})<2){
+    if(a.prop[MUG2].visible&&len(a.prop[MUG2].model.o-teaMark)<2){
         if((book=="07"&&t<8)||(book=="10"&&t<5)||(book=="12"&&t<8)||
            (book=="16"&&t>36)||book=="17"||(book=="19"&&(t<8||t>30)))
             return CUP;
@@ -26,18 +37,21 @@ inline Support place(const Action& a,const string& id){
 
 inline void aroundMug(Gesture& hand,V cup,float u,float t,float phase){
     // The fingers curl around the far side, index just below the lip.
-    // Her thumb rubs the glaze beside the handle. Withdraw up and
-    // around the handle instead of through the bowl.
+    // Her thumb rubs the near face. Pull away from the glaze before
+    // lifting the little finger past the rim.
     float rock=sinf(phase+t*1.71f);
     float thumb=bell((t-2.37f-.47f*phase)*2.5f)-.52f*bell((t-2.86f-.47f*phase)*3.1f);
     V reach=cup+V{-113,50+.58f*rock,-55};
     float lift=sinf(pi*u);
-    reach+=V{-66,0,-189}*lift;
-    reach.y+=163*lift;
+    reach+=V{-66,163,-189}*lift;
+    reach.z-=21*ss(1,.81f,u)*ss(.54f,.81f,u);
+    float away=ss(.46f,.757f,u)*ss(1,.961f,u);
+    reach+=V{-1.92f,18.35f*ss(.988f,.844f,u),-8.38f}*away;
     hand.solve(Frame::look(reach,X,-Z),u,{-.74f,-1,-.81f});
     for(int k=0;k<4;k++){
         float x=17.65f*k-26.8f;
-        float y=-8.65f+.32f*rock;
+        constexpr float curl[]={-8.f,-7.89f,-8.77f,-8.72f};
+        float y=curl[k]+.16f*rock;
         float shorten=k==1?-4:k==3?11:0;
         hand.shape(k,u,{x,y+.88f,72-shorten*.56f},
             {x-.65f,y+1.2f,103-shorten},
@@ -45,17 +59,16 @@ inline void aroundMug(Gesture& hand,V cup,float u,float t,float phase){
             {x-1.24f,y-8.09f+shorten*.39f,138-shorten});
     }
     hand.shape(4,u,{-15,-14,19},{-29,-24,39},{-33,-41,58},
-                       {-24-4.16f*thumb,-65-1.9f*thumb,67+.42f*thumb});
+                       {-24-4.16f*thumb,-65-1.9f*thumb,65.12f+.36f*thumb});
 }
 
 // Metacarpal arch over the keys. Each digit takes a separate path. The
 // index trails on the pad as she finishes scrolling, with a second,
 // smaller flick. The other fingers stay folded clear of the deck.
 inline void notebook(Gesture& hand,Frame base,Support place,float u,float t,float phase,
-                     float hit){
+                     float hit,float flick){
     bool pad=place==PAD;
     float soft=cosf(t*1.67f+phase);
-    float flick=bell((t-.89f-.121f*phase)*3.47f)+.53f*bell((t-1.52f-.121f*phase)*4.78f);
     float roll=.043f*soft;
     V origin=pad?V{-56,36,188-14*flick}:V{-90,36,112};
     V aim=pad?V{.239f+roll,-.025f,-1}:V{.165f+roll,.004f,-1};
@@ -110,8 +123,16 @@ inline void atEdge(Gesture& hand,float u,float t,float phase){
     }
 }
 
-inline void seat(Take& take){
+inline vector<Touch> seat(Take& take){
     int n=int(take.frames.size());
+    vector<Touch> touch(n);
+    // Keep the same spot when cutting back to the table. The handle
+    // faces away from the forearm that crosses it on the way to the pad.
+    for(auto& a:take.frames){
+        auto& cup=a.prop[MUG2];
+        if(cup.visible&&len(cup.model.o-V{-420,630,-220})<2)
+            cup.model=Frame{teaMark}.turn(Y,134*deg);
+    }
     auto leaning=[&](int i){
         const auto& p=take.frames[i].actor[JUNE];
         if(!p.visible||p.bone[HIPS].o.y>502)return false;
@@ -130,6 +151,10 @@ inline void seat(Take& take){
         float phase=fmodf(1.7f*take.id.back()+a*.329f,5.91f);
         int start=std::max(a-9,0),end=std::min(n-1,b+8);
         int ease=std::min((b-a)/2,where==CUP?19:12);
+        // Only start a scroll that fits between landing and withdrawal.
+        float ready=float(a==0?0:ease)/take.fps;
+        float leave=float(b-a-(b==n?0:ease))/take.fps;
+        float first=fminf(.89f+.121f*phase,leave-.15f);
         for(int j=start;j<=end;j++){
             auto& action=take.frames[j];
             auto& pose=action.actor[JUNE];if(!pose.visible)continue;
@@ -150,15 +175,148 @@ inline void seat(Take& take){
             float t=float(j-a)/take.fps;
             Gesture hand(pose,0);
             if(where==EDGE)atEdge(hand,u,t,phase);
-            else if(where==CUP)aroundMug(hand,action.prop[MUG2].model.o,u,t,phase);
+            else if(where==CUP){
+                // A deliberate hold, so the wrist pass won't lift all five
+                // fingers over the cup as if it were an obstacle.
+                pose.anchor[0]=ss(.764f,.998f,u);
+                aroundMug(hand,action.prop[MUG2].model.o,u,t,phase);
+            }
             else{
-                float hit=0;
+                float hit=0,flick=0;
                 if(where==KEYS&&a==0){
                     float lead=take.id=="04"?.763f:1.337f;
                     hit=bell((t-lead)*15.6f)+.91f*bell((t-lead-.43f)*16.3f);
+                    bool left=t<lead+.215f;
+                    float dt=fabsf(t-lead-(left?0:.43f));
+                    touch[j]={ss(.225f,.06f,dt),left?-27.5f:-13.7f,ss(.088f,.024f,dt)};
+                }else if(where==PAD&&first>=ready+.31f){
+                    auto glide=[&](float at,float amount,float rate){
+                        float s=t-at;
+                        flick+=amount*bell(s*rate);
+                        float down=ss(-.494f,-.266f,s)*ss(.201f,-.031f,s);
+                        touch[j].weight=fmaxf(touch[j].weight,down*ss(.78f,.99f,u));
+                    };
+                    glide(first,1,3.47f);
+                    if(first+.78f<=leave)glide(first+.63f,.53f,4.78f);
                 }
-                notebook(hand,action.prop[LAPTOP].model,where,u,t,phase,hit);
+                notebook(hand,action.prop[LAPTOP].model,where,u,t,phase,hit,flick);
             }
+        }
+    }
+    return touch;
+}
+
+// Resolve contact after wrist and palm easing. Rotate the finger at the
+// knuckle so the three segment lengths and the bend at the nail survive.
+inline void landIndex(Action& a,Touch cue){
+    if(cue.weight<=0)return;
+    auto& deck=a.prop[LAPTOP].model;
+    auto& finger=a.actor[JUNE].finger[0][0];
+    V base=finger[0].xyz,tip=finger[3].xyz;
+    V v=deck.local(tip);
+    float pad=v.y-finger[3].w;
+    if(!cue.x)cue.weight*=ss(32,21,pad);
+    if(cue.weight<=0)return;
+    // The finer rounded pad extends .4 mm below the guide. Use
+    // the same skeleton at both resolutions and let the softer
+    // pad flatten against the key or the trackpad.
+    float goal=cue.x?16.105f-.79f*cue.drop:13.55f;
+    float y=mix(pad,goal,cue.weight);
+    a.actor[JUNE].indexSupport=deck.o.y+(cue.x?15.637f-keyDepth(y):13.23f);
+    y+=finger[3].w+deck.o.y-base.y;
+    float length=len(tip-base);
+    y=std::clamp(y,-.91f*length,.91f*length);
+    V aim=tip-base;
+    if(cue.x)aim+=deck.x*((cue.x-v.x)*cue.weight);
+    V dest=unit(aim*V{1,0,1},X)*root(length*length-y*y)+Y*y;
+    V spin=cross(tip-base,dest);
+    if(len(spin)<.001f)return;
+    float angle=atan2f(len(spin),dot(tip-base,dest));
+    for(int j=1;j<4;j++)finger[j].xyz=base+rot(finger[j].xyz-base,unit(spin),angle);
+}
+
+// The elbow can orbit the shoulder-to-wrist line without moving the
+// hand or changing either bone length. A free palm on the laptop has a
+// second degree of freedom about the fingertip that stays on the deck.
+inline void swing(Pose& p,int side,float degrees){
+    if(fabsf(degrees)<.001f)return;
+    auto b=p.bone+(side?UPPER_R:UPPER_L);
+    b[1].o=b[0].o+rot(b[1].o-b[0].o,unit(b[2].o-b[0].o),degrees*deg);
+}
+inline void finish(Take& take,const vector<Touch>& touch){
+    int n=int(take.frames.size());
+    const auto& id=take.id;
+    if(id=="20"||id=="00")return;
+    vector<P> load(n,P{});
+    for(int i=0;i<n;i++){
+        auto& a=take.frames[i];
+        auto& p=a.actor[JUNE];
+        if(!p.visible)continue;
+        landIndex(a,touch[i]);
+        if(p.anchor[0]>=.01f)continue;
+        V shoulder=p.bone[UPPER_L].o,b=p.bone[ELBOW_L].o,w=p.bone[WRIST_L].o;
+        // Anticipate the edge only with the forearm reaching across
+        // the board. A low elbow beside the chair is free to pass.
+        float edge=ss(-704,-624,b.x)*ss(-333,-467,w.x);
+        float over=ss(468,343,fabsf(b.z))*ss(476,337,fabsf(w.z));
+        float low=ss(727,682,b.y)*ss(736,680,w.y)*ss(603,654,w.y);
+        float rise=ss(-8,36,cross(unit(w-shoulder),b-shoulder).y);
+        load[i].x=edge*over*low*rise;
+        if(a.prop[LAPTOP].visible&&load[i].x>0){
+            Frame palm=Hand::plane(p,0);
+            float tilt=dot(palm.x,unit(w-b));
+            float open=ss(.6f,.94f,palm.y.y)*ss(.45f,.78f,palm.z.x)*ss(-191,-24,w.z);
+            load[i].y=load[i].x*open*ss(-.08f,-.51f,tilt);
+        }
+    }
+    for(int i=0;i<n;i++){
+        auto& frame=take.frames[i];
+        auto& june=frame.actor[JUNE];
+        if(june.visible){
+            P amount{};
+            float total=0;
+            for(int k=std::max(0,i-9);k<=std::min(i+9,n-1);k++){
+                float weight=bell((i-k)*.298f);
+                amount+=load[k]*weight;
+                total+=weight;
+            }
+            amount/=total;
+            if(amount.y>.0001f){
+                Gesture hand(june,0);
+                V pivot=hand.finger[0][3].xyz;
+                float rad=-28*amount.y*deg;
+                Frame w=hand.wrist;
+                w.o=pivot+rot(w.o-pivot,Y,rad);
+                for(auto v:{&w.x,&w.y,&w.z})*v=rot(*v,Y,rad);
+                hand.solve(w,1,hand.elbow.o-june.bone[UPPER_L].o);
+            }
+            float angle=30.5f*amount.x+8.9f*amount.y;
+            if(id=="15")angle+=9*bump(751,762,768,779,i);
+            // Ease the rolled sleeve clear as June lets go of the cup.
+            if(id=="16")angle+=3.25f*bump(1441,1454,1458,1471,i);
+            swing(june,0,angle);
+            if(id=="18")swing(june,1,-9*bump(1013,1025,1034,1046,i));
+        }
+        auto& felix=frame.actor[FELIX];
+        if(!felix.visible)continue;
+        // Lift both hands past the edge as he sits. Roll the left
+        // elbow under the wrist at both ends of the two glass pickups.
+        if(id=="13"){
+            float sit=bump(1581,1593,1598,1609,i);
+            if(sit>0)for(int side:{0,1}){
+                Gesture g(felix,side);
+                Frame next=g.wrist;
+                next.o.y+=(side?9:14)*sit;
+                g.solve(next,1,g.elbow.o-felix.bone[side?UPPER_R:UPPER_L].o);
+            }
+            swing(felix,0,-22*bump(1816,1827,1837,1849,i)-30*bump(2000,2014,2018,2031,i));
+        }else if(id=="01"){
+            swing(felix,0,-32*bump(2757,2769,2774,2787,i)-26*bump(2904,2919,2925,2938,i));
+            swing(felix,1,-10*bump(431,453,496,515,i));
+        }else if(id.starts_with("16")){
+            // Let the elbow drop back with the cup. Turning it by a
+            // fixed angle folds the roll through the upper sleeve.
+            swing(felix,1,31.4f+11*ss(518,505,felix.bone[WRIST_R].o.x));
         }
     }
 }

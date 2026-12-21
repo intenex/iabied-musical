@@ -213,6 +213,10 @@ struct Kit {
         teacup();
         props.laptop(0);part("Laptop - closed");
         props.laptop(1);part("Laptop - open");
+        for(string key:{"V","B"}){
+            props.laptop(1,nullptr,key);
+            part("Laptop - open."+key);
+        }
         a.prop[PLATE].visible=true;props.build(a);part("Plate");
     }
     void pages(){
@@ -336,6 +340,13 @@ struct Sample {
         use("Teal mug",MUG2);
         use("Laptop - closed",LAPTOP,a.screen<=0);
         use("Laptop - open",LAPTOP,a.screen>0);
+        Props::Pads pads(&a);
+        keyboard([&](int,float x,float z,float w,float h,const char* label){
+            float travel=keyTravel(pads.tips,x,z,w,h);
+            if((*label=='V'||*label=='B')&&!label[1])
+                value(string("Laptop - open.")+label,travel/keyStroke);
+            else if(travel>0)throw std::runtime_error(string("Unrecorded key ")+label);
+        });
         use("Plate",PLATE);
         value("curl",a.curl);
         value("Box from the office.press",a.velvet);

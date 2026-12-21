@@ -318,21 +318,24 @@ struct FingerMotion {
 // The left hand can clear a vessel at both exposures and still
 // catch the rim in between. Sweep the posed mesh against the moving
 // cup at 240 Hz, including the side of the thumb and the webbing.
-bool pastRim(const Take& take,Mesh& skin,int from,int through,float allowance=0){
-    const bool mug=take.id=="16";
+bool pastRim(const Take& take,Mesh& skin,int from,int through,float allowance=0,Role role=FELIX){
+    const bool mug=role==JUNE||take.id=="16";
     vector<V> prior;
     Frame start{};
     float nearest=1000,when=0;
+    int held=0;
     for(int i=from;i<=through;i++){
         const auto& a=take.frames.at(i);
-        const auto& item=a.prop[mug?MUG:TUMBLER];
-        const auto& p=a.actor[FELIX];
+        const auto& item=a.prop[role==JUNE?MUG2:mug?MUG:TUMBLER];
+        const auto& p=a.actor[role];
         if(!item.visible||!p.visible)return false;
         float scale=len(p.bone[UPPER_L].o-p.bone[UPPER_R].o)/334.f;
         skin.reset();
-        Hand(skin,p,Head(FELIX,p.e),scale,0).build();
+        Hand hand(skin,p,Head(role,p.e),scale,0);
+        hand.build();
         if(!prior.empty()){
             if(prior.size()!=skin.v.size())return false;
+            float first=100,second=100;
             for(int k=1;k<=8;k++){
                 float u=k/8.f;
                 Frame model=shortTurn(start,item.model,u);
@@ -347,15 +350,25 @@ bool pastRim(const Take& take,Mesh& skin,int from,int through,float allowance=0)
                     }
                     if(!std::isfinite(gap))return false;
                     if(gap<nearest){nearest=gap;when=i-1+u;}
+                    if(role==JUNE&&k==8&&j>=hand.digitBase[0]&&j<hand.digitBase[2]){
+                        auto& pad=j<hand.digitBase[1]?first:second;
+                        pad=fminf(pad,gap);
+                    }
                 }
             }
+            if(first<.8f&&second<.8f)held++;
         }
         prior.resize(skin.v.size());
         for(size_t j=0;j<prior.size();j++)prior[j]=skin.v[j].p.xyz;
         start=item.model;
     }
-    fprintf(stderr,"%s  left hand past %s at 240 Hz, %.3f mm clear at %.3f\n",
-        take.id.c_str(),mug?"cup":"glass",nearest,when);
+    fprintf(stderr,"%s  %s left hand past %s at 240 Hz, %.3f mm clear at %.3f\n",
+        take.id.c_str(),role==JUNE?"June":"Felix",mug?"cup":"glass",nearest,when);
+    if(role==JUNE&&held<(through-from)/2){
+        fprintf(stderr,"%s  lost June's grip, both pads near the glaze for only %d frames\n",
+                take.id.c_str(),held);
+        return false;
+    }
     return nearest>=-allowance;
 }
 
@@ -402,6 +415,14 @@ bool examine(const string& id){
     ok&=turn.check(id);
     ok&=fingers.check(id);
     if(id=="01")ok&=pastRim(take,mesh,2020,2058);
+    // Sample the whole lift off the rim, including both sides of
+    // the hold. A passing hand with no actual grip must fail too.
+    auto teal=[&](int from,int through){return pastRim(take,mesh,from,through,.15f,JUNE);};
+    if(id=="07"||id=="12"||id=="17"||id=="19")ok&=teal(0,148);
+    if(id=="10")ok&=teal(0,138);
+    if(id=="16"){ok&=teal(1206,1304);ok&=teal(1360,1459);}
+    if(id=="17"){ok&=teal(323,552);ok&=teal(782,876);}
+    if(id=="19")ok&=teal(1206,1459);
     if(id=="16"){
         // Use the same compression allowance as the 30 Hz grip test
         // while he touches the mug, then require a clean pass.

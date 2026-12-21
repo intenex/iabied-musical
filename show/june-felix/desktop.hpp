@@ -34,10 +34,10 @@ inline void desk(Take& take,bool seat=false){
                 float gap=std::max(dx,dz);
                 float top=cell?0:open?13.2f+2.3f*ss(48,32,v.z):25.7f;
                 if(seat&&open){
-                    // Keys travel .65 mm. The trackpad, edge and
-                    // aluminium palm rest sit below the keycaps.
+                    // Pass over the keys at rest. Only the deliberate
+                    // index stroke lands on a moving key, after easing.
                     float keys=ss(39,31,v.z)*ss(-94,-86,v.z)*ss(151,144,fabsf(v.x));
-                    top=12.81f+2.51f*keys;
+                    top=12.81f+3.66f*keys;
                 }
                 float up=x.y-deck.o.y;
                 near|=gap<r+25&&up>-r-22&&up<r+top+20;
@@ -70,7 +70,7 @@ inline void desk(Take& take,bool seat=false){
                     if(q.y<-.5f||q.y>27||edge>=7)continue;
                     float keys=ss(39,31,q.z)*ss(-94,-86,q.z)*ss(151,144,fabsf(q.x));
                     float pad=ss(60,55,fabsf(q.x))*ss(33,44,q.z)*ss(110,103,q.z);
-                    float top=open?12.51f+2.56f*keys+.69f*pad:25.76f;
+                    float top=open?12.51f+3.47f*keys+.69f*pad:25.76f;
                     depth[i].x=fmaxf(depth[i].x,(top-q.y)*ss(7,0,edge));
                 }
             }

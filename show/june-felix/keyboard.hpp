@@ -1,6 +1,20 @@
 #pragma once
+#include "geometry.hpp"
 
 namespace jf {
+// The rounded tip extends below the guide radius. Start the stroke
+// when the pad reaches the top of the key. Distances in millimetres.
+inline constexpr float keyStroke=.65f;
+inline float keyDepth(float y){return std::clamp(16.02f-y,0.f,keyStroke);}
+inline float keyTravel(const V (&pads)[5],float x,float z,float width,float height){
+    float stroke=0;
+    for(auto pad:pads){
+        float edge=std::max(fabsf(x-pad.x)-width*.5f,fabsf(z-pad.z)-height*.5f);
+        stroke=fmaxf(stroke,keyDepth(pad.y)*ss(.45f,-2,edge));
+    }
+    return stroke;
+}
+
 // Lay out the caps and the printed legends with the same pitch. Coordinates
 // are millimetres in the laptop base. Z increases towards the trackpad.
 template<class Emit> inline void keyboard(Emit put){
