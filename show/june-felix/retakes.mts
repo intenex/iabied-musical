@@ -394,6 +394,18 @@ function finishVowels(scene:SceneInfo) {
       k.t1=k.holdTo=free/30;
       k.fall=Math.min(k.fall??.09,.105);
     }
+    // The longer vowel in “toward something” can push M past TH.
+    // Move the whole dental gesture with the release. The order of
+    // the recorded phones distinguishes this from TH-M in “them”.
+    const m=first[0];
+    for(const k of lips){
+      if(k.shape!=='TH'||k.wd===undefined||k.wd!==m.wd||
+         k.snd===undefined||m.snd===undefined||k.snd<=m.snd||k.t0>=m.t0)continue;
+      const shift=free/30-k.t0;
+      k.t0+=shift;
+      k.t1+=shift;
+      k.snd+=shift;
+    }
     touched.add(line.speaker);
   }
   for(const role of touched)lipKeysOf(scene,role).lips.sort((a,b)=>a.t0-b.t0);

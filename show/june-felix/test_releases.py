@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_releases import between_contacts, closure, cluster, give_me, marks, release, sibilant
+from check_releases import between_contacts, closure, cluster, dental_after_m, give_me, marks, release, sibilant
 
 
 class ReleaseTests(unittest.TestCase):
@@ -18,6 +18,25 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((3, 5, 7, 5.), between_contacts(self.track, self.tuck, 5))
         self.assertEqual((7, 5.), closure(self.track, 7.4))
         self.assertEqual(9, release(self.track, 9.1))
+
+    def test_dental_on_release(self):
+        tip = {8: (0., 3.), 9: (-2., 4.), 10: (-.4, 3.5)}
+        self.assertEqual((9, 10, 1., 3.5, -.4), dental_after_m(self.track, tip, 5., 11.))
+        self.assertEqual((9, 9, 2., 4., -2.), dental_after_m(self.track, tip, 5., 10.))
+
+    def test_dental_behind_seal_or_late(self):
+        self.track.update({11: (3., .2), 12: (4., .1)})
+        with self.assertRaisesRegex(ValueError, 'No tongue'):
+            dental_after_m(self.track, {8: (0., 4.), 12: (0., 3.)}, 5., 13.)
+        with self.assertRaisesRegex(ValueError, 'Missing M'):
+            dental_after_m(self.track, {9: (0., 3.)}, 1., 5.)
+
+    def test_dental_clearance(self):
+        for tip, gap in [(-4., 4.), (2., 4.), (-1., .2), (0., 8.)]:
+            with self.assertRaisesRegex(ValueError, 'No tongue'):
+                dental_after_m(self.track, {9: (tip, gap)}, 5., 11.)
+        with self.assertRaisesRegex(ValueError, 'Invalid dental'):
+            dental_after_m(self.track, {9: (math.nan, 4.)}, 5., 11.)
 
     def test_release_on_time_but_vowel_cut_short(self):
         self.track[5] = self.track[6] = (0., 1.)

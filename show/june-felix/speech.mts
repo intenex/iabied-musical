@@ -19,7 +19,7 @@ for(const row of rows.slice(1)){
   const fields=row.split(',');
   const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding,power]=fields;
   const points=fields.slice(12,22);
-  if(fields.length!==24||![tuck,dental,rounding,power,...points,fields[22]].every(x=>x&&Number.isFinite(+x)))
+  if(fields.length!==25||![tuck,dental,rounding,power,...points,fields[22]].every(x=>x&&Number.isFinite(+x)))
     throw Error('Missing articulation samples. Rebuild speech.csv with audit.sh.');
   if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
   if(!performances.has(id))performances.set(id,new Map());
@@ -190,7 +190,7 @@ for(const [id,cast] of performances){
       if(bite.tuck<.9||bite.contact>=.8||Math.max(a.tuck,b.tuck)>=.9||
         Math.max(a.contact,b.contact)>=.8)continue;
       fromTeeth.push([id,role,i-3,i-2,i-1,i,a.gap.toFixed(4),b.gap.toFixed(4)].join(','));
-      if(Math.max(a.gap,b.gap)<1)quiet++;
+      if(Math.min(a.gap,b.gap)<1)quiet++;
     }
     for(const line of timing.lines.filter(l=>l.speaker===role)){
       checkWords(id,role,seq,line);

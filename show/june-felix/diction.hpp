@@ -130,6 +130,25 @@ inline void speak(Take& take){
             if(e.close>=.85f)weld[i]=1;
             if(e.tuck>.68f)bite[i]=1;
         }
+        // In “something” the tongue is already rising behind the M.
+        // The pressure of the seal normally damps that motion twice,
+        // here and in the mouth mesh. Keep it at the teeth as the air
+        // comes through. Follow the dental cue's own centre of mass.
+        vector<float> dentalRelease(count);
+        if(leads)for(int i=2;i<count;i++){
+            if(weld[i]||!weld[i-1]||!weld[i-2])continue;
+            float peak=0,sum=0,moment=0;
+            for(int k=-1;k<=2;k++){
+                float d=pose(i+k).voice.dental;
+                peak=std::max(peak,d);
+                sum+=sq(d);
+                moment+=k*sq(d);
+            }
+            if(peak<=.39f||pose(i-2).voice.dental>peak)continue;
+            float at=std::clamp(.38f+.78f*moment/sum,.37f,1.94f);
+            for(int k=0;k<4&&i+k<count&&!weld[i+k];k++)
+                dentalRelease[i+k]=ss(.39f,.91f,peak)*bell((k-at)*.78f);
+        }
         for(int i=0;i<count;i++){
             auto& p=pose(i);
             if(!p.visible||!active[i])continue;
@@ -210,7 +229,10 @@ inline void speak(Take& take){
                     !bite[from]||bite[from+1]||bite[from+2])continue;
                 float stop=ss(.33f,.62f,std::min(pose(from).voice.stop,pose(from+1).voice.stop));
                 constexpr float timing[]={0,.507f,1.f,.358f};
-                float air=stop*timing[d];
+                // The S in “of special” keeps a smaller channel
+                // between the V and P, right up to the seal.
+                float hiss=ss(.36f,.87f,pose(from+2).voice.hiss);
+                float air=std::max(stop,.284f*hiss)*timing[d];
                 near*=1-.632f*air;
                 e.jaw+=.096f*air*w;
                 e.lift+=.091f*air*w;
@@ -258,6 +280,10 @@ inline void speak(Take& take){
             // further. Ease down into the vowel while the tip retreats.
             e.th+=.868f*e.th*(1-e.th)*strength*(1-teeth);
             e.tongue+=.433f*e.tongue*(1-e.tongue)*strength*(1-teeth);
+            float tip=dentalRelease[i]*w*(1-ss(.28f,.88f,teeth))*(1-fricative);
+            e.th=std::max(e.th,.946f*tip);
+            e.tongue=std::max(e.tongue,.363f*tip);
+            e.close*=1-.564f*tip;
             // Leave space in front of the incisor for the tongue even
             // when the next vowel has started to pull the corners in.
             float blade=e.th*strength;

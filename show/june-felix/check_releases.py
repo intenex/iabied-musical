@@ -303,14 +303,68 @@ def check_sibilants(qa, lines, tracks, tucks, incisors, errors):
     print(f'{len(report)} sibilants checked against the lip and tooth meshes.')
 
 
+def dental_after_m(track, tongue, start, end):
+    """The tip reaches the teeth as the M opens, before the next vowel."""
+    if not (math.isfinite(start) and math.isfinite(end) and end > start):
+        raise ValueError('Invalid word timing')
+    # A word boundary can fall inside its first syllable. Find the
+    # release on the mesh, allowing for this lead at the start.
+    off = release(track, start + .4 * (end-start))
+    if off is None or not start-2 <= off < end:
+        raise ValueError('Missing M or release')
+    hits = []
+    for i in range(off, min(off+3, math.ceil(end))):
+        if i not in track:
+            raise ValueError(f'Missing dental pose at {i}')
+        gap, pressure = track[i]
+        if pressure >= .85:
+            break
+        if i not in tongue:
+            continue
+        depth, space = tongue[i]
+        if not all(map(math.isfinite, (gap, pressure, depth, space))):
+            raise ValueError(f'Invalid dental pose at {i}')
+        # Positive depth projects beyond the edge of the upper incisors.
+        if 1 <= gap <= 8 and 1 <= space <= 6 and -2.5 <= depth <= 1.5:
+            hits.append((off, i, gap, space, depth))
+    if not hits:
+        raise ValueError(f'No tongue near the open incisors on release at {off}')
+    return min(hits, key=lambda row: abs(row[-1]))
+
+
+def check_dentals(qa, lines, tracks, tongues, errors):
+    report = []
+    for key, scene in sorted(lines.items()):
+        for line in scene:
+            who = line['speaker']
+            if who not in ('JUNE', 'FELIX'):
+                continue
+            for word in line['words']:
+                if ''.join(c for c in word['text'] if c.isalpha()).lower() != 'something':
+                    continue
+                start, end = (round(word[t]*30, 3) for t in ('t0','t1'))
+                try:
+                    hit = dental_after_m(tracks[key, who], tongues.get((key, who), {}), start, end)
+                except ValueError as exc:
+                    errors.append(f'{key} {who} something at {start} — {exc}')
+                    continue
+                report.append((key, who, start, end, *hit))
+    with (qa/'dentals.csv').open('w', newline='') as out:
+        writer = csv.writer(out, lineterminator='\n')
+        writer.writerow(('id','role','start','end','release','frame','lipsMM','incisorsMM','tipDepthMM'))
+        writer.writerows(report)
+    print(f'{len(report)} M-to-TH transitions in “something” confirmed on the mesh.')
+
+
 def check(qa, timing):
     tracks = {}
     tucks = {}
     incisors = {}
+    tongues = {}
     with (qa/'speech.csv').open() as src:
         rows = csv.DictReader(src)
-        if not {'sibilant', 'incisors'}.issubset(rows.fieldnames or ()):
-            raise ValueError('Missing incisor samples. Rebuild speech.csv with audit.sh.')
+        if not {'sibilant', 'incisors', 'tipDepth'}.issubset(rows.fieldnames or ()):
+            raise ValueError('Missing incisor or tongue samples. Rebuild speech.csv with audit.sh.')
         for row in rows:
             samples = tracks.setdefault((row['id'], row['speaker']), {})
             i = int(row['frame'])
@@ -321,9 +375,13 @@ def check(qa, timing):
                 raise ValueError(f'Invalid speech sample at frame {i}')
             samples[i] = gap, pressure
             tucks.setdefault((row['id'], row['speaker']), {})[i] = tuck
-            if row['incisors']:
+            if row['incisors'] or row['tipDepth']:
+                depth, space = float(row['tipDepth']), float(row['incisors'])
+                if not all(map(math.isfinite, (depth, space))):
+                    raise ValueError(f'Invalid oral section at frame {i}')
                 incisors.setdefault((row['id'], row['speaker']), {})[i] = (
-                    float(row['sibilant']), float(row['incisors']))
+                    float(row['sibilant']), space)
+                tongues.setdefault((row['id'], row['speaker']), {})[i] = depth, space
     scenes = {k for k, _ in tracks}
     errors = []
     report = []
@@ -386,6 +444,7 @@ def check(qa, timing):
     check_clusters(qa, lines, tracks, tucks, errors)
     check_closures(qa, lines, tracks, tucks, errors)
     check_sibilants(qa, lines, tracks, tucks, incisors, errors)
+    check_dentals(qa, lines, tracks, tongues, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
     for role in ('JUNE', 'FELIX'):
         delta = [row[-1]-row[-2] for row in report if row[1] == role and row[-1] is not None]
