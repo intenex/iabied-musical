@@ -37,8 +37,40 @@ struct Sweep {
         if(intervals<7||minimum<-.5f)throw std::runtime_error("Review moving grip in "+id);
     }
 };
+// Check the generated jet in both moving frames. A good grip can
+// still carry the stream away from the lip or through the rim.
+void checkPour(const Take& take){
+    Mesh water;water.charted=true;
+    int frames=0;
+    float spout=0,radial=0,depth=0;
+    for(const auto& a:take.frames){
+        if(a.pouring<0||a.pouring>=1.438f)continue;
+        if(!a.prop[KETTLE].visible||!a.prop[MUG2].visible)
+            throw std::runtime_error("Missing kettle or cup during the pour");
+        water.reset();
+        Props(water).stream(a);
+        auto jet=water.charts.at(0);
+        auto centre=[&](int ring){
+            V sum{};
+            for(int k=0;k<jet.nu;k++)
+                sum+=water.v.at(jet.base+ring*(jet.nu+1)+k).p.xyz;
+            return sum/float(jet.nu);
+        };
+        V source=Props::spoutLip().local(centre(0));
+        V end=a.prop[MUG2].model.local(a.prop[KETTLE].model.at(centre(jet.nv)));
+        spout=std::max(spout,len(source-V{-10.05f,-11.10f,0}));
+        radial=std::max(radial,hypotf(end.x,end.z));
+        depth=std::max(depth,fabsf(end.y-a.teaLevel()+3.f));
+        frames++;
+    }
+    fprintf(stderr,"%d stream poses, spout %.4f mm, cup radius %.3f mm, depth error %.4f mm\n",
+            frames,spout,radial,depth);
+    if(frames!=44||spout>.01f||depth>.01f||radial>3.5f)
+        throw std::runtime_error("Review the pour into June's cup");
+}
 void examine(const Handle& bar,const string& id){
     Take take(id);rehearse(take);
+    if(id=="16")checkPour(take);
     const bool latch=id=="10",kettle=id=="14"||id=="15"||id=="16",dessert=id.starts_with("05");
     const Role cast=latch||dessert||id=="15"?FELIX:JUNE;
     const int side=latch||dessert||id=="14"?0:1;
