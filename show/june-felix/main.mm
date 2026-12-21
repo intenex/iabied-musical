@@ -241,6 +241,56 @@ void shoot(int argc,const char** argv){
         if(!std::cin.eof())throw std::runtime_error("Expected ID SECOND ROLE HAND YAW PITCH WIDTH");
         return;
     }
+    if(mode=="blocking"){
+        // Check screen direction and silhouettes in the edit's lenses.
+        // Only the cast, table, chairs and props go on the studio floor.
+        std::unique_ptr<Take> current;
+        string line;
+        while(std::getline(std::cin,line)){
+            std::istringstream row(line);
+            string id,extra;
+            int frame;
+            if(!(row>>id>>frame)||row>>extra||frame<0||
+               id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos)
+                throw std::runtime_error("Expected ID FRAME");
+            if(!current||current->id!=id){
+                current=std::make_unique<Take>(id);
+                Book::prepare(*current);
+            }
+            if(current->fps!=30||frame>=int(current->frames.size()))
+                throw std::runtime_error("Blocking frame outside take");
+            Coverage camera(*current,float(w)/h);
+            const auto& a=current->at(frame);
+            lens=camera.cover(a);
+            g.reset();
+            for(Role role:{JUNE,FELIX,OKAFOR,ADA})if(a.actor[role].visible)
+                Costume(g,role,a.actor[role]).build();
+            Apartment furniture(g);
+            furniture.table();
+            for(int i:{0,1})furniture.chair(a.chair[i],i!=0);
+            // The counter and stove aren't on this stage. Leave their
+            // dressing off until a hand carries it into the scene.
+            Action dressed=a;
+            auto stored=[&](Item item,V rest){
+                auto& prop=dressed.prop[item];
+                if(prop.visible&&len(prop.model.o-rest)<4)prop.visible=false;
+            };
+            stored(KETTLE,V{1270,956,-1850});
+            stored(PLATE,V{750,900,-1930});
+            stored(SANDWICH,V{750,912,-1930});
+            Props(g).build(dressed,id=="00");
+            Frame r=lens.frame();
+            float sign=camera.shot(a).lead==FELIX?-1:1;
+            light.center=lens.target;
+            light.span=std::max(580.f,lens.width*1.15f);
+            light.key=r.dir(V{sign*.78f,.84f,.95f});
+            light.rim=r.dir(V{-sign,.35f,-.57f});
+            light.exposure=.67f;
+            film.render(g,lens,light,samples,a.time);
+            film.write(stdout);
+        }
+        return;
+    }
     if(mode=="study"||mode=="details"||mode=="rehearsal"){
         std::unique_ptr<Take> current;
         auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y,
@@ -284,6 +334,7 @@ void shoot(int argc,const char** argv){
                     Action held=a;
                     for(int j=0;j<COUNT;j++)held.prop[j].visible=j==prop;
                     Props(g).build(held,shot=="00");
+                    if(prop==LAPTOP&&elevation<=0)Apartment(g).table();
                 }
                 // Back up for a broad gesture. Widening a face lens
                 // in place exaggerates the hand nearest the camera.
