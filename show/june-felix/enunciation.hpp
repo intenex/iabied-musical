@@ -506,6 +506,24 @@ inline void inflect(Take& take,Role role){
             e.tongue+=.096f*lift*(1-sat(e.tongue));
             e.side+=(man?1.f:-1.f)*.058f*lift;
         }
+        // In “surveys of AI” the preceding V shortens the opening for
+        // A. On a wide smile the lower lip can still be almost flat at
+        // the end of that glide, even at maximum jaw effort. Read the
+        // fitted seam again. Keep the tongue high for the join and let
+        // the lip finish the stroke independently of the jaw.
+        auto gap=[&](int i){
+            LipTrack f(role,pose(i).e);
+            return f.top-f.low;
+        };
+        float crest=std::min(gap(pivot-radius),gap(pivot+radius));
+        float finish=effort*ss(7.6f,10.56f,crest)*ss(2.24f,.47f,crest-gap(pivot));
+        for(int i=std::max(0,pivot-2);finish>0&&i<=std::min(pivot+2,n-1);i++){
+            auto& e=pose(i).e;
+            float u=finish*e.speech*bell((i-at)*.789f)*(1-ss(.10f,.46f,std::max(e.close,e.tuck)));
+            e.lower-=.214f*u;
+            e.jaw-=.056f*u;
+            e.tongue+=.069f*u*(1-sat(e.tongue));
+        }
     }
     if(role==JUNE||role==FELIX){
         // Between two stops the chin can barely move. Unroll the lower
