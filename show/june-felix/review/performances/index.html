@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>June &amp; Felix · Dialogue rehearsals</title>
+<style>
+:root{--bg:#121519;--ink:#f8f1e7;--ash:#b7bcc4;--rule:#363c45;--gold:#ffcd99;--sea:#95cfcb;--field:#1c2128;--display:Georgia,'Times New Roman',serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}
+body{max-width:1480px;margin:0 auto;padding:clamp(14px,3.1vw,46px)}
+h1,h2,p{margin:0}
+h1,h2{font:normal clamp(28px,2.65vw,39px)/1.05 var(--display);letter-spacing:-.034em}
+h1 em{color:var(--gold)}
+h2{font-size:clamp(27px,2.4vw,38px);line-height:1.14;margin:9px 0 13px}
+small,.cap,.role,.count{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;color:var(--ash)}
+button,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);padding:.53em .87em;border-radius:7px;transition:background-color .12s;cursor:pointer}
+button:hover,select:hover{background:var(--field);border-color:var(--ash)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+button:disabled{opacity:.28;cursor:auto}
+select{min-width:0;max-width:100%;font-size:14px;color:var(--ink);background-color:var(--field);border-color:var(--rule)}
+header,nav,.row,.controls,footer,.legend,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+.brand{align-items:baseline;gap:16px}
+header{padding-bottom:clamp(14px,2vw,26px);margin-bottom:clamp(15px,2vw,27px);border-bottom:1px solid var(--rule)}
+nav{flex-wrap:nowrap;min-width:0;max-width:100%;gap:6px}
+nav button{font-size:21px;padding:0;width:37px;height:37px;line-height:1;flex:none}
+nav select{width:min(300px,44vw)}
+main{display:grid;grid-template-columns:minmax(0,2.24fr) minmax(287px,1fr);gap:clamp(22px,3.5vw,60px)}
+aside,section{min-width:0}
+aside{padding-top:2px}
+.media{display:flex;align-items:center;justify-content:center;border-radius:8px;background:#0c0e11;max-width:100%;overflow:hidden;min-height:145px;position:relative}
+video{background:#0d1015;max-height:min(62vh,calc(100vw - 28px));aspect-ratio:1;display:block;object-fit:contain;max-width:100%;width:auto;height:auto;cursor:pointer}
+video.wide{width:100%}
+video.tall{aspect-ratio:9/16;height:62vh;max-width:100%}
+video.single{object-fit:cover;max-height:none;width:min(100%,55vh)}
+.media #error{position:absolute;inset:0;margin:auto;width:85%;height:fit-content;color:var(--gold);background:var(--field);padding:13px;border-radius:8px}
+.controls{margin-top:15px;gap:8px;font-size:14px}
+#play{font-weight:650;min-width:84px;background:var(--gold);color:#1d222e;border-color:transparent}
+#play:hover{background:#ffe2c5}
+#loop[aria-pressed=true],#sequence[aria-pressed=true]{color:var(--gold);border-color:#bd8e64}
+.seek{position:relative;margin:16px 0 5px;background:var(--field);border-radius:5px}
+.seek input{margin:0;position:absolute;inset:0;height:100%;width:100%;appearance:none;background:none;cursor:crosshair;touch-action:pan-y}
+.seek input::-webkit-slider-thumb{appearance:none;width:2px;height:74px;background:none}
+.seek input::-moz-range-thumb{border:0;width:2px;height:74px;background:none}
+canvas{width:100%;height:82px;display:block}
+.stamp,.legend,footer,.instruct,.guide{font-size:13px;color:var(--ash);line-height:1.55}
+.stamp,#readout{margin-left:auto;font:12px var(--mono);font-variant-numeric:tabular-nums}
+.stamp{line-height:1.65;white-space:nowrap}
+#frame{color:var(--ink);display:block}
+.legend{font-size:12px;gap:13px}
+.legend span:before{content:'';display:inline-block;width:13px;height:3px;vertical-align:middle;margin-right:5px;background:currentColor}
+#audioMark{color:var(--ash)}
+#gapMark{color:var(--sea)}
+#oldMark{color:var(--ink)}
+#oldMark:not([hidden])+#gapMark{color:var(--gold)}
+.cap{color:var(--gold)}
+#note{font-size:15px;line-height:1.55;color:#d4d9e1;text-wrap:pretty}
+#compare{display:flex;gap:3px;margin-top:14px;padding:3px;border:1px solid var(--rule);border-radius:8px;font-size:13px}
+#compare button{flex:1;min-width:0;border:0;padding:6px 2px;color:var(--ash);border-radius:5px}
+#compare button[aria-pressed=true]{background:#343b46;color:var(--ink)}
+.divider{border-top:1px solid var(--rule);margin:22px 0 16px}
+.instruct{font-size:12px;margin-top:3px}
+#script{margin-top:14px}
+.line{margin:0 0 12px}
+.role{display:inline-flex;align-items:center;gap:4px;padding:2px 5px;margin-left:-5px;min-height:23px;border-color:transparent;border-radius:4px}
+.role:after{content:'↻';font-size:13px;line-height:1}
+.role[data-name=June]{color:var(--sea)}
+.role[data-name=Felix]{color:var(--gold)}
+.words{font:20px/1.4 var(--display);margin-left:-3px;letter-spacing:-.02em}
+.words button{padding:0 3px;margin:0;letter-spacing:inherit;border:0;border-radius:4px}
+.words button[aria-current=true]{background:var(--ink);color:#151922}
+.words button[aria-pressed=true],.role[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+#landings{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#landings button{font-size:13px;padding:6px 9px}
+#landings span{color:var(--gold);margin-left:7px;font:11px var(--mono)}
+.guide{margin-top:9px;font-size:12px}
+#loopInfo{font-size:12px;min-height:18px;color:var(--gold);margin-top:5px}
+#loopInfo button{font-size:13px;padding:5px 9px;margin:4px 0 0 6px;color:var(--ink)}
+#loopInfo button:last-child{color:var(--gold)}
+footer{border-top:1px solid var(--rule);margin-top:22px;padding-top:15px;font-size:12px}
+kbd{font:12px var(--mono);border:1px solid var(--rule);border-radius:4px;padding:2px 5px;color:var(--ink)}
+a{color:var(--ash);text-underline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:1000px){.brand small{display:none}.stamp{display:flex;gap:12px;flex-basis:100%;margin:0;justify-content:space-between}#readout{font-size:11px}.legend{gap:8px}}
+@media(max-width:820px){body{max-width:740px}main{grid-template-columns:1fr;gap:16px}.divider{margin:16px 0 12px}aside{padding-top:12px;border-top:1px solid var(--rule)}#loopInfo:empty{display:none}video{max-height:62vh}.stamp{flex-basis:auto;display:block;margin-left:auto}.line{margin-bottom:8px}}
+@media(max-width:600px){header{gap:15px}nav{width:100%}nav select{width:0;flex:1}.brand small{display:block}.stamp{flex-basis:100%;display:flex;margin:0}.controls{gap:6px;font-size:13px}.controls button,.controls select{padding:.6em .65em}#play{min-width:65px}.legend{font-size:11px}#readout{font-size:12px}.desktop{display:none}video{max-height:56vh}}
+@media(max-width:405px){.brand small{display:none}.controls button,.controls select{padding:.5em .45em}#play{min-width:55px}#loop{flex:auto}}
+@media(pointer:coarse){button,select,#landings button,.role,.words button{min-height:42px}.words button{padding:0 5px}#stepBack,#stepNext{min-width:42px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>June <em>&amp;</em> Felix</h1><small>Dialogue rehearsals</small></div>
+  <nav aria-label="Excerpts">
+    <button id="prev" aria-label="Previous excerpt">‹</button>
+    <select id="pick" aria-label="Choose a rehearsal"></select>
+    <button id="next" aria-label="Next excerpt">›</button>
+  </nav>
+</header>
+<main>
+<section aria-label="Playback">
+ <div class="media">
+  <video playsinline preload="auto" id="v" aria-label="Dialogue excerpt" aria-describedby="script"></video>
+  <p id="error" role="alert" hidden></p>
+ </div>
+ <div class="controls">
+   <button id="play">Play</button>
+   <button id="stepBack" aria-label="Previous frame">−1f</button>
+   <button id="stepNext" aria-label="Next frame">+1f</button>
+   <select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value=".75">¾×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+   <button id="loop" aria-pressed="false">Loop</button>
+   <button id="sequence" aria-pressed="false">Play all</button>
+   <div class="stamp"><span id="frame"></span><span id="time"></span></div>
+ </div>
+ <div class="seek"><canvas id="sound" aria-hidden="true"></canvas><input type="range" min="0" value="0" step="1" id="bar" aria-label="Source frame"></div>
+ <div class="row">
+  <div class="legend"><span id="audioMark">Voice</span><span id="oldMark">Before</span><span id="gapMark">Lip opening</span></div>
+  <span id="readout"></span>
+ </div>
+ <p id="loopInfo" role="status"></p>
+</section>
+<aside>
+ <div class="row"><p class="cap" id="chapter"></p><p class="count" id="count"></p></div>
+ <h2 id="title"></h2><p id="note"></p>
+  <div id="compare" role="group" aria-label="Compare performances at the same instant" hidden>
+    <button data-view="both" aria-pressed="true">Both</button>
+    <button data-view="before" aria-pressed="false">Before</button>
+    <button data-view="revised" aria-pressed="false">Revised</button>
+  </div>
+ <div class="divider"></div>
+ <small id="dialogueLabel">Dialogue</small>
+ <p class="instruct" id="instructions">Choose a name to loop the line or a word to hear it in context.</p>
+ <div id="script"></div>
+ <section id="timing">
+  <div class="divider"></div>
+  <small>Release frames</small>
+  <div id="landings"></div>
+  <div class="guide">Jump to the first open frame of the revised mouth. Step back once to see the closure.</div>
+ </section>
+</aside>
+</main>
+<footer>
+ <span>Studio rehearsal · Original soundtrack · 30 fps</span>
+ <span class="desktop"><kbd>Space</kbd> Play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step &nbsp; <kbd>Esc</kbd> Clear loop</span>
+ <a href="Timing.csv" download="June-and-Felix-timing.csv">Timing data ↓</a>
+ <a id="raw" href="">Open video ↗</a>
+</footer>
+<script src="takes.js"></script>
+<script>
+'use strict'
+const el=id=>document.getElementById(id), v=el('v'), speed=el('speed'), pick=el('pick'), bar=el('bar')
+const canvas=el('sound'), ctx=canvas.getContext('2d'), fps=30, clamp=(x,m,M)=>Math.max(m,Math.min(M,x))
+const useFrames=typeof v.requestVideoFrameCallback==='function' && typeof v.cancelVideoFrameCallback==='function'
+let take, index=0, frame=0, selection, transcript=[], cursor=null, pending=null, token=0
+function draw() {
+  const width=canvas.clientWidth,height=canvas.clientHeight,scale=Math.min(devicePixelRatio||1,3)
+  if(!width||!take)return
+  if(canvas.width!==Math.round(width*scale)||canvas.height!==Math.round(height*scale)){
+    canvas.width=Math.round(width*scale)
+    canvas.height=Math.round(height*scale)
+  }
+  ctx.setTransform(scale,0,0,scale,0,0)
+  ctx.clearRect(0,0,width,height)
+  const x=frame=>(frame-take.first+.5)*width/take.n
+  if(selection){
+    ctx.fillStyle='rgba(255,205,153,.11)'
+    ctx.fillRect(x(selection.start-.5),0,(selection.stop-selection.start)*width/take.n,height)
+  }
+  const mid=take.gaps.every(v=>v===null)?height/2:25
+  const pitch=width/take.wave.length
+  for(let i=0;i<take.wave.length;i++){
+    const amp=1+take.wave[i]*.19
+    ctx.fillStyle=i/3+take.first<=frame?'#c3c9d1':'#798290'
+    ctx.fillRect(pitch*i,mid-amp,Math.max(.7,pitch*.81),amp*2)
+  }
+  const max=Math.max(14,...take.gaps,...take.old)
+  for(const [curve,ink] of [[take.old,'#f8f1e7'],[take.gaps,take.old.length?'#ffcd99':'#95cfcb']]){
+    ctx.beginPath()
+    ctx.lineWidth=1.85
+    ctx.strokeStyle=ink
+    let start=true
+    for(let i=0;i<curve.length;i++){
+      if(curve[i]===null){start=true;continue}
+      if(take.shots.some(s=>s[0]===take.first+i))start=true
+      const y=height-6-29*curve[i]/max
+      if(start)ctx.moveTo(x(i+take.first),y)
+      else ctx.lineTo(x(i+take.first),y)
+      start=false
+    }
+    ctx.stroke()
+  }
+  ctx.fillStyle='#fff5dc'
+  ctx.fillRect(clamp(x(frame)-.8,0,width-1.6),0,1.6,height)
+}
+function observe(f){
+  frame=clamp(f,take.first,take.first+take.n-1)
+  const i=frame-take.first, shot=take.shots.find(s=>frame<s[0])
+  bar.value=frame
+  el('frame').textContent='Frame '+frame
+  el('time').textContent=(i/fps).toFixed(2)+' / '+(take.n/fps).toFixed(2)+' s'
+  bar.setAttribute('aria-valuetext','Frame '+frame+' of scene '+take.scene)
+  const a=take.gaps[i], b=take.old[i]
+  const description={Both:'June & Felix',Pour:'Kettle & cup',Letter:'The letter'}
+  el('readout').textContent=a===null ? (description[shot[1]]??shot[1]+' · Hands') :
+    shot[1]+' · '+(b===undefined?'':b.toFixed(1)+' → ')+a.toFixed(1)+' mm'
+  for(const item of transcript) item.node.setAttribute('aria-current',String(frame>=item.start&&frame<=item.last))
+  el('stepBack').disabled=i===0
+  el('stepNext').disabled=i===take.n-1
+  draw()
+}
+function loop(range){
+  if(selection?.button)selection.button.setAttribute('aria-pressed','false')
+  selection=range
+  if(selection?.button)selection.button.setAttribute('aria-pressed','true')
+  el('loop').setAttribute('aria-pressed',String(!!selection))
+  el('loop').textContent=selection?'Unloop':'Loop'
+  el('loopInfo').textContent=selection?'Looping '+range.name+' · frames '+range.start+'–'+(range.stop-1):''
+  draw()
+}
+function seek(f,play=false){
+  const target=clamp(f,take.first,take.first+take.n-1)
+  if(!play)v.pause()
+  if(selection&&(target<selection.start||target>=selection.stop))loop(null)
+  pending=(target-take.first+.25)/fps
+  if(v.readyState>0){v.currentTime=pending;pending=null}
+  observe(target)
+  if(play&&v.paused)start()
+}
+function issue(msg){el('error').hidden=!msg;el('error').textContent=msg}
+function start(){
+  issue('')
+  const playToken=token
+  v.playbackRate=+speed.value
+  v.play().catch(err=>{if(err.name!=='AbortError'&&playToken===token)issue('Playback failed. Open the video directly or check that it is beside this page.')})
+}
+function toggle(){
+ if(!v.paused){v.pause();return}
+ if(v.ended||frame===take.first+take.n-1)seek(selection?.start??take.first)
+ start()
+}
+function makeLoop(button,start,last,name,extra){
+  button.setAttribute('aria-pressed','false')
+  button.setAttribute('aria-label','Loop '+name)
+  button.onclick=()=>{
+    if(selection?.button===button){loop(null);return}
+    const range={start:Math.max(take.first,start-extra),stop:Math.min(take.first+take.n,last+extra+1),name,button}
+    loop(range)
+    seek(range.start,true)
+  }
+}
+function dialogue(){
+ const panel=el('script')
+ panel.replaceChildren()
+ transcript=[]
+ const spoken=take.script.length>0
+ el('audioMark').textContent=spoken?'Voice':'Sound'
+ el('dialogueLabel').textContent=spoken?'Dialogue':'Reactions'
+ el('instructions').textContent=spoken?'Choose a name to loop the line or a word to hear it in context.':
+   'Choose a movement to loop it against the sound of the knock.'
+ if(take.name==='Knock'){
+    const group=document.createElement('div')
+    group.className='words'
+    for(const [title,first,last] of [['First knock',24,48],['June lowers the spoon',46,77],
+        ['Felix turns',68,112],['Their eyes meet',118,156]]){
+      const button=document.createElement('button')
+      button.textContent=title
+      makeLoop(button,first,last,title,0)
+      group.append(button,document.createElement('br'))
+    }
+    panel.append(group)
+ }
+ let previous,group
+ for(const [who,line,text,start,last] of take.script){
+   if(previous!==who+line){
+      previous=who+line
+      const part=document.createElement('div'),role=document.createElement('button')
+      part.className='line'
+      role.className='role'
+      role.dataset.name=who
+      role.textContent=who==='Okafor'?'Mr Okafor':who
+      const words=take.script.filter(s=>s[1]===line&&s[0]===who)
+      makeLoop(role,start,words.at(-1)[4],role.textContent+'’s line',4)
+      group=document.createElement('div')
+      group.className='words'
+      part.append(role,group)
+      panel.append(part)
+   }
+   const word=document.createElement('button')
+   word.textContent=text
+   makeLoop(word,start,last,'“'+text.replace(/^[“"]|[”".,?!]+$/g,'')+'”',6)
+   transcript.push({node:word,start,last})
+   group.append(word)
+ }
+ const list=el('landings')
+ list.replaceChildren()
+ const markers=take.events.filter(e=>e[3]>take.first&&e[3]<take.first+take.n&&take.gaps[e[3]-take.first]!=null)
+ el('timing').hidden=markers.length===0
+ for(const [word,sound,recorded,mouth,earlier] of markers.sort((a,b)=>a[3]-b[3])){
+    const b=document.createElement('button'),n=document.createElement('span')
+    b.append(word+' · '+sound)
+    n.textContent='f'+mouth
+    b.append(n)
+    b.setAttribute('aria-label',word+' '+sound+' release on frame '+mouth)
+    b.onclick=()=>{
+      loop(null)
+      seek(mouth)
+      const info=el('loopInfo')
+      info.textContent='“'+word+'” · Sound at '+recorded.toFixed(1)
+      if(earlier==null||earlier===mouth){
+        info.textContent+=' · '+(earlier===mouth?'Both open':'Lips open')+' at '+mouth
+        return
+      }
+      for(const [name,target] of [['Before',earlier],['Revised',mouth]]){
+        const button=document.createElement('button')
+        button.textContent=name+' f'+target
+        button.setAttribute('aria-label','Jump to '+name.toLowerCase()+' opening on frame '+target)
+        button.onclick=()=>seek(target)
+        info.append(button)
+      }
+    }
+    list.append(b)
+ }
+}
+// The paired studies, 4 px separator and title strip share one video
+// clock. Keep it running when the viewer switches sides mid-syllable.
+const comparison=el('compare')
+function viewSide(side){
+  comparison.hidden=!take.old.length
+  const single=!comparison.hidden&&side!=='both'
+  v.classList.toggle('single',single)
+  v.style.aspectRatio=(single?(take.width-4)/2:take.width)+' / '+take.height
+  v.style.objectPosition=single?(side==='before'?'left':'right'):'center'
+  v.setAttribute('aria-label',take.title+(single?' · '+side:''))
+  for(const button of comparison.children)
+    button.setAttribute('aria-pressed',String(button.dataset.view===side))
+}
+for(const button of comparison.children)button.onclick=()=>viewSide(button.dataset.view)
+function choose(i){
+  token++
+  v.pause()
+  resetPlayButton()
+  index=clamp(i,0,takes.length-1)
+  take=takes[index]
+  v.classList.toggle('wide',take.width>take.height)
+  v.classList.toggle('tall',take.width<take.height)
+  viewSide('both')
+  issue('')
+  pending=null
+  pick.value=String(index)
+  el('prev').disabled=index===0
+  el('next').disabled=index===takes.length-1
+  el('title').textContent=take.title
+  el('chapter').textContent='Scene '+take.scene+(take.old.length?'  /  Before & after':'')
+  el('note').textContent=take.note
+  el('count').textContent=(index+1)+' / '+takes.length
+  el('oldMark').hidden=!take.old.length
+  el('gapMark').hidden=take.gaps.every(v=>v===null)
+  el('gapMark').textContent=take.old.length?'Revised opening':'Lip opening'
+  el('raw').href=take.file
+  bar.min=take.first;bar.max=take.first+take.n-1
+  loop(null)
+  dialogue()
+  v.src=take.file
+  v.defaultPlaybackRate=+speed.value
+  v.load()
+  observe(take.first)
+  try{history.replaceState(null,'','#'+take.name)}catch{}
+}
+function queueFrame(){
+  const stamp=token
+  function display(time,metadata){
+    if(stamp!==token)return
+    cursor=null
+    if(v.paused)return
+    // Use the timestamp of the presented picture when available. The
+    // media clock can move on before a new picture reaches the screen.
+    if(!v.seeking){
+      const next=take.first+(metadata?Math.round(metadata.mediaTime*fps):Math.floor(v.currentTime*fps+.00001))
+      if(selection&&next>=selection.stop)seek(selection.start,true)
+      else if(next!==frame)observe(next)
+    }
+    queueFrame()
+  }
+  cursor=useFrames?v.requestVideoFrameCallback(display):requestAnimationFrame(display)
+}
+v.addEventListener('loadedmetadata',()=>{
+ if(pending!==null){v.currentTime=pending;pending=null}
+ v.playbackRate=+speed.value
+})
+v.addEventListener('error',()=>issue('Cannot load this take. Keep the videos and this page together.'))
+v.addEventListener('play',()=>{
+ if(v.paused)return
+ el('play').textContent='Pause'
+ if(cursor===null)queueFrame()
+})
+function resetPlayButton(){
+ el('play').textContent='Play'
+ if(cursor!==null){
+   if(useFrames)v.cancelVideoFrameCallback(cursor)
+   else cancelAnimationFrame(cursor)
+ }
+ cursor=null
+}
+v.addEventListener('pause',()=>{
+ if(!v.paused)return
+ resetPlayButton()
+ if(!v.ended&&!v.seeking&&v.readyState>=2&&pending===null)observe(take.first+Math.floor(v.currentTime*fps+.00001))
+})
+const sequence=el('sequence')
+function autoNext(value){
+  sequence.setAttribute('aria-pressed',String(value))
+  sequence.textContent=value?'Stop after clip':'Play all'
+}
+const queued=()=>sequence.getAttribute('aria-pressed')==='true'
+sequence.onclick=()=>{
+  if(queued()){autoNext(false);return}
+  loop(null)
+  if(v.ended||frame===take.first+take.n-1)choose((index+1)%takes.length)
+  autoNext(true)
+  if(v.paused)start()
+}
+v.addEventListener('ended',()=>{
+ if(!v.ended)return
+ if(selection){seek(selection.start,true);return}
+ if(queued()&&index+1<takes.length){choose(index+1);start();return}
+ autoNext(false)
+ observe(take.first+take.n-1)
+})
+el('prev').onclick=()=>choose(index-1)
+el('next').onclick=()=>choose(index+1)
+pick.onchange=()=>choose(+pick.value)
+el('stepBack').onclick=()=>seek(frame-1)
+el('stepNext').onclick=()=>seek(frame+1)
+el('play').onclick=v.onclick=toggle
+el('loop').onclick=()=>loop(selection?null:{start:take.first,stop:take.first+take.n,name:'this excerpt'})
+speed.onchange=()=>{v.defaultPlaybackRate=v.playbackRate=+speed.value}
+bar.oninput=()=>seek(+bar.value)
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+  if(e.code==='Escape')loop(null)
+  if(['ArrowLeft','ArrowRight'].includes(e.code)){
+    e.preventDefault()
+    seek(frame+(e.code==='ArrowRight'?1:-1))
+  }
+})
+window.addEventListener('resize',draw)
+takes.forEach((t,i)=>pick.add(new Option(t.scene+'  ·  '+(t.old.length?'Compare  ·  ':'')+t.title,i)))
+choose(Math.max(0,takes.findIndex(t=>t.name===location.hash.slice(1))))
+</script>
+</body>
+</html>

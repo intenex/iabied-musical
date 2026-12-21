@@ -1,0 +1,1437 @@
+{
+  "Before-and-after": {
+    "scene": "02",
+    "first": 784,
+    "last": 993,
+    "frames": 210,
+    "sha256": "d17b321fbbbffbc7a9884d35a66816173ee6cd4af4ca4ed1fd6d07d099b89ec8",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1172,
+        "height": 658,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "7.000000",
+        "nb_frames": "210"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "7.000000",
+        "nb_frames": "303"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999917,
+      0.999884,
+      0.999944,
+      0.999905
+    ]
+  },
+  "Years": {
+    "scene": "02",
+    "first": 634,
+    "last": 784,
+    "frames": 151,
+    "sha256": "496fa5790981df417f950bf3f7b55042589235b58f9ba4b00593d66688cf1525",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "5.033333",
+        "nb_frames": "151"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.033333",
+        "nb_frames": "218"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999849,
+      0.999743,
+      0.999954,
+      0.999884
+    ]
+  },
+  "Waiting": {
+    "scene": "01",
+    "first": 1320,
+    "last": 1470,
+    "frames": 151,
+    "sha256": "0675aa45b9065ab7199854fc812871809d9888a7120dafb91e4ea865d6a188d6",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "5.033333",
+        "nb_frames": "151"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.033333",
+        "nb_frames": "218"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999883,
+      0.999892,
+      0.999994,
+      0.999662
+    ]
+  },
+  "Every": {
+    "scene": "09",
+    "first": 541,
+    "last": 673,
+    "frames": 133,
+    "sha256": "0c81e7a455744f1e1be39c7111b37b4ce258d296cbb5c318588f2f35ec8eaae6",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.433333",
+        "nb_frames": "133"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.433333",
+        "nb_frames": "192"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999919,
+      0.999868,
+      0.999968,
+      0.999979
+    ]
+  },
+  "Technology": {
+    "scene": "13",
+    "first": 246,
+    "last": 320,
+    "frames": 75,
+    "sha256": "a67979970717b37114cfb6af71c5573d4d0dc4c8cd29ef26b952315189fe3b2e",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "2.500000",
+        "nb_frames": "75"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "2.500000",
+        "nb_frames": "109"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999923,
+      0.999913,
+      0.999958,
+      0.999907
+    ]
+  },
+  "Fleece-vest": {
+    "scene": "01",
+    "first": 614,
+    "last": 850,
+    "frames": 237,
+    "sha256": "ffbdfec3148969bf3587da8f21c14959e59a539cff2f66f324ea81499798f490",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1236,
+        "height": 690,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "7.900000",
+        "nb_frames": "237"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "7.900000",
+        "nb_frames": "342"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999879,
+      0.999845,
+      0.999912,
+      0.999894
+    ]
+  },
+  "Making": {
+    "scene": "07",
+    "first": 360,
+    "last": 540,
+    "frames": 181,
+    "sha256": "e24a78e9400fef57c13da1a039ff97711114ed6fc5b39384ed2c5fb10b3e0657",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "6.033333",
+        "nb_frames": "181"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "6.033333",
+        "nb_frames": "261"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999734,
+      0.999515,
+      0.999904,
+      0.999934
+    ]
+  },
+  "Quiet": {
+    "scene": "01",
+    "first": 14,
+    "last": 159,
+    "frames": 146,
+    "sha256": "9f4289707a4331ec769f4ff9a3a5155ed8eca3645a928682106fd73b60c5e7c2",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.866667",
+        "nb_frames": "146"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.866667",
+        "nb_frames": "211"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999782,
+      0.999117,
+      0.999892,
+      0.99998
+    ]
+  },
+  "Thermostat": {
+    "scene": "04",
+    "first": 210,
+    "last": 348,
+    "frames": 139,
+    "sha256": "2ea3318226ed13f55e087e19bded7bdb2e3aa39a18bb278a78075410ac7fe32a",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.633333",
+        "nb_frames": "139"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.633333",
+        "nb_frames": "201"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999846,
+      0.999728,
+      0.999967,
+      0.99986
+    ]
+  },
+  "Time": {
+    "scene": "03",
+    "first": 1447,
+    "last": 1665,
+    "frames": 219,
+    "sha256": "4254d629afd4b75d95b8a7f85a522daba2e3467b4a358d570ee11fb3b967a249",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "7.300000",
+        "nb_frames": "219"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "7.300000",
+        "nb_frames": "316"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999875,
+      0.999811,
+      0.999933,
+      0.999885
+    ]
+  },
+  "End": {
+    "scene": "12",
+    "first": 1410,
+    "last": 1530,
+    "frames": 121,
+    "sha256": "7ddcdfbbbcf005e7c3d9a6f816bc65e137ebed568964d056d401abc074bb9557",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.033333",
+        "nb_frames": "121"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.033333",
+        "nb_frames": "175"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999827,
+      0.999337,
+      0.999934,
+      0.999939
+    ]
+  },
+  "Ow": {
+    "scene": "06",
+    "first": 588,
+    "last": 682,
+    "frames": 95,
+    "sha256": "b5f6ebe058f1c8d176b42ff3ec406ad76307f797859bb705ec43bc57819f2d4b",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "3.166667",
+        "nb_frames": "95"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "3.166667",
+        "nb_frames": "138"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999718,
+      0.999465,
+      0.999939,
+      0.99997
+    ]
+  },
+  "Live": {
+    "scene": "09",
+    "first": 866,
+    "last": 1013,
+    "frames": 148,
+    "sha256": "b73cab1caf45363698e39bebd3d2e56f7888c04c787ca7fbb5ba64423256ccc0",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.933333",
+        "nb_frames": "148"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.933333",
+        "nb_frames": "214"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999379,
+      0.998771,
+      0.99994,
+      0.999933
+    ]
+  },
+  "Cope": {
+    "scene": "05",
+    "first": 846,
+    "last": 994,
+    "frames": 149,
+    "sha256": "1a9c3a6b997e1c61d982414e746358e907f53e2b46a5659798a59f2247e4800e",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.966667",
+        "nb_frames": "149"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.966667",
+        "nb_frames": "215"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999859,
+      0.999797,
+      0.999925,
+      0.999952
+    ]
+  },
+  "Idea": {
+    "scene": "10",
+    "first": 442,
+    "last": 552,
+    "frames": 111,
+    "sha256": "6a006c321f5421e6e3a44cba84dc0c13f4192d0485808ab12f17cdd35d64cb8b",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "3.700000",
+        "nb_frames": "111"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "3.700000",
+        "nb_frames": "161"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999891,
+      0.999797,
+      0.999981,
+      0.999936
+    ]
+  },
+  "English": {
+    "scene": "10",
+    "first": 1784,
+    "last": 1927,
+    "frames": 144,
+    "sha256": "4cc840734441c9cb43b4f50c0e52c636a4ffb5b1a4d29c4b8814d60830b1cbe2",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.800000",
+        "nb_frames": "144"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.800000",
+        "nb_frames": "208"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999882,
+      0.999749,
+      0.999951,
+      0.999971
+    ]
+  },
+  "Everyone": {
+    "scene": "01",
+    "first": 2041,
+    "last": 2245,
+    "frames": 205,
+    "sha256": "20ffbfed4921b1c90bdda79c1021add2d6ebe274d7260b0ca305e4086ba7d0ba",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "6.833333",
+        "nb_frames": "205"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "6.833333",
+        "nb_frames": "296"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999908,
+      0.999837,
+      0.999948,
+      0.99996
+    ]
+  },
+  "Our": {
+    "scene": "11",
+    "first": 672,
+    "last": 838,
+    "frames": 167,
+    "sha256": "d58d1faf9b6fc777e992f2e4eef226c9585b3bc970590752b3b96a3bed4f91ba",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "5.566667",
+        "nb_frames": "167"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.566667",
+        "nb_frames": "241"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999895,
+      0.999801,
+      0.999972,
+      0.999929
+    ]
+  },
+  "Engineering": {
+    "scene": "13",
+    "first": 321,
+    "last": 541,
+    "frames": 221,
+    "sha256": "2a8c7b3515285e56bde048c91c306f369659f629e708d5e1eacb8eeb16df8f75",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1540,
+        "height": 842,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "7.366667",
+        "nb_frames": "221"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "7.366667",
+        "nb_frames": "319"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.99984,
+      0.999784,
+      0.999837,
+      0.999918
+    ]
+  },
+  "Alchemist": {
+    "scene": "15",
+    "first": 1701,
+    "last": 1875,
+    "frames": 175,
+    "sha256": "4264f2e8732f8f443361747ab3c769215c1950f696a991c18a5d2f317fd1ccd2",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "5.833333",
+        "nb_frames": "175"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.833333",
+        "nb_frames": "253"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999925,
+      0.999923,
+      0.999934,
+      0.999914
+    ]
+  },
+  "Teakettle": {
+    "scene": "15",
+    "first": 104,
+    "last": 230,
+    "frames": 127,
+    "sha256": "ee859b80ac7501e07c1add7012dc3262e630eb0229a8d4baad69210011ddfd69",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.233333",
+        "nb_frames": "127"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.233333",
+        "nb_frames": "184"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999812,
+      0.999553,
+      0.999867,
+      0.999952
+    ]
+  },
+  "Plane": {
+    "scene": "16",
+    "first": 1100,
+    "last": 1343,
+    "frames": 244,
+    "sha256": "39006aee6283549beace3ea83f610b9a2f83b904fc37c83fec0a5d2476010983",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "8.133333",
+        "nb_frames": "244"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "8.133333",
+        "nb_frames": "352"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.99995,
+      0.999851,
+      0.999971,
+      0.999985
+    ]
+  },
+  "Silver": {
+    "scene": "17",
+    "first": 915,
+    "last": 1022,
+    "frames": 108,
+    "sha256": "ac02990bdefa6bc8072d2d7eae99bc2e8a577d4e42548d05a355d77283a1ab14",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "3.600000",
+        "nb_frames": "108"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "3.600000",
+        "nb_frames": "157"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999923,
+      0.999903,
+      0.999972,
+      0.999834
+    ]
+  },
+  "Treaty": {
+    "scene": "18",
+    "first": 479,
+    "last": 702,
+    "frames": 224,
+    "sha256": "65d5c62dffe0498adbffaa25bdf7d5ede1d0b78ce0cda33f393ead99d08c9018",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1348,
+        "height": 746,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "7.466667",
+        "nb_frames": "224"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "7.466667",
+        "nb_frames": "323"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.99996,
+      0.999941,
+      0.999978,
+      0.999968
+    ]
+  },
+  "Tea": {
+    "scene": "14",
+    "first": 252,
+    "last": 440,
+    "frames": 189,
+    "sha256": "81bf819c9387847637cdccc2c290bbdd535a406bb824cb7d97e125875a1a26b0",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "6.300000",
+        "nb_frames": "189"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "6.300000",
+        "nb_frames": "273"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999846,
+      0.999523,
+      0.999933,
+      0.999953
+    ]
+  },
+  "Prize": {
+    "scene": "04~real-case",
+    "first": 291,
+    "last": 405,
+    "frames": 115,
+    "sha256": "f8188f567b7dab08b346f39010980174dcf2ed3ac83759fe81911a52de9ca95c",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "3.833333",
+        "nb_frames": "115"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "3.833333",
+        "nb_frames": "167"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999817,
+      0.999674,
+      0.99995,
+      0.999912
+    ]
+  },
+  "Point": {
+    "scene": "08",
+    "first": 492,
+    "last": 585,
+    "frames": 94,
+    "sha256": "7edec493ca0db45e112eaa4b82bf8b7f71ac43235f634c4f218667ad7871a27f",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 432,
+        "height": 768,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "3.133333",
+        "nb_frames": "94"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "3.133333",
+        "nb_frames": "136"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999866,
+      0.999732,
+      0.999959,
+      0.999911
+    ]
+  },
+  "Ada": {
+    "scene": "16",
+    "first": 822,
+    "last": 959,
+    "frames": 138,
+    "sha256": "406583ec0d1156cffb6494818c6ba739e95f89d304add5b9048c06120e9a958e",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.600000",
+        "nb_frames": "138"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.600000",
+        "nb_frames": "200"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999849,
+      0.999776,
+      0.999906,
+      0.999921
+    ]
+  },
+  "First": {
+    "scene": "19",
+    "first": 1350,
+    "last": 1503,
+    "frames": 154,
+    "sha256": "32cbfd98b94db8d5cde2e18ebbb1c8d0e7a02130cf5f2bbdfbfc135f18d5bf66",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 672,
+        "height": 672,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "5.133333",
+        "nb_frames": "154"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.133333",
+        "nb_frames": "223"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.99995,
+      0.999927,
+      0.999983,
+      0.999946
+    ]
+  },
+  "Knock": {
+    "scene": "09b",
+    "first": 9,
+    "last": 156,
+    "frames": 148,
+    "sha256": "25547542c64cfb12dbf93bd223d1bc1182d5d89765018db2cf676898f653e17e",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.933333",
+        "nb_frames": "148"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.933333",
+        "nb_frames": "214"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999801,
+      0.999768,
+      0.999937,
+      0.999932
+    ]
+  },
+  "Offer": {
+    "scene": "17",
+    "first": 1023,
+    "last": 1189,
+    "frames": 167,
+    "sha256": "d54def5a3964ca53a84c1b87c65d616ccb5c67e2f06676fd8f509443d08810d6",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "5.566667",
+        "nb_frames": "167"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "5.566667",
+        "nb_frames": "241"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999919,
+      0.999882,
+      0.999959,
+      0.999854
+    ]
+  },
+  "Typing": {
+    "scene": "03",
+    "first": 6,
+    "last": 111,
+    "frames": 106,
+    "sha256": "cf514700577c20d9170eec59e9f7c6f9b455bf1e9d49f2d096dedb48e32b599a",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 616,
+        "height": 616,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "3.533333",
+        "nb_frames": "106"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "3.533333",
+        "nb_frames": "154"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999869,
+      0.999623,
+      0.999955,
+      0.999983
+    ]
+  },
+  "Scroll": {
+    "scene": "02",
+    "first": 1203,
+    "last": 1340,
+    "frames": 138,
+    "sha256": "1998178b6816f3d28778e79bc005d828faa6c5cab84beab1dcda071bdcc66364",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 616,
+        "height": 616,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "4.600000",
+        "nb_frames": "138"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "4.600000",
+        "nb_frames": "200"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999952,
+      0.999942,
+      0.999965,
+      0.999955
+    ]
+  },
+  "Pour": {
+    "scene": "16",
+    "first": 0,
+    "last": 184,
+    "frames": 185,
+    "sha256": "f6138afa4287c2b6be0d5bc8abe01f703aafa6493b3ab55e38a89cc79bd4961d",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 768,
+        "height": 432,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "6.166667",
+        "nb_frames": "185"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "6.166667",
+        "nb_frames": "267"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999966,
+      0.999957,
+      0.999981,
+      0.999957
+    ]
+  },
+  "Teacup": {
+    "scene": "16",
+    "first": 1212,
+    "last": 1282,
+    "frames": 71,
+    "sha256": "5f57d8321d5181abae5feb47f76d02307e2d4b04bea72914092779ad4bc490fd",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 616,
+        "height": 616,
+        "avg_frame_rate": "30/1",
+        "start_time": "0.000000",
+        "duration": "2.366667",
+        "nb_frames": "71"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "avg_frame_rate": "0/0",
+        "start_time": "0.000000",
+        "duration": "2.366667",
+        "nb_frames": "103"
+      }
+    ],
+    "lagSamples": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "correlation": [
+      0.999848,
+      0.997257,
+      0.999977,
+      0.999867
+    ]
+  }
+}
