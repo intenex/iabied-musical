@@ -83,8 +83,11 @@ inline void pivotSteps(Take& take,const vector<Action>& raw,Role who){
             }
             // Seated at the knock, Felix turns far past his shoulder.
             // Let the weight roll onto one hip while both soles stay put.
-            if(take.id=="09b"&&who==FELIX)
+            if(take.id=="09b"&&who==FELIX){
                 pelvis+=.465f*bump(2.423f,3.438f,3.838f,4.811f,take.at(start+i).time);
+                V seat=b[THIGH_R].o-root[i];
+                shift+=.40f*(seat-rot(seat,Y,pelvis));
+            }
             // At the centre of a symmetric turn the heading can already
             // be right, even as averaging in world space has brought
             // the hips too close together. Restore width by speed.

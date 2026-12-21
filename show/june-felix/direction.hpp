@@ -776,6 +776,12 @@ inline void beat(Action& a,const string& id){
         else if(t>=out)a.shot.start=out;
         // June looks back over her left shoulder. Let her upper body follow
         // instead of twisting the head through the forward pose.
+        // Push back just as she turns. Keep the chair, the seated
+        // weight and the hand landing on her knee together.
+        V push=V{-214,0,-79}*ss(1764,1783,30*t);
+        for(auto& joint:j.bone)joint.o+=push;
+        for(auto& h:j.finger)for(auto& digit:h)for(auto& q:digit)q.xyz+=push;
+        a.chair[0].xy+=push.xz;
         float listen=ss(58.47f,59.58f,t);
         float seat=ss(58.87f,59.94f,t);
         turnBody(j,-1.374f*seat);
@@ -793,14 +799,14 @@ inline void beat(Action& a,const string& id){
         float settle=ss(61.36f,62.73f,t);
         auto& hand=j.bone[WRIST_L];
         Frame old=hand;
-        V to=mix(V{-1037,737,201},V{-771,579,361},settle);
+        V to=push+mix(V{-1037,737,201},V{-771,579,361},settle);
         V palm=mix(V{-.29f,-.94f,.15f},V{-.31f,.89f,.41f},settle);
         V forward=mix(V{-.87f,.36f,-.41f},V{-.37f,-.19f,.91f},settle);
         Frame invitation=Frame::look(to,forward,palm);
         hand=blend(old,invitation,ease);
         for(auto& digit:j.finger[0])for(auto& q:digit)q.xyz=hand.at(old.local(q.xyz));
         auto& elbow=j.bone[ELBOW_L];
-        elbow.o=mix(elbow.o,mix(V{-841,669,240},V{-657,657,199},settle),ease);
+        elbow.o=mix(elbow.o,push+mix(V{-841,669,240},V{-657,657,199},settle),ease);
         j.e.smile+=.27f*listen;
         if(t>58.11f&&t<58.97f)j.e.blink=bump(58.46f,58.52f,58.58f,58.7f,t);
         float eyes=ss(59.81f,60.12f,t),head=ss(59.84f,60.84f,t);
@@ -987,7 +993,8 @@ inline void rehearse(Take& take){
     speak(take);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
-    stagger(take);
+    if(take.id=="14")for(int i:{0,1})
+        stepTurn(take,JUNE,i,1.219f,2.457f,i?.319f:0,i?23:17);
     if(take.id!="20")for(Role who:{JUNE,FELIX})weightTransfer(take,who);
     tableActing::seat(take);
     // Convolve joints and their props in the same frame of reference.

@@ -781,9 +781,9 @@ struct Costume {
             float wave=arm?.11f:.085f;
             float pos=q*(q<0?l1:l2);
             float loose=arm?(elder||kid?1.08f:man?1.219f:1.084f):.8f;
-            float fold=loose*bell((q-.014f)/.52f);
+            float crease=loose*bell((q-.014f)/.52f);
             float phi=pos*wave+1.5f*sinf(a+sign)+1.17f*sinf(2*a+.008f*pos);
-            float rumple=fold*(3.6f*sinf(phi)+1.47f*sinf(phi*2.03f)+1.44f*sinf(2.68f*phi));
+            float rumple=crease*(3.6f*sinf(phi)+1.47f*sinf(phi*2.03f)+1.44f*sinf(2.68f*phi));
             float r;
             if(arm)r=69.f-14.5f*ss(-.99f,-.26f,q)+2.f*bell(q/.36f)-13*ss(.01f,.62f,q);
             else r=78-24*ss(-1,0,q)+4.f*bell((q-.34f)/.24f)-14.f*ss(.49f,.91f,q);
@@ -885,12 +885,17 @@ struct Costume {
                 // beyond the front edge, still free on a standing leg.
                 V seat=pose.seat;
                 V p=Frame{{seat.x,0,seat.y}}.turn(Y,seat.z).local(point);
-                float contact=ss(603,496,b[HIPS].o.y)*ss(.38f,.86f,fold);
-                contact*=ss(239,189,fabsf(p.z))*ss(234,188,fabsf(p.x));
+                float contact=ss(609,554,b[HIPS].o.y)*ss(-.84f,-.49f,upper.y);
+                // Upper surface of the carved seat, including the raised
+                // sides and lower lip. Let the fabric fall clear of the
+                // edge and keep a rounded pressure crease beneath the thigh.
+                float radial=std::max(fabsf(p.x),fabsf(p.z)*1.044f);
+                float high=398.18f+3.17f*ss(91,163,radial)-2.54f*ss(145,205,p.z);
+                contact*=ss(245,201,fabsf(p.z))*ss(253,209,fabsf(p.x));
                 float underside=ss(.19f,-.79f,unit.y)*ss(-.19f,-.52f,q)*ss(start,-1.f,q);
-                float low=point.y-(man?34:32)*underside;
-                float h=low-398.12f;
-                float rest=398.12f+.5f*(h+sqrtf(h*h+13.6f));
+                float low=point.y-(man?24:22)*underside;
+                float h=low-high;
+                float rest=high+.5f*(h+sqrtf(h*h+15.7f));
                 point.y=mix(point.y,rest,contact);
             }
             if(!arm)return point;

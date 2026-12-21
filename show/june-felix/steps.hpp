@@ -1,5 +1,5 @@
 #pragma once
-#include "footwear.hpp"
+#include "seated.hpp"
 
 namespace jf {
 inline float boards(V v){
@@ -22,8 +22,8 @@ inline float contactHeight(Frame foot,Role who){
     return support;
 }
 inline void stepTurn(Take& take,Role who,int side,float a,float b,float delay,float peak){
-    // A seated turn needs two separate shifts of weight. The leading
-    // foot clears the chair before the second foot follows the hips.
+    // Turning on the spot at the counter, step with the leading
+    // foot first and bring the trailing one round under the hips.
     int id=side?FOOT_R:FOOT_L;
     Frame before=take.sec(a).actor[who].bone[id],after=take.sec(b).actor[who].bone[id];
     float yaw=atan2f(dot(cross(before.z,after.z),Y),dot(before.z,after.z));
@@ -36,15 +36,6 @@ inline void stepTurn(Take& take,Role who,int side,float a,float b,float delay,fl
         f.o.y+=peak*sq(sinf(pi*t));
         f.o+=f.z*(peak*.585f*sq(sinf(pi*t)));
         s.actor[who].bone[id]=f;
-    }
-}
-inline void stagger(Take& take){
-    for(int i:{0,1}){
-        if(take.id=="19")stepTurn(take,JUNE,i,58.84f,60.02f,i?.33f:0,36.f);
-        if(take.id=="14"){
-            stepTurn(take,FELIX,i,13.24f,14.32f,i?.317f:0,27.f);
-            stepTurn(take,JUNE,i,1.219f,2.457f,i?.319f:0,i?23:17);
-        }
     }
 }
 // On a turn or a rise from a chair the two feet can briefly leave
@@ -133,6 +124,8 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             if(w>hold[j]){pins[j]=mark;hold[j]=w;}
         }
     }
+    std::optional<ChairSteps> seating;
+    if(surface)seating.emplace(take,raw,pins,who,side);
     // The filmed walk sometimes has only four airborne samples between
     // two contact frames. Blending a weighted pin into both ends would
     // squeeze nearly the entire stride into one sample. Reconstruct an
@@ -206,12 +199,27 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             center.xz=mix(center,travel[i].o,amount[i]).xz;
             z=unit(mix(unit(z*V{1,0,1}),travel[i].z,amount[i]));
         }
+        // Lead with the outside edge on the tightest corners.
+        // Hold both ends of the arc fixed, including the landing toe.
+        if(surface&&side&&hold[i]<1){
+            if(who==FELIX&&take.id=="15")center+=V{-99,0,-65}*sq(sinf(pi*ramp(40,48,i)));
+            if(who==FELIX&&take.id=="08")center+=V{57,0,64}*sq(sinf(pi*ramp(394,405,i)));
+            if(who==JUNE&&take.id=="01")center+=V{4,0,-27}*sq(sinf(pi*ramp(69,80,i)));
+            if(who==JUNE&&take.id=="14")center+=V{-12,0,-17}*sq(sinf(pi*ramp(465,470,i)));
+        }
         float rise=fmaxf(0,center.y-h);
         float angle=.89f*pitch*ss(.12f,18.f,lift);
         float desired=mix(angle,flex[i].angle,flex[i].weight);
         foot=Frame::look(center,z*V{1,0,1}).turn(X,desired);
         float clearance=fmaxf(rise*.537f,rise-fabsf(angle)*(angle>0?83:40));
         clearance=hold[i]>=1?0:fmaxf(1.92f,clearance*(1-hold[i]*.53f));
+        bool seated=seating&&seating->mark[i].has_value();
+        if(seated){
+            foot=*seating->mark[i];
+            clearance=std::max(0.f,foot.o.y-h);
+            if(clearance>0)clearance=std::max(clearance,1.92f);
+            flex[i].weight=0;
+        }
         float height=surface?-surface->gap(foot,side):contactHeight(foot,who);
         if(flex[i].weight>0){
             // Some of the ankle height now comes from the lifted
@@ -253,7 +261,9 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
         float press=ss(436,643,hip.y);
         pole=unit(pole,base)+press*(base*.44f+foot.z*.17f+outside*.068f);
         V out=unit(pole-line*dot(pole,line),base);
-        knee=mid+out*root(sq(upper)-sq(along));
+        float radius=root(sq(upper)-sq(along));
+        if(seated)out=seatedBend(take,i,who,side,hip,line,mid,radius,out);
+        knee=mid+out*radius;
     }
 }
 } // namespace jf
