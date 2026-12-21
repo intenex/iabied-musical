@@ -2,18 +2,28 @@
 
 ## Next step for June and Felix
 
-**Lip sync · 2026-12-17.** The user reports that mouth movements are slightly
-out of sync with the spoken words in the latest live cuts. Check both June
-and Felix. The direction and size of the offset are still unknown.
-**Keep rendering paused on the overloaded Mac.**
+**[Claude handoff and remaining hand checks](PERFORMANCE.md#claude-handoff)** ·
+The newest native hand changes postdate the review footage and Blender set.
+Start with June’s [spoon comparison](review/hands/June-spoon.mp4), then
+check 01 f855 and 15 f247 in both mesh resolutions.
 
-Start with the 13 cuts released in `c09800206` (Overture through *Just a Tool*,
-including *A Knock*). Compare the [live streams](https://everyonewilldie.com/show/book-01)
-and their MP4 backups against the recorded dialogue in both orientations.
-Use the [speech timing checks](#inspect-the-performance) to measure where lip
-closures and releases fall relative to the sound. Check whether the offset
-is constant, varies by word, or occurs only during playback before changing
-the animation. Confirm the fix at normal speed for both speakers.
+**Performance review · 2026-12-21.** Open the [offline player](review/performances/index.html)
+from a checkout, or [watch the seven-second comparison](review/performances/Before-and-after.mp4).
+Listen for June’s “Maybe” and Felix’s “smarter” at 1×. In each of the four
+comparisons you can switch between **Both**, **Before** and **Revised**
+without interrupting the sound. Choose a word to loop it, or jump to a
+release and step back a frame. The [timing sheet](review/performances/Timing.csv)
+lists all 439 checks against the original voices.
+
+In the 13 cuts from `c09800206`, the timing errors varied with the
+consonants. The [revised acting and timing checks](PERFORMANCE.md)
+keep the recordings, scene lengths and subtitles on their original clock.
+The studio excerpts and editable performances show the changes. The
+finished films below and on the site are the earlier edition.
+
+**Keep production rendering paused on the overloaded Mac.** When the
+pause is lifted, check both speakers at normal speed in a newly lit
+landscape and portrait cut before rebuilding the rest of the films.
 
 ## Watch the films
 
@@ -28,7 +38,10 @@ Prologue · 720p.
 
 ### Compare the performances
 
-[Watch the dialogue study](review/dialogue.mp4) · 35 seconds. The earlier
+[Open the new rehearsals](review/performances/index.html) · Word loops,
+frame stepping, speech timing and hand studies.
+
+[Watch the earlier dialogue study](review/dialogue.mp4) · 35 seconds. The earlier
 cut is on the left and the revision on the right. Watch the full face
 above the close-up. Listen for “people building” in *So Far* and
 “something” in *Going Hard*. In *The Freezer*, follow the quick P and M
@@ -563,6 +576,7 @@ Zstandard. It reopens each file, appends the performer into a new scene
 and checks the body and facial motion against the film poses. The files
 go into `characters/repertory/`. Supply a new folder as a second argument
 to keep multiple versions.
+
 ### Build the character files
 
 Blender 4.5 LTS is only needed for these interchange files. Use `BLENDER` to
@@ -605,15 +619,24 @@ no embedded Python code. The clean rig files remain available separately.
 locations across the opening, with a second row on each lip to capture
 the roll. It measures how the acting pose differs from the sum of the
 basic controls and fits 42 corrective keys to 640 selected poses for
-each speaking actor. The two casts share the same control names.
+each speaking actor. [lip_edges.py](library/lip_edges.py) checks 165 points
+across the opening and adds fine corrections where the 41 landmarks miss
+a contact. It also shapes the inside roll from the rim to the back of
+the mouth. [lip_profile.py](library/lip_profile.py) follows each pad in
+depth and moves the lips up and down together. A seal can open straight
+into an F or V with no vowel between. The lower lip has to move back
+before the seal opens. Both casts use the same slider names. Keep the
+sparse **Lip edge** curves with the rig they were fitted on.
 Fingertip contact is measured separately on each mesh, so the final
 hand poses match the surface used on that stage. When retiming a word,
 move **Face** and **Lip detail** together.
 The [playback check](library/check_lips.py) replays the saved facial
 curves at every visible frame, including the one or two frames between
 consonants. It measures the gap across the lips in local millimetres and
-checks the centre and the sealed poses separately. The skeleton test
-also samples the face through Blender's evaluated drivers.
+checks the centre and the sealed poses separately. It also checks the
+release times against the recordings and measures both surfaces in
+profile. The skeleton test samples the face through Blender's evaluated
+drivers.
 
 ### Edit a scene from a checkout
 
@@ -1057,13 +1080,13 @@ require teeth contact and a gap of at least 0.6 mm. Elsewhere the first
 visible opening must reach 1 mm. Recheck the marks on a new recording.
 The soundtrack envelope is a separate check for broad drift.
 
-`qa/clusters.csv` compares both sides of 142 transitions with
+`qa/clusters.csv` compares both sides of 143 transitions with
 [paired marks in the vocal takes](soft-marks.tsv), using the same
 30 fps clock. In “smart” and “small”, listen for the end of the S,
 then the release of the M into a vowel. The mouth can open on time
 and still close too early over the S. In “if”, look for a vowel
 before the lower lip reaches the incisors. In “fine”, “fable” and
-“vest” the order reverses. In these 98 F/V-to-vowel examples, check
+“vest” the order reverses. In these 99 F/V-to-vowel examples, check
 when the lower lip comes off the teeth as well as how far the vowel
 opens. These marks and the release marks above
 are calibration and regression examples. They do not measure every

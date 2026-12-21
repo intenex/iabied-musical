@@ -1,0 +1,815 @@
+scene,hand,digit,frame,measurement,peak,limit
+00,Felix R,index,97,proximal bend deg,29.9689,102.0000
+00,Felix R,little,219,distal bend deg,22.8721,68.0000
+00,June R,middle,315,proximal extension deg,0.6431,13.0000
+00,June R,index,310,distal extension deg,1.4140,15.0000
+00,Felix R,ring,191,distal twist deg,10.4394,12.0000
+00,Felix R,ring,39,opposite curl deg,3.3637,13.0000
+00,Felix R,little,219,excess tip curl deg,6.1390,25.0000
+00,Felix R,middle,101,side bend deg,7.9561,15.0000
+00,Felix R,middle,100,tip side bend deg,15.8754,24.0000
+00,June R,thumb,0,thumb base bend deg,28.2941,63.0000
+00,June R,thumb,308,thumb tip bend deg,26.6716,70.0000
+00,Felix R,ring,151,length change percent,10.1366,19.0000
+00,Felix R,middle,313,pad compression mm,-0.6899,1.5000
+00,June R,hand,0,wrist bend deg,37.1772,60.0000
+00,Felix L,hand,317,radial deviation deg,23.8860,35.0000
+00,Felix R,hand,265,ulnar deviation deg,10.2335,40.0000
+00,Felix R,hand,73,wrist flexion deg,24.1744,56.0000
+00,June R,hand,0,wrist extension deg,36.6667,57.0000
+00,Felix R,hand,197,palm turn deg per frame,0.2518,12.1000
+00,Felix R,index,68,finger arc mm per frame,0.5794,21.0000
+00,Felix R,hand,307,elbow third difference mm,0.0587,14.0000
+00,Felix R,hand,311,elbow travel mm per frame,0.2780,75.0000
+01,Felix R,middle,965,proximal bend deg,90.9618,102.0000
+01,Felix R,middle,966,distal bend deg,59.4478,68.0000
+01,Felix R,middle,853,proximal extension deg,6.4859,13.0000
+01,June R,ring,1046,distal extension deg,10.9211,15.0000
+01,Felix L,little,3040,distal twist deg,11.9448,12.0000
+01,June R,ring,1046,opposite curl deg,10.9858,13.0000
+01,Felix R,ring,2729,excess tip curl deg,21.3119,25.0000
+01,June L,index,2970,side bend deg,12.3792,15.0000
+01,June L,index,2970,tip side bend deg,17.9268,24.0000
+01,June R,thumb,2426,thumb base bend deg,31.0679,63.0000
+01,Felix R,thumb,3175,thumb tip bend deg,48.1009,70.0000
+01,Felix L,index,2784,length change percent,12.8503,19.0000
+01,Felix R,ring,845,pad compression mm,0.2937,1.5000
+01,Felix R,hand,981,wrist bend deg,55.6047,60.0000
+01,Felix L,hand,2037,radial deviation deg,31.4404,35.0000
+01,Felix R,hand,847,ulnar deviation deg,37.8897,40.0000
+01,Felix R,hand,1030,wrist flexion deg,48.7915,56.0000
+01,June L,hand,1150,wrist extension deg,53.8835,57.0000
+01,Felix L,hand,2295,palm turn deg per frame,11.7954,12.1000
+01,June L,middle,2937,finger arc mm per frame,17.1054,21.0000
+01,Felix L,hand,1632,elbow third difference mm,6.7101,14.0000
+01,June R,hand,59,elbow travel mm per frame,73.3842,75.0000
+01~why-quit,Felix R,middle,139,proximal bend deg,90.9235,102.0000
+01~why-quit,Felix R,middle,373,distal bend deg,59.4321,68.0000
+01~why-quit,June R,index,338,proximal extension deg,-0.9998,13.0000
+01~why-quit,June R,index,338,distal extension deg,-0.6522,15.0000
+01~why-quit,June L,little,82,distal twist deg,1.7708,12.0000
+01~why-quit,June L,index,549,opposite curl deg,0.3837,13.0000
+01~why-quit,June L,little,406,excess tip curl deg,13.6223,25.0000
+01~why-quit,Felix R,index,130,side bend deg,10.2416,15.0000
+01~why-quit,Felix R,index,485,tip side bend deg,11.1365,24.0000
+01~why-quit,Felix R,thumb,117,thumb base bend deg,15.7451,63.0000
+01~why-quit,Felix R,thumb,325,thumb tip bend deg,48.1010,70.0000
+01~why-quit,June L,index,404,length change percent,12.1050,19.0000
+01~why-quit,June R,thumb,361,pad compression mm,-0.3733,1.5000
+01~why-quit,Felix R,hand,483,wrist bend deg,50.1022,60.0000
+01~why-quit,Felix R,hand,122,radial deviation deg,29.4491,35.0000
+01~why-quit,June L,hand,425,ulnar deviation deg,26.6143,40.0000
+01~why-quit,Felix R,hand,280,wrist flexion deg,46.4447,56.0000
+01~why-quit,Felix L,hand,418,wrist extension deg,39.8745,57.0000
+01~why-quit,Felix R,hand,489,palm turn deg per frame,11.2140,12.1000
+01~why-quit,June R,middle,331,finger arc mm per frame,16.6468,21.0000
+01~why-quit,Felix R,hand,557,elbow third difference mm,5.1843,14.0000
+01~why-quit,Felix L,hand,508,elbow travel mm per frame,18.4662,75.0000
+02,Felix R,middle,1194,proximal bend deg,90.9178,102.0000
+02,Felix R,middle,1124,distal bend deg,59.4320,68.0000
+02,June L,index,1699,proximal extension deg,-1.3459,13.0000
+02,Felix R,little,422,distal extension deg,7.5975,15.0000
+02,June L,index,1237,distal twist deg,2.6587,12.0000
+02,Felix R,little,421,opposite curl deg,5.9227,13.0000
+02,June L,little,170,excess tip curl deg,12.7322,25.0000
+02,Felix R,index,1089,side bend deg,10.2703,15.0000
+02,Felix R,index,1082,tip side bend deg,11.2376,24.0000
+02,Felix R,thumb,437,thumb base bend deg,48.5381,63.0000
+02,Felix R,thumb,424,thumb tip bend deg,64.2935,70.0000
+02,Felix R,thumb,427,length change percent,12.2068,19.0000
+02,Felix R,middle,446,pad compression mm,-0.7648,1.5000
+02,Felix R,hand,1116,wrist bend deg,53.3982,60.0000
+02,Felix R,hand,718,radial deviation deg,31.1451,35.0000
+02,Felix R,hand,426,ulnar deviation deg,27.3691,40.0000
+02,Felix R,hand,1116,wrist flexion deg,50.1035,56.0000
+02,June R,hand,14,wrist extension deg,47.4808,57.0000
+02,Felix R,hand,447,palm turn deg per frame,11.3972,12.1000
+02,Felix L,little,709,finger arc mm per frame,12.0260,21.0000
+02,June L,hand,315,elbow third difference mm,6.6446,14.0000
+02,June L,hand,307,elbow travel mm per frame,23.3697,75.0000
+03,June R,little,400,proximal bend deg,84.6387,102.0000
+03,June R,little,400,distal bend deg,55.2420,68.0000
+03,June R,index,400,proximal extension deg,-0.9741,13.0000
+03,Felix L,ring,413,distal extension deg,10.3935,15.0000
+03,Felix L,little,74,distal twist deg,4.1654,12.0000
+03,Felix L,ring,413,opposite curl deg,10.6533,13.0000
+03,June L,little,957,excess tip curl deg,11.6711,25.0000
+03,June R,middle,1460,side bend deg,8.4012,15.0000
+03,June R,middle,1458,tip side bend deg,10.2146,24.0000
+03,Felix L,thumb,162,thumb base bend deg,21.6390,63.0000
+03,Felix L,thumb,608,thumb tip bend deg,48.3338,70.0000
+03,Felix L,thumb,576,length change percent,12.1004,19.0000
+03,June R,thumb,1482,pad compression mm,-0.4285,1.5000
+03,June R,hand,1475,wrist bend deg,54.3298,60.0000
+03,June R,hand,372,radial deviation deg,24.4705,35.0000
+03,Felix L,hand,1309,ulnar deviation deg,34.3752,40.0000
+03,Felix L,hand,705,wrist flexion deg,35.1924,56.0000
+03,June R,hand,1453,wrist extension deg,50.1914,57.0000
+03,June R,hand,1449,palm turn deg per frame,7.5581,12.1000
+03,June R,middle,394,finger arc mm per frame,18.5755,21.0000
+03,June L,hand,553,elbow third difference mm,7.1471,14.0000
+03,Felix R,hand,742,elbow travel mm per frame,38.5885,75.0000
+03~look-inside,June R,little,387,proximal bend deg,83.9877,102.0000
+03~look-inside,June R,little,387,distal bend deg,54.8187,68.0000
+03~look-inside,June R,index,387,proximal extension deg,-1.0358,13.0000
+03~look-inside,Felix L,ring,62,distal extension deg,10.3936,15.0000
+03~look-inside,Felix L,little,51,distal twist deg,4.1651,12.0000
+03~look-inside,Felix L,ring,62,opposite curl deg,10.6538,13.0000
+03~look-inside,June L,little,10,excess tip curl deg,11.9827,25.0000
+03~look-inside,June R,middle,382,side bend deg,8.4377,15.0000
+03~look-inside,June R,middle,380,tip side bend deg,10.3433,24.0000
+03~look-inside,Felix L,thumb,434,thumb base bend deg,21.6386,63.0000
+03~look-inside,Felix L,thumb,291,thumb tip bend deg,48.3337,70.0000
+03~look-inside,Felix L,thumb,41,length change percent,12.1000,19.0000
+03~look-inside,June R,thumb,401,pad compression mm,-0.4410,1.5000
+03~look-inside,June R,hand,395,wrist bend deg,37.8854,60.0000
+03~look-inside,June R,hand,467,radial deviation deg,20.6816,35.0000
+03~look-inside,Felix L,hand,409,ulnar deviation deg,28.2358,40.0000
+03~look-inside,Felix L,hand,467,wrist flexion deg,3.6067,56.0000
+03~look-inside,June R,hand,281,wrist extension deg,35.5745,57.0000
+03~look-inside,June R,hand,142,palm turn deg per frame,6.8753,12.1000
+03~look-inside,June R,middle,380,finger arc mm per frame,16.8272,21.0000
+03~look-inside,June L,hand,310,elbow third difference mm,6.4495,14.0000
+03~look-inside,June L,hand,316,elbow travel mm per frame,23.0875,75.0000
+04,Felix R,middle,1443,proximal bend deg,90.9836,102.0000
+04,Felix R,middle,1443,distal bend deg,59.4757,68.0000
+04,June L,index,308,proximal extension deg,-1.3284,13.0000
+04,Felix R,ring,10,distal extension deg,10.3926,15.0000
+04,Felix R,little,920,distal twist deg,4.3139,12.0000
+04,Felix R,ring,10,opposite curl deg,10.6527,13.0000
+04,June L,little,441,excess tip curl deg,10.0609,25.0000
+04,Felix R,index,1437,side bend deg,10.0081,15.0000
+04,Felix R,little,919,tip side bend deg,10.9657,24.0000
+04,Felix R,thumb,913,thumb base bend deg,38.1833,63.0000
+04,Felix R,thumb,912,thumb tip bend deg,57.8767,70.0000
+04,Felix R,thumb,36,length change percent,12.1001,19.0000
+04,June L,middle,25,pad compression mm,0.0475,1.5000
+04,Felix R,hand,323,wrist bend deg,49.0802,60.0000
+04,Felix R,hand,1427,radial deviation deg,29.4653,35.0000
+04,Felix R,hand,322,ulnar deviation deg,38.2791,40.0000
+04,Felix R,hand,1507,wrist flexion deg,44.2893,56.0000
+04,June R,hand,866,wrist extension deg,46.9562,57.0000
+04,Felix R,hand,921,palm turn deg per frame,10.2675,12.1000
+04,Felix L,little,222,finger arc mm per frame,12.3398,21.0000
+04,Felix R,hand,901,elbow third difference mm,7.0973,14.0000
+04,Felix L,hand,49,elbow travel mm per frame,64.0813,75.0000
+04~real-case,Felix R,middle,162,proximal bend deg,91.0393,102.0000
+04~real-case,Felix R,middle,162,distal bend deg,59.4837,68.0000
+04~real-case,June L,index,305,proximal extension deg,-1.3394,13.0000
+04~real-case,June L,index,305,distal extension deg,-0.8621,15.0000
+04~real-case,June L,index,445,distal twist deg,2.6599,12.0000
+04~real-case,June L,index,443,opposite curl deg,0.3355,13.0000
+04~real-case,June L,little,10,excess tip curl deg,11.9821,25.0000
+04~real-case,Felix R,index,155,side bend deg,10.2456,15.0000
+04~real-case,Felix R,index,384,tip side bend deg,11.1345,24.0000
+04~real-case,Felix R,thumb,143,thumb base bend deg,15.0967,63.0000
+04~real-case,Felix R,thumb,355,thumb tip bend deg,48.1007,70.0000
+04~real-case,June L,index,521,length change percent,10.7760,19.0000
+04~real-case,June L,middle,42,pad compression mm,-0.1856,1.5000
+04~real-case,Felix R,hand,307,wrist bend deg,50.1782,60.0000
+04~real-case,Felix L,hand,450,radial deviation deg,31.2313,35.0000
+04~real-case,June L,hand,416,ulnar deviation deg,23.9766,40.0000
+04~real-case,Felix R,hand,308,wrist flexion deg,49.2358,56.0000
+04~real-case,June L,hand,382,wrist extension deg,46.5492,57.0000
+04~real-case,Felix R,hand,388,palm turn deg per frame,10.1483,12.1000
+04~real-case,Felix L,little,222,finger arc mm per frame,12.2427,21.0000
+04~real-case,June R,hand,544,elbow third difference mm,6.4819,14.0000
+04~real-case,Felix R,hand,401,elbow travel mm per frame,20.8996,75.0000
+05,June L,little,493,proximal bend deg,83.9256,102.0000
+05,Felix L,ring,818,distal bend deg,54.9687,68.0000
+05,June L,index,493,proximal extension deg,-1.0330,13.0000
+05,June L,index,493,distal extension deg,-0.6739,15.0000
+05,Felix L,little,327,distal twist deg,2.7625,12.0000
+05,Felix R,little,15,opposite curl deg,0.1496,13.0000
+05,Felix L,little,954,excess tip curl deg,21.6036,25.0000
+05,June L,middle,488,side bend deg,9.9636,15.0000
+05,June L,middle,486,tip side bend deg,12.1471,24.0000
+05,Felix L,thumb,197,thumb base bend deg,62.0084,63.0000
+05,Felix L,thumb,282,thumb tip bend deg,62.3375,70.0000
+05,Felix R,little,957,length change percent,11.9140,19.0000
+05,June L,thumb,510,pad compression mm,-0.6356,1.5000
+05,June R,hand,684,wrist bend deg,50.6022,60.0000
+05,Felix L,hand,716,radial deviation deg,31.7527,35.0000
+05,Felix L,hand,676,ulnar deviation deg,35.0415,40.0000
+05,June L,hand,779,wrist flexion deg,32.1346,56.0000
+05,June R,hand,684,wrist extension deg,50.2962,57.0000
+05,June L,hand,771,palm turn deg per frame,8.9609,12.1000
+05,June L,middle,485,finger arc mm per frame,15.0537,21.0000
+05,June L,hand,596,elbow third difference mm,7.3401,14.0000
+05,Felix L,hand,1421,elbow travel mm per frame,60.8579,75.0000
+05~retrain,June L,little,205,proximal bend deg,84.6840,102.0000
+05~retrain,June L,little,205,distal bend deg,55.2760,68.0000
+05~retrain,June L,index,205,proximal extension deg,-0.9363,13.0000
+05~retrain,June L,index,205,distal extension deg,-0.6106,15.0000
+05~retrain,Felix L,little,119,distal twist deg,2.7623,12.0000
+05~retrain,Felix R,little,126,opposite curl deg,0.1495,13.0000
+05~retrain,Felix L,little,262,excess tip curl deg,21.6032,25.0000
+05~retrain,June L,middle,202,side bend deg,9.7458,15.0000
+05~retrain,June L,middle,200,tip side bend deg,11.3111,24.0000
+05~retrain,Felix L,thumb,391,thumb base bend deg,62.0083,63.0000
+05~retrain,Felix L,thumb,140,thumb tip bend deg,62.3370,70.0000
+05~retrain,Felix R,little,15,length change percent,11.9138,19.0000
+05~retrain,June L,thumb,224,pad compression mm,-0.4728,1.5000
+05~retrain,June L,hand,21,wrist bend deg,32.4037,60.0000
+05~retrain,June R,hand,314,radial deviation deg,26.8708,35.0000
+05~retrain,June L,hand,187,ulnar deviation deg,29.8926,40.0000
+05~retrain,Felix L,hand,359,wrist flexion deg,3.8535,56.0000
+05~retrain,June L,hand,206,wrist extension deg,25.9399,57.0000
+05~retrain,June R,hand,362,palm turn deg per frame,8.5216,12.1000
+05~retrain,June L,middle,200,finger arc mm per frame,17.2728,21.0000
+05~retrain,June L,hand,143,elbow third difference mm,6.3630,14.0000
+05~retrain,June L,hand,186,elbow travel mm per frame,25.7150,75.0000
+06,June L,index,929,proximal bend deg,39.4637,102.0000
+06,Felix L,little,266,distal bend deg,25.9269,68.0000
+06,Felix L,index,903,proximal extension deg,-1.9895,13.0000
+06,June R,index,550,distal extension deg,-1.1278,15.0000
+06,June L,index,925,distal twist deg,0.3071,12.0000
+06,June L,index,924,opposite curl deg,0.0014,13.0000
+06,Felix R,index,1045,excess tip curl deg,-0.0717,25.0000
+06,June L,index,929,side bend deg,12.5022,15.0000
+06,June L,index,929,tip side bend deg,18.0571,24.0000
+06,Felix R,thumb,75,thumb base bend deg,11.3473,63.0000
+06,June R,thumb,149,thumb tip bend deg,14.4984,70.0000
+06,June L,thumb,928,length change percent,9.3021,19.0000
+06,June L,thumb,928,pad compression mm,-1.4078,1.5000
+06,June L,hand,917,wrist bend deg,49.2958,60.0000
+06,June R,hand,1138,radial deviation deg,22.3976,35.0000
+06,June R,hand,502,ulnar deviation deg,34.0569,40.0000
+06,Felix L,hand,884,wrist flexion deg,29.2688,56.0000
+06,June L,hand,917,wrist extension deg,49.1262,57.0000
+06,Felix L,hand,876,palm turn deg per frame,9.0599,12.1000
+06,June L,index,925,finger arc mm per frame,12.6679,21.0000
+06,Felix R,hand,1214,elbow third difference mm,2.5786,14.0000
+06,Felix L,hand,35,elbow travel mm per frame,50.5174,75.0000
+06~learn-values,June L,index,228,proximal bend deg,39.3801,102.0000
+06~learn-values,June L,index,228,distal bend deg,25.7032,68.0000
+06~learn-values,Felix L,index,502,proximal extension deg,-1.8989,13.0000
+06~learn-values,Felix L,index,500,distal extension deg,-1.0960,15.0000
+06~learn-values,June L,index,223,distal twist deg,0.3063,12.0000
+06~learn-values,June R,little,305,opposite curl deg,0.0016,13.0000
+06~learn-values,Felix L,index,507,excess tip curl deg,-0.0757,25.0000
+06~learn-values,June L,index,227,side bend deg,12.4848,15.0000
+06~learn-values,June L,index,227,tip side bend deg,18.0584,24.0000
+06~learn-values,June L,thumb,508,thumb base bend deg,11.3461,63.0000
+06~learn-values,June R,thumb,439,thumb tip bend deg,14.4979,70.0000
+06~learn-values,June L,thumb,227,length change percent,9.2986,19.0000
+06~learn-values,June L,thumb,226,pad compression mm,-1.5254,1.5000
+06~learn-values,June R,hand,288,wrist bend deg,56.2366,60.0000
+06~learn-values,Felix R,hand,45,radial deviation deg,23.3049,35.0000
+06~learn-values,June R,hand,292,ulnar deviation deg,28.7092,40.0000
+06~learn-values,Felix L,hand,486,wrist flexion deg,28.8077,56.0000
+06~learn-values,June R,hand,326,wrist extension deg,51.4259,57.0000
+06~learn-values,June R,hand,287,palm turn deg per frame,9.0886,12.1000
+06~learn-values,June L,index,223,finger arc mm per frame,12.3835,21.0000
+06~learn-values,Felix L,hand,482,elbow third difference mm,1.8615,14.0000
+06~learn-values,Felix L,hand,480,elbow travel mm per frame,20.6745,75.0000
+07,Felix R,middle,1248,proximal bend deg,91.1293,102.0000
+07,Felix R,middle,1248,distal bend deg,59.5636,68.0000
+07,June L,index,1115,proximal extension deg,-0.9527,13.0000
+07,June L,index,1115,distal extension deg,-0.6221,15.0000
+07,June L,index,369,distal twist deg,2.6601,12.0000
+07,June L,index,367,opposite curl deg,0.3355,13.0000
+07,June L,middle,96,excess tip curl deg,22.7502,25.0000
+07,Felix R,index,621,side bend deg,10.1731,15.0000
+07,Felix R,little,273,tip side bend deg,11.4694,24.0000
+07,June L,thumb,52,thumb base bend deg,29.4989,63.0000
+07,Felix R,thumb,1311,thumb tip bend deg,48.1007,70.0000
+07,June L,little,21,length change percent,12.1065,19.0000
+07,Felix L,thumb,259,pad compression mm,0.5170,1.5000
+07,Felix R,hand,604,wrist bend deg,54.6875,60.0000
+07,Felix R,hand,525,radial deviation deg,30.2143,35.0000
+07,Felix L,hand,243,ulnar deviation deg,32.8310,40.0000
+07,Felix R,hand,605,wrist flexion deg,54.6727,56.0000
+07,June R,hand,1153,wrist extension deg,44.8171,57.0000
+07,Felix R,hand,631,palm turn deg per frame,10.6838,12.1000
+07,June L,middle,1109,finger arc mm per frame,17.7790,21.0000
+07,June L,hand,149,elbow third difference mm,6.5673,14.0000
+07,June L,hand,148,elbow travel mm per frame,30.7793,75.0000
+07~a-little-care,Felix R,middle,204,proximal bend deg,91.0056,102.0000
+07~a-little-care,Felix R,middle,204,distal bend deg,59.4854,68.0000
+07~a-little-care,June L,index,305,proximal extension deg,-1.3396,13.0000
+07~a-little-care,June L,index,305,distal extension deg,-0.8618,15.0000
+07~a-little-care,June L,index,348,distal twist deg,2.6588,12.0000
+07~a-little-care,June L,index,350,opposite curl deg,0.3351,13.0000
+07~a-little-care,June L,middle,113,excess tip curl deg,22.7502,25.0000
+07~a-little-care,Felix R,index,143,side bend deg,10.2582,15.0000
+07~a-little-care,Felix R,index,143,tip side bend deg,14.6871,24.0000
+07~a-little-care,June L,thumb,93,thumb base bend deg,29.5721,63.0000
+07~a-little-care,Felix R,thumb,308,thumb tip bend deg,48.1008,70.0000
+07~a-little-care,June L,little,128,length change percent,12.1065,19.0000
+07~a-little-care,Felix R,thumb,143,pad compression mm,1.0796,1.5000
+07~a-little-care,Felix R,hand,402,wrist bend deg,51.1184,60.0000
+07~a-little-care,Felix R,hand,188,radial deviation deg,29.9797,35.0000
+07~a-little-care,June L,hand,198,ulnar deviation deg,21.6023,40.0000
+07~a-little-care,Felix R,hand,375,wrist flexion deg,49.4543,56.0000
+07~a-little-care,Felix R,hand,158,wrist extension deg,40.7682,57.0000
+07~a-little-care,Felix R,hand,409,palm turn deg per frame,11.3995,12.1000
+07~a-little-care,Felix R,index,138,finger arc mm per frame,18.8966,21.0000
+07~a-little-care,June L,hand,149,elbow third difference mm,6.5479,14.0000
+07~a-little-care,June L,hand,148,elbow travel mm per frame,29.5221,75.0000
+08,Felix L,little,561,proximal bend deg,84.3671,102.0000
+08,Felix L,little,562,distal bend deg,55.0614,68.0000
+08,Felix L,index,560,proximal extension deg,-1.0573,13.0000
+08,Felix L,index,562,distal extension deg,-0.6882,15.0000
+08,June L,index,347,distal twist deg,2.6608,12.0000
+08,June L,index,349,opposite curl deg,0.3356,13.0000
+08,June L,little,72,excess tip curl deg,10.0632,25.0000
+08,June L,index,620,side bend deg,12.3053,15.0000
+08,June L,index,620,tip side bend deg,17.8632,24.0000
+08,Felix R,thumb,95,thumb base bend deg,22.9205,63.0000
+08,June R,thumb,924,thumb tip bend deg,17.7905,70.0000
+08,Felix R,little,90,length change percent,12.1007,19.0000
+08,June L,thumb,758,pad compression mm,-0.4709,1.5000
+08,Felix L,hand,77,wrist bend deg,50.8303,60.0000
+08,June R,hand,454,radial deviation deg,24.4332,35.0000
+08,June L,hand,771,ulnar deviation deg,36.5949,40.0000
+08,June L,hand,761,wrist flexion deg,42.7125,56.0000
+08,June R,hand,755,wrist extension deg,49.5394,57.0000
+08,Felix L,hand,77,palm turn deg per frame,8.5042,12.1000
+08,June L,index,616,finger arc mm per frame,12.2925,21.0000
+08,June L,hand,597,elbow third difference mm,6.2368,14.0000
+08,Felix R,hand,398,elbow travel mm per frame,47.9902,75.0000
+08~air-gap,June L,little,94,proximal bend deg,42.4751,102.0000
+08~air-gap,June L,little,476,distal bend deg,29.1513,68.0000
+08~air-gap,June L,index,572,proximal extension deg,-1.7600,13.0000
+08~air-gap,June R,index,263,distal extension deg,-1.0208,15.0000
+08~air-gap,June L,index,349,distal twist deg,2.6595,12.0000
+08~air-gap,June L,index,351,opposite curl deg,0.3354,13.0000
+08~air-gap,June L,little,11,excess tip curl deg,10.0626,25.0000
+08~air-gap,June L,index,350,side bend deg,3.4555,15.0000
+08~air-gap,June R,index,176,tip side bend deg,5.1950,24.0000
+08~air-gap,June R,thumb,167,thumb base bend deg,13.9230,63.0000
+08~air-gap,June R,thumb,175,thumb tip bend deg,17.7908,70.0000
+08~air-gap,June L,index,417,length change percent,10.7763,19.0000
+08~air-gap,June R,middle,561,pad compression mm,-2.0337,1.5000
+08~air-gap,June R,hand,572,wrist bend deg,40.2555,60.0000
+08~air-gap,June R,hand,372,radial deviation deg,24.3971,35.0000
+08~air-gap,June L,hand,135,ulnar deviation deg,26.5228,40.0000
+08~air-gap,June L,hand,152,wrist flexion deg,19.2700,56.0000
+08~air-gap,June R,hand,572,wrist extension deg,39.6464,57.0000
+08~air-gap,June R,hand,501,palm turn deg per frame,8.4621,12.1000
+08~air-gap,June R,little,555,finger arc mm per frame,7.6026,21.0000
+08~air-gap,June L,hand,539,elbow third difference mm,5.1183,14.0000
+08~air-gap,June L,hand,196,elbow travel mm per frame,24.2625,75.0000
+09,Felix R,middle,325,proximal bend deg,90.9338,102.0000
+09,Felix R,middle,325,distal bend deg,59.4392,68.0000
+09,June R,index,556,proximal extension deg,-1.0427,13.0000
+09,June R,index,556,distal extension deg,-0.6802,15.0000
+09,June R,index,858,distal twist deg,5.8595,12.0000
+09,June L,index,491,opposite curl deg,0.3355,13.0000
+09,June L,little,1,excess tip curl deg,10.0639,25.0000
+09,June R,middle,850,side bend deg,11.6205,15.0000
+09,June R,index,860,tip side bend deg,16.0773,24.0000
+09,June R,thumb,905,thumb base bend deg,37.1202,63.0000
+09,June R,thumb,977,thumb tip bend deg,64.2122,70.0000
+09,June L,index,967,length change percent,12.1054,19.0000
+09,June R,thumb,571,pad compression mm,-0.4468,1.5000
+09,Felix R,hand,79,wrist bend deg,55.1112,60.0000
+09,Felix R,hand,308,radial deviation deg,30.4877,35.0000
+09,Felix R,hand,85,ulnar deviation deg,35.4091,40.0000
+09,Felix R,hand,570,wrist flexion deg,46.1102,56.0000
+09,Felix R,hand,78,wrist extension deg,54.9463,57.0000
+09,Felix R,hand,653,palm turn deg per frame,10.6757,12.1000
+09,June R,middle,549,finger arc mm per frame,15.7432,21.0000
+09,June L,hand,789,elbow third difference mm,6.3875,14.0000
+09,Felix L,hand,49,elbow travel mm per frame,64.0814,75.0000
+09b,June R,ring,110,proximal bend deg,71.5461,102.0000
+09b,June R,middle,62,distal bend deg,52.8296,68.0000
+09b,June L,index,165,proximal extension deg,-1.3571,13.0000
+09b,June L,index,165,distal extension deg,-0.8674,15.0000
+09b,June R,index,83,distal twist deg,5.7605,12.0000
+09b,June L,index,31,opposite curl deg,0.3354,13.0000
+09b,June L,little,68,excess tip curl deg,10.0621,25.0000
+09b,June R,index,79,side bend deg,8.7868,15.0000
+09b,June R,index,110,tip side bend deg,16.0469,24.0000
+09b,June R,thumb,42,thumb base bend deg,37.1201,63.0000
+09b,June R,thumb,78,thumb tip bend deg,64.2120,70.0000
+09b,June R,index,53,length change percent,12.1001,19.0000
+09b,June R,thumb,0,pad compression mm,-0.5047,1.5000
+09b,June L,hand,152,wrist bend deg,32.5011,60.0000
+09b,Felix R,hand,38,radial deviation deg,23.0528,35.0000
+09b,June L,hand,176,ulnar deviation deg,22.0565,40.0000
+09b,June L,hand,176,wrist flexion deg,-1.1480,56.0000
+09b,June L,hand,153,wrist extension deg,29.7313,57.0000
+09b,Felix L,hand,129,palm turn deg per frame,4.3191,12.1000
+09b,June L,little,158,finger arc mm per frame,2.8869,21.0000
+09b,June L,hand,138,elbow third difference mm,3.6137,14.0000
+09b,Felix L,hand,130,elbow travel mm per frame,20.0823,75.0000
+09~speed-limits,Felix R,middle,239,proximal bend deg,90.9232,102.0000
+09~speed-limits,Felix R,middle,239,distal bend deg,59.4339,68.0000
+09~speed-limits,June L,index,393,proximal extension deg,-0.9887,13.0000
+09~speed-limits,June L,index,393,distal extension deg,-0.6453,15.0000
+09~speed-limits,June L,index,459,distal twist deg,2.6608,12.0000
+09~speed-limits,June L,index,457,opposite curl deg,0.3355,13.0000
+09~speed-limits,June L,little,435,excess tip curl deg,10.3468,25.0000
+09~speed-limits,Felix R,index,482,side bend deg,10.1715,15.0000
+09~speed-limits,June L,middle,387,tip side bend deg,11.7654,24.0000
+09~speed-limits,Felix L,thumb,30,thumb base bend deg,14.9587,63.0000
+09~speed-limits,Felix R,thumb,336,thumb tip bend deg,48.1009,70.0000
+09~speed-limits,Felix L,thumb,31,length change percent,11.1100,19.0000
+09~speed-limits,June L,thumb,415,pad compression mm,-0.5699,1.5000
+09~speed-limits,Felix R,hand,400,wrist bend deg,55.0485,60.0000
+09~speed-limits,Felix R,hand,222,radial deviation deg,30.0711,35.0000
+09~speed-limits,June L,hand,371,ulnar deviation deg,26.7737,40.0000
+09~speed-limits,Felix R,hand,402,wrist flexion deg,52.9079,56.0000
+09~speed-limits,June L,hand,423,wrist extension deg,44.5194,57.0000
+09~speed-limits,Felix R,hand,492,palm turn deg per frame,10.9179,12.1000
+09~speed-limits,June L,middle,386,finger arc mm per frame,17.8980,21.0000
+09~speed-limits,Felix R,hand,533,elbow third difference mm,6.9668,14.0000
+09~speed-limits,June L,hand,431,elbow travel mm per frame,23.4218,75.0000
+10,Felix R,middle,1632,proximal bend deg,90.9178,102.0000
+10,Felix R,middle,1578,distal bend deg,59.4324,68.0000
+10,June R,index,1527,proximal extension deg,-1.0394,13.0000
+10,Felix L,middle,980,distal extension deg,2.6815,15.0000
+10,June R,little,1444,distal twist deg,8.8105,12.0000
+10,Felix L,middle,980,opposite curl deg,2.6843,13.0000
+10,June L,middle,101,excess tip curl deg,22.7501,25.0000
+10,Felix R,index,1475,side bend deg,11.3333,15.0000
+10,Felix R,index,1473,tip side bend deg,13.8662,24.0000
+10,Felix L,thumb,977,thumb base bend deg,54.3996,63.0000
+10,Felix L,thumb,977,thumb tip bend deg,65.2994,70.0000
+10,Felix L,middle,975,length change percent,17.4587,19.0000
+10,Felix L,thumb,659,pad compression mm,0.5170,1.5000
+10,June L,hand,1410,wrist bend deg,55.1612,60.0000
+10,Felix R,hand,2177,radial deviation deg,30.9007,35.0000
+10,June R,hand,1330,ulnar deviation deg,38.9143,40.0000
+10,Felix R,hand,1654,wrist flexion deg,50.4101,56.0000
+10,June L,hand,1410,wrist extension deg,55.1581,57.0000
+10,Felix R,hand,1764,palm turn deg per frame,11.9438,12.1000
+10,June R,middle,1520,finger arc mm per frame,16.2634,21.0000
+10,Felix R,hand,1894,elbow third difference mm,6.4828,14.0000
+10,June L,hand,1307,elbow travel mm per frame,69.4777,75.0000
+11,Felix R,middle,271,proximal bend deg,90.9551,102.0000
+11,Felix R,middle,271,distal bend deg,59.4535,68.0000
+11,June L,index,305,proximal extension deg,-1.3398,13.0000
+11,Felix R,little,1331,distal extension deg,7.5595,15.0000
+11,June L,index,349,distal twist deg,2.6590,12.0000
+11,Felix R,little,1332,opposite curl deg,5.9218,13.0000
+11,June L,little,10,excess tip curl deg,12.6219,25.0000
+11,Felix R,index,648,side bend deg,10.2140,15.0000
+11,Felix R,index,258,tip side bend deg,11.0198,24.0000
+11,Felix R,thumb,1315,thumb base bend deg,48.5379,63.0000
+11,Felix R,thumb,1329,thumb tip bend deg,64.4375,70.0000
+11,Felix R,thumb,1326,length change percent,12.2170,19.0000
+11,June L,middle,38,pad compression mm,-0.6109,1.5000
+11,Felix R,hand,349,wrist bend deg,51.3459,60.0000
+11,Felix R,hand,717,radial deviation deg,31.4376,35.0000
+11,Felix R,hand,1326,ulnar deviation deg,32.5987,40.0000
+11,Felix R,hand,350,wrist flexion deg,48.9620,56.0000
+11,June R,hand,1000,wrist extension deg,45.3222,57.0000
+11,Felix R,hand,1307,palm turn deg per frame,11.3729,12.1000
+11,Felix L,little,709,finger arc mm per frame,12.0303,21.0000
+11,June L,hand,966,elbow third difference mm,4.8688,14.0000
+11,Felix R,hand,1324,elbow travel mm per frame,31.3528,75.0000
+11~balance,Felix R,middle,386,proximal bend deg,90.9450,102.0000
+11~balance,Felix R,middle,386,distal bend deg,59.4476,68.0000
+11~balance,June R,index,180,proximal extension deg,-1.0350,13.0000
+11~balance,June R,index,180,distal extension deg,-0.6758,15.0000
+11~balance,June L,index,348,distal twist deg,2.6587,12.0000
+11~balance,June L,index,350,opposite curl deg,0.3351,13.0000
+11~balance,June L,little,10,excess tip curl deg,11.9821,25.0000
+11~balance,Felix R,index,379,side bend deg,10.1149,15.0000
+11~balance,Felix R,index,373,tip side bend deg,11.0077,24.0000
+11~balance,June R,thumb,186,thumb base bend deg,15.1236,63.0000
+11~balance,Felix R,thumb,461,thumb tip bend deg,48.1009,70.0000
+11~balance,June R,thumb,186,length change percent,12.0575,19.0000
+11~balance,June L,middle,42,pad compression mm,-0.1861,1.5000
+11~balance,June R,hand,176,wrist bend deg,54.4028,60.0000
+11~balance,Felix R,hand,370,radial deviation deg,29.5783,35.0000
+11~balance,June R,hand,176,ulnar deviation deg,25.3069,40.0000
+11~balance,Felix R,hand,378,wrist flexion deg,48.7443,56.0000
+11~balance,June R,hand,175,wrist extension deg,43.7954,57.0000
+11~balance,Felix R,hand,370,palm turn deg per frame,11.1657,12.1000
+11~balance,June R,middle,173,finger arc mm per frame,16.0981,21.0000
+11~balance,June R,hand,397,elbow third difference mm,5.8954,14.0000
+11~balance,Felix R,hand,248,elbow travel mm per frame,20.8753,75.0000
+12,Felix R,middle,1236,proximal bend deg,90.9865,102.0000
+12,Felix R,middle,1236,distal bend deg,59.4610,68.0000
+12,Felix L,index,1012,proximal extension deg,-1.0220,13.0000
+12,Felix R,little,24,distal extension deg,7.5332,15.0000
+12,June L,index,826,distal twist deg,2.6591,12.0000
+12,Felix R,little,24,opposite curl deg,5.9157,13.0000
+12,June L,middle,69,excess tip curl deg,22.7501,25.0000
+12,Felix R,index,143,side bend deg,10.2715,15.0000
+12,Felix L,middle,1006,tip side bend deg,11.8568,24.0000
+12,Felix R,thumb,38,thumb base bend deg,48.5382,63.0000
+12,Felix R,thumb,26,thumb tip bend deg,64.1254,70.0000
+12,Felix R,thumb,29,length change percent,12.1911,19.0000
+12,Felix L,thumb,1007,pad compression mm,-0.6808,1.5000
+12,Felix L,hand,1020,wrist bend deg,55.7922,60.0000
+12,Felix R,hand,1220,radial deviation deg,29.4915,35.0000
+12,June L,hand,909,ulnar deviation deg,29.3360,40.0000
+12,Felix R,hand,206,wrist flexion deg,44.9089,56.0000
+12,Felix L,hand,1027,wrist extension deg,47.9780,57.0000
+12,Felix R,hand,50,palm turn deg per frame,11.3626,12.1000
+12,Felix L,middle,1031,finger arc mm per frame,19.5113,21.0000
+12,Felix R,hand,61,elbow third difference mm,7.6148,14.0000
+12,June L,hand,148,elbow travel mm per frame,31.3477,75.0000
+13,Felix R,middle,2073,proximal bend deg,90.9455,102.0000
+13,Felix R,middle,2073,distal bend deg,59.4380,68.0000
+13,Felix L,index,216,proximal extension deg,-0.9127,13.0000
+13,Felix L,index,216,distal extension deg,-0.5949,15.0000
+13,Felix L,middle,1595,distal twist deg,8.3379,12.0000
+13,Felix L,middle,1595,opposite curl deg,2.2912,13.0000
+13,Felix L,middle,1595,excess tip curl deg,23.2661,25.0000
+13,Felix L,index,1172,side bend deg,12.2540,15.0000
+13,Felix L,index,1171,tip side bend deg,17.8000,24.0000
+13,Felix L,thumb,1975,thumb base bend deg,24.8996,63.0000
+13,Felix R,thumb,2084,thumb tip bend deg,48.1002,70.0000
+13,Felix L,index,1848,length change percent,12.8504,19.0000
+13,June R,thumb,2064,pad compression mm,-0.3651,1.5000
+13,June R,hand,1583,wrist bend deg,56.2880,60.0000
+13,Felix R,hand,1632,radial deviation deg,29.2608,35.0000
+13,June R,hand,112,ulnar deviation deg,38.7565,40.0000
+13,Felix R,hand,2069,wrist flexion deg,44.3563,56.0000
+13,Felix R,hand,1563,wrist extension deg,53.6831,57.0000
+13,June R,hand,111,palm turn deg per frame,11.6645,12.1000
+13,Felix L,middle,1844,finger arc mm per frame,18.4952,21.0000
+13,Felix R,hand,1570,elbow third difference mm,6.6296,14.0000
+13,June R,hand,180,elbow travel mm per frame,51.3975,75.0000
+13~ai-checks-ai,Felix L,little,94,proximal bend deg,84.3836,102.0000
+13~ai-checks-ai,Felix L,little,94,distal bend deg,55.0739,68.0000
+13~ai-checks-ai,Felix L,index,93,proximal extension deg,-0.9735,13.0000
+13~ai-checks-ai,Felix L,index,93,distal extension deg,-0.6357,15.0000
+13~ai-checks-ai,June L,index,33,distal twist deg,2.6608,12.0000
+13~ai-checks-ai,June L,index,31,opposite curl deg,0.3356,13.0000
+13~ai-checks-ai,June L,little,67,excess tip curl deg,10.0626,25.0000
+13~ai-checks-ai,Felix L,middle,90,side bend deg,9.6783,15.0000
+13~ai-checks-ai,Felix L,middle,88,tip side bend deg,11.3488,24.0000
+13~ai-checks-ai,Felix L,thumb,100,thumb base bend deg,14.8929,63.0000
+13~ai-checks-ai,June R,thumb,232,thumb tip bend deg,15.8138,70.0000
+13~ai-checks-ai,Felix L,thumb,100,length change percent,10.8197,19.0000
+13~ai-checks-ai,Felix L,thumb,89,pad compression mm,-0.6187,1.5000
+13~ai-checks-ai,Felix L,hand,115,wrist bend deg,56.7296,60.0000
+13~ai-checks-ai,June R,hand,405,radial deviation deg,24.7151,35.0000
+13~ai-checks-ai,Felix R,hand,446,ulnar deviation deg,32.6198,40.0000
+13~ai-checks-ai,Felix L,hand,422,wrist flexion deg,30.8387,56.0000
+13~ai-checks-ai,Felix L,hand,119,wrist extension deg,52.5343,57.0000
+13~ai-checks-ai,Felix L,hand,414,palm turn deg per frame,9.1122,12.1000
+13~ai-checks-ai,Felix L,middle,87,finger arc mm per frame,17.7727,21.0000
+13~ai-checks-ai,June L,hand,144,elbow third difference mm,6.1553,14.0000
+13~ai-checks-ai,June L,hand,317,elbow travel mm per frame,22.0010,75.0000
+14,Felix R,middle,541,proximal bend deg,90.9180,102.0000
+14,Felix R,middle,425,distal bend deg,59.4538,68.0000
+14,Felix L,index,1013,proximal extension deg,-1.0455,13.0000
+14,Felix L,index,1013,distal extension deg,-0.6823,15.0000
+14,June L,little,41,distal twist deg,5.4865,12.0000
+14,June L,little,40,opposite curl deg,0.6703,13.0000
+14,Felix L,little,388,excess tip curl deg,10.6660,25.0000
+14,Felix R,index,419,side bend deg,10.3027,15.0000
+14,Felix L,middle,1007,tip side bend deg,12.0308,24.0000
+14,June L,thumb,37,thumb base bend deg,56.0118,63.0000
+14,Felix R,thumb,499,thumb tip bend deg,48.1006,70.0000
+14,June L,thumb,0,length change percent,11.7416,19.0000
+14,Felix L,thumb,1031,pad compression mm,-0.5559,1.5000
+14,Felix L,hand,1024,wrist bend deg,57.4434,60.0000
+14,Felix R,hand,702,radial deviation deg,29.5959,35.0000
+14,June L,hand,41,ulnar deviation deg,37.3677,40.0000
+14,Felix R,hand,415,wrist flexion deg,52.6754,56.0000
+14,June L,hand,505,wrist extension deg,54.3668,57.0000
+14,June L,hand,49,palm turn deg per frame,11.1494,12.1000
+14,June L,middle,35,finger arc mm per frame,17.6298,21.0000
+14,Felix R,hand,291,elbow third difference mm,6.3710,14.0000
+14,June R,hand,469,elbow travel mm per frame,59.3518,75.0000
+14~warning,Felix R,middle,189,proximal bend deg,91.0540,102.0000
+14~warning,Felix R,middle,189,distal bend deg,59.5162,68.0000
+14~warning,June L,index,499,proximal extension deg,-0.8754,13.0000
+14~warning,June L,index,499,distal extension deg,-0.5716,15.0000
+14~warning,June L,little,494,distal twist deg,0.9398,12.0000
+14~warning,June L,little,494,opposite curl deg,0.0066,13.0000
+14~warning,June L,index,499,excess tip curl deg,-0.0247,25.0000
+14~warning,Felix R,index,369,side bend deg,10.1852,15.0000
+14~warning,Felix R,index,370,tip side bend deg,14.5973,24.0000
+14~warning,June L,thumb,506,thumb base bend deg,14.8839,63.0000
+14~warning,Felix R,thumb,293,thumb tip bend deg,48.1006,70.0000
+14~warning,Felix R,thumb,370,length change percent,12.0329,19.0000
+14~warning,Felix R,thumb,370,pad compression mm,0.9793,1.5000
+14~warning,Felix R,hand,299,wrist bend deg,58.2945,60.0000
+14~warning,Felix L,hand,453,radial deviation deg,28.6976,35.0000
+14~warning,June L,hand,515,ulnar deviation deg,31.4373,40.0000
+14~warning,Felix R,hand,314,wrist flexion deg,55.2192,56.0000
+14~warning,June L,hand,485,wrist extension deg,54.2683,57.0000
+14~warning,Felix R,hand,325,palm turn deg per frame,9.4159,12.1000
+14~warning,June L,middle,494,finger arc mm per frame,16.1778,21.0000
+14~warning,Felix R,hand,418,elbow third difference mm,4.5906,14.0000
+14~warning,Felix R,hand,353,elbow travel mm per frame,25.8097,75.0000
+15,Felix R,middle,910,proximal bend deg,90.9774,102.0000
+15,Felix R,middle,910,distal bend deg,59.4728,68.0000
+15,Felix L,index,247,proximal extension deg,-0.8858,13.0000
+15,Felix L,index,247,distal extension deg,-0.5782,15.0000
+15,June L,index,30,distal twist deg,2.6607,12.0000
+15,June L,index,32,opposite curl deg,0.3356,13.0000
+15,Felix R,little,69,excess tip curl deg,16.7170,25.0000
+15,Felix L,index,1463,side bend deg,12.3448,15.0000
+15,Felix L,index,1463,tip side bend deg,17.9108,24.0000
+15,Felix R,thumb,72,thumb base bend deg,54.2723,63.0000
+15,Felix R,thumb,959,thumb tip bend deg,48.1011,70.0000
+15,Felix R,middle,97,length change percent,13.6364,19.0000
+15,Felix R,ring,98,pad compression mm,0.0524,1.5000
+15,Felix L,hand,379,wrist bend deg,55.0526,60.0000
+15,June R,hand,138,radial deviation deg,34.4833,35.0000
+15,Felix R,hand,84,ulnar deviation deg,38.8103,40.0000
+15,Felix R,hand,1025,wrist flexion deg,44.9528,56.0000
+15,Felix L,hand,380,wrist extension deg,54.8625,57.0000
+15,Felix R,hand,108,palm turn deg per frame,11.0370,12.1000
+15,Felix L,index,1459,finger arc mm per frame,17.5464,21.0000
+15,Felix R,hand,540,elbow third difference mm,6.7023,14.0000
+15,Felix L,hand,57,elbow travel mm per frame,70.4981,75.0000
+15~the-cures,Felix R,middle,235,proximal bend deg,90.9295,102.0000
+15~the-cures,Felix R,middle,235,distal bend deg,59.4378,68.0000
+15~the-cures,June L,index,305,proximal extension deg,-1.3393,13.0000
+15~the-cures,June L,index,305,distal extension deg,-0.8623,15.0000
+15~the-cures,June L,index,353,distal twist deg,2.6605,12.0000
+15~the-cures,June L,index,351,opposite curl deg,0.3356,13.0000
+15~the-cures,June L,little,453,excess tip curl deg,10.0628,25.0000
+15~the-cures,Felix R,index,467,side bend deg,10.2703,15.0000
+15~the-cures,Felix R,index,467,tip side bend deg,14.8403,24.0000
+15~the-cures,Felix L,thumb,182,thumb base bend deg,13.9231,63.0000
+15~the-cures,Felix R,thumb,268,thumb tip bend deg,48.1007,70.0000
+15~the-cures,Felix R,thumb,468,length change percent,12.0657,19.0000
+15~the-cures,Felix R,thumb,467,pad compression mm,1.0052,1.5000
+15~the-cures,Felix R,hand,309,wrist bend deg,49.7060,60.0000
+15~the-cures,Felix R,hand,447,radial deviation deg,34.8267,35.0000
+15~the-cures,June R,hand,357,ulnar deviation deg,22.4717,40.0000
+15~the-cures,Felix R,hand,406,wrist flexion deg,45.8055,56.0000
+15~the-cures,Felix R,hand,490,wrist extension deg,39.7512,57.0000
+15~the-cures,Felix R,hand,415,palm turn deg per frame,11.2786,12.1000
+15~the-cures,Felix R,index,463,finger arc mm per frame,18.0845,21.0000
+15~the-cures,June L,hand,138,elbow third difference mm,3.7465,14.0000
+15~the-cures,Felix R,hand,158,elbow travel mm per frame,18.1770,75.0000
+16,Felix L,little,928,proximal bend deg,84.3685,102.0000
+16,Felix L,little,923,distal bend deg,55.0624,68.0000
+16,Felix L,index,920,proximal extension deg,-1.0565,13.0000
+16,Felix L,index,928,distal extension deg,-0.6889,15.0000
+16,Felix L,ring,1571,distal twist deg,4.3923,12.0000
+16,Felix L,ring,1571,opposite curl deg,4.3397,13.0000
+16,June L,middle,1418,excess tip curl deg,22.7501,25.0000
+16,Felix L,index,666,side bend deg,12.5847,15.0000
+16,Felix L,index,665,tip side bend deg,18.1495,24.0000
+16,June R,thumb,3,thumb base bend deg,56.8584,63.0000
+16,Felix L,thumb,1362,thumb tip bend deg,44.5861,70.0000
+16,Felix L,thumb,175,length change percent,16.0279,19.0000
+16,Felix L,thumb,880,pad compression mm,0.2693,1.5000
+16,Felix L,hand,1376,wrist bend deg,55.2689,60.0000
+16,Felix L,hand,1527,radial deviation deg,30.6632,35.0000
+16,June R,hand,99,ulnar deviation deg,37.1538,40.0000
+16,June L,hand,1293,wrist flexion deg,48.2639,56.0000
+16,June L,hand,247,wrist extension deg,53.1604,57.0000
+16,Felix L,hand,1347,palm turn deg per frame,10.9609,12.1000
+16,June R,middle,90,finger arc mm per frame,18.9047,21.0000
+16,June L,hand,1460,elbow third difference mm,5.8172,14.0000
+16,June R,hand,217,elbow travel mm per frame,55.8505,75.0000
+16~the-number,June R,little,250,proximal bend deg,84.0611,102.0000
+16~the-number,June R,little,250,distal bend deg,54.8626,68.0000
+16~the-number,June R,index,250,proximal extension deg,-1.0345,13.0000
+16~the-number,June R,index,250,distal extension deg,-0.6758,15.0000
+16~the-number,Felix R,little,0,distal twist deg,2.8455,12.0000
+16~the-number,June L,index,366,opposite curl deg,0.3354,13.0000
+16~the-number,June L,little,92,excess tip curl deg,10.0615,25.0000
+16~the-number,June R,middle,245,side bend deg,8.4522,15.0000
+16~the-number,Felix R,little,17,tip side bend deg,11.2613,24.0000
+16~the-number,Felix R,thumb,2,thumb base bend deg,30.0753,63.0000
+16~the-number,Felix L,thumb,511,thumb tip bend deg,15.8139,70.0000
+16~the-number,June R,thumb,256,length change percent,12.1002,19.0000
+16~the-number,June R,thumb,269,pad compression mm,-0.4139,1.5000
+16~the-number,June R,hand,245,wrist bend deg,54.5816,60.0000
+16~the-number,Felix L,hand,708,radial deviation deg,27.5046,35.0000
+16~the-number,June R,hand,244,ulnar deviation deg,27.0498,40.0000
+16~the-number,June R,hand,584,wrist flexion deg,14.6194,56.0000
+16~the-number,June R,hand,255,wrist extension deg,44.4077,57.0000
+16~the-number,June R,hand,575,palm turn deg per frame,8.8216,12.1000
+16~the-number,June R,middle,243,finger arc mm per frame,15.5700,21.0000
+16~the-number,June R,hand,88,elbow third difference mm,5.6451,14.0000
+16~the-number,June R,hand,535,elbow travel mm per frame,19.9205,75.0000
+17,Felix R,middle,515,proximal bend deg,90.9453,102.0000
+17,Felix R,middle,515,distal bend deg,59.4473,68.0000
+17,Felix L,middle,1103,proximal extension deg,4.9093,13.0000
+17,Felix L,middle,1112,distal extension deg,2.6446,15.0000
+17,Felix L,little,68,distal twist deg,11.2599,12.0000
+17,Felix L,ring,1103,opposite curl deg,6.1676,13.0000
+17,June L,middle,96,excess tip curl deg,22.7502,25.0000
+17,Felix L,index,1112,side bend deg,11.0818,15.0000
+17,Felix R,index,728,tip side bend deg,11.1219,24.0000
+17,Felix R,thumb,1029,thumb base bend deg,54.9713,63.0000
+17,Felix R,thumb,1098,thumb tip bend deg,55.0882,70.0000
+17,Felix L,thumb,1101,length change percent,16.2470,19.0000
+17,Felix R,little,1040,pad compression mm,1.4251,1.5000
+17,June R,hand,752,wrist bend deg,54.0632,60.0000
+17,Felix L,hand,1100,radial deviation deg,30.3542,35.0000
+17,Felix R,hand,1059,ulnar deviation deg,33.7163,40.0000
+17,Felix R,hand,604,wrist flexion deg,48.2505,56.0000
+17,June R,hand,1130,wrist extension deg,45.5869,57.0000
+17,Felix R,hand,733,palm turn deg per frame,11.1115,12.1000
+17,June R,middle,730,finger arc mm per frame,15.6183,21.0000
+17,June L,hand,149,elbow third difference mm,6.5521,14.0000
+17,June L,hand,552,elbow travel mm per frame,32.4571,75.0000
+17~china,Felix R,middle,147,proximal bend deg,90.9660,102.0000
+17~china,Felix R,middle,147,distal bend deg,59.4601,68.0000
+17~china,June L,index,309,proximal extension deg,-1.3270,13.0000
+17~china,June R,index,274,distal extension deg,-0.8193,15.0000
+17~china,June L,middle,56,distal twist deg,0.8736,12.0000
+17~china,June L,little,452,opposite curl deg,0.1279,13.0000
+17~china,June L,middle,58,excess tip curl deg,22.7502,25.0000
+17~china,Felix R,index,426,side bend deg,10.1643,15.0000
+17~china,Felix R,index,134,tip side bend deg,11.0085,24.0000
+17~china,June L,thumb,480,thumb base bend deg,29.5721,63.0000
+17~china,Felix R,thumb,191,thumb tip bend deg,48.1008,70.0000
+17~china,June L,little,55,length change percent,12.1065,19.0000
+17~china,Felix R,middle,145,pad compression mm,-1.1289,1.5000
+17~china,Felix R,hand,189,wrist bend deg,51.7659,60.0000
+17~china,Felix R,hand,130,radial deviation deg,29.1999,35.0000
+17~china,June R,hand,263,ulnar deviation deg,24.0313,40.0000
+17~china,Felix R,hand,189,wrist flexion deg,51.2731,56.0000
+17~china,Felix L,hand,424,wrist extension deg,39.9155,57.0000
+17~china,Felix R,hand,131,palm turn deg per frame,10.4085,12.1000
+17~china,Felix L,little,448,finger arc mm per frame,11.7601,21.0000
+17~china,Felix R,hand,468,elbow third difference mm,6.4264,14.0000
+17~china,June L,hand,551,elbow travel mm per frame,30.9955,75.0000
+18,Felix R,little,1633,proximal bend deg,84.9867,102.0000
+18,Felix R,little,1633,distal bend deg,55.4724,68.0000
+18,Felix R,index,1632,proximal extension deg,-0.9305,13.0000
+18,Felix R,index,1632,distal extension deg,-0.6081,15.0000
+18,Felix R,little,1628,distal twist deg,0.9438,12.0000
+18,Felix R,little,1627,opposite curl deg,0.0067,13.0000
+18,Felix R,index,1632,excess tip curl deg,-0.0251,25.0000
+18,Felix R,middle,1629,side bend deg,8.2425,15.0000
+18,Felix R,middle,1627,tip side bend deg,10.0274,24.0000
+18,Felix R,thumb,1640,thumb base bend deg,15.1256,63.0000
+18,June L,thumb,454,thumb tip bend deg,17.7911,70.0000
+18,Felix R,thumb,1640,length change percent,12.0887,19.0000
+18,Felix R,thumb,1651,pad compression mm,-0.5045,1.5000
+18,Felix R,hand,1657,wrist bend deg,53.0751,60.0000
+18,June R,hand,530,radial deviation deg,23.9372,35.0000
+18,Felix R,hand,136,ulnar deviation deg,32.2064,40.0000
+18,June L,hand,103,wrist flexion deg,30.6719,56.0000
+18,Felix R,hand,1661,wrist extension deg,51.1360,57.0000
+18,June R,hand,1067,palm turn deg per frame,9.0683,12.1000
+18,Felix R,middle,1627,finger arc mm per frame,18.2427,21.0000
+18,June L,hand,1716,elbow third difference mm,7.3885,14.0000
+18,Felix R,hand,1547,elbow travel mm per frame,29.5967,75.0000
+18~enforce,June L,little,102,proximal bend deg,85.2908,102.0000
+18~enforce,June L,little,102,distal bend deg,55.6700,68.0000
+18~enforce,June L,index,102,proximal extension deg,-0.8915,13.0000
+18~enforce,June L,index,102,distal extension deg,-0.5815,15.0000
+18~enforce,June R,little,563,distal twist deg,1.6712,12.0000
+18~enforce,June R,little,572,opposite curl deg,0.1207,13.0000
+18~enforce,June R,little,567,excess tip curl deg,8.0723,25.0000
+18~enforce,Felix L,middle,60,side bend deg,9.7886,15.0000
+18~enforce,Felix L,middle,58,tip side bend deg,11.6916,24.0000
+18~enforce,Felix L,thumb,73,thumb base bend deg,14.9556,63.0000
+18~enforce,June L,thumb,381,thumb tip bend deg,17.7909,70.0000
+18~enforce,June R,index,567,length change percent,18.1815,19.0000
+18~enforce,June L,thumb,126,pad compression mm,-0.5165,1.5000
+18~enforce,Felix L,hand,96,wrist bend deg,53.1551,60.0000
+18~enforce,June R,hand,435,radial deviation deg,23.8042,35.0000
+18~enforce,Felix L,hand,92,ulnar deviation deg,23.2158,40.0000
+18~enforce,June L,hand,402,wrist flexion deg,26.5089,56.0000
+18~enforce,Felix L,hand,101,wrist extension deg,51.8749,57.0000
+18~enforce,Felix L,hand,50,palm turn deg per frame,9.1224,12.1000
+18~enforce,June L,middle,97,finger arc mm per frame,16.2026,21.0000
+18~enforce,June L,hand,144,elbow third difference mm,5.2203,14.0000
+18~enforce,June R,hand,555,elbow travel mm per frame,29.0674,75.0000
+19,June R,little,527,proximal bend deg,84.4587,102.0000
+19,June R,little,527,distal bend deg,55.1240,68.0000
+19,Felix R,little,467,proximal extension deg,5.4644,13.0000
+19,Felix R,middle,1103,distal extension deg,-0.1211,15.0000
+19,Felix R,little,467,distal twist deg,6.6122,12.0000
+19,Felix R,little,467,opposite curl deg,6.6090,13.0000
+19,Felix R,little,467,excess tip curl deg,23.4296,25.0000
+19,June R,middle,523,side bend deg,8.3846,15.0000
+19,Felix L,little,1135,tip side bend deg,16.3433,24.0000
+19,Felix R,thumb,1103,thumb base bend deg,53.7465,63.0000
+19,Felix R,thumb,1101,thumb tip bend deg,59.3800,70.0000
+19,Felix R,thumb,1102,length change percent,12.1491,19.0000
+19,June R,thumb,552,pad compression mm,-0.4267,1.5000
+19,June R,hand,1747,wrist bend deg,48.5356,60.0000
+19,Felix L,hand,1890,radial deviation deg,30.9286,35.0000
+19,Felix R,hand,1113,ulnar deviation deg,27.5527,40.0000
+19,June L,hand,137,wrist flexion deg,42.8248,56.0000
+19,June R,hand,1747,wrist extension deg,48.5208,57.0000
+19,Felix R,hand,1092,palm turn deg per frame,11.0029,12.1000
+19,June R,middle,521,finger arc mm per frame,17.7196,21.0000
+19,Felix R,hand,1125,elbow third difference mm,7.1305,14.0000
+19,June R,hand,1774,elbow travel mm per frame,37.3883,75.0000
+20,Felix L,middle,70,proximal bend deg,69.7459,102.0000
+20,Felix L,middle,68,distal bend deg,45.6608,68.0000
+20,Felix L,little,236,proximal extension deg,12.5364,13.0000
+20,Felix L,little,166,distal extension deg,8.9033,15.0000
+20,Felix L,ring,236,distal twist deg,4.4301,12.0000
+20,Felix L,little,166,opposite curl deg,5.4400,13.0000
+20,June L,little,53,excess tip curl deg,13.6232,25.0000
+20,June L,index,585,side bend deg,9.2775,15.0000
+20,June L,index,585,tip side bend deg,12.7274,24.0000
+20,June L,thumb,585,thumb base bend deg,33.4355,63.0000
+20,June L,thumb,585,thumb tip bend deg,49.4409,70.0000
+20,Felix L,middle,235,length change percent,18.5543,19.0000
+20,June L,thumb,585,pad compression mm,0.4163,1.5000
+20,Felix R,hand,1214,wrist bend deg,56.2709,60.0000
+20,Felix L,hand,75,radial deviation deg,33.2924,35.0000
+20,June L,hand,600,ulnar deviation deg,38.4102,40.0000
+20,June L,hand,576,wrist flexion deg,49.6436,56.0000
+20,Felix R,hand,1214,wrist extension deg,55.9120,57.0000
+20,June L,hand,568,palm turn deg per frame,11.7989,12.1000
+20,Felix L,index,75,finger arc mm per frame,20.4348,21.0000
+20,June L,hand,516,elbow third difference mm,13.3469,14.0000
+20,Felix R,hand,99,elbow travel mm per frame,72.0771,75.0000
