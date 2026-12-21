@@ -6,6 +6,8 @@
 
 namespace jf {
 enum Role {JUNE,FELIX,OKAFOR,ADA};
+// Portrait calibration. Convert angles in the skull frame to iris travel.
+inline constexpr float gazeYaw=.731f,gazePitch=.91f;
 struct Expression {
     float jaw=0,close=0,press=0,pucker=0,funnel=0,tuck=0,stretch=0,lift=0,lower=0,side=0;
     float tongue=0,th=0,smile=0,wry=0,frown=0,pout=0,cheek=0;

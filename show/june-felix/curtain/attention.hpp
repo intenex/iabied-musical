@@ -5,7 +5,6 @@ namespace jf::curtain {
 // The active target is different for the answer to Ada, their glance
 // at each other, and the bows to the house. Drive the last part of the
 // turn from the eyes. Use the same angular controls as the studio rig.
-inline constexpr float gazeYaw=.731f,gazePitch=.91f;
 inline P directionTo(const Pose& p,Role r,V target){
     Frame f=p.skull(r);
     V ray=unit(target-f.at({0,0,66}));

@@ -209,8 +209,8 @@ struct Study {
         if(mode!=1){
             V local={dot(head.x,Z),dot(head.y,Z),dot(head.z,Z)};
             float dx=.031f*(ss(2.52f,2.57f,t)-ss(3.624f,3.69f,t))-.023f*(ss(19.11f,19.16f,t)-ss(20.4f,20.47f,t));
-            e.gazeX=mix(e.gazeX,.731f*atan2f(local.x,local.z)+dx,refocus);
-            e.gazeY=mix(e.gazeY,.91f*asinf(std::clamp(local.y,-1.f,1.f))-.003f,refocus);
+            e.gazeX=mix(e.gazeX,gazeYaw*atan2f(local.x,local.z)+dx,refocus);
+            e.gazeY=mix(e.gazeY,gazePitch*asinf(std::clamp(local.y,-1.f,1.f))-.003f,refocus);
             e.gazeX=std::clamp(e.gazeX,-.343f,.343f);
             e.gazeY=std::clamp(e.gazeY,-.349f,.29f);
             p.convergence=.69f;

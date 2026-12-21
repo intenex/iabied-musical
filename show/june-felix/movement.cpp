@@ -48,6 +48,29 @@ static void checkActing(const Take& take,Role who){
            (e.blink>.1f||e.wide<.44f||e.jaw<.24f))fail(i,"lost the mock gasp");
         if(take.id=="01"&&who==JUNE&&i==1320&&e.jaw<.15f)
             fail(i,"lost the intake before Nobody");
+        // Measure the played direction from the final skull. Reading
+        // the requested lookAt would miss a head turned too far away
+        // for the eyes to follow. Exclude blinks and the turn itself.
+        if(e.blink>.4f)continue;
+        const auto& a=take.at(i);
+        auto looking=[&](V target){
+            Frame sight=pose(i).skull(who).turn(Y,e.gazeX/gazeYaw).turn(X,-e.gazeY/gazePitch);
+            float error=angle(unit(sight.z),unit(target-a.eyes(who)));
+            if(!std::isfinite(error)||error>3)fail(i,"lost the eyeline");
+        };
+        if(who==FELIX){
+            if((take.id=="02"&&i>=946&&i<=978)||(take.id=="03"&&i>=1545&&i<=1571)||
+               (take.id=="15"&&i>=1732&&i<=1751)||(take.id=="18"&&i>=125&&i<=158))
+                looking(a.eyes(JUNE));
+            if(take.id=="18"&&i>=70&&i<=100)
+                looking(a.prop[LAPTOP].model.at({-86,132,-151}));
+        }else if(who==JUNE){
+            if((take.id=="15"&&i>=1764&&i<=1792)||(take.id=="16"&&i>=1278&&i<=1335)||
+               (take.id=="18"&&i>=896&&i<=932))
+                looking(a.eyes(FELIX));
+            if(take.id=="18"&&i>=844&&i<=868)
+                looking(a.prop[LAPTOP].model.at({-122,170,-162}));
+        }
     }
 }
 

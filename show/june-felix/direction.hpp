@@ -47,6 +47,46 @@ inline void upperBody(Pose& p,float amount){
     for(int i=SPINE;i<=WRIST_R;i++)p.bone[i]=pivot*p.bone[i];
     for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz=pivot.at(q.xyz);
 }
+template<class Aim>
+inline void windowTalk(Action& a,Aim aim){
+    auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
+    if(!j.visible||!f.visible||!a.prop[LAPTOP].visible)return;
+    float t=a.time;
+    float i=t*30;
+    if(t<7){
+        // “You can't stop technology.” He glances down at the very
+        // machine on her table, then looks her in the eye on “you'd
+        // need every country”. Let his shoulder follow the turn.
+        float out=bump(52,62,99,110,i);
+        float glance=bump(51,67,105,121,i);
+        float back=bump(108,124,161,192,i);
+        upperBody(f,-.287f*glance-.106f*back);
+        V computer=a.prop[LAPTOP].model.at({-86,132,-151});
+        aim(FELIX,computer,.192f,-.06f,.91f*glance,.976f*out,.036f*glance);
+        aim(FELIX,a.eyes(JUNE),.205f,-.064f,.61f*back,.93f*back,.049f*back);
+        f.e.droop+=.137f*glance;
+        f.e.knit+=.15f*glance;
+        f.e.arch-=.162f*back;
+        f.e.inner+=.133f*bell((i-136)/6.4f);
+    }
+    if(t>26&&t<33){
+        // “A stadium.” Look down at the laptop through
+        // the blink. Come back to Felix on “thousands” and stay with
+        // him while the hand describes just how few factories.
+        float read=bump(822,846,870,896,i);
+        float glance=bump(821,835,868,893,i);
+        float answer=bump(871,897,945,972,i);
+        float eyes=bump(883,894,950,970,i);
+        float chips=bell((i-917)/5.71f);
+        V figure=a.prop[LAPTOP].model.at({-122,170,-162});
+        aim(JUNE,figure,.216f,-.148f,.97f*read,glance,-.056f*read);
+        aim(JUNE,a.eyes(FELIX),-.245f,.078f+.036f*chips,answer,.98f*eyes,.057f*answer);
+        j.e.squint+=.137f*read;
+        j.e.inner*=1-.29f*read;
+        j.e.knit+=.106f*chips;
+        j.e.arch+=.126f*answer;
+    }
+}
 inline void readOffer(Action& a){
     // Two-hand hold for the quotation. The left hand approaches the free
     // corner while we are still with June and releases on "I'd be building".
@@ -725,6 +765,7 @@ inline void beat(Action& a,const string& id){
         if(f.visible)turnBody(f,-.68f*turn);
         aim(JUNE,a.eyes(FELIX),-.18f,.05f,.53f,.78f);
         aim(FELIX,a.eyes(JUNE),.28f,-.067f,.48f*turn,.82f*turn);
+        if(id=="18")windowTalk(a,aim);
     }
     if(id=="19"&&t>58&&a.actor[ADA].visible){
         // Let the thought land on the daughter. Her silent reaction runs

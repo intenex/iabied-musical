@@ -12,8 +12,47 @@ inline void fixate(Pose& actor,V target,float weight=1){
     actor.lookAt=mix(actor.lookAt,target,weight/final);
     actor.deliberate=final;
 }
+// In a close two-shot a small head turn could pull the pupils past the
+// other actor's face. Settle on the final eye height with the same
+// response as the portraits. Preserve darts and deliberate looks away.
+inline P focusCorrection(const Action& a,Role who,P gaze){
+    const auto& p=a.actor[who];
+    Role partner=who==JUNE?FELIX:JUNE;
+    if(!a.actor[partner].visible)return {};
+    V point=a.eyes(partner);
+    float marked=p.deliberate;
+    float natural=(1-marked)*ss(247,155,len(p.fixation-point));
+    float directed=marked*ss(132,50,len(p.lookAt-point));
+    // When directed to the screen, keep the chosen point on the
+    // display. Its centre can be several degrees from what she reads.
+    if(marked>.6f&&a.prop[LAPTOP].visible){
+        V screen=a.prop[LAPTOP].model.at({0,132,-142});
+        float reading=ss(227,145,len(p.lookAt-screen))*ss(.6f,.93f,marked);
+        if(reading>0){
+            point=p.lookAt;
+            natural=0;
+            directed=reading;
+        }
+    }
+    float contact=natural+directed;
+    if(contact<.0001f)return {};
+    Frame h=p.skull(who);
+    V ray=unit(point-a.eyes(who));
+    float yaw=atan2f(dot(ray,h.x),dot(ray,h.z));
+    float pitch=asinf(std::clamp(dot(ray,unit(h.y)),-1.f,1.f));
+    P aim{gazeYaw*yaw,gazePitch*pitch};
+    float guide=natural/contact;
+    aim+=p.dart*guide;
+    float range=ss(.62f,.385f,fabsf(yaw))*ss(.478f,.267f,fabsf(pitch));
+    float glance=mix(1.f,ss(.149f,.048f,simd_length(p.dart)),guide);
+    aim.x=std::clamp(aim.x,-.281f,.281f);
+    aim.y=std::clamp(aim.y,-.234f,.234f);
+    return (aim-gaze)*(range*glance*(.807f*natural+.911f*directed));
+}
 inline void sight(Take& take,Role who){
     vector<V> iris;
+    vector<P> correction(take.frames.size());
+    const bool focus=(who==JUNE||who==FELIX)&&take.id!="20";
     for(auto& a:take.frames){
         auto& p=a.actor[who];
         if(!p.visible){iris.push_back(V{0,0,.68f});continue;}
@@ -54,22 +93,29 @@ inline void sight(Take& take,Role who){
         // glance through the door across the apartment.
         want.x=.349f*tanhf(want.x*3.19f);
         want.y=.282f*tanhf(want.y*3.92f);
+        if(focus)correction[iris.size()]=focusCorrection(a,who,want.xy);
         iris.push_back(want);
     }
     int n=int(iris.size());
+    // Ease only the adjustment through a change of target. A quick
+    // intentional glance in the source retains its original timing.
+    if(focus)for(int i=0;i<n;i++){
+        auto at=[&](int j){return correction[std::clamp(j,0,n-1)];};
+        iris[i].xy+=(at(i-2)+4*at(i-1)+6*at(i)+4*at(i+1)+at(i+2))/16;
+    }
     // A head turn and a new fixation can cross between two samples.
     // If an uncommitted dart goes out and back in under a quarter of a
     // second, resolve it as one glance. Keep small darts, settled looks
     // and the directed reading marks on the page at their original pace.
     vector<float> turn(n);
-    if((who==JUNE||who==FELIX)&&take.id!="20"){
+    if(focus){
         for(int i=1;i<n-1;i++){
             auto& p=take.at(i).actor[who];
             if(!p.visible||p.deliberate>.6f)continue;
             int a=std::max(0,i-4),b=std::min(n-1,i+4);
             if(!take.at(a).actor[who].visible||!take.at(b).actor[who].visible)continue;
             P before=iris[i].xy-iris[a].xy,after=iris[i].xy-iris[b].xy;
-            float reversal=ss(.028f,.105f,simd_dot(before,after));
+            float reversal=ss(.014f,.089f,simd_dot(before,after));
             float speed=ss(.166f,.426f,simd_length(iris[i+1].xy-iris[i-1].xy));
             float broaden=std::max(reversal,speed*.54f);
             for(int j=a;j<=b;j++)turn[j]=std::max(turn[j],broaden*bell((j-i)*.367f));
