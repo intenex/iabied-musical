@@ -371,13 +371,15 @@ function finishVowels(scene:SceneInfo) {
     const teeth=lips.filter(k=>k.shape==='FV'&&k.t0<from&&(from-k.t0)*30<4);
     const quick=teeth.some(k=>(from-k.t0)*30<1);
     const target=base+vowelEnd;
-    const meet=Math.min(quick?Math.ceil(target-1e-6):Math.floor(target+1e-6),free-2);
+    // If almost the entire exposure belongs to the vowel, let the
+    // lips meet in the next one. Retain at least two frames of seal.
+    const meet=Math.min(quick?Math.ceil(target-1e-6):Math.floor(target+.125),free-2);
     if(Math.abs(meet-target)>1.001)
       throw Error('Too little room for “'+word+'” in '+book+' '+clip);
     // Finish a preceding V against the incisors before the lips meet.
     // Do not replay it after the M in “of mine”.
     for(const k of teeth){
-      k.t0=Math.max(k.t0,(meet-(quick ? .14 : 1.31))/30);
+      k.t0=Math.max(k.t0,(meet-(quick ? .14 : 1.03))/30);
       if(quick)k.rise=.051;
       k.t1=Math.max(k.t1,k.t0);
       k.holdTo=Math.min(k.holdTo??Infinity,(meet+.53)/30);
