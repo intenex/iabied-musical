@@ -80,5 +80,15 @@ template<class Block> inline void phraseBlinks(Take& take,Block stage){
             e.blink=std::max(e.blink,b.depth*bump(-close,0,hold,hold+b.duration,a.time-center));
         }
     }
+    // Keep the sequence of rest blinks outside the exchange intact.
+    // June inhales before “Our?”. Felix looks down at the offer and
+    // comes back up with his eyes already open for “Their”.
+    if(take.id=="11"){
+        for(int i=712;i<794&&i<n;++i){
+            auto& a=take.frames[i];
+            if(i<741)a.actor[JUNE].e.blink=bump(713,715.6f,716.5f,721.2f,i);
+            if(i>=738)a.actor[FELIX].e.blink=bump(741,743.3f,744.4f,749.3f,i);
+        }
+    }
 }
 } // namespace jf

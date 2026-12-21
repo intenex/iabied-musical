@@ -81,7 +81,8 @@ inline void unsure(Pose& f,float t){
 
 // A reaction belongs to the other actor's line. Keep these movements in
 // the time of the exchange, across the cuts. Pitch down is positive.
-inline void exchanges(Action& a,const string& id){
+template<class Aim>
+inline void exchanges(Action& a,const string& id,Aim aim){
     auto& j=a.actor[JUNE];auto& f=a.actor[FELIX];
     if(!j.visible||!f.visible)return;
     float t=a.time*30;
@@ -276,6 +277,35 @@ inline void exchanges(Action& a,const string& id){
         turn(f,-12.7f*ask,-1.81f*beat(1861,7)+1.71f*beat(1882,8),2.53f*ask);
         lean(f,8.9f*ask,1.92f*wish);
         fixate(f,a.eyes(JUNE),.991f*play(1833,1845,1908,1933));
+    }
+    if(id=="11"&&t>682&&t<853){
+        // She has caught the pronoun before he can finish the sentence.
+        float catchIt=play(688,704,719,730),our=play(712,728,745,774);
+        je.outer+=.232f*catchIt;
+        je.arch+=.287f*catchIt+.177f*our;
+        je.wide+=.123f*catchIt;
+        je.squint+=.127f*play(733,744,773,794);
+        je.inner*=1-.226f*our;
+        je.wry-=.118f*our;
+        turn(j,1.96f*our,-2.16f*catchIt+1.33f*beat(735,5),1.63f*our);
+        fixate(j,a.eyes(FELIX),.954f*play(691,697,783,816));
+
+        // The word stops him. His eyes drop to the heading on the
+        // letter, the chin follows, and he meets her look to amend it.
+        float stop=play(715,727,737,754),down=play(744,759,763,784);
+        float check=play(740,747,764,776),their=play(769,779,786,813);
+        fe.wide+=.263f*stop;
+        fe.squint*=1-.82f*play(719,735,753,777);
+        fe.arch*=1-.727f*down;
+        fe.droop+=.231f*down;
+        fe.knit+=.215f*down;
+        fe.outer*=1-.33f*their;
+        fe.wry+=.103f*their;
+        fe.smile*=1-.59f*their;
+        turn(f,0,-2.55f*stop+1.72f*beat(783,4.5f),-2.38f*stop-2.9f*their);
+        V heading=a.prop[LETTER].model.at({16,232,0});
+        fixate(f,a.eyes(JUNE),.937f*play(718,724,812,847));
+        aim(FELIX,heading,0,-.164f,down,check,.026f);
     }
     if(id=="13"&&t>185&&t<792){
         // “Planes crashed. Bridges fell.” Let the wrist finish each
