@@ -1056,6 +1056,16 @@ require teeth contact and a gap of at least 0.6 mm. Elsewhere the first
 visible opening must reach 1 mm. Recheck the marks on a new recording.
 The soundtrack envelope is a separate check for broad drift.
 
+`qa/clusters.csv` compares both sides of 47 transitions with
+[paired marks in the vocal takes](soft-marks.tsv), using the same
+30 fps clock. In “smart” and “small”, listen for the end of the S,
+then the release of the M into a vowel. The mouth can open on time
+and still close too early over the S. In “if”, look for a vowel
+before the lower lip reaches the incisors. In “fine”, “fable” and
+“folds” the order reverses. These marks and the release marks above
+are calibration and regression examples. They do not measure every
+phoneme or replace watching and listening at normal speed.
+
 In scene 02, step through frames 809–815 of June’s
 “Maybe” with sound. The lips need to meet on the B and part in time
 for the second vowel. Stepping through the whole word also catches

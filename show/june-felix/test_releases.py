@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_releases import between_contacts, marks, release
+from check_releases import between_contacts, cluster, marks, release
 
 
 class ReleaseTests(unittest.TestCase):
@@ -73,6 +73,34 @@ class ReleaseTests(unittest.TestCase):
         self.track[5] = (math.nan, .1)
         with self.assertRaisesRegex(ValueError, 'invalid'):
             between_contacts(self.track, self.tuck, 5)
+
+    def test_f_before_or_after_a_vowel(self):
+        self.track[-1], self.tuck[-1] = (1., .2), .1
+        self.assertEqual(cluster(self.track, self.tuck, 'FA', 2.2, 5.), (2, 5))
+        self.tuck[6] = .9
+        self.assertEqual(cluster(self.track, self.tuck, 'IF', 5., 6.3), (5, 6))
+        self.track[5] = (1.8, .2)
+        with self.assertRaisesRegex(ValueError, 'Vowel lost'):
+            cluster(self.track, self.tuck, 'IF', 5., 6.3)
+
+    def test_s_held_until_m(self):
+        self.track[11], self.tuck[11] = (2., .1), .1
+        self.assertEqual(cluster(self.track, self.tuck, 'SM', 7.1, 9.), (7, 9))
+        self.track[5] = self.track[6] = (0., 1.)
+        self.assertEqual(release(self.track, 9.), 9)
+        with self.assertRaisesRegex(ValueError, 'S covered'):
+            cluster(self.track, self.tuck, 'SM', 7.1, 9.)
+
+    def test_f_requires_contact_after_the_vowel(self):
+        # The first F must not stand in for the missing second F.
+        with self.assertRaisesRegex(ValueError, 'F missed'):
+            cluster(self.track, self.tuck, 'IF', 5., 6.3)
+
+    def test_invalid_cluster(self):
+        with self.assertRaisesRegex(ValueError, 'Invalid timing'):
+            cluster(self.track, self.tuck, 'SM', 7., 6.)
+        with self.assertRaisesRegex(ValueError, 'invalid pose'):
+            cluster(self.track, self.tuck, 'SM', 7., 9.)
 
 
 if __name__ == '__main__':

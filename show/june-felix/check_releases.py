@@ -123,6 +123,68 @@ def release(track, sound, teeth=None):
     return min(hits, key=lambda t: abs(t-sound), default=None)
 
 
+def cluster(track, tuck, sounds, first, last):
+    """Test both sides of a transition. A correct release can hide an early seal."""
+    if not (math.isfinite(first) and math.isfinite(last) and 0 < last-first < 10):
+        raise ValueError('Invalid timing')
+    for i in range(math.floor(first)-3, math.ceil(last)+3):
+        if i not in track or i not in tuck or not all(map(math.isfinite, (*track[i], tuck[i]))):
+            raise ValueError(f'Missing or invalid pose at {i}')
+    if sounds == 'SM':
+        # The S ends as the lips meet for M. The second cue is the
+        # onset of the following oral vowel, after the nasal murmur.
+        opening = release(track, last)
+        if opening is None or abs(opening-last) > 1:
+            raise ValueError(f'Mistimed M release at {opening}')
+        start = opening-1
+        if track[start][1] < .85:
+            start -= 1
+        while start-1 in track and track[start-1][1] >= .85:
+            start -= 1
+        if abs(start-first) > 1.5 or track.get(start-2, (0, 0))[0] < 1:
+            raise ValueError(f'S covered by M at {start}')
+        return start, opening
+    if sounds not in ('IF', 'FA'):
+        raise ValueError(f'Unknown transition {sounds}')
+    # In “if” the first cue is the short voiced nucleus. In “fable”
+    # it is the noise of the F. Check the actual opening and the
+    # lower lip rolling to the teeth in the correct order.
+    center, bite = (first, last) if sounds == 'IF' else (last, first)
+    peak = max(range(math.ceil(center-1.5), math.floor(center+1.5)+1),
+               key=lambda i: track[i][0])
+    if track[peak][0] < 3 or tuck[peak] >= .68 or track[round(center)][0] < 2.3:
+        raise ValueError(f'Vowel lost next to F at {center}')
+    contact = [i for i in range(math.ceil(bite-1.5), math.floor(bite+1.5)+1)
+               if tuck[i] >= .8 and track[i][1] < .85 and (i-peak)*(bite-center) > 0]
+    if not contact:
+        raise ValueError(f'F missed at {bite}')
+    at = min(contact, key=lambda i: abs(i-bite))
+    return min(peak, at), max(peak, at)
+
+
+def check_clusters(qa, lines, tracks, tucks, errors):
+    rows = []
+    with Path(__file__).with_name('soft-marks.tsv').open(encoding='utf8') as src:
+        for r in csv.DictReader(src, delimiter='\t'):
+            key = r['id']
+            for line in lines.get(key, []):
+                if line.get('clip') != f"show/voice/{r['clip']}.mp3":
+                    continue
+                role = line['speaker']
+                times = [round(line['t0']*30 + float(r[k]), 3) for k in ('first', 'last')]
+                try:
+                    actual = cluster(tracks[key, role], tucks[key, role], r['sounds'], *times)
+                except ValueError as exc:
+                    errors.append(f"{key} {role} {r['word']} {times} {exc}")
+                    actual = (None, None)
+                rows.append((key, role, r['word'], r['sounds'], *times, *actual))
+    with (qa/'clusters.csv').open('w', newline='') as out:
+        writer = csv.writer(out, lineterminator='\n')
+        writer.writerow(('id', 'role', 'word', 'sounds', 'first', 'last', 'pose1', 'pose2'))
+        writer.writerows(rows)
+    print(f'{len(rows)} S-to-M and vowel-to-F or F-to-vowel transitions checked.')
+
+
 def check(qa, timing):
     tracks = {}
     tucks = {}
@@ -196,6 +258,7 @@ def check(qa, timing):
         writer.writerow(('id','role','word','sound','audibleFrame','openFrame'))
         writer.writerows(report)
     check_vowels(qa, timing, tracks, tucks, scenes, errors)
+    check_clusters(qa, lines, tracks, tucks, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
     for role in ('JUNE', 'FELIX'):
         delta = [row[-1]-row[-2] for row in report if row[1] == role and row[-1] is not None]
