@@ -62,6 +62,26 @@ inline void cradle(Action& a,bool sideScene){
         }
     }
 }
+// Open the thumb at its base before the palm rolls away from
+// the mug. A straight path cuts across the ceramic and leaves
+// the last joint to take the entire turn on its own.
+inline void rollThumb(Action& a,const string& id){
+    if(id!="16"||!a.prop[MUG].visible||!a.actor[FELIX].visible)return;
+    auto& thumb=a.actor[FELIX].finger[0][4];
+    const auto& mug=a.prop[MUG].model;
+    // The two releases have different tempos. The return is a
+    // smaller movement, leading with the pad closest to the rim.
+    float frame=a.time*30;
+    float release=bell((frame-175.9f)/6.2f)+bell((frame-1191.37f)/7.3f);
+    float returnToCup=bell((frame-1015.5f)/5.41f);
+    float turn=.563f*release+.307f*returnToCup;
+    if(turn<.00001f)return;
+    V axis=unit(-mug.y+.257f*mug.x);
+    for(int j=1;j<4;j++){
+        V delta=thumb[j].xyz-thumb[0].xyz;
+        thumb[j].xyz=thumb[0].xyz+rot(delta,axis,turn);
+    }
+}
 // The side of the mug widens under the fingertips. The oval pad of
 // the thumb rolls off last, clear of the glaze as the palm turns.
 inline void teaContact(Action& a,const string& id){

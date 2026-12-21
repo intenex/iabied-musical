@@ -282,47 +282,46 @@ struct Turn {
 };
 
 // Four consecutive poses distinguish a fast, smooth sweep from a
-// one-frame finger correction. Test the fingertips in world space, so
-// a cut or a zoom cannot register as a change in the hand's motion.
+// one-frame finger correction. A pad can stay on a cup while the
+// knuckle behind it snaps. Test each joint in world space, so a cut
+// or a zoom cannot register as a change in the hand's motion.
 struct FingerMotion {
     float peak=0;
-    int frame=-1,actor=-1,hand=-1,digit=-1;
+    int frame=-1,actor=-1,hand=-1,digit=-1,joint=-1;
     int windows=0;
     void sample(const Take& take,int i,Role who,int side){
         if(i<3)return;
         const auto& frames=take.frames;
         for(int j=i-3;j<=i;j++)if(!frames[j].actor[who].visible)return;
         windows++;
-        for(int d=0;d<5;d++){
-            auto tip=[&](int n){return frames[n].actor[who].finger[side][d][3].xyz;};
-            V before=tip(i-2)-tip(i-3),during=tip(i-1)-tip(i-2),after=tip(i)-tip(i-1);
+        for(int d=0;d<5;d++)for(int k=0;k<4;k++){
+            auto point=[&](int n){return frames[n].actor[who].finger[side][d][k].xyz;};
+            V before=point(i-2)-point(i-3),during=point(i-1)-point(i-2),after=point(i)-point(i-1);
             float jerk=len((after-during)-(during-before));
-            if(!std::isfinite(jerk))throw std::runtime_error("Invalid fingertip position");
+            if(!std::isfinite(jerk))throw std::runtime_error("Invalid finger position");
             if(digit<0||jerk>peak){
-                peak=jerk;frame=i-2;actor=who;hand=side;digit=d;
+                peak=jerk;frame=i-2;actor=who;hand=side;digit=d;joint=k;
             }
         }
     }
     bool check(const string& id)const{
         if(!windows)return true;
         static const char* names[]={"index","middle","ring","little","thumb"};
-        fprintf(stderr,"%s  %d four-frame hand samples, peak %.3f mm/frame^3 at %d, %s %s %s\n",
-                id.c_str(),windows,peak,frame,actor==JUNE?"June":"Felix",hand?"right":"left",names[digit]);
-        return peak<=20.f;
+        fprintf(stderr,"%s  %d four-frame hand samples, peak %.3f mm/frame^3 at %d, %s %s %s joint %d\n",
+                id.c_str(),windows,peak,frame,actor==JUNE?"June":"Felix",hand?"right":"left",names[digit],joint);
+        return peak<=(id=="05"?9.f:20.f);
     }
 };
 
 // The left hand can clear a vessel at both exposures and still
 // catch the rim in between. Sweep the posed mesh against the moving
 // cup at 240 Hz, including the side of the thumb and the webbing.
-bool pastRim(const Take& take,Mesh& skin){
+bool pastRim(const Take& take,Mesh& skin,int from,int through,float allowance=0){
     const bool mug=take.id=="16";
-    if(!mug&&take.id!="01")return true;
-    int pivot=mug?1532:2039;
     vector<V> prior;
     Frame start{};
     float nearest=1000,when=0;
-    for(int i=pivot-19;i<=pivot+(mug?61:19);i++){
+    for(int i=from;i<=through;i++){
         const auto& a=take.frames.at(i);
         const auto& item=a.prop[mug?MUG:TUMBLER];
         const auto& p=a.actor[FELIX];
@@ -355,7 +354,7 @@ bool pastRim(const Take& take,Mesh& skin){
     }
     fprintf(stderr,"%s  left hand past %s at 240 Hz, %.3f mm clear at %.3f\n",
         take.id.c_str(),mug?"cup":"glass",nearest,when);
-    return nearest>=0;
+    return nearest>=-allowance;
 }
 
 bool examine(const string& id){
@@ -400,7 +399,13 @@ bool examine(const string& id){
     bool ok=braceAndRelease(take);
     ok&=turn.check(id);
     ok&=fingers.check(id);
-    ok&=pastRim(take,mesh);
+    if(id=="01")ok&=pastRim(take,mesh,2020,2058);
+    if(id=="16"){
+        // Use the same compression allowance as the 30 Hz grip test
+        // while he touches the mug, then require a clean pass.
+        for(int i:{173,1020,1188})ok&=pastRim(take,mesh,i-18,i+18,.6f);
+        ok&=pastRim(take,mesh,1513,1593);
+    }
     if(id=="10"||id=="13")ok&=switchContact(take);
     ok&=hands[JUNE].check(id,"June hands",.25f);
     ok&=hands[FELIX].check(id,"Felix hands",.25f);

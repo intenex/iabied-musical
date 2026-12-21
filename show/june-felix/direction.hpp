@@ -1016,6 +1016,7 @@ inline void rehearse(Take& take){
             }
             return Frame::look(p/w,unit(d),unit(up));
         };
+        auto handRate=[&](int actor,int side){return .634f/(1.f+2.79f*pace[i].mixIn[actor][side]);};
         for(int j=0;j<4;j++){
             auto& pose=frame.actor[j];if(!pose.visible)continue;
             auto src=[&](const Action& a)->const Pose&{return a.actor[j].visible?a.actor[j]:raw[i].actor[j];};
@@ -1034,18 +1035,16 @@ inline void rehearse(Take& take){
             e.cheek=sat(.72f*e.cheek+.54f*e.smile);
             e.squint*=.79f;
             float jerk=len(src(sample(3)).bone[HEAD].z-src(sample(-3)).bone[HEAD].z);
-            auto& weights=pace[i].mixIn[j];
-            auto rate=[&](int h){return .634f/(1.f+2.79f*weights[h]);};
             for(int b=0;b<JOINTS;b++){
                 float inv=b==HEAD?.47f-.21f*ss(.32f,1.34f,jerk):.634f;
                 if(b>=SPINE&&b<=UPPER_R)inv=fminf(inv,.634f/(1.f+2.32f*pace[i].turn[j]));
-                if(b==ELBOW_L||b==WRIST_L)inv=rate(0);
-                if(b==ELBOW_R||b==WRIST_R)inv=rate(1);
+                if(b==ELBOW_L||b==WRIST_L)inv=handRate(j,0);
+                if(b==ELBOW_R||b==WRIST_R)inv=handRate(j,1);
                 pose.bone[b]=smoothBasis([&](const Action& a){return src(a).bone[b];},inv);
             }
             for(int h=0;h<2;h++)for(int k=0;k<5;k++)for(int l=0;l<4;l++){
                 Q sum{};float w=0;
-                float inv=rate(h);
+                float inv=handRate(j,h);
                 int radius=inv>.49f?5:inv>.32f?7:10;
                 for(int t=-radius;t<=radius;t++){float f=bell(t*inv);w+=f;sum+=src(sample(t)).finger[h][k][l]*f;}
                 pose.finger[h][k][l]=sum/w;
@@ -1056,13 +1055,18 @@ inline void rehearse(Take& take){
             // carrying it. Leave items on the table and the static set
             // on their ordinary shutter times.
             float inv=.634f;
-            if(len(sample(-1).prop[j].model.o-sample(1).prop[j].model.o)>8){
+            // Felix holds the spoon and carton throughout both cuts.
+            // Match each hand through the stop as well. Switching
+            // filters there would briefly pull the prop out of his grip.
+            if((j==CARTON||j==SPOON)&&take.id.starts_with("05"))
+                inv=handRate(FELIX,j==CARTON?1:0);
+            else if(len(sample(-1).prop[j].model.o-sample(1).prop[j].model.o)>8){
                 float nearest=j==BOX?438:261;
                 for(int k=0;k<2;k++)if(frame.actor[k].visible)for(int hand=0;hand<2;hand++){
                     float d=len(raw[i].actor[k].bone[hand?WRIST_R:WRIST_L].o-frame.prop[j].model.o);
                     if(d<nearest){
                         nearest=d;
-                        inv=.634f/(1.f+2.79f*pace[i].mixIn[k][hand]);
+                        inv=handRate(k,hand);
                     }
                 }
             }
@@ -1102,6 +1106,7 @@ inline void rehearse(Take& take){
     for(auto r:{JUNE,FELIX})for(int h=0;h<2;h++)wrist::decelerate(take,r,h,false);
     for(int i=0;i<n;i++){
         auto& a=take.frames[i];
+        rollThumb(a,take.id);
         settleHands(a);
         seatCarton(a,take.id);
         teaContact(a,take.id);
