@@ -12,7 +12,7 @@ import { acquire, pace, polite, release, state } from '../../render/load.ts';
 type Cut = [end: number, actor: 'June' | 'Felix', yaw: number, width: number,
             height: number, anchor: number, prop?: number, pan?: number];
 type Line = { scene: string, first: number, size: number, cuts: Cut[] };
-const sandwich = 4;
+const sandwich = 4, spoon = 6;
 const lines = new Map<string, Line>([
   ['Fleece-vest', {scene: '01', first: 614, size: 616, cuts: [
     [673, 'Felix', -12, 433, -10, 657], [731, 'June', 15, 464, -6, 696],
@@ -33,6 +33,12 @@ const lines = new Map<string, Line>([
   ['Time', {scene: '03', first: 1447, size: 672, cuts: [
     [1511, 'June', 16, 548, -29, 1475], [1555, 'Felix', -15, 640, -70, 1524, sandwich],
     [1666, 'June', 12, 472, -7, 1602],
+  ]}],
+  ['Ow', {scene: '06', first: 588, size: 672, cuts: [
+    [683, 'Felix', -17, 535, -15, 630],
+  ]}],
+  ['Live', {scene: '09', first: 866, size: 672, cuts: [
+    [950, 'June', 12, 635, -37, 920, spoon, 18], [1014, 'Felix', -14, 565, -7, 978],
   ]}],
   ['Idea', {scene: '10', first: 442, size: 672, cuts: [
     [553, 'Felix', -9, 660, -76, 527, -1, -65],

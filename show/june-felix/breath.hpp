@@ -77,7 +77,18 @@ inline void breathe(Take& take,Role who){
             }
             if(id=="04")chuckle=.49f*pulse(540,3.2f,4.7f);
             if(id=="06")chuckle=.55f*pulse(598,2.8f,2.4f)+.78f*pulse(604,2.5f,4.1f);
-            if(id=="09")chuckle=.44f*pulse(956,3.6f,3.8f)+.72f*pulse(965,3.8f,4.7f);
+            if(id=="09"){
+                // He laughs the first word of “Oh no”. Two bursts of
+                // voice, a catch between them, then the tongue rises at N.
+                float oh=bump(959,966,974,980,t);
+                float nasal=pulse(978,3.34f,3.19f);
+                chuckle=.44f*pulse(956,3.6f,3.8f)+.64f*pulse(965,3.4f,2.24f)
+                       +.53f*pulse(972,2.39f,2.75f);
+                e.pucker+=.175f*oh+.035f*pulse(986,4,5);
+                e.funnel+=.091f*oh;
+                e.jaw*=1-.352f*pulse(968.4f,1.83f,1.87f)-.571f*nasal;
+                e.tongue+=.135f*nasal;
+            }
             if(id=="13~ai-checks-ai")chuckle=.55f*pulse(427,3.9f,3.9f);
             if(id=="14"){
                 chuckle=.49f*pulse(304,3,4.3f)+.87f*pulse(314,3.1f,4.1f);

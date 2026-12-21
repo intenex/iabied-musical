@@ -206,6 +206,40 @@ inline void exchanges(Action& a,const string& id){
         turn(j,0,.93f*tip+1.67f*beat(1633,7),-2.22f*tip);
         fixate(j,a.eyes(FELIX),.78f*play(1600,1612,1646,1667));
     }
+    if(id=="06"&&t>573&&t<716){
+        // Seven thirteens. Keep the laugh up in his cheeks as the
+        // lips find the first O. The second answer stings a little.
+        float okay=play(606,613,616,622);
+        float wince=play(636,651,664,687),ouch=beat(654,6.7f);
+        fe.smile*=1-.31f*okay-.71f*wince;
+        fe.pucker+=.206f*okay;
+        fe.funnel+=.148f*okay;
+        fe.wry+=.094f*beat(625,8)-.127f*wince;
+        fe.inner+=.09f*wince;
+        fe.arch-=.137f*wince;
+        fe.knit+=.173f*ouch;
+        fe.squint+=.226f*ouch;
+        fe.wide*=1-wince;
+        fe.cheek+=.068f*ouch;
+        turn(f,1.39f*wince,-2.48f*ouch+1.26f*beat(667,6),3.92f*wince);
+        lean(f,-6.9f*ouch,-3.14f*beat(661,8));
+        // She sees the wince before she lets him see her smile.
+        fixate(j,a.eyes(FELIX),.81f*play(581,600,670,691));
+        je.wry-=.087f*play(636,651,664,692);
+        je.arch+=.135f*beat(641,13);
+        fixate(f,a.eyes(JUNE),.84f*play(661,675,691,713));
+    }
+    if(id=="09"&&t>930&&t<1024){
+        // "Oh no." One eyebrow gets there before the grin comes back.
+        float oh=play(959,967,973,980);
+        float no=play(978,983,989,996);
+        fe.smile*=1-.269f*oh-.106f*no;
+        fe.wry+=.112f*play(980,993,999,1018);
+        fe.arch+=.214f*play(967,981,992,1016);
+        fe.inner+=.151f*beat(985,8);
+        fixate(f,a.eyes(JUNE),.89f*play(962,978,1002,1023));
+        turn(f,-1.7f*no,1.24f*beat(973,4.4f),-2.88f*play(971,985,996,1016));
+    }
     if(id=="10"&&t>324&&t<858&&a.actor[OKAFOR].visible){
         // He is proud of the offer until “smarter than you?” The
         // question takes a moment to land. He looks down in the
