@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_releases import between_contacts, closure, cluster, give_me, marks, release
+from check_releases import between_contacts, closure, cluster, give_me, marks, release, sibilant
 
 
 class ReleaseTests(unittest.TestCase):
@@ -138,6 +138,20 @@ class ReleaseTests(unittest.TestCase):
             cluster(self.track, self.tuck, 'SM', 7., 6.)
         with self.assertRaisesRegex(ValueError, 'invalid pose'):
             cluster(self.track, self.tuck, 'SM', 7., 9.)
+
+    def test_sibilant_uses_the_same_frame_for_both_meshes(self):
+        tips = {5: (.9, .6), 7: (.7, 1.)}
+        self.assertEqual((5, 5., .6, .9), sibilant(self.track, self.tuck, tips, 5., 8.))
+        tips[5] = (.8, 4.)
+        with self.assertRaisesRegex(ValueError, 'No open sibilant'):
+            sibilant(self.track, self.tuck, tips, 5., 8.)
+
+    def test_sibilant_requires_a_clear_lip_near_the_sound(self):
+        for tips in ({3: (.8, 1.)}, {4: (.1, 1.)}, {5: (.8, 1.)}, {}):
+            with self.assertRaisesRegex(ValueError, 'No open sibilant'):
+                sibilant(self.track, self.tuck, tips, 3.75, 4.75)
+        with self.assertRaisesRegex(ValueError, 'Invalid sibilant pose'):
+            sibilant(self.track, self.tuck, {5: (.8, math.nan)}, 5., 7.)
 
 
 if __name__ == '__main__':

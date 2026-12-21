@@ -16,6 +16,7 @@ import { DIMS, BONES, type CharId } from '../../src/cinema/look/toy/rig.ts';
 import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
 import { spokenScene } from './retakes.mts';
+import { sibilants } from './sibilants.mts';
 import { syllables, voiceMotion } from './diction.mts';
 import { lipKeysOf, lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
 import { openness } from '../../src/cinema/look/toy/set-openings.ts';
@@ -399,6 +400,43 @@ function voicedReleases(sc:SceneInfo,samples:ReturnType<typeof sample>[]){
 }
 
 
+// Leave a channel for S across a word boundary. The M of "morning"
+// can close on the end of "it's", never through the whole S. Similarly
+// the V of "vest" can follow the air in "fleece". Borrow from the
+// shared edge of the two sounds, keeping both exposures of a fast stop.
+function separateSibilants(sc:SceneInfo,samples:ReturnType<typeof sample>[]){
+  for(const role of new Set(sc.timing.lines.map(l=>l.speaker))){
+    for(const {sound,first,last} of sibilants(sc,role)){
+      if(sound==='CH'||sound==='SH')continue;
+      const [left,right]=sound.split('S');
+      // The very fast "of special" has contact on both sides.
+      for(const dir of [1,-1]){
+        const neighbor=dir<0?left:right;
+        if(!neighbor)continue;
+        const tooth=neighbor==='F'||neighbor==='V';
+        const held=(i:number)=>{
+          const pose=samples[i],jaw=pose?.faces.get(role);
+          if(jaw===undefined)return false;
+          const shut=pose.row[jaw+1]>=.85;
+          return tooth?(!shut&&pose.row[jaw+5]>.68):shut;
+        };
+        const edge=dir<0?Math.round(first-.61):Math.ceil(last-.15)-1;
+        const at=[edge,edge-dir,edge-2*dir].find(held);
+        if(at===undefined)continue;
+        let start=at,end=at;
+        while(held(start-dir))start-=dir;
+        while(held(end+dir))end+=dir;
+        for(let i=start;dir*(edge-i)>=0&&dir*(end-i)>=2;i+=dir){
+          const {faces,row}=samples[i],jaw=faces.get(role)!;
+          const channel=jaw+(tooth?5:1);
+          const amount=dir*(end-i)===2||i===edge ? .41 : .19;
+          row[channel]=Math.min(row[channel],amount);
+        }
+      }
+    }
+  }
+}
+
 function bake(id:string){
   const out=id==='book-20'?poseRoot+'/curtain':poseRoot;
   mkdirSync(out,{recursive:true});
@@ -425,6 +463,7 @@ function bake(id:string){
     shortReleases(samples,source.lines);
     joinDentals(sc,samples);
     voicedReleases(sc,samples);
+    separateSibilants(sc,samples);
   }
   for(const [i,{row,shot}] of samples.entries()){
     if(voice)row.push(...voice[i]);

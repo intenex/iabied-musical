@@ -2,11 +2,30 @@
 // after the scene-specific performance changes. One row per visible face.
 #include "direction.hpp"
 using namespace jf;
+
+// Project the cutting edges of the central incisors onto the vertical
+// axis. Measure the deformed mesh, including the rounded enamel. This
+// is a frontal clearance, not a distance between the two dental arches.
+static float incisorSpace(Head& head,Mesh& oral){
+    oral.reset();
+    head.oral(oral);
+    float top=1e5f,bottom=-1e5f;
+    for(const auto& v:oral.v){
+        if(int(v.p.w)!=ENAMEL||fabsf(v.p.x)>4.32f)continue;
+        if(v.uv.z>0)top=std::min(top,v.p.y);
+        if(v.uv.z<0)bottom=std::max(bottom,v.p.y);
+    }
+    if(top==1e5f||bottom==-1e5f||!std::isfinite(top-bottom))
+        throw std::runtime_error("Missing central incisors");
+    return top-bottom;
+}
+
 int main(int argc, char** argv){
     try{
         if(argc<2)throw std::runtime_error("Pass one or more book IDs");
         const char* cast[]={"JUNE","FELIX","OKAFOR","ADA"};
-        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding,power,top,low,leftTop,leftLow,rightTop,rightLow,leftX,rightX,topZ,lowZ");
+        Mesh oral;
+        puts("id,speaker,frame,aperture,peak,jaw,press,blink,tuck,dental,rounding,power,top,low,leftTop,leftLow,rightTop,rightLow,leftX,rightX,topZ,lowZ,sibilant,incisors");
         for(int n=1;n<argc;n++){
             Take take(argv[n]);rehearse(take);
             for(int i=0;i<int(take.frames.size());i++)for(int k=0;k<4;k++){
@@ -35,6 +54,8 @@ int main(int argc, char** argv){
                     if(!std::isfinite(value))throw std::runtime_error("Invalid landmark");
                     printf(",%.5f",value);
                 }
+                printf(",%.5f,",e.sibilant);
+                if(k<2&&e.sibilant>.2f)printf("%.5f",incisorSpace(h,oral));
                 puts("");
             }
         }

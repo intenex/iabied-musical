@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { lipKeysOf } from '../../src/cinema/look/toy/lipsync.ts';
 import type { SceneInfo } from '../../src/show/stage/look.ts';
 import type { SceneTiming } from '../../src/show/types.ts';
+import { sibilants } from './sibilants.mts';
 
 interface Line {
   line:number; speaker:string; clip:string; sha256:string;
@@ -24,7 +25,16 @@ const ease=(x:number)=>x<=0?0:x>=1?1:x*x*(3-2*x);
 // the next one. All keys here use the same lead as the original edit.
 function contacts(scene:SceneInfo,role:string,frames:number){
   const data=Array.from({length:frames},()=>[0,0,0,0,0,0,0]);
+  const air=sibilants(scene,role);
+  const replaced=new Set(air.map(a=>a.key));
+  function stroke(ch:number,center:number,hold:number,amount:number,radius:number,start=center){
+    for(let i=Math.max(0,Math.floor(start-5));i<=Math.min(frames-1,hold+5);i++){
+      const dt=Math.max(0,center-i,i-hold);
+      data[i][ch]=Math.max(data[i][ch],amount*Math.exp(-.5*(dt/radius)**2));
+    }
+  }
   for(const k of lipKeysOf(scene,role).lips){
+    if(replaced.has(k))continue;
     const ch=k.shape==='S'?0:k.shape==='CH'?1:k.shape==='TONGUE'?(k.alv?2:3):k.shape==='TH'?4:
       k.vowel&&k.jk?.prim&&!k.weak?5:-1;
     if(ch<0)continue;
@@ -33,10 +43,14 @@ function contacts(scene:SceneInfo,role:string,frames:number){
     const hold=Math.min(end,center+(ch===5?2.63:ch<=1?1.86:.88));
     const amount=Math.min(1,k.w*(k.alv?(.74+.29*k.alv):1));
     const radius=ch===5?1.55:ch===4?.861:ch<2?1.012:.941;
-    for(let i=Math.max(0,Math.floor(start-5));i<=Math.min(frames-1,hold+5);i++){
-      const dt=Math.max(0,center-i,i-hold);
-      data[i][ch]=Math.max(data[i][ch],amount*Math.exp(-.5*(dt/radius)**2));
-    }
+    stroke(ch,center,hold,amount,radius,start);
+  }
+  // Arrive just ahead of the air, keeping the channel open into
+  // the middle of short affricates. A long SH holds the tongue but
+  // leaves time for the lips to move on to the next vowel.
+  for(const {first,last,rounded} of air){
+    const center=Math.min((first+last)*.5-.81,first-.27);
+    stroke(rounded?1:0,center,Math.max(center,last-.98),1,rounded?1.06:.96);
   }
   for(const line of scene.timing.lines)if(line.speaker===role){
     for(const tag of line.tagTimes??[]){

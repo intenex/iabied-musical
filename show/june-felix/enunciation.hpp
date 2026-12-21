@@ -182,7 +182,10 @@ inline void inflect(Take& take,Role role){
         e.lift+=.128f*rebound;
         e.lower+=.176f*rebound;
         e.jaw+=.067f*rebound;
-        float vowel=d.down*free;
+        // Let the lips prepare the next vowel while the incisors
+        // still have to hold the narrow channel of a full S or SH.
+        float narrow=ss(.64f,.94f,e.sibilant)*ss(.65f,.975f,std::max(p.voice.hiss,p.voice.hush));
+        float vowel=d.down*free*(1-.59f*narrow);
         float out=d.returning*free*(1-sat(d.accent));
         float opening=1-ss(.339f,.665f,e.jaw);
         // Modulate pressure on both sides of the vowel. Keep every

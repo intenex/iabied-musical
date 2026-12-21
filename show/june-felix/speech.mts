@@ -16,8 +16,10 @@ type Pose={gap:number, peak:number, jaw:number, contact:number, tuck:number, den
 const performances=new Map<string,Map<string,Pose[]>>();
 const rows=readFileSync(dest+'speech.csv','utf8').trimEnd().split('\n');
 for(const row of rows.slice(1)){
-  const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding,power,...points]=row.split(',');
-  if(points.length!==10||![tuck,dental,rounding,power,...points].every(x=>x&&Number.isFinite(+x)))
+  const fields=row.split(',');
+  const [id,role,frame,gap,peak,jaw,contact,,tuck,dental,rounding,power]=fields;
+  const points=fields.slice(12,22);
+  if(fields.length!==24||![tuck,dental,rounding,power,...points,fields[22]].every(x=>x&&Number.isFinite(+x)))
     throw Error('Missing articulation samples. Rebuild speech.csv with audit.sh.');
   if(!Object.hasOwn(SCENE_FILMS,'book-'+id))throw Error('Unrecognized take '+id);
   if(!performances.has(id))performances.set(id,new Map());

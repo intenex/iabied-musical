@@ -251,11 +251,67 @@ def check_clusters(qa, lines, tracks, tucks, errors):
     print(f'{len(rows)} S-to-M and vowel-to-F or F-to-vowel transitions checked.')
 
 
+def sibilant(track, tuck, incisors, first, last):
+    """The lips part while the two cutting edges leave a narrow channel."""
+    if not (math.isfinite(first) and math.isfinite(last) and .5 <= last-first <= 10):
+        raise ValueError('Invalid sibilant timing')
+    center = (first+last)/2 - .8
+    candidates = []
+    # A short sound can occupy just one exposure. Check the lips and
+    # the incisors simultaneously, in the middle of the sound, allowing
+    # a small anticipation. Teeth in contact behind an M do not count.
+    for i in range(math.ceil(first-1.25), math.floor(last-.45)+1):
+        if abs(i-center) > 1.5:
+            continue
+        if i not in track or i not in tuck:
+            raise ValueError(f'Missing face at {i}')
+        if i not in incisors:
+            continue
+        lips, pressure = track[i]
+        channel, tips = incisors[i]
+        if not all(map(math.isfinite, (lips, pressure, tuck[i], channel, tips))):
+            raise ValueError(f'Invalid sibilant pose at {i}')
+        if (pressure < .85 and tuck[i] < .85 and 1 <= lips <= 8 and
+                channel >= .3 and .2 <= tips <= 2.6):
+            candidates.append((i, lips, tips, channel))
+    if not candidates:
+        raise ValueError('No open sibilant between the incisors')
+    return min(candidates, key=lambda row: abs(row[0]-center))
+
+
+def check_sibilants(qa, lines, tracks, tucks, incisors, errors):
+    report = []
+    with Path(__file__).with_name('sibilants.tsv').open(encoding='utf-8') as src:
+        for row in csv.DictReader(src, delimiter='\t'):
+            key = row['id']
+            for line in lines.get(key, []):
+                if line.get('clip') != 'show/voice/'+row['clip']+'.mp3':
+                    continue
+                who, word = line['speaker'], row['word']
+                first, last = (round(line['t0']*30+float(row[k]), 3) for k in ('first','last'))
+                try:
+                    hit = sibilant(tracks[key, who], tucks[key, who],
+                                   incisors.get((key, who), {}), first, last)
+                except ValueError as exc:
+                    errors.append(f'{key} {who} {word} at {first}–{last} — {exc}')
+                    continue
+                report.append((key, who, word, row['sound'], first, last, *hit))
+    with (qa/'sibilants.csv').open('w', newline='') as out:
+        writer = csv.writer(out, lineterminator='\n')
+        writer.writerow(('id','role','word','sound','first','last','frame','lipsMM','incisorsMM','weight'))
+        writer.writerows(report)
+    print(f'{len(report)} sibilants checked against the lip and tooth meshes.')
+
+
 def check(qa, timing):
     tracks = {}
     tucks = {}
+    incisors = {}
     with (qa/'speech.csv').open() as src:
-        for row in csv.DictReader(src):
+        rows = csv.DictReader(src)
+        if not {'sibilant', 'incisors'}.issubset(rows.fieldnames or ()):
+            raise ValueError('Missing incisor samples. Rebuild speech.csv with audit.sh.')
+        for row in rows:
             samples = tracks.setdefault((row['id'], row['speaker']), {})
             i = int(row['frame'])
             if i in samples:
@@ -265,6 +321,9 @@ def check(qa, timing):
                 raise ValueError(f'Invalid speech sample at frame {i}')
             samples[i] = gap, pressure
             tucks.setdefault((row['id'], row['speaker']), {})[i] = tuck
+            if row['incisors']:
+                incisors.setdefault((row['id'], row['speaker']), {})[i] = (
+                    float(row['sibilant']), float(row['incisors']))
     scenes = {k for k, _ in tracks}
     errors = []
     report = []
@@ -326,6 +385,7 @@ def check(qa, timing):
     check_vowels(qa, timing, tracks, tucks, scenes, errors)
     check_clusters(qa, lines, tracks, tucks, errors)
     check_closures(qa, lines, tracks, tucks, errors)
+    check_sibilants(qa, lines, tracks, tucks, incisors, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
     for role in ('JUNE', 'FELIX'):
         delta = [row[-1]-row[-2] for row in report if row[1] == role and row[-1] is not None]
