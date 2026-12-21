@@ -240,15 +240,18 @@ void shoot(int argc,const char** argv){
         if(!std::cin.eof())throw std::runtime_error("Expected ID SECOND ROLE HAND YAW PITCH WIDTH");
         return;
     }
-    if(mode=="study"||mode=="details"){
+    if(mode=="study"||mode=="details"||mode=="rehearsal"){
         std::unique_ptr<Take> current;
-        auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y){
+        auto closeup=[&](const string& shot,float t,int actor,float azimuth,float width,float y,
+                         int anchor=-1,int prop=-1){
             if(shot.empty()||shot.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789~-")!=string::npos
                ||actor<0||actor>=4||width<=0||!std::isfinite(t))throw std::runtime_error("Invalid study");
             if(!current||shot!=current->id){
                 current=std::make_unique<Take>(shot);rehearse(*current);
             }
             Role id=Role(actor);
+            if(mode=="rehearsal"&&(current->fps!=30||t*current->fps>=current->frames.size()-.5f))
+                throw std::runtime_error("Rehearsal frame outside take");
             const auto& a=current->sec(t);
             auto& p=a.actor[id];
             if(!p.visible)throw std::runtime_error("Not on stage");
@@ -268,6 +271,25 @@ void shoot(int argc,const char** argv){
                 lens.target=target;lens.eye=target+dir*720;
                 lens.focus=720;lens.aperture=.82;
             }
+            if(mode=="rehearsal"){
+                // Keep the lens and key still for the whole line. A
+                // skull-mounted close-up hides changes of posture,
+                // nods and the distance the eyes lead a turn.
+                if(anchor<0||anchor>=int(current->frames.size())||!current->at(anchor).actor[id].visible)
+                    throw std::runtime_error("Invalid rehearsal anchor");
+                if(prop>=0){
+                    if(prop>=COUNT||prop==TUMBLER||!a.prop[prop].visible)
+                        throw std::runtime_error("Missing rehearsal prop");
+                    Action held=a;
+                    for(int j=0;j<COUNT;j++)held.prop[j].visible=j==prop;
+                    Props(g).build(held,shot=="00");
+                }
+                auto head=current->at(anchor).actor[id].skull(id);
+                mark=head.o;
+                lens.target=head.at({0,y,70});
+                lens.eye=lens.target+unit(head.turn(Y,-yaw).z)*810;
+                lens.focus=810;lens.aperture=1.44f;
+            }
             auto r=lens.frame();
             light.center=mark;
             light.span=std::max(290.f,width*.94f);
@@ -281,6 +303,14 @@ void shoot(int argc,const char** argv){
         if(mode=="study"){
             if(argc<10)throw std::runtime_error("study ID SECOND ROLE YAW WIDTH");
             closeup(argv[5],atof(argv[6]),atoi(argv[7]),atof(argv[8]),atof(argv[9]),0);
+        }else if(mode=="rehearsal"){
+            string id;int frame,role,anchor,prop;float az,width,y;
+            while(std::cin>>id){
+                if(!(std::cin>>frame>>role>>az>>width>>y>>anchor>>prop)||frame<0||prop< -1||
+                   !std::isfinite(az)||!std::isfinite(width)||!std::isfinite(y)||width>4000)
+                    throw std::runtime_error("Expected ID FRAME ROLE YAW WIDTH HEIGHT ANCHOR PROP");
+                closeup(id,frame/30.f,role,az,width,y,anchor,prop);
+            }
         }else{
             string id;float time,az,width,y;int role;
             while(std::cin>>id>>time>>role>>az>>width>>y)closeup(id,time,role,az,width,y);

@@ -1,0 +1,142 @@
+// A short, manually selected studio close-up. One film frame is in
+// flight at a time. Keep the original edit clock across speaker changes.
+import { strict as assert } from 'node:assert';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { setTimeout as pause } from 'node:timers/promises';
+import { acquire, pace, polite, release, state } from '../../render/load.ts';
+
+type Cut = [end: number, actor: 'June' | 'Felix', yaw: number, width: number,
+            height: number, anchor: number, prop?: number];
+type Line = { scene: string, first: number, size: number, cuts: Cut[] };
+const sandwich = 4;
+const lines = new Map<string, Line>([
+  ['Fleece-vest', {scene: '01', first: 614, size: 616, cuts: [
+    [673, 'Felix', -12, 433, -10, 657], [731, 'June', 15, 464, -6, 696],
+    [842, 'Felix', -13, 440, -9, 766],
+  ]}],
+  ['Tonight', {scene: '02', first: 784, size: 584, cuts: [
+    [944, 'June', 3, 445, 0, 861], [994, 'Felix', -12, 440, 8, 951],
+  ]}],
+  ['Time', {scene: '03', first: 1447, size: 672, cuts: [
+    [1511, 'June', 16, 548, -29, 1475], [1555, 'Felix', -15, 640, -70, 1524, sandwich],
+    [1666, 'June', 12, 472, -7, 1602],
+  ]}],
+  ['Alchemist', {scene: '15', first: 1694, size: 672, cuts: [
+    [1761, 'Felix', -13, 448, -10, 1730], [1804, 'June', 16, 462, -8, 1787],
+    [1876, 'Felix', -14, 430, -9, 1830],
+  ]}],
+  ['Plane', {scene: '16', first: 1100, size: 672, cuts: [
+    [1352, 'June', 9, 432, 3, 1240],
+  ]}],
+]);
+
+const root = 'out/june-felix';
+const executable = join(root, 'stage-standard');
+
+async function room(slot: string) {
+  for (;;) {
+    await pace(slot);
+    const {mode, gpu, gpuOther, other, ws} = state();
+    // Yield even an admitted slot's GPU time if there is little margin.
+    if ((mode === 'away' || mode === 'present') && gpu < 55 && gpuOther < 40 && other < 550 && ws < 84)
+      return (mode === 'away' ? 220 : 430) + 15*Math.max(0, gpu-33);
+    if (mode === 'busy' && gpu < 32 && gpuOther < 26 && other < 275 && ws < 52) return 950;
+    await pause(1800);
+  }
+}
+
+async function completed(child: ChildProcess) {
+  const [code, signal] = await once(child, 'close');
+  if (code !== 0) throw Error(child.spawnfile+' stopped ('+(signal ?? code)+')');
+}
+
+async function rehearse(line: Line, file: string, slot: string) {
+  const {scene, first, size, cuts} = line;
+  const count = cuts.at(-1)![0]-first;
+  const sound = 'public/show/audio/book-'+scene+'.m4a';
+  assert(count > 0 && count <= 258 && size <= 768);
+  assert(existsSync(executable) && existsSync(join(root,'poses/book-'+scene+'.pose')) && existsSync(sound),
+    'Build the standard cast and bake book-'+scene+' first');
+  await room(slot);
+  const native = spawn(executable, [String(size), String(size), '5', 'rehearsal'],
+    {env: {...process.env, JF_GI: '0'}, stdio: ['pipe','pipe','inherit']});
+  const video = spawn('ffmpeg', ['-nostdin','-v','error','-filter_threads','1',
+    '-f','rawvideo','-pixel_format','rgba','-s',size+'x'+size,'-framerate','30','-i','-',
+    '-ss',(first/30).toFixed(9),'-t',(count/30).toFixed(9),'-i',sound,
+    '-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    '-c:v','libx264','-preset','veryfast','-crf','14','-color_primaries','bt709','-colorspace','bt709',
+    '-color_trc','bt709','-threads','2','-c:a','aac','-b:a','192k','-movflags','+faststart','-n',file],
+    {stdio: ['pipe','ignore','inherit']});
+  // Closing either end of the pipe aborts the temporary output.
+  native.stdin.on('error', e => native.stdout.destroy(e));
+  async function* frames() {
+    const raw = native.stdout[Symbol.asyncIterator]();
+    let frame = first;
+    for (const [end, actor, yaw, width, height, anchor, prop = -1] of cuts) {
+      assert(frame < end && anchor >= frame && anchor < end);
+      for (; frame < end; frame++) {
+        const interval = await room(slot);
+        const request = [scene, frame, Number(actor==='Felix'), yaw, width, height, anchor, prop];
+        const limit = setTimeout(() => native.kill('SIGKILL'), 30_000);
+        try {
+          native.stdin.write(request.join(' ')+'\n');
+          let bytes = size*size*4;
+          while (bytes > 0) {
+            const chunk = await raw.next();
+            assert(!chunk.done && chunk.value.length <= bytes, 'Bad studio frame '+frame);
+            bytes -= chunk.value.length;
+            yield chunk.value as Buffer;
+          }
+        } finally {
+          clearTimeout(limit);
+        }
+        if ((frame-first+1)%60 === 0) console.log('Checked', frame-first+1, 'of', count, 'frames');
+        await pause(interval);
+      }
+    }
+    native.stdin.end();
+    assert((await raw.next()).done, 'Unexpected trailing pixels');
+  }
+  try {
+    await Promise.all([completed(native), completed(video), pipeline(frames(), video.stdin)]);
+  } finally {
+    for (const child of [native, video]) if (child.exitCode === null && !child.signalCode) child.kill();
+  }
+  const [picture, audio] = JSON.parse(execFileSync('ffprobe',
+    ['-v','error','-show_streams','-of','json',file],{encoding:'utf8'})).streams;
+  assert(picture.codec_type === 'video' && audio.codec_type === 'audio' &&
+    +picture.nb_frames === count && picture.avg_frame_rate === '30/1' &&
+    +picture.start_time === 0 && +audio.start_time === 0 && Math.abs(+audio.duration-count/30) < .005);
+}
+
+const [name, output, extra] = process.argv.slice(2);
+if (name === '--list') {
+  for (const [label, line] of lines) console.log(label, 'book-'+line.scene, line.first, 'to', line.cuts.at(-1)![0]-1);
+} else {
+  const line = lines.get(name);
+  if (!line || extra) throw Error('Use --list or choose one rehearsal and an optional new .mp4 path');
+  const target = output ?? join(root,'review',name+'.mp4');
+  if (!target.endsWith('.mp4') || existsSync(target)) throw Error('Choose a new .mp4 file');
+  polite();
+  const slot = await acquire();
+  if (!slot) throw Error('This preview needs the load gate');
+  try {
+    mkdirSync(dirname(target),{recursive:true});
+    const work = mkdtempSync(join(dirname(target),'.rehearsal-'));
+    const file = join(work,'take.mp4');
+    try {
+      await rehearse(line, file, slot);
+      linkSync(file, target); // Never replace an earlier review.
+      console.log(target);
+    } finally {
+      rmSync(file, {force:true});
+      rmdirSync(work);
+    }
+  } finally {
+    release(slot);
+  }
+}
