@@ -123,6 +123,37 @@ def release(track, sound, teeth=None):
     return min(hits, key=lambda t: abs(t-sound), default=None)
 
 
+def recorded_cues(scene, role):
+    """Use the line start in the final mix, including any overlapping dialogue."""
+    folder = Path(__file__).resolve().parents[2]/'public/show/timing'
+    lines = json.loads((folder/f'book-{scene}.json').read_bytes())['lines']
+    for key, clip, word, sound, offset in marks():
+        if key == scene:
+            for line in lines:
+                if line['speaker']==role and line.get('clip')==f'show/voice/{clip}.mp3':
+                    yield word, sound, round(30 * line['t0'] + offset, 3)
+
+
+def profile_releases(track, depth, cues):
+    """Play the releases on the reopened lips, in scene frames.
+
+    A single Blender slider cannot describe the change from B to V.
+    On the two leads, full tucks put the lower pad more than 4 mm behind
+    the upper. Allow for the measured fit tolerance on both surfaces.
+    """
+    if (track.keys()!=depth.keys() or
+            any(not all(map(math.isfinite, (*track[i],depth[i]))) for i in track)):
+        raise ValueError('Invalid profile samples')
+    tucked = {i: float(d >= 3.8) for i,d in depth.items()}
+    events = []
+    for word, sound, at in cues:
+        opening = release(track, at, tucked if sound in ('BV','PF') else None)
+        if opening is None or abs(opening-at)>1:
+            raise ValueError(f'{word} ({sound}) sound {at}, profile release {opening}')
+        events.append((word,sound,at,opening))
+    return events
+
+
 def closure(track, vowel_end):
     """First full contact after a readable vowel. Do not use the rig's key or hold duration."""
     if not math.isfinite(vowel_end):

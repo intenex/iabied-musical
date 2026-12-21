@@ -22,7 +22,20 @@ inline void sample(float*& q,const Head& head){
     band(around,4,0.f);
     band(cushion,12,3.65f);
 }
-constexpr int fields=420,dialogue=fields+2+samples;
+// Keep the 41 fitting meridians and also record the actual opening at
+// every intervening vertex. On a rounded vowel a corner can travel the
+// entire distance between two fitting points in a single frame.
+constexpr int edge=4*around+1;
+inline void aperture(float*& q,const Head& head){
+    for(int i=-edge/2;i<=edge/2;i++){
+        float a=Head::lipAngle(Head::commissureSpans/2+i);
+        auto y=[&](bool top){
+            return head.fitted(head.skin(a,head.mouthY,false,top).p.xyz).y;
+        };
+        *q++=y(true)-y(false);
+    }
+}
+constexpr int fields=420,dialogue=fields+2+samples+edge;
 inline void put(std::ostream& f,const Pose& p,Role who,bool measured){
     // The geometry portion shares the 388-float fitting.mts convention.
     float row[dialogue],*q=row;
@@ -47,6 +60,7 @@ inline void put(std::ostream& f,const Pose& p,Role who,bool measured){
         *q++=e.speech;
         *q++=e.sibilant;
         sample(q,head);
+        aperture(q,head);
     }
     if(q!=row+(measured?dialogue:fields))throw std::runtime_error("Performance row width changed");
     for(auto t=row;t<q;t++)if(!std::isfinite(*t))throw std::runtime_error("Invalid pose");
@@ -67,7 +81,7 @@ void track(fs::path root,string id,Role who,int n,Source get){
     // A book actor keeps the same rig through speaking and listening.
     bool measured=id!="study"&&id!="20"&&who!=ADA;
     uint32_t header[]={uint32_t(who),30,uint32_t(n),uint32_t(measured?dialogue:fields),uint32_t(start),uint32_t(end)};
-    f.write(measured?"JFA2":"JFA1",4);
+    f.write(measured?"JFA3":"JFA1",4);
     f.write(reinterpret_cast<const char*>(header),sizeof(header));
     // Keep time relative to the film. Hold the last real pose outside of
     // the entrance and exit, while retaining the actual visibility bit.

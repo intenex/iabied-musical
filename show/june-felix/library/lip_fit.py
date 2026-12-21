@@ -52,10 +52,10 @@ def learn(clip,values,reference,count):
     # at the end of a bilabial or at the turning edge of a rounded vowel.
     weight=design(clip,values)
     shapes=np.stack([reference[k] for k in ('Basis',*values)])
-    delta=clip.rings-weight@shapes
+    delta=clip.rings-project(weight,shapes)
     oral=sound(clip)
     data=np.column_stack((delta,EMPHASIS*opening(delta),6.*oral))
-    _,basis=np.linalg.eigh(data.T@data)
+    _,basis=np.linalg.eigh(project(data.T,data))
     basis=basis[:,-count:][:,::-1]
     # Fold the primary keys and the extra gap samples into one projection.
     # Only this thin matrix travels with the rig. Make signs unambiguous
@@ -64,9 +64,10 @@ def learn(clip,values,reference,count):
     correction=EMPHASIS*basis[RINGS:RINGS+POINTS]
     lip[:2*POINTS:2]-=correction
     lip[2*POINTS:4*POINTS:2]+=correction
-    matrix=np.vstack((lip,-shapes@lip,6.*basis[RINGS+POINTS:]))
-    raw=np.column_stack((clip.rings,weight,oral))@matrix
+    matrix=np.vstack((lip,-project(shapes,lip),6.*basis[RINGS+POINTS:]))
+    raw=project(np.column_stack((clip.rings,weight,oral)),matrix)
     pivot=raw[np.argmax(abs(raw),axis=0),np.arange(count)]
+    if np.any(abs(pivot)<1.e-12):raise ValueError('Empty lip calibration mode')
     matrix/=pivot*1.08
     codes=raw/(pivot*1.08)
     return matrix,codes,weight[:,1:],delta
@@ -112,24 +113,50 @@ def drive(clip,rig,controls):
         if list(values)!=cal['keys']:raise ValueError('Different expression controls')
         weights=design(clip,values)
         raw=np.column_stack((clip.rings,weights,sound(clip)))
-        output=limit(raw@np.array(cal['projection']),weights@np.array(cal['base']),
+        output=limit(project(raw,cal['projection']),project(weights,cal['base']),
                      opening(clip.rings),cal)
     else:
         values=controls(clip)
         output=np.zeros((len(clip.face),count))
     for i,weight in enumerate(output.T):
         values[f'{PREFIX}{i+1:02d}']=weight
+    from lip_edges import corrections
+    values.update(corrections(clip,rig,values))
     return values
+
+
+def project(poses,field):
+    # Keep these short reductions in the same order on different BLAS
+    # backends, including Blender's embedded NumPy.
+    result=np.einsum('ij,jk->ik',poses,np.asarray(field))
+    if not np.isfinite(result).all():
+        raise ValueError('Non-finite lip projection')
+    return result
+
+
+def inverse(codes):
+    """Use the same reduction for the final product of the thin SVD."""
+    if not np.isfinite(codes).all():raise ValueError('Non-finite lip codes')
+    u,s,vt=np.linalg.svd(codes,full_matrices=False)
+    keep=s>1.e-5*s.max(initial=0.)
+    if not keep.any():raise ValueError('Empty lip calibration')
+    return project(vt[keep].T/s[keep],u[:,keep].T)
+
 
 def boundary(fields):
     """Displacement that changes one gap while preserving the others."""
     g=opening(fields)
-    metric=fields@fields.T+10*(g@g.T)+5*np.eye(len(g))
+    metric=project(fields,fields.T)+10*project(g,g.T)+5*np.eye(len(g))
     axis=np.linalg.solve(metric,g)
     return axis.T/np.maximum(.005,np.sum(axis*g,axis=0)[:,None])
 
 
 def limit(w,base,target,cal):
+    # A new take can exceed the extrema in the original calibration.
+    # Start from weights the rig can actually play. Otherwise a sample
+    # that already meets the gap bounds skips the update below and gets
+    # clamped only on playback, after its neighbouring keys were fitted.
+    w=np.clip(w,-1.,1.)
     # A rounded mouth may taper to zero between two sample points.
     # Resolve only the overshoot near contact. Keep the interior of
     # the vowel, where there is room between the lips, undisturbed.
@@ -137,7 +164,7 @@ def limit(w,base,target,cal):
     gaps=np.array(cal['detail'])
     active=np.arange(len(w))
     for _ in range(9):
-        g=base[active]+w[active]@gaps
+        g=base[active]+project(w[active],gaps)
         lo=np.minimum(target[active],0.)-.09
         hi=target[active]+np.where(target[active]<.12,.125,1.15)
         diff=np.where(g<lo,lo-g,np.minimum(0,hi-g))
@@ -157,8 +184,8 @@ def calibrate(clip,folder):
     values=controls(clip,heights)
     matrix,codes,weights,delta=learn(clip,values,reference,COUNT)
     selected=choose(codes,640)
-    fit=np.linalg.pinv(codes[selected],rcond=.00001)
-    fields=fit@delta[selected]
+    fit=inverse(codes[selected])
+    fields=project(fit,delta[selected])
     shapes=np.stack([reference[k] for k in ('Basis',*values)])
     cal=dict(count=COUNT,keys=list(values),heights=heights,
              projection=matrix.tolist(),boundary=boundary(fields).tolist(),
@@ -200,8 +227,8 @@ def sculpt(face,rig,where,work,sampler):
     for start in range(0,len(ids),4096):
         r=slice(start,start+4096)
         target=up(native[:,r]).reshape(len(selected),-1)
-        offset=weights@original[:,r].reshape(len(original),-1)
-        detail[:,r]=(fit@(target-offset)).reshape(len(fit),-1,3)
+        offset=project(weights,original[:,r].reshape(len(original),-1))
+        detail[:,r]=project(fit,target-offset).reshape(len(fit),-1,3)
     detail*=falloff[None,:,None]
     if not np.isfinite(detail).all():raise ValueError('Invalid lip shape on '+actor)
     rig.data[FIELD]=json.dumps(cal,separators=(',',':'))

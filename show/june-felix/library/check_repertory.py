@@ -1,5 +1,6 @@
 """Reopen, append, retarget and replay the portable Blender actors."""
 from pathlib import Path
+import json
 import sys
 
 import bpy
@@ -11,6 +12,7 @@ from check_actions import sample
 from portable import check_paths
 from transfer import ACTORS, Clip
 from lip_fit import COUNT, FIELD, PREFIX
+import lip_edges
 
 
 def featured(item):
@@ -36,6 +38,15 @@ def surfaces(group,rig):
     detail=[k for k in keys.key_blocks if k.name.startswith(PREFIX)]
     if len(detail)!=additions or (ref is not None)!=bool(additions):
         raise ValueError('Missing lip shapes or reference')
+    edge=[k for k in keys.key_blocks if k.name.startswith(lip_edges.PREFIX)]
+    if edge:
+        cal=json.loads(rig.data.get(lip_edges.FIELD,'{}'))
+        if (not cal or len(rig[lip_edges.SLIDER])!=lip_edges.size(cal)
+                or not ref or any(k.relative_key!=ref for k in edge)):
+            raise ValueError('Invalid lip edge rig')
+        if ('profile' in cal)!=(rig.name in ('June','Felix')):
+            raise ValueError('Missing or unexpected profile controls')
+        additions+=len(edge)
     if ref is not None and (not ref.mute or any(k.relative_key!=ref for k in detail)):
         raise ValueError('Invalid lip offsets')
     if len(keys.key_blocks)!=54+additions+bool(additions) or len(keys.animation_data.drivers)!=31+additions:

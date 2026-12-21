@@ -14,12 +14,39 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from transfer import ACTORS, CACHE, Clip, face_values, targets
 from lip_fit import PREFIX, sculpt
+import lip_edges
 
 LINEAR = bpy.types.Keyframe.bl_rna.properties['interpolation'].enum_items['LINEAR'].value
 HOLD = bpy.types.Keyframe.bl_rna.properties['interpolation'].enum_items['CONSTANT'].value
 
 
-def knots(values, tolerance):
+def pack_detail(action):
+    """Keep the complete library portable without decimating speech.
+
+    Blender saves both Bezier handles even for linear curves. Co-locate
+    unused automatic handles with their keys so they compress well.
+    Leave the handle types intact so Blender recomputes them on edit.
+    """
+    automatic = bpy.types.Keyframe.bl_rna.properties['handle_left_type'].enum_items['AUTO_CLAMPED'].value
+    bag = action.layers[0].strips[0].channelbag(action.slots[0])
+    for curve in bag.fcurves:
+        if not curve.group or curve.group.name != 'Lip detail':
+            continue
+        points = curve.keyframe_points
+        modes = np.empty(len(points), 'i4')
+        for field, expected in (('interpolation', LINEAR), ('handle_left_type', automatic),
+                                ('handle_right_type', automatic)):
+            points.foreach_get(field, modes)
+            if np.any(modes != expected):
+                break
+        else:
+            xy = np.empty(len(points)*2, 'f4')
+            points.foreach_get('co', xy)
+            points.foreach_set('handle_left', xy)
+            points.foreach_set('handle_right', xy)
+
+
+def knots(values, tolerance, pinned=None):
     """Fit linear curves to a group of channels with a shared time axis.
 
     Split a segment at the largest departure on any channel. Keeping
@@ -27,10 +54,13 @@ def knots(values, tolerance):
     Test every source sample against the result, including short closures.
     """
     n = len(values)
-    if n == 1 or np.max(np.abs(values-values[0])) < tolerance:
+    if n == 1 or (np.max(np.abs(values-values[0])) < tolerance and
+                  (pinned is None or np.all(values[pinned]==values[0]))):
         return np.array([0])
     x = np.arange(n)
     keep = np.array([0,n-1])
+    if pinned is not None:
+        keep = np.union1d(keep,pinned)
     for _ in range(28):
         if len(keep) == n:
             return x
@@ -57,7 +87,7 @@ class Curves:
         self.groups = {}
         self.total = 0
 
-    def add(self, label, path, values, tolerance, index=0, step=False):
+    def add(self, label, path, values, tolerance, index=0, step=False, pinned=None):
         if not np.isfinite(values).all():
             raise ValueError(f'Non-finite values in {path}')
         if label not in self.groups:
@@ -66,7 +96,14 @@ class Curves:
         if step:
             keep = np.r_[0,1+np.flatnonzero(np.any(values[1:]!=values[:-1],axis=1))]
         else:
-            keep = knots(values,tolerance)
+            keep = knots(values,tolerance,pinned)
+            if label in ('Face','Lip detail') and len(keep)>2:
+                # A whole hold can tie for the largest error in an
+                # earlier fit. Its interior keys add nothing to a
+                # linear curve. Retain both ends and every change.
+                keys = values[keep].astype('f4')
+                change = np.any(keys[1:]!=keys[:-1],axis=1)
+                keep = keep[np.r_[True,change[:-1]|change[1:],True]]
         points = np.empty((len(keep),2),dtype='f4')
         points[:,0] = keep+1
         modes = np.full(len(keep),HOLD if step else LINEAR,dtype='i4')
@@ -151,9 +188,14 @@ def build(clip,rig,title):
     name = rig.name+' · '+('Studio' if clip.id=='study' else clip.id+' · '+title)
     curves = Curves(rig,name)
     local_motion(clip,rig,curves)
+    # The seal is the sum of the jaw, expression, and local contact
+    # shapes. Even when each channel is within tolerance on its own,
+    # simplification can part the lips. Anchor the fit at those frames.
+    pinned=np.flatnonzero(lip_edges.contacts(clip)) if clip.edge is not None else None
     for label,value in face_values(clip,rig).items():
-        group='Lip detail' if label.startswith(PREFIX) else 'Face'
-        curves.add(group,'["face_'+label+'"]',value,.001)
+        group='Lip detail' if label.startswith((PREFIX,lip_edges.PREFIX)) else 'Face'
+        path,index=lip_edges.channel(label)
+        curves.add(group,path,value,.001,index=index,pinned=pinned)
     curves.add('Performance','["On stage"]',clip.visible,0,step=True)
     action = curves.action
     action['Clip'] = clip.id
@@ -217,6 +259,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=args.output) as work:
         sculpt(bpy.data.objects['Face'],rig,folder,Path(work),sampler)
     bind_controls(rig,face_values(studio,rig))
+    lip_edges.equip(rig,bpy.data.objects['Face'],folder)
     current = build(studio,rig,labels['study'])
     for key in ids:
         if key=='study':

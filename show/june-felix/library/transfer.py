@@ -22,7 +22,7 @@ class Clip:
         self.studio=studio or CACHE/'studio'
         with path.open('rb') as src:
             magic, actor, fps, self.n, fields, self.first, self.last = struct.unpack('<4s6I', src.read(28))
-            if ((magic,fields) not in ((b'JFA1',420),(b'JFA2',630))
+            if ((magic,fields) not in ((b'JFA1',420),(b'JFA2',630),(b'JFA3',795))
                     or ACTORS.index(name) != actor or fps != 30):
                 raise ValueError(f'Wrong motion format or actor in {path}')
             values = np.fromfile(src, dtype='<f4').reshape(self.n, fields)
@@ -36,9 +36,14 @@ class Clip:
         self.face = values[:,388:415]
         self.visible,self.focus,self.pupil,self.upper,self.lower = values[:,415:420].T
         self.measured = fields > 420
+        self.edge = values[:,630:] if fields == 795 else None
         if self.measured:
             self.speech,self.hiss = values[:,420:422].T
-            self.rings = values[:,422:]
+            self.rings = values[:,422:630]
+            if self.edge is not None:
+                from lip_fit import opening
+                if not np.allclose(self.edge[:,2::4], opening(self.rings), atol=1.e-5, rtol=0):
+                    raise ValueError(f'Lip edge and fitting landmarks disagree in {path}')
 
 
 def unit(x):

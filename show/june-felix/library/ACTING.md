@@ -20,8 +20,13 @@ entrances and exits. The rig holds its last pose while off stage.
 To retime a word, select the **Face** and **Lip detail** curve groups
 together. The 42 lipDetail keys on June, Felix and Mr Okafor capture
 changes such as the corners turning inward on an O while the jaw stays
-open. They can take positive or negative values. Keep these curves with
-the matching actor. Both mesh resolutions use the same controls.
+open. They can take positive or negative values. The **Lip edge** array in
+that group keeps the top and bottom lips together near a moving corner.
+It also shapes the inside of the mouth. On June and Felix the last 24
+channels keep the pads level and guide them towards the teeth during
+F and V sounds. They preserve the opening. Keep these curves with
+the matching actor and edition. Edit the ordinary jaw, smile and tongue
+sliders first. A change to the jaw alone can open a seal on an M or P.
 
 These are editable performances on skinned models. The set, props, camera
 work and sound remain in the films. The 3D renderer evaluates non-linear

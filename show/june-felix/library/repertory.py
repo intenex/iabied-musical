@@ -12,6 +12,8 @@ sys.path.insert(0,str(HERE))
 from portable import portable, restore_output
 from transfer import ACTORS
 from lip_fit import PREFIX
+from lip_edges import PREFIX as EDGE
+from actions import pack_detail
 
 
 def preview(block,picture):
@@ -41,7 +43,7 @@ def vectors(face):
     float32 displacement. The original expression targets stay absolute.
     """
     keys=face.data.shape_keys.key_blocks
-    active=[k for k in keys if k.name.startswith(PREFIX)]
+    active=[k for k in keys if k.name.startswith((PREFIX,EDGE))]
     if not active:return
     points=np.empty(len(face.data.vertices)*3,dtype='f4')
     keys['Basis'].data.foreach_get('co',points)
@@ -142,6 +144,7 @@ def motions(screen,folder):
     if present!=expected or len(present)!=len(bpy.data.actions):
         raise ValueError('Need every film performance from all four actors')
     for take in bpy.data.actions:
+        pack_detail(take)
         who=take['Actor'].title()
         row=book[take['Clip']]
         if row['frames']!=take['Frames']:

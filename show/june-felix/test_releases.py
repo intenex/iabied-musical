@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 from check_releases import (between_contacts, closure, cluster, dental_after_m,
-                            give_me, marks, release, rounded_onset, sibilant, vowel_before_f)
+                            give_me, marks, profile_releases, release, rounded_onset,
+                            sibilant, vowel_before_f)
 
 
 class ReleaseTests(unittest.TestCase):
@@ -19,6 +20,15 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((3, 5, 7, 5.), between_contacts(self.track, self.tuck, 5))
         self.assertEqual((7, 5.), closure(self.track, 7.4))
         self.assertEqual(9, release(self.track, 9.1))
+
+    def test_profile_requires_lower_lip_to_roll_in_during_b_to_v(self):
+        depth = dict.fromkeys(self.track,1.)
+        cues = [('obviously','BV',9.2)]
+        track = self.track | {9:(.88,.3)}
+        self.assertEqual(profile_releases(track,depth | {9:4.3},cues),[(*cues[0],9)])
+        for bad in (depth, depth | {9:math.nan}, {}, depth | {9:3.2}):
+            with self.assertRaises(ValueError):
+                profile_releases(track,bad,cues)
 
     def test_vowel_before_f(self):
         tuck = {i: .92 if i in (5,6) else .1 for i in self.track}

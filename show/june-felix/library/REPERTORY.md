@@ -22,12 +22,20 @@ viewport. In the renderer, it supplies the paper sweep, camera and lights.
    has 53 expression keys. The armature drives 31 of them, including gaze,
    speech and blinks. The fingers have individual joints.
 
-June, Felix and Mr Okafor also have 42 corrective keys in **Lip detail**.
-These capture the curl of a lip, the meeting of the two pads and changes
-around the teeth as the jaw moves. Edit the named **Face** controls for
-ordinary expression changes. When moving a syllable in time, box-select
-both groups. The detail curves go with the mouth poses. Append a take
-onto its matching performer from this edition.
+June, Felix and Mr Okafor have 42 **lipDetail** keys for the curl of a lip
+and the movement around the teeth. The **Lip edge** array adds small
+adjustments between those landmarks. The first 165 slots follow the
+opening from corner to corner. Only the points that need a correction
+have curves. Slots 165 through 179 shape the inside of the mouth.
+June and Felix also use slots 180 through 203 to roll each lip in
+depth and lift the pair together. Look from the side to see the lower
+lip tuck in as a B moves into a V.
+
+Edit the named **Face** controls for ordinary expression changes. When
+moving a syllable in time, box-select **Face** and **Lip detail** together.
+Keep the constant lipEdge165 key at 1. It keeps the inner surfaces aligned
+with the original neutral mesh. Append takes onto performers from this
+same edition.
 
 Leave **Lip reference** muted. The portable rigs store the corrections as
 small offsets from that key to keep the files compact. Removing it changes
