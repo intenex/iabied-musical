@@ -1,5 +1,6 @@
 #pragma once
 #include "face.hpp"
+#include "lip-shutter.hpp"
 #include "craft.hpp"
 #include "crown.hpp"
 #include "lustre.hpp"
@@ -125,11 +126,14 @@ struct Groom {
         }
     }
 #endif
-    void portrait(){
+    void portrait(LipRows* lips=nullptr){
         size_t start=g.v.size();
-        h.shell(g);h.ears(g);
+        size_t top=h.shell(g);
+        h.ears(g);
         size_t end=g.v.size();
-        h.eyes(g);h.oral(g);h.beard(g);
+        h.eyes(g);
+        if(lips)*lips=(h.kid||h.elder)?LipRows{}:LipRows{top,g.v.size()};
+        h.oral(g);h.beard(g);
         if(h.kid||h.elder){build();return;}
         h.fit(g,start);
         Shade volume;

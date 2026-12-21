@@ -12,6 +12,7 @@ struct SampledFrame {
     Mesh mesh;
     int index=-1;
     std::array<size_t,5+COUNT> lengths{};
+    std::array<LipRows,4> lips{};
     Lens lens;
     Light light;
 };
@@ -53,7 +54,7 @@ template<class Scene> struct Playback {
         for(int j=0;j<4;j++)if(a.actor[j].visible)
             jobs[j]=std::async(std::launch::async,[&,j]{
                 body[j].reset();
-                Costume(body[j],Role(j),a.actor[j]).build();
+                Costume(body[j],Role(j),a.actor[j]).build(true,&out.lips[j]);
             });
         for(int j=0;j<4;j++)if(jobs[j].valid()){
             jobs[j].get();
@@ -93,6 +94,10 @@ template<class Scene> struct Playback {
                 for(size_t j=0;j<n;j++){
                     V vel=.5f*(c.mesh.v[ci+j].p.xyz-a.mesh.v[ai+j].p.xyz);
                     v[bi+j]=dot(vel,vel)<sq(185)?vel:V{};
+                }
+                if(k<4&&b.lips[k].top){
+                    auto skull=[&](const SampledFrame& s){return take.at(s.index).actor[k].bone[HEAD];};
+                    b.lips[k].expose(b.mesh,v,bi,{skull(a),skull(b),skull(c)});
                 }
             }else{
                 std::fill_n(v.begin()+bi,n,V{});

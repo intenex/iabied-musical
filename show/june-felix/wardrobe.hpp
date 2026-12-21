@@ -1039,7 +1039,7 @@ struct Costume {
             Footwear{g,who,i?-1:1}.build();
         }
     }
-    void build(bool full=true){
+    void build(bool full=true,LipRows* lips=nullptr){
 #ifdef JF_TAKE
         size_t below=g.v.size();
 #endif
@@ -1056,7 +1056,7 @@ struct Costume {
         for(;below<g.v.size();++below)g.v[below].p.w+=.4375f;
 #endif
         Scope skull(g,head);
-        Groom(face,g,pose.fringe,pose.knot).portrait();
+        Groom(face,g,pose.fringe,pose.knot).portrait(lips);
     }
 };
 } // namespace jf

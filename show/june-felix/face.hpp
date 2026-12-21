@@ -1226,7 +1226,7 @@ struct Head {
         vert.c.w=1-.78f*sat(local);
         return vert;
     }
-    static constexpr int sections=328,commissureSpans=186;
+    static constexpr int sections=328,commissureSpans=186,liningSpans=12;
     static float meridian(float u){
         float a=u*2-1;
         return a*(1.206f+(pi-1.206f)*sq(sq(a)));
@@ -1234,7 +1234,7 @@ struct Head {
     static float lipAngle(int i){
         return meridian(float(i+(sections-commissureSpans)/2)/sections);
     }
-    void shell(Mesh& g)const{
+    size_t shell(Mesh& g)const{
         // Loops are cut at the canthi and the lip seal. Bias the sampling toward
         // creases at the corners, away from the back of the skull.
         constexpr int n=sections;
@@ -1260,6 +1260,7 @@ struct Head {
             };
             weld(chin+54*(n+1),mid);weld(mid+92*(n+1),scalp);
         }
+        return mid+(sections-commissureSpans)/2;
     }
     P irisAxes()const{
         P axes=kid?P{10.64f,10.42f}:elder?P{8.818f,9.162f}:man?P{9.052f,8.923f}:P{8.842f,9.007f};
@@ -1659,7 +1660,7 @@ struct Head {
             return Vertex(p,Paint(rgb(0x340c18)*(1-.36f*t),LIP,.95f),Q{u,t,-8,1},Z);
         });
         for(int s:{0,1}){
-            g.patch(spans,12,[&](float u,float v){
+            g.patch(spans,liningSpans,[&](float u,float v){
                 float t=.41f*v+.59f*v*v;
                 V p=fold(lroundf(spans*u),s,t);
                 if(detail&&detail->surfaces)p=detail->bite.move(s?Articulation::Bite::UpperLip:Articulation::Bite::LowerLip,p,t);

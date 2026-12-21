@@ -12,6 +12,7 @@ struct FrameData {
     int index=-1;
     Pose p;
     Mesh g;
+    LipRows lips;
 };
 struct Turn{
     Study actor;
@@ -25,7 +26,7 @@ struct Turn{
             a.index=frame;
             a.p=actor.act(frame);
             a.g.reset();
-            Costume(a.g,actor.id,a.p).build();
+            Costume(a.g,actor.id,a.p).build(true,&a.lips);
             cyclorama(a.g,actor.id,a.p);
         }
         return a;
@@ -50,6 +51,7 @@ struct Turn{
         auto& v=shutter.velocity;
         v.resize(b.g.v.size());
         for(int i=0;i<int(v.size());i++)v[i]=(c.g.v[i].p.xyz-a.g.v[i].p.xyz)*.5f;
+        b.lips.expose(b.g,v,0,{a.p.bone[HEAD],b.p.bone[HEAD],c.p.bone[HEAD]});
         film.render(b.g,lens,light,samples,frame/30.f,&shutter);
     }
     void render(int from,int count,int step){
