@@ -60,7 +60,8 @@ inline void breathe(Take& take,Role who){
             air+=.077f*pulse(173,5.2f,7.8f);
             chuckle+=.41f*pulse(930,2.4f,2.2f)+.77f*pulse(935,2.6f,3.7f);
             catchUp+=.48f*pulse(945,3.4f,5.5f)+.85f*pulse(1320,4.3f,5.3f)
-                    +.56f*pulse(1334,3.8f,3.1f);
+                    +.56f*pulse(1334,3.8f,3.1f)+.53f*pulse(231,4.1f,5.7f)
+                    +.76f*pulse(1394,3.4f,4.3f);
         }else if(who==FELIX){
             if(id=="02"){
                 // Stifled laugh, then a very different dismissive puff.
@@ -76,7 +77,20 @@ inline void breathe(Take& take,Role who){
                 e.side-=.162f*pulse(730,2.6f,4.8f);
             }
             if(id=="04")chuckle=.49f*pulse(540,3.2f,4.7f);
+            if(id=="05"){
+                // A puff through the smile, a catch, and only then
+                // the vowel of “It's helping me cope”.
+                chuckle=.87f*pulse(920,2.7f,1.98f);
+                e.jaw*=1-.49f*pulse(923.64f,1.93f,1.61f);
+            }
             if(id=="06")chuckle=.55f*pulse(598,2.8f,2.4f)+.78f*pulse(604,2.5f,4.1f);
+            if(id=="07"){
+                // His laugh has a short nasal start, a voiced burst
+                // and a distinct intake ahead of the M in “Making”.
+                chuckle=.37f*pulse(421.4f,2.14f,2.f)+1.04f*pulse(426.2f,1.98f,2.9f);
+                catchUp=.72f*pulse(438,3.29f,2.34f);
+                e.side+=.104f*pulse(426,3.f,3.2f);
+            }
             if(id=="09"){
                 // He laughs the first word of “Oh no”. Two bursts of
                 // voice, a catch between them, then the tongue rises at N.
@@ -88,6 +102,16 @@ inline void breathe(Take& take,Role who){
                 e.funnel+=.091f*oh;
                 e.jaw*=1-.352f*pulse(968.4f,1.83f,1.87f)-.571f*nasal;
                 e.tongue+=.135f*nasal;
+            }
+            if(id=="10"){
+                // Two small attempts at a laugh across the threshold.
+                chuckle=.69f*pulse(500.7f,2.5f,2.27f)+.94f*pulse(506,1.91f,2.16f);
+            }
+            if(id=="12"){
+                // The sigh before the almost whispered “No”.
+                air+=.136f*pulse(760.4f,2.7f,4.91f);
+                pitch+=1.91f*pulse(764,6.3f,9.6f);
+                rise-=4.4f*bump(755,765,771,789,t);
             }
             if(id=="13~ai-checks-ai")chuckle=.55f*pulse(427,3.9f,3.9f);
             if(id=="14"){
@@ -104,10 +128,33 @@ inline void breathe(Take& take,Role who){
                 chuckle+=.68f*pulse(1811,2.1f,3.3f);
                 pitch-=1.35f*pulse(1813,3.4f,5.7f);
             }
+            // Keep his head on the knuckles throughout the eye rub.
+            if(id=="17")air+=.117f*pulse(23.5f,3.4f,4.9f);
         }else{
+            if(id=="02")catchUp=.42f*pulse(1449,2.7f,2.2f);
+            if(id=="03~look-inside")catchUp=.56f*pulse(264,2.34f,3.4f);
+            if(id=="04"){
+                rise-=3.49f*pulse(1414,6.f,8.17f);
+                pitch+=1.77f*pulse(1413,4.3f,7.2f);
+                e.droop+=.1f*pulse(1412,4.86f,6.21f);
+            }
+            if(id=="05"){
+                // A little sound escapes before the punchline.
+                chuckle=1.06f*pulse(1902,2.03f,3.95f);
+                e.side-=.093f*pulse(1903,3.4f,4.87f);
+            }
+            if(id=="08")catchUp=.71f*pulse(1301.4f,2.86f,4.12f);
+            if(id=="11")rise+=3.88f*pulse(719,6.f,8.39f);
+            if(id=="12"){
+                catchUp=.62f*pulse(205,3.2f,4.53f)+.53f*pulse(1297,2.8f,3.96f);
+            }
             if(id=="16")catchUp=.96f*pulse(1115,5.f,6.4f)+.48f*pulse(1217,3.3f,6.1f);
             if(id=="19"){
-                catchUp=.49f*pulse(1510,4.f,4.f);
+                catchUp=.49f*pulse(1510,4.f,4.f)+.64f*pulse(1609.3f,3.93f,5.3f);
+                air=.156f*pulse(652.6f,2.65f,4.56f);
+                rise-=4.7f*pulse(657,6.8f,8.3f);
+                pitch+=1.91f*pulse(657,4.37f,7.9f);
+                e.cheek+=.097f*pulse(653,3.29f,5.8f);
                 chuckle=.51f*pulse(1530,3.8f,4.4f)+.35f*pulse(1535,2.8f,3.2f);
             }
         }

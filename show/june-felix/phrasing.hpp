@@ -69,6 +69,13 @@ inline void phraseFace(Take& take,Role who){
                 float w=ss(k<0?3.21f:2.48f,0.f,float(std::abs(k)));
                 e.blink=std::max(e.blink,sample(k).blink*w);
             }
+            // Two strokes on the same turn can overlap. Don't flash
+            // a sliver of iris for one frame between full closures.
+            // Leave partial blinks and the little laugh squints alone.
+            float before=std::max(sample(-2).blink,sample(-1).blink);
+            float after=std::max(sample(1).blink,sample(2).blink);
+            float held=std::min(before,after);
+            if(e.blink>.52f&&held>.96f)e.blink=std::max(e.blink,held);
         }
         start+=count;
     }

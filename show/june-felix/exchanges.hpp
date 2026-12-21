@@ -207,6 +207,42 @@ inline void exchanges(Action& a,const string& id,Aim aim){
         turn(j,0,.93f*tip+1.67f*beat(1633,7),-2.22f*tip);
         fixate(j,a.eyes(FELIX),.78f*play(1600,1612,1646,1667));
     }
+    if(id=="05"&&t>751&&t<1009){
+        // The spoon has cleared his mouth. Hold the last mouthful
+        // against one cheek as he tries to justify the ice cream.
+        float full=play(753,771,788,809),defend=play(765,781,805,823);
+        float reward=beat(797,6.7f),tired=play(811,826,842,868);
+        fe.cheek+=.134f*full;
+        fe.side+=.162f*full;
+        fe.wry+=.057f*full;
+        fe.wide*=1-.52f*defend;
+        fe.inner*=1-.43f*defend;
+        fe.arch-=.264f*reward;
+        fe.droop+=.189f*tired;
+        turn(f,1.8f*defend,-3.8f*defend+2.7f*reward+3.f*tired,-2.2f*tired);
+
+        // June asks the follow-up as if it were a serious question.
+        // Let one brow rise on “kids” and hold his eye for the answer.
+        float ask=play(834,854,896,918);
+        je.smile*=1-.7f*ask;
+        je.frown*=1-.56f*ask;
+        je.cheek*=1-.32f*ask;
+        je.wry*=1-.51f*ask;
+        je.inner*=1-.38f*ask;
+        je.squint+=.094f*play(857,870,882,899);
+        turn(j,1.63f*ask,-1.95f*beat(873,8)+2.13f*beat(895,6),2.17f*ask);
+        fixate(j,a.eyes(FELIX),.932f*play(831,842,983,1007));
+
+        // His laugh gives him away before “cope”. Let the tired smile
+        // reach his eyes again on “the one I've got”.
+        float fond=play(949,966,986,1007);
+        fe.cheek+=.108f*fond;
+        fe.squint+=.142f*fond;
+        fe.frown*=1-.67f*fond;
+        fe.wry+=.077f*fond;
+        turn(f,-2.16f*fond,-2.37f*beat(966,6.4f)+1.81f*beat(981,5.8f),1.46f*fond);
+        fixate(f,a.eyes(JUNE),.929f*play(909,922,986,1008));
+    }
     if(id=="06"&&t>573&&t<716){
         // Seven thirteens. Keep the laugh up in his cheeks as the
         // lips find the first O. The second answer stings a little.

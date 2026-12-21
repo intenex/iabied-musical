@@ -80,7 +80,17 @@ template<class Block> inline void phraseBlinks(Take& take,Block stage){
             e.blink=std::max(e.blink,b.depth*bump(-close,0,hold,hold+b.duration,a.time-center));
         }
     }
-    // Keep the sequence of rest blinks outside the exchange intact.
+    // Keep the sequence of rest blinks outside these exchanges intact.
+    // The tail of a rest blink was reopening into the long deadpan
+    // blink on “It's always password”. Give that stroke one start.
+    if(take.id=="04")
+        for(int i=600;i<614&&i<n;++i)
+            take.frames[i].actor[JUNE].e.blink*=ss(610,613,i);
+    // Swallow before defending the reward. Keep his eyes open for
+    // “This” and the weary release after “a hard day” in place.
+    if(take.id=="05")
+        for(int i=764;i<793&&i<n;++i)
+            take.frames[i].actor[FELIX].e.blink=bump(765,767.5f,768.8f,773.5f,i);
     // June inhales before “Our?”. Felix looks down at the offer and
     // comes back up with his eyes already open for “Their”.
     if(take.id=="11"){
