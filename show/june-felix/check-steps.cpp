@@ -109,14 +109,21 @@ struct Check {
                 Frame now=heel(a,j),prev=heel(before,j);
                 bool first=i==0||!before.actor[j/2].visible;
                 bool moving=changed(now,prev);
-                if(first||moving||chairsMoved){
-                    for(auto& chairFrame:chairs){
-                        if(len(chairFrame.o-now.o)>500)continue;
+                // A turning toe can pass a chair leg between two clear
+                // poses. Sample moving furniture and shoes together.
+                if(first||moving||chairsMoved)for(int d=first?4:1;d<=4;d++){
+                    float t=.25f*d;
+                    int tick=4*(i-1)+d;
+                    Frame foot=d==4?now:blend(prev,now,t);
+                    for(int c=0;c<2;c++){
+                        Frame wood=d==4?chairs[c]:seat(mix(before.chair[c],a.chair[c],t));
+                        V p=wood.local(foot.o);
+                        if(fabsf(p.x)>225+shapes[j].radius||fabsf(p.z)>216+shapes[j].radius)continue;
                         for(V pt:shapes[j].points)
-                            shoe.sample(chair(chairFrame.local(now.at(pt))),4*i,j);
+                            shoe.sample(chair(wood.local(foot.at(pt))),tick,j);
                     }
-                    if(table(now.o)<shapes[j].radius+20)
-                        for(V pt:shapes[j].points)shoe.sample(table(now.at(pt)),4*i,j);
+                    if(table(foot.o)<shapes[j].radius+20)
+                        for(V pt:shapes[j].points)shoe.sample(table(foot.at(pt)),tick,j);
                 }
                 // A toe can sweep through the other shoe and be clear
                 // again at the next frame. Inspect the arc at 120 Hz.

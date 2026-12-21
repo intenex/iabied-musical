@@ -1,5 +1,6 @@
 #pragma once
 #include "seated.hpp"
+#include <initializer_list>
 
 namespace jf {
 inline float boards(V v){
@@ -88,6 +89,63 @@ inline void weightTransfer(Take& take,Role who){
         retime(next,start,i,start,meet);
         retime(old,a,end,meet,end);
     }
+    // Give the longest crossing in each walk time to clear the other
+    // leg. These beats are at 30 fps, after the weight transfers above.
+    // Start on the named foot. On the frame before each landing the
+    // other shoe still supports the body. Move only the airborne arc,
+    // keeping the body, dialogue and any prop contact on their own clock.
+    auto walk=[&](int foot,int lift,std::initializer_list<int> landings){
+        for(int land:landings){
+            int mid=(lift+land)/2;
+            if(take.fps!=30||land>=n||grounded(mid,foot))
+                throw std::runtime_error("Review footfalls for book-"+take.id);
+            int a=mid,b=mid;
+            while(a>0&&!grounded(a,foot))--a;
+            while(b<n-1&&!grounded(b,foot))++b;
+            if(abs(lift-a)>2||abs(land-b)>2)
+                throw std::runtime_error("Changed swing for book-"+take.id);
+            vector<Frame> source;
+            for(int t=a;t<=b;t++)source.push_back(pose(t).bone[foot]);
+            for(int t=std::min(lift,a);t<=std::max(land,b);t++){
+                float q=(b-a)*ramp(lift,land,t);
+                int j=std::min(b-a-1,int(q));
+                auto& u=source[j];auto& v=source[j+1];
+                float f=q-j;
+                Frame shoe=Frame::look(mix(u.o,v.o,f),mix(u.z,v.z,f),mix(u.y,v.y,f));
+                if(t>lift&&t<land)shoe.o.y=std::max(shoe.o.y,ankleHeight(who)+3.9f);
+                pose(t).bone[foot]=shoe;
+            }
+            lift=land-1;
+            foot=foot==FOOT_L?FOOT_R:FOOT_L;
+        }
+    };
+    const auto& id=take.id;
+    if(who==JUNE){
+        if(id=="01"){
+            walk(FOOT_R,34,{44,54,62,70});
+            walk(FOOT_R,1089,{1100,1108});
+            walk(FOOT_L,1113,{1120,1128,1136});
+        }else if(id=="10"){
+            walk(FOOT_R,1282,{1291,1300,1305,1313,1320,1329});
+            walk(FOOT_L,1349,{1359,1368,1373,1380,1387});
+        }else if(id=="13"){
+            walk(FOOT_L,54,{68});
+            walk(FOOT_L,74,{85,95});
+            walk(FOOT_L,135,{142,148});
+            walk(FOOT_L,169,{176,181,186,192,198});
+        }else if(id=="14"){
+            walk(FOOT_L,389,{400,412,423,434});
+            walk(FOOT_L,444,{453,460,465,470,476,483,491});
+        }else if(id=="16")walk(FOOT_R,186,{196,204,210,216,224,233});
+    }else if(who==FELIX){
+        if(id=="04"||id=="09")walk(FOOT_L,19,{28,36,42,48,57,65});
+        else if(id=="10")walk(FOOT_L,1379,{1388,1395,1401,1406,1411,1418});
+        else if(id=="15"){
+            walk(FOOT_R,38,{46,54,59,64,71,78});
+            walk(FOOT_R,328,{337});
+            walk(FOOT_R,342,{349,357,366});
+        }
+    }
 }
 
 inline const SoleSurface* supportSurface(const Take& take,Role who){
@@ -133,6 +191,7 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
     // Maintain the lateral clearance of the original path on corners.
     vector<Frame> travel(n);
     vector<float> amount(n);
+    vector<V> detour(n,V{});
     struct Roll {float angle=0,weight=0;};
     vector<Roll> flex(n);
     for(int i=0;i<n;){
@@ -146,6 +205,8 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
         float speed=len(last.o-first.o)/frames;
         float rotate=fabsf(yaw)/frames;
         float weight=std::max(ss(24,62,speed),ss(.04f,.16f,rotate));
+        // Even a short heel pull can have just three free samples.
+        if(surface)weight=std::max(weight,ss(7,17,speed)*ss(11,6,frames));
         if(weight<=0)continue;
         float ramp=mix(.352f,.162f,std::max(ss(52,133,speed),ss(.174f,.33f,rotate)));
         auto pace=[&](float t){
@@ -153,6 +214,15 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             if(t>1-ramp)return 1-sq(1-t)/(2*ramp*(1-ramp));
             return (t-.5f*ramp)/(1-ramp);
         };
+        // Spread acceleration over actual frame intervals. The integral
+        // of a continuous ease sampled this coarsely can spend most of
+        // the stride in the middle two frames. Use a wider plateau on
+        // turns so the toe doesn't whip past the standing leg.
+        float cap=mix(.266f*frames+.64f,.141f*frames+.95f,ss(.164f,.312f,rotate));
+        auto stride=[&](int k){return std::min({float(k),frames+1-k,cap});};
+        float total=0,covered=0;
+        for(int k=1;k<=i-start;k++)total+=stride(k);
+        float quick=surface?ss(36,78,std::max(speed,rotate*237.f)):0;
         V normal=unit(cross(Y,last.o-first.o),first.x);
         float side=0,mass=0;
         for(int j=start+1;j<i;j++){
@@ -161,12 +231,25 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             side+=w*dot(normal,raw[j].actor[who].bone[id].o-first.o);mass+=w;
         }
         float bow=mass>0?66*tanhf(1.38f*side/(mass*66)):0;
+        // Clear a chair leg or a crossing shoe. Tie each detour to its
+        // swing, so both ends stay fixed if a landing is re-timed.
+        V edge{};
+        auto crosses=[&](int f){return start<f&&f<i;};
+        if(surface&&id==FOOT_R){
+            if(who==FELIX&&take.id=="15"&&crosses(44))edge={-99,0,-65};
+            if(who==FELIX&&take.id=="08"&&crosses(399))edge={57,0,64};
+            if(who==JUNE&&take.id=="01"&&crosses(74))edge={4,0,-27};
+            if(who==JUNE&&take.id=="14"&&crosses(467))edge={-12,0,-17};
+        }
+        if(surface&&id==FOOT_L&&who==FELIX&&take.id=="15"&&crosses(49))edge={-23,0,0};
         for(int j=start+1;j<i;j++){
             float t=(j-start)/frames;
-            float u=pace(t);
+            covered+=stride(j-start);
+            float u=mix(pace(t),covered/total,quick);
             travel[j]=first.turn(Y,yaw*u);
             travel[j].o=mix(first.o,last.o,u)+normal*(bow*sq(sinf(pi*t)));
             amount[j]=weight;
+            detour[j]=edge*sq(sinf(pi*t));
             // Roll off the ball of the foot and extend the heel to
             // land. A sidestep or a seated turn keeps its own pitch.
             if(surface&&speed>22){
@@ -199,14 +282,7 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             center.xz=mix(center,travel[i].o,amount[i]).xz;
             z=unit(mix(unit(z*V{1,0,1}),travel[i].z,amount[i]));
         }
-        // Lead with the outside edge on the tightest corners.
-        // Hold both ends of the arc fixed, including the landing toe.
-        if(surface&&side&&hold[i]<1){
-            if(who==FELIX&&take.id=="15")center+=V{-99,0,-65}*sq(sinf(pi*ramp(40,48,i)));
-            if(who==FELIX&&take.id=="08")center+=V{57,0,64}*sq(sinf(pi*ramp(394,405,i)));
-            if(who==JUNE&&take.id=="01")center+=V{4,0,-27}*sq(sinf(pi*ramp(69,80,i)));
-            if(who==JUNE&&take.id=="14")center+=V{-12,0,-17}*sq(sinf(pi*ramp(465,470,i)));
-        }
+        center+=detour[i];
         float rise=fmaxf(0,center.y-h);
         float angle=.89f*pitch*ss(.12f,18.f,lift);
         float desired=mix(angle,flex[i].angle,flex[i].weight);
@@ -233,7 +309,9 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
         // heel is lifted or a foot moves over the rug's piping.
         float scale=who==FELIX?1.06f:who==JUNE?1.f:who==OKAFOR?1.02f:.68f;
         float upper=std::clamp(len(a-b),350.f*scale,356.f*scale);
-        float lower=std::clamp(len(c-b),369.f*scale,373.f*scale);
+        // A re-timed ankle and the guide knee can be on different
+        // frames. Use the cast's rest lengths in the floor solve.
+        float lower=surface?(who==FELIX?393.f:372.04f):std::clamp(len(c-b),369.f*scale,373.f*scale);
         float d=len(foot.o-hip);
         V line=unit(foot.o-hip);
         float pull=std::max(0.f,d-(upper+lower-.73f));

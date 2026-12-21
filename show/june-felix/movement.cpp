@@ -144,6 +144,27 @@ static void checkPivot(const Take& take,int i,Role r){
         throw std::runtime_error("Review weight transfer");
     }
 }
+// A planted shoe can pass the contact check even if it teleports
+// into the plant. Measure the change in the velocity vector, including
+// turns at constant speed, on both sides of each 30 fps pose.
+static void checkStride(const Take& take,int i,Role r,int foot){
+    auto& p=take.at(i-1).actor[r];
+    auto& q=take.at(i).actor[r];
+    auto& n=take.at(i+1).actor[r];
+    float length=r==FELIX?393.f:372.04f;
+    float error=fabsf(len(q.bone[foot].o-q.bone[foot-1].o)-length);
+    float swivel=angle(p.bone[foot].z,q.bone[foot].z);
+    for(int j:{foot,foot-1}){
+        V v=q.bone[j].o-p.bone[j].o;
+        float change=n.visible&&i+1<int(take.frames.size())?len(n.bone[j].o-q.bone[j].o-v):0;
+        if(error>.01f||swivel>24||len(v)>145||change>68){
+            fprintf(stderr,"%s %d %s %s %s %.2f mm/f, change %.2f, swivel %.2f, shin error %.3f mm\n",
+                    take.id.c_str(),i,r==JUNE?"June":"Felix",foot==FOOT_L?"left":"right",
+                    j==foot?"ankle":"knee",len(v),change,swivel,error);
+            throw std::runtime_error("Review stride");
+        }
+    }
+}
 // Check the hem and the two rows above it against a conservative
 // seat profile. The shirt can touch the wood without passing through it.
 // Measure at the original sample rate, including the chair slides.
@@ -207,6 +228,7 @@ static void measure(const Take& take,int i,Role r,Lens lens){
     Frame cam=lens.frame();
     for(int side:{0,1}){
         int W=side?WRIST_R:WRIST_L,B=side?FOOT_R:FOOT_L;
+        if(surface)checkStride(take,i,r,B);
         auto foot=b[B];auto knee=b[B-1];
         ankle=std::max(ankle,len(foot.o-prev[B].o));
         kneeSpeed=std::max(kneeSpeed,len(knee.o-prev[B-1].o));
