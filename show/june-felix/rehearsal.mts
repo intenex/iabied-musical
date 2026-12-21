@@ -18,6 +18,9 @@ const lines = new Map<string, Line>([
     [673, 'Felix', -12, 433, -10, 657], [731, 'June', 15, 464, -6, 696],
     [851, 'Felix', -13, 440, -9, 766],
   ]}],
+  ['Waiting', {scene: '01', first: 1320, size: 672, cuts: [
+    [1471, 'June', 12, 505, -44, 1420, -1, -12],
+  ]}],
   ['Everyone', {scene: '01', first: 2041, size: 672, cuts: [
     [2143, 'Felix', -12, 495, -7, 2120], [2246, 'June', 12, 459, -9, 2182],
   ]}],
@@ -31,12 +34,24 @@ const lines = new Map<string, Line>([
     [1511, 'June', 16, 548, -29, 1475], [1555, 'Felix', -15, 640, -70, 1524, sandwich],
     [1666, 'June', 12, 472, -7, 1602],
   ]}],
+  ['Idea', {scene: '10', first: 442, size: 672, cuts: [
+    [553, 'Felix', -9, 660, -76, 527, -1, -65],
+  ]}],
+  ['English', {scene: '10', first: 1784, size: 672, cuts: [
+    [1897, 'Felix', -10, 500, -13, 1833], [1928, 'June', 10, 478, -9, 1911],
+  ]}],
+  ['Engineering', {scene: '13', first: 321, size: 768, cuts: [
+    [542, 'Felix', -11, 915, -125, 435, -1, -84],
+  ]}],
   ['Alchemist', {scene: '15', first: 1701, size: 672, cuts: [
     [1761, 'Felix', -13, 448, -10, 1730], [1804, 'June', 16, 462, -8, 1787],
     [1876, 'Felix', -14, 430, -9, 1830],
   ]}],
   ['Plane', {scene: '16', first: 1100, size: 672, cuts: [
     [1344, 'June', 9, 432, 3, 1240],
+  ]}],
+  ['Treaty', {scene: '18', first: 479, size: 672, cuts: [
+    [703, 'June', 14, 457, 3, 558, -1, -29],
   ]}],
   ['First', {scene: '19', first: 1350, size: 672, cuts: [
     [1419, 'June', 14, 449, -9, 1391], [1504, 'Felix', -22, 610, -24, 1454, -1, 92],

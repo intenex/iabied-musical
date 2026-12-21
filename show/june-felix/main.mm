@@ -288,13 +288,16 @@ void shoot(int argc,const char** argv){
                 auto head=current->at(anchor).actor[id].skull(id);
                 mark=head.o;
                 lens.target=head.at({0,y,70});
-                lens.eye=lens.target+unit(head.turn(Y,-yaw).z)*810;
+                // Back up for a broad gesture. Widening a face lens
+                // in place exaggerates the hand nearest the camera.
+                float distance=std::max(810.f,width*1.25f);
+                lens.eye=lens.target+unit(head.turn(Y,-yaw).z)*distance;
                 // Make room for an action beside the face without
                 // following the moving hand or changing its perspective.
                 V slide=lens.frame().x*pan;
                 lens.target+=slide;
                 lens.eye+=slide;
-                lens.focus=810;lens.aperture=1.44f;
+                lens.focus=distance;lens.aperture=1.44f;
             }
             auto r=lens.frame();
             light.center=mark;
