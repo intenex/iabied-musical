@@ -76,12 +76,18 @@ class ReleaseTests(unittest.TestCase):
 
     def test_f_before_or_after_a_vowel(self):
         self.track[-1], self.tuck[-1] = (1., .2), .1
-        self.assertEqual(cluster(self.track, self.tuck, 'FA', 2.2, 5.), (2, 5))
+        self.assertEqual(cluster(self.track, self.tuck, 'FA', 2.2, 5.), (2, 4))
         self.tuck[6] = .9
         self.assertEqual(cluster(self.track, self.tuck, 'IF', 5., 6.3), (5, 6))
         self.track[5] = (1.8, .2)
         with self.assertRaisesRegex(ValueError, 'Vowel lost'):
             cluster(self.track, self.tuck, 'IF', 5., 6.3)
+
+    def test_early_release_even_with_a_strong_vowel(self):
+        self.track[-1], self.tuck[-1] = (1., .2), .1
+        self.tuck[3] = .15
+        with self.assertRaisesRegex(ValueError, 'Mistimed F/V release'):
+            cluster(self.track, self.tuck, 'FA', 2.2, 5.)
 
     def test_s_held_until_m(self):
         self.track[11], self.tuck[11] = (2., .1), .1

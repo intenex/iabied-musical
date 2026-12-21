@@ -1045,24 +1045,27 @@ recovery under 0.7 mm or a gap under 1 mm between these open vowels.
 The two quickest readings are too short to measure this way.
 
 In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
-compares the first visible release after a seal with 385
+compares the first visible release after a seal with 439
 [marks in the recordings](release-marks.tsv). The marks are offsets
 from each line’s audio start in frames at 30 fps. They stay fixed when
-the phonetic keys change. Check within one frame of the initial burst,
-even when the next vowel is much louder. In “step by” the two stops
+the phonetic keys change. Check within one frame of the initial burst
+for B and P, even when the next vowel is much louder. On M, listen for
+the vowel that follows the nasal hum. In “step by” the two stops
 share a single release. In “obviously” and “helpful” the lower lip
 rolls straight from a seal to the upper incisors. Those two transitions
 require teeth contact and a gap of at least 0.6 mm. Elsewhere the first
 visible opening must reach 1 mm. Recheck the marks on a new recording.
 The soundtrack envelope is a separate check for broad drift.
 
-`qa/clusters.csv` compares both sides of 47 transitions with
+`qa/clusters.csv` compares both sides of 142 transitions with
 [paired marks in the vocal takes](soft-marks.tsv), using the same
 30 fps clock. In “smart” and “small”, listen for the end of the S,
 then the release of the M into a vowel. The mouth can open on time
 and still close too early over the S. In “if”, look for a vowel
 before the lower lip reaches the incisors. In “fine”, “fable” and
-“folds” the order reverses. These marks and the release marks above
+“vest” the order reverses. In these 98 F/V-to-vowel examples, check
+when the lower lip comes off the teeth as well as how far the vowel
+opens. These marks and the release marks above
 are calibration and regression examples. They do not measure every
 phoneme or replace watching and listening at normal speed.
 

@@ -147,7 +147,7 @@ def cluster(track, tuck, sounds, first, last):
     if sounds not in ('IF', 'FA'):
         raise ValueError(f'Unknown transition {sounds}')
     # In “if” the first cue is the short voiced nucleus. In “fable”
-    # it is the noise of the F. Check the actual opening and the
+    # and “vest” it is the frication. Check the actual opening and the
     # lower lip rolling to the teeth in the correct order.
     center, bite = (first, last) if sounds == 'IF' else (last, first)
     peak = max(range(math.ceil(center-1.5), math.floor(center+1.5)+1),
@@ -159,6 +159,15 @@ def cluster(track, tuck, sounds, first, last):
     if not contact:
         raise ValueError(f'F missed at {bite}')
     at = min(contact, key=lambda i: abs(i-bite))
+    if sounds == 'FA':
+        # The peak of a long vowel may be well placed even when the
+        # lower lip has left the incisors several frames too early.
+        # Measure its withdrawal independently of the jaw peak.
+        off = next((i for i in range(at+1, peak+1)
+                    if tuck[i] < .67 and track[i][1] < .85), None)
+        if off is None or abs(off-center) > 1:
+            raise ValueError(f'Mistimed F/V release at {off}')
+        return at, off
     return min(peak, at), max(peak, at)
 
 
