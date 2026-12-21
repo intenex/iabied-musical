@@ -17,6 +17,7 @@ import { handCapsules } from '../../src/cinema/look/toy/hands.ts';
 import { Performer, chairOffsetAt, type PerformCtx } from '../../src/cinema/look/toy/perform.ts';
 import { spokenScene } from './retakes.mts';
 import { sibilants } from './sibilants.mts';
+import { approachTeeth } from './frication.mts';
 import { roundedOnsets } from './rounded.mts';
 import { syllables, voiceMotion } from './diction.mts';
 import { lipKeysOf, lipsyncAt } from '../../src/cinema/look/toy/lipsync.ts';
@@ -467,6 +468,7 @@ function bake(id:string){
     joinDentals(sc,samples);
     voicedReleases(sc,samples);
     separateSibilants(sc,samples);
+    approachTeeth(sc,samples);
   }
   for(const [i,{row,shot}] of samples.entries()){
     if(voice)row.push(...voice[i]);

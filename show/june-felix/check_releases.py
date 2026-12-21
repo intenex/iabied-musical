@@ -380,6 +380,53 @@ def rounded_onset(track, rounded, vowel):
     return a, b, w0, w1, area0, area1
 
 
+def vowel_before_f(track, tuck, peak, edge):
+    """Read the posed mouth at the vowel and find its own F/V onset.
+
+    Each exposure covers [i,i+1). The acoustic cue is the drop at the
+    end of the vowel, independent of the chosen contact in the bake.
+    """
+    if not all(map(math.isfinite,(peak,edge))) or not 0 <= peak < edge <= peak+5:
+        raise ValueError('Invalid vowel timing')
+    at = math.floor(peak)
+    last = math.floor(edge+1)
+    for i in range(at, last+2):
+        if i not in track or i not in tuck or not all(map(math.isfinite, (*track[i],tuck[i]))):
+            raise ValueError(f'Missing or invalid visible sample {i}')
+    gap, pressure = track[at]
+    if gap < 2.5 or pressure >= .85 or tuck[at] >= .68:
+        raise ValueError(f'Vowel covered at {at}')
+    first = next((i for i in range(at+1,last+1) if tuck[i] >= .85), None)
+    if first is None or abs(first-edge) > 1:
+        raise ValueError(f'Mistimed F/V at {first}')
+    if tuck[first+1] < .85 or max(track[first][1],track[first+1][1]) >= .85:
+        raise ValueError(f'Incomplete F/V contact at {first}')
+    return at, gap, first
+
+
+def check_frication(qa, lines, tracks, tucks, errors):
+    report = []
+    with Path(__file__).with_name('frication.tsv').open(encoding='utf-8') as src:
+        for row in csv.DictReader(src, delimiter='\t', quoting=csv.QUOTE_NONE):
+            key, word = row['id'], row['word']
+            for line in lines.get(key, []):
+                if line.get('clip') != 'show/voice/'+row['clip']+'.mp3':
+                    continue
+                who = line['speaker']
+                peak, edge = (round(line['t0']*30+float(row[k]), 3) for k in ('peak','edge'))
+                try:
+                    hit = vowel_before_f(tracks[key,who], tucks[key,who], peak, edge)
+                except ValueError as exc:
+                    errors.append(f'{key} {who} {word} at {peak}–{edge} — {exc}')
+                    continue
+                report.append((key, who, word, peak, edge, *hit))
+    with (qa/'before-teeth.csv').open('w', newline='') as out:
+        writer = csv.writer(out, lineterminator='\n')
+        writer.writerow(('id','role','word','peak','edge','vowelFrame','gapMM','teethFrame'))
+        writer.writerows(report)
+    print(f'{len(report)} vowels and following F/V contacts confirmed.')
+
+
 def check_rounding(qa, lines, apertures, errors):
     report = []
     with Path(__file__).with_name('round-marks.tsv').open(encoding='utf-8') as src:
@@ -497,6 +544,7 @@ def check(qa, timing):
     check_closures(qa, lines, tracks, tucks, errors)
     check_sibilants(qa, lines, tracks, tucks, incisors, errors)
     check_dentals(qa, lines, tracks, tongues, errors)
+    check_frication(qa, lines, tracks, tucks, errors)
     check_rounding(qa, lines, apertures, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
     for role in ('JUNE', 'FELIX'):

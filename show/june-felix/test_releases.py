@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from check_releases import (between_contacts, closure, cluster, dental_after_m,
-                            give_me, marks, release, rounded_onset, sibilant)
+                            give_me, marks, release, rounded_onset, sibilant, vowel_before_f)
 
 
 class ReleaseTests(unittest.TestCase):
@@ -19,6 +19,22 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((3, 5, 7, 5.), between_contacts(self.track, self.tuck, 5))
         self.assertEqual((7, 5.), closure(self.track, 7.4))
         self.assertEqual(9, release(self.track, 9.1))
+
+    def test_vowel_before_f(self):
+        tuck = {i: .92 if i in (5,6) else .1 for i in self.track}
+        self.assertEqual(vowel_before_f(self.track, tuck, 4., 5.3), (4, 3., 5))
+        for changed in ({4:.93}, {6:.4}, {4:math.nan}, {5:.3}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                vowel_before_f(self.track, tuck | changed, 4., 5.3)
+        for peak, edge in [(4.,6.2), (4.,4.), (3.8,5.3), (4.,math.inf)]:
+            with self.subTest(peak=peak, edge=edge), self.assertRaises(ValueError):
+                vowel_before_f(self.track, tuck, peak, edge)
+        for changed in ({4:(2.49,.2)}, {6:(0.,.97)}, {5:(math.nan,.4)}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                vowel_before_f(self.track | changed, tuck, 4., 5.3)
+        del tuck[5]
+        with self.assertRaises(ValueError):
+            vowel_before_f(self.track, tuck, 4., 5.3)
 
     def test_w_finds_the_vowel_before_a_stop(self):
         track = {3: (23., 77., .81, .1), 4: (29., 94., .63, .2),
