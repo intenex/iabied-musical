@@ -988,6 +988,7 @@ inline void rehearse(Take& take){
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
     stagger(take);
+    if(take.id!="20")for(Role who:{JUNE,FELIX})weightTransfer(take,who);
     tableActing::seat(take);
     // Convolve joints and their props in the same frame of reference.
     // The head has a little more inertia. Eye and lip controls are already

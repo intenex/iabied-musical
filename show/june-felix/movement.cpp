@@ -147,6 +147,7 @@ static void measure(const Take& take,int i,Role r,Lens lens){
     float speed=0,near=1e5,under=0,leg=0,slip=0,forearm[2],sole[2];
     float k=r==ADA?.68f:r==OKAFOR?1.02f:r==JUNE?1:1.06f;
     float ankle=0,kneeSpeed=0,swivel=0,bend=0,roll=0;
+    auto* surface=supportSurface(take,r);
     float extent=lens.width/len(lens.target-lens.eye);
     Frame cam=lens.frame();
     for(int side:{0,1}){
@@ -157,8 +158,9 @@ static void measure(const Take& take,int i,Role r,Lens lens){
         swivel=std::max(swivel,angle(foot.z,prev[B].z));
         leg=std::max(leg,len(foot.o-knee.o)/k);
         auto fp=foot.at({0,-ankleHeight(r),34*k});
-        sole[side]=-contactHeight(foot,r);
-        if(sole[side]<1&&-contactHeight(prev[B],r)<1)
+        auto gap=[&](Frame shoe){return surface?surface->gap(shoe,side):-contactHeight(shoe,r);};
+        sole[side]=gap(foot);
+        if(sole[side]<1&&gap(prev[B])<1)
             slip=std::max(slip,len(fp-prev[B].at({0,-ankleHeight(r),34*k})));
         forearm[side]=len(b[W].o-b[W-1].o)/k;
         bend=std::max(bend,angle(b[W].z,unit(b[W].o-b[W-1].o)));
@@ -178,6 +180,12 @@ static void measure(const Take& take,int i,Role r,Lens lens){
                 if(point.y>0&&point.y<height)near=std::min(near,hypotf(point.x,point.z)-radius-q.w);
             }
         }
+    }
+    if(surface&&(std::min(sole[0],sole[1])<-.3f||slip>.1f||
+       (b[HIPS].o.y>501&&std::min(sole[0],sole[1])>1))){
+        fprintf(stderr,"%s %d %s sole gaps %.3f %.3f mm, planted motion %.3f mm\n",
+                take.id.c_str(),i,r==JUNE?"June":"Felix",sole[0],sole[1],slip);
+        throw std::runtime_error("Review shoe contact");
     }
     printf("%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n",
         take.id.c_str(),i,int(r),d,turn,rot,twist,speed,fabsf(h.e.jaw-o.e.jaw),

@@ -1,10 +1,7 @@
 #pragma once
-#include "performance.hpp"
+#include "footwear.hpp"
 
 namespace jf {
-inline float ankleHeight(Role r){
-    return r==FELIX?82.5f:r==JUNE?78.1f:r==OKAFOR?79.2f:56.f;
-}
 inline float boards(V v){
     // The rug by the table, the small runner by the front door and
     // the slightly lower hall floors. Ease across each textile edge.
@@ -50,9 +47,70 @@ inline void stagger(Take& take){
         }
     }
 }
+// On a turn or a rise from a chair the two feet can briefly leave
+// together. Keep a supporting foot until the other has taken the
+// weight. Compress the approach and the departure about the same beat.
+inline void weightTransfer(Take& take,Role who){
+    int n=int(take.frames.size());
+    auto pose=[&](int i)->Pose&{return take.frames[i].actor[who];};
+    auto grounded=[&](int i,int joint){
+        return pose(i).bone[joint].o.y<ankleHeight(who)+2.83f;
+    };
+    auto unsupported=[&](int i){
+        return pose(i).visible&&!grounded(i,FOOT_L)&&!grounded(i,FOOT_R);
+    };
+    for(int i=0;i<n;){
+        if(!unsupported(i)){++i;continue;}
+        int a=i-1;
+        float height=0;
+        while(i<n&&unsupported(i)){
+            height=std::max(height,pose(i).bone[HIPS].o.y);
+            ++i;
+        }
+        // A seated actor can lift both feet to turn in the chair.
+        if(a<0||i==n||height<501||!pose(a).visible||!pose(i).visible)continue;
+        int old=grounded(a,FOOT_L)?FOOT_L:FOOT_R;
+        int next=grounded(i,FOOT_L)?FOOT_L:FOOT_R;
+        if(old==next)continue;
+        int start=a,end=i;
+        while(start>0&&pose(start).visible&&!grounded(start,next))--start;
+        while(end<n-1&&pose(end).visible&&!grounded(end,old))++end;
+        if(!pose(start).visible||!pose(end).visible)continue;
+        auto reach=[&](int foot,int u,int v){
+            Frame from=pose(u).bone[foot],to=pose(v).bone[foot];
+            return 84+len(to.o-from.o)+91*len(to.z-from.z);
+        };
+        float land=reach(next,start,i),leave=reach(old,a,end);
+        int meet=std::clamp(int(roundf(mix(float(start),float(end),land/(land+leave)))),a,i);
+        auto retime=[&](int joint,int first,int last,int from,int to){
+            if(last-first<2||to<=from)return;
+            vector<Frame> frames;
+            for(int t=first;t<=last;t++)frames.push_back(pose(t).bone[joint]);
+            for(int t=first+1;t<last;t++){
+                float x=(last-first)*ramp(from,to,t);
+                int j=std::min(last-first-1,int(x));
+                const auto& u=frames[j];const auto& v=frames[j+1];
+                float f=x-j;
+                pose(t).bone[joint]=Frame::look(mix(u.o,v.o,f),mix(u.z,v.z,f),mix(u.y,v.y,f));
+            }
+        };
+        retime(next,start,i,start,meet);
+        retime(old,a,end,meet,end);
+    }
+}
+
+inline const SoleSurface* supportSurface(const Take& take,Role who){
+    // The send-off has a separate path over the doorstep. Keep its
+    // guide poses, and the child's and visitor's contacts, unchanged.
+    if(take.id=="20"||(who!=JUNE&&who!=FELIX))return nullptr;
+    static const SoleSurface june(JUNE),felix(FELIX);
+    return who==JUNE?&june:&felix;
+}
+
 inline void support(Take& take,const vector<Action>& raw,Role who,int side){
     int id=side?FOOT_R:FOOT_L;
     float h=ankleHeight(who);
+    auto* surface=supportSurface(take,who);
     // Collect each stance interval before moving any bones. The
     // pelvis and knee are still free to rotate over a fixed support.
     const int n=int(raw.size());
@@ -82,6 +140,8 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
     // Maintain the lateral clearance of the original path on corners.
     vector<Frame> travel(n);
     vector<float> amount(n);
+    struct Roll {float angle=0,weight=0;};
+    vector<Roll> flex(n);
     for(int i=0;i<n;){
         if(grounded(i)||!raw[i].actor[who].visible){++i;continue;}
         int start=i-1;
@@ -114,6 +174,15 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             travel[j]=first.turn(Y,yaw*u);
             travel[j].o=mix(first.o,last.o,u)+normal*(bow*sq(sinf(pi*t)));
             amount[j]=weight;
+            // Roll off the ball of the foot and extend the heel to
+            // land. A sidestep or a seated turn keeps its own pitch.
+            if(surface&&speed>22){
+                V path=unit(last.o-first.o);
+                float step=ss(159,470,len(last.o-first.o))*ss(.26f,.85f,dot(path,first.z));
+                step*=ss(.12f,.81f,dot(path,last.z))*ss(504,688,raw[j].actor[who].bone[HIPS].o.y);
+                float roll=sinf(pi*t)*(.069f+.317f*cosf(pi*t));
+                flex[j]={roll*(.57f+.43f*ss(4,9,frames)),step};
+            }
         }
     }
     for(int i=0;i<n;i++){
@@ -139,10 +208,18 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
         }
         float rise=fmaxf(0,center.y-h);
         float angle=.89f*pitch*ss(.12f,18.f,lift);
-        foot=Frame::look(center,z*V{1,0,1}).turn(X,angle);
+        float desired=mix(angle,flex[i].angle,flex[i].weight);
+        foot=Frame::look(center,z*V{1,0,1}).turn(X,desired);
         float clearance=fmaxf(rise*.537f,rise-fabsf(angle)*(angle>0?83:40));
         clearance=hold[i]>=1?0:fmaxf(1.92f,clearance*(1-hold[i]*.53f));
-        foot.o.y+=contactHeight(foot,who)+clearance-.7f;
+        float height=surface?-surface->gap(foot,side):contactHeight(foot,who);
+        if(flex[i].weight>0){
+            // Some of the ankle height now comes from the lifted
+            // heel. Avoid adding that height twice at toe-off.
+            float roll=height+surface->gap(foot.turn(X,angle-desired),side);
+            clearance=std::max(2.49f,clearance-.731f*std::max(0.f,roll));
+        }
+        foot.o.y+=height+clearance-(surface?.11f:.7f);
         V a=src.bone[id-2].o,b=src.bone[id-1].o,c=planned.o;
         // Keep the bend plane of the performed knee, even when the
         // heel is lifted or a foot moves over the rug's piping.

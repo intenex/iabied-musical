@@ -3,34 +3,8 @@
 #include "../footwear.hpp"
 
 namespace jf::curtain {
-// The west hallway, parquet, both rugs and common landing are at
-// different heights. Sample the actual soles, including the inside
-// edge on the turn through the door and both sides of the heel.
-struct Threshold {
-    vector<V> sole[2];
-    explicit Threshold(Role role){
-        for(int j=0;j<2;j++){
-            Mesh local;
-            Footwear{local,role,j?-1:1}.build();
-            for(auto& v:local.v)if(v.p.y< -ankleHeight(role)+18)sole[j].push_back(v.p.xyz);
-        }
-    }
-    static float elevation(V p){
-        if(p.x>2583.5f)return -8;
-        if(p.x< -2583.5f)return -7;
-        if(fabsf(p.x-1887)<236.39f&&fabsf(p.z+608)<457.89f)return 12.5f;
-        V q=rot(p-Z*23,Y,-.02f);
-        if(fabsf(q.x)<1107.42f&&fabsf(q.z)<894.31f)return 3.5f;
-        return -2.5f;
-    }
-    float gap(Frame foot,int side)const{
-        float low=1e5f;
-        for(V p:sole[side]){
-            V w=foot.at(p);
-            low=std::min(low,w.y-elevation(w));
-        }
-        return low;
-    }
+struct Threshold : SoleSurface {
+    using SoleSurface::SoleSurface;
     static void place(Pose& p,int j,Frame target,V pole){
         int k=j?THIGH_R:THIGH_L;
         V& hip=p.bone[k].o;
