@@ -311,7 +311,9 @@ struct Coverage {
             if(sh.start<1){
                 float u=ss(.46f,2.6f,a.time);
                 V point=V{688,1056,43}+V{-38,-31,18}*u;
-                V eye=V{56,1192,-974}+V{-126,-51,243}*u;
+                // Travel with June a little longer. Her shoulder still
+                // wipes the cut, after Felix opens on “down”.
+                V eye=V{56,1192,-974}+V{-358,-4,243}*u;
                 return setup(point,eye-point,len(eye-point),tall?513+55*u:930+159*u,7.2f,a.eyes(FELIX)+unit(eye-point)*25);
             }
             float u=ss(2.378f,5.34f,a.time);
@@ -664,6 +666,9 @@ struct Coverage {
         V center=m+Y*down+right*(s*lead*w);
         if(tall&&take.id=="08"&&sh.start>1.6f&&sh.start<1.8f)
             center+=right*(91*bump(2.23f,2.76f,3.34f,4.32f,a.time));
+        // Hold June's reaction beside the shoulder through the cut.
+        if(take.id=="03"&&r==JUNE&&fabsf(sh.start-52.22f)<.04f)
+            direction=rot(direction,Y,-.087f);
         V focus=m+face*92;
         return setup(center,direction+Y*(height/D),D,w,over?12:close?9.1f:10,focus);
     }

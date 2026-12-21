@@ -42,6 +42,38 @@ struct Stroke {
 };
 
 inline void finishGesture(Take& t){
+    // Keep the raised finger beside the mouth on a count. Move from
+    // the shoulder in rib-cage space. Both angles must see the same
+    // gesture, including the arc on either side of the syllable.
+    auto beat=[&](Role r,int side,V shift,int start,int up,int down,int end){
+        for(int i=start+1;i<end;i++){
+            auto& p=t.frames.at(i).actor[r];
+            Gesture hand(p,side);
+            Frame w=hand.wrist;
+            w.o+=p.bone[CHEST].dir(shift)*bump(start,up,down,end,i);
+            hand.solve(w,1,hand.elbow.o-p.bone[side?UPPER_R:UPPER_L].o);
+        }
+    };
+    if(t.id=="01"){
+        beat(FELIX,0,V{23,0,4},1528,1544,1554,1570);
+        beat(FELIX,0,V{24,-6,-15},2526,2538,2544,2558);
+    }else if(t.id=="04~real-case"){
+        // She carries the sweep under her chin through “the prize”.
+        beat(JUNE,0,V{17,-57,8},351,373,388,410);
+    }else if(t.id=="13"){
+        beat(FELIX,0,V{27,1,-10},193,211,230,246);
+        beat(FELIX,0,V{26,0,-10},1207,1221,1236,1254);
+    }else if(t.id=="13~ai-checks-ai"){
+        beat(FELIX,0,V{28,-5,-17},72,88,100,120);
+    }else if(t.id=="16"){
+        // Approach the eye from beside the cheek. Return to the lid
+        // contact keys before the fingertip settles on the lash line.
+        beat(FELIX,0,V{11,0,3},1337,1346,1348,1353);
+    }else if(t.id=="18"){
+        beat(FELIX,1,V{-29,-10,-18},1613,1629,1647,1664);
+    }else if(t.id=="18~enforce"){
+        beat(JUNE,0,V{10,-39,10},80,96,125,146);
+    }
     if(t.id=="15"){
         // As her hands come together, lead both palms over the near
         // corner of the computer. Keep their relative pose intact.

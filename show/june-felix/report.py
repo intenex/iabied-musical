@@ -37,6 +37,46 @@ def issues(row):
         yield 'back'
 
 
+def covered_words(words, views):
+    """Find a hand or sleeve crossing any lip sample on a spoken frame."""
+    spoken = collections.defaultdict(set)
+    for row in words:
+        if row['role'] not in ('JUNE', 'FELIX'):
+            continue
+        role = '0' if row['role'] == 'JUNE' else '1'
+        for i in range(int(row['first']), int(row['last']) + 1):
+            spoken[row['id'], role, i].add(row['text'])
+    samples, wipe = set(), set()
+    issues = collections.defaultdict(set)
+    for row in views:
+        scene, role, view, i = row['id'], row['role'], row['tall'], int(row['frame'])
+        text = spoken.get((scene, role, i))
+        if not text:
+            continue
+        samples.add((scene, role, view, i))
+        if not int(row['hits']):
+            continue
+        # Two frames of the planned foreground wipe into the two-shot.
+        if (scene == '01' and role == '1' and row['from'] == '0' and row['side'] == '0'
+                and i in (70, 71) and text == {'down,'}):
+            wipe.add((view, i))
+            continue
+        for word in text:
+            issues[scene, view, role, word].add(i)
+    return len(samples), len(wipe), issues
+
+
+def sightlines():
+    with (QA / 'word-motion.csv').open() as words, (QA / 'sightlines.csv').open() as views:
+        checked, wipe, problems = covered_words(csv.DictReader(words), csv.DictReader(views))
+    print(f'{checked} on-camera word frames across both views, {wipe} in the foreground wipe, '
+          f'{len(problems)} hand crossings to review')
+    for (scene, view, role, word), frames in sorted(problems.items()):
+        aspect = 'portrait' if view == '1' else 'landscape'
+        speaker = 'June' if role == '0' else 'Felix'
+        print(f'  {scene} {aspect} {speaker} “{word}” {min(frames)}–{max(frames)}')
+
+
 def report(name):
     problems = collections.defaultdict(list)
     frames = set()
@@ -98,5 +138,7 @@ if __name__ == '__main__':
         motion()
     if (QA / 'contacts.csv').exists():
         contacts()
+    if (QA / 'sightlines.csv').exists() and (QA / 'word-motion.csv').exists():
+        sightlines()
     for name in sys.argv[1:] or ('landscape','portrait'):
         report(name)
