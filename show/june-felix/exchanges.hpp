@@ -266,6 +266,33 @@ inline void exchanges(Action& a,const string& id,Aim aim){
         je.arch+=.135f*beat(641,13);
         fixate(f,a.eyes(JUNE),.84f*play(661,675,691,713));
     }
+    if(id=="07"&&t>351&&t<549){
+        // The laugh gives him time to invent an answer. He tries it
+        // out on her, savours “excellent” and lands the chin on “points”.
+        float laugh=beat(426,4.6f),boast=play(443,457,469,481);
+        float point=beat(483,5.9f),waiting=play(487,496,508,529);
+        fe.squint+=.29f*laugh+.234f*boast+.102f*beat(489,6);
+        fe.cheek+=.174f*laugh+.115f*boast;
+        fe.droop+=.163f*boast+.13f*waiting;
+        fe.inner*=1-.71f*boast-.52f*waiting;
+        fe.outer*=1-.33f*boast;
+        fe.arch*=1-.55f*beat(452,7)-.56f*waiting;
+        fe.wry+=.104f*beat(464,6);
+        turn(f,1.37f*boast,.95f*laugh-2.23f*boast+3.25f*point,
+             2.97f*boast-1.17f*point);
+        // She almost lets the joke through. Hold his eye as she names
+        // what he is doing. The smile falls out of his cheeks in reply.
+        float know=play(357,372,387,410),answer=play(486,499,519,541);
+        je.arch-=.256f*know;
+        je.inner*=1-.33f*know-.38f*answer;
+        je.squint+=.134f*know+.193f*beat(494,6.7f);
+        je.smile*=1-.48f*answer;
+        je.knit+=.184f*beat(515,8);
+        fe.smile*=1-.68f*play(507,519,532,548);
+        fe.cheek*=1-.61f*play(506,516,531,547);
+        fixate(j,a.eyes(FELIX),.922f*play(360,376,525,541));
+        fixate(f,a.eyes(JUNE),.924f*play(488,500,523,540));
+    }
     if(id=="09"&&t>930&&t<1024){
         // "Oh no." One eyebrow gets there before the grin comes back.
         float oh=play(959,967,973,980);
@@ -344,6 +371,18 @@ inline void exchanges(Action& a,const string& id,Aim aim){
         aim(FELIX,heading,0,-.164f,down,check,.026f);
     }
     if(id=="13"&&t>185&&t<792){
+        // He's been listening all night. He sets the smile aside as
+        // “big technology” becomes an argument. Let his eyes tighten
+        // before the turn, then reopen on the other side of the blink.
+        float insist=play(245,265,283,303),risk=play(278,292,303,313);
+        fe.arch*=1-.66f*insist;
+        fe.inner*=1-.63f*insist-.24f*risk;
+        fe.outer*=1-.52f*insist;
+        fe.knit+=.325f*insist+.128f*risk;
+        fe.squint+=.324f*insist+.294f*risk;
+        fe.droop+=.126f*insist+.133f*risk;
+        turn(f,-1.21f*insist,1.76f*beat(268,5)-1.57f*beat(293,6),.94f*risk);
+        fixate(f,a.eyes(JUNE),.912f*play(254,262,292,311));
         // “Planes crashed. Bridges fell.” Let the wrist finish each
         // fall before the chin. Pride comes back through the three
         // things engineers did, then drains out on “the problem”.

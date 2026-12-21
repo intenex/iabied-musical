@@ -1003,6 +1003,7 @@ inline void rehearse(Take& take){
     // temporally resolved and do not pass through this low-pass filter.
     auto raw=take.frames;
     preparePoint(take,raw);
+    engineering(take,raw);
     auto pace=swingTimes(raw,take.id);
     int n=int(raw.size());
     for(int i=0;i<n;i++){

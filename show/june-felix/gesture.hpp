@@ -10,6 +10,25 @@ inline Frame shortTurn(Frame a,Frame b,float t){
     auto q=simd_slerp(qa,qb,t);
     return {mix(a.o,b.o,t),simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
 }
+// Borrow a free-arm pose in shoulder space. Keep the head, chest,
+// shoulder position and other arm on their own performance clocks.
+inline void sampleArm(Pose& dest,const Take& take,Role who,int side,float at){
+    int i=int(at);
+    float u=at-i;
+    const auto& a=take.frames.at(i).actor[who];
+    const auto& b=take.frames.at(i+1).actor[who];
+    int shoulder=side?UPPER_R:UPPER_L;
+    V delta=dest.bone[shoulder].o-mix(a.bone[shoulder].o,b.bone[shoulder].o,u);
+    for(auto k:{side?UPPER_R:UPPER_L,side?ELBOW_R:ELBOW_L,side?WRIST_R:WRIST_L}){
+        dest.bone[k]=shortTurn(a.bone[k],b.bone[k],u);
+        dest.bone[k].o+=delta;
+    }
+    for(int d=0;d<5;d++)for(int k=0;k<4;k++){
+        auto& target=dest.finger[side][d][k];
+        target=mix(a.finger[side][d][k],b.finger[side][d][k],u);
+        target.xyz+=delta;
+    }
+}
 // Transfer a hand in its own wrist frame. Blending the fingertips in
 // world space would shorten each finger during a roll of the palm.
 struct Gesture {

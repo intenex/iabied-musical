@@ -16,23 +16,7 @@ inline void preparePoint(const Take& take,vector<Action>& frames){
         float advance=warning?
             11.3f*bump(851,873,892,914,i)-4.1f*bump(929,944,954,976,i):
              4.7f*bump(520,538,550,563,i)-3.7f*bump(563,573,580,598,i);
-        if(advance==0)continue;
-        float at=i+advance;
-        int j=int(at);
-        float u=at-j;
-        const auto& a=take.frames[j].actor[FELIX];
-        const auto& b=take.frames[j+1].actor[FELIX];
-        auto& dest=frames[i].actor[FELIX];
-        V delta=dest.bone[UPPER_L].o-mix(a.bone[UPPER_L].o,b.bone[UPPER_L].o,u);
-        for(int k:{UPPER_L,ELBOW_L,WRIST_L}){
-            dest.bone[k]=shortTurn(a.bone[k],b.bone[k],u);
-            dest.bone[k].o+=delta;
-        }
-        for(int d=0;d<5;d++)for(int k=0;k<4;k++){
-            auto& target=dest.finger[0][d][k];
-            target=mix(a.finger[0][d][k],b.finger[0][d][k],u);
-            target.xyz+=delta;
-        }
+        if(advance!=0)sampleArm(frames[i].actor[FELIX],take,FELIX,0,i+advance);
     }
 }
 

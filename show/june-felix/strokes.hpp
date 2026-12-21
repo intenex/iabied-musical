@@ -2,6 +2,24 @@
 #include "wrist.hpp"
 
 namespace jf {
+// "We learned. We tested. We fixed it." Keep the first palm out
+// through "learned". The other hand takes over, checks its rise on
+// "tested" and opens fully on "fixed". Carry the original finger
+// shapes along the stroke before the wrist and elbow follow-through.
+inline void engineering(const Take& take,vector<Action>& frames){
+    if(take.id!="13")return;
+    for(int i=393;i<492;i++){
+        Pose& f=frames.at(i).actor[FELIX];
+        float wait=11.8f*bump(393,412,435,455,i);
+        if(wait>0)sampleArm(f,take,FELIX,1,i-wait);
+        // Finish the stroke at 482. Coast back to the original rate
+        // by frame 492 without playing the release backwards.
+        float rise=460+9.95f*ss(410,438,i)-2.57f*ss(438,451,i)+14.62f*ss(451,472,i);
+        float coast=10*sq(ramp(472,492,i));
+        sampleArm(f,take,FELIX,0,mix(float(i),rise+coast,ss(393,410,i)));
+    }
+}
+
 // A hand path for the short intervals with neither a planted grip
 // nor a free gesture. Keep the two arm lengths, animate the direction
 // of the elbow and put the three wrist angles in the local arm frame.
