@@ -762,6 +762,7 @@ struct Costume {
         if(arm&&who==JUNE)wool.pose(chest.local(b0),chest.local(c),sign);
         if(arm&&!elder&&!kid){
             fit.begin(chest,k,upper);
+            fit.denim=who==FELIX;
             for(int j=0;j<=40;j++){
                 float t=j/40.f;
                 for(int i=0;i<=38;i++){

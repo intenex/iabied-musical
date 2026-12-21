@@ -40,6 +40,7 @@ struct SleeveFit {
     static constexpr int N=32;
     Frame chest;
     float height=0,reach=0;
+    bool denim=false;
     float form[N+1][N+1];
     P map(V v) const {
         return {atan2f(fabsf(v.x),v.z)*(N/pi),21+v.y/(16*height)};
@@ -74,6 +75,16 @@ struct SleeveFit {
         float u=limit+14.43f-radial-trim;
         float force=.5f*(u+sqrtf(u*u+51.f))*ss(-21,2,u);
         float d=fminf(81,force*.837f)*seam*ss(0,3,cell.y)*mix(ss(31,26,cell.y),ss(28,22,cell.y),reach);
+        // Denim keeps some thickness against the placket. Resolve
+        // only the remaining compression after the common drape,
+        // feathering back to the shoulder seam and the rolled cuff.
+        if(denim&&q<.17f){
+            float pad=ss(-.89f,-.471f,q)*ss(.17f,-.07f,q);
+            float rim=ss(31.4f,28.4f,cell.y)*ss(0,3,cell.y);
+            float inset=limit+3.25f-radial-d;
+            float move=.5f*(inset+sqrtf(inset*inset+15))*ss(-12,2,inset);
+            d+=.947f*move*pad*rim;
+        }
         return p+chest.dir(V{v.x,0,v.z})*(d/radial);
     }
 };

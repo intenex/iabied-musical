@@ -94,6 +94,20 @@ struct Probe {
                 return Vertex(shirt.trunk(a,t,0),shirt.tee,Q{a*128,t*441,0,0});
             },true);
             add(mesh.charts[0],FRONT,0);
+        }else{
+            // Felix presses the forearm across both fronts as he cups
+            // his drink. The tail can also catch the wrist in a turn.
+            // Use the same two grids and side openings as Costume::tops.
+            mesh.reset();
+            mesh.patch(136,72,[&](float u,float t){
+                float a=mix(shirt.edge(t,1),tau-shirt.edge(t,-1),u);
+                return Vertex(shirt.trunk(a,t,1),shirt.outer,Q{a*152,t*481,0,0});
+            });
+            mesh.patch(98,54,[&](float u,float t){
+                float a=(u-.5f)*tau;
+                return Vertex(shirt.trunk(a,t,0),shirt.tee,Q{a*128,t*441,0,0});
+            },true);
+            for(auto& c:mesh.charts)add(c,FRONT,0);
         }
     }
     void check(int* hits,int* separation)const{

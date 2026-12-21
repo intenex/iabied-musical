@@ -243,6 +243,40 @@ inline void swing(Pose& p,int side,float degrees){
     auto b=p.bone+(side?UPPER_R:UPPER_L);
     b[1].o=b[0].o+rot(b[1].o-b[0].o,unit(b[2].o-b[0].o),degrees*deg);
 }
+// During a pivot the long tail of his shirt swings out from the hip.
+// Lead the hem by a few degrees with the whole free arm. His wrist
+// follows the same arc on the return to the table, so the inner
+// sleeve does not double over when he reaches across his chest.
+inline void trailHem(Pose& p,int side,float degrees,bool level=true){
+    if(degrees<=.0001f)return;
+    Gesture hand(p,side);
+    V root=p.bone[side?UPPER_R:UPPER_L].o;
+    V out=(p.bone[CHEST].x*1.5f+p.bone[HIPS].x)*(side?-1.f:1.f);
+    Frame w=hand.wrist;
+    // Keep the hand level over the tabletop. While walking,
+    // open the shoulder in the plane of the swinging arm.
+    V axis=level?Y*(side?-1.f:1.f):unit(cross(w.o-root,out));
+    auto turn=[&](V v){return rot(v,axis,degrees*deg);};
+    hand.elbow.o=root+turn(hand.elbow.o-root);
+    hand.move({root+turn(w.o-root),turn(w.x),turn(w.y),turn(w.z)},0);
+}
+inline void freeArm(Pose& p,const string& id,int i){
+    if(id=="01"){
+        trailHem(p,1,6.8f*bump(1454,1471,1479,1500,i));
+    }else if(id=="02"){
+        trailHem(p,1,5.8f*bump(874,890,899,914,i)+6.1f*bump(1251,1270,1282,1301,i)+
+                    8.9f*bump(1442,1464,1481,1504,i));
+    }else if(id=="09"){
+        trailHem(p,1,2*bump(61,72,77,90,i),false);
+        trailHem(p,1,3.2f*bump(949,958,965,978,i));
+    }else if(id=="10"){
+        trailHem(p,0,2.1f*bump(1390,1402,1412,1426,i),false);
+        trailHem(p,1,4.3f*bump(1406,1422,1438,1456,i),false);
+    }else if(id=="12")trailHem(p,1,5.8f*bump(1391,1407,1418,1434,i));
+    else if(id=="13")trailHem(p,1,4.6f*bump(1531,1548,1563,1581,i),false);
+    else if(id=="14")trailHem(p,1,5.3f*bump(1022,1038,1046,1064,i));
+    else if(id=="15")trailHem(p,0,3.1f*bump(348,362,374,389,i),false);
+}
 inline void finish(Take& take,const vector<Touch>& touch){
     int n=int(take.frames.size());
     const auto& id=take.id;
@@ -299,6 +333,7 @@ inline void finish(Take& take,const vector<Touch>& touch){
         }
         auto& felix=frame.actor[FELIX];
         if(!felix.visible)continue;
+        freeArm(felix,id,i);
         // Lift both hands past the edge as he sits. Roll the left
         // elbow under the wrist at both ends of the two glass pickups.
         if(id=="13"){
@@ -314,9 +349,24 @@ inline void finish(Take& take,const vector<Touch>& touch){
             swing(felix,0,-32*bump(2757,2769,2774,2787,i)-26*bump(2904,2919,2925,2938,i));
             swing(felix,1,-10*bump(431,453,496,515,i));
         }else if(id.starts_with("16")){
-            // Let the elbow drop back with the cup. Turning it by a
-            // fixed angle folds the roll through the upper sleeve.
+            // Turn both hands with the cup. His right elbow can open
+            // out next to the table without fouling the shirt front.
             swing(felix,1,31.4f+11*ss(518,505,felix.bone[WRIST_R].o.x));
+            auto& mug=frame.prop[MUG].model;
+            float angle=30*deg;
+            mug=mug.turn(Y,angle);
+            // The left hand releases for the argument and returns
+            // only once. Carry the last fingertip past the rim first.
+            float lift=id=="16"?1-bump(176,200,990,1016,i)-ss(1194,1216,i):0;
+            for(int side:{0,1}){
+                float turn=angle*(side?1:lift);
+                if(turn<=.0001f)continue;
+                Gesture g(felix,side);
+                Frame next=Frame{}.turn(Y,turn)*g.wrist;
+                next.o=mug.o+rot(g.wrist.o-mug.o,Y,turn);
+                g.solve(next,1,g.elbow.o-felix.bone[side?UPPER_R:UPPER_L].o);
+            }
+            swing(felix,1,-54);
         }
     }
 }

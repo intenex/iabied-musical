@@ -303,5 +303,12 @@ inline void passageArms(Take& take){
     }
     settleArms(take);
     atDesk(take);
+    // As his right hand takes the sill, the walking arc gives way to a
+    // long lean. Keep the weight of the free arm just outside the shirt.
+    // Rotate at the shoulder so the elbow and wrist stay the same length.
+    for(int i=631;i<int(take.frames.size());i++){
+        auto& felix=take.frames[i].actor[FELIX];
+        if(felix.visible)tableActing::trailHem(felix,0,1.55f*ss(631,666,i),false);
+    }
 }
 } // namespace jf::curtain
