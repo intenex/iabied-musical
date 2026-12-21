@@ -104,6 +104,7 @@ const gestures=['id,role,shape,key,sound,frame,strength,openingMM,contact'];
 let reduced=0;
 const timingRows=['id,role,line,firstFrame,lastFrame,lagFrames,corr,atZero'];
 const all:number[][]=[];
+const bySpeaker=new Map<string,number[][]>();
 const travel=['id,role,line,first,last,largestStepFrame,stepMM,largestSecondDiffFrame,secondDiffMM'];
 const steps:number[]=[];
 const changes:number[]=[];
@@ -215,6 +216,8 @@ for(const [id,cast] of performances){
       const score=lags.map(lead=>corr(height,samples.map(i=>env[i+lead])));
       const best=Math.max(...score);
       all.push(score);
+      if(!bySpeaker.has(role))bySpeaker.set(role,[]);
+      bySpeaker.get(role)!.push(score);
       timingRows.push([id,role,line.i,start,end-1,lags[score.indexOf(best)],best.toFixed(3),score[6].toFixed(3)].join(','));
     }
   }
@@ -230,12 +233,16 @@ writeFileSync(dest+'from-teeth.csv',fromTeeth.join('\n')+'\n');
 if(fromTeeth.length>1)console.log(fromTeeth.length-1,'two-frame releases after F/V.',quiet,'under 1 mm.');
 writeFileSync(dest+'envelope.csv',timingRows.join('\n')+'\n');
 console.log(seals.length-1,'fitted lip closures.',missed,'missing,',brief,'shorter than two frames.');
-if(all.length){
-  const mean=lags.map((_,i)=>all.reduce((sum,b)=>sum+b[i],0)/all.length);
+function envelope(label:string,rows:number[][]){
+  if(!rows.length)return;
+  const mean=lags.map((_,i)=>rows.reduce((sum,b)=>sum+b[i],0)/rows.length);
   const peak=Math.max(...mean),lead=lags[mean.indexOf(peak)];
-  console.log(all.length,'lines. Mean aperture vs soundtrack correlation peaks at',peak.toFixed(3),
-              'with a picture lead of',lead,'frames.');
+  const offset=lead===0?'in sync':`with a picture ${lead>0?'lead':'lag'} of ${Math.abs(lead)} frame${Math.abs(lead)===1?'':'s'}`;
+  console.log(label,rows.length,'lines. Mean aperture vs soundtrack correlation peaks at',peak.toFixed(3),
+              offset+'. Same-frame correlation',mean[lags.indexOf(0)].toFixed(3)+'.');
 }
+envelope('All speakers',all);
+for(const role of ['JUNE','FELIX'])envelope(role,bySpeaker.get(role)??[]);
 writeFileSync(dest+'lip-motion.csv',travel.join('\n')+'\n');
 if(steps.length&&changes.length){
   steps.sort((a,b)=>a-b);

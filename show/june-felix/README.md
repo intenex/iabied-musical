@@ -1045,9 +1045,18 @@ recovery under 0.7 mm or a gap under 1 mm between these open vowels.
 The two quickest readings are too short to measure this way.
 
 In `qa/labial-releases.csv`, [check_releases.py](check_releases.py)
-compares the first opening after a seal with eleven listening marks
-in the original takes. These marks follow the recording independently
-of the pose keys. In scene 02, step through frames 809–815 of June’s
+compares the first visible release after a seal with 385
+[marks in the recordings](release-marks.tsv). The marks are offsets
+from each line’s audio start in frames at 30 fps. They stay fixed when
+the phonetic keys change. Check within one frame of the initial burst,
+even when the next vowel is much louder. In “step by” the two stops
+share a single release. In “obviously” and “helpful” the lower lip
+rolls straight from a seal to the upper incisors. Those two transitions
+require teeth contact and a gap of at least 0.6 mm. Elsewhere the first
+visible opening must reach 1 mm. Recheck the marks on a new recording.
+The soundtrack envelope is a separate check for broad drift.
+
+In scene 02, step through frames 809–815 of June’s
 “Maybe” with sound. The lips need to meet on the B and part in time
 for the second vowel. Stepping through the whole word also catches
 a misplaced seal that a range check would miss. In scene 05, check

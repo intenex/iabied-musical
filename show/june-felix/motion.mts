@@ -217,7 +217,7 @@ function shortReleases(samples:ReturnType<typeof sample>[],lines:SceneTiming['li
       const jaw=faces.get(role);
       if(jaw===undefined)return;
       // Offsets from jawOpen in the expression block written by sample().
-      return {row,jaw,close:jaw+1,lift:jaw+7,lower:jaw+8};
+      return {row,jaw,close:jaw+1,tuck:jaw+5,lift:jaw+7,lower:jaw+8};
     });
     const holds:{first:number,last:number}[]=[];
     for(const [i,p] of lip.entries()){
@@ -243,6 +243,30 @@ function shortReleases(samples:ReturnType<typeof sample>[],lines:SceneTiming['li
         row[jaw]=Math.max(row[jaw],.49*u);
         row[lift]=Math.max(row[lift],.214*u);
         row[lower]=Math.max(row[lower],.183*u);
+      }
+    }
+    // A final P or sounded B can have no following vowel to part
+    // the lips. On a quiet “step” the acoustic fit is already at rest
+    // at the burst. Unroll the pads and let them fall back together.
+    // Leave a final M closed, including the silent B in “bomb”.
+    if(role!=='JUNE'&&role!=='FELIX')continue;
+    const turns=lines.filter(l=>l.speaker===role);
+    for(const [turn,line] of turns.entries()){
+      for(const [index,word] of line.words.entries()){
+        if(!/(?:p|(?<!m)b)[.?!,…]+["'”’)]*$/i.test(word.text))continue;
+        const next=line.words[index+1]??turns[turn+1]?.words[0];
+        if(next&&next.t0-word.t1<.24)continue;
+        const end=Math.round(word.t1*rate);
+        const hold=holds.findLast(h=>h.last<end+2&&h.last>=Math.max(end-7,word.t0*rate-1));
+        if(!hold||hold.last===hold.first)continue;
+        for(const [k,weight] of [1,.86,.58,.29,.08].entries()){
+          const p=lip[hold.last+1+k];
+          if(!p||p.row[p.close]>=.85||p.row[p.tuck]>.5)break;
+          const {row,jaw,lift,lower}=p;
+          row[jaw]=Math.max(row[jaw],.135*weight);
+          row[lift]=Math.max(row[lift],.24*weight);
+          row[lower]=Math.max(row[lower],.56*weight);
+        }
       }
     }
   }

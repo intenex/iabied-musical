@@ -507,6 +507,50 @@ inline void inflect(Take& take,Role role){
             e.side+=(man?1.f:-1.f)*.058f*lift;
         }
     }
+    if(role==JUNE||role==FELIX){
+        // Between two stops the chin can barely move. Unroll the lower
+        // lip instead. Measure the *result* after both pressure curves,
+        // particularly the L in "people building". Without this the
+        // little opening can be lost entirely at phone size.
+        int lastSeal=-1;
+        for(int i=0;i<n;i++){
+            auto& p=pose(i);
+            if(!p.visible||!p.voice.weight){lastSeal=-1;continue;}
+            if(p.e.close<.85f)continue;
+            int a=lastSeal;
+            lastSeal=i;
+            if(a<0||i-a<3||i-a>5)continue;
+            float peak=0,power=0,block=0,stress=0;
+            for(int j=a+1;j<i;j++){
+                auto& q=pose(j);
+                LipTrack lips(role,q.e);
+                peak=std::max(peak,lips.top-lips.low);
+                power=std::max(power,q.voice.power);
+                stress=std::max(stress,q.voice.stress);
+                block=std::max({block,q.e.tuck,q.voice.breath,q.e.sibilant});
+            }
+            // The stressed first vowel of “Maybe” gets a fuller arc
+            // than a passing L. Never push through a hiss or a breath.
+            float free=ss(.27f,.76f,power)*(1-ss(.26f,.78f,block));
+            float open=ss(3.86f,1.25f,peak);
+            for(int j=a+1;j<i&&free>0;j++){
+                auto& e=pose(j).e;
+                float arc=open*sinf(pi*(j-a)/(i-a));
+                // Ease both sides of a single-frame peak before the
+                // speed limiter trims the crest of the stressed vowel.
+                if(i-a==4&&j!=a+2){
+                    LipTrack lips(role,e);
+                    float need=.657f*std::min(peak,6.f)-(lips.top-lips.low);
+                    arc=std::max(arc,.79f*stress*ss(.15f,1.67f,need));
+                }
+                float u=free*arc;
+                e.close*=1-.31f*u;
+                e.lower+=.148f*u;
+                e.lift+=.077f*u;
+                e.jaw+=.031f*u;
+            }
+        }
+    }
     // Sliding a full pressure curve across another can make the lip
     // jump between two perfectly smooth control curves. Measure the
     // actual opening. Round off only the abrupt changes in speed,

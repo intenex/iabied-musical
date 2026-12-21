@@ -1,8 +1,10 @@
 """Reject lost syllables and missing consonants in the fitted mouth."""
 import math
+import tempfile
 import unittest
+from pathlib import Path
 
-from check_releases import between_contacts, release
+from check_releases import between_contacts, marks, release
 
 
 class ReleaseTests(unittest.TestCase):
@@ -38,6 +40,29 @@ class ReleaseTests(unittest.TestCase):
         self.assertIsNone(release(self.track, 9))
         with self.assertRaisesRegex(ValueError, 'M/B'):
             between_contacts(self.track, self.tuck, 5)
+
+    def test_direct_transition_to_teeth(self):
+        self.track[9] = (.7, .4)
+        self.tuck[9] = .93
+        self.assertEqual(9, release(self.track, 9.2, self.tuck))
+        self.assertEqual(10, release(self.track, 9.2))
+        self.tuck[9] = .1
+        self.assertIsNone(release(self.track, 9.2, self.tuck))
+
+    def test_release_after_a_quiet_stop(self):
+        self.track[9] = (.5, .4)
+        self.track[10] = (.9, .2)
+        self.assertIsNone(release(self.track, 9.1))
+        self.track[10] = (1.4, .2)
+        self.assertEqual(10, release(self.track, 9.1))
+
+    def test_one_mark_per_acoustic_attack(self):
+        row = '08\tclip\tStep by\tB\t91.7\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'cues.tsv'
+            path.write_text('id\tclip\tword\tsound\toffset\n' + row + row)
+            with self.assertRaisesRegex(ValueError, 'repeated release'):
+                list(marks(path))
 
     def test_tuck_must_relax(self):
         self.tuck[5] = .8

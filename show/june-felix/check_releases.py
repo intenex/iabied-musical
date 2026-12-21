@@ -6,23 +6,27 @@ import math
 from pathlib import Path
 
 
-# Audible releases in the finished dialogue, in 30 fps frames from the
-# start of each line. Keep these independent of the animator's phonetic
-# clock so a late hold cannot also move its own target. The M and B in
-# “numbers” share a single hold. The final E in “some” has no new attack.
-RELEASES = (
-    ('02', '6620c775b1d574b8', 'Maybe', 'B', 22.0),
-    ('02', '2e7c5d329b221924', 'nobody', 'B', 21.2),
-    ('05', '3596a953e961d9f9', 'up', 'P', 120.0),
-    ('06', 'b4294db7b9a2d04a', 'numbers', 'B', 50.5),
-    ('09~speed-limits', '09fcef6c1f7c714b', 'Maybe', 'M', 40.3),
-    ('09~speed-limits', '09fcef6c1f7c714b', 'Maybe', 'B', 44.8),
-    ('12', '2142f6d05b53bada', 'some', 'M', 22.0),
-    ('13', 'b649b2e3545097b3', 'Maybe', 'B', 14.1),
-    ('15', '5c6437f29cf51358', 'better', 'B', 195.8),
-    ('17', '186a62cf393b73f7', 'tomorrow', 'M', 122.0),
-    ('19', 'defea2b499c0ce73', 'about', 'B', 92.1),
-)
+def marks(path=Path(__file__).with_name('release-marks.tsv')):
+    """Acoustic attacks in 30 fps frames from the start of the recorded line.
+
+    Use the initial burst before the following vowel or CH. A shared
+    contact such as “step by” counts once, on the second consonant.
+    Keep this table independent of all adjustments in retakes.mts.
+    """
+    previous = {}
+    with path.open(encoding='utf-8') as src:
+        rows = csv.DictReader(src, delimiter='\t')
+        for row in rows:
+            key, clip, sound = row['id'], row['clip'], row['sound']
+            offset = float(row['offset'])
+            if (not math.isfinite(offset) or offset < 0 or
+                    offset <= previous.get((key, clip), -1) or
+                    sound not in ('B', 'M', 'P', 'BV', 'PF')):
+                raise ValueError(f'Invalid or repeated release at {path.name} line {rows.line_num}')
+            previous[key, clip] = offset
+            yield key, clip, row['word'], sound, offset
+    if not previous:
+        raise ValueError(f'No release marks in {path.name}')
 
 
 # Mark the middle of each short syllable, in frames from the line's
@@ -91,7 +95,7 @@ def check_vowels(qa, timing, tracks, tucks, scenes, errors):
     print(f'{len(report)} short vowels confirmed between F/V and M/B.')
 
 
-def release(track, sound):
+def release(track, sound, teeth=None):
     """First visible opening after a full seal near the audible release."""
     def sealed(i):
         gap, pressure = track.get(i, (math.inf, 0))
@@ -104,9 +108,18 @@ def release(track, sound):
                 gap = track.get(j, (0, 0))[0]
                 if not math.isfinite(gap):
                     raise ValueError('Invalid aperture')
-                if gap >= 1:
-                    hits.append(j)
-                    break
+                if teeth is not None:
+                    # In “obviously” and “helpful” the lower lip travels
+                    # straight to the upper incisors. No intervening vowel.
+                    contact = teeth.get(j, 0)
+                    if not math.isfinite(contact):
+                        raise ValueError('Invalid lower lip contact')
+                    if gap < .6 or contact < .8:
+                        continue
+                elif gap < 1:
+                    continue
+                hits.append(j)
+                break
     return min(hits, key=lambda t: abs(t-sound), default=None)
 
 
@@ -119,26 +132,28 @@ def check(qa, timing):
             i = int(row['frame'])
             if i in samples:
                 raise ValueError(f'Duplicate speech frame {i}')
-            samples[i] = float(row['aperture']), float(row['press'])
-            tucks.setdefault((row['id'], row['speaker']), {})[i] = float(row['tuck'])
+            gap, pressure, tuck = (float(row[k]) for k in ('aperture', 'press', 'tuck'))
+            if not all(map(math.isfinite, (gap, pressure, tuck))):
+                raise ValueError(f'Invalid speech sample at frame {i}')
+            samples[i] = gap, pressure
+            tucks.setdefault((row['id'], row['speaker']), {})[i] = tuck
     scenes = {k for k, _ in tracks}
     errors = []
     report = []
-    for key, clip, word, sound, offset in RELEASES:
+    lines = {key: json.loads((timing/f'book-{key}.json').read_bytes())['lines'] for key in scenes}
+    for key, clip, word, sound, offset in marks():
         if key not in scenes:
             continue
-        data = json.loads((timing/f'book-{key}.json').read_bytes())
-        for line in data['lines']:
+        for line in lines[key]:
             if line.get('clip') != f'show/voice/{clip}.mp3':
                 continue  # A replacement recording needs its own cue.
             who = line['speaker']
             at = round(30 * line['t0'] + offset, 3)
-            visible = release(tracks[key, who], at)
-            # The lower lip can lead the sound, especially on a fast M.
-            # Flag a hold that covers the vowel, or a release much too early.
-            if visible is None or not -2 <= visible-at <= 1:
+            contact = tucks[key, who] if sound in ('BV', 'PF') else None
+            visible = release(tracks[key, who], at, contact)
+            if visible is None or abs(visible-at) > 1:
                 errors.append(f'{key} {who} {word} ({sound}) sound {at}, lip release {visible}')
-            if clip == '2142f6d05b53bada':
+            if clip == '2142f6d05b53bada' and word == 'some':
                 # “Some of our” has an audible vowel before the V.
                 i = round(30 * line['t0'] + 22.8)
                 gap = tracks[key, who]
@@ -146,14 +161,14 @@ def check(qa, timing):
                 if not (gap[i-1][0] >= 1 and gap[i][0] >= 2.5 and
                         teeth[i] < .7 and teeth[i+1] >= .8 and teeth[i+2] >= .8):
                     errors.append(f'{key} {who} missing vowel or V in “of” near {i}')
-            if clip == '186a62cf393b73f7':
+            if clip == '186a62cf393b73f7' and word == 'tomorrow':
                 # The unstressed syllable in “tomorrow” needs room
                 # before the M, but the stronger vowel follows it.
                 i = round(30 * line['t0'] + 116.0)
                 gap = tracks[key, who]
                 if not (3 <= gap[i][0] < gap[i+9][0] and gap[i+1][0] >= 2):
                     errors.append(f'{key} {who} weak first vowel in “tomorrow” near {i}')
-            if clip == '3596a953e961d9f9':
+            if clip == '3596a953e961d9f9' and word == 'up':
                 # The vowel peaks 116–117 frames into June’s recording.
                 # She starts forming the P just before the sound cuts off.
                 # A release alone also passed with four closed frames.
@@ -161,6 +176,20 @@ def check(qa, timing):
                 opening = tracks[key, who].get(vowel, (0, 0))[0]
                 if not math.isfinite(opening) or opening < 2.5:
                     errors.append(f'{key} {who} {word} vowel covered by P at {vowel}')
+            if clip == '09fcef6c1f7c714b' and word == 'Maybe' and sound == 'M':
+                # Keep the stress between M and B, even at this speed.
+                i = round(30 * line['t0'] + 41.0)
+                gap = tracks[key, who]
+                if gap[i][0] < 4.5 or min(gap[i-1][0], gap[i+1][0]) < 2.5:
+                    errors.append(f'{key} {who} weak first vowel in “Maybe” near {i}')
+            if clip == 'b4b4fbb962d4ee27' and word == 'building':
+                # Her L has just four frames between the second P of
+                # “people” and this B. Both holds must survive the swell.
+                i = round(30 * line['t0'] + 125.0)
+                gap = tracks[key, who]
+                if (max(gap[f][0] for f in range(i-1, i+2)) < 2.6 or
+                        any(gap[f][1] < .85 for f in (i-3, i-2, i+3, i+4))):
+                    errors.append(f'{key} {who} lost contact or vowel in “people building” near {i}')
             report.append((key, who, word, sound, at, visible))
     with (qa/'labial-releases.csv').open('w', newline='') as out:
         writer = csv.writer(out, lineterminator='\n')
@@ -168,6 +197,11 @@ def check(qa, timing):
         writer.writerows(report)
     check_vowels(qa, timing, tracks, tucks, scenes, errors)
     print(f'{len(report)} labial releases compared with the recording. {len(errors)} cues to review.')
+    for role in ('JUNE', 'FELIX'):
+        delta = [row[-1]-row[-2] for row in report if row[1] == role and row[-1] is not None]
+        if delta:
+            mean = sum(map(abs, delta)) / len(delta)
+            print(f'{role}  {len(delta)} measured releases, mean absolute error {mean:.2f} frames.')
     if errors:
         raise ValueError('\n'.join(errors))
 

@@ -34,6 +34,8 @@ inline void speak(Take& take){
         vector<Expression> target(count);
         vector<float> weld(count),bite(count),active(count);
         const bool june=role==JUNE;
+        const bool leads=june||role==FELIX;
+        const int anticipation=leads?1:2;
         auto index=[&](int i){return std::clamp(i,0,count-1);};
         for(int i=0;i<count;i++){
             auto& p=pose(i);
@@ -52,7 +54,13 @@ inline void speak(Take& take){
             // the tongue and the onset of bilabials on their phonetic keys.
             const Voice& a=pose(i-1).voice;
             float gain=p.voice.weight>0?p.voice.gain:1.f;
-            float power=.25f*pose(i+1).voice.power+.5f*pose(i+2).voice.power+.25f*pose(i+3).voice.power;
+            // The fitted power sample is already centred half a frame into
+            // its exposure. Lead with the corners, then carry the jaw
+            // across the voiced part of the syllable. The older two-frame
+            // lookahead also put the jaw rebound inside the previous word.
+            const int pulseFrame=i+anticipation;
+            float power=.25f*pose(pulseFrame-1).voice.power+.5f*pose(pulseFrame).voice.power
+                       +.25f*pose(pulseFrame+1).voice.power;
             float lip=ss(.041f,.514f,a.lower);
             float lift=ss(.032f,.289f,a.upper);
             float round=ss(.026f,.224f,a.purse+.61f*a.round);
@@ -141,7 +149,7 @@ inline void speak(Take& take){
                 }
                 e.*key=mix(e.*key,sum/total,w);
             };
-            smooth(&Expression::jaw,june?1.228f:1.253f,-.20f);
+            smooth(&Expression::jaw,june?1.228f:1.253f,leads?-.59f:-.20f);
             smooth(&Expression::pucker,1.839f,.317f);
             smooth(&Expression::funnel,1.657f,.294f);
             smooth(&Expression::lift,1.043f,.093f);
@@ -238,8 +246,9 @@ inline void speak(Take& take){
             e.press+=strength*(.048f*cue.stop+.127f*teeth);
             e.lift+=strength*(.033f*cue.hiss+.052f*cue.hush);
             e.th*=1-.66f*teeth*strength;
-            float beat=.068f*dip[index(i)]+.244f*dip[index(i+1)]+.376f*dip[index(i+2)]
-                       +.244f*dip[index(i+3)]+.068f*dip[index(i+4)];
+            int at=i+anticipation;
+            float beat=.068f*dip[index(at-2)]+.244f*dip[index(at-1)]+.376f*dip[index(at)]
+                       +.244f*dip[index(at+1)]+.068f*dip[index(at+2)];
             float release=beat*strength*(1-teeth)*(1-cue.breath)*(1-.61f*cue.stop);
             float dental=cue.dental*strength*(1-teeth);
             e.jaw-=fmaxf(0,e.jaw-.058f)*(.263f*release+.207f*dental);
