@@ -412,6 +412,77 @@ function finishVowels(scene:SceneInfo) {
   for(const role of touched)lipKeysOf(scene,role).lips.sort((a,b)=>a.t0-b.t0);
 }
 
+// On these takes the start of a seal already belongs to the right
+// consonant. Adjust just its last instant of pressure, leaving the
+// preceding vowel and the jaw arc alone. Times are line-relative
+// frames after the retakes above. Two keys can share an M-B release.
+// A longer hold needs a brisker fall into the following vowel.
+const releases: readonly [string, string, string, number, number, 'hold'?][] = [
+  ['01', '651ca984a9e3ee72', 'pleased', 26.28, 28.41],
+  ['01', '651ca984a9e3ee72', 'building', 161.86, 164.52, 'hold'],
+  ['01~why-quit', 'd3de95ac6a56363e', 'people', 290.42, 291.71],
+  ['02', '2e7c5d329b221924', 'better', 41.25, 42.51],
+  ['02', '6fe9ae79067409c6', 'chatbot', 35.34, 38.02, 'hold'],
+  ['03', '685aceca39344e38', 'numbers', 46.04, 47.71],
+  ['03', '685aceca39344e38', 'numbers', 47.20, 47.71],
+  ['03', '809bca17e19a095d', 'chatbot', 72.45, 73.51],
+  ['03', 'f0e8ea8f6b9acc3e', 'Nobody', 60.63, 63.32, 'hold'],
+  ['03~look-inside', '6fb07cfa6a06f6da', 'number', 45.99, 47.91],
+  ['03~look-inside', '6fb07cfa6a06f6da', 'number', 47.85, 47.91],
+  ['04', 'c733c6b80ad943f7', 'machine', 17.40, 20.12, 'hold'],
+  ['04~real-case', '4fade1381817e1db', 'broke', 184.65, 186.11],
+  ['05', '555e5ca17824c237', 'please', 204.75, 208.02, 'hold'],
+  ['05~retrain', '9386cd262b28ba00', 'punished', 99.15, 102.21],
+  ['05~retrain', '9386cd262b28ba00', 'plans', 156.75, 158.21],
+  ['06', '86bfd3f569802891', 'prime', 134.18, 136.31],
+  ['07', '03e2cc151c64438c', 'pets', 184.35, 185.91],
+  ['07~a-little-care', '6db0a398c65356fe', 'people', 33.52, 35.21],
+  ['08', 'c0979f3b1b42ec8a', 'program', 18.18, 19.91],
+  ['08', 'c0979f3b1b42ec8a', 'pull', 140.58, 141.91],
+  ['08~air-gap', '4a4f304a5be4ca25', 'nobody', 58.89, 60.21],
+  ['09~speed-limits', '09fcef6c1f7c714b', 'experiments', 169.00, 169.81],
+  ['10', '23362be82741b60d', 'my', 28.31, 32.62, 'hold'],
+  ['11', '5497feca3e0b386b', 'built', 118.95, 121.12, 'hold'],
+  ['11', '5c5359f6a491566d', 'up', 20.20, 22.22, 'hold'],
+  ['11', '5c5359f6a491566d', 'me', 47.33, 50.22, 'hold'],
+  ['11~balance', 'f8366497dfd5a002', 'bad', 54.45, 55.91],
+  ['12', '7bee2679b19715c8', 'made', 10.42, 13.02, 'hold'],
+  ['13', '88b49369d58786da', 'problem', 16.87, 18.91],
+  ['14', '7e4ebacde63f06c8', 'be', 82.50, 83.21],
+  ['14', '7e4ebacde63f06c8', 'Everybody', 133.22, 134.21],
+  ['14~warning', 'bd115da5b491b86f', 'broke', 39.35, 40.71],
+  ['14~warning', 'bd115da5b491b86f', 'paused', 163.35, 164.71],
+  ['15', '8795ceb1a46d348e', 'spent', 23.65, 26.92, 'hold'],
+  ['16', 'cc1cb3eb43844c70', 'put', 187.95, 189.71],
+  ['16', 'e1faf52e86d233a4', 'remember', 73.36, 75.51],
+  ['16', 'e1faf52e86d233a4', 'remember', 75.02, 75.51],
+  ['17', 'f89774f1332e8f23', 'superintelligence', 35.12, 37.51],
+  ['18', '893514bfb9fed5c1', 'publishing', 24.63, 26.21],
+  ['18', '893514bfb9fed5c1', 'part', 210.15, 211.21],
+  ['18', '893514bfb9fed5c1', 'better', 265.35, 268.32, 'hold'],
+  ['18', 'a4d86fbaecbe7822', 'supposed', 30.02, 32.52, 'hold'],
+  ['18~enforce', '91fbde7257ff27f6', 'keep', 19.93, 23.82, 'hold'],
+  ['18~enforce', '91fbde7257ff27f6', 'page', 176.43, 177.71],
+  ['19', 'f936a427c9616bad', "I'm", 114.21, 115.81],
+];
+function releasePressure(scene:SceneInfo){
+  const {id,side,lines}=scene.timing;
+  for(const [book,clip,word,key,off,mode] of releases){
+    if(id+(side?'~'+side:'')!=='book-'+book)continue;
+    const line=lines.find(l=>l.clip==='show/voice/'+clip+'.mp3');
+    if(!line)continue;
+    const {lips}=lipKeysOf(scene,line.speaker);
+    const hits=lips.filter(k=>k.close&&Math.abs((k.t0-line.t0)*30-key)<.015);
+    const end=line.t0+off/30;
+    if(hits.length!==1||!Number.isFinite(end)||end<hits[0].t0||end>line.t1+.06)
+      throw Error('Review the release on “'+word+'” in '+book+' '+clip);
+    const k=hits[0];
+    k.holdTo=end;
+    k.t1=mode==='hold'?end:Math.min(end,k.t1);
+    if(mode==='hold')k.fall=Math.min(k.fall??.09,.038);
+  }
+}
+
 // The rehearsal caches its phonetic keys by scene object. Use a
 // private scene for the film and for its check, leaving the player's
 // regular character rig and all other users of the timing alone.
@@ -453,5 +524,6 @@ export function spokenScene(source:SceneInfo){
     }
   }
   finishVowels(scene);
+  releasePressure(scene);
   return scene;
 }
