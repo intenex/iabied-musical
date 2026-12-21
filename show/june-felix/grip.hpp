@@ -174,38 +174,58 @@ struct Grip {
         }
         bend(4,{s*21,284,56},{s*20,271,32},{s*9,250,22},{-s*8,240,13});
     }
-    // June's right hand. Pick up the stem between the side of the
-    // index and thumb. As she turns it into a microphone let the
-    // handle pivot between those pads, rather than levering her wrist.
-    static float swivel(float t,bool encore){
-        float up=encore?1:ss(28.497f,29.109f,t);
-        float away=encore?ss(1.41f,2.63f,t):ss(31.596f,32.485f,t);
-        return up*(1-.323f*away);
-    }
-    static Frame microphonePalm(float pivot){
-        return Frame{{0,25,-36}}.turn(Y,-.944f*pivot).offset({-6,27,-78});
-    }
-    void spoon(float flat,float pivot){
+    // The fingers approach one edge of the teaspoon together. June
+    // closes the pinch from the other side with her thumb, lifts, then
+    // rolls the stem against the middle phalanx of the index finger.
+    struct Microphone {
+        float flat,pivot,arc,answer;
+        Microphone(float t,bool encore){
+            flat=encore?0:ss(28.727f,28.439f,t);
+            float up=encore?1:ss(28.497f,29.109f,t);
+            float away=encore?ss(1.41f,2.63f,t):ss(31.596f,32.485f,t);
+            pivot=up*(1-.323f*away);
+            arc=sinf(pi*pivot);
+            // The two free fingers ease off a little after the accent.
+            answer=encore?bell((t-1.83f)/.483f):
+                .73f*bell((t-29.643f)/.319f)+bell((t-31.186f)/.462f);
+        }
+        Frame palm()const{
+            // Pass around the handle as a unit. A rotation about its
+            // centre alone takes the knuckle through the steel.
+            float slide=.29f-23.41f*(1-pivot)+.255f*arc-1.19f*flat+1.1f*sinf(pi*flat);
+            return Frame{{slide,25,-36}}.turn(Y,-.944f*pivot).offset({-6,27,-78});
+        }
+    };
+    void spoon(const Microphone& hold){
         if(amount<=0)return;
-        float arc=sinf(pi*flat);
-        auto palm=microphonePalm(pivot);
+        auto palm=hold.palm();
         carry(palm.o,palm);
         follow(object*palm);
+        // Both ends of each bend belong to the same palm. In particular
+        // the nail follows the second knuckle in its own plane even when
+        // the handle has turned through 54 degrees.
         auto curl=[&](V p){return palm.at(p-V{-6,52,-114});};
-        // The tip slides towards the bowl a little. Keep the proximal
-        // joint to the right of the stem and the pad directly underneath.
-        bend(0,curl(V{21,53+7*flat,-38}),
-             {17-2.6f*pivot,31+11*flat-6*pivot,-17+1.2f*flat+10.9f*pivot},
-             {12+3*flat+.8f*pivot,14+11*flat-1.77f*pivot,-21-2*flat+3.6f*pivot},
-             {1+10.11f*flat+2.02f*arc,18.18f+6.31f*flat-1.323f*arc,-32-4.3f*flat+7*pivot});
-        bend(1,curl(V{4,53+8*flat,-36}),curl(V{-14,26+15*flat,-18+4*flat}),
-             curl(V{-14-.5f*flat,6+20.24f*flat,-27-flat}),curl(V{-3-8.65f*flat-1.83f*arc,-1+25.49f*flat,-42-2*flat}));
-        bend(2,curl(V{-15,52+9*flat,-39}),curl(V{-26,26+13*flat,-24}),
-             curl(V{-26,6+19.82f*flat,-36}),curl(V{-19,2+23.71f*flat,-52}));
-        bend(3,curl(V{-31,48+8*flat,-46}),curl(V{-41,25+12.48f*flat,-41}),
-             curl(V{-38,11+14.58f*flat,-53}),curl(V{-32,10+18.55f*flat,-66}));
-        bend(4,curl(V{20,48,-91}),curl(V{26,39,-65}),curl(V{20,32+1.042f*flat,-47}),
-             curl(V{3,35.98f-.341f*flat-.772f*sinf(pivot*2.304f),-39}));
+        auto lift=[&](V gripped,V resting){return curl(mix(gripped,resting,hold.flat));};
+        bend(0,lift(V{21,53,-38},V{21,60,-38}),lift(V{12,31,-14},V{13,39,-14}),
+               lift(V{9,11,-18},V{12,24,-26}),lift(V{8,1.2f,-30.6f},V{13,24,-42}));
+        bend(1,lift(V{4,53,-36},V{4,61,-36}),lift(V{-5,23,-21.7f},V{-1,38,-14}),
+               lift(V{-6,7.85f,-37.3f},V{-2,23,-30}),lift(V{-3,10,-54},V{-2,24,-47}));
+        float ease=hold.answer;
+        bend(2,lift(V{-15,52,-39},V{-15,61,-39}),lift(V{-21,26,-24},V{-18,37,-21}),
+               lift(V{-21,10-.82f*ease,-38+ease},V{-19,24,-36}),
+               lift(V{-18,9-2.46f*ease,-54+1.21f*ease},V{-20,25,-52}));
+        bend(3,lift(V{-31,48,-46},V{-31,56,-46}),lift(V{-37,26.3f,-35},V{-34,36,-31}),
+               lift(V{-37,11-ease,-43+1.9f*ease},V{-33,25,-43}),
+               lift(V{-35,6-3.67f*ease,-56+3.34f*ease},V{-32,23,-56}));
+        // The ball of the thumb rolls from the edge onto the flat of
+        // the stem. Advance it towards the bowl during opposition.
+        float u=hold.pivot,s=hold.arc,angle=.219f+1.37f*u;
+        V first=V{31-4*u,41,-68+u}+s*V{5,1.5f,-1};
+        V second={40-20*u+7.7f*s+u*u*(1.4f+2.6f*s),33-u+.2f*s,-48+1.15f*u-.65f*s};
+        V pad={4.68f+(9.55f-.41f*s)*cosf(angle),
+               24.82f+(10.37f-.46f*s-.27f*u-.81f*s*u)*sinf(angle),
+               -29-5.2f*u+11.05f*s};
+        bend(4,curl(V{20,48,-91}),curl(first),curl(second),pad);
     }
 };
 

@@ -92,8 +92,8 @@ inline void carrySpoon(Action& a,const string& id){
         float close=id=="09b"?1:ss(27.981f,28.288f,a.time);
         if(!close)return;
         Grip grip(j,spoon,1,{});
-        float up=id=="09b"?0:ss(28.613f,28.47f,a.time);
-        grip.amount=close;grip.spoon(up,Grip::swivel(a.time,id=="09b"));
+        grip.amount=close;
+        grip.spoon({a.time,id=="09b"});
         if(id=="09")Gesture(j,1).shift(spoon.y*(close*ss(28.318f,28.078f,a.time)*18));
         j.anchor[1]=close;
         supportGrip(j,1,close);

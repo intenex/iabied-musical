@@ -44,8 +44,8 @@ inline void microphone(Action& a,bool encore){
     }
     p=goal;
     Gesture hand(j,1);
-    float pivot=Grip::swivel(t,encore);
-    Frame hold=goal*Grip::microphonePalm(pivot);
+    Grip::Microphone grasp(t,encore);
+    Frame hold=goal*grasp.palm();
     if(!encore)hold.o.y+=57*bump(27.31f,27.789f,27.947f,28.293f,t);
     hand.solve(hold,reach,V{-.37f,-1,.569f});
     float close=encore?1:ss(28.224f,28.44f,t);
@@ -53,6 +53,6 @@ inline void microphone(Action& a,bool encore){
     p.o+=(hand.wrist.o-hold.o)*close;
     Grip grip(j,p,1,{});
     grip.amount=close;
-    grip.spoon(encore?0:ss(28.613f,28.47f,t),pivot);
+    grip.spoon(grasp);
 }
 } // namespace jf

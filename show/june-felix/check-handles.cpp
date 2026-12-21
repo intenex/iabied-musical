@@ -11,19 +11,24 @@ struct Sweep {
     vector<V> last;
     Frame start;
     int previous=-2,intervals=0;
-    float minimum=99,when=0;
-    void examine(int frame,const Handle& bar,Frame end,const Mesh& hand){
+    float minimum=99,when=0,padGap=-99;
+    void examine(int frame,const Handle& bar,Frame end,const Mesh& hand,
+                 const size_t* parts=nullptr,bool pinch=false){
         if(frame==previous+1){
             if(hand.v.size()!=last.size())throw std::runtime_error("Hand topology changed");
             intervals++;
             for(int j=1;j<8;j++){
                 float t=j/8.f;
                 Frame fixture=shortTurn(start,end,t);
+                float thumb=99,index=99;
                 for(size_t i=0;i<last.size();i++){
                     V v=mix(last[i],hand.v[i].p.xyz,t);
                     float gap=bar(fixture.local(v));
                     if(gap<minimum){minimum=gap;when=previous+t;}
+                    if(parts&&i>=parts[0]&&i<parts[1])index=fminf(index,gap);
+                    if(parts&&i>=parts[4]&&i<parts[5])thumb=fminf(thumb,gap);
                 }
+                if(pinch)padGap=fmaxf(padGap,fmaxf(index,thumb));
             }
         }
         previous=frame;
@@ -34,7 +39,7 @@ struct Sweep {
     void check(const string& id)const{
         fprintf(stderr,"%s  %d intervals at 240 Hz, closest %.3f mm at %.3f\n",
                 id.c_str(),intervals,minimum,when);
-        if(intervals<7||minimum<-.5f)throw std::runtime_error("Review moving grip in "+id);
+        if(intervals<7||minimum<-.5f||padGap>.6f)throw std::runtime_error("Review moving grip in "+id);
     }
 };
 // Check the generated jet in both moving frames. A good grip can
@@ -77,7 +82,7 @@ void examine(const Handle& bar,const string& id){
     Mesh skin;
     Sweep sweep;
     int i=0,run=0,longest=0,held=0;
-    float bend=0,across=0;
+    float bend=0,across=0,curl=0,twist=0,opposition=-99;
     float worst=99;
     for(const auto& a:take.frames){
         int frame=i++;
@@ -109,6 +114,20 @@ void examine(const Handle& bar,const string& id){
         if((latch&&t>32.19f)||(id=="14"&&t>.84f&&t<1.85f)||
            (id=="15"&&t>1.94f&&t<3.83f)||(id=="16"&&t>2.69f&&t<3.65f))
             sweep.examine(frame,bar,fixture,skin);
+        bool spoon=!latch&&!kettle;
+        bool loaded=spoon&&(dessert||id=="09b"||frame>=849);
+        if((id=="09"&&((frame>=839&&frame<880)||frame>=945))||
+           (id=="09b"&&frame>=40&&frame<=84)||
+           (id=="05"&&(frame<22||(frame>=680&&frame<749))))
+            sweep.examine(frame,bar,fixture,skin,ends,loaded&&(id!="09"||frame>849));
+        // A fingertip can touch the steel and still be folded sideways.
+        // Inspect the final joints in their moving bend plane.
+        if(loaded)for(int j=0;j<4;++j){
+            auto& d=p.finger[side][j];
+            V a=unit(d[1].xyz-d[0].xyz),b=unit(d[2].xyz-d[1].xyz),c=unit(d[3].xyz-d[2].xyz);
+            curl=fmaxf(curl,acosf(std::clamp(dot(b,c),-1.f,1.f))/deg);
+            twist=fmaxf(twist,asinf(std::clamp(fabsf(dot(unit(cross(a,b)),c)),0.f,1.f))/deg);
+        }
         size_t k=0;
         printf("%s,%d",id.c_str(),frame);
         int pads=0;
@@ -117,6 +136,7 @@ void examine(const Handle& bar,const string& id){
             float gap=99;
             for(;k<end;k++)gap=fminf(gap,bar(fixture.local(skin.v[k].p.xyz)));
             worst=std::min(worst,gap);
+            if(loaded&&(part==1||part==5))opposition=fmaxf(opposition,gap);
             if(part>=1&&part<=5&&gap<.6f)pads++;
             printf(",%.4f",gap);
         }
@@ -128,7 +148,14 @@ void examine(const Handle& bar,const string& id){
     fprintf(stderr,"%s  %d contact frames, longest grip %d, minimum gap %.3f mm\n",
             id.c_str(),held,longest,worst);
     // Both dessert scenes and the short pickup retain the spoon throughout.
-    if(latch||kettle)sweep.check(id);
+    if(id!="05~retrain")sweep.check(id);
+    if(!latch&&!kettle){
+        opposition=fmaxf(opposition,sweep.padGap);
+        fprintf(stderr,"%s  spoon pinch %.3f mm, distal curl %.2f°, sideways %.2f°\n",
+                id.c_str(),opposition,curl,twist);
+        if(opposition<-.5f||opposition>.6f||curl>60||twist>10)
+            throw std::runtime_error("Check thumb and fingers on spoon in "+id);
+    }
     if(kettle){
         fprintf(stderr,"%s  peak wrist bend %.2f degrees, sideways %.2f degrees\n",
                 id.c_str(),bend,across);
