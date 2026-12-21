@@ -62,6 +62,15 @@ inline void supper(Action& a,const string& id,Aim aim){
     Frame rest=meal.offset(bind).turn(Y,roll*scale).turn(Z,.088f*drift*scale).offset(-bind);
     rest.o+=body.dir({(side?-1.f:1.f)*(12*drift+14*beat),9*drift+42*beat+47*taste,
                       10*sinf(1.136f*t)+27*beat-19*taste})*scale;
+    if(main&&t>49.65f){
+        // He starts another bite before “Time”. Let him get just far
+        // enough to see the intention, suspend it while the answer
+        // sinks in, then lower both the hand and the sandwich together.
+        float pause=bump(49.68f,50.62f,51.22f,52.24f,t);
+        float settle=bump(51.14f,51.92f,52.62f,53.71f,t);
+        rest.o+=body.dir({-8*pause,36*pause-9*settle,-13*pause});
+        rest=rest.offset(bind).turn(X,.079f*pause).offset(-bind);
+    }
     // Bring the open side towards the camera as he tears away.
     // Keep it in view while he chews, then let the forearm settle.
     float reveal=main?bump(.069f,.693f,1.196f,1.97f,u):0;

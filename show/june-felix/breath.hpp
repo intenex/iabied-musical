@@ -82,9 +82,12 @@ inline void breathe(Take& take,Role who){
                 chuckle=.88f*pulse(112,3.1f,3.6f)+.54f*pulse(141,2.8f,3.1f);
                 catchUp=.79f*pulse(121,3.7f,5.2f)+.57f*pulse(151,3.7f,4.5f)
                        +.42f*pulse(204,3.2f,3.f);
+                // The small laugh just before “So, yes.”
+                chuckle+=.68f*pulse(1811,2.1f,3.3f);
+                pitch-=1.35f*pulse(1813,3.4f,5.7f);
             }
         }else{
-            if(id=="16")catchUp=.96f*pulse(1115,5.f,6.4f);
+            if(id=="16")catchUp=.96f*pulse(1115,5.f,6.4f)+.48f*pulse(1217,3.3f,6.1f);
             if(id=="19"){
                 catchUp=.49f*pulse(1510,4.f,4.f);
                 chuckle=.51f*pulse(1530,3.8f,4.4f)+.35f*pulse(1535,2.8f,3.2f);

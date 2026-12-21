@@ -14,6 +14,7 @@
 #include "counterpoint.hpp"
 #include "rhythm.hpp"
 #include "phrasing.hpp"
+#include "exchanges.hpp"
 #include "diction.hpp"
 #include "belongings.hpp"
 #include "desktop.hpp"
@@ -775,6 +776,7 @@ inline void beat(Action& a,const string& id){
         aim(ADA,a.eyes(JUNE),-.033f,.1f,.66f*ss(59.17f,59.8f,t),.79f*ss(59.12f,59.64f,t),-.074f);
         aim(ADA,a.eyes(FELIX),-.19f,.01f,.898f*ss(60.19f,60.84f,t),ss(60.05f,60.26f,t),.074f);
     }
+    exchanges(a,id);
 }
 // Two opposing envelopes in unwrapped angle space preserve the endpoints
 // of a fast look without delaying it by the length of a smoothing kernel.

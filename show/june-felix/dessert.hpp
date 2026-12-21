@@ -64,6 +64,10 @@ inline void dessertGrip(Action& a,const string& id){
             float yaw=t<8?-1.5f:-4.6f;
             spoon=spoon.offset(fulcrum).turn(Y,yaw*carry*deg).turn(X,level*deg)
                 .offset(-fulcrum+V{0,1,t<8?-.542f:-1.26f}*seat);
+            // The first mouthful is already in progress at the cut.
+            // Let the rim just brush the lower lip on the way out,
+            // before solving the wrist and all five finger contacts.
+            if(t<8)spoon.o-=spoon.y*(.64f*bell((u-.159f)/.086f));
             Gesture arm(f,0);
             auto goal=spoon*spoonWrist();
             arm.solve(goal,1,arm.elbow.o-f.bone[UPPER_L].o);
