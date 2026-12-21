@@ -1,5 +1,5 @@
 #pragma once
-#include "performance.hpp"
+#include "finger-motion.hpp"
 
 namespace jf {
 // Fit the solved hand capsules to the corresponding surface on each prop.
@@ -207,8 +207,22 @@ struct Grip {
     void spoon(const Microphone& hold){
         if(amount<=0)return;
         auto palm=hold.palm();
+        HandShape open;
+        if(amount<1)open.read(finger,wrist);
         carry(palm.o,palm);
-        follow(object*palm);
+        // Build the closed hand on the spoon, then carry the curl into
+        // the approaching wrist. The index is already flexing as the
+        // thumb comes underneath. The two pads meet at the same time.
+        Grip seated(arm,object,side,{});
+        seated.amount=1;
+        seated.spoonPads(hold,palm);
+        if(amount<1){
+            HandShape closed;
+            closed.read(finger,object*palm);
+            HandShape::between(open,closed,amount,amount).write(finger,wrist);
+        }
+    }
+    void spoonPads(const Microphone& hold,const Frame& palm){
         // Both ends of each bend belong to the same palm. In particular
         // the nail follows the second knuckle in its own plane even when
         // the handle has turned through 54 degrees.

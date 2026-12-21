@@ -212,7 +212,9 @@ inline void carryLunch(Action& a,const string& id){
         if(!plate&&!j)move.y-=.878f*ss(.758f,1.021f,a.bitten)*(k/3.f);
         float release=plate?ss(30.219f+.005f*j,30.431f+.01f*j,t):0;
         if(j==4)move+=V{8.97f*slide,thumb,0}*(k/3.f);
-        else move.y+=11*release*k/3.f;
+        // Lift from the first knuckle. The shorter end segment should
+        // trail the middle one as the bread drops away from the hand.
+        else move.y+=11*release*(k==0?0:k==1?.5f:k==2?.853f:1);
         auto& q=hand.finger[j][k];
         V hold=goal.local(q.xyz+meal.dir(move));
         q.xyz=hand.wrist.at(mix(hold,relaxed[j][k],off));

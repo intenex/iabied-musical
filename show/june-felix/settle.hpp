@@ -1,9 +1,33 @@
 #pragma once
-#include "gesture.hpp"
+#include "finger-motion.hpp"
 #include "grip.hpp"
 #include "hands.hpp"
 
 namespace jf {
+// Roll the thumb out from beneath the offer. The pad has to describe
+// a tight arc about the paper edge, but the two joints move together.
+// Solve both bends in one plane for the existing reach and pad target.
+inline void thumbArc(Q (&thumb)[4],V outward,float ratio,float weight){
+    if(weight<=0)return;
+    V base=thumb[0].xyz,tip=thumb[3].xyz;
+    V line=unit(tip-base);
+    V pole=unit(outward-line*dot(outward,line));
+    float a=len(thumb[1].xyz-base),b=len(thumb[2].xyz-thumb[1].xyz);
+    float c=len(tip-thumb[2].xyz),span=len(tip-base);
+    float low=0,high=fminf(68.f,72.f/ratio)*deg;
+    // At zero curl the three segments align. Increasing the common
+    // bend reduces their end-to-end distance monotonically.
+    for(int i=0;i<15;i++){
+        float m=(low+high)*.5f;
+        float reach=hypotf(b+a*cosf(m)+c*cosf(m*ratio),c*sinf(m*ratio)-a*sinf(m));
+        if(reach>span)low=m;else high=m;
+    }
+    float m=(low+high)*.5f,n=m*ratio;
+    float tilt=atan2f(c*sinf(n)-a*sinf(m),b+a*cosf(m)+c*cosf(n));
+    auto ray=[&](float angle){return line*cosf(angle)+pole*sinf(angle);};
+    thumb[1].xyz=mix(thumb[1].xyz,base+a*ray(tilt+m),weight);
+    thumb[2].xyz=mix(thumb[2].xyz,tip-c*ray(tilt-n),weight);
+}
 // A fingertip is oval. Using the bone radius alone can leave a thin
 // band of light between a curved pad and the curved paper. Measure
 // the posed skin from the distal joint to the tip, then roll the
@@ -36,6 +60,12 @@ inline void seatLetter(Action& a,const string& id,Mesh& scratch){
                          .59f*bell(phase/.76f)-2.01f*bell((phase-1.23f)/.77f)});
         thumb[2].xyz+=turn*.56f;
         thumb[3].xyz+=turn;
+    }
+    if(dawn&&t>36.5f&&t<37.04f){
+        float f=t*30;
+        V pole=mix(V{.62f,-.38f,1},V{.6f,-.67f,-.72f},ss(1100,1108,f));
+        thumbArc(p.finger[1][4],page.dir(pole),1.53f-.68f*ss(1097,1106,f),
+                 bump(1095,1100,1105,1111,f));
     }
     if(dawn&&t>36.857f){
         // The moving pose is filtered across the impact. Seat the
@@ -467,11 +497,9 @@ inline void reachSwitch(Take& take){
         hand.wrist=Frame{mix(rest.o,end.o,t)+arc*bend,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
         float lead=t+bend*(u<0?.082f:-.032f);
         hand.elbow.o=mix(start.bone[ELBOW_R].o,pressing.bone[ELBOW_R].o,lead);
-        for(int k=0;k<5;k++)for(int i=0;i<4;i++){
-            V r=rest.local(start.finger[1][k][i].xyz);
-            V p=end.local(pressing.finger[1][k][i].xyz);
-            hand.finger[k][i].xyz=hand.wrist.at(mix(r,p,k==0?ss(.183f,.957f,t):t));
-        }
+        HandShape open,fist;
+        open.read(start.finger[1],rest);fist.read(pressing.finger[1],end);
+        HandShape::between(open,fist,t,ss(.183f,.957f,t)).write(hand.finger,hand.wrist);
     }
 }
 // The plate is recessed. Meet the high end from in front, then pull
@@ -688,6 +716,19 @@ inline void crateRim(Action& a){
 // palm earlier than the reach. Keep the fingertips in that moving frame
 // and let the last joints close as the wrist settles against the glass.
 inline void aroundGlass(Take& take){
+    // The first two conversations take his open hand past the glass
+    // before he means to touch it. Route the palm around the rim so
+    // the last joint of a single finger never has to dodge the glass.
+    if(take.id=="01"||take.id=="02"){
+        for(auto& a:take.frames){
+            if(!a.prop[TUMBLER].visible||!a.actor[FELIX].visible)continue;
+            auto& glass=a.prop[TUMBLER].model;
+            float f=a.time*take.fps;
+            V arc=take.id=="01"?V{6,0,-9}*bump(1542,1575,1625,1660,f)
+                               :V{11,6,-3}*bump(1281,1304,1324,1343,f);
+            if(dot(arc,arc)>0)Gesture(a.actor[FELIX],0).shift(glass.dir(arc));
+        }
+    }
     if(take.id!="01"&&take.id!="13")return;
     auto arc=[&](int rest,int grasp,bool flat){
         if(std::max(rest,grasp)>=int(take.frames.size()))return;
@@ -870,13 +911,17 @@ inline void opposition(Pose& p,int side){
         if(!closed)continue;
         for(int j=2;j<4;j++)for(float f:{.5f,1.f}){
             Q q=mix(d[j-1],d[j],f);
-            for(int k:{2,3}){
-                V delta=thumb[k].xyz-q.xyz;
+            // The middle finger often lands under the last segment
+            // of the thumb, between its joint and pad. Carry the
+            // pressure from that contact along the whole segment.
+            for(float t:{0.f,.333333f,.666667f,1.f}){
+                Q padPoint=mix(thumb[2],thumb[3],t);
+                V delta=padPoint.xyz-q.xyz;
                 float height=dot(front,delta);
                 float d2=dot(delta,delta)-height*height;
-                float r=(thumb[k].w+q.w)*1.03f;
+                float r=(padPoint.w+q.w)*1.075f;
                 float spread=ss(1.26f,.94f,d2/(r*r));
-                float pad=(root(r*r-d2)-height)*(k==2?1.26f:1.f);
+                float pad=(root(r*r-d2)-height)/mix(.81f,1.f,t);
                 need=std::max(need,closed*spread*ss(-1.28f*r,-.52f*r,height)*pad);
             }
         }

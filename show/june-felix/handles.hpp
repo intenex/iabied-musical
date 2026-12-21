@@ -57,17 +57,19 @@ inline void aroundHandle(Action& a,const string& id){
     }
     float free=ss(-.044f,off?.16f:.125f,dt)+take;
     V swing={s*4*free,5*free,17*free};
+    // Draw the base of the thumb along as it opens. Anchoring the
+    // heel while the pad lifts would buckle the middle joint.
     if(lever){
-        hold.bend(4,V{20,25,53}+slide,V{28,12,34}+slide+swing*.24f,
-            V{31,-5,23.72f}+slide+swing*.74f,V{27,-18,13}+slide+swing);
+        hold.bend(4,V{20,25,53}+slide+swing*.55f,V{28,12,34}+slide+swing*.73f,
+            V{31,-5,23.72f}+slide+swing*.89f,V{27,-18,13}+slide+swing);
     }else{
         float close=off?0:1.21f;
-        hold.bend(4,V{s*21,24,56}+slide,V{s*20,11,32}+slide+swing*.24f,
-            V{s*9,-10,22-close}+slide+swing*.74f,V{-s*8,-20,13-close}+slide+swing);
+        hold.bend(4,V{s*21,24,56}+slide+swing*.46f,V{s*20,11,32}+slide+swing*.66f,
+            V{s*9,-10,22-close}+slide+swing*.82f,V{-s*8,-20,13-close}+slide+swing);
     }
     // Clear the bar before lowering the wrist toward the resting pose.
     float arc=bump(.152f,.312f,.404f,.613f,dt);
-    if(arc>0)hand.shift(fixture.y*(arc*(lever?81:off?23:41)));
+    if(arc>0)hand.shift(fixture.y*(arc*(lever?82:off?23:41)));
     if(off){
         // Leave room for the moving index pad between exposures.
         // Rise before wrapping the arch, then roll to the far side
@@ -94,7 +96,13 @@ inline void carrySpoon(Action& a,const string& id){
         Grip grip(j,spoon,1,{});
         grip.amount=close;
         grip.spoon({a.time,id=="09b"});
-        if(id=="09")Gesture(j,1).shift(spoon.y*(close*ss(28.318f,28.078f,a.time)*18));
+        if(id=="09"){
+            // Skim the near edge first. Centre the pinch as the thumb
+            // arrives so the side of the index never crosses the stem.
+            float air=close*ss(28.318f,28.078f,a.time);
+            float pass=bell((a.time-28.178f)/.053f);
+            Gesture(j,1).shift(spoon.y*(18*air)-spoon.x*(1.24f*pass));
+        }
         j.anchor[1]=close;
         supportGrip(j,1,close);
     }
@@ -130,7 +138,17 @@ inline void releaseTools(Take& take){
             V v=d[3].xyz-d[2].xyz;
             float bend=acosf(std::clamp(dot(u,unit(v)),-1.f,1.f));
             float turn=.888f*w*ss(1.02f,1.483f,bend)*std::max(0.f,bend-1.037f);
-            if(turn>0)d[3].xyz=d[2].xyz+rot(v,unit(cross(v,u)),turn);
+            if(turn>0)v=rot(v,unit(cross(v,u)),turn);
+            // Keep the last phalanx in the curl plane as the grip
+            // changes to a resting pose. Fade away at full extension
+            // where that plane would be ambiguous.
+            V hinge=cross(unit(d[1].xyz-d[0].xyz),u);
+            float share=.88f*w*ss(.18f,.43f,len(hinge));
+            if(share>0){
+                V n=unit(hinge);
+                v=unit(v-share*dot(n,v)*n)*len(v);
+            }
+            d[3].xyz=d[2].xyz+v;
         }
     }
 }
@@ -174,6 +192,7 @@ inline void supportKettle(Take& take){
         wrist=next;
         const auto& pot=a.prop[KETTLE].model;
         if(!pour){
+            thumb[0].xyz+=u.dir({-6.1f,3.66f,-1.34f})*bump(4,15,38,48,i);
             // Lift the trailing index clear of the brass collar.
             hand.shift(pot.dir({-16,11,-12})*bump(34,42,44,54,i),.52f);
         }else{
@@ -181,7 +200,7 @@ inline void supportKettle(Take& take){
             // thickness of the pads over the curved grip.
             Frame palm=Hand::plane(p,side);
             float tip=ss(56,44,i);
-            thumb[0].xyz+=palm.dir({-8.6f,-5.64f,.87f})*tip;
+            thumb[0].xyz+=palm.dir({-3.6f,4.36f,1.67f})*tip;
             thumb[1].xyz+=palm.dir({4.28f,-8.64f,1.65f})*tip;
             constexpr float shift[]={.283f,.671f,.774f,1.17f};
             for(int j=0;j<4;j++){

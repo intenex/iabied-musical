@@ -89,7 +89,11 @@ inline void carryArm(Take& take,Role who,int side,int lo,int hi,int fade,float r
     auto pose=[&](int i)->Pose&{return take.frames[i].actor[who];};
     auto start=std::max(0,lo-10),end=std::min(int(take.frames.size())-1,hi+10);
     vector<Pose> sample;
-    for(int i=start;i<=end;i++)sample.push_back(pose(i));
+    vector<HandShape> shape(end-start+1);
+    for(int i=start;i<=end;i++){
+        sample.push_back(pose(i));
+        if(pose(i).visible)shape[i-start].read(pose(i).finger[side],pose(i).bone[joint]);
+    }
     auto quaternion=[](Frame f){return simd_quaternion(simd_matrix(f.x,f.y,f.z)).vector;};
     for(int i=lo+1;i<hi;i++){
         auto& p=pose(i);
@@ -98,8 +102,9 @@ inline void carryArm(Take& take,Role who,int side,int lo,int hi,int fade,float r
         float ease=bump(lo,lo+fade,hi-fade,hi,i);
         Gesture hand(p,side);
         Q at=quaternion(hand.wrist),sum{};
-        V wrist{},elbow{},shoulder{},local[5][4]{};
-        float total=0,pads=0;
+        V wrist{},elbow{},shoulder{};
+        HandShape mean;
+        float total=0;
         for(int j=std::max(start,i-10);j<=std::min(end,i+10);j++){
             auto& q=sample[j-start];
             if(!q.visible)continue;
@@ -112,18 +117,13 @@ inline void carryArm(Take& take,Role who,int side,int lo,int hi,int fade,float r
             shoulder+=q.bone[joint-2].o*g;
             total+=g;
             float h=bell((j-i)*.541f);
-            for(int d=0;d<5;d++)for(int k=0;k<4;k++)
-                local[d][k]+=h*f.local(q.finger[side][d][k].xyz);
-            pads+=h;
+            mean.add(shape[j-start],h);
         }
         auto q=simd_quaternion(simd_normalize(sum));
         Frame goal={wrist/total,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
         float weight=.938f*ease;
         hand.move(shortTurn(hand.wrist,goal,weight),0);
-        for(int d=0;d<5;d++)for(int k=0;k<4;k++){
-            auto& f=hand.finger[d][k];
-            f.xyz=mix(f.xyz,hand.wrist.at(local[d][k]/pads),weight);
-        }
+        shape[i-start].ease(mean,weight,hand.finger,hand.wrist);
         auto& top=b[joint-2].o;
         top=mix(top,shoulder/total,.522f*ease);
         hand.elbow.o=mix(hand.elbow.o,elbow/total,weight);
@@ -175,7 +175,10 @@ inline void settleArms(Take& take){
     for(int i=49;i<100;i++){
         if(i>=67&&i<73)continue;
         auto& p=take.frames[i].actor[FELIX];
-        Gesture(p,0).shift(lever[i<67?i-49:i-55],.49f);
+        V arc=lever[i<67?i-49:i-55];
+        arc+=V{.11f,.54f,-.28f}*bell((i-75.15f)/1.42f);
+        arc-=X*(.89f*bell((i-79.37f)/1.72f));
+        Gesture(p,0).shift(arc,.49f);
         elbowArc(p,0,1.06f);
     }
     // Once the last finger clears the door edge, take a little

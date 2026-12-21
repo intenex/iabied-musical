@@ -1,5 +1,5 @@
 #pragma once
-#include "gesture.hpp"
+#include "finger-motion.hpp"
 #include "sight.hpp"
 
 namespace jf {
@@ -25,16 +25,25 @@ inline void palms(Action& a,bool pet){
         Frame pose=Frame::look(upper.o+chest.dir(offset),chest.dir(point),chest.dir(up));
         hand.solve(pose,hold,chest.dir({s*.484f,-1,.06f}));
         if(pet&&i==0)hand.shift(Y*(22*bell((t-7.668f)/.129f)),.341f);
+        HandShape relaxed;
+        if(pet)relaxed.read(hand.finger,hand.wrist);
         for(int d=0;d<4;d++){
             float x=s*(d*17.84f-26.7f);
             float shortness=d==3?11:d==1?-2:2;
             float reach=71+(!d?2:0)-shortness*.67f;
             float y=2.8f-1.33f*d;
             if(pet){
-                float curl=.337f*d+flick;
-                hand.shape(d,hold,{x,y,reach},{x*1.03f,y-22-curl*2,reach+22-curl},
-                           {x*1.034f,y-43+shortness*.46f,reach+21-3*curl},
-                           {x*1.014f,y-51+shortness,reach+5-3*curl});
+                // The playful paw leads with the knuckles. Let the
+                // shorter fingers curl a little further, in sequence.
+                float wave=bell((u-.067f-.026f*d)/.212f)-.62f*bell((u-.34f-.022f*d)/.176f);
+                float proximal=(39+2.7f*d+4*wave)*deg;
+                float hinge=(48+3.2f*d+6*wave)*deg;
+                auto ray=[&](float a){return unit(V{x*.0011f,-sinf(a),cosf(a)});};
+                V base={x,y,reach};
+                V first=base+ray(proximal)*(d==1?35.f:d==3?26.5f:33.f);
+                V second=first+ray(proximal+hinge)*(d==1?23.f:d==3?17.f:21.f);
+                V tip=second+ray(proximal+1.662f*hinge)*(d==1?18.f:d==3?15.f:17.f);
+                hand.shape(d,1,base,first,second,tip);
             }else{
                 float fan=s*(d-1.47f)*7;
                 hand.shape(d,hold,{x,y,reach},{x+fan*.58f,y-1,reach+34-.53f*shortness},
@@ -42,8 +51,12 @@ inline void palms(Action& a,bool pet){
                            {x+fan*1.19f,y-12-2*d,reach+71-shortness});
             }
         }
-        if(pet)hand.shape(4,hold,{-21*s,-6,15},{-32*s,-22,32},{-32*s,-28,56},{-26*s,-34,67});
-        else hand.shape(4,hold,{-23*s,-6,16},{-45*s,-19,38},{-62*s,-19,54},{-77*s,-15,68});
+        if(pet){
+            hand.shape(4,1,{-21*s,-6,15},{-32*s,-22,34},{-34*s,-31,58},{-25*s,-41,74});
+            HandShape paw;
+            paw.read(hand.finger,hand.wrist);
+            HandShape::between(relaxed,paw,hold,hold).write(hand.finger,hand.wrist);
+        }else hand.shape(4,hold,{-23*s,-6,16},{-45*s,-19,38},{-62*s,-19,54},{-77*s,-15,68});
     }
 }
 template<class Aim>

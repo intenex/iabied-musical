@@ -1,5 +1,5 @@
 #pragma once
-#include "gesture.hpp"
+#include "finger-motion.hpp"
 #include "hands.hpp"
 #include "settle.hpp"
 #include "messages.hpp"
@@ -195,26 +195,23 @@ inline void path(Take& take,Role who,int side){
             g.weight=fmaxf(g.weight,weight*ss(18,4,fabsf(d+.5f)));
         });
     }
-    struct Key { V fingers[5][4]; };
-    vector<Key> local(n);
+    vector<HandShape> local(n);
     for(int i=0;i<n;i++)if(pose(i).visible)
-        for(int d=0;d<5;d++)for(int j=0;j<4;j++)
-            local[i].fingers[d][j]=marks[i].palm.local(pose(i).finger[side][d][j].xyz);
+        local[i].read(pose(i).finger[side],marks[i].palm);
     for(int i=0;i<n;i++)if(pose(i).visible){
         auto& m=marks[i];
         if(m.lock>=1)continue;
         V w{},pole{};
         Q rotation{};
         float total=0;
-        Key shape{};
+        HandShape shape;
         float fade=(1-m.lock)*m.weight;
         if(fade>0)range(i,16,[&](Mark& g,int j,float d){
             float r=bell(d*.146f);
             rotation+=r*g.q;
             float c=bell(d*.289f);
             w+=c*g.goal.o;pole+=c*g.elbow;
-            for(int f=0;f<5;f++)for(int k=0;k<4;k++)
-                shape.fingers[f][k]+=c*local[j].fingers[f][k];
+            shape.add(local[j],c);
             total+=c;
         });
         auto& p=pose(i);
@@ -229,12 +226,7 @@ inline void path(Take& take,Role who,int side){
         Frame& wrist=b[k+2];
         auto to=[&](V v){return result.dir({dot(v,m.palm.x),dot(v,m.palm.y),dot(v,m.palm.z)});};
         wrist={result.o,to(wrist.x),to(wrist.y),to(wrist.z)};
-        for(int d=0;d<5;d++)for(int j=0;j<4;j++){
-            auto& a=p.finger[side][d][j];
-            V l=local[i].fingers[d][j];
-            if(fade>0)l=mix(l,shape.fingers[d][j]/total,.832f*fade);
-            a.xyz=result.at(l);
-        }
+        local[i].ease(shape,.832f*fade,p.finger[side],result);
     }
     overEdge(take,who,side,marks);
 }
@@ -260,7 +252,8 @@ inline void decelerate(Take& take,Role role,int side,bool tools,Mesh* chin=nullp
     auto pose=[&](int i)->Pose&{return take.frames[i].actor[role];};
     int k=side?WRIST_R:WRIST_L;
     struct Step {
-        V w{},e{},tip[5]{},offset[5][4]{};
+        V w{},e{},tip[5]{};
+        HandShape offset;
         Q q{};
         float freedom=0,weight=0;
     };
@@ -283,10 +276,8 @@ inline void decelerate(Take& take,Role role,int side,bool tools,Mesh* chin=nullp
         m.e=p.bone[k-1].o;
         m.q=simd_quaternion(simd_matrix(w.x,w.y,w.z)).vector;
         if(i&&simd_dot(m.q,a[i-1].q)<0)m.q=-m.q;
-        for(int j=0;j<5;j++){
-            m.tip[j]=p.finger[side][j][3].xyz;
-            for(int b=0;b<4;b++)m.offset[j][b]=w.local(p.finger[side][j][b].xyz);
-        }
+        for(int j=0;j<5;j++)m.tip[j]=p.finger[side][j][3].xyz;
+        m.offset.read(p.finger[side],w);
     }
     vector<float> freedom(n);
     for(int i=0;i<n;i++){
@@ -329,7 +320,7 @@ inline void decelerate(Take& take,Role role,int side,bool tools,Mesh* chin=nullp
             auto& s=a[j];
             sm.w+=s.w*t;sm.e+=s.e*t;
             sm.q+=s.q*t;
-            for(int d=0;d<5;d++)for(int b=0;b<4;b++)sm.offset[d][b]+=s.offset[d][b]*t;
+            sm.offset.add(s.offset,t);
         }
         if(simd_length_squared(sm.q)<.01f)continue;
         auto q=simd_quaternion(simd_normalize(sm.q));
@@ -337,10 +328,7 @@ inline void decelerate(Take& take,Role role,int side,bool tools,Mesh* chin=nullp
         Frame dest{sm.w/mass,simd_act(q,X),simd_act(q,Y),simd_act(q,Z)};
         hand.wrist=shortTurn(hand.wrist,dest,w*.958f);
         hand.elbow.o=mix(m.e,sm.e/mass,.897f*w);
-        for(int d=0;d<5;d++)for(int b=0;b<4;b++){
-            V offset=mix(m.offset[d][b],sm.offset[d][b]/mass,w*.86f);
-            hand.finger[d][b].xyz=hand.wrist.at(offset);
-        }
+        m.offset.ease(sm.offset,w*.86f,hand.finger,hand.wrist);
         // Give the ring finger enough room to clear the kettle's
         // handle as the hand passes it on its way to the cup.
         if(tools&&take.id=="16"&&role==JUNE&&side){
@@ -367,7 +355,8 @@ inline void follow(Take& take,Role role,int side){
     int n=int(take.frames.size());
     int k=side?WRIST_R:WRIST_L;
     struct Key{
-        V local[5][4]{},swing{};
+        HandShape local;
+        V swing{};
         Q q{};
         float flex=0,ease=0,turn=0,lock=0,soft=0,travel=0;
         V wrist{},elbow{};
@@ -389,7 +378,7 @@ inline void follow(Take& take,Role role,int side){
         key.wrist=h.o;key.elbow=p.bone[k-1].o;
         key.q=simd_quaternion(simd_matrix(h.x,h.y,h.z)).vector;
         if(i&&simd_dot(key.q,keys[i-1].q)<0)key.q=-key.q;
-        for(int d=0;d<5;d++)for(int j=0;j<4;j++)key.local[d][j]=h.local(p.finger[side][d][j].xyz);
+        key.local.read(p.finger[side],h);
         V center=(p.finger[side][1][0].xyz+p.finger[side][2][0].xyz)*.5f;
         float lock=protectedPose(take,i,role,side,center);
         if(role==FELIX&&!side&&id=="01"&&i>=2289&&i<2324)lock=ss(2293,2289,i);
@@ -499,60 +488,52 @@ inline void follow(Take& take,Role role,int side){
             hand.elbow.o+=change(post/weight-hand.elbow.o);
         }
         hand.wrist=h;
-        for(int d=0;d<5;d++)for(int j=0;j<4;j++){
-            V x=key.local[d][j];
-            if(ease>0){
-                float mass=0;
-                V mean{};
-                for(int t=std::max(0,i-4);t<=std::min(n-1,i+4);t++)if(pose(t).visible){
-                    float g=bell((t-i)*.559f);
-                    mean+=g*keys[t].local[d][j];mass+=g;
-                }
-                x=mix(x,mean/mass,.91f*ease);
-            }
-            hand.finger[d][j].xyz=h.at(x);
-        }
+        HandShape mean;
+        if(ease>0)for(int t=std::max(0,i-4);t<=std::min(n-1,i+4);t++)if(pose(t).visible)
+            mean.add(keys[t].local,bell((t-i)*.559f));
+        key.local.ease(mean,.91f*ease,hand.finger,h);
     }
 }
-// The fast turn on the way into a grip finishes in the air. Smooth
-// the endpoints in world space too, so the curled fingers don't hitch
-// as the palm changes from a free swing to a frame fixed on the glass.
+// The wrist must roll above the glass before the fingers can close.
+// Trace the arc from the free pose into each grip in either direction.
+// Keep the pad and nail together all the way round the wall.
 inline void releaseGlass(Take& take){
     if(take.id!="01"&&take.id!="13")return;
-    auto soften=[&](int rest,int grip){
+    auto reach=[&](int rest,int grip,bool flat){
         if(std::max(rest,grip)>=int(take.frames.size()))return;
-        int d=grip>rest?1:-1;
-        int n=abs(grip-rest);
+        int d=grip>rest?1:-1,n=abs(grip-rest);
         auto frame=[&](int i)->Pose&{return take.frames[rest+i*d].actor[FELIX];};
-        vector<Pose> keys;
-        for(int i=0;i<=n;i++)keys.push_back(frame(i));
-        for(int i=2;i<n-1;i++){
-            float ease=bump(2,6,n-5,n-1,i);
+        auto& free=frame(0);
+        auto& held=frame(n);
+        Frame a=Hand::plane(free,0),b=Hand::plane(held,0);
+        HandShape open,round;
+        open.read(free.finger[0],a);round.read(held.finger[0],b);
+        for(int i=1;i<n;i++){
             auto& p=frame(i);
-            auto blend=[&](auto read){
-                V mean{};
-                float mass=0;
-                for(int j=-2;j<=2;j++){
-                    float w=bell(.658f*j);
-                    mean+=read(keys[i+j])*w;mass+=w;
-                }
-                return mix(read(p),mean/mass,.906f*ease);
-            };
-            const Frame& glass=take.frames[rest+i*d].prop[TUMBLER].model;
-            float fly=grip==2007?6.79f:grip==2779?3.76f:2.1f;
-            float curl=fly*bell((i-n+5.11f)*.467f)*ease;
-            for(int j=0;j<5;j++)for(int k=0;k<4;k++){
-                V x=blend([&](const Pose& b){return b.finger[0][j][k].xyz;});
-                auto q=glass.local(x);
-                q.y=0;
-                p.finger[0][j][k].xyz=x+glass.dir(unit(q))*curl*ss(0,3,k);
+            const auto& glass=take.frames[rest+d*i].prop[TUMBLER].model;
+            Gesture hand(p,0);
+            float t=float(i)/n,u=smooth(t);
+            float roll=ss(0,.84f,t),press=ss(.13f,.96f,t);
+            Frame palm=shortTurn(a,b,roll);
+            V via=flat?V{69,35,-12}:V{31,23,3};
+            palm.o=mix(a.o,b.o,u)+glass.dir(via)*sinf(pi*u);
+            hand.elbow.o+=(palm.o-hand.wrist.o)*.52f;
+            hand.wrist=shortTurn(free.bone[WRIST_L],held.bone[WRIST_L],roll);
+            hand.wrist.o=palm.o;
+            HandShape pad=HandShape::between(open,round,press,press);
+            // Fan the thumb to the near side first, keeping the three
+            // curled fingertips just outside the far wall.
+            float air=bell((t-.76f)/.17f)*ss(1,.859f,t);
+            for(int j=0;j<5;j++){
+                auto& f=pad.digit[j];
+                f.first=rot(f.first,X,(j==4?.16f:-.22f)*air);
             }
-            for(auto k:{WRIST_L,ELBOW_L})
-                p.bone[k].o=blend([&](const Pose& b){return b.bone[k].o;});
+            pad.write(hand.finger,palm);
+            elbowArc(p,0,1.06f);
         }
     };
-    if(take.id=="01"){soften(2759,2779);soften(2934,2912);}
-    else{soften(1820,1840);soften(2026,2007);}
+    if(take.id=="01"){reach(2759,2779,true);reach(2934,2912,false);}
+    else{reach(1820,1840,false);reach(2026,2007,true);}
 }
 // As the offer lands the last supporting finger slides under the
 // corner. Following the sheet all the way to the desk flexed the wrist

@@ -65,6 +65,9 @@ inline void pickUpOffer(Action& a){
     float h=mix(4.2f,-5.62f,slip),r=mix(6.1f,3.1f,slip);
     V from=page.dir({r,-root(sq(l3)-r*r-h*h),h});
     V mid=tip+unit(mix(q[2].xyz-q[3].xyz,from,hold))*l3;
+    // Open the first metacarpal as the pad rolls under the edge.
+    // Keep the two distal joints on the arc that met the paper.
+    q[0].xyz+=page.dir({6,-6.7f,-.77f})*(hold*bell((t-34.566f)/.126f)*ss(34.72f,34.637f,t));
     V start=q[0].xyz,axis=unit(mid-start);
     float span=len(mid-start);
     float along=(sq(l1)-sq(l2)+sq(span))/(2*span);
@@ -123,7 +126,7 @@ inline void transferLetter(Action& a){
         V to=unit(mix(unit(from),axis,weight))*len(from);
         V shift=from-to;
         w.o+=shift;
-        hand.finger[4][0].xyz+=shift*(side?.348f:.47f);
+        hand.finger[4][0].xyz+=shift*(side?.194f:.303f);
         hand.finger[4][1].xyz+=shift*(side?.063f:.16f);
         if(!side){
             // The thumb slips behind the corner while the fingertips are
@@ -271,10 +274,9 @@ inline void gestureRoom(Take& take){
     }
 }
 
-// In an open gesture June often brings the hands together and then
-// sweeps them apart. Preserve the rhythm and the bend of each finger.
-// Ease the space between palms in advance of a close pass.
-inline void separateHands(Take& take){
+// In open gestures the hands meet and sweep apart. Preserve the
+// rhythm and finger shape. Ease the palms apart before a close pass.
+inline void separateHands(Take& take,Role role){
     const int n=int(take.frames.size());
     vector<float> spread(n);
     auto gap=[&](Pose& p,float distance){
@@ -300,7 +302,7 @@ inline void separateHands(Take& take){
         return std::min(68.f,space);
     };
     for(int i=0;i<n;i++)
-        spread[i]=gap(take.frames[i].actor[JUNE],0);
+        spread[i]=gap(take.frames[i].actor[role],0);
     // Separating one pair changes the approach of the next. Carry
     // that correction to both sides of the instant of contact.
     for(int pass=0;pass<4;pass++){
@@ -312,20 +314,20 @@ inline void separateHands(Take& take){
             for(int j=std::max(0,i-width+1);j<=std::min(n-1,i+width-1);j++)
                 amount=fmaxf(amount,old[j]*ss(width,1,abs(i-j)));
             if(!amount)continue;
-            spread[i]=gap(take.frames[i].actor[JUNE],amount);
+            spread[i]=gap(take.frames[i].actor[role],amount);
             if(spread[i]>amount+.01f)done=false;
         }
         if(done)break;
     }
     for(int i=0;i<n;i++)if(spread[i]){
-        auto& p=take.frames[i].actor[JUNE];
+        auto& p=take.frames[i].actor[role];
         float amount=spread[i];
         V across=unit(p.bone[CHEST].x*V{1,0,1});
         float raise=p.bone[WRIST_L].o.y-p.bone[WRIST_R].o.y;
         float share=.334f+.332f*ss(-74,74,raise);
         for(int s:{0,1}){
             Gesture(p,s).shift(across*(amount*(s?share-1:share)),.59f);
-            elbowArc(p,s,1.f);
+            elbowArc(p,s,role==FELIX?1.06f:1.f);
         }
     }
 }

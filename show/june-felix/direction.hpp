@@ -25,6 +25,7 @@
 #include "satchel.hpp"
 #include "strokes.hpp"
 #include "room.hpp"
+#include "finger-motion.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -698,11 +699,38 @@ inline void beat(Action& a,const string& id){
         // outside the ring finger, then rolls off as his hand drops.
         float count=bump(7.852f,8.139f,8.671f,9.055f,t);
         float open=ss(8.22f,8.908f,t);
-        Gesture(f,0).shape(4,count,{-25,-7,12},{-22,-32,34},
-                           {-8,-51-5*open,49},{12-5*open,-54-11*open,59+7*open});
+        Gesture hand(f,0);
+        if(count>0){
+            // The folded fingers fan at the knuckles. Carry the bend
+            // straight down each ray, keeping the little finger beside
+            // the ring finger as they fold in.
+            for(int j:{2,3}){
+                auto& d=hand.finger[j];
+                V a=d[1].xyz-d[0].xyz,b=d[2].xyz-d[1].xyz,c=d[3].xyz-d[2].xyz;
+                V along=unit(a),lateral=hand.wrist.x;
+                V axis=unit(lateral-along*dot(lateral,along));
+                auto curl=[](V a,V b){return atan2f(len(cross(a,b)),dot(a,b));};
+                V middle=rot(along,axis,curl(a,b));
+                V shift=d[1].xyz+middle*len(b);
+                float weight=(j==3?.76f:.51f)*count;
+                d[2].xyz=mix(d[2].xyz,shift,weight);
+                d[3].xyz=mix(d[3].xyz,shift+rot(middle,axis,curl(b,c))*len(c),weight);
+            }
+            float clear=bell((t-8.037f)/.087f);
+            hand.shape(4,count,{-25,-9-4*clear,12},{-22,-34-7*clear,34},
+                       {-8,-54-5*open-9*clear,49},{12-5*open,-58-11*open-12*clear,59+7*open});
+        }
     }
     if(id=="16"){
         eyeRub(a,true);
+        // June closes her hand as he finishes pointing. Lead with
+        // the thumb base so the middle fingertip can pass inside.
+        float draw=bump(31.93f,32.26f,32.55f,32.91f,t);
+        if(draw>0){
+            auto& thumb=j.finger[0][4];
+            for(int k=1;k<4;k++)thumb[k].xyz=thumb[0].xyz+
+                rot(thumb[k].xyz-thumb[0].xyz,j.bone[WRIST_L].x,.073f*draw);
+        }
         float serve=ss(3.35f,2.284f,t);
         V cup=a.prop[MUG2].model.at({0,99,0});
         aim(JUNE,mix(cup,a.prop[KETTLE].model.o,ss(1.74f,2.52f,t)),.084f,-.163f,
@@ -1006,6 +1034,12 @@ inline void rehearse(Take& take){
     engineering(take,raw);
     auto pace=swingTimes(raw,take.id);
     int n=int(raw.size());
+    struct Hands { HandShape shape[4][2]; };
+    vector<Hands> keys(n);
+    for(int i=0;i<n;i++)for(int j=0;j<4;j++)if(raw[i].actor[j].visible){
+        auto& p=raw[i].actor[j];
+        for(int h=0;h<2;h++)keys[i].shape[j][h].read(p.finger[h],p.bone[h?WRIST_R:WRIST_L]);
+    }
     for(int i=0;i<n;i++){
         Action& frame=take.frames[i];
         auto sample=[&](int k)->const Action&{return raw[std::clamp(i+k,0,n-1)];};
@@ -1045,12 +1079,16 @@ inline void rehearse(Take& take){
                 if(b==ELBOW_R||b==WRIST_R)inv=handRate(j,1);
                 pose.bone[b]=smoothBasis([&](const Action& a){return src(a).bone[b];},inv);
             }
-            for(int h=0;h<2;h++)for(int k=0;k<5;k++)for(int l=0;l<4;l++){
-                Q sum{};float w=0;
+            for(int h=0;h<2;h++){
+                HandArc fingers;
                 float inv=handRate(j,h);
                 int radius=inv>.49f?5:inv>.32f?7:10;
-                for(int t=-radius;t<=radius;t++){float f=bell(t*inv);w+=f;sum+=src(sample(t)).finger[h][k][l]*f;}
-                pose.finger[h][k][l]=sum/w;
+                for(int t=-radius;t<=radius;t++){
+                    int k=std::clamp(i+t,0,n-1);
+                    if(!raw[k].actor[j].visible)k=i;
+                    fingers.add(raw[k].actor[j].finger[h],keys[k].shape[j][h],bell(t*inv));
+                }
+                fingers.finish(pose,h);
             }
         }
         for(int j=0;j<COUNT;j++)if(frame.prop[j].visible){
@@ -1144,7 +1182,7 @@ inline void rehearse(Take& take){
     for(auto r:{JUNE,FELIX})for(int h=0;h<2;h++)wrist::decelerate(take,r,h,true);
     if(id!="00"&&id!="20")lapSupport(take);
     desk(take,true);
-    separateHands(take);
+    for(auto role:{JUNE,FELIX})separateHands(take,role);
     pressSwitch(take,knuckles);
     easeElbows(take);
     sleeveArc(take);

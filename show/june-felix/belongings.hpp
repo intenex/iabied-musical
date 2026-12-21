@@ -57,7 +57,9 @@ inline void officeGrip(Pose& p,Frame& box,int side,float t){
         float base=1.f-16.79f*d;
         float run=d==3?-.34f:d==2?.22f:d==1?.64f:.83f;
         float splay=(1.48f-d)*fan*2.674f;
-        float arch=2.43f+.73f*d+.58f*squeeze;
+        // Support the short digits along the side of the box too.
+        // A high arch here levers their nails back over the flat pad.
+        float arch=2.25f-.082f*d+.4f*squeeze;
         float back=-(53.27f+18.16f*run);
         float step=d==3?23.9f:d==1?31.9f:29.3f;
         float slope=8.14f+.712f*d-.68f*splay;
@@ -66,7 +68,7 @@ inline void officeGrip(Pose& p,Frame& box,int side,float t){
         float x=180.315f+hand.finger[d][3].w;
         place(d,0,V{196.f+.9f*run,base,back});
         place(d,1,V{189.f+arch+.48f*lift,base-slope,back-step});
-        place(d,2,V{x+1.81f+.79f*lift,base-1.53f*slope+.33f*splay,back-step-reach});
+        place(d,2,V{x+2.38f+.14f*d+.72f*lift,base-1.53f*slope+.33f*splay,back-step-reach});
         place(d,3,V{x+lift,base-1.92f*slope+.68f*splay,back-step-reach-tip});
     }
     // Bear down on the rolled top edge between the notebook and

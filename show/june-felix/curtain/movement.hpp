@@ -133,6 +133,8 @@ inline void pullDoor(Action& a){
     V pole=mix(V{.12f,-.96f,-.82f},V{-1,-.57f,-.18f},follow);
     Frame via=Frame::look({},V{.52f,-.75f,-.3f},V{.59f,.42f,-.6f});
     doorReach(g,goal,weight,pole,via,ss(0,.86f,weight));
+    HandShape before;
+    before.read(g.finger,g.wrist);
     for(int j=0;j<4;j++){
         float offset=(j-1.4f)*.236f;
         float open=1-bump(61.6f+offset,67.65f,71.91f+.3f*offset,77.28f+offset,i);
@@ -141,12 +143,22 @@ inline void pullDoor(Action& a){
         V c=b+rot(V{0,j==3?-19.3f:j==1?-21.5f:-21.14f,j==3?.83f:2.34f},X,1.398f*open);
         V d=c+rot(V{0,j==3?-10.45f:-11.13f,j==3?11.3f:14.18f},X,2.21f*open);
         auto pt=[&](V v){return goal.local(fixture.at(v+slide));};
-        g.shape(j,weight,pt(knuckle),pt(b),pt(c),pt(d));
+        // Reach from the curved back of the hand onto the top of
+        // the lever while leaving the little finger lower on the bar.
+        if(j!=3){
+            knuckle.z+=j==1?4.73f:3.9f;
+            V pad=Y*(j==0?.858f:j==1?1.01f:.731f);
+            knuckle+=pad;b+=pad;c+=pad;d+=pad;
+        }
+        g.shape(j,1,pt(knuckle),pt(b),pt(c),pt(d));
     }
     auto base=[&](V v){return goal.local(fixture.at(v+slide));};
-    V swing=V{4,5,17}*(1-bump(63,68,72,77.03f,i));
-    g.shape(4,weight,base(V{20,25,53}),base(V{28,12,34}+swing*.24f),
-            base(V{31,-5,26.03f}+swing*.74f),base(V{27,-18,14.51f}+swing));
+    V swing=V{0,-.17f,.247f}+V{4,5,17}*(1-bump(63,68,72,77.03f,i));
+    g.shape(4,1,base(V{20,35,66}+swing),base(V{28,17,41}+swing),
+            base(V{31,-5,26.03f}+swing),base(V{27,-21,11.3f}+swing));
+    HandShape closed;
+    closed.read(g.finger,g.wrist);
+    HandShape::between(before,closed,weight,weight).write(g.finger,g.wrist);
 }
 
 // Catch the door by its free edge while Ada crosses the landing.
@@ -165,16 +177,27 @@ inline void holdDoor(Action& a){
     Gesture g(p,0);
     Frame via=Frame::look({},chest.z-Y*.912f,chest.x);
     doorReach(g,leaf*palm,weight,chest.dir({.617f,-.83f,-1}),via,ss(.01f,.9f,weight));
+    HandShape before;
+    before.read(g.finger,g.wrist);
     auto finger=[&](int d,V a,V b,V c,V e){
         auto pos=[&](V v){return palm.local(v+offset);};
-        g.shape(d,weight,pos(a),pos(b),pos(c),pos(e));
+        g.shape(d,1,pos(a),pos(b),pos(c),pos(e));
     };
     for(int j=0;j<4;j++){
         float y=1076-18*j,x=j==3?9.f:j==1?-2.f:0.f;
-        finger(j,V{914+x,y,25},V{885+x,y-4,16+3*free},V{864+x,y-7,8.9f+11*free},
-               V{849+1.53f*x,y-10-j,5.56f+(j==1?.38f:j==3?-.85f:0)+17*free});
+        if(j==3)
+            finger(j,V{923,y,25},V{897.3f,y-4,16+3*free},V{882,y-7,8.9f+11*free},
+                   V{868.1f,y-10,4.94f+17*free});
+        else
+            finger(j,V{914+x,y,25},V{885+x,y-4,16+3*free},V{864+x,y-7,8.9f+11*free},
+                   V{849+1.53f*x,y-10-j,5.56f+(j==1?.38f:0)+17*free});
     }
-    finger(4,V{975,1078,26},V{945,1092,-3},V{920,1099,-31-7*free},V{908.14f,1095,-53-12*free});
+    // Oppose from the web of the thumb. Follow the rounded edge on
+    // the far side, then open the whole thumb before the hand lifts.
+    finger(4,V{951,1076,18},V{932,1086,-3},V{918,1091,-24-2*free},V{908.97f,1092,-43.75f-3*free});
+    HandShape support;
+    support.read(g.finger,g.wrist);
+    HandShape::between(before,support,weight,weight).write(g.finger,g.wrist);
 }
 
 inline Frame orient(Frame from,Frame aim,float w){

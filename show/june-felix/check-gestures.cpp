@@ -414,7 +414,23 @@ bool examine(const string& id){
     bool ok=braceAndRelease(take);
     ok&=turn.check(id);
     ok&=fingers.check(id);
-    if(id=="01")ok&=pastRim(take,mesh,2020,2058);
+    // Other conversations also bring the open hand past the glass.
+    // Test the skin as he gestures, even when there is no pickup.
+    if(id=="01"){
+        ok&=pastRim(take,mesh,1035,1071);
+        ok&=pastRim(take,mesh,1567,1631);
+        ok&=pastRim(take,mesh,1908,2058);
+    }
+    if(id=="02"){
+        ok&=pastRim(take,mesh,1082,1116);
+        ok&=pastRim(take,mesh,1294,1334);
+    }
+    if(id=="04")ok&=pastRim(take,mesh,1490,int(take.frames.size())-1);
+    if(id=="10")ok&=pastRim(take,mesh,1484,1630);
+    if(id=="11"||id=="11~balance")ok&=pastRim(take,mesh,455,id=="11"?657:int(take.frames.size())-1);
+    if(id=="11")ok&=pastRim(take,mesh,1420,1487);
+    if(id=="15")ok&=pastRim(take,mesh,1065,1116);
+    if(id=="19")ok&=pastRim(take,mesh,1114,1212);
     // Sample the whole lift off the rim, including both sides of
     // the hold. A passing hand with no actual grip must fail too.
     auto teal=[&](int from,int through){return pastRim(take,mesh,from,through,.15f,JUNE);};

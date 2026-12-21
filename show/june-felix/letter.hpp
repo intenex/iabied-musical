@@ -22,10 +22,13 @@ inline void eyeRub(Action& a,bool left=false){
         dot.x+=5.5f+12.11f*ss(1.28f,1.636f,t);
         dot.y+=6.1f-5.81f*ss(1.073f,1.458f,t);
     }else{
-        dot.x-=19.1f+5.61f*ss(1.32f,1.589f,t);
-        dot.y+=14.34f-3.86f*ss(1.18f,1.45f,t);
+        dot.x-=3.8f+5.61f*ss(1.32f,1.589f,t);
+        dot.y-=3.01f+3.86f*ss(1.18f,1.45f,t);
     }
-    dot.z=1.26f*Head(FELIX).cornea(dot.x/1.26f,dot.y/1.26f)+(left?7.83f:18.44f+2.43f*stroke);
+    // The pad meets the slope of the eye on the return stroke.
+    // Sample the cornea under the approaching fingertip.
+    float x=dot.x-(left?0:15.3f),y=dot.y+(left?0:17.35f);
+    dot.z=1.26f*Head(FELIX).cornea(x/1.26f,y/1.26f)+(left?7.83f:17.22f+2.43f*stroke);
     // Clear the cheekbone on the approach. His index touches only
     // once the lid is shut, and eases off as the eye opens.
     dot.z+=1.38f*bell((t-.968f)/.062f);
@@ -33,7 +36,7 @@ inline void eyeRub(Action& a,bool left=false){
     // Mirror targets but keep the wrist frame right-handed. Contact
     // slides outward and clears the cheek before the hand drops.
     Gesture arm(p,left?0:1);
-    Frame goal=pad*Frame::look({-96*side,-66,52},V{.736f*side,.69f,-.225f},Z);
+    Frame goal=pad*Frame::look({-122*side,-47,50},V{.926f*side,.321f,-.233f},Z);
     Frame before=arm.wrist;
     arm.solve(goal,hand,h.dir({-.883f*side,-.56f,.352f}));
     // Start turning the palm before the wrist finishes its arc.
@@ -53,7 +56,7 @@ inline void eyeRub(Action& a,bool left=false){
     float home=1-stroke;
     float finish=bell((t-1.404f)/.094f);
     float ridge=left?.61f*home+4.78f*finish:6.11f*home+.27f*finish;
-    float roll=left?1.26f*finish:6.4f*home;
+    float roll=left?1.26f*finish:9.14f*home+.64f*finish;
     float press=bell((t-1.026f)/.077f);
     float lid=left?1.96f*finish-2.31f*press-1.93f*bell((t-1.229f)/.054f):
                    .67f-.43f*home-1.41f*finish;
@@ -66,15 +69,16 @@ inline void eyeRub(Action& a,bool left=false){
         float first=bell((t-1.047f)/.102f);
         float pass=bell((t-1.311f)/.052f);
         float pad=highDetail?.177f:-.164f;
-        ridge+=2.87f*first+2.97f*finish-1.38f*pad*home;
-        roll+=1.99f*home+.464f*finish;
+        ridge+=2.87f*first+5.86f*finish-1.38f*pad*home;
         lid-=.411f+.645f*first+.91f*finish-.743f*pass+pad;
     }
-    contact.bend(0,{-61,2,27},{-34,13,16},{-13,11,6+.62f*lid},{0,2,-1+lid});
-    contact.bend(1,{-48,-13,33},{-20,-6,15+.28f*ridge},{0,-8,8+.66f*ridge},{14,-16,8+ridge});
-    contact.bend(2,{-41,-28,37},{-16,-25,16+.18f*roll},{1,-31,12+.65f*roll},{3,-47,19+roll});
-    contact.bend(3,{-38,-44,39},{-19,-46,22},{-12,-57,13},{-19,-67,21});
-    contact.bend(4,{-77,-37,19},{-82,-10,8},{-70,10,0},{-51,19,4});
+    contact.bend(0,{-61,2,27},{-30,3.5f,22},{-11.4f,3.4f,11.6f+.62f*lid},{0,2,-1+lid});
+    float arch=left?0:2.14f*finish+2.02f*home;
+    contact.bend(1,{-54,-16.8f,33},{-21.5f,-16.8f,28+.23f*ridge+arch},
+                 {-3.9f,-17.2f,18+.62f*ridge+arch},{10,-17.5f,8+ridge+arch});
+    contact.bend(2,{-52,-35,42},{-21,-35,41+.4f*roll},{-3,-36,32+.57f*roll},{6,-37,19+roll});
+    contact.bend(3,{-55,-51,40},{-30,-51,38},{-17,-52,28},{-11,-54,15});
+    contact.bend(4,{-99,-18,23},{-96,5,8},{-81,23,0},{-62,29,3});
 }
 // The opening begins centimetres from Felix's right hand. Support the
 // right edge between the pad of the thumb and the middle finger. The
@@ -114,9 +118,13 @@ inline void holdFirstPage(Action& a,float t){
     grip.bend(2,{115,10.94f,-17.73f},{84,21-.62f*turn,-19.31f-1.56f*curl-2.08f*ease},
                 {65+1.91f*turn,27-.63f*curl-1.19f*turn,-13.48f-1.11f*curl-2.36f*ease},
                 {51+2.64f*turn+2.51f*curl,30-1.45f*curl-2.04f*turn,-7.29f-.51f*curl-1.33f*ease-.9f*turn});
-    grip.bend(3,{113,-6,-14.45f},{88,1-2.6f*curl-1.52f*pinky,-19.51f-1.14f*curl-1.62f*pinky},
-                {72+.83f*curl+1.04f*pinky,7-3.12f*curl-3.23f*pinky,-16.17f-1.32f*curl-2.27f*pinky},
-                {60+1.19f*curl+2.31f*pinky,11-5.12f*curl-4.82f*pinky,-9.18f-2.32f*curl-2.83f*pinky});
+    // As the little finger lifts off the sheet, both joints follow
+    // its pad in the same plane, even at the top of the regrip.
+    V start={113,-6,-14.45f};
+    V end={60+1.19f*curl+2.31f*pinky,11-5.12f*curl-4.82f*pinky,-9.18f-2.32f*curl-2.83f*pinky};
+    auto little=[&](float x,float z){return V{x,mix(start.y,end.y,(x-start.x)/(end.x-start.x)),z};};
+    grip.bend(3,start,little(88,-19.51f-1.14f*curl-1.62f*pinky),
+                little(72+.83f*curl+1.04f*pinky,-16.17f-1.32f*curl-2.27f*pinky),end);
     grip.bend(4,{132,1,28.57f},{108,17,22.98f},{88,34,15.69f},{70,49,9.61f});
 }
 // The thumb slides under the bottom edge, four pads spread across
@@ -204,7 +212,7 @@ inline void corner(Pose& p,Frame doc,int side,float y,float hold,float close,flo
         float dz=j==3?5:j==2?2:1;
         grip.bend(j,{s*(123+.39f*d),lower,-19},
             {s*(94+.51f*d),lower+10+dy,-13.7f-dz-4*open},
-            {s*(73+.71f*d),lower+14+dy,-9.52f-dz*.51f-12*open},
+            {s*(73+.71f*d),lower+14+dy+(j==3?1.34f:0),-9.52f-dz*.51f-12*open},
             {s*(56+d),lower+18+dy,-6.89f-17*open});
     }
     grip.bend(4,{s*131,11,26},{s*112,22,19+7*open},{s*88,38,13.43f+14*open},{s*69,48,10.3f+19*open});
