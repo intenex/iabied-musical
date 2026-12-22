@@ -52,10 +52,12 @@ struct Score {
             for(auto& l:m){l.on=*p++;for(float& c:l.c)c=*p++;}
         }
     }
+    // The clock keeps words in lower case without punctuation ("selfcopying"); a cue may be written as it's sung.
+    static string plain(const string& s){string o;for(char c:s)if(isalnum((unsigned char)c)||c==' '||c=='\''||(c&0x80))o+=char(tolower((unsigned char)c));return o;}
     // When a word is first sung after `from`. A phrase finds the first word of the match.
     float at(const string& phrase,float from=0)const{
         vector<string> want;
-        std::istringstream s(phrase);string w;while(s>>w)want.push_back(w);
+        std::istringstream s(plain(phrase));string w;while(s>>w)want.push_back(w);
         for(size_t i=0;i+want.size()<=words.size();i++){
             if(words[i].t0<from-.02f)continue;
             size_t k=0;while(k<want.size()&&words[i+k].text==want[k])k++;
@@ -65,7 +67,7 @@ struct Score {
     }
     float end(const string& phrase,float from=0)const{
         float t=at(phrase,from);
-        std::istringstream s(phrase);string w;int n=0;while(s>>w)n++;
+        std::istringstream s(plain(phrase));string w;int n=0;while(s>>w)n++;
         for(size_t i=0;i<words.size();i++)if(words[i].t0==t)return words[i+n-1].t1;
         return t;
     }

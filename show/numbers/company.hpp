@@ -12,6 +12,12 @@ const Outfit HOPEFUL[4]={
     {.cut=Outfit::MORNING,.cloth=rgb(0x2d3a4e),.second=rgb(0xa8505e),.trim=rgb(0xe0c48a),.hair={.55f,.6f,.72f},.whisker=Whisker::PENCIL},
     {.cut=Outfit::MORNING,.cloth=rgb(0x43424a),.second=rgb(0x6b5a94),.trim=rgb(0xc9782f),.hair={2.6f,2.4f,2.2f},.whisker=Whisker::IMPERIAL}};
 
+// Studio Nine, 1962.
+const Outfit HOSTESS{.cut=Outfit::COCKTAIL,.cloth=rgb(0xe8622c),.second=rgb(0xf4c64a),.trim=rgb(0xd9a441),.hair={.62f,.54f,.50f}};
+const Outfit SKEPTIC{.cut=Outfit::SUIT,.cloth=rgb(0x6f6a5c),.second=rgb(0x8f2f2a),.trim=rgb(0x2f6f73),.trousers=rgb(0x45413a),.hair={1.12f,1.08f,1.05f},.specs=Specs::BROWLINE};
+const Outfit ANNOUNCER{.cut=Outfit::SUIT,.cloth=rgb(0xf2e9d6),.second=rgb(0x17151b),.trim=rgb(0xb8242b),.trousers=rgb(0x1d1b22),.tuxedo=true};
+const Outfit STAGEHAND{.cut=Outfit::CREW,.cloth=rgb(0x2f6f73),.trim=rgb(0xe8622c)};
+
 struct Nothing {void operator()(Mesh&,const Pose&)const{}};
 // carry(g,pose): whatever this performer holds or wears on top.
 template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& outfit,float t,Moment m={},F carry={}){

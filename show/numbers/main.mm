@@ -1,17 +1,28 @@
 // The songs' stage. Raw RGBA frames on stdout:
 //   out/numbers/stage SHOW WIDTH HEIGHT SAMPLES START_FRAME COUNT [STEP]
+//   out/numbers/stage SHOW WIDTH HEIGHT SAMPLES FRAME,FRAME,...     these frames, in this order
+//   out/numbers/stage SHOW shots                                    when each shot starts, in seconds
 #include <functional>
 #include "../june-felix/render.hpp"
 #include "../june-felix/wardrobe.hpp"
 #include "shows.hpp"
 #include <iostream>
 #include <signal.h>
+#include <sstream>
 
 using namespace jf;
 int main(int argc,const char** argv){@autoreleasepool{
-    if(argc<7){std::cerr<<"stage SHOW WIDTH HEIGHT SAMPLES START COUNT [STEP]\n";return 2;}
+    const string places=argc>5?argv[5]:"";
+    const bool list=places.find(',')!=string::npos;
+    if(argc==3&&string(argv[2])=="shots"){
+        try{auto show=numbers::open(argv[1]);int last=-1;for(int f=0;f<show->duration()*30;f++){int s=show->shot(f/30.f);if(s!=last)printf("%.3f\n",f/30.f);last=s;}return 0;}
+        catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+    }
+    if(argc<7&&!list){std::cerr<<"stage SHOW WIDTH HEIGHT SAMPLES START COUNT [STEP]\n";return 2;}
     try{
-        int w=atoi(argv[2]),h=atoi(argv[3]),samples=atoi(argv[4]),start=atoi(argv[5]),count=atoi(argv[6]),step=argc>7?atoi(argv[7]):1;
+        int w=atoi(argv[2]),h=atoi(argv[3]),samples=atoi(argv[4]),start=atoi(argv[5]),count=list?0:atoi(argv[6]),step=argc>7?atoi(argv[7]):1;
+        vector<int> frames;
+        if(list){std::stringstream in(places);string one;while(std::getline(in,one,','))if(!one.empty())frames.push_back(atoi(one.c_str()));count=int(frames.size());}
         auto show=numbers::open(argv[1]);
         show->aspect=float(w)/h;
         int shadow=getenv("JF_SHADOW")?atoi(getenv("JF_SHADOW")):samples>=16?4096:2048;
@@ -19,7 +30,7 @@ int main(int argc,const char** argv){@autoreleasepool{
         numbers::Reel reel(*show,samples);
         bool map=getenv("JF_TIME");
         for(int i=0;i<count;i++)@autoreleasepool{
-            int f=start+i*step;
+            int f=list?frames[i]:start+i*step;
             auto a=std::chrono::steady_clock::now();
             auto& pic=reel.prepare(f);
             auto b=std::chrono::steady_clock::now();

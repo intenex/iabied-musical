@@ -6,14 +6,18 @@
 
 namespace jf::numbers {
 enum class Whisker {NONE,HANDLEBAR,WALRUS,PENCIL,IMPERIAL};
+enum class Specs {NONE,BROWLINE,HALFMOON,SHADES};
 struct Outfit {
-    enum Cut {OWN,GOWN,MORNING} cut=OWN;
+    // GOWN and MORNING: 1880s. COCKTAIL and SUIT: 1960s. CREW: a stagehand's own clothes and a headset.
+    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW} cut=OWN;
     V cloth{},second{},trim{};      // coat or gown, waistcoat or overskirt, piping
     V trousers=rgb(0x3d3a40);
     V hair{1,1,1};                  // a wash over the performer's own hair
     Whisker whisker=Whisker::NONE;
     bool hat=true;
     V feather=rgb(0xf1e2c2);
+    Specs specs=Specs::NONE;
+    bool tuxedo=false;              // a SUIT with satin lapels and a black bow tie
 };
 // Things only the moment knows: how far the skirt trails behind the hips, and a hat that has left the head.
 struct Moment {
@@ -30,6 +34,7 @@ struct Wear:Costume {
     Wear(Mesh& out,Role id,const Pose& p,const Outfit& o,const Moment& m)
         :Costume(out,id,p),fit_(o),now(m),cloth(o.cloth,VELVET,.82f),lining(o.second,VELVET,.46f),braid(o.trim,BRASS,.38f){
         if(o.cut==Outfit::GOWN)outer=Paint(o.cloth*1.04f,VELVET,.80f);
+        if(o.cut==Outfit::SUIT){outer=Paint(o.cloth,JERSEY,.84f);trousers=Paint(o.trousers,JERSEY,.84f);tee=Paint(0xf3eee2,CLOTH,.7f);}
         if(o.cut==Outfit::MORNING){outer=Paint(o.cloth,JERSEY,.80f);trousers=Paint(o.trousers,JERSEY,.80f);tee=Paint(0xefe8da,CLOTH,.7f);}
     }
     // Black patent shoes instead of canvas ones.
@@ -47,7 +52,13 @@ struct Wear:Costume {
 
     void dress(){
         if(fit_.cut==Outfit::OWN){build();return;}
-        if(fit_.cut==Outfit::GOWN)gown();else morning();
+        switch(fit_.cut){
+            case Outfit::GOWN:gown();break;
+            case Outfit::COCKTAIL:cocktail();break;
+            case Outfit::SUIT:suit();break;
+            case Outfit::CREW:crew();break;
+            default:morning();
+        }
         size_t start=g.v.size();
         LipRows lips;
         {Scope skull(g,head);Groom(face,g,pose.fringe,pose.knot).portrait(&lips);}
@@ -57,7 +68,10 @@ struct Wear:Costume {
             if(int(v.p.w)==HAIR)v.c.xyz*=fit_.hair;
         }
         if(fit_.whisker!=Whisker::NONE)whiskers(lips.top);
-        if(fit_.hat){
+        if(fit_.specs!=Specs::NONE)spectacles();
+        if(fit_.cut==Outfit::COCKTAIL)bouffant(start,end);
+        if(fit_.cut==Outfit::CREW)headset();
+        if(fit_.hat&&(fit_.cut==Outfit::GOWN||fit_.cut==Outfit::MORNING)){
             Frame worn=fit_.cut==Outfit::GOWN?Frame{{4,63,-14}}.turn(X,-.16f).turn(Z,-.13f):Frame{{0,61,-13}}.turn(X,-.05f);
             Frame at=now.hatOff?now.hat:head*worn;
             if(!now.hatOff||fit_.cut==Outfit::GOWN)tuck(start,end,head*worn);
@@ -334,19 +348,22 @@ struct Wear:Costume {
         shine(shoes);
     }
 
-    // ------------------------------------------------------------ the Hopefuls
-    void morning(){
-        size_t below=g.v.size();
-        Paint coat=outer,silk(fit_.cloth*.55f,VELVET,.38f),shirt=tee,vest(fit_.second,VELVET,.44f);
-        lowerBody();
-        shine(below);
-        // The seat takes the light like cloth hanging from the waist, not like the underside of a ball.
+    // The seat takes the light like cloth hanging from the waist, not like the underside of a ball.
+    void seat(size_t below){
         for(size_t j=below;j<g.v.size();j++){
             auto& v=g.v[j];V q=b[HIPS].local(v.p.xyz)-V{0,4,0};
             if(int(v.p.w)!=JERSEY||fabsf(sq(q.x/(143*w))+sq(q.y/(96*k))+sq(q.z/(93*w))-1)>.02f)continue;
             V n=v.n.xyz;float down=std::max(0.f,-dot(n,b[HIPS].y));
             v.n.xyz=unit(n+b[HIPS].y*(down*.86f)+b[HIPS].z*(down*(q.z>0?.5f:-.5f)));
         }
+    }
+    // ------------------------------------------------------------ the Hopefuls
+    void morning(){
+        size_t below=g.v.size();
+        Paint coat=outer,silk(fit_.cloth*.55f,VELVET,.38f),shirt=tee,vest(fit_.second,VELVET,.44f);
+        lowerBody();
+        shine(below);
+        seat(below);
         g.patch(98,40,[&](float u,float t){float a=(u-.5f)*tau;return Vertex(trunk(a,mix(.36f,1.f,t),0,-2),shirt,Q{a*128,t*380,0,0});},true);
         // Waistcoat: a deep V over the shirt front, two points at the hem.
         auto vee=[&](float a){return mix(.70f,.985f,ss(.02f,.62f,fabsf(a)));};
@@ -438,5 +455,6 @@ struct Wear:Costume {
         }
         costumeSleeve=0;
     }
+#include "sixties.hpp"
 };
 } // namespace jf::numbers

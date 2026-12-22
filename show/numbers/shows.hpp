@@ -2,6 +2,7 @@
 #include "stage.hpp"
 #include "rehearsal.hpp"
 #include "hopes.hpp"
+#include "quiz.hpp"
 
 namespace jf::numbers {
 // Every flat of a song on one bench, to check the drawing and the sawing.
@@ -40,11 +41,35 @@ struct Faces:Show {
     Lens lens(float)override{Lens l;l.target={0,1330,0};l.eye={0,1340,2600};l.width=aspect>1?1000:700;l.focus=2600;l.aperture=2;return l;}
     Light light(float,const Lens&)override{Rig r;r.flood(unit(V{-.35f,.35f,.87f}),{1.3f,1.16f,.98f},{0,1300,0},900);r.light.skyRGB={.2f,.19f,.21f};return r.light;}
 };
+// Everyone in the company, in their own clothes.
+struct Lineup:Show {
+    Score S{"hopes-and-copes"};
+    vector<Part> parts;
+    Lineup(){
+        int k=0;for(Role r:{JUNE,FELIX,OKAFOR,ADA}){parts.emplace_back(r,S,-1,1.f+k);auto& p=parts.back();p.place(-5,{(k-1.5f)*620.f,0,0},0);
+            p.at(-1).arms(DOWN).face(DELIGHT).look({0,1300,4000}).over(.1f);p.at(1.f).arms(WELCOME).over(.4f);p.at(2.f).left(ALOFT).right(HIP).over(.4f);k++;}
+    }
+    float duration()const override{return 11;}
+    int cast()const override{return 5;}
+    int shot(float t)override{return t<3?0:int(t);} // from 3 s: each of them close, front then side
+    void build(Mesh& g,int k,float t)override{
+        if(k==4){g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*6000,v*4000,-900},Paint(0x6a5148),Q{},Z);});g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*6000,0,900-v*1800},Paint(0x4a3a38),Q{},Y);});return;}
+        const Outfit* wear[]={&HOSTESS,&SKEPTIC,&ANNOUNCER,&STAGEHAND};dressed(g,parts[k],*wear[k],t);
+    }
+    Lens lens(float t)override{
+        Lens l;l.target={0,790,0};l.eye={0,900,5200};l.width=3400;l.focus=5200;l.aperture=2;
+        if(t>=3){int k=int(t-3)/2;bool side=int(t-3)%2;V p{(k-1.5f)*620.f,k==0?1370.f:k==1?1370.f:k==2?1340.f:900.f,0};l.target=p;l.eye=p+(side?V{1500,40,900}:V{0,30,1750});l.width=620;l.focus=1750;}
+        return l;}
+    Light light(float,const Lens&)override{Rig r;r.flood(unit(V{-.35f,.45f,.87f}),{1.5f,1.36f,1.18f},{0,900,0},2000);r.light.skyRGB={.24f,.23f,.25f};return r.light;}
+};
 inline std::unique_ptr<Show> open(const string& name){
     if(name=="rehearsal")return std::make_unique<Rehearsal>();
     if(name=="hopes-and-copes")return std::make_unique<Hopes>();
+    if(name=="lineup")return std::make_unique<Lineup>();
     if(name=="faces")return std::make_unique<Faces>();
     if(name=="paint-hopes")return std::make_unique<PaintShop<HopesArt>>();
+    if(name=="could-a-superintelligence-do-that")return std::make_unique<Quiz>();
+    if(name=="paint-quiz")return std::make_unique<PaintShop<QuizArt>>();
     throw std::runtime_error("No show called "+name);
 }
 } // namespace jf::numbers
