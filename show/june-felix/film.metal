@@ -536,7 +536,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     }
     float lamp=u.key.w,dawn=u.rim.w,sun=u.keyRGB.w;
     float3 area=float3(1,.686,.461);
+#ifdef JF_STAGE
+    float3 cool=float3(.43,.38,.32); // no kitchen window on a stage: a soft warm fill instead
+#else
     float3 cool=mix(float3(.119,.312,.873),float3(.95,1.15,1.37),dawn);
+#endif
     float3 beam=float3(6.137,3.148,1.36)*sun;
     float3 p=f.pos*.001;
     bool room=materialGroup<2&&f.chart.x>0;
@@ -2023,7 +2027,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     if((materialGroup==0||materialGroup==2)&&m==5){
         float cap=ss(.018,.123,min(uv.x,1-uv.x));
         float translucence=fall((uv.y-.079)/.145);
-        float3 enamel=albedo*(.486+.282*direct+.235*vis)*mix(float3(1,.944,.902),float3(.234,.33,.514),moon);
+        float3 enamel=albedo*(.486+.282*direct+.235*vis)*mix(float3(1,.944,.902),float3(.234,.33,.514),
+#ifdef JF_STAGE
+            0.f);
+#else
+            moon);
+#endif
         if(abs(uv.z)>.7){
             float bounced=dot(key+.49*sky,float3(.273,.571,.156));
             float spread=ss(.34,.91,uv.w);
@@ -2247,11 +2256,17 @@ void atmosphere(constant Params& u,float2 st,thread float4& image,depth2d<float>
     }
 }
 
+// The colour image keeps distance in half precision, which is 2 to 4 mm at arm's length and beyond: enough to draw contour lines round a
+// leg. The depth buffer knows better. (The curtain call's runs the other way.)
+float distanceAt(depth2d<float> buffer,float2 st,float rough){
+    float q=buffer.sample(nearEdge,st),a=12/max(1-q,1.e-7f),b=12/max(q,1.e-7f),near=.5f+rough*.0022f;
+    return abs(a-rough)<near?a:abs(b-rough)<near?b:rough;
+}
 kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
                     texture2d<float,access::sample> geom [[texture(1)]],
                     texture2d<half,access::write> out [[texture(2)]],
                     texture2d<float,access::sample> lightMap [[texture(3)]],
-                    depth2d<float> solar [[texture(4)]],
+                    depth2d<float> solar [[texture(4)]],depth2d<float> buffer [[texture(5)]],
                     constant Params& u [[buffer(0)]],uint2 gid [[thread_position_in_grid]]){
     float2 st=(float2(gid)+.5)/u.film.xy;
     float4 a=src.read(gid);
@@ -2270,6 +2285,7 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
         out.write(half4(stage),gid);return;
     }
     float4 geo=geom.read(gid);
+    a.w=distanceAt(buffer,st,a.w);
     float pixel=a.w*u.right.w/(u.eye.w*u.film.x);
     float3 col=a.rgb,N=geo.xyz;
     float2 d=float2(.51,.86);
@@ -2281,7 +2297,7 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
         float2 delta=d*(.7+42*r*r);
         float2 pos=st+delta/(u.film.xy*pixel);
         float4 s=src.sample(nearEdge,pos);
-        float3 D=float3(delta*float2(1,-1),a.w-s.w);
+        float3 D=float3(delta*float2(1,-1),a.w-distanceAt(buffer,pos,s.w));
         float dist=length(D);
         occ+=saturate((dot(N,D)-.16-pixel*.4)/max(dist,.1f)-.08)*ss(58,6,dist);
         if(geo.w>0){

@@ -305,7 +305,7 @@ struct Renderer {
         const bool sunrise=cast&&u.motion.y==-10;
         d.depthAttachment.texture=sunrise?solar:cast?(above?overhead:shadow):z;
         d.depthAttachment.loadAction=MTLLoadActionClear;
-        d.depthAttachment.storeAction=cast?MTLStoreActionStore:MTLStoreActionDontCare;
+        d.depthAttachment.storeAction=MTLStoreActionStore;
         d.depthAttachment.clearDepth=1;
 #ifdef JF_CURTAIN
         if(!cast)d.depthAttachment.clearDepth=0;
@@ -388,6 +388,7 @@ struct Renderer {
         [enc setTexture:last?accum:lit atIndex:2];
         if(!last)[enc setTexture:gi.result?:color atIndex:3];
         if(!last)[enc setTexture:solar?:overhead atIndex:4];
+        if(!last)[enc setTexture:z atIndex:5];
         [enc setBytes:&u length:sizeof(u) atIndex:0];
         [enc setBytes:&samples length:sizeof(samples) atIndex:1];
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
