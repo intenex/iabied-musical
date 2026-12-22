@@ -35,6 +35,13 @@ struct Nothing {void operator()(Mesh&,const Pose&)const{}};
 // carry(g,pose): whatever this performer holds or wears on top.
 template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& outfit,float t,Moment m={},F carry={}){
     Pose p=part.pose(t);
+    if(outfit.cut==Outfit::OWN&&getenv("FIGURE")){
+        int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
+        vector<figure::Slab> floor{{Frame{{0,-100,0}},{9000,100,9000}}};
+        auto& x=part.dresser->at(now,first,[&](int f){return part.pose(f/30.f);},floor);
+        figure::build(g,part.role,p,*part.dresser,x);
+        carry(g,p);return;
+    }
     // A skirt and coat tails arrive after the hips do.
     V late{};float sum=0;
     for(int i=1;i<=4;i++){float w=5-i;late+=part.within(part.era(t),t-i*.07f).at*w;sum+=w;}

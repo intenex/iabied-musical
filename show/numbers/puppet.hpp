@@ -10,6 +10,7 @@
 #include "portrait.hpp"
 #include "curtain/cast.hpp"
 #include <functional>
+#include "../figure/figure.hpp"
 
 namespace jf::numbers {
 // ---------------------------------------------------------------- hands
@@ -182,6 +183,7 @@ struct Part {
     vector<Hold> holds;
     vector<float> cuts; // when a jump to a new mark happens: nothing about the body reaches across one
     float reach[2];
+    std::shared_ptr<figure::Dresser> dresser=std::make_shared<figure::Dresser>(figure::Look::everyday(role));
     Part(Role r,const Score& s,int v=-1,float seedling=0):role(r),score(&s),rest(fitting(r,true)),voice(v),seed(seedling){
         for(int i=0;i<2;i++){
             int u=i?UPPER_R:UPPER_L;

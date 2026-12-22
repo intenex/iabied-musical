@@ -42,7 +42,14 @@ struct Rehearsal:Show {
         dressed(g,parts[k],plain?EVERYDAY:k?HOPEFUL[0]:DEBUNKER,t);
     }
     Lens lens(float)override{
-        Lens l;l.target={0,870,0};l.eye={0,1150,5600};l.width=aspect>1?3300:2100;l.focus=5600;l.aperture=9;return l;
+        Lens l;l.target={0,870,0};l.eye={0,1150,5600};l.width=aspect>1?3300:2100;
+        if(auto* q=getenv("NEAR")){
+            // NEAR=x of the performer; HIGH=height looked at; WIDE=millimetres across; YAW=degrees round them
+            auto num=[](const char* n,float d){auto* v=getenv(n);return v?float(atof(v)):d;};
+            float x=float(atof(q)),y=num("HIGH",960),wide=num("WIDE",aspect>1?2100:1000),yaw=num("YAW",0)*deg;
+            l.target={x,y,0};l.eye=l.target+V{4300*sinf(yaw),60+.04f*wide,4300*cosf(yaw)};l.width=wide;l.focus=4300;
+        }
+        l.focus=5600;l.aperture=9;return l;
     }
     Light light(float t,const Lens&)override{
         Rig r;
