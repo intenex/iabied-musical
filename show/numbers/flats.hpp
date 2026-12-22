@@ -59,11 +59,14 @@ struct Brush {
     }
     // Every sign goes through here. JF_LANG=ja reads its words from words/ja.json (the English is the key) and paints them
     // in a face of the same weight; a word with no translation stops the render, so none is missed.
+    static NSString* __strong& language(){static NSString* lang=getenv("JF_LANG")?@(getenv("JF_LANG")):@"en";return lang;}
     static NSString* say(NSString* s,NSString* __strong& font,float& size){
-        static NSString* lang=getenv("JF_LANG")?@(getenv("JF_LANG")):@"en";
+        NSString* lang=language();
         const NSRange note=[s rangeOfString:@"¦"];               // "SMART¦wheel": the note after ¦ only picks the translation
         if([lang isEqual:@"en"])return note.location==NSNotFound?s:[s substringToIndex:note.location];
-        static NSDictionary* words=[]{
+        static NSMutableDictionary<NSString*,NSDictionary*>* books=[NSMutableDictionary new];
+        NSDictionary* words=books[lang];
+        if(!words)words=books[lang]=[&]{
             NSData* d=[NSData dataWithContentsOfFile:[NSString stringWithFormat:@"show/numbers/words/%@.json",lang]];
             NSDictionary* w=d?[NSJSONSerialization JSONObjectWithData:d options:0 error:nil]:nil;
             if(!w)throw std::runtime_error("no words for this language in show/numbers/words/");
@@ -87,7 +90,7 @@ struct Brush {
         const float squeeze=room>0&&len>room?float(room/len):1;len*=squeeze;
         // Chinese and Japanese stand taller than English capitals. A translated line that would touch one already painted on
         // this sign is drawn smaller, about its own middle.
-        if(getenv("JF_LANG")&&strcmp(getenv("JF_LANG"),"en")&&!CGRectIsEmpty(ink)){
+        if(![language() isEqual:@"en"]&&!CGRectIsEmpty(ink)){
             const float left=align?x-float(len)/2:x,mid=float(CGRectGetMidY(ink)),across=float(CGRectGetMidX(ink))*squeeze;
             auto covers=[&](float q){return CGContextConvertRectToDeviceSpace(c,CGRectInset(CGRectMake(left+across-ink.size.width*squeeze*q/2,y+mid-ink.size.height*q/2,ink.size.width*squeeze*q,ink.size.height*q),0,-size*.02f));};
             float q=1;
@@ -121,6 +124,7 @@ struct Brush {
     }
 };
 
+inline vector<std::array<int,5>>& sawn(){static vector<std::array<int,5>> s;return s;} // where the cutouts lie on the sheets: page, x, y, w, h
 struct Studio {
     static constexpr int PAGE=PrintShop::w,GAP=14;
     struct Piece {
@@ -161,6 +165,7 @@ struct Studio {
         }
         auto& s=scenery();
         s.count=layer+1;
+        for(auto& q:pieces)if(q.cutout)sawn().push_back({q.layer,q.x,q.y,q.w,q.h});
         s.paint=[this](PrintShop& art,int page){
             art.rect(0,0,PAGE,PAGE,0xd9b98a); // bare ply shows at every sawn margin
             paint(art,page);

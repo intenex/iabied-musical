@@ -4,6 +4,8 @@
 #   FROM TO  seconds (default: the whole song)
 #   out/plates/SONG/LOOK/00000.jpg ...   read by src/cinema/kit/plates.ts
 # STAGE=out/numbers/stage (keep a copy of the build for a long run)   LANES=2 pieces at once   SAMPLES=16   SIZE=1080 (the shorter side)   STEP=1 (every nth frame)
+# Render wide and tall first: they note which frames show words (lettered.txt), and a film in another language shares the
+# rest with them (hard links, no rendering and no space).
 # CUT=1  the performers alone, as .png pictures with a matte, for src/cinema/kit/cutout.ts (a show of numbers/cutout.hpp; give FROM TO)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -19,6 +21,18 @@ first=$(awk "BEGIN{printf \"%d\",$from*30+.5}") n=$(awk "BEGIN{x=($to-$from)*30/
 out=out/plates/$song/$look; mkdir -p "$out"
 # Frames already there are kept, so a run that stopped picks up where it was. FRESH=1 makes them all again.
 if [ -n "${FRESH:-}" ]; then for ((k=0;k<n;k++)); do rm -f "$out/$(printf %05d $((first+k*step))).$ext"; done; fi
+if [ "$lang" != en ] && [ -z "${CUT:-}" ]; then
+  mine=out/plates/$song/${look%%-*} notes=out/plates/$song/${look%%-*}/lettered.txt shared=0
+  if [ -s "$notes" ]; then
+    while read -r f; do
+      a=$mine/$(printf %05d "$f").$ext b=$out/$(printf %05d "$f").$ext
+      [ -s "$a" ] || continue
+      [ "$a" -ef "$b" ] || ln -f "$a" "$b"
+      shared=$((shared+1))
+    done < <(awk -v a="$first" -v z="$((first+(n-1)*step))" -v s="$step" '{w[$1]=$2}END{for(f=a;f<=z;f+=s)if((f in w)&&w[f]==0)print f}' "$notes")
+    echo "$out: $shared of $n pictures have no words and are shared with ${look%%-*}"
+  fi
+elif [ -z "${CUT:-}" ]; then export JF_LETTERED=$out/lettered.txt; fi
 lane(){ # FIRST COUNT : one unbroken run of frames
   local f=$1 c=$2 tmp=$out/.part-$1 ok=0 p k
   rm -rf "$tmp"; mkdir -p "$tmp"

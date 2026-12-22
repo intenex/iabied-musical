@@ -74,7 +74,9 @@ LANES=2 SAMPLES=16 bash show/numbers/plates.sh hopes-and-copes wide      # every
 STEP=30 SAMPLES=8 bash show/numbers/plates.sh hopes-and-copes wide 40 60 # one frame a second, to check the lyrics over them
 ```
 
-`plates.sh` keeps frames that are already there and makes the missing ones; `FRESH=1` makes them again. One stage render runs on the GPU at a time (`tools/dev/gpu-lane.sh`), and a long run goes under `tools/dev/give-way.sh`, which pauses it while anything else needs the Mac.
+`plates.sh` keeps frames that are already there and makes the missing ones; `FRESH=1` makes them again. One stage render runs on the GPU at a time (`tools/dev/gpu-lane.sh`), and a long run goes under `tools/dev/give-way.sh`, which pauses it while anything else needs the Mac. Opening a render page (`render/browser.ts`) pauses it too: beside a native render, a page loses uploads without any error (a whole sign missing), and alone its frames are the same to the pixel.
+
+**Films in other languages:** render `wide` and `tall` first. They note which frames show any words that change (`out/plates/SONG/LOOK/lettered.txt`, found by `lettering.hpp`: it paints every flat in all three languages and looks for the changed parts inside the frame). `wide-ja` and the others then render only those frames and share the rest as hard links. In Nos. 06 and 07 that is more than half of the film.
 
 The shows `rehearsal`, `faces`, `lineup` (every costume), `paint-hopes` and `paint-quiz` are for checking poses, faces, clothes and every flat of a song on a bench.
 

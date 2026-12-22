@@ -6,6 +6,7 @@
 #include "../june-felix/render.hpp"
 #include "../june-felix/wardrobe.hpp"
 #include "shows.hpp"
+#include "lettering.hpp"
 #include <iostream>
 #include <signal.h>
 #include <sstream>
@@ -29,6 +30,9 @@ int main(int argc,const char** argv){@autoreleasepool{
         Renderer film(w,h,shadow);
         numbers::Reel reel(*show,samples);
         bool map=getenv("JF_TIME");
+        // JF_LETTERED=file: note for every frame whether words are in the picture ("123 1"), for the films in other languages
+        FILE* notes=getenv("JF_LETTERED")?fopen(getenv("JF_LETTERED"),"a"):nullptr;
+        std::unique_ptr<numbers::Lettering> words;if(notes)words=std::make_unique<numbers::Lettering>();
         for(int i=0;i<count;i++)@autoreleasepool{
             int f=list?frames[i]:start+i*step;
             auto a=std::chrono::steady_clock::now();
@@ -36,6 +40,7 @@ int main(int argc,const char** argv){@autoreleasepool{
             auto b=std::chrono::steady_clock::now();
             film.render(pic.mesh,pic.lens,pic.light,samples,f/30.f,&reel.exposure);
             film.write(stdout);
+            if(notes){fprintf(notes,"%d %d\n",f,int(words->seen(pic.mesh,pic.lens,show->aspect)));fflush(notes);}
             auto c=std::chrono::steady_clock::now();
             if(map)fprintf(stderr,"%d build %.3f render %.3f  %.2fM triangles\n",f,std::chrono::duration<float>(b-a).count(),std::chrono::duration<float>(c-b).count(),pic.mesh.tri.size()/3e6f);
         }
