@@ -47,11 +47,30 @@ float3 stageLamps(float3 p,float3 N,float3 V,float r,float wrap,constant Params&
 //   VELVET 1  house curtain: deep pile that lights at the edges of its folds
 //   VELVET 2  silk or satin: a tight broad highlight
 //   VELVET 3  feathers: soft barbs along uv.x
+//   VELVET 7  one feather, with its quill and barbs; 8 the same of down (bird.hpp)
 //   MATTE  1  gilded plaster    2  painted canvas backdrop (uv.w: how much brushwork)
 float4 stageCloth(Fragment f,uint m,thread float3& albedo,thread float& r,thread float3& N){
     float2 st=f.uv.xy;
     if(m==16){
         float pile=noise(st*float2(.9,.31))-.5,shade=noise(st*.021)-.5;
+        if(f.uv.z>7.95f){ // down: soft strands that come apart towards the tip
+            float q=f.uv.x,s=fract(f.uv.z)/.9f,far=ss(2.2f,.6f,fwidth(f.uv.y));
+            float strand=noise(float2(q*(9.-2.5*s)+f.uv.w*91.,s*1.3+f.uv.w*37.)),fine=noise(float2(q*23.,s*2.1+5.));
+            float open=ss(.30f,1.04f,s)*.78f+.34f*ss(.55f,1.f,abs(q));
+            if(.62f*strand+.38f*fine<open*mix(.62f,1.f,far))discard_fragment();
+            albedo*=1+.20*(strand-.5)*far+.10*(fine-.5)*far;r=.94;
+            return float4(albedo,r);
+        }
+        if(f.uv.z>6.5){ // one feather: uv.x across it (-1..1), uv.y millimetres along it, uv.w its gloss, the fraction how far along
+            float q=abs(f.uv.x),along=f.uv.y-11.*q-4.*q*q,fine=fwidth(along),near=ss(1.9f,.45f,fine);
+            float barb=sin(along*2.9f),lock=noise(float2(along*.21,3.+sign(f.uv.x)*7.));
+            float quill=ss(.10f,.03f,q)*ss(6.f,2.f,fwidth(f.uv.x)*30.f);
+            // the vane parts here and there, and its edge is loose barbs
+            if(q>.80f-.34f*ss(.80f,.92f,lock)&&barb*near>.25f)discard_fragment();
+            albedo*=1+.13*barb*near+.18*(lock-.5)-.16*ss(.55f,1.f,q);
+            albedo=mix(albedo,albedo*1.5f+.03f,quill*.7f);r=clamp(.92f-.46f*f.uv.w+.06f*barb*near,.3f,.95f);
+            return float4(albedo,r);
+        }
         if(f.uv.z<1.5){albedo*=1+.16*pile+.12*shade;r=.94;}
         else if(f.uv.z<2.5){float weave=noise(st*float2(.23,2.4))-.5;albedo*=1+.05*weave+.05*shade;r=clamp(r+.05*weave,.2f,.7f);}
         else if(f.uv.z>3.5&&f.uv.z<4.5){ // herringbone: two yarns whose twill turns back every 11 mm
