@@ -505,8 +505,8 @@ struct Hopes:HopesSets,Show {
         auto at=[&](State s,float t,float fade){s.t=t;s.fade=fade;states.push_back(s);};
         State s=warm;
         s.key={};s.cloth={};s.right=s.left=off;s.foot={};s.sky={.035f,.03f,.045f};s.spot=0;s.haze=.0000060f;at(s,-1,.1f);
-        s.foot={.56f,.25f,.09f};at(s,.1f,2.4f);
-        at(warm,HOPES+.05f,1.2f);
+        s.foot={.56f,.25f,.09f};s.spot=1.7f;at(s,.1f,2.4f);
+        at(warm,HOPES-.10f,.80f);
         State power=warm;power.cloth={.86f,.74f,.58f};at(power,NEED-.24f,.05f);
         State sea=warm;sea.cloth={.66f,.72f,.70f};at(sea,TRADE-.15f,.05f);
         State cold=warm;cold.key={.10f,.11f,.17f};cold.cloth={.015f,.02f,.03f};cold.foot={.02f,.02f,.03f};cold.right=off;cold.left={.22f,.34f,.70f};cold.sky={.05f,.055f,.08f};cold.spot=0;cold.haze=.0000040f;at(cold,BURN-.11f,.05f);
