@@ -163,7 +163,7 @@ struct HopesSets {
             float mm=y>300?1.6f:len(V{d.x,d.y,0})/306.f*1.07f;
             art.flat(g,art.arm,a*Frame{{0,-306*mm,0}},mm,22);
         }
-        flown(g,art.no,{-420,860,560},3.3f,t0("keeping you",BOTHER)+.40f,200,t,30,.02f);
+        flown(g,art.no,{-560,110,600},3.1f,t0("keeping you",BOTHER)+.40f,200,t,30,.02f);
     }
 
     // ================================================================ two: trade
@@ -195,7 +195,7 @@ struct HopesSets {
         }
         // The same watts, better spent.
         {
-            V at{-160,0,-760};float in=BURN-.05f;
+            V at{-160,165,-760};float in=BURN-.05f;
             flown(g,art.machine,at,2.75f,in,200,t,60);
             for(int j=0;j<5;j++)for(int i=0;i<7;i++){
                 float hit=THOSE+.30f+.028f*(i+3*(4-j)),on=ss(hit,hit+.06f,t);
@@ -224,7 +224,7 @@ struct HopesSets {
         const float off=MUDDY-.12f;
         float sad=ss(IMPROVED+.5f,IMPROVED+.9f,t);
         {
-            Frame d=Frame{{620,0,-120}}.turn(Z,-.06f*sad);
+            Frame d=Frame{{790,0,620}}.turn(Z,-.06f*sad);
             float u=t<DOG-.12f?0:enter(t,DOG-.12f,.26f,.5f);
             bool on=t>DOG-.12f&&t<off;
             d=d.turn(X,-pi*.5f*(1-u)).turn(Z,.03f*sinf(tau*beat)*(1-sad));
@@ -232,10 +232,10 @@ struct HopesSets {
             mirrored(g,art.dog,d,1.75f,18);
         }
         {
-            float wx=rolled(1560,t,DOG+.05f,WOLF+.38f);if(t>off)wx=9000;
-            mirrored(g,art.wolf,Frame{{wx,10*fabsf(sinf(pi*beat)),-260}}.turn(Z,-.05f),1.95f,18);
+            float wx=rolled(1770,t,DOG+.05f,WOLF+.38f);if(t>off)wx=9000;
+            mirrored(g,art.wolf,Frame{{wx,10*fabsf(sinf(pi*beat)),520}}.turn(Z,-.05f),1.95f,18);
         }
-        if(t<off)flown(g,art.better,{1420,0,-60},1.95f,IMPROVED-.32f,200,t,20);
+        if(t<off)flown(g,art.better,{1720,0,560},1.95f,IMPROVED-.32f,200,t,20);
         else{
             // Off with the old, on the couch with the new.
             const V at{0,0,-250};
@@ -254,7 +254,7 @@ struct HopesSets {
         Frame s=Frame{{350,-1500+rise*2350,-1200}}.turn(Z,t*.10f);
         if(t<BEST)s.o.y=-9000;
         art.flat(g,art.star,s*Frame{{0,-590*3.0f,0}},3.0f,30);
-        flown(g,art.no,{-700,760,560},3.3f,BEST+2.85f,200,t,30,.02f);
+        flown(g,art.no,{-700,90,600},3.1f,BEST+2.85f,200,t,30,.02f);
     }
 
     // ================================================================ four: the Earth
@@ -273,8 +273,8 @@ struct HopesSets {
             flown(g,h.piece,h.at-Y*200,h.mm,LEAVE-.6f+.05f*h.mm,200,t,16,0,.06f*sinf(t*1.3f+h.at.x));
         globeAt(g,rich?V{0,-9000,0}:globe(),330,t*.35f);
         // How little that is, and why it goes first.
-        flown(g,art.pie,{650,1010,-300},2.5f,TINY-.15f,off-.1f,t,24);
-        flown(g,art.sign,{650,430,-180},1.75f,TINY+.28f,off-.1f,t,20);
+        flown(g,art.pie,{650,985,-300},2.15f,TINY-.15f,START-.32f,t,24);
+        flown(g,art.sign,{650,430,-180},1.75f,TINY+.28f,START-.26f,t,20);
         {
             float y=t<START-.3f?6000:(1-enter(t,START-.30f,.28f,.2f))*2600;
             art.flat(g,art.start,Frame{globe()+V{0,(rich?9000:360)+y,30}},1.75f,20);
@@ -322,7 +322,7 @@ struct HopesSets {
     void chorus(Mesh& g,float t,float from,float to)const{
         backcloth(g,art.sky,4.75f);
         for(int s:{-1,1})art.flat(g,art.town,Frame{{s*2050.f,0,SKY+260}},1.55f+.1f*s,20);
-        flown(g,art.title,{0,2060,-420},3.6f,from-.1f,to,t,24);
+        flown(g,art.title,{0,1935,-420},3.6f,from-.1f,to,t,24);
         letters(g,t,from,to,34);
         bool finale=from>120;
         float cx=finale?9000:rolled(HEAP_X,t,LETTER-.35f,FAVOR-.35f);
@@ -374,7 +374,7 @@ struct HopesSets {
             f=f*Frame{{150*1.9f,0,0}}.turn(Z,-lean)*Frame{{-150*1.9f,0,0}};
             art.flat(g,art.house,f,1.9f+.12f*(i%3==1),30);
             float up=smooth(sat((t-hit-.25f)/.9f));
-            art.flat(g,art.factory,Frame{{x+80,street&&up>0?-1900*(1-up):-9000.f,-980}},3.2f,40);
+            art.flat(g,art.factory,Frame{{x+80,street&&up>0?-1900*(1-up):-9000.f,-980.f-26*(i%3)}},3.2f,20);
         }
     }
 
@@ -406,7 +406,7 @@ struct HopesSets {
             for(int c=0;c<3;c++){
                 float b=t*.42f+c*.37f+w.at.x*.001f,u=b-floorf(b);
                 float grow=up*ss(0,.25f,u)*(1-ss(.65f,1,u))+.001f;
-                art.flat(g,art.puff,Frame{f.at({(110+c*105-210)*w.mm+60*sinf(u*4+c),515*w.mm+u*760,-20})}.turn(Z,.5f*u),.95f*grow*(.6f+u),8,V{.30f,.24f,.27f});
+                art.flat(g,art.puff,Frame{f.at({(110+c*105-210)*w.mm+60*sinf(u*4+c),515*w.mm+u*760,-20})}.turn(Z,.5f*u),1.05f*grow*(.6f+u),8,mix(V{.9f,.72f,.70f},V{.98f,.70f,.64f},hot));
             }
         }
         // The sea in front of them, colder than anything, until it isn't.
@@ -418,7 +418,7 @@ struct HopesSets {
             Dice d{uint32_t(i*619+5)};d();
             float x=(d()*2-1)*2500,z=-520+d()*430,b=t*(.24f+.12f*d())+d()*7,u=b-floorf(b),big=1.2f+1.3f*d();
             float grow=hot*ss(0,.3f,u)*(1-ss(.55f,1,u))+.001f;
-            art.flat(g,art.puff,Frame{{x+130*sinf(u*3+i),120+u*1700,z}}.turn(Z,.8f*u+i),big*grow*(.6f+.8f*u),6,V{.62f,.52f,.52f});
+            art.flat(g,art.puff,Frame{{x+130*sinf(u*3+i),120+u*1700,z}}.turn(Z,.8f*u+i),big*grow*(.6f+.8f*u),6,V{1.05f,.80f,.74f});
         }
     }
     // A man comes apart into gold beads, and the beads go to work.
@@ -461,11 +461,11 @@ struct HopesSets {
         return ss(on,on+.5f,t)*(1-ss(out,out+.35f,t))*(.72f+.28f*sinf(t*(1.6f+2*d())+i));
     }
     void starcloth(Mesh& g,float t)const{
-        for(int i=0;i<260;i++){
+        for(int i=0;i<420;i++){
             Dice d{uint32_t(i*1187+29)};d();
             V p{(d()*2-1)*2500,120+3100*d(),Theatre::CURTAIN+190};
-            float k=t>NEVER-.1f?0:twinkle(i,t),r=(3.2f+4.4f*sq(d()))*(k>.01f?1:.01f);
-            g.oval(p,{r,r,r},Paint(mix(V{1.f,.92f,.74f},V{.80f,.90f,1.f},d())*(4.2f*k),LAMP,.2f),10,8);
+            float k=t>NEVER-.1f?0:twinkle(i,t),r=(4.2f+8.5f*powf(d(),3))*(k>.01f?1:.01f);
+            g.oval(p,{r,r,r},Paint(mix(V{1.f,.92f,.74f},V{.80f,.90f,1.f},d())*(6.5f*k),LAMP,.2f),10,8);
         }
     }
 };

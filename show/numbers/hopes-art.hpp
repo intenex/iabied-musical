@@ -205,9 +205,15 @@ struct HopesArt:Studio {
             b.text(@"EARTH: 0.2%",410,140,96,RED,@"Superclarendon-Black",680,1);
             b.text(@"of everything orbiting the Sun",410,72,42,0x2a1c1a,@"Superclarendon-BoldItalic",680,1);
         });
-        pie=cut(420,420,[](Brush& b){
-            b.disc(210,210,196,GOLD,8,.08f);b.disc(210,210,168,0xf0c65a,4,.04f);
-            b.shape({{210,210},{208,390},{214,390}},TEAL,false,6,0);b.line({{211,210},{211,390}},9,0x1f5c5e);
+        // Everything that goes round the Sun, by weight: Jupiter, Saturn, two more giants, and one thread of Earth.
+        pie=cut(460,520,[](Brush& b){
+            const P o{230,214};const float r=196;
+            auto slice=[&](float from,float to,unsigned c){vector<Pair> q{{o.x,o.y}};for(int i=0;i<=40;i++){float a=pi*.5f-tau*mix(from,to,i/40.f);q.push_back({o.x+r*cosf(a),o.y+r*sinf(a)});}b.shape(q,c,false,6,.05f);};
+            slice(.003f,.715f,0xe0ab74);slice(.715f,.928f,GOLD);slice(.928f,.997f,0x9cc7bf);
+            b.text(@"JUPITER",272,140,46,0x2a1c1a,@"Superclarendon-Black",230,1);
+            b.on(118,244,1,.30f,[&]{b.text(@"SATURN",0,-10,34,0x2a1c1a,@"Superclarendon-Black",130,1);});
+            b.line({{o.x,o.y},{o.x,o.y+r+34}},9,0x1f5c5e);
+            b.shape({{o.x-4,452},{o.x+168,452},{o.x+146,480},{o.x+168,508},{o.x-4,508}},TEAL,false,5,.04f);b.text(@"EARTH",o.x+72,465,36,CREAM,@"Superclarendon-Black",130,1);
         });
         start=cut(520,300,[](Brush& b){
             b.shape({{20,150},{20,280},{500,280},{500,150},{310,150},{310,110},{370,110},{260,14},{150,110},{210,110},{210,150}},RED,false,8,.06f);
@@ -320,8 +326,9 @@ struct HopesArt:Studio {
         });
         // The interlude: the last of the light.
         dusk=sheet(1240,860,[](Brush& b){b.fade(-4,-4,1250,870,0xc2502a,0x0d0f22);for(int j=0;j<9;j++){vector<Pair> q;for(int i=0;i<=20;i++)q.push_back({i*62.f,110.f+j*50+16*sinf(i*.6f+j*2.1f)});b.line(q,9-j*.6f,j<4?0xd9743a:0x5a2f3c,true);}});
-        fineprint=cut(380,640,[](Brush& b){b.box(170,14,40,250,0x7a4a2c,7);b.box(162,240,56,34,GOLD,6);b.disc(190,452,180,GOLD,8,.08f);b.disc(190,452,150,0xfbf3df,6,.02f);
-            b.text(@"still",190,462,84,RED,@"Superclarendon-BoldItalic",230,1);b.text(@"there",190,382,84,RED,@"Superclarendon-BoldItalic",230,1);});
+        // What the magnifying glass finds in the small print; it lies over the glass, the right way up.
+        fineprint=cut(330,330,[](Brush& b){b.disc(165,165,150,0xfbf3df,6,.02f);
+            b.text(@"still",165,172,86,RED,@"Superclarendon-BoldItalic",250,1);b.text(@"there",165,88,86,RED,@"Superclarendon-BoldItalic",250,1);});
         watts=cut(230,120,[](Brush& b){b.box(12,12,206,96,CREAM,6,.04f);b.text(@"100 W",115,38,54,0x2a1c1a,@"Superclarendon-Black",180,1);});
         heart=cut(560,520,[](Brush& b){b.shape({{280,30},{120,170},{40,310},{70,430},{170,480},{250,440},{280,390},{310,440},{390,480},{490,430},{520,310},{440,170}},RED,true,9,.10f);b.shape({{110,330},{120,400},{180,430},{150,380}},0xf3b2a4,true,0,0);});
         jupiter=cut(420,420,[](Brush& b){b.disc(210,210,196,0xd9a878,8,.10f);for(auto [y,h,c]:{std::tuple{120.f,34.f,0xb87950u},std::tuple{190.f,26.f,0xefd9b0u},std::tuple{250.f,40.f,0xb87950u},std::tuple{320.f,22.f,0xefd9b0u}}){float a=root(sq(192)-sq(y-210)),e=root(sq(192)-sq(y+h-210));b.shape({{210-a+6,y},{210+a-6,y},{210+e-6,y+h},{210-e+6,y+h}},c,false,0,.05f);}b.shape({{250,150},{300,158},{310,176},{270,186},{240,172}},RED,true,4,0);});

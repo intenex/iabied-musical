@@ -340,10 +340,17 @@ struct Wear:Costume {
         Paint coat=outer,silk(fit_.cloth*.55f,VELVET,.38f),shirt=tee,vest(fit_.second,VELVET,.44f);
         lowerBody();
         shine(below);
+        // The seat takes the light like cloth hanging from the waist, not like the underside of a ball.
+        for(size_t j=below;j<g.v.size();j++){
+            auto& v=g.v[j];V q=b[HIPS].local(v.p.xyz)-V{0,4,0};
+            if(int(v.p.w)!=JERSEY||fabsf(sq(q.x/(143*w))+sq(q.y/(96*k))+sq(q.z/(93*w))-1)>.02f)continue;
+            V n=v.n.xyz;float down=std::max(0.f,-dot(n,b[HIPS].y));
+            v.n.xyz=unit(n+b[HIPS].y*(down*.86f)+b[HIPS].z*(down*(q.z>0?.5f:-.5f)));
+        }
         g.patch(98,40,[&](float u,float t){float a=(u-.5f)*tau;return Vertex(trunk(a,mix(.36f,1.f,t),0,-2),shirt,Q{a*128,t*380,0,0});},true);
         // Waistcoat: a deep V over the shirt front, two points at the hem.
         auto vee=[&](float a){return mix(.70f,.985f,ss(.02f,.62f,fabsf(a)));};
-        auto low=[&](float a){return .160f-.055f*bell((fabsf(a)-.15f)/.13f)+.03f*ss(.5f,1.6f,fabsf(a));};
+        auto low=[&](float a){return .108f-.055f*bell((fabsf(a)-.15f)/.13f)+.03f*ss(.5f,1.6f,fabsf(a));};
         auto front=[&](float a,float t,float d){return trunk(a,mix(low(a),vee(a),t),0,5+d);};
         g.patch(110,48,[&](float u,float t){float a=(u-.5f)*tau;
             float figure=.5f+.5f*sinf(a*46)*sinf(t*62);

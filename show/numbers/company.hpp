@@ -18,7 +18,7 @@ template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& ou
     Pose p=part.pose(t);
     // A skirt and coat tails arrive after the hips do.
     V late{};float sum=0;
-    for(int i=1;i<=4;i++){float w=5-i;late+=part.mark(t-i*.07f).at*w;sum+=w;}
+    for(int i=1;i<=4;i++){float w=5-i;late+=part.within(part.era(t),t-i*.07f).at*w;sum+=w;}
     m.sway=(late/sum-part.mark(t).at)*.62f;
     float l=len(m.sway);if(l>150)m.sway*=150/l;
     float b=part.score->beat(t);

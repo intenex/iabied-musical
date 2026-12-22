@@ -125,6 +125,7 @@ inline Mood blend(const Mood& a,const Mood& b,float w){
 
 struct Cue {
     float t=0,dur=.5f,past=.05f;
+    bool cut=false;     // takes the pose on the cut itself, with no blend (see Part::settleCuts)
     int parts=0;
     Stance to;
     Cue& arms(const Arms& a){to.arm[0]=a.l;to.arm[1]=a.r;parts|=LEFT|RIGHT;return *this;}
@@ -167,6 +168,7 @@ struct Part {
     vector<P> groove;   // time, how much of the beat is in the body
     vector<P> singing;  // time, voice index (a performer may take over another voice)
     vector<Hold> holds;
+    vector<float> cuts; // when a jump to a new mark happens: nothing about the body reaches across one
     float reach[2];
     Part(Role r,const Score& s,int v=-1,float seedling=0):role(r),score(&s),rest(fitting(r,true)),voice(v),seed(seedling){
         for(int i=0;i<2;i++){
@@ -186,8 +188,16 @@ struct Part {
     Part& place(float t,V where,float yaw=0){
         // A jump, for a cut.
         Mark last=marks.back();
-        marks.push_back({t-.001f,last.at,last.yaw});marks.push_back({t,where,yaw});return *this;
+        marks.push_back({t-.001f,last.at,last.yaw});marks.push_back({t,where,yaw});cuts.push_back(t);return *this;
     }
+    // A pose cued a moment before a cut, with a blend of a tenth or less, is the pose the next shot opens on.
+    void settleCuts(){
+        for(auto& c:cues)if(c.dur<.101f)for(float k:cuts)if(k>c.t&&k<=c.t+.95f){c.t=k;c.cut=true;break;}
+        std::stable_sort(cues.begin(),cues.end(),[](auto& a,auto& b){return a.t<b.t;});
+    }
+    P era(float t)const{P e{-1e3f,1e6f};for(float k:cuts){if(k<=t)e.x=std::max(e.x,k);else e.y=std::min(e.y,k);}return e;}
+    // Where the walk is at t, seen from inside the shot that holds `now`.
+    Mark within(P e,float t)const{return mark(std::clamp(t,e.x+.0005f,std::max(e.x+.0005f,e.y-.002f)));}
     Part& feel(float t,float amount){groove.push_back(P{t,amount});return *this;}
 
     Mark mark(float t)const{
@@ -215,12 +225,12 @@ struct Part {
     Stance stance(float t)const{
         Stance s;
         if(role==JUNE)s.mood.smile=.1f;
-        t-=late;
+        const float now=t;t-=late;
         for(auto& c:cues){
-            if(t<c.t-.4f)continue;
+            if(now<c.t-.4f||(c.cut&&now<c.t))continue;
             // Eyes, head, body, arm, hand, fingers: each a little after the one that leads it.
-            auto w=[&](float delay,float stretch=1){return settle((t-c.t-delay)/(c.dur*stretch),c.past);};
-            auto calm=[&](float delay){return smooth(sat((t-c.t-delay)/c.dur));};
+            auto w=[&](float delay,float stretch=1){return c.cut?1.f:settle((t-c.t-delay)/(c.dur*stretch),c.past);};
+            auto calm=[&](float delay){return c.cut?1.f:smooth(sat((t-c.t-delay)/c.dur));};
             if(c.parts&BODY){
                 float k=w(0,1.1f);
                 s.hips=mix(s.hips,c.to.hips,k);s.turn=mix(s.turn,c.to.turn,k);s.tilt=mix(s.tilt,c.to.tilt,k);s.tip=mix(s.tip,c.to.tip,k);
@@ -231,8 +241,8 @@ struct Part {
                 s.lean=mix(s.lean,c.to.lean,k);s.bend=mix(s.bend,c.to.bend,k);s.twist=mix(s.twist,c.to.twist,k);s.chest=mix(s.chest,c.to.chest,k);
             }
             if(c.parts&HEAD_)s.head=mix(s.head,c.to.head,w(-.04f,.85f));
-            if(c.parts&FACE_)s.mood=blend(s.mood,c.to.mood,smooth(sat((t-c.t+.05f)/std::min(c.dur,.42f))));
-            if(c.parts&LOOK_){float k=smooth(sat((t-c.t+.08f)/.2f));s.look=s.looking<.01f?c.to.look:mix(s.look,c.to.look,k);s.looking=mix(s.looking,c.to.looking,k);}
+            if(c.parts&FACE_)s.mood=blend(s.mood,c.to.mood,c.cut?1.f:smooth(sat((t-c.t+.05f)/std::min(c.dur,.42f))));
+            if(c.parts&LOOK_){float k=c.cut?1.f:smooth(sat((t-c.t+.08f)/.2f));s.look=s.looking<.01f?c.to.look:mix(s.look,c.to.look,k);s.looking=mix(s.looking,c.to.looking,k);}
             if(c.parts&LEGS)for(int i=0;i<2;i++){float k=w(0,.9f);s.kick[i]=mix(s.kick[i],c.to.kick[i],s.kicked[i]<.01f?1:k);s.kicked[i]=sat(mix(s.kicked[i],c.to.kicked[i],k));}
             if(c.parts&VOICE_)s.open=mix(s.open,c.to.open,calm(0));
             for(int i=0;i<2;i++)if(c.parts&(i?RIGHT:LEFT)){
@@ -252,9 +262,8 @@ struct Part {
     // ------------------------------------------------------------ feet
     // Two steps to a beat pair, planted where the walk will carry the body. Standing still, nothing lifts.
     struct Feet {Frame foot[2];float lift[2]{};float moving=0;};
-    V plant(int k,float beatLen)const{return mark(k*beatLen+beatLen*1.0f).at;}
     Feet feet(float t,float beatLen,float hipHalf)const{
-        Feet out;
+        Feet out;const P shot=era(t);
         float step=beatLen,f=t/step;
         int k=int(floorf(f));
         for(int side=0;side<2;side++){
@@ -262,7 +271,7 @@ struct Part {
             int last=((k&1)==side)?k:k-1;     // the swing under way, or the last one finished
             float u=f-last;                    // 0..1 swinging, 1..2 planted
             auto foothold=[&](int n){
-                Mark m=mark((n+1.5f)*step);
+                Mark m=within(shot,(n+1.5f)*step);
                 Frame f=Frame{m.at}.turn(Y,m.yaw+yawOffset);
                 float s=side?-1:1;
                 Frame a=f.offset({s*(hipHalf+24),ankleHeight(role),side?-13.f:15.f});
@@ -292,7 +301,8 @@ struct Part {
         const float k=sizeOf;
         float b=score->beat(t-late*.6f),amount=feel(t);
         float beatLen=60/score->bpm;
-        Mark m=mark(t),ahead=mark(t+.12f),before=mark(t-.12f);
+        const P shot=era(t);
+        Mark m=mark(t),ahead=within(shot,t+.12f),before=within(shot,t-.12f);
         V going=(ahead.at-before.at)/.24f; // mm per second
         float speed=len(going),walking=sat(speed/420);
         // The beat: down on it, up between; the hips go side to side over two.

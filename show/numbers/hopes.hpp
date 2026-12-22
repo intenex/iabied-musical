@@ -31,7 +31,7 @@ struct Hopes:HopesSets,Show {
         men[1].singing={P{0,choir},P{CODA-1,spoken},P{NEVER-.3f,choir}};
         intro();verseOne();verseTwo();verseThree();verseFour();chorusLine();questions();alone();finish();after();lamps();
         std::stable_sort(shots.begin(),shots.end(),[](auto& a,auto& b){return a.t<b.t;});
-        for(auto* p:company())std::stable_sort(p->cues.begin(),p->cues.end(),[](auto& a,auto& b){return a.t<b.t;});
+        for(auto* p:company())p->settleCuts();
     }
     vector<Part*> company(){vector<Part*> v{&june};for(auto& m:men)v.push_back(&m);return v;}
     template<class F> void each(F f){for(int i=0;i<4;i++)f(men[i],i);}
@@ -116,16 +116,18 @@ struct Hopes:HopesSets,Show {
     }
     float PLANTS()const{return t0("power plants");}
 
+    const V GLASS{500,690,30},GLASS_ARM{-225,-205,0};   // the magnifying glass over the small print, and hand to glass
+
     // ================================================================ two: "it will trade with us"
     void verseTwo(){
         const float nations=t0("nations"),profit=t0("profit too"),survive=t0("survive"),farm=t0("farmland"),alive=t0("alive");
         shoot(TRADE-.14f,MEN,{{-60,1090,-200},4900,.03f,.04f,.05f},{{-560,1220,-200},2750,.03f,.04f,.05f});
-        shoot(EXPERTS-.10f,M2,{{-140,1190,-100},3300,.06f,.03f,.05f},{{-60,1230,-100},2150,.06f,.03f,.05f});
-        shoot(RULE-.10f,J,{{560,1230,100},2700,-.05f,.03f,.05f},{{620,1200,100},1700,-.05f,.03f,.05f});
-        shoot(PRINT-.14f,J,{{330,700,50},1330,-.04f,.03f,.10f},{{300,760,50},1100,-.04f,.03f,.08f});
+        shoot(EXPERTS-.10f,M2,{{-140,1190,-100},3300,.06f,.03f,.05f},{{-90,1230,-100},2500,.06f,.03f,.05f});
+        shoot(RULE-.10f,J,{{560,1230,100},2700,-.05f,.03f,.05f},{{560,1200,100},2350,-.05f,.03f,.05f});
+        shoot(PRINT-.14f,J,{{380,770,50},1420,-.04f,.03f,.10f},{{400,790,50},1080,-.04f,.03f,.08f});
         shoot(TAKE-.45f,M0|M1|J,{{120,1000,-250},5000,.02f,.04f,.03f},{{180,1200,-250},3000,.02f,.04f,.03f});
-        shoot(BURN-.10f,MEN,{{-300,1330,240},3000,0,.02f,.05f},{{-300,1420,240},2250,0,.02f,.05f});
-        shoot(SPEND-.10f,J|MEN,{{120,1240,-200},4500,-.03f,.03f,.05f},{{560,1330,-200},2700,-.03f,.03f,.05f});
+        shoot(BURN-.10f,MEN,{{-300,1330,240},3000,0,.02f,.05f},{{-300,1420,240},2650,0,.02f,.05f});
+        shoot(SPEND-.10f,J|MEN,{{120,1240,-200},4500,-.03f,.03f,.05f},{{400,1330,-200},3200,-.03f,.03f,.05f});
         // Two on the island, two across the water: good morning, good morning.
         setMen(TRADE-.15f,{{-1700,0,-120},{-1130,0,-120},{560,0,-120},{1120,0,-120}},{.45f,.45f,-.45f,-.45f});
         each([&](Part& m,int i){
@@ -143,8 +145,10 @@ struct Hopes:HopesSets,Show {
         june.feel(TRADE,.8f);
         june.at(RULE-.3f).left(HIP).right(HOLDUP).face(ARCH).spine(0,0,-.05f,.2f).head(0,-.12f,.05f).look({POSTER_X,1300,-100}).over(.1f);
         june.at(survive-.05f).face(SLY).spine(.06f,0,0,.1f).head(.03f,0,-.08f).look(HOUSE).over(.4f);
-        june.place(PRINT-.15f,{930,0,190},-.55f);
-        june.at(PRINT-.4f).right({{.30f,-.52f,.60f},{-.30f,-.20f,.92f},{.85f,.0f,.40f},{.7f,-.7f,-.1f},GRIP}).left(HIP).face(ARCH).spine(.30f,.0f,-.10f,0).head(.22f,-.1f,0).look({380,640,-60}).over(.1f);
+        june.place(PRINT-.15f,{1090,0,190},-.62f);
+        // The glass comes down on the last two words of the small print.
+        june.holds.push_back({1,PRINT-.15f,TAKE-.46f,[this](float t){float u=smooth(sat((t-PRINT+.1f)/.5f));return fist(GLASS-GLASS_ARM+V{30*(1-u),150*(1-u),0},unit(GLASS_ARM),unit(V{-.3f,.1f,-.9f}),1);},GRIP,.001f});
+        june.at(PRINT-.4f).right({{.30f,-.32f,.70f},{-.30f,-.20f,.92f},{.85f,.0f,.40f},{.7f,-.7f,-.1f},GRIP}).left(HIP).face(ARCH).spine(.30f,.0f,-.10f,0).head(.22f,-.1f,0).look({480,690,-60}).over(.1f);
         // "Won't simply take your country…"
         men[0].place(TAKE-.46f,{-1680,0,-120},.2f);men[1].place(TAKE-.46f,{-1090,0,-120},.2f);
         for(int i:{0,1}){
@@ -180,8 +184,8 @@ struct Hopes:HopesSets,Show {
     void verseThree(){
         const float cats=t0("cats"),couch=t0("couch"),buy=t0("we'd buy"),mind=t0("mind",STAR);
         shoot(PETS-.12f,MEN,{{-700,980,250},3050,0,.03f,.05f},{{-700,1060,250},2350,0,.03f,.05f});
-        shoot(DOG-.62f,J|MEN,{{330,1020,0},4300,-.03f,.03f,.05f},{{900,1080,0},2350,-.03f,.03f,.05f});
-        shoot(MUDDY-.12f,J,{{120,850,-150},3700,.02f,.03f,.05f},{{180,960,-150},2700,.02f,.03f,.05f});
+        shoot(DOG-.62f,J|MEN,{{390,1020,0},4400,-.03f,.03f,.05f},{{1130,1060,0},2350,-.03f,.03f,.05f});
+        shoot(MUDDY-.12f,J,{{330,900,-150},3900,.02f,.03f,.05f},{{380,960,-150},3500,.02f,.03f,.05f});
         shoot(BEST-.12f,J,{{120,1300,800},1450,.08f,.0f,.05f},{{80,1290,800},1060,.08f,.0f,.05f});
         shoot(STAR-.12f,J|MEN,{{40,1120,200},4100,.0f,.0f,.06f},{{20,1260,200},2500,.0f,.0f,.06f});
         // Four grown men in a basket.
@@ -193,17 +197,17 @@ struct Hopes:HopesSets,Show {
             // One washes an ear, one bats at a string.
             m.at(cats-.15f).right(i==1?Arm{{.10f,.42f,.40f},{-.30f,.40f,.50f},{.5f,.7f,.2f},{.9f,-.4f,0},fingers(.62f,.68f,.74f,.80f,.02f,V{.3f,-.6f,.6f})}:PAW)
                 .left(i==2?Arm{{.16f,.16f,.62f},{.05f,.10f,.95f},{0,.95f,-.1f},{.6f,-.8f,0},fingers(.62f,.68f,.74f,.80f,.02f,V{.3f,-.6f,.6f})}:PAW).face(BEAM).head(-.04f,0,.18f*s).over(.32f,.1f);
-            m.at(DOG-.3f).arms(PAW).face(HOPE).head(0,.20f,.06f*s).look({620,700,-100}).over(.4f);
-            m.at(WOLF+.1f).face(WORRY).look({1500,900,-200}).over(.3f);
-            m.at(IMPROVED).face(SHOCK).head(-.02f,.3f,0).look({1420,900,-60}).over(.3f,.08f);
+            m.at(DOG-.3f).arms(PAW).face(HOPE).head(0,.20f,.06f*s).look({790,700,620}).over(.4f);
+            m.at(WOLF+.1f).face(WORRY).look({1880,700,520}).over(.3f);
+            m.at(IMPROVED).face(SHOCK).head(-.02f,.3f,0).look({1850,800,560}).over(.3f,.08f);
             m.at(BEST-.05f).face(PLEAD).head(.03f,.12f,.12f*s).look({600,1300,800}).over(.2f);
             m.at(mind).face(SORROW).spine(.20f,0,0,-.25f).head(.22f,0,.12f*s).shoulders(-10,-10).free().over(.8f,.02f);
         });
-        june.place(DOG-.63f,{1060,0,560},-.22f);
+        june.place(DOG-.63f,{1300,0,250},-.18f);
         june.feel(PETS,.85f);
         june.at(DOG-.9f).arms(HIP).face(SLY).spine(0,0,0,.2f).head(0,-.15f,.04f).look({-500,1200,300}).over(.1f);
-        june.at(DOG-.05f).right(BESIDE).left(HIP).face(DELIGHT).spine(0,0,-.10f,.2f).head(.05f,-.2f,.06f).look({620,600,-100}).over(.35f,.08f);
-        june.at(WOLF-.15f).left(with(STOPIT,FLAT)).right(HIP).face(SCOLD).spine(-.02f,0,.18f,.2f).head(0,.3f,-.04f).look({1600,900,-200}).over(.3f,.08f);
+        june.at(DOG-.05f).right(BESIDE).left(HIP).face(DELIGHT).spine(0,0,-.10f,.2f).head(.05f,-.2f,.06f).look({790,600,620}).over(.35f,.08f);
+        june.at(WOLF-.15f).left(with(STOPIT,FLAT)).right(HIP).face(SCOLD).spine(-.02f,0,.18f,.2f).head(0,.3f,-.04f).look({1880,700,520}).over(.3f,.08f);
         june.at(IMPROVED-.05f).left({{.70f,-.05f,.42f},{.72f,.25f,.55f},{.1f,-.92f,.3f},{.3f,-.95f,-.3f},OPEN}).face(BEAM).spine(0,.04f,.14f,.3f).head(-.03f,.12f,.08f).look(HOUSE).over(.36f,.09f);
         june.place(MUDDY-.13f,{1580,0,420},-.38f);
         june.at(MUDDY-.3f).right({{.50f,-.30f,.62f},{.45f,-.12f,.88f},{.1f,1,.1f},{.5f,-.8f,-.1f},POINT}).left(HIP).face(SCOLD).spine(.10f,0,-.12f,.1f).head(.08f,-.25f,0).look({0,400,-150}).over(.1f);
@@ -220,11 +224,11 @@ struct Hopes:HopesSets,Show {
     // ================================================================ four: "it will leave us Earth"
     void verseFour(){
         const float percent=t0("percent"),planets=t0("planets"),please=t0("please"),palace=t0("palace"),see=t0("and see");
-        shoot(LEAVE-.10f,MEN,{{-640,1230,150},4100,.02f,.03f,.05f},{{-760,1330,150},2500,.02f,.03f,.05f});
+        shoot(LEAVE-.10f,MEN,{{-640,1230,150},4100,.02f,.03f,.05f},{{-800,1330,150},3050,.02f,.03f,.05f});
         shoot(TINY-.10f,J,{{640,1230,-100},3400,-.04f,.03f,.05f},{{840,1240,-100},2150,-.04f,.03f,.05f});
-        shoot(START-.16f,J|M0|M1,{{-280,1090,250},3000,.0f,.03f,.05f},{{-560,1190,250},2100,.0f,.03f,.05f});
-        shoot(ASK-.12f,MEN|J,{{-100,1080,-50},4500,.03f,.03f,.05f},{{120,1200,-50},2900,.03f,.03f,.05f});
-        shoot(ANTS-.10f,J,{{-140,800,-150},4000,.0f,.03f,.05f},{{140,960,-150},2800,.0f,.03f,.05f});
+        shoot(START-.16f,J|M0|M1,{{-280,1090,250},3000,.0f,.03f,.05f},{{-350,1190,250},2500,.0f,.03f,.05f});
+        shoot(ASK-.12f,MEN|J,{{160,1080,-50},4700,.03f,.03f,.05f},{{260,1200,-50},3500,.03f,.03f,.05f});
+        shoot(ANTS-.10f,J,{{210,900,-150},4300,.0f,.03f,.05f},{{360,960,-150},3300,.0f,.03f,.05f});
         // One hugs the world; the others wave the rest of it away.
         setMen(LEAVE-.11f,{{-1350,0,220},{-290,0,220},{300,0,60},{-1980,0,60}},{.55f,-.55f,-.12f,.12f});
         each([&](Part& m,int i){
@@ -248,7 +252,7 @@ struct Hopes:HopesSets,Show {
         june.at(START-.3f).right(AHEAD).left(HIP).face(SCOLD).spine(.08f,0,-.20f,.1f).head(0,-.2f,0).look(globe()).over(.1f);
         june.at(START+.45f).face(SMUG).right(OFFER).head(-.02f,-.1f,-.08f).look(HOUSE).over(.35f);
         // Cap in hand to the fifty-billionaire.
-        setMen(ASK-.13f,{{-1720,0,180},{-1180,0,90},{-640,0,180},{-2260,0,60}},{.95f,.95f,.85f,.95f});
+        setMen(ASK-.13f,{{-1290,0,180},{-830,0,90},{-370,0,180},{-1750,0,60}},{.95f,.95f,.85f,.95f});
         each([&](Part& m,int i){
             m.at(ASK-.3f).arms(CLASP).face(HOPE).spine(.10f,0,0,0).head(-.05f,0,0).look({820,1700,-150}).over(.1f);
             m.at(MILLION-.1f+.05f*i).arms(i&1?OFFER:CLASP).face(PLEAD).spine(.22f,0,0,0).head(-.12f,0,.08f).look({820,1700,-150}).over(.4f);
@@ -266,23 +270,24 @@ struct Hopes:HopesSets,Show {
 
     // ================================================================ the chorus
     static constexpr float LINE[4]={-1720,-860,860,1720};
+    const V KICK{150,-430,560};         // the foot from the hip: a long leg, a little to the outside
     void kicks(Part& m,int i,float from,float to){
         // One leg up on every other beat, the whole line together.
         int b0=int(ceilf(S.beat(from)));if(b0&1)b0++;
         int n=0;
         for(int b=b0;S.time(b+1)<to;b+=2,n++){
             int leg=(n+(i>1))&1;
-            m.at(S.time(b)-.20f).kick(leg,{0,-330,520}).over(.24f,0);
+            m.at(S.time(b)-.22f).kick(leg,KICK).over(.26f,0);
             m.at(S.time(b)+.16f).stand().over(.24f,0);
         }
     }
     void chorusLine(){
         const float copes=t0("and copes",80),never=t0("never meet"),reason=t0("reason",87),things=t0("things",FAVOR);
-        shoot(SWEET-.12f,ALL,{{0,1330,0},5400,0,.03f,.06f},{{0,1420,0},3300,0,.03f,.06f});
-        shoot(LETTER-.10f,J,{{420,1080,100},3600,-.03f,.03f,.05f},{{480,1160,100},2250,-.03f,.03f,.05f});
-        shoot(HUNT-.10f,MEN,{{0,1110,300},3300,.0f,.03f,.05f},{{0,1170,300},2350,.0f,.03f,.05f});
-        shoot(YOURE-.10f,J|M1|M2,{{160,1190,500},2450,-.03f,.02f,.05f},{{160,1190,500},1650,-.03f,.02f,.05f});
-        shoot(FAVOR-.12f,ALL,{{0,1250,100},4700,0,.03f,.08f},{{0,1360,100},3100,0,.03f,.08f});
+        shoot(SWEET-.12f,ALL,{{0,1330,0},5400,0,.03f,.06f},{{0,1420,0},4200,0,.03f,.06f});
+        shoot(LETTER-.10f,J,{{420,1080,100},3600,-.03f,.03f,.05f},{{300,1160,100},2800,-.03f,.03f,.05f});
+        shoot(HUNT-.10f,MEN,{{0,1110,300},3300,.0f,.03f,.05f},{{0,1170,300},3100,.0f,.03f,.05f});
+        shoot(YOURE-.10f,J|M1|M2,{{160,1190,500},2450,-.03f,.02f,.05f},{{160,1190,500},2050,-.03f,.02f,.05f});
+        shoot(FAVOR-.12f,ALL,{{0,1250,100},4700,0,.03f,.08f},{{0,1360,100},4200,0,.03f,.08f});
         shoot(NO1-.13f,ALL,{{0,1100,300},4300,0,.02f,0},{{0,1200,300},2700,0,.02f,0});
         setMen(SWEET-.13f,{{LINE[0],0,60},{LINE[1],0,120},{LINE[2],0,120},{LINE[3],0,60}},{.08f,.04f,-.04f,-.08f});
         each([&](Part& m,int i){
@@ -332,12 +337,12 @@ struct Hopes:HopesSets,Show {
     void questions(){
         const float wise=t0("more wise"),nice=t0("nice"),nice2=t0("love",101),law=t0("law"),property=t0("property"),smart1=SMART1,good1=t0("good",98),good2=t0("good",105),needs=t0("needs your");
         auto dials=[&](float t,int cast){shoot(t,cast,{{0,1210,-200},4400,0,.03f,.05f},{{0,1290,-200},3000,0,.03f,.05f});};
-        shoot(MORAL-.12f,M0,{{-420,1230,150},3000,.05f,.03f,.05f},{{-420,1230,150},2100,.05f,.03f,.05f});
+        shoot(MORAL-.12f,M0,{{-420,1230,150},3000,.05f,.03f,.05f},{{-380,1230,150},2500,.05f,.03f,.05f});
         dials(smart1-.12f,J);
         shoot(LOVE-.14f,M1|M2,{{0,1130,450},2700,0,.02f,.05f},{{0,1130,450},1900,0,.02f,.05f});
         dials(SMART2-.12f,J);
-        shoot(LAW-.12f,M3|M0,{{80,1080,450},2300,-.03f,.02f,.05f},{{60,1080,450},1700,-.03f,.02f,.05f});
-        shoot(ONLY-.12f,J,{{80,1080,-100},4600,.0f,.03f,.05f},{{0,1230,-100},3000,.0f,.03f,.05f});
+        shoot(LAW-.12f,M3|M0,{{80,1080,450},2300,-.03f,.02f,.05f},{{0,1080,450},2150,-.03f,.02f,.05f});
+        shoot(ONLY-.12f,J,{{80,1080,-100},4600,.0f,.03f,.05f},{{0,1230,-100},3900,.0f,.03f,.05f});
         shoot(LAST-.12f,ALL,{{0,1200,600},2500,0,.02f,0},{{0,1240,600},1900,0,.02f,0});
         // More moral as it grows more wise?
         men[0].place(MORAL-.13f,{140,0,260},-.30f);
@@ -367,7 +372,7 @@ struct Hopes:HopesSets,Show {
             auto& m=men[i];
             m.feel(LAW-.1f,1);
             m.at(LAW-.3f).right(HOLDUP).left(HEART).face(HOPE).spine(0,0,0,.3f).head(-.04f,0,0).look(HOUSE).over(.1f);
-            m.at(i==3?law-.12f:property-.12f).right({{.20f,.16f,.66f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80f,.0f},GRIP}).face(BEAM).head(-.06f,0,i==3?.08f:-.08f).over(.28f,.12f);
+            m.at(i==3?law-.12f:property-.12f).right({{.62f,.04f,.52f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80f,.0f},GRIP}).face(BEAM).head(-.06f,0,i==3?.08f:-.08f).over(.28f,.12f);
         }
         june.place(ONLY-.13f,{-1500,0,420},.20f);
         june.at(ONLY-.3f).left(OFFER).right(HIP).face(ARCH).spine(.04f,0,.05f,.1f).head(.02f,.1f,.08f).look(HOUSE).over(.1f);
@@ -388,7 +393,7 @@ struct Hopes:HopesSets,Show {
     void alone(){
         const float else_=t0("something else"),will=t0("it will",124),cruelty=t0("cruelty"),toil=t0("toil");
         shoot(HIT+.65f,J,{{0,1230,820},1500,.06f,.02f,.08f},{{0,1200,820},1080,.06f,.02f,.08f});
-        shoot(ATOMS-.14f,J|M1,{{-420,1070,100},3400,.0f,.03f,.05f},{{-420,1150,100},2300,.0f,.03f,.05f});
+        shoot(ATOMS-.14f,J|M1,{{-420,1070,100},3400,.0f,.03f,.05f},{{-300,1150,100},2700,.0f,.03f,.05f});
         shoot(FACTORIES-.14f,J,{{0,1330,-300},5400,0,.03f,.05f},{{0,1500,-300},3200,0,.03f,.05f});
         shoot(MALICE-.14f,J,{{40,1290,820},1250,-.08f,.01f,.06f},{{20,1250,820},930,-.08f,.01f,.06f});
         shoot(HEAT-.16f,J,{{0,1500,-300},5000,0,.02f,-.10f},{{0,1650,-300},2900,0,.02f,-.12f});
@@ -418,8 +423,8 @@ struct Hopes:HopesSets,Show {
     // ================================================================ the finale
     void finish(){
         const float things=t0("things",FINALE),things2=t0("things",AGAIN);
-        shoot(FINALE-.12f,ALL,{{0,1380,0},5600,0,.03f,.06f},{{0,1480,0},3400,0,.03f,.06f});
-        shoot(t0("favorite",FINALE)-.10f,ALL,{{0,1130,200},3900,0,.02f,.05f},{{0,1230,200},2700,0,.02f,.05f});
+        shoot(FINALE-.12f,ALL,{{0,1380,0},5600,0,.03f,.06f},{{0,1480,0},4200,0,.03f,.06f});
+        shoot(t0("favorite",FINALE)-.10f,ALL,{{0,1130,200},3900,0,.02f,.05f},{{0,1230,200},3900,0,.02f,.05f});
         shoot(AGAIN-.14f,ALL,{{0,1720,700},6700,0,.02f,.05f},{{0,1700,700},3500,0,.02f,.05f});
         setMen(FINALE-.13f,{{LINE[0]+150,0,60},{LINE[1],0,120},{LINE[2],0,120},{LINE[3]-150,0,60}},{.08f,.04f,-.04f,-.08f});
         june.place(FINALE-.13f,{0,0,540},0);
@@ -452,7 +457,7 @@ struct Hopes:HopesSets,Show {
         shoot(STORY-.40f,J|M1,{{0,1720,700},4700,0,-.01f,-.05f},{{0,1800,700},2650,0,-.01f,-.05f});
         shoot(WERE+.9f,J,{{360,1300,1000},980,-.24f,.0f,.04f},{{410,1270,1000},780,-.24f,.0f,.04f});
         shoot(SO-.30f,J|M1,{{0,1250,1000},1850,0,.0f,.06f},{{0,1260,1000},1380,0,.0f,.06f});
-        shoot(NEVER-.12f,ALL,{{0,1240,700},3700,0,.02f,.04f},{{0,1300,700},2450,0,.02f,.04f});
+        shoot(NEVER-.12f,ALL,{{0,1240,700},3700,0,.02f,.04f},{{0,1300,700},3800,0,.02f,.04f});
         june.place(CODA-.96f,{ASIDE,0,1000},-.50f);june.feel(CODA-.9f,0);
         auto& he=men[1];
         he.place(CODA-.96f,{-ASIDE,0,1000},.50f);
@@ -512,8 +517,8 @@ struct Hopes:HopesSets,Show {
         at(warm,MORAL-.13f,.05f);
         State dark=cold;dark.key={};dark.left=dark.right=off;dark.sky={.004f,.004f,.006f};dark.foot={};dark.cloth={};dark.spot=0;dark.haze=0;at(dark,HIT,.05f);
         State hush=dark;hush.sky={.022f,.026f,.042f};hush.left={.10f,.16f,.34f};hush.spot=1.5f;hush.haze=.0000050f;at(hush,HIT+.95f,1.2f);
-        State embers=hush;embers.cloth={.42f,.24f,.17f};embers.right={.85f,.28f,.10f};embers.foot={.05f,.02f,.01f};at(embers,FACTORIES-.14f,1.6f);
-        embers.cloth={1.05f,.46f,.24f};embers.right={1.9f,.52f,.16f};embers.sky={.06f,.030f,.026f};at(embers,HEAT-.6f,3.2f);
+        State embers=hush;embers.cloth={1.7f,.86f,.52f};embers.right={1.1f,.36f,.13f};embers.foot={.05f,.02f,.01f};at(embers,FACTORIES-.14f,1.6f);
+        embers.cloth={3.9f,1.5f,.66f};embers.right={2.5f,.70f,.20f};embers.sky={.085f,.040f,.034f};embers.foot={.16f,.06f,.03f};at(embers,HEAT-.6f,3.2f);
         at(dark,136.5f,1.5f);
         at(blaze,FINALE-.13f,.05f);
         State down=dark;down.foot={.30f,.14f,.05f};down.sky={.02f,.018f,.024f};at(down,FALLS+.7f,.9f);
@@ -577,13 +582,17 @@ struct Hopes:HopesSets,Show {
     }
     float duration()const override{return S.duration;}
     int cast()const override{return 8;}
-    int shot(float t)override{int i=0;while(i+1<int(shots.size())&&shots[i+1].t<=t+1e-4f)i++;return i;}
+    int shot(float t)override{int i=0;while(i+1<int(shots.size())&&shots[i+1].t<=t+.0101f)i++;return i;} // the scenery changes that much earlier
     void build(Mesh& g,int part,float t)override{
         const Shot& s=shots[shot(t)];
         if(part==0){
             if(!(s.cast&J))return;
             dressed(g,june,t>CODA-1?coda:DEBUNKER,t,Moment{},[&](Mesh& m,const Pose& p){
-                if(t>RULE-.2f&&t<TAKE-.45f)art.flat(m,t<PRINT-.14f?art.lens:art.fineprint,held(p,1,Z,90),t<PRINT-.14f?.95f:.86f,9);
+                if(t>RULE-.2f&&t<PRINT-.15f)art.flat(m,art.lens,held(p,1,Z,90),.95f,9);
+                else if(t>=PRINT-.15f&&t<TAKE-.46f){
+                    const float mm=1.25f;Frame h=held(p,1,Z,350*mm-len(GLASS_ARM));
+                    art.flat(m,art.lens,h,mm,9);art.flat(m,art.fineprint,Frame{h.at({0,350*mm,26})}*Frame{{0,-165*.74f,0}},.74f,5);
+                }
                 if(t>LETTER-.11f&&t<t0("billionaire",85)+.02f)art.flat(m,art.letter,held(p,0,Z,40),1.0f,4);
             });
             return;
@@ -614,9 +623,9 @@ struct Hopes:HopesSets,Show {
             if(t>TALLY1-14&&t<SWEET-.13f)tally(g,t);
             return;
         }
-        if(part==6){house.curtain(g,t,[&](float q){return curtain(q);});if(t>CODA-1){if(t<NEVER-.12f)ghostLight(g,2.4f+.12f*sinf(t*2.3f));starcloth(g,t);}return;}
+        if(part==6){if(t>=TALLY1-.01f&&t<TRADE-.15f)return;house.curtain(g,t,[&](float q){return curtain(q);});if(t>CODA-1){if(t<NEVER-.12f)ghostLight(g,2.4f+.12f*sinf(t*2.3f));starcloth(g,t);}return;}
         if(t<HOPES-.3f)return;
-        if(t<NEED-.24f){backcloth(g,art.sky,4.75f);flown(g,art.title,{0,2120,-300},3.4f,HOPES+.55f,200,t,24);}
+        if(t<NEED-.24f){backcloth(g,art.sky,4.75f);flown(g,art.title,{0,1985,-300},3.4f,HOPES+.55f,200,t,24);}
         else if(t<TRADE-.15f)powerPlants(g,t);
         else if(t<PETS-.13f)trade(g,t);
         else if(t<LEAVE-.11f)pets(g,t);
