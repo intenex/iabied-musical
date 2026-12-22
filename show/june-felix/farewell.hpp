@@ -4,6 +4,18 @@
 #include "performance.hpp"
 
 namespace jf {
+// Scene 14: with the kettle on, June turned round with her back against the cooker and an arm inside it.
+// She takes a step into the room as she turns, and sets off for the table from there.
+inline void stepBack(Take& take){
+    if(take.id!="14")return;
+    for(auto& a:take.frames){
+        auto& p=a.actor[JUNE];float s=ss(1.72f,2.55f,a.time)*ss(13.85f,12.95f,a.time);
+        if(!p.visible||s<=0)continue;
+        V d{0,0,135*s};
+        for(auto& b:p.bone)b.o+=d;
+        for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=d;
+    }
+}
 inline void farewell(Take& take){
     if(take.id!="10")return;
     const int leaves=912;           // the frame before he starts to turn

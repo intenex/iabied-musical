@@ -28,6 +28,7 @@
 #include "room.hpp"
 #include "finger-motion.hpp"
 #include "intent.hpp"
+#include "solids.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -1012,7 +1013,7 @@ inline void matchCut(Action& a,const Action& start,float w){
     }
 }
 inline void rehearse(Take& take){
-    farewell(take);
+    farewell(take);stepBack(take);
     if(take.id=="09"){
         // The guide take is already rolling the spoon as she reaches
         // for it. Build the entire lift from its resting frame. Using
@@ -1207,6 +1208,7 @@ inline void rehearse(Take& take){
     supportKettle(take);
     tableActing::finish(take,touches);
     if(!getenv("JF_NO_INTENT")&&id!="20")intent::clearBoard(take);
+    if(id!="20")aroundFurniture(take,[&](int who,int h){if(who<2)roomForSleeve(n,[&](int i)->Pose&{return take.frames[i].actor[who];},Role(who),h);});
     if(id!="20")wrist::finish(take);
     if(id=="10")separateHands(take,FELIX);
     if(take.id=="00"){
