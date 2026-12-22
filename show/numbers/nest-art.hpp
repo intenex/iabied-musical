@@ -6,7 +6,7 @@
 namespace jf::numbers {
 struct NestArt:Signs {
     static constexpr unsigned PAPER=0xf4e8cd,INKBLUE=0x1d2547,AMBER=0xe8932a,GREY=0x4a5370,SLATE=0x2a3038,CHALK=0xf3f1e6,OAK=0xa06a3c,BLUE=0x3d7bff;
-    int sky,title,number,prime,four,six,ninetyone,pictured,knows,cares,answer,wind,river,home,smart,smartBlue,dial,dialBlue,pennant,third,hoping,built,nobody,welcome,unused,spiral,book,digit[10],forecast,earth,quilt;
+    int sky,title,number,prime,four,six,ninetyone,pictured,knows,cares,answer,wind,river,home,smart,smartBlue,dial,dialBlue,pennant,third,hoping,built,nobody,welcome,unused,spiral,book,count[6],digit[10],forecast,earth,quilt;
 
     static NSString* story(){static bool once=[]{for(NSString* f in @[@"Fraunces-700.ttf",@"Fraunces-300i.ttf"])CTFontManagerRegisterFontsForURL((__bridge CFURLRef)[NSURL fileURLWithPath:[@"public/fonts/static/" stringByAppendingString:f]],kCTFontManagerScopeProcess,nullptr);return true;}();(void)once;return @"Fraunces-Regular";} // 700
     static NSString* slant(){story();return @"Fraunces-Italic";}
@@ -101,6 +101,7 @@ struct NestArt:Signs {
             for(int i=0;i<7;i++){float a=i*tau/7;b.disc(150+62*cosf(a),265+30*sinf(a),20,i==3?0xe8932a:0xc98a3a,4,0);}
             for(int i=0;i<26;i++){float a=i*tau/26;b.line({{150+100*cosf(a),262+52*sinf(a)},{150+124*cosf(a+.3f),262+70*sinf(a+.3f)}},6,0x6a4526);}
         });
+        {NSString* n[6]={@"2",@"3",@"5",@"7",@"4",@"6"};for(int i=0;i<6;i++)count[i]=cut(220,220,[=](Brush& b){b.disc(110,110,102,0x6a4a30,0,0);b.disc(110,110,94,PAPER,4,0);b.disc(110,110,82,PAPER,3,0);set(b,n[i],110,56,150,INKBLUE,170,story());});} // a turned wooden counter in front of each nest
         for(int i=0;i<10;i++)digit[i]=cut(190,230,[i](Brush& b){NSString* s=[NSString stringWithFormat:@"%d",i];for(int pass=0;pass<2;pass++){ // numbers to water a plant with
             auto font=CTFontCreateWithName((__bridge CFStringRef)story(),220,nullptr);auto str=[[NSAttributedString alloc]initWithString:s attributes:@{(__bridge NSString*)kCTFontAttributeName:(__bridge id)font,(__bridge NSString*)kCTForegroundColorFromContextAttributeName:@YES}];auto l=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);
             double wd=CTLineGetTypographicBounds(l,nullptr,nullptr,nullptr);b.tone(pass?0xdce8ff:0x2f62d8);CGContextSetTextDrawingMode(b.c,pass?kCGTextFill:kCGTextFillStroke);CGContextSetLineWidth(b.c,pass?0:26);CGContextSetLineJoin(b.c,kCGLineJoinRound);CGContextSetTextMatrix(b.c,CGAffineTransformIdentity);CGContextSetTextPosition(b.c,95-wd*.5,42);CTLineDraw(l,b.c);CGContextSetTextDrawingMode(b.c,kCGTextFill);CFRelease(l);CFRelease(font);}});

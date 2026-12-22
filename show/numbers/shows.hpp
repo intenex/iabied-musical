@@ -77,6 +77,7 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="lineup-16e")return std::make_unique<Lineup>(BRIDE,CROONER,OFFICIAL,SAILOR);
     if(name=="lineup-04")return std::make_unique<Lineup>(PROFESSOR,STUDENT,BUTLER,SAILOR);
     if(name=="aviary")return std::make_unique<Aviary>();
+    if(name=="correct-nest")return std::make_unique<Correct>();
     if(name=="crew")return std::make_unique<Crew>();
     if(name=="paint-nest")return std::make_unique<PaintShop<NestArt>>();
     if(name=="faces")return std::make_unique<Faces>();

@@ -111,7 +111,7 @@ float3 selfLit(float4 uv,float3 N,float3 V,float3 albedo){
     float nv=saturate(dot(N,V)),deep=.30f+.70f*nv*nv;
     if(uv.z>-3.5f){
         float coal=.62f+.76f*noise(uv.xy*.045+1.7f)*noise(uv.xy*.12+5.f)*1.6f,down=.80f-.34f*N.y;
-        return mix(float3(1.30,.34,.055),float3(1.75,.92,.30),deep*coal)*(uv.w*deep*coal*down);
+        return mix(float3(.95,.20,.030),float3(1.30,.50,.105),deep*coal)*(uv.w*deep*coal*down);
     }
     return albedo*(uv.w*(.42f+.58f*nv));
 }

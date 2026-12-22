@@ -78,7 +78,7 @@ struct NestSets {
     static void stone(Mesh& g,V o,float r,int seed,float hot,float squash=.74f){
         Dice d{uint32_t(seed*2749+17)};d();const float a0=d()*tau,b0=d()*tau;const unsigned tone[6]={0x8d939c,0x767f8c,0x9a968c,0x6e7480,0xa7a79f,0x848a86};V col=rgb(tone[int(d()*5.99f)])*(.86f+.26f*d());
         Frame f=Frame{o}.turn(Y,a0).turn(X,.22f*(d()-.5f)).turn(Z,.22f*(d()-.5f));Scope s(g,f);V R{r*(1.02f+.12f*d()),r*squash,r*(.92f+.10f*d())};const float q0=d()*90;
-        g.patch(22,14,[&](float u,float v){float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};float bump_=1+.045f*hum(n.x*1.1f+b0,n.y+n.z*.9f+a0);V q=n*R*bump_;return Vertex(q,Paint(col,MATTE,.44f),Q{q.x+q0,q.y+q.z*.7f+q0,-3,hot},unit(n/R));},true);
+        g.patch(22,14,[&](float u,float v){float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};float bump_=1+.045f*hum(n.x*1.1f+b0,n.y+n.z*.9f+a0);V q=n*R*bump_;return Vertex(q,Paint(col*(1-.62f*sat(hot)),MATTE,.44f),Q{q.x+q0,q.y+q.z*.7f+q0,-3,hot},unit(n/R));},true);
     }
     // Where stone i of n lies. Up to seven make a ring; more make a heap.
     static float stoneR(int n,float R){return n<=7?R*.31f:std::min(R*.31f,R*.86f/sqrtf(n*.80f));}
@@ -88,9 +88,10 @@ struct NestSets {
         const float u=(i+.5f)/n,far=(R-r*.8f)*sqrtf(u),a=i*2.39996323f;return {far*sinf(a),r*.6f+r*1.05f*sqrtf(n/9.f)*(1-u),far*cosf(a)};
     }
     void twigs(Mesh& g,V o,float R,uint32_t seed,int n=74,float high=.34f)const{
-        Dice d{seed*389+3};d();const unsigned bark[4]={0x6f4e34,0x87654a,0x59402e,0x9a7a56};
-        g.patch(40,8,[&](float u,float v){float a=u*tau,b=v*pi;float q=R*1.02f+R*.20f*cosf(b);return Vertex(o+V{q*sinf(a),R*high*.86f*sinf(b),q*cosf(a)},Paint(0x3a2a20,MATTE,.95f),Q{});},true,-1);
-        g.patch(32,2,[&](float u,float v){float a=u*tau;return Vertex(o+V{v*R*.9f*sinf(a),R*.05f,v*R*.9f*cosf(a)},Paint(0x33251c,MATTE,.95f),Q{},Y);},true,-1);
+        n=n*8/5;Dice d{seed*389+3};d();const unsigned bark[4]={0x6f4e34,0x87654a,0x59402e,0x9a7a56};
+        g.patch(40,8,[&](float u,float v){float a=u*tau,b=v*pi;float q=R*1.02f+R*.14f*cosf(b);return Vertex(o+V{q*sinf(a),R*high*.70f*sinf(b),q*cosf(a)},Paint(0x2a1d16,MATTE,.95f),Q{});},true,-1);
+        g.patch(32,2,[&](float u,float v){float a=u*tau;return Vertex(o+V{v*R*.9f*sinf(a),R*.05f,v*R*.9f*cosf(a)},Paint(0x4a3526,MATTE,.95f),Q{},Y);},true,-1);
+        {Dice k{seed*71+9};k();for(int i=0;i<n/3;i++){const float a=k()*tau,e=R*.92f*sqrtf(k()),b=a+pi*(.6f+.8f*k());V p{e*sinf(a),R*(.055f+.03f*k()),e*cosf(a)},q{R*.86f*sinf(b),R*(.06f+.05f*k()),R*.86f*cosf(b)};g.curve({four(o+p,R*.011f),four(o+mix(p,q,.5f)+Y*(R*.03f),R*.014f),four(o+q,R*.009f)},Paint(rgb(bark[i&3])*(.6f+.3f*k()),MATTE,.9f),6,5);}}
         for(int i=0;i<n;i++){
             float a=d()*tau,sweep=(.55f+.65f*d())*(d()<.5f?-1.f:1.f),layer=d(),b=mix(.05f,pi*.98f,layer),r0=R*(1.02f+.21f*cosf(b)+.05f*d.sym()),h=R*high*sinf(b)*(.95f+.20f*d()),out_=.10f+.16f*d(),up=.10f*d.sym(),w=R*(.013f+.012f*d());
             vector<Q> c;for(int k=0;k<5;k++){float u=k/4.f-.5f,q=a+u*sweep,kick=k==4?out_*(d()<.6f?1.f:0.f):0;c.push_back(four(o+V{(r0+R*kick)*sinf(q),h+R*(up*u+kick*.35f),(r0+R*kick)*cosf(q)},w*(k==0||k==4?.55f:1.f)));}
@@ -147,11 +148,11 @@ struct NestSets {
 
     // ================================================================ the night sea and what sails on it
     static float swell(float x,float z,float t,float run){x+=run;return 44*sinf(x*.0015f+t*.62f)+26*sinf(z*.0024f-t*.55f+x*.0008f)+11*sinf(x*.0052f+z*.0031f+t*1.1f);}
-    void sea(Mesh& g,float t,float run,float level=0,float turn=0)const{ // run: how far the water has gone by
-        Scope s(g,Frame{{0,level,0}}.turn(Y,turn));
-        g.patch(190,110,[&](float u,float v){float x=(u-.5f)*26000,z=mix(4200.f,-19000.f,v*v*.75f+v*.25f);const float e=30;float h=swell(x,z,t,run);V n=unit(V{h-swell(x+e,z,t,run),e,h-swell(x,z+e,t,run)});float k=.5f+.5f*hum((x+run)*.0009f,z*.0011f);
-            return Vertex(V{x,h,z},Paint(mix(rgb(0x0b1a44),rgb(0x1a3a72),k),GLAZE,.24f),Q{},n);});
-        Dice d{404};d();for(int i=0;i<760;i++){float x=d()*24000,z=mix(3200.f,-13000.f,d()),b=d(),q=d();x=fmodf(x-run,24000.f);if(x<0)x+=24000;x-=12000;float k=.35f+.65f*sinf(t*(1.3f+q)+i);spark(g,{x,swell(x,z,t,run)+5+6*q,z},(4.5f+7*b*b)*(1-z*.00006f),(q<.7f?V{1.f,.96f,.86f}:V{.6f,.86f,1.25f})*(1.2f*sat(k)+.05f),5);}
+    void sea(Mesh& g,float t,float run,float level=0,float turn=0)const{ // run: how far the water has gone by; turn: which way the view looks
+        const Frame way=Frame{}.turn(Y,turn);
+        g.patch(190,120,[&](float u,float v){const V w=way.dir(V{(u-.5f)*mix(15000.f,40000.f,v),0,mix(4800.f,-21000.f,v*v*.72f+v*.28f)});const float x=w.x,z=w.z,e=30;float h=swell(x,z,t,run);V n=unit(V{h-swell(x+e,z,t,run),e,h-swell(x,z+e,t,run)});float k=.5f+.5f*hum((x+run)*.0009f,z*.0011f);
+            return Vertex(V{x,level+h,z},Paint(mix(rgb(0x0b1a44),rgb(0x1a3a72),k),GLAZE,.24f),Q{},n);});
+        Dice d{404};d();for(int i=0;i<1500;i++){float x=d()*30000,z=mix(4200.f,-24000.f,d()),b=d(),q=d();x=fmodf(x-run,30000.f);if(x<0)x+=30000;x-=18000;float k=.35f+.65f*sinf(t*(1.3f+q)+i);spark(g,{x,level+swell(x,z,t,run)+5+6*q,z},(5.f+8*b*b)*(1-z*.00006f),(q<.7f?V{1.f,.96f,.86f}:V{.6f,.86f,1.25f})*(1.2f*sat(k)+.05f),5);}
     }
     struct Deck {static constexpr float Y0=560,LENGTH=3000,BEAM=560,WHEEL_X=560,WHEEL_Y=505,WHEEL_R=205,CREW_X=205;};
     static V helm(){return {Deck::WHEEL_X,Deck::Y0+Deck::WHEEL_Y,0};}
