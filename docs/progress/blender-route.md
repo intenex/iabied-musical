@@ -1,7 +1,6 @@
 # The Blender route: June & Felix scenes built in code
 
-Started 2026-12-05 (the user: "find a way we make Seedance-level animations using Blender and Opus …
-try making it as close as you can"). The alternative to generating the dialogue scenes in Seedance:
+Started 2026-12-05 at the user's request, to build the dialogue scenes entirely in code:
 characters, set, rig, lights and camera are Python run headless in Blender 4.5, rendered in Cycles.
 How to run and where everything lives: [blender/README.md](../../blender/README.md).
 
@@ -9,7 +8,7 @@ How to run and where everything lives: [blender/README.md](../../blender/README.
 
 The user's reference cut `~/Downloads/scene01-anim-full-phone.mp4` (book-01 scene 1, 93 s). First shot
 remade: June's close-up, 72.03-77.30 s, "One in ten. One in five. Then they go back to their desks."
-Reference frames for comparison: the cut at 74 s; `show/seedance/bible/june-face.jpg`, `june-full.jpg`.
+Reference frames for comparison: the cut at 74 s.
 
 ## Status
 

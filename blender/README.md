@@ -1,9 +1,9 @@
 # blender/: the June & Felix scenes as code-built 3D (Blender + Cycles)
 
-The alternative to generating the dialogue scenes with Seedance: every character, set, rig, light and
+The dialogue scenes built entirely in code: every character, set, rig, light and
 camera is Python run headless in Blender 4.5 (`/Applications/Blender.app`), rendered in Cycles on the
 Metal GPU. No downloaded assets. The look target is the user's reference cut
-`~/Downloads/scene01-anim-full-phone.mp4` (book-01 scene 1, the Seedance-style animated version).
+`~/Downloads/scene01-anim-full-phone.mp4` (book-01 scene 1, the animated version).
 
 ## Run
 

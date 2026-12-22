@@ -1,5 +1,5 @@
 """June's bust and clothes, built in code: a charcoal crew-neck tee and an oatmeal chunky-knit open
-cardigan with a ribbed front band, as in show/seedance/bible/june-full.jpg.
+cardigan with a ribbed front band, as in the user's reference cut.
 
 Same space as the head (june.py): metres, Z up, face toward -Y, June's left is +X, origin at eye
 level. The body under the clothes is never rendered; the tee and the cardigan are shells over it.

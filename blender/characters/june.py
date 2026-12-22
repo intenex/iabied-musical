@@ -1,5 +1,5 @@
 """June, built in code: a sculpted signed-distance head with real eyes, blink lids, an opening mouth,
-teeth, brows and sculpted hair, matching the user's reference cut (show/seedance/bible/june-face.jpg).
+teeth, brows and sculpted hair, matching the user's reference cut.
 
 Head space: metres, Z up, the face looks down -Y, June's left is +X, origin at the head's centre
 (eye level). Every proportion is a named number in P below: change one, re-run the lookdev

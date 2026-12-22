@@ -1,5 +1,5 @@
 """June's hair, sculpted in code: a cap pulled up into a messy high bun, a side-swept fringe from a
-part on her left, and face-framing strands. Matches show/seedance/bible/june-face.jpg.
+part on her left, and face-framing strands. Matches the user's reference cut.
 
 Every lock is data in LOCKS below: control points in head space (metres, Z up, face toward -Y,
 June's left is +X), a radius per point and a flatness. Points are snapped onto the skin or the cap
