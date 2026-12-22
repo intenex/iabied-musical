@@ -29,9 +29,12 @@
             g.oval({0,0,11},{13,12,9},sash.tint(1.08f),18,12);
         }
         legs();
-        // Bare shoulders, white evening gloves to over the elbow.
+        evening(Paint(0xf4efe6,VELVET,.5f),&satin);
+        neck();
+    }
+    // Bare shoulders and evening gloves to over the elbow, with a short cape sleeve if the dress has one.
+    void evening(Paint kid,const Paint* cape){
         costumeSleeve=.84f;
-        Paint kid(0xf4efe6,VELVET,.5f);
         for(int i=0;i<2;i++){
             int arm=i?UPPER_R:UPPER_L;float s=i?-1:1;
             V A=b[arm].o-chest.x*(s*9)-chest.y*7,E=b[arm+1].o,W=b[arm+2].o;
@@ -52,12 +55,12 @@
             Hand(g,pose,face,w,i).build();
             for(size_t j=from;j<g.v.size();j++){auto& v=g.v[j];v.c=four(kid.c,1);v.p.w=VELVET;v.n.w=kid.rough;v.uv=Q{v.p.x+v.p.z,v.p.y,2,0};}
             // A short cape sleeve closes the shoulder.
-            {Scope cap(g,Frame::look(A,up,chest.y));
+            if(!cape){Scope cap(g,Frame::look(A,up,chest.y));g.patch(40,10,[&](float u,float t){float a=u*tau,b1=(1-t)*pi*.5f;return Vertex(V{42*cosf(b1)*sinf(a),42*cosf(b1)*cosf(a),4-26*sinf(b1)},Paint(face.complexion,SKIN,.5f));},true,-1);}
+            else{const Paint& satin=*cape;Scope cap(g,Frame::look(A,up,chest.y));
             g.patch(48,10,[&](float u,float t){float a=u*tau,r=mix(45.f,55.f,powf(t,.7f))+1.8f*sinf(a*9)*t;return Vertex(V{r*sinf(a),r*cosf(a),mix(-26.f,46.f,t)},satin.tint(1.03f),Q{u*330,t*70,2,0});},true,-1);
             g.patch(48,8,[&](float u,float t){float a=u*tau,b1=(1-t)*pi*.5f;return Vertex(V{45*cosf(b1)*sinf(a),45*cosf(b1)*cosf(a),-26-20*sinf(b1)},satin.tint(1.03f),Q{u*330,t*40,2,0});},true,-1);}
         }
         costumeSleeve=0;
-        neck();
     }
     // The skirt stands out over three layers of net and swings after the hips.
     void bell_(float waist,const Paint& satin,const Paint& net){
@@ -167,10 +170,10 @@
                 return Vertex(V{s*(6+42*u),18*r*sinf(a),6.5f*r*cosf(a)+3+2*sinf(u*8)},Paint(mix(tie.c,V{.93f,.88f,.76f},spot),VELVET,.42f),Q{u*40,t*60,2,0});},true,float(-s));
             g.oval({0,0,7},{9,10,7.5f},tie.tint(1.12f),18,12);
         }
-        constexpr float BUTTON=.36f,HEM=-.19f;
+        constexpr float BUTTON=.36f;const float HEM=fit_.hem;
         auto open=[&](float t){return t>BUTTON?mix(-.045f,.60f,ss(BUTTON,.95f,t)):-.045f+.34f*powf(sat((BUTTON-t)/(BUTTON-HEM)),1.7f);};
         auto body=[&](float a,float t,float d){
-            float under=sat(-t/.52f);
+            float under=std::max(0.f,-t/.52f);
             V p=trunk(a,std::max(t,0.f),1,3+d);
             if(under>0){
                 V leg=unit(b[KNEE_L].o-b[THIGH_L].o)+unit(b[KNEE_R].o-b[THIGH_R].o);

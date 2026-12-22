@@ -2,50 +2,19 @@
 // No. 09, Could a Superintelligence Do That?: every drawing and every word in Studio Nine.
 // The words painted here are the whole on-screen copy of the film (the sung lyrics are added later by the page).
 #include "theatre.hpp"
+#include "signs.hpp"
 
 namespace jf::numbers {
-struct QuizArt:Studio {
+struct QuizArt:Signs {
     static constexpr unsigned TEAL=0x1f7a80,DEEP=0x114a55,NIGHT=0x0c2c36,ORANGE=0xe8622c,MUSTARD=0xf4b83e,CREAM=0xfaf0d8,PINK=0xf2a08e,RED=0xc22f2a,INK=0x1d1a22,GREEN=0x2c6a24,BRASSY=0xd9a441;
     static constexpr const char* HEAVY="Futura-CondensedExtraBold";
-    static NSString* heavy(){return @"Futura-CondensedExtraBold";}
-    static NSString* medium(){return @"Futura-Medium";}
-    static NSString* script(){return @"SignPainter-HouseScript";}
-
     int cyc,floor,logo,yes,applause,onair,no;
-    int white,number[5],rule,super,cueDo,cueYes,cueOoh,cueShh,cueBuzz,would,wouldBack,physics,smart;
+    int number[5],rule,super,cueDo,cueYes,cueOoh,cueShh,cueBuzz,would,wouldBack,physics,smart;
     int plaque[5],nameplate,humanity,zero,blank,crate,bell;
     int lock,code,hello,nophone,labelPhone,labelSpeaker,labelLight,labelCamera,sealed,chips,labelMind,parts[4];
     int factory,rulerTag,soil,sunbag,grassTag,cell,clock,seed,carbon,oxygen,airTag,woodTag,wrong;
     int news,protein,fold,dream,fact,medal,calendar,mystery,wing;
 
-    static void star(Brush& b,float x,float y,float R,float r,int n,unsigned fill,float turn_=0,float line=0){
-        vector<Pair> q;for(int i=0;i<2*n;i++){float a=i*pi/n+turn_,k=i&1?r:R;q.push_back({x+k*sinf(a),y+k*cosf(a)});}
-        b.shape(q,fill,false,line,0);
-    }
-    // The four-point "atomic" sparkle of the period.
-    static void sparkle(Brush& b,float x,float y,float R,unsigned fill){
-        vector<Pair> q;for(int i=0;i<16;i++){float a=i*pi/8,k=i%4==0?R*(i%8==0?1.f:.74f):i%2==0?R*.30f:R*.12f;q.push_back({x+k*sinf(a),y+k*cosf(a)});}
-        b.shape(q,fill,false,0,0);
-    }
-    static void rounded(Brush& b,float x,float y,float a,float h,float r,unsigned fill,float line=0,unsigned pen=INK){
-        auto path=CGPathCreateWithRoundedRect(CGRectMake(x,y,a,h),r,r,nullptr);
-        b.tone(fill);CGContextAddPath(b.c,path);CGContextFillPath(b.c);
-        if(line>0){b.pen(line,pen);CGContextAddPath(b.c,path);CGContextStrokePath(b.c);}
-        CGPathRelease(path);
-    }
-    static float wide(NSString* s,NSString* font,float size){
-        auto f=CTFontCreateWithName((__bridge CFStringRef)font,size,nullptr);
-        auto str=[[NSAttributedString alloc]initWithString:s attributes:@{(__bridge NSString*)kCTFontAttributeName:(__bridge id)f}];
-        auto l=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);
-        double len=CTLineGetTypographicBounds(l,nullptr,nullptr,nullptr);CFRelease(l);CFRelease(f);return float(len);
-    }
-    // A line of type in the middle of `room`, as large as fits up to `size`.
-    static void set(Brush& b,NSString* s,float x,float y,float size,unsigned k,float room,NSString* font=nil){
-        if(!font)font=heavy();
-        NSString* f=font;float z=size;NSString* said=Brush::say(s,f,z);
-        float w=wide(said,f,z);if(w>room)size*=room/w;
-        b.text(s,x,y,size,k,font,0,1);
-    }
     // A cue card on white board, as the floor manager holds them up.
     int cue(NSString* s,unsigned k){return sheet(620,400,[=](Brush& b){rounded(b,0,0,620,400,0,0xfdf8ec);b.line({{26,26},{594,26},{594,374},{26,374},{26,26}},7,k);set(b,s,310,130,210,k,520);});}
     int tag(NSString* s,unsigned ground=CREAM,unsigned k=INK,int w=520,int h=120){return cut(w,h,[=](Brush& b){rounded(b,4,4,b.w-8,b.h-8,26,ground,7);set(b,s,b.w/2,h*.27f,h*.66f,k,b.w-56);});}
@@ -196,13 +165,6 @@ struct QuizArt:Studio {
             for(int i=0;i<4;i++)b.disc(120+i*110.f,90+i*18.f,34,i&1?ORANGE:PINK,0,0);
         });
         open();
-    }
-    Q blank_()const{const Piece& q=pieces[white];return {(q.x+24.f)/PAGE,(q.y+24.f)/PAGE,float(q.layer),1};}
-    // The same flat as a lit sign: a light box with its own glow.
-    void glow(Mesh& g,int which,Frame at,float mm,float bright,float thick=60,unsigned shell=0x24222a)const{
-        const Piece& q=pieces[which];Scope s(g,at);
-        g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*q.w*mm,v*q.h*mm,thick*.5f},Paint(V{1,1,1},DISPLAY,.5f),Q{(q.x+2+u*(q.w-4))/PAGE,(q.y+2+v*(q.h-4))/PAGE,float(q.layer),bright},Z);});
-        Craft(g).box({0,q.h*mm*.5f,-thick*.5f},{q.w*mm+26,q.h*mm+26,thick*1.96f},8,Paint(shell,ENAMEL,.4f));
     }
 };
 } // namespace jf::numbers

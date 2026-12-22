@@ -7,9 +7,11 @@
 namespace jf::numbers {
 enum class Whisker {NONE,HANDLEBAR,WALRUS,PENCIL,IMPERIAL};
 enum class Specs {NONE,BROWLINE,HALFMOON,SHADES};
+enum class Lid {NONE,TOPPER,SAILOR,BANDEAU,VEIL};
 struct Outfit {
     // GOWN and MORNING: 1880s. COCKTAIL and SUIT: 1960s. CREW: a stagehand's own clothes and a headset.
-    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW} cut=OWN;
+    // FLAPPER and MIDDY: 1920s, a beaded dress and a sailor suit.
+    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW,FLAPPER,MIDDY} cut=OWN;
     V cloth{},second{},trim{};      // coat or gown, waistcoat or overskirt, piping
     V trousers=rgb(0x3d3a40);
     V hair{1,1,1};                  // a wash over the performer's own hair
@@ -18,6 +20,8 @@ struct Outfit {
     V feather=rgb(0xf1e2c2);
     Specs specs=Specs::NONE;
     bool tuxedo=false;              // a SUIT with satin lapels and a black bow tie
+    Lid lid=Lid::NONE;              // anything on the head that isn't the period hat of a GOWN or a MORNING
+    float hem=-.19f;                // how low a SUIT's coat hangs: -.95 for a laboratory coat
 };
 // Things only the moment knows: how far the skirt trails behind the hips, and a hat that has left the head.
 struct Moment {
@@ -35,6 +39,7 @@ struct Wear:Costume {
         :Costume(out,id,p),fit_(o),now(m),cloth(o.cloth,VELVET,.82f),lining(o.second,VELVET,.46f),braid(o.trim,BRASS,.38f){
         if(o.cut==Outfit::GOWN)outer=Paint(o.cloth*1.04f,VELVET,.80f);
         if(o.cut==Outfit::SUIT){outer=Paint(o.cloth,JERSEY,.84f);trousers=Paint(o.trousers,JERSEY,.84f);tee=Paint(0xf3eee2,CLOTH,.7f);}
+        if(o.cut==Outfit::MIDDY){outer=Paint(o.cloth,JERSEY,.86f);tee=Paint(o.cloth,JERSEY,.86f);trousers=Paint(o.trousers,JERSEY,.84f);}
         if(o.cut==Outfit::MORNING){outer=Paint(o.cloth,JERSEY,.80f);trousers=Paint(o.trousers,JERSEY,.80f);tee=Paint(0xefe8da,CLOTH,.7f);}
     }
     // Black patent shoes instead of canvas ones.
@@ -43,9 +48,9 @@ struct Wear:Costume {
             Frame foot=b[i?FOOT_R:FOOT_L];
             for(size_t j=from;j<g.v.size();j++){
                 auto& v=g.v[j];V q=foot.local(v.p.xyz);
-                if(q.y>34||len(q*V{1,.5f,.6f})>150||int(v.p.w)==JERSEY)continue;
+                if(q.y>74||len(q*V{1,.5f,.6f})>150||int(v.p.w)==JERSEY||int(v.p.w)==SKIN)continue;
                 float l=dot(V(v.c.xyz),V{.3f,.6f,.1f});
-                v.c.xyz=V{.030f,.026f,.026f}+l*V{.05f,.045f,.045f};v.n.w=.24f;
+                v.c.xyz=V{.030f,.026f,.026f}+std::min(l,.25f)*V{.05f,.045f,.045f};v.n.w=.24f;
             }
         }
     }
@@ -57,6 +62,8 @@ struct Wear:Costume {
             case Outfit::COCKTAIL:cocktail();break;
             case Outfit::SUIT:suit();break;
             case Outfit::CREW:crew();break;
+            case Outfit::FLAPPER:flapper();break;
+            case Outfit::MIDDY:middy();break;
             default:morning();
         }
         size_t start=g.v.size();
@@ -71,6 +78,7 @@ struct Wear:Costume {
         if(fit_.specs!=Specs::NONE)spectacles();
         if(fit_.cut==Outfit::COCKTAIL)bouffant(start,end);
         if(fit_.cut==Outfit::CREW)headset();
+        if(fit_.lid!=Lid::NONE)lids(start,end);
         if(fit_.hat&&(fit_.cut==Outfit::GOWN||fit_.cut==Outfit::MORNING)){
             Frame worn=fit_.cut==Outfit::GOWN?Frame{{4,63,-14}}.turn(X,-.16f).turn(Z,-.13f):Frame{{0,61,-13}}.turn(X,-.05f);
             Frame at=now.hatOff?now.hat:head*worn;
@@ -418,7 +426,7 @@ struct Wear:Costume {
             return Vertex(body(a,t,0),coat,Q{a*150,t*480,0,0});
         });
         // The inside of the tails, lined.
-        g.patch(80,30,[&](float u,float v){float t=mix(-.52f,.20f,v),e=open(t)+.01f;float a=mix(e,tau-e,u);return Vertex(body(a,t,-4),vest.tint(.7f),Q{a*150,t*480,2,0});},false,-1);
+        g.patch(80,30,[&](float u,float v){float t=mix(-.52f,.20f,v),e=open(t)+.01f;float a=mix(e,tau-e,u);return Vertex(body(a,t,-4),fit_.hat?vest.tint(.7f):coat.tint(1.5f),Q{a*150,t*480,2,0});},false,-1);
         for(int s:{-1,1})g.tube(90,7,[&](float v){float t=mix(-.52f,.97f,v),e=open(t);return four(body(s>0?e:tau-e,t,.5f),2.5f);},silk);
         g.tube(80,7,[&](float u){float e=open(-.52f);return four(body(mix(e,tau-e,u),-.52f,0),2.4f);},silk);
         for(int s:{-1,1}){
@@ -456,5 +464,6 @@ struct Wear:Costume {
         costumeSleeve=0;
     }
 #include "sixties.hpp"
+#include "twenties.hpp"
 };
 } // namespace jf::numbers

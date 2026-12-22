@@ -70,7 +70,7 @@ struct Brush {
         }();
         if([s rangeOfCharacterFromSet:NSCharacterSet.letterCharacterSet].location==NSNotFound&&!words[s])return s; // numbers
         if(!words[s])throw std::runtime_error(std::string("not translated: ")+s.UTF8String);
-        const bool sans=[font hasPrefix:@"Futura"]||[font hasPrefix:@"SignPainter"];
+        const bool sans=[font hasPrefix:@"Futura"]||[font hasPrefix:@"SignPainter"]||[font hasPrefix:@"Phosphate"];
         font=sans?([lang isEqual:@"ja"]?@"HiraginoSans-W8":@"PingFangSC-Semibold"):([lang isEqual:@"ja"]?@"ToppanBunkyuMidashiMinchoStdN-ExtraBold":@"STSongti-SC-Black");
         size*=1.12f;                                                  // these faces are drawn smaller and lighter in the same size
         return words[s];

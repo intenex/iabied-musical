@@ -18,6 +18,19 @@ const Outfit SKEPTIC{.cut=Outfit::SUIT,.cloth=rgb(0x6f6a5c),.second=rgb(0x8f2f2a
 const Outfit ANNOUNCER{.cut=Outfit::SUIT,.cloth=rgb(0xf2e9d6),.second=rgb(0x17151b),.trim=rgb(0xb8242b),.trousers=rgb(0x1d1b22),.tuxedo=true};
 const Outfit STAGEHAND{.cut=Outfit::CREW,.cloth=rgb(0x2f6f73),.trim=rgb(0xe8622c)};
 
+// An evening at home, 1926, and the people in the pictures on the wall (No. 16).
+const Outfit CROONER{.cut=Outfit::MORNING,.cloth=rgb(0x17161b),.second=rgb(0xf1ebdd),.trim=rgb(0xf3eee2),.trousers=rgb(0x1b1a20),.hair={.62f,.58f,.56f},.whisker=Whisker::PENCIL,.hat=false};
+const Outfit LADY{.cut=Outfit::FLAPPER,.cloth=rgb(0xf1e6cf),.second=rgb(0x1f7f70),.trim=rgb(0xd6a648),.hair={.66f,.56f,.52f},.feather=rgb(0x3fae98),.lid=Lid::BANDEAU};
+const Outfit BUTLER{.cut=Outfit::SUIT,.cloth=rgb(0x1b1a20),.second=rgb(0x17151b),.trim=rgb(0x17151b),.trousers=rgb(0x34323a),.tuxedo=true};
+const Outfit SAILOR{.cut=Outfit::MIDDY,.cloth=rgb(0xf4efe2),.second=rgb(0x1f3357),.trim=rgb(0xd23a2c),.trousers=rgb(0x1f3357),.lid=Lid::SAILOR};
+const Outfit CHEMIST{.cut=Outfit::SUIT,.cloth=rgb(0xf0eadb),.second=rgb(0x7a5a34),.trim=rgb(0x2f6f73),.trousers=rgb(0x4a4238),.specs=Specs::HALFMOON,.hem=-.86f};
+const Outfit REPORTER{.cut=Outfit::FLAPPER,.cloth=rgb(0x3b5a8c),.second=rgb(0x8c2f3a),.trim=rgb(0xd6a648),.hair={.66f,.56f,.52f},.feather=rgb(0xf1e6cf),.lid=Lid::BANDEAU};
+const Outfit MILLIONAIRE{.cut=Outfit::SUIT,.cloth=rgb(0x1b1a20),.second=rgb(0x17151b),.trim=rgb(0xf1ebdd),.trousers=rgb(0x1b1a20),.tuxedo=true,.lid=Lid::TOPPER};
+const Outfit PASSENGER{.cut=Outfit::GOWN,.cloth=rgb(0x7a2740),.second=rgb(0xb0506a),.trim=rgb(0xe0b45c)};
+const Outfit BRIDE{.cut=Outfit::COCKTAIL,.cloth=rgb(0xf8f2e6),.second=rgb(0xf3e6d2),.trim=rgb(0xf0e6d6),.lid=Lid::VEIL};
+const Outfit GROOM{.cut=Outfit::SUIT,.cloth=rgb(0x5a4334),.second=rgb(0xc8a25a),.trim=rgb(0xa8402f),.trousers=rgb(0x4a382d)};
+const Outfit OFFICIAL{.cut=Outfit::SUIT,.cloth=rgb(0x5d6068),.second=rgb(0x44464e),.trim=rgb(0x7a2a2a),.trousers=rgb(0x50535b),.specs=Specs::BROWLINE};
+
 struct Nothing {void operator()(Mesh&,const Pose&)const{}};
 // carry(g,pose): whatever this performer holds or wears on top.
 template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& outfit,float t,Moment m={},F carry={}){
