@@ -45,13 +45,16 @@ import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, u
  *   songs staged with June and Felix (No. 07: the chorus on cream, the Debunker on her teal); use with 'clarendon'
  * 'quiz' / 'quizNight' / 'quizGold' = a 1960s studio's printed cards with a cream rim, like the labels on No. 09's set
  *   (the Hostess on cream, the Skeptic on his black nameplate, the crew on the YES! sign's yellow); use with 'futura'
+ * 'gods' / 'godsGold' / 'godsCold' = the same printed card as a board game's cards (No. 02: the ape-god on aubergine, the
+ *   crowd on egg yellow, everything after the ninth chair on night blue); use with 'parlour'
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
   | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone'
   | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte' | 'placard' | 'placardTeal' | 'placardRed'
-  | 'quiz' | 'quizNight' | 'quizGold';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate' | 'clarendon' | 'futura';
+  | 'quiz' | 'quizNight' | 'quizGold'
+  | 'gods' | 'godsGold' | 'godsCold';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate' | 'clarendon' | 'futura' | 'parlour';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -423,6 +426,9 @@ const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
   quiz: { ink: 'rgba(28,34,40,0.58)' },
   quizNight: { ink: 'rgba(250,240,216,0.60)' },
   quizGold: { ink: 'rgba(60,30,10,0.60)' },
+  gods: { ink: 'rgba(255,236,206,0.60)' },
+  godsGold: { ink: 'rgba(74,22,40,0.60)' },
+  godsCold: { ink: 'rgba(206,226,250,0.56)' },
 };
 /** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
  * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
@@ -526,6 +532,9 @@ const PAL: Record<LyricTheme, Palette> = {
   quiz: { hot: '#F0642E', deep: '#1C2228', lit: '#C8321F', accent: '#1F7A80', glow: '#C8321F', scrim: 'rgba(250,240,216,1)', fringeA: '#C8321F', fringeB: '#C8321F' },
   quizNight: { hot: '#FFFDF2', deep: '#0C0D10', lit: '#FFC94A', accent: '#FFC94A', glow: '#FFC94A', scrim: 'rgba(22,23,27,1)', fringeA: '#FFC94A', fringeB: '#FFC94A' },
   quizGold: { hot: '#E0462C', deep: '#2A1408', lit: '#A81C18', accent: '#A81C18', glow: '#A81C18', scrim: 'rgba(255,208,70,1)', fringeA: '#A81C18', fringeB: '#A81C18' },
+  gods: { hot: '#FFFDF2', deep: '#1E0719', lit: '#FFCB45', accent: '#FFCB45', glow: '#FFCB45', scrim: 'rgba(62,16,54,1)', fringeA: '#FFCB45', fringeB: '#FFCB45' },
+  godsGold: { hot: '#E8431F', deep: '#3A0F1E', lit: '#A3123F', accent: '#A3123F', glow: '#A3123F', scrim: 'rgba(255,206,84,1)', fringeA: '#A3123F', fringeB: '#A3123F' },
+  godsCold: { hot: '#FFFFFF', deep: '#030814', lit: '#8FD8FF', accent: '#8FD8FF', glow: '#8FD8FF', scrim: 'rgba(10,20,44,1)', fringeA: '#8FD8FF', fringeB: '#8FD8FF' },
 };
 
 /** a palette's unsung words (UNSUNG) */
@@ -552,6 +561,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   clarendon: { family: 'Besley', weight: 760, italic: false, upper: false, track: 0 },
   // the geometric sans of No. 09's 1960s studio signs (Jost, after the 1920s German originals)
   futura: { family: 'Jost', weight: 700, italic: false, upper: false, track: 0 },
+  // the soft old-style of No. 02's board game, as heavy as its cards' own lettering
+  parlour: { family: 'Fraunces', weight: 740, italic: false, upper: false, track: 0 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -705,7 +716,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'clarendon' || fontKey === 'futura' ? BOARD.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'clarendon' || fontKey === 'futura' || fontKey === 'parlour' ? BOARD.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
   const theme = look.theme ?? defaultTheme(line);
   // frameRoom: the line wraps narrower if its panel would come closer than that to the frame's sides
@@ -746,7 +757,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     return row;
   });
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : fontKey === 'clarendon' || fontKey === 'futura' ? BOARD.lead : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : fontKey === 'clarendon' || fontKey === 'futura' || fontKey === 'parlour' ? BOARD.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet, noSparks: !!look.noFillSparks, maxW, space };
 }
@@ -1655,11 +1666,11 @@ function firedLayer(cin: Cinema) {
 const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
 
 const inky = (p: Palette) =>
-  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel || p === PAL.placard || p === PAL.quiz || p === PAL.quizGold;
+  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel || p === PAL.placard || p === PAL.quiz || p === PAL.quizGold || p === PAL.godsGold;
 
 /** a painted plywood board or a printed studio card (BOARD): every colour of them */
 const boardInk = (p: Palette) =>
-  p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quiz || p === PAL.quizNight || p === PAL.quizGold;
+  p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quiz || p === PAL.quizNight || p === PAL.quizGold || p === PAL.gods || p === PAL.godsGold || p === PAL.godsCold;
 
 /**
  * light on a dark card, printed on film (No. 16's intertitle and sing-along slide):
@@ -1667,7 +1678,7 @@ const boardInk = (p: Palette) =>
  * bloom overlay) but light-on-dark: the words, the sweep and the cursor are
  * cream and warm white on the hud alone
  */
-const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quizNight;
+const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quizNight || p === PAL.gods || p === PAL.godsCold;
 
 /** No. 17's neon grounds: each word is a glass tube that strikes as it's sung (drawn by tubeWord, not the karaoke fill) */
 const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
@@ -3271,6 +3282,9 @@ const BOARD = {
     quiz: { fill: ['#FFF8E6', '#F5E8CA'], line: '#1C2228', rule: '#E8622C' },
     quizNight: { fill: ['#212329', '#131418'], line: '#0B0C0F', rule: '#C99A3C' },
     quizGold: { fill: ['#FFDC5E', '#F8BE3C'], line: '#1C2228', rule: '#C22F2A' },
+    gods: { fill: ['#511748', '#360D31'], line: '#1B0617', rule: '#E8A53A' },
+    godsGold: { fill: ['#FFD968', '#F7BB3E'], line: '#4A1028', rule: '#D23A5E' },
+    godsCold: { fill: ['#122347', '#0A142C'], line: '#040914', rule: '#4FA6E8' },
   } as Record<string, { fill: [string, string]; line: string; rule: string }>,
   cardRim: 7,
   cardInk: 5,

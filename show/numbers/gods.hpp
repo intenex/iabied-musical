@@ -347,7 +347,7 @@ struct Gods:GodsSets,Staged {
         ape.at(MINE-.2f).left(HEART).face(WORRY).look(HOUSE).head(.02f,-.4f,.05f).over(.45f);ape.at(MINE+.75f).look(square(NOW)+Y*150).head(.02f,.0f,-.02f).over(.6f);
         tiger.at(JUSTBRAIN-.3f).arms(HIP).face(ARCH).look(square(NOW)+Y*150).head(.02f,.2f,0).spine(0).over(.1f);
         // the sum
-        ape.rides.push_back({CHIP-.13f,STATUES-.13f,[this](float){return aspect>1?V{-1900,0,350}:V{-120,0,500};},.34f,[this](float){return aspect>1?.34f:.0f;}});ape.cuts.push_back(CHIP-.13f);ape.feel(CHIP,.5f);
+        ape.rides.push_back({CHIP-.13f,STATUES-.13f,[this](float){return aspect>1?V{-1900,0,350}:V{-120,0,500};},.34f,[this](float){return aspect>1?.34f:.0f;}});ape.cuts.push_back(CHIP-.13f);ape.cuts.push_back(STATUES-.13f);ape.feel(CHIP,.5f);
         ape.at(CHIP-.3f).left(OFFER).right(DOWN).face(ARCH).look({300,1900,0}).head(-.05f,.3f,0).spine(0).over(.1f);ape.at(SUMS[0]).left(PRESENT).face(SHOCK).head(-.05f,.3f,.04f).over(.4f);
         ape.at(FASTB-.05f).left(TEMPLE).right(HIP).face(EARNEST).look(HOUSE).head(.02f,.05f,0).over(.45f);
         ape.at(LOWBALL-.3f).left(with(BESIDE,FLAT)).right(HIP).face(ARCH).look(HOUSE).head(0,.1f,.06f).over(.1f);ape.at(SUMS[3]).arms(HEART).left(PRESENT).face(SHOCK).look({300,900,0}).head(.02f,.3f,0).over(.4f);

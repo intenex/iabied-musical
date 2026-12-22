@@ -9,7 +9,6 @@ export interface Lab {
 
 export const LABS: Record<string, () => Promise<Lab>> = {
   shoggoth: () => import('./shoggoth-lab.ts').then((m) => m.default),
-  masks: () => import('./masks-lab.ts').then((m) => m.default),
   // the show's book scenes: four candidate looks (docs/16-the-show.md › Look-dev)
   'look-toy': () => import('./look-toy.ts').then((m) => m.default),
   'look-toy-set': () => import('./look-toy-set.ts').then((m) => m.default),

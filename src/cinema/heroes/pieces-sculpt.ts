@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * SCULPT: a small signed-distance modelling kit for THE PIECES (pieces.ts).
+ * SCULPT: a small signed-distance modelling kit for carved figures (No. 10's tiger and peacock).
  *
  * A figurine is written as a list of SDF primitives (spheres, ellipsoids,
  * round cones, boxes, tori), each tagged with the bone it belongs to, blended
@@ -15,7 +15,7 @@ import * as THREE from 'three';
  *   - per-vertex skin weights from the per-bone distances (so a SkinnedMesh
  *     bends smoothly at the joints).
  *
- * Everything here runs once per piece kind (pieces.ts caches the result per
+ * Everything here runs once per piece kind (the caller caches the result per
  * page), never per frame.
  */
 
