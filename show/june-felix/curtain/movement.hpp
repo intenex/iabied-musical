@@ -468,7 +468,9 @@ struct Blocking {
         e.smile=mix(e.smile,smile,settled);
         e.jaw=mix(e.jaw,.032f+.173f*greet+.121f*share+.072f*close+.019f*breathe,settled);
         e.cheek=mix(e.cheek,.47f*smile+.076f*share,settled);
-        e.inner=mix(e.inner,.091f+.233f*greet+.173f*nod+.168f*close,settled);
+        e.inner=mix(e.inner,.02f+.03f*greet+.09f*nod+.06f*close,settled);
+        e.outer=mix(e.outer,.52f+.36f*greet+.10f*share+.16f*close,settled); // glad brows lift all the way along; lifted inside only, they worry
+        e.knit=mix(e.knit,0.f,settled);
         e.arch=mix(e.arch,.118f*share+.087f*greet+.063f*breathe,settled);
         e.squint=mix(e.squint,.082f+.169f*greet+.209f*release+.051f*share,settled);
         e.wry=mix(e.wry,.137f*share+.093f*greet,settled);
