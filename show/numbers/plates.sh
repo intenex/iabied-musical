@@ -38,15 +38,23 @@ lane(){ # FIRST COUNT : one unbroken run of frames
   rm -rf "$tmp"; mkdir -p "$tmp"
   JF_LANG=$lang nice -n 10 "${STAGE:-out/numbers/stage}" "$song" "$w" "$h" "$s" "$f" "$c" "$step" |
     ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -r 30 -i - "${pack[@]}" -start_number 0 "$tmp/%05d.$ext" || ok=1
-  for p in "$tmp"/*.$ext; do [ -s "$p" ] || continue; k=$((10#$(basename "$p" .$ext))); mv "$p" "$out/$(printf %05d $((f+k*step))).$ext"; done
+  for p in "$tmp"/*.$ext; do
+    [ -s "$p" ] || continue
+    k=$out/$(printf %05d $((f+10#$(basename "$p" .$ext)*step))).$ext; [ -s "$k" ] || mv "$p" "$k"
+  done
   rm -rf "$tmp"; return $ok
 }
+cuts=$([ -n "${CUT:-}" ] && echo "$first" || "${STAGE:-out/numbers/stage}" "$song" shots | awk '{printf "%d\n",$1*30+.5}')
 missing(){ local k; for ((k=0;k<n;k++)); do [ -s "$out/$(printf %05d $((first+k*step))).$ext" ] || echo $((first+k*step)); done; }
 for try in 1 2 3; do
   todo=$(missing); [ -n "$todo" ] || break
-  # unbroken runs, cut into at most LANES pieces each
-  runs=$(echo "$todo" | awk -v s="$step" 'NR==1{a=$1;c=1;l=$1;next}$1==l+s{c++;l=$1;next}{print a,c;a=$1;c=1;l=$1}END{print a,c}' |
-    awk -v s="$step" -v L="$lanes" '{p=($2>=L*30)?int(($2+L-1)/L):$2;for(o=0;o<$2;o+=p)print $1+o*s,($2-o<p?$2-o:p)}')
+  # A run always starts at a cut, even if only a later frame of that shot is missing: clothes hang and swing by simulation,
+  # so a run that started inside a shot would show a twitch at the join. Whole shots together, up to 600 frames.
+  if [ "$step" = 1 ]; then
+    runs=$( (echo "$cuts"; echo todo; echo "$todo") | awk 'BEGIN{i=0}$1=="todo"{q=1;next}!q{c[m++]=$1;next}
+      {while(i+1<m&&c[i+1]<=$1){i++}if(!(i in z))o[k++]=i;z[i]=$1}
+      END{for(j=0;j<k;j++){i=o[j];a=c[i];e=z[i];while(j+1<k&&o[j+1]==i+1&&e==c[i+1]-1&&z[i+1]-a<600){j++;i++;e=z[i]}print a,e-a+1}}')
+  else runs="$first $n"; fi
   while read -r f c; do
     while [ "$(jobs -rp | wc -l)" -ge "$lanes" ]; do sleep .2; done
     lane "$f" "$c" || echo "stopped early at the run from frame $f; trying again" >&2 &
