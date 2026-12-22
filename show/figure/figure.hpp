@@ -6,7 +6,7 @@
 namespace jf::figure {
 // The neck and the top of the chest, from the anatomical body.
 inline void throat(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
-    struct Part {vector<int> vert,tri;};
+    struct Part {vector<int> vert,tri;vector<V> at;};
     static Part all[4];static std::mutex gate;
     Part& part=all[b.who];
     {
@@ -19,10 +19,17 @@ inline void throat(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
                 if(!in)continue;
                 for(int j=0;j<3;j++){int i=b.tri[t+j];if(id[i]<0){id[i]=int(part.vert.size());part.vert.push_back(i);}part.tri.push_back(id[i]);}
             }
+            for(int i:part.vert)part.at.push_back(b.skin[i]);
+            // A child's throat is smooth: no Adam's apple and no cords.
+            if(b.who==ADA)for(int round=0;round<30;round++){
+                vector<Q> sum(part.at.size(),Q{});vector<int> open(part.at.size(),0);
+                for(size_t t=0;t<part.tri.size();t+=3)for(int j=0;j<3;j++){int p=part.tri[t+j],q=part.tri[t+(j+1)%3];sum[p]+=four(part.at[q],1);sum[q]+=four(part.at[p],1);open[p]++;open[q]--;}
+                for(size_t i=0;i<part.at.size();i++){V o=part.at[i];if(!open[i]&&sum[i].w>3.5f)part.at[i]=mix(o,sum[i].xyz/sum[i].w,.55f*ss(low+8*k,low+45*k,o.y));}
+            }
         }
     }
     size_t n=part.vert.size();vector<V> p(n),m(n,V{});
-    for(size_t i=0;i<n;i++){int k=part.vert[i];p[i]=rig.at(b.skin[k],&b.bone[4*k],&b.weight[4*k]);}
+    for(size_t i=0;i<n;i++){int k=part.vert[i];p[i]=rig.at(part.at[i],&b.bone[4*k],&b.weight[4*k]);}
     for(size_t t=0;t<part.tri.size();t+=3){
         int i=part.tri[t],j=part.tri[t+1],k=part.tri[t+2];V d=cross(p[j]-p[i],p[k]-p[i]);m[i]+=d;m[j]+=d;m[k]+=d;
     }

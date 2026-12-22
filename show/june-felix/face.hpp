@@ -62,10 +62,14 @@ struct Head {
         static constexpr P felix[]={{-113,0},{-112.5f,6.35f},{-111.5f,10.93f},{-109,18.72f},{-104,28.76f},{-98,37.58f},
             {-88,48.24f},{-78,56.01f},{-65,62.05f},{-41,68.32f},{-25,72.38f},{-7,74.03f},
             {12,73.79f},{36,74.97f},{60,72.36f},{78,62.63f},{92,46.13f},{102,28},{107,12},{108,0}};
+        // A child: full cheeks high up, and a small round chin under them.
+        static constexpr P ada[]={{-113,0},{-112.5f,4.2f},{-111.5f,8.1f},{-109,14.2f},{-104,21.8f},{-98,29.6f},{-88,40.7f},{-78,50.1f},
+            {-62,62.3f},{-41,72.1f},{-25,76.3f},{-7,77.4f},{12,76.9f},{36,77.2f},{60,73},{78,63},{92,46},{102,28},{107,12},{108,0}};
         if(who==JUNE)return profile(june,y);
         if(who==FELIX)return profile(felix,y);
+        if(kid)return profile(ada,y);
         return profile(w,y)+(man?3.75f:0.f)*ss(-113,-98,y)*ss(21,-62,y)
-            +(kid?5.61f:0.f)*ss(-104,-64,y)*ss(12,-35,y)+(elder?9.35f:0.f)*ss(-113,-87,y)*ss(106,77,y);
+            +(elder?9.35f:0.f)*ss(-113,-87,y)*ss(106,77,y);
     }
     float front(float y)const{
         static constexpr P z[]={{-113,51},{-111,60.5},{-107,65.55},{-100,69.98},{-94,71.7},{-87,72.98},{-80,74.37},
@@ -157,7 +161,7 @@ struct Head {
     // A single surface from the glabella through tip, alae and columella.
     // Nostril colour follows the curved undercut at the base of each ala.
     float tipY()const{return kid?-32.12f:elder?-40.74f:man?-34.78f:-29.95f;}
-    float noseScale()const{return (elder?1.38f:man?1.218f:kid?.934f:.91f)*(1+.033f*e.smile);}
+    float noseScale()const{return (elder?1.38f:man?1.218f:kid?.80f:.91f)*(1+.033f*e.smile);}
     float nostril(float x,float y,float* inner=nullptr)const{
         // The nasal base is slightly asymmetric. Track the apertures
         // with the alar cartilages and lift them as the cheeks rise.

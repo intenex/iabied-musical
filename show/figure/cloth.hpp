@@ -13,8 +13,9 @@ struct Obstacle {
     static constexpr int slots=8192;
     vector<int> head,next;
     vector<float> shoe; // a shoe is thicker than the foot in it
+    float size=1; // this body against an adult's
     explicit Obstacle(const Body& b):body(b),head(slots,-1),next(b.skin.size()),shoe(b.skin.size(),0){
-        float k=(b.bind[UPPER_L].o.y-b.bind[HIPS].o.y)/348;
+        const float k=size=(b.bind[UPPER_L].o.y-b.bind[HIPS].o.y)/348;
         for(size_t i=0;i<shoe.size();i++)for(int j=0;j<4;j++){int n=b.bone[4*i+j];if(n==B_LEFT+18||n==int(B_LEFT)+int(B_SIDE)+18)shoe[i]+=b.weight[4*i+j]*15*k;}
     }
     static int slot(int x,int y,int z){return int((uint32_t(x)*73856093u^uint32_t(y)*19349663u^uint32_t(z)*83492791u)%slots);}
@@ -40,7 +41,7 @@ struct Obstacle {
     void lay(const vector<V>& x,const vector<int>& own,float thick){
         vector<float> top(cover.size(),0);V m;
         for(size_t i=0;i<x.size();i++){
-            float h=std::min(40.f,height(own[i],x[i],m)+thick);int o=own[i];top[o]=std::max(top[o],h);
+            float h=std::min(40*size,height(own[i],x[i],m)+thick);int o=own[i];top[o]=std::max(top[o],h);
             for(int k=body.nearAt[o];k<body.nearAt[o+1];k++)top[body.near[k]]=std::max(top[body.near[k]],h);
         }
         for(int r=0;r<3;r++){
@@ -195,9 +196,9 @@ struct Hang {
             for(size_t i=0;i<n;i++){
                 V m,o;
                 float h=skin.height(own[i],x[i],m)-gap[i];
-                if(h<-22*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
-                stop[i]={};bool on=h<1.2f,held=false; // cloth between two bodies stays where it is squeezed
-                if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3*g.size;if(a<0&&a>-26*g.size){if(on||h+a<4*g.size)held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
+                if(h+gap[i]<-15*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
+                stop[i]={};bool on=h<1.2f,held=false; // cloth between two limbs that face each other stays where it is squeezed
+                if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3*g.size;if(a<0&&a>-26*g.size){if(dot(m,o)<-.1f&&(on||h+a<4*g.size))held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
                 for(auto& b:things){
                     V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
                     if(e.x>=0||e.y>=0||e.z>=0)continue;
