@@ -7,6 +7,14 @@
 namespace jf::figure {
 constexpr const char* people[]={"june","felix","okafor","ada"};
 // One garment as it is drawn: a finer, smoother surface that rides on the cloth, the inside where an opening shows it, and rolled edges.
+struct Whole { // an irregular mesh is one chart whose faces are listed (see Mesh::stitches)
+    Mesh& g;uint32_t base;size_t first;
+    explicit Whole(Mesh& m):g(m),base(uint32_t(m.v.size())),first(m.tri.size()){}
+    ~Whole(){
+        if(!g.charted||g.v.size()==base)return;
+        g.charts.push_back({base,int(g.v.size()-base)-1,0});g.stitches.push_back({base,first,g.tri.size()-first});
+    }
+};
 struct Cutting {
     Garment cloth;
     vector<int> row,col,fine,vert,tri,inside,rim,rimAt;
@@ -31,7 +39,7 @@ struct Cutting {
         for(int i:inside)if(back[i]==~0u){back[i]=uint32_t(within.size());within.push_back(i);}
     }
     void draw(Mesh& g,const Rig& rig,const vector<V>& x,const Paint& p)const{
-        size_t n=row.size()-1;
+        Whole piece(g);size_t n=row.size()-1;
         vector<V> s(n),m(n,V{});
         for(size_t i=0;i<n;i++){V a{};for(int k=row[i];k<row[i+1];k++)a+=x[col[k]]*mixing[k];s[i]=a;}
         for(size_t t=0;t<fine.size();t+=3){

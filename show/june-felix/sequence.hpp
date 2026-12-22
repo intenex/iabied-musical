@@ -3,6 +3,7 @@
 #include "apartment.hpp"
 #include "coverage.hpp"
 #include "direction.hpp"
+#include "../figure/figure.hpp"
 #include <future>
 
 namespace jf {
@@ -27,9 +28,11 @@ template<class Scene> struct Playback {
     typename Scene::Camera cam;
     SampledFrame frames[3];
     Mesh body[4];
+    vector<figure::Filmed> cast;
     Exposure exposure;
     explicit Playback(string id,float aspect,int samples):take(id),cam(take,aspect){
         Scene::prepare(take);
+        if(figure::on())for(int j=0;j<4;j++)cast.emplace_back(take,j);
         // The light transport pass follows a coarser tessellation of the
         // same animated patches. No extra skinned character copy is needed.
         for(auto& bodyMesh:body)bodyMesh.charted=true;
@@ -54,7 +57,8 @@ template<class Scene> struct Playback {
         for(int j=0;j<4;j++)if(a.actor[j].visible)
             jobs[j]=std::async(std::launch::async,[&,j]{
                 body[j].reset();
-                Costume(body[j],Role(j),a.actor[j]).build(true,&out.lips[j]);
+                if(!cast.empty())cast[j].build(body[j],i,&out.lips[j]);
+                else Costume(body[j],Role(j),a.actor[j]).build(true,&out.lips[j]);
             });
         for(int j=0;j<4;j++)if(jobs[j].valid()){
             jobs[j].get();

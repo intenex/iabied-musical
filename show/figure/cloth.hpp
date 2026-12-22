@@ -15,7 +15,7 @@ struct Obstacle {
     vector<float> shoe; // a shoe is thicker than the foot in it
     explicit Obstacle(const Body& b):body(b),head(slots,-1),next(b.skin.size()),shoe(b.skin.size(),0){
         float k=(b.bind[UPPER_L].o.y-b.bind[HIPS].o.y)/348;
-        for(size_t i=0;i<shoe.size();i++)for(int j=0;j<4;j++){int n=b.bone[4*i+j];if(n==B_LEFT+18||n==B_LEFT+B_SIDE+18)shoe[i]+=b.weight[4*i+j]*15*k;}
+        for(size_t i=0;i<shoe.size();i++)for(int j=0;j<4;j++){int n=b.bone[4*i+j];if(n==B_LEFT+18||n==int(B_LEFT)+int(B_SIDE)+18)shoe[i]+=b.weight[4*i+j]*15*k;}
     }
     static int slot(int x,int y,int z){return int((uint32_t(x)*73856093u^uint32_t(y)*19349663u^uint32_t(z)*83492791u)%slots);}
     static simd_int3 where(V q){return simd_make_int3(int(floorf(q.x/cell)),int(floorf(q.y/cell)),int(floorf(q.z/cell)));}
