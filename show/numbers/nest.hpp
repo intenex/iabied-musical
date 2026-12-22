@@ -28,6 +28,8 @@ struct Correct:NestSets,Staged {
     vector<Pair> places; // when, where
     const Fur* furs[3]={&MINT,&PEACH,&IRIS};
     static constexpr float SEEN=.12f;
+    static constexpr float PENNANT_X=-700,PENNANT_MM=1.0f; // OUR NEST, over his shoulder
+    static constexpr float SLATE_LOW=190;  // how far the foot of a slate hangs below the hands, so the face stays clear
     static constexpr float SMALL=.60f;     // a chick beside its elders
     // ---------------------------------------------------------------- the words it hangs on
     const float ONCE=t0("once"),PEOPLE_=t0("there lived",ONCE),BELIEVED=t0("and the birds"),RIGHT=t0("right",BELIEVED),IF=t0("if it held"),PRIME_=t0("prime",IF),
@@ -42,10 +44,12 @@ struct Correct:NestSets,Staged {
     float in1(const string& w,float c)const{return t0(w,c);}
 
     // ---------------------------------------------------------------- where the two of them lie
-    static V bank(float x,float z=-560){return {x,ground(x,z),z};}
-    static constexpr float APART=330;
+    // Heads together, feet apart, the way two people watch stars: at an angle to the picture, so nobody could think they stand.
+    static constexpr float SPLAY=.62f,HIP_X=425,HIP_Z=-500,TALL_=600;   // how far apart the feet point, where they sit, hip to crown
+    static V bank(int k){const float x=k==HE?-HIP_X:HIP_X;return {x,ground(x,HIP_Z),HIP_Z};}
+    static V along(int k,float up,float lift=0){const float s=k==HE?1.f:-1.f;V p=bank(k)+V{s*sinf(SPLAY)*up,0,-cosf(SPLAY)*up};p.y=ground(p.x,p.z)+lift;return p;} // a point on the bird, `up` from its hips
     static V nook(){return {0,ground(0,-40),-40};}          // their own nest, at their feet
-    V crown(int k)const{V b=bank(k==HE?-APART:APART);return b+V{0,640,-190};}   // about where a lying bird's face is
+    V crown(int k)const{return along(k,TALL_*.88f,190);}   // about where a lying bird's face is
 
     Part& cast_(int k){return who[k];}
     void at(float t,Where w,int cast,View wide,View tall,float iris=0){shoot(t,cast,wide,tall,iris);places.push_back({t,float(w)});}
@@ -53,9 +57,12 @@ struct Correct:NestSets,Staged {
 
     // Lying back on the grass, a wing behind the head, the feet in front.
     void lie(int k,float t,const Mood& m,const Arm& l,const Arm& r,V look,V head_={},float blend_=.1f){
-        const float s=k==HE?1.f:-1.f;who[k].place(t+.17f,bank(k==HE?-APART:APART),s*.20f);
-        who[k].at(t).hips({0,-222,0},0,0,-.72f).spine(.12f,0,s*.10f).kick(0,{36,-186,198}).kick(1,{32,-204,172}).left(l).right(r).face(m).look(look).head(head_.x,head_.y,head_.z).over(blend_);
+        const float s=k==HE?1.f:-1.f;who[k].place(t+.17f,bank(k),-s*SPLAY);
+        who[k].at(t).hips({0,-228,0},0,s*.20f,-1.16f).spine(.10f,0,0).kick(0,{44,-112,240}).kick(1,{32,-128,222}).left(l).right(r).face(m).look(look).head(head_.x,head_.y,head_.z).over(blend_);
     }
+    // The hilltop from above: `x` leans the picture towards one of them.
+    void hill(float t,float wide,float tall,float x=0,float yaw=0,float push=.05f){at(t,HILL,PAIR,{{x,260,-800},wide,yaw,HILL_PITCH,push},{{x*.8f,280,-800},tall,yaw,HILL_PITCH,push});}
+    static constexpr float HILL_PITCH=.66f;
     void sit(int k,float t,V o,float yaw,float lean=0){who[k].place(t+.17f,o-Y*(k==BOY||k==GIRL?34.f:0.f),yaw);who[k].at(t).hips({0,-190,0}).spine(lean).kick(0,{40,-82,236}).kick(1,{40,-82,236}).over(.1f);}
     void upright(int k,float t,V o,float yaw){who[k].place(t+.17f,o,yaw);who[k].at(t).hips({0,0,0}).spine(0).stand().arms(DOWN).head(0).shoulders(0,0).over(.1f);}
     static V helmsman(){return {Deck::CREW_X,Deck::Y0,0};}
@@ -125,17 +132,17 @@ struct Correct:NestSets,Staged {
     static V lastSeat(){return bowl()+V{0,stoneR(5,BOWL_R)*.62f+BOWL_R*.05f,-BOWL_R*.58f};}
 
     // ================================================================ verse one: his
-    const V UP{-900,5200,-9000},YOU{0,0,0};
+    const V UP{-500,5600,300},YOU{0,0,0};
     void verse1(){
         const float title=CORRECT_+1.02f>LYING-3.1f?LYING-3.05f:CORRECT_+1.02f;TITLE=title;
         at(title,HILL,PAIR,{{0,1330,-700},5600,0,.0f,.05f},{{0,1580,-700},2900,0,.0f,.05f},5);
-        at(LYING-SEEN,HILL,PAIR,{{0,560,-520},2300,.03f,.05f,.06f},{{0,640,-520},1420,.03f,.05f,.06f});
-        at(COUNTING-.30f,HILL,PAIR,{{-130,640,-560},1750,.24f,.02f,.05f},{{-240,680,-560},960,.20f,.02f,.05f});
+        hill(LYING-SEEN,2300,1420,0,.03f,.06f);
+        hill(COUNTING-.30f,1750,960,-130,.24f,.05f);
         at(EVERY-SEEN,WORLDS,0,{{0,700,0},6200,.06f,0,.10f,{260,0,0}},{{0,900,0},3500,.05f,0,.08f,{180,0,0}});
         at(WISER-.30f,READER,bit(CM),{{0,430,0},2300,-.16f,.04f,.08f},{{0,520,0},1450,-.10f,.04f,.08f});
         at(TWOAND-SEEN,STARS,0,{{0,700,0},5200,0,0,.04f},{{0,900,0},2700,0,0,.04f});
         at(SURELY-SEEN,PICTURE,0,{{0,560,0},4700,-.05f,.10f,.10f},{{0,800,0},3000,-.05f,.10f,.10f});
-        at(S.end("build them too",SURELY)+.05f,HILL,PAIR,{{0,600,-540},2000,-.05f,.04f,.05f},{{0,660,-540},1340,-.05f,.04f,.05f});
+        hill(S.end("build them too",SURELY)+.05f,2000,1340,0,-.05f,.05f);
         lie(HE,TITLE-.2f,TENDER,ASIDE,HEART,UP);lie(SHE,TITLE-.2f,TENDER,HEART,ASIDE,UP);
         lie(HE,LYING-.3f,DELIGHT,ASIDE,HEART,UP);lie(SHE,LYING-.3f,TENDER,HEART,ASIDE,UP);
         who[HE].at(LYING+1.1f).look(crown(SHE)).face(TENDER).head(0,.12f,.05f).over(.6f);who[SHE].at(LYING+1.5f).look(crown(HE)).face(DELIGHT).head(0,-.10f,-.05f).over(.6f);
@@ -152,12 +159,12 @@ struct Correct:NestSets,Staged {
 
     // ================================================================ verse two: hers
     void verse2(){
-        at(OHI-SEEN,HILL,PAIR,{{230,650,-560},1450,-.22f,.02f,.05f},{{260,690,-560},950,-.18f,.02f,.05f});
+        hill(OHI-SEEN,1650,1000,110,-.14f,.05f);
         at(FULL-.12f,WORLDS,0,{{300,900,0},7600,-.08f,0,-.05f,{-300,0,0}},{{100,1000,0},4000,-.06f,0,-.05f,{-200,0,0}});
         at(NEVERC-SEEN,ABROAD,bit(CM)|bit(CP)|bit(CI),{{0,900,-150},4400,.05f,.05f,.07f},{{0,1050,-150},2500,.04f,.05f,.07f});
         at(ASK-SEEN,ABROAD,bit(CM),{{0,560,0},2050,0,.05f,.05f},{{0,680,0},1350,0,.05f,.05f});
         at(KNOWING-SEEN,ABROAD,bit(CM),{{0,640,0},2350,.02f,.03f,.05f},{{0,820,0},1560,.02f,.03f,.05f});
-        at(S.end("care to count",THEYJUST)+.12f,HILL,PAIR,{{0,600,-540},2050,.05f,.04f,.05f},{{0,660,-540},1340,.05f,.04f,.05f});
+        hill(S.end("care to count",THEYJUST)+.12f,2050,1340,0,.05f,.05f);
         lie(SHE,OHI-.3f,TENDER,ASIDE,HEART,UP);lie(HE,OHI-.3f,HOPE,HEART,ASIDE,crown(SHE),{0,.12f,.04f});
         who[SHE].at(OHI+.9f).left(OFFER).face(EARNEST).look(UP+X*2500).head(-.04f,.08f,.03f).over(.5f);
         Part &m=who[CM],&p=who[CP],&i=who[CI];
@@ -191,16 +198,16 @@ struct Correct:NestSets,Staged {
     void chorus1(){
         const Turns c=turns(C1);
         at(c.steer-SEEN,SEA,bit(CM),{{560,1120,0},2750,.52f,.05f,.06f},{{520,1230,0},1650,.60f,.04f,.05f});
-        at(c.where_-SEEN,DIAL,bit(CM),{{700,1200,250},1050,.62f,.22f,.05f},{{730,1240,280},760,.66f,.26f,.05f});
-        at(in1("they could",C1)-SEEN,SEA,bit(CM),{{420,1180,0},1750,.80f,.03f,.05f},{{330,1210,0},1130,.86f,.03f,.05f});
+        at(c.where_-SEEN,DIAL,bit(CM),{{620,1080,-150},1350,.62f,.16f,.06f},{{700,1090,-250},860,.66f,.18f,.06f});
+        at(in1("they could",C1)-SEEN,SEA,bit(CM),{{300,1130,250},1700,.80f,.03f,.05f},{{190,1130,250},1130,.86f,.03f,.05f});
         at(c.build-SEEN,SEA,bit(CM),{{-150,1500,0},6400,.34f,.04f,-.05f,{-500,0,0}},{{0,1900,0},3700,.34f,.04f,-.05f,{-300,0,0}});
         at(in1("they're not aiming",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},3500,0,-.03f,.04f},{{0,1330,-1060},1950,0,-.03f,.04f},6);
         at(in1("they were never",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},1550,.08f,.0f,.05f},{{0,1160,-1060},1130,.06f,.0f,.05f});
-        at(c.oh-SEEN,LITTLE,0,{{0,100,0},6400,0,.05f,.07f},{{0,250,0},3700,0,.05f,.07f});
+        at(c.oh-SEEN,LITTLE,0,{{0,330,0},4300,0,.09f,.07f},{{0,400,0},2500,0,.09f,.07f});
         at(c.never-SEEN,HILL,PAIR,{{0,1150,-700},5200,0,0,.04f},{{0,1300,-700},2700,0,0,.04f},5);
         crew(CM,c.steer-.4f,BEAM);grips(CM,c.steer-SEEN,in1("they could",C1)-SEEN);
         who[CM].at(c.steer+1.1f).look({1500,1500,3000}).face(DELIGHT).head(0,-.10f,.05f).over(.5f);
-        const float n=in1("they could",C1);crew(CM,n-.4f,SMUG);who[CM].at(n-.3f).arms(READING).look({1900,1250,2300}).head(-.04f,.0f,.05f).over(.1f);who[CM].at(n+1.7f).face(DELIGHT).look({900,1150,600}).over(.5f);
+        const float n=in1("they could",C1);crew(CM,n-.4f,SMUG);who[CM].place(n-SEEN,{150,Deck::Y0,250},.80f);who[CM].at(n-.3f).arms(READING).look({1900,1250,2300}).head(-.04f,.0f,.05f).over(.1f);who[CM].at(n+1.7f).face(DELIGHT).look({900,1150,600}).over(.5f);
         crew(CM,c.build-.4f,DELIGHT);grips(CM,c.build-SEEN,in1("they're not aiming",C1)-SEEN);
         const float a=in1("they're not aiming",C1),h=in1("they were never",C1);
         together(a-.4f,HOPE,TENDER);who[HE].at(a+.1f).left(ALOFT).look({1500,2600,-5200}).face(HOPE).head(-.10f,.2f,0).over(.5f);who[SHE].at(a+.9f).look({2200,2500,-5200}).head(-.06f,-.2f,0).over(.6f);
@@ -210,13 +217,13 @@ struct Correct:NestSets,Staged {
     }
     void chorus2(){
         const Turns c=turns(C2);const float w=c.where_,n=in1("they could",C2),a=in1("they're not aiming",C2),h=in1("they were never",C2);
-        for(int k=0;k<3;k++){at(c.steer-SEEN+k*(w-c.steer)/3,SEA,bit(CM+k),{{430,1190,0},1500,k==1?-.0f+.95f:.72f,.03f,.05f},{{330,1210,0},1080,k==1?1.0f:.80f,.03f,.05f});}
+        for(int k=0;k<3;k++){at(c.steer-SEEN+k*(w-c.steer)/3,SEA,bit(CM+k),{{430,1190,0},1500,k==1?.76f:.72f,.03f,.05f},{{330,1210,0},1080,k==1?.82f:.80f,.03f,.05f});}
         at(w-SEEN,DIALS,0,{{0,0,0},2500,0,.02f,.05f},{{0,0,0},1080,0,.02f,.05f});
         at(n-SEEN,TRIO,bit(CM)|bit(CP)|bit(CI),{{0,560,0},2750,0,.03f,.05f},{{0,600,0},1850,0,.03f,.05f});
         at(c.build-SEEN,FLEET,bit(CM)|bit(CP)|bit(CI),{{0,1400,-1800},9800,.10f,.07f,-.04f,{300,0,0}},{{0,2000,-1800},5400,.10f,.07f,-.04f,{200,0,0}},4);
         at(a-SEEN,CREST,PAIR,{{0,1250,-1060},4300,0,-.03f,.05f},{{0,1500,-1060},2400,0,-.03f,.05f},6);
         at(h-SEEN,CREST,PAIR,{{0,1120,-1060},1650,-.08f,0,.05f},{{0,1160,-1060},1150,-.06f,0,.05f});
-        at(c.oh-SEEN,LITTLE,0,{{0,200,0},7400,.05f,.05f,-.05f},{{0,300,0},4200,.05f,.05f,-.05f});
+        at(c.oh-SEEN,LITTLE,0,{{0,380,0},4900,.05f,.09f,-.05f},{{0,460,0},2800,.05f,.09f,-.05f});
         at(c.never-SEEN,HILL,PAIR,{{0,1200,-700},5400,0,0,.04f},{{0,1350,-700},2800,0,0,.04f},5);
         const Mood* m[3]={&BEAM,&DELIGHT,&SMUG};
         for(int k=0;k<3;k++){const float t=c.steer-SEEN+k*(w-c.steer)/3;crew(CM+k,t-.3f,*m[k]);grips(CM+k,t,t+(w-c.steer)/3);who[CM+k].at(t+.12f).look({1700,1300,2200}).head(-.04f,-.04f,.07f*(k-1)).over(.3f);}
@@ -232,7 +239,7 @@ struct Correct:NestSets,Staged {
     void chorus3(){
         const Turns c=turns(C3);const float n=in1("it could know",C3),a=in1("it's not aiming",C3),h=in1("it was never",C3);
         at(c.steer-SEEN,BLUE,0,{{500,1120,0},2900,.52f,.05f,.06f},{{500,1230,0},1750,.60f,.04f,.05f});
-        at(c.where_-SEEN,BLUEDIAL,0,{{720,1200,250},1050,.62f,.22f,.05f},{{745,1240,280},760,.66f,.26f,.05f});
+        at(c.where_-SEEN,BLUEDIAL,0,{{690,1070,-200},1150,.62f,.18f,.06f},{{740,1060,-290},780,.66f,.20f,.06f});
         at(n-SEEN,SKETCH,0,{{500,2020,0},5600,.24f,.02f,.05f},{{620,2150,0},3500,.24f,.02f,.05f});
         at(c.build-SEEN,SKETCH,0,{{300,2020,0},6200,.24f,.02f,-.06f,{-500,0,0}},{{420,2150,0},3800,.24f,.02f,-.06f,{-300,0,0}});
         at(a-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,960,-900},6000,0,.05f,.03f},{{0,1100,-900},3300,0,.05f,.03f},5);
@@ -252,17 +259,17 @@ struct Correct:NestSets,Staged {
     // ================================================================ verse three
     static V corner(int r,int c){return {(c-6)*265.f,0,(r-3)*265.f};}
     void verse3(){
-        at(BUTLOOK-SEEN,HILL,PAIR,{{-60,600,-540},2050,.06f,.04f,.05f},{{-60,660,-540},1360,.06f,.04f,.05f});
+        hill(BUTLOOK-SEEN,2050,1360,-60,.06f,.05f);
         at(NINETY-.30f,FEAST,0xFC0>>1|bit(OLD),{{0,640,-200},4300,0,.12f,.05f},{{0,820,-200},2350,0,.14f,.05f});
         at(TILL-SEEN,FORTY,0,{{0,260,0},4500,0,.80f,.03f},{{0,560,0},3750,0,.92f,.03f},5);
         at(S.end("wall to wall",TILL)-.06f,FEAST,0xFC0>>1|bit(OLD),{{0,640,-250},3300,.05f,.05f,.05f},{{0,760,-250},1850,.04f,.05f,.05f});
         at(AGE-SEEN,AGES,0,{{0,560,0},4700,.0f,.24f,.04f,{180,0,0}},{{0,640,0},2500,0,.46f,.04f});
         at(CLEVER-SEEN,WIND,bit(K0)|bit(K1),{{0,820,-40},3200,0,.02f,.05f},{{0,960,-40},1750,0,.02f,.05f});
         at(ONEFLIES-SEEN,AIR,bit(K0)|bit(K1),{{0,2500,0},5200,.0f,.52f,.04f},{{0,2500,0},3000,0,.60f,.04f},4);
-        at(HEARTNOT-SEEN,HILL,PAIR,{{230,650,-560},1450,-.20f,.02f,.05f},{{260,690,-560},950,-.16f,.02f,.05f});
+        hill(HEARTNOT-SEEN,1650,1000,110,-.12f,.05f);
         at(AGREE-SEEN,EGGS,0,{{0,250,0},2300,0,.04f,.07f},{{0,270,0},1330,0,.04f,.07f});
         at(WISDOM-SEEN,SHARP,0,{{0,520,0},2600,.05f,.20f,.02f},{{0,560,0},1500,.05f,.22f,.02f},30);
-        at(ITSHEART-.10f,HILL,PAIR,{{0,620,-540},1750,-.02f,.03f,.06f},{{0,660,-540},1300,-.02f,.03f,.06f});
+        hill(ITSHEART-.10f,1750,1300,0,-.02f,.06f);
         lie(HE,BUTLOOK-.3f,DELIGHT,OFFER,ASIDE,crown(SHE),{0,.10f,.04f});lie(SHE,BUTLOOK-.3f,TENDER,HEART,ASIDE,crown(HE),{0,-.10f,-.04f});
         // The day everyone was wrong together.
         const V ring[7]={{-1500,0,-240},{-980,0,-760},{-360,0,-980},{360,0,-980},{980,0,-760},{1500,0,-240},{0,0,-1080}};
@@ -281,23 +288,23 @@ struct Correct:NestSets,Staged {
         lie(SHE,HEARTNOT-.3f,TENDER,ASIDE,HEART,crown(HE),{0,-.10f,-.03f});lie(HE,HEARTNOT-.3f,HOPE,HEART,ASIDE,crown(SHE),{0,.10f,.03f});
         // It's the heart that picks the side: her wing on his chest.
         lie(HE,ITSHEART-.3f,TENDER,HEART,ASIDE,crown(SHE),{0,.10f,.05f});lie(SHE,ITSHEART-.3f,TENDER,ASIDE,OFFER,crown(HE),{0,-.10f,-.05f});
-        who[SHE].holds.push_back({1,ITSHEART+.75f,C2-1.0f,[=,this](float t){V o=bank(-APART)+V{150,392+4*sinf(t*1.55f),-20};return Frame::look(o,unit(V{-.86f,.12f,-.45f}),unit(V{.40f,.30f,.86f}));},FLAT,.8f,.6f});
+        who[SHE].holds.push_back({1,ITSHEART+.75f,C2-1.0f,[=,this](float t){V o=V{48,0,-615};o.y=ground(o.x,o.z)+215+4*sinf(t*1.55f);return Frame::look(o,unit(V{-.97f,.02f,.10f}),unit(V{.04f,.90f,.42f}));},FLAT,.8f,.6f});
         who[HE].at(ITSHEART+1.2f).face(BEAM).head(.08f,.08f,.06f).over(.6f);
     }
 
     // ================================================================ the bridge: us
     void bridge(){
-        at(SEETHAT-SEEN,HILL,PAIR,{{-190,650,-560},1700,.22f,.0f,.05f},{{-240,700,-560},1050,.18f,.0f,.05f});
+        hill(SEETHAT-SEEN,1700,1050,-190,.22f,.05f);
         at(t0("star",SEETHAT)-.05f,ORRERY,0,{{0,150,0},6400,0,.10f,.28f,{900,-100,0}},{{0,250,0},4300,0,.10f,.42f,{900,-150,0}});
         at(GROWING-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1130,-300},4100,.03f,.03f,.06f},{{0,1330,-300},2350,.03f,.03f,.06f});
         at(ASSMART-.12f,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1250,-300},3000,-.10f,.0f,.04f,{0,420,0}},{{0,1250,-300},2050,-.08f,.0f,.04f,{0,420,0}});
         at(HOPINGT-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{-40,1060,-200},2300,.16f,.02f,.06f},{{-60,1120,-200},1500,.12f,.02f,.06f});
-        at(OHLOVE-SEEN,HILL,PAIR,{{60,660,-540},1900,-.10f,.03f,.05f},{{60,800,-540},1400,-.08f,.03f,.05f});
+        at(OHLOVE-SEEN,HILL,PAIR,{{0,540,-640},2350,-.06f,.27f,.05f},{{0,760,-640},1480,-.05f,.27f,.05f}); // lower, so the sky has room for a sign
         at(THEIRNEST-SEEN,HOME,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1020,-250},5000,.04f,.04f,.14f},{{0,1130,-250},2900,.03f,.04f,.12f});
-        at(CANT-SEEN,HILL,PAIR,{{-200,650,-560},1500,.22f,.02f,.05f},{{-240,690,-560},980,.18f,.02f,.05f});
-        at(IFTHEY-SEEN,HILL,PAIR,{{90,740,-540},2150,-.10f,.02f,.04f},{{60,860,-540},1460,-.08f,.02f,.04f});
+        hill(CANT-SEEN,1700,1000,-110,.14f,.05f);
+        at(IFTHEY-SEEN,HILL,PAIR,{{0,560,-640},2450,.05f,.27f,.04f},{{0,800,-640},1500,.04f,.27f,.04f});
         at(ONTHEIR-SEEN,EARTH,0,{{0,0,0},4600,0,0,-.12f},{{0,120,0},2900,0,0,-.12f});
-        const V STAR{1500,4200,-9000};
+        const V STAR{700,5600,-200};
         lie(HE,SEETHAT-.3f,DELIGHT,SKYWARD,HEART,STAR,{-.04f,-.04f,0});lie(SHE,SEETHAT-.3f,TENDER,HEART,ASIDE,STAR);
         Part &j=who[JU],&f=who[FE],&a=who[AD],&k=who[OKA];const V TOP{0,1900,-420},POT{0,240,-420};
         for(float t:{GROWING,ASSMART,HOPINGT}){
@@ -324,9 +331,9 @@ struct Correct:NestSets,Staged {
     float LAST=237.5f;
     void outro(){
         LAST=S.end("i hope so",HOPESO)+2.2f;const float t=FIGURE-1.45f;
-        at(t,HILL,PAIR,{{0,620,-540},1750,0,.03f,.08f},{{0,660,-540},1320,0,.03f,.08f});
+        hill(t,1750,1320,0,0,.08f);
         at(LAST,HILL,PAIR,{{0,1050,-700},5600,0,0,0,{0,2700,0}},{{0,1250,-700},2900,0,0,0,{0,3500,0}},5);
-        const V STAR{1500,4200,-9000};
+        const V STAR{700,5600,-200};
         lie(HE,t-.3f,WORRY,ASIDE,HEART,STAR,{0,.02f,.10f});lie(SHE,t-.3f,TENDER,HEART,ASIDE,STAR,{0,-.02f,-.10f});
         who[HE].at(FIGURE+.9f).look(crown(SHE)).face(PLEAD).head(0,.10f,.10f).over(.6f);who[SHE].at(FIGURE+1.7f).look(crown(HE)).face(WORRY).head(0,-.10f,-.10f).over(.6f);
         who[SHE].at(HOPESO-.95f).look(STAR).face(HOPE).head(-.03f,0,-.10f).over(.6f);who[HE].at(HOPESO+.7f).look(STAR).face(HOPE).head(-.03f,0,.10f).over(.7f);
@@ -367,6 +374,7 @@ struct Correct:NestSets,Staged {
             moon(V{-.62f,.48f,.62f},V{1.05f,.98f,.92f},V{.085f,.105f,.18f},edge);
             if(w==ORRERY)r.spot(SUN,SUN+X*3000,88,2,V{2.4f,1.7f,.8f},0,0,.35f,.4f);
             if(w==PICTURE)r.spot({0,500,500},{0,1500,-600},86,4,ember(1.6f),2600,0,.6f,.3f);
+            if(w==LITTLE){r.spot({0,520,60},{0,-600,60},84,8,ember(2.2f),1500,0,.6f,.4f);r.spot({700,1500,2200},{0,100,0},46,24,V{.62f,.52f,.42f},0,0,.5f,.3f);}
             if(w==READER)r.spot({900,1300,1600},{0,400,0},46,24,V{.42f,.34f,.28f},0,0,.5f,.3f);
             break;
         case ABROAD:case TRIO:
@@ -374,7 +382,7 @@ struct Correct:NestSets,Staged {
             r.spot({900,1500,2300},{0,500,0},46,24,V{.40f,.33f,.30f},0,0,.5f,.3f);break;
         case SEA:case DIAL:case FLEET:
             moon(V{.50f,.60f,.66f},V{1.0f,.95f,1.0f},V{.105f,.125f,.21f},V{.45f,.85f,1.15f});
-            r.spot({900,1900,2300},{420,1100,0},44,24,V{.55f,.42f,.28f},0,0,.5f,.4f);break;
+            r.spot({900,1900,2300},{420,1100,0},30,16,V{.60f,.46f,.31f},0,0,.5f,.04f);break;
         case DIALS:moon(V{-.3f,.6f,.75f},V{1.1f,1.02f,.95f},V{.12f,.13f,.2f},edge);break;
         case AIR:moon(V{-.45f,.75f,.45f},cool*1.25f,V{.12f,.15f,.25f},edge);break;
         case EGGS:moon(V{-.45f,.6f,.7f},cool*.55f,V{.06f,.075f,.13f},edge*.7f);for(int s:{-1,1})r.spot({s*430.f,170,330},{s*430.f,-200,500},86,4,ember(1.2f),900,0,.6f,.3f);break;
@@ -426,7 +434,7 @@ struct Correct:NestSets,Staged {
             auto carry=[&](Mesh& q,const Pose& b){
                 if(k==OLD&&w==TALE&&t<BELIEVED-SEEN-.0101f){Frame l=held(b,0),r=held(b,1);V o=mix(l.o,r.o,.5f);art.flat(q,art.book,Frame::look(o+V{0,-40,46},unit(V{0,.42f,1})),.62f,14);}
                 if(k==OLD&&w==TALE&&t>BELIEVED-SEEN-.0101f){V o=lastStone(t);const float u=smooth(sat((t-RIGHT+.70f)/.18f));V h=b.bone[WRIST_R].at({0,-60,60});stone(q,mix(h,o,u),stoneR(5,BOWL_R),901,warmth(TALE,t),.74f);}
-                if((k==K0||k==K1)&&w==WIND){const int h=k==K0?1:0;art.flat(q,art.forecast,held(b,h,unit(V{h?.2f:-.2f,.05f,1}),20),.62f,6);}
+                if((k==K0||k==K1)&&w==WIND){const int h=k==K0?1:0;art.flat(q,art.forecast,held(b,h,unit(V{h?.2f:-.2f,.05f,1}),6),.62f,6);}
             };
             if(k==BOY||k==GIRL){ // chicks: the same birds, long ago
                 const V o=p.mark(t).at;mini(g,Frame{o*(1-SMALL)},SMALL,[&](Mesh& q){Plumage young=*look;young.scarf=0;young.crest*=.75f;young.stout=1.06f;feathered(q,p,young,t);});return;}
@@ -436,7 +444,7 @@ struct Correct:NestSets,Staged {
             const int i=k-CM;const bool aboard=w==SEA||w==DIAL||w==FLEET;Scope s(g,aboard?vessel(i,w,t):Frame{});
             furry(g,p,*furs[i],t,[&](Mesh& q,const Pose& b){
                 const float in=slateIn(i,w,t);
-                if(in>.02f){Frame l=held(b,0),r=held(b,1);V o=mix(l.o,r.o,.5f),z=unit(b.bone[CHEST].z+Y*.10f);slate(q,Frame::look(o+z*34-Y*(20+(1-std::min(in,1.f))*260),z),.72f);}
+                if(in>.02f){Frame l=held(b,0),r=held(b,1);V o=mix(l.o,r.o,.5f),z=unit(b.bone[CHEST].z+Y*.10f);slate(q,Frame::look(o+z*34-Y*(SLATE_LOW+(1-std::min(in,1.f))*260),z),.72f);}
                 if(w==READER){Frame l=held(b,0),r=held(b,1);V o=mix(l.o,r.o,.5f);art.flat(q,art.book,Frame::look(o+V{0,-95,44},unit(V{0,.62f,1})),.48f,12);}
             });return;
         }
@@ -451,17 +459,17 @@ struct Correct:NestSets,Staged {
     }
     void meadowFor(Mesh& g,Where w,float t)const{
         vector<Bare> b;
-        if(w==HILL)b={{0,-40,330,300},{-APART,-330,120,110},{APART,-330,120,110}};
+        if(w==HILL){b={{0,-40,330,300}};for(int k:{HE,SHE})for(float u:{-230.f,40.f,300.f,520.f}){V q=along(k,u);b.push_back({q.x,q.z,175,165});}}
         else if(w==TALE)b={{0,250,400,380},{0,-150,200,180},{-520,120,95,95},{520,120,95,95},{-1650,-300,300,300},{1700,-340,300,300},{-1050,-740,280,260},{1120,-760,280,260}};
         else if(w==ROW)b={{0,150,2300,760}};else if(w==COZY)b={{0,0,520,480}};
         else if(w==CREST)b={{-300,-1040,220,180},{300,-1040,220,180},{0,-900,330,260}};
         else if(w==FEAST)b={{0,-100,1150,1000},{-1500,-240,240,240},{1500,-240,240,240},{-980,-760,240,240},{980,-760,240,240},{-360,-980,240,240},{360,-980,240,240},{-760,300,240,240}};
         else if(w==AGES)b={{0,0,2700,900}};else if(w==WIND)b={{-640,0,250,230},{640,0,250,230}};else if(w==SHARP)b={{0,0,520,480}};
-        meadow(g,t,b,1,w==CREST?300:1500);
+        meadow(g,t,b,1,w==CREST?300:w==FEAST?2500:1500,w==HILL?1.9f:1.f);
     }
     const V SUN{-2350,150,-200};
     void orrery(Mesh& g,float t)const{
-        g.patch(64,40,[&](float u,float v){float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};float k=.86f+.14f*hum(n.x*3+t*.1f,n.y*3+n.z*2);return Vertex(SUN+n*620,Paint(V{1.f,.70f,.24f},MATTE,.5f),Q{0,0,-4,1.7f*k},n);},true);
+        g.patch(64,40,[&](float u,float v){float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};float k=.74f+.26f*hum(n.x*3+t*.1f,n.y*3+n.z*2);return Vertex(SUN+n*620,Paint(V{1.f,.62f,.17f},MATTE,.5f),Q{0,0,-4,1.7f*k},n);},true);
         const float R[3]={1250,2150,3300},rad[3]={120,215,330},a0[3]={2.0f,.55f,1.52f};const V col[3][2]={{rgb(0x9a8a80),rgb(0x6a5f5c)},{rgb(0xe6c98a),rgb(0xc99a5a)},{{},{}}};
         for(int k=0;k<3;k++){g.tube(150,6,[&](float u){float a=u*tau;return four(SUN+V{R[k]*sinf(a),0,R[k]*cosf(a)*.62f},8.f);},Paint(0xd9a94e,BRASS,.3f),Y);
             const float a=a0[k]+(t-SEETHAT)*.018f*(3-k);V o=SUN+V{R[k]*sinf(a),0,R[k]*cosf(a)*.62f};if(k<2)ball(g,o,rad[k],col[k][0],col[k][1],k+3,t*.1f);else{globe(g,o,rad[k],1.4f+t*.05f);V m=o+V{560*sinf(t*.25f),130,560*cosf(t*.25f)};ball(g,m,86,rgb(0xd8dbe2),rgb(0xa8acb8),5);}
@@ -481,7 +489,7 @@ struct Correct:NestSets,Staged {
         switch(part_-PEOPLE){
         case 0: // the ground
             if(hill)meadowFor(g,w,t);
-            else if(sail){sea(g,t,(t-20)*(w==FLEET?60.f:520.f),0,v.yaw);}
+            else if(sail){sea(g,t,(t-20)*(w==FLEET?60.f:520.f),0,v.yaw,w==FLEET?9500.f:4800.f);}
             else if(w==PIER)sea(g,t,t*60,-900);
             else if(w==ABROAD||w==TRIO||w==EGGS)moor(g,w==EGGS);
             else if(w==AIR)valley(g,t);
@@ -492,7 +500,7 @@ struct Correct:NestSets,Staged {
             else if(space)heavens(g,t,v.yaw,-11500,.62f,false,w==ORRERY?0.f:.8f);
             else if(w==AIR){heavens(g,t,0,-6500,.55f,true);}
             else if(w!=FORTY)heavens(g,t,sail||w==ABROAD||w==TRIO||w==EGGS?v.yaw:0,-1500,w==PIER?.5f:.62f,!sail&&w!=EGGS,(w==HILL&&t>FIGURE-2)?1.5f+.5f*ss(LAST,LAST+3,t):.8f);
-            if(hill&&w!=SHARP)beyond(g,t,1);
+            if(hill)beyond(g,t,1);
             break;
         case 2:furniture(g,w,t,tall);break;
         case 3:if(hill){daisies(g,t);if(w!=SHARP&&w!=ROW)fireflies(g,t);}else more(g,w,t,tall);break;
@@ -520,8 +528,8 @@ struct Correct:NestSets,Staged {
             for(int k=0;k<91;k++){const int r_=k/13,c_=k%13;Dice d{uint32_t(k*61+7)};d();V heap=seat((k*37)%91,91,980);const float u=smooth(sat((t-a-.55f*d())/std::max(.4f,b-a-.55f)));V to=corner(r_,c_)+Y*70;const float off=ss(b+.15f+r_*.16f,b+.45f+r_*.16f,t);(void)end_;stone(g,mix(heap,to,u)+Y*(120*sinf(pi*u)),98,k+900,1.05f*(1-off));}
             if(tall||!tall)for(int r_=0;r_<7;r_++){const float in=ss(b+.05f+r_*.16f,b+.35f+r_*.16f,t);g.rod(corner(r_,0)+V{-190,4,122},mix(corner(r_,0)+V{-190,4,122},corner(r_,12)+V{190,4,122},in),in>.01f?4.5f:.01f,Paint(V{.80f,.88f,1.0f}*.9f,LAMP,.3f),6);}break;}
         case AGES:{const int n[4]={3,7,13,31};const float R[4]={230,290,370,500};for(int k=0;k<4;k++){const V o=ageAt(k,tall);nest(g,{o.x,ground(o.x,o.z),o.z},R[k],n[k],1.1f*ss(AGE+.05f+k*.72f,AGE+.45f+k*.72f,t),61+k,1e3f,90,t);}break;}
-        case WIND:windsock(g,{0,ground(0,-800),-800},t);streaks(g,t,{0,1000,-300},{3200,620,700});break;
-        case AIR:for(int s:{-1,1}){const V o=s<0?V{-2750,0,-3300}:V{3050,0,-2300};g.rod(o,o+Y*620,34,Paint(0x7a5638,WOOD,.6f),10);art.flat(g,s<0?art.river:art.home,Frame{o+V{0,560,40}},2.9f,40);}streaks(g,t,{0,2700,-300},{3800,700,1500},12);break;
+        case WIND:{const float x=tall?-800.f:-1560.f;windsock(g,{x,ground(x,-800),-800},t,tall?1500.f:1330.f);}streaks(g,t,{0,1000,-300},{3200,620,700});break;
+        case AIR:for(int s:{-1,1}){const V o=s<0?V{-2750,0,-3300}:V{2300,0,-2300};g.rod(o,o+Y*620,34,Paint(0x7a5638,WOOD,.6f),10);art.flat(g,s<0?art.river:art.home,Frame{o+V{0,560,40}},2.9f,40);}streaks(g,t,{0,2700,-300},{3800,700,1500},12);break;
         case WORLDS:worlds(g,t,tall);break;
         case READER:{const float r=1050;ball(g,{0,-r+6,0},r,rgb(0x3f8f86),rgb(0x2a5f78),4,.3f);spire(g,{-640,-240,-260},760,120,rgb(0xe2b6c0),{1.f,.8f,.5f});parasol(g,{560,-190,-360},620,330,rgb(0xf0c46a),rgb(0x7a4a86));spire(g,{860,-560,-100},430,90,rgb(0x9ad0c0),{1.f,.7f,.4f},1,5);break;}
         case STARS:{const int n[5]={2,3,5,7,11};const float R=tall?330:390;for(int k=0;k<5;k++){const V o=starAt(k,tall);const float at_=starWhen(k),lit=ss(at_-.06f,at_+.25f,t);thread(g,o+Y*(R*.2f));Scope q(g,Frame{o}.turn(X,.72f).turn(Y,.05f*sinf(t*.7f+k)));nest(g,{},R,n[k],1.35f*lit,51+k,1e3f,66,t);}
@@ -534,7 +542,7 @@ struct Correct:NestSets,Staged {
         case ORRERY:orrery(g,t);break;
         case EARTH:globe(g,{0,0,0},980,-1.2f+t*.035f);break;
         case PASSED:globe(g,{0,-250,0},900,-1.0f+t*.035f);break;
-        case LITTLE:{ball(g,{0,-650,0},900,rgb(0x2f6a50),rgb(0x1f4a48),6,.5f);nest(g,{0,236,60},150,7,1.2f,11,1e3f,60,t);const V p{-190,230,-40};g.rod(p,p+Y*430,8,Paint(0x8a6240,WOOD,.6f),8);art.flat(g,art.pennant,Frame{p+V{120,290,0}},.38f,6);
+        case LITTLE:{ball(g,{0,-650,0},900,rgb(0x4f9a70),rgb(0x33746a),6,.5f);nest(g,{0,236,60},150,7,1.2f,11,1e3f,60,t);const V p{-190,230,-40};g.rod(p,p+Y*430,8,Paint(0x8a6240,WOOD,.6f),8);art.flat(g,art.pennant,Frame{p+V{120,290,0}},.38f,6);
             Dice d{31};d();for(int k=0;k<900;k++){float a=d()*tau,b=.2f+1.1f*d();V n{sinf(a)*sinf(b),cosf(b),cosf(a)*sinf(b)};V o=V{0,-650,0}+n*900;if(len(V{o.x,0,o.z-60})<220)continue;g.rod(o,o+n*(26+30*d()),4.5f,Paint(mix(rgb(0x3f8a62),rgb(0x8fc09a),d()),MATTE,.7f),4);}break;}
         case DIALS:for(int k=0;k<3;k++){V o=tall?V{0,560.f-560*k,0}:V{(k-1)*790.f,0,0};thread(g,o+Y*(tall?250.f:330.f));compass(g,Frame::look(o,unit(V{.06f*(1-k),.10f,1})),tall?225:300,want(k)+.9f*(1-smooth(sat((t-t0("it's not where",C2)+.1f)/.6f)))*(k-1.f)+.25f*(1-ss(0.f,1.f,t-t0("it's not where",C2)))*sinf(t*9+k),false,t);}break;
         case GLASSHOUSE:glasshouse(g,t);break;
@@ -595,10 +603,10 @@ struct Correct:NestSets,Staged {
         case TALE:if(t>IF-SEEN-.0101f)note(g,art.prime,{0,tall?520.f:345.f,40},.34f,.72f,PRIME_-.10f,t,.01f);break;
         case ROW:{const int n[6]={2,3,5,7,4,6};for(int k=0;k<6;k++){V o=rowAt(k,tall);const float R=rowR(tall);art.flat(g,art.count[k],Frame{{o.x,ground(o.x,o.z+R*1.40f)+4,o.z+R*1.40f}}.turn(X,-.30f),tall?.86f:.80f,16);}
             for(int k:{4,5}){V o=rowAt(k,tall);note(g,k==4?art.four:art.six,o+V{0,tall?300.f:330.f,-60},.135f,.36f,rowWhen(k)+.05f,t,k==4?.02f:-.02f);}break;}
-        case PICTURE:note(g,art.pictured,{tall?0.f:1640.f,tall?2300.f:760.f,300},.24f,.55f,SURELY+.7f,t,-.02f);break;
+        case PICTURE:note(g,art.pictured,{tall?0.f:1430.f,tall?2300.f:760.f,300},.24f,.55f,SURELY+.7f,t,-.02f);break;
         case ABROAD:if(t>KNOWING-SEEN-.0101f){note(g,art.knows,{tall?-360.f:-690.f,tall?1290.f:640.f,40},.27f,.46f,KNOWING+.05f,t,.02f);note(g,art.cares,{tall?370.f:690.f,tall?1190.f:640.f,40},.27f,.46f,CARING-.05f,t,-.02f);}break;
-        case CREST:{const V p{0,ground(0,-1240),-1240};g.rod(p,p+Y*1650,15,Paint(0x9a6a40,WOOD,.6f),12);art.flat(g,art.pennant,Frame{p+V{art.pieces[art.pennant].w*.40f*.5f*1.2f+16,1330,6}}.turn(Y,.10f*sinf(t*1.3f)),.48f*1.0f,6);break;}
-        case FORTY:note(g,art.ninetyone,{0,tall?420.f:300.f,tall?-1500.f:-1150.f},.30f,.70f,S.end("wall to wall",TILL)-1.15f,t,.01f);break;
+        case CREST:{const V p{PENNANT_X,ground(PENNANT_X,-1240),-1240};g.rod(p,p+Y*1500,15,Paint(0x9a6a40,WOOD,.6f),12);const float mm=PENNANT_MM;art.flat(g,art.pennant,Frame{p+V{art.pieces[art.pennant].w*mm*.5f+16,1475-art.pieces[art.pennant].h*mm,6}}.turn(Y,.10f*sinf(t*1.3f)),mm,6);break;}
+        case FORTY:note(g,art.ninetyone,{0,tall?420.f:180.f,tall?-1500.f:-1150.f},.30f,.70f,THIRTEEN+.75f,t,.01f);break;
         case WIND:note(g,art.wind,{0,tall?1560.f:1330.f,-260},.26f,.62f,t0("the winds the same",CLEVER)-.05f,t,.01f);break;
         case ORRERY:note(g,art.third,{SUN.x+3300,tall?760.f:560.f,100},.20f,.34f,t0("number three",BLUEW)-.05f,t,.02f);break;
         default:break;}

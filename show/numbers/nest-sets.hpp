@@ -24,8 +24,8 @@ struct NestSets {
         return h-900*ss(2600,6200,fabsf(x));
     }
     struct Bare {float x,z,a,b;};                                             // an ellipse of short grass: round a nest, under feet
-    void meadow(Mesh& g,float t,const vector<Bare>& bare={},float wind=1,float near_=1500)const{
-        g.patch(110,64,[&](float u,float v){float x=(u-.5f)*12000,z=mix(near_+500,-4600.f,v);float k=.5f+.5f*hum(x*.0011f,z*.0013f);return Vertex(V{x,ground(x,z)-6,z},Paint(mix(rgb(0x0f2622),rgb(0x1c3f35),k),VELVET,.95f),Q{x,z,1,0});});
+    void meadow(Mesh& g,float t,const vector<Bare>& bare={},float wind=1,float near_=1500,float moss=1)const{ // moss: how light the ground is between the blades
+        g.patch(110,64,[&](float u,float v){float x=(u-.5f)*12000,z=mix(near_+500,-4600.f,v);float k=.5f+.5f*hum(x*.0011f,z*.0013f);return Vertex(V{x,ground(x,z)-6,z},Paint(mix(rgb(0x0f2622),rgb(0x1c3f35),k)*moss,VELVET,.95f),Q{x,z,1,0});});
         auto cropped=[&](float x,float z){float k=1;for(auto& b:bare)k=std::min(k,ss(.80f,1.22f,sqrtf(sq((x-b.x)/b.a)+sq((z-b.z)/b.b))));return mix(.20f,1.f,k);};
         Dice d{90210};d();constexpr int NX=230,NZ=126;const float x0=-4300,x1=4300,z0=near_,z1=-2500;
         const V low[3]={rgb(0x1b4138),rgb(0x23493a),rgb(0x1c3a44)},high[3]={rgb(0x7fb592),rgb(0x9cc08e),rgb(0x6aa3a0)};
@@ -132,12 +132,15 @@ struct NestSets {
     }
     static void thread(Mesh& g,V o,float up=6000){g.rod(o,o+Y*up,2.0f,Paint(0xb8c4e0,CLOTH,.9f),5);}
     // Things nobody on the hill would think of: a spiral tower, an umbrella tree, a rack of glass bells.
+    // A tube leaves its length in uv.z, where MATTE looks for its finish; this makes it plain again.
+    static void plain(Mesh& g,size_t from){for(size_t i=from;i<g.v.size();i++)g.v[i].uv.zw=simd_float2{0,0};}
     void spire(Mesh& g,V o,float h,float r,V a,V b,float built=1,int turns=7)const{
-        g.tube(turns*20,12,[&](float u){float v=std::min(u,built),q=v*turns*tau,w=r*(1-.80f*v);return Q{o.x+w*sinf(q),o.y+h*v,o.z+w*cosf(q),(.62f*h/turns)*(1-.55f*v)*(u<=built+.02f?1.f:.01f)};},Paint(a,MATTE,.5f));
-        for(int i=0;i<turns*3;i++){float v=(i+.5f)/(turns*3),q=v*turns*tau,w=r*(1-.80f*v)+.46f*h/turns*(1-.55f*v);const float on=v<built?1.f:.001f;V p=o+V{w*sinf(q),h*v,w*cosf(q)};g.oval(p,V{1,1,1}*(h*.013f*on),Paint(b,MATTE,.4f),8,6);for(size_t k=g.v.size()-9*7;k<g.v.size();k++)g.v[k].uv=Q{0,0,-4,.75f};}
+        const size_t from=g.v.size();
+        g.tube(turns*28,16,[&](float u){float v=std::min(u,built),q=v*turns*tau+pi,w=r*(1-.80f*v);return Q{o.x+w*sinf(q),o.y+h*v-h*.05f*ss(.05f,0,u),o.z+w*cosf(q),(.62f*h/turns)*(1-.55f*v)*(.05f+.95f*powf(sat(u/.05f),.5f))*(u<=built+.02f?1.f:.01f)};},Paint(a,MATTE,.5f));plain(g,from);
+        for(int i=0;i<turns*3;i++){float v=(i+.5f)/(turns*3),q=v*turns*tau+pi,w=r*(1-.80f*v)+.46f*h/turns*(1-.55f*v);const float on=v<built?1.f:.001f;V p=o+V{w*sinf(q),h*v,w*cosf(q)};g.oval(p,V{1,1,1}*(h*.013f*on),Paint(b,MATTE,.4f),8,6);for(size_t k=g.v.size()-9*7;k<g.v.size();k++)g.v[k].uv=Q{0,0,-4,.75f};}
     }
     void parasol(Mesh& g,V o,float h,float r,V a,V b,float sway=0)const{
-        V top=o+V{sway,h,0};g.curve({four(o,r*.09f),four(mix(o,top,.5f)+X*(r*.10f),r*.065f),four(top,r*.05f)},Paint(b*.8f,MATTE,.6f),14,12);
+        const size_t from=g.v.size();V top=o+V{sway,h,0};g.curve({four(o,r*.09f),four(mix(o,top,.5f)+X*(r*.10f),r*.065f),four(top,r*.05f)},Paint(b*.8f,MATTE,.6f),14,12);plain(g,from);
         g.patch(48,10,[&](float u,float v){float q=u*tau,rib=.94f+.06f*fabsf(cosf(q*4)),w=r*v*rib;return Vertex(top+V{w*sinf(q),r*.42f*(1-v*v)-r*.10f*v*(1-rib)*6,w*cosf(q)},Paint(mix(a,b,.5f+.5f*(sinf(q*4)>0?1.f:-1.f)*ss(.12f,.2f,v)),VELVET,.9f),Q{w*8,q*90,1,0});},true,-1);
         for(int i=0;i<8;i++){float q=(i+.5f)*tau/8;V e=top+V{r*.97f*sinf(q),-r*.03f,r*.97f*cosf(q)};g.rod(e,e-Y*(r*.16f),1.4f,Paint(b,CLOTH,.8f),5);g.oval(e-Y*(r*.19f),V{1,1.2f,1}*(r*.035f),Paint(b,MATTE,.4f),8,6);for(size_t k=g.v.size()-9*7;k<g.v.size();k++)g.v[k].uv=Q{0,0,-4,.8f};}
     }
@@ -148,15 +151,15 @@ struct NestSets {
 
     // ================================================================ the night sea and what sails on it
     static float swell(float x,float z,float t,float run){x+=run;return 44*sinf(x*.0015f+t*.62f)+26*sinf(z*.0024f-t*.55f+x*.0008f)+11*sinf(x*.0052f+z*.0031f+t*1.1f);}
-    void sea(Mesh& g,float t,float run,float level=0,float turn=0)const{ // run: how far the water has gone by; turn: which way the view looks
+    void sea(Mesh& g,float t,float run,float level=0,float turn=0,float near_=4800)const{ // run: how far the water has gone by; turn: which way the view looks
         const Frame way=Frame{}.turn(Y,turn);
-        g.patch(190,120,[&](float u,float v){const V w=way.dir(V{(u-.5f)*mix(15000.f,40000.f,v),0,mix(4800.f,-21000.f,v*v*.72f+v*.28f)});const float x=w.x,z=w.z,e=30;float h=swell(x,z,t,run);V n=unit(V{h-swell(x+e,z,t,run),e,h-swell(x,z+e,t,run)});float k=.5f+.5f*hum((x+run)*.0009f,z*.0011f);
-            return Vertex(V{x,level+h,z},Paint(mix(rgb(0x0b1a44),rgb(0x1a3a72),k),GLAZE,.24f),Q{},n);});
+        g.patch(190,120,[&](float u,float v){const V w=way.dir(V{(u-.5f)*mix(15000.f,40000.f,v),0,mix(near_,-21000.f,v*v*.72f+v*.28f)});const float x=w.x,z=w.z,e=30;float h=swell(x,z,t,run);V n=unit(V{h-swell(x+e,z,t,run),e,h-swell(x,z+e,t,run)});float k=.5f+.5f*hum((x+run)*.0009f,z*.0011f);
+            return Vertex(V{x,level+h,z},Paint(mix(rgb(0x0b1a44),rgb(0x1a3a72),k),GLAZE,.58f),Q{},n);});
         Dice d{404};d();for(int i=0;i<1500;i++){float x=d()*30000,z=mix(4200.f,-24000.f,d()),b=d(),q=d();x=fmodf(x-run,30000.f);if(x<0)x+=30000;x-=18000;float k=.35f+.65f*sinf(t*(1.3f+q)+i);spark(g,{x,level+swell(x,z,t,run)+5+6*q,z},(5.f+8*b*b)*(1-z*.00006f),(q<.7f?V{1.f,.96f,.86f}:V{.6f,.86f,1.25f})*(1.2f*sat(k)+.05f),5);}
     }
     struct Deck {static constexpr float Y0=560,LENGTH=3000,BEAM=560,WHEEL_X=560,WHEEL_Y=505,WHEEL_R=205,CREW_X=205;};
     static V helm(){return {Deck::WHEEL_X,Deck::Y0+Deck::WHEEL_Y,0};}
-    static V compassAt(){return {760,Deck::Y0+640,330};}
+    static V compassAt(){return {770,Deck::Y0+640,-330};}  // on the far side of the wheel, so it never hides a face or the hands
     void wheel(Mesh& g,Frame f,float r,float a,Paint rim,Paint hub)const{ // f.z: along its axle
         Scope s(g,f.turn(Z,a));g.tube(56,10,[&](float u){float q=u*tau;return four(V{r*sinf(q),r*cosf(q),0},r*.075f);},rim,Z);g.tube(56,8,[&](float u){float q=u*tau;return four(V{r*.93f*sinf(q),r*.93f*cosf(q),r*.07f},r*.022f);},hub,Z);
         for(int i=0;i<8;i++){float q=i*tau/8;V e{sinf(q),cosf(q),0};g.tube(18,10,[&](float u){float w=u<.12f?.05f:.036f+.018f*sinf(u*22);return four(e*(r*u*1.06f),r*w);},rim,Z);g.tube(10,10,[&](float u){return four(e*(r*(1.04f+.26f*u)),r*(.040f+.030f*sinf(pi*(.15f+.75f*u))));},rim,Z);}
@@ -198,9 +201,9 @@ struct NestSets {
         // the helm: a pillar with SMART on it, the wheel, the compass that says what it WANTS
         const V w=helm();c.box({w.x+42,Deck::Y0+(Deck::WHEEL_Y-60)*.5f,0},{86,Deck::WHEEL_Y-60.f,210},14,Paint(rgb(h.plank)*1.15f,plank.kind,.38f));c.box({w.x+42,w.y-40,0},{110,60,240},16,trim);
         g.rod({w.x+80,w.y,0},{w.x-40,w.y,0},22,trim,16);wheel(g,Frame::look({w.x-34,w.y,0},-X),Deck::WHEEL_R,steer,Paint(h.grown?0x2a4f9a:0x7a4526,h.grown?STEEL:WOOD,.32f),trim);
-        {const int id=h.grown?art.smartBlue:art.smart;Frame p=Frame::look({w.x+87,Deck::Y0+150,0},X);if(h.grown)art.shine(g,id,p,.74f,.9f);else art.flat(g,id,p,.74f,4);}
+        {const int id=h.grown?art.smartBlue:art.smart;Frame p=Frame::look({w.x+60,w.y+Deck::WHEEL_R*1.36f,0},unit(V{.60f,.10f,.80f}));g.rod({w.x+60,w.y,0},p.o+Y*8,9,trim,10);if(h.grown)art.shine(g,id,p,.62f,.9f);else art.flat(g,id,p,.62f,5);}
         const V o=compassAt();g.tube(18,14,[&](float u){return four(V{o.x-20*u,mix(Deck::Y0,o.y-90,u),o.z-20*u},mix(44.f,20.f,u)+10*bell((u-.5f)/.12f));},Paint(rgb(h.plank)*1.1f,plank.kind,.38f));
-        compass(g,Frame::look(o,unit(V{.80f,.62f,.62f})),150,want,h.grown,t);
+        compass(g,Frame::look(o,unit(V{.60f,.46f,.74f})),165,want,h.grown,t);
         if(h.grown)lace(g,t,side);
     }
     // The hull of the ship nobody sails is a lattice of light: the mind that was grown from numbers.
@@ -294,8 +297,8 @@ struct NestSets {
     }
 
     // ================================================================ the wind, the river, the eggs
-    void windsock(Mesh& g,V o,float t)const{
-        Craft c(g);g.rod(o,o+Y*1900,18,c.oak,12);const V top=o+Y*1860;
+    void windsock(Mesh& g,V o,float t,float h=1900)const{
+        Craft c(g);g.rod(o,o+Y*h,18,c.oak,12);const V top=o+Y*(h-40);
         g.patch(30,16,[&](float u,float v){float a=u*tau,x=60+v*760,r=mix(120.f,52.f,v);V m=top+V{x,-70*v*v+26*sinf(t*2.3f-v*5)*v,30*sinf(t*1.7f-v*4)*v};return Vertex(m+V{0,r*cosf(a),r*sinf(a)},Paint(int(v*5.99f)&1?0xf3e6cc:0xc9772f,CLOTH,.85f),Q{a*100,v*760,0,0});},true,-1);
         g.tube(30,8,[&](float u){float a=u*tau;return four(top+V{60,122*cosf(a),122*sinf(a)},6.f);},c.brass,X);
     }

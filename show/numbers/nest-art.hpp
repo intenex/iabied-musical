@@ -66,7 +66,7 @@ struct NestArt:Signs {
             for(int i=0;i<150;i++){P q=along(d());float k=gauss()*.35f;q+=P{-k*62,k*150+16};cloud(q,14+d()*46,0x0a0f30,.10f+.16f*d());} // lanes of dust
             for(int i=0;i<9000;i++){P q=i<6200?along(d()):P{d()*1500,120+d()*760};if(i<6200){float k=gauss();q+=P{-k*70,k*165};}float r=.45f+1.05f*d()*d();b.tone(d()<.7f?0xfff6e6:d()<.5f?0xbfd6ff:0xffd9b8,.28f+.72f*d());CGContextFillEllipseInRect(b.c,CGRectMake(q.x-r,q.y-r,2*r,2*r));}
         });
-        title=letters(@"CORRECT NEST",1440,270,226,0xffd98a,0x27305e,story());
+        title=letters(@"CORRECT  NEST",1500,270,226,0xffd98a,0x27305e,story());
         number=two(@"No. 06",nil,470,96,0);
         // The storyteller's notes. The birds never do these sums: a reader of the book pencilled them in.
         prime=two(@"PRIME",@"it won’t split into equal rows",820,120,58);
@@ -81,8 +81,8 @@ struct NestArt:Signs {
         });
         forecast=sheet(420,300,[](Brush& b){
             b.box(0,0,420,300,PAPER,0,0);b.line({{14,14},{406,14},{406,286},{14,286},{14,14}},5,INKBLUE);
-            for(int j=0;j<3;j++){float y=205-j*48;vector<Pair> q;for(int i=0;i<=12;i++)q.push_back({60+i*22.f,y+13*sinf(i*.9f+j)});b.line(q,11,0x3f7f86,true);b.shape({{332,y+22},{372,y+2},{330,y-18}},0x3f7f86,false,0,0);}
-            set(b,@"WIND: EAST",210,34,50,INKBLUE,360,story());
+            for(int j=0;j<3;j++){float y=172-j*46;vector<Pair> q;for(int i=0;i<=12;i++)q.push_back({60+i*22.f,y+13*sinf(i*.9f+j)});b.line(q,11,0x3f7f86,true);b.shape({{332,y+22},{372,y+2},{330,y-18}},0x3f7f86,false,0,0);}
+            set(b,@"WIND: EAST",210,218,50,INKBLUE,360,story());
         });
         wind=two(@"SAME FORECAST",nil,820,110,0);
         river=board(@"RIVER",false,0x3f7f86);home=board(@"HOME",true,0xc9772f);
