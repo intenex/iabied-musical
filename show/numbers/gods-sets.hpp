@@ -220,7 +220,7 @@ struct GodsSets {
             float ridge=sinf(n.x*13+3*sinf(n.y*7+n.z*4))*sinf(n.y*12+3*sinf(n.z*6+n.x*5))*sinf(n.z*11+n.x*3+1);V p=n*size*(1+.045f*ridge+wob*n.y);float k=.5f+.5f*ridge;return Vertex(p,Paint(tone*mix(.62f,1.15f,k),GLAZE,.22f),Q{});},true);
     }
     void poxPiece(Mesh& g,Frame at,float t,float s=1)const{Scope o(g,at*Frame{{},X*s,Y*s,Z*s});base(g,Paint(0xd0a02c,GLAZE,.2f));Scope b(g,Frame{{0,78,0}}.turn(Y,.35f+.2f*sinf(t)));pox(g,t,{62,50,42},rgb(0xc9a03a));for(int e:{-1,1}){g.oval({e*17.f,8,44},{11,13,8},Paint(0xfffaf0,GLAZE,.08f),14,10);g.oval({e*17.f+3,8,51},{5,6,4},Paint(0x14131c,GLAZE,.06f),10,8);}}
-    // The new player's piece: a sealed glass block with a lattice of light inside.
+    // The new player's piece: a cube drawn in light, with a lattice inside. No panes: at 16 samples glass sparkles.
     void mind(Mesh& g,Frame at,float t,float size,float bright,float grown=0)const{
         Scope o(g,at);const float h=size*.5f;const int n=4+int(roundf(3*grown));Craft c(g);Dice d{5150};d();
         const V hue{.30f,.95f,2.1f};
@@ -228,7 +228,6 @@ struct GodsSets {
         for(int i=0;i<n;i++)for(int j=0;j<n;j++)for(int k=0;k<n;k++){float a=d(),b=d(),e=d();V p=node(i,j,k);float pulse=.25f+1.1f*powf(.5f+.5f*sinf(t*(3+5*a)+tau*b),4);float r=size*.016f*(1+.5f*pulse);g.oval(p,{r,r,r},Paint(hue*(bright*pulse),LAMP,.3f),8,6);
             if(i+1<n&&e<.8f)g.rod(p,node(i+1,j,k),size*.0042f,Paint(hue*(bright*.35f*pulse),LAMP,.3f),5);if(j+1<n&&a<.8f)g.rod(p,node(i,j+1,k),size*.0042f,Paint(hue*(bright*.35f*pulse),LAMP,.3f),5);if(k+1<n&&b<.8f)g.rod(p,node(i,j,k+1),size*.0042f,Paint(hue*(bright*.35f*pulse),LAMP,.3f),5);}
         for(int a:{-1,1})for(int b:{-1,1}){Paint e(V{.5f,1.0f,1.6f}*(.35f+.4f*bright),LAMP,.3f);const float r=size*.010f;g.rod({a*h,0,b*h},{a*h,size,b*h},r,e,8);g.rod({a*h,(b+1)*h,-h},{a*h,(b+1)*h,h},r,e,8);g.rod({-h,(b+1)*h,a*h},{h,(b+1)*h,a*h},r,e,8);}
-        for(int s:{-1,1}){g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*size,v*size,s*h},Paint(0xffffff,GLASS,.05f),Q{},Z*float(s));},false,float(s));g.patch(2,2,[&](float u,float v){return Vertex(V{s*h,v*size,(u-.5f)*size},Paint(0xffffff,GLASS,.05f),Q{},X*float(s));},false,-float(s));}
     }
 
     // ================================================================ where it all happens
