@@ -689,6 +689,9 @@ struct Hand {
             }
             up=f.y;
         }
+        // A bent finger has corners: the end of the bone pushes the knuckle out, and the skin beyond it draws flat.
+        auto bend=[&](int l){return j==4&&l==1?0.f:ss(.97f,.30f,dot(unit(bone[l].xyz-bone[l-1].xyz),unit(bone[l+1].xyz-bone[l].xyz)));};
+        const float knuckle=bend(1),second=bend(2);
         size_t indices=g.tri.size();
         auto base=g.patch(24,rings,[&](float u,float t){
             int i=lroundf(t*rings);
@@ -729,6 +732,12 @@ struct Hand {
                 y+=back*k*((.62f*pip+.413f*dip)*(1-.43f*ridge)
                     +span*(.389f*ridge-.224f)-.127f*crease);
                 width*=1+(.024f*pip+.019f*dip-.032f*span)*ss(-.33f,.56f,c);
+            }
+            {
+                float back=ss(-.05f,.85f,c),crest=1-.45f*sq(s);
+                y+=back*sizes[i]*crest*(knuckle*(.150f*bell((v-2.02f)/.21f)-.045f*bell((v-1.52f)/.24f)-.050f*bell((v-2.52f)/.22f))
+                                       +second*(.105f*bell((v-3.02f)/.19f)-.035f*bell((v-3.42f)/.17f)));
+                width*=1+.045f*knuckle*bell((v-2.02f)/.22f)+.030f*second*bell((v-3.02f)/.2f)-.030f*knuckle*bell((v-2.52f)/.24f);
             }
             // The inside of the thumb narrows towards the first flexion
             // crease. Leave a channel down the radial edge of the palm.

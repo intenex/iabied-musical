@@ -9,6 +9,6 @@ python3 -c 'import sys
 for part in sys.argv[1].split():
     name,times=part.split(":")
     for t in times.split(","): print(name,round(float(t)*30))' "$2" > "$d/list"
-nice -n 10 out/june-felix/stage-standard "$w" "$h" "$s" scan < "$d/list" | ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -i - -start_number 0 "$d/%03d.png"
+nice -n 10 "${ENGINE:-out/june-felix/stage-standard}" "$w" "$h" "$s" scan < "$d/list" | ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -i - -start_number 0 "$d/%03d.png"
 n=$(wc -l < "$d/list" | tr -d ' ') c=${COLS:-3}; ((n<c)) && c=$n
 ffmpeg -loglevel error -y -i "$d/%03d.png" -vf "tile=${c}x$(((n+c-1)/c)):padding=4" -frames:v 1 "out/figure/$name.png"; echo "out/figure/$name.png"
