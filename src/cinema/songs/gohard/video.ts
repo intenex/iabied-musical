@@ -5,7 +5,8 @@ import score from '../../../videos/go-hard/score.ts';
  * "Go Hard" (No. 04) on the Cinema renderer.
  * Storyboard: docs/storyboard-04.md. Book brief: docs/book/04-go-hard.md.
  * Edit map: ./EDIT.md. Every word on screen: ./copy.ts.
- * The three choruses share a module (it reads ctx.id).
+ * The three choruses share a module (it reads ctx.id). The opening and the closing are the staged lecture (June and
+ * Felix, show/numbers/lecture.hpp): their picture comes in as plates.
  */
 const chorus = () => import('./sections/chorus.ts');
 
@@ -17,7 +18,7 @@ const video: CinemaVideoDef = {
   audio: { src: '/audio/go-hard.m4a', timing: '/timing/go-hard.json' },
   samples: 8,
   sections: {
-    intro: () => import('./sections/intro.ts'),
+    intro: () => import('./sections/lecture.ts').then((m) => ({ default: m.intro })),
     ch1: chorus,
     v1: () => import('./sections/v1.ts'),
     ch2: chorus,
@@ -26,7 +27,7 @@ const video: CinemaVideoDef = {
     v3: () => import('./sections/v3.ts'),
     bridge: () => import('./sections/bridge.ts'),
     ch3: chorus,
-    outro: () => import('./sections/outro.ts'),
+    outro: () => import('./sections/lecture.ts').then((m) => ({ default: m.outro })),
   },
   // Sections follow the singing, not the bar lines:
   //  - pull-in: a sung pickup pulls the next section in just ahead of its first word;

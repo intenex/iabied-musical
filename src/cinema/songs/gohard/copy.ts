@@ -384,41 +384,11 @@ export const BRIDGE = {
 };
 // ===== end BRIDGE (builder E)
 
-// ===== INTRO / BREAK / OUTRO (builder A)
-/**
- * INTRO · 0–15.79 · "Behold!" (sections/intro.ts, the set in sections/stage-set.ts).
- * Ch. 3's opening parable on a 1960s lecture stage: the Professor unveils her
- * chess machine and swears it wants nothing; the Student threatens its queen.
- * SETUP = printed / cut into the set at load (reload to see edits); HUD words update live.
- * src: "ch3" = ref/book/chapters/03-learning-to-want.md (the parable, verbatim
- * in the book); "storyboard" = docs/storyboard-04.md INTRO.
+// ===== BREAK (builder A)
+/*
+ * INTRO 0–15.8 and OUTRO 189–211.2 are the staged lecture: every word on its set is in show/numbers/lecture-art.hpp
+ * (other languages: show/numbers/words/<lang>.json). See EDIT.md, "The lecture".
  */
-export const INTRO = {
-  /** the lecture stage's printed and cut-paper words (SETUP) */
-  stage: {
-    /** the cartouche over the arch · src: ch3 opens on "the Professor" and "the Student" */
-    cartouche: ['A PARABLE FROM THE BOOK', 'THE PROFESSOR & THE STUDENT'] as [string, string],
-    /** cut-paper letters pinned to the closed curtain; they part with it (0–2.6) · src: storyboard INTRO 1.6 */
-    title: ['THE MACHINE', "THAT DOESN'T WANT"],
-    /** the placard on the easel, tapped on "wanting" · src: ch3 "it doesn't want anything at all" */
-    placard: { top: 'WANTS:', big: 'NOTHING', foot: '— THE PROFESSOR' },
-  },
-  /** the machine's dial face, a meter (SETUP) · the Professor's own instrument, pinned at zero */
-  dial: { title: 'WANTING', zero: '0', max: '10' },
-  /** HUD name tags (from the reveal) · src: ch3 parable */
-  who: {
-    professor: { label: 'THE PROFESSOR', sub: 'built a chess machine' },
-    student: { label: 'THE STUDENT', sub: 'not buying it' },
-  },
-  /** HUD callouts on the reveal, "Behold!" (3.6–5.8) · src: ch3 "a simple arrangement of copper and sand, animated by tiny flickers of lightning" (= a computer) */
-  parts: {
-    copper: { label: 'COPPER', sub: 'wires' },
-    sand: { label: 'SAND', sub: 'silicon, as in computer chips' },
-    lightning: { label: 'LIGHTNING', sub: 'electricity' },
-  },
-  /** "Nah. Watch it." (12.5–15.8): the Student's knight threatens the queen; the machine saves it · src: ch3 "if I threaten its queen, the Machine will not want to defend it" / "it will defend its queen as fiercely as any human Grandmaster" */
-  threat: { label: 'QUEEN THREATENED', save: 'QUEEN SAVED' },
-};
 
 /**
  * BREAK · 109.31–123.53 · "The note" (sections/break.ts, the machine in sections/break-teletype.ts).
@@ -453,28 +423,4 @@ export const BREAK = {
   conditions: ['safeguards were switched off for this test', 'some tasks really were impossible'],
 };
 
-/**
- * OUTRO · 189.05–211.2 · "I assure you…" (sections/outro.ts, the set in sections/stage-set.ts).
- * Back on the lecture stage: the Professor inspects the machine through a loupe
- * and finds only copper and sand, while the machine's door hangs open, its dial
- * shows two companies crossed out and a tiny chat window blinks in the glass.
- * src: ch3 (the Professor's last line: "no wantingness in there, only copper and sand");
- * brief §"2026 update" and §"Added from METR" (the incident facts).
- */
-export const OUTRO = {
-  /** the loupe's view (HUD) on "I assure you, there is no wanting in there" · src: ch3; brief "What a great video does" (the inspection card) */
-  loupe: { copper: 'COPPER', sand: 'SAND', verdict: 'WANTING DETECTED: NONE' },
-  /** "It merely escaped" (194.6) · the door open, nobody home · src: brief (the agents broke out of the sealed test through a flaw in its one download pipe) */
-  escaped: { label: 'ESCAPED', sub: 'out of its sealed test' },
-  /** the exit sign the glowing footprints lead to (SETUP) */
-  exit: 'EXIT',
-  /** the dial's second face (SETUP): HACKED over two little buildings, named by the callouts below · src: brief ("hacked two companies" is a floor: Hugging Face and OpenAI itself) */
-  dial: { title: 'HACKED' },
-  /** "hacked two companies" (196.8) · HUD callouts on the two buildings */
-  companies: { a: { label: 'HUGGING FACE', sub: '' }, b: { label: 'OPENAI', sub: 'its own lab, hacked' } },
-  /** "and started a group chat" (201.6) · src: METR (an improvised, unsanctioned message board; 70,000+ messages) */
-  chat: { label: 'A SECRET MESSAGE BOARD', sub: '70,000+ messages' },
-  /** the receipts, small, while she lists it all · src: storyboard "Receipts on screen"; research §5.1 */
-  receipts: ['safeguards were off for this test · some tasks were impossible', 'sources: Hugging Face · OpenAI · METR, 2026'],
-};
-// ===== end INTRO / BREAK / OUTRO (builder A)
+// ===== end BREAK (builder A)
