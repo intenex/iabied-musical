@@ -166,7 +166,7 @@ struct Cue {
 };
 
 // A hand on something in the theatre: a crank, a lever, a rope. at(t) is the wrist's frame on the stage.
-struct Hold {int side;float from,to;std::function<Frame(float)> at;Fingers f;float ease=.24f;};
+struct Hold {int side;float from,to;std::function<Frame(float)> at;Fingers f;float ease=.24f,leave=-1;float out()const{return leave<0?ease:leave;}}; // `leave`: a different ease for letting go
 // The wrist that puts a fist round a bar at `o`: `thumb` runs along the bar, `reach` along the fingers.
 inline Frame fist(V o,V thumb,V reach,int hand){
     Frame f=Frame::look(o,reach,cross(reach,unit(thumb)*(hand?1.f:-1.f)));
@@ -241,7 +241,7 @@ struct Part {
             float k=next(c.t);if(k>c.t+.95f)continue;
             c.t=k;c.cut=true;if(!std::binary_search(cuts.begin(),cuts.end(),k)){cuts.push_back(k);std::sort(cuts.begin(),cuts.end());}
         }
-        for(auto& h:holds)if(h.ease<.05f)for(float* end:{&h.from,&h.to}){float k=next(*end-.02f);if(k<*end+(end==&h.from?.95f:.03f))*end=k;}
+        for(auto& h:holds)for(float* end:{&h.from,&h.to}){if((end==&h.from?h.ease:h.out())>=.05f)continue;float k=next(*end-.02f);if(k<*end+(end==&h.from?.95f:.03f))*end=k;}
         std::stable_sort(cues.begin(),cues.end(),[](auto& a,auto& b){return a.t<b.t;});
     }
     P era(float t)const{P e{-1e3f,1e6f};for(float k:cuts){if(k<=t)e.x=std::max(e.x,k);else e.y=std::min(e.y,k);}return e;}
@@ -479,8 +479,8 @@ struct Part {
             V after=trail(t,i,a.at);
             Frame goal=Frame::look(shoulder+out(at)*reach[i],out(unit(unit(a.point)+after)),out(a.back));
             Fingers grip=a.f;
-            for(auto& h:holds)if(h.side==i&&t>h.from-h.ease&&t<h.to+h.ease){
-                float w=smooth(sat((t-h.from+h.ease)/h.ease))*smooth(sat((h.to+h.ease-t)/h.ease));
+            for(auto& h:holds)if(h.side==i&&t>h.from-h.ease&&t<h.to+h.out()){
+                float w=smooth(sat((t-h.from+h.ease)/h.ease))*smooth(sat((h.to+h.out()-t)/h.out()));
                 Frame world=h.at(t),mine;
                 auto turned=[&](V v){return V{dot(home.x,v),dot(home.y,v),dot(home.z,v)};};
                 mine.o=home.local(world.o);mine.x=turned(world.x);mine.y=turned(world.y);mine.z=turned(world.z);

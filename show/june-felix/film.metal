@@ -278,6 +278,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float surfaceOil=0,napLight=0;
     float3 emission=0;
     float scatter=m==1?f.tz:m==2?.27:m==17?.12:0;
+#ifdef JF_STAGE
+    if(m==13)return blownGlass(f,V,N,z,u);
+#endif
     float vis=f.kind>=32?1:visibility(map,f.pos,N,u);
 #ifdef JF_STAGE
     float4 trade=float4(0,0,0,1);

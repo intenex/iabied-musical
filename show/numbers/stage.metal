@@ -55,10 +55,16 @@ float4 stageCloth(Fragment f,uint m,thread float3& albedo,thread float& r,thread
         if(f.uv.z<1.5){albedo*=1+.16*pile+.12*shade;r=.94;}
         else if(f.uv.z<2.5){float weave=noise(st*float2(.23,2.4))-.5;albedo*=1+.05*weave+.05*shade;r=clamp(r+.05*weave,.2f,.7f);}
         else if(f.uv.z>3.5&&f.uv.z<4.5){ // herringbone: two yarns whose twill turns back every 11 mm
-            float side=st.x/11,way=fract(side*.5)<.5?1.f:-1.f,line=fract((st.y+way*st.x)/3.1);
-            float far=ss(.24f,.08f,max(fwidth(st.x),fwidth(st.y))/3.1f); // gone before the ribs get finer than the picture
+            float side=st.x/11,way=fract(side*.5)<.5?1.f:-1.f,line=fract((st.y+way*st.x)/3.1),fine=fwidth(st.x)+fwidth(st.y);
+            float far=ss(.30f,.12f,fine/3.1f); // gone before the ribs get finer than the picture
             float yarn=ss(.30,.50,line)*ss(1.,.80,line)-.42,fleck=noise(st*.83)-.5;
-            albedo*=1+.30*yarn*far+.20*fleck*far+.10*pile+.06*shade;r=.93;
+            albedo*=1+.30*yarn*far+.20*fleck*far+.10*pile*ss(1.6f,.6f,fine)+.06*shade;r=.93;
+            if(f.uv.z>4.1){ // a windowpane check over it, and the odd bright fleck
+                float2 pane=abs(fract(st/float2(46,58))-.5)*float2(46,58);float w=max(.9f,.75f*fine);
+                float bar=max(ss(w+.7f,w-.5f,pane.x),ss(w+.7f,w-.5f,pane.y))*min(1.f,1.3f/w);
+                albedo=mix(albedo,float3(.34,.085,.045),.62f*bar);
+                float nep=noise(st*.21)+.5f*noise(st*.55+7.f);albedo*=1+.17*(ss(1.02f,1.14f,nep)-ss(.46f,.36f,nep))*ss(5.f,2.f,fine);
+            }
         }
         else if(f.uv.z>4.5){ // figured silk: a woven lozenge with a flower in it
             float2 cell=float2(st.x/19,st.y/27);cell.x+=.5*floor(fmod(abs(floor(cell.y)),2.f));
@@ -76,6 +82,26 @@ float4 stageCloth(Fragment f,uint m,thread float3& albedo,thread float& r,thread
         albedo*=1+f.uv.w*(.16*brush+.09*dry);r=.93;
     }
     return float4(albedo,r);
+}
+// Blown glass: most of it isn't there. What is left is the light it throws back, more of it towards the rim. The picture is
+// the mean of many exposures, so the glass is drawn in just as many of them as it is solid.
+Surface blownGlass(Fragment f,float3 V,float3 N,float z,constant Params& u){
+    bool inside=dot(N,V)<0;if(inside)N=-N;
+    float nv=saturate(dot(N,V)),edge=pow(1-nv,4.f),rim=ss(.40f,.04f,nv);
+    float3 R=reflect(-V,N),shine=0;
+    // two tall windows of the lamp-room and the warm hall itself, bent round the glass
+    float left=ss(.055f,.012f,abs(R.x+.66f-.10f*R.y))*ss(-.30f,.05f,R.y)*ss(.90f,.55f,R.y)*step(0.f,R.z);
+    float right=ss(.045f,.01f,abs(R.x-.70f+.06f*R.y))*ss(-.15f,.10f,R.y)*ss(.80f,.50f,R.y)*step(0.f,R.z);
+    float3 room=u.skyRGB.xyz*(1.5f+1.2f*saturate(R.y))+u.keyRGB.xyz*.05f;
+    stageLamps(f.pos,N,V,.30f,0,u,shine);
+    float3 glow=(u.keyRGB.xyz*(.42f*left+.22f*right))*(inside?.25f:1.f)+min(shine,3.f)*(inside?.03f:.10f);
+    float solid=saturate(.018f+.62f*edge+.10f*rim);
+    float cover=saturate(solid+dot(glow,float3(.3,.5,.2))*.8f);
+    float turn=fract(hash(floor(f.position.xy)*.73f+fract(u.jitter.z*7.13f)*97.f)+u.jitter.w*.61803399f);
+    if(turn>=cover)discard_fragment();
+    float3 c=(room*solid*1.4f+glow)/max(cover,.01f);
+    float3 n=float3(dot(N,u.right.xyz),dot(N,u.up.xyz),dot(N,u.back.xyz));
+    return {half4(half3(c),half(min(z,64000.f))),half4(half3(n),half(0))};
 }
 // Light caught by the haze between the lens and what it sees.
 void stageAir(constant Params& u,float2 st,thread float4& image){

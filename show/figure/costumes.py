@@ -9,7 +9,7 @@ TROUSERS in show/numbers/costumes.hpp) and how much lighter or darker than that 
 from wardrobe import *
 
 CLOTH, SECOND, TRIM, TROUSERS = 100, 200, 300, 400
-WOOL, SILK, FELT, TWEED, DAMASK = 0., 2., 3.2, 4., 5. # how a velvet-kind cloth is woven (stage.metal)
+WOOL, SILK, FELT, TWEED, CHECK, DAMASK = 0., 2., 3.2, 4., 4.2, 5. # how a velvet-kind cloth is woven (stage.metal)
 def dyed(slot, kind, rough, tint=1.): return [*np.broadcast_to(np.asarray(tint, float), 3), KIND.get(kind, kind)+slot, rough]
 def ink(t, slot, kind, rough, tint=1.): t.inks.append(dyed(slot, kind, rough, tint)); return len(t.inks)-1
 def tint(slot_paint, by): return [*(np.array(slot_paint[:3])*by), *slot_paint[3:]]
@@ -475,6 +475,41 @@ def vest(form):
             if l[:, 1].mean() > J['CHEST'][1]+30*k and np.abs(l[:, 0]).mean() < 80*k: t.seam(eased(spaced(np.concatenate([l, l[:1]]), 5*k)), navy, 2.*k, .2)
     return garment(form, 'vest', v, f, lambda p: (np.zeros(len(p)), np.zeros(len(p))), (2.4, 1., 1, .5, .4), lambda p: .25*ss(J['CHEST'][1]-20*k, J['UPPER_L'][1]+10*k, p[:, 1]), dyed(CLOTH, 'jersey', .84), pieces=cloth_pieces, rim=1.1, trims=trims)
 
+def tweed_skirt(form):
+    """A skirt to below the knee, cut in four panels, with a pleat behind to walk in."""
+    J, k = form.J, form.k; waist = J['SPINE'][1]+34*k; hem = 352*k; at = frock(form, None, waist, (50, 34), hem, folds=4, deep=5.); v, f = loft(at, 200, 40, 13.5*k); down = lambda p: np.clip((waist-p[:, 1])/(waist-hem), 0, 1)
+    def trims(t):
+        dark = ink(t, CLOTH, 'velvet', .85, .62); t.stitches(t.inset(eased(spaced(min(t.rims, key=lambda l: l[:, 1].mean()), 7*k)), 16*k), dark, pitch=5)
+        u = np.linspace(.03, .985, 60)
+        for a in (np.pi/2, -np.pi/2, np.pi): t.seam(eased(t.on(at(np.full(60, a), u))[0], 6), dark, .8*k, -.1)
+    return garment(form, 'skirt', v, f, lambda p: (np.zeros(len(p)), np.zeros(len(p))), (5., 6., 1.25, .3, .8), lambda p: np.where(down(p) < .06, .8, .030-.012*down(p)), dyed(CLOTH, 'velvet', .82), pieces=gores(4), rim=1.9, lining=1e9, trims=trims, hang=lambda p: ss(0, .16, down(p)), weave=CHECK)
+def blouse_bow(form):
+    """A soft bow at the throat, its ends falling into the jacket."""
+    def add(t, silk):
+        J, k = form.J, form.k; line, d = neck_ring(form, J['NECK'][1]-14*k, 9*k, 121, 6*k); stand_ring(t, form, J['NECK'][1]-18*k, J['NECK'][1]+12*k, 5.5*k, silk, tilt=7*k)
+        bow(t, line[0]+[0, -5*k, 7*k], np.array([0, .16, 1.]), silk, 1.02, 118*k, stand='body', droop=5)
+    return add
+def rollneck(form):
+    """A fine black jumper, close to the body, with a rolled neck and ribbed cuffs and welt."""
+    J, k = form.J, form.k; hem = J['HIPS'][1]-26*k; top = J['UPPER_L'][1]
+    def ease(p):
+        s, e, _, _ = arm(form, p); on = ss(-.05, .35, s); return (7.5*k+3*k*ss(J['CHEST'][1]+20*k, J['SPINE'][1], p[:, 1]))*(1-on)+on*(8*k-2.5*k*ss(.3, .95, e))
+    v, f = cut(form, bounds(form, hem-40*k, J['NECK'][1]+90*k), ease, 16*k, [lambda p: p[:, 1]-hem, neckline(form, 62*k, 62*k, 54*k, J['CHEST'][1]+40*k), cuff(form, .955)], 10.5*k, fall=(J['CHEST'][1], .10))
+    pins = lambda p: np.maximum(.20*ss(top-50*k, top+34*k, p[:, 1])*ss(125*k, 70*k, np.abs(p[:, 0])), .30*ss(hem+34*k, hem+4*k, p[:, 1])*(sleeve(form, p) < 0)+.45*ss(.80, .92, arm(form, p)[1])*(sleeve(form, p) > 0))
+    slack = lambda p: (np.where(sleeve(form, p) > 0, .035+.045*ss(-.1, .35, arm(form, p)[1]), .03), np.where(sleeve(form, p) > 0, .004, .0))
+    def trims(t):
+        rib = ink(t, CLOTH, 'jersey', .88, 1.10); dark = ink(t, CLOTH, 'jersey', .9, .7); armholes(t, dark)
+        for l in t.rims:
+            c = eased(spaced(np.concatenate([l, l[:1]]), 5*k)); c[-1] = c[0]
+            if l[:, 1].mean() > J['CHEST'][1]+30*k and np.abs(l[:, 0].mean()) < 40*k: continue
+            deep = 40*k; inner = t.inset(c, deep); inner[-1] = inner[0]; t.strip(c-t.on(c)[1]*.3*k, inner, 1.5*k, rib, rib=1.1, flip=True)
+        n = 361; a = np.linspace(0, 2*np.pi, n); wave = .7*k*np.cos(a*78)[:, None]; base = J['NECK'][1]; rows = []
+        for y, off, r in ((-30, 7.5, 0), (-16, 6.2, .3), (4, 4.6, .6), (24, 4.4, .8), (37, 5.6, .8), (41, 8.2, .7), (38, 11., .8), (26, 12.6, 1), (10, 13.4, 1), (-4, 13.8, 1), (-11, 12.6, .8), (-9, 9.6, .3)):
+            p, d = neck_ring(form, base+y*k, off*k, n, 8*k); rows.append(p+d*wave*r+[0, 1.4*k, 0]*np.sin(a*2+.7)[:, None]*(y > 20))
+        g = np.array(rows)
+        for _ in range(2): g[1:-1] = .5*g[1:-1]+.25*(g[:-2]+g[2:])
+        uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, 390*k, n); uv[..., 1] = np.linspace(0, 110*k, len(g))[:, None]; t.patch(g, uv, rib, stand='body')
+    return garment(form, 'jumper', v, f, slack, (3., .8, 1., .5, .5), pins, dyed(CLOTH, 'jersey', .86), pieces=cloth_pieces, rim=1.4, trims=trims)
 def with_tie(make, tie, slot):
     """Add a bow tie to a garment's own trimmings."""
     global garment; plain = garment
@@ -488,18 +523,21 @@ def with_tie(make, tie, slot):
 BLACK = [.035, .030, .036]
 # What is always hidden under something else: (inner, what covers it, how far from that one's edge it may still be seen).
 neck_only = lambda form: (lambda p: (p[:, 1] > form.J['CHEST'][1]+5*form.k) & (np.abs(p[:, 0]) < 112*form.k))
-def bare_arms(form):
+def bare_arms(form, legs_only=False):
     J, k = form.J, form.k; foot = J['FOOT_L']
     chest = lambda p: (p[:, 1] > J['CHEST'][1]-30*k) & (np.abs(p[:, 0]) < J['UPPER_L'][0]+10*k)
     arms = lambda p: (arm(form, p)[0] < .62) & (np.abs(p[:, 0]) > J['UPPER_L'][0]-20*k) & (p[:, 1] > J['HIPS'][1])
     hip, knee = J['THIGH_L'], J['KNEE_L']; line = lambda p, i: np.interp(p[:, 1], [foot[1], knee[1], hip[1]], [foot[i], knee[i], hip[i]])
     legs = lambda p: (p[:, 1] < J['HIPS'][1]-60*k) & (np.hypot(np.abs(p[:, 0])-line(p, 0), p[:, 2]-line(p, 2)) < np.where(p[:, 1] > foot[1]+40*k, 118*k, 400*k)) & (p[:, 1] > foot[1]-52*k) & (p[:, 2]-foot[2] < 98*k) # what a court shoe leaves open
+    if legs_only: neck = neck_only(form); return lambda p: neck(p) | legs(p)
     return lambda p: chest(p) | arms(p) | legs(p)
 def shown(form, on):
     """The skin that a costume leaves bare, twice as fine as the body the cloth hangs on; `part` is 1 on the legs, where there are stockings."""
     v, f, w, _ = form.dense; f = f[on(v)[f].all(1)]; at = np.unique(f); id_ = np.zeros(len(v), int); id_[at] = np.arange(len(at)); b, bw = top(w[at])
     return {'bare/x': v[at], 'bare/tri': id_[f], 'bare/bone': b, 'bare/weight': bw, 'bare/part': (v[at][:, 1] < form.J['HIPS'][1]).astype(np.int32)}
 COSTUMES = {
+    'june-tweed': (lambda F: tweed_skirt(F) | with_tie(lambda: shirt(F), blouse_bow(F), SECOND) | coat(F, weave=CHECK, kind='velvet', square=False), [('shirt', ('skirt', 'coat'), 40), ('skirt', ('coat',), 60)], lambda F: bare_arms(F, True)),
+    'felix-rollneck': (lambda F: trousers(F) | rollneck(F), [('trousers', ('jumper',), 50)], neck_only),
     'june-gown': (gown, [], neck_only),
     'june-cocktail': (cocktail, [], bare_arms),
     'june-flapper': (flapper, [], bare_arms),

@@ -11,7 +11,8 @@ enum class Lid {NONE,TOPPER,SAILOR,BANDEAU,VEIL};
 struct Outfit {
     // GOWN and MORNING: 1880s. COCKTAIL and SUIT: 1960s. CREW: a stagehand's own clothes and a headset.
     // FLAPPER and MIDDY: 1920s, a beaded dress and a sailor suit.
-    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW,FLAPPER,MIDDY} cut=OWN;
+    // TWEED: a professor's suit and skirt, 1962. ROLLNECK: a black jumper and slim trousers.
+    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW,FLAPPER,MIDDY,TWEED,ROLLNECK} cut=OWN;
     V cloth{},second{},trim{};      // coat or gown, waistcoat or overskirt, piping
     V trousers=rgb(0x3d3a40);
     V hair{1,1,1};                  // a wash over the performer's own hair
