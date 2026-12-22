@@ -175,9 +175,9 @@ struct Props {
     }
     static void catEars(Mesh& g,Frame skull,float droop,V colour){
         Scope s(g,skull);
-        g.tube(40,8,[&](float t){float a=mix(-1.45f,1.45f,t);return Q{112*sinf(a),24+104*cosf(a),-6,4.6f};},Paint(0x201a1c,CLOTH,.6f));
+        g.tube(40,8,[&](float t){float a=mix(-1.45f,1.45f,t);return Q{112*sinf(a),30+116*cosf(a),-6,4.6f};},Paint(0x201a1c,CLOTH,.6f));
         for(int e:{-1,1}){
-            Scope ear(g,Frame{{e*62.f,112,-6}}.turn(Z,-e*(.36f+1.0f*droop)).turn(X,.15f*droop));
+            Scope ear(g,Frame{{e*62.f,122,-6}}.turn(Z,-e*(.36f+1.0f*droop)).turn(X,.15f*droop));
             for(int in:{0,1})g.patch(18,10,[&](float u,float t){
                 float a=(u-.5f)*pi*(in?.8f:2),w=(in?25:36)*(1-powf(t,1.5f)),h=(in?66:84)*t;
                 return Vertex(V{w*sinf(a),h+(in?4:0),(in?6.f:0.f)+w*(in?.22f:.42f)*cosf(a)},Paint(in?rgb(0xe8a6a0):colour,in?CLOTH:VELVET,.85f),Q{u*90,t*80,3,0});

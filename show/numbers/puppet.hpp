@@ -56,6 +56,10 @@ const Arm HEART{{-.26f,-.26f,.42f},{-.94f,.30f,.05f},{.05f,.10f,1},{.90f,-.55f,.
 const Arm STOPIT{{.22f,.02f,.78f},{.02f,.98f,.12f},{0,.12f,-1},{.60f,-.80f,0},FLAT};
 const Arm SHRUG{{.52f,-.42f,.42f},{.78f,.22f,.56f},{.08f,-.98f,.16f},{.05f,-.82f,-.62f},OPEN};
 const Arm CLASP{{-.24f,-.38f,.56f},{-.62f,.62f,.42f},{.42f,.10f,.86f},{.80f,-.62f,-.05f},fingers(.55f,.6f,.66f,.72f,0,V{.2f,-.5f,.8f})};
+const Arm PAW{{-.02f,-.20f,.46f},{-.05f,-.62f,.60f},{.10f,.60f,.80f},{.75f,-.72f,-.10f},fingers(.62f,.68f,.74f,.80f,.02f,V{.3f,-.6f,.6f},.4f)};
+const Arm HUG{{-.22f,-.16f,.40f},{-.92f,.38f,.10f},{.30f,.10f,.95f},{.85f,-.60f,.10f},FLAT};
+const Arm BESIDE{{.80f,-.30f,.22f},{.92f,-.10f,.30f},{.05f,.96f,.05f},{.20f,-.60f,-.80f},OPEN};
+const Arm HOLDUP{{.20f,-.04f,.62f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80f,.0f},GRIP};
 const Arm TIP{{.18f,.44f,.42f},{-.30f,.60f,-.40f},{.60f,.20f,.70f},{.95f,-.30f,.05f},PINCH};
 
 // ---------------------------------------------------------------- faces
@@ -64,17 +68,18 @@ struct Mood {
     float inner=0,outer=0,knit=0,arch=0,squint=0,wide=0,droop=0;
 };
 const Mood CALM{};
-const Mood DELIGHT{.62f,.55f,0,0,0,.10f,.10f,.42f,0,0,.16f,.20f,0};
-const Mood BEAM{.80f,.70f,0,0,0,.16f,.18f,.30f,0,0,.30f,.05f,0};
+const Mood DELIGHT{.70f,.62f,0,0,0,.08f,-.02f,.36f,0,0,.26f,.06f,0};
+const Mood BEAM{.92f,.82f,0,0,0,.12f,.02f,.26f,0,0,.38f,0,0};
 const Mood SLY{.30f,.26f,0,0,.17f,.02f,-.10f,.18f,.10f,.34f,.26f,0,.10f};
-const Mood ARCH{.10f,.10f,0,0,.10f,.02f,-.16f,.34f,.10f,.30f,.06f,0,.14f};
+const Mood ARCH{.18f,.16f,0,0,.14f,.02f,-.20f,.34f,.04f,.36f,.10f,0,.14f};
 const Mood SCOLD{.04f,.08f,.16f,0,0,.04f,-.24f,.10f,.42f,.10f,.18f,.05f,0};
-const Mood HOPE{.40f,.36f,0,0,0,.06f,.46f,.34f,0,0,0,.22f,0};
+const Mood HOPE{.56f,.50f,0,0,0,.05f,.20f,.36f,0,0,.10f,.10f,0};
 const Mood PLEAD{.14f,.16f,.06f,.10f,0,.04f,.78f,.14f,.14f,0,0,.24f,0};
 const Mood SHOCK{0,.02f,.10f,0,0,.34f,.48f,.62f,0,0,0,.52f,0};
 const Mood WORRY{.02f,.04f,.22f,.06f,0,.03f,.62f,.02f,.26f,0,.06f,.10f,0};
 const Mood SORROW{.02f,.02f,.30f,.06f,0,.02f,.66f,-.06f,.18f,0,.08f,0,.12f};
 const Mood TENDER{.20f,.20f,0,0,0,.03f,.30f,.04f,0,0,.10f,0,.08f};
+const Mood EARNEST{.10f,.12f,0,0,0,.03f,.16f,.06f,.10f,0,.06f,0,0};
 const Mood SMUG{.34f,.30f,0,0,.12f,.02f,-.06f,.26f,0,.12f,.22f,0,.18f};
 
 // ---------------------------------------------------------------- a whole stance

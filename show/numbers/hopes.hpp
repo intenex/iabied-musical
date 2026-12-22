@@ -1,62 +1,62 @@
 #pragma once
 // No. 07, Hopes and Copes: a Victorian comic operetta in a real theatre. The Debunker (June) answers four Hopefuls
-// (Felix, four times over). See docs/storyboard-07.md for what every line shows and EDIT.md for how to change it.
+// (Felix, four times over). hopes-art.hpp is every drawing and every word on stage; hopes-sets.hpp is what the scenery
+// does; this file is who stands where, what they play, where the lens is and how it is lit.
 //
-// Stage: x is screen right, z towards the house. The men play stage left of centre, the Debunker right.
-#include "stage.hpp"
-#include "company.hpp"
-#include "theatre.hpp"
-#include "hopes-art.hpp"
+// Stage: x is screen right, z towards the house. Cues hang on sung words, never on bare seconds.
+#include "hopes-sets.hpp"
 
 namespace jf::numbers {
-struct View {V at;float width;float yaw=0,pitch=.05f,push=0;}; // what the lens holds: centre, width in mm, angles, how far it creeps in
+struct View {V at;float width;float yaw=0,pitch=.04f,push=0;}; // what the lens holds: centre, width in mm, angles, how far it creeps in
 struct Shot {float t;int cast;View wide,tall;float iris=0;};    // cast: bit 0 June, bits 1 to 4 the men
-enum {J=1,M0=2,M1=4,M2=8,M3=16,MEN=30,ALL=31};
+enum {NONE=0,J=1,M0=2,M1=4,M2=8,M3=16,MEN=30,ALL=31};
+// The lighting state from a moment on, faded in over `fade` seconds.
+struct State {float t,fade;V key,cloth,foot,right,left,sky;float spot,haze,spill=.25f;};
 
-struct Hopes:Show {
-    Score S{"hopes-and-copes"};
-    HopesArt art;
-    Theatre house;
+struct Hopes:HopesSets,Show {
     Part june{JUNE,S,S.voice("lead"),1.f};
     vector<Part> men;
     vector<Shot> shots;
-    static constexpr float SKY=-1750,PLANT=-1050,LANE=-420;
+    vector<State> states;
     const V HOUSE{0,1500,6500};
-    float t0(const char* w,float from=0)const{return S.at(w,from);}
-
-    // ---------------------------------------------------------------- the running order
-    const float
-        LADIES=t0("ladies"),REASONS=t0("the reasons"),HOPES=t0("the hopes"),COPES=t0("the copes",13),
-        NEED=t0("oh surely"),PLANTS=t0("power plants"),HORSES=t0("horses",20),CHANCE=t0("not a chance"),MOTOR=t0("when the motorcar"),
-        PASTURE=t0("pasture"),GLUE=t0("glue"),ROBOTS=t0("robots"),BOTHER=t0("it needn't bother"),TALLY1=30.55f;
+    Outfit bare[4],coda=DEBUNKER;       // the same clothes, hats off
 
     Hopes(){
-        for(int i=0;i<4;i++){men.emplace_back(FELIX,S,S.voice("choir"),2.3f+i*1.9f);men[i].late=.02f*((i*3)%4);}
-        june.singing={P{0,float(S.voice("spoken"))},P{NEED-1,float(S.voice("lead"))}};
-        intro();verseOne();
-        std::sort(shots.begin(),shots.end(),[](auto& a,auto& b){return a.t<b.t;});
+        for(int i=0;i<4;i++){men.emplace_back(FELIX,S,S.voice("choir"),2.3f+i*1.9f);men[i].late=.02f*((i*3)%4);bare[i]=HOPEFUL[i];bare[i].hat=false;}
+        coda.hat=false;
+        const float spoken=S.voice("spoken"),lead=S.voice("lead"),choir=S.voice("choir");
+        june.singing={P{0,spoken},P{NEED-1,lead},P{NEVER-.3f,choir}};
+        // Everyone sings the finale; the young man speaks for all of them afterwards.
+        june.singing.insert(june.singing.begin()+2,{P{FAVOR-.2f,choir},P{NO1-.1f,lead},P{FINALE-.3f,choir},P{CODA-1,lead}});
+        men[1].singing={P{0,choir},P{CODA-1,spoken},P{NEVER-.3f,choir}};
+        intro();verseOne();verseTwo();verseThree();verseFour();chorusLine();questions();alone();finish();after();lamps();
+        std::stable_sort(shots.begin(),shots.end(),[](auto& a,auto& b){return a.t<b.t;});
         for(auto* p:company())std::stable_sort(p->cues.begin(),p->cues.end(),[](auto& a,auto& b){return a.t<b.t;});
     }
     vector<Part*> company(){vector<Part*> v{&june};for(auto& m:men)v.push_back(&m);return v;}
     template<class F> void each(F f){for(int i=0;i<4;i++)f(men[i],i);}
+    V faceOf(const Part& p,float t)const{V a=p.mark(t).at;return a+V{0,p.role==JUNE?1330.f:1400.f,60};}
+    void shoot(float t,int cast,View wide,View tall,float iris=0){shots.push_back({t,cast,wide,tall,iris});}
+    // Everyone finds the house on the first frame of a verse.
+    void setMen(float t,const V (&spot)[4],const float (&yaw)[4]){each([&](Part& m,int i){m.place(t,spot[i],yaw[i]);});}
 
+    // ================================================================ the opening
     void intro(){
-        shots.push_back({0,J,{{0,1720,900},6900,0,.02f,.07f},{{0,1650,900},3500,0,.02f,.07f}});
-        shots.push_back({LADIES-.30f,J,{{0,900,900},3300,0,.03f,.04f},{{0,1010,900},1750,0,.03f,.04f}});
-        shots.push_back({REASONS-.10f,J,{{20,1270,900},1220,-.10f,.02f,.08f},{{0,1200,900},900,-.10f,.02f,.06f}});
-        shots.push_back({HOPES-.16f,ALL,{{0,1350,500},5600,0,.03f,.05f},{{0,1350,500},2900,0,.03f,.05f}});
-        shots.push_back({COPES-.12f,MEN,{{0,1010,150},2900,0,.02f,.03f},{{0,1050,150},2100,0,.02f,.03f}});
+        shoot(0,J,{{0,1720,900},6900,0,.02f,.07f},{{0,1650,900},3500,0,.02f,.07f});
+        shoot(LADIES-.30f,J,{{0,930,900},3300,0,.03f,.04f},{{0,1010,900},1750,0,.03f,.04f});
+        shoot(REASONS-.10f,J,{{20,1300,900},1300,-.10f,.02f,.08f},{{0,1240,900},960,-.10f,.02f,.06f});
+        shoot(HOPES-.16f,ALL,{{0,1350,500},5600,0,.03f,.05f},{{0,1350,500},2900,0,.03f,.05f});
+        shoot(COPES-.12f,MEN,{{0,1040,150},3000,0,.02f,.03f},{{0,1080,150},2200,0,.02f,.03f});
         june.place(-1,{0,0,900},0);
         june.at(0).arms(HIP).face(SMUG).head(-.06f,.12f,.05f).look(HOUSE).over(.1f);
-        june.at(LADIES).arms(WELCOME).face(DELIGHT).spine(.02f,0,0,.25f).head(-.05f,0,0).over(.50f);
+        june.at(LADIES).arms(WELCOME).face(BEAM).spine(.02f,0,0,.25f).head(-.05f,0,0).over(.50f);
         june.at(REASONS).right(WAG).left(HIP).face(SLY).spine(.10f,-.05f,.08f,.1f).head(.06f,.10f,-.10f).over(.5f);
-        june.at(t0("superintelligent")).right(ALOFT).face(ARCH).spine(-.02f,.02f,0,.3f).head(-.16f,-.12f,.06f).look({-900,2300,2500}).over(.6f);
+        june.at(t0("superintelligent")).right(ALOFT).face(ARCH).spine(-.02f,.02f,0,.3f).head(-.14f,-.10f,.06f).look({-900,2100,3500}).over(.6f);
         june.at(t0("would surely")).arms(CLASP).face(TENDER).spine(.03f,.05f,-.04f,.1f).head(.02f,.06f,.16f).look(HOUSE).over(.55f);
         june.at(t0("keep us")).arms(SHRUG).face(SLY).head(.03f,-.08f,-.08f).over(.5f);
         june.at(HOPES-.08f).left(ALOFT).right(HIP).face(BEAM).spine(-.04f,.06f,.16f,.35f).hips({-10,0,0},.12f,-.04f).head(-.10f,.32f,.06f).over(.42f,.08f);
         june.go(HOPES+.55f,HOPES+1.65f,{1500,0,820},-.35f);
         june.at(COPES-.1f).right(WELCOME).left(HIP).face(SMUG).head(0,-.3f,-.05f).over(.45f);
-        // The men are found in a row, bowlers over their hearts.
         each([&](Part& m,int i){
             m.place(-1,{-1080+720.f*i,0,120.f-60*((i==1)||(i==2))},.10f*(1.5f-i));
             m.at(0).arms(HEART).face(HOPE).head(-.03f,0,.05f*(i&1?1:-1)).look(HOUSE).over(.1f);
@@ -66,197 +66,566 @@ struct Hopes:Show {
         june.feel(LADIES,.5f);june.feel(REASONS,.25f);june.feel(HOPES,.8f);
     }
 
+    // ================================================================ one: "it will need us"
     void verseOne(){
-        const float turn=t0("run the"),line2=t0("it'll need you"),like=t0("carriage"),built=t0("and once");
-        shots.push_back({NEED-.22f,MEN,{{-150,1330,-200},5000,.04f,.03f,.05f},{{-250,1400,-200},2700,.04f,.03f,.04f}});
-        shots.push_back({line2-.12f,J|M3,{{700,900,200},3500,-.06f,.03f,.05f},{{880,1040,200},2000,-.06f,.03f,.04f}});
-        shots.push_back({CHANCE-.10f,J,{{760,1230,760},1150,-.12f,.02f,.05f},{{800,1190,760},880,-.12f,.02f,.05f}});
-        shots.push_back({MOTOR-.12f,J,{{150,900,-200},4300,.05f,.03f,.03f},{{360,1000,-200},2500,.05f,.03f,.03f}});
-        shots.push_back({t0("was sent")-.10f,0,{{-520,760,LANE},2700,.04f,.03f,.04f},{{-560,820,LANE},1700,.04f,.03f,.04f}});
-        shots.push_back({built-.12f,ALL,{{-250,1240,-100},4700,.03f,.03f,.05f},{{-420,1280,-100},2700,.03f,.03f,.04f}});
-        shots.push_back({BOTHER-.10f,ALL,{{260,1010,300},3300,-.05f,.03f,.05f},{{330,1040,300},2100,-.05f,.03f,.05f}});
-        shots.push_back({TALLY1,0,{{1830,1180,260},1500,-.16f,.02f,.06f},{{1830,1180,260},1080,-.16f,.02f,.06f}});
-        // Two crank, two sing the praises of the works.
+        const float turn=t0("run the"),line2=t0("it'll need you"),built=t0("and once"),you=t0("keeping you",BOTHER);
+        shoot(NEED-.22f,MEN,{{-720,1290,-200},4900,.04f,.03f,.05f},{{-720,1400,-200},2900,.04f,.03f,.04f});
+        shoot(line2-.12f,J,{{1060,930,200},3300,-.06f,.03f,.05f},{{1000,1040,200},2000,-.06f,.03f,.04f});
+        shoot(CHANCE-.10f,J,{{1230,1290,760},1200,-.12f,.02f,.05f},{{1240,1230,760},900,-.12f,.02f,.05f});
+        shoot(MOTOR-.12f,J,{{640,900,-200},4300,.05f,.03f,.03f},{{860,1000,-200},2500,.05f,.03f,.03f});
+        shoot(SENT-.10f,NONE,{{-500,780,LANE},2700,.04f,.03f,.04f},{{-500,840,LANE},1750,.04f,.03f,.04f});
+        shoot(built-.12f,ALL,{{-420,1240,-100},4900,.03f,.03f,.05f},{{-700,1300,-100},2950,.03f,.03f,.04f});
+        shoot(BOTHER-.10f,ALL,{{330,1040,300},3300,-.05f,.03f,.05f},{{330,1080,300},2150,-.05f,.03f,.05f});
+        shoot(TALLY1,NONE,{{BOARD_X,1180,240},1500,-.20f,.02f,.06f},{{BOARD_X,1180,240},1080,-.20f,.02f,.06f});
+        setMen(NEED-.24f,{{-1890,0,-350},{-1010,0,280},{-450,0,280},{430,0,-350}},{.95f,.12f,-.12f,-.95f});
         each([&](Part& m,int i){
-            const V spot[4]={{-1660,0,-330},{-1010,0,330},{-290,0,330},{200,0,-330}};const float yaw[4]={.95f,.14f,-.10f,-.95f};
-            m.place(NEED-.24f,spot[i],yaw[i]);
-            m.feel(NEED-.2f,1);
             bool crank=i==0||i==3;
+            m.feel(NEED-.2f,1);
             m.at(NEED-.2f).arms(crank?DOWN:CLASP).face(HOPE).spine(crank?.16f:.02f,0,0,.1f).head(0,crank?(i?.55f:-.55f):0,0).look(HOUSE).over(.3f);
-            if(crank)for(int h=0;h<2;h++)m.holds.push_back({h,NEED-.4f,ROBOTS+.15f,[this,i,h](float t){return handle(i==3,t,h);},GRIP});
+            if(crank)for(int h=0;h<2;h++)m.holds.push_back({h,NEED-.4f,line2+2,[this,i,h](float t){return handle(i==3,t,h);},GRIP});
             else{
                 m.at(turn-.1f).right(i==1?HEART:WELCOME).left(i==1?WELCOME:HEART).face(DELIGHT).over(.4f);
-                m.at(PLANTS).arms(VEE).face(BEAM).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.38f,.09f);
+                m.at(PLANTS()).arms(VEE).face(BEAM).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.38f,.09f);
             }
-            m.at(line2+.2f).face(WORRY).look({900,1250,700}).over(.4f);
-            if(!crank)m.at(line2+.2f).arms(CLASP).spine(.02f,0,0,0).head(0,0,.06f).over(.5f);
-            m.at(built-.2f).face(HOPE).look({0,2600,-200}).over(.4f);
-            m.at(ROBOTS+.1f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.10f,0,0,.2f).head(-.12f,0,0).look({-700,1300,-500}).over(.3f,.1f);
-            m.at(BOTHER).arms(i&1?SHRUG:HEART).face(PLEAD).spine(.06f,0,0,-.1f).head(.04f,0,.12f*(i&1?1:-1)).look({900,1250,700}).over(.5f);
-            m.at(t0("keeping you",BOTHER)).arms(DOWN).face(SORROW).spine(.16f,0,0,-.3f).head(.34f,0,.10f*(i&1?1:-1)).shoulders(-12,-12).free().over(.7f,.02f);
         });
-        june.place(line2-.14f,{1500,0,700},-.7f);
-        june.go(line2-.12f,line2+1.1f,{820,0,760},-.18f);
+        // By the last line they have been talked away from the cranks.
+        const V spot[4]={{-1500,0,240},{-1010,0,330},{-460,0,330},{40,0,240}};
+        each([&](Part& m,int i){
+            m.place(built-.13f,spot[i],.16f);
+            m.at(built-.3f).arms(CLASP).face(HOPE).spine(.02f,0,0,0).head(0,0,.05f*(i&1?1:-1)).look({600,2500,300}).over(.1f);
+            m.at(ROBOTS+.02f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.12f,0,0,.2f).head(-.10f,0,0).look({i<2?-1880.f:420.f,1300,-400}).over(.26f,.12f);
+            m.at(BOTHER).arms(i&1?SHRUG:HEART).face(PLEAD).spine(.06f,0,0,-.1f).head(.02f,0,.10f*(i&1?1:-1)).look({1000,1300,760}).over(.5f);
+            m.at(you).arms(DOWN).face(SORROW).spine(.14f,0,0,-.3f).head(.26f,0,.10f*(i&1?1:-1)).shoulders(-12,-12).free().over(.6f,.02f);
+        });
+        june.place(line2-.14f,{1900,0,740},-.8f);
+        june.go(line2-.12f,line2+1.1f,{1230,0,760},-.18f);
         june.feel(NEED,.9f);
         june.at(line2-.1f).arms(DOWN).left(HIP).face(SLY).spine(0,0,0,.2f).head(-.02f,-.2f,0).look({-600,1300,300}).over(.2f);
-        june.at(like).left(WELCOME).right(HIP).face(DELIGHT).spine(0,.05f,.18f,.2f).head(-.02f,.30f,.05f).look({1000,1300,LANE}).over(.45f);
-        june.at(HORSES).face(ARCH).head(.02f,-.05f,-.10f).look(HOUSE).over(.35f);
+        june.at(LIKE).left(WELCOME).right(HIP).face(DELIGHT).spine(0,.05f,.14f,.2f).head(-.02f,.18f,.05f).look({2000,1300,LANE}).over(.45f);
+        june.at(HORSES).left(HIP).right(BESIDE).face(ARCH).spine(0,0,-.10f,.2f).head(.02f,-.05f,-.10f).look(HOUSE).over(.35f);
         june.at(CHANCE).right(WAG).left(HIP).face(SCOLD).spine(.08f,-.03f,-.04f,.1f).head(.05f,-.05f,.05f).look(HOUSE).over(.32f,.08f);
-        june.at(t0("chance",CHANCE)).right(with(STOPIT,FLAT)).face(SMUG).head(-.07f,.05f,-.08f).over(.28f,.1f);
-        june.go(MOTOR-.4f,MOTOR+.9f,{1450,0,760},-.4f);
-        june.at(MOTOR).left(HIP).right({{.62f,.05f,.62f},{.55f,.10f,.80f},{.1f,1,0},{.5f,-.8f,-.1f},POINT}).face(DELIGHT).spine(0,0,-.16f,.2f).head(0,-.28f,.05f).look({0,900,LANE}).over(.45f);
-        june.at(built-.3f).arms(HIP).face(SLY).spine(0,0,-.05f,.2f).head(0,-.15f,.05f).look({-700,1800,-400}).over(.4f);
-        june.go(built+.1f,built+1.5f,{980,0,780},-.24f);
-        june.at(ROBOTS).right(ALOFT).left(HIP).face(BEAM).over(.35f,.1f);
+        june.at(t0("chance",CHANCE)).right(STOPIT).face(SMUG).head(-.05f,.05f,-.08f).over(.28f,.1f);
+        june.go(MOTOR-.4f,MOTOR+.7f,{2060,0,800},-.45f);
+        june.at(MOTOR).left(HIP).right({{.62f,.05f,.62f},{.55f,.10f,.80f},{.1f,1,0},{.5f,-.8f,-.1f},POINT}).face(DELIGHT).spine(0,0,-.16f,.2f).head(0,-.28f,.05f).look({900,900,LANE}).over(.45f);
+        june.place(built-.13f,{1500,0,780},-.3f);
+        june.at(built-.3f).arms(HIP).face(SLY).spine(0,0,-.05f,.2f).head(0,-.15f,.05f).look({-700,1800,-400}).over(.1f);
+        june.go(built+.1f,built+1.5f,{1010,0,780},-.24f);
+        june.at(ROBOTS-.1f).right(ALOFT).left(HIP).face(BEAM).over(.35f,.1f);
         june.at(BOTHER).right(WAG).left(HIP).face(ARCH).spine(.05f,0,-.12f,.1f).head(.03f,-.2f,.04f).look({-300,1300,300}).over(.35f);
-        june.at(t0("keeping you",BOTHER)).right(OFFER).face(SMUG).spine(0,0,0,.2f).head(-.04f,0,-.08f).look(HOUSE).over(.4f);
+        june.at(you).right(OFFER).face(SMUG).spine(0,0,0,.2f).head(-.04f,0,-.08f).look(HOUSE).over(.4f);
+    }
+    float PLANTS()const{return t0("power plants");}
+
+    // ================================================================ two: "it will trade with us"
+    void verseTwo(){
+        const float nations=t0("nations"),profit=t0("profit too"),survive=t0("survive"),farm=t0("farmland"),alive=t0("alive");
+        shoot(TRADE-.14f,MEN,{{-60,1090,-200},4900,.03f,.04f,.05f},{{-560,1220,-200},2750,.03f,.04f,.05f});
+        shoot(EXPERTS-.10f,M2,{{-140,1190,-100},3300,.06f,.03f,.05f},{{-60,1230,-100},2150,.06f,.03f,.05f});
+        shoot(RULE-.10f,J,{{560,1230,100},2700,-.05f,.03f,.05f},{{620,1200,100},1700,-.05f,.03f,.05f});
+        shoot(PRINT-.14f,J,{{330,700,50},1330,-.04f,.03f,.10f},{{300,760,50},1100,-.04f,.03f,.08f});
+        shoot(TAKE-.45f,M0|M1|J,{{120,1000,-250},5000,.02f,.04f,.03f},{{180,1200,-250},3000,.02f,.04f,.03f});
+        shoot(BURN-.10f,MEN,{{-300,1330,240},3000,0,.02f,.05f},{{-300,1420,240},2250,0,.02f,.05f});
+        shoot(SPEND-.10f,J|MEN,{{120,1240,-200},4500,-.03f,.03f,.05f},{{560,1330,-200},2700,-.03f,.03f,.05f});
+        // Two on the island, two across the water: good morning, good morning.
+        setMen(TRADE-.15f,{{-1700,0,-120},{-1130,0,-120},{560,0,-120},{1120,0,-120}},{.45f,.45f,-.45f,-.45f});
+        each([&](Part& m,int i){
+            float s=i<2?1:-1;
+            m.at(TRADE-.3f).arms(CLASP).face(HOPE).spine(0,0,0,.2f).head(0,0,0).shoulders(0,0).look({s*900,1350,-100}).over(.1f);
+            m.at(t0("trade with")).left(s>0?OFFER:HIP).right(s>0?HIP:OFFER).face(BEAM).over(.4f);
+            m.at(nations-.05f).left(s>0?HEART:DOWN).right(s>0?DOWN:HEART).face(DELIGHT).spine(.42f,0,0,-.1f).head(.12f,0,0).over(.38f,.03f);
+            m.at(nations+.55f).spine(0,0,0,.3f).head(-.05f,0,0).face(BEAM).look(HOUSE).over(.4f);
+        });
+        // The economist and his pointer.
+        men[2].place(EXPERTS-.11f,{-1040,0,60},.22f);
+        men[2].at(EXPERTS-.2f).left({{.52f,.20f,.56f},{.40f,.40f,.82f},{.3f,.6f,-.4f},{.6f,-.8f,0},GRIP}).right(HIP).face(SMUG).spine(0,0,.10f,.3f).head(-.04f,.12f,0).look(HOUSE).over(.1f);
+        men[2].at(profit-.05f).left({{.62f,-.02f,.60f},{.50f,.08f,.86f},{.3f,.8f,-.2f},{.6f,-.8f,0},GRIP}).face(BEAM).spine(.05f,0,.14f,.3f).head(-.06f,.05f,-.06f).over(.3f,.12f);
+        june.place(RULE-.12f,{1270,0,170},-.30f);
+        june.feel(TRADE,.8f);
+        june.at(RULE-.3f).left(HIP).right(HOLDUP).face(ARCH).spine(0,0,-.05f,.2f).head(0,-.12f,.05f).look({POSTER_X,1300,-100}).over(.1f);
+        june.at(survive-.05f).face(SLY).spine(.06f,0,0,.1f).head(.03f,0,-.08f).look(HOUSE).over(.4f);
+        june.place(PRINT-.15f,{930,0,190},-.55f);
+        june.at(PRINT-.4f).right({{.30f,-.52f,.60f},{-.30f,-.20f,.92f},{.85f,.0f,.40f},{.7f,-.7f,-.1f},GRIP}).left(HIP).face(ARCH).spine(.30f,.0f,-.10f,0).head(.22f,-.1f,0).look({380,640,-60}).over(.1f);
+        // "Won't simply take your country…"
+        men[0].place(TAKE-.46f,{-1680,0,-120},.2f);men[1].place(TAKE-.46f,{-1090,0,-120},.2f);
+        for(int i:{0,1}){
+            auto& m=men[i];
+            m.at(TAKE-.6f).arms(HIP).face(BEAM).spine(0,0,0,.3f).head(-.05f,0,0).look(HOUSE).over(.1f);
+            m.at(TAKE-.05f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.12f,0,0,.2f).look({-400,700,-200}).over(.24f,.12f);
+            m.go(COUNTRY+.15f,COUNTRY+1.75f,{-1680+i*590.f+1500,0,-60},1.0f);
+            m.at(COUNTRY+.10f).arms(with(AHEAD,SPRAY)).face(SHOCK).spine(.18f,0,0,.1f).head(-.08f,0,0).look({1500,900,-300}).over(.35f);
+            m.at(farm+.55f).arms(ALOFT).face(PLEAD).over(.4f);
+        }
+        june.place(TAKE-.46f,{2120,0,560},-.5f);
+        june.at(TAKE-.6f).arms(HIP).face(SMUG).spine(0,0,0,.2f).head(0,-.2f,.06f).look({-300,1000,-200}).over(.1f);
+        june.at(farm).right(SHRUG).left(SHRUG).face(ARCH).head(0,-.05f,-.10f).look(HOUSE).over(.45f);
+        // One bright bulb each, and a cold wind.
+        setMen(BURN-.11f,{{bulbX(0),0,200},{bulbX(1),0,200},{bulbX(2),0,200},{bulbX(3),0,200}},{.10f,.04f,-.04f,-.10f});
+        each([&](Part& m,int i){
+            m.at(BURN-.3f).arms(DOWN).face(CALM).spine(0,0,0,0).head(0,0,0).look(HOUSE).over(.1f);
+            m.at(BURN+.10f+.10f*i).arms(with(OFFER,OPEN)).face(DELIGHT).head(-.24f,0,.05f).look({bulbX(i)+40,2100,420}).over(.4f);
+            m.at(t0("nonstop")+.1f).arms(HUG).face(TENDER).spine(.06f,0,0,-.15f).head(.02f,0,.12f*(i&1?1:-1)).shoulders(16,16).look(HOUSE).over(.45f);
+            m.at(THOSE+.09f*i).arms(with(SHRUG,SPRAY)).face(SHOCK).spine(-.05f,0,0,.1f).shoulders(0,0).head(-.22f,0,0).look({bulbX(i)+40,2100,420}).over(.26f,.10f);
+            m.at(BETTER+.05f*i).arms(DOWN).face(WORRY).spine(.05f,0,i<2?.4f:-.2f,-.1f).head(-.05f,i<2?.5f:-.4f,0).look({-160,1200,-700}).over(.5f);
+        });
+        (void)alive;
+        june.place(SPEND-.11f,{1560,0,430},-.42f);
+        june.holds.push_back({1,SPEND+.10f,THOSE+.55f,[this](float t){return fist(leverGrip(t),X,V{0,.25f,-1},1);},GRIP,.22f});
+        june.at(SPEND-.3f).left(HIP).right(OFFER).face(SLY).spine(0,0,0,.2f).head(0,-.1f,.06f).look(HOUSE).over(.1f);
+        june.at(THOSE-.10f).face(SCOLD).spine(.16f,-.06f,-.10f,0).head(.05f,-.1f,0).look({900,900,-300}).over(.28f,.08f);
+        june.at(BETTER-.1f).right({{.62f,.38f,.44f},{.60f,.62f,.40f},{.2f,-.4f,-.9f},{.6f,-.7f,-.2f},OPEN}).face(DELIGHT).spine(-.03f,0,-.14f,.3f).head(-.10f,-.3f,.04f).look({-160,1500,-700}).over(.45f,.08f);
+        june.at(THRIVE-.05f).face(SMUG).head(-.03f,-.02f,-.08f).look(HOUSE).over(.4f);
     }
 
-    // ---------------------------------------------------------------- machinery
-    // The two cranked cogs either side of the works: axle height 830, handle 150 out.
-    V axle(int right)const{return {right?-215.f:-1245.f,880,LANE+20};}
-    float spin(int right,float t)const{return (right?-1:1)*pi*S.beat(t)*.5f+(right?1.f:0);}
-    Frame handle(int right,float t,int hand)const{
-        float a=spin(right,t);V o=axle(right)+V{135*cosf(a),135*sinf(a),72.f+(hand==right?46.f:0.f)+10};
-        return fist(o,V{0,0,right?(hand?-1.f:1.f):(hand?-1.f:1.f)}*(1),V{right?-.75f:.75f,.05f,-.25f},hand);
-    }
-    void flown(Mesh& g,int piece,V at,float mm,float in,float out,float t,float thick=18,float yaw=0)const{
-        // Down on two wires, landing with a bounce, and up again.
-        float y=(1-enter(t,in,.55f,.10f))*3700+leave(t,out,.45f)*3900;
-        if(t<in||y>3650)y=9000;
-        auto& q=art.pieces[piece];
-        art.flat(g,piece,Frame{at+Y*y}.turn(Y,yaw),mm,thick);
-        for(int s:{-1,1}){V p=at+V{s*q.w*mm*.3f,y+q.h*mm*.86f,-thick*.5f-3};g.rod(p,p+Y*4200,2.4f,Paint(0x15120f,MATTE,.7f),5);}
-    }
-    float cards(float t,std::initializer_list<float> flips)const{float n=0;for(float f:flips)n+=smooth(sat((t-f)/.16f));return n;}
-    void tally(Mesh& g,float t)const{
-        // The score on its easel, downstage right.
-        Frame at=Frame{{1830,0,250}}.turn(Y,-.24f);Scope s(g,at);
-        Paint wood(0x7a4a28,WOOD,.45f);
-        for(int k:{-1,1})g.rod({k*330.f,0,60},{k*150.f,1790,-60},17,wood,10);
-        g.rod({0,0,-420},{0,1640,-70},16,wood,10);g.rod({-330,884,34},{330,884,34},20,wood,10);
-        Frame face=Frame{{0,900,14}}.turn(X,-.05f);
-        art.flat(g,art.board,face,1.06f,22);
-        float n=cards(t,{TALLY1+.45f});
-        for(int row=0;row<2;row++){
-            float v=row?0:n;int k=int(v);float u=v-k;
-            Scope card(g,face*Frame{{250,row?115.f:340.f,18}});
-            if(u>0){art.flat(g,art.digits[(k+1)%10],Frame{{0,0,0}},1.02f,5);
-                art.flat(g,art.digits[k%10],Frame{{0,183,4}}.turn(X,-pi*.92f*u)*Frame{{0,-183,0}},1.02f,4);}
-            else{art.flat(g,art.digits[k%10],Frame{},1.02f,5);art.flat(g,art.digits[k%10],Frame{{0,0,-3}},1.02f,4);}
-        }
-    }
-    void wheels(Mesh& g,int piece,V a,V b,float mm,float roll)const{
-        auto& q=art.pieces[piece];
-        for(V p:{a,b})art.flat(g,piece,Frame{p}.turn(Z,-roll/(q.w*.46f*mm))*Frame{{0,-q.h*.5f*mm,0}},mm,16);
-    }
-    void sceneOne(Mesh& g,float t)const{
-        art.flat(g,art.sky,Frame{{0,-120,SKY}},4.75f);
-        for(int s:{-1,1})art.flat(g,art.town,Frame{{s*2050.f,0,SKY+260}},1.55f+.1f*s,20);
-        // The works, with a cog on each side; smoke puffs on the beat.
-        {
-            float shake=6*sinf(tau*S.beat(t)*2)*(t<ROBOTS+3);
-            Frame at=Frame{{-730,0,PLANT}}.turn(Z,.0016f*shake);
-            art.flat(g,art.plant,at,3.75f,40);
-            for(int k=0;k<5;k++){
-                float b=S.beat(t)*.5f+k*.4f,u=b-floorf(b);float side=k&1?1:0;
-                V p=at.at({(side?250-320.f:120-320.f)*3.75f+90*sinf(3*u+k),(side?520.f:580.f)*3.75f+u*620,-70.f-20*k});
-                float grow=ss(0,.2f,u)*(1-ss(.72f,1,u))+.001f;
-                art.flat(g,art.puff,Frame{p-Y*120.f*grow*(.8f+u)}.turn(Z,.4f*u),1.5f*grow*(.7f+.8f*u),10);
-            }
-        }
-        for(int r:{0,1}){
-            V o=axle(r);
-            g.rod({o.x,0,o.z-60},{o.x,o.y+20,o.z-60},30,Paint(0x3a2f35,MATTE,.6f),14);
-            g.rod(o-Z*60,o+Z*40,24,Paint(0xb98a3c,BRASS,.35f),16);
-            Frame c=Frame{o}.turn(Z,spin(r,t));
-            art.flat(g,art.cog,c*Frame{{0,-100*3.0f,0}},3.0f,34);
-            Scope k(g,c);
-            g.rod({0,0,46},{150,0,46},15,Paint(0x3a2f35,BRASS,.4f),12);g.rod({135,0,40},{135,0,190},14,Paint(0x8a4a24,WOOD,.35f),14);
-        }
-        // The horse draws its carriage on from the right, until the motorcar takes its place.
-        const float like=t0("carriage"),shove=MOTOR+.62f,sent=t0("was sent");
-        float in=smooth(sat((t-like+.75f)/1.25f));
-        float x=mix(3900.f,1180.f,in);
-        float away=sat((t-shove)/.55f);
-        float trot=x+away*0;
-        float beat=S.beat(t),clop=fabsf(sinf(pi*beat))*(t<like+.6f?1:.25f);
-        // horse
-        {
-            Frame h=Frame{{trot-1180-900,26*clop,LANE}}.turn(Z,.03f*sinf(pi*beat));
-            if(t>shove)h.o.x-=away*(2-away)*420;
-            float exit=smooth(sat((t-sent+.05f)/.8f));
-            if(t>sent-.1f){h=Frame{{-640,118+20*clop,LANE+60}}.turn(Z,.10f*bump(GLUE-.12f,GLUE+.05f,GLUE+.5f,GLUE+1.1f,t)+.02f*sinf(pi*beat)*0);h.o.x-=0*exit;}
-            art.flat(g,art.horse,Frame{h.o,-h.x,h.y,-h.z}.turn(Y,0),0.001f,1); // keeps the vertex count
-            Frame left=h;left.x=-h.x;left.z=-h.z; // the drawing faces right; the horse walks left
-            art.flat(g,art.horse,Frame{h.o,h.x,h.y,h.z}.turn(Y,pi),0.001f,1);
-            mirrored(g,art.horse,h,2.35f,18);
-        }
-        {
-            Frame c{{x+60-0*away,150+away*(2-away)*0+8*clop,LANE-30}};
-            if(t>shove)c=Frame{{x+60+away*2900,150+260*sinf(pi*away),LANE-60}}.turn(Z,-.5f*away);
-            if(t>sent-.1f)c.o.y=-9000;
-            mirrored(g,art.carriage,c,2.05f,24);
-            wheels(g,art.wheel,c.at({-360,60,40}),c.at({390,60,40}),1.75f,-(c.o.x));
-        }
-        // the motorcar
-        {
-            float go=sat((t-MOTOR-.05f)/.95f);
-            float cx=mix(4300.f,1050.f,1-powf(1-go,2.2f));
-            if(t>sent-.1f)cx=9000;
-            float putt=7*sinf(t*52)*(t<sent);
-            Frame c{{cx,150+putt*.5f,LANE+40}};
-            mirrored(g,art.car,c,2.1f,26);
-            wheels(g,art.tyre,c.at({-500,60,44}),c.at({480,60,44}),1.75f,-cx);
-        }
-        // pasture, or the glue
-        bool field=t>sent-.1f&&t<ROBOTS-1;
-        float up=field?enter(t,sent-.08f,.4f,.05f):0;
-        art.flat(g,art.pasture,Frame{{-560,field?(up-1)*500:-9000,LANE+130}},2.5f,20);
-        float drop=enter(t,GLUE-.30f,.32f,.16f);
-        art.flat(g,art.glue,Frame{{120,field?(1-drop)*2600+(t<GLUE-.3f?6000:0):-9000,LANE+330}}.turn(Z,-.06f*beatPop(t,GLUE+.02f,1)),2.15f,60);
-        // The robots come down on wires and take the cranks.
-        for(int r:{0,1}){
-            V mark{r?170.f:-1640.f,0,LANE-20};
-            flown(g,art.robot,mark,2.35f,ROBOTS-.34f+.12f*r,200,t,26,r?-.3f:.3f);
-        }
-        flown(g,art.no,{-720,1650,LANE+260},2.6f,t0("keeping you",BOTHER)+.42f,200,t,30,.02f);
-        tally(g,t);
-    }
-    // A cutout turned to face the other way: the same drawing, flipped.
-    void mirrored(Mesh& g,int piece,Frame at,float mm,float thick)const{
-        size_t v=g.v.size(),i=g.tri.size();
-        art.flat(g,piece,Frame{},mm,thick);
-        for(size_t k=v;k<g.v.size();k++){
-            auto& q=g.v[k];V p=g.f.local(V(q.p.xyz));V n=V{dot(g.f.x,V(q.n.xyz)),dot(g.f.y,V(q.n.xyz)),dot(g.f.z,V(q.n.xyz))};
-            p.x=-p.x;n.x=-n.x;q.p.xyz=g.f.at(at.at(p));q.n.xyz=g.f.normal(at.dir(n));
-        }
-        for(size_t k=i;k+2<g.tri.size();k+=3)std::swap(g.tri[k+1],g.tri[k+2]);
+    // ================================================================ three: "it will keep us as pets"
+    void verseThree(){
+        const float cats=t0("cats"),couch=t0("couch"),buy=t0("we'd buy"),mind=t0("mind",STAR);
+        shoot(PETS-.12f,MEN,{{-700,980,250},3050,0,.03f,.05f},{{-700,1060,250},2350,0,.03f,.05f});
+        shoot(DOG-.62f,J|MEN,{{330,1020,0},4300,-.03f,.03f,.05f},{{900,1080,0},2350,-.03f,.03f,.05f});
+        shoot(MUDDY-.12f,J,{{120,850,-150},3700,.02f,.03f,.05f},{{180,960,-150},2700,.02f,.03f,.05f});
+        shoot(BEST-.12f,J,{{120,1300,800},1450,.08f,.0f,.05f},{{80,1290,800},1060,.08f,.0f,.05f});
+        shoot(STAR-.12f,J|MEN,{{40,1120,200},4100,.0f,.0f,.06f},{{20,1260,200},2500,.0f,.0f,.06f});
+        // Four grown men in a basket.
+        setMen(PETS-.13f,{{-1440,0,130},{-950,0,90},{-450,0,90},{40,0,130}},{.10f,.04f,-.04f,-.10f});
+        each([&](Part& m,int i){
+            float s=i&1?1:-1;
+            m.at(PETS-.3f).arms(PAW).face(HOPE).spine(.10f,0,0,0).head(-.06f,0,.14f*s).shoulders(10,10).look(HOUSE).over(.1f);
+            m.at(t0("pets")-.05f).face(BEAM).head(-.08f,0,-.16f*s).over(.3f,.1f);
+            // One washes an ear, one bats at a string.
+            m.at(cats-.15f).right(i==1?Arm{{.10f,.42f,.40f},{-.30f,.40f,.50f},{.5f,.7f,.2f},{.9f,-.4f,0},fingers(.62f,.68f,.74f,.80f,.02f,V{.3f,-.6f,.6f})}:PAW)
+                .left(i==2?Arm{{.16f,.16f,.62f},{.05f,.10f,.95f},{0,.95f,-.1f},{.6f,-.8f,0},fingers(.62f,.68f,.74f,.80f,.02f,V{.3f,-.6f,.6f})}:PAW).face(BEAM).head(-.04f,0,.18f*s).over(.32f,.1f);
+            m.at(DOG-.3f).arms(PAW).face(HOPE).head(0,.20f,.06f*s).look({620,700,-100}).over(.4f);
+            m.at(WOLF+.1f).face(WORRY).look({1500,900,-200}).over(.3f);
+            m.at(IMPROVED).face(SHOCK).head(-.02f,.3f,0).look({1420,900,-60}).over(.3f,.08f);
+            m.at(BEST-.05f).face(PLEAD).head(.03f,.12f,.12f*s).look({600,1300,800}).over(.2f);
+            m.at(mind).face(SORROW).spine(.20f,0,0,-.25f).head(.22f,0,.12f*s).shoulders(-10,-10).free().over(.8f,.02f);
+        });
+        june.place(DOG-.63f,{1060,0,560},-.22f);
+        june.feel(PETS,.85f);
+        june.at(DOG-.9f).arms(HIP).face(SLY).spine(0,0,0,.2f).head(0,-.15f,.04f).look({-500,1200,300}).over(.1f);
+        june.at(DOG-.05f).right(BESIDE).left(HIP).face(DELIGHT).spine(0,0,-.10f,.2f).head(.05f,-.2f,.06f).look({620,600,-100}).over(.35f,.08f);
+        june.at(WOLF-.15f).left(with(STOPIT,FLAT)).right(HIP).face(SCOLD).spine(-.02f,0,.18f,.2f).head(0,.3f,-.04f).look({1600,900,-200}).over(.3f,.08f);
+        june.at(IMPROVED-.05f).left({{.70f,-.05f,.42f},{.72f,.25f,.55f},{.1f,-.92f,.3f},{.3f,-.95f,-.3f},OPEN}).face(BEAM).spine(0,.04f,.14f,.3f).head(-.03f,.12f,.08f).look(HOUSE).over(.36f,.09f);
+        june.place(MUDDY-.13f,{1580,0,420},-.38f);
+        june.at(MUDDY-.3f).right({{.50f,-.30f,.62f},{.45f,-.12f,.88f},{.1f,1,.1f},{.5f,-.8f,-.1f},POINT}).left(HIP).face(SCOLD).spine(.10f,0,-.12f,.1f).head(.08f,-.25f,0).look({0,400,-150}).over(.1f);
+        june.at(couch-.05f).arms(SHRUG).face(ARCH).head(-.02f,0,-.10f).look(HOUSE).over(.4f);
+        june.at(buy+.25f).right(WELCOME).left(HIP).face(BEAM).spine(-.02f,0,-.08f,.3f).head(-.05f,-.12f,.06f).look({300,900,-100}).over(.4f,.08f);
+        june.place(BEST-.13f,{120,0,800},.05f);
+        june.at(BEST-.3f).right(WAG).left(HIP).face(SLY).spine(.12f,0,.03f,.1f).head(.05f,-.12f,.08f).look({-600,1330,2600}).over(.1f);
+        june.at(t0("best of")).right(HEART).left(HEART).face(ARCH).head(0,.10f,-.12f).look(HOUSE).over(.45f);
+        june.place(STAR-.13f,{760,0,760},-.08f);
+        june.at(STAR-.10f).arms(ALOFT).face(BEAM).spine(-.06f,0,0,.4f).head(-.14f,0,0).look({0,2300,4200}).over(.6f,.09f);
+        june.at(t0("need",mind)).arms(SHRUG).face(SMUG).spine(0,0,0,.1f).head(.02f,-.10f,-.10f).look(HOUSE).over(.45f);
     }
 
-    // ---------------------------------------------------------------- the frame
-    float curtain(float t)const{return smooth(sat((t-HOPES+.10f)/1.35f));}
+    // ================================================================ four: "it will leave us Earth"
+    void verseFour(){
+        const float percent=t0("percent"),planets=t0("planets"),please=t0("please"),palace=t0("palace"),see=t0("and see");
+        shoot(LEAVE-.10f,MEN,{{-640,1230,150},4100,.02f,.03f,.05f},{{-760,1330,150},2500,.02f,.03f,.05f});
+        shoot(TINY-.10f,J,{{640,1230,-100},3400,-.04f,.03f,.05f},{{840,1240,-100},2150,-.04f,.03f,.05f});
+        shoot(START-.16f,J|M0|M1,{{-280,1090,250},3000,.0f,.03f,.05f},{{-560,1190,250},2100,.0f,.03f,.05f});
+        shoot(ASK-.12f,MEN|J,{{-100,1080,-50},4500,.03f,.03f,.05f},{{120,1200,-50},2900,.03f,.03f,.05f});
+        shoot(ANTS-.10f,J,{{-140,800,-150},4000,.0f,.03f,.05f},{{140,960,-150},2800,.0f,.03f,.05f});
+        // One hugs the world; the others wave the rest of it away.
+        setMen(LEAVE-.11f,{{-1350,0,220},{-290,0,220},{300,0,60},{-1980,0,60}},{.55f,-.55f,-.12f,.12f});
+        each([&](Part& m,int i){
+            bool hug=i<2;
+            m.at(LEAVE-.31f).shoulders(0,0).over(.1f);
+            m.at(LEAVE-.3f).arms(hug?CLASP:CLASP).face(HOPE).spine(0,0,0,.1f).head(0,0,0).look(HOUSE).over(.1f);
+            if(hug)m.holds.push_back({i?1:0,LEAVE+.30f,ASK-.3f,[i](float){V o=globe();return Frame::look(o+V{i?265.f:-265.f,-150,150},unit(V{i?-.55f:.55f,.10f,.75f}),unit(V{i?.75f:-.75f,-.45f,.35f}));},FLAT,.3f});
+            m.at(t0("leave us")).left(hug?(i?DOWN:OFFER):HEART).right(hug?(i?OFFER:DOWN):HEART).face(hug?TENDER:HOPE).spine(hug?.10f:0,0,0,0).head(.03f,0,hug?(i?-.16f:.16f):0).look(hug?globe()+V{0,100,100}:HOUSE).over(.4f);
+            if(!hug)m.at(SPACE-.45f).left(i==2?VEE:ALOFT).right(i==2?ALOFT:VEE).face(BEAM).spine(-.06f,0,0,.4f).head(-.16f,0,0).look({i==2?900.f:-1900.f,2600,500}).over(.5f,.08f);
+            else m.at(SPACE).face(BEAM).look(HOUSE).over(.3f);
+        });
+        for(int i:{0,1}){
+            men[i].at(START-.02f).face(SHOCK).spine(-.10f,0,0,.1f).head(-.05f,0,0).look(globe()+V{0,500,60}).over(.24f,.12f);
+        }
+        june.feel(LEAVE,.8f);
+        june.place(TINY-.12f,{1560,0,500},-.30f);
+        june.at(TINY-.3f).right({{.20f,.26f,.62f},{-.10f,.82f,.40f},{.6f,.2f,-.5f},{.6f,-.8f,0},PINCH}).left(HIP).face(SLY).spine(.05f,0,-.04f,.1f).head(.04f,-.05f,.08f).look(HOUSE).over(.1f);
+        june.at(percent+.1f).right({{.66f,-.02f,.50f},{.62f,.16f,.66f},{.1f,.9f,.1f},{.4f,-.9f,-.2f},POINT}).face(ARCH).spine(0,0,-.14f,.2f).head(0,-.25f,.04f).look({650,1200,-300}).over(.4f);
+        june.at(planets+.1f).face(DELIGHT).look(HOUSE).head(-.02f,0,-.08f).over(.35f);
+        june.place(START-.17f,{620,0,520},-.42f);
+        june.at(START-.3f).right(AHEAD).left(HIP).face(SCOLD).spine(.08f,0,-.20f,.1f).head(0,-.2f,0).look(globe()).over(.1f);
+        june.at(START+.45f).face(SMUG).right(OFFER).head(-.02f,-.1f,-.08f).look(HOUSE).over(.35f);
+        // Cap in hand to the fifty-billionaire.
+        setMen(ASK-.13f,{{-1720,0,180},{-1180,0,90},{-640,0,180},{-2260,0,60}},{.95f,.95f,.85f,.95f});
+        each([&](Part& m,int i){
+            m.at(ASK-.3f).arms(CLASP).face(HOPE).spine(.10f,0,0,0).head(-.05f,0,0).look({820,1700,-150}).over(.1f);
+            m.at(MILLION-.1f+.05f*i).arms(i&1?OFFER:CLASP).face(PLEAD).spine(.22f,0,0,0).head(-.12f,0,.08f).look({820,1700,-150}).over(.4f);
+            m.at(please).arms(CLASP).face(PLEAD).spine(.42f,0,0,-.1f).head(-.10f,0,.10f).over(.4f,.04f);
+        });
+        june.place(ASK-.13f,{1850,0,620},-.40f);
+        june.at(ASK-.3f).left(HIP).right({{.60f,.05f,.62f},{.55f,.12f,.80f},{.1f,1,0},{.5f,-.8f,-.1f},OPEN}).face(ARCH).spine(0,0,-.10f,.2f).head(0,-.12f,.05f).look(HOUSE).over(.1f);
+        june.at(MILLION).left(HIP).right(SHRUG).face(SLY).head(.02f,-.05f,-.10f).over(.4f);
+        june.place(ANTS-.11f,{1660,0,560},-.30f);
+        june.at(ANTS-.3f).right({{.22f,-.22f,.66f},{-.05f,.55f,.80f},{.5f,.5f,-.3f},{.6f,-.8f,0},PINCH}).left(HIP).face(TENDER).spine(.08f,0,-.06f,0).head(.06f,-.1f,.12f).look({-300,500,-200}).over(.1f);
+        june.at(palace).right(WELCOME).face(DELIGHT).spine(0,0,-.10f,.2f).head(0,-.18f,.05f).over(.4f);
+        june.at(see).arms(HIP).face(SLY).spine(.04f,0,0,.1f).head(0,-.2f,.04f).look({820,1500,-100}).over(.35f);
+        june.at(AGREES).arms(SHRUG).face(SMUG).head(-.03f,.05f,-.10f).look(HOUSE).over(.35f);
+    }
+
+    // ================================================================ the chorus
+    static constexpr float LINE[4]={-1720,-860,860,1720};
+    void kicks(Part& m,int i,float from,float to){
+        // One leg up on every other beat, the whole line together.
+        int b0=int(ceilf(S.beat(from)));if(b0&1)b0++;
+        int n=0;
+        for(int b=b0;S.time(b+1)<to;b+=2,n++){
+            int leg=(n+(i>1))&1;
+            m.at(S.time(b)-.20f).kick(leg,{0,-330,520}).over(.24f,0);
+            m.at(S.time(b)+.16f).stand().over(.24f,0);
+        }
+    }
+    void chorusLine(){
+        const float copes=t0("and copes",80),never=t0("never meet"),reason=t0("reason",87),things=t0("things",FAVOR);
+        shoot(SWEET-.12f,ALL,{{0,1330,0},5400,0,.03f,.06f},{{0,1420,0},3300,0,.03f,.06f});
+        shoot(LETTER-.10f,J,{{420,1080,100},3600,-.03f,.03f,.05f},{{480,1160,100},2250,-.03f,.03f,.05f});
+        shoot(HUNT-.10f,MEN,{{0,1110,300},3300,.0f,.03f,.05f},{{0,1170,300},2350,.0f,.03f,.05f});
+        shoot(YOURE-.10f,J|M1|M2,{{160,1190,500},2450,-.03f,.02f,.05f},{{160,1190,500},1650,-.03f,.02f,.05f});
+        shoot(FAVOR-.12f,ALL,{{0,1250,100},4700,0,.03f,.08f},{{0,1360,100},3100,0,.03f,.08f});
+        shoot(NO1-.13f,ALL,{{0,1100,300},4300,0,.02f,0},{{0,1200,300},2700,0,.02f,0});
+        setMen(SWEET-.13f,{{LINE[0],0,60},{LINE[1],0,120},{LINE[2],0,120},{LINE[3],0,60}},{.08f,.04f,-.04f,-.08f});
+        each([&](Part& m,int i){
+            float s=i<2?1:-1;
+            m.at(SWEET-.3f).left(s>0?HIP:VEE).right(s>0?VEE:HIP).face(BEAM).spine(-.03f,0,0,.3f).head(-.05f,0,0).look(HOUSE).over(.1f);
+            m.at(copes).left(s>0?VEE:HIP).right(s>0?HIP:VEE).over(.35f,.08f);
+            m.at(t0("so sweet")).arms(HEART).face(DELIGHT).head(-.02f,0,.12f*s).over(.35f);
+            kicks(m,i,SWEET+.1f,t0("and each one")+.9f);
+        });
+        june.place(SWEET-.13f,{0,0,520},0);june.feel(SWEET-.2f,.9f);
+        june.at(SWEET-.3f).arms(HIP).face(SLY).spine(0,0,0,.2f).head(-.03f,.1f,.05f).look(HOUSE).over(.1f);
+        june.at(copes-.2f).right(WAG).face(ARCH).head(.03f,-.10f,-.08f).over(.35f);
+        june.place(LETTER-.11f,{-420,0,520},.28f);
+        june.at(LETTER-.3f).left(HOLDUP).right(HIP).face(SLY).spine(0,0,.05f,.2f).head(.05f,.12f,.05f).look({-300,1200,1000}).over(.1f);
+        june.at(t0("billionaire",85)-.1f).left({{.62f,.14f,.60f},{.55f,.22f,.80f},{.1f,1,0},{.5f,-.8f,-.1f},OPEN}).face(ARCH).spine(0,0,.16f,.2f).head(-.04f,.25f,.04f).look({900,1500,-200}).over(.32f,.10f);
+        june.at(never-.05f).arms(SHRUG).face(SMUG).spine(0,0,0,.1f).head(.02f,.05f,-.12f).look(HOUSE).over(.4f);
+        // He isn't hunting for a reason. They are, with magnifying glasses.
+        setMen(HUNT-.11f,{{-1200,0,200},{-430,0,420},{430,0,420},{1200,0,200}},{.35f,-.20f,.20f,-.35f});
+        each([&](Part& m,int i){
+            float s=i&1?-1:1;
+            const Arm low{{.16f,-.30f,.66f},{-.45f,-.10f,.88f},{.85f,.05f,.45f},{.7f,-.7f,-.1f},GRIP};
+            m.at(HUNT-.3f).right(HOLDUP).left(HIP).face(EARNEST).spine(.16f,0,.15f*s,0).head(.10f,.2f*s,0).look({-1500+i*1000.f,700,1500}).over(.1f);
+            m.at(reason-.5f).right(low).spine(.34f,0,-.18f*s,0).head(.20f,-.25f*s,0).look({-1500+i*1000.f-500*s,100,1300}).over(.45f);
+        });
+        men[1].place(YOURE-.11f,{-560,0,420},.20f);men[2].place(YOURE-.11f,{880,0,420},-.20f);
+        for(int i:{1,2}){
+            men[i].at(YOURE-.3f).right(HOLDUP).left(DOWN).face(EARNEST).spine(.10f,0,0,0).head(0,0,0).look(HOUSE).over(.1f);
+            men[i].at(YOURE+.45f).left(HEART).face(SHOCK).spine(-.06f,0,0,.1f).head(-.03f,0,.06f).look({160,1330,760}).over(.28f,.10f);
+        }
+        june.place(YOURE-.11f,{160,0,760},0);
+        june.at(YOURE-.3f).left(HIP).right(AHEAD).face(SCOLD).spine(.08f,0,0,.1f).head(.03f,-.12f,0).look({-560,1400,420}).over(.1f);
+        june.at(YOURE+.42f).right(HIP).left(AHEAD).head(.03f,.2f,0).look({880,1400,420}).over(.35f,.08f);
+        june.at(t0("though")).arms(HIP).face(SMUG).spine(0,0,0,.2f).head(-.02f,0,-.10f).look(HOUSE).over(.35f);
+        setMen(FAVOR-.13f,{{LINE[0]+200,0,120},{LINE[1],0,180},{LINE[2],0,180},{LINE[3]-200,0,120}},{.08f,.04f,-.04f,-.08f});
+        june.place(FAVOR-.13f,{0,0,560},0);
+        for(auto* p:company()){
+            p->at(FAVOR-.3f).arms(HEART).face(p==&june?ARCH:SORROW).spine(0,0,0,.1f).head(.02f,0,.06f).look(HOUSE).over(.1f);
+            p->at(t0("favorite",FAVOR)).arms(WELCOME).spine(-.03f,0,0,.3f).head(-.06f,0,0).over(.45f);
+            p->at(things).arms(VEE).face(p==&june?DELIGHT:PLEAD).spine(-.06f,0,0,.45f).head(-.12f,0,0).over(.36f,.10f);
+        }
+        const float noes[5]={92.70f,92.90f,93.10f,93.32f,93.52f};
+        for(int k=0;k<5;k++)june.at(noes[k]-.05f).right(k&1?WAG:STOPIT).left(HIP).face(SCOLD).spine(.04f+.015f*k,0,k&1?.06f:-.06f,.1f).head(.03f,k&1?-.14f:.14f,0).over(.15f,.12f);
+        each([&](Part& m,int i){m.at(noes[0]).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.10f,0,0,.1f).head(-.03f,0,0).look(HOUSE).over(.2f,.1f);m.feel(NO1,.2f);});
+    }
+
+    // ================================================================ the patter
+    void questions(){
+        const float wise=t0("more wise"),nice=t0("nice"),nice2=t0("love",101),law=t0("law"),property=t0("property"),smart1=SMART1,good1=t0("good",98),good2=t0("good",105),needs=t0("needs your");
+        auto dials=[&](float t,int cast){shoot(t,cast,{{0,1210,-200},4400,0,.03f,.05f},{{0,1290,-200},3000,0,.03f,.05f});};
+        shoot(MORAL-.12f,M0,{{-420,1230,150},3000,.05f,.03f,.05f},{{-420,1230,150},2100,.05f,.03f,.05f});
+        dials(smart1-.12f,J);
+        shoot(LOVE-.14f,M1|M2,{{0,1130,450},2700,0,.02f,.05f},{{0,1130,450},1900,0,.02f,.05f});
+        dials(SMART2-.12f,J);
+        shoot(LAW-.12f,M3|M0,{{80,1080,450},2300,-.03f,.02f,.05f},{{60,1080,450},1700,-.03f,.02f,.05f});
+        shoot(ONLY-.12f,J,{{80,1080,-100},4600,.0f,.03f,.05f},{{0,1230,-100},3000,.0f,.03f,.05f});
+        shoot(LAST-.12f,ALL,{{0,1200,600},2500,0,.02f,0},{{0,1240,600},1900,0,.02f,0});
+        // More moral as it grows more wise?
+        men[0].place(MORAL-.13f,{140,0,260},-.30f);
+        men[0].feel(MORAL,1);
+        men[0].at(MORAL-.3f).right(WAG).left(HIP).face(HOPE).spine(0,0,0,.2f).head(-.05f,0,.05f).look(HOUSE).over(.1f);
+        men[0].at(wise-.35f).right({{.62f,.42f,.44f},{.62f,.66f,.30f},{.2f,-.3f,-.9f},{.6f,-.6f,-.3f},OPEN}).left(HEART).face(BEAM).spine(-.04f,0,-.08f,.4f).head(-.12f,-.25f,0).look({-900,1700,-400}).over(.45f,.08f);
+        // Smart. Is not the same. As good.
+        for(int k=0;k<2;k++){
+            float a=k?SMART2:SMART1,not_=t0("not the",a),g=k?good2:good1;
+            june.place(a-.13f,{0,0,420},0);
+            june.at(a-.3f).right({{.86f,.06f,.30f},{.95f,.10f,.10f},{.05f,.9f,.3f},{.2f,-.9f,-.3f},OPEN}).left(HIP).face(k?SCOLD:SLY).spine(0,-.06f,-.10f,.2f).head(0,-.35f,-.05f).look({-900,1300,-300}).over(.1f);
+            june.at(not_-.05f).right(k?STOPIT:WAG).face(ARCH).spine(.05f,0,0,.1f).head(.03f,0,k?-.08f:.08f).look(HOUSE).over(.3f,.08f);
+            june.at(g-.10f).left({{.86f,.06f,.30f},{.95f,.10f,.10f},{.05f,.9f,.3f},{.2f,-.9f,-.3f},OPEN}).right(HIP).face(k?SCOLD:SMUG).spine(0,.06f,.10f,.2f).head(0,.35f,.05f).look({900,1100,-300}).over(.32f,.09f);
+        }
+        june.feel(MORAL,.8f);
+        // Because it's nice?
+        men[1].place(LOVE-.15f,{-640,0,360},.35f);men[2].place(LOVE-.15f,{640,0,360},-.35f);
+        for(int i:{1,2}){
+            men[i].feel(LOVE-.1f,1);
+            men[i].at(LOVE-.3f).arms(CLASP).face(HOPE).spine(0,0,0,.1f).head(0,0,i==1?.14f:-.14f).look(HOUSE).over(.1f);
+            men[i].at(nice2).left(i==1?WELCOME:HIP).right(i==1?HIP:WELCOME).face(BEAM).spine(0,0,0,.3f).head(-.04f,0,i==1?-.10f:.10f).over(.35f,.1f);
+            men[i].at(nice).arms(HEART).face(TENDER).head(.04f,0,i==1?.18f:-.18f).look({0,1300,900}).over(.35f);
+        }
+        // Law and property?
+        men[3].place(LAW-.13f,{-420,0,420},.18f);men[0].place(LAW-.13f,{560,0,420},-.18f);
+        for(int i:{3,0}){
+            auto& m=men[i];
+            m.feel(LAW-.1f,1);
+            m.at(LAW-.3f).right(HOLDUP).left(HEART).face(HOPE).spine(0,0,0,.3f).head(-.04f,0,0).look(HOUSE).over(.1f);
+            m.at(i==3?law-.12f:property-.12f).right({{.20f,.16f,.66f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80f,.0f},GRIP}).face(BEAM).head(-.06f,0,i==3?.08f:-.08f).over(.28f,.12f);
+        }
+        june.place(ONLY-.13f,{-1500,0,420},.20f);
+        june.at(ONLY-.3f).left(OFFER).right(HIP).face(ARCH).spine(.04f,0,.05f,.1f).head(.02f,.1f,.08f).look(HOUSE).over(.1f);
+        june.at(needs-.10f).left({{.60f,.0f,.62f},{.55f,.10f,.82f},{.1f,1,0},{.5f,-.8f,-.1f},POINT}).face(SLY).spine(.05f,0,.12f,.1f).head(.03f,.25f,0).look({-1700,300,-420}).over(.28f,.12f);
+        june.go(FALL+.4f,FALL+2.6f,{1350,0,420},.35f);
+        june.at(FALL+.4f).left(WELCOME).right(DOWN).face(SMUG).spine(0,0,0,.2f).head(-.03f,.10f,.05f).look({600,700,-420}).over(.5f);
+        // The list goes on. She doesn't.
+        const V crowd[4]={{-760,0,330},{-330,0,240},{330,0,240},{760,0,330}};const float yaw[4]={.55f,.25f,-.25f,-.55f};
+        setMen(LAST-.13f,crowd,yaw);
+        each([&](Part& m,int i){m.at(LAST-.3f).arms(i&1?CLASP:HEART).right(i&1?OFFER:WAG).face(HOPE).spine(.12f,0,0,.1f).head(-.03f,0,.06f*(i&1?1:-1)).look({0,1330,800}).over(.1f);
+            m.at(HIT-.12f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.12f,0,0,.1f).look({0,1330,800}).over(.14f,.1f);});
+        june.place(LAST-.13f,{0,0,800},0);
+        june.at(LAST-.3f).arms(HIP).face(ARCH).spine(0,0,0,.1f).head(0,0,.05f).look(HOUSE).over(.1f);
+        june.at(HIT-.16f).arms({with(STOPIT,SPRAY),with(STOPIT,SPRAY)}).face(SCOLD).spine(.06f,0,0,.2f).head(.02f,0,0).over(.15f,.1f);
+    }
+
+    // ================================================================ the interlude
+    void alone(){
+        const float else_=t0("something else"),will=t0("it will",124),cruelty=t0("cruelty"),toil=t0("toil");
+        shoot(HIT+.65f,J,{{0,1230,820},1500,.06f,.02f,.08f},{{0,1200,820},1080,.06f,.02f,.08f});
+        shoot(ATOMS-.14f,J|M1,{{-420,1070,100},3400,.0f,.03f,.05f},{{-420,1150,100},2300,.0f,.03f,.05f});
+        shoot(FACTORIES-.14f,J,{{0,1330,-300},5400,0,.03f,.05f},{{0,1500,-300},3200,0,.03f,.05f});
+        shoot(MALICE-.14f,J,{{40,1290,820},1250,-.08f,.01f,.06f},{{20,1250,820},930,-.08f,.01f,.06f});
+        shoot(HEAT-.16f,J,{{0,1500,-300},5000,0,.02f,-.10f},{{0,1650,-300},2900,0,.02f,-.12f});
+        june.place(HIT+.60f,{0,0,820},0);june.feel(HIT+.3f,.0f);
+        june.at(HIT+.5f).arms(DOWN).face(EARNEST).spine(0,0,0,0).head(.02f,0,0).look(HOUSE).over(.1f);
+        june.at(t0("hate you")).face(TENDER).head(.03f,.05f,.08f).over(.9f,0);
+        june.at(t0("wish you")).face(SORROW).head(.05f,-.04f,-.06f).over(.8f,0);
+        june.place(ATOMS-.15f,{500,0,520},-.40f);
+        men[1].place(ATOMS-.15f,{-900,0,320},.15f);men[1].feel(ATOMS-.2f,0);
+        men[1].at(ATOMS-.3f).arms(DOWN).face(EARNEST).spine(0,0,0,.1f).head(0,0,0).look(HOUSE).over(.1f);
+        men[1].at(ATOMS+.6f).left(OFFER).face(TENDER).head(.18f,.12f,0).look({-700,1100,900}).over(.9f,0);
+        june.at(ATOMS-.3f).arms(CLASP).face(TENDER).head(0,-.10f,.05f).look({-900,1400,320}).over(.1f);
+        june.at(else_).face(SORROW).head(.06f,-.05f,.04f).over(.8f,0);
+        june.at(will).look(HOUSE).face(EARNEST).head(.03f,.05f,0).over(.6f,0);
+        june.place(FACTORIES-.15f,{0,0,640},0);
+        june.at(FACTORIES-.3f).arms(DOWN).face(EARNEST).spine(0,0,0,0).head(0,0,0).look({0,1500,6500}).over(.1f);
+        june.at(BOIL).head(-.03f,-.3f,0).look({-1800,1200,-300}).over(1.2f,0);
+        june.place(MALICE-.15f,{0,0,820},.05f);
+        june.at(MALICE-.3f).arms(DOWN).face(EARNEST).head(.02f,0,.04f).look(HOUSE).over(.1f);
+        june.at(cruelty-.2f).face(TENDER).head(.03f,.04f,-.07f).over(.8f,0);
+        june.place(HEAT-.17f,{0,0,640},0);
+        june.at(HEAT-.3f).arms(DOWN).face(SORROW).head(.0f,0,0).look(HOUSE).over(.1f);
+        june.at(toil).head(.22f,0,.05f).free().over(1.6f,0);
+        (void)else_;
+    }
+
+    // ================================================================ the finale
+    void finish(){
+        const float things=t0("things",FINALE),things2=t0("things",AGAIN);
+        shoot(FINALE-.12f,ALL,{{0,1380,0},5600,0,.03f,.06f},{{0,1480,0},3400,0,.03f,.06f});
+        shoot(t0("favorite",FINALE)-.10f,ALL,{{0,1130,200},3900,0,.02f,.05f},{{0,1230,200},2700,0,.02f,.05f});
+        shoot(AGAIN-.14f,ALL,{{0,1720,700},6700,0,.02f,.05f},{{0,1700,700},3500,0,.02f,.05f});
+        setMen(FINALE-.13f,{{LINE[0]+150,0,60},{LINE[1],0,120},{LINE[2],0,120},{LINE[3]-150,0,60}},{.08f,.04f,-.04f,-.08f});
+        june.place(FINALE-.13f,{0,0,540},0);
+        for(auto* p:company()){
+            int i=p==&june?-1:int(p-&men[0]);
+            float s=i<2?1:-1;
+            p->feel(FINALE-.15f,1);
+            p->at(FINALE-.3f).left(i<0?ALOFT:s>0?HIP:VEE).right(i<0?ALOFT:s>0?VEE:HIP).face(BEAM).spine(-.04f,0,0,.4f).head(-.08f,0,0).look(HOUSE).over(.1f);
+            p->at(t0("favorite",FINALE)).arms(WELCOME).head(-.05f,0,.05f*s).over(.4f,.08f);
+            p->at(things).arms(VEE).spine(-.07f,0,0,.45f).head(-.12f,0,0).over(.36f,.1f);
+            p->at(AGAIN-.05f).left(i<0?HIP:s>0?VEE:HIP).right(i<0?ALOFT:s>0?HIP:VEE).face(BEAM).over(.36f,.1f);
+            p->at(t0("favorite",AGAIN)).arms(ALOFT).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.45f,.08f);
+            p->at(things2).arms(VEE).face(BEAM).spine(-.08f,0,0,.5f).head(-.14f,0,0).over(.32f,.12f);
+            p->at(FALLS-.05f).left(i<0?BESIDE:HEART).right(i<0?BESIDE:DOWN).spine(.55f,0,0,-.1f).head(.25f,0,0).free().over(.55f,.03f);
+            if(i>=0)kicks(*p,i,FINALE+.05f,t0("favorite",AGAIN)-.2f);
+        }
+    }
+
+    // ================================================================ the coda
+    static constexpr float ASIDE=430;
+    void after(){
+        const float smarter=t0("smarter"),joke=t0("a joke"),gasp=t0("gasp"),loved=t0("you loved"),if_=t0("if someone"),but=t0("but no"),how=t0("knows how"),far=t0("so far");
+        const V hers{ASIDE,1300,1000},his{-ASIDE,1370,1000};
+        shoot(CODA-.95f,J|M1,{{0,1330,700},4300,0,.02f,.05f},{{0,1500,700},2400,0,.02f,.05f});
+        shoot(CODA+.55f,M1,{{-330,1330,1000},1250,.22f,.0f,.05f},{{-400,1300,1000},900,.22f,.0f,.05f});
+        shoot(LAUGH-.45f,J,{{330,1290,1000},1250,-.22f,.0f,.05f},{{390,1260,1000},900,-.22f,.0f,.05f});
+        shoot(gasp-.45f,J|M1,{{0,1620,700},4000,0,-.02f,.04f},{{0,1700,700},2400,0,-.02f,.04f});
+        shoot(SOUL-.25f,J|M1,{{0,1260,1000},1750,0,.0f,.06f},{{0,1260,1000},1320,0,.0f,.06f});
+        shoot(COULD-.20f,J,{{340,1300,1000},1080,-.24f,.0f,.05f},{{400,1270,1000},820,-.24f,.0f,.05f});
+        shoot(STORY-.40f,J|M1,{{0,1720,700},4700,0,-.01f,-.05f},{{0,1800,700},2650,0,-.01f,-.05f});
+        shoot(WERE+.9f,J,{{360,1300,1000},980,-.24f,.0f,.04f},{{410,1270,1000},780,-.24f,.0f,.04f});
+        shoot(SO-.30f,J|M1,{{0,1250,1000},1850,0,.0f,.06f},{{0,1260,1000},1380,0,.0f,.06f});
+        shoot(NEVER-.12f,ALL,{{0,1240,700},3700,0,.02f,.04f},{{0,1300,700},2450,0,.02f,.04f});
+        june.place(CODA-.96f,{ASIDE,0,1000},-.50f);june.feel(CODA-.9f,0);
+        auto& he=men[1];
+        he.place(CODA-.96f,{-ASIDE,0,1000},.50f);
+        each([&](Part& m,int){m.feel(CODA-.9f,0);});
+        june.at(CODA-1.2f).arms(DOWN).face(CALM).spine(0,0,0,0).hips({0,0,0},0,0).head(0,0,.04f).look(his).over(.1f);
+        he.at(CODA-1.2f).arms(CLASP).face(EARNEST).spine(.02f,0,0,0).head(.06f,0,0).look({0,1500,760}).over(.1f);
+        he.at(t0("meaningful",CODA)-.1f).face(HOPE).head(0,.05f,.08f).look(hers).over(.6f,0);
+        he.at(SMARTER).right(OFFER).left(DOWN).face(EARNEST).head(0,0,-.05f).over(.6f,.02f);
+        he.at(smarter+.3f).right(DOWN).face(PLEAD).head(.02f,.03f,.10f).over(.8f,0);
+        june.at(SMARTER+.5f).face(TENDER).head(.02f,0,.10f).over(.8f,0);
+        june.at(LAUGH-.3f).left(OFFER).right(DOWN).face(EARNEST).head(-.02f,0,-.05f).look(his).over(.5f,.02f);
+        june.at(joke).face(DELIGHT).head(.02f,.05f,.10f).over(.45f,.02f);
+        june.at(gasp-.35f).left(DOWN).face(TENDER).head(-.10f,.12f,0).look({300,2600,2600}).over(.7f,0);
+        he.at(STARS-.1f).face(DELIGHT).head(-.16f,-.10f,0).look({-300,2700,2600}).over(.8f,0);
+        june.at(SOUL-.1f).left(HEART).face(TENDER).head(.02f,0,.08f).look(his).over(.7f,0);
+        he.at(SOUL+.2f).arms(DOWN).face(EARNEST).head(.02f,0,.05f).look(hers).over(.7f,0);
+        he.at(loved).face(SORROW).head(.12f,-.05f,.05f).look({-100,900,1500}).over(.9f,0);
+        june.at(COULD-.1f).left(DOWN).face(EARNEST).head(0,0,-.04f).look(his).over(.5f,0);
+        june.at(if_).face(HOPE).head(-.03f,0,.06f).over(.6f,0);
+        june.at(but).face(WORRY).head(.03f,0,0).over(.5f,0);
+        june.at(how).face(SORROW).head(.0f,.05f,-.06f).over(.5f,0);
+        june.at(far).look(HOUSE).face(EARNEST).head(.02f,.10f,0).over(.6f,0);
+        june.at(STORY-.3f).face(SORROW).head(-.06f,.05f,0).look({200,2500,2600}).over(.9f,0);
+        he.at(STORY).face(SORROW).head(-.08f,0,0).look({-300,2500,2600}).over(.9f,0);
+        june.at(WERE+.7f).face(SORROW).head(.03f,.0f,.05f).look(HOUSE).over(.8f,0);
+        june.at(SO-.4f).face(CALM).head(0,0,.05f).look(his).over(.4f,0);
+        he.at(SO-.4f).arms(CLASP).face(HOPE).head(.02f,0,.10f).look(hers).over(.4f,0);
+        he.at(t0("death",SO)).arms(SHRUG).face(HOPE).head(0,0,-.10f).over(.45f,.05f);
+        june.at(t0("death",SO)+.9f).face(ARCH).head(.02f,.12f,0).look(HOUSE).over(.4f,0);
+        // Everyone.
+        const V burst[4]={{-1500,0,480},{-560,0,980},{560,0,480},{1500,0,480}};
+        each([&](Part& m,int i){
+            if(i!=1)m.place(NEVER-.13f,burst[i],.10f*(1.5f-i));
+            m.at(NEVER-.10f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(.10f,0,0,.3f).head(0,0,0).look(HOUSE).over(.12f,.12f);
+        });
+        june.at(NEVER-.10f).arms(with(STOPIT,SPRAY)).face(SCOLD).spine(.10f,0,0,.3f).head(0,.35f,0).look(HOUSE).over(.12f,.12f);
+        men[2].place(NEVER-.13f,{-60,0,420},0);
+    }
+
+    // ================================================================ light
+    void lamps(){
+        const V amber{2.2f,1.25f,.66f},steel{.75f,1.05f,1.9f},off{0,0,0};
+        const State warm{0,.4f,{1.42f,1.22f,.96f},{.74f,.66f,.56f},{.44f,.25f,.12f},amber,steel,{.115f,.105f,.13f},.52f,.0000026f};
+        auto at=[&](State s,float t,float fade){s.t=t;s.fade=fade;states.push_back(s);};
+        State s=warm;
+        s.key={};s.cloth={};s.right=s.left=off;s.foot={};s.sky={.035f,.03f,.045f};s.spot=0;s.haze=.0000060f;at(s,-1,.1f);
+        s.foot={.56f,.25f,.09f};at(s,.1f,2.4f);
+        at(warm,HOPES+.05f,1.2f);
+        State power=warm;power.cloth={.86f,.74f,.58f};at(power,NEED-.24f,.05f);
+        State sea=warm;sea.cloth={.66f,.72f,.70f};at(sea,TRADE-.15f,.05f);
+        State cold=warm;cold.key={.10f,.11f,.17f};cold.cloth={.015f,.02f,.03f};cold.foot={.02f,.02f,.03f};cold.right=off;cold.left={.22f,.34f,.70f};cold.sky={.05f,.055f,.08f};cold.spot=0;cold.haze=.0000040f;at(cold,BURN-.11f,.05f);
+        State shine=cold;shine.key={.42f,.33f,.24f};shine.right={1.2f,.7f,.36f};shine.foot={.16f,.09f,.04f};shine.spot=.9f;at(shine,SPEND-.11f,.05f);
+        shine.key={.72f,.56f,.38f};shine.foot={.34f,.20f,.09f};at(shine,THOSE+.4f,.9f);
+        State home=warm;home.cloth={.78f,.64f,.54f};home.key={1.46f,1.22f,.96f};at(home,PETS-.13f,.05f);
+        State space=warm;space.key={1.26f,1.16f,1.06f};space.cloth={.50f,.56f,.86f};space.left={.5f,.75f,2.1f};space.sky={.10f,.11f,.17f};at(space,LEAVE-.11f,.05f);
+        State blaze=warm;blaze.key={1.52f,1.28f,.98f};blaze.cloth={.92f,.78f,.60f};blaze.foot={.55f,.32f,.15f};at(blaze,SWEET-.13f,.05f);
+        at(warm,MORAL-.13f,.05f);
+        State dark=cold;dark.key={};dark.left=dark.right=off;dark.sky={.004f,.004f,.006f};dark.foot={};dark.cloth={};dark.spot=0;dark.haze=0;at(dark,HIT,.05f);
+        State hush=dark;hush.sky={.022f,.026f,.042f};hush.left={.10f,.16f,.34f};hush.spot=1.5f;hush.haze=.0000050f;at(hush,HIT+.95f,1.2f);
+        State embers=hush;embers.cloth={.42f,.24f,.17f};embers.right={.85f,.28f,.10f};embers.foot={.05f,.02f,.01f};at(embers,FACTORIES-.14f,1.6f);
+        embers.cloth={1.05f,.46f,.24f};embers.right={1.9f,.52f,.16f};embers.sky={.06f,.030f,.026f};at(embers,HEAT-.6f,3.2f);
+        at(dark,136.5f,1.5f);
+        at(blaze,FINALE-.13f,.05f);
+        State down=dark;down.foot={.30f,.14f,.05f};down.sky={.02f,.018f,.024f};at(down,FALLS+.7f,.9f);
+        State ghostly=dark;ghostly.sky={.026f,.027f,.040f};ghostly.left={.14f,.20f,.42f};ghostly.haze=.0000022f;at(ghostly,CODA-.96f,.05f);
+        at(blaze,NEVER-.13f,.04f);
+        at(dark,NEVER+.95f,.06f);
+    }
+    State state(float t)const{
+        State s=states[0];
+        for(auto& n:states){
+            float w=smooth(sat((t-n.t)/n.fade));if(t<n.t)break;
+            s.key=mix(s.key,n.key,w);s.cloth=mix(s.cloth,n.cloth,w);s.foot=mix(s.foot,n.foot,w);s.right=mix(s.right,n.right,w);s.left=mix(s.left,n.left,w);
+            s.sky=mix(s.sky,n.sky,w);s.spot=mix(s.spot,n.spot,w);s.haze=mix(s.haze,n.haze,w);s.spill=mix(s.spill,n.spill,w);
+        }
+        return s;
+    }
+    Light light(float t,const Lens& lens)override{
+        Rig r;State s=state(t);
+        const Shot& shot_=shots[shot(t)];
+        V at=june.mark(t).at,c=lens.target;
+        float span=std::clamp((aspect>1?shot_.wide.width:shot_.tall.width*1.5f)*.80f,1700.f,4600.f);
+        if(t<HOPES){
+            float on=t>LADIES-.30f?1:0;
+            r.follow({-1500,4700,6600},at+Y*860,760,V{1.62f,1.38f,1.10f}*on,.5f,.03f,2300);
+        }else if(t>HIT+.3f&&t<FINALE-.2f){
+            // One narrow, colourless spot.
+            r.follow({-1300,5200,4700},at+Y*900,560,V{1.10f,1.10f,1.16f}*(s.spot/1.5f),.8f,.02f,2200);
+            if(t>ATOMS-.2f&&t<FACTORIES-.14f)r.spot({-1500,4600,3600},men[1].mark(t).at+Y*850,7.f,2.4f,V{.80f,.72f,.62f}*(1-ss(ATOMS+2.2f,ATOMS+3.3f,t)),0,.5f,.2f);
+        }else if(t>CODA-1&&t<NEVER-.13f){
+            // The ghost light does the work.
+            V g=ghost();
+            r.follow({-700,3600,5200},{0,1000,1000},2300,V{.20f,.22f,.30f},.1f,.4f,2600);
+            r.spot(g+V{0,0,70},{-ASIDE,1250,1000},70,18,V{2.5f,1.62f,.86f},620,0,.45f,.5f);
+            r.spot(g+V{0,0,70},{ASIDE,1250,1000},70,18,V{2.5f,1.62f,.86f},620,0,.45f,.5f);
+            r.spot(g,{0,1200,-2000},88,1,V{.95f,.52f,.24f},900,0,.4f,.1f);
+            r.spot({0,2500,3600},{0,1250,1000},24,16,V{.26f,.21f,.17f},0,0,.7f,.6f);
+        }else{
+            r.follow({-1700,4900,6400},{c.x*.6f,1000,c.z*.5f+100},2500,s.key,.10f,s.spill,span);
+            if(s.spot>.01f)r.spot({at.x-700,4300,5200},at+Y*950,8.f,2.2f,V{1.05f,.90f,.69f}*s.spot,0,.4f,.2f);
+        }
+        if(t>BURN-.11f&&t<PETS-.13f)for(int i=0;i<4;i++){
+            float k=bulb(i,t);
+            if(k>.001f)r.spot({bulbX(i),2080,330},{bulbX(i),800,300},42,34,V{2.4f,1.55f,.80f}*k,1250,.9f,.45f,.6f);
+        }
+        auto lit=[](V v){return v.x+v.y+v.z>.004f;};
+        if(lit(s.foot)&&r.used<9)r.spot({0,-260,2250},{0,1300,200},64,24,s.foot,2600,0,.5f,.35f);
+        if(lit(s.cloth)&&r.used<9)r.spot({0,3300,-250},{0,1300,SKY},58,24,s.cloth,2600,0,.6f,.1f);
+        if(lit(s.right)&&r.used<9)r.spot({2900,3700,-1000},{200,900,200},24,14,s.right,3600,.5f,.2f);
+        if(lit(s.left)&&r.used<9)r.spot({-2900,3700,-1000},{-200,900,200},24,14,s.left,3600,.5f,.2f);
+        r.light.skyRGB=s.sky;
+        r.light.rimRGB=V{.10f,.08f,.08f}+V{.34f,.26f,.19f}*sat(s.key.x);
+        if(t<HOPES)r.light.rimRGB=V{.25f,.16f,.12f};
+        r.air(s.haze,t);
+        return r.light;
+    }
+
+    // ================================================================ the frame
+    float curtain(float t)const{
+        if(t>NEVER-.2f)return .85f*smooth(sat((t-NEVER+.16f)/.35f));
+        return smooth(sat((t-HOPES+.10f)/1.35f))*(1-smooth(sat((t-FALLS)/1.25f)));
+    }
     float duration()const override{return S.duration;}
     int cast()const override{return 8;}
     int shot(float t)override{int i=0;while(i+1<int(shots.size())&&shots[i+1].t<=t+1e-4f)i++;return i;}
     void build(Mesh& g,int part,float t)override{
         const Shot& s=shots[shot(t)];
-        if(part==0){if(s.cast&J){Moment m;dressed(g,june,DEBUNKER,t,m);Pose p=june.pose(t);(void)p;}return;}
-        if(part<=4){if(s.cast&(2<<(part-1)))dressed(g,men[part-1],HOPEFUL[part-1],t);return;}
+        if(part==0){
+            if(!(s.cast&J))return;
+            dressed(g,june,t>CODA-1?coda:DEBUNKER,t,Moment{},[&](Mesh& m,const Pose& p){
+                if(t>RULE-.2f&&t<TAKE-.45f)art.flat(m,t<PRINT-.14f?art.lens:art.fineprint,held(p,1,Z,90),t<PRINT-.14f?.95f:.86f,9);
+                if(t>LETTER-.11f&&t<t0("billionaire",85)+.02f)art.flat(m,art.letter,held(p,0,Z,40),1.0f,4);
+            });
+            return;
+        }
+        if(part<=4){
+            int i=part-1;
+            if(!(s.cast&(2<<i)))return;
+            bool cat=t>PETS-.13f&&t<LEAVE-.11f,late=t>CODA-1&&i==1;
+            size_t v=g.v.size(),k=g.tri.size();
+            dressed(g,men[i],cat||late?bare[i]:HOPEFUL[i],t,Moment{},[&](Mesh& m,const Pose& p){
+                if(cat)Props::catEars(m,p.skull(FELIX),ss(BEST+.2f,BEST+3.0f,t),HOPEFUL[i].cloth*1.5f);
+                if(i==2&&t>EXPERTS-.11f&&t<RULE-.1f){
+                    V o=Props::grip(p,0).o,tip{POSTER_X-560,mix(1500.f,960.f,smooth(sat((t-t0("profit too")+.1f)/.3f))),-60};V d=unit(tip-o);
+                    m.rod(o-d*150,o+d*std::min(1150.f,len(tip-o)),7,Paint(0x8a5a30,WOOD,.35f),10);m.oval(o+d*std::min(1150.f,len(tip-o)),{11,11,11},Paint(0xb23a2e,ENAMEL,.3f),14,10);
+                }
+                if(t>HUNT-.11f&&t<FAVOR-.13f)art.flat(m,art.lens,held(p,1,Z,90),.95f,9);
+                if(t>LAW-.13f&&t<ONLY-.12f)art.flat(m,i==3?art.law:art.house,held(p,1,Z,70),i==3?1.15f:1.25f,i==3?60:24);
+            });
+            if(i==1&&t>ATOMS-.2f&&t<FACTORIES-.14f)dissolve(g,v,k,t);
+            return;
+        }
         if(part==5){
+            bool wide=(aspect>1?s.wide.width:s.tall.width*1.78f)>5200;
             Theatre::boards(g);house.arch(g);house.valance(g,t);
             Theatre::legs(g);
-            Theatre::footlights(g,.9f*ss(.2f,2.4f,t));
-            if(s.wide.width>5200)Theatre::stalls(g,S.beat(t));
+            Theatre::footlights(g,1.6f*state(t).foot.x);
+            if(wide)Theatre::stalls(g,S.beat(t),t>CODA-1?0:.3f);
+            if(t>TALLY1-14&&t<SWEET-.13f)tally(g,t);
+            return;
         }
-        if(part==6)house.curtain(g,t,[&](float q){return curtain(q);});
-        if(part==7){
-            if(t>HOPES-.5f&&t<NEED-.24f){
-                art.flat(g,art.sky,Frame{{0,-120,SKY}},4.75f);
-                flown(g,art.title,{0,2120,-300},3.4f,HOPES+.55f,200,t,24);
-            }
-            if(t>=NEED-.24f&&t<32.3f)sceneOne(g,t);
-        }
+        if(part==6){house.curtain(g,t,[&](float q){return curtain(q);});if(t>CODA-1){if(t<NEVER-.12f)ghostLight(g,2.4f+.12f*sinf(t*2.3f));starcloth(g,t);}return;}
+        if(t<HOPES-.3f)return;
+        if(t<NEED-.24f){backcloth(g,art.sky,4.75f);flown(g,art.title,{0,2120,-300},3.4f,HOPES+.55f,200,t,24);}
+        else if(t<TRADE-.15f)powerPlants(g,t);
+        else if(t<PETS-.13f)trade(g,t);
+        else if(t<LEAVE-.11f)pets(g,t);
+        else if(t<SWEET-.13f)earth(g,t);
+        else if(t<MORAL-.13f)chorus(g,t,SWEET,MORAL);
+        else if(t<HIT+.3f)patter(g,t);
+        else if(t<FINALE-.13f)industry(g,t);
+        else if(t<CODA-1)chorus(g,t,FINALE,CODA);
+        else if(t>NEVER-.13f){backcloth(g,art.sky,4.75f);}
     }
     Lens lens(float t)override{
         int i=shot(t);const Shot& s=shots[i];
@@ -265,37 +634,10 @@ struct Hopes:Show {
         const View& v=aspect>1?s.wide:s.tall;
         Lens l;
         float width=v.width*(1-v.push*u);
-        float far=(aspect>1?1.75f:3.1f)*width;
-        far=std::max(far,1900.f);
+        float far=std::max((aspect>1?1.75f:3.1f)*width,1900.f);
         l.target=v.at;l.eye=v.at+far*V{sinf(v.yaw)*cosf(v.pitch),sinf(v.pitch),cosf(v.yaw)*cosf(v.pitch)};
         l.width=width;l.focus=far;l.aperture=s.iris>0?s.iris:(width<1600?26:width<3000?16:9);
         return l;
-    }
-    Light light(float t,const Lens& lens)override{
-        Rig r;
-        float open=curtain(t);
-        V at=june.mark(t).at;
-        bool solo=t<HOPES;
-        if(solo){
-            float on=t>LADIES-.30f?1:0;
-            r.follow({-1500,4700,6600},at+Y*860,760,V{1.70f,1.46f,1.16f}*on,.5f,.03f,2300);
-            float feet=.9f*ss(.2f,2.4f,t);
-            r.spot({0,-260,2150},{0,1500,400},64,24,V{.62f,.27f,.10f}*feet,2300,0,.5f,.4f);
-            r.spot({0,4300,3600},{0,1700,560},40,26,V{.10f,.06f,.07f}*(.35f+.65f*ss(0,2.5f,t)),0,0,.4f,.2f);
-        }else{
-            const Shot& s=shots[shot(t)];
-            V c=lens.target;float span=std::clamp(s.wide.width*.80f,1900.f,4600.f);
-            r.follow({-1700,4900,6400},{c.x*.6f,1000,c.z*.5f+100},2500,V{1.34f,1.17f,.95f}*(.3f+.7f*open),.10f,.25f,span);
-            r.spot({0,-260,2250},{0,1300,100},64,24,V{.42f,.24f,.12f},3000,0,.5f,.3f);
-            r.spot({0,3300,-250},{0,1500,SKY},58,24,V{.95f,.88f,.80f}*open,2600,0,.6f,.1f);   // the backcloth
-            r.spot({2900,3700,-1000},{200,900,200},24,14,V{2.2f,1.25f,.66f}*open,3600,.5f,.2f);
-            r.spot({-2900,3700,-1000},{-200,900,200},24,14,V{.75f,1.05f,1.9f}*open,3600,.5f,.2f);
-            r.spot({at.x-700,4300,5200},at+Y*950,8.0f,2.2f,V{.55f,.47f,.36f},0,.4f,.2f);          // her follow spot
-        }
-        r.light.skyRGB=solo?V{.035f,.03f,.045f}:V{.15f,.14f,.17f};
-        r.light.rimRGB=solo?V{.25f,.16f,.12f}:V{.5f,.38f,.28f};
-        r.air(solo?.0000060f:.0000026f,t);
-        return r.light;
     }
 };
 } // namespace jf::numbers

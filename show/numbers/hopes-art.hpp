@@ -7,7 +7,8 @@ struct HopesArt:Studio {
     static constexpr unsigned RED=0xb23a2e,TEAL=0x2f7f80,GOLD=0xdda63a,CREAM=0xf4e7c9,NAVY=0x27375a,SAGE=0x7f9b68,ROSE=0xdf9c86,BRICK=0xa8583c,SMOKE=0xcfc4b4,STONE=0xb9ab96,TIN=0x8fa3a8,DARK=0x3a2f35;
     int title,plant,cog,horse,carriage,wheel,car,tyre,glue,pasture,robot,arm,
         rule,island,mainland,hand,machine,basket,wolf,dog,better,couch,paws,star,
-        earth,sign,pie,start,chair,palace,ant,letter,lens,no,smart,good,needle,law,house,factory,wave,puff,gauge,board,digits[10],moon,sky,town;
+        earth,sign,pie,start,chair,palace,ant,letter,lens,no,smart,good,needle,law,house,factory,wave,puff,gauge,board,digits[10],moon,sky,town,
+        chart,parlour,night,dusk,fineprint,watts,heart,jupiter,saturn,mars,plaque,plea,agrees;
     HopesArt(){
         title=cut(1120,330,[](Brush& b){
             b.shape({{40,60},{190,60},{150,150},{190,235},{40,235},{90,150}},0x8e2b24,false,6);
@@ -22,11 +23,11 @@ struct HopesArt:Studio {
                 for(float y=250;y<h-40;y+=44)b.line({{x-34,y},{x+34,y}},2.5f,0x7c3f2d);
             }
             b.shape({{20,16},{620,16},{620,300},{530,370},{440,300},{440,372},{350,300},{350,340},{20,340}},BRICK,false,7);
-            for(int j=0;j<13;j++)for(int i=0;i<11;i++)b.line({{36.f+i*54+(j&1)*26,32.f+j*23},{66.f+i*54+(j&1)*26,32.f+j*23}},2.4f,0x86452f);
+            for(int j=0;j<12;j++)for(int i=0;i<10;i++)b.line({{36.f+i*54+(j&1)*26,32.f+j*23},{66.f+i*54+(j&1)*26,32.f+j*23}},2.4f,0x86452f);
             b.disc(175,150,100,0x51362f,7);b.disc(175,150,84,0xefdcb2,4,.05f);
             b.box(360,16,120,170,0x4b3a3a,6);b.line({{420,16},{420,186}},4);
             for(int i=0;i<2;i++){b.box(510,60+i*110,80,76,0xf2c967,6,.05f);b.line({{550,60.f+i*110},{550,136.f+i*110}},4);b.line({{510,98.f+i*110},{590,98.f+i*110}},4);}
-            b.box(300,212,250,66,CREAM,6,.05f);b.text(@"POWER",425,226,48,0x2a1c1a,@"Superclarendon-Black",220,1);
+            for(float x:{350.f,560.f})b.box(x,300,12,140,0x51362f,4,0);b.box(306,424,300,96,CREAM,7,.05f);b.text(@"POWER",456,444,68,0x2a1c1a,@"Superclarendon-Black",268,1);
         });
         cog=cut(200,200,[](Brush& b){
             for(int i=0;i<10;i++){float a=i*tau/10;b.on(100,100,1,a,[&]{b.box(70,-13,24,26,GOLD,4,.1f);});}
@@ -281,10 +282,10 @@ struct HopesArt:Studio {
         for(int i=0;i<10;i++)digits[i]=cut(130,180,[i](Brush& b){b.box(8,8,114,164,CREAM,6,.05f);b.text([NSString stringWithFormat:@"%d",i],65,42,128,i?0x2a1c1a:RED,@"Superclarendon-Black",96,1);});
         moon=cut(260,260,[](Brush& b){vector<Pair> q;for(int i=0;i<=22;i++){float a=-1.3f+i*(2*pi-1.9f+.0f)/22+1.0f;q.push_back({130+112*cosf(a),130+112*sinf(a)});}for(int i=16;i>=0;i--){float a=-.95f+i*1.9f/16;q.push_back({196-108*cosf(a)*.62f+20,130+88*sinf(a)});}b.shape(q,0xf6e3a8,false,7,.05f);});
         sky=sheet(1500,1040,[](Brush& b){
-            b.fade(-4,-4,1510,1050,0xf2cf9a,0x4f8f9c);
-            for(int i=0;i<44;i++){float a=pi*i/44;b.trace({{750,260},{750+1700*cosf(a),260+1700*sinf(a)},{750+1700*cosf(a+pi/88),260+1700*sinf(a+pi/88)}},false,true);b.tone(0xfbeecb,.26f);CGContextFillPath(b.c);}
+            b.fade(-4,-4,1510,1050,0xf6c58a,0x3f8ea6);
+            for(int i=0;i<44;i++){float a=pi*i/44;b.trace({{750,260},{750+1700*cosf(a),260+1700*sinf(a)},{750+1700*cosf(a+pi/88),260+1700*sinf(a+pi/88)}},false,true);b.tone(0xfff0c4,.34f);CGContextFillPath(b.c);}
             b.disc(750,260,190,0xf6cf6c,7,.04f);
-            for(P p:{P{210,760},P{1210,820},P{1040,600},P{380,560}})b.on(p.x-150,p.y-60,1,0,[&]{b.shape({{40,60},{100,36},{190,38},{256,60},{276,110},{236,150},{196,150},{160,190},{106,180},{84,146},{36,132},{22,96}},0xfbf3df,true,6,.08f);});
+            for(P p:{P{210,760},P{1210,820},P{1040,600},P{380,560}})b.on(p.x-150,p.y-60,1,0,[&]{b.shape({{40,60},{100,36},{190,38},{256,60},{276,110},{236,150},{196,150},{160,190},{106,180},{84,146},{36,132},{22,96}},0xfdf4e0,true,3.5f,.06f);});
             b.shape({{-20,-20},{1520,-20},{1520,210},{1300,270},{1090,210},{870,262},{640,206},{420,280},{190,216},{-20,264}},0x6f9a78,true,7,.08f);
             b.shape({{-20,-20},{1520,-20},{1520,120},{1230,176},{980,110},{700,160},{450,100},{200,166},{-20,118}},0x4f7f63,true,7,.08f);
         });
@@ -294,6 +295,41 @@ struct HopesArt:Studio {
                 if(i%3)b.shape({{x-8,14+h},{x+w+8,14+h},{x+w/2,14+h+70}},i&1?RED:0x5c6f7e,false,6);else b.box(x-6,14+h,w+12,18,DARK,5,0);
                 for(int j=0;j<int(h/62);j++)for(int k=0;k<2;k++)b.box(x+16+k*(w-58),34+j*56,26,32,0xf6d582,4,0);x+=w+4;if(x>1360)break;}
         });
+        // Verse two's sea chart.
+        chart=sheet(1240,860,[](Brush& b){
+            b.fade(-4,-4,1250,870,0x9cc7bf,0x6fa9ad);
+            for(int j=0;j<17;j++){vector<Pair> q;for(int i=0;i<=40;i++)q.push_back({i*31.f,30.f+j*52+9*sinf(i*1.05f+j*1.7f)});b.line(q,3,j&1?0x5f9aa1:0xb9d9cf,true);}
+            for(int i=0;i<22;i+=1)b.line({{330.f+i*27,470+70*sinf(i*.145f)},{345.f+i*27,470+70*sinf((i+.55f)*.145f)}},7,RED);
+            b.on(620,705,1,0,[&]{b.disc(0,0,82,CREAM,5,.05f);for(int i=0;i<8;i++){float a=i*tau/8,r=i&1?52:104;b.shape({{0,0},{13*cosf(a+1.57f)+20*cosf(a),13*sinf(a+1.57f)+20*sinf(a)},{r*cosf(a),r*sinf(a)}},i&1?GOLD:RED,false,3,0);b.shape({{0,0},{-13*cosf(a+1.57f)+20*cosf(a),-13*sinf(a+1.57f)+20*sinf(a)},{r*cosf(a),r*sinf(a)}},i&1?CREAM:DARK,false,3,0);}});
+            b.pen(16,0xa56f38);CGContextStrokeRect(b.c,CGRectMake(8,8,1224,844));b.pen(4,DARK);CGContextStrokeRect(b.c,CGRectMake(22,22,1196,816));
+        });
+        // Verse three's parlour.
+        parlour=sheet(1240,860,[](Brush& b){
+            for(int i=0;i<21;i++){b.trace({{i*62.f,-4},{i*62.f+62,-4},{i*62.f+62,870},{i*62.f,870}},false,true);b.tone(i&1?0xd98f7d:0xe8b39c);CGContextFillPath(b.c);
+                for(int j=0;j<9;j++)if(i&1){float x=i*62.f+31,y=210+j*84.f;b.disc(x,y,9,0xf4d9a8,0,0);for(int k=0;k<5;k++)b.disc(x+15*cosf(k*tau/5+1.57f),y+15*sinf(k*tau/5+1.57f),8,0xb75f55,0,0);}}
+            b.box(-10,-6,1260,150,0x7a4a34,7,.06f);for(int i=0;i<9;i++)b.box(18+i*138.f,24,110,92,0x8f5a40,5,.05f);b.box(-10,140,1260,22,GOLD,5,.05f);
+            b.box(500,430,240,300,GOLD,8,.08f);b.box(528,458,184,244,0x3f6a63,5,.05f);
+            b.disc(620,548,52,CREAM,4,.05f);for(int k=0;k<4;k++)b.disc(560+k*40.f,620+(k%3?22.f:0.f),20,CREAM,4,0);
+            for(float x:{170.f,900.f}){b.box(x,300,180,360,0x9ccbd0,8,0);b.line({{x+90,300},{x+90,660}},7);b.line({{x,480},{x+180,480}},7);b.shape({{x-40,690},{x+220,690},{x+196,560},{x+210,300},{x+150,320},{x+176,600},{x+4,600},{x+30,320},{x-30,300},{x-16,560}},RED,true,6,.1f);}
+        });
+        // Verse four's sky at night.
+        night=sheet(1240,860,[](Brush& b){
+            b.fade(-4,-4,1250,870,0x3d4b86,0x10173a);Dice d{31};d();
+            for(int i=0;i<210;i++){float x=d()*1240,y=d()*860,r=1.5f+2.6f*d();b.disc(x,y,r,i%5?0xf7efd2:0xf3c56b,0,0);}
+            for(int i=0;i<16;i++){float x=60+d()*1120,y=140+d()*680,r=11+10*d();b.shape({{x,y+r},{x+r*.24f,y+r*.24f},{x+r,y},{x+r*.24f,y-r*.24f},{x,y-r},{x-r*.24f,y-r*.24f},{x-r,y},{x-r*.24f,y+r*.24f}},0xf8e3a0,false,0,0);}
+        });
+        // The interlude: the last of the light.
+        dusk=sheet(1240,860,[](Brush& b){b.fade(-4,-4,1250,870,0xc2502a,0x0d0f22);for(int j=0;j<9;j++){vector<Pair> q;for(int i=0;i<=20;i++)q.push_back({i*62.f,110.f+j*50+16*sinf(i*.6f+j*2.1f)});b.line(q,9-j*.6f,j<4?0xd9743a:0x5a2f3c,true);}});
+        fineprint=cut(380,640,[](Brush& b){b.box(170,14,40,250,0x7a4a2c,7);b.box(162,240,56,34,GOLD,6);b.disc(190,452,180,GOLD,8,.08f);b.disc(190,452,150,0xfbf3df,6,.02f);
+            b.text(@"still",190,462,84,RED,@"Superclarendon-BoldItalic",230,1);b.text(@"there",190,382,84,RED,@"Superclarendon-BoldItalic",230,1);});
+        watts=cut(230,120,[](Brush& b){b.box(12,12,206,96,CREAM,6,.04f);b.text(@"100 W",115,38,54,0x2a1c1a,@"Superclarendon-Black",180,1);});
+        heart=cut(560,520,[](Brush& b){b.shape({{280,30},{120,170},{40,310},{70,430},{170,480},{250,440},{280,390},{310,440},{390,480},{490,430},{520,310},{440,170}},RED,true,9,.10f);b.shape({{110,330},{120,400},{180,430},{150,380}},0xf3b2a4,true,0,0);});
+        jupiter=cut(420,420,[](Brush& b){b.disc(210,210,196,0xd9a878,8,.10f);for(auto [y,h,c]:{std::tuple{120.f,34.f,0xb87950u},std::tuple{190.f,26.f,0xefd9b0u},std::tuple{250.f,40.f,0xb87950u},std::tuple{320.f,22.f,0xefd9b0u}}){float a=root(sq(192)-sq(y-210)),e=root(sq(192)-sq(y+h-210));b.shape({{210-a+6,y},{210+a-6,y},{210+e-6,y+h},{210-e+6,y+h}},c,false,0,.05f);}b.shape({{250,150},{300,158},{310,176},{270,186},{240,172}},RED,true,4,0);});
+        saturn=cut(560,360,[](Brush& b){b.shape({{14,130},{120,120},{300,150},{470,212},{546,262},{430,262},{250,226},{90,176}},GOLD,true,7,.05f);b.disc(280,186,122,0xe8c98a,8,.10f);b.line({{176,150},{384,216}},9,0xc79a58);b.line({{166,190},{362,262}},7,0xc79a58);b.shape({{40,140},{180,150},{380,206},{524,254},{400,238},{200,178}},0xf0d79e,true,5,.03f);});
+        mars=cut(220,220,[](Brush& b){b.disc(110,110,98,0xc8573a,7,.10f);b.disc(80,130,20,0xa5432c,4,0);b.disc(140,84,14,0xa5432c,4,0);b.disc(126,150,10,0xa5432c,3,0);});
+        plaque=cut(640,230,[](Brush& b){b.box(14,14,612,202,GOLD,8,.06f);b.box(30,30,580,170,0xf0d79e,4,0);b.text(@"HIS FORTUNE",320,132,48,0x2a1c1a,@"Superclarendon-Bold",520,1);b.text(@"$50 BILLION",320,54,72,0x7b2532,@"Superclarendon-Black",540,1);});
+        plea=cut(640,330,[](Brush& b){b.box(14,14,612,302,CREAM,8,.05f);b.text(@"For the ants:",320,226,52,0x2a1c1a,@"Superclarendon-BoldItalic",540,1);b.text(@"$100 MILLION,",320,138,68,RED,@"Superclarendon-Black",560,1);b.text(@"PLEASE?",320,54,68,RED,@"Superclarendon-Black",560,1);});
+        agrees=no;
         open();
     }
 };
