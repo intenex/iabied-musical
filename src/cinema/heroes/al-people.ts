@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import type { LyricLook } from '../kit/lyrics.ts';
 import { move } from '../kit/motion.ts';
-import { NEWSREEL_FPS } from './al-film.ts';
 import { boneOf, ANATOMY } from './ay-hand.ts';
 import { buildFigure, RIG, LID, HAND_SHAPES, PEOPLE_SCULPT, type FigureParts, type Role, type Mode, type V3, type HandShape, type HandShapeName, type MouthName, type Detail } from './al-people-parts.ts';
 import { MOUTH_LEVELS, mouthGridName } from './al-people-sculpt.ts';
+
+/** a silent newsreel's frame rate */
+const NEWSREEL_FPS = 18;
 
 export type { Role, Mode, HandShape, HandShapeName, Detail } from './al-people-parts.ts';
 export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from './al-people-parts.ts';
