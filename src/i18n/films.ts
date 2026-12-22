@@ -45,9 +45,9 @@ const CLEAN_LIVE: Record<string, string> = {
  * HDMI, a phone's own full-screen player and slow machines. film-revs.json holds, per language, the Pages project that
  * serves <song>/<rev>/{landscape,portrait}/master.m3u8 (each project holds 20,000 files, so one language each) and each
  * film's live rev; the release scripts write it. A film not listed falls back to its clean cut with the lyrics drawn
- * live, then to English, so a language can roll out film by film.
+ * live, then to English, so a language can roll out film by film. `moved` names another project for single films.
  */
-const FILM_I18N = filmRevs as Record<string, { site: string; revs: Record<string, string> }>;
+const FILM_I18N = filmRevs as Record<string, { site: string; revs: Record<string, string>; moved?: Record<string, string> }>;
 
 /** the film wholly rendered in this language, if there is one (dev: VITE_LANG_FILMS_BASE, a folder served as the project is) */
 export function langFilm(song: Pick<Song, 'id' | 'film'>, lang: string): Film | null {
@@ -56,7 +56,7 @@ export function langFilm(song: Pick<Song, 'id' | 'film'>, lang: string): Film | 
   const live = FILM_I18N[lang];
   const rev = live?.revs[song.id] ?? (dev ? ((import.meta.env.VITE_LANG_FILMS_REV as string | undefined) ?? 'r1') : undefined);
   if (!rev) return null;
-  const at = `${dev ?? live.site}/${song.id}/${rev}`;
+  const at = `${dev ?? live.moved?.[song.id] ?? live.site}/${song.id}/${rev}`;
   return { landscape: `${at}/landscape/master.m3u8`, portrait: `${at}/portrait/master.m3u8`, score: song.film.score };
 }
 
