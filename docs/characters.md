@@ -1,6 +1,6 @@
 # The cast: June, Felix, Mr. Okafor and Ada
 
-One set of performers plays every June and Felix film, the curtain call and the staged songs (Nos. 07, 09, 16). They are built in `show/figure/`: an anatomical body fitted to each performer, a rig with twist in every limb, clothes cut from patterns and hung by a cloth solver on every frame. Faces, hair, hands and shoes are the engine's own (`show/june-felix/face.hpp`, `form.hpp`, `groom.hpp`; `show/figure/shoes.hpp`).
+One set of performers plays every June and Felix film, the curtain call and the staged songs (Nos. 07, 09, 16 and the opening and closing of No. 04). They are built in `show/figure/`: an anatomical body fitted to each performer, a rig with twist in every limb, clothes cut from patterns and hung by a cloth solver on every frame. Faces, hair, hands and shoes are the engine's own (`show/june-felix/face.hpp`, `form.hpp`, `groom.hpp`; `show/figure/shoes.hpp`).
 
 ## Files
 

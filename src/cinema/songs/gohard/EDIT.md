@@ -3,7 +3,7 @@
 General cookbook: [docs/11-editing.md](../../../../docs/11-editing.md). Storyboard: [docs/storyboard-04.md](../../../../docs/storyboard-04.md).
 
 ## How this video is put together
-- `video.ts` maps score sections to modules: intro, ch1/ch2/ch3 → `chorus.ts` (per-id state), v1, v2, break, v3, bridge, outro. Sections follow the singing (pull-in / hold-back rule in `sectionAt`).
+- `video.ts` maps score sections to modules: intro and outro → `lecture.ts` (June and Felix's staged lecture, rendered natively and played as plates), ch1/ch2/ch3 → `chorus.ts` (per-id state), v1, v2, break, v3, bridge. Sections follow the singing (pull-in / hold-back rule in `sectionAt`).
 - Score: `src/videos/go-hard/score.ts`. Timing: `public/timing/go-hard.json` (from `songs/04-go-hard/timing.json`, anchors in `songs/04-go-hard/anchors.json`).
 - Every word on screen: `copy.ts`. Incident facts cite `docs/book/04-go-hard.md` (2026 update + METR).
 
@@ -12,30 +12,29 @@ Each builder's section below has the full per-shot table (time, file, copy group
 
 | time (s) | section | where to look |
 |---|---|---|
-| 0–16.7 | intro: the curtain, "Behold!", copper/sand/lightning, the lecture, the knight and the queen snap | [Intro / Break / Outro (builder A)](#intro--break--outro-builder-a) |
+| 0–15.8 | intro: the curtain, "Behold!", copper, sand and lightning, the meter and its plaster, the knight and the queen | [The lecture](#the-lecture-intro-and-outro) |
 | 16.7–38.45 | ch1: laser on the queen, the dictionary card, the four moves, CALL IT, IT WENT HARD, the vault crack | [Choruses (builder B)](#choruses-builder-b) |
 | 38.45–62.04 | v1: the lab, 1,200 agents, the sandbox, the pipe, the impossible safe, the normal program, the turn, the pour-out | [Verse 1 (builder C)](#verse-1-builder-c) |
 | 62.04–83.4 | ch2: agents land on the board, the escort, the vault burst | [Choruses (builder B)](#choruses-builder-b) |
 | 83.4–109.3 | v2: the route/street split, Hugging Face, the booby-trapped crate, the clock and keys, the lab's racks, the message board, the wipe, the note | [Verse 2 (builder D)](#verse-2-builder-d) |
-| 109.3–123.5 | break: the agent's real log on the typewriter, red-pencil translations | [Intro / Break / Outro (builder A)](#intro--break--outro-builder-a) |
+| 109.3–123.5 | break: the agent's real log on the typewriter, red-pencil translations | [Break (builder A)](#break-builder-a) |
 | 123.5–147.6 | v3: never taught, practice rounds, the real A* replan, billions of rounds, train for success, the cave, meat/metal, the game | [Verse 3 / Bridge (builder E)](#verse-3--bridge-builder-e) |
 | 147.6–165.8 | bridge: three minds, every game, the advert | [Verse 3 / Bridge (builder E)](#verse-3--bridge-builder-e) |
 | 165.8–189.2 | ch3: the stamp, the e-file march, the promotion, the quiet card | [Choruses (builder B)](#choruses-builder-b) |
-| 189.2–211.2 | outro: the loupe, ESCAPED, HACKED dial, the group chat, the laugh, "Aight." | [Intro / Break / Outro (builder A)](#intro--break--outro-builder-a) |
+| 189.2–211.2 | outro: the magnifier, ESCAPED, two companies HACKED, the group chat, the laugh, "Aight." | [The lecture](#the-lecture-intro-and-outro) |
 
 ## The polish pass (2026-10-23, mv-04): rules every section now follows
-- **Shots are picked on the output frame's time** (`sub.frameT`), moves run on the sub-frame's time (`sub.t`). r1 picked them on `sub.t` in the intro, outro, break, choruses, v2 and the bridge's minds, so about half the cuts showed a one-frame dissolve. Any new cut, light switch or grade switch keys on `sub.frameT` (or the `ft` argument the cameras now take).
+- **Shots are picked on the output frame's time** (`sub.frameT`), moves run on the sub-frame's time (`sub.t`). r1 picked them on `sub.t` in the break, choruses, v2 and the bridge's minds, so about half the cuts showed a one-frame dissolve. Any new cut, light switch or grade switch keys on `sub.frameT` (or the `ft` argument the cameras now take).
 - **No handheld noise.** `shake()` is gone from the film. A hit gets one eased dip that settles: `kick(t, t0, tau, attack)` in `sections/stage-anim.ts` (e.g. `pos.y -= CAM_KICK * kick(t, T.word, 0.2)`). Cameras hold, or make one slow, eased move.
 - **Big crane moves use `crane(fromPos, fromLook, toPos, toLook, u)`** (`stage-anim.ts`): the distance to the subject grows geometrically and the direction turns on a great circle, so the move is even on screen (a lerped crane whips near the subject). Used by v1 D and G, v3 B and E.
-- **The talkers follow their words** (`heroes/gh-voice.ts`, see Intro / Break / Outro). Check a camera change with the probe: `npx tsx tools/mvqa/campath.mts --video gohard-3d --base <dev server> > cam.jsonl && python3 tools/mvqa/camana.py cam.jsonl` (and `--w 216 --h 384` for 9:16).
 
 ## Round 3 (2026-10-26, mv-04b/c): no full-frame flashes (photosensitivity)
 - **The grade's `flash` stays 0 everywhere.** r2 lit hits with a full-frame flash (each IT WENT HARD letter, the breaches, "Behold!", "started", v3's bumps), which strobed at up to 15 Hz. A hit's light is now local and eased: `kick()` / `swell()` (`stage-anim.ts`: rises over `attack`, settles over `tau`; `swell` merges a run of hits into one sustained lift) on a lamp, the wall's glow, the type's faces or a small exposure lift. Nothing bright crosses right in front of the lens; a light that switches on with a cut keys on the frame time like the camera.
-- **Check:** `python3 tools/mvqa/flashmeter.py clip.mp4 0 <dur> --fps 30 --runs` (WCAG general flash: no 1 s window over 3 flashes; jumps of the whole frame and its quadrants; always pass t0 t1). `--luma` is a stricter view (4 % luma steps). Red flash (saturated red, (R-G-B)x320 change > 20) was checked with a scratch script in round 3 (see `docs/progress/mv/04.md`). Constants: `SLAM_GLOW`, `SLAM_BARS_IN`, `BREACH_GLOW` (chorus.ts), `ARRIVE_GLOW` / `ARRIVE_HOT` / `ARRIVE_LAND_GLOW` / `ARRIVE_NEAR` / `ARRIVE_SKIP` (ch-swarm.ts), `PLACARD_SLAM` / `PLACARD_FROM_K` / `PLACARD_POP` (v1-hud.ts), `BEHOLD_LIFT` (intro.ts), `STARTED_LIFT`, `LOUPE_IRIS` (outro.ts), `PROJECTOR_FLICKER`, `STACK_SHUTTER` (v3.ts).
+- **Check:** `python3 tools/mvqa/flashmeter.py clip.mp4 0 <dur> --fps 30 --runs` (WCAG general flash: no 1 s window over 3 flashes; jumps of the whole frame and its quadrants; always pass t0 t1). `--luma` is a stricter view (4 % luma steps). Red flash (saturated red, (R-G-B)x320 change > 20) was checked with a scratch script in round 3 (see `docs/progress/mv/04.md`). Constants: `SLAM_GLOW`, `SLAM_BARS_IN`, `BREACH_GLOW` (chorus.ts), `ARRIVE_GLOW` / `ARRIVE_HOT` / `ARRIVE_LAND_GLOW` / `ARRIVE_NEAR` / `ARRIVE_SKIP` (ch-swarm.ts), `PLACARD_SLAM` / `PLACARD_FROM_K` / `PLACARD_POP` (v1-hud.ts), `PROJECTOR_FLICKER`, `STACK_SHUTTER` (v3.ts).
 
 ## Round 3 (2026-10-26, mv-small): the HUD type reads on a phone
 - **One file sets the small HUD type:** `sections/hud-type.ts` `HUD_TYPE` (design px; the frame's short side is 1080 in both aspects): `body` 28 for the sources, receipts, conditions and readouts (capitals ~14 px at 720p), `fine` 24 for the slates and the "src: ..." fine print, `lead` 1.3, and `wrap` (a block wraps at " · " first, then at spaces, balanced so no row is one word: P 0.86 / L 0.46 of the frame's width). `HUD_BACKING` is the soft dark card behind a block over a bright set (the typewriter's paper, the clock face, the facade, the pawn field). Before: 10.5-15 px, ~6 px capitals at 720p (review-c item 7).
-- **Where it's used:** `stage-hud.ts` `slate()` and `receipt()` (intro, break, outro; `receipt()` returns its bottom so break stacks the conditions under the source in 9:16), `v1-hud.ts` `slate()`, `chip()` (at least `body`; `wrap`, `right`) and the conditions plate's tag and source, `v1.ts` `HUD_TOP` (the chips' top, under the bigger slate), `v2.ts` (the top HUD: 9:16 stacks the receipts under the slate, `receiptsEnd` places a shot's own receipt under them; the band is deeper), `v3.ts` `slate()` and `readout()` (`READOUT_BIG`, `READOUT_Y_P`), `bridge.ts` (slate, WHY COMPANIES WANT IT), `chorus.ts` (slate; `CODA_SRC_PX` on the quiet card).
+- **Where it's used:** `stage-hud.ts` `slate()` and `receipt()` (break; `receipt()` returns its bottom so break stacks the conditions under the source in 9:16), `v1-hud.ts` `slate()`, `chip()` (at least `body`; `wrap`, `right`) and the conditions plate's tag and source, `v1.ts` `HUD_TOP` (the chips' top, under the bigger slate), `v2.ts` (the top HUD: 9:16 stacks the receipts under the slate, `receiptsEnd` places a shot's own receipt under them; the band is deeper), `v3.ts` `slate()` and `readout()` (`READOUT_BIG`, `READOUT_Y_P`), `bridge.ts` (slate, WHY COMPANIES WANT IT), `chorus.ts` (slate; `CODA_SRC_PX` on the quiet card).
 - **Recipe:** to make all of it bigger or smaller, change `HUD_TYPE` and check frames at 42, 57, 86, 95, 100, 112, 119, 130, 160, 186, 200 in both aspects plus `npx tsx render/qa-fit.ts --video gohard-3d --step 1 --w 1080 --h 1920` (and 1920x1080). The 3D-tracked callouts: `hud-type.ts` `CALLOUT_MIN_K` 2.2 (the shared `callout()`'s label ~29 px, sub-line ~24 px; they were k 1.1-1.5, sub-lines ~8 px at 720p) in v3 (`HK`), the chorus and the bridge; `noteCallout()` (hud-type.ts) is `callout()` with a `HUD_BACKING` card under the sub-line, in bright bone, for the notes over v3's pale map cards and the boards ("whatever got it there gets strengthened", "it is taken, whoever is playing"); it repeats `callout()`'s box placement, so keep the two in step. Check frames at 19.5, 37.6, 129.6, 131.6, 132.8, 137.6, 141, 146.3, 147.2, 157, 187. The stage tags' italic notes (`stage-hud.ts` `tag()`: "out of its sealed test", "its own lab, hacked", "not buying it") are never below `TAG_SUB_MIN` 30 design px (was 22 x k, ~7 px x-height at 720p).
 
 ## Sweep 8 (2026-11-06, mv8-04): words clear of words, things standing where they should
@@ -44,16 +43,13 @@ Each builder's section below has the full per-shot table (time, file, copy group
 - **Verse 3.** The TASK line stands left under the slate in 16:9 (`readout(..., { left: true })`, `READOUT_Y_LEFT`) and every readout has a card. `PIN_IN_LEAD`: the city pins wait for the crane to pass the slate. BILLIONS (16:9, `v3-stack.ts`): lands at the count's place left of the stack (`NUM.end`), rises (`riseL`), waits for the map to pass (`slideFrom`, `slideTo`), then slides to the middle. ITS OWN MAP in 9:16: `OWN_MAP_P`. The queen's titles: `TITLE_GLOW`, `TITLE2_SIZE`, `TITLE2_RED`, `QUEEN_APERTURE`; 9:16 scale `tk` 0.72.
 - **Bridge.** The racks stand behind the themed board (`RACK_Z`): WIN A MARKET and its pennant were inside them. The slate has a card in shots 1-4 (not on the advert's table). 9:16's first placard sits above the read-along (`nearLook`).
 - **Choruses.** The stamp lands on the card's empty lower right: `STAMP_ON_CARD` (`gh-dictionary.ts`; x, y on the card, size; the block in `chorus.ts` follows). CHESS RULE in 9:16: `RULE_UP_P`, `RULE_X_P` (on the wall between the quote and the card; the leader meets its right end). The quiet card stands 22 px lower in 16:9, clear of the slate. The slate has a card in ch3's card and vault shots.
-- **Intro.** The title letters no longer fall: they stay pinned to the cloth and bunch with each half into the wing (`gh-professor.ts`, `squeeze`). `titleFallAt` still works if a shot passes it (the outro passes -100: gone). 9:16's slate dips while the plaque passes (`slateDip`).
 - **Break.** 16:9: the source chip steps aside on "impossible" as AGENT LOG feeds up under it; the conditions chip sits under the paper (`COND_Y_L`).
-- **Outro.** The dial: black glass (a white body lay a milky film over the art), `dialMat` under full white, WANTING below its 0 and 10 (`dialFace`), `DIAL_TGT_Y_L` keeps HACKED in frame. The EXIT sign is off in the two-shot (it stood half cut at the frame's edge).
-- **Round 2 of the sweep.** The placard: `faceM` a little under full white, the pointer's tip just under NOTHING (`TAP_AT`, `intro.ts`). The plates: CALL IT and RESULT bigger (`ch-stage.ts` `Plates`). 9:16: TRAIN FOR SUCCESS further left (`TITLE_LEFT_P`, `v3-want.ts`), the crate's tag on a shorter stick (`v2-library.ts`).
-- **Hands.** The Professor's and the Student's `hand` paths have four fingers and a thumb (`gh-professor.ts`); the loupe's handle runs from the ring's foot into her hand.
+- **Round 2 of the sweep.** The plates: CALL IT and RESULT bigger (`ch-stage.ts` `Plates`). 9:16: TRAIN FOR SUCCESS further left (`TITLE_LEFT_P`, `v3-want.ts`), the crate's tag on a shorter stick (`v2-library.ts`).
 
 ## Sweep 10 (2026-11-10, mv9-04): Look (the chess set as a lacquered tournament set)
 Every control is a named constant; a page reload shows the change. Check a change at 17.2, 25.5, 34.5 (ch1), 70, 80.26 (ch2), 172, 186.5 (ch3) in both aspects, with the lyric on screen.
-- **The shared look in the choruses:** `LOOK` (`sections/chorus.ts`): `ao` (the dark where a piece meets the board and in the vault's corners), `contact` (the short shadow at each foot, cast from the key), `film` (the filmic curve: deeper blacks, cleaner reds). 0 switches one off. The options and their ranges: `docs/film-look.md`. Every other section has the same `LOOK` constant beside its `GRADE` (`sections/intro.ts`, `v1.ts`, `v2.ts`, `break.ts`, `v3.ts`, `bridge.ts`, `outro.ts`), set in that section's grade block.
-  - **Shots that take less of it** (the lyric's contrast fell with the full look, so they are named): `FILM_ONLY` in `v2.ts` (the lab behind the racks, 98.6-109.2: the cork board, the rip, the note; no `ao`, no `contact`), `NO_LOOK` in `v2.ts` (the map, 96.4-98.6: the master's look), `STACK_LOOK` in `v3.ts` (the stack of boards on "billions", 133.6-136.4: film only), `DIAL_FILM` and `DIAL_AO` in `outro.ts` (the dial's close-up, 196.6-198.5: `film` 0.6, so the brass ring stays brass; `ao` 0, because grounding greyed the cream face and deepened as the camera pushed in).
+- **The shared look in the choruses:** `LOOK` (`sections/chorus.ts`): `ao` (the dark where a piece meets the board and in the vault's corners), `contact` (the short shadow at each foot, cast from the key), `film` (the filmic curve: deeper blacks, cleaner reds). 0 switches one off. The options and their ranges: `docs/film-look.md`. Every other section has the same `LOOK` constant beside its `GRADE` (`v1.ts`, `v2.ts`, `break.ts`, `v3.ts`, `bridge.ts`), set in that section's grade block.
+  - **Shots that take less of it** (the lyric's contrast fell with the full look, so they are named): `FILM_ONLY` in `v2.ts` (the lab behind the racks, 98.6-109.2: the cork board, the rip, the note; no `ao`, no `contact`), `NO_LOOK` in `v2.ts` (the map, 96.4-98.6: the master's look), `STACK_LOOK` in `v3.ts` (the stack of boards on "billions", 133.6-136.4: film only).
   - **`aoAngle: 0` in every `LOOK`:** the film keeps the grounding estimator its look was measured on. The shared default (0.3, made for hands in focus; this film has none) shades shallow hollows less, which lifted the ground under the lyric: its contrast fell by up to 4.3 in the choruses (172: 42.8 to 38.5). To try the default, delete `aoAngle` from a section's `LOOK` and measure the lyric again.
   - **To change one shot's look:** in `v2.ts` pass `ao`, `contact` or `film` in that shot's `grade(ctx, { ... })` call; in `v3.ts` set them after the shot's function in `update` (as `STACK_LOOK` is); elsewhere set `g.ao`, `g.contact`, `g.film` after the grade block. Then measure the lyric against the frame before (text luma minus the luma of the ring round it must not fall).
   - `contactLight` is named in the choruses and in v1's vault (the key). The other sets leave it to the default, the brightest shadow lamp in view.
@@ -108,7 +104,6 @@ Each has a named constant at the top of its file and a URL flag that shows the b
 | 150.9-153.4 | 9:16 | The wide of the three minds: its distance and push (`WIDE_P`). The left table's placard must stay whole to the end of the push. | `sections/bridge-minds.ts` | `ghminds` |
 | 182.6-184.4 | 16:9 | Ch3's ground under LOCKED INSIDE A TEST (`LOCKED_GROUND_L`: `a`, `top`, `out` = when it fades after "test"). | `sections/chorus.ts` | `ghlocked` |
 | 99.1-101.6 | 16:9 | The message board's close looks lower, so the pawns' row clears the read-along (`BOARD_TGT_DROP_L`, world units). | `sections/v2.ts` | `ghcork` |
-| 207.66-211.2 | both | The last shot: "Aight." leaves with the cut (`AIGHT_GONE`: the lyric's `goneBy` at `aight + AIGHT_HOLD`), the card lands `CARD_AFTER` after the curtain, its small line fades in over `CARD_SUB`, the frame fades over `FADE`. | `sections/outro.ts` | `ghend` |
 
 - **To make the city's buildings taller or sparser:** `LOTS.h` and `LOTS.empty`. Keep `h` low: the streets, the routes in them and the pawn must stay in view from the crane's low start (127.5-128.5) and in shot C's three-quarter view. Look at 127.7, 129.6, 131.5 in 16:9 and 129.8, 132.8 in 9:16.
 - **To give GO HARD more time at the end:** `CARD_AFTER` (down to 0) and `FADE`; the curtain's own timing is `FALL_AFTER` / `FALL_DUR`.
@@ -178,14 +173,12 @@ Every read-along line in 9:16 now stands on a dark, calm ground. 16:9 is untouch
   - `sections/chorus.ts`: one row per shot (`open`, `card`, `moves`, `same`, `slam`, `vault`), three numbers for ch1, ch2, ch3; `GROUND_TOP_P` (0.74) is where it starts (the captions stand lower than the verses' lines).
   - `sections/v2.ts`: per shot (`facade` the pale steps, `back`, `clock`, `map` over `MAP_LYRIC_BAND`, `racks`, `board` the row of pawns, `note` the cork board). The facade's ends at the cut to the alley.
   - `sections/v3.ts`: per shot (`A` the pawn's floor, `B` and `C` the practice city, `D` the paper stack, `H` the white squares under "Winners guard the queen...").
-  - `sections/outro.ts`: `door`, `dial`, `two` (after the loupe); `GROUND_OUT` is when it leaves after "chat" ends.
 - **To change one:** edit the number, reload, and look at the line's middle in 9:16 (`npx tsx render/frames.ts --video gohard-3d --base http://127.0.0.1:5504 --at <t> --w 1080 --h 1920 --out <dir>`): 46.8, 49.6 (v1); 69.4, 72.0, 179.6, 185.0 (choruses); 86.5, 92.0, 97.8, 100.6, 106.4 (v2); 129.0, 134.9, 146.3 (v3); 198.3, 201.7 (outro). The unsung grey words are the test: they must read at once.
 - **Ch2's IT WENT in 9:16 (73.6-78.9):** `SLAM_LANE_P` (`sections/chorus.ts`): while the slam shot is up, no agent stands from `back` behind the word's baseline to `front` before it, `side` past its ends (board units), so the letters stand clear of the crowd. `Swarm.pose`'s `lane` option (`sections/ch-swarm.ts`) does it; it switches with the shot's cuts, never inside a shot. `&ghlane=0` shows the before.
 - **The ground stays out of clean plates** (`?lyrics=0`, the trailer's and hero loops' shots): `GROUND_ON` in `sections/hud-type.ts`.
 
 ### The same round, both aspects
 - **The echo in brackets (every chorus):** `ECHO_PARENS` (`sections/chorus.ts`) sets the lyric kit's opt-in `parens` on every chorus look, so the captions print the score's brackets: CALL IT WHAT YOU WANT (IT WANTS), IT WENT HARD (HARD), IT WENT HARD (HARD). `&ghparens=0` shows the before. **Shared:** the option lives in `src/cinema/kit/lyrics.ts` (`LyricLook.parens`, default off: `displayText` keeps the brackets when it is set, nothing else changes). Japanese and Chinese carry full-width brackets in the lyric files themselves (`public/lyrics/ja/go-hard.json`, `public/lyrics/zh-Hans/go-hard.json`, lines 2, 3, 6, 16, 17, 20, 46, 47, 50): to drop or restyle the echo there, edit those nine lines.
-- **16:9, "Nah. Watch it." (12.1-14.4):** `NAH_STAYS_UP_L` (`sections/intro.ts`): the line keeps S4a's look (white, top left) through the cut to the board; `NAH_X_L` (0.23) is where it stands across the frame in S4a and S4b alike (keep them equal, or the line changes place at the cut). `&ghnah=0` shows the before (dark ink on the board).
 - **16:9, the map's line (96.5-98.6):** `MAP_LYRIC_BAND_L` (`sections/v2.ts`, 0.9): the band under the read-along over the pale floor; 9:16 keeps `MAP_LYRIC_BAND` with `GROUND_P.map` over it. `&ghmap=0` shows the before (0.62).
 - **A HUD row with no translation** shows as English in ja and zh-Hans and fails `tools/i18n/film-audit.mts`. `wrapHud` breaks a source line at its " · ", so each row needs its own entry in `public/i18n/films/<lang>/go-hard.json` (round 4 added "src: OpenAI & Hugging Face statement, Jul {n}").
 
@@ -383,75 +376,90 @@ Throughout: the HUD slate, THE CAPER · JULY 2026, and the receipts (REAL EVENT 
 - **The clock's desk lamp** is the rig's `lamp` (a third, unshadowed cone in `v2-paper.ts` `lampAt`, black in every other shot) plus a faint `glow2` spill. It lights nothing below `floor` (the desk top), or it would light the floor through the desk. The keys pivot on the middle key's tip (`KEYS_TIP` in v2-clock.ts, from the ring's geometry): to change how far they lean, move the books (`DESK.booksBehind`), not the pose.
 <!-- end builder D -->
 
-## Intro / Break / Outro (builder A)
-<!-- builder A: intro 0–15.79 (ch1 pulls in for "Call"), break ~109.24–123.53, outro 189.05–211.2 -->
+## The lecture (intro and outro)
+The book's parable, staged with June (the Professor) and Felix (the Student) as a science lecture in 1962. The picture is rendered natively, like Nos. 07, 09 and 16 ([docs/numbers.md](../../../../docs/numbers.md)); this page only lays the read-along over it.
+
+| to change | file |
+|---|---|
+| any word or drawing on the set | `show/numbers/lecture-art.hpp` (other languages: `show/numbers/words/<lang>.json`, keyed by the English) |
+| the machine, the chess game, the meter, the lightning, the buildings, the bubbles; **when** each happens | `show/numbers/lecture-sets.hpp`: the named landmarks at the top (`BEHOLD`, `WANTING`, `ESCAPED`, `TWO` ...) are looked up from the sung words |
+| the acting, the shots, the light, where the signs hang | `show/numbers/lecture.hpp`: `opening()`, `closing()`, `signs()`, `lamps()`, `light()` |
+| clothes | `PROFESSOR` and `STUDENT` in `show/numbers/company.hpp`; the cuts `june-tweed` and `felix-rollneck` in `show/figure/costumes.py` |
+| the lyric cards: colours, height, width | `sections/lecture.ts` (`PROFESSOR`, `STUDENT`, `PLACE`, `WIDTH`, `NAH_PLACE_W`) |
+
+| time (s) | shot | lyric |
+|---|---|---|
+| 0–3.4 | the title on the curtain; it parts on the hall | (sting) |
+| 3.4–5.8 | the dust sheet comes off; COPPER, SAND, LIGHTNING | "Behold!" |
+| 5.8–7.1 | she presents it | "A machine" |
+| 7.1–9.4 | the arm takes a pawn and brings out its queen | "that solves problems," |
+| 9.4–12.1 | the meter jumps; she tapes its needle to 0 | "without wanting anything at all." |
+| 12.1–13.1 | the Student, arms folded | "Nah." |
+| 13.1–14.9 | QUEEN THREATENED, QUEEN SAVED | "Watch it." |
+| 14.9–15.8 | the needle strains at the plaster | (pickup) |
+| 189–190.8 | she vouches for it; the lightning slips out by the little door | "I assure you," |
+| 190.8–194.5 | the inspection: WANTING DETECTED: NONE | "there is no wanting in there." |
+| 194.5–196.7 | along the floor and out under EXIT | "It merely escaped," |
+| 196.7–198.6 | HUGGING FACE and OPENAI, struck: HACKED | "hacked two companies," |
+| 198.6–201.5 | she straightens; the card with the test's conditions (it must stay) | |
+| 201.5–203.6 | the stage fills with speech bubbles | "and started a group chat." |
+| 203.6–206.2 | the house laughs; she fans herself | (laughter) |
+| 206.2–208 | his shrug | "Aight." |
+| 208–211.2 | the plaster gives, the needle swings to 10, curtain, GO HARD | |
+
+**Look at a change:**
+```bash
+BUILD=1 COLS=4 bash show/numbers/look.sh lecture go-hard "4 7.6 10.6 14.4 192.5 197.9 202.8 206.9"
+bash show/numbers/look.sh lecture-tall go-hard "4 7.6 10.6 14.4 192.5 197.9 202.8 206.9" 405 720 6
+bash show/numbers/clip.sh go-hard 0 15.8 lecture-in
+```
+**Check the movement** after moving anyone: `out/numbers/smooth go-hard` (0 flags now; the build line is in `show/numbers/smooth.cpp`).
+
+**Render the plates for a release** (both shapes; add `-ja`, `-zh-Hans`):
+```bash
+for look in wide tall; do bash show/numbers/plates.sh go-hard $look 0 15.9; bash show/numbers/plates.sh go-hard $look 188.7 211.3; done
+```
+
+**Keep:** "wants" labels behaviour, so the machine never gets a face or feelings. The joke is on the Professor. The card with the conditions stays.
+
+## Break (builder A)
+<!-- builder A: break ~109.24–123.53 -->
 
 **Files.**
-- `sections/intro.ts`, `sections/outro.ts`: shot timing, cameras, the puppets' choreography, HUD and lyric looks for the lecture stage.
-- `sections/stage-set.ts`: the shared set (`stageSet(ctx)`, built once and cached in `ctx.shared`, re-parented into whichever section is on screen). It holds the stage, the Professor, the Student, the machine and its board. `SET` has their marks and the board position (FEN, `boardYaw`).
 - `sections/stage-hud.ts`: the 1960s HUD (`tag`: cut-card label on a leader; `receipt`: small mono source lines; `slate`).
 - `sections/stage-anim.ts`: `mixPose`, `wordAt` (word time by text, with fallback), `kick` (an eased camera dip on a hit), `crane` (a crane that moves evenly on screen).
-- `heroes/gh-voice.ts`: how the talkers follow their words. `VoiceTrack(words)`: `mouth(t)` (the jaw from each word's vowels, rounded, never a flap), `head(t)` (a nod on each stressed word that eases in `VOICE.nodLead` s ahead of it and peaks `nodRise` s later through `accent()`, then settles; the chin up through a phrase), `lift(t)`, `beat(t)` (a hand's beat, eased the same way: `beatLead`, `beatRise`), `breath(t)`; `laughAt(t, t0, stop)` (bursts of "ha"s that slow and fade, a breath between); `fanWave(u)` (a flick out, an eased return); `drift(t)` (slow huffs, never a buzz). Tweak `VOICE` and `LAUGH` at its top (`LAUGH.throwLead`/`throwIn`: how the body is thrown back into the laugh). Every gesture keyed to a word uses `accent(x, rise)`: it starts with no speed; never a `hit()` on a head or an arm (it starts at full and jumps in one frame). Round 3 (mv-talk): the nods and beats were `u e^(1-u)` kicks that started at full speed, a twitch on every word (head 17.7 -> 7.0 mrad a frame at its fastest, its jolt 20.9 -> 7.0); the intro's startle at the snap is `STARTLE` in intro.ts (eased over 0.12 s; it jumped 0.18 rad in one frame). To check a talker without rendering: print `VoiceTrack.head()` per frame.
-- `sections/intro-cloth.ts`: the unveil cloth (`UnveilCloth`: draped rest shape, follow-the-leader whip).
 - `sections/break.ts`: the typing schedule built from the aligned words (`build`: strokes, returns, pencil notes, underlines), cameras, receipts.
 - `sections/break-teletype.ts`: the teletype, its desk and lamp (`Teletype`), the ink canvas (`InkSheet`: typed letters, the printed form, red pencil), `carriageAt` / `feedAt` / `carriageSmooth`.
 - Heroes:
-  - `heroes/gh-professor.ts`: the Professor, the Student, the lecture stage, the paper material, `applyEnv`. API in its header. Her head is cut along the jaw: the `jaw` card is pinned under her ear and swings `PROF_JAW` for a fully open vowel, over a skin backing and the mouth's dark inside (`crease`, `mouth`). The Student's jaw swings `STU_JAW` (down).
-  - `heroes/gh-machine.ts`: the chess machine (cabinet, brass column, bell jar of copper coils and sand, lightning, IK arm, dial, door, chat window). API in its header.
-  - The board and pieces are builder B's `gh-chess.ts`; the break's pawn is builder C's `gh-pawns.ts`.
+  - The break's pawn is builder C's `gh-pawns.ts`.
 
 | time (s) | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
-| 0–1.63 | INTRO S1a title | from the back of the house over the cut-paper audience: THE MACHINE / THAT DOESN'T WANT slams onto the closed red curtain, letter by letter, under a balcony wash | (surf sting) | `intro.ts` `camAt`; `gh-professor.ts` `LectureStage.buildTitle`, `pose({titleAt})` | `INTRO.stage.title`, `.cartouche` | `TITLE_SLAM`, `PLAQUE_LOOK_Y` / `TILT_DOWN` / `S1_FOV` (landscape holds the A PARABLE FROM THE BOOK plaque in frame until the curtains are open) |
-| 1.63–3.5 | INTRO S1b curtain | the curtains part on the downbeat, the title's letters drop off the pins and tumble; the follow spot pans to the Professor beside a draped shape; THE PROFESSOR tag | (sting) | `intro.ts` `update` (stage pose), `hud` | `INTRO.who.professor` | `OPEN_AT`, `OPEN_DUR`, `SPOT_PAN`, `titleFallAt` |
-| 3.0–4.6 | INTRO S1c Behold! | she reaches for the cloth and whips it off on "Behold!" (black satin, red lining); a flashbulb pops in the house; lightning storms in the glass | "Behold!" | `intro.ts` `profPose` ('whip'), `leadAt`; `intro-cloth.ts` | – | `REACH_LEAD`, `WHIP_DUR`, `CLOTH.lag`; the drape: `DRAPE_POSTS` (the folded arm tents the cloth), `DRAPE_CLEAR` (it hangs outside the cornice and covers the whole cabinet, front and sides, to the floor); the whip: `LIFT_CLEAR` (each point rises clear of the cabinet, or over the jar, before it streams off), `DRAPE_BEHIND` / `DRAPE_BILLOW` (the flag streams between her and the placard, never through her; sweep 7 pass 3) |
-| 4.6–5.86 | INTRO S2 machine | close on the glass: COPPER (wires), SAND (silicon, as in computer chips), LIGHTNING (electricity) | (pause) | `intro.ts` `camAt` S2, `hud` | `INTRO.parts` | `S2_AFTER_BEHOLD` |
-| 5.86–12.27 | INTRO S3 lecture | from the stalls: she glides to her easel (leaning into it); she speaks her line (her jaw on the syllables, a nod on each stressed word, the chin up through the phrase, a breath before it; the pointer's tip lifts a touch on the stressed words); the arm moves h2→h3 on "solves problems"; her pointer finds the placard by IK and taps WANTS: NOTHING on "wanting" and on "all"; the cabinet's dial reads WANTING 0 | "A machine that solves problems, without wanting anything at all." | `intro.ts` `profPose`, `armAt`, `update` (IK on `TAP_AT`); `heroes/gh-voice.ts` | `INTRO.stage.placard`, `INTRO.dial` | `S3_BEFORE_MACHINE`, `MOVE1_AFTER`, `TAP_AT`, `ARM_REST`, `POINTER_BEAT`, `BACK_ARM_BEAT`, `GLIDE_LEAN`, `LECTURE_SPOT` |
-| 12.27–13.06 | INTRO S4a Nah. | a still frame on the Student's profile against the gold wall (the footlight stays stage left, so his own shadow falls away): he steps in, bends, and his fingertip pushes his knight e7→c6 (he slides into the knight's own plane, so they meet in every view); "Nah." on his jaw with a dismissive chin lift; red arrow on the queen, QUEEN THREATENED, THE STUDENT tag | "Nah." | `intro.ts` `update` (Student IK on the knight), `camAt` S4a | `INTRO.threat`, `INTRO.who.student` | `S4A_CAM`, `STU_REACH_LEAN`, `STU_REACH_IN`, `STU_ARM_Z`, `NAH_CHIN`, `S4_BEFORE_NAH`, `KNIGHT_AFTER`, `KNIGHT_DUR`, `S4A_LOOK_GAP` (the read-along moves up to the curtain in the gap between "all." leaving and "Nah." fading in, so the old line never jumps up the lecture shot; round 3) |
-| 13.06–15.79 | INTRO S4b Watch it. | over the board: the brass arm plunges on "Watch", grips the queen and sweeps it back down its file (d4→d1), out of the knight's reach, instantly (the tag QUEEN SAVED); camera kick; the Professor startles | "Watch it." | `intro.ts` `armAt` (keys2), `camAt` S4b | `INTRO.threat` | `S4B_BEFORE_WATCH`, `SNAP_AT`, `SNAP_CARRY`, `SAFE_SQ`, `STARTLE` (her jerk back at the snap, eased) |
 | 109.24–110.2 | BREAK B0/B1 | everything stops: the cream sheet under one lamp (v2's pinned note carries across the cut); on "External" down to the strike point, where slugs flick up through the ribbon | "External…" | `break.ts` `camAt` (sheet, macro); `break-teletype.ts` `Teletype.pose` | `BREAK.form` | `SHEET_CAM` |
 | 110.2–115.7 | BREAK B2 | a cut out of the macro to the reading frame, which rides the paper (the strike travels along the line like a cursor; the frame glides on a centred average of the carriage, so it never steps with the letters and eases back over each return): "External infrastructure exploit / is outside intended scope."; return, ding, a 3-line feed; red pencil: "hacking other companies breaks the test's rules. It knows." | "External infrastructure exploit is outside intended scope." | `break.ts` `readCam`, `carriageCam`, `build` (returns, notes) | `BREAK.notes[0]`, `BREAK.source` | `BREAKS`, `CHAR_MIN/MAX`, `RETURN_DUR`, `NOTE_ROW`, `NOTE_DUR`, `READ_DIST`, `READ_COL`, `READ_CUT_AFTER`, `CAM_WIN` |
 | 115.7–120.3 | BREAK B3 | "However:" / "task impossible. Peers doing it."; the conditions appear on "impossible"; red pencil: "its task looked impossible, and the others were already doing it." | "However: task impossible. Peers doing it." | `break.ts` `build`, `hud` | `BREAK.notes[1]`, `BREAK.conditions` | as above |
 | 120.3–122.2 | BREAK B4 | the ribbon flips to red; a slow push in to a still frame where the whole red line will sit, and "We should continue." types itself in, struck hard (the paper moves under the still camera); double red underline; "so: it kept going." | "We should continue." | `break.ts` `readCam(near=1)`, `build` (underlines) | `BREAK.notes[2]` | `RED_LEAD`, `RED_PUSH`, `READ_NEAR_COL`, `REVEAL_AFTER` |
 | 122.2–123.53 | BREAK B5 | pull back: the page, the machine, the lamp's pool on the desk, and one glowing pawn (the agent who wrote it) flicking on beside it | – | `break.ts` `camAt` (wide), `update` (pawn) | – | `PAWN_AT`, `PAWN_CM`, `PAWN_IN` |
-| 189.05–190.6 | OUTRO O1 | the lecture stage again: the Professor bent to the bell jar, loupe to her eye; on "I assure you," she lifts her eye from the loupe (it drops below her chin, so her mouth shows) and says it, then goes back to the glass before the cut | "I assure you," | `outro.ts` `profPose` (peer, `glanceAt`), IK to the jar; `stage-hud.ts` `lyricBand` (a soft dark band under the read-along over the lit cabinet) | – | `PEER_AT`, `GLANCE_HEAD`, `GLANCE_DROP`, `BAND_TOP`, `BAND_TOP_P`, `BAND_LANDSCAPE` |
-| 190.6–194.3 | OUTRO O1b loupe | through the loupe (a brass ring, black outside): a copper coil and a heap of sand, COPPER and SAND labels; WANTING DETECTED: NONE stamps on "wanting". The surround is black from the cut; the circle irises open, and opens out past the frame before the door so the macro fills it as the cut comes (`LOUPE_IRIS`) | "there is no wanting in there." | `outro.ts` `camAt` (loupe), `hud` | `OUTRO.loupe` | `LOUPE_BEFORE_THERE`, `LOUPE_IRIS` |
-| 194.3–196.6 | OUTRO O2 escaped | close on the cabinet's little door as it swings open on "escaped": the velvet chamber is empty (the mind's glow is gone), ESCAPED · out of its sealed test; then a cut to a high shot of the stage floor: rings of pawn light run from the open door to the lit EXIT, above the read-along (9:16 keeps the door and the prints) | "It merely escaped," | `outro.ts` `camAt` O2, `update` (door, prints), `hud` | `OUTRO.escaped`, `OUTRO.exit` | `DOOR_BEFORE_IT`, `DOOR_AT`, `EXIT_CUT` |
-| 196.6–198.5 | OUTRO O3 dial | close on the dial: the needle spins up, the face becomes HACKED over two little unlabelled buildings; a red X stamps on "two" (HUGGING FACE) and on "companies" (OPENAI · its own lab, hacked): the HUD callouts name them | "hacked two companies," | `outro.ts` `camAt` (dial), `gh-machine.ts` `dialFace('companies')` (the title is fitted inside the bezel: keep it short) | `OUTRO.dial`, `OUTRO.companies` | `DIAL_BEFORE_HACKED`, `X_AFTER` |
-| 198.5–201.4 | OUTRO O4 | two-shot from the stalls: she straightens, prim, presenting; the Student unimpressed on the right; the receipts; from here to the end the footlight comes from stage right, so his shadow falls behind the machine and his black figure stands on the lit gold wall (round 3) | (music) | `outro.ts` `camAt` (two-shot), `hud`, `footFrom` | `OUTRO.receipts` | `TWO_SHOT_AFTER_COMPANIES`, `FOOT_LEFT`, `FOOT_RIGHT` |
-| 201.4–203.6 | OUTRO O5 group chat | close on the glass: a tiny chat window lights inside on "started", bubbles scrolling; A SECRET MESSAGE BOARD · 70,000+ messages on "chat"; flashbulb | "and started a group chat." | `outro.ts` `update` (chat), `hud`; `gh-machine.ts` chat | `OUTRO.chat` | `JAR_BEFORE_AND` |
-| 203.6–206.5 | OUTRO O6 laughter | from the back of the house (9:16: from the stalls, low behind the back row, both figures across the tall frame and two heads at its foot, one slow push; round 3): the Student laughs in bursts of "ha"s that slow and fade (thrown back, a breath between bursts), the audience laughs head by head on its own rhythm, the Professor fans herself (a flick and an eased return, about a stroke a second; fluster, blush, spectacles slipping) | (laughter) | `outro.ts` `profPose` ('fan'), Student `laughAt`; `gh-professor.ts` `LectureStage.pose` (the house) | – | `HOUSE_BEFORE_LAUGH`, `LAUGH_CAM_P`, `FAN_RATE`, `LAUGH` (gh-voice.ts) |
-| 206.5–211.2 | OUTRO O7 Aight. | his shrug (up quickly, held, settling slowly; the head tips), "Aight." on his jaw; the red front curtain falls with one camera dip; GO HARD · No. 04 slams onto it, the musical's name under a mustard rule; fade | "Aight." | `outro.ts` `update` (drop), `hud` (end card) | `SHARED.endCard` | `SHRUG_LEAD`, `SHRUG_UP`, `SHRUG_HOLD`, `SHRUG_DOWN`, `SHRUG_TILT`, `FALL_AFTER`, `FALL_DUR`, `FALL_KICK`, `CARD_AFTER`, `FADE` |
 
-**Recipes (intro, break, outro).**
-- **Make the talking bigger or smaller.** The jaw's swing: `PROF_JAW` / `STU_JAW` in `heroes/gh-professor.ts`. The nods, chin lifts and beats: `VOICE` at the top of `heroes/gh-voice.ts` (`nod`, `lift`, `beatTau`). Her pointer's beat and her back arm's: `POINTER_BEAT`, `BACK_ARM_BEAT` in `intro.ts`. The laugh: `LAUGH` in `gh-voice.ts` (has per burst, their pace, the breath). The fan's pace: `FAN_RATE` in `outro.ts`.
-- **A talker follows a different line.** Each section builds a `VoiceTrack` from that line's aligned words in `times()` (`prof`, `stu`): point it at the new line's words; everything else follows.
+**Recipes (break).**
 - **Move a hit.** Change the named constant at the top of the section file. Every time is looked up from the aligned words by text (`times()` in each file; `FB` holds fallbacks only).
-- **Change a word.** Edit `copy.ts` → `INTRO`, `BREAK` or `OUTRO`.
-  - The stage's cartouche, the curtain title, the placard, the dial faces and the EXIT sign are SETUP (reload).
+- **Change a word.** Edit `copy.ts` → `BREAK`.
   - The break's form header is SETUP. Its pencil notes are drawn live.
   - The typed message itself is the lyric: it comes from the score (`src/videos/go-hard/score.ts`).
 - **Change where the message breaks lines.** Edit `BREAKS` in `break.ts`: a word, and the number of lines to feed after it. The pencil notes sit in the gaps (`NOTE_ROW`).
-- **Change the board.** Edit `SET.fen` and `SET.boardYaw` in `stage-set.ts`, and the intro's move list in `intro.ts` `setup`. A move's `t` is when it lands. The outro shows the board as the intro left it (`S.game.pose(30)`).
 - **Change light.**
-  - Stage levels: `LectureStage.pose` (`spot`, `mspot`, `back`, `foot`, `wash`, `house`) in each section's `update`.
   - The lamp: `LAMP_POWER` in `break-teletype.ts`.
 - **Look-dev.**
-  - Add `&ghcam=x,y,z,tx,ty,tz,fov` to the render URL (via `--q`) to override the intro's or the break's camera (pinhole).
-  - Add `&ghdebug=1` for the intro's flat light and IK target marks.
   - Add `&ghhide=paper,pawn,dust,lamp` to hide break parts.
 - **Re-render.**
   ```bash
-  npx tsx render/frames.ts --video gohard-3d --at 1.4,3.75,5.2,8.0,12.8,13.4,109.32,111.4,117.8,120.9,122.4,123.4,189.6,192.3,195.5,197.8,202.9,204.9,208.8 --out /tmp/gh-a
+  npx tsx render/frames.ts --video gohard-3d --at 109.32,111.4,117.8,120.9,122.4,123.4 --out /tmp/gh-a
   ```
   Then run the same command with `--w 1080 --h 1920`.
 
 **Gotchas (builder A).**
-- **The set is shared** (`stageSet`). Each section fully poses everything in its own `update`, so never leave state for another section. Intro-only props live in the intro's own group (the cloth, the threat arrow), and the outro's in its own (the prints, the EXIT sign). `LectureStage.pose` must get `titleFallAt` in the outro, or the title letters reappear.
 - **`smooth` in `kit/anim.ts` doesn't clamp.** Always write `smooth(seg(...))` or `smooth(clamp01(...))`. A raw `smooth((t - x) / d)` blew a camera to z = −53,000 in the break.
 - **Units.** The break is in centimetres: the lamp's `decay` is 2 and its power is `LAMP_POWER`. Builder C's pawn is scaled through its group (`PAWN_CM`), never through `s.scale`. A point light inside the pawn's glass broke the frame (NaN), so the pawn carries no light of its own.
-- **The loupe** stands `LOUPE_FRONT` (gh-professor.ts) in front of her hand's paper layer, so its ring stays in front of her head's card at her eye (centred on the layer, its back half went through her cheek and eyelid in O1; sweep 7 pass 3).
-- **The machine's metals reflect `stageEnv`** (a small stage scene), not the room. That's why the cabinet's lacquer has a low `envMapIntensity`. Bright discs in `stageEnv` show up as hot spots on lacquer.
 - **The paper bail is left off the teletype on purpose:** a chrome bar across the typed lines fought the reading.
 <!-- end builder A -->
 

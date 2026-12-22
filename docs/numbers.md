@@ -4,6 +4,7 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 
 | song | staging | page |
 |---|---|---|
+| No. 04 Go Hard, its opening and closing | `show/numbers/lecture.hpp`, `lecture-sets.hpp`, `lecture-art.hpp` | `src/cinema/songs/gohard/sections/lecture.ts` |
 | No. 07 Hopes and Copes | `show/numbers/hopes.hpp`, `hopes-sets.hpp`, `hopes-art.hpp` | `src/cinema/songs/hopes/` |
 | No. 09 Could a Superintelligence Do That? | `show/numbers/quiz.hpp`, `quiz-sets.hpp`, `quiz-art.hpp` | `src/cinema/songs/quiz/` |
 | No. 16 I Don't Want to Be Alarmist | `show/numbers/alarm.hpp`, `alarm-sets.hpp`, `alarm-art.hpp` | `src/cinema/songs/alarm/` |

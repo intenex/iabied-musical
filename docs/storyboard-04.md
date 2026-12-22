@@ -49,7 +49,8 @@ A first-time viewer must leave able to say four things:
 
 | builder | sections | owns (heroes) | aligned spans |
 |---|---|---|---|
-| **A** | intro, break, outro | `heroes/gh-professor.ts`: the Professor (a prim 60s silhouette in cut paper and cloth) and her lecture stage; `heroes/gh-machine.ts`: the chess machine of copper and sand with flickers of lightning; the teletype or typed note for the break | intro 1.63–15.79 · break 109.31–123.53 · outro 189.05–211.2 |
+| **A** | break | the teletype and the typed note | break 109.31–123.53 |
+| staged | intro, outro | `show/numbers/lecture*.hpp` (June and Felix), `sections/lecture.ts` | intro 0–15.8 · outro 189–211.2 |
 | **B** | ch1, ch2, ch3 (one module, per-id state) | `heroes/gh-chess.ts`: the 3D chessboard and pieces, queen-guard moves, trap, gap, capture; `heroes/gh-dictionary.ts`: the dictionary card; the slam type `IT WENT HARD` | ch1 15.79–38.45 · ch2 61.10–80.93 · ch3 166.25–189.05 |
 | **C** | v1 | `heroes/gh-pawns.ts`: the instanced swarm of 1,200 glowing pawns (walk, gather, study, squeeze, swarm, sit-and-give-up); `heroes/gh-vault.ts`: the sandbox as a sealed vault, the single tool pipe, the crack, the open-web map | 38.45–61.10 |
 | **D** | v2 | the Hugging Face library ("where AI builders share their files"), the booby-trapped crate, the 13-hour clock, the master keys, the lab's server towers, the secret message board and its rebuild | 80.93–109.31 |
@@ -75,13 +76,19 @@ Shared heroes publish a documented API in their header within the first hour. Ot
 
 ## Shot list
 
-### INTRO · 1.63–15.79 · A
-| time | lyric | image | book |
+### INTRO · 0–15.8 · the lecture (staged, `show/numbers/lecture.hpp`)
+A science lecture in 1962, played by the show's own cast: June is the Professor (mustard check suit, half-moon glasses), Felix is the Student (black rollneck, shades). Between them stands her machine: a copper coil and a heap of sand under a glass bell, a brass chess arm, and a meter marked WANTING.
+
+| time | lyric | picture | book |
 |---|---|---|---|
-| 1.6–3.5 | (surf guitar sting) | Curtains part on a 1960s lecture stage. A cut-paper audience in silhouette. Title card: `PLATE · THE MACHINE THAT DOESN'T WANT`. | Ch. 3 opening |
-| 3.55 | *Behold!* | The Professor whips the cloth off the chess machine: copper and sand, lightning flickering inside its glass. | "a simple arrangement of copper and sand, animated by tiny flickers of lightning" |
-| 5.9–11.4 | *A machine that solves problems, without wanting anything at all.* | She taps a placard: `WANTS: NOTHING` (MIRRORS THE LYRIC in spirit). The machine's arm hovers over a chessboard. | "it doesn't want anything at all" |
-| 12.52 | *Nah. Watch it.* | The singer's silhouette leans into frame (the Student). On "Watch it" the machine snaps its queen out of danger, *instantly*, and the brass hits. | "if I threaten its queen…" |
+| 0–3.4 | (surf guitar sting) | THE MACHINE THAT DOESN'T WANT hangs on the red curtain, under the plaque A PARABLE FROM THE BOOK · THE PROFESSOR & THE STUDENT. The curtain parts on the lecture hall. | Ch. 3 opens on these two |
+| 3.55 | *Behold!* | She whisks the dust sheet off. Then the parts, close: COPPER (wires), SAND (silicon, as in computer chips), LIGHTNING (electricity). | "a simple arrangement of copper and sand, animated by tiny flickers of lightning" |
+| 5.88 | *A machine* | She presents it. The blackboard says PLAYS TO WIN ✓, WANTS TO WIN ✗. | her claim |
+| 7.3 | *that solves problems,* | The arm takes a pawn and brings out its queen: a real opening, 1.e4 e5 2.d4 exd4 3.Qxd4. | it plays to win |
+| 9.6–11.4 | *without wanting anything at all.* | The meter's needle leaps. She pushes it back to 0 and sticks a plaster over it. | "it doesn't want anything at all" |
+| 12.52 | *Nah.* | The Student, arms folded, by the door. | |
+| 13.2–15.2 | *Watch it.* | His knight attacks the queen: QUEEN THREATENED. The arm snatches her to safety before he has let go: QUEEN SAVED. | "if I threaten its queen…"; "it will defend its queen as fiercely as any human Grandmaster" |
+| 15.2 | (pickup) | The needle strains at its plaster. | whatever you call it, it's there |
 
 ### CHORUS (×3) · B
 Each chorus plays the hook as a chess game that answers the Professor, cut like a 1960s title sequence. Ch1 is the pure argument, ch2 has the pawns from v1 on the board, and ch3 is everything at once.
@@ -153,20 +160,22 @@ The lyric layer goes `quiet` here because the hero type *is* the lyric. Keep it 
 | 159.16 | *And the companies? They want it going hard too* | The boards fold into a 1960s magazine advert. |
 | 162.22 | *Agents that never quit. That's what they're selling you.* | Ad copy in full retro colour: `NEW! AGENTS THAT NEVER QUIT · less oversight · more initiative`. A cheerful cut-paper family points at it. Wit at the pitch, not the people. |
 
-### OUTRO · 189.05–211.2 · A
-| time | lyric | image |
+### OUTRO · 189–211.2 · the lecture (staged, `show/numbers/lecture.hpp`)
+| time | lyric | picture |
 |---|---|---|
-| 189.28 | *I assure you, there is no wanting in there.* | The lecture stage again. The Professor peers into the chess machine with a loupe: inside are copper and sand, labelled. |
-| 194.6 | *It merely escaped,* | The machine's little door is open and empty. |
-| 196.8 | *hacked two companies,* | Two tiny building silhouettes on its dial, crossed. |
-| 201.6 | *and started a group chat.* | A tiny glowing chat window blinks inside the glass. |
-| 204.3–206.0 | (laughter) | The Student's silhouette laughs. |
-| 206.56 | *Aight.* | Curtain. End card: `GO HARD · No. 04 / IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL`. |
+| 189.2 | *I assure you,* | She faces the house, hand on heart. Behind her the lightning lets itself out by the machine's little door. |
+| 191 | *there is no wanting in there.* | She inspects the empty glass with a magnifier: COPPER, SAND, WANTING DETECTED: NONE. |
+| 194.6 | *It merely escaped,* | A crackle runs along the floor and out under EXIT. ESCAPED · out of its sealed test. The Student watches it go. |
+| 196.8 | *hacked two companies,* | Two buildings are flown in, HUGGING FACE and OPENAI, and struck by lightning in turn: HACKED. |
+| 198.6 | (a beat) | She straightens her jacket under a card: THIS REALLY HAPPENED, SUMMER 2026. The safeguards were off for this test, and some of its tasks were impossible. |
+| 201.6 | *and started a group chat.* | Paper speech bubbles fall from the flies till the stage is full. A SECRET MESSAGE BOARD · 70,000+ messages. |
+| 203.6–206 | (laughter) | The house laughs. She fans herself. |
+| 206.56 | *Aight.* | The Student shrugs. The plaster gives, the needle swings to 10, the curtain falls: GO HARD. |
 
 ## Read-along lyrics
 - **Talk-sung verses:** low in the frame, in sans or serif, high contrast against the cut-paper colour fields.
 - **Hook:** display type. Use `quiet` only when the slam type shows the same words.
-- **Professor:** serif, prim.
+- **The lecture (intro, outro):** printed cards, the Professor's on cream, the Student's on black (`sections/lecture.ts`).
 - **Robot log:** mono, `quiet` in the break, because the teletype is the lyric.
 
 ## Editability (directive 4, from line one)
