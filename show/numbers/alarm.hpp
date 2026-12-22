@@ -29,12 +29,12 @@ struct Alarm:AlarmSets,Staged {
         for(auto* p:company())p->at(-1).arms(DOWN).face(CALM).look(HOUSE).over(.1f);
         welcome();lead21();chorus(CH1,0);titanic();chorus(CH2,1);chernobyl();wireless();today();bridge();chorus(FINAL,2);freon();imagine();rescue();
         lamps();settle();length=S.duration;
-        for(auto* p:company())p->settleCuts();
+        for(auto* p:company())p->settleCuts(cutting());
     }
     vector<Part*> company(){return {&june,&felix,&okafor,&ada};}
     V face(const Part& p,float t)const{return p.mark(t).at+V{0,p.role==JUNE?1290.f:p.role==FELIX?1360.f:p.role==OKAFOR?1330.f:880.f,60};}
     // Someone standing on something that moves.
-    template<class W> void ride(Part& p,float from,float to,W where,float yaw){for(float t=from;t<to;t+=.25f)p.marks.push_back({t,where(t),yaw});}
+    template<class W> void ride(Part& p,float from,float to,W where,float yaw){p.rides.push_back({from,to,where,yaw});p.cuts.push_back(from);}
     void off(Part& p,float t){p.place(t,{0,-6000,0},0);}
 
     // ================================================================ good evening
@@ -64,7 +64,7 @@ struct Alarm:AlarmSets,Staged {
         felix.at(FOLKS+.05f).left(WELCOME).right(HEART).face(DELIGHT).head(.02f,.06f,-.04f).over(.5f);
         felix.at(t0("alarmist")-.45f).arms(STOPIT).face(EARNEST).spine(-.02f,0,0,.1f).head(.03f,0,.06f).over(.4f);
         // The butler brings the evening paper.
-        okafor.place(BUT-.13f,{1650,0,760},-.95f);okafor.go(BUT-.12f,BUT+1.05f,{520,0,800},-.95f);
+        okafor.place(BUT-.13f,{1650,0,760},-.95f);okafor.go(BUT-.12f,BUT+1.25f,{520,0,800},-.95f);
         okafor.at(BUT-.3f).left(OFFER).right(DOWN).face(CALM).look(face(felix,5)).over(.1f);
         felix.at(BUT-.3f).left(DOWN).right(DOWN).face(DELIGHT).spine(0).over(.1f);
         felix.at(BUT+.65f).left(OFFER).look({420,1050,900}).head(.08f,.35f,0).over(.45f);
@@ -127,7 +127,7 @@ struct Alarm:AlarmSets,Staged {
         // His hands, for the press.
         V b=basinAt();okafor.place(WASH-.13f,{b.x,SILL,b.z-330},0);
         okafor.at(WASH-.3f).arms(DOWN).face(DELIGHT).look(HOUSE).head(0).spine(.05f).over(.1f);
-        for(int i=0;i<2;i++){int s=i?-1:1;okafor.holds.push_back({i,WASH+.05f,SAFE-.10f,[=](float t){float u=t*tau*1.15f;V o=b+V{s*(46+16*sinf(u)),34+18*cosf(u),18*s*sinf(u)};return fist(o,V{s*.2f,.75f,.55f},V{-s*.9f,-.15f,.35f},i);},FLAT,.30f});}
+        for(int i=0;i<2;i++){int s=i?-1:1;okafor.holds.push_back({i,WASH+.05f,SAFE-.10f,[=](float t){float u=t*tau*1.15f;V o=b+V{s*(46+16*sinf(u)),34+18*cosf(u),18*s*sinf(u)};return fist(o,V{s*.2f,.75f,.55f},V{-s*.9f,-.15f,.35f},i);},FLAT,.45f});}
         okafor.at(WASH+.1f).face(BEAM).look(camera()+Y*1000).head(.05f,.20f,.05f).spine(.12f).over(.4f);
         okafor.at(PRESS).look(HOUSE).head(.02f,.05f,-.05f).over(.4f);
         okafor.at(SAFE-.05f).arms(BOTHUP).face(BEAM).spine(0,0,0,.2f).look(HOUSE).head(-.04f,0,.05f).over(.35f,.12f);
@@ -296,7 +296,7 @@ struct Alarm:AlarmSets,Staged {
         felix.at(WAIT-.3f).left(DOWN).right(TINY).face(SMUG).look(HOUSE).head(.02f,0,.06f).over(.1f);
         // Ada, in the boat, with a lantern.
         auto inBoat=[&](float t){return V{BOATX+40,boatY(t)+160,-645};};
-        ada.cuts.push_back(TITANIC-.13f);ada.marks.push_back({TITANIC-.131f,V{0,-6000,0},0});ride(ada,TITANIC-.13f,WAIT+2,inBoat,.18f);
+        ride(ada,TITANIC-.13f,CH2-.13f,inBoat,.18f);
         ada.feel(TITANIC,.0f);
         ada.at(TITANIC-.3f).left(DOWN).right(HOLDUP).face(WORRY).look(HOUSE).head(0).spine(0).over(.1f);
         ada.at(low).left(with(ALOFT,OPEN)).face(PLEAD).look({200,1800,-600}).head(-.10f,.5f,0).over(.4f);
@@ -342,8 +342,8 @@ struct Alarm:AlarmSets,Staged {
         // A slow dance, under what is falling.
         const V mid{-60,SILL,-700};
         auto turn=[&](float t){return .55f+.34f*(t-CHERNOBYL);};
-        for(auto* p:{&june,&okafor}){float s=p==&june?1:-1;p->cuts.push_back(CHERNOBYL-.13f);p->marks.push_back({CHERNOBYL-.131f,V{0,-6000,0},0});
-            for(float t=CHERNOBYL-.13f;t<READ-.14f;t+=.25f){float a=turn(t);V o=mid+V{s*235*cosf(a),0,-s*235*sinf(a)};p->marks.push_back({t,o,s>0?a-pi*.5f:a+pi*.5f});}
+        for(auto* p:{&june,&okafor}){float s=p==&june?1:-1;p->cuts.push_back(CHERNOBYL-.13f);
+            p->rides.push_back({CHERNOBYL-.13f,READ-.13f,[=](float t){float a=turn(t);return mid+V{s*235*cosf(a),0,-s*235*sinf(a)};},0,[=](float t){return turn(t)-s*pi*.5f;}});
             p->feel(CHERNOBYL,.5f);}
         okafor.at(CHERNOBYL-.3f).left(OFFER).right(HUG).face(TENDER).look(V{0,-1,0}).free().head(.05f,.05f,0).spine(0).over(.1f);
         june.at(CHERNOBYL-.3f).left(HUG).right(OFFER).face(TENDER).free().head(-.04f,-.05f,.08f).spine(0).over(.1f);
@@ -498,7 +498,7 @@ struct Alarm:AlarmSets,Staged {
         for(int i=0;i<4;i++)felix.at(bar(1)+.42f*i).left(i&1?ALOFT:WELCOME).right(i&1?ALOFT:WELCOME).face(EARNEST).over(.32f);
         // The household, with pails.
         const V in[4]={{760,0,420},{-300,0,300},{1280,0,250},{150,0,780}};Part* who[4]={&june,&felix,&okafor,&ada};
-        for(int i=0;i<4;i++){Part& p=*who[i];p.place(bar(2)-.09f,in[i]+V{1500,0,0},-1.25f);p.go(bar(2)-.08f,bar(3)-.1f,in[i]-V{900,0,0},-1.25f);
+        for(int i=0;i<4;i++){Part& p=*who[i];p.place(bar(2)-.09f,in[i]+V{1150,0,0},-1.25f);p.go(bar(2)-.08f,bar(3)-.1f,in[i]-V{700,0,0},-1.25f);
             p.at(bar(2)-.3f).arms(CARRY).face(i==3?BEAM:EARNEST).look(in[i]+V{-3000,1000,0}).head(0).spine(.10f).hips({0,0,0}).over(.1f);}
         auto throws=[&](Part& p,float at,V where,float yaw,V aim){p.place(at,where,yaw);p.at(at-.2f).arms(CARRY).face(EARNEST).look(aim).head(0).spine(-.10f,0,-.2f).over(.1f);p.at(at+.24f).arms(AHEAD).spine(.18f,0,.1f).over(.24f,.1f);p.at(at+.95f).arms(VEE).face(BEAM).spine(0).over(.35f);};
         throws(felix,bar(3)-.09f,V{-900,0,-560},-2.35f,V{-2360,1000,-1500});throws(okafor,bar(3)-.09f,V{-1700,0,-300},-2.75f,V{-3270,900,-1500});

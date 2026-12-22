@@ -46,10 +46,13 @@ inline figure::Attire attire(const Outfit& o){
     return a;
 }
 struct Nothing {void operator()(Mesh&,const Pose&)const{}};
+// Set by smooth.cpp: every performer's pose goes here and nothing is dressed.
+inline std::function<void(const Part&,const Pose&,float)> watching;
 // carry(g,pose): whatever this performer holds or wears on top.
 template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& outfit,float t,Moment m={},F carry={}){
     part.skirt=figure::on()&&outfit.cut!=Outfit::OWN?&figure::Look::costume(part.role,tailored(outfit)).skirt:nullptr;
     Pose p=part.pose(t);
+    if(watching){watching(part,p,t);carry(g,p);return;}
     if(outfit.cut==Outfit::OWN&&figure::on()){
         int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
         vector<figure::Slab> floor{{Frame{{0,-100,0}},{9000,100,9000}}};

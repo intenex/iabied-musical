@@ -13,6 +13,7 @@ struct Staged:Show {
     void shoot(float t,int cast,View wide,View tall,float iris=0){shots.push_back({t,cast,wide,tall,iris});}
     void cue(State s,float t,float fade){s.t=t;s.fade=fade;states.push_back(s);}
     void settle(){std::stable_sort(shots.begin(),shots.end(),[](auto& a,auto& b){return a.t<b.t;});std::stable_sort(states.begin(),states.end(),[](auto& a,auto& b){return a.t<b.t;});}
+    vector<float> cutting()const{vector<float> v;for(auto& s:shots)v.push_back(s.t-.0101f);return v;}
     State state(float t)const{
         State s=states[0];
         for(auto& n:states){

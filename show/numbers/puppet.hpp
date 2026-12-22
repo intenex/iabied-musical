@@ -107,15 +107,23 @@ struct Stance {
     float kicked[2]{};         // how far the kick replaces the step
     Mood mood{};
     V look{};float looking=0;  // a point in the theatre the eyes hold, and how firmly
+    struct Glance {V at;float hold,since;}; // the last few of those, oldest first: how long ago each was called for
+    std::array<Glance,6> glance{};int glances=0;
     float open=1;              // how much of the lip-sync shows
 };
 enum PartBits {BODY=1,SPINE_=2,HEAD_=4,LEFT=8,RIGHT=16,FACE_=32,LOOK_=64,LEGS=128,VOICE_=256};
 
-// Out quickly, settle slowly, a hair past the mark before it rests.
+// A limb gathers speed, is fastest before half way, settles slowly, and goes a hair past the mark before it rests.
 inline float settle(float u,float past){
     u=sat(u);
-    float s=1-powf(1-u,2.6f)*(1+1.6f*u);
+    float v=1-powf(1-u,1.35f),s=v*v*(3-2*v);
     return s+past*sinf(pi*u)*u*u*1.9f;
+}
+// w: the weight for each finger, index to little. A hand opens and closes as a fan, never as one piece.
+inline Fingers blend(const Fingers& a,const Fingers& b,Q w){
+    Fingers f;
+    for(int i=0;i<4;i++)for(int j=0;j<3;j++)f.curl[i][j]=mix(a.curl[i][j],b.curl[i][j],w[i]);
+    f.fan=mix(a.fan,b.fan,w[1]);f.thumb=mix(a.thumb,b.thumb,w[0]);f.hook=mix(a.hook,b.hook,w[0]);return f;
 }
 inline Fingers blend(const Fingers& a,const Fingers& b,float w){
     Fingers f;
@@ -164,7 +172,9 @@ inline Frame fist(V o,V thumb,V reach,int hand){
     Frame f=Frame::look(o,reach,cross(reach,unit(thumb)*(hand?1.f:-1.f)));
     f.o=o-f.dir({0,-31,82});return f;
 }
-struct Mark {float t;V at;float yaw;float stride=0;}; // where on the stage, millimetres, facing (0: the house), and how far of that is the walk turning the body the way it goes
+// Where on the stage, millimetres, facing (0: the house), and how far of that is the walk turning the body the way it goes. keep: still where the mark before it was.
+struct Mark {float t;V at;float yaw;float stride=0;bool keep=false;};
+struct Ride {float from,to;std::function<V(float)> at;float yaw;std::function<float(float)> turn{};}; // carried along, or dancing round: a boat, a revolve, a waltz
 
 struct Part {
     Role role;
@@ -181,6 +191,7 @@ struct Part {
     vector<P> singing;  // time, voice index (a performer may take over another voice)
     vector<P> naps; // eyes closed from x to y, in seconds
     vector<Hold> holds;
+    vector<Ride> rides;
     vector<float> cuts; // when a jump to a new mark happens: nothing about the body reaches across one
     float reach[2];
     std::shared_ptr<figure::Dresser> dresser=std::make_shared<figure::Dresser>(figure::Look::everyday(role));
@@ -200,17 +211,37 @@ struct Part {
     // Walk to a mark, arriving at t; the steps follow the beat.
     Part& go(float from,float to,V where,float yaw){
         Mark last=marks.back();
-        if(from>last.t)marks.push_back({from,last.at,last.yaw});
+        if(from>last.t)marks.push_back({from,last.at,last.yaw,0,true});
         marks.push_back({to,where,yaw});return *this;
     }
     Part& place(float t,V where,float yaw=0){
         // A jump, for a cut.
         Mark last=marks.back();
-        marks.push_back({t-.001f,last.at,last.yaw});marks.push_back({t,where,yaw});cuts.push_back(t);return *this;
+        marks.push_back({t-.001f,last.at,last.yaw,0,true});marks.push_back({t,where,yaw});cuts.push_back(t);return *this;
     }
-    // A pose cued a moment before a cut, with a blend of a tenth or less, is the pose the next shot opens on.
-    void settleCuts(){
-        for(auto& c:cues)if(c.dur<.101f)for(float k:cuts)if(k>c.t&&k<=c.t+.95f){c.t=k;c.cut=true;break;}
+    // A pose cued a moment before a cut, with a blend of a tenth or less, is the pose the next shot opens on, whether or not the
+    // performer also moves to a new mark there; the same goes for a hand that takes hold in no time. views: when the picture cuts.
+    void settleCuts(const vector<float>& views){
+        // Marks are written a frame or so before the picture cuts. Seen exactly on it, nobody ever jumps in the last frame of a shot.
+        auto seen=[&](float& t){for(float v:views)if(fabsf(v-t)<.125f&&fabsf(v-t)>1e-5f){t=v;return;}};
+        for(size_t i=0;i<marks.size();i++){auto it=std::find(cuts.begin(),cuts.end(),marks[i].t);if(it==cuts.end())continue;seen(marks[i].t);if(i&&marks[i-1].keep)marks[i-1].t=marks[i].t-.001f;}
+        for(float& c:cuts)seen(c);
+        for(auto& r:rides){seen(r.from);seen(r.to);}
+        // The songs are written picture by picture, not strictly in order of time.
+        std::stable_sort(marks.begin(),marks.end(),[](auto& a,auto& b){return a.t<b.t;});
+        for(size_t i=1;i<marks.size();i++)if(marks[i].keep){marks[i].at=marks[i-1].at;marks[i].yaw=marks[i-1].yaw;}
+        std::sort(cuts.begin(),cuts.end());
+        const vector<float> moved=cuts;
+        auto next=[&](float t){
+            float k=1e6f;for(float c:moved)if(c>t){k=c;break;}
+            for(float c:views)if(c>t){k=std::min(k,c);break;}
+            return k;
+        };
+        for(auto& c:cues)if(c.dur<.101f){
+            float k=next(c.t);if(k>c.t+.95f)continue;
+            c.t=k;c.cut=true;if(!std::binary_search(cuts.begin(),cuts.end(),k)){cuts.push_back(k);std::sort(cuts.begin(),cuts.end());}
+        }
+        for(auto& h:holds)if(h.ease<.05f)for(float* end:{&h.from,&h.to}){float k=next(*end-.02f);if(k<*end+(end==&h.from?.95f:.03f))*end=k;}
         std::stable_sort(cues.begin(),cues.end(),[](auto& a,auto& b){return a.t<b.t;});
     }
     P era(float t)const{P e{-1e3f,1e6f};for(float k:cuts){if(k<=t)e.x=std::max(e.x,k);else e.y=std::min(e.y,k);}return e;}
@@ -219,6 +250,7 @@ struct Part {
     Part& feel(float t,float amount){groove.push_back(P{t,amount});return *this;}
 
     Mark mark(float t)const{
+        for(auto& r:rides)if(t>=r.from&&t<r.to)return {t,r.at(t),r.turn?r.turn(t):r.yaw};
         size_t i=0;while(i+1<marks.size()&&marks[i+1].t<=t)i++;
         if(i+1>=marks.size())return marks.back();
         const Mark&a=marks[i],&b=marks[i+1];
@@ -251,49 +283,105 @@ struct Part {
         for(auto& c:cues){
             if(now<c.t-.4f||(c.cut&&now<c.t))continue;
             // Eyes, head, body, arm, hand, fingers: each a little after the one that leads it.
-            auto w=[&](float delay,float stretch=1){return c.cut?1.f:settle((t-c.t-delay)/(c.dur*stretch),c.past);};
+            // least: what a body needs for that much of a move, in seconds. Asked for less, it starts a little sooner and arrives a little later.
+            auto w=[&](float delay,float stretch=1,float least=0){float d=std::max(c.dur*stretch,least);return c.cut?1.f:settle((t-c.t-delay+.55f*(d-c.dur*stretch))/d,c.past);};
             auto calm=[&](float delay){return c.cut?1.f:smooth(sat((t-c.t-delay)/c.dur));};
             if(c.parts&BODY){
-                float k=w(0,1.1f);
+                float k=w(0,1.1f,std::max(.034f*sqrtf(len(s.hips-c.to.hips)),.50f*sqrtf(fabsf(s.turn-c.to.turn)+fabsf(s.tip-c.to.tip))));
                 s.hips=mix(s.hips,c.to.hips,k);s.turn=mix(s.turn,c.to.turn,k);s.tilt=mix(s.tilt,c.to.tilt,k);s.tip=mix(s.tip,c.to.tip,k);
                 for(int i=0;i<2;i++)s.shrug[i]=mix(s.shrug[i],c.to.shrug[i],k);
             }
             if(c.parts&SPINE_){
-                float k=w(.03f,1.05f);
+                float k=w(.03f,1.05f,.66f*sqrtf(fabsf(s.lean-c.to.lean)+fabsf(s.bend-c.to.bend)+.5f*fabsf(s.twist-c.to.twist)));
                 s.lean=mix(s.lean,c.to.lean,k);s.bend=mix(s.bend,c.to.bend,k);s.twist=mix(s.twist,c.to.twist,k);s.chest=mix(s.chest,c.to.chest,k);
             }
-            if(c.parts&HEAD_)s.head=mix(s.head,c.to.head,w(-.04f,.85f));
+            if(c.parts&HEAD_)s.head=mix(s.head,c.to.head,w(-.04f,.85f,.44f*sqrtf(len(s.head-c.to.head))));
             if(c.parts&FACE_)s.mood=blend(s.mood,c.to.mood,c.cut?1.f:smooth(sat((t-c.t+.05f)/std::min(c.dur,.42f))));
-            if(c.parts&LOOK_){float k=c.cut?1.f:smooth(sat((t-c.t+.08f)/.2f));s.look=s.looking<.01f?c.to.look:mix(s.look,c.to.look,k);s.looking=mix(s.looking,c.to.looking,k);}
-            if(c.parts&LEGS)for(int i=0;i<2;i++){float k=w(0,.9f);s.kick[i]=mix(s.kick[i],c.to.kick[i],s.kicked[i]<.01f?1:k);s.kicked[i]=sat(mix(s.kicked[i],c.to.kicked[i],k));}
+            if(c.parts&LOOK_&&(c.cut||t>c.t-.12f)){
+                s.looking=c.to.looking;if(s.looking>0)s.look=c.to.look;
+                float since=c.cut?9.f:t-c.t+.12f;
+                if(since>1.2f)s.glances=0;else if(s.glances==int(s.glance.size())){std::rotate(s.glance.begin(),s.glance.begin()+1,s.glance.end());s.glances--;}
+                s.glance[s.glances++]={s.look,s.looking,since};
+            }
+            if(c.parts&LEGS)for(int i=0;i<2;i++){float k=w(0,1.12f);s.kick[i]=mix(s.kick[i],c.to.kick[i],s.kicked[i]<.01f?1:k);s.kicked[i]=sat(mix(s.kicked[i],c.to.kicked[i],k));}
             if(c.parts&VOICE_)s.open=mix(s.open,c.to.open,calm(0));
             for(int i=0;i<2;i++)if(c.parts&(i?RIGHT:LEFT)){
                 Arm &a=s.arm[i];const Arm& b=c.to.arm[i];
-                a.at=swing(a.at,b.at,w(.05f));
-                a.pole=unit(mix(a.pole,b.pole,w(.03f)));
+                const float far=.36f*sqrtf(len(a.at-b.at)+.25f*len(a.back-b.back));
+                a.at=swing(a.at,b.at,w(.05f,1,far));
+                a.pole=unit(mix(a.pole,b.pole,w(.03f,1,far)));
                 // The palm turns with the forearm, a little late.
-                float k=sat(w(.07f,1.05f));
+                float k=sat(w(.07f,1.05f,far));
                 Frame A=Frame::look({},a.point,a.back),B=Frame::look({},b.point,b.back);
                 Frame m=shortTurn(A,B,k);a.point=m.z;a.back=m.y;
-                a.f=blend(a.f,b.f,sat(w(.10f)));
+                a.f=blend(a.f,b.f,Q{sat(w(.075f)),sat(w(.09f)),sat(w(.108f)),sat(w(.126f))});
             }
         }
         return s;
     }
 
+    // Nobody stands evenly on both feet for long: the weight goes from one leg to the other every few seconds (-1..1, + on the left).
+    float weight(float t)const{
+        auto on=[&](int n){Dice d{uint32_t(n*7349+int(seed*977)+53)};d();return ((n&1)?-1.f:1.f)*(.45f+.55f*d());};
+        float x=t/4.1f+seed*.37f+9;int n=int(floorf(x));
+        Dice d{uint32_t(n*3571+int(seed*613)+19)};d();
+        return mix(on(n-1),on(n),smooth(sat((x-n-.45f*d())*4.1f/1.25f)));
+    }
+    // Which way a head goes for the things its eyes have been sent to: yaw and pitch from straight ahead, and how firmly held. The eyes get
+    // there in a tenth of a second; the head sets off after them and takes longer the further it has to go.
+    static V facing(const Stance& s,const Frame& home,const Frame& head,bool eyes){
+        V now{};
+        for(int i=0;i<s.glances;i++){
+            auto& g=s.glance[i];V d=head.local(home.local(g.at));
+            float round=atan2f(d.x,d.z);if(fabsf(round)>1.35f)round=std::copysign(1.35f*(pi-fabsf(round))/(pi-1.35f),round); // behind: no telling over which shoulder
+            V to{round,std::clamp(atan2f(-d.y+(eyes?0:60),hypotf(d.x,d.z)),-.6f,.7f),g.hold};
+            if(now.z<.01f&&g.hold>0&&eyes){now.x=to.x;now.y=to.y;}
+            if(g.hold<=0){to.x=eyes?now.x:0;to.y=eyes?now.y:0;}
+            float far=fabsf(to.x-now.x)+.5f*fabsf(to.y-now.y),k=i==0&&g.since>1.1f?1.f:eyes?smooth(sat(g.since/.11f)):settle((g.since-.05f)/(.34f+.42f*far),.02f);
+            now=mix(now,to,k);
+        }
+        return now;
+    }
+    // How a loose hand trails its forearm: back as the arm sets off, on past it as the arm stops. Radians, in the chest's directions.
+    V trail(float t,int i,V now)const{
+        const float h=.05f;const P shot=era(t);
+        auto at=[&](float u){return stance(std::max(u,shot.x+.0005f)).arm[i].at;};
+        V a=at(t-h),b=at(t-2*h),v=(now-a)/h,w=(a-b)/h;
+        V r=v*-.030f-(v-w)/h*.0085f;float l=len(r);
+        return l>1e-4f?r*(.38f*tanhf(l/.38f)/l):V{};
+    }
+
     // ------------------------------------------------------------ feet
     // Two steps to a beat pair, planted where the walk will carry the body. Standing still, nothing lifts.
+    // They fall on the beat; a walk too fast for that takes two to a beat, or three, never a longer stride than the legs have.
     struct Feet {Frame foot[2];float lift[2]{};float moving=0;};
-    Feet feet(float t,float beatLen,float hipHalf)const{
+    mutable vector<float> steps; // when each step starts: even ones are the left foot's
+    void tread()const{
+        const float leg=len(rest.bone[THIGH_L].o-rest.bone[KNEE_L].o)+len(rest.bone[KNEE_L].o-rest.bone[FOOT_L].o),stride=.76f*leg;
+        const int last=int(score->beat(score->duration))+12;
+        for(int b=-8;b<last;b++){
+            const float a=score->time(b),z=score->time(b+1);float fast=0;
+            for(int i=0;i<8;i++){float t=mix(a,z,(i+.5f)/8);P e=era(t);fast=std::max(fast,len(within(e,t+.06f).at-within(e,t-.06f).at)/.12f);}
+            const int n=std::clamp(int(ceilf(fast*(z-a)/stride)),1,std::max(1,int((z-a)/.19f)));
+            for(int i=0;i<n;i++)steps.push_back(mix(a,z,float(i)/n));
+        }
+    }
+    // How many steps have been taken, with the part of the one under way after the point.
+    float pace(float t)const{
+        if(steps.empty())tread();
+        int k=std::clamp(int(std::upper_bound(steps.begin(),steps.end(),t)-steps.begin())-1,2,int(steps.size())-4);
+        return k+(t-steps[k])/(steps[k+1]-steps[k]);
+    }
+    Feet feet(float t,float hipHalf)const{
         Feet out;const P shot=era(t);
-        float step=beatLen,f=t/step;
+        const float f=pace(t);
         int k=int(floorf(f));
         for(int side=0;side<2;side++){
             // side 0 swings on even steps
             int last=((k&1)==side)?k:k-1;     // the swing under way, or the last one finished
             float u=f-last;                    // 0..1 swinging, 1..2 planted
             auto foothold=[&](int n){
-                Mark m=within(shot,(n+1.5f)*step);
+                Mark m=within(shot,.5f*(steps[n+1]+steps[n+2]));
                 Frame f=Frame{m.at}.turn(Y,m.yaw+yawOffset);
                 float s=side?-1:1;
                 Frame a=f.offset({s*(hipHalf+24),ankleHeight(role),side?-13.f:15.f});
@@ -322,7 +410,6 @@ struct Part {
         p.visible=true;
         const float k=sizeOf;
         float b=score->beat(t-late*.6f),amount=feel(t);
-        float beatLen=60/score->bpm;
         const P shot=era(t);
         Mark m=mark(t),ahead=within(shot,t+.12f),before=within(shot,t-.12f);
         V going=(ahead.at-before.at)/.24f; // mm per second
@@ -331,16 +418,19 @@ struct Part {
         float down=.5f+.5f*cosf(tau*b),side=sinf(pi*b),lag=sinf(pi*(b-.11f)),off=sinf(tau*(b-.14f));
         float br=sinf(t*1.55f+seed*2.1f),slow=sinf(t*.71f+seed*3.7f),slow2=sinf(t*.93f+1.1f+seed);
         Frame home=Frame{m.at}.turn(Y,m.yaw+yawOffset);
+        // The walk: the left foot comes through on even steps, the shoulders and arms go against the hips and legs.
+        const float going_=pace(t),ahead_=cosf(pi*(going_+.05f)),over=sinf(pi*going_); // ahead_: +1 when the left foot is behind
+        const float still=(1-walking)*(1-.55f*sat(amount))*(1-sat(s.kicked[0]+s.kicked[1])),lean_=weight(t)*still;
 
-        V hips=s.hips+V{amount*21*side*k+6*slow,-amount*13*down*k-2-walking*9*(.5f+.5f*cosf(tau*t/beatLen)),amount*3*off};
-        float tilt=s.tilt+amount*.052f*side*k+.010f*slow,turnBy=s.turn+amount*.05f*lag*k;
+        V hips=s.hips+V{amount*21*side*k*(1-.75f*walking)-walking*13*over+15*k*lean_+4*slow,-amount*13*down*k-2-walking*9*(.5f+.5f*cosf(tau*going_)),amount*3*off};
+        float tilt=s.tilt+amount*.052f*side*k*(1-.75f*walking)-walking*.030f*over+.024f*lean_+.006f*slow,turnBy=s.turn+amount*.05f*lag*k*(1-.75f*walking)+walking*.085f*ahead_;
         Frame pelvis=studio::about(rest.bone[HIPS].o,Frame{}.turn(Y,turnBy).turn(X,s.tip).turn(Z,tilt));
         pelvis.o+=hips;
         studio::carry(p,pelvis,HIPS,WRIST_R);
         V localGo=home.local(home.o+going);
         float travel=std::clamp(localGo.z/2600,-.16f,.2f);
         auto bendAt=[&](int joint,int lo,Frame r){studio::carry(p,studio::about(p.bone[joint].o,r),lo,WRIST_R);};
-        float lean=s.lean+travel+.012f*br+amount*.018f*off,bend=s.bend-tilt*.62f-amount*.018f*lag+.008f*slow2,twist=s.twist-m.stride*.22f-turnBy*.8f+walking*.07f*sinf(pi*t/beatLen);
+        float lean=s.lean+travel+.012f*br+amount*.018f*off,bend=s.bend-tilt*.62f-amount*.018f*lag+.008f*slow2,twist=s.twist-m.stride*.22f-turnBy*.8f-walking*.075f*ahead_+.018f*lean_;
         for(auto [j,w]:{std::pair{SPINE,.42f},std::pair{CHEST,.58f}}){
             Frame c=p.bone[j];
             Frame r=Frame{}.turn(c.y,twist*w);
@@ -364,13 +454,10 @@ struct Part {
             Frame &neck=p.bone[NECK],&head=p.bone[HEAD];
             Frame level=Frame{}.turn(neck.z,(bend+tilt)*.55f).turn(neck.x,-lean*.72f);
             for(int j:{NECK,HEAD}){Frame r=studio::about(neck.o,level);p.bone[j]=r*p.bone[j];}
-            V h=s.head+V{amount*.036f*off+.012f*slow,.02f*slow2-m.stride*.42f*(1-s.looking),.018f*slow-amount*.03f*lag};
-            if(s.looking>0){
-                // The head goes most of the way to what the eyes hold.
-                V dir=p.bone[HEAD].local(s.look);
-                float yaw=std::clamp(atan2f(dir.x,dir.z),-1.1f,1.1f),pitch=std::clamp(atan2f(-dir.y+60,hypotf(dir.x,dir.z)),-.5f,.6f);
-                h.y+=s.looking*.62f*yaw;h.x+=s.looking*.5f*pitch;
-            }
+            const V to=facing(s,home,p.bone[HEAD],false);
+            V h=s.head+V{amount*.036f*off+.012f*slow,.02f*slow2-m.stride*.42f*(1-to.z),.018f*slow-amount*.03f*lag};
+            // The head goes most of the way to what the eyes hold.
+            h.y+=.62f*to.x*to.z;h.x+=.5f*to.y*to.z;
             Frame n=Frame{}.turn(neck.y,h.y*.4f).turn(neck.x,h.x*.38f).turn(neck.z,-h.z*.4f);
             Frame r=studio::about(neck.o,n);neck=r*neck;head=r*head;
             head=head.turn(Y,h.y*.6f).turn(X,h.x*.62f).turn(Z,-h.z*.6f);
@@ -385,10 +472,12 @@ struct Part {
             V drift=V{.010f*slow+amount*.014f*side*sx,.012f*br+amount*.016f*off,.010f*slow2+amount*.012f*lag*sx};
             // Swing with the walk, opposite the leg.
             float low=ss(-.45f,-.85f,a.at.y);
-            drift.z+=walking*low*.17f*sinf(pi*t/beatLen+(i?pi:0));
+            float fore=(i?-1:1)*ahead_;
+            drift+=walking*low*V{-.035f*fore,.030f*std::max(0.f,fore),.19f*fore+.02f};
             V at=a.at+drift;
             if(len(at)>.985f)at=unit(at)*.985f;
-            Frame goal=Frame::look(shoulder+out(at)*reach[i],out(a.point),out(a.back));
+            V after=trail(t,i,a.at);
+            Frame goal=Frame::look(shoulder+out(at)*reach[i],out(unit(unit(a.point)+after)),out(a.back));
             Fingers grip=a.f;
             for(auto& h:holds)if(h.side==i&&t>h.from-h.ease&&t<h.to+h.ease){
                 float w=smooth(sat((t-h.from+h.ease)/h.ease))*smooth(sat((h.to+h.ease-t)/h.ease));
@@ -417,7 +506,7 @@ struct Part {
         // Legs.
         studio::carry(p,home,HIPS,WRIST_R);
         float half=fabsf(rest.bone[THIGH_L].o.x);
-        Feet f=feet(t,beatLen,half);
+        Feet f=feet(t,half);
         for(int i=0;i<2;i++){
             int h=i?THIGH_R:THIGH_L;
             // The hip joints ride on the pelvis.
@@ -438,10 +527,9 @@ struct Part {
         for(int n=0;n<3;n++)for(int i=0;i<2;i++){
             int h=i?THIGH_R:THIGH_L;
             V d=p.bone[h].o-p.bone[h+2].o;
-            if(len(d)<=leg[i]||s.kicked[i]>.5f)continue;
             float flat=d.x*d.x+d.z*d.z;
-            float y=root(sq(leg[i])-flat);
-            float drop=d.y-y;
+            float y=root(sq(leg[i])-flat),low=d.y-y;
+            float drop=(n?std::max(0.f,low):.5f*(low+sqrtf(low*low+sq(22.f))))*(1-sat(s.kicked[i])); // a leg in the air pulls nobody down
             Frame lower;lower.o={0,-drop,0};
             studio::carry(p,lower,HIPS,WRIST_R);
             p.bone[THIGH_L].o.y-=drop;p.bone[THIGH_R].o.y-=drop;
@@ -460,7 +548,7 @@ struct Part {
             hip=Frame::look(hip.o,pole,hip.o-k0);
             knee=Frame::look(k0,pole,k0-foot.o);
         }
-        face(p,s,t);
+        face(p,s,t,home);
         return p;
     }
     void hand(Pose& p,int i,const Fingers& f)const{
@@ -494,7 +582,7 @@ struct Part {
             for(int j=0;j<4;j++)g.finger[d][j].xyz=g.wrist.at(q[j]);
         }
     }
-    void face(Pose& p,const Stance& s,float t)const{
+    void face(Pose& p,const Stance& s,float t,const Frame& home)const{
         auto& e=p.e;e={};
         const Mood& m=s.mood;
         int v=voice;
@@ -520,12 +608,14 @@ struct Part {
             e.blink=std::max(e.blink,bump(-.075f,-.012f,.02f,.13f,f));
         }
         for(auto& n:naps)e.blink=std::max(e.blink,ss(n.x,n.x+.38f,t)*(1-ss(n.y,n.y+.3f,t)));
-        Frame head=p.bone[HEAD];
-        V target=s.looking>.02f?s.look:p.skull(role).at({0,-20,4000});
-        V dir=head.local(target)-V{0,70,50};
+        // The eyes are on it before the head is, and stay on it while the head catches up.
+        const Frame& skull=p.bone[HEAD];
+        Frame level=home;level.o=skull.at({0,70,50});
+        V gaze=facing(s,Frame{},level,true),target=s.looking>.02f?s.look:p.skull(role).at({0,-20,4000});
+        V aim=level.dir({sinf(gaze.x)*cosf(gaze.y),-sinf(gaze.y),cosf(gaze.x)*cosf(gaze.y)}),dir={dot(skull.x,aim),dot(skull.y,aim),dot(skull.z,aim)};
         float dx=atan2f(dir.x,dir.z),dy=atan2f(dir.y,hypotf(dir.x,dir.z));
         float dart=.018f*sinf(floorf(t*1.7f+seed)*12.9f);
-        e.gazeX=.345f*tanhf(dx/.37f)*s.looking+dart;e.gazeY=std::clamp(.36f*tanhf(dy/.435f)*s.looking+.6f*dart,-.27f,.22f);
+        e.gazeX=.345f*tanhf(dx/.37f)*gaze.z+dart;e.gazeY=std::clamp(.36f*tanhf(dy/.435f)*gaze.z+.6f*dart,-.27f,.22f);
         p.convergence=.5f;p.pupil=.53f;p.fixation=target;
         float b=score->beat(t);
         p.fringe=V{1.6f*sinf(pi*(b-.3f))*feel(t),0,0};p.knot=p.fringe*.6f;

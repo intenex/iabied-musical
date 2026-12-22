@@ -28,7 +28,7 @@ struct Quiz:QuizSets,Staged {
         for(auto* p:company())p->at(-1).arms(DOWN).face(CALM).look(HOUSE).over(.1f);
         opening();chorus(CH1,0);one();two();chorus(CH2,1);three();bonus();bridge();answer();last();signoff();
         lamps();settle();length=S.duration;
-        for(auto* p:company())p->settleCuts();
+        for(auto* p:company())p->settleCuts(cutting());
     }
     vector<Part*> company(){return {&june,&felix,&okafor,&ada};}
     V to(const Part& p,float t,float up=0)const{return p.mark(t).at+V{0,(p.role==JUNE?1290.f:p.role==FELIX?1360.f:p.role==OKAFOR?1330.f:880.f)+up,60};}
@@ -70,11 +70,10 @@ struct Quiz:QuizSets,Staged {
         felix.at(19.45f).right(SPECS).left(HIP).head(.05f,.05f,-.04f).over(.45f);
         felix.at(20.2f).right(DOWN).face(SMUG).head(-.08f,.0f,.05f).over(.5f);
         // The Hostess comes round on the revolve.
-        for(int i=0;i<=12;i++){float t=PLEASE+.75f+1.25f*i/12;Frame f=plinth(t);june.marks.push_back({t,f.at({0,0,-40}),angle(t)+pi-(i==12?tau:tau)});}
-        june.cuts.push_back(PLEASE+.75f);
+        june.place(PLEASE-.13f,plinth(PLEASE+2).at({0,0,-40}),angle(PLEASE+2)-pi);
+        june.rides.push_back({PLEASE-.13f,PLEASE+2,[this](float t){return plinth(t).at({0,0,-40});},0,[this](float t){return angle(t)-pi;}});
         june.at(PLEASE).left(HIP).right(ALOFT).face(BEAM).spine(-.04f,.05f,0,.3f).hips({0,0,0},.15f,-.05f).head(-.05f,.05f,.06f).look(HOUSE).over(.1f);
-        june.go(t0("hostess!")+.45f,17.0f,{0,150,330},0);
-        june.marks.push_back({17.32f,{-330,0,760},0});
+        june.go(t0("hostess!")+.45f,16.95f,{-40,150,360},0);june.go(16.96f,17.9f,{-330,0,760},0);
         june.at(t0("hostess!")+.5f).right(WELCOME).left(DOWN).face(DELIGHT).spine(0,0,0,.2f).hips({0,0,0}).head(0,0,-.04f).over(.5f);
         june.at(16.9f).arms(DOWN).face(DELIGHT).over(.1f);
         june.at(17.45f).right(HIP).left(PRESENT).face(SLY).head(.02f,.18f,.08f).over(.4f);
@@ -135,14 +134,14 @@ struct Quiz:QuizSets,Staged {
         float second=t0("ding",ding+.05f);
         auto touch=[=,this](float t){float up=std::min(fabsf(t-ding),fabsf(t-second));V o=BELL+V{-14,650+138+22+90*sat(up/.10f),6};
             Frame f=Frame::look(o,unit(V{.95f,-.12f,.18f}),Y);f.o=o-f.z*70;return f;};
-        ada.holds.push_back({0,ding-.16f,second+.22f,touch,FLAT,.22f});
+        ada.holds.push_back({0,ding-.16f,second+.22f,touch,FLAT,.36f});
         ada.at(ding-.35f).face(BEAM).spine(.10f,.10f,.10f,0).head(.05f,.22f,.05f).look(BELL+V{0,760,0}).over(.3f);
         ada.at(second+.25f).arms(DOWN).face(DELIGHT).spine(0).head(0).look(HOUSE).over(.4f);
     }
     // A hand on the podium's button.
     void press(float t){
         Frame f=Frame{PODIUM}.turn(Y,PODIUM_YAW);
-        felix.holds.push_back({1,t-.04f,t+.20f,[=](float s){V o=f.at(BUTTON+V{0,54+90*sat((t-s)/.16f),0});Frame h=Frame::look(o,unit(f.z*.94f-Y*.24f),Y);h.o=o-h.z*70;return h;},FLAT,.18f});
+        felix.holds.push_back({1,t-.04f,t+.20f,[=](float s){V o=f.at(BUTTON+V{0,54+90*sat((t-s)/.16f),0});Frame h=Frame::look(o,unit(f.z*.94f-Y*.24f),Y);h.o=o-h.z*70;return h;},FLAT,.32f});
         felix.at(t-.28f).spine(.20f,-.05f,0,0).head(.02f,.05f,0).over(.26f,.02f);
         felix.at(t+.30f).spine(0).over(.45f);
     }
@@ -168,7 +167,7 @@ struct Quiz:QuizSets,Staged {
         shoot(FACT-.10f,J|F,{{1330,1130,300},2500,-.10f,.02f,.05f},{{1420,1150,300},1650,-.10f,.02f,.05f});
 
         june.at(Q1-.3f).left(PRESENT).right(HIP).face(BEAM).spine(-.03f,.04f,.05f,.25f).head(-.04f,-.1f,.05f).look(HOUSE).over(.1f);
-        june.go(Q1+.6f,PHONE+.2f,DEMO,.62f);
+        june.go(Q1+.2f,PHONE+.35f,DEMO,.62f);
         june.at(Q1+.5f).left(DOWN).right(DOWN).face(DELIGHT).spine(0).head(0).look({-300,900,-100}).over(.4f);
         june.at(t0("phone",PHONE)-.2f).left(PRESENT).face(DELIGHT).look({-640,900,-150}).head(0,.1f,.05f).over(.4f);
         june.at(t0("speaker",PHONE)-.25f).left(with(WELCOME,OPEN)).face(ARCH).look({120,1000,0}).spine(.03f,.04f,.1f).over(.4f);
@@ -389,7 +388,7 @@ struct Quiz:QuizSets,Staged {
         const V line[4]={{-330,0,980},{560,0,900},{-1230,0,900},{1290,0,960}};const float yaw[4]={0,-.05f,.08f,-.08f};int i=0;
         for(auto* p:company()){
             p->place(FLOOR-1.16f,line[i],yaw[i]);p->feel(FLOOR-1.2f,.4f);
-            for(int k=0;k<=8;k++){float t=FLOOR-.12f+.55f*k/8;p->marks.push_back({t,line[i]+Y*rise(t),yaw[i]});}
+            p->rides.push_back({FLOOR-.12f,S.duration+1,[this,o=line[i]](float t){return o+Y*rise(t);},yaw[i]});
             p->at(FLOOR-1.25f).arms(DOWN).face(DELIGHT).spine(0).head(.10f).look({line[i].x*.7f,150,1300}).over(.1f);
             p->at(FLOOR-.05f).arms(with(BESIDE,OPEN)).face(p==&felix?SHOCK:BEAM).head(.12f).over(.3f,.08f);
             p->at(FLOOR+.95f).arms(p==&felix?DOWN:WELCOME).face(p==&felix?SHOCK:DELIGHT).spine(-.08f,0,0,.25f).head(-.24f).look({line[i].x*.6f,5200,2600}).over(.8f,.0f);
