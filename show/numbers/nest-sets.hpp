@@ -302,6 +302,25 @@ struct NestSets {
     }
 
     // ================================================================ the wind, the river, the eggs
+    // A family on the wing: bodies, and wings that beat from the shoulder and follow through at the tip, with a glide now and then.
+    void flock(Mesh& g,float t,V from,V to,float t0_,float t1_,float gap)const{
+        static const V at[9]={{0,0,0},{-1.f,.12f,.75f},{-1.1f,-.10f,-.80f},{-2.1f,.20f,1.5f},{-2.3f,-.16f,-1.55f},{-3.2f,.02f,.55f},{-3.5f,.30f,2.2f},{-3.7f,-.22f,-2.3f},{-4.6f,.10f,-.5f}};
+        static const unsigned back[9]={0xe08a3c,0x6f86c8,0x8a63b0,0x4f9a8f,0xd9a441,0xc8788e,0x5f7fb8,0x7fae5a,0xb7a4e6};
+        const V fwd=unit(to-from),side=unit(cross(fwd,Y)),up=cross(side,fwd);const float u=(t-t0_)/(t1_-t0_);
+        for(int k=0;k<9;k++){
+            const float ph=k*1.7f,glide=ss(.1f,.7f,sinf(t*.9f+ph)),beat=t*tau*2.1f+ph,amp=mix(.72f,.10f,glide);
+            const V o=mix(from,to,u)+fwd*(at[k].x*gap)+side*(at[k].z*gap)+up*(at[k].y*gap+22*sinf(beat-1.2f)*(1-glide)+60*sinf(t*.7f+ph));
+            const float bank=.10f*sinf(t*.8f+ph);Scope s(g,Frame::look(o,fwd,unit(up+side*bank)));
+            const Paint coat(rgb(back[k]),MATTE,.8f),pale(rgb(0xf4e6cf),MATTE,.85f);
+            g.oval({0,0,0},{52,48,118},coat,18,12);g.oval({0,-16,8},{42,38,100},pale,16,10);g.oval({0,30,112},{44,42,46},coat,16,10);g.oval({0,24,166},{9,8,20},Paint(0xf2b54a,MATTE,.6f),8,6);
+            for(int f:{1,-1})g.patch(4,4,[&](float a,float b){return Vertex(V{(a-.5f)*2*mix(18.f,58.f,b),6+f*.8f,-96-120*b},coat,Q{},Y*float(f));},false,-float(f));
+            for(int q:{-1,1}){const float A=.16f+amp*sinf(beat),B=A+.10f+amp*.9f*sinf(beat-.95f);
+                for(int f:{1,-1})g.patch(14,5,[&](float a,float b){
+                    const float l=a*400,l1=std::min(l,170.f),l2=l-l1;V m{q*(38+l1*cosf(A)+l2*cosf(B)),20+l1*sinf(A)+l2*sinf(B),0};
+                    const float chord=mix(150.f,46.f,a*a),sweep=-20-120*a*a;m.z=62+sweep-b*chord-(b>.99f?14*fabsf(sinf(a*21)):0);
+                    return Vertex(m+Y*(f*.8f),Paint(mix(rgb(back[k]),rgb(back[k])*.45f,b*.7f+a*.3f),MATTE,.8f),Q{},Y*float(f));},false,float(q*f));}
+        }
+    }
     void windsock(Mesh& g,V o,float t,float h=1900)const{
         Craft c(g);g.rod(o,o+Y*h,18,c.oak,12);const V top=o+Y*(h-40);
         g.patch(30,16,[&](float u,float v){float a=u*tau,x=60+v*760,r=mix(120.f,52.f,v);V m=top+V{x,-70*v*v+26*sinf(t*2.3f-v*5)*v,30*sinf(t*1.7f-v*4)*v};return Vertex(m+V{0,r*cosf(a),r*sinf(a)},Paint(int(v*5.99f)&1?0xf3e6cc:0xc9772f,CLOTH,.85f),Q{a*100,v*760,0,0});},true,-1);

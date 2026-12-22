@@ -504,7 +504,7 @@ struct AlarmSets {
 
     // ================================================================ the dark: a man, a sum of money, and a dream
     void dark(Mesh& g,float t)const{
-        g.patch(20,10,[&](float u,float v){return Vertex(V{(u-.5f)*14000,0,2400-v*9000},Paint(0x0c0c12,ENAMEL,.16f),Q{},Y);},false,-1);
+        if(t<LEARN-.13f)g.patch(20,10,[&](float u,float v){return Vertex(V{(u-.5f)*14000,0,2400-v*9000},Paint(0x0c0c12,ENAMEL,.16f),Q{},Y);},false,-1); // after that it's all water
         // stars, a few to begin with, all of them on "the stars"
         float many=.12f+.88f*ss(STARS-.2f,STARS+1.2f,t)*(1-ss(LEARN-1,LEARN,t))+.25f*ss(WITHAI-.2f,WITHAI+1,t);
         for(int i=0;i<520;i++){float a=sinf(i*12.9898f)*43758.5f,b=sinf(i*78.233f)*24634.6f,c=sinf(i*39.42f)*15731.7f;a-=floorf(a);b-=floorf(b);c-=floorf(c);V p{(a-.5f)*13000,-200+8200*b,-3600-900*c};float r=5+11*c*c*c;g.oval(p,{r,r,r},Paint(mix(V{1.f,.9f,.72f},V{.8f,.9f,1.f},a)*(many*(.35f+1.2f*c)*(.75f+.25f*sinf(t*(1+b)+i))),LAMP,.4f),6,4);}
@@ -518,7 +518,7 @@ struct AlarmSets {
             if(t>DREAM-.3f)for(int i=0;i<3;i++){float glow=ss(at[i]-.12f,at[i]+.5f,t);float hush=.05f*ss(DREAM-.2f,DREAM+.8f,t);if(glow+hush<.003f)continue;Frame f=Frame{{(i-1)*1330.f,520+16*sinf(t*.9f+i*2),-1150.f+(i==1?-160.f:0.f)}}.turn(Y,-(i-1)*.30f);art.shine(g,which[i],f,1.62f,hush+.80f*glow);}
         }else{
             // Black water, a toy ship, and what we learned from it.
-            auto water=[&](float x0,float x1,float lit){for(int k=0;k<4;k++)art.shine(g,art.wave,Frame{{(x0+x1)*.5f+60*sinf(t*.6f+k*1.7f)+(k&1?90.f:-90.f),120-k*70.f+12*sinf(t*.8f+k*2),-700+k*170.f}},(x1-x0)/1500,lit*(.62f-.10f*k),V{.8f,.9f,1.f});};
+            auto water=[&](float x0,float x1,float lit){for(int k=0;k<8;k++)art.shine(g,art.wave,Frame{{(x0+x1)*.5f+60*sinf(t*.6f+k*1.7f)+(k&1?90.f:-90.f),120-k*70.f-std::max(0,k-3)*90.f+12*sinf(t*.8f+k*2),-700+k*(k<4?170.f:128.f)}},(x1-x0)/1500,lit*(k<4?.62f-.10f*k:.30f-.045f*(k-4)),V{.8f,.9f,1.f});}; // the last four fill the foot of the frame
             if(t<WITHAI-.13f){
                 float sink=smooth(sat((t-t0("sinking")+.15f)/1.7f)),next=smooth(sat((t-MORE+.15f)/1.0f));
                 if(sink<1){Scope s(g,Frame{{-300-300*sink,250-760*sink*sink,-560}}.turn(Z,.42f*smooth(sink)));art.shine(g,art.toyShip,Frame{},1.9f,.85f*(1-sink*.6f));}
@@ -542,7 +542,7 @@ struct AlarmSets {
     float fridgeOpen(float t)const{return smooth(sat((t-t0("invented")+.2f)/.6f));}
     void fridge(Mesh& g,float t)const{
         if(t<FREON-.13f||t>OZONE-.13f)return;
-        Scope at(g,Frame{FRIDGE}.turn(Y,-.22f));Craft c(g);Paint white(0xf2efe6,MATTE,.22f),steel(0xc8ccd0,STEEL,.3f);
+        Scope at(g,Frame{FRIDGE}.turn(Y,-.22f));Craft c(g);Paint white(0x9fb4b0,MATTE,.22f),steel(0xc8ccd0,STEEL,.3f);
         for(int x:{-1,1})for(int z:{-1,1})g.curve({Q{x*430.f,190,z*270.f,34},Q{x*460.f,90,z*290.f,24},Q{x*450.f,6,z*285.f,30}},white,14,10);
         // the cabinet, open to the front
         c.box({0,1010,-330},{1040,1680,50},14,white);for(int s:{-1,1})c.box({s*495.f,1010,0},{60,1680,680},20,white);c.box({0,195,0},{1040,60,680},16,white);c.box({0,1835,0},{1040,60,680},16,white);

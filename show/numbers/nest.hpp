@@ -503,7 +503,8 @@ struct Correct:NestSets,Staged {
             if(hill||w==GLASSHOUSE)beyond(g,t,1);
             break;
         case 2:furniture(g,w,t,tall);break;
-        case 3:if(hill){daisies(g,t);if(w!=SHARP&&w!=ROW)fireflies(g,t);}else more(g,w,t,tall);break;
+        case 3:if(w==TALE&&t<PEOPLE_-.55f)flock(g,t,V{tall?-3300.f:-6400.f,8300,-1500},V{tall?3000.f:5600.f,1300,-200},.6f,8.4f,tall?300.f:380.f);
+            if(hill){daisies(g,t);if(w!=SHARP&&w!=ROW)fireflies(g,t);}else more(g,w,t,tall);break;
         case 4:words(g,w,t,tall);break;
         case 5:vessels(g,w,s.cast,t);break;}
     }

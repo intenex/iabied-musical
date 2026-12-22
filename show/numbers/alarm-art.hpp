@@ -67,7 +67,7 @@ struct AlarmArt:Signs {
         if(hat==1){b.shape({{x-76,456},{x+76,456},{x+70,468},{x+44,472},{x+38,508},{x-38,508},{x-44,472},{x-70,468}},hatK,false,4,.12f);}            // a felt hat
         if(hat==2){b.shape({{x-50,452},{x+50,452},{x+56,500},{x+22,524},{x-26,522},{x-58,496}},hatK,true,4,.1f);b.box(x-50,448,100,16,IVORY,3,0);}       // a cook
         if(hat==3){b.shape({{x-58,430},{x-52,484},{x,508},{x+52,484},{x+58,430},{x+44,404},{x+44,456},{x-44,456},{x-44,404}},hatK,true,4,.1f);}          // a headscarf
-        if(hat==4){b.shape({{x-104,452},{x+104,452},{x,528}},hatK,false,4,.18f);}                                                                         // a straw cone
+        if(hat==4){b.shape({{x-84,446},{x+84,446},{x+78,460},{x+54,466},{x+46,500},{x+14,520},{x-14,520},{x-46,500},{x-54,466},{x-78,460}},hatK,true,4,.08f);b.box(x-9,470,18,46,IVORY,3,0);b.disc(x,476,17,IVORY,3,0);}  // a fire helmet
         if(hat==5){b.shape({{x-48,452},{x+48,452},{x+46,488},{x-46,488}},hatK,false,4,.05f);b.box(x-8,460,16,24,RED,0,0);b.box(x-14,466,28,12,RED,0,0);}  // a nurse
         if(hat==6){b.shape({{x-56,450},{x+62,450},{x+88,462},{x+50,472},{x+40,498},{x-40,498},{x-56,470}},hatK,true,4,.1f);}                                // a cloth cap
     }
@@ -322,7 +322,7 @@ struct AlarmArt:Signs {
         crowd[0]=cut(340,540,[](Brush& b){person(b,0x3c6e8a,0x2a2c3a,0xf0c39a,0x4a2c20,1,0x5a4334,false);});
         crowd[1]=cut(340,540,[](Brush& b){person(b,CORAL,0xf3ead6,0x8a5436,INK,3,GOLD,true);});
         crowd[2]=cut(340,540,[](Brush& b){person(b,0xf3ead6,0x5d6068,0xe0a878,INK,2,0xfbf6ea,false);});
-        crowd[3]=cut(340,540,[](Brush& b){person(b,0x2c7a69,0x4a382d,0xd9a070,INK,4,0xe2c27a,false);});
+        crowd[3]=cut(340,540,[](Brush& b){person(b,0x2c7a69,0x4a382d,0xb98262,0x3a2620,4,0xc4452f,false);});
         crowd[4]=cut(340,540,[](Brush& b){person(b,0x7fb6c8,0xfbf6ea,0xf2caa6,0xb5562a,5,0xfbf6ea,true);});
         crowd[5]=cut(340,540,[](Brush& b){person(b,0x6a4a7a,0x2a2c3a,0x5e3a28,0xe8e4dc,6,0x3a3430,false,true);});
         open();

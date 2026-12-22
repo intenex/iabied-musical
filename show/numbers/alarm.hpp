@@ -95,10 +95,10 @@ struct Alarm:AlarmSets,Staged {
     // ================================================================ 1921: leaded gasoline
     void lead21(){
         shoot(MIDGLEY-.12f,F|O,{{0,1400,0},5750,0,.02f,.05f},{{-760,1420,0},3100,0,.02f,.05f});
-        shoot(LEAD-.12f,O,{{-560,1040,-700},2350,.06f,.03f,.05f},{{-620,1060,-700},1500,.06f,.03f,.05f});
+        shoot(LEAD-.12f,O,{{-560,1130,-700},2550,.06f,.03f,.05f},{{-620,1060,-700},1500,.06f,.03f,.05f});
         shoot(HUM-.12f,O|F,{{-420,1190,-600},3350,.0f,.03f,.05f},{{-620,1250,-700},2100,.0f,.03f,.05f});
-        shoot(KNEW-.12f,A,{{900,1130,-420},2350,-.06f,.02f,.05f},{{880,1130,-420},1600,-.06f,.02f,.05f});
-        shoot(WASH-.12f,O|J,{{270,1060,-450},2900,.0f,.03f,.05f},{{200,1060,-450},2150,.0f,.03f,.05f});
+        shoot(KNEW-.12f,A,{{880,1230,-420},2750,-.06f,.02f,.05f},{{880,1130,-420},1600,-.06f,.02f,.05f});
+        shoot(WASH-.12f,O|J,{{330,1080,-450},3100,.0f,.03f,.05f},{{200,1060,-450},2150,.0f,.03f,.05f});
         shoot(SAFE-.12f,O,{{-420,1290,-800},1750,.05f,.02f,.05f},{{-420,1260,-800},1180,.05f,.02f,.05f});
         shoot(POISONED-.12f,O|J|A,{{60,1130,-620},3150,.0f,.02f,.05f},{{20,1200,-620},2250,.0f,.02f,.05f});
         const float shrug=S.end("second time",AGAIN)+.12f;
@@ -284,7 +284,7 @@ struct Alarm:AlarmSets,Staged {
         const float low=t0("and they're"),for_=t0("for a dinghy");
         shoot(low-.12f,A,{{-1130,1090,-620},2700,.05f,.02f,.05f},{{-1330,1060,-620},1650,.05f,.02f,.05f});
         shoot(TRADE-.12f,J|O,{{850,1680,-700},2850,-.04f,.0f,.05f},{{700,1650,-700},1900,-.04f,.0f,.05f});
-        shoot(for_-.12f,A,{{-1330,900,-620},1900,.10f,.02f,.05f},{{-1390,930,-620},1250,.10f,.02f,.05f});
+        shoot(for_-.12f,A,{{-1300,1190,-620},2450,.08f,.02f,.05f},{{-1390,1190,-620},1500,.10f,.02f,.05f});
         shoot(SAFER-.12f,O|J,{{1080,1790,-760},1900,.05f,.0f,.05f},{{1130,1790,-760},1250,.05f,.0f,.05f});
         shoot(FRIEND-.12f,J|A|O,{{-560,1400,-600},3000,.0f,.02f,.05f},{{-760,1400,-600},2250,.0f,.02f,.05f});
         shoot(PASS-.12f,J,{{-160,1760,-600},1700,-.05f,.0f,.05f},{{-120,1740,-600},1150,-.05f,.0f,.05f});
@@ -401,7 +401,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(broke-.12f,0,{{-560,830,-620},2300,.08f,.05f,.05f},{{-640,860,-620},1500,.08f,.05f,.05f});
         shoot(firm-.12f,0,{{960,1180,-900},2650,-.05f,.02f,.05f},{{1180,1180,-900},1500,-.05f,.02f,.05f});
         shoot(PAUSED-.12f,J|O,{{-180,1200,-600},3250,.0f,.02f,.05f},{{-370,1240,-600},2150,.0f,.02f,.05f});
-        shoot(SWEET-.12f,F,{{-1770,1200,500},1450,.08f,.02f,.05f},{{-1790,1200,500},1080,.08f,.02f,.05f});
+        shoot(SWEET-.12f,F,{{-1770,1250,500},1600,.08f,.02f,.05f},{{-1790,1200,500},1080,.08f,.02f,.05f});
         felix.place(TODAY-.13f,TELLER,.34f);felix.feel(TODAY,.5f);
         felix.at(TODAY-.3f).left(PRESENT).right(DOWN).face(EARNEST).look(HOUSE).head(0).spine(0).over(.1f);
         felix.at(SWEET-.3f).arms(DOWN).face(DELIGHT).look({-700,1200,-400}).head(0,.35f,0).over(.1f);
@@ -444,7 +444,7 @@ struct Alarm:AlarmSets,Staged {
     // ================================================================ one more thing
     void freon(){
         const float invented=t0("invented");
-        shoot(FREON-.12f,F|O,{{560,1230,330},3300,.0f,.02f,.05f},{{560,1300,330},2300,.0f,.02f,.05f});
+        shoot(FREON-.12f,F|O,{{560,1390,330},3900,.0f,.02f,.05f},{{560,1300,330},2500,.0f,.02f,.05f});
         shoot(OZONE-.12f,F,{{150,1330,-500},5400,.0f,.02f,.05f},{{560,1650,-500},3100,.0f,.02f,.05f});
         shoot(HOLE-.12f,0,{{500,1420,-700},2500,.0f,.02f,.05f},{{490,1420,-700},1700,.0f,.02f,.05f});
         shoot(BANNED-.12f,F,{{-120,1420,-500},5000,.0f,.02f,.05f},{{-150,1500,-500},3000,.0f,.02f,.05f});
@@ -537,7 +537,7 @@ struct Alarm:AlarmSets,Staged {
         State hot=hotter;hot.key={1.04f,.82f,.60f};hot.cloth={.36f,.26f,.18f};hot.sky={.100f,.082f,.080f};hot.haze=.0000026f;cue(hot,CH2-.13f,.02f);
         State ashen=picture;ashen.key={.84f,.80f,.78f};ashen.cloth={.40f,.36f,.40f};ashen.sky={.10f,.10f,.115f};ashen.left={.40f,.50f,.66f};ashen.haze=.0000030f;cue(ashen,CHERNOBYL-.13f,.02f);
         cue(hot,GODFATHER-.13f,.02f);
-        State lab_=picture;lab_.key={1.02f,1.02f,.98f};lab_.cloth={.56f,.62f,.62f};lab_.sky={.125f,.135f,.14f};cue(lab_,TODAY-.13f,.02f);
+        State lab_=picture;lab_.key={.90f,.90f,.86f};lab_.cloth={.40f,.50f,.50f};lab_.sky={.105f,.118f,.124f};cue(lab_,TODAY-.13f,.02f);
         State spot_=evening;spot_.key={1.02f,.95f,.86f};spot_.cloth=no;spot_.right=no;spot_.left={.14f,.22f,.42f};spot_.sky={.034f,.037f,.052f};spot_.haze=.0000050f;spot_.spill=.02f;cue(spot_,BRIDGE-.13f,.02f);
         State blaze_=hot;blaze_.key={.98f,.72f,.48f};blaze_.cloth={.22f,.13f,.08f};blaze_.sky={.092f,.066f,.060f};blaze_.haze=.0000040f;cue(blaze_,FINAL-.13f,.02f);
         State above=sea_;above.key={1.05f,.98f,.88f};above.cloth=no;above.right=no;cue(above,OZONE-.13f,.02f);
