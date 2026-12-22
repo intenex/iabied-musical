@@ -66,6 +66,10 @@ struct Wear:Costume {
             case Outfit::MIDDY:middy();break;
             default:morning();
         }
+        head_();
+    }
+    // The face, the hair, and whatever is worn on the head.
+    void head_(){
         size_t start=g.v.size();
         LipRows lips;
         {Scope skull(g,head);Groom(face,g,pose.fringe,pose.knot).portrait(&lips);}

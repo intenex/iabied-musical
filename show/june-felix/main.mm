@@ -193,6 +193,7 @@ void shoot(int argc,const char** argv){
         if(argc<8)throw std::runtime_error("scene ID START COUNT [STEP]");
         int start=atoi(argv[6]),count=atoi(argv[7]),step=argc>8?atoi(argv[8]):1;
         if(start<0||step<1||count<1||start+int64_t(count-1)*step>=50000)throw std::runtime_error("Frames out of bounds");
+        if(count>=10&&step==1)figure::Dresser::lead=1<<20; // clothes remember everything since the last cut
         auto t0=Clock::now();
         for(int k=0;k<count;k++){
             paint(argv[5],start+k*step);

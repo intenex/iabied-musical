@@ -28,11 +28,13 @@ template<class Scene> struct Playback {
     typename Scene::Camera cam;
     SampledFrame frames[3];
     Mesh body[4];
+    std::unique_ptr<Take> before; // the opening runs straight into scene 1
     vector<figure::Filmed> cast;
     Exposure exposure;
     explicit Playback(string id,float aspect,int samples):take(id),cam(take,aspect){
         Scene::prepare(take);
-        if(figure::on())for(int j=0;j<4;j++)cast.emplace_back(take,j);
+        if(id=="01"&&figure::on()){before=std::make_unique<Take>("00");Scene::prepare(*before);}
+        if(figure::on())for(int j=0;j<4;j++)cast.emplace_back(take,j,before.get());
         // The light transport pass follows a coarser tessellation of the
         // same animated patches. No extra skinned character copy is needed.
         for(auto& bodyMesh:body)bodyMesh.charted=true;

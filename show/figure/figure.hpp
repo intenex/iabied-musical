@@ -1,41 +1,50 @@
 #pragma once
 // A whole performer: the fitted body's skin where it shows, the hung clothes, shoes, hands, face and hair.
 #include "wear.hpp"
+#include "shoes.hpp"
 #include "../june-felix/wardrobe.hpp"
 
 namespace jf::figure {
-// The neck and the top of the chest, from the anatomical body.
-inline void throat(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
-    struct Part {vector<int> vert,tri;vector<V> at;};
-    static Part all[4];static std::mutex gate;
-    Part& part=all[b.who];
-    {
-        std::lock_guard<std::mutex> hold(gate);
-        if(part.vert.empty()){
-            float k=len(b.bind[NECK].o-b.bind[CHEST].o)/156.f,low=b.bind[CHEST].o.y+5*k;
-            vector<int> id(b.skin.size(),-1);
-            for(size_t t=0;t<b.tri.size();t+=3){
-                bool in=true;for(int j=0;j<3;j++){V p=b.skin[b.tri[t+j]];in&=p.y>low&&fabsf(p.x)<112*k;}
-                if(!in)continue;
-                for(int j=0;j<3;j++){int i=b.tri[t+j];if(id[i]<0){id[i]=int(part.vert.size());part.vert.push_back(i);}part.tri.push_back(id[i]);}
-            }
-            for(int i:part.vert)part.at.push_back(b.skin[i]);
-            // A child's throat is smooth: no Adam's apple and no cords.
-            if(b.who==ADA)for(int round=0;round<30;round++){
-                vector<Q> sum(part.at.size(),Q{});vector<int> open(part.at.size(),0);
-                for(size_t t=0;t<part.tri.size();t+=3)for(int j=0;j<3;j++){int p=part.tri[t+j],q=part.tri[t+(j+1)%3];sum[p]+=four(part.at[q],1);sum[q]+=four(part.at[p],1);open[p]++;open[q]--;}
-                for(size_t i=0;i<part.at.size();i++){V o=part.at[i];if(!open[i]&&sum[i].w>3.5f)part.at[i]=mix(o,sum[i].xyz/sum[i].w,.55f*ss(low+8*k,low+45*k,o.y));}
+// The skin that shows, from the anatomical body: the neck and the top of the chest, and in some costumes the arms and legs.
+struct Bare {vector<V> at;vector<int> tri,part;vector<uint8_t> bone;vector<float> weight;}; // `part`: 1 where a leg wears a stocking
+inline const Bare& bare(const Body& b){
+    static std::map<const Body*,Bare> all;static std::mutex gate;std::lock_guard<std::mutex> hold(gate);
+    auto found=all.find(&b);if(found!=all.end())return found->second;
+    Bare& s=all[&b];float k=len(b.bind[NECK].o-b.bind[CHEST].o)/156.f,low=b.bind[CHEST].o.y+5*k;
+    if(b.file.has("bare/x")){ // a stage costume says what it leaves bare
+        s.at=b.file.points("bare/x");s.tri=b.file.ints("bare/tri");s.part=b.file.ints("bare/part");s.weight=b.file.floats("bare/weight");
+        auto& q=b.file["bare/bone"];s.bone.assign(q.bytes.begin(),q.bytes.end());
+    }else{
+        vector<int> id(b.skin.size(),-1);
+        for(size_t t=0;t<b.tri.size();t+=3){
+            bool in=true;for(int j=0;j<3;j++){V p=b.skin[b.tri[t+j]];in&=p.y>low&&fabsf(p.x)<112*k;}
+            if(!in)continue;
+            for(int j=0;j<3;j++){
+                int i=b.tri[t+j];
+                if(id[i]<0){id[i]=int(s.at.size());s.at.push_back(b.skin[i]);s.part.push_back(0);for(int c=0;c<4;c++){s.bone.push_back(b.bone[4*i+c]);s.weight.push_back(b.weight[4*i+c]);}}
+                s.tri.push_back(id[i]);
             }
         }
     }
-    size_t n=part.vert.size();vector<V> p(n),m(n,V{});
-    for(size_t i=0;i<n;i++){int k=part.vert[i];p[i]=rig.at(part.at[i],&b.bone[4*k],&b.weight[4*k]);}
+    // A child's throat is smooth: no Adam's apple and no cords.
+    if(b.who==ADA)for(int round=0,all_=b.file.has("bare/x")?90:30;round<all_;round++){
+        vector<Q> sum(s.at.size(),Q{});vector<int> open(s.at.size(),0);
+        for(size_t t=0;t<s.tri.size();t+=3)for(int j=0;j<3;j++){int p=s.tri[t+j],q=s.tri[t+(j+1)%3];sum[p]+=four(s.at[q],1);sum[q]+=four(s.at[p],1);open[p]++;open[q]--;}
+        for(size_t i=0;i<s.at.size();i++){V o=s.at[i];if(!open[i]&&sum[i].w>3.5f)s.at[i]=mix(o,sum[i].xyz/sum[i].w,.55f*ss(low+8*k,low+45*k,o.y));}
+    }
+    return s;
+}
+inline void skin(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
+    const Bare& part=bare(b);
+    size_t n=part.at.size();vector<V> p(n),m(n,V{});
+    for(size_t i=0;i<n;i++)p[i]=rig.at(part.at[i],&part.bone[4*i],&part.weight[4*i]);
     for(size_t t=0;t<part.tri.size();t+=3){
         int i=part.tri[t],j=part.tri[t+1],k=part.tri[t+2];V d=cross(p[j]-p[i],p[k]-p[i]);m[i]+=d;m[j]+=d;m[k]+=d;
     }
     const Frame head=c.head;const float scale=dot(head.y,head.y),gap=c.face.jawDrop()+(c.elder?11.83f:c.kid?-8.39f:0.f);
     Whole piece(g);uint32_t base=uint32_t(g.v.size());
     for(size_t i=0;i<n;i++){
+        if(part.part[i]){V o=part.at[i];g.v.push_back(Vertex(p[i],Paint(c.face.complexion*V{.88f,.83f,.80f},SKIN,.50f),Q{o.x+o.z,o.y,0,0},unit(m[i])));continue;}
         V q=head.local(p[i])/scale;
         // The jaw shades the throat.
         float chin=len((q-V{0,(c.who==JUNE?-64.3f:c.who==FELIX?-78.6f:-75.3f)-gap,46.6f})*V{.79f,1,.961f})-30;
@@ -43,23 +52,38 @@ inline void throat(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
         float cover=ss(63,-6,std::min(chin,jaw)),inside=ss(23,-3,std::min(chin,jaw));
         V colour=c.face.complexion*.93f*(vec(1.f)-(cover*V{.17f,.22f,.26f}+inside*V{.07f,.09f,.10f}));
         if(c.who==JUNE)colour*=V{1.026f,1.047f,1.063f};
-        V o=b.skin[part.vert[i]];
+        V o=part.at[i];
         g.v.push_back(Vertex(p[i],Paint(colour,SKIN,.63f),Q{o.x+o.z,o.y,0,cover},unit(m[i])));
     }
     for(int t:part.tri)g.tri.push_back(base+t);
 }
+// What a stage costume changes besides its cloth. The head is dressed by the show (numbers::Wear).
+struct Attire {
+    Dye dye;
+    enum Shoes {OWN,OXFORD,COURT} shoes=OWN;
+    V leather{.030f,.026f,.026f};   // or the satin of a court shoe
+    bool gloved=false;V kid{};
+};
 // `p` is already fitted to the body (Body::fit).
-inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<V>>& x,LipRows* lips=nullptr){
+inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<V>>& x,LipRows* lips=nullptr,const Attire* a=nullptr){
     const Body& body=d.look.body;
     Costume c(g,who,p);
     c.w=len(body.rest[UPPER_L]-body.rest[UPPER_R])/334.f*.93f;
     const Rig rig(body,p);
-    d.draw(g,rig,x);
-    if(!getenv("NOTHROAT"))throat(g,body,rig,c);
+    d.draw(g,rig,x,a?a->dye:Dye{});
+    skin(g,body,rig,c);
     for(int i=0;i<2;i++){
-        {Scope foot(g,p.bone[i?FOOT_R:FOOT_L]);Footwear{g,who,i?-1:1}.build();}
+        {
+            Scope foot(g,p.bone[i?FOOT_R:FOOT_L]);Leather shoe{g,who,i?-1:1};
+            if(!a||a->shoes==Attire::OWN)Footwear{g,who,i?-1:1}.build();
+            else if(a->shoes==Attire::OXFORD)shoe.oxford(Paint(a->leather,MATTE,.24f));
+            else shoe.court(Paint(a->leather,VELVET,.32f));
+        }
+        size_t from=g.v.size();
         Hand(g,p,c.face,c.w,i).build(nullptr);
+        if(a&&a->gloved)for(size_t j=from;j<g.v.size();j++){auto& v=g.v[j];v.c=four(a->kid,1);v.p.w=VELVET;v.n.w=.5f;v.uv=Q{v.p.x+v.p.z,v.p.y,2,0};}
     }
+    if(a)return;
     if(who==ADA){ // the schoolbag swings a little behind the straps, which are part of the cardigan
         Scope frame(g,p.bone[CHEST]),pack(g,Frame{V{p.lagX*.825f,-50+p.lagY*.73f,-142}}.turn(Z,p.lagX*.012f));
         Satchel(g).pack();
@@ -81,19 +105,26 @@ inline vector<Slab> kitchen(const Action& a){
 // One performer through a whole film.
 struct Filmed {
     const Take& take;int who;
+    const Take* before; // the film that runs straight into this one: its last frame is this one's first, and the clothes go on hanging
     std::unique_ptr<Dresser> dresser;
     vector<int> since; // the first frame of the unbroken stretch each frame belongs to
-    Filmed(const Take& t,int j):take(t),who(j){
+    const Action& action(int f)const{return f<0?before->at(int(before->frames.size())-1+f):take.at(f);}
+    Filmed(const Take& t,int j,const Take* b=nullptr):take(t),who(j),before(b){
         for(int i=0;i<int(t.frames.size());i++){
             auto& p=t.at(i).actor[j];
             bool on=i&&p.visible&&t.at(i-1).actor[j].visible&&len(p.bone[HIPS].o-t.at(i-1).actor[j].bone[HIPS].o)<140;
             since.push_back(on?since.back():i);
         }
+        if(before&&take.at(0).actor[j].visible){
+            auto flows=[&](int f){auto &p=action(f).actor[j],&q=action(f-1).actor[j];return q.visible&&len(p.bone[HIPS].o-q.bone[HIPS].o)<140;};
+            int f=0;while(f-1>-int(before->frames.size())&&flows(f))f--;
+            for(int& s:since){if(s)break;s=f;}
+        }
     }
     void build(Mesh& g,int i,LipRows* lips){
         if(!dresser)dresser=std::make_unique<Dresser>(Look::everyday(Role(who)));
         auto& body=dresser->look.body;
-        auto film=[&](int f){return body.fit(take.at(f).actor[who]);};
+        auto film=[&](int f){return body.fit(action(f).actor[who]);};
         auto& x=dresser->at(i,since[i],film,kitchen(take.at(i)));
         figure::build(g,Role(who),film(i),*dresser,x,lips);
     }

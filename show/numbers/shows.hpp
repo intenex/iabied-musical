@@ -48,7 +48,7 @@ struct Lineup:Show {
     Score S{"hopes-and-copes"};
     vector<Part> parts;
     Lineup(const Outfit& a,const Outfit& b,const Outfit& c,const Outfit& d):wear{&a,&b,&c,&d}{
-        int k=0;for(Role r:{JUNE,FELIX,OKAFOR,ADA}){parts.emplace_back(r,S,-1,1.f+k);auto& p=parts.back();p.place(-5,{(k-1.5f)*620.f,0,0},0);
+        int k=0;for(Role r:{JUNE,FELIX,OKAFOR,ADA}){parts.emplace_back(r,S,-1,1.f+k);auto& p=parts.back();p.place(-5,{(k-1.5f)*620.f,0,0},getenv("TURN")?float(atof(getenv("TURN"))):0.f); // TURN=3.14 shows their backs
             p.at(-1).arms(DOWN).face(DELIGHT).look({0,1300,4000}).over(.1f);p.at(1.f).arms(WELCOME).over(.4f);p.at(2.f).left(ALOFT).right(HIP).over(.4f);k++;}
     }
     float duration()const override{return 11;}

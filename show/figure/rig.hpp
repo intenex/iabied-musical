@@ -19,7 +19,7 @@ struct Pattern {
         std::ifstream in(path,std::ios::binary);
         char magic[4];int n=0;
         if(!in.read(magic,4)||memcmp(magic,"JFIG",4)||!in.read(reinterpret_cast<char*>(&n),4))
-            throw std::runtime_error("Missing "+path+". Run show/figure/tailor.py.");
+            throw std::runtime_error("Missing "+path+". Run show/figure/cut.sh.");
         for(int i=0;i<n;i++){
             int size[4];in.read(reinterpret_cast<char*>(size),16); // name length, type, dimensions, bytes
             string name(size[0],' ');in.read(name.data(),size[0]);
@@ -47,7 +47,8 @@ struct Pattern {
 // A limb has four slices per bone: 0 follows the swing alone, 3 carries three quarters of the twist.
 enum Bone {B_HIPS,B_SPINE,B_CHEST,B_NECK,B_HEAD,B_LEFT}; // then for each side:
 enum Limb {B_CLAV,B_ARM,B_FORE=5,B_HAND=9,B_LEG,B_SHIN=14,B_FOOT=18,B_SIDE};
-constexpr int BONE_COUNT=B_LEFT+2*B_SIDE;
+constexpr int B_FALL=B_LEFT+2*B_SIDE; // hangs straight down from the hips and only turns with them: what a skirt is cut on
+constexpr int BONE_COUNT=B_FALL+1;
 struct Turn { // a rigid movement from the cutting pose to the performance
     simd_float3x3 r=matrix_identity_float3x3;V t{};
     V at(V p)const{return simd_mul(r,p)+t;}
@@ -129,6 +130,9 @@ struct Rig {
             bone[to].r=simd_mul(axes(p.bone[joint]),simd_transpose(axes(b.bind[joint])));
             bone[to].t=p.bone[joint].o-simd_mul(bone[to].r,b.bind[joint].o);
         };
+        auto facing=[](const Frame& f){V z=unit(V{f.z.x,0,f.z.z},Z);return simd_matrix(cross(Y,z),Y,z);};
+        bone[B_FALL].r=simd_mul(facing(p.bone[HIPS]),simd_transpose(facing(b.bind[HIPS])));
+        bone[B_FALL].t=p.bone[HIPS].o-simd_mul(bone[B_FALL].r,b.bind[HIPS].o);
         whole(B_HIPS,HIPS);whole(B_SPINE,SPINE);whole(B_CHEST,CHEST);whole(B_NECK,NECK);whole(B_HEAD,HEAD);
         for(int i=0;i<2;i++){
             int base=B_LEFT+i*B_SIDE,c=i?CLAV_R:CLAV_L,h=i?THIGH_R:THIGH_L;

@@ -31,15 +31,40 @@ const Outfit BRIDE{.cut=Outfit::COCKTAIL,.cloth=rgb(0xf8f2e6),.second=rgb(0xf3e6
 const Outfit GROOM{.cut=Outfit::SUIT,.cloth=rgb(0x5a4334),.second=rgb(0xc8a25a),.trim=rgb(0xa8402f),.trousers=rgb(0x4a382d)};
 const Outfit OFFICIAL{.cut=Outfit::SUIT,.cloth=rgb(0x5d6068),.second=rgb(0x44464e),.trim=rgb(0x7a2a2a),.trousers=rgb(0x50535b),.specs=Specs::BROWLINE};
 
+// Which cut of show/figure/costumes.py an outfit is, and what goes with it.
+inline string tailored(const Outfit& o){
+    switch(o.cut){
+        case Outfit::GOWN:return "gown";case Outfit::MORNING:return "tails";case Outfit::COCKTAIL:return "cocktail";
+        case Outfit::FLAPPER:return "flapper";case Outfit::MIDDY:return "middy";case Outfit::CREW:return "crew";
+        default:return o.tuxedo?"tuxedo":o.hem<-.5f?"labcoat":"suit";
+    }
+}
+inline figure::Attire attire(const Outfit& o){
+    figure::Attire a;a.dye={o.cloth,o.second,o.trim,o.trousers};a.shoes=figure::Attire::OXFORD;
+    if(o.cut==Outfit::CREW)a.shoes=figure::Attire::OWN;
+    if(o.cut==Outfit::COCKTAIL||o.cut==Outfit::FLAPPER){a.shoes=figure::Attire::COURT;a.leather=o.second;a.gloved=true;a.kid=o.cut==Outfit::FLAPPER?V(o.second):V{.94f,.925f,.89f};}
+    return a;
+}
 struct Nothing {void operator()(Mesh&,const Pose&)const{}};
 // carry(g,pose): whatever this performer holds or wears on top.
 template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& outfit,float t,Moment m={},F carry={}){
+    part.skirt=figure::on()&&outfit.cut!=Outfit::OWN?&figure::Look::costume(part.role,tailored(outfit)).skirt:nullptr;
     Pose p=part.pose(t);
     if(outfit.cut==Outfit::OWN&&figure::on()){
         int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
         vector<figure::Slab> floor{{Frame{{0,-100,0}},{9000,100,9000}}};
         auto& x=part.dresser->at(now,first,[&](int f){return part.pose(f/30.f);},floor);
         figure::build(g,part.role,p,*part.dresser,x);
+        carry(g,p);return;
+    }
+    if(figure::on()){
+        int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
+        vector<figure::Slab> floor{{Frame{{0,part.mark(t).at.y-100,0}},{9000,100,9000}}};
+        auto& dresser=part.wearing(tailored(outfit));auto a=attire(outfit);
+        auto& x=dresser.at(now,first,[&](int f){return part.pose(f/30.f);},floor);
+        figure::build(g,part.role,p,dresser,x,nullptr,&a);
+        p.lagX=12*part.feel(t)*sinf(pi*(part.score->beat(t)-.3f));p.lagY=9*part.feel(t)*sinf(tau*(part.score->beat(t)-.2f));
+        Wear(g,part.role,p,outfit,m).head_();
         carry(g,p);return;
     }
     // A skirt and coat tails arrive after the hips do.

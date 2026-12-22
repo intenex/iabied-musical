@@ -70,10 +70,11 @@ class Form:
         s = np.einsum('ijk,ijk->ij', p[:, None]-dv[i], dn[i]).mean(1)
         s = np.where(np.abs(d[:, 0]) < 16, s, np.sign(s)*d[:, 0])
         return np.where(rim, d[:, 0], s) if trunk else s
-    def weights(self, p):
-        """Which bones carry a point, spread softly enough for cloth."""
+    def weights(self, p, limb=False):
+        """Which bones carry a point, spread softly enough for cloth. `limb`: only the arms may."""
         dv, _, dw, _ = self.dense
-        d, i = self.tree.query(p, k=24, workers=-1)
+        if limb: arms = np.flatnonzero(self.side > .7); d, i = cKDTree(dv[arms]).query(p, k=24, workers=-1); i = arms[i]
+        else: d, i = self.tree.query(p, k=24, workers=-1)
         s = 1/(d*d+36)
         w = np.einsum('ij,ijk->ik', s/s.sum(1, keepdims=True), dw[i])
         return w
@@ -295,12 +296,16 @@ def top(w, k=4):
     i = np.argsort(-w, 1)[:, :k]; x = np.take_along_axis(w, i, 1); x[x < .01] = 0
     return i.astype(np.uint8), x/x.sum(1, keepdims=True)
 
-def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, band=0, band_lift=3, pieces=None, rim=1.3, lining=70, trims=None):
+def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, band=0, band_lift=3, pieces=None, rim=1.3, lining=70, trims=None, hang=None, limb=False, weave=0., closed=()):
     """Everything about one piece of clothing. `slack(v)` is how much longer the cloth is than the shell it was cut on, lengthwise and
-    around; `feel` is (gap to the skin, stiffness, weight, grip, thickness: how much of its distance a fold must keep)."""
+    around; `feel` is (gap to the skin, stiffness, weight, grip, thickness: how much of its distance a fold must keep). `hang(v)` is
+    how far a point hangs straight down from the hips, like a skirt, instead of going with the leg beside it. `closed` is where it is
+    buttoned in front: (x either side of the middle, height, how far apart the sides are then)."""
     out = {}
-    w = form.weights(v)
-    home = cKDTree(form.skin[0]).query(v)[1]
+    carry = (lambda p: (lambda w, h: np.concatenate([w*(1-h), h], 1))(form.weights(p), np.asarray(hang(p))[:, None])) if hang else lambda p: form.weights(p, limb)
+    w = carry(v)
+    near = np.flatnonzero(form.skin[2][:, 6:14].sum(1)+form.skin[2][:, 25:33].sum(1) > .7) if limb else np.arange(len(form.skin[0]))
+    home = near[cKDTree(form.skin[0][near]).query(v)[1]]
     e, _ = edges_of(f)
     def rest(i, j, l):
         """The cloth's own length between two points."""
@@ -309,6 +314,9 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
         return l*np.sqrt((along*(1+a))**2+across2*(1+b)**2)/np.maximum(n, 1e-6)
     L = rest(e[:, 0], e[:, 1], np.linalg.norm(v[e[:, 0]]-v[e[:, 1]], axis=1))
     size = form.k # every fixed distance below is an adult's
+    if len(closed):
+        fore = np.flatnonzero(v[:, 2] > form.J['SPINE'][2]); near2 = lambda x, y, s: (lambda c: c[np.argmin(np.hypot(v[c, 0]-x, v[c, 1]-y))])(fore[v[fore, 0]*s > 0])
+        pair = np.array([[near2(-x, y, -1), near2(x, y, 1)] for x, y, _ in closed]); e = np.concatenate([e, pair]); L = np.concatenate([L, [d for *_, d in closed]])
     far = [holds(v, f, r*size) for r in (42, 100)]
     far = [(a, rest(a[:, 0], a[:, 1], m)) for a, m in far]
     q, k = creases(v, f)
@@ -338,14 +346,14 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
     verts, uv, tri = [], [], []; at = 0
     for i in np.unique(P):
         fk = F[P == i]; u = np.unique(fk)
-        flat = np.stack([d, run[at_rim]], 1) if i == 90 else flatten(sv, fk, paper(form, i, sv))
+        flat = np.stack([d, run[at_rim]], 1) if i == 90 else flatten(sv, fk, getattr(pieces, 'paper', paper)(form, i, sv))
         m = -np.ones(len(sv), int); m[u] = np.arange(len(u))+at; at += len(u)
-        verts.append(u); uv.append(np.concatenate([flat[u], np.full((len(u), 1), float(i == 90))], 1)); tri.append(m[fk])
+        verts.append(u); uv.append(np.concatenate([flat[u], np.full((len(u), 1), weave or float(i == 90))], 1)); tri.append(m[fk])
     verts, uv, tri = map(np.concatenate, (verts, uv, tri))
     B = np.maximum(B, 1e-3); lift = band_lift*np.sqrt(np.clip(1-((d-B/2)/(B/2))**2, 0, 1))*(B > 1)
     out |= {'row': S.indptr, 'col': S.indices, 'mix': S.data, 'fine': F, 'vert': verts, 'uv': uv, 'lift': lift[verts],
             'tri': tri, 'inside': tri[(d[verts[tri]].min(1) < lining)], 'rim': edge_pts, 'rimat': np.cumsum([0]+[len(l) for l in lines]), 'paint': np.array([*paint, rim], float)}
-    t = Trim(form, sv+lift[:, None]*sn, sv, F, [sv[l] for l in lines])
+    t = Trim(form, sv+lift[:, None]*sn, sv, F, [sv[l] for l in lines]); t.carry = carry
     if trims: trims(t)
     out |= t.blocks()
     print(f'  {name}: {len(v)} points, {len(e)} threads, {len(tri)} faces, {len(t.p)} points of trimming')
@@ -434,7 +442,7 @@ class Trim:
                 a, b, c, d = j*w+i, j*w+i+1, (j+1)*w+i+1, (j+1)*w+i; tri += [[a, c, b], [a, d, c]] if flip else [[a, b, c], [a, c, d]]
         uv = np.concatenate([uv, np.zeros(uv.shape[:2]+(3-uv.shape[2],))], 2) if uv.shape[2] < 3 else uv
         self.add(grid.reshape(-1, 3), uv.reshape(-1, 3), tri, ink, stand)
-    def tube(self, line, r, ink, sides=6, stand=False, up=None, flat=1., closed=False):
+    def tube(self, line, r, ink, sides=6, stand=False, up=None, flat=1., closed=False, weave=0.):
         """A cord along points; r may vary. `up` flattens it against that direction."""
         line = np.asarray(line, float); n = len(line); r = np.broadcast_to(r, n)
         t = np.gradient(line, axis=0) if not closed else np.roll(line, -1, 0)-np.roll(line, 1, 0)
@@ -443,7 +451,7 @@ class Trim:
         x = np.cross(u, t); x /= np.maximum(1e-9, np.linalg.norm(x, axis=1, keepdims=True)); y = np.cross(t, x)
         a = np.linspace(0, 2*np.pi, sides+1); run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
         g = line[:, None]+(x[:, None]*np.cos(a)[None, :, None]+y[:, None]*np.sin(a)[None, :, None]*flat)*r[:, None, None]
-        uv = np.stack([np.broadcast_to(a*r.mean(), (n, sides+1)), np.broadcast_to(run[:, None], (n, sides+1))], 2)
+        uv = np.stack([np.broadcast_to(a*r.mean(), (n, sides+1)), np.broadcast_to(run[:, None], (n, sides+1)), np.full((n, sides+1), weave)], 2)
         self.patch(g, uv, ink, stand=stand)
     def inset(self, line, by, closed=False):
         """A line on the cloth, moved away from the edge it runs along."""
@@ -496,7 +504,7 @@ class Trim:
         b = np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(self.base[self.f[t]], q)), 0, 1); b /= b.sum(1, keepdims=True)
         nb = normals(self.base, self.f); n = np.einsum('ij,ijk->ik', b, nb[self.f[t]]); n /= np.linalg.norm(n, axis=1, keepdims=True)
         off = p-q; stand = np.array([bool(a) for a in self.stand]); held = np.array([a == 'body' for a in self.stand]); h = (off*n).sum(1); off[held] = p[held]
-        bone, w = top(self.form.weights(p))
+        bone, w = top(self.carry(p))
         return {'trim': np.array(self.tri), 'trimto': self.f[t], 'trimby': b, 'trimoff': np.concatenate([off, np.where(held, -2e6, np.where(stand, -1e6, h))[:, None]], 1),
                 'trimuv': np.array(self.uv), 'trimink': np.array(self.ink), 'inks': np.array(self.inks, float), 'trimbone': bone, 'trimweight': w}
 

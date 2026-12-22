@@ -184,6 +184,9 @@ struct Part {
     vector<float> cuts; // when a jump to a new mark happens: nothing about the body reaches across one
     float reach[2];
     std::shared_ptr<figure::Dresser> dresser=std::make_shared<figure::Dresser>(figure::Look::everyday(role));
+    std::shared_ptr<std::map<string,std::shared_ptr<figure::Dresser>>> trunkful=std::make_shared<std::map<string,std::shared_ptr<figure::Dresser>>>(); // the clothes of each costume this part has worn
+    mutable const figure::Skirt* skirt=nullptr; // what the hands have to stay clear of; set before each pose is asked for (company.hpp)
+    figure::Dresser& wearing(const string& cut)const{auto& d=(*trunkful)[cut];if(!d)d=std::make_shared<figure::Dresser>(figure::Look::costume(role,cut));return *d;}
     Part(Role r,const Score& s,int v=-1,float seedling=0):role(r),score(&s),rest(fitting(r,true)),voice(v),seed(seedling){
         if(figure::on())rest=dresser->look.body.fit(rest);
         for(int i=0;i<2;i++){
@@ -393,6 +396,17 @@ struct Part {
                 auto turned=[&](V v){return V{dot(home.x,v),dot(home.y,v),dot(home.z,v)};};
                 mine.o=home.local(world.o);mine.x=turned(world.x);mine.y=turned(world.y);mine.z=turned(world.z);
                 goal=shortTurn(goal,mine,w);grip=blend(grip,h.f,w);
+                V d=goal.o-shoulder;float far=len(d)/reach[i];if(far>.985f)goal.o=shoulder+d*(.985f/far);
+            }
+            if(skirt&&skirt->any){
+                // A hand hangs outside a full skirt and lies along it.
+                V hub=p.bone[HIPS].o,fz=p.bone[HIPS].z;Frame fall=Frame{hub}.turn(Y,atan2f(fz.x,fz.z));
+                auto need=[&](V w){V q=fall.local(w);float d=skirt->at(q)+26*k-hypotf(q.x,q.z);return .5f*(d+sqrtf(d*d+300));};
+                V q=fall.local(goal.o);V away=fall.dir(unit(V{q.x+sx*40,0,q.z}));
+                float wrist=need(goal.o),tip=need(goal.o+goal.z*(150*k));
+                goal.o+=away*wrist;
+                float open=std::clamp((tip-wrist)/(150*k),0.f,.75f);
+                if(open>.01f){V to=unit(goal.z+away*open);goal=Frame::look(goal.o,to,goal.y);}
                 V d=goal.o-shoulder;float far=len(d)/reach[i];if(far>.985f)goal.o=shoulder+d*(.985f/far);
             }
             Gesture g(p,i);

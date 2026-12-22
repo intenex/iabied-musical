@@ -76,6 +76,27 @@
     }
 
     // ------------------------------------------------------------ on the head
+    // How far out the hair reaches round a band lying in the plane of `f`, `half` wide: the hair is pressed flat under it.
+    struct Snug {
+        static constexpr int N=72;float r[N];
+        float at(float an)const{float u=an/tau*N+2*N;int i=int(floorf(u));u-=i;return mix(r[i%N],r[(i+1)%N],u);}
+    };
+    Snug snug(size_t a,size_t z,Frame f,float half,float most){
+        float inv=1/dot(f.x,f.x);vector<float> bin[Snug::N];Snug s;
+        for(size_t i=a;i<z;i++){auto& v=g.v[i];int kind=int(v.p.w);if(kind!=HAIR&&kind!=SKIN)continue;V q=f.local(v.p.xyz)*inv;if(fabsf(q.y)>half)continue;
+            bin[int(floorf(atan2f(q.x,q.z)/tau*Snug::N+Snug::N+.5f))%Snug::N].push_back(hypotf(q.x,q.z));}
+        for(int i=0;i<Snug::N;i++){auto& b=bin[i];if(b.empty()){s.r[i]=0;continue;}size_t k=size_t(b.size()*.90f);std::nth_element(b.begin(),b.begin()+k,b.end());s.r[i]=fminf(b[k],most);}
+        // A band is pulled straight across every hollow.
+        float hull[Snug::N];
+        for(int i=0;i<Snug::N;i++){hull[i]=s.r[i];for(int m=1;m<18;m++)for(int n=1;n<18;n++){
+            float p=s.r[(i+Snug::N-m)%Snug::N],q=s.r[(i+n)%Snug::N],al=m*tau/Snug::N,be=n*tau/Snug::N;if(al+be>2.9f||p<=0||q<=0)continue;
+            hull[i]=fmaxf(hull[i],p*q*sinf(al+be)/(p*sinf(al)+q*sinf(be)));}}
+        for(int round=0;round<4;round++){float w[Snug::N];for(int i=0;i<Snug::N;i++)w[i]=.5f*hull[i]+.25f*(hull[(i+1)%Snug::N]+hull[(i+Snug::N-1)%Snug::N]);std::copy(w,w+Snug::N,hull);}
+        std::copy(hull,hull+Snug::N,s.r);
+        for(size_t i=a;i<z;i++){auto& v=g.v[i];if(int(v.p.w)!=HAIR)continue;V q=f.local(v.p.xyz)*inv;
+            float in=bell(q.y/(half*2)),r=hypotf(q.x,q.z),top=s.at(atan2f(q.x,q.z))-1.5f;if(r>top&&in>.02f){float k=mix(1.f,top/r,in);q.x*=k;q.z*=k;v.p.xyz=f.at(q);}}
+        return s;
+    }
     void lids(size_t a,size_t z){
         auto hair=[&](auto f){float inv=1/dot(head.x,head.x);for(size_t i=a;i<z;i++){auto& v=g.v[i];if(int(v.p.w)!=HAIR)continue;V q=head.local(v.p.xyz)*inv;f(q);v.p.xyz=head.at(q);}};
         if(fit_.lid==Lid::TOPPER){
@@ -104,11 +125,10 @@
             // A band low over the brow. Hair lies flat beneath it.
             const float tip=-.10f;
             Frame f=head*Frame{{0,57,-11}}.turn(X,tip);
-            {float inv=1/dot(f.x,f.x);for(size_t i=a;i<z;i++){auto& v=g.v[i];if(int(v.p.w)!=HAIR)continue;V q=f.local(v.p.xyz)*inv;
-                float in=bell(q.y/24),r=hypotf(q.x/100,q.z/111.5f);if(r>.94f&&in>.02f){float k=mix(1.f,.94f/r,in);q.x*=k;q.z*=k;v.p.xyz=f.at(q);}}}
+            const Snug fits=snug(a,z,f,13,108);
             Scope s(g,f);
             Paint band(veil?rgb(0xf6f1e4):fit_.second,VELVET,.40f),gem(fit_.trim,BRASS,.26f);
-            auto ring=[&](float an,float y){return V{101*sinf(an),y,112.5f*cosf(an)};};
+            auto ring=[&](float an,float y){float r=fits.at(an)+1.6f;return V{r*sinf(an),y,r*cosf(an)};};
             g.patch(90,8,[&](float u,float t){float an=u*tau;V p=ring(an,(t-.5f)*24),o=unit(V{p.x,0,p.z});return Vertex(p+o*(2.4f*sinf(pi*t)),band,Q{u*700,t*24,2,0});},true);
             for(float y:{-12.f,12.f})g.tube(90,6,[&](float u){return four(ring(u*tau,y),2.1f);},gem);
             if(veil){

@@ -128,12 +128,14 @@
             float grow=(.12f*high*(1-.5f*ss(40,96,q.z))+.07f*back*ss(-64,8,q.y))*(1-face_);
             v.p.xyz=head.at(c+d*(1+grow));
         }
+        // The band runs over the crown from ear to ear: its own frame has Y out of the face and Z up.
+        const Frame arc=head*Frame{{0,16,24},{-1,0,0},{0,0,1},{0,1,0}};const Snug fits=snug(a,z,arc,10,132);
         Scope s(g,head);
         V loose{pose.lagX*.4f,0,pose.lagY*.3f};
                 Paint band(fit_.second,VELVET,.36f);
         g.patch(70,8,[&](float u,float t){
-            float an=mix(-1.70f,1.70f,u),w1=(t-.5f)*19;
-            V p{99*sinf(an),16+122*cosf(an),24-4*cosf(an)};V o=unit(V{sinf(an)/101,cosf(an)/116,0});
+            float an=mix(-1.70f,1.70f,u),w1=(t-.5f)*19,r=fits.at(-an)+1.4f;
+            V o{sinf(an),cosf(an),0},p=V{0,16,24}+o*r;
             return Vertex(p+Z*w1+o*(2.6f*sinf(pi*t)),band,Q{u*380,t*19,2,0});
         },false,1);
         for(int e:{-1,1}){V p{e*87.f,-31,-4};g.oval(p,{5.5f,5.5f,5.5f},Paint(fit_.trim,BRASS,.3f),14,10);g.oval(p-Y*13+loose*.2f,{7.4f,8.6f,7.4f},Paint(0xf6efe4,GLAZE,.2f),18,12);}

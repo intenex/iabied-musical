@@ -3,6 +3,7 @@
 #include "cloth.hpp"
 #include <functional>
 #include <mutex>
+#include <sstream>
 
 namespace jf::figure {
 constexpr const char* people[]={"june","felix","okafor","ada"};
@@ -15,30 +16,37 @@ struct Whole { // an irregular mesh is one chart whose faces are listed (see Mes
         g.charts.push_back({base,int(g.v.size()-base)-1,0});g.stitches.push_back({base,first,g.tri.size()-first});
     }
 };
+// A stage costume is cut once and dyed for each part: an ink may name one of these instead of a colour of its own.
+struct Dye {V cloth{1,1,1},second{1,1,1},trim{1,1,1},trousers{1,1,1};};
+struct Ink {
+    Paint paint;int slot;
+    Ink(const float* p):paint(V{p[0],p[1],p[2]},Kind(int(p[3])%100),p[4]),slot(int(p[3])/100){}
+    Paint in(const Dye& d)const{Paint p=paint;if(slot)p.c*=slot==1?d.cloth:slot==2?d.second:slot==3?d.trim:d.trousers;return p;}
+};
 struct Cutting {
     Garment cloth;
     vector<int> row,col,fine,vert,tri,inside,rim,rimAt;
     vector<float> mixing,uv,lift;
-    Paint paint;float edge=1.3f;
+    Ink paint;float edge=1.3f,weave=0;
     // Collars, pockets, buttons, stitches: points that ride on the cloth.
-    vector<int> trim,trimTo,trimInk;vector<uint8_t> trimBone;vector<float> trimBy,trimOff,trimUv,trimWeight;vector<Paint> inks;
+    vector<int> trim,trimTo,trimInk;vector<uint8_t> trimBone;vector<float> trimBy,trimOff,trimUv,trimWeight;vector<Ink> inks;
     vector<uint32_t> within,back; // the vertices the inside needs
-    static Paint read(const vector<float>& p){return Paint(V{p[0],p[1],p[2]},Kind(int(p[3])),p[4]);}
-    Cutting(const Body& b,const string& n):cloth(b,n),paint(read(b.file.floats(n+"/paint"))){
+    Cutting(const Body& b,const string& n):cloth(b,n),paint(b.file.floats(n+"/paint").data()){
         auto& f=b.file;string k=n+"/";
         row=f.ints(k+"row");col=f.ints(k+"col");mixing=f.floats(k+"mix");fine=f.ints(k+"fine");vert=f.ints(k+"vert");
         tri=f.ints(k+"tri");inside=f.ints(k+"inside");rim=f.ints(k+"rim");rimAt=f.ints(k+"rimat");uv=f.floats(k+"uv");lift=f.floats(k+"lift");
-        edge=f.floats(k+"paint")[5];
+        edge=f.floats(k+"paint")[5];if(uv[2]>1.5f)weave=uv[2];
         trim=f.ints(k+"trim");
         if(!trim.empty()){
             trimTo=f.ints(k+"trimto");trimInk=f.ints(k+"trimink");trimBy=f.floats(k+"trimby");trimOff=f.floats(k+"trimoff");trimUv=f.floats(k+"trimuv");
             trimWeight=f.floats(k+"trimweight");auto& q=f[k+"trimbone"];trimBone.assign(q.bytes.begin(),q.bytes.end());
-            auto c=f.floats(k+"inks");for(size_t i=0;i<c.size();i+=5)inks.push_back(read(vector<float>(c.begin()+i,c.begin()+i+5)));
+            auto c=f.floats(k+"inks");for(size_t i=0;i<c.size();i+=5)inks.push_back(Ink(&c[i]));
         }
         back.assign(vert.size(),~0u);
         for(int i:inside)if(back[i]==~0u){back[i]=uint32_t(within.size());within.push_back(i);}
     }
-    void draw(Mesh& g,const Rig& rig,const vector<V>& x,const Paint& p)const{
+    void draw(Mesh& g,const Rig& rig,const vector<V>& x,const Dye& dye)const{
+        const Paint p=paint.in(dye);vector<Paint> inked;for(auto& i:inks)inked.push_back(i.in(dye));
         Whole piece(g);size_t n=row.size()-1;
         vector<V> s(n),m(n,V{});
         for(size_t i=0;i<n;i++){V a{};for(int k=row[i];k<row[i+1];k++)a+=x[col[k]]*mixing[k];s[i]=a;}
@@ -55,7 +63,7 @@ struct Cutting {
         for(int t:tri)g.tri.push_back(base+t);
         // The wrong side of the cloth.
         uint32_t under=uint32_t(g.v.size());Paint lining=p.tint(.80f);
-        for(uint32_t i:within){int k=vert[i];g.v.push_back(Vertex(g.f.at(s[k]-m[k]*edge),lining,Q{uv[3*i],uv[3*i+1],0,0},-g.f.normal(m[k])));}
+        for(uint32_t i:within){int k=vert[i];g.v.push_back(Vertex(g.f.at(s[k]-m[k]*edge),lining,Q{uv[3*i],uv[3*i+1],weave,0},-g.f.normal(m[k])));}
         for(size_t t=0;t<inside.size();t+=3){g.tri.push_back(under+back[inside[t]]);g.tri.push_back(under+back[inside[t+2]]);g.tri.push_back(under+back[inside[t+1]]);}
         // A turned edge.
         const int sides=7;
@@ -67,7 +75,7 @@ struct Cutting {
                 if(i)run+=len(s[k]-s[before]);
                 for(int j=0;j<=sides;j++){
                     float w=tau*j/sides;V r=out*cosf(w)+up*sinf(w);
-                    g.v.push_back(Vertex(g.f.at(s[k]+r*edge*(1+.15f)),p,Q{run,w*edge,0,0},g.f.normal(r)));
+                    g.v.push_back(Vertex(g.f.at(s[k]+r*edge*(1+.15f)),p,Q{run,w*edge,weave,0},g.f.normal(r)));
                     if(i&&j){uint32_t q=uint32_t(g.v.size())-1;g.quad(q-sides-2,q-sides-1,q,q-1);}
                 }
             }
@@ -86,16 +94,48 @@ struct Cutting {
             V a=q[trim[t]],b=q[trim[t+1]],e=q[trim[t+2]],d=cross(b-a,e-a);
             for(int j=0;j<3;j++)face[trim[t+j]]+=d;
         }
-        for(size_t i=0;i<c;i++)g.v.push_back(Vertex(g.f.at(q[i]),inks[trimInk[i]],Q{trimUv[3*i],trimUv[3*i+1],trimUv[3*i+2],0},g.f.normal(unit(face[i]))));
+        for(size_t i=0;i<c;i++)g.v.push_back(Vertex(g.f.at(q[i]),inked[trimInk[i]],Q{trimUv[3*i],trimUv[3*i+1],trimUv[3*i+2],0},g.f.normal(unit(face[i]))));
         for(int t:trim)g.tri.push_back(at+t);
     }
 };
 // FIGURE=0 shows the performers as they were before they had bodies, for comparison.
 inline bool on(){static const bool yes=[]{auto* e=getenv("FIGURE");return !e||*e!='0';}();return yes;}
+// How far a full skirt stands out, by height and direction, so that hands can rest on it instead of in it.
+struct Skirt {
+    static constexpr int ROUND=36,HIGH=40;
+    float low=0,step=1,r[HIGH][ROUND]={};bool any=false;
+    void read(const vector<V>& x,V hips,float top){
+        low=1e9f;for(V p:x)low=fminf(low,p.y-hips.y);
+        step=(top-hips.y-low)/(HIGH-1);if(step<=1)return;any=true;
+        for(V p:x){V q=p-hips;int y=int(roundf((q.y-low)/step));if(y<0||y>=HIGH)continue;
+            int a=int(floorf(atan2f(q.x,q.z)/tau*ROUND+ROUND+.5f))%ROUND;r[y][a]=fmaxf(r[y][a],hypotf(q.x,q.z));}
+        for(int round=0;round<ROUND;round++)for(int y=0;y<HIGH;y++)for(int a=0;a<ROUND;a++)if(r[y][a]==0)r[y][a]=fmaxf(fmaxf(r[y][(a+1)%ROUND],r[y][(a+ROUND-1)%ROUND]),y?r[y-1][a]*.98f:0);
+    }
+    // The distance from the middle of the hips to the cloth; `q` is measured from the hips, turned with them.
+    float at(V q)const{
+        float y=std::clamp((q.y-low)/step,0.f,HIGH-1.001f),a=atan2f(q.x,q.z)/tau*ROUND+ROUND;int i=int(y),j=int(floorf(a));y-=i;a-=j;
+        auto g=[&](int m,int n){return r[m][n%ROUND];};
+        return mix(mix(g(i,j),g(i,j+1),a),mix(g(i+1,j),g(i+1,j+1),a),y)*(1-ss(low+step*(HIGH-1),low+step*(HIGH+3),q.y));
+    }
+};
 struct Look {
     Body body;
+    Skirt skirt;
     vector<std::unique_ptr<Cutting>> layers; // from the skin outwards
-    Look(Role r,const string& path,const vector<string>& names):body(r,path){for(auto& n:names)layers.push_back(std::make_unique<Cutting>(body,n));}
+    Look(Role r,const string& path,vector<string> names={}):body(r,path){
+        if(names.empty()){auto& b=body.file["layers"];std::stringstream all(string(b.bytes.begin(),b.bytes.end()));for(string n;std::getline(all,n,',');)names.push_back(n);}
+        for(auto& n:names){
+            layers.push_back(std::make_unique<Cutting>(body,n));
+            if(n=="skirt"||n=="dress")skirt.read(body.file.points(n+"/x"),body.bind[HIPS].o,body.bind[SPINE].o.y+20);
+        }
+    }
+    // A stage costume, "gown" or "tails": show/figure/costumes.py.
+    static Look& costume(Role r,const string& cut){
+        static std::map<string,std::unique_ptr<Look>> all;static std::mutex gate;std::lock_guard<std::mutex> hold(gate);
+        string name=string(people[r])+"-"+cut;auto& l=all[name];
+        if(!l)l=std::make_unique<Look>(r,"out/figure/cast/"+name+".fig");
+        return *l;
+    }
     static Look& everyday(Role r){
         static std::unique_ptr<Look> all[4];static std::mutex gate;std::lock_guard<std::mutex> hold(gate);
         if(!all[r])all[r]=std::make_unique<Look>(r,string("out/figure/cast/")+people[r]+".fig",vector<string>{"jeans","tee","coat"});
@@ -110,7 +150,7 @@ struct Dresser {
     int now=INT_MIN;
     struct Kept {int frame=INT_MIN;vector<vector<V>> x;} kept[5];
     int rounds=16;float calm=.10f;
-    static constexpr int lead=26; // frames of the performance played in before a still
+    inline static int lead=26; // frames of the performance played in before a still; a whole film plays in everything (main.mm)
     explicit Dresser(Look& l):look(l),skin(l.body){
         for(auto& c:l.layers)cloth.emplace_back(c->cloth);
         if(auto* q=getenv("ROUNDS"))rounds=atoi(q);
@@ -124,7 +164,7 @@ struct Dresser {
         static const int joint[]={CLAV_L,UPPER_L,UPPER_L,UPPER_L,UPPER_L,ELBOW_L,ELBOW_L,ELBOW_L,ELBOW_L,WRIST_L,THIGH_L,THIGH_L,THIGH_L,THIGH_L,KNEE_L,KNEE_L,KNEE_L,KNEE_L,FOOT_L};
         Rig out;
         for(int k=0;k<BONE_COUNT;k++){
-            int side=k<B_LEFT?0:(k-B_LEFT)/B_SIDE,j=k<B_LEFT?k:joint[(k-B_LEFT)%B_SIDE];
+            bool axis=k<B_LEFT||k==B_FALL;int side=axis?0:(k-B_LEFT)/B_SIDE,j=k==B_FALL?int(HIPS):axis?k:joint[(k-B_LEFT)%B_SIDE];
             if(side)j+=j>=THIGH_L?THIGH_R-THIGH_L:CLAV_R-CLAV_L;
             V o=b.bind[j].o,q=mix(o,to.bone[k].at(o),s);
             out.bone[k].r=simd_matrix3x3(simd_slerp(simd_quaternion(matrix_identity_float3x3),simd_quaternion(to.bone[k].r),s));
@@ -153,6 +193,6 @@ struct Dresser {
         Kept& k=kept[((now%5)+5)%5];k.frame=now;k.x.resize(cloth.size());
         for(size_t i=0;i<cloth.size();i++)k.x[i]=cloth[i].x;
     }
-    void draw(Mesh& g,const Rig& rig,const vector<vector<V>>& x){for(size_t i=0;i<x.size();i++)look.layers[i]->draw(g,rig,x[i],look.layers[i]->paint);}
+    void draw(Mesh& g,const Rig& rig,const vector<vector<V>>& x,const Dye& dye={}){for(size_t i=0;i<x.size();i++)look.layers[i]->draw(g,rig,x[i],dye);}
 };
 } // namespace jf::figure

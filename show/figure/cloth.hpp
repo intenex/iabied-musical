@@ -114,8 +114,8 @@ struct Garment {
         auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];if(s.size()>5)size=s[5];if(s.size()>4&&s[4]>.45f)thick=(4+6*s[4])*size; // `size`: this body against an adult's
         trunk.assign(cut.size(),0);
         for(size_t i=0;i<cut.size();i++){
-            float arm=0;for(int j=0;j<4;j++){int q=bone[4*i+j]-int(B_LEFT);if(q>=0&&q%int(B_SIDE)>=1&&q%int(B_SIDE)<=9)arm+=weight[4*i+j];}
-            trunk[i]=b.part[home[i]]==0&&arm<.35f;
+            float arm=0,fall=0;for(int j=0;j<4;j++){if(bone[4*i+j]==B_FALL){fall+=weight[4*i+j];continue;}int q=bone[4*i+j]-int(B_LEFT);if(q>=0&&q%int(B_SIDE)>=1&&q%int(B_SIDE)<=9)arm+=weight[4*i+j];}
+            trunk[i]=fall>.02f||(b.part[home[i]]==0&&arm<.35f);
         }
     }
 };
@@ -125,7 +125,8 @@ struct Hang {
     vector<int> own,near;
     vector<Turn> carried;
     vector<int> met,bucket,chain; // points of the garment lying on another part of it
-    explicit Hang(const Garment& c):g(c),x(c.cut),was(c.cut),drift(c.cut.size()),last(c.cut.size(),V{}),own(c.home),near(c.cut.size(),-1),carried(c.cut.size()){}
+    vector<float> snag,mend;     // how long the cloth at a point has been caught, and how firmly it is being smoothed out again
+    explicit Hang(const Garment& c):g(c),x(c.cut),was(c.cut),drift(c.cut.size()),last(c.cut.size(),V{}),own(c.home),near(c.cut.size(),-1),carried(c.cut.size()),snag(c.cut.size(),0),mend(c.cut.size(),0){}
     void meet(){
         met.clear();if(g.thick<=0)return;
         const float cell=g.thick*1.7f,near2=sq(cell),apart2=sq(g.thick*3.2f);const int slots=16384;
@@ -142,8 +143,20 @@ struct Hang {
     }
     void place(const Rig& rig){
         own=g.home;
-        for(size_t i=0;i<x.size();i++){carried[i]=rig.blend(&g.bone[4*i],&g.weight[4*i]);x[i]=carried[i].at(g.cut[i]);drift[i]=last[i]={};}
+        for(size_t i=0;i<x.size();i++){carried[i]=rig.blend(&g.bone[4*i],&g.weight[4*i]);x[i]=carried[i].at(g.cut[i]);drift[i]=last[i]={};snag[i]=mend[i]=0;}
         was=x;
+    }
+    // A sleeve caught in the crook of an arm, or turned over on itself, stays badly stretched. Anyone would tug it straight:
+    // after a few frames the cloth round the snag is drawn back to how it was cut, and then let go.
+    void smoothOut(){
+        const size_t n=x.size();vector<uint8_t> tight(n,0);vector<int> caught;
+        for(size_t e=0;e<g.edge.size();e+=2){int a=g.edge[e],b=g.edge[e+1];float l=len(x[a]-x[b]),m=g.length[e/2];if(l>2.1f*m&&l-m>5*g.size)tight[a]=tight[b]=1;}
+        for(size_t i=0;i<n;i++){snag[i]=std::clamp(snag[i]+(tight[i]?1.f:-2.f),0.f,14.f);if(snag[i]>5)caught.push_back(int(i));}
+        const float reach=1/sq(58*g.size);
+        for(size_t i=0;i<n;i++){
+            float want=0;for(int c:caught){float d=simd_distance_squared(g.cut[i],g.cut[c])*reach;if(d<3)want=std::max(want,expf(-d));}
+            want*=.16f;mend[i]+=std::clamp(want-mend[i],-.010f,.020f);if(mend[i]>.04f)own[i]=g.home[i];
+        }
     }
     // One frame. The obstacle already knows where the body was and where it is now.
     void step(const Rig& rig,Obstacle& skin,const vector<Slab>& things,int rounds,float calm){
@@ -219,7 +232,7 @@ struct Hang {
                 float push=0;
                 if(h<0){push=-h;x[i]+=m*push;stop[i]=m;}
                 else if(g.loose[i]>0&&h>g.loose[i]){x[i]-=m*(h-g.loose[i]);}
-                if(g.pin[i]>0)x[i]+=(pinned[i]-x[i])*(g.pin[i]*(r==0?1.f:.5f));
+                if(float hold=std::max(g.pin[i],mend[i]);hold>0)x[i]+=(pinned[i]-x[i])*(hold*(r==0?1.f:.5f));
                 if(push>0||h<.6f||held){ // friction
                     V slip=x[i]-was[i];slip-=m*dot(m,slip);
                     float s=len(slip),hold=held?1e9f:g.grip*(push+.12f);
@@ -232,6 +245,7 @@ struct Hang {
                 drift[i]=still[i]?V{}:l>6?d*(6/l):d;
             }
         }
+        smoothOut();
         // Cloth that turns back on itself from one frame to the next is shaking, not moving.
         for(size_t i=0;i<n;i++){
             V d=x[i]-ride[i];float a=dot(d,last[i]),b=dot(last[i],last[i]);

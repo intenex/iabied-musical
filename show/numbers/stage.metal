@@ -54,6 +54,19 @@ float4 stageCloth(Fragment f,uint m,thread float3& albedo,thread float& r,thread
         float pile=noise(st*float2(.9,.31))-.5,shade=noise(st*.021)-.5;
         if(f.uv.z<1.5){albedo*=1+.16*pile+.12*shade;r=.94;}
         else if(f.uv.z<2.5){float weave=noise(st*float2(.23,2.4))-.5;albedo*=1+.05*weave+.05*shade;r=clamp(r+.05*weave,.2f,.7f);}
+        else if(f.uv.z>3.5&&f.uv.z<4.5){ // herringbone: two yarns whose twill turns back every 11 mm
+            float side=st.x/11,way=fract(side*.5)<.5?1.f:-1.f,line=fract((st.y+way*st.x)/3.1);
+            float far=ss(.24f,.08f,max(fwidth(st.x),fwidth(st.y))/3.1f); // gone before the ribs get finer than the picture
+            float yarn=ss(.30,.50,line)*ss(1.,.80,line)-.42,fleck=noise(st*.83)-.5;
+            albedo*=1+.30*yarn*far+.20*fleck*far+.10*pile+.06*shade;r=.93;
+        }
+        else if(f.uv.z>4.5){ // figured silk: a woven lozenge with a flower in it
+            float2 cell=float2(st.x/19,st.y/27);cell.x+=.5*floor(fmod(abs(floor(cell.y)),2.f));
+            float2 q=fract(cell)-.5;float a=atan2(q.y,q.x),d=length(q*float2(1,1.15));
+            float flower=ss(.02f,-.02f,d-.21-.07*cos(5*a)),lattice=ss(.035,.0,abs(abs(q.x)+abs(q.y)-.47));
+            float far=ss(.30f,.08f,max(fwidth(cell.x),fwidth(cell.y))),figure=max(flower,lattice)*far;
+            float weave=noise(st*float2(.23,2.4))-.5;albedo*=1+.05*weave+.26*figure-.05;r=clamp(r+.05*weave-.12*figure,.2f,.7f);
+        }
         else{float barb=noise(float2(st.x*1.9+st.y*.7,st.y*.05))-.5;albedo*=1+.34*barb+.1*shade;r=.86;}
     }else if(m==0&&f.uv.z>.5&&f.uv.z<1.5){
         float leaf=noise(st*.043)-.5,crack=noise(st*.31)-.5;
