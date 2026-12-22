@@ -1213,7 +1213,7 @@ inline void rehearse(Take& take){
     if(id!="20")wrist::finish(take);
     if(id=="10")separateHands(take,FELIX);
     // June argues out of worry, not anger: her brow gathers, but it doesn't glare.
-    if(id!="20")for(auto& f:take.frames){auto& e=f.actor[JUNE].e;e.knit*=.62f;e.outer+=.10f*(1-sat(e.outer));e.inner+=.05f*(1-sat(e.inner));}
+    if(id!="20")for(auto& f:take.frames){auto& e=f.actor[JUNE].e;e.knit*=.55f;e.outer+=.11f*(1-sat(e.outer));e.inner+=.05f*(1-sat(e.inner));}
     if(take.id=="00"){
         Take next("01");
         rehearse(next);
