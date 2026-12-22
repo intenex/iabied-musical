@@ -2,7 +2,7 @@
 
 The one page to read before working on the IABIED musical. It holds only what is true now. When something changes, edit it here; don't stack dated status entries on top. History belongs in `git log`.
 
-## Where things stand (2026-12-21)
+## Where things stand (2026-12-22)
 
 **The user's current request**, in this order:
 1. Radically improve the June and Felix animation in the scenes between the songs.
@@ -10,7 +10,13 @@ The one page to read before working on the IABIED musical. It holds only what is
 3. Redo the figures that open and close No. 04 *Go Hard*, the people and models in No. 02 *And Yet*, and the birds in No. 06 *Correct Nest*.
 4. Then improve everything else that can be better. New scenes from scratch are welcome.
 
-The user said to download and use whatever helps, and not to stop for permission. **Never use Seedance**, or any clip made with it.
+The user said to download and use whatever helps, and not to stop for permission. **Never make anything with Seedance and never ship a frame of it.** The old clips may be watched as a reference for movement and design, nothing more.
+
+**The top priority inside all of it** (the user, 2026-12-21): the 3D characters have to be perfect in their rigging, so that they always move naturally, and in their design and detail. How they are built: [characters.md](characters.md).
+
+**What is done and waits for its render:** every figure is rebuilt. June and Felix (all 37 scenes); Nos. 02, 06, 07, 09 and 16 are new films from end to end; No. 04's opening and closing; one or a few shots each in No. 03 (the actor), No. 05 (the peacock and the tiger), No. 10 and No. 18. What is staged where: [numbers.md](numbers.md).
+
+**What is left:** the renders, then publishing film by film: [11-editing.md](11-editing.md), "Publish a film from this Mac". One render at a time uses the graphics card (`tools/dev/gpu-lane.sh`, `give-way.sh`, `go-first.sh`): a page drawn while a native render runs silently loses pictures.
 
 **What is live:** the site ([everyonewilldie.com](https://everyonewilldie.com), also iabied-musical.vercel.app), all 19 music videos in English, Japanese and Simplified Chinese, and all the June and Felix scenes. Nothing from the current request is released yet.
 
@@ -38,7 +44,7 @@ Some code comments and `EDIT.md` files cite older notes under `docs/progress/`. 
 
 A Cloudflare Pages deploy **replaces the whole project**. Deploying from a folder that lacks the live films removes them from the site.
 
-- `out/films-site/` is the source of the `iabied-films` project and must hold every live revision. **It is missing on the Mac used on 2026-12-21** (`~/Documents/iabied-musical`), and so are `.env.local` and `assets/models/`. Restore it (copy it from the Mac that has it, or download the live streams back) or publish new films to a separate project. Never deploy a partial folder.
+- `out/films-site/` is the source of the `iabied-films` project and must hold every live revision. **It is missing on the Mac used on 2026-12-21** (`~/Documents/iabied-musical`), and so are `.env.local` and `assets/models/`. New films go to separate projects from there (`iabied-films-2`, `-2-ja`, `-2-zh-hans`): [11-editing.md](11-editing.md), "Publish a film from this Mac". Never deploy a partial folder.
 - The same applies to `out/i18n/films` (`iabied-clean`) and `out/i18n/sites/<lang>` (`iabied-films-ja`, `iabied-films-zh-hans`).
 - June and Felix have their own project, `iabied-interludes`, with checks for this in [RELEASE.md](../show/june-felix/RELEASE.md).
 - A project holds at most 20,000 files. Count first: `find out/films-site/ -type f | wc -l`. A song's revision is 280 to 470 files. To make room, move superseded revisions to `out/films-archive/<slug>/<rev>`; never delete them. Keep `out/films-site/book-01/r5`, which the release scripts look for.

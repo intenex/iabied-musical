@@ -165,6 +165,33 @@ It renders 1920x1080 and 1080x1920 (`--crf 20 --maxrate 16M`) from that commit i
    ```
 7. **Verify** that the master playlists return 200 and that the live site plays the new version. Then remove the worktree.
 
+## Publish a film from this Mac
+
+For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/films-site`, so the live projects (`iabied-films`, `iabied-films-ja`, `iabied-films-zh-hans`, `iabied-clean`) are **never deployed from here**: a deploy replaces the whole project, and the films that aren't in the folder would be gone. New films go to projects of their own, `iabied-films-2`, `iabied-films-2-ja` and `iabied-films-2-zh-hans`, built in `out/pages/<project>/<song>/<rev>`. Those folders must keep every revision they have published.
+
+**A song played by our own company** (docs/numbers.md), all of it:
+
+1. **Serve the commit you release**, with this checkout's frames:
+   ```bash
+   git -C out/wt checkout --detach <sha> && (cd out/wt && npx vite build --outDir ../dist-rc --emptyOutDir)
+   ```
+   and `vite preview --outDir ../dist-rc --port 5180 --strictPort --host 127.0.0.1` from `out/wt`, with `PLATES_DIR` set to this checkout's `out/plates`.
+2. **Make it:** `bash render/staged.sh <song>`, then the same with `ja` and `zh-Hans`: frames, films, checks, stream, 720p files. It skips what is done, so run it again after a stop. The frames take the graphics card; they go ahead of the June and Felix films (`tools/dev/go-first.sh`), which wait and carry on by themselves.
+3. **Watch the film** before it goes out, 16:9 and 9:16, with the read-along.
+4. **Deploy the stream** (never `--force`; at most 20,000 files a project):
+   ```bash
+   npx wrangler pages deploy out/pages/iabied-films-2 --project-name iabied-films-2 --branch main
+   ```
+5. **Point the site at it:** the song's `film` URLs in `src/content/catalog.ts` (English), `revs` and `moved` in `src/i18n/film-revs.json` (Japanese, Chinese). Commit and push.
+6. **Deploy the site** from the clean worktree `out/wtsite`, which is linked to the Vercel project `iabied-musical` (it serves everyonewilldie.com; the project called `everyonewilldie` is something else). Check out the commit there, copy the new 720p files from this checkout's `public/films/` into its own (all 38 must be there), then
+   ```bash
+   bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes --scope intenexs-projects
+   ```
+   To link it again: `npx vercel link --project iabied-musical --scope intenexs-projects --yes`.
+7. **Check it live:** both master playlists answer 200 and the song plays on the site in all three languages. Then delete the song's `out/masters/*.mp4` and `out/plates/<song>`; they can be made again, and the disk is small.
+
+**Compare a site build with what is live** before the first deploy from a new machine: `npx vercel api "/v6/deployments/<id>/files"` lists the live files. Only code in `assets/` may differ (done on 2026-12-22: nothing else was missing).
+
 ## Builders: how to keep a new video editable from day one
 
 - Create `copy.ts` before the first shot, and never type a visible string into a section file.
