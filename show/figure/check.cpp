@@ -34,15 +34,15 @@ int main(int argc,char** argv){
                         return string(t);
                     };
                     if(run>=2){
-                        // how much each point's speed changed, and leave out what its neighbours did too
+                        // Shaking is going back on itself: how far each thread turned one way and then the other, two frames running.
                         vector<float> all;
                         for(size_t e=0;e<g.edge.size();e+=2){
-                            int p=g.edge[e],q=g.edge[e+1];auto acc=[&](int k){return now[k]-2*was[0][l][k]+was[1][l][k];};
-                            all.push_back(len(acc(p)-acc(q)));
+                            int p=g.edge[e],q=g.edge[e+1];V d1=(now[p]-now[q])-(was[0][l][p]-was[0][l][q]),d0=(was[0][l][p]-was[0][l][q])-(was[1][l][p]-was[1][l][q]);
+                            float a=len(d1),b=len(d0);all.push_back(dot(d1,d0)<-.3f*a*b?std::min(a,b):0);
                         }
-                        std::nth_element(all.begin(),all.end()-all.size()/200,all.end());float s=*(all.end()-all.size()/200);
-                        if(s>shake[l].v)for(size_t e=0,n=0;e<g.edge.size();e+=2,n++)if(n<all.size()){int p=g.edge[e],q=g.edge[e+1];auto acc=[&](int k){return now[k]-2*was[0][l][k]+was[1][l][k];};if(len(acc(p)-acc(q))>=s){shake[l].where=place(len(acc(p))>len(acc(q))?p:q);break;}}
-                        shake[l].see(s,i);shaken[l]+=s>3;
+                        auto rank=all;std::nth_element(rank.begin(),rank.end()-rank.size()/200,rank.end());float s=*(rank.end()-rank.size()/200);
+                        if(s>shake[l].v)for(size_t n=0;n<all.size();n++)if(all[n]>=s){shake[l].where=place(g.edge[2*n]);break;}
+                        shake[l].see(s,i);shaken[l]+=s>1.5f;
                     }
                     for(size_t e=0;e<g.edge.size();e+=2){float r=len(now[g.edge[e]]-now[g.edge[e+1]])/std::max(5.f,g.length[e/2]);if(r>pull[l].v*1.05f+.02f&&r>1.6f)pull[l].where=place(g.edge[e]);pull[l].see(r,i);}
                     if(d.now==i){int deep=0;V m;for(size_t k=0;k<now.size();k++)deep+=d.skin.height(d.cloth[l].own[k],now[k],m)<-2;sink[l].see(deep,i);}
@@ -54,7 +54,7 @@ int main(int argc,char** argv){
             for(size_t l=0;l<layers;l++){
                 snprintf(line,sizeof line,"%-16s %-6s %-6s shake %5.1f mm at %6.2fs (%4d frames)   stretch x%4.2f at %6.2fs   %4d sunk at %6.2fs   %.0f ms\n",id.c_str(),people[j],d.cloth[l].g.name.c_str(),
                     shake[l].v,shake[l].at/30.,shaken[l],pull[l].v,pull[l].at/30.,int(sink[l].v),sink[l].at/30.,ms);
-                out+=line;if(getenv("WHERE")){if(shake[l].v>3)out+="      shake: "+shake[l].where+"\n";if(pull[l].v>1.6f)out+="      stretch: "+pull[l].where+"\n";}
+                out+=line;if(getenv("WHERE")){if(shake[l].v>1.5f)out+="      shake: "+shake[l].where+"\n";if(pull[l].v>1.6f)out+="      stretch: "+pull[l].where+"\n";}
             }
             return out;
         }));

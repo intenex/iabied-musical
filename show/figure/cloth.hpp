@@ -142,7 +142,7 @@ struct Hang {
     // One frame. The obstacle already knows where the body was and where it is now.
     void step(const Rig& rig,Obstacle& skin,const vector<Slab>& things,int rounds,float calm){
         size_t n=x.size();
-        vector<V> go(n),pinned(n),ride(n);vector<float> gap(g.gap);vector<uint8_t> still(n,0);
+        vector<V> go(n),pinned(n),ride(n);vector<float> gap(g.gap);vector<uint8_t> still(n,0);vector<V> stop(n); // `stop`: the way out of what a point touches; cloth does not bounce
         for(size_t i=0;i<n;i++){
             Turn m=rig.blend(&g.bone[4*i],&g.weight[4*i]);
             // Where this point would be if it were painted on.
@@ -196,7 +196,7 @@ struct Hang {
                 V m,o;
                 float h=skin.height(own[i],x[i],m)-gap[i];
                 if(h<-22*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
-                bool on=h<1.2f,held=false; // cloth between two bodies stays where it is squeezed
+                stop[i]={};bool on=h<1.2f,held=false; // cloth between two bodies stays where it is squeezed
                 if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3*g.size;if(a<0&&a>-26*g.size){if(on||h+a<4*g.size)held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
                 for(auto& b:things){
                     V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
@@ -208,10 +208,10 @@ struct Hang {
                     int k=w.y>=-3?1:w.x>=-3?0:w.z>=-3?2:-1;
                     if(k>=0)q[k]-=copysignf(std::max(e[k],-9.f),q[k]);
                     else{k=y.y>=y.x&&y.y>=y.z?1:y.x>=y.z?0:2;float out=copysignf(b.half[k]+g.gap[i],z[k]);q[k]+=std::clamp(out-q[k],-9.f,9.f);}
-                    x[i]=b.at.at(q);h=skin.height(own[i],x[i],m)-gap[i];
+                    V in=x[i];x[i]=b.at.at(q);stop[i]=unit(x[i]-in,V{});h=skin.height(own[i],x[i],m)-gap[i];
                 }
                 float push=0;
-                if(h<0){push=-h;x[i]+=m*push;}
+                if(h<0){push=-h;x[i]+=m*push;stop[i]=m;}
                 else if(g.loose[i]>0&&h>g.loose[i]){x[i]-=m*(h-g.loose[i]);}
                 if(g.pin[i]>0)x[i]+=(pinned[i]-x[i])*(g.pin[i]*(r==0?1.f:.5f));
                 if(push>0||h<.6f||held){ // friction
@@ -222,7 +222,7 @@ struct Hang {
                 still[i]=held;
             }
             for(size_t i=0;i<n;i++){
-                V d=x[i]-was[i];float l=len(d);
+                V d=x[i]-was[i];d-=stop[i]*std::max(0.f,dot(d,stop[i]));float l=len(d);
                 drift[i]=still[i]?V{}:l>6?d*(6/l):d;
             }
         }
