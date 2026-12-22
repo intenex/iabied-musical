@@ -48,7 +48,7 @@ struct Head {
         mouthY=elder?-67.2f:man?-62.79f:kid?-57.1f:-54.85f;
         complexion=rgb(elder?0x734b3a:man?0xac7753:kid?0xbd835e:0xba896f);
         vermilion=rgb(elder?0x653430:man?0x905744:kid?0xb57262:0xad6357);
-        brow=rgb(elder?0x6b6867:man?0x46291e:0x553024);
+        brow=rgb(elder?0x85827f:man?0x46291e:0x553024);
     }
     float width(float y)const{
         static constexpr P w[]={{-113,0},{-111.5f,11},{-109,17.5},{-104,25.75},{-98,33.4},{-88,44.64},{-78,53.25},
@@ -2169,7 +2169,7 @@ struct Head {
     }
     void whiskers(Mesh& g)const{
         Dice rng{0xb640a};
-        for(int j=0;j<12300;j++){
+        for(int j=0;j<18600;j++){
             float angle=rng.range(-1.61f,1.61f),y=rng.range(-112,-13);
             float x=width(y)*sinf(angle);
             float coverage=grey(fabsf(x),y);
@@ -2179,17 +2179,31 @@ struct Head {
             V n=unit(V{sinf(angle),-.83f*ss(-77,-108,y),cosf(angle)});
             V T=unit(cross(Y,n)),up=cross(n,T);
             float lean=(x<0?-1.f:1.f)*(moustache?.76f:-.17f);
-            V dir=unit(n*.65f-up*.84f+T*(lean+rng.range(-.28f,.28f)));
-            float length=rng.range(3.67f,6.86f)*(moustache?.83f:1.f);
-            float r=rng.range(.247f,.539f);
-            float v=rng();
-            V tint=mix(rgb(0x534d48),rgb(0xaaa7a1),sat(.07f+v*.87f));
+            // Clipped close on the cheeks and fuller at the chin, whitest at the chin and salt-and-pepper towards the ears.
+            float chin=ss(-70,-96,y)*ss(52,12,fabsf(x)),cheek=ss(-62,-28,y)*!moustache;
+            V dir=unit(n*(.60f-.16f*cheek)-up*(.86f+.2f*cheek)+T*(lean+rng.range(-.34f,.34f)));
+            float length=rng.range(3.3f,5.4f)*(moustache?.80f:1+.34f*chin-.36f*cheek);
+            float r=rng.range(.20f,.37f);
+            float white=.46f+.34f*chin-.22f*cheek+(moustache?-.06f:0.f)+.16f*sinf(.31f*x+1.7f*sinf(.17f*y))*(1-chin);
+            V tint=mix(rgb(0x57504b),rgb(0xbab6af),sat(white+rng.range(-.24f,.24f)));
             float offset=rng()*tau;
-            g.tube(4,3,[&](float t){
-                float a=offset+t*4.47f;
-                V curl=T*.53f*sinf(a)+n*.43f*cosf(a);
-                return four(surface+dir*(length*t-.63f)+curl,r*(1-.783f*t*t));
-            },Paint(tint,BEARD,.83f),T);
+            size_t begin=g.v.size();
+            g.tube(5,3,[&](float t){
+                float a=offset+t*5.6f;
+                V curl=(T*.74f*sinf(a)+n*.52f*cosf(a))*(.3f+.7f*t);
+                return four(surface+dir*(length*t-.63f)+curl,r*(1-.76f*t*t));
+            },Paint(tint,BEARD,.92f),T);
+            nap(g,begin,n,.74f);
+        }
+    }
+    // Coils narrower than a pixel sparkle when each one catches the light by itself. Light them as the soft mass they make
+    // together: mostly by the surface they grow from, darker at the root than at the tip.
+    static void nap(Mesh& g,size_t begin,V surface,float together){
+        V n=g.f.normal(surface);
+        for(size_t i=begin;i<g.v.size();i++){
+            auto& q=g.v[i];float rough=q.n.w;
+            q.n=four(unit(mix(q.n.xyz,n,together),n),rough);
+            q.c.xyz*=.56f+.50f*q.uv.y;
         }
     }
     void beard(Mesh& g)const{

@@ -170,13 +170,14 @@ inline void neighbourWindow(Action& a,const Edit& edit,const Pose& rest){
              .turn(X,.141f+.21f*glance-.127f*lift-.24f*show+.13f*nod)
              .turn(Z,.059f+.058f*lift-.019f*h);
     auto& e=p.e;
-    e.smile=.095f+.242f*glance+.341f*lift;
-    e.cheek=.149f+.329f*e.smile;
+    e.smile=.30f+.20f*glance+.34f*lift;
+    e.cheek=.17f+.38f*e.smile;
     e.jaw=.036f+.106f*lift+.026f*h;
-    e.inner=.099f+.34f*lift+.14f*bell((t-17.574f)/.383f);
-    e.wry=.209f*lift;
-    e.arch=.072f+.23f*lift;
-    e.squint=.087f+.186f*lift+.162f*nod;
+    e.inner=.16f+.24f*lift+.14f*bell((t-17.574f)/.383f);
+    e.wry=.045f*lift;
+    e.arch=.05f+.05f*lift;
+    e.outer=.42f+.42f*lift; // an open, glad brow
+    e.squint=.045f+.12f*lift+.162f*nod;
     float follow=bump(18.31f,18.729f,19.71f,20.721f,t);
     float answer=bell((t-edit.toast()-2.865f)/.437f);
     e.gazeX=-.109f+.079f*show+.014f*cosf(4.43f*t)+.067f*follow-.026f*answer;

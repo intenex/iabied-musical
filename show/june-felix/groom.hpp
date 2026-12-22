@@ -2106,7 +2106,7 @@ struct Groom {
             static constexpr P hairline[]={{0,63},{.48,66},{.73,55},{.96,44},
                 {1.13,33},{1.31,8},{1.39,-17},{1.51,9},{1.72,10},{1.86,-4},
                 {2.1,-43},{2.6,-54},{pi,-54}};
-            float edge=profile(hairline,fabsf(a))+1.23f*sinf(a*11)+sinf(a*31);
+            float edge=profile(hairline,fabsf(a))+.62f*sinf(a*7.3f+.4f)+.31f*sinf(a*17.1f);
             float y=mix(edge,107.995f,1-sq(1-t));
             float x=sinf(a)*h.width(y);
             V p={x,y,h.contour(x,y,cosf(a))};
@@ -2116,21 +2116,31 @@ struct Groom {
         };
         g.patch(162,58,[&](float u,float t){
             V p=cap((u-.5f)*tau,t);
-            return Vertex(p,Paint(0x66625e,BEARD,.81f),Q{p.x+.51f*p.z,p.y-.49f*p.z,-2,0});
+            // The scalp shows through where the hair begins.
+            return Vertex(p,Paint(mix(h.complexion*V{.86f,.82f,.80f},rgb(0x5d5752),ss(.004f,.085f,t)),BEARD,.9f),Q{p.x+.51f*p.z,p.y-.49f*p.z,-2,0});
         },true);
-        for(int j=0;j<7496;j++){
-            float a=rng.range(-pi,pi),t=rng.range(.027f,.945f);
+        for(int j=0;j<14200;j++){
+            float a=rng.range(-pi,pi),t=rng.range(.0f,.955f);
+            if(rng()>.30f+.70f*(1-t))continue; // rows get shorter towards the crown
             V o=cap(a,t),n=axis(o);
             V x=unit(cross(n,Y)),z=cross(n,x);
-            float length=rng.range(1.8f,4.f);
-            float offset=rng.range(0,tau);
-            float r=rng.range(.33f,.88f);
-            V dye=mix(rgb(0x4a4442),rgb(0xa7a5a2),rng());
-            g.tube(5,3,[&](float u){
-                float theta=offset+4.56f*u;
-                V d=x*(1.42f*cosf(theta))+z*(1.4f*sinf(theta)-2.3f*u);
-                return four(o+n*(length*u-.46f)+d,r*(1-.7f*u*u));
-            },Paint(dye,BEARD,.85f),x);
+            // Neighbouring coils spring up together in small tufts. The first row is short and sparse.
+            float tuft=sinf(.52f*o.x+2.1f*sinf(.23f*o.z))*sinf(.47f*o.z+1.7f*sinf(.27f*o.y))*sinf(.44f*o.y);
+            float first=ss(0,.07f,t);if(rng()>.42f+.58f*first)continue;
+            float length=rng.range(2.1f,3.7f)*(.34f+.66f*first)*(1+.26f*tuft);
+            float offset=rng.range(0,tau),turn=rng.range(5.1f,7.4f),wide=rng.range(.72f,1.16f)*(.6f+.4f*first);
+            float r=rng.range(.25f,.46f)*(.7f+.3f*first);
+            // Silver at the temples and along the front, darker over the crown and at the nape.
+            float temple=bell((fabsf(a)-1.12f)/.52f)*ss(70,20,o.y),front=ss(.34f,.0f,t)*ss(1.3f,.5f,fabsf(a));
+            float white=.36f+.34f*temple+.20f*front-.14f*ss(1.9f,2.7f,fabsf(a))+.16f*tuft;
+            V dye=mix(rgb(0x4f4945),rgb(0xb8b4ad),sat(white+rng.range(-.22f,.22f)));
+            size_t begin=g.v.size();
+            g.tube(6,3,[&](float u){
+                float theta=offset+turn*u;
+                V d=x*(wide*cosf(theta))+z*(wide*sinf(theta)-1.1f*u);
+                return four(o+n*(length*u-.5f)+d,r*(1-.66f*u*u));
+            },Paint(dye,BEARD,.92f),x);
+            Head::nap(g,begin,n,.72f);
         }
     }
     // Separate growing directions above and below the pinna. The first
