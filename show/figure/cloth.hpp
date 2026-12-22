@@ -102,14 +102,15 @@ struct Garment {
     vector<float> pin;                          // how firmly a point keeps to its place on the body: a collar, a waistband, a cuff
     vector<float> loose;                        // the most a point may stand off the skin, 0 for no limit
     vector<float> gap;                          // how far each point keeps off the skin
-    float bending=1,weightiness=1,grip=.5f,thick=0; // `thick`: how near two layers of one garment may come, 0 for no check
+    float bending=1,weightiness=1,grip=.5f,thick=0,size=1; // `thick`: how near two layers of one garment may come, 0 for no check
     Garment(const Body& b,const string& n):body(b),name(n){
         auto& f=b.file;string k=n+"/";
         cut=f.points(k+"x");weight=f.floats(k+"weight");home=f.ints(k+"home");
         auto& q=f[k+"bone"];bone.assign(q.bytes.begin(),q.bytes.end());
         edge=f.ints(k+"edge");length=f.floats(k+"length");far=f.ints(k+"far");most=f.floats(k+"most");least=f.floats(k+"least");
         crease=f.ints(k+"crease");stiff=f.floats(k+"stiff");pin=f.floats(k+"pin");loose=f.floats(k+"loose");
-        auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];if(s.size()>4&&s[4]>.45f)thick=4+6*s[4];
+        auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];if(s.size()>5)size=s[5];if(s.size()>4&&s[4]>.45f)thick=(4+6*s[4])*size; // `size`: this body against an adult's
+       
     }
 };
 struct Hang {
@@ -160,7 +161,7 @@ struct Hang {
         for(int r=0;r<rounds;r++){
             if(r%looks==0){
                 skin.sample((r+std::min(looks,rounds-r))/float(rounds));
-                for(size_t i=0;i<n;i++){own[i]=skin.walk(own[i],x[i]+go[i]/float(rounds));near[i]=skin.other(x[i],skin.body.part[own[i]],30);gap[i]=std::max(g.gap[i],skin.cover[own[i]]);}
+                for(size_t i=0;i<n;i++){own[i]=skin.walk(own[i],x[i]+go[i]/float(rounds));near[i]=skin.other(x[i],skin.body.part[own[i]],30*g.size);gap[i]=std::max(g.gap[i],skin.cover[own[i]]);}
             }
             if(r%looks==0)meet();
             for(size_t i=0;i<n;i++){
@@ -194,13 +195,14 @@ struct Hang {
             for(size_t i=0;i<n;i++){
                 V m,o;
                 float h=skin.height(own[i],x[i],m)-gap[i];
+                if(h<-22*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
                 bool on=h<1.2f,held=false; // cloth between two bodies stays where it is squeezed
-                if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3;if(a<0&&a>-26){if(on||h+a<4)held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
+                if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3*g.size;if(a<0&&a>-26*g.size){if(on||h+a<4*g.size)held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
                 for(auto& b:things){
                     V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
                     if(e.x>=0||e.y>=0||e.z>=0)continue;
                     V z=b.at.local(skin.p[own[i]]),y=simd_abs(z)-b.half;
-                    if(on||simd_reduce_max(y)<g.gap[i]+14){held=true;continue;} // sat on
+                    if(on||simd_reduce_max(y)<g.gap[i]+14*g.size){held=true;continue;} // sat on
                     // Back out the way it came in, or else to the side the body is on.
                     V w=simd_abs(b.at.local(was[i]))-b.half-vec(g.gap[i]);
                     int k=w.y>=-3?1:w.x>=-3?0:w.z>=-3?2:-1;

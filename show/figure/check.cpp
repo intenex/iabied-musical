@@ -11,7 +11,9 @@ int main(int argc,char** argv){
         if(auto c=id.find(':');c!=string::npos){sscanf(id.c_str()+c,":%d:%d",&from,&to);id=id.substr(0,c);}
         Take take(id);Book::prepare(take);to=std::min(to,int(take.frames.size()));
         vector<std::future<string>> jobs;
-        for(int j=0;j<2;j++)jobs.push_back(std::async(std::launch::async,[&,j]{
+        for(int j=0;j<4;j++)jobs.push_back(std::async(std::launch::async,[&,j]{
+            bool seen=false;for(int i=from;i<to&&!seen;i++)seen=take.at(i).actor[j].visible;
+            if(!seen)return string();
             Filmed f(take,j);f.dresser=std::make_unique<Dresser>(Look::everyday(Role(j)));
             auto& d=*f.dresser;auto& body=d.look.body;size_t layers=d.cloth.size();
             vector<Worst> shake(layers),pull(layers),sink(layers);vector<int> shaken(layers,0);

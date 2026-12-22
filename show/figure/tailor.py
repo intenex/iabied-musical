@@ -10,6 +10,7 @@ triangles. The engine (show/figure/cloth.hpp) hangs it, and every crease comes f
 import json, struct, sys, numpy as np
 from pathlib import Path
 from scipy import ndimage, sparse
+from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from skimage import measure
 import pymeshlab, trimesh
@@ -290,19 +291,20 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
         a, b = slack(m); across2 = np.maximum(0, n*n-along*along)
         return l*np.sqrt((along*(1+a))**2+across2*(1+b)**2)/np.maximum(n, 1e-6)
     L = rest(e[:, 0], e[:, 1], np.linalg.norm(v[e[:, 0]]-v[e[:, 1]], axis=1))
-    far = [holds(v, f, r) for r in (42, 100)]
+    size = form.k # every fixed distance below is an adult's
+    far = [holds(v, f, r*size) for r in (42, 100)]
     far = [(a, rest(a[:, 0], a[:, 1], m)) for a, m in far]
     q, k = creases(v, f)
     # Thick cloth cannot fold sharply: near points keep some of their distance. Bands and hems are doubled, so they are firmer still.
     firm = feel[4] if len(feel) > 4 else 0.
-    edge_d = cKDTree(np.concatenate([v[l] for l in rims(f)])).query(v)[0]; wide = band(v) if callable(band) else np.full(len(v), float(band)); hem = np.clip(1.6-edge_d/np.maximum(np.maximum(wide, 12), 1e-3), 0, 1)
+    edge_d = cKDTree(np.concatenate([v[l] for l in rims(f)])).query(v)[0]; wide = band(v) if callable(band) else np.full(len(v), float(band)); hem = np.clip(1.6-edge_d/np.maximum(wide, 12*size), 0, 1)
     (a42, l42), (a100, _) = far
     least = np.concatenate([l42*np.clip(firm+.16*hem[a42].mean(1)*(firm > 0), 0, .92), np.zeros(len(a100))])
     k = k*(1+1.2*hem[q].mean(1))[:, None]
     b, bw = top(w)
-    gaps = np.full(len(v), float(feel[0]))+(gap(v) if gap else 0)+forearm(form, form.skin[0][home], v)
+    gaps = np.full(len(v), float(feel[0])*size)+(gap(v) if gap else 0)+forearm(form, form.skin[0][home], v)
     out |= {'x': v, 'bone': b, 'weight': bw, 'home': home, 'edge': e, 'length': L, 'far': np.concatenate([a for a, _ in far]),
-            'most': np.concatenate([a for _, a in far]), 'least': least, 'crease': q, 'stiff': k, 'pin': pins(v), 'feel': np.array(feel, float),
+            'most': np.concatenate([a for _, a in far]), 'least': least, 'crease': q, 'stiff': k, 'pin': pins(v), 'feel': np.array([*feel, *[0]*(5-len(feel)), size], float),
             'gap': gaps, 'loose': loose(v) if loose else np.zeros(len(v))}
     S, F = loop(v, f); sv = S@v; sn = normals(sv, F)
     lines = rims(F); edge_pts = np.concatenate(lines) if lines else np.zeros(0, int)
@@ -352,7 +354,8 @@ def grain(form, p):
     return np.where((sleeve(form, p) > 0)[:, None], a, [0, 1., 0])
 
 class Trim:
-    """Collars, pockets, buttons and seams, laid on a finished garment and carried by it."""
+    """Collars, pockets, buttons and seams, laid on a finished garment and carried by it. `stand`: False lies on the cloth and follows
+    its folds, True hangs from it but turns with the body, 'body' is held to the body itself (a bag's straps)."""
     def __init__(self, form, top, base, f, rims):
         self.form, self.top, self.base, self.f, self.rims = form, top, base, f, rims
         self.n = normals(top, f); self.mesh = trimesh.Trimesh(top, f, process=False)
@@ -370,6 +373,10 @@ class Trim:
         q, n = self.on(p); b = trimesh.triangles.points_to_barycentric(self.top[self.f[face]], hit)
         m = np.einsum('ij,ijk->ik', b, self.n[self.f[face]]); q[ray] = hit; n[ray] = m/np.linalg.norm(m, axis=1, keepdims=True)
         return q, n
+    def side(self, y, z, way):
+        """Down the wearer's side: where a line straight out from the middle of the body first meets the cloth."""
+        o = np.stack([np.zeros(len(y)), y, np.full(len(y), z)], 1); hit, ray, _ = self.mesh.ray.intersects_location(o, np.tile([way, 0., 0], (len(o), 1)), multiple_hits=False)
+        return hit[np.argsort(ray)]
     def add(self, p, uv, tri, ink, stand=False):
         at = len(self.p); self.p += list(p); self.uv += list(uv); self.ink += [ink]*len(p); self.stand += [stand]*len(p); self.tri += [[a+at for a in t] for t in tri]
     def patch(self, grid, uv, ink, loop=False, stand=False, flip=False):
@@ -424,21 +431,26 @@ class Trim:
             for j in range(4):
                 k = (j+1) % 4; tri += [[0, 1+k, 1+j], [1+j, 1+k, 5+k], [1+j, 5+k, 5+j], [9, 5+j, 5+k]]
             self.add(p, np.zeros((10, 3)), tri, ink, stand)
-    def dome(self, at, n, r, high, ink, sides=20, rings=5, up=None):
+    def dome(self, at, n, r, high, ink, sides=20, rings=5, up=None, stand=False):
         """A button or a bead: a low round form on the cloth."""
         up = np.array([0, 1., 0]) if up is None else up; x = np.cross(up, n); x /= np.linalg.norm(x); y = np.cross(n, x)
         a = np.linspace(0, 2*np.pi, sides+1); g = []
         for j in range(rings+1):
             b = j/rings*np.pi/2; g.append(at+(x*np.cos(a)[:, None]+y*np.sin(a)[:, None])*r*np.cos(b)**.55+n*high*np.sin(b))
-        self.patch(np.array(g), np.zeros((rings+1, sides+1, 2)), ink)
+        self.patch(np.array(g), np.zeros((rings+1, sides+1, 2)), ink, stand=stand)
+    def block(self, at, n, up, w, h, d, ink, stand=False):
+        """A small box with round corners: half its width and height, and its depth."""
+        up = up-n*(up@n); up /= np.linalg.norm(up); x = np.cross(up, n); a = np.linspace(0, 2*np.pi, 29); r = lambda c, e: np.sign(c)*np.abs(c)**e; g = []
+        for b in np.linspace(0, np.pi/2, 7): g.append(at+(x*(r(np.cos(a), .35)*w)[:, None]+up*(r(np.sin(a), .35)*h)[:, None])*np.cos(b)**.3+n*d*np.sin(b)**.6)
+        self.patch(np.array(g), np.zeros((7, 29, 2)), ink, stand=stand)
     def blocks(self):
         if not self.p: return {'trim': np.zeros((0, 3), int)}
         p = np.array(self.p); q, _, t = trimesh.proximity.closest_point(trimesh.Trimesh(self.base, self.f, process=False), p)
         b = np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(self.base[self.f[t]], q)), 0, 1); b /= b.sum(1, keepdims=True)
         nb = normals(self.base, self.f); n = np.einsum('ij,ijk->ik', b, nb[self.f[t]]); n /= np.linalg.norm(n, axis=1, keepdims=True)
-        off = p-q; stand = np.array(self.stand); h = (off*n).sum(1)
+        off = p-q; stand = np.array([bool(a) for a in self.stand]); held = np.array([a == 'body' for a in self.stand]); h = (off*n).sum(1); off[held] = p[held]
         bone, w = top(self.form.weights(p))
-        return {'trim': np.array(self.tri), 'trimto': self.f[t], 'trimby': b, 'trimoff': np.concatenate([off, np.where(stand, -1e6, h)[:, None]], 1),
+        return {'trim': np.array(self.tri), 'trimto': self.f[t], 'trimby': b, 'trimoff': np.concatenate([off, np.where(held, -2e6, np.where(stand, -1e6, h))[:, None]], 1),
                 'trimuv': np.array(self.uv), 'trimink': np.array(self.ink), 'inks': np.array(self.inks, float), 'trimbone': bone, 'trimweight': w}
 
 def arm(form, p):

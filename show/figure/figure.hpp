@@ -53,6 +53,10 @@ inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<
         {Scope foot(g,p.bone[i?FOOT_R:FOOT_L]);Footwear{g,who,i?-1:1}.build();}
         Hand(g,p,c.face,c.w,i).build(nullptr);
     }
+    if(who==ADA){ // the schoolbag swings a little behind the straps, which are part of the cardigan
+        Scope frame(g,p.bone[CHEST]),pack(g,Frame{V{p.lagX*.825f,-50+p.lagY*.73f,-142}}.turn(Z,p.lagX*.012f));
+        Satchel(g).pack();
+    }
     Scope skull(g,c.head);
     Groom(c.face,g,p.fringe,p.knot).portrait(lips);
 }

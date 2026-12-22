@@ -78,7 +78,8 @@ struct Cutting {
         for(size_t i=0;i<c;i++){
             const int* t=&trimTo[3*i];const float *b=&trimBy[3*i],*o=&trimOff[4*i];
             V on=s[t[0]]*b[0]+s[t[1]]*b[1]+s[t[2]]*b[2];
-            if(o[3]<-1e5f)q[i]=on+simd_mul(rig.blend(&trimBone[4*i],&trimWeight[4*i]).r,V{o[0],o[1],o[2]});
+            if(o[3]<-1.5e6f)q[i]=rig.blend(&trimBone[4*i],&trimWeight[4*i]).at(V{o[0],o[1],o[2]});
+            else if(o[3]<-1e5f)q[i]=on+simd_mul(rig.blend(&trimBone[4*i],&trimWeight[4*i]).r,V{o[0],o[1],o[2]});
             else q[i]=on+unit(m[t[0]]*b[0]+m[t[1]]*b[1]+m[t[2]]*b[2])*o[3];
         }
         for(size_t t=0;t<trim.size();t+=3){

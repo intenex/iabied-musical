@@ -1361,7 +1361,7 @@ struct Groom {
     // Two narrow pins slide between the gathered sections above
     // June's left ear. One end of each returns under the hair.
     void pins(){
-        Paint wire(0x4d4c55,STEEL,.473f);
+        Paint wire(0x6d5238,BRASS,.5f);
         V move=top*.083f+ends*.044f;
         for(float sign:{-1.f,1.f}){
             auto pin=[&](float x,float y,float z,float r,float shift){
