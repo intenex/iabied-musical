@@ -191,7 +191,7 @@ def overshirt(form, name, colour, reach=.42):
         button(t, t.front(np.array([[96*k, J['UPPER_L'][1]-69*k, 200*k]]), 1)[0][0], horn, dark, 4.4)
         for s in (-1, 1): rolled(t, s, reach, under, 32, 2, thread)
         collar(t, ring, ink, under, thread, 25*k, 36*k, 58*k)
-    return garment(form, name, v, f, slack, (7.5, 2., 1, .5, .56), pins, [*hexed(colour), KIND['denim'], .78], pieces=cloth_pieces, rim=1.4, trims=trims)
+    return garment(form, name, v, f, slack, (7.5, 2., 1, .5, .56), pins, [*hexed(colour), KIND['denim'], .78], pieces=cloth_pieces, rim=1.4, trims=trims, lining=1e9)
 
 def collar(t, ring, ink, under, thread, stand, back, point, n=72):
     """A shirt collar: it stands up round the neck, folds, and falls to two points."""
@@ -246,7 +246,7 @@ def cardigan(form, name, colour, reach=.5, band=30, pockets=True, extra=None):
             for s in (-1, 1): pocket(t, s*78*k, s*150*k, J['HIPS'][1]-8*k, J['HIPS'][1]-88*k, ink, seam, rise=2.6, rib=1, hem=17)
         if extra: extra(t)
     return garment(form, name, v, f, slack, (7.5, 5., 1.15, .55, .74), pins, [*hexed(colour), KIND['knit'], .8], band=lambda p: np.where((arm(form, p)[1] > 0) & (sleeve(form, p) > 0), 24*k, band*k),
-                   band_lift=3.2*k, pieces=cloth_pieces, rim=2.4, trims=trims)
+                   band_lift=3.2*k, pieces=cloth_pieces, rim=2.4, trims=trims, lining=1e9)
 
 def shawl(t, line, ink, edge, leaf, stand, n=150):
     """A rolled collar all along an edge: it stands `stand(u)` at the neck, folds, and lies `leaf(u)` wide on the cloth; u runs -1 to 1 along `line`."""
@@ -327,7 +327,7 @@ def robe(form, name, colour, trim=0x621f2c, reach=.90):
             g = p[:, None]+off*(wide[:, None, None]*w[None, :, None])+m[:, None]*(2.6*k*(1-w**4)+1.2*k*np.sin(2.2*w))[None, :, None]
             uv = np.zeros(g.shape); uv[..., 0] = w*20*k; uv[..., 1] = (long*k*u)[:, None]; t.patch(g, uv, wine, flip=True)
             back = g-m[:, None]*2.2*k; t.patch(back, uv, wine, flip=False); t.tube(np.concatenate([g[:, 0], g[-1], g[::-1, -1]]), 1.3*k, pipe, 6)
-    return garment(form, name, v, f, slack, (8., 5., 1.2, .55, .70), pins, [*hexed(colour), KIND['velvet'], .85], pieces=cloth_pieces, rim=2.2, trims=trims)
+    return garment(form, name, v, f, slack, (8., 5., 1.2, .55, .70), pins, [*hexed(colour), KIND['velvet'], .85], pieces=cloth_pieces, rim=2.2, trims=trims, lining=1e9)
 def straps(t, ink, edge, pipe, badge):
     """The two padded straps of a schoolbag, over the shoulders and round under the arms (satchel.hpp keeps the bag itself)."""
     F = t.form; J, k = F.J, F.k; o = J['CHEST']; c = t.top[t.f].mean(1); body = trimesh.Trimesh(t.top, t.f[sleeve(F, c) < 6*k], process=False)
@@ -366,4 +366,5 @@ if __name__ == '__main__':
         v, f, w = F.skin; b, bw = top(w)
         out = {'body/skin': v, 'body/tri': f, 'body/bone': b, 'body/weight': bw, 'body/joints': np.stack([r['joints'][x] for x in BONES]),
                'body/axes': np.concatenate([r['axes'][x] for x in BONES]), 'body/rest': np.stack([r['rest'][x] for x in BONES])}
-        write(ROOT/f'out/figure/cast/{role}.fig', out | LOOKS[role](F))
+        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee', 'coat'), 55, F); tuck(out, 'tee', ('coat',), 70, F)
+        write(ROOT/f'out/figure/cast/{role}.fig', out)

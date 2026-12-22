@@ -330,6 +330,29 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
     print(f'  {name}: {len(v)} points, {len(e)} threads, {len(tri)} faces, {len(t.p)} points of trimming')
     return {f'{name}/{k}': a for k, a in out.items()}
 
+def tuck(out, inner, outers, margin, form, reach=80):
+    """Stop drawing what is always hidden: the parts of `inner` that lie under another garment, more than `margin` from that one's edges.
+    It is still there for the cloth above to rest on, but it can never show through a deep fold."""
+    k = form.k; at = lambda n: sparse.csr_matrix((out[n+'/mix'], out[n+'/col'], out[n+'/row']))@out[n+'/x']
+    p = at(inner); n = normals(p, out[inner+'/fine']); under = np.zeros(len(p), bool)
+    # The garment above can slide open in front, but hardly at all where the arm holds it: there its edge may come much nearer.
+    J = form.J['UPPER_L']; at_arm = ss(.6, .88, np.abs(p[:, 0])/J[0])*ss(-150*k, -100*k, p[:, 1]-J[1]); margin = margin*k*(1-.72*at_arm)
+    for o in outers:
+        v, f = at(o), out[o+'/fine']; mesh = trimesh.Trimesh(v, f, process=False); edge = cKDTree(v[np.concatenate(rims(f))])
+        hit, ray, _ = mesh.ray.intersects_location(p-n*2, n, multiple_hits=True)
+        d = np.linalg.norm(hit-p[ray], axis=1); near = np.full(len(p), 1e9); np.minimum.at(near, ray[d < reach*k], edge.query(hit[d < reach*k])[0])
+        under |= (near < 1e9) & (near > margin)
+        # Armpits and other pockets, where straight out of the cloth misses: go by the nearest point of the garment above.
+        q, d, _ = trimesh.proximity.closest_point(mesh, p); under |= (d < 60*k) & (edge.query(q)[0] > margin)
+    keep = lambda t, m: t[~m[t].all(1)]
+    v = under[out[inner+'/vert']]; was = len(out[inner+'/tri'])
+    for name in ('tri', 'inside'): out[f'{inner}/{name}'] = keep(out[f'{inner}/{name}'], v)
+    r, a = out[inner+'/rim'], out[inner+'/rimat']; loops = [r[a[i]:a[i+1]] for i in range(len(a)-1)]; loops = [l for l in loops if not under[l].all()]
+    out[inner+'/rim'] = np.concatenate(loops) if loops else np.zeros(0, int); out[inner+'/rimat'] = np.cumsum([0]+[len(l) for l in loops])
+    if len(out[inner+'/trim']): out[inner+'/trim'] = keep(out[inner+'/trim'], under[out[inner+'/trimto']].all(1))
+    print(f"  {inner}: {len(out[inner+'/tri'])} of {was} faces can ever be seen")
+    return out
+
 def runs(loop, on):
     """The unbroken stretches of a closed line where `on` holds."""
     n = len(loop)
