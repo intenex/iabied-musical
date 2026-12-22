@@ -6,26 +6,36 @@ props and soundtrack. The blue sweep makes it easier to see the face
 and hands. The finished interludes on the site still use the earlier
 performances.
 
-## Claude handoff
+## Where the performance stands
 
-**The source is ahead of the pictures.** The project already has 50-bone rigs, articulated fingers, facial controls and fitted lip surfaces. Keep the character designs, dialogue, music, cut timing and subtitles. The user prioritizes precise, expressive speech, followed by believable physical acting. The user asked to wrap up this pass on December 21.
+Every scene now has an **acting layer** on top of the baked motion. Each
+person has a mood that holds until the next one, plus word-timed nods,
+tilts, shrugs, sighs and brow beats. To change one, edit the scene's cue
+sheet in [`acting/`](acting) and rebuild nothing else: the sheets are
+read when a scene loads. The moods, the actions and their sizes are
+defined in [`intent.hpp`](intent.hpp).
 
-| What to open | What it establishes |
-| --- | --- |
-| [Review player](review/performances/index.html) at `956222bac` | 35 studio excerpts including four paired comparisons. 5,386 frames and 42 visible release markers. These were made at different points during the pass. |
-| [June’s spoon before and after](review/hands/June-spoon.mp4) and [the still](review/hands/June-spoon.png) | Scene 09, June's right hand at f885. The right panel shows the first corrected grip. [Live](review/performances/Live.mp4) and [Knock](review/performances/Knock.mp4) include that revision. Later thumb, skin and wrist work still needs fresh pictures. |
-| [Native hand surface](hands.hpp) and [grip](grip.hpp) at `c2a3c9036` | Current source. The index curls at both joints, three fingers spread for the pickup, and the opposing thumb slides along the stem. The thumb branches from the palm. The skin yields where pads meet. The weighted wrist, release, phone, kettle, glass, paper, spoon, fist and blink or eye-rub work spans earlier commits too. |
-| [Shutter](lip-shutter.hpp) at `23c9f7017` | Limits separation during motion blur in the moving head frame. [The geometric check](review/Shutter.csv) covered 83,828 speaker frames in 36 scenes. No splits above 0.035 mm at 1,763 pressed centres. Full-buffer spot checks included 01 f109. New lit footage remains outstanding. |
-| [Blender cast](review/actors) and matching scenes at `3d3d12d8f` | The last matched lip checkpoint, built before the later hand work. The portable set passed 78 takes at 815 sampled frames, the full lip pass, and 3,143 send-off frames. Assembly matched 41,914 frames and 684 camera shots. The full apartment replay was interrupted after reporting frame 5,401. Repeat it after re-export. |
+- **Exact hand work wins.** The body only moves as far as the wrists stay
+  comfortable and the forearms stay off the table. A `still` cue quiets a
+  body while a hand does something precise.
+- **Compare with the old acting.** Set `JF_NO_INTENT=1` for any render or
+  check. `JF_ROOM=1` prints how much of the body acting survives.
+- **Measure it.** [`range.cpp`](range.cpp) reports how much of the face
+  and body each performer uses.
+- **The picture changed too.** Hair, haze and the final print step are in
+  [`film.metal`](film.metal) (`PRINT_*`).
 
-### Next hand pass
+The review excerpts below and the Blender packages were made before this
+layer. Rebuild them before comparing them with a new render.
 
-1. [Two outstanding flags](review/hands/Contact-flags.csv) came from a diagnostic that sampled every 19th frame in each mesh density. Inspect **01 f855, June left thumb against the palm**, and **15 f247, Felix left little finger against the palm**, including the approach and release. The depths are nearest-surface estimates. Use the actual triangle check below to confirm. Check **17 f1030–1143** for the staggered fingers on the page, including f1105. A sample cannot rule out other issues.
-2. The [bone survey](review/hands/Bones-before-thumbnail.csv) passed 175,436 visible hand poses across 37 takes just before the last small thumbnail adjustment. The [final standard 09b surface pass](review/hands/Knock-skin.csv) passed all 708 hand poses including nails. The last 1.45 mm thumb slide cleared 57 sampled positions in each mesh density. Repeat the full motion, skin and prop suite on the new head. The 240 Hz spoon sweep passed before that last adjustment. Watch the whole 09 f839–1024 lift and 09b retreat at speed.
-3. Keep [the joint motion](finger-motion.hpp), [wrist](wrist.hpp), [final contact solve](settle.hpp), [dessert](dessert.hpp), [page](clearance.hpp) and [eye rub](letter.hpp) in sync. The palm, web and thumb have explicit triangle ranges for shading and light transport. [Blender binding](library/rigging.py) handles the new 24 × 4 transition and older exports. Rebuild and test the new bind on a posed mesh. Fitted native skin and interpolated Blender weights can differ.
-4. Keep production rendering paused. Once the machine has headroom, use the load-gated studio tool for short takes. Keep previous files until the replacement has been checked. Refresh the [player data](performance_review.py) only after updating all associated comparisons. [Pairing](pair_rehearsal.py) needs matching camera cuts. The original comparison poses came from `46cafa68f`.
+### Still worth a look
 
-### Commands for the next session
+[Two contact flags](review/hands/Contact-flags.csv) came from a sampled
+survey: **01 f855** (June's left thumb against the palm) and **15 f247**
+(Felix's left little finger against the palm). Also watch the page grip in
+**17 f1030–1143** and the spoon lift in **09 f839–1024** at speed.
+
+### Check a change
 
 From the repository root on macOS, use the existing dependencies and check the [prerequisites](README.md). The first group generates pose data and CPU checks. Run one job at a time, beginning with the focused cases. An empty scene list runs the full hand survey including the send-off. The full surface check can take a long time.
 
@@ -206,8 +216,7 @@ Every picture must have the next 30 fps timestamp. Audio is checked
 against the corresponding 44.1 kHz recording for the whole clip and for
 each third. The player opens directly from disk.
 
-**Production rendering remains paused.** After the hold is lifted, review
-a newly lit cut of 02 in both orientations at 1× with sound. Check June’s
+Before a release, review a newly lit cut of 02 in both orientations at 1× with sound. Check June’s
 “people building” and “Maybe”, then Felix’s “smarter”. Repeat on the
 encoded stream and fallback MP4 using the [delivery checks](README.md#check-the-delivered-word-shapes).
 The rehearsal takes and Blender playback do not establish how a new

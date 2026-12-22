@@ -1,29 +1,8 @@
 # June & Felix
 
-## Next step for June and Felix
+## Change the acting
 
-**[Claude handoff and remaining hand checks](PERFORMANCE.md#claude-handoff)** ·
-The newest native hand changes postdate the review footage and Blender set.
-Start with June’s [spoon comparison](review/hands/June-spoon.mp4), then
-check 01 f855 and 15 f247 in both mesh resolutions.
-
-**Performance review · 2026-12-21.** Open the [offline player](review/performances/index.html)
-from a checkout, or [watch the seven-second comparison](review/performances/Before-and-after.mp4).
-Listen for June’s “Maybe” and Felix’s “smarter” at 1×. In each of the four
-comparisons you can switch between **Both**, **Before** and **Revised**
-without interrupting the sound. Choose a word to loop it, or jump to a
-release and step back a frame. The [timing sheet](review/performances/Timing.csv)
-lists all 439 checks against the original voices.
-
-In the 13 cuts from `c09800206`, the timing errors varied with the
-consonants. The [revised acting and timing checks](PERFORMANCE.md)
-keep the recordings, scene lengths and subtitles on their original clock.
-The studio excerpts and editable performances show the changes. The
-finished films below and on the site are the earlier edition.
-
-**Keep production rendering paused on the overloaded Mac.** When the
-pause is lifted, check both speakers at normal speed in a newly lit
-landscape and portrait cut before rebuilding the rest of the films.
+Each scene has a cue sheet in [`acting/`](acting/): who feels what, and small actions on a word. The moods and actions are listed in [intent.hpp](intent.hpp). Edit a line, render, done. [PERFORMANCE.md](PERFORMANCE.md) covers speech timing, hands and the checks to run after a change. What is being worked on now is in [the handoff page](../../docs/13-handoff.md).
 
 ## Watch the films
 

@@ -7,6 +7,9 @@ struct Params {
     float4 eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,liquid,screen,spout,jet,drift,phone,normal;
     Floor floor;
     float4 motion;
+#ifdef JF_STAGE
+    float4 lamp[36],air; // show/numbers/stage.metal
+#endif
 };
 struct Fragment {
     float4 position [[position]];
@@ -248,6 +251,9 @@ float freckles(float2 st,float pixel,bool felix){
 #ifdef JF_TAKE
 #include "likeness/coats.metal"
 #endif
+#ifdef JF_STAGE
+#include "stage.metal"
+#endif
 // The room and most of the costume never use the expensive eye or
 // groom kernels. All variants share the lighting and camera code.
 constant uint materialPass [[function_constant(0)]];
@@ -273,7 +279,19 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float3 emission=0;
     float scatter=m==1?f.tz:m==2?.27:m==17?.12:0;
     float vis=f.kind>=32?1:visibility(map,f.pos,N,u);
+#ifdef JF_STAGE
+    float4 trade=float4(0,0,0,1);
     if(m==18||m==19){
+        // Gouache on ply: it dries unevenly and the grain shows through a thin wash.
+        float2 at=uv.xy*1536;
+        float wash=noise(at*float2(.011,.019)+3.1*uv.z)-.5,dry=noise(at*float2(.047,.33))-.5,tooth=noise(at*.71)-.5;
+        albedo*=powr(pages.sample(pageFilter,float2(uv.x,1-uv.y),uint(uv.z+.5)).rgb,float3(2.2))*(1+.24*wash+.13*dry+.09*tooth);
+    }
+    if(m==16||m==9||m==0)trade=stageCloth(f,m,albedo,r,N);
+    if(false){
+#else
+    if(m==18||m==19){
+#endif
         float3 ink=pages.sample(pageFilter,float2(uv.z==7?fract(uv.x):uv.x,1-uv.y),uint(uv.z+.5)).rgb;
         if(uv.z>.5&&uv.z<1.5){
             float reveal=uv.w*ss(5.57,5.64,u.jitter.z)*ss(7.5,6.9,u.jitter.z);
@@ -709,7 +727,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 albedo=mix(albedo,float3(.129,.082,.042),stitch*.65);
                 r+=.047*stitch;
             }
-            if(m==16){
+            if(m==16
+#ifdef JF_STAGE
+               &&false
+#endif
+            ){
                 float2 q=cos(st*.083);
                 float2 crossbar=ss(-.04,.1,q.x)*float2(.38,.13)+ss(-.04,.1,q.y)*float2(.36,.11);
                 float fine=ss(.941,.982,q.x)+ss(.941,.982,q.y);
@@ -727,6 +749,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float3 direct=saturate((nd+wrap)/(1+wrap));
     float3 shadow=skin?mix(float3(.257,.166,.114),float3(1),vis):float3(.055+.945*vis);
     float3 sky=u.skyRGB.xyz*(.72+.28*N.y);
+#ifdef JF_STAGE
+    key*=followSpot(f.pos,u);
+    float3 stageShine=0;
+    sky+=stageLamps(f.pos,N,V,r,skin?.33f:.08f,u,stageShine);
+#endif
     float edge=powr(1-nv,2.7f);
     float moon=(1-lamp)*(1-sun);
     float3 relative=(u.screen.xyz-f.pos)*.001;
@@ -745,6 +772,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
     float3 diffuse=sky+direct*shadow*key+rim*(saturate(dot(N,B))*(.48+edge));
     diffuse+=float3(.24,.135,.073)*saturate(-N.y)*u.key.w;
     float3 spec=key*gloss(N,V,L,max(.25f,r),f0)*vis+rim*gloss(N,V,B,max(.29f,r),f0);
+#ifdef JF_STAGE
+    spec+=stageShine;
+#endif
     float3 c=diffuse*albedo+spec+sky*edge*.21+emission;
     if(m==29&&uv.z< -3170.f)c*=1-.62*uv.w;
     if(m==24&&uv.w>.9f){
@@ -1250,7 +1280,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 fake=area*lamp*(spot*6.4+strip*1.4)+panel*cool*2.48;
         c+=fresnel(f0,nv)*fake*(1.-r);
     }
+#ifdef JF_STAGE
+    if(false){
+#else
     if(m==18){
+#endif
         // Two grades of paper. Photographs retain a broad, moving image
         // of the window. A much softer pool falls on Ada’s notebook.
         if(uv.z==10||uv.z==11||uv.z==22||uv.z==23){
@@ -1543,6 +1577,11 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         // Fibre direction from the longitudinal parameter, with shifted
         // primary and secondary lobes and fine breakup across each lock.
         float3 T=normalize(float3(uv.zw,f.tz));
+        // Dark hair returns the window as a cool grey sheen. Taking its full
+        // saturation makes the back of a head look dyed blue.
+        float3 luma=float3(.2126,.7152,.0722);
+        rim=mix(float3(dot(rim,luma)),rim,.3)*.86;
+        sky=mix(float3(dot(sky,luma)),sky,.5);
         // The guide index occupies whole repeats of the longitudinal
         // chart. Each section keeps a separate specular response.
         int comb=max(0,int(floor((uv.x+4.f)/64.f)));
@@ -1726,12 +1765,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float band=fall((dot(T,A)+.087)/.272)*acrossKey;
             float3 factor=1;
             if(comb==0&&!nape){
-                factor=float3(.634,.764,.885)*(1.16-.32*upLight+.116*lower-.18*above);
+                factor=float3(.80,.785,.79)*(1.16-.32*upLight+.116*lower-.18*above);
                 // A cool edge reappears beyond the ear, broken up by
                 // the individual flyaways that climb to the tie.
                 float curve=fall((dot(T,C)-.396)/.183);
                 float spill=(.36+.64*atWindow)*(.11+.89*glancing);
-                c+=weight*(.038+.187*curve)*spill*(.49*sky+.71*rim)*float3(.37,.91,1.24);
+                c+=weight*(.038+.187*curve)*spill*(.49*sky+.71*rim)*float3(.84,.92,1.0);
             }else if(nape){
                 factor=float3(.936,.891,.931)*(1.17-.26*front+.19*throughBand-.21*band-.146*acrossKey);
                 float open=ss(-.01,.62,dot(N,B)+.09);
@@ -1784,8 +1823,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 float combed=fall((dot(T,C)+.172-.138*(coarse-.42))/.171);
                 float streak=fall((dot(T,A)+.311-.14*(coarse-.473))/.23);
                 float turn=ss(.03,.72,dot(N,B));
-                c*=float3(.85,.94,.972);
-                c+=strip*turn*upstroke*(.081+.16*combed+.06*streak)*(.76*rim+.47*sky)*float3(.56,.83,.993);
+                c*=float3(.94,.94,.945);
+                c+=strip*turn*upstroke*(.081+.16*combed+.06*streak)*(.76*rim+.47*sky)*float3(.85,.91,.98);
             }
             if(comb==2||comb==3){
                 float head=ss(.23,.69,N.y+.42*dot(N,A));
@@ -1795,7 +1834,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 float skySlip=fall((dot(T,C)+.08)/.427);
                 c+=strip*skySlip*glancing*.146*ss(.18,.81,dot(N,B))*rim*float3(.67,.862,1.04);
             }else if(comb==6){
-                c*=mix(float3(.91,.921,1),float3(.563,.73,.94),ss(.091,.244,uv.y)*ss(.94,.53,uv.y));
+                c*=mix(float3(.93,.92,.94),float3(.70,.72,.76),ss(.091,.244,uv.y)*ss(.94,.53,uv.y));
                 c+=.051*strip*turn*arc*ceiling;
             }else if(comb==5||comb==8){
                 float arch=fall((uv.y-.472)/.168)*fall((dot(T,up)+.026)/.388);
@@ -2223,6 +2262,26 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float3 high=(.48*sky+.56*key*(.37+.63*vis)+.128*rim);
             c+=high*float3(1,.88,.734)*band*(.061+.113*arc)*
                (.181+.819*open)*(.61+.361*strand+.18*streak);
+        }
+        {
+            // Every lobe above was matched one at a time against a blue window.
+            // Together they tint the hair. Keep their light, take back the colour.
+            float tone=dot(c,luma);
+            float chill=ss(.0,.34,(max(c.b,c.g)-c.r)/max(tone,.004));
+            c=mix(c,tone*float3(1.2,.955,.8),.93*chill);
+            // What is left of the grey is brown hair in a cool room.
+            float ash=1-ss(.12,.52,(c.r-c.b)/max(tone,.004));
+            c=mix(c,tone*float3(1.27,.94,.72),.72*ash);
+            float olive=1-ss(1.08,1.36,c.r/max(c.g,.0004f));
+            c=mix(c,tone*float3(1.42,.905,.6),.9*olive);
+            c*=float3(1.07,.985,.93);
+            // Roll off the brightest ribbons. White streaks read as grey hair,
+            // and turn into hard blocks when the head is out of focus.
+            c*=1/(1+2.6*max(0.f,tone-.075));
+            // A head in front of the focus, over somebody's shoulder, is a dark
+            // soft shape. Its separate locks only make blotches there.
+            float near=ss(1.2,1.75,u.back.w/max(z,1.f));
+            c=mix(c,float3(1.2,.955,.8)*(.009+.4*min(dot(c,luma),.06)),.85*near);
         }
     }
     if((materialGroup==0||materialGroup==3)&&m==3){
@@ -2868,6 +2927,10 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
         float4 stage=float4(backdrop,6500);
         crystal(src,u,st,stage);
         vapor(u,st,stage);
+#ifdef JF_STAGE
+        stage=float4(0,0,0,9000);
+        stageAir(u,st,stage);
+#endif
         out.write(half4(stage),gid);return;
     }
     float4 geo=geom.read(gid);
@@ -2907,6 +2970,9 @@ kernel void scatter(texture2d<float,access::sample> src [[texture(0)]],
     crystal(src,u,st,a);
     vapor(u,st,a);
     if(u.motion.y==0&&u.floor.chair[0].w>0)atmosphere(u,st,a,solar);
+#ifdef JF_STAGE
+    if(u.motion.y==0)stageAir(u,st,a);
+#endif
     out.write(half4(a),gid);
 }
 // The street models are miniatures. Keep the focus stop on the
@@ -3100,6 +3166,8 @@ float3 tone(float3 c){
     f+=float3(.00025,.00031,.00045)*blacks*(1-ss(.006,.21,y));
     return powr(saturate(f),float3(1.f/2.2));
 }
+// The last step of the picture. Raise PRINT_LIGHT for a brighter film.
+constant float PRINT_LIGHT=1.16,PRINT_CONTRAST=.34,PRINT_PIVOT=.36,PRINT_COLOUR=1.05;
 kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
                   texture2d<float,access::sample> near [[texture(1)]],
                   texture2d<float,access::sample> far [[texture(2)]],
@@ -3123,7 +3191,7 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
     // still produces a red halation at a dark boundary.
     float energy=dot(col,float3(.25,.67,.08));
     float film=.107+.273*ss(.00021,.0096,energy)+.62*ss(.004,.081,energy);
-    col=col*(1.004-.069*film)+film*(local*.055+haze*(.041+.021*sun))+halation;
+    col=col*(1.004-.069*film)+film*(local*.05+haze*(.024+.021*sun))+halation;
     if(u.floor.chair[0].w>0){
         float3 wisps=flareImage.sample(linearEdge,st).rgb;
         col+=wisps*float3(.115,.096,.087)*(.89-.442*sun);
@@ -3135,7 +3203,12 @@ kernel void grade(texture2d<float,access::sample> frame [[texture(0)]],
         atomic_store_explicit(fault,1+gid.y*uint(u.film.x)+gid.x,memory_order_relaxed);
         return;
     }
-    float3 rgb=tone(col*u.film.w*(1-.49*v-.33*v*v));
+    float3 rgb=tone(col*PRINT_LIGHT*u.film.w*(1-.49*v-.33*v*v));
+    // Print contrast: deeper shadows, brighter faces, the middle held in place.
+    float level=dot(rgb,float3(.224,.706,.07));
+    float print=level+PRINT_CONTRAST*(level-PRINT_PIVOT)*4*level*(1-level);
+    rgb*=print/max(level,.004);
+    rgb=print+(rgb-print)*PRINT_COLOUR;
     float grain=hash(float2(gid)+fract(u.jitter.z*17.13)*664)-.5;
     rgb+=grain*.0118;
     rgb*=ss(.0,.052,u.film.w);

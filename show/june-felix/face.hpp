@@ -450,7 +450,7 @@ struct Head {
         float mid=ss(1.5f,.7f,d)*(tilt+e.gazeY*(man?10.076f:12.362f)-.094f+e.cheek*.65f+s*.19f);
         float b=sat(e.blink);
         float shut=mid-3.42f*bell;
-        float top=mid+bell*((kid?11.98f:elder?11.62f:man?10.49f:10.21f)+3.327f*e.wide+(man?6.37f:10.83f)*std::min(0.f,e.gazeY)-3.07f*e.droop-3.23f*e.squint+.78f*q+.61f*s*e.arch);
+        float top=mid+bell*((kid?11.98f:elder?11.62f:man?10.49f:10.21f)+3.327f*e.wide+(man?6.37f:10.83f)*std::min(0.f,e.gazeY)-(kid||elder?3.07f:man?3.9f:5.4f)*e.droop-3.23f*e.squint+.78f*q+.61f*s*e.arch);
         // The lower lid follows the cornea less than the upper lid as
         // attention drops to a page. This narrows the opening naturally.
         float low=mid+bell*(-4.9f*std::min(0.f,e.gazeY)+(kid?-8.92f:elder?-10.119f:man?-8.89f:-8.62f)+3.21f*e.squint+1.98f*e.cheek-.21f*q+.29f*q*q);

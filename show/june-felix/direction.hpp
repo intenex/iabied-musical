@@ -26,6 +26,7 @@
 #include "strokes.hpp"
 #include "room.hpp"
 #include "finger-motion.hpp"
+#include "intent.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -1019,6 +1020,7 @@ inline void rehearse(Take& take){
     }
     phraseBlinks(take,beat);
     for(Role who:{JUNE,FELIX})phraseFace(take,who);
+    if(!getenv("JF_NO_INTENT"))intent::intend(take); // acting/NN.cue
     speak(take);
     if(take.id=="10")for(auto& a:take.frames)latch(a);
     reachSwitch(take);
@@ -1202,6 +1204,7 @@ inline void rehearse(Take& take){
     // Resolve the loaded wrist from the elbow's final position.
     supportKettle(take);
     tableActing::finish(take,touches);
+    if(!getenv("JF_NO_INTENT")&&id!="20")intent::clearBoard(take);
     if(id!="20")wrist::finish(take);
     if(id=="10")separateHands(take,FELIX);
     if(take.id=="00"){
