@@ -13,7 +13,7 @@ struct QuizSets {
     // ---------------------------------------------------------------- the song's landmarks
     const float LIVE=t0("live"),SHOWTIME=t0("it's the quiz show"),SUPER=t0("superintelligent"),SCARY=t0("scary"),ALWAYS=t0("yes!"),PLEASE=t0("please");
     const float CH1=t0("could a"),Q1=t0("question one"),PHONE=t0("a phone"),FILM=t0("film that"),PFFT=t0("pfft!"),BUZZ1=t0("buzz!"),HUMANS=t0("and some humans"),FACTS=t0("i thought"),FACT=t0("that's the fact");
-    const float Q2=t0("question two"),RIP=t0("rip"),INSIDE=t0("can the mind"),PEEP=t0("not a"),DING2=t0("ding ding",64),HUM=t0("they hum"),TOO=t0("humans did that"),OOH1=t0("ooooh");
+    const float Q2=t0("question two"),RIP=t0("rip"),INSIDE=t0("can the mind"),PEEP=t0("not a",60),DING2=t0("ding ding",64),HUM=t0("they hum"),TOO=t0("humans did that"),OOH1=t0("ooooh");
     const float CH2=t0("could a",74),Q3=t0("question three"),SMALLEST=t0("what's the"),COPYING=t0("self-copying"),OUTSIDE=t0("look outside"),ALGAE=t0("one algae"),OOH2=t0("ooooh",100);
     const float BONUS=t0("bonus"),TREE=t0("a tree"),WHERE=t0("where'd"),SOIL=t0("the soil"),SUN=t0("the sunlight"),AIR=t0("it's the air"),SPINS=t0("it spins");
     const float BACK=t0("back in"),SWORE=t0("swore"),PREDICT=t0("predict"),THOUSAND=t0("a thousand"),FARTOO=t0("far too"),ALPHA=t0("alphafold!"),NARROW=t0("a narrow"),NOBEL=t0("nobel"),TWENTY=t0("twenty",142),LIFE=t0("if life"),FLOOR=t0("nature's");
@@ -22,44 +22,52 @@ struct QuizSets {
     static constexpr float REVOLVE=-650,DECK=150;       // the revolve's centre, and the height of its deck
     static constexpr float BRICK_W=780,BRICK_H=260,BRICK_Z=1240; // the proof plaques, laid as the front of a floor
     const V PODIUM{1830,0,260};static constexpr float PODIUM_YAW=-.34f;
-    static constexpr V BUTTON{-215,905,-70};            // on the podium, in its own frame
+    static constexpr V BUTTON{-215,868,-70};            // on the podium, in its own frame
     const V MIC{-2250,0,430};                           // the ribbon microphone the announcer and the stagehand share
     const V BELL{-1610,0,470};
     const V CRATE{-1985,140,150};
 
     // ---------------------------------------------------------------- the room
+static constexpr float PIT=-560;                    // the studio floor, below the stage
     static void flood(Mesh& g){
         // Poured studio floor, dark and polished, running out to the cameras.
-        g.patch(40,40,[&](float u,float v){return Vertex(V{(u-.5f)*13000,-3,5200-v*9000},Paint(0x23333a,ENAMEL,.36f),Q{},Y);});
+        g.patch(40,20,[&](float u,float v){return Vertex(V{(u-.5f)*15000,PIT,8200-v*7000},Paint(0x1b2a31,ENAMEL,.34f),Q{},Y);});
+        g.patch(30,14,[&](float u,float v){return Vertex(V{(u-.5f)*13000,-4,BRICK_Z-v*5200},Paint(0x23333a,ENAMEL,.36f),Q{},Y);});
+        g.patch(30,4,[&](float u,float v){return Vertex(V{(u-.5f)*13000,mix(PIT,-4.f,v),BRICK_Z-2},Paint(0x12323b,ENAMEL,.5f),Q{},Z);});
     }
     void stage(Mesh& g)const{
         flood(g);
         art.cloth(g,art.floor,30,24,[&](float u,float v){return V{(u-.5f)*6900,0,1240-v*4000};});
         for(auto& v:g.v)if(int(v.p.w)==PRINT)v.n.w=.30f; // waxed
+        // The front of the stage: five empty places, waiting for proof.
+        Craft c(g);for(int i=0;i<5;i++){V o=slot(i);c.box({o.x,o.y+BRICK_H*.5f,BRICK_Z+4},{BRICK_W+6,BRICK_H+6,10},4,Paint(0x0a1c22,ENAMEL,.5f));for(int k:{0,1})g.rod({o.x-BRICK_W*.5f-4,o.y-4+k*(BRICK_H+8),BRICK_Z+12},{o.x+BRICK_W*.5f+4,o.y-4+k*(BRICK_H+8),BRICK_Z+12},4,Paint(0xd9a441,BRASS,.3f),6);for(int k:{-1,1})g.rod({o.x+k*(BRICK_W*.5f+4),o.y-4,BRICK_Z+12},{o.x+k*(BRICK_W*.5f+4),o.y+BRICK_H+4,BRICK_Z+12},4,Paint(0xd9a441,BRASS,.3f),6);}
         g.tube(2,8,[&](float u){return four(V{(u-.5f)*6900,2,1240},7);},Paint(0xd9a441,BRASS,.3f));
     }
-    void wall(Mesh& g)const{
-        auto at=[&](float u,float v){float a=(u-.5f)*2.30f;return V{4300*sinf(a),v*4700,1500-3900*cosf(a)*(1-.0f*v)};};
-        art.cloth(g,art.cyc,90,30,at);
+    // On "Nature's just the floor" the studio's back wall sinks out of sight and there's only sky behind it.
+    float gone(float t)const{return t>REMEMBER-.11f?0:smooth(sat((t-FLOOR-.55f)/1.5f));}
+    void wall(Mesh& g,float t)const{
+        const float down=-5600*gone(t),apart=1500*gone(t);
+        auto at=[&](float u,float v){float a=(u-.5f)*2.30f;return V{4300*sinf(a),v*4700+down,1500-3900*cosf(a)};};
+        art.cloth(g,art.cyc,90,30,at,V{.86f,.82f,.80f});
         // A skirting of gold beads.
         for(int i=0;i<=70;i++){V p=at(i/70.f,0);g.oval(p+V{0,70,30},{26,26,26},Paint(0xd9a441,BRASS,.32f),12,8);}
         for(int s:{-1,1}){
-            for(int k=0;k<3;k++)art.flat(g,art.wing,Frame{{s*(2560.f+330*k),0,-900.f+520*k}}.turn(Y,-s*.16f)*(s<0?Frame{}:Frame{{0,0,0},{-1,0,0},{0,1,0},{0,0,1}}),1.95f+.12f*k,40,V{1,1,1}*(1-.13f*k));
+            for(int k=0;k<3;k++)art.flat(g,art.wing,Frame{{s*(2980.f+330*k+apart),0,-900.f+520*k}}.turn(Y,-s*.16f)*(s<0?Frame{}:Frame{{0,0,0},{-1,0,0},{0,1,0},{0,0,1}}),1.95f+.12f*k,14,V{.78f,.80f,.80f}*(1-.13f*k));
         }
     }
     // One warm bulb. `on` above 1 blooms.
     static void bulb(Mesh& g,V p,float r,float on,V hue={1.f,.70f,.34f}){g.oval(p,{r,r,r},Paint(hue*(.06f+on),LAMP,.3f),12,8);}
     // Lights that run round a sign, three to a wave.
-    float chase(int i,float t,float awake)const{float b=S.beat(t);return awake*(.55f+1.55f*sat(1.4f*sinf(tau*(i/3.f-b))));}
+    float chase(int i,float t,float awake)const{float b=S.beat(t);return awake*(.85f+1.75f*sat(1.4f*sinf(tau*(i/3.f-b))));}
     void sign(Mesh& g,float t)const{
         float awake=ss(SHOWTIME-.10f,SHOWTIME+.25f,t);
         if(t>JOIN+1.6f)awake*=.0f;
         awake*=mix(1.f,.10f,night(t));
-        Frame f{{0,2330,-1560}};const float mm=2.35f;
+        Frame f{{0,2110,-1560}};const float mm=1.98f;
         art.flat(g,art.logo,f,mm,60,V{1,1,1}*(.62f+.38f*awake));
         const P way[4]={P{60,150},P{1440,100},P{1470,500},P{30,540}};int n=0;
         for(int e=0;e<4;e++){P a=way[e],b=way[(e+1)%4];int m=e&1?6:22;for(int k=0;k<m;k++){P p=a+(b-a)*(k+.5f)/float(m);bulb(g,f.at({(p.x-750)*mm,p.y*mm,46}),23,chase(n++,t,awake));}}
-        for(int s:{-1,1})g.rod({s*1250.f,3600,-1580},{s*1250.f,5200,-1580},9,Paint(0x18171c));
+        for(int s:{-1,1})g.rod({s*1050.f,3000,-1580},{s*1050.f,5200,-1580},9,Paint(0x18171c));
     }
     // 1 while the studio is dark for the bridge or the last words.
     float night(float t)const{return std::max(ss(BACK-1.1f,BACK-.2f,t)*(1-ss(ALPHA-.05f,ALPHA+.25f,t)),ss(REMEMBER-.1f,REMEMBER+1.6f,t));}
@@ -71,14 +79,14 @@ struct QuizSets {
         return on;
     }
     void signs(Mesh& g,float t)const{
-        art.glow(g,art.yes,Frame{{-2060,2130,-900}}.turn(Y,.30f),1.55f,.05f+yesGlow(t),110);
-        for(int i=0;i<18;i++){float a=i*tau/18;V p=Frame{{-2060,2130,-900}}.turn(Y,.30f).at({476*copysignf(powf(fabsf(cosf(a)),.45f),cosf(a)),232+290*copysignf(powf(fabsf(sinf(a)),.45f),sinf(a)),40});bulb(g,p,17,t>ALWAYS-.02f?chase(i,t,mix(1.f,.25f,night(t))):0.f);}
+        art.glow(g,art.yes,Frame{{-1960,1990,-900}}.turn(Y,.30f),1.55f,.05f+yesGlow(t),110);
+        for(int i=0;i<18;i++){float a=i*tau/18;V p=Frame{{-1960,1990,-900}}.turn(Y,.30f).at({476*copysignf(powf(fabsf(cosf(a)),.45f),cosf(a)),232+290*copysignf(powf(fabsf(sinf(a)),.45f),sinf(a)),40});bulb(g,p,17,t>ALWAYS-.02f?chase(i,t,mix(1.f,.25f,night(t))):0.f);}
         // APPLAUSE lights for the choir and at the end, when nobody does.
         float clap=0;for(P w:{P{ALWAYS+.8f,PLEASE-.1f},P{t0("hostess!")+.3f,19.0f},P{TOO-.1f,OOH1-.1f},P{FLOOR,FINAL-.3f},P{t0("don't",165)+.4f,REMEMBER-.2f},P{HUMANITY+1.5f,HUMANITY+4.6f}})clap=std::max(clap,ss(w.x,w.x+.06f,t)*(1-ss(w.y,w.y+.06f,t)));
         clap*=.8f+.45f*(sinf(tau*2.2f*t)>0?1:0);
-        art.glow(g,art.applause,Frame{{2110,2500,-880}}.turn(Y,-.30f),1.28f,.05f+clap,90);
+        art.glow(g,art.applause,Frame{{2010,2330,-880}}.turn(Y,-.30f),1.28f,.05f+clap,90);
         float air=t<.35f?0:1.05f;air*=1-ss(HUMANITY+6.05f,HUMANITY+6.12f,t);
-        art.glow(g,art.onair,Frame{{2110,2840,-880}}.turn(Y,-.30f),1.0f,.05f+air,90);
+        art.glow(g,art.onair,Frame{{2010,2660,-880}}.turn(Y,-.30f),1.0f,.05f+air,90);
     }
     // The grid: pipes and lanterns, and nothing above them.
     void grid(Mesh& g,float t)const{
@@ -86,7 +94,7 @@ struct QuizSets {
         float work=ss(SHOWTIME-.05f,SHOWTIME+.2f,t)*(1-.96f*night(t));
         float open=ss(FLOOR-.3f,FLOOR+2.2f,t); // the grid lifts away: this studio has no ceiling
         for(int r=0;r<3;r++){
-            float y=3560+r*210+open*(5200+900*r),z=-500+r*850.f;
+            float y=3960+r*190+open*(5200+900*r),z=-500+r*850.f;
             g.rod({-4200,y,z},{4200,y,z},22,pipe,10);
             for(int i=-4;i<=4;i++){
                 float x=i*860.f+(r&1)*430;
@@ -97,22 +105,24 @@ struct QuizSets {
                 for(int k=0;k<4;k++){float a=k*pi*.5f+pi/4;V o{118*sinf(a),-335,118*cosf(a)},w=unit(V{cosf(a),0,-sinf(a)});g.patch(2,2,[&](float u,float v){return Vertex(o+w*((u-.5f)*150)+unit(V{sinf(a)*.5f,-1,cosf(a)*.5f})*(v*130),can);},false,1);g.patch(2,2,[&](float u,float v){return Vertex(o+w*((u-.5f)*150)+unit(V{sinf(a)*.5f,-1,cosf(a)*.5f})*(v*130),can.tint(.6f));},false,-1);}
             }
         }
-        if(t>FLOOR-.5f&&t<REMEMBER+30)sky(g,t);
     }
-    // Above the grid: marquee lights going up for ever, thinning into stars.
+    // Behind the wall: night, stars, and marquee lights going up for ever.
     void sky(Mesh& g,float t)const{
-        float on=ss(FLOOR+.1f,FLOOR+1.6f,t)*(1-.75f*ss(REMEMBER,REMEMBER+2,t));
-        Dice d{2024};d();
-        for(int k=0;k<9;k++){float y=5200+k*(900.f+k*130);
-            for(int i=0;i<34;i++){float a=(i/33.f-.5f)*2.6f,R=3700+k*520.f;bulb(g,V{R*sinf(a),y+140*cosf(a*3),700-R*cosf(a)},26+4.f*k,on*chase(i+k*2,t,1.f)*(1-.07f*k),k%3==0?V{1.f,.70f,.34f}:k%3==1?V{1.f,.42f,.24f}:V{.42f,.86f,.92f});}
+        float on=ss(FLOOR+.4f,FLOOR+1.8f,t);
+        g.patch(40,60,[&](float u,float v){float a=(u-.5f)*2.6f;V low{.030f,.115f,.135f},mid{.030f,.036f,.100f},top{.010f,.010f,.036f};float y=v*24000-2600;
+            V c=mix(mix(low,mid,ss(0,5200,y)),top,ss(4200,15000,y));return Vertex(V{15000*sinf(a),y,3000-15000*cosf(a)},Paint(c*(.15f+1.0f*on),LAMP,.9f),Q{},Z);});
+        for(int k=0;k<12;k++){float y=3500+k*(620.f+k*150),R=3300+k*760.f;int n=30;
+            for(int i=0;i<n;i++){float a=(i/float(n-1)-.5f)*2.3f;bulb(g,V{R*sinf(a),y+420*cosf(a*1.35f),-300-R*cosf(a)*1.05f},24+5.f*k,on*chase(i+k*2,t,1.f)*powf(.90f,float(k)),k%3==0?V{1.f,.70f,.34f}:k%3==1?V{1.f,.42f,.30f}:V{.42f,.86f,.92f});}
         }
-        for(int i=0;i<900;i++){V p{(d()-.5f)*26000,4300+d()*17000,-3600-d()*9000};float r=9+16*d()*d(),tw=.7f+.3f*sinf(t*(1.2f+d()*2)+d()*tau);g.oval(p,{r,r,r},Paint(V{.95f,.97f,1.f}*(.02f+1.6f*on*tw),LAMP,.3f),6,4);}
+        Dice d{2024};d();
+        for(int i=0;i<1300;i++){float a=(d()-.5f)*2.4f,R=11500+2600*d(),h=-1200+21000*powf(d(),1.2f);V p{R*sinf(a),h,3000-R*cosf(a)};float r=8+17*powf(d(),4.f),tw=.72f+.28f*sinf(t*(1.2f+d()*2)+d()*tau),hue=d();
+            g.oval(p,{r,r,r},Paint(mix(V{1.f,.90f,.74f},V{.78f,.88f,1.f},hue)*(.02f+2.1f*on*tw*(.4f+.6f*hue)),LAMP,.3f),6,4);}
     }
 
     // ---------------------------------------------------------------- the furniture
     void podium(Mesh& g,float t)const{
         Frame f=Frame{PODIUM}.turn(Y,PODIUM_YAW);Scope s(g,f);
-        Paint shell(0xe8622c,ENAMEL,.34f),cream(0xfaf0d8,ENAMEL,.3f),gold(0xd9a441,BRASS,.28f);
+        Paint shell(0xe8622c,ENAMEL,.34f),cream(0xf3e6c8,MATTE,.3f),gold(0xd9a441,BRASS,.28f);
         // A drum front in three stepped tiers, a shelf, and a name in lights.
         auto tier=[&](float y0,float y1,float r,float d,Paint p){g.patch(48,4,[&](float u,float v){float a=mix(-1.45f,1.45f,u);return Vertex(V{r*sinf(a),mix(y0,y1,v),d*cosf(a)-120},p,Q{});});};
         tier(0,70,480,300,cream);tier(70,690,440,260,shell);tier(690,800,500,320,cream);
@@ -124,13 +134,13 @@ struct QuizSets {
         art.glow(g,all?art.humanity:art.nameplate,Frame{{0,500,166}},.94f,.80f,30,0x3a1c10);
         art.glow(g,all?art.blank:art.zero,Frame{{0,205,168}},1.06f,.85f,30,0x3a1c10);
         // The answer lamp on its pole.
-        g.rod({330,800,-60},{330,1130,-60},9,gold,12);
+        if(!all)g.rod({455,800,-150},{455,1190,-150},9,gold,12);
         float say=0;for(P w:{P{PFFT+.55f,BUZZ1+.5f},P{PEEP+.1f,DING2+.2f},P{COPYING+.9f,OUTSIDE+.5f}})say=std::max(say,ss(w.x,w.x+.05f,t)*(1-ss(w.y,w.y+.4f,t)));
-        if(!all)art.glow(g,art.no,Frame{{330,1120,-60}}.turn(Y,.10f),.98f,.05f+1.15f*say,44,0x3a1c10);else art.glow(g,art.no,Frame{{330,-3000,-60}},.98f,0,44);
+        if(!all)art.glow(g,art.no,Frame{{455,1180,-150}}.turn(Y,.10f),.90f,.05f+1.15f*say,44,0x3a1c10);else art.glow(g,art.no,Frame{{455,-3000,-60}},.90f,0,44);
         // A round red button.
         float push=0;for(float at:{PFFT+.52f,PEEP+.05f,COPYING+.86f,SOIL-.06f,SUN-.06f})push=std::max(push,bell((t-at)/.07f));
-        g.tube(10,30,[&](float u){return four(V{BUTTON.x,mix(803.f,BUTTON.y-8,u),BUTTON.z},mix(60.f,70.f,u));},gold);
-        g.oval({BUTTON.x,BUTTON.y-14*push,BUTTON.z},{58,26,58},Paint(0xc22f2a,ENAMEL,.18f),26,12);
+        Craft(g).box({BUTTON.x,(803+BUTTON.y-14)*.5f,BUTTON.z},{190,BUTTON.y-14-803,170},16,cream,3);g.tube(4,36,[&](float u){return four(V{BUTTON.x,BUTTON.y-16+u*10,BUTTON.z},74);},gold);g.patch(36,3,[&](float u,float v){float a=u*tau;return Vertex(V{BUTTON.x+74*v*sinf(a),BUTTON.y-6,BUTTON.z+74*v*cosf(a)},gold,Q{},Y);},true);
+        g.oval({BUTTON.x,BUTTON.y-14*push,BUTTON.z},{62,38,62},Paint(0xd2332c,ENAMEL,.16f),30,14);
     }
     void corner(Mesh& g,float t)const{
         Paint chrome(0xd8d6d0,STEEL,.2f),black(0x1b1a20,ENAMEL,.35f),gold(0xd9a441,BRASS,.24f);
@@ -180,7 +190,7 @@ struct QuizSets {
         float up=0;for(P w:{P{t0("hostess!")+.1f,19.2f},P{TOO-.2f,OOH1+1.9f},P{OOH2-.1f,OOH2+2},P{FLOOR-.2f,FINAL-.2f},P{t0("don't",165),REMEMBER-.4f}})up=std::max(up,ss(w.x,w.x+.3f,t)*(1-ss(w.y,w.y+.5f,t)));
         for(int row=0;row<2;row++)for(int i=-6;i<=6;i++){
             float r1=d(),r2=d(),r3=d(),r4=d();
-            V p{i*500.f+(row?250:0)+70*(r1-.5f),-120.f-190*row+90*(r2-.5f)+10*up*sinf(pi*b+r4*tau),3150+row*650.f};
+            V p{i*500.f+(row?250:0)+70*(r1-.5f),-110.f+95*row+80*(r2-.5f)+10*up*sinf(pi*b+r4*tau),3150+row*650.f};
             Paint k(V{.016f,.022f,.028f}*(1+.6f*r3),MATTE,.9f);Scope at(g,Frame{p}.turn(Z,.04f*sinf(pi*.5f*b+r1*7)));
             g.oval({0,0,0},{92,116,104},k,22,14);
             if(int(r2*3)==0)g.oval({0,58,20},{112,96,112},k,20,12);          // a bouffant
@@ -191,20 +201,29 @@ struct QuizSets {
         }
     }
 
+    // A board let down on two wires beside the players, and drawn up again.
+    void lowered(Mesh& g,int which,V at,float mm,float in,float out,float t,float yaw=0)const{
+        if(t<in-.02f||t>out+.55f)return;
+        float y=(1-enter(t,in,.42f,.14f))*2300+2600*leave(t,out,.5f);const auto& q=art.pieces[which];
+        Scope s(g,Frame{at+Y*y}.turn(Y,yaw));
+        art.flat(g,which,Frame{},mm,26);Craft(g).box({0,q.h*mm*.5f,-22},{q.w*mm+36,q.h*mm+36,26},12,Paint(0xd9a441,BRASS,.32f),2);
+        for(int k:{-1,1})g.rod({k*q.w*mm*.38f,q.h*mm+10,-20},{k*q.w*mm*.38f,4200,-20},4,Paint(0x1b1a20),6);
+    }
+
     // ---------------------------------------------------------------- the floor: proof laid down brick by brick
     // Each plaque drops in over its exhibit, hangs to be read, then lays itself as the next brick at the front.
     struct Proof {float in,lay;V hang;};
-    vector<Proof> proofs()const{return {{HUMANS+1.62f,FACTS+1.0f,{40,1290,240}},{TOO-.06f,OOH1+1.2f,{0,1420,300}},{OOH2-.35f,BONUS+.30f,{0,1420,300}},{SPINS+3.2f,BACK-.55f,{0,1420,300}},{LIFE+.5f,FLOOR-.95f,{0,1420,300}}};}
+    vector<Proof> proofs()const{return {{HUMANS+1.62f,FACTS+1.0f,{40,1290,240}},{TOO-.06f,OOH1+1.2f,{0,1420,300}},{OOH2-.35f,BONUS+.30f,{0,1420,300}},{SPINS+3.2f,BACK-.55f,{760,1480,240}},{LIFE+.5f,FLOOR-.95f,{0,1700,300}}};}
     float rise(float t)const{return 240*smooth(sat((t-FLOOR+.12f)/.55f));}         // the floor comes up under them
-    V slot(int i)const{return {(i-2)*(BRICK_W+16),8,BRICK_Z};}
+    V slot(int i)const{return {(i-2)*(BRICK_W+26),-BRICK_H-22,BRICK_Z+44};}
     void bricks(Mesh& g,float t)const{
         auto p=proofs();const float mm=BRICK_W/900;
         float up=rise(t);
         for(int i=0;i<5;i++){
             const Proof& q=p[i];
             if(t<q.in-.02f){g.f.o.y-=0;art.glow(g,art.plaque[i],Frame{{0,-4000,0}},mm,0,60,0x5a3a14);continue;}
-            float drop=1-enter(t,q.in,.42f,.20f),lay=smooth(sat((t-q.lay)/.72f));
-            V a=q.hang+Y*(drop*2600),b=slot(i);
+            float drop=t<=q.in?4.f:1-enter(t,q.in,.42f,.20f),lay=smooth(sat((t-q.lay)/.72f));
+            V a=q.hang+Y*(drop*2600),b=slot(i)+Y*up;
             V at=mix(a,b,lay)+Y*(260*sinf(pi*lay));
             float big=mix(1.22f,1.f,lay),land=bell((t-q.lay-.76f)/.05f);
             float glow_=.80f+.5f*expf(-std::max(0.f,t-q.in-.4f)*2)+.7f*land;
@@ -213,12 +232,17 @@ struct QuizSets {
             art.glow(g,art.plaque[i],Frame{at-Y*(6*land)}.turn(X,-tau*0*lay),mm*big,glow_,60,0x5a3a14);
             for(int s:{-1,1})g.rod(at+V{s*300.f*big,250*big,0},at+V{s*300.f*big,lay>.01f?250*big+2:4600,0},3.2f,Paint(0x1b1a20),6);
         }
-        // The deck that joins them: it glows in the joints.
+        // The deck behind them is laid with the same plaques, waxed.
         if(t>FLOOR-.3f){
-            Craft c(g);float y=up-120;
-            c.box({0,y,BRICK_Z-1100},{5*(BRICK_W+16)+60,238,2130},10,Paint(0x3a2a14,ENAMEL,.3f));
-            for(int i=0;i<=5;i++)for(int j=0;j<4;j++)g.patch(2,2,[&](float u,float v){return Vertex(V{(i-2.5f)*(BRICK_W+16)+(u-.5f)*12,up+1.5f,BRICK_Z-40-j*520-v*500},Paint(V{1.f,.72f,.30f}*1.5f,LAMP),Q{},Y);});
-            for(int j=0;j<5;j++)g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*5*(BRICK_W+16),up+1.5f,BRICK_Z-40-j*520+(v-.5f)*-12},Paint(V{1.f,.72f,.30f}*1.5f,LAMP),Q{},Y);});
+            const float pitch=BRICK_W+26,row=430,fade=mix(1.f,.45f,ss(JOIN,JOIN+1.6f,t));
+            Craft(g).box({0,up-150,BRICK_Z-1050},{5*pitch+30,280,2110},10,Paint(0x4a3314,ENAMEL,.3f));
+            size_t from=g.v.size();
+            for(int i=0;i<5;i++)for(int j=0;j<5;j++){const auto& q=art.pieces[art.plaque[(i+j*2)%5]];
+                g.patch(6,4,[&](float u,float v){return Vertex(V{(i-2)*pitch+(u-.5f)*BRICK_W,up+3,BRICK_Z+34-j*row-(v*(row-16))},Paint(V{1,1,1}*(.62f*fade),PRINT,.24f),art.uv(q,P{2+u*(q.w-4),2+v*(q.h-4)}),Y);});}
+            for(size_t i=from;i<g.v.size();i++)g.v[i].n.w=.24f;
+            float beat=.8f+.5f*(.5f+.5f*sinf(pi*S.beat(t)));beat*=mix(1.f,.25f,ss(REMEMBER,REMEMBER+1,t));
+            for(int i=0;i<=5;i++)g.patch(2,8,[&](float u,float v){return Vertex(V{(i-2.5f)*pitch+(u-.5f)*16,up+3.5f,BRICK_Z+40-v*5*row},Paint(V{1.f,.72f,.30f}*beat,LAMP),Q{},Y);});
+            for(int j=0;j<=5;j++)g.patch(16,2,[&](float u,float v){return Vertex(V{(u-.5f)*5*pitch,up+3.5f,BRICK_Z+42-j*row+(v-.5f)*-12},Paint(V{1.f,.72f,.30f}*beat,LAMP),Q{},Y);});
         }
     }
 
@@ -227,14 +251,18 @@ struct QuizSets {
     float angle(float t)const{
         // 0 shows a card, pi shows the exhibit behind it.
         float a=0;
-        for(auto [at,dur]:{std::pair{PLEASE+.75f,1.25f},std::pair{17.6f,1.2f},std::pair{PHONE-.62f,.80f},std::pair{FACT+.9f,1.0f},std::pair{RIP-.62f,.80f},std::pair{CH2+3.2f,1.4f},std::pair{SMALLEST-.42f,.80f},std::pair{OOH2+.9f,.9f},std::pair{TREE-.62f,.80f},std::pair{BACK-1.0f,.9f},std::pair{BACK-.05f,.9f}})
-            a+=pi*smooth(sat((t-at)/dur));
+        struct Go {float at,dur,halves;};
+        for(Go q:{Go{PLEASE+.75f,1.25f,1},Go{17.6f,1.2f,1},Go{Q1-.15f,.72f,2},Go{PHONE-.62f,.80f,1},Go{FACT+.9f,1.0f,1},Go{RIP-.62f,.80f,1},Go{CH2-.95f,.85f,1},Go{Q3-.15f,.72f,2},
+                  Go{SMALLEST-.42f,.80f,1},Go{OOH2+.9f,.9f,1},Go{TREE-.62f,.80f,1},Go{BACK-1.0f,.9f,1},Go{BACK-.05f,.9f,1},Go{FLOOR-1.95f,.8f,1}})
+            a+=q.halves*pi*smooth(sat((t-q.at)/q.dur));
         return a;
     }
-    int card(float t)const{return t<54?0:t<CH2+3.9f?1:t<OOH2+1.35f?2:3;}
+    // Which card the revolve shows: a sunburst behind the Hostess, or the question's number.
+    int card(float t)const{return t<Q1+.2f?4:t<54?0:t<RIP+.4f?1:t<Q3+.2f?4:t<SMALLEST+.2f?2:t<TREE+.3f?3:4;}
+    static constexpr unsigned SATIN=0x7c4f76;           // the quilted wall behind every exhibit
     void revolve(Mesh& g,float t)const{
         float a=angle(t);
-        Paint edge(0xfaf0d8,ENAMEL,.3f),gold(0xd9a441,BRASS,.28f),top(0x1d5f69,ENAMEL,.30f);
+        Paint edge(0xd9572b,MATTE,.35f),gold(0xd9a441,BRASS,.28f),top(0x1d5f69,ENAMEL,.30f);
         Scope s(g,Frame{{0,0,REVOLVE}});
         g.patch(90,3,[&](float u,float v){float q=u*tau;return Vertex(V{1180*sinf(q),v*(DECK-8),1180*cosf(q)},edge);},true);
         for(int i=0;i<44;i++){float q=i*tau/44;bulb(g,V{1184*sinf(q),70,1184*cosf(q)},19,chase(i,t,ss(SHOWTIME,SHOWTIME+.3f,t)*mix(1.f,.06f,night(t))));}
@@ -243,12 +271,12 @@ struct QuizSets {
         g.patch(60,8,[&](float u,float v){float q=u*tau;float ring=.8f+.35f*(int(v*8)&1);return Vertex(V{1176*v*sinf(q),DECK,1176*v*cosf(q)},top.tint(ring),Q{},Y);},true);
         // The wall across the middle: a card on one side, quilted satin behind the exhibit on the other.
         Craft c(g);
-        c.box({0,DECK+830,0},{2140,1660,70},30,Paint(0xe8622c,ENAMEL,.35f),2);
+        c.box({0,DECK+830,0},{2140,1660,70},30,Paint(0xecd6a2,MATTE,.32f),2);
         const float mm=1.98f;
         art.flat(g,art.number[card(t)],Frame{{0,DECK+96,40}},mm,8);
         for(int i=0;i<26;i++){float q=i*tau/26;bulb(g,V{1000*copysignf(powf(fabsf(cosf(q)),.34f),cosf(q)),DECK+830+770*copysignf(powf(fabsf(sinf(q)),.34f),sinf(q)),46},19,chase(i,t,mix(1.f,.06f,night(t))*ss(SHOWTIME,SHOWTIME+.3f,t)));}
         g.patch(60,44,[&](float u,float v){float x=(u-.5f)*2020,y=DECK+60+v*1540;float qx=fabsf(sinf((x+y)*.0105f)),qy=fabsf(sinf((x-y)*.0105f));
-            return Vertex(V{x,y,-38-34*powf(qx*qy,.5f)},Paint(0xb4c9b8,VELVET,.42f),Q{x,y,2,0});},false,-1);
+            return Vertex(V{x,y,-38-34*powf(qx*qy,.5f)},Paint(SATIN,VELVET,.42f),Q{x,y,2,0});},false,-1);
     }
     // The exhibit's own frame: it faces the house when the revolve shows its back. Out of sight, it's below the floor.
     Frame plinth(float t)const{return Frame{{0,DECK,REVOLVE}}.turn(Y,angle(t)+pi).offset({0,0,420});}
@@ -278,10 +306,10 @@ struct QuizSets {
         g.patch(30,30,[&](float u,float v){float x=(u-.5f)*470,y=(v-.5f)*560;float weave=.85f+.15f*sinf(x*.42f)*sinf(y*.42f);return Vertex(V{120+x,400+y,272+3*sinf(pi*u)*sinf(pi*v)},Paint(V{.30f,.24f,.17f}*weave,CLOTH,.9f),Q{x,y,0,0});});
         for(int s2:{-1,1}){g.rod({120+s2*235.f,120,275},{120+s2*235.f,680,275},6,gold,8);g.rod({-115,400+s2*280.f,275},{355,400+s2*280.f,275},6,gold,8);}
         g.patch(4,4,[&](float u,float v){return Vertex(V{120+(u-.5f)*470,720+(v-.5f)*150+20,273},Paint(0x2b2422,ENAMEL,.35f),Q{},Z);});
-        for(int k:{-1,1}){float a=.4f;g.rod({120+k*150.f,745,272},{120+k*150.f,745,304},36,gold,24);g.rod({120+k*150.f+24*sinf(a),745+24*cosf(a),306},{120+k*150.f,745,306},4,dark,8);}
+        for(int k:{-1,1}){float a=.4f;g.rod({120+k*165.f,745,272},{120+k*165.f,745,300},25,gold,24);g.rod({120+k*165.f+16*sinf(a),745+16*cosf(a),302},{120+k*165.f,745,302},3,dark,8);}
         // The power light, the size of a door knob, and its flicker.
         float on=ss(at+1.9f,at+2.1f,t);float busy=ss(FILM-.1f,FILM+.2f,t);
-        float k=on*(1.5f+busy*1.6f*(work(t)-.35f));
+        float k=on*(1.7f+busy*2.6f*(work(t)-.5f));
         g.rod({120,745,272},{120,745,292},44,gold,28);
         g.oval({120,745,296},{33,33,24},Paint(V{1.f,.16f,.07f}*(.10f+std::max(0.f,k)),LAMP,.2f),26,16);
         // Cable from the phone to the speaker, pulsing with the work.
@@ -290,7 +318,7 @@ struct QuizSets {
         g.curve(way,Paint(0xf4b83e,ENAMEL,.35f),60,12);
         if(plug>0)for(int i=0;i<5;i++){float u=fmodf(t*.9f+i*.2f,1.f);V p=spline(way,u).xyz;g.oval(p,{21,21,21},Paint(V{1.f,.55f,.2f}*(plug*busy*1.6f*work(t+u)+.05f),LAMP,.3f),12,8);}
         // The camera phone, filming only the light.
-        float in=enter(t,FILM-.12f,.5f,.1f);V eye{800,560+(1-in)*2200,560};
+        float in=enter(t,FILM-.12f,.5f,.1f);V eye{800,560+(in>0?(1-in)*2200:9000),560};
         Frame cam=Frame{eye}.turn(Y,-.62f);
         handset(g,art,solved?art.code:art.labelCamera,cam*Frame{{0,-170,0}},.62f,1.0f);
         for(int k2=0;k2<3;k2++){float a=k2*tau/3+.4f;g.rod(eye-Y*190,V{eye.x+190*sinf(a),mix(2400.f,2.f,in),eye.z+150*cosf(a)},9,dark,8);}
@@ -302,7 +330,7 @@ struct QuizSets {
         auto name=[&](int which,V p,float when,float mm){float e=enter(t,when,.32f,.25f);art.flat(g,which,Frame{p+Y*((1-e)*-1500)}.turn(X,-.06f),mm,14);};
         name(art.labelPhone,V{-640,900,60},t0("phone",PHONE)-.1f,.80f);
         name(art.labelSpeaker,V{120,980,60},t0("speaker",PHONE)-.1f,.80f);
-        name(art.labelLight,V{390,560,350},t0("power",PHONE)-.1f,.62f);
+        name(art.labelLight,V{120,585,320},t0("power",PHONE)-.1f,.62f);
     }
 
     // ---------------------------------------------------------------- two: the gutted computer
@@ -311,7 +339,7 @@ struct QuizSets {
     V rack()const{return {-170,0,120};} // the case, on the plinth
     void computerExhibit(Mesh& g,float t)const{
         Frame f=plinth(t);Scope s(g,f);Craft c(g);
-        Paint shell(0xd9cfb8,ENAMEL,.35f),dark(0x1b2026,ENAMEL,.45f),gold(0xd9a441,BRASS,.28f),board(0x1f6a4a,ENAMEL,.4f);
+        Paint shell(0xdccfae,MATTE,.42f),dark(0x1b2026,ENAMEL,.45f),gold(0xd9a441,BRASS,.28f),board(0x1f6a4a,ENAMEL,.4f);
         const V o=rack();const float W=980,H=900,D=360;
         // An open case: back, sides, top and base, so the inside is a stage of its own.
         c.box(o+V{0,30,0},{W,60,D},12,shell,2);c.box(o+V{0,H-30,0},{W,60,D},12,shell,2);
@@ -323,7 +351,7 @@ struct QuizSets {
         // The mind: a warm lattice breathing in the middle. It isn't a face.
         float wake=ss(INSIDE-.1f,INSIDE+.5f,t),try_=ss(INSIDE+1.2f,INSIDE+1.6f,t);
         for(int i=0;i<60;i++){float a=i*2.399963f,y=1-2*(i+.5f)/60,r=root(1-y*y);V p=V{r*cosf(a+t*.35f),y,r*sinf(a+t*.35f)}*(92+9*sinf(t*2.3f+i));
-            g.oval(o+V{-20,H*.52f,20}+p,{11,11,11},Paint(V{.38f,.86f,1.f}*(.16f+1.15f*wake*(.55f+.45f*sinf(t*5+i*1.3f))),LAMP,.3f),10,6);}
+            g.oval(o+V{-20,H*.52f,20}+p,{11,11,11},Paint(V{.38f,.86f,1.f}*(.42f+.95f*wake*(.55f+.45f*sinf(t*5+i*1.3f))),LAMP,.3f),10,6);}
         // Memory chips in a row, played like a piano in the answer.
         const float play=DING2+.9f;
         for(int i=0;i<8;i++){
@@ -337,22 +365,24 @@ struct QuizSets {
         const V home[4]={{-350,H-40,60},{330,H-190,80},{-330,H*.47f,80},{318,H*.45f,80}};
         for(int i=0;i<4;i++){
             float at=part(i),u=(t-at)/.95f;V p=o+home[i];float spin=0;
-            V bin{800,170,250};
+            V bin{960,170,150};
             if(u>0){float w=sat(u);p=mix(p,bin+V{(i-1.5f)*70,60+i*40.f,0},w)+Y*(760*4*w*(1-w)*.62f);spin=w*(4.2f+i);}
             Scope q(g,Frame{p}.turn(Z,-spin).turn(X,spin*.4f));
             if(i==0){c.box({0,0,0},{190,40,120},10,dark,2);for(int k:{-1,1})g.rod({k*66.f,10,0},{k*84.f,250,0},11,dark,12);}
             if(i==1){g.oval({0,40,0},{54,66,54},Paint(0x9da3a6,STEEL,.35f),24,16);g.rod({0,-10,0},{0,-90,0},22,dark,16);}
             if(i==2){g.rod({0,0,-34},{0,0,20},112,dark,36);g.patch(30,6,[&](float a,float v){float r=100*v;return Vertex(V{r*sinf(a*tau),r*cosf(a*tau),26-34*(1-v)},Paint(0x4b4650,CLOTH,.8f));},true,-1);g.oval({0,0,4},{34,34,18},gold,18,10);}
             if(i==3){c.box({0,0,0},{250,170,60},10,Paint(0xa9adb0,STEEL,.3f),2);g.rod({-30,8,31},{-30,8,38},66,Paint(0xe5e6e4,STEEL,.15f),36);g.rod({86,-44,42},{-6,-2,44},7,gold,10);}
-            {float w=sat((t-at+.10f)/.18f)*(1-ss(.55f,.8f,u));Scope lift(g,Frame{{0,150,70}}.turn(X,-spin*.4f*0));if(w>0)art.flat(g,art.parts[i],Frame{{0,0,0}},.62f*w,10);else art.flat(g,art.parts[i],Frame{{0,-7000,0}},.62f,10);}
         }
+        const V tagAt[4]={{-300,H+60,130},{330,H+60,130},{-420,H*.36f,250},{330,H*.36f,250}};
+        for(int i=0;i<4;i++){float e=enter(t,part(i)-.10f,.22f,.3f)*(1-ss(part(i)+.85f,part(i)+1.05f,t));art.flat(g,art.parts[i],Frame{e>0?o+tagAt[i]:V{0,-7000,0}}.turn(Z,(i&1?-.05f:.05f)),.92f*std::max(.05f,e),12);}
+        {float e=enter(t,RIP-.35f,.35f,.2f)*(1-ss(PEEP-.5f,PEEP-.35f,t));art.flat(g,art.labelMind,Frame{e>0?o+V{-20,H*.52f+128,150}:V{0,-7000,0}},.58f*std::max(.05f,e),10);}
         // The bin.
-        g.patch(40,8,[&](float u,float v){float a=u*tau,r=mix(150.f,200.f,v);return Vertex(V{800+r*sinf(a),v*380,250+r*cosf(a)*.8f},Paint(0x8f979a,STEEL,.35f));},true);
-        g.patch(40,8,[&](float u,float v){float a=u*tau,r=mix(146.f,196.f,v);return Vertex(V{800+r*sinf(a),10+v*370,250+r*cosf(a)*.8f},Paint(0x3f464a,STEEL,.5f));},true,-1);
-        g.tube(40,8,[&](float u){float a=u*tau;return four(V{800+200*sinf(a),380,250+160*cosf(a)},9);},gold);
+        g.patch(40,8,[&](float u,float v){float a=u*tau,r=mix(150.f,200.f,v);return Vertex(V{960+r*sinf(a),v*380,150+r*cosf(a)*.8f},Paint(0x8f979a,STEEL,.35f));},true);
+        g.patch(40,8,[&](float u,float v){float a=u*tau,r=mix(146.f,196.f,v);return Vertex(V{960+r*sinf(a),10+v*370,150+r*cosf(a)*.8f},Paint(0x3f464a,STEEL,.5f));},true,-1);
+        g.tube(40,8,[&](float u){float a=u*tau;return four(V{960+200*sinf(a),380,150+160*cosf(a)},9);},gold);
         // The lid: SEALED. It lifts for the answer.
         float shut=enter(t,PEEP-.30f,.42f,.12f),off=ss(DING2+.15f,DING2+.75f,t);
-        {float y=(1-shut)*2300+off*2600;
+        {float y=(1-shut)*2900+off*9000;
             c.box(o+V{0,H*.5f+y,D*.5f+24},{W+8,H+8,34},10,shell.tint(.92f),2);
             art.flat(g,art.sealed,Frame{o+V{0,H*.44f+y,D*.5f+50}}.turn(Z,.055f),1.14f,6);
             for(int k:{-1,1})for(int j:{-1,1})g.rod(o+V{k*430.f,H*.5f+j*390.f+y,D*.5f+38},o+V{k*430.f,H*.5f+j*390.f+y,D*.5f+52},17,gold,16);}
@@ -374,8 +404,8 @@ struct QuizSets {
         auto way=[&](float u){float s=.05f*sinf(t*1.1f);return o+V{h*(.05f*u+.34f*u*u*u+s*u*u),h*(u-.16f*u*u*u),h*.10f*u*u};};
         for(int side:{-1,1})g.patch(14,60,[&](float u,float v){
             V p=way(v),q=way(std::min(1.f,v+.01f)),r=way(std::max(0.f,v-.01f)),run=unit(q-r),across=unit(cross(Z,run),X);
-            float w=h*.052f*powf(sat(1-v),.55f)*(.62f+.38f*sat(v*6)),x=2*u-1;
-            float vein=.86f+.14f*cosf(x*22);V c=mix(V{.16f,.40f,.09f},V{.46f,.70f,.18f},.35f+.65f*v)*vein;
+            float w=h*.044f*powf(sat(1-v),.62f)*(.72f+.28f*sat(v*5)),x=2*u-1;
+            float vein=.86f+.14f*cosf(x*22);V c=mix(V{.12f,.32f,.07f},V{.36f,.55f,.14f},.35f+.65f*v)*vein;
             return Vertex(p+across*(x*w)+Z*(-.42f*w*(1-fabsf(x))*1.f+side*1.2f),Paint(c*(1+.5f*glow),LEAF,.5f),Q{x,v,0,0});
         },false,float(-side));
     }
@@ -385,7 +415,7 @@ struct QuizSets {
         float u=sat((t-ALGAE-1.55f)/1.35f),u2=sat((t-ALGAE-3.15f)/1.15f);
         auto cell=[&](V c,float r,float k){
             g.oval(c,{r,r,r*.62f},Paint(V{.30f,.62f,.20f}*(.9f+.3f*k),SKIN,.32f),34,22);
-            for(int i=0;i<11;i++){float a=i*2.4f+k*3,q=r*.62f*sqrtf((i+.5f)/11);g.oval(c+V{q*cosf(a),q*sinf(a),r*.50f},{r*.17f,r*.12f,r*.10f},Paint(V{.07f,.30f,.08f},ENAMEL,.35f),12,8);}
+            for(int i=0;i<11;i++){float a=i*2.4f+k*3,q=r*.62f*sqrtf((i+.5f)/11);g.oval(c+V{q*cosf(a),q*sinf(a),r*.50f},{r*.17f,r*.12f,r*.10f},Paint(V{.10f,.42f,.12f},ENAMEL,.35f),12,8);}
             g.oval(c+V{r*.18f,-r*.12f,r*.54f},{r*.20f,r*.20f,r*.12f},Paint(V{.80f,.78f,.36f},ENAMEL,.3f),14,10);
         };
         float d1=smooth(u)*178,d2=smooth(u2)*150;
@@ -397,18 +427,19 @@ struct QuizSets {
         Paint gold(0xd9a441,BRASS,.26f),clay(0xb55b38,MATTE,.7f),soilP(0x3a2519,MATTE,.95f),silver(0xdedcd6,STEEL,.16f);
         // A pedestal with a silver dome. Under it: one blade of grass in a flowerpot.
         const V o{-120,0,180};
-        Craft(g).spin(o,{Pair{230,0},Pair{230,40},Pair{150,70},Pair{120,130},Pair{112,470},Pair{150,520},Pair{250,540},Pair{250,570},Pair{0,570}},Paint(0xfaf0d8,ENAMEL,.3f),48);
+        Craft(g).spin(o,{Pair{230,0},Pair{230,40},Pair{150,70},Pair{120,130},Pair{112,470},Pair{150,520},Pair{250,540},Pair{250,570},Pair{0,570}},Paint(0xf3e6c8,MATTE,.3f),48);
         Craft(g).spin(o+Y*570,{Pair{0,0},Pair{78,0},Pair{96,120},Pair{108,122},Pair{110,150},Pair{94,152},Pair{92,132},Pair{0,130}},clay,40);
         g.oval(o+Y*702,{92,16,92},soilP,26,10);
         float grow=mix(.34f,1.f,enter(t,OUTSIDE+.45f,.7f,.12f));
         grass(g,o+Y*704,620*grow,t,ss(OUTSIDE,OUTSIDE+.6f,t));
         float off=smooth(sat((t-OUTSIDE+.10f)/.55f));
-        {Scope lid(g,Frame{o+V{0,562,0}+V{-560*off,1900*off*off+300*off,0}}.turn(Z,.7f*off));
+        {Scope lid(g,Frame{o+V{0,562,0}+V{-900*off,8200*off*off+300*off,0}}.turn(Z,.7f*off));
             g.patch(48,22,[&](float u,float v){float a=u*tau,b=v*pi*.5f;return Vertex(V{205*cosf(b)*sinf(a),12+330*powf(sinf(b),.8f),205*cosf(b)*cosf(a)},silver);},true);
             g.tube(48,8,[&](float u){float a=u*tau;return four(V{208*sinf(a),12,208*cosf(a)},9);},gold);g.oval({0,366,0},{26,28,26},gold,18,12);g.rod({0,336,0},{0,350,0},10,gold,10);}
-        art.flat(g,art.grassTag,Frame{o+V{0,200,262}+Y*((1-enter(t,t0("blade",OUTSIDE)-.05f,.35f,.22f))*-1500)}.turn(X,-.05f),.72f,14);
+        const float told=enter(t,t0("blade",OUTSIDE)-.05f,.35f,.22f);
+        art.flat(g,art.grassTag,Frame{o+V{-430,860,-60}+Y*(told>0?(1-told)*1700:-9000)}.turn(Y,.06f),.74f,14);
         // The microscope screen, right: a round window on something too small to see.
-        float in=enter(t,ALGAE-.18f,.55f,.10f);const V m{640,830+(1-in)*2700,60};
+        float in=enter(t,ALGAE-.18f,.55f,.10f);const V m{640,830+(in>0?(1-in)*2700:9000),60};
         g.tube(60,14,[&](float u){float a=u*tau;return four(m+V{440*sinf(a),440*cosf(a),0},30);},gold);
         g.patch(60,6,[&](float u,float v){float a=u*tau;return Vertex(m+V{432*v*sinf(a),432*v*cosf(a),-10},Paint(V{.62f,.84f,.72f}*(1.15f-.5f*v),LAMP),Q{},Z);},true,-1);
         cells(g,Frame{m+V{0,0,60}},t);
@@ -425,7 +456,7 @@ struct QuizSets {
         const float ten=t0("ten",COPYING);
         float in=enter(t,ten-.28f,.85f,.05f),out=leave(t,OUTSIDE-.05f,.55f);
         float shake=t>ten?6*sinf(t*31)*expf(-(t-ten-.55f)*3)*(t>ten+.5f):0;
-        V o{mix(5200.f,560.f,in)+4600*out,0+shake,-60};
+        V o{mix(5200.f,40.f,in)+5200*out,0+shake,-60};
         art.flat(g,art.factory,Frame{o},1.80f,40);
         art.flat(g,art.rulerTag,Frame{o+V{-10,1960,60}},1.42f,14);
     }
@@ -438,7 +469,7 @@ struct QuizSets {
         // Weighing scale: a drum with a dial whose needle climbs.
         Paint gold(0xd9a441,BRASS,.26f),iron(0xc22f2a,ENAMEL,.32f);
         Craft(g).spin(o,{Pair{430,0},Pair{430,30},Pair{390,46},Pair{390,170},Pair{440,190},Pair{440,214},Pair{0,214}},iron,56);
-        {V d=o+V{0,108,398};g.rod(d-Z*10,d+Z*6,84,gold,40);g.rod(d,d+Z*10,74,Paint(0xfaf0d8,ENAMEL,.4f),40);float a=mix(-2.2f,2.2f,k);g.rod(d+Z*14,d+V{58*sinf(a),58*cosf(a),14},4,Paint(0xc22f2a),8);
+        {V d=o+V{0,108,398};g.rod(d-Z*10,d+Z*6,84,gold,40);g.rod(d,d+Z*10,74,Paint(0xf3e6c8,MATTE,.4f),40);float a=mix(-2.2f,2.2f,k);g.rod(d+Z*14,d+V{58*sinf(a),58*cosf(a),14},4,Paint(0xc22f2a),8);
             for(int i=0;i<9;i++){float q=mix(-2.2f,2.2f,i/8.f);g.rod(d+V{60*sinf(q),60*cosf(q),12},d+V{70*sinf(q),70*cosf(q),12},2.4f,Paint(0x1d1a22),6);}}
         g.oval(o+Y*216,{330,34,330},Paint(0x3a2519,MATTE,.95f),40,12);
         const float H=1520*powf(k,.8f)+20,R=84*k+3;
@@ -448,8 +479,15 @@ struct QuizSets {
         for(int i=0;i<9;i++){
             float u=.50f+.5f*i/9,a=i*2.4f,l=(300+130*d())*k*(1.25f-u*.5f);V p=trunk(u),q=p+V{l*sinf(a),l*.75f,l*.6f*cosf(a)};
             g.curve({four(p,R*.42f),four(mix(p,q,.5f)-Y*l*.10f,R*.30f),four(q,R*.12f)},Paint(0x7a4b2c,WOOD,.8f),14,10);
-            for(int j=0;j<16;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.7f);V n{sinf(b2)*cosf(b1),cosf(b2)*.8f,sinf(b2)*sinf(b1)*.8f};
-                float sz=(82+46*d())*powf(k,.6f),tone=.72f+.5f*d();g.oval(q+n*r*.62f+Y*(9*sinf(t*1.2f+i+j)*k),{sz,sz*.80f,sz*.80f},Paint(V{.25f,.50f,.14f}*tone,LEAF,.6f),12,8);}
+for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.7f);V n{sinf(b2)*cosf(b1),cosf(b2)*.8f,sinf(b2)*sinf(b1)*.8f};
+                float sz=(78+40*d())*powf(k,.6f);V c=q+n*r*.60f+Y*(9*sinf(t*1.2f+i+j)*k);
+                g.oval(c,{sz*.82f,sz*.68f,sz*.68f},Paint(V{.10f,.24f,.07f},LEAF,.8f),10,7);
+                // Leaves: folded along the rib, each turned its own way and stirring.
+                for(int l_=0;l_<15;l_++){float a=d()*tau,e=acosf(2*d()-1),tone=.70f+.55f*d(),w=d(),L=(74+34*w)*powf(k,.55f);
+                    V o2{sinf(e)*cosf(a),cosf(e),sinf(e)*sinf(a)},root_=c+o2*sz*.78f,out=unit(o2+n*.7f+Y*(.15f+.10f*sinf(t*1.7f+j+l_*2.1f))),side=unit(cross(out,V{o2.y,o2.z,o2.x}+V{.01f,.3f,.02f})),up=cross(side,out);
+                    V hue=mix(V{.17f,.42f,.08f},V{.50f,.70f,.17f},sat(.5f+.5f*o2.y)*.75f+.25f*w)*tone;
+                    for(int f_:{1,-1})g.patch(2,4,[&](float u,float v){float x=2*u-1,h=sinf(pi*powf(v,.8f))*.36f;return Vertex(root_+out*(v*L)+side*(x*h*L)+up*((fabsf(x)*h*.45f-.22f*v*v)*L+f_*.6f),Paint(hue*(1-.18f*(1-fabsf(x))),LEAF,.5f),Q{u,v,0,0});},false,float(f_));}
+            }
         }
         // Air: a carbon (dark) held by two oxygens. The leaves keep the carbon and let the oxygen go.
         float flow=ss(AIR+.05f,AIR+.6f,t)*(1-ss(BACK-1.2f,BACK-.6f,t));
@@ -459,17 +497,18 @@ struct QuizSets {
             float go=smooth(sat(u/.52f));V c=mix(start,leaf,go)+Y*(70*sinf(u*9+i));
             float split=ss(.50f,.60f,u);
             V down=mix(leaf,trunk(.5f+.3f*r1)+Z*(R+16),smooth(sat((u-.55f)/.22f)));down=u>.77f?mix(trunk(.5f+.3f*r1)+Z*(R+16),trunk(.03f)+Z*(R+20),smooth(sat((u-.77f)/.23f))):down;
-            V carbon=u<.55f?c:down;float big=flow*(1-ss(.94f,1.f,u))*sat(u*12);
+            V atom=u<.55f?c:down;float big=flow*(1-ss(.94f,1.f,u))*sat(u*12);
             V hide=flow>.01f?V{0,0,0}:V{0,-9000,0};
-            g.oval(carbon+hide,V{33,33,33}*std::max(.02f,big),Paint(0x1f1d24,ENAMEL,.25f),14,10);
+            g.oval(atom+hide,V{33,33,33}*std::max(.02f,big),Paint(0x34323c,MATTE,.30f),16,10);
             for(int e:{-1,1}){V ox=c+V{e*46.f,8,0}*mix(1.f,1+5*split,split)+Y*(620*split*split)+V{e*110.f*split,0,120*split};float ob=flow*(1-ss(.72f,.86f,u))*sat(u*12);
-                g.oval(ox+hide,V{28,28,28}*std::max(.02f,ob),Paint(0xe2473a,ENAMEL,.25f),14,10);}
+                g.oval(ox+hide,V{28,28,28}*std::max(.02f,ob),Paint(0xff5a48,MATTE,.30f),14,10);}
         }
         // Sunlight on the leaves is the lamp's job (see the lighting); the sun itself hangs there as a prop.
         float sun=enter(t,SPINS+1.5f,.6f,.1f);
         {V c{-900,1500+(1-sun)*1900,260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
         art.flat(g,art.seed,Frame{o+V{0,300,470}+Y*((1-enter(t,t0("seed",TREE)-.1f,.3f,.25f))*-1300-2600*leave(t,WHERE+.3f,.3f))},.66f,12);
-        art.flat(g,art.airTag,Frame{o+V{0,-60,640}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(X,-.08f),.92f,14);
+        art.flat(g,art.airTag,Frame{o+V{690,430,420}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(Y,-.12f),.80f,14);
+        {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*((1-e)*2400+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
         // Two wrong answers.
         for(int i=0;i<2;i++){float at=i?SUN:SOIL,till=i?AIR+.05f:SUN-.05f;float e=enter(t,at-.02f,.22f,.3f)*(t<till?1:0);
             art.flat(g,i?art.sunbag:art.soil,Frame{e>0?V{560,900,420}:V{0,-8000,0}}.turn(Z,.05f*(i?-1:1)),1.05f*std::max(.05f,e),14);
@@ -481,7 +520,8 @@ struct QuizSets {
     V bead(int i,float t)const{
         // Slack: a limp necklace hanging in the light. Folded: helices and sheets packed into a knot.
         float u=i/float(LINKS-1);
-        V o{0,1420,-60};
+        const float S_=mix(1.f,1.55f,ss(ALPHA,ALPHA+.5f,t));
+        V o{0,1470,-60};
         V slack=o+V{(u-.5f)*2300,130-560*(1-sq(2*u-1))+26*sinf(t*.9f+u*9),44*sinf(t*.7f+u*14)};
         // three helices joined by turns
         float w=u*3;int leg=std::min(2,int(w));float q=w-leg;
@@ -489,17 +529,17 @@ struct QuizSets {
         float a=q*tau*3.6f+leg*2;float r=74*sat(sinf(pi*q)*2.6f);
         V fold=base+V{r*cosf(a),0,r*sinf(a)};
         if(q>.86f&&leg<2){float e=ss(.86f,1.f,q);V nxt=o+V{-150.f+150*(leg+1),(leg&1?1:-1)*.5f*430+40,leg+1==1?-90.f:70.f};fold=mix(fold,nxt,e*.5f);}
-        V c=o;float s=t*.5f;V v=fold-c;fold=c+V{v.x*cosf(s)+v.z*sinf(s),v.y,-v.x*sinf(s)+v.z*cosf(s)};
+        V c=o;float s=t*.5f;V v=(fold-c)*S_;fold=c+V{v.x*cosf(s)+v.z*sinf(s),v.y,-v.x*sinf(s)+v.z*cosf(s)};
         float at=ALPHA+.06f+.010f*fabsf(i-LINKS*.5f);
         float k=t<at?0:1-expf(-(t-at)*5.5f)*cosf((t-at)*9);
         return mix(slack,fold,k);
     }
     void chain(Mesh& g,float t)const{
-        float in=enter(t,PREDICT-.35f,.7f,.05f);V away=Y*((1-in)*2600);
+        float in=enter(t,PREDICT-.35f,.7f,.05f);V away=Y*(in>0?(1-in)*2600:9000);
         const V hue[4]={rgb(0xe8622c),rgb(0xf4b83e),rgb(0x2b8f92),rgb(0xf2a08e)};
         vector<V> p(LINKS);for(int i=0;i<LINKS;i++)p[i]=bead(i,t)+away;
-        g.tube(LINKS*3,8,[&](float u){float f=u*(LINKS-1);int i=std::min(LINKS-2,int(f));return four(cat(p[std::max(0,i-1)],p[i],p[i+1],p[std::min(LINKS-1,i+2)],f-i),8);},Paint(0xfaf0d8,ENAMEL,.35f));
-        for(int i=0;i<LINKS;i++){float land=t>ALPHA?expf(-(t-ALPHA-.2f)*3)*.0f:0;g.oval(p[i],{27,27,27},Paint(hue[(i*7+i/5)%4]*(1+land),ENAMEL,.18f),18,12);}
+        g.tube(LINKS*3,8,[&](float u){float f=u*(LINKS-1);int i=std::min(LINKS-2,int(f));return four(cat(p[std::max(0,i-1)],p[i],p[i+1],p[std::min(LINKS-1,i+2)],f-i),8);},Paint(0xf3e6c8,MATTE,.35f));
+        for(int i=0;i<LINKS;i++){float land=t>ALPHA?expf(-(t-ALPHA-.2f)*3)*.0f:0;g.oval(p[i],V{27,27,27}*mix(1.f,1.35f,ss(ALPHA,ALPHA+.5f,t)),Paint(hue[(i*7+i/5)%4]*(1+land),ENAMEL,.18f),18,12);}
         art.flat(g,art.protein,Frame{V{0,2010,0}+away+Y*(t>ALPHA?2600*leave(t,ALPHA+.05f,.4f):0)},1.12f,16);
     }
     // A very small box that does one thing.
@@ -507,7 +547,7 @@ struct QuizSets {
     void littleBox(Mesh& g,float t)const{
         float in=enter(t,ALPHA-.12f,.34f,.2f);
         Scope s(g,Frame{BOX+Y*((1-in)*-1400)});Craft c(g);Paint gold(0xd9a441,BRASS,.26f);
-        Craft(g).spin({0,0,0},{Pair{210,0},Pair{210,34},Pair{130,60},Pair{104,120},Pair{98,520},Pair{140,566},Pair{220,580},Pair{220,606},Pair{0,606}},Paint(0xfaf0d8,ENAMEL,.3f),48);
+        Craft(g).spin({0,0,0},{Pair{210,0},Pair{210,34},Pair{130,60},Pair{104,120},Pair{98,520},Pair{140,566},Pair{220,580},Pair{220,606},Pair{0,606}},Paint(0xf3e6c8,MATTE,.3f),48);
         c.box({0,716,0},{300,206,210},26,Paint(0x2b8f92,ENAMEL,.3f),3);
         g.rod({-86,828,0},{-86,900,0},6,gold,10);bulb(g,{-86,912,0},17,1.2f+.8f*sinf(t*9));
         g.patch(4,4,[&](float u,float v){return Vertex(V{(u-.5f)*210,722+(v-.5f)*104,106.5f},Paint(V{.42f,.90f,.95f}*(.9f+.2f*sinf(t*7+u*5)),LAMP),Q{},Z);});
@@ -525,22 +565,37 @@ struct QuizSets {
         Dice d{505};d();const V hue[5]={rgb(0xe8622c),rgb(0xf4b83e),rgb(0x2b8f92),rgb(0xf2a08e),rgb(0xfaf0d8)};
         for(int i=0;i<90;i++){
             float r1=d(),r2=d(),r3=d(),r4=d();float on=enter(t,at+.8f+i*.05f,.3f,.3f);
-            float a=(i%18-8.5f)*.125f;int row=i/18;V p{3300*sinf(a),2250+row*330.f+30*r1,1300-3500*cosf(a)};
-            if(fabsf(p.x)<1900&&row<4)p.y+=1650;
+            float a=(i%18-8.5f)*.125f;int row=i/18;V p{2750*sinf(a)/.875f,1720+row*400.f+70*r1,-1350.f-200*r3};
+            if(fabsf(p.x)<1720&&row>0)p.y=-9000;
             if(on<=0)p.y=-9000;
             Scope s(g,Frame{p}.turn(Y,t*(.3f+.5f*r2)+r3*6).turn(X,r4*3));
-            g.tube(70,7,[&](float u){float q=u*tau*(3+int(r1*4));return four(V{(70+34*sinf(q*2.3f+r2*9))*cosf(q),120*(u-.5f)*(1+r3)+30*sinf(q*1.7f),(70+34*sinf(q*2.3f+r2*9))*sinf(q)}*std::max(.05f,on),15);},Paint(hue[i%5],ENAMEL,.25f));
+            g.tube(70,7,[&](float u){float q=u*tau*(3+int(r1*4));return four(V{(70+34*sinf(q*2.3f+r2*9))*cosf(q),120*(u-.5f)*(1+r3)+30*sinf(q*1.7f),(70+34*sinf(q*2.3f+r2*9))*sinf(q)}*std::max(.05f,1.25f*on),21);},Paint(hue[i%5],ENAMEL,.25f));
         }
     }
-    // Behind the last words: everything nobody has thought of, under dust sheets, as far as the dark goes.
+    // Behind the last words: everything nobody has thought of yet, under dust sheets, as far as the dark goes.
     void shrouds(Mesh& g,float t)const{
         float k=ss(IMAGINE-.9f,IMAGINE+.4f,t);
-        for(int row=0;row<6;row++)for(int i=-4;i<=4;i++){
-            Dice d{uint32_t(900+row*31+i*7)};d();float h=900+900*d(),w=360+160*d();V p{i*1150.f+(row&1)*575,0,-1300-row*1250.f};
-            float glow_=k*powf(.72f,row);
-            g.patch(48,22,[&](float u,float v){float a=u*tau;float r=mix(w*1.24f,w*.52f,powf(v,.75f))*root(1-powf(v,9.f));float fold=(26*sinf(a*7+row+i)+13*sinf(a*13))*(1-v);
-                return Vertex(p+V{(r+fold)*sinf(a),h*v,(r+fold)*cosf(a)*.8f},Paint(V{.44f,.47f,.52f}*(.10f+.9f*glow_),CLOTH,.9f),Q{a*300,v*900,0,0});},true);
-            if(row<2)art.flat(g,art.mystery,Frame{p+V{0,h*.34f,w*1.02f}},.52f+.1f*d(),6,V{1,1,1}*(.06f+.9f*glow_));
+        const V silk[3]={{.42f,.20f,.46f},{.12f,.36f,.42f},{.60f,.26f,.20f}};
+        for(int row=0;row<6;row++)for(int i=-5;i<=5;i++){
+            Dice d{uint32_t(900+row*31+i*7)};d();
+            int kind=int(d()*4);float w=300+110*d(),h=(kind==1?1650:kind==3?760:1120)+320*d(),turn_=d()*tau;V p{i*1120.f+(row&1)*560,-4,-1500-row*1250.f};
+            if(row==0&&abs(i)<1)p.y=-9000;
+            float near_=k*powf(.70f,row);V hue=silk[(i+row*2+30)%3]*(.05f+.95f*near_);
+            Scope s(g,Frame{p}.turn(Y,.3f*(d()-.5f)));
+            g.patch(120,36,[&](float u,float v){
+                float a=u*tau,c=cosf(a),z=sinf(a);
+                // The thing underneath: a crate, a tall stand, a dome, or something low and wide.
+                float square=1/powf(powf(fabsf(c),kind==0?7.f:2.2f)+powf(fabsf(z),kind==0?7.f:2.2f),1/(kind==0?7.f:2.2f));
+                float up=1-v,top=kind==1?.20f:kind==2?.62f:.93f;          // v runs from the crown to the hem
+                float lid=.24f,r,y;
+                if(v<lid){float q=v/lid;r=w*square*top*q;y=h*(1-(kind==2?.30f:kind==1?.05f:.02f)*q*q);}
+                else{float q=(v-lid)/(1-lid);y=mix(h*(1-(kind==2?.30f:kind==1?.05f:.02f)),0.f,q);r=w*square*mix(top,kind==1?1.02f:1.10f,powf(q,kind==1?1.6f:1.1f))+90*powf(q,7.f);}
+                // Folds hang from the edge, sharp at the ridge and wide at the hem.
+                float hang=ss(lid*.8f,1,v),n=kind==1?9:13;
+                float f1=1-fabsf(sinf(a*n*.5f+turn_+.8f*sinf(a*2+turn_))),f2=1-fabsf(sinf(a*n*.93f+turn_*2));
+                r+=hang*(58*(powf(f1,1.6f)-.35f)+24*(f2-.4f));(void)up;
+                return Vertex(V{r*c,y+4,r*z*.86f},Paint(hue,VELVET,.46f),Q{a*400,v*h,2,0});},true,-1);
+            if(row<2){g.rod({w*.9f,4,w+150},{w*.9f,250,w+150},7,Paint(0xd9a441,BRASS,.3f),8);art.flat(g,art.mystery,Frame{{w*.9f,240,w+158}},.42f,6,V{1,1,1}*(.05f+.95f*near_));}
         }
     }
 };

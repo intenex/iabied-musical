@@ -12,7 +12,7 @@ struct QuizArt:Studio {
     static NSString* script(){return @"SignPainter-HouseScript";}
 
     int cyc,floor,logo,yes,applause,onair,no;
-    int number[4],rule,super,cueDo,cueYes,cueOoh,cueShh,cueBuzz,would,wouldBack,physics,smart;
+    int white,number[5],rule,super,cueDo,cueYes,cueOoh,cueShh,cueBuzz,would,wouldBack,physics,smart;
     int plaque[5],nameplate,humanity,zero,blank,crate,bell;
     int lock,code,hello,nophone,labelPhone,labelSpeaker,labelLight,labelCamera,sealed,chips,labelMind,parts[4];
     int factory,rulerTag,soil,sunbag,grassTag,cell,clock,seed,carbon,oxygen,airTag,woodTag,wrong;
@@ -62,6 +62,7 @@ struct QuizArt:Studio {
     }
 
     QuizArt(){
+        white=sheet(48,48,[](Brush& b){b.box(0,0,48,48,0xffffff,0,0);});
         cyc=sheet(1500,760,[](Brush& b){
             b.fade(0,0,1500,760,0x2b8f92,0x135865);
             // Rings, orbits and sparkles, tone on tone.
@@ -98,14 +99,16 @@ struct QuizArt:Studio {
         onair=litBox(@"ON AIR",560,190,0xd3281f,0xfff1dc);
         physics=litBox(@"PHYSICS ALLOWS IT",760,170,0xbfe3cf,0x12464e);
         smart=litBox(@"SMART ENOUGH",760,170,0xffdc86,0x8a2f16);
-        NSString* big[4]={@"1",@"2",@"3",@"★"};unsigned ground[4]={ORANGE,0x2b8f92,0x7a4f9a,MUSTARD};
-        for(int i=0;i<4;i++)number[i]=sheet(1000,740,[=](Brush& b){
+        NSString* big[4]={@"1",@"2",@"3",@"★"};unsigned ground[5]={0x3a4f9e,0x1b6f80,0xa8354e,MUSTARD,0x7c4a86};
+        // Four numbered cards, and a plain sunburst that stands behind the Hostess for the choruses.
+        for(int i=0;i<5;i++)number[i]=sheet(1000,740,[=](Brush& b){
             b.box(0,0,1000,740,ground[i],0,0);
             for(int k=0;k<32;k++){float a=k*pi/16;b.shape({{500,340},{500+900*sinf(a),340+900*cosf(a)},{500+900*sinf(a+pi/32),340+900*cosf(a+pi/32)}},k&1?0xffffff:0x000000,false,0,0);}
             b.tone(ground[i],.86f);CGContextFillRect(b.c,CGRectMake(0,0,1000,740));
+            if(i==4){for(int k=0;k<32;k++){float a=k*pi/16;b.shape({{500,370},{500+330*sinf(a),370+330*cosf(a)},{500+330*sinf(a+pi/32),370+330*cosf(a+pi/32)}},k&1?0xf2a08e:0xf4b83e,false,0,0);}star(b,500,370,300,215,20,0xd9668a,0,0);star(b,500,370,220,160,20,PINK,.08f,0);for(auto [x,y,r]:{std::tuple{130.f,600.f,70.f},std::tuple{870.f,600.f,70.f},std::tuple{110.f,150.f,50.f},std::tuple{890.f,150.f,50.f}})sparkle(b,x,y,r,CREAM);return;}
             b.disc(500,330,268,CREAM,12,0);b.disc(500,330,236,CREAM,5,0);
-            if(i<3)set(b,big[i],500,170,440,RED,400);else sparkle(b,500,330,210,RED);
-            set(b,i<3?@"QUESTION":@"BONUS ROUND",500,632,100,CREAM,900);
+            if(i<3)set(b,big[i],500,170,440,RED,400);else star(b,500,330,200,88,5,RED,0,0);
+            set(b,i<3?@"QUESTION":@"BONUS ROUND",500,632,100,i<3?CREAM:RED,900);
         });
         rule=sheet(900,620,[](Brush& b){
             b.box(0,0,900,620,CREAM,0,0);b.box(0,470,900,150,ORANGE,0,0);
@@ -161,7 +164,7 @@ struct QuizArt:Studio {
             for(int i=0;i<9;i++)b.box(110+i*148.f,300,92,150,0xf2cf7a,6,.08f);
             b.box(600,120,260,170,0x4a3a38,6);for(int i=1;i<5;i++)b.line({{600,120+i*34.f},{860,120+i*34.f}},4,0x2a1c1a);
             for(int i=0;i<7;i++)b.wheel(190+i*190.f,80,58,0x4c4a52,0x8a8a90,8);
-            rounded(b,880,150,520,110,16,CREAM,7);set(b,@"NEVER BUILT",1140,180,82,RED,470);
+            rounded(b,80,150,450,112,16,CREAM,7);set(b,@"NEVER BUILT",305,182,80,RED,400);
         });
         rulerTag=sheet(1500,110,[](Brush& b){b.box(0,0,1500,110,MUSTARD,0,0);for(int i=0;i<=50;i++)b.line({{i*30.f,110},{i*30.f,i%5?84.f:60.f}},i%5?4:7,INK);set(b,@"10 METRES WIDE",750,10,66,INK,900);});
         grassTag=cut(760,230,[](Brush& b){rounded(b,4,4,752,222,30,CREAM,7);set(b,@"RUNS ON SUNLIGHT",380,132,80,INK,690);set(b,@"COPIES ITSELF",380,36,80,GREEN,690);});
@@ -171,7 +174,9 @@ struct QuizArt:Studio {
         seed=tag(@"ONE SEED",CREAM,INK,420);wrong=cut(300,300,[](Brush& b){b.disc(150,150,140,RED,10,0);b.line({{92,92},{208,208}},38,CREAM);b.line({{208,92},{92,208}},38,CREAM);});
         soil=tag(@"SOIL?",0x7a4f35,CREAM,360);sunbag=tag(@"SUNLIGHT?",MUSTARD,INK,480);
         airTag=cut(860,230,[](Brush& b){rounded(b,4,4,852,222,30,0xd9f0f2,7);set(b,@"CARBON FROM THE AIR",430,132,82,0x0c2c36,790);set(b,@"BECOMES WOOD",430,36,82,0x8a4a24,790);});
-        carbon=oxygen=woodTag=seed;
+        carbon=cut(560,250,[](Brush& b){rounded(b,4,4,552,242,30,CREAM,7);b.disc(74,180,40,0x2a2830,5,0);b.disc(74,74,34,0xff5a48,5,0);
+            auto line=[&](NSString* s,float y){NSString* f=heavy();float z=84;NSString* said=Brush::say(s,f,z);float w=wide(said,f,z),room=390;if(w>room)z=84*room/w;b.text(s,136,y,z,INK,heavy());};
+            line(@"CARBON",150);line(@"OXYGEN",44);});oxygen=woodTag=seed;
         // ---- the bridge
         news=sheet(860,1060,[](Brush& b){
             b.box(0,0,860,1060,0xf1e8d2,0,0);set(b,@"2008",430,900,130,INK,760);b.line({{50,880},{810,880}},8,INK);b.line({{50,866},{810,866}},3,INK);
@@ -192,6 +197,7 @@ struct QuizArt:Studio {
         });
         open();
     }
+    Q blank_()const{const Piece& q=pieces[white];return {(q.x+24.f)/PAGE,(q.y+24.f)/PAGE,float(q.layer),1};}
     // The same flat as a lit sign: a light box with its own glow.
     void glow(Mesh& g,int which,Frame at,float mm,float bright,float thick=60,unsigned shell=0x24222a)const{
         const Piece& q=pieces[which];Scope s(g,at);

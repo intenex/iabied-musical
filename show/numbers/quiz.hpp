@@ -17,14 +17,20 @@ const Arm TINY{{.04f,-.02f,.62f},{-.34f,.52f,.76f},{.45f,.30f,.80f},{.70f,-.75f,
 const Arm FRAME{{.16f,-.18f,.70f},{.04f,.92f,.35f},{.92f,.10f,.10f},{.60f,-.80f,0},FLAT};           // this wide: both palms in
 const Arm SPECS{{.05f,.42f,.40f},{-.36f,.50f,-.10f},{.60f,.30f,.70f},{.95f,-.30f,.05f},PINCH};      // to the glasses
 
+const Arm CARD{{.58f,.00f,.44f},{-.22f,.12f,.96f},{.96f,.08f,.20f},{.55f,-.82f,-.05f},GRIP};          // a card on show beside the face
+const Arm CHESTED{{-.16f,-.30f,.66f},{-.90f,.38f,.12f},{.10f,.20f,.97f},{.90f,-.50f,.10f},FLAT};    // a hand on a broad chest
+const Arm CUE{{.08f,-.50f,.62f},{-.30f,.30f,.90f},{.88f,.10f,.36f},{.70f,-.72f,-.10f},GRIP};         // both hands on a cue card at the chest
+
 struct Quiz:QuizSets,Staged {
     enum {J=1,F=2,O=4,A=8,DUO=O|A,ALL=15};
     Part june{JUNE,S,S.voice("lead"),1.f},felix{FELIX,S,S.voice("duet"),2.7f},okafor{OKAFOR,S,S.voice("spoken"),4.1f},ada{ADA,S,-1,5.3f};
     const V HOUSE{0,1450,7000};
     const V CENTRE{0,0,760},DEMO{-1250,0,130};
     V STAND,duoO{-2470,0,210},duoA{-1985,280,150};
+    const V ASIDE{-1230,0,330};                         // beside the card, when a question is read out
 
     Quiz(){
+        white=art.blank_();
         STAND=Frame{PODIUM}.turn(Y,PODIUM_YAW).at({0,0,-345});
         const float backing=S.voice("backing"),choir=S.voice("choir");
         okafor.singing={P{0,float(S.voice("spoken"))},P{CH1-1,backing},P{TOO-.2f,choir},P{TOO+1.9f,backing},P{FLOOR-.3f,choir},P{FINAL-.2f,backing}};
@@ -44,20 +50,20 @@ struct Quiz:QuizSets,Staged {
     // ================================================================ the opening
     void opening(){
         shoot(0,O,{{-2330,1230,300},1500,.10f,.02f,.05f},{{-2370,1240,300},1050,.10f,.02f,.05f});
-        shoot(SHOWTIME-.12f,F|O|A,{{0,1720,0},6900,0,.03f,.06f},{{0,1900,0},4300,0,.03f,.05f});
-        shoot(SUPER-.55f,DUO,{{-2080,1090,330},1900,.12f,.02f,.05f},{{-2130,1140,330},1300,.12f,.02f,.05f});
+        shoot(SHOWTIME-.12f,F|O|A,{{0,1440,0},7300,0,.03f,.06f},{{-750,1750,0},4800,0,.03f,.05f});
+        shoot(SUPER-.55f,DUO,{{-1720,1080,330},2700,.10f,.02f,.05f},{{-1650,1230,330},2250,.10f,.02f,.05f});
         shoot(SCARY-.75f,DUO,{{-2260,1260,300},1250,.06f,.0f,.06f},{{-2230,1200,300},1050,.06f,.0f,.05f});
         shoot(ALWAYS-1.62f,F|O|A,{{-1500,1700,-200},3500,-.20f,-.02f,.05f},{{-2000,1700,-100},1900,-.10f,-.02f,.05f});
-        shoot(PLEASE-.15f,J|F|O|A,{{0,1500,100},6200,0,.03f,.12f},{{0,1500,100},3600,0,.03f,.12f});
+        shoot(PLEASE-.15f,J|F|O|A,{{0,1360,100},6600,0,.03f,.14f},{{0,1500,100},3600,0,.03f,.12f});
         shoot(t0("hostess!")+.25f,J,{{0,980,0},3100,0,.02f,-.10f},{{0,980,0},1800,0,.02f,-.08f});
-        shoot(17.35f,J,{{170,1130,820},1750,0,.02f,.05f},{{20,1050,820},1250,0,.02f,.04f});
+        shoot(17.35f,J,{{60,1130,760},2300,0,.02f,.05f},{{130,1250,760},2050,0,.02f,.04f});
         shoot(19.25f,F,{{1800,1130,150},1900,-.20f,.02f,.05f},{{1800,1150,150},1300,-.20f,.02f,.05f});
 
-        okafor.at(0).left(HEART).right(CUP).face(EARNEST).look(HOUSE).head(-.02f,.10f,.03f).over(.1f);
+        okafor.at(0).left(CHESTED).right(CUP).face(EARNEST).look(HOUSE).head(-.02f,.10f,.03f).over(.1f);
         okafor.at(LIVE-.15f).right(ALOFT).face(BEAM).spine(-.03f,0,0,.25f).head(-.06f,.05f,0).over(.5f);
         okafor.at(SHOWTIME-.05f).arms(WELCOME).face(DELIGHT).look(HOUSE).over(.45f);
-        okafor.at(t0("ask if")).left(HEART).right(OFFER).face(ARCH).over(.5f);
-        okafor.at(SUPER-.3f).right(PRESENT).left(DOWN).look({-1985,1200,420}).face(EARNEST).over(.4f);
+        okafor.at(t0("ask if")).left(CHESTED).right(OFFER).face(ARCH).over(.5f);
+        okafor.at(SUPER-.3f).left(PRESENT).right(DOWN).look({-1100,1300,300}).face(EARNEST).over(.4f);
         okafor.at(SCARY-.45f).arms(with(PAW,SPRAY)).face(SHOCK).spine(.10f,0,0,0).head(.06f,0,-.10f).look(HOUSE).over(.35f);
         okafor.at(t0("stuff")+.25f).face(SLY).over(.4f);
         okafor.at(ALWAYS-1.3f).left(HIP).right(WAG).face(SLY).spine(0).head(0,.2f,0).over(.45f);
@@ -65,7 +71,7 @@ struct Quiz:QuizSets,Staged {
         okafor.at(PLEASE-.05f).left(CUP).right(PRESENT).face(DELIGHT).look({0,1000,-200}).head(0,.3f,0).over(.5f);
         // Ada puts up the card on the word.
         ada.at(0).arms(DOWN).face(CALM).over(.1f);
-        ada.at(SUPER-.55f).arms(HOLDUP).face(DELIGHT).look(HOUSE).over(.12f);
+        ada.at(SUPER-.55f).left(ALOFT).right(DOWN).face(DELIGHT).look({-1100,1300,300}).over(.25f);
         ada.at(SCARY+.1f).look(to(okafor,5)).face(ARCH).over(.4f);
         ada.at(t0("stuff")+.5f).arms(DOWN).face(DELIGHT).look(HOUSE).over(.4f);
         ada.at(ALWAYS-.05f).arms(VEE).face(BEAM).over(.35f,.1f);ada.at(PLEASE).arms(DOWN).look({0,1000,-200}).over(.5f);
@@ -82,10 +88,10 @@ struct Quiz:QuizSets,Staged {
         june.cuts.push_back(PLEASE+.75f);
         june.at(PLEASE).left(HIP).right(ALOFT).face(BEAM).spine(-.04f,.05f,0,.3f).hips({0,0,0},.15f,-.05f).head(-.05f,.05f,.06f).look(HOUSE).over(.1f);
         june.go(t0("hostess!")+.45f,17.0f,{0,150,330},0);
-        june.marks.push_back({17.32f,{0,0,760},0});
+        june.marks.push_back({17.32f,{-330,0,760},0});
         june.at(t0("hostess!")+.5f).right(WELCOME).left(DOWN).face(DELIGHT).spine(0,0,0,.2f).hips({0,0,0}).head(0,0,-.04f).over(.5f);
-        june.at(16.9f).arms(HOLDUP).face(DELIGHT).over(.1f);
-        june.at(17.4f).right(HOLDUP).left(PRESENT).face(SLY).head(.02f,.08f,.08f).over(.4f);
+        june.at(16.9f).arms(DOWN).face(DELIGHT).over(.1f);
+        june.at(17.45f).right(HIP).left(PRESENT).face(SLY).head(.02f,.18f,.08f).over(.4f);
         june.at(18.7f).face(ARCH).head(.04f,0,-.08f).over(.4f);
         for(auto* p:company())p->feel(SHOWTIME,.35f);
         june.feel(PLEASE,.5f);okafor.feel(SCARY-.6f,.1f);okafor.feel(ALWAYS-.3f,.7f);
@@ -98,14 +104,14 @@ struct Quiz:QuizSets,Staged {
         const V spot{s*(n?180.f:120.f),0,790};
         // Ch. 1 meets everyone; ch. 2 comes at them from the other side, closer.
         if(!n){
-            shoot(c-.20f,ALL,{{0,1330,300},5900,0,.03f,.05f},{{-100,1500,400},3100,0,.03f,.05f});
+            shoot(c-.20f,ALL,{{0,1220,300},6100,0,.03f,.05f},{{-100,1500,400},3100,0,.03f,.05f});
             shoot(again-.10f,J,{{60,1010,700},2500,.10f,.02f,.05f},{{120,1000,700},1650,.10f,.02f,.05f});
         }else{
             shoot(c-.20f,J|F,{{800,1080,400},3500,-.22f,.03f,.05f},{{500,1100,500},2300,-.16f,.03f,.05f});
-            shoot(again-.10f,ALL,{{0,1480,200},6200,.05f,.05f,.05f},{{0,1500,300},3300,.05f,.05f,.05f});
+            shoot(again-.10f,ALL,{{0,1260,200},6400,.05f,.03f,.05f},{{0,1500,300},3300,.05f,.05f,.05f});
         }
         shoot(ding-.10f,DUO,{{-1930,1080,330},1950,.10f,.02f,.03f},{{-1950,1050,330},1350,.10f,.02f,.03f});
-        shoot(law-.05f,J,{{s*120,1330,700},2700,s*.05f,.02f,.05f},{{s*120,1280,700},1750,s*.05f,.02f,.05f});
+        shoot(law-.05f,J,{{s*120,1330,700},2700,s*.05f,.02f,.05f},{{s*120,1280,700},2250,s*.03f,.02f,.05f});
         shoot(could-.12f,J,{{s*140,1250,760},1350,s*.12f,.0f,.05f},{{s*140,1200,760},1050,s*.12f,.0f,.05f});
         shoot(dont-.10f,DUO,{{-2170,1150,300},1500,.08f,.02f,.04f},{{-2210,1150,300},1150,.08f,.02f,.04f});
 
@@ -120,7 +126,7 @@ struct Quiz:QuizSets,Staged {
         june.at(smart_-.12f).left(HIP).right(ALOFT).head(-.08f,-.12f,-.02f).look({-620,2150,700}).over(.4f);
         june.at(t0("to try",c)).arms(SHRUG).face(SLY).head(.02f,0,.08f).look(HOUSE).over(.4f);
         june.at(could-.06f).arms(WELCOME).face(ARCH).head(.04f,0,-.06f).over(.3f);
-        june.at(would_-.16f).left(HIP).right(HOLDUP).face(SLY).head(.04f,-.06f,.10f).over(.28f);
+        june.at(would_-.16f).left(HIP).right(CARD).face(SLY).head(.04f,-.10f,.08f).over(.28f);
         june.at(dont+.5f).face(ARCH).over(.3f);
         // The two at the microphone.
         for(auto* p:{&okafor,&ada}){p->feel(c-.3f,.9f);p->at(c-.3f).arms(DOWN).face(DELIGHT).spine(0).head(0).look({0,1200,900}).over(.1f);}
@@ -156,7 +162,7 @@ struct Quiz:QuizSets,Staged {
     }
     // Everyone finds their place for a question; June goes to the exhibit's side.
     void set(float cut,float feelJ=.3f){
-        june.place(cut-.01f,CENTRE,0);june.feel(cut,feelJ);
+        june.place(cut-.01f,ASIDE,.22f);june.feel(cut,feelJ);
         for(auto* p:{&okafor,&ada}){p->feel(cut,.15f);p->at(cut-.1f).arms(DOWN).face(DELIGHT).spine(0).head(0).look({0,900,-200}).over(.1f);}
         felix.feel(cut,.1f);felix.at(cut-.1f).arms(DOWN).face(SMUG).spine(0).head(0,.10f,0).look({0,1100,100}).over(.1f);
     }
@@ -164,19 +170,19 @@ struct Quiz:QuizSets,Staged {
     // ================================================================ question one
     void one(){
         set(Q1-.22f);
-        shoot(Q1-.22f,J|F,{{250,1130,-100},4500,0,.03f,.05f},{{-60,1200,0},2450,0,.03f,.05f});
+        shoot(Q1-.22f,J|F,{{80,1090,-100},4700,0,.03f,.05f},{{-260,1200,0},2650,0,.03f,.05f});
         shoot(PHONE-.10f,J,{{-250,850,-100},3300,.06f,.03f,.05f},{{-150,900,-100},2500,.04f,.03f,.05f});
         shoot(t0("with a tiny")-.05f,0,{{120,880,80},1150,.10f,.02f,.10f},{{120,850,80},900,.10f,.02f,.10f});
         shoot(FILM-.12f,0,{{430,820,0},2100,-.22f,.05f,.05f},{{400,850,0},1500,-.22f,.05f,.05f});
-        shoot(t0("can you",FILM)-.10f,J,{{-760,900,-50},1900,.10f,.02f,.06f},{{-820,950,-50},1500,.10f,.02f,.06f});
+        shoot(t0("can you",FILM)-.10f,J,{{-700,1060,-50},2400,.10f,.02f,.06f},{{-820,950,-50},1500,.10f,.02f,.06f});
         shoot(PFFT-.14f,F,{{1790,1180,130},1550,-.24f,.0f,.05f},{{1800,1180,130},1100,-.24f,.0f,.05f});
         shoot(BUZZ1-.12f,0,{{330,850,60},1650,-.06f,.02f,.10f},{{330,860,60},1250,-.06f,.02f,.08f});
         shoot(HUMANS-.10f,J,{{-120,1060,0},3300,.04f,.03f,.05f},{{180,1080,0},2300,0,.03f,.05f});
         shoot(FACTS-.10f,F,{{1770,1190,130},1450,-.30f,.0f,.04f},{{1790,1190,130},1050,-.30f,.0f,.04f});
         shoot(FACT-.10f,J|F,{{1330,1130,300},2500,-.10f,.02f,.05f},{{1420,1150,300},1650,-.10f,.02f,.05f});
 
-        june.at(Q1-.3f).left(ALOFT).right(HIP).face(BEAM).spine(-.03f,.04f,.1f,.25f).head(-.05f,.1f,0).look(HOUSE).over(.1f);
-        june.go(Q1+.55f,PHONE+.35f,DEMO,.62f);
+        june.at(Q1-.3f).left(PRESENT).right(HIP).face(BEAM).spine(-.03f,.04f,.05f,.25f).head(-.04f,-.1f,.05f).look(HOUSE).over(.1f);
+        june.go(Q1+.6f,PHONE+.2f,DEMO,.62f);
         june.at(Q1+.5f).left(DOWN).right(DOWN).face(DELIGHT).spine(0).head(0).look({-300,900,-100}).over(.4f);
         june.at(t0("phone",PHONE)-.2f).left(PRESENT).face(DELIGHT).look({-640,900,-150}).head(0,.1f,.05f).over(.4f);
         june.at(t0("speaker",PHONE)-.25f).left(with(WELCOME,OPEN)).face(ARCH).look({120,1000,0}).spine(.03f,.04f,.1f).over(.4f);
@@ -211,18 +217,18 @@ struct Quiz:QuizSets,Staged {
     void two(){
         set(Q2-.20f);
         const V his{880,0,470};
-        shoot(Q2-.20f,J|F|DUO,{{0,1300,0},5700,0,.04f,.05f},{{0,1280,0},2600,0,.04f,.05f});
+        shoot(Q2-.20f,J|F|DUO,{{0,1200,0},6000,0,.03f,.05f},{{-220,1280,0},2700,0,.04f,.05f});
         shoot(RIP-.10f,J|F,{{-150,850,-50},3300,.05f,.04f,.04f},{{-60,900,-50},2350,.03f,.04f,.04f});
-        shoot(t0("speakers",RIP)-.10f,F,{{170,820,0},2300,-.10f,.03f,.05f},{{150,850,0},1650,-.10f,.03f,.05f});
-        shoot(INSIDE-.10f,J,{{-560,900,-30},2500,.14f,.02f,.07f},{{-560,950,-30},1700,.14f,.02f,.06f});
-        shoot(PEEP-.36f,J|F,{{130,900,0},3000,-.04f,.03f,.04f},{{200,980,0},2100,-.04f,.03f,.04f});
+        shoot(t0("speakers",RIP)-.10f,F,{{230,930,0},2650,-.10f,.03f,.05f},{{200,950,0},1850,-.10f,.03f,.05f});
+        shoot(INSIDE-.10f,J,{{-560,960,-30},2650,.14f,.02f,.07f},{{-560,950,-30},1700,.14f,.02f,.06f});
+        shoot(PEEP-.36f,J|F,{{40,930,0},3300,-.04f,.03f,.04f},{{200,980,0},2100,-.04f,.03f,.04f});
         shoot(DING2-.12f,J|F,{{-60,960,0},3300,0,.03f,.05f},{{0,980,0},2300,0,.03f,.05f});
         shoot(t0("work the")-.06f,0,{{-170,520,60},1650,.06f,.05f,.08f},{{-170,560,60},1300,.06f,.05f,.06f});
         shoot(HUM-.35f,0,{{170,620,60},1950,-.05f,.03f,.05f},{{230,640,60},1450,-.05f,.03f,.05f});
-        shoot(TOO-.12f,ALL,{{0,1420,200},6600,0,.05f,.04f},{{0,1500,200},3700,0,.05f,.04f});
+        shoot(TOO-.12f,ALL,{{0,1300,200},6600,0,.03f,.04f},{{0,1500,200},3700,0,.05f,.04f});
         shoot(OOH1-.08f,DUO,{{-2070,1110,320},1900,.10f,.02f,.05f},{{-2110,1110,320},1300,.10f,.02f,.05f});
 
-        june.at(Q2-.3f).right(ALOFT).left(HIP).face(BEAM).spine(-.03f,-.04f,-.1f,.25f).head(-.05f,-.1f,0).look(HOUSE).over(.1f);
+        june.at(Q2-.3f).left(ALOFT).right(HIP).face(BEAM).spine(-.03f,.04f,.05f,.25f).head(-.05f,-.1f,0).look(HOUSE).over(.1f);
         june.place(RIP-.11f,DEMO,.62f);
         june.at(RIP-.2f).left(PRESENT).right(HIP).face(DELIGHT).spine(0).head(0,-.1f,.04f).look(HOUSE).over(.1f);
         june.at(part(1)-.2f).left(WAG).face(SLY).look({-170,900,0}).over(.35f);
@@ -256,7 +262,7 @@ struct Quiz:QuizSets,Staged {
     }
     void ooh(float t){
         okafor.at(t-.15f).arms(with(SHRUG,SPRAY)).face(SHOCK).spine(-.05f,.04f,0,.1f).head(-.06f,.05f,-.06f).look({0,1500,300}).over(.12f);
-        ada.at(t-.15f).arms(HOLDUP).face(SHOCK).head(-.05f,.0f,.05f).look(HOUSE).over(.12f);
+        ada.at(t-.15f).arms(CUE).face(SHOCK).head(-.05f,.0f,.05f).look(HOUSE).over(.12f);
         okafor.at(t+1.1f).face(DELIGHT).head(0,.1f,-.03f).over(.6f);ada.at(t+1.2f).face(DELIGHT).over(.5f);
     }
 
@@ -264,18 +270,18 @@ struct Quiz:QuizSets,Staged {
     void three(){
         set(Q3-.18f);
         const float ten=t0("ten",COPYING),blade=t0("a blade");
-        shoot(Q3-.18f,J|F,{{-250,1130,-100},4400,.04f,.03f,.05f},{{-60,1200,0},2450,.04f,.03f,.05f});
+        shoot(Q3-.18f,J|F,{{80,1090,-100},4700,.03f,.03f,.05f},{{-260,1200,0},2650,.03f,.03f,.05f});
         shoot(SMALLEST-.05f,J,{{-560,930,0},2700,.08f,.03f,.06f},{{-560,980,0},1850,.08f,.03f,.06f});
         shoot(t0("sunlight",SMALLEST)-.10f,J,{{-900,1130,100},1700,.16f,.0f,.05f},{{-860,1130,100},1250,.16f,.0f,.05f});
         shoot(COPYING-.12f,F,{{1780,1180,130},1550,-.24f,.0f,.04f},{{1800,1180,130},1100,-.24f,.0f,.04f});
-        shoot(ten-.42f,J|F,{{250,1430,0},5700,0,.03f,.04f},{{500,1500,0},3900,0,.03f,.04f});
-        shoot(OUTSIDE-.14f,J,{{-450,980,0},2800,.06f,.02f,.10f},{{-450,1000,0},1900,.06f,.02f,.10f});
-        shoot(blade-.12f,0,{{-60,1190,0},1500,.08f,-.02f,.08f},{{-60,1230,0},1050,.08f,-.02f,.06f});
-        shoot(ALGAE-.10f,J,{{-130,960,0},3200,0,.02f,.05f},{{150,980,0},2300,0,.02f,.05f});
+        shoot(ten-.42f,J|F,{{100,1330,0},5700,0,.03f,.04f},{{500,1500,0},3900,0,.03f,.04f});
+        shoot(OUTSIDE-.14f,J,{{-560,1010,0},2600,.06f,.02f,.10f},{{-450,1000,0},1900,.06f,.02f,.10f});
+        shoot(blade-.12f,0,{{-60,1190,0},1500,.08f,-.02f,.08f},{{-230,1230,0},1350,.08f,-.02f,.06f});
+        shoot(ALGAE-.10f,J,{{-200,960,0},3400,0,.02f,.05f},{{150,980,0},2300,0,.02f,.05f});
         shoot(t0("makes a",ALGAE)-.30f,0,{{600,920,0},1700,-.05f,.0f,.06f},{{620,920,0},1250,-.05f,.0f,.06f});
-        shoot(OOH2-.10f,ALL,{{0,1400,200},6400,0,.04f,.05f},{{0,1500,200},3700,0,.04f,.05f});
+        shoot(OOH2-.10f,ALL,{{0,1290,200},6500,0,.03f,.05f},{{0,1500,200},3700,0,.04f,.05f});
 
-        june.at(Q3-.3f).left(ALOFT).right(HIP).face(BEAM).spine(-.03f,.04f,.1f,.25f).head(-.05f,.1f,0).look(HOUSE).over(.1f);
+        june.at(Q3-.3f).left(PRESENT).right(HIP).face(BEAM).spine(-.03f,.04f,.05f,.25f).head(-.05f,-.1f,.05f).look(HOUSE).over(.1f);
         june.place(SMALLEST-.06f,DEMO+V{150,0,120},.45f);
         june.at(SMALLEST-.15f).left(TINY).right(HIP).face(SLY).spine(.06f,.02f,0).head(.05f,-.15f,.08f).look(HOUSE).over(.1f);
         june.at(t0("copies",SMALLEST)-.2f).arms(FRAME).face(EARNEST).spine(0).head(0,-.1f,0).over(.4f);
@@ -287,7 +293,7 @@ struct Quiz:QuizSets,Staged {
         felix.at(COPYING+.15f).left(DOWN).right(WAG).face(SCOLD).head(-.03f,.05f,.05f).look(HOUSE).over(.4f);
         press(COPYING+.88f);
         felix.at(t0("fantasy",COPYING)-.05f).left(SHRUG).right(SHRUG).face(SMUG).head(-.05f,0,-.08f).over(.4f);
-        june.place(ten-.43f,{-1500,0,420},.35f);
+        june.place(ten-.43f,{-1640,0,460},.35f);
         june.at(ten-.5f).arms(HIP).face(ARCH).spine(0).head(0,.1f,0).look({500,1200,0}).over(.1f);
         june.at(ten+.35f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.10f,.05f,0).head(-.05f,.05f,.05f).over(.3f);
         june.at(ten+1.5f).arms(HIP).face(SLY).spine(0).head(.02f,-.15f,.08f).look(HOUSE).over(.5f);
@@ -297,6 +303,7 @@ struct Quiz:QuizSets,Staged {
         june.place(OUTSIDE-.15f,DEMO+V{130,0,140},.45f);
         june.at(OUTSIDE-.25f).left(with(OFFER,GRIP)).right(HIP).face(DELIGHT).spine(.05f).head(.03f,.1f,0).look({-120,900,0}).over(.1f);
         june.at(OUTSIDE+.02f).left(ALOFT).face(BEAM).spine(-.04f,.04f,.1f,.25f).head(-.06f,.05f,0).over(.35f,.08f);
+        june.place(ALGAE-.11f,DEMO+V{-150,0,60},.55f);
         june.at(ALGAE-.2f).left(PRESENT).right(HIP).face(DELIGHT).spine(0).head(0,-.1f,.05f).look(HOUSE).over(.1f);
         june.at(t0("too small",ALGAE)-.15f).left(TINY).face(SLY).spine(.05f).head(.05f,-.1f,.10f).over(.35f);
         june.place(OOH2-.11f,{-420,0,770},.10f);
@@ -311,13 +318,14 @@ struct Quiz:QuizSets,Staged {
     void bonus(){
         set(BONUS-.05f,.5f);
         const V near_{-1010,0,330};
-        shoot(BONUS-.05f,ALL,{{0,1500,0},6500,0,.03f,.10f},{{0,1400,0},2900,0,.03f,.08f});
-        shoot(TREE-.10f,J,{{-420,900,0},2700,.08f,.03f,-.12f},{{-300,980,0},1900,.06f,.03f,-.12f});
+        shoot(BONUS-.05f,ALL,{{0,1300,0},6600,0,.03f,.12f},{{0,1400,0},2900,0,.03f,.08f});
+        shoot(TREE-.10f,J,{{-420,930,0},2800,.08f,.03f,-.12f},{{-300,980,0},1900,.06f,.03f,-.12f});
         shoot(WHERE-.10f,J,{{-250,1050,0},3400,.04f,.02f,.05f},{{-150,1150,0},2300,.04f,.02f,.05f});
         shoot(SOIL-.11f,F,{{1500,1130,150},2300,-.18f,.0f,.03f},{{1560,1150,150},1550,-.18f,.0f,.03f});
-        shoot(AIR-.11f,J,{{-560,1150,100},2500,.10f,.0f,.05f},{{-500,1200,100},1750,.08f,.0f,.05f});
+        shoot(AIR-.11f,J,{{-560,1150,100},2500,.10f,.0f,.05f},{{-330,1200,100},2050,.08f,.0f,.05f});
         shoot(SPINS-.20f,J,{{-80,1150,0},4300,0,.02f,.06f},{{0,1200,0},2900,0,.02f,.06f});
-        shoot(t0("a factory",SPINS)-.08f,0,{{0,1230,0},2500,-.10f,.0f,-.10f},{{0,1230,0},1700,-.08f,.0f,-.10f});
+        shoot(t0("a factory",SPINS)-.08f,0,{{0,1230,0},2500,-.10f,.0f,-.10f},{{130,1230,0},2350,-.08f,.0f,-.08f});
+        june.place(BONUS-.06f,ASIDE,.15f);
         june.at(BONUS-.15f).arms(VEE).face(BEAM).spine(-.05f,0,0,.35f).head(-.08f).look(HOUSE).over(.1f);
         for(auto* p:{&okafor,&ada})p->at(BONUS-.15f).arms(WELCOME).face(BEAM).look(HOUSE).over(.1f);
         felix.at(BONUS-.15f).arms(DOWN).face(HOPE).head(0,.1f,0).look({0,1500,-300}).over(.1f);
@@ -346,38 +354,38 @@ struct Quiz:QuizSets,Staged {
         const V spot{-430,0,820};
         const float yrs=t0("years",THOUSAND),clever=t0("however");
         shoot(BACK-1.0f,J,{{-100,1250,300},4200,0,.02f,.10f},{{-250,1250,300},2300,0,.02f,.10f});
-        shoot(SWORE-.35f,J,{{-250,1160,860},1650,.0f,.0f,.05f},{{-330,1130,860},1150,.0f,.0f,.05f});
+        shoot(SWORE-.35f,J,{{-560,1200,860},1750,.0f,.0f,.05f},{{-540,1150,860},1400,.0f,.0f,.05f});
         shoot(PREDICT-.14f,J,{{0,1400,100},4000,0,.0f,.06f},{{-40,1450,100},2700,0,.0f,.06f});
         shoot(t0("never!",PREDICT)-.20f,J,{{-400,1270,860},1250,.10f,.0f,.05f},{{-420,1230,860},950,.10f,.0f,.05f});
         shoot(THOUSAND-.55f,J,{{-180,1180,500},2600,-.05f,.0f,.05f},{{-300,1200,500},1700,-.05f,.0f,.05f});
         shoot(FARTOO-.16f,J,{{-380,1260,860},1350,-.08f,.0f,.08f},{{-410,1220,860},980,-.08f,.0f,.08f});
         june.place(BACK-1.01f,spot,.06f);june.feel(BACK-1,.12f);
         june.at(BACK-1.1f).arms(DOWN).face(CALM).spine(0).head(.03f,0,.04f).look(HOUSE).over(.1f);
-        june.at(BACK-.1f).right(HOLDUP).left(HIP).face(SLY).head(.02f,.05f,.06f).over(.5f);
+        june.at(BACK-.1f).right(CARD).left(HIP).face(SLY).head(.02f,.05f,.06f).over(.5f);
         june.at(t0("the experts")-.1f).face(ARCH).left(OFFER).head(0,-.05f,-.05f).over(.45f);
         june.at(SWORE).left(HIP).face(SLY).head(.03f,.08f,.06f).over(.4f);
         // She plays the expert: his glasses, his chin, his finger.
-        june.at(PREDICT-.25f).arms(DOWN).face(SCOLD).spine(-.05f,0,0,.2f).head(-.08f,.0f,0).look({0,1700,-100}).over(.1f);
+        june.at(PREDICT-.25f).arms(DOWN).face(SMUG).spine(-.05f,0,0,.2f).head(-.08f,.0f,0).look({0,1700,-100}).over(.1f);
         june.at(t0("shape",PREDICT)-.2f).left(PRESENT).head(-.12f,.1f,0).over(.5f);
-        june.at(t0("never!",PREDICT)-.15f).left(HIP).right(STOPIT).face(SCOLD).spine(.05f).head(.06f,-.05f,-.06f).look(HOUSE).over(.14f);
-        june.at(THOUSAND-.4f).arms(FRAME).face(SCOLD).spine(0).head(0,0,.04f).over(.3f);
+        june.at(t0("never!",PREDICT)-.15f).left(HIP).right(STOPIT).face(ARCH).spine(.05f).head(.06f,-.05f,-.06f).look(HOUSE).over(.14f);
+        june.at(THOUSAND-.4f).arms(FRAME).face(EARNEST).spine(0).head(0,0,.04f).over(.3f);
         june.at(yrs-.1f).arms(WELCOME).face(SHOCK).spine(-.05f).head(-.08f,.05f,0).over(.5f);
         june.at(FARTOO-.2f).left(SPECS).right(HIP).face(SMUG).spine(0,0,0,.1f).head(-.05f,.05f,.05f).over(.14f);
-        june.at(FARTOO+.9f).left(WAG).face(SCOLD).head(.05f,0,-.05f).over(.4f);
+        june.at(FARTOO+.9f).left(WAG).face(ARCH).head(.05f,0,-.05f).over(.4f);
         june.at(clever-.1f).left(HIP).face(SMUG).head(-.08f,-.05f,.08f).over(.45f);
     }
 
     // ================================================================ AlphaFold, and the floor
     void answer(){
         const float mind=t0("a mind"),more=t0("do more");
-        shoot(ALPHA-.30f,J,{{0,1330,-50},3600,0,.0f,.14f},{{0,1330,-50},2300,0,.0f,.12f});
-        shoot(NARROW-.10f,DUO,{{-2090,1120,320},1900,.10f,.02f,.04f},{{-2130,1130,320},1300,.10f,.02f,.04f});
+        shoot(ALPHA-.30f,J,{{0,1270,-50},3500,0,.0f,.14f},{{0,1330,-50},2300,0,.0f,.12f});
+        shoot(NARROW-.10f,DUO,{{-2320,1120,320},1750,.10f,.02f,.04f},{{-2230,1130,320},1250,.10f,.02f,.04f});
         shoot(NOBEL-.12f,0,{{0,960,-250},1700,0,.0f,.06f},{{0,930,-250},1250,0,.0f,.06f});
-        shoot(TWENTY-.10f,DUO,{{-2090,1120,320},1700,.06f,.02f,.04f},{{-2130,1130,320},1250,.06f,.02f,.04f});
-        shoot(LIFE-.14f,J|DUO|F,{{0,1700,200},6500,0,.02f,.10f},{{0,1700,200},3700,0,.02f,.10f});
-        shoot(mind-.10f,J,{{0,1100,800},2300,0,.0f,.06f},{{0,1100,800},1500,0,.0f,.06f});
-        shoot(FLOOR-1.15f,ALL,{{0,900,900},5000,0,.10f,-.12f},{{0,1150,900},4100,0,.10f,-.05f});
-        shoot(FLOOR+1.05f,ALL,{{0,1500,300},6400,0,-.10f,-.10f,{0,1900,0}},{{0,1700,300},4300,0,-.10f,-.10f,{0,2300,0}});
+        shoot(TWENTY-.10f,DUO,{{-2300,1140,320},1800,.06f,.02f,.04f},{{-2230,1150,320},1250,.06f,.02f,.04f});
+        shoot(LIFE-.14f,J|DUO|F,{{0,1450,200},6900,0,.02f,.10f},{{0,1700,200},3700,0,.02f,.10f});
+        shoot(mind-.10f,J,{{0,1300,800},2900,0,.0f,.06f},{{0,1150,800},1150,0,.0f,.04f});
+        shoot(FLOOR-1.15f,ALL,{{0,820,900},4700,0,.12f,-.10f},{{0,1150,900},4100,0,.10f,-.05f});
+        shoot(FLOOR+1.05f,ALL,{{0,1500,300},6400,0,-.08f,-.22f,{0,1500,0}},{{0,1700,300},4300,0,-.10f,-.16f,{0,2300,0}});
         june.place(ALPHA-.31f,{-900,0,520},.35f);june.feel(ALPHA-.3f,.6f);
         june.at(ALPHA-.35f).arms(DOWN).face(SMUG).head(0,.05f,0).look({0,1400,-100}).over(.1f);
         june.at(ALPHA-.05f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.08f,0,0,.2f).head(-.08f,.1f,0).over(.2f,.12f);
@@ -408,12 +416,12 @@ struct Quiz:QuizSets,Staged {
         const float c=FINAL,doThat=t0("do that!",c),again=t0("could a",c+1),ding=t0("ding",c),law=t0("if the laws",c),phys=t0("physics",c),smart_=t0("smart",c),could=t0("could it",c),yes_=t0("yes!",c),would_=t0("would it",c),dont=t0("don't",c);
         const float up=240;const V L[4]={{-330,up,980},{560,up,900},{-1230,up,900},{1290,up,960}};
         shoot(c-.16f,ALL,{{0,1300,700},4600,0,.06f,.05f},{{0,1400,700},3500,0,.06f,.05f});
-        shoot(again-.10f,ALL,{{0,1950,300},7200,0,-.02f,.05f},{{0,2100,300},4300,0,-.02f,.05f});
-        shoot(ding-.10f,ALL,{{1050,1080,900},2000,-.12f,.02f,.03f},{{1000,1080,900},1500,-.12f,.02f,.03f});
-        shoot(law-.05f,ALL,{{-200,1500,800},3500,.06f,.02f,.05f},{{-150,1480,800},2300,.06f,.02f,.05f});
-        shoot(t0("enough",c)-.10f,ALL,{{100,1200,900},3600,-.06f,.04f,.05f},{{0,1300,900},3400,-.06f,.04f,.05f});
+        shoot(again-.10f,ALL,{{0,1650,300},7600,0,-.02f,.05f},{{0,2100,300},4300,0,-.02f,.05f});
+        shoot(ding-.10f,ALL,{{960,1230,900},2500,-.12f,.02f,.03f},{{930,1230,900},1650,-.12f,.02f,.03f});
+        shoot(law-.05f,ALL,{{0,1620,800},4100,.04f,.01f,.05f},{{0,1500,800},2450,.03f,.02f,.05f});
+        shoot(t0("enough",c)-.10f,ALL,{{0,1130,900},4300,-.06f,.04f,.05f},{{0,1300,900},3400,-.06f,.04f,.05f});
         shoot(could-.12f,ALL,{{-330,1480,980},1500,.10f,.0f,.05f},{{-330,1450,980},1100,.10f,.0f,.05f});
-        shoot(would_+.50f,ALL,{{0,2300,300},7600,0,.0f,.10f},{{0,2300,300},4500,0,.0f,.10f});
+        shoot(would_+.50f,ALL,{{0,1750,300},8200,0,.0f,.14f},{{0,2300,300},4500,0,.0f,.10f});
         int i=0;
         for(auto* p:company()){
             float s=i==0||i==2?1:-1;
@@ -468,20 +476,20 @@ struct Quiz:QuizSets,Staged {
     // ================================================================ light
     void lamps(){
         const V off{};
-        State on{0,.3f,{1.46f,1.30f,1.10f},{.95f,1.00f,.98f},{1.5f,1.05f,.66f},{.62f,1.05f,1.35f},{.17f,.17f,.18f},.0000012f,.30f};
+        State on{0,.3f,{1.08f,.95f,.79f},{.46f,.46f,.43f},{1.15f,.78f,.48f},{.34f,.56f,.70f},{.115f,.115f,.125f},.0000012f,.30f};
         State before=on;before.key={.10f,.10f,.11f};before.cloth={.05f,.07f,.08f};before.right=off;before.left={.10f,.18f,.24f};before.sky={.035f,.040f,.048f};before.haze=.0000040f;
         cue(before,-1,.1f);cue(on,SHOWTIME-.08f,.30f);
         State spooky=on;spooky.key={.45f,.55f,.50f};spooky.cloth={.10f,.20f,.18f};spooky.left={.5f,1.6f,.8f};spooky.sky={.07f,.09f,.08f};
         cue(spooky,SCARY-.45f,.12f);cue(on,ALWAYS-1.63f,.06f);
-        State focus=on;focus.key={1.30f,1.16f,.98f};focus.cloth={.55f,.62f,.62f};focus.sky={.125f,.125f,.14f};
+        State focus=on;focus.key={.98f,.86f,.72f};focus.cloth={.27f,.29f,.29f};focus.sky={.095f,.095f,.105f};
         cue(focus,PHONE-.5f,.5f);cue(on,TOO-.13f,.10f);cue(focus,SMALLEST-.4f,.4f);cue(on,OOH2-.12f,.1f);
-        State flash=on;flash.cloth={1.5f,1.2f,.7f};cue(flash,BONUS-.05f,.06f);cue(focus,TREE-.5f,.5f);
-        State wrong=focus;wrong.key={1.25f,.92f,.80f};wrong.cloth={.8f,.30f,.24f};cue(wrong,SOIL+.22f,.05f);cue(focus,SUN-.08f,.05f);cue(wrong,SUN+.22f,.05f);cue(focus,AIR-.12f,.05f);
-        State noon=focus;noon.key={1.55f,1.28f,.92f};noon.cloth={.8f,.75f,.5f};cue(noon,SPINS+1.4f,.8f);
-        State night_=on;night_.key={.95f,.92f,.90f};night_.cloth={.018f,.03f,.045f};night_.right=off;night_.left={.16f,.26f,.46f};night_.sky={.030f,.034f,.046f};night_.haze=.0000060f;night_.spill=.02f;
+        State flash=on;flash.cloth={.95f,.72f,.40f};cue(flash,BONUS-.05f,.06f);cue(focus,TREE-.5f,.5f);
+        State wrong=focus;wrong.key={.98f,.70f,.60f};wrong.cloth={.55f,.18f,.14f};cue(wrong,SOIL+.22f,.05f);cue(focus,SUN-.08f,.05f);cue(wrong,SUN+.22f,.05f);cue(focus,AIR-.12f,.05f);
+        State noon=focus;noon.key={1.20f,.98f,.70f};noon.cloth={.50f,.44f,.28f};cue(noon,SPINS+1.4f,.8f);
+        State night_=on;night_.key={.95f,.92f,.90f};night_.cloth={.018f,.03f,.045f};night_.right=off;night_.left={.16f,.26f,.46f};night_.sky={.050f,.054f,.070f};night_.haze=.0000060f;night_.spill=.02f;
         cue(night_,BACK-1.0f,.7f);
-        State burst=on;burst.key={1.5f,1.36f,1.2f};burst.cloth={1.2f,1.25f,1.2f};cue(burst,ALPHA-.03f,.10f);
-        State stars=on;stars.key={1.45f,1.26f,1.04f};stars.cloth={.34f,.44f,.62f};stars.left={.55f,.85f,1.7f};stars.right={1.7f,1.0f,.52f};stars.sky={.115f,.12f,.17f};stars.haze=.0000022f;
+        State burst=on;burst.key={1.12f,1.00f,.86f};burst.cloth={.62f,.62f,.58f};cue(burst,ALPHA-.03f,.10f);
+        State stars=on;stars.key={1.12f,.97f,.80f};stars.cloth={.16f,.22f,.32f};stars.left={.42f,.62f,1.2f};stars.right={1.3f,.78f,.42f};stars.sky={.090f,.094f,.130f};stars.haze=.0000022f;
         cue(on,LIFE-.15f,.1f);cue(stars,FLOOR-.05f,1.6f);
         State close=night_;close.key={1.05f,.98f,.90f};close.haze=.0000040f;cue(close,REMEMBER-.1f,1.3f);
         State end=close;end.key={.80f,.80f,.86f};end.left={.12f,.20f,.38f};cue(end,JOIN+1.5f,.3f);
@@ -499,13 +507,14 @@ struct Quiz:QuizSets,Staged {
             if(t>t0("when our")-.12f)at=ada.mark(t).at-V{0,240,0};
             r.follow({at.x-900,5000,5600},at+Y*(t>REMEMBER-.2f&&t<JOIN+1.5f?1150.f:900.f),t>t0("when our")-.12f?560:760,s.key*1.35f,.8f,.03f,2400);
             if(t>PREDICT-.4f&&t<ALPHA)r.spot({300,4200,3000},{0,1500,-60},15,5,V{1.5f,1.42f,1.25f}*ss(PREDICT-.3f,PREDICT+.4f,t),0,.35f,.4f);
+            r.spot({at.x+900,2500,6500},at+Y*1000,12,8,s.key*.20f,0,0,.55f,.3f);
             if(t>EVERY-.2f&&t<JOIN)r.spot({0,1500,3800},{0,150,1300},34,12,V{.45f,.40f,.34f},0,0,.5f);
-            if(t>IMAGINE-1.f&&t<JOIN)r.spot({0,5200,2600},{0,300,-2600},34,14,V{.40f,.52f,.80f}*ss(IMAGINE-.9f,IMAGINE+.5f,t),0,.25f,.3f);
+            if(t>IMAGINE-1.f&&t<JOIN)r.spot({0,5200,2600},{0,300,-2600},34,14,V{.62f,.66f,.86f}*ss(IMAGINE-.9f,IMAGINE+.5f,t),0,.25f,.3f);
         }else{
             r.follow({-1900,4600,6600},{c.x*.7f,1000,c.z*.4f+100},3400,s.key,.0f,s.spill,span);
             // The Hostess's own lamp, and one for the exhibit.
-            if(t>PLEASE)r.spot({at.x+500,4300,5400},at+Y*980,9.f,4.f,V{.62f,.54f,.44f},0,.10f,.35f);
-            if(shown(t)&&t<BACK-1.f)r.spot({700,3700,2600},{0,800,-230},22,8,V{.95f,.86f,.72f},0,.10f,.35f);
+            if(t>PLEASE)r.spot({at.x+500,4300,5400},at+Y*980,9.f,4.f,V{.34f,.30f,.25f},0,.10f,.35f);
+            if(shown(t)&&t<BACK-1.f)r.spot({700,3700,2600},{0,800,-230},22,8,V{.62f,.56f,.47f},0,.10f,.35f);
         }
         if(t>PHONE&&t<Q2-.4f&&shown(t)){float k=ss(FILM-.1f,FILM+.2f,t)*(.25f+work(t));r.spot(led(t)+V{0,0,90},led(t)+V{160,-60,600},80,10,V{2.2f,.34f,.14f}*k,330,0,.4f,.5f);}
         auto lit=[](V q){return q.x+q.y+q.z>.004f;};
@@ -528,9 +537,8 @@ struct Quiz:QuizSets,Staged {
             Outfit wear=HOSTESS;if(expert)wear.specs=Specs::BROWLINE;
             Moment m;m.ground=june.mark(t).at.y;
             dressed(g,june,wear,t,m,[&](Mesh& q,const Pose& p){
-                if(t>17.34f&&t<19.24f)art.flat(q,art.rule,held(p,1,Z,40),.92f,8);
-                for(float c:{CH1,CH2}){float w0=t0("would it",c)-.12f,w1=t0("don't",c)+1.0f;if(t>w0&&t<w1)art.flat(q,art.would,held(p,1,Z,40),.62f,8);}
-                if(t>BACK-.5f&&t<PREDICT-.16f)art.flat(q,art.news,held(p,1,Z,120),.52f,3);
+                for(float c:{CH1,CH2}){float w0=t0("would it",c)-.12f,w1=t0("don't",c)+1.0f;if(t>w0&&t<w1)art.flat(q,art.would,held(p,1,Z,40),.50f,8);}
+                if(t>BACK-.5f&&t<PREDICT-.16f)art.flat(q,art.news,held(p,1,Z,110),.50f,3);
             });
         }else if(part_==1){
             if(!(s.cast&F))return;
@@ -542,11 +550,10 @@ struct Quiz:QuizSets,Staged {
             Outfit wear=STAGEHAND;if(t>t0("when our")-.2f)wear.cut=Outfit::CREW;
             dressed(g,ada,wear,t,Moment{},[&](Mesh& q,const Pose& p){
                 Frame l=held(p,0,Z,30),r=held(p,1,Z,30);Frame mid;mid.o=(l.o+r.o)*.5f+Y*10;
-                if(t>SUPER-.56f&&t<t0("stuff")+.5f)art.flat(q,art.super,mid*Frame{{0,0,24}},.80f,6);
-                for(float o:{OOH1,OOH2})if(t>o-.12f&&t<o+2.1f)art.flat(q,art.cueOoh,mid*Frame{{0,-150,24}},.86f,6);
+                for(float o:{OOH1,OOH2})if(t>o-.12f&&t<o+2.1f)art.flat(q,art.cueOoh,mid*Frame{{0,-120,30}},.72f,6);
             });
         }
-        else if(part_==4){stage(g);if(t<IMAGINE-.17f||t>JOIN-.13f)wall(g);}
+        else if(part_==4){stage(g);if(t<IMAGINE-.17f||t>JOIN-.13f)wall(g,t);if(t>FLOOR+.94f&&t<REMEMBER-.11f)sky(g,t);}
         else if(part_==5){if(t<IMAGINE-.17f||t>JOIN-.13f){sign(g,t);signs(g,t);}else shrouds(g,t);}
         else if(part_==6){
             if(t>IMAGINE-.17f&&t<JOIN-.13f)return;
@@ -565,10 +572,12 @@ struct Quiz:QuizSets,Staged {
         else if(part_==7){
             if(t<IMAGINE-.17f||t>JOIN-.13f){podium(g,t);corner(g,t);if(w>4000||v.pitch<0)grid(g,t);}
             bricks(g,t);conditions(g,t);
+            lowered(g,art.super,{-1120,830,160},.98f,SUPER-.42f,t0("stuff")+.35f,t,.08f);
+            lowered(g,art.rule,{520,830,560},.98f,17.36f,19.0f,t,-.06f);
         }
         else if(w>5400){
             const bool high=v.pitch<-.05f;
-            if(!high){house(g,t);camera(g,Frame{{-2700,-260,3300}}.turn(Y,pi-.42f),t,sinf(t*.7f)>0);camera(g,Frame{{2850,-260,3150}}.turn(Y,pi+.46f),t,sinf(t*.7f)<=0);}
+            if(!high){house(g,t);camera(g,Frame{{-2900,PIT,3300}}.turn(Y,pi-.42f),t,sinf(t*.7f)>0);camera(g,Frame{{3000,PIT,3150}}.turn(Y,pi+.46f),t,sinf(t*.7f)<=0);}
         }
     }
     // "If the laws of physics let it, and it's smart enough": two lamps come down over her head and light on their words.
@@ -576,7 +585,7 @@ struct Quiz:QuizSets,Staged {
         for(float c:{CH1,CH2,FINAL}){
             const float law=t0("if the laws",c),phys=t0("physics",c),smart_=t0("smart",c),could=t0("could it",c);
             if(t<law-.06f||t>could-.11f)continue;
-            const float x0=c==CH1?120.f:c==CH2?-120.f:-330.f,y=c==FINAL?2010:1690,z=c==FINAL?700:420;
+            const float x0=c==CH1?120.f:c==CH2?-120.f:0.f,y=c==FINAL?1950:1690,z=c==FINAL?700:420;
             float in=enter(t,law-.05f,.45f,.12f);
             art.glow(g,art.physics,Frame{{x0+560,y+(1-in)*1500,z}}.turn(Z,-.02f),1.30f,.12f+1.0f*ss(phys-.03f,phys+.05f,t),60);
             art.glow(g,art.smart,Frame{{x0-560,y+(1-in)*1500,z}}.turn(Z,.02f),1.30f,.12f+1.0f*ss(smart_-.03f,smart_+.05f,t),60);

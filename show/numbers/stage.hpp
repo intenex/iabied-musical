@@ -13,6 +13,7 @@ struct Picture {
 };
 struct Show {
     float aspect=16/9.f;
+    Q white{};                                      // atlas position of a white patch: with it, every LAMP is lit from within
     virtual ~Show()=default;
     virtual float duration()const=0;
     virtual int cast()const=0;                      // performers and other parts built in parallel
@@ -46,6 +47,10 @@ struct Reel {
         out.lengths.assign(n,0);
         out.mesh.reset();
         for(int k=0;k<n;k++){out.lengths[k]=parts[k].v.size();if(!parts[k].v.empty())out.mesh.append(parts[k]);}
+        if(show.white.w>0)for(auto& v:out.mesh.v)if(int(v.p.w)==LAMP){
+            float k=std::max(v.c.x,std::max(v.c.y,std::max(v.c.z,.001f)));
+            v.c.xyz=V(v.c.xyz)/k;v.p.w=DISPLAY;v.uv=Q{show.white.x,show.white.y,show.white.z,k};
+        }
         return out;
     }
     Picture& prepare(int i){
