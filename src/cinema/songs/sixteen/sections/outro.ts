@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Cutout } from '../../../kit/cutout.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
@@ -10,7 +11,7 @@ import { SH } from '../palette.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { HALL_NIGHT } from '../../../heroes/sh-hall-night.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
-import { CAST, Engineer, engLightOn, followPath } from './engineers.ts';
+import { engLightOn } from './engineers.ts';
 import { Darkroom } from '../../../heroes/sh-darkroom.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { nightHour, runClock } from '../night.ts';
@@ -64,17 +65,13 @@ const TRAIL_HOLD = 3.5;
 const CAM_KEY = { color: '#ffd9b0', power: 2.4, pos: new THREE.Vector3(0.75, 0.55, -0.85), angle: 0.55, penumbra: 1 };
 /** O2: the first engineer sets off this long after "Results" (they walk in past the lens); negative is before it */
 const RETURN_LAG = -0.55;
-/** O2: the engineers, always seen from behind (sweep 8): they walk in past the lens and stop on the camera's side of the
- *  printer, left of it, their backs three-quarter to us and the lit printer beside them; a close-up never gets a face.
- *  `from`, `via`, `end`: their way over the floor (world x, z); keep the stand and its feet clear (it spans x 1.3-2.3,
- *  z 1.45-2.05) and leave the printer in view past the first one's shoulder */
-const STAND = [
-  { from: [3.15, 5.35], via: [2.35, 3.95], end: [1.92, 2.98] },
-  { from: [2.2, 5.5], via: [1.6, 4.15], end: [1.2, 3.12] },
-];
-/** O2: their walking speed (m/s), and how long after the first the second sets off (s) */
-const WALK_SPEED = 1.15;
-const SECOND_AFTER = 0.45;
+/**
+ * O2: the two engineers are June and Felix's company, filmed by the native stage through this shot's own camera and hung
+ * in the room as a cutout (kit/cutout.ts; docs/numbers.md, "Cutouts"). Who they are, where they walk, what they do and how they
+ * are lit: show/numbers/sixteen.hpp, show `sixteen-results`. `gain`: their exposure against the room.
+ * If O2's camera or its times change, write its lens down again and film them again (EDIT.md, "O2's engineers").
+ */
+const O2_WHO = { gain: 1 };
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
  *  to the line follows it at once, over CLIP_DUR s: the print must be pegged before O7's cut ("Good" − 0.7); it used to
  *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
@@ -178,16 +175,11 @@ function pairOn() {
 }
 /**
  * O2, THE RETURN (round 8; the critic's defect 1 and AAA rows 1-2: "smooth figurines who walk in, stop and freeze in a
- * flat grey room", at the moment the story's joke pays off). Two changes, both aspects:
- * THE LIGHT. They are people in a dark room in front of a lit page, seen from behind: dark shapes with an edge. The
+ * flat grey room", at the moment the story's joke pays off). THE LIGHT, both aspects. They are people in a dark room in front of a lit page, seen from behind: dark shapes with an edge. The
  * key on them is nearly off (`key`, a share of O2_PEOPLE.key's power), so their backs stop showing as smooth lit
  * cloth; the hall's cool rim and the page's warm bounce carry their outline (`rim`, `bounce`, shares); the room's even
  * grey sinks (`dawn`, `fill`: shares of O2_KEY's), so the page is the brightest thing in the frame from the shot's
  * first frame.
- * THE SETTLE. Each made one move as they stopped (the turn to the page) and was a statue from then to the cut. Now
- * each has one small eased move after the stop, then stillness (`settle`, one entry a person, in STAND's order): the
- * head tips down to the page (`nod`, rad), the body leans in (`lean`, rad), the mug comes up a little (`mug`, m). It
- * starts `lead` s before the feet stop and takes `dur` s, so nobody is ever fully still before the cut.
  *   l   16:9's pull-back ends a little further back and aims higher (`b`, `tgt`): headroom over the taller one, whose
  *       head touched the top edge (9:16 keeps `O2_PAIR_P`)
  * `on: false`, or `&return10=0` on the studio URL, = as it was.
@@ -199,12 +191,6 @@ const O2_RETURN = {
   bounce: 0.6,
   dawn: 0.15,
   fill: 0.2,
-  settle: [
-    { nod: 0.24, lean: 0.02, mug: 0.09 },
-    { nod: 0.12, lean: 0.07, mug: 0.0 },
-  ],
-  lead: 0.25,
-  dur: 1.1,
   l: { b: V3(3.95, 1.5, 4.45), tgt: V3(1.3, 0.92, 1.9) },
 };
 let returnQ: boolean | undefined;
@@ -262,62 +248,6 @@ function o2FloorOn() {
     floorQ = !(q && q.get('floor10') === '0');
   }
   return O2_FLOOR.on && floorQ;
-}
-/**
- * O2: THE WOMAN AT THE PRINTER DOWN TO HIS LEVEL (round 9; critic 9's defect 2: "the woman's tan jacket and hair are
- * evenly lit from behind, though her back is to the page ... she still reads as a figurine"). No new light: what her
- * camel coat, her hair and her skin give back is scaled down, the way a colourist would key her and pull her down.
- * Her own O2 instance only (the shared people materials are cloned onto her meshes at setup; the hero file is not
- * touched): `back` is the share of light her surfaces return, `edge` keeps the side that faces the printout at full
- * strength, fading in from a facing of `edge[0]` to `edge[1]` (the cosine between her surface and the way to the
- * page), so the page's warm bounce still draws her outline. Set every frame from film time by O2's update (`back` in
- * O2, 1 elsewhere, where she is not drawn anyway). `on: false`, or `&herdim10=0` on the studio URL, = as it was.
- */
-const O2_HER_DIM = { on: true, back: 0.75, edge: [0.15, 0.75] as [number, number] };
-let herdimQ: boolean | undefined;
-let herdimK: number | undefined;
-function herDimOn() {
-  if (herdimQ === undefined) {
-    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-    herdimQ = !(q && q.get('herdim10') === '0');
-    // probe only: &herdimk=<share> tries another `back` without an edit
-    const k = q ? Number(q.get('herdimk')) : NaN;
-    herdimK = Number.isFinite(k) && k > 0 ? k : undefined;
-  }
-  return O2_HER_DIM.on && herdimQ;
-}
-/** clones the people materials on one person's meshes (her own objects) with a film-time share on what they return */
-function dimPerson(root: THREE.Object3D, toPage: THREE.Vector3) {
-  const u = { uHerDim: { value: 1 }, uHerPage: { value: toPage.clone().normalize() } };
-  const done = new Map<THREE.Material, THREE.Material>();
-  root.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh || Array.isArray(m.material)) return;
-    const src = m.material as THREE.MeshPhysicalMaterial;
-    if (src.name !== 'al-people-regions') return;
-    let c = done.get(src);
-    if (!c) {
-      const k = src.clone();
-      const ob = src.onBeforeCompile.bind(src);
-      const key = src.customProgramCacheKey.bind(src);
-      const [e0, e1] = O2_HER_DIM.edge;
-      k.onBeforeCompile = (sh, r) => {
-        ob(sh, r);
-        Object.assign(sh.uniforms, u);
-        sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uHerDim;\nuniform vec3 uHerPage;')
-          .replace(
-            '#include <opaque_fragment>',
-            `{ vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float f = smoothstep(${e0.toFixed(3)}, ${e1.toFixed(3)}, dot(wN, uHerPage)); outgoingLight *= mix(uHerDim, 1.0, f); }\n#include <opaque_fragment>`,
-          );
-      };
-      k.customProgramCacheKey = () => key() + '-herdim10';
-      done.set(src, k);
-      c = k;
-    }
-    m.material = c;
-  });
-  return u.uHerDim;
 }
 /**
  * O2 IN 16:9 OPENS NEAR THE PRINTER (round 9; critic 9's AAA row 2: "a small printer in a wide dark floor with the light
@@ -442,15 +372,13 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
 
 interface State {
   hall: ShHall;
+  who: Cutout;
   log: ShLog;
   dr: Darkroom;
   ext: Exterior;
   sheet: ContactSheet;
   officeSet: Office;
   office: THREE.Group;
-  people: { e: Engineer; walk: ReturnType<typeof followPath>; face: number; end: THREE.Vector3; t0: number }[];
-  /** O2_HER_DIM's share on the woman's materials (null: the flag is off) */
-  herDim: { value: number } | null;
   normal: { line: number; cols: number } | null;
   T: OutroTimes;
   /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
@@ -496,24 +424,6 @@ const section: CinemaSection = {
     const office = officeSet.group;
     office.position.copy(OFFICE_AT);
     ctx.group.add(office);
-    // the two engineers coming back with coffee, through the door to the printer (the shutter closed at O1: they are
-    // simply there, no long exposure; sweep 8: they were raymarched see-through dummies with light bands behind them)
-    const t0 = T.results + RETURN_LAG;
-    const people = [CAST.hoodie, CAST.coat].map((dress, i) => {
-      const way = STAND[i];
-      const end = V3(way.end[0], 0, way.end[1]);
-      const pts = [V3(way.from[0], 0, way.from[1]), V3(way.via[0], 0, way.via[1]), end];
-      const e = new Engineer(cin, dress, { mug: true, seed: 11 + i * 5 });
-      ctx.group.add(e.group);
-      // the way they face once stopped: the printout (the paper over the platen)
-      const read = log.anchor('print').sub(end);
-      const face = Math.atan2(read.x, read.z);
-      const s0 = t0 + i * SECOND_AFTER;
-      return { e, walk: followPath(pts, s0, WALK_SPEED), face, end, t0: s0 };
-    });
-    await Promise.all(people.map((q) => q.e.ready));
-    // O2_HER_DIM: her own materials, with a film-time share on what they give back (off: her materials as they were)
-    const herDim = herDimOn() ? dimPerson(people[1].e.person.group, log.anchor('print').sub(people[1].end.clone().setY(1.2))) : null;
     // O2's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer,
     // its paper and stand cast and receive
     const key = new THREE.SpotLight(O2_KEY.color, 0, 0, O2_KEY.angle, O2_KEY.penumbra, 2);
@@ -568,11 +478,15 @@ const section: CinemaSection = {
         }
       }
     });
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, people, normal, T, key, camKey, peopleLights, envMats, herDim });
+    const who = new Cutout('sixteen-results');
+    ctx.group.add(who.mesh);
+    ST.set(ctx, { who, hall, log, dr, ext, sheet, officeSet, office, normal, T, key, camKey, peopleLights, envMats });
   },
 
-  prepare(ctx, t) {
-    ST.get(ctx)?.log.prepare(t);
+  async prepare(ctx, t) {
+    const st = ST.get(ctx);
+    st?.log.prepare(t);
+    if (st && shotAt(st.T, t) === 'O2') await st.who.load(ctx.cin, t);
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -628,35 +542,6 @@ const section: CinemaSection = {
       roomFloor: shot === 'O2' && o2FloorOn() ? { sheen: O2_FLOOR.sheen, lift: O2_FLOOR.lift } : undefined,
     });
     log.update(t);
-    // the engineers by the printer: they walk in, turn to the printout, and read
-    const inO2 = shot === 'O2';
-    if (st.herDim) st.herDim.value = inO2 ? herdimK ?? O2_HER_DIM.back : 1;
-    st.people.forEach((q, i) => {
-      const w = q.walk(t);
-      // as they stop they turn to the printout (the last of the walk's ease), and lean in a little to read
-      const stop = smooth(seg(t, q.t0 + q.walk.dur - 0.9, q.t0 + q.walk.dur + 0.15));
-      let dy = q.face - w.yaw;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      const seed = q.t0 * 3.1;
-      // the settle (O2_RETURN): one small eased move after the stop, then still
-      const sv = ret ? ret.settle[i] : null;
-      const halt = q.t0 + q.walk.dur - (ret ? ret.lead : 0);
-      const set = sv && ret ? easeInOutCubic(seg(t, halt, halt + ret.dur)) : 0;
-      q.e.update(t, {
-        pos: w.pos,
-        yaw: w.yaw + dy * stop,
-        dist: w.dist,
-        gait: w.gait,
-        look: st.log.anchor('print'),
-        lookAmt: 0.7 * stop,
-        nod: 0.1 * stop + (sv ? sv.nod * set : 0),
-        lean: 0.05 * stop + 0.012 * stop * Math.sin((t + seed) * 0.7) + (sv ? sv.lean * set : 0),
-        sway: 0.01 * stop * Math.sin((t + seed) * 0.5),
-        mugUp: sv ? sv.mug * set : 0,
-        frameT: sub.frameT,
-        visible: inO2,
-      });
-    });
     // the darkroom payoff
     const dev = smooth(seg(t, T.prepare, T.prepare + DEVELOP_DUR));
     dr.update(t, {
@@ -780,6 +665,7 @@ const section: CinemaSection = {
     }
     // (no handheld shake: the frame holds still)
     cin.shot(pos, tgt, { fov, aperture, focus });
+    st.who.place(cin, { on: shot === 'O2', gain: O2_WHO.gain });
 
     // ---- grade
     const logWorld = shot === 'O2' || shot === 'O4b' || shot === 'O5' || shot === 'O3' || shot === 'O4';

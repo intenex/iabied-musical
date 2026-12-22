@@ -146,7 +146,7 @@ struct Studio {
             CGContextSaveGState(art.c);
             CGContextClipToRect(art.c,CGRectMake(q.x-GAP*.5f,q.y-GAP*.5f,q.w+GAP,q.h+GAP));
             CGContextTranslateCTM(art.c,q.x,q.y);
-            Brush b{art,art.c,float(q.w),float(q.h)};
+            Brush b{art,art.c,float(q.w),float(q.h),{}};
             q.draw(b);
             CGContextRestoreGState(art.c);
         }

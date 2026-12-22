@@ -42,6 +42,17 @@ The performers' bodies, clothes and movement are described in [characters.md](ch
 - **A hand on a handle is a `Hold`:** the wrist follows the handle, and the elbow follows the wrist. Keep the handle within about 400 mm of the shoulder.
 - **Every painted word goes through `Brush::text`.** A word with no translation stops the render in that language.
 
+## Cutouts: performers in a three.js shot
+
+Most films are built in three.js, and their figures were simple. Where people come near the lens, our own company plays them:
+
+1. **Write the shot's lens down.** `npx tsx render/lens.ts --video sixteen-3d --name sixteen-results --from 229 --to 233.3 [--looks wide,tall]` plays the shot and writes the camera of every frame (place, turn, field, focus, aperture) to `show/numbers/lenses/<name>-<look>.txt`. Commit those files.
+2. **Stage it.** A show derived from `Cutout` (`show/numbers/cutout.hpp`): give it the point of the film's room where the performers stand and which way they face, and place everything with `at(x, z)` in the film's own metres. No scenery, only people, their props and their light. Examples: `sixteen.hpp`, `shut.hpp`.
+3. **Film it.** `CUT=1 bash show/numbers/plates.sh <show> wide|tall FROM TO` writes `out/plates/<show>/<look>/<frame>.png`: scene light (square-rooted, full scale 4) and a matte, both with the lens's own focus and motion blur.
+4. **Hang it.** `src/cinema/kit/cutout.ts`: `new Cutout(show)`, `load` in the section's `prepare`, `place` in its `update` after `cin.shot`. The film's grade, bloom, grain and lyrics treat the people like the rest of the shot. `gain` and `tint` match their light to the room's.
+
+The card covers whatever it is drawn over, so people always stand in front of the set. If the shot's camera or timing changes, do steps 1 and 3 again.
+
 ## Commands
 
 ```bash

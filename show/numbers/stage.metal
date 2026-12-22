@@ -161,3 +161,19 @@ void stageAir(constant Params& u,float2 st,thread float4& image){
     }
     image.xyz+=glow*(density*far/n);
 }
+
+// CUTOUTS (numbers/cutout.hpp): the performers alone, to stand in a picture made elsewhere. The matte goes through the
+// same lens as the picture: `silhouette` paints what is there white, and film.metal's `finish` gathers it like any frame.
+kernel void silhouette(texture2d<float,access::read> src [[texture(0)]],texture2d<half,access::write> out [[texture(1)]],
+                       uint2 gid [[thread_position_in_grid]]){
+    float w=src.read(gid).w;
+    out.write(half4(half3(w>0&&w<8999),w>0?half(w):9000.h),gid);
+}
+// Scene light over black, square-rooted to keep the shadows in eight bits (full scale = 4), with the matte beside it.
+kernel void cutout(texture2d<float,access::read> picture [[texture(0)]],texture2d<float,access::read> matte [[texture(1)]],
+                   device uchar4* dst [[buffer(1)]],uint2 gid [[thread_position_in_grid]]){
+    float a=saturate(matte.read(gid).r);
+    float3 c=a>.003f?sqrt(saturate(picture.read(gid).rgb*.25f)):0;
+    float d=hash(float2(gid)+.37f)-.5f;
+    dst[gid.y*matte.get_width()+gid.x]=uchar4(uchar3(clamp(c*255+.5f+(a>.003f?d:0),0.f,255.f)),uchar(a*255+.5f));
+}

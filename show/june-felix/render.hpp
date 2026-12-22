@@ -84,6 +84,12 @@ struct Renderer {
     }
     id<MTLDepthStencilState> depthTest;
     id<MTLComputePipelineState> scatter,finish,reduce,flare,grade,nearest,spread;
+#ifdef JF_STAGE
+    // The performers alone with a matte (show/numbers/stage.metal), instead of a graded picture.
+    const bool cutout=getenv("JF_CUTOUT")!=nullptr;
+    id<MTLComputePipelineState> outline,keep;
+    id<MTLTexture> shape,matte;
+#endif
     id<MTLTexture> closest,coverage;
     id<MTLTexture> shadow,overhead,solar,color,geo,z,lit,accum,glow,veil,flareRow,flareImage;
     id<MTLBuffer> points,indices,rgba,setPoints,setIndices;
@@ -276,6 +282,12 @@ struct Renderer {
             gi.result=surface(gi.w,gi.h,hdr,true);
         }
         reduce=kernel(@"downsample");flare=kernel(@"flare");grade=kernel(@"grade");
+#ifdef JF_STAGE
+        if(cutout){
+            outline=kernel(@"silhouette");keep=kernel(@"cutout");
+            shape=surface(w,h,hdr,true);matte=surface(w,h,hdr,true);
+        }
+#endif
         auto d=[MTLDepthStencilDescriptor new];
         d.depthCompareFunction=MTLCompareFunctionLess;d.depthWriteEnabled=YES;
         depthTest=[device newDepthStencilStateWithDescriptor:d];
@@ -392,9 +404,30 @@ struct Renderer {
         [enc setBytes:&u length:sizeof(u) atIndex:0];
         [enc setBytes:&samples length:sizeof(samples) atIndex:1];
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+#ifdef JF_STAGE
+        if(last&&cutout){
+            [enc setComputePipelineState:outline];
+            [enc setTexture:color atIndex:0];[enc setTexture:shape atIndex:1];
+            [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+            [enc setComputePipelineState:finish];
+            [enc setTexture:shape atIndex:0];[enc setTexture:geo atIndex:1];[enc setTexture:matte atIndex:2];
+            [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+        }
+#endif
         [enc endEncoding];
     }
     void develop(id<MTLCommandBuffer> cmd,const Params& u){
+#ifdef JF_STAGE
+        if(cutout){
+            auto enc=[cmd computeCommandEncoder];
+            [enc setComputePipelineState:keep];
+            [enc setTexture:accum atIndex:0];[enc setTexture:matte atIndex:1];
+            [enc setBuffer:rgba offset:0 atIndex:1];
+            [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
+            [enc endEncoding];
+            return;
+        }
+#endif
         // Two levels of lens diffusion, generated once in scene light.
         for(int i=0;i<2;i++){
             auto enc=[cmd computeCommandEncoder];

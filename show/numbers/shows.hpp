@@ -4,6 +4,7 @@
 #include "hopes.hpp"
 #include "quiz.hpp"
 #include "alarm.hpp"
+#include "sixteen.hpp"
 #include "lecture.hpp"
 #include "nest.hpp"
 #include "gods.hpp"
@@ -90,6 +91,7 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="could-a-superintelligence-do-that")return std::make_unique<Quiz>();
     if(name=="paint-quiz")return std::make_unique<PaintShop<QuizArt>>();
     if(name=="i-dont-want-to-be-alarmist")return std::make_unique<Alarm>();
+    if(name=="sixteen-results")return std::make_unique<Returned>();
     if(name=="go-hard")return std::make_unique<Lecture>();
     if(name=="paint-lecture")return std::make_unique<PaintShop<LectureArt>>();
     if(name=="paint-alarm")return std::make_unique<PaintShop<AlarmArt>>();

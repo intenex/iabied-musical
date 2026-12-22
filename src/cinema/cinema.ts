@@ -359,6 +359,9 @@ export class Cinema {
   private haloQuad: FullScreenQuad | null = null;
   private softLights = new Map<ShadowLight, number>();
   private spread: { light: ShadowLight; pos: THREE.Vector3 }[] = [];
+  /** the camera of the frame just drawn, the mean of its sub-frames: position, quaternion, fov (deg), focus (m),
+   *  aperture (m). render/lens.ts writes a shot's down so its people can be filmed from the same spot (kit/cutout.ts) */
+  taken: number[] = [];
   /** look-dev: `&lookdev=ao:0.8,film:1,aoTint:0.3/0.2/0.1,softlights:0.4` lays grade fields over every frame (proofs and A/B frames; releases never pass it) */
   private devLook: Partial<Grade> | null = null;
   private devSoft = 0;
@@ -982,6 +985,10 @@ export class Cinema {
     const cam = this.camera;
     this.base.pos.copy(cam.position);
     this.base.quat.copy(cam.quaternion);
+    if (k === 0) this.taken = new Array(10).fill(0);
+    const q = cam.quaternion;
+    const flip = k > 0 && q.x * this.taken[3] + q.y * this.taken[4] + q.z * this.taken[5] + q.w * this.taken[6] < 0 ? -1 : 1;
+    [cam.position.x, cam.position.y, cam.position.z, q.x * flip, q.y * flip, q.z * flip, q.w * flip, this.lens.fov, this.lens.focus, this.lens.aperture].forEach((v, i) => (this.taken[i] += v / n));
     cam.fov = this.lens.fov;
     cam.updateMatrixWorld(true);
     const near = cam.near;

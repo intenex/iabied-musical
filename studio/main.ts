@@ -30,6 +30,7 @@ declare global {
     __sectionErrors?: { t: number; id: string; phase: string; message: string }[];
     /** Cinema films: the error card the last frame drew, or null; a strict render refuses a frame with one (render/browser.ts) */
     __frameError?: () => string | null;
+    __lens?: () => number[];
     __lyricData?: () => { lines: unknown[]; sections: { id: string; kind: string }[]; mods: string[]; W: number; H: number; portrait: boolean };
   }
 }
@@ -107,6 +108,7 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
   window.__looks = (t: number) => lv.looks(t);
   window.__sectionErrors = lv.sectionErrors;
   window.__frameError = lv.frameError;
+  window.__lens = () => cin.taken;
   window.__lyricData = () => ({
     lines: lv.clock.lines,
     sections: def.score.sections.map((s) => ({ id: s.id, kind: s.kind })),
