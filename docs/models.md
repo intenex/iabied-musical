@@ -80,6 +80,10 @@ All of these are CC BY 4.0: credit the author on the credit screen. **Audit (202
   - *Blue Whale* (Etherion Designs): the lyric's whale has the biggest brain, which is a sperm whale.
 - *Spike Bacteria* (Andrej Grave): a spiky sphere reads as a generic virus. Smallpox is brick-shaped and bacteria are rods, so No. 02 builds both procedurally, with accurate shapes.
 
+## The performers' bodies
+
+June, Felix, Mr. Okafor and Ada start from [GNM Body](https://github.com/google/GNM) (Google, Apache 2.0), an average human body whose proportions can be changed. `show/figure/body.py` fits it to each of them; everything seen on top (faces, hair, hands, clothes, movement) is ours. The model file isn't in the repo: [characters.md](characters.md) says how to fetch it. Its entry in `assets/models.json` is `gnm-body`. Fill in its `appears` when a film with the new performers is released.
+
 ## Data: the pronouncing dictionary (the lip-sync)
 
 The lip-sync reads each word's sounds and stress from the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (Carnegie Mellon University, BSD 2-clause licence). The user approved the download on 2026-10-29.

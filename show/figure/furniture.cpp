@@ -1,3 +1,4 @@
+// clang++ -std=c++20 -O3 -Wno-unused show/figure/furniture.cpp -o out/figure/furniture
 // Plays June and Felix films without drawing them and lists where an arm, a leg or the body goes into the kitchen's furniture.
 //   furniture FILM ...    one line for each stretch of frames: who, what, how deep, when
 #include "../june-felix/sequence.hpp"

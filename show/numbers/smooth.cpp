@@ -1,3 +1,4 @@
+// xcrun -sdk macosx clang++ -x objective-c++ -fobjc-arc -DJF_STAGE=1 -Ishow/june-felix -std=c++20 -O3 -Wno-unused -framework Metal -framework Foundation -framework CoreGraphics -framework CoreText show/numbers/smooth.cpp -o out/numbers/smooth
 // Plays a staged song without drawing it and lists where a performer moves in a way no body does: a joint that jumps, or a hand that snaps round.
 //   smooth SHOW [FROM TO] [LIMIT]    one line per burst: who, joint, how hard (1 = the most a brisk gesture needs), when
 #include "../june-felix/render.hpp"

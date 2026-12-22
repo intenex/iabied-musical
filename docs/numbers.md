@@ -6,6 +6,9 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 |---|---|---|
 | No. 07 Hopes and Copes | `show/numbers/hopes.hpp`, `hopes-sets.hpp`, `hopes-art.hpp` | `src/cinema/songs/hopes/` |
 | No. 09 Could a Superintelligence Do That? | `show/numbers/quiz.hpp`, `quiz-sets.hpp`, `quiz-art.hpp` | `src/cinema/songs/quiz/` |
+| No. 16 I Don't Want to Be Alarmist | `show/numbers/alarm.hpp`, `alarm-sets.hpp`, `alarm-art.hpp` | `src/cinema/songs/alarm/` |
+
+The performers' bodies, clothes and movement are described in [characters.md](characters.md).
 
 ## How a frame is made
 
@@ -32,6 +35,8 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 - **Cue by words, never by seconds.** `june.at(t0("motorcar")-.1f).left(HIP).face(SLY).over(.4f)`.
 - **A shot starts 0.12 s before its first word.** Scenery, marks and lights change 0.01 to 0.03 s before that, so nothing jumps inside a shot. The pose a shot opens on is cued a little earlier with `.over(.1f)`.
 - **The camera eases or holds.** It never shakes.
+- **Someone who is carried is a `Ride`:** `p.rides.push_back({from,to,where,yaw,turn})` for a boat, a revolve or a waltz. Walking is `go`, appearing is `place`.
+- **After staging or moving anyone, run the movement check:** build `show/numbers/smooth.cpp` (the line is in the file), then `out/numbers/smooth SONG`. Anything over 2 is a jump you can see.
 - **Overlapping flats stand at least 5 mm apart,** or they flicker.
 - **A hand on a handle is a `Hold`:** the wrist follows the handle, and the elbow follows the wrist. Keep the handle within about 400 mm of the shoulder.
 - **Every painted word goes through `Brush::text`.** A word with no translation stops the render in that language.

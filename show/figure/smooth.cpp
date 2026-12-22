@@ -1,3 +1,4 @@
+// clang++ -std=c++20 -O3 -Wno-unused show/figure/smooth.cpp -o out/figure/smooth
 // Plays June and Felix films without drawing them and lists where someone moves in a way no body does: a joint that jumps, a hand or a head that snaps round.
 //   smooth FILM ...    one line per burst: who, joint, how hard (1 = the most a brisk gesture needs), when. LIMIT=1.35
 #include "../june-felix/sequence.hpp"

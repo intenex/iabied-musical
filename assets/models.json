@@ -478,5 +478,17 @@
     "by": "Kamila Borowiak (Karoryfer Lecolds, bigcat instruments)",
     "appears": [],
     "status": "Not in a released film yet (scene-score test cues only). CC0: no credit required, but credit it when a cue ships."
+  },
+  "gnm-body": {
+    "title": "GNM Body (v4)",
+    "author": "Google",
+    "url": "https://github.com/google/GNM",
+    "license": "Apache-2.0",
+    "credit": "Body shapes fitted with GNM Body by Google, Apache License 2.0",
+    "what": "The performers' bodies",
+    "by": "Google",
+    "appears": [],
+    "changes": "Fitted to our own four performers' proportions, retopologised at the cuffs and collars, dressed and animated in code; faces, hair and hands are our own.",
+    "status": "Not in a released film yet. When the new June and Felix, or Nos. 07, 09 or 16, are released, list them in `appears` (and their translations in the site's credits copy)."
   }
 }
