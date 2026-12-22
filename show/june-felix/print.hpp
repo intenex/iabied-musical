@@ -8,7 +8,11 @@
 // The four contact prints come from album.mm. Layout is in mm, Y is up.
 namespace jf {
 struct PrintShop {
+#ifdef JF_STAGE
+    static constexpr int w=1536,h=1536; // painted flats, show/numbers/
+#else
     static constexpr int w=1280,h=1792;
+#endif
     vector<uint8_t> data;
     CGContextRef c;
     PrintShop():data(w*h*4){

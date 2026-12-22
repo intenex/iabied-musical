@@ -20,6 +20,11 @@ struct Light {
     Q cup{},liquid{},screen{},spout{},jet{},drift{},phone{},normal{};
     Floor floor{};
     float sun=0;
+#ifdef JF_STAGE
+    // Theatre lamps: four float4s each, see show/numbers/stage.metal.
+    std::array<Q,36> lamps{};
+    Q air{};
+#endif
 };
 struct Exposure {
     vector<V> velocity;
@@ -56,15 +61,23 @@ struct Params {
     Q eye,right,up,back,center,sx,sy,key,rim,keyRGB,skyRGB,rimRGB,film,jitter,cup,liquid,screen,spout,jet,drift,phone,normal;
     Floor floor;
     Q motion{};
+#ifdef JF_STAGE
+    std::array<Q,36> lamps{};
+    Q air{};
+#endif
 };
 inline Params uniforms(Lens cam,Light light,int w,int h,P jitter,float t){
     auto f=cam.frame();
     float distance=len(cam.eye-cam.target);
     Frame s=Frame::look(light.center,light.key,fabsf(unit(light.key).y)>.97f?Z:Y);
-    return {four(cam.eye,distance),four(f.x,cam.width),four(f.y,cam.width*h/w),
+    Params u={four(cam.eye,distance),four(f.x,cam.width),four(f.y,cam.width*h/w),
             four(f.z,cam.focus>0?cam.focus:distance),
             four(light.center,light.span),four(s.x),four(s.y),four(s.z,light.lamp),
             four(unit(light.rim),light.dawn),four(light.keyRGB,light.sun),four(light.skyRGB),four(light.rimRGB),
             {float(w),float(h),cam.aperture,light.exposure},{jitter.x,jitter.y,t,0},light.cup,light.liquid,light.screen,light.spout,light.jet,light.drift,light.phone,light.normal,light.floor};
+#ifdef JF_STAGE
+    u.lamps=light.lamps;u.air=light.air;
+#endif
+    return u;
 }
 }

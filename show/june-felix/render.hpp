@@ -16,6 +16,13 @@ inline void check(id item,NSError *error){
 #ifdef JF_CURTAIN
 #include "curtain/illumination.hpp"
 #endif
+#ifdef JF_STAGE
+namespace jf::numbers {
+// Each music video paints its own scenery (show/numbers/).
+struct Scenery {int count=1;std::function<void(PrintShop&,int)> paint=[](PrintShop&,int){};};
+inline Scenery& scenery(){static Scenery s;return s;}
+}
+#endif
 
 namespace jf {
 struct Renderer {
@@ -144,6 +151,8 @@ struct Renderer {
         auto d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:art.w height:art.h mipmapped:YES];
 #ifdef JF_CURTAIN
         constexpr int layers=curtain::Tickets::layer+1;
+#elif defined(JF_STAGE)
+        const int layers=numbers::scenery().count;
 #else
         constexpr int layers=PAGES;
 #endif
@@ -154,6 +163,8 @@ struct Renderer {
 #ifdef JF_CURTAIN
             if(i==curtain::Tickets::layer)curtain::Tickets::typeset(art);
             else art.page(Page(i));
+#elif defined(JF_STAGE)
+            numbers::scenery().paint(art,i);
 #else
             art.page(Page(i));
 #endif
@@ -228,6 +239,12 @@ struct Renderer {
         NSString *harbour=[NSString stringWithContentsOfFile:@"show/june-felix/curtain/harbour.metal"
                                               encoding:NSUTF8StringEncoding error:&err];check(harbour,err);
         code=[code stringByAppendingString:harbour];
+#endif
+#ifdef JF_STAGE
+        NSString *theatre=[NSString stringWithContentsOfFile:@"show/numbers/stage.metal"
+                                              encoding:NSUTF8StringEncoding error:&err];check(theatre,err);
+        code=[@"#define JF_STAGE 1\n" stringByAppendingString:code];
+        code=[code stringByReplacingOccurrencesOfString:@"#include \"stage.metal\"" withString:theatre];
 #endif
         gi.available=device.supportsRaytracing;
         if(auto setting=getenv("JF_GI"))gi.quality=std::clamp(atoi(setting),0,128);

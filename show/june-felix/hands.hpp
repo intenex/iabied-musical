@@ -2,7 +2,14 @@
 #include "performance.hpp"
 
 namespace jf {
+#ifdef JF_STAGE
+// A costume can have full-length sleeves: how far down the forearm they reach, 0 for the everyday clothes.
+inline thread_local float costumeSleeve=0;
+#endif
 inline float rolledCuff(Role who){
+#ifdef JF_STAGE
+    if(costumeSleeve>0)return costumeSleeve;
+#endif
     return who==OKAFOR?.855f:who==ADA?.824f:who==FELIX?.329f:.546f;
 }
 // Once the wrist and elbow have landed, the last few millimetres are
