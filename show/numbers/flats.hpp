@@ -73,7 +73,7 @@ struct Brush {
         if(!words[s])throw std::runtime_error(std::string("not translated: ")+s.UTF8String);
         const bool sans=[font hasPrefix:@"Futura"]||[font hasPrefix:@"SignPainter"]||[font hasPrefix:@"Phosphate"];
         font=sans?([lang isEqual:@"ja"]?@"HiraginoSans-W8":@"PingFangSC-Semibold"):([lang isEqual:@"ja"]?@"ToppanBunkyuMidashiMinchoStdN-ExtraBold":@"STSongti-SC-Black");
-        size*=1.12f;                                                  // these faces are drawn smaller and lighter in the same size
+        size*=1.03f;                                                  // these faces are drawn smaller and lighter in the same size
         return words[s];
     }
     void text(NSString* s,float x,float y,float size,unsigned k,NSString* font=@"Superclarendon-Black",float room=0,int align=0){
@@ -82,10 +82,29 @@ struct Brush {
         auto f=CTFontCreateWithName((__bridge CFStringRef)font,size,nullptr);
         auto str=[[NSAttributedString alloc]initWithString:s attributes:@{(__bridge NSString*)kCTFontAttributeName:(__bridge id)f}];
         auto l=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);
-        double len=CTLineGetTypographicBounds(l,nullptr,nullptr,nullptr);CFRelease(l);CFRelease(f);
-        if(room>0&&len>room)len=room;
+        double len=CTLineGetTypographicBounds(l,nullptr,nullptr,nullptr);
+        const CGRect ink=CTLineGetImageBounds(l,nullptr);CFRelease(l);CFRelease(f);
+        const float squeeze=room>0&&len>room?float(room/len):1;len*=squeeze;
+        // Chinese and Japanese stand taller than English capitals. A translated line that would touch one already painted on
+        // this sign is drawn smaller, about its own middle.
+        if(getenv("JF_LANG")&&strcmp(getenv("JF_LANG"),"en")&&!CGRectIsEmpty(ink)){
+            const float left=align?x-float(len)/2:x,mid=float(CGRectGetMidY(ink)),across=float(CGRectGetMidX(ink))*squeeze;
+            auto covers=[&](float q){return CGContextConvertRectToDeviceSpace(c,CGRectInset(CGRectMake(left+across-ink.size.width*squeeze*q/2,y+mid-ink.size.height*q/2,ink.size.width*squeeze*q,ink.size.height*q),0,-size*.02f));};
+            float q=1;
+            auto touching=[&](float q){for(auto& [said,r]:inks)if(![said isEqual:s]&&CGRectIntersectsRect(r,covers(q)))return true;return false;};
+            while(q>.70f&&touching(q))q-=.02f;
+            if(q<1){
+                if(getenv("JF_SIGNS"))fprintf(stderr,"%.2f %s\n",q,s.UTF8String);
+                if(touching(q))q=.85f; // laid over the other on purpose
+            }
+            inks.push_back({s,covers(q)});
+            if(q<1){
+                y+=mid*(1-q);x+=align?0:across*(1-q);size*=q;len*=q;if(room>0)room*=q;
+            }
+        }
         p.type(s,align?x-len/2:x,y,size,k,font,room);
     }
+    vector<std::pair<NSString*,CGRect>> inks; // what has been lettered on this sign
     void on(float x,float y,float scale,float angle,const std::function<void()>& draw){
         CGContextSaveGState(c);CGContextTranslateCTM(c,x,y);CGContextRotateCTM(c,angle);CGContextScaleCTM(c,scale,scale);draw();CGContextRestoreGState(c);
     }
