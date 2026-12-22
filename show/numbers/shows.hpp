@@ -4,6 +4,7 @@
 #include "hopes.hpp"
 #include "quiz.hpp"
 #include "alarm.hpp"
+#include "lecture.hpp"
 
 namespace jf::numbers {
 // Every flat of a song on one bench, to check the drawing and the sawing.
@@ -73,11 +74,14 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="lineup-16c")return std::make_unique<Lineup>(PASSENGER,CROONER,MILLIONAIRE,SAILOR);
     if(name=="lineup-16d")return std::make_unique<Lineup>(BRIDE,CROONER,GROOM,SAILOR);
     if(name=="lineup-16e")return std::make_unique<Lineup>(BRIDE,CROONER,OFFICIAL,SAILOR);
+    if(name=="lineup-04")return std::make_unique<Lineup>(PROFESSOR,STUDENT,BUTLER,SAILOR);
     if(name=="faces")return std::make_unique<Faces>();
     if(name=="paint-hopes")return std::make_unique<PaintShop<HopesArt>>();
     if(name=="could-a-superintelligence-do-that")return std::make_unique<Quiz>();
     if(name=="paint-quiz")return std::make_unique<PaintShop<QuizArt>>();
     if(name=="i-dont-want-to-be-alarmist")return std::make_unique<Alarm>();
+    if(name=="go-hard")return std::make_unique<Lecture>();
+    if(name=="paint-lecture")return std::make_unique<PaintShop<LectureArt>>();
     if(name=="paint-alarm")return std::make_unique<PaintShop<AlarmArt>>();
     throw std::runtime_error("No show called "+name);
 }
