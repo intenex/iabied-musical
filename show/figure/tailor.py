@@ -218,6 +218,23 @@ def loop(v, f):
     a, b, c = (fe[:, k]+n for k in range(3))
     F = np.concatenate([np.stack([f[:, 0], a, c], 1), np.stack([f[:, 1], b, a], 1), np.stack([f[:, 2], c, b], 1), np.stack([a, b, c], 1)])
     return S, F
+def seam(S, F, h):
+    """Split the triangles that the line h = 0 crosses, so that pattern pieces meet along that line. New points are blends of the
+    cloth's own, like all the others. A point that is as good as on the line stays where it is."""
+    e, _ = edges_of(F); a, b = e.T; span = np.zeros(len(h)); np.maximum.at(span, a, np.abs(h[a]-h[b])); np.maximum.at(span, b, np.abs(h[a]-h[b]))
+    h = np.where(np.abs(h) < .1*span, 0, h); cross = np.where(h[a]*h[b] < 0)[0]
+    if not len(cross): return S, F
+    t = h[a[cross]]/(h[a[cross]]-h[b[cross]]); n = S.shape[0]; at = {(a[j], b[j]): n+i for i, j in enumerate(cross)}
+    S = sparse.vstack([S, sparse.diags(1-t)@S[a[cross]]+sparse.diags(t)@S[b[cross]]]).tocsr()
+    new = lambda u, v: at.get((min(u, v), max(u, v))); out = []
+    for tri in F:
+        cut = [new(tri[k], tri[(k+1) % 3]) for k in range(3)]; c = sum(x is not None for x in cut)
+        if c == 0: out.append(tri); continue
+        if c == 1: # through a corner
+            k = next(k for k in range(3) if cut[k] is not None); u, v, w = tri[k], tri[(k+1) % 3], tri[(k+2) % 3]; out += [[u, cut[k], w], [cut[k], v, w]]; continue
+        k = next(k for k in range(3) if cut[k] is not None and cut[(k+2) % 3] is not None); u, v, w = tri[k], tri[(k+1) % 3], tri[(k+2) % 3]; x, y = cut[k], cut[(k+2) % 3]
+        out += [[u, x, y], [x, v, w], [x, w, y]]
+    return S, np.array(out)
 def rims(f):
     """The open edges of a mesh as ordered loops."""
     d = {}
@@ -306,14 +323,18 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
     out |= {'x': v, 'bone': b, 'weight': bw, 'home': home, 'edge': e, 'length': L, 'far': np.concatenate([a for a, _ in far]),
             'most': np.concatenate([a for _, a in far]), 'least': least, 'crease': q, 'stiff': k, 'pin': pins(v), 'feel': np.array([*feel, *[0]*(5-len(feel)), size], float),
             'gap': gaps, 'loose': loose(v) if loose else np.zeros(len(v))}
-    S, F = loop(v, f); sv = S@v; sn = normals(sv, F)
+    S, F = loop(v, f)
+    for line in getattr(pieces, 'seams', []): S, F = seam(S, F, line(form, S@v))
+    if callable(band) or band > 0:
+        sv = S@v; edge = cKDTree(sv[np.concatenate(rims(F))]); S, F = seam(S, F, edge.query(sv)[0]-(band(sv) if callable(band) else band))
+    sv = S@v; sn = normals(sv, F)
     lines = rims(F); edge_pts = np.concatenate(lines) if lines else np.zeros(0, int)
     d, at_rim = cKDTree(sv[edge_pts]).query(sv) if len(edge_pts) else (np.full(len(sv), 1e9), None)
     # Pattern pieces: a piece's name for every triangle, and a rough place on the paper to start from. A band along the edges is its own piece.
     c = sv[F].mean(1); P = pieces(form, c)
     run = np.concatenate([np.cumsum(np.r_[0, np.linalg.norm(np.diff(sv[l], axis=0), axis=1)]) for l in lines]) if lines else None
     B = band(sv) if callable(band) else np.full(len(sv), float(band)); has = (B > 0).any()
-    if has: P = np.where((d[F] < B[F]).all(1), 90, P)
+    if has: P = np.where((d[F] < B[F]+.6*size).all(1), 90, P)
     verts, uv, tri = [], [], []; at = 0
     for i in np.unique(P):
         fk = F[P == i]; u = np.unique(fk)
@@ -493,11 +514,16 @@ def cloth_pieces(form, c):
     side = np.where(c[:, 0] > 0, 0, 1)
     z = form.J['UPPER_L'][2]
     return np.where(sleeve(form, c) > 0, 3+side, np.where(c[:, 2] > z+4, np.where(c[:, 0] > 0, 1, 2), 0))
+cloth_pieces.seams = [sleeve, lambda form, p: p[:, 2]-form.J['UPPER_L'][2]-4]
 def paper(form, i, v):
     if i >= 3:
         s, t, a, l = arm(form, v); a = np.where(a < -np.pi/2, a+2*np.pi, a)-np.pi/2 # cut along the underarm
         return np.stack([a*48*form.k*(1 if i == 3 else -1), -l], 1)
     return np.stack([v[:, 0] if i else -v[:, 0], v[:, 1]], 1)
-def leg_pieces(form, c): return np.where(c[:, 0] > 0, 0, 1)+np.where(c[:, 2] > np.interp(c[:, 1], [0, form.J['KNEE_L'][1], form.J['HIPS'][1]], [form.J['FOOT_L'][2], form.J['KNEE_L'][2], form.J['HIPS'][2]]), 10, 12)
+def leg_side(form, p):
+    """Positive in front of a trouser leg's side seams."""
+    J = form.J; return p[:, 2]-np.interp(p[:, 1], [0, J['KNEE_L'][1], J['HIPS'][1]], [J['FOOT_L'][2], J['KNEE_L'][2], J['HIPS'][2]])
+def leg_pieces(form, c): return np.where(c[:, 0] > 0, 0, 1)+np.where(leg_side(form, c) > 0, 10, 12)
+leg_pieces.seams = [lambda form, p: p[:, 0], leg_side]
 KIND = dict(knit=6, denim=7, jersey=8, velvet=16, cloth=29)
 def hexed(x): return [(x >> 16 & 255)/255, (x >> 8 & 255)/255, (x & 255)/255]
