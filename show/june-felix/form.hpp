@@ -100,4 +100,50 @@ struct FacialForm {
         }
     }
 };
+// A child's proportions, worked into the finished head: a short lower face that tapers to a small round chin, a button
+// nose, and large eyes. The crown, the ears and the back of the skull stay where hats and hair expect them.
+struct ChildForm {
+    static constexpr float shorter=.165f; // of the face below the eyes
+    static constexpr float slimmer=.155f; // of the jaw at the chin
+    static constexpr float eyes=.085f;    // larger
+    static constexpr float nose=.17f;     // smaller
+    static V at(V p){
+        float front=ss(-34.f,38.f,p.z);
+        // The nose, about its own root.
+        float n=bell(p.x/19.f,(p.y+27)/19.f)*ss(60,76,p.z);
+        p.x*=1-nose*n;p.z-=nose*.62f*n*std::max(0.f,p.z-76);p.y+=1.6f*n;
+        for(float s:{-1.f,1.f}){
+            V d=p-V{33.5f*s,1.5f,66};
+            float w=ss(41.f,19.f,sqrtf(d.x*d.x+d.y*d.y))*ss(20,46,p.z);
+            p.x+=eyes*w*d.x;p.y+=eyes*w*d.y;p.z+=eyes*.6f*w*d.z;
+        }
+        float low=std::max(0.f,-10-p.y);low=low*low/(low+16);
+        p.x*=1-slimmer*front*ss(-26.f,-92.f,p.y);
+        // Round the corner of the jaw.
+        p.x-=std::copysign(2.6f,p.x)*bell((p.y+74)/19.f)*ss(26,50,fabsf(p.x));
+        // Full cheeks, level with the mouth.
+        p.x+=std::copysign(2.6f,p.x)*front*bell((p.y+38)/21.f)*ss(38,66,fabsf(p.x));
+        p.z-=2.4f*front*ss(-84.f,-106.f,p.y);
+        p.y+=shorter*front*low;
+        return p;
+    }
+    static V at(V p,V* n){
+        V q=at(p);
+        if(n){
+            const float h=.05f;
+            simd_float3x3 J=simd_matrix((at(p+V{h,0,0})-q)/h,(at(p+V{0,h,0})-q)/h,(at(p+V{0,0,h})-q)/h);
+            *n=unit(simd_mul(simd_inverse(simd_transpose(J)),*n),*n);
+        }
+        return q;
+    }
+    static void apply(Mesh& mesh,size_t start){
+        Frame f=mesh.f;float inv=1.f/dot(f.x,f.x);
+        for(size_t i=start;i<mesh.v.size();i++){
+            auto& a=mesh.v[i];V p=f.local(a.p.xyz)*inv;
+            if(p.z<=-34||p.y>=48)continue;
+            V n={dot(a.n.xyz,f.x),dot(a.n.xyz,f.y),dot(a.n.xyz,f.z)};
+            a.p.xyz=f.at(at(p,&n));a.n.xyz=f.normal(n);
+        }
+    }
+};
 } // namespace jf

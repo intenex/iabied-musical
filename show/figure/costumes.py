@@ -110,10 +110,12 @@ def revers(t, edge, low, gorge, wide, peak, face, line, collar_ink, back, stand)
         for _ in range(2): d[1:-1] = .5*d[1:-1]+.25*(d[:-2]+d[2:])
         steps.append(eased(t.on(steps[-1]+d*(leaf/N)[:, None])[0], 1))
     rows = []; q, m = t.on(r); inn = (c-r)*[1, 0, 1]; inn /= np.linalg.norm(inn, axis=1, keepdims=True)
-    hug = lambda w: inn*(7*(1-w)**1.4*S/stand)[:, None]*k if np.ndim(S) else 0 # the stand leans in on the neck
+    # The stand leans in until it lies against the shirt's collar, all round the neck.
+    q0 = r-c; a_ = np.arctan2(q0[:, 0], q0[:, 2]); near_ = girth(trunk(t.form), r[:, 1]+stand*.8, a_, c[2]); near_ = np.where((near_ < 20*k) | (near_ > 74*k), 58*k, near_); spare = np.clip(np.hypot(q0[:, 0], q0[:, 2])-ndimage.gaussian_filter1d(near_, 8)-8.5*k, 0, 24*k); spare = ndimage.gaussian_filter1d(spare, 6)
+    hug = lambda w: inn*(spare*(1-w)**1.3*S/stand)[:, None]; off = lambda w, m: (m*(1-S/stand)[:, None]+up3*(S/stand)[:, None])*7*(1-w)**2*k
     for a_, b_ in ((-6, -5), (1, -4), (3.4, 0)): rows.append(r+inn*a_*k+m*b_*k*near+up3*b_*k*(1-near))
     rows.append(r+inn*3.6*k+hug(.5)+up3*(S*.45)[:, None]+m*2*k)
-    for j in range(N+1): q, m = t.on(steps[j]); w = j/N; rows.append(q+m*(3.6+7*(1-w)**2+1.6*np.sin(np.pi*w))*k+hug(w)+up3*(S*(1-w)**1.5)[:, None])
+    for j in range(N+1): q, m = t.on(steps[j]); w = j/N; rows.append(q+m*(3.6+1.6*np.sin(np.pi*w))*k+off(w, m)+hug(w)+up3*(S*(1-w)**1.5)[:, None])
     q, m = t.on(steps[-1]); rows.append(q+m*.3*k); g = np.array(rows)
     for _ in range(2): g[1:-2] = .5*g[1:-2]+.25*(g[:-3]+g[2:-1])
     uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, 420*k, n); uv[..., 1] = np.linspace(0, 90*k, len(g))[:, None]
@@ -265,7 +267,7 @@ def coat(form, tails=False, long=False, silk=False, reach=.905, flower=False, sq
             for j in (-1, 0, 1):
                 u, w = np.meshgrid(np.linspace(-1, 1, 9), np.linspace(0, 1, 8)); g = np.stack([j*11+u*13*(1-w)+w*j*3, -8+w*(25-4*abs(j)), 2.2+2.6*np.sin(np.pi*w)*(1-u*u)+j*.9], 2)*k; t.patch(place(o, x, yv, z, g), np.concatenate([g[..., :2], np.full(g.shape[:2]+(1,), SILK)], 2), cloth_, stand=True)
         if flower: # a white carnation in the buttonhole
-            p, n = t.front(np.array([[62*k, top-34*k, 200*k]]), 1); o, x, yv, z = facing(p[0]+n[0]*9*k, n[0]+[.15, .1, 0]); petal = [t.paint(np.array([.95, .93, .86])*b, 'velvet', .6) for b in (.82, .92, 1.)]; rng = np.random.default_rng(7)
+            p, n = t.front(np.array([[62*k, top-34*k, 200*k]]), 1); o, x, yv, z = facing(p[0]+n[0]*9*k, n[0]+[.15, .1, 0]); petal = [t.paint(np.array([.95, .93, .86])*b, 'velvet', .6) for b in (.82, .92, 1.)]; t.dome(o-z*3*k, z, 15*k, 9*k, petal[0], 26, 7)
             for j in range(34):
                 a, r = j*2.4, 13.5*np.sqrt(j/34); c = np.array([np.cos(a), np.sin(a)]); u, w = np.meshgrid(np.linspace(-1, 1, 7), np.linspace(0, 1, 5)); wide_ = 6.5*w**.6; g = np.stack([c[0]*(r+7*w*(.35+r/14))-c[1]*u*wide_, c[1]*(r+7*w*(.35+r/14))+c[0]*u*wide_, 6*(1-r/18)+6*w*(1-r/17)+1.2*w*np.sin(u*7+j)], 2)*k; t.patch(place(o, x, yv, z, g), np.zeros((5, 7, 2)), petal[j % 3], stand=True); t.patch(place(o, x, yv, z, g)-z*.5*k, np.zeros((5, 7, 2)), petal[j % 3], stand=True, flip=True)
     return garment(form, 'coat', v, f, slack, (8., 5.5, 1.2, .5, .72), pins, dyed(CLOTH, kind, .82), pieces=cloth_pieces, rim=1.9, lining=1e9, trims=trims, weave=weave, hang=(lambda p: .6*ss(J['HIPS'][1]-10*k, J['HIPS'][1]-170*k, p[:, 1])*(np.abs(p[:, 0]) < J['UPPER_L'][0]+60*k)) if tails or long else None)
@@ -333,7 +335,7 @@ def gown(form):
         armholes(t, dark); hi = J['NECK'][1]-52*k; lo = waist-30*k
         for j in range(1, 4): # boning, closer together at the waist
             for s in (-1, 1): y = np.linspace(waist-8*k, hi-(40+34*j)*k, 30); x = s*(24+14*j+(14+10*j)*ss(waist, J['CHEST'][1], y))*k*1.04; t.seam(eased(t.front(np.stack([x, y, np.full(30, 200*k)], 1), 1)[0]), bone, .9*k, .2)
-        w = lambda u: (17+25*u**1.7)*k; n = 34; x, u = np.meshgrid(np.linspace(-1, 1, 43), np.linspace(0, 1, n)); y = lo+(hi-lo)*u-(1-u)*6*k*(1-np.abs(x)); q, m = t.front(np.stack([x*w(u), y, np.full(x.shape, 200*k)], 2).reshape(-1, 3), 1); h = (2.4+2.2*np.abs(np.sin((x+1)*np.pi*3.5)))*(1-np.abs(x)**14); g = (q+m*(h.ravel()*k)[:, None]).reshape(n, 43, 3); t.patch(g, np.stack([x*40, u*300, np.full(x.shape, SILK)], 2), silk, flip=False)
+        w = lambda u: (17+25*u**1.7)*k; n = 34; x, u = np.meshgrid(np.linspace(-1, 1, 43), np.linspace(0, 1, n)); y = lo+(hi-lo)*u-(1-u)*6*k*(1-np.abs(x)); q, m = t.front(np.stack([x*w(u), y, np.full(x.shape, 200*k)], 2).reshape(-1, 3), 1); h = (2.4+2.2*np.abs(np.sin((x+1)*np.pi*3.5)))*(1-np.abs(x)**14)*(1-.8*ss(.90, .97, u))*(1-.7*bell((y-waist+5*k)/(15*k))); g = (q+m*(h.ravel()*k)[:, None]).reshape(n, 43, 3); t.patch(g, np.stack([x*40, u*300, np.full(x.shape, SILK)], 2), silk, flip=False)
         for s in (0, -1): t.tube(eased(g[:, s]+m.reshape(n, 43, 3)[:, s]*1.4*k), 2.6*k, gold, 7)
         for j in range(8): p, m = t.front(np.array([[0, lo+18*k+j*(hi-lo-34*k)/7, 200*k]]), 1); t.dome(p[0]+m[0]*4*k, m[0], 5.6*k, 4.6*k, gold, 18, 5)
         # a high collar with a double ruffle of lace and a cameo

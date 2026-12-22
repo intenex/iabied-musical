@@ -48,7 +48,7 @@ struct Head {
         mouthY=elder?-67.2f:man?-62.79f:kid?-57.1f:-54.85f;
         complexion=rgb(elder?0x734b3a:man?0xac7753:kid?0xbd835e:0xba896f);
         vermilion=rgb(elder?0x653430:man?0x905744:kid?0xb57262:0xad6357);
-        brow=rgb(elder?0x85827f:man?0x46291e:0x553024);
+        brow=rgb(elder?0x85827f:man?0x46291e:kid?0x62402f:0x553024);
     }
     float width(float y)const{
         static constexpr P w[]={{-113,0},{-111.5f,11},{-109,17.5},{-104,25.75},{-98,33.4},{-88,44.64},{-78,53.25},
@@ -138,7 +138,7 @@ struct Head {
                 +e.arch*s*(1.37f+2.57f*t)+s*(.38f+.46f*t);
         }
         return profile(line,t)+e.outer*(4+3*t)+10.43f*e.inner*inner
-            -e.knit*(2.15f+6.14f*inner)+e.arch*s*(.74f+1.94f*t)+s*.48f+(man?3.21f-6.25f*t:.86f-1.65f*t);
+            -e.knit*(2.15f+6.14f*inner)+e.arch*s*(.74f+1.94f*t)+s*.48f+(man?3.21f-6.25f*t:1.9f-2.1f*t+1.5f*bell((t-.45f)/.36f)+2.1f*ss(.42f,-.05f,t));
     }
     // Lines of compression run vertically from the corrugators
     // and transversely above them. Fit one moving crease to both the
@@ -579,8 +579,8 @@ struct Head {
                 -.249f*e.funnel+.181f*e.pucker+.122f*e.close;
         }
         if(detail)size+=detail->width();
-        return size+(kid?21.34f:elder?28.79f:man?23.196f:20.735f)
-               +(elder?9.65f:kid?8.41f:man?11.774f:10.291f)*(1-.674f*draw)*e.smile+2.77f*e.stretch-4.83f*e.pucker-3.71f*e.funnel;
+        return size+(kid?18.9f:elder?28.79f:man?23.196f:20.735f)
+               +(elder?9.65f:kid?7.6f:man?11.774f:10.291f)*(1-.674f*draw)*e.smile+2.77f*e.stretch-4.83f*e.pucker-3.71f*e.funnel;
     }
     float lipOpening()const{
         float round=sat(e.pucker+.73f*e.funnel);
@@ -599,7 +599,7 @@ struct Head {
         float d=q/lipOpening();
         float arc=powf(sat(1-d*d),(kid||elder?.581f:man?.613f:.669f)-.079f*round)*ss(1,.894f,d);
         float th=sat(e.th)*(1-sat(e.tuck));
-        float aperture=(.054f+e.jaw*(elder||kid?18.26f:man?18.21f:16.768f)+e.lift*3.39f+e.lower*2.76f+e.funnel*(elder||kid?3.19f:man?3.542f:2.681f)+e.pucker*2.07f+e.smile*(elder||kid?4.66f:man?2.919f:4.126f)+(2.35f-1.49f*e.speech)*th)
+        float aperture=(.054f+e.jaw*(elder||kid?18.26f:man?18.21f:16.768f)+e.lift*3.39f+e.lower*2.76f+e.funnel*(elder||kid?3.19f:man?3.542f:2.681f)+e.pucker*2.07f+e.smile*(kid?1.7f:elder?4.66f:man?2.919f:4.126f)+(2.35f-1.49f*e.speech)*th)
             *(1-ss(.16f,.88f,e.close))*(1-.585f*sat(e.tuck));
         float line=(mouthY-(elder||kid?.35f:man?.324f:.298f)*bell(q/.26f)+.12f*bell((q-.37f)/.24f)
             +ss(.096f,1.108f,q)*((elder||kid?11.93f:man?13.778f:12.108f)*tip-(elder||kid?5.58f:man?5.869f:5.236f)*e.frown-1.03f*e.jaw)*(1-.54f*round)
@@ -1515,7 +1515,7 @@ struct Head {
                 // the upper and lower edges meet along the tail. Only the
                 // interior needs a dense undercoat.
                 auto thick=[&](float t){
-                    float radius=kid?2.68f:elder?4.36f:man?4.912f:3.383f;
+                    float radius=kid?2.18f:elder?4.36f:man?4.912f:3.383f;
                     if(!kid&&!elder){
                         float head=root(1-sq(sat(1-t/(man?.106f:.093f))));
                         float tail=powf(ss(1.001f,man?.814f:.787f,t),man?.263f:.309f);
@@ -2261,7 +2261,8 @@ struct Head {
     }
     V baseBeard()const{return rgb(who==FELIX?0x53392d:0x463028);}
     V fitted(V p,V* n=nullptr)const{
-        if(kid||elder)return p;
+        if(kid)return ChildForm::at(p,n);
+        if(elder)return p;
         V q=FacialForm::at(man,p,n);
         if(!detail)return q;
         if(detail->cage.active)q=detail->cage.at(q,n);
@@ -2269,7 +2270,8 @@ struct Head {
         return detail->perimeter.active?detail->perimeter.at(q,n):q;
     }
     void fit(Mesh& g,size_t start=0)const{
-        if(kid||elder)return;
+        if(kid){ChildForm::apply(g,start);return;}
+        if(elder)return;
         FacialForm::apply(g,start,man);
         if(detail&&detail->cage.active)detail->cage.apply(g,start);
         if(detail&&detail->orbit.active)detail->orbit.shape(g,start);

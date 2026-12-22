@@ -132,8 +132,8 @@
         const Frame arc=head*Frame{{0,16,24},{-1,0,0},{0,0,1},{0,1,0}};const Snug fits=snug(a,z,arc,10,132);
         Scope s(g,head);
         V loose{pose.lagX*.4f,0,pose.lagY*.3f};
-                Paint band(fit_.second,VELVET,.36f);
-        g.patch(70,8,[&](float u,float t){
+        Paint band(fit_.second,VELVET,.36f);
+        if(fit_.lid!=Lid::VEIL)g.patch(70,8,[&](float u,float t){
             float an=mix(-1.70f,1.70f,u),w1=(t-.5f)*19,r=fits.at(-an)+1.4f;
             V o{sinf(an),cosf(an),0},p=V{0,16,24}+o*r;
             return Vertex(p+Z*w1+o*(2.6f*sinf(pi*t)),band,Q{u*380,t*19,2,0});

@@ -103,6 +103,7 @@ struct Body {
     // stay exactly where the performance put them; the elbow keeps to its side of the line from shoulder to wrist.
     Pose fit(Pose p)const{
         const Frame chest=p.bone[CHEST];
+        if(who==ADA)p.bone[HEAD].o-=p.bone[NECK].y*9.f; // a child's head sits low on a short neck
         for(int i=0;i<2;i++){
             int c=i?CLAV_R:CLAV_L;
             Frame &clav=p.bone[c],&up=p.bone[c+1],&elbow=p.bone[c+2],&wrist=p.bone[c+3];

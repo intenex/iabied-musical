@@ -134,6 +134,7 @@ struct Groom {
         h.eyes(g);
         if(lips)*lips=(h.kid||h.elder)?LipRows{}:LipRows{top,g.v.size()};
         h.oral(g);h.beard(g);
+        if(h.kid)h.fit(g,start);
         if(h.kid||h.elder){build();return;}
         h.fit(g,start);
         Shade volume;
