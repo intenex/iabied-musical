@@ -14,6 +14,9 @@ import type { Cinema } from '../cinema.ts';
  * lyrics and grain treat the people like everything else in the shot. Their focus and motion blur are already in the picture.
  * The colours are scene light (square-rooted, full scale 4), so `gain` is a plain exposure.
  *
+ * A film with a material of its own can have them drawn in it: `ink` is GLSL for `vec3 ink(vec3 light, vec4 p, vec2 uv)`
+ * (their light, the raw picture and where in it), `inks` its uniforms (No. 03's engraved actor: bridge-theatre.ts).
+ *
  *   const who = new Cutout('sixteen-results');
  *   prepare:  await who.load(cin, t)            (only while the shot is on)
  *   update:   cin.shot(...); who.place(cin, { on, gain })
@@ -46,13 +49,15 @@ export class Cutout {
   constructor(
     readonly show: string,
     readonly fps = 30,
+    ink = '',
+    readonly inks: Record<string, THREE.IUniform> = {},
   ) {
     this.tex.colorSpace = THREE.NoColorSpace;
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
     this.tex.generateMipmaps = false;
     this.tex.flipY = false;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { tPicture: { value: this.tex }, uGain: { value: new THREE.Vector3(1, 1, 1) } },
+      uniforms: { tPicture: { value: this.tex }, uGain: { value: new THREE.Vector3(1, 1, 1) }, ...inks },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -60,10 +65,11 @@ export class Cutout {
         uniform sampler2D tPicture;
         uniform vec3 uGain;
         varying vec2 vUv;
+        ${ink || 'vec3 ink(vec3 light, vec4 p, vec2 uv) { return light; }'}
         void main() {
           vec4 p = texture2D(tPicture, vec2(vUv.x, 1.0 - vUv.y));
           if (p.a < 0.01) discard;
-          gl_FragColor = vec4(p.rgb * p.rgb * 4.0 * uGain, p.a);
+          gl_FragColor = vec4(ink(p.rgb * p.rgb * 4.0 * uGain, p, vUv), p.a);
         }`,
       transparent: true,
       // over everything in the shot, and into its depth too, so the grade's contact shadows don't draw the room's lines on them

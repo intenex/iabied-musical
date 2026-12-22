@@ -6,7 +6,8 @@ import { NOISE, SDF } from '../glsl/common.glsl.ts';
  *
  * - An actor: a full standing figure (obsidian, engraved with bone contour
  *   rings), whose upper body leans with `bodyQuat` and whose head turns with
- *   `headQuat`.
+ *   `headQuat`. With `standIn` he isn't seen and only casts the shadow: a real
+ *   performer stands in his place (kit/cutout.ts).
  * - Carved porcelain masks posed from JS (the fool, the king, the drunk, the
  *   villain, the mourner, the smiley), each with an expression and a flash
  *   of light (`glow`) for the moment it lands.
@@ -54,6 +55,8 @@ export interface TheatreParams {
   haze: number;
   fill: number;
   t: number;
+  /** 1: the figure only casts his shadow, somebody else is seen in his place */
+  standIn?: number;
 }
 
 /** stage layout shared with JS (meshes, HUD) */
@@ -76,7 +79,7 @@ uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
 uniform vec3 uHead; uniform vec4 uHeadQ; uniform vec4 uBodyQ;
 uniform vec4 uMP[${NM}]; uniform vec4 uMQ[${NM}]; uniform vec4 uME[${NM}]; uniform float uMG[${NM}];
 uniform vec3 uRackA, uRackB, uSpotPos, uSpotDir;
-uniform float uSpotCos, uSpot, uHaze, uFill, uTime;
+uniform float uSpotCos, uSpot, uHaze, uFill, uTime, uStandIn;
 uniform vec3 uS2Pos, uS2Dir; uniform float uS2Cos, uS2;
 #ifdef STAGE_R4
 // the stage in the film's contour-line material (StageLook): x = lines per unit of height, y / z = line weight unlit / lit
@@ -93,7 +96,7 @@ float sdEll(vec3 p, vec3 r){ float k0 = length(p/r); float k1 = length(p/(r*r));
 float sdCap(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba)/dot(ba, ba), 0.0, 1.0); return length(pa - ba*h) - r; }
 vec3 qinv(vec4 q, vec3 v){ return qrot(vec4(-q.xyz, q.w), v); }
 
-int gM; float gMat; vec3 gL;
+int gM; float gMat; vec3 gL; bool gShade = false;
 
 // a carved porcelain mask in its local frame (faces +z), unit ~ 0.15 m tall half-height
 float sdMask(vec3 p, vec4 E){
@@ -184,7 +187,7 @@ float sdActor(vec3 p){
 
 float mapScene(vec3 p, bool withMasks){
   gMat = 0.0; gM = -1;
-  float d = sdActor(p); gMat = 2.0;
+  float d = uStandIn > 0.5 && !gShade ? 1e3 : sdActor(p); gMat = 2.0;
   // the rack: a bar on two stands
   float bar = sdCap(p, uRackA, uRackB, 0.018);
   float st1 = sdCap(p, uRackA, vec3(uRackA.x, 8.0, uRackA.z), 0.005);
@@ -228,7 +231,7 @@ float spot2(vec3 p){
 }
 
 float shadow(vec3 ro, vec3 rd, float maxT, int steps){
-  float res = 1.0; float t = 0.02;
+  float res = 1.0; float t = 0.02; gShade = true;
   for(int i = 0; i < 40; i++){
     if(i >= steps) break;
     float h = map(ro + rd*t);
@@ -236,6 +239,7 @@ float shadow(vec3 ro, vec3 rd, float maxT, int steps){
     t += clamp(h, 0.02, 0.4);
     if(res < 0.01 || t > maxT) break;
   }
+  gShade = false;
   return clamp(res, 0.0, 1.0);
 }
 
@@ -574,6 +578,7 @@ export class Theatre {
         uHaze: { value: 1 },
         uFill: { value: 1 },
         uTime: { value: 0 },
+        uStandIn: { value: 0 },
         uS2Pos: { value: new THREE.Vector3(2, 4, 3) },
         uS2Dir: { value: new THREE.Vector3(0, -1, 0) },
         uS2Cos: { value: Math.cos(0.4) },
@@ -637,5 +642,6 @@ export class Theatre {
     u.uHaze.value = P.haze;
     u.uFill.value = P.fill;
     u.uTime.value = P.t;
+    u.uStandIn.value = P.standIn ?? 0;
   }
 }

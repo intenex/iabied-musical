@@ -6,6 +6,7 @@ import { Theatre, STAGE, type MaskPose, type StageLook } from '../../../heroes/t
 import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { BRIDGE } from '../copy.ts';
+import { Cutout } from '../../../kit/cutout.ts';
 import { tagK } from './tags.ts';
 
 /**
@@ -13,13 +14,17 @@ import { tagK } from './tags.ts';
  * knows who they are".
  *
  * We push in from the dark auditorium (seat backs sliding past below the
- * lens) toward a full engraved figure standing in one hard spotlight, haze
- * and dust turning in the beam. On "plays / every / drunk" porcelain masks
- * snap from the rack to its face: the head recoils, each lands with a click
- * of light; under the drunk mask the whole body sways. On "Still" the mask
- * comes off and the figure rights itself. On "knows" the camera whips to the
- * rack and racks focus across the faces as they are named, ending on the
- * smiley one.
+ * lens) toward an actor in a tailcoat in one hard spotlight, haze and dust
+ * turning in the beam. On "plays / every / drunk" porcelain masks snap from the
+ * rack to his face, each with a click of light, and with each he is somebody
+ * else from head to foot: the fool, the king, the drunk. On "Still" he takes the
+ * mask off and is himself, sober; on "home" he holds up his car key. On "knows"
+ * he tosses the mask back and the camera whips with it to the rack, and racks
+ * focus across the faces as they are named, ending on the smiley one.
+ *
+ * The actor is one of June and Felix's company, filmed natively from this shot's
+ * camera (show/numbers/actor.hpp, show `grown-actor`; docs/numbers.md, "Cutouts")
+ * and drawn here in the film's engraved lines (ACTOR_INK).
  */
 
 interface MaskDef {
@@ -56,6 +61,49 @@ const GRADE = {
 };
 
 const HEAD_REST = new THREE.Vector3(0, 1.585, -0.005);
+/**
+ * A mask's flight to his face and away from it (s), how long before "knows" he tosses the last one and how long that flies,
+ * and from where: his hand (m). It leaves `early` before the next one lands and by a lower road (LEAVES, m), so they never cross
+ * on his face. A mask is the stage's while it is nearer the rack than him, and his own (in the actor's
+ * pictures) after that: HALF of the way. show/numbers/actor.hpp has the same numbers (IN, EARLY, OUT, TOSS, FLIGHT, HALF).
+ */
+const MASK_FLIGHT = { in: 0.16, early: 0.13, out: 0.24, toss: 0.14, back: 0.32, half: 0.5, hand: new THREE.Vector3(0.62, 1.3, 0.36) };
+/**
+ * The actor drawn in the film's engraved lines (`ink` below): `lines` per metre of height, their weight in the shade and in the
+ * light (`thin`, `bold`: 0..1 of the spacing), how much of his own shading stays under them (`tone`), how far a line bends
+ * over what is lit (`bend`, in lines), his exposure (`gain`), the cold rim (`rim`). `?ink=0` shows him as he was filmed.
+ */
+const ACTOR_INK = { lines: 84, thin: 0.3, bold: 1.12, tone: 0.5, bend: 7, gain: 0.95, rim: 0.55 };
+/** how far a mask swings out of the straight line between the rack and his face, coming and leaving (m) */
+const COMES = new THREE.Vector3(0, 0.35, 0.3);
+const LEAVES = new THREE.Vector3(0, -0.1, 0.22);
+/** where the click of light sits on a mask that has just landed (m from the middle of his head) */
+const GLINT_AT = new THREE.Vector3(0.06, 0.09, 0.22);
+const INK_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ink') !== '0';
+const INK = /* glsl */ `
+  uniform vec4 uInk, uInk2; uniform vec4 uRows; // uRows: the world's height at his plane, at the picture's foot and head
+  float tone(vec2 uv){ vec4 q = texture2D(tPicture, vec2(uv.x, 1.0 - uv.y)); vec3 l = q.rgb*q.rgb*4.0; return dot(l, vec3(0.30, 0.55, 0.15))/max(q.a, 0.2); }
+  vec3 ink(vec3 light, vec4 p, vec2 uv){
+    vec3 bone = vec3(0.93, 0.89, 0.82), cher = vec3(0.24, 0.48, 1.0);
+    float L = dot(light, vec3(0.30, 0.55, 0.15)) / max(p.a, 0.02);
+    float cold = max(0.0, light.b - light.r*1.05) / max(p.a, 0.02);
+    // the soft form under the detail bends the lines, as an engraver's follow a cheek or a sleeve
+    float soft = 0.0, sum = 0.0;
+    for (int i = 0; i < 16; i++) {
+      float a = float(i) * 2.39996, r = 0.016 * sqrt((float(i) + 0.5) / 16.0);
+      vec2 q = uv + vec2(cos(a) * uRows.z, sin(a)) * r;
+      float k = texture2D(tPicture, vec2(q.x, 1.0 - q.y)).a; // nothing beyond his edge counts
+      soft += tone(q) * k; sum += k;
+    }
+    soft /= max(sum, 0.05);
+    float lit = clamp(1.0 - exp(-1.9*L), 0.0, 1.0);
+    float f = mix(uRows.x, uRows.y, uv.y) * uInk.x + uInk2.x * (1.0 - exp(-1.6*soft));
+    float w = mix(uInk.y, uInk.z, lit), x = abs(fract(f) - 0.5), aa = max(uRows.w, 1e-3);
+    float Ln = 1.0 - smoothstep(w*0.5 - aa, w*0.5 + aa, x);
+    vec3 body = vec3(0.004, 0.006, 0.012) + bone * L * uInk.w;
+    vec3 col = mix(body, bone * (0.03 + 1.1*L), Ln) + cher * cold * uInk2.z;
+    return col * p.a;
+  }`;
 /**
  * the house: a dim work light from the flies that keeps the velvet's engraved folds, the wings' lit edges, the back
  * curtain's wash and the boards' grain legible round the spot (the hero's `fill`). At 1 the set read as a bare black
@@ -251,6 +299,7 @@ export class TheatreShot {
   dust!: ConeDust;
   glints: THREE.Mesh[] = [];
   rows!: THREE.InstancedMesh;
+  who = new Cutout('grown-actor', 30, INK_ON ? INK : '', INK_ON ? { uInk: { value: new THREE.Vector4() }, uInk2: { value: new THREE.Vector4() }, uRows: { value: new THREE.Vector4(0, 1, 1, 0.1) } } : {});
   rackA = new THREE.Vector3(2.55, 2.05, -0.5);
   rackB = new THREE.Vector3(4.05, 2.05, -0.5);
   spotPos = new THREE.Vector3(0.3, 6.6, 2.3);
@@ -270,6 +319,7 @@ export class TheatreShot {
     this.group.add(this.dust.points);
     this.rows = seats();
     this.group.add(this.rows);
+    this.group.add(this.who.mesh);
     for (let i = 0; i < 3; i++) {
       const g = glint();
       this.glints.push(g);
@@ -312,69 +362,71 @@ export class TheatreShot {
     return smooth(seg(t, d.on - 0.05, d.on + 0.25)) * (1 - spring(t, this.tStill + 0.18, 1.5, 0.45));
   }
 
+  /** how the shadow leans (the figure of the hero casts it, the actor is a picture) */
   bodyQuat(t: number) {
     const k = this.drunk(t);
-    const lean = k * (0.07 + 0.045 * Math.sin((t - this.wear[2].on) * 4.6));
-    const fwd = k * 0.03 * Math.sin((t - this.wear[2].on) * 3.1 + 1.2);
-    return new THREE.Quaternion().setFromEuler(new THREE.Euler(fwd + 0.01 * noise1(t * 0.5, 7), 0, lean));
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, k * 0.09 * Math.sin((t - this.wear[2].on) * 6.4 + 1)));
   }
 
-  headQuat(t: number) {
-    const k = this.drunk(t);
-    const sway = k * (0.16 + 0.09 * Math.sin((t - this.wear[2].on) * 5.2));
-    const nod = k * 0.12 * Math.sin((t - this.wear[2].on) * 3.7 + 1);
-    const rec = -0.14 * this.recoil(t);
-    return new THREE.Quaternion().setFromEuler(new THREE.Euler(nod + rec + 0.02 * noise1(t * 0.8, 2), 0.05 * noise1(t * 0.6, 3), sway));
+  /** when he tosses the last mask back to the rack */
+  get tToss() {
+    return this.tKnows - MASK_FLIGHT.toss;
   }
 
-  headPos(t: number) {
-    const bq = this.bodyQuat(t);
-    const p = HEAD_REST.clone().sub(STAGE.hips).applyQuaternion(bq).add(STAGE.hips);
-    p.z -= 0.02 * this.recoil(t);
-    return p;
-  }
-
-  maskPose(i: number, t: number, head: THREE.Vector3, hq: THREE.Quaternion): MaskPose {
+  maskPose(i: number, t: number): MaskPose {
+    const M = MASK_FLIGHT;
     const def = MASKS[i];
     const hook = this.hook(i);
-    const sw = 0.08 * Math.sin(t * (1.3 + i * 0.17) + i * 2.0) + 0.04 * Math.sin(t * 2.3 + i);
+    // home on its hook, it swings for a moment
+    const home = i === 2 ? this.tToss + M.back : i < 2 ? this.wear[i].off - M.early + M.out : -1e3;
+    const settle = t > home ? 0.34 * Math.exp(-(t - home) * 3.2) * Math.sin((t - home) * 11) : 0;
+    const sw = 0.08 * Math.sin(t * (1.3 + i * 0.17) + i * 2.0) + 0.04 * Math.sin(t * 2.3 + i) + settle;
     const hang = new THREE.Vector3(Math.sin(sw) * 0.36, -Math.cos(sw) * 0.36, 0).add(hook);
     const hangQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.25 + 0.1 * Math.sin(t * 0.7 + i), sw));
-    const face = head.clone().add(new THREE.Vector3(0, 0.012, 0.112).applyQuaternion(hq));
+    let from = HEAD_REST.clone().add(new THREE.Vector3(0, 0.012, 0.112));
     let w = 0;
     let arc = 0;
-    let glow = 0;
-    for (const s of this.wear) {
-      if (s.i !== i) continue;
-      const fOn = seg(t, s.on - 0.2, s.on);
-      const fOff = seg(t, s.off, s.off + 0.32);
+    let road = COMES;
+    if (i === 2 && t > this.wear[2].on) {
+      const u = seg(t, this.tToss, this.tToss + M.back);
+      from = M.hand;
+      w = 1 - easeInOutCubic(u);
+      arc = Math.sin(Math.PI * u);
+    } else if (i < 3) {
+      const s = this.wear[i];
+      const fOn = seg(t, s.on - M.in, s.on);
+      const fOff = i < 2 ? seg(t, s.off - M.early, s.off - M.early + M.out) : 0;
+      if (fOff > 0) road = LEAVES;
       w = easeInOutCubic(fOn) * (1 - easeInOutCubic(fOff));
-      arc = fOff > 0 ? Math.sin(Math.PI * fOff) : Math.sin(Math.PI * fOn);
-      glow = t >= s.on ? Math.exp(-(t - s.on) / 0.12) : 0;
+      arc = Math.sin(Math.PI * (fOff > 0 ? fOff : fOn));
     }
-    const pos = hang.clone().lerp(face, w);
-    pos.y += arc * 0.35;
-    pos.z += arc * 0.3;
-    const quat = hangQ.clone().slerp(hq, w);
+    const pos = hang.clone().lerp(from, w);
+    pos.addScaledVector(road, arc);
+    const quat = hangQ.clone().slerp(new THREE.Quaternion(), w);
     if (arc > 0) quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), arc * 0.9));
-    return { pos, quat, expr: def.expr, scale: 1, glow };
+    // nearer him than the rack it is in the actor's pictures
+    return { pos, quat, expr: def.expr, scale: w >= M.half ? 0 : 1, glow: 0 };
+  }
+
+  /** seconds the actor is in the picture: until the whip has left him */
+  staged(t: number) {
+    return t < this.tKnows + 0.22;
   }
 
   update(ctx: SectionCtx, sub: SubFrame) {
     const { cin } = ctx;
     const t = sub.t;
     const portrait = cin.portrait;
-    const hq = this.headQuat(t);
-    const head = this.headPos(t);
+    const head = HEAD_REST;
     const strike = seg(t, this.tActor - 0.04, this.tActor + 0.05);
     const flick = t < this.tActor + 0.25 ? 0.75 + 0.25 * Math.sin(t * 90) : 1;
     const spot = strike * flick * 1.25 + 0.05 * (1 - strike);
     const racked = easeInOutCubic(seg(t, this.tKnows - 0.06, this.tKnows + 0.2));
-    const masks = MASKS.map((_, i) => this.maskPose(i, t, head, hq));
+    const masks = MASKS.map((_, i) => this.maskPose(i, t));
     const spotCos = Math.cos(0.13);
     this.th.update({
       head,
-      headQuat: hq,
+      headQuat: new THREE.Quaternion(),
       bodyQuat: this.bodyQuat(t),
       masks,
       rackA: this.rackA,
@@ -390,6 +442,7 @@ export class TheatreShot {
       haze: 1.25,
       fill: lerp(1, HOUSE_FILL, strike),
       t,
+      standIn: 1,
     });
     const du = this.dust.mat.uniforms;
     du.uTime.value = t;
@@ -428,13 +481,28 @@ export class TheatreShot {
       focus = lerp(focus, pos.distanceTo(fp), racked);
     }
     cin.shot(pos, look, { fov: lerp(fovA, fovB, racked), focus, aperture: lerp(0.035, 0.06, racked) });
+    // ---- the actor
+    this.who.place(cin, { on: this.staged(t), gain: ACTOR_INK.gain });
+    if (INK_ON) {
+      const u = this.who.inks;
+      const I = ACTOR_INK;
+      (u.uInk.value as THREE.Vector4).set(I.lines, I.thin, I.bold, I.tone);
+      (u.uInk2.value as THREE.Vector4).set(I.bend, 0, I.rim, 0);
+      // the world's height where the lens's foot and head rays cross his plane, so the lines lie level on him as the lens moves
+      const row = (y: number) => {
+        const d = new THREE.Vector3(0, y, 0.5).unproject(cin.camera).sub(cin.camera.position);
+        return cin.camera.position.y - (d.y * cin.camera.position.z) / d.z;
+      };
+      const [lo, hi] = [row(-1), row(1)];
+      (u.uRows.value as THREE.Vector4).set(lo, hi, cin.H / cin.W, ((hi - lo) * I.lines * 1.1) / cin.pxH);
+    }
     // ---- glints on the landings
     this.wear.forEach((s, k) => {
       const g = this.glints[k];
       const a = t >= s.on ? Math.exp(-(t - s.on) / 0.09) : 0;
       g.visible = a > 0.01;
       if (!g.visible) return;
-      const mp = masks[s.i].pos.clone().add(new THREE.Vector3(0.05, 0.07, 0.09).applyQuaternion(hq));
+      const mp = head.clone().add(GLINT_AT);
       g.position.copy(mp);
       g.quaternion.copy(cin.camera.quaternion);
       g.scale.setScalar(0.25 + 0.35 * (1 - a));
@@ -463,13 +531,11 @@ export class TheatreShot {
     const a = clamp01((t - this.tActor) / 0.3);
     frameMarks(c, cin.W, cin.H, 0.5 * a);
     c.save();
-    const hq = this.headQuat(t);
-    const head = this.headPos(t);
     const racked = t > this.tKnows + 0.12;
     // he knows who they are: every face named as the focus passes it
     if (racked) {
       MASKS.forEach((m, i) => {
-        const p = this.maskPose(i, t, head, hq).pos;
+        const p = this.maskPose(i, t).pos;
         const sp = cin.project(p);
         if (!sp.visible) return;
         const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.08) / 0.12);

@@ -6,6 +6,7 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 |---|---|---|
 | No. 02 And Yet | `show/numbers/gods.hpp`, `gods-sets.hpp`, `gods-art.hpp`, `gods-bench.hpp`, `world.hpp` | `src/cinema/songs/andyet/` |
 | No. 04 Go Hard, its opening and closing | `show/numbers/lecture.hpp`, `lecture-sets.hpp`, `lecture-art.hpp` | `src/cinema/songs/gohard/sections/lecture.ts` |
+| No. 03 Grown, Not Crafted, the actor (165.97–169.0) | `show/numbers/actor.hpp` (show `grown-actor`, a cutout drawn in the film's engraved lines) | `src/cinema/songs/grown/sections/bridge-theatre.ts` |
 | No. 05 Ice Cream, the peacock and the tiger (59.16–63.12) | `show/numbers/jungle.hpp` (show `ice-cream`) | shots F–F3 in `src/cinema/songs/icecream/sections/v2.ts` |
 | No. 06 The Correct Nest | `show/numbers/nest.hpp`, `nest-sets.hpp`, `nest-art.hpp`, `bird.hpp`, `plush.hpp` | `src/cinema/songs/nest/` |
 | No. 07 Hopes and Copes | `show/numbers/hopes.hpp`, `hopes-sets.hpp`, `hopes-art.hpp` | `src/cinema/songs/hopes/` |

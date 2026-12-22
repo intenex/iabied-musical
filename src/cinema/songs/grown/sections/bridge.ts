@@ -104,6 +104,9 @@ const section: CinemaSection = {
     mask.setup(ctx);
     ctx.group.add(mask.group);
   },
+  prepare({ cin }, t) {
+    if (which(t) === 'theatre' && theatre.staged(t)) return theatre.who.load(cin, t);
+  },
   update(ctx, sub) {
     const id = which(sub.frameT);
     show(ctx, id);
