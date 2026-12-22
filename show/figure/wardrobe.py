@@ -108,7 +108,7 @@ def tee(form, name, colour, neck, hem=None, neckband=15, sleeve_end=.42):
                 t.strip(inner, outer, 1.5*k, ink, rib=1., flip=True); t.seam(outer, thread, .55*k, .1)
             if loop[:, 1].max() < hem+20*k:
                 for d in (9, 11.5): l = t.inset(spaced(np.concatenate([loop, loop[:1]]), 8*k), d*k); t.stitches(l, thread, pitch=4)
-    return garment(form, name, v, f, lambda p: (np.full(len(p), .02), np.zeros(len(p))), (2.4, .5, 1, .5), pins, [*hexed(colour), KIND['jersey'], .78],
+    return garment(form, name, v, f, lambda p: (np.full(len(p), .02), np.zeros(len(p))), (2.4, .5, 1, .5, .4), pins, [*hexed(colour), KIND['jersey'], .78],
                    pieces=cloth_pieces, rim=1.1, trims=trims)
 
 def jeans(form, name, colour, turnup=True, thread=None):
@@ -144,7 +144,7 @@ def jeans(form, name, colour, turnup=True, thread=None):
             pocket(t, s*22*k, s*(22+60)*k, waist-44*k, waist-104*k, ink, gold, point=12*k, z=-1)
         a = np.linspace(0, 1, 24); fly = np.stack([(20*k)*np.cos(np.clip(a*1.6-.6, 0, 1)*np.pi/2), waist-26*k-74*k*a, np.full(24, 200*k)], 1); t.stitches(t.front(fly, 1)[0], gold)
         t.seam(t.front(np.stack([np.zeros(16), np.linspace(waist-24*k, waist-112*k, 16), np.full(16, 200*k)], 1), 1)[0], seam, .9*k, 0)
-    return garment(form, name, v, f, slack, (2.4, 1.6, 1, .5), pins, [*hexed(colour), KIND['denim'], .76], pieces=leg_pieces, rim=1.4, lining=40, trims=trims)
+    return garment(form, name, v, f, slack, (2.4, 1.6, 1, .5, .5), pins, [*hexed(colour), KIND['denim'], .76], pieces=leg_pieces, rim=1.4, lining=40, trims=trims)
 
 def overshirt(form, name, colour, reach=.30):
     """A denim shirt worn open: collar, placket, buttons, pocket, yoke, sleeves rolled above the middle of the forearm."""
@@ -191,7 +191,7 @@ def overshirt(form, name, colour, reach=.30):
         button(t, t.front(np.array([[96*k, J['UPPER_L'][1]-69*k, 200*k]]), 1)[0][0], horn, dark, 4.4)
         for s in (-1, 1): rolled(t, s, reach, under, 32, 2, thread)
         collar(t, ring, ink, under, thread, 25*k, 41*k, 66*k)
-    return garment(form, name, v, f, slack, (7.5, 1.7, 1, .5), pins, [*hexed(colour), KIND['denim'], .78], pieces=cloth_pieces, rim=1.4, trims=trims)
+    return garment(form, name, v, f, slack, (7.5, 2., 1, .5, .56), pins, [*hexed(colour), KIND['denim'], .78], pieces=cloth_pieces, rim=1.4, trims=trims)
 
 def collar(t, ring, ink, under, thread, stand, back, point, n=72):
     """A shirt collar: it stands up round the neck, folds, and falls to two points."""
@@ -227,21 +227,21 @@ def cardigan(form, name, colour, reach=.5, band=30, pockets=True):
     def ease(p):
         s, e, _, _ = arm(form, p); on = ss(-.05, .35, s)
         body = 11*k+7*k*ss(J['CHEST'][1]+60*k, J['SPINE'][1]+20*k, p[:, 1])
-        return body*(1-on)+on*(16*k+6*k*ss(.4, 1, s)-6*k*ss(reach-.25, reach, e))
+        return body*(1-on)+on*(15*k+3*k*ss(.4, 1, s)-8*k*ss(reach-.22, reach-.06, e))
     nk = neckline(form, 68*k, 70*k, 48*k, J['UPPER_L'][1])
     v, f = cut(form, bounds(form, hem-40, J['NECK'][1]+90*k), ease, 18*k, [
         lambda p: p[:, 1]-hem, nk, cuff(form, reach),
         opening(form, 48*k, 66*k, J['SPINE'][1], J['UPPER_L'][1]+20*k)], 9.6*k, fall=(J['CHEST'][1]+10*k, -.01))
-    pins = lambda p: .22*ss(108*k, 76*k, np.abs(p[:, 0]))*ss(J['UPPER_L'][1]-30*k, J['UPPER_L'][1]+34*k, p[:, 1])+.12*ss(reach-.10, reach-.03, arm(form, p)[1])*(sleeve(form, p) > 0)
+    pins = lambda p: .22*ss(108*k, 76*k, np.abs(p[:, 0]))*ss(J['UPPER_L'][1]-30*k, J['UPPER_L'][1]+34*k, p[:, 1])+.45*ss(reach-.13, reach-.07, arm(form, p)[1])*(sleeve(form, p) > 0)
     def slack(p):
         s, e, _, _ = arm(form, p); on = sleeve(form, p) > 0
-        return np.where(on, .10+.10*ss(0, .3, e), .01), np.where(on, .02, .01)
+        return np.where(on, .05+.06*ss(0, .2, e)*ss(reach, reach-.15, e), .01), np.where(on, .02, .01)
     def trims(t):
         base = np.array(hexed(colour)); ink = t.paint(base*.98, 'knit', .8); seam = t.paint(base*.74, 'knit', .85)
         armholes(t, seam)
         if pockets:
             for s in (-1, 1): pocket(t, s*78*k, s*150*k, J['HIPS'][1]-8*k, J['HIPS'][1]-88*k, ink, seam, rise=2.6, rib=1, hem=17)
-    return garment(form, name, v, f, slack, (7.5, 1., 1.15, .55), pins, [*hexed(colour), KIND['knit'], .8], band=lambda p: np.where((arm(form, p)[1] > 0) & (sleeve(form, p) > 0), 24*k, band*k),
+    return garment(form, name, v, f, slack, (7.5, 5., 1.15, .55, .74), pins, [*hexed(colour), KIND['knit'], .8], band=lambda p: np.where((arm(form, p)[1] > 0) & (sleeve(form, p) > 0), 24*k, band*k),
                    band_lift=3.2*k, pieces=cloth_pieces, rim=2.4, trims=trims)
 
 LOOKS = {

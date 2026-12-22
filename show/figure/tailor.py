@@ -279,7 +279,7 @@ def top(w, k=4):
 
 def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, band=0, band_lift=3, pieces=None, rim=1.3, lining=70, trims=None):
     """Everything about one piece of clothing. `slack(v)` is how much longer the cloth is than the shell it was cut on, lengthwise and
-    around; `feel` is (gap to the skin, stiffness, weight, grip)."""
+    around; `feel` is (gap to the skin, stiffness, weight, grip, thickness: how much of its distance a fold must keep)."""
     out = {}
     w = form.weights(v)
     home = cKDTree(form.skin[0]).query(v)[1]
@@ -293,10 +293,16 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
     far = [holds(v, f, r) for r in (42, 100)]
     far = [(a, rest(a[:, 0], a[:, 1], m)) for a, m in far]
     q, k = creases(v, f)
+    # Thick cloth cannot fold sharply: near points keep some of their distance. Bands and hems are doubled, so they are firmer still.
+    firm = feel[4] if len(feel) > 4 else 0.
+    edge_d = cKDTree(np.concatenate([v[l] for l in rims(f)])).query(v)[0]; wide = band(v) if callable(band) else np.full(len(v), float(band)); hem = np.clip(1.6-edge_d/np.maximum(np.maximum(wide, 12), 1e-3), 0, 1)
+    (a42, l42), (a100, _) = far
+    least = np.concatenate([l42*np.clip(firm+.16*hem[a42].mean(1)*(firm > 0), 0, .92), np.zeros(len(a100))])
+    k = k*(1+1.2*hem[q].mean(1))[:, None]
     b, bw = top(w)
     gaps = np.full(len(v), float(feel[0]))+(gap(v) if gap else 0)+forearm(form, form.skin[0][home], v)
     out |= {'x': v, 'bone': b, 'weight': bw, 'home': home, 'edge': e, 'length': L, 'far': np.concatenate([a for a, _ in far]),
-            'most': np.concatenate([a for _, a in far]), 'crease': q, 'stiff': k, 'pin': pins(v), 'feel': np.array(feel, float),
+            'most': np.concatenate([a for _, a in far]), 'least': least, 'crease': q, 'stiff': k, 'pin': pins(v), 'feel': np.array(feel, float),
             'gap': gaps, 'loose': loose(v) if loose else np.zeros(len(v))}
     S, F = loop(v, f); sv = S@v; sn = normals(sv, F)
     lines = rims(F); edge_pts = np.concatenate(lines) if lines else np.zeros(0, int)

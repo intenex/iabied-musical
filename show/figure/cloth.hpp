@@ -98,18 +98,18 @@ struct Garment {
     vector<uint8_t> bone;vector<float> weight;
     vector<int> home;                           // the skin each point was cut over
     vector<int> edge,far,crease;                // pairs, pairs that only hold, and pairs of triangles
-    vector<float> length,most,stiff;
+    vector<float> length,most,least,stiff;
     vector<float> pin;                          // how firmly a point keeps to its place on the body: a collar, a waistband, a cuff
     vector<float> loose;                        // the most a point may stand off the skin, 0 for no limit
     vector<float> gap;                          // how far each point keeps off the skin
-    float bending=1,weightiness=1,grip=.5f;
+    float bending=1,weightiness=1,grip=.5f,thick=0; // `thick`: how near two layers of one garment may come, 0 for no check
     Garment(const Body& b,const string& n):body(b),name(n){
         auto& f=b.file;string k=n+"/";
         cut=f.points(k+"x");weight=f.floats(k+"weight");home=f.ints(k+"home");
         auto& q=f[k+"bone"];bone.assign(q.bytes.begin(),q.bytes.end());
-        edge=f.ints(k+"edge");length=f.floats(k+"length");far=f.ints(k+"far");most=f.floats(k+"most");
+        edge=f.ints(k+"edge");length=f.floats(k+"length");far=f.ints(k+"far");most=f.floats(k+"most");least=f.floats(k+"least");
         crease=f.ints(k+"crease");stiff=f.floats(k+"stiff");pin=f.floats(k+"pin");loose=f.floats(k+"loose");
-        auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];
+        auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];if(s.size()>4&&s[4]>.45f)thick=4+6*s[4];
     }
 };
 struct Hang {
@@ -117,7 +117,22 @@ struct Hang {
     vector<V> x,was,drift;
     vector<int> own,near;
     vector<Turn> carried;
+    vector<int> met,bucket,chain; // points of the garment lying on another part of it
     explicit Hang(const Garment& c):g(c),x(c.cut),was(c.cut),drift(c.cut.size()),own(c.home),near(c.cut.size(),-1),carried(c.cut.size()){}
+    void meet(){
+        met.clear();if(g.thick<=0)return;
+        const float cell=g.thick*1.7f,near2=sq(cell),apart2=sq(g.thick*3.2f);const int slots=16384;
+        bucket.assign(slots,-1);chain.resize(x.size());
+        auto at=[&](V q){return simd_make_int3(int(floorf(q.x/cell)),int(floorf(q.y/cell)),int(floorf(q.z/cell)));};
+        auto slot=[&](int a,int b,int c){return int((uint32_t(a)*73856093u^uint32_t(b)*19349663u^uint32_t(c)*83492791u)%uint32_t(slots));};
+        for(size_t i=0;i<x.size();i++){
+            auto w=at(x[i]);
+            for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++)
+                for(int j=bucket[slot(w.x+a,w.y+b,w.z+c)];j>=0;j=chain[j])
+                    if(simd_distance_squared(x[i],x[j])<near2&&simd_distance_squared(g.cut[i],g.cut[j])>apart2){met.push_back(int(i));met.push_back(j);}
+            int k=slot(w.x,w.y,w.z);chain[i]=bucket[k];bucket[k]=int(i);
+        }
+    }
     void place(const Rig& rig){
         own=g.home;
         for(size_t i=0;i<x.size();i++){carried[i]=rig.blend(&g.bone[4*i],&g.weight[4*i]);x[i]=carried[i].at(g.cut[i]);drift[i]={};}
@@ -147,12 +162,15 @@ struct Hang {
                 skin.sample((r+std::min(looks,rounds-r))/float(rounds));
                 for(size_t i=0;i<n;i++){own[i]=skin.walk(own[i],x[i]+go[i]/float(rounds));near[i]=skin.other(x[i],skin.body.part[own[i]],30);gap[i]=std::max(g.gap[i],skin.cover[own[i]]);}
             }
+            if(r%looks==0)meet();
             for(size_t i=0;i<n;i++){
                 x[i]+=go[i]/float(rounds);was[i]=x[i];
                 x[i]+=drift[i]*keep+fall;
             }
             for(size_t e=0;e<g.far.size();e+=2){
                 V &a=x[g.far[e]],&b=x[g.far[e+1]];V d=b-a;float l2=dot(d,d),m=g.most[e/2];
+                float s=g.least[e/2];
+                if(l2<s*s){float l=std::max(1.f,sqrtf(l2));d*=.16f*(l-s)/l;a+=d;b-=d;continue;}
                 if(l2<=m*m)continue;
                 float l=sqrtf(l2);d*=.5f*(l-m)/l;a+=d;b-=d;
             }
@@ -168,6 +186,10 @@ struct Hang {
                 // Cloth gives a little when it is pushed together, almost nothing when it is pulled.
                 float k=l>m?.5f:.34f;
                 d*=k*(l-m)/std::max(l,1e-4f);a+=d;b-=d;
+            }
+            for(size_t e=0;e<met.size();e+=2){
+                V &a=x[met[e]],&b=x[met[e+1]];V d=b-a;float l2=dot(d,d);
+                if(l2<g.thick*g.thick){float l=std::max(.5f,sqrtf(l2));d*=.4f*(l-g.thick)/l;a+=d;b-=d;}
             }
             for(size_t i=0;i<n;i++){
                 V m;
