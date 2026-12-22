@@ -69,7 +69,7 @@ struct Correct:NestSets,Staged {
     float steer(float t)const{return .30f*sinf(t*1.15f)+.12f*sinf(t*2.3f+1);}
     // Both hands on the wheel.
     void grips(int k,float from,float to){
-        for(int h:{0,1})who[k].holds.push_back({h,from,to,[=,this](float t){const float q=(h?1.f:-1.f)*1.02f-steer(t);V o=helm()+V{-44,Deck::WHEEL_R*cosf(q),Deck::WHEEL_R*sinf(q)};V up=V{0,sinf(q),-cosf(q)}*(h?1.f:-1.f);return fist(o,up,unit(V{.80f,-.50f,h?-.25f:.25f}),h);},GRIP,.001f,.25f});
+        for(int h:{0,1})who[k].holds.push_back({h,from,to,[=,this](float t){const float q=(h?1.f:-1.f)*1.02f-steer(t);V o=helm()+V{-44,Deck::WHEEL_R*cosf(q),Deck::WHEEL_R*sinf(q)};V up=V{0,sinf(q),-cosf(q)}*(h?1.f:-1.f);return fist(o,up,unit(V{.80f,-.50f,h?-.25f:.25f}),h);},GRIP,.001f,.02f});
         who[k].at(from-.2f).hips({0,0,0}).stand().spine(.04f).arms(HOLDUP).over(.1f);
     }
 

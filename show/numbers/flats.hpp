@@ -61,7 +61,8 @@ struct Brush {
     // in a face of the same weight; a word with no translation stops the render, so none is missed.
     static NSString* say(NSString* s,NSString* __strong& font,float& size){
         static NSString* lang=getenv("JF_LANG")?@(getenv("JF_LANG")):@"en";
-        if([lang isEqual:@"en"])return s;
+        const NSRange note=[s rangeOfString:@"¦"];               // "SMART¦wheel": the note after ¦ only picks the translation
+        if([lang isEqual:@"en"])return note.location==NSNotFound?s:[s substringToIndex:note.location];
         static NSDictionary* words=[]{
             NSData* d=[NSData dataWithContentsOfFile:[NSString stringWithFormat:@"show/numbers/words/%@.json",lang]];
             NSDictionary* w=d?[NSJSONSerialization JSONObjectWithData:d options:0 error:nil]:nil;

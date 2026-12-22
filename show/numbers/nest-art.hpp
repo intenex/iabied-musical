@@ -86,7 +86,7 @@ struct NestArt:Signs {
         });
         wind=two(@"SAME FORECAST",nil,820,110,0);
         river=board(@"RIVER",false,0x3f7f86);home=board(@"HOME",true,0xc9772f);
-        smart=plate(@"SMART",0xd9a94e,0x3a2412);smartBlue=plate(@"SMART",0x10204e,0xa9c8ff);
+        smart=plate(@"SMART¦wheel",0xd9a94e,0x3a2412);smartBlue=plate(@"SMART¦wheel",0x10204e,0xa9c8ff);
         dial=face(@"WANTS",0xf6ecd2,0x2a2140,0xe2c58a);dialBlue=face(@"WANTS",0x0a1436,0x9dc0ff,0x1f3f8f);
         pennant=cut(620,220,[](Brush& b){b.shape({{10,14},{600,110},{10,206}},AMBER,false,7,.10f);set(b,@"OUR NEST",220,84,72,INKBLUE,370,story());});
         third=two(@"PLANET 3",@"that’s us",560,104,58);
