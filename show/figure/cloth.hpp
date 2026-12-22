@@ -8,10 +8,15 @@ namespace jf::figure {
 struct Obstacle {
     const Body& body;
     vector<V> from,to,p,n;
+    vector<float> cover; // how high the clothes already on stand above each point of the skin
     static constexpr float cell=34;
     static constexpr int slots=8192;
     vector<int> head,next;
-    explicit Obstacle(const Body& b):body(b),head(slots,-1),next(b.skin.size()){}
+    vector<float> shoe; // a shoe is thicker than the foot in it
+    explicit Obstacle(const Body& b):body(b),head(slots,-1),next(b.skin.size()),shoe(b.skin.size(),0){
+        float k=(b.bind[UPPER_L].o.y-b.bind[HIPS].o.y)/348;
+        for(size_t i=0;i<shoe.size();i++)for(int j=0;j<4;j++){int n=b.bone[4*i+j];if(n==B_LEFT+18||n==B_LEFT+B_SIDE+18)shoe[i]+=b.weight[4*i+j]*15*k;}
+    }
     static int slot(int x,int y,int z){return int((uint32_t(x)*73856093u^uint32_t(y)*19349663u^uint32_t(z)*83492791u)%slots);}
     static simd_int3 where(V q){return simd_make_int3(int(floorf(q.x/cell)),int(floorf(q.y/cell)),int(floorf(q.z/cell)));}
     void move(const Rig& rig){
@@ -30,6 +35,23 @@ struct Obstacle {
         for(auto& m:n)m=unit(m);
         std::fill(head.begin(),head.end(),-1);
         for(size_t i=0;i<c;i++){auto w=where(p[i]);int s=slot(w.x,w.y,w.z);next[i]=head[s];head[s]=int(i);}
+    }
+    void bare(){cover=shoe;}
+    void lay(const vector<V>& x,const vector<int>& own,float thick){
+        vector<float> top(cover.size(),0);V m;
+        for(size_t i=0;i<x.size();i++){
+            float h=std::min(40.f,height(own[i],x[i],m)+thick);int o=own[i];top[o]=std::max(top[o],h);
+            for(int k=body.nearAt[o];k<body.nearAt[o+1];k++)top[body.near[k]]=std::max(top[body.near[k]],h);
+        }
+        for(int r=0;r<3;r++){
+            auto was=top;
+            for(size_t i=0;i<top.size();i++){
+                float sum=was[i],most=was[i];int c=1;
+                for(int k=body.nearAt[i];k<body.nearAt[i+1];k++){float a=was[body.near[k]];sum+=a;most=std::max(most,a);c++;}
+                top[i]=r==0?most:std::max(was[i]*.7f,sum/c);
+            }
+        }
+        for(size_t i=0;i<top.size();i++)cover[i]=std::max(cover[i],top[i]);
     }
     // Walk downhill from the last nearest vertex.
     int walk(int i,V q)const{
@@ -79,14 +101,15 @@ struct Garment {
     vector<float> length,most,stiff;
     vector<float> pin;                          // how firmly a point keeps to its place on the body: a collar, a waistband, a cuff
     vector<float> loose;                        // the most a point may stand off the skin, 0 for no limit
-    float gap=3,bending=1,weightiness=1,grip=.5f;
+    vector<float> gap;                          // how far each point keeps off the skin
+    float bending=1,weightiness=1,grip=.5f;
     Garment(const Body& b,const string& n):body(b),name(n){
         auto& f=b.file;string k=n+"/";
         cut=f.points(k+"x");weight=f.floats(k+"weight");home=f.ints(k+"home");
         auto& q=f[k+"bone"];bone.assign(q.bytes.begin(),q.bytes.end());
         edge=f.ints(k+"edge");length=f.floats(k+"length");far=f.ints(k+"far");most=f.floats(k+"most");
         crease=f.ints(k+"crease");stiff=f.floats(k+"stiff");pin=f.floats(k+"pin");loose=f.floats(k+"loose");
-        auto s=f.floats(k+"feel");gap=s[0];bending=s[1];weightiness=s[2];grip=s[3];
+        auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];
     }
 };
 struct Hang {
@@ -103,7 +126,7 @@ struct Hang {
     // One frame. The obstacle already knows where the body was and where it is now.
     void step(const Rig& rig,Obstacle& skin,const vector<Slab>& things,int rounds,float calm){
         size_t n=x.size();
-        vector<V> go(n),pinned(n);
+        vector<V> go(n),pinned(n);vector<float> gap(g.gap);
         for(size_t i=0;i<n;i++){
             Turn m=rig.blend(&g.bone[4*i],&g.weight[4*i]);
             // Where this point would be if it were painted on.
@@ -121,7 +144,7 @@ struct Hang {
         for(int r=0;r<rounds;r++){
             if(r%looks==0){
                 skin.sample((r+std::min(looks,rounds-r))/float(rounds));
-                for(size_t i=0;i<n;i++){own[i]=skin.walk(own[i],x[i]+go[i]/float(rounds));near[i]=skin.other(x[i],skin.body.part[own[i]],30);}
+                for(size_t i=0;i<n;i++){own[i]=skin.walk(own[i],x[i]+go[i]/float(rounds));near[i]=skin.other(x[i],skin.body.part[own[i]],30);gap[i]=std::max(g.gap[i],skin.cover[own[i]]);}
             }
             for(size_t i=0;i<n;i++){
                 x[i]+=go[i]/float(rounds);was[i]=x[i];
@@ -147,8 +170,8 @@ struct Hang {
             }
             for(size_t i=0;i<n;i++){
                 V m;
-                if(near[i]>=0){float h=skin.height(near[i],x[i],m)-g.gap-3;if(h<0&&h>-26)x[i]-=m*(h*.7f);}
-                float h=skin.height(own[i],x[i],m)-g.gap;
+                if(near[i]>=0){float h=skin.height(near[i],x[i],m)-g.gap[i]-3;if(h<0&&h>-26)x[i]-=m*(h*.7f);}
+                float h=skin.height(own[i],x[i],m)-gap[i];
                 float push=0;
                 if(h<0){push=-h;x[i]+=m*push;}
                 else if(g.loose[i]>0&&h>g.loose[i]){x[i]-=m*(h-g.loose[i]);}
@@ -160,7 +183,7 @@ struct Hang {
                 }
             }
             for(auto& b:things)for(size_t i=0;i<n;i++){
-                V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap);
+                V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
                 if(e.x>=0||e.y>=0||e.z>=0)continue;
                 // Out through the nearest face.
                 if(e.y>=e.x&&e.y>=e.z)q.y-=copysignf(e.y,q.y);else if(e.x>=e.z)q.x-=copysignf(e.x,q.x);else q.z-=copysignf(e.z,q.z);
@@ -171,6 +194,7 @@ struct Hang {
                 drift[i]=l>6?d*(6/l):d;
             }
         }
+        skin.lay(x,own,2.2f);
     }
 };
 } // namespace jf::figure

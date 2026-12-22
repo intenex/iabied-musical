@@ -46,8 +46,9 @@ inline void build(Mesh& g,Role who,const Pose& raw,Dresser& d,const vector<vecto
     Pose p=body.fit(raw);
     Costume c(g,who,p);
     c.w=len(raw.bone[UPPER_L].o-raw.bone[UPPER_R].o)/334.f*.93f;
-    d.draw(g,x);
-    throat(g,body,Rig(body,p),c);
+    const Rig rig(body,p);
+    d.draw(g,rig,x);
+    if(!getenv("NOTHROAT"))throat(g,body,rig,c);
     for(int i=0;i<2;i++){
         {Scope foot(g,p.bone[i?FOOT_R:FOOT_L]);Footwear{g,who,i?-1:1}.build();}
         Hand(g,p,c.face,c.w,i).build(nullptr);

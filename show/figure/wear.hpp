@@ -12,6 +12,8 @@ struct Cutting {
     vector<int> row,col,fine,vert,tri,inside,rim,rimAt;
     vector<float> mixing,uv,lift;
     Paint paint;float edge=1.3f;
+    // Collars, pockets, buttons, stitches: points that ride on the cloth.
+    vector<int> trim,trimTo,trimInk;vector<uint8_t> trimBone;vector<float> trimBy,trimOff,trimUv,trimWeight;vector<Paint> inks;
     vector<uint32_t> within,back; // the vertices the inside needs
     static Paint read(const vector<float>& p){return Paint(V{p[0],p[1],p[2]},Kind(int(p[3])),p[4]);}
     Cutting(const Body& b,const string& n):cloth(b,n),paint(read(b.file.floats(n+"/paint"))){
@@ -19,10 +21,16 @@ struct Cutting {
         row=f.ints(k+"row");col=f.ints(k+"col");mixing=f.floats(k+"mix");fine=f.ints(k+"fine");vert=f.ints(k+"vert");
         tri=f.ints(k+"tri");inside=f.ints(k+"inside");rim=f.ints(k+"rim");rimAt=f.ints(k+"rimat");uv=f.floats(k+"uv");lift=f.floats(k+"lift");
         edge=f.floats(k+"paint")[5];
+        trim=f.ints(k+"trim");
+        if(!trim.empty()){
+            trimTo=f.ints(k+"trimto");trimInk=f.ints(k+"trimink");trimBy=f.floats(k+"trimby");trimOff=f.floats(k+"trimoff");trimUv=f.floats(k+"trimuv");
+            trimWeight=f.floats(k+"trimweight");auto& q=f[k+"trimbone"];trimBone.assign(q.bytes.begin(),q.bytes.end());
+            auto c=f.floats(k+"inks");for(size_t i=0;i<c.size();i+=5)inks.push_back(read(vector<float>(c.begin()+i,c.begin()+i+5)));
+        }
         back.assign(vert.size(),~0u);
         for(int i:inside)if(back[i]==~0u){back[i]=uint32_t(within.size());within.push_back(i);}
     }
-    void draw(Mesh& g,const vector<V>& x,const Paint& p)const{
+    void draw(Mesh& g,const Rig& rig,const vector<V>& x,const Paint& p)const{
         size_t n=row.size()-1;
         vector<V> s(n),m(n,V{});
         for(size_t i=0;i<n;i++){V a{};for(int k=row[i];k<row[i+1];k++)a+=x[col[k]]*mixing[k];s[i]=a;}
@@ -57,6 +65,20 @@ struct Cutting {
             }
             (void)from;
         }
+        size_t c=trimInk.size();if(!c)return;
+        uint32_t at=uint32_t(g.v.size());vector<V> q(c),face(c,V{});
+        for(size_t i=0;i<c;i++){
+            const int* t=&trimTo[3*i];const float *b=&trimBy[3*i],*o=&trimOff[4*i];
+            V on=s[t[0]]*b[0]+s[t[1]]*b[1]+s[t[2]]*b[2];
+            if(o[3]<-1e5f)q[i]=on+simd_mul(rig.blend(&trimBone[4*i],&trimWeight[4*i]).r,V{o[0],o[1],o[2]});
+            else q[i]=on+unit(m[t[0]]*b[0]+m[t[1]]*b[1]+m[t[2]]*b[2])*o[3];
+        }
+        for(size_t t=0;t<trim.size();t+=3){
+            V a=q[trim[t]],b=q[trim[t+1]],e=q[trim[t+2]],d=cross(b-a,e-a);
+            for(int j=0;j<3;j++)face[trim[t+j]]+=d;
+        }
+        for(size_t i=0;i<c;i++)g.v.push_back(Vertex(g.f.at(q[i]),inks[trimInk[i]],Q{trimUv[3*i],trimUv[3*i+1],trimUv[3*i+2],0},g.f.normal(unit(face[i]))));
+        for(int t:trim)g.tri.push_back(at+t);
     }
 };
 struct Look {
@@ -84,7 +106,7 @@ struct Dresser {
     }
     using Film=std::function<Pose(int)>;
     void step(const Rig& rig,const vector<Slab>& things){
-        skin.move(rig);
+        skin.move(rig);skin.bare();
         for(auto& c:cloth)c.step(rig,skin,things,rounds,calm);
     }
     static Rig between(const Body& b,const Rig& to,float s){
@@ -120,6 +142,6 @@ struct Dresser {
         Kept& k=kept[((now%5)+5)%5];k.frame=now;k.x.resize(cloth.size());
         for(size_t i=0;i<cloth.size();i++)k.x[i]=cloth[i].x;
     }
-    void draw(Mesh& g,const vector<vector<V>>& x){for(size_t i=0;i<x.size();i++)look.layers[i]->draw(g,x[i],look.layers[i]->paint);}
+    void draw(Mesh& g,const Rig& rig,const vector<vector<V>>& x){for(size_t i=0;i<x.size();i++)look.layers[i]->draw(g,rig,x[i],look.layers[i]->paint);}
 };
 } // namespace jf::figure

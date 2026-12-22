@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parents[2]
 BONES = ['HIPS','SPINE','CHEST','NECK','HEAD','CLAV_L','UPPER_L','ELBOW_L','WRIST_L','CLAV_R','UPPER_R','ELBOW_R','WRIST_R',
          'THIGH_L','KNEE_L','FOOT_L','THIGH_R','KNEE_R','FOOT_R']
 # shoulder: half the distance between the shoulder joints. upper, fore: the arm. body: strengths of the model's first shape axes
-# (slim to stout, masculine to feminine, …). across: girth of each part against the model's.
+# (slim to stout, masculine to feminine, …). drop: how far the shoulders sit below the old rig's. across: girth of each part against the model's.
 BUILD = {
-    'june':   dict(shoulder=133, upper=232, fore=200, body=[-1.75, -.1, -.4, 0], across=dict(torso=.79, neck=.80, arm=.80, leg=.80, hips=.79)),
-    'felix':  dict(shoulder=157, upper=247, fore=212, body=[-.75, -1.5, .4, 0], across=dict(torso=.86, neck=.90, arm=.88, leg=.86, hips=.86)),
-    'okafor': dict(shoulder=150, upper=236, fore=203, body=[1.25, -.7, .2, 0], across=dict(torso=.84, neck=.86, arm=.80, leg=.80, hips=.82)),
-    'ada':    dict(shoulder=93, upper=152, fore=131, body=[-.9, -1.3, 0, 0], across=dict(torso=.60, neck=.60, arm=.60, leg=.60, hips=.60)),
+    'june':   dict(shoulder=133, drop=9, upper=232, fore=200, body=[-1.75, -.1, -.4, 0], across=dict(torso=.79, neck=.80, arm=.80, leg=.80, hips=.79)),
+    'felix':  dict(shoulder=157, drop=17, upper=247, fore=212, body=[-.75, -1.5, .4, 0], across=dict(torso=.86, neck=.90, arm=.88, leg=.86, hips=.86)),
+    'okafor': dict(shoulder=150, drop=12, upper=236, fore=203, body=[1.25, -.7, .2, 0], across=dict(torso=.84, neck=.86, arm=.80, leg=.80, hips=.82)),
+    'ada':    dict(shoulder=93, drop=6, upper=152, fore=131, body=[-.9, -1.3, 0, 0], across=dict(torso=.60, neck=.60, arm=.60, leg=.60, hips=.60)),
 }
 
 TRUNK = {'hips': 0, 'spine_1': 1, 'spine_2': 1, 'spine_3': 2, 'neck': 3, 'head': 4}
@@ -34,6 +34,28 @@ def bone_of(n, names, parent):
         if side in ('left', 'right') and limb in LIMB: return 5+(19 if side == 'right' else 0)+LIMB[limb]+twist
         n = names[parent[names.index(n)]]
 
+def column(v, f, w, low, high, zc, radius, k, rows=16):
+    """Take off everything above `low` and grow the neck straight on from the cut."""
+    ok = (v[f][:, :, 1] < low).all(1) | (np.abs(v[f][:, :, 0]) > 90*k).any(1)
+    f = f[ok]
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 3]], f[:, [3, 0]]]); key = set(map(tuple, e))
+    nxt = {a: b for a, b in key if (b, a) not in key and v[a, 1] > low-40*k and abs(v[a, 0]) < 90*k}
+    best = []
+    while nxt:
+        a = next(iter(nxt)); loop = []
+        while a in nxt: loop.append(a); a = nxt.pop(a)
+        if len(loop) > len(best): best = loop
+    ring = np.array(best); m = len(ring); p = v[ring]; a = np.arctan2(p[:, 0], p[:, 2]-zc); V, W, F = [v], [w], [f]; prev = ring; n = len(v)
+    head = np.zeros(w.shape[1]); head[4] = 1; neck = np.zeros(w.shape[1]); neck[3] = 1
+    for i in range(1, rows+1):
+        t = i/rows; y = p[:, 1]+(high-p[:, 1])*t; s = min(1, 3.5*t); s = s*s*(3-2*s); r = np.hypot(p[:, 0], p[:, 2]-zc)*(1-s)+radius(a)*s*(1+.08*t*t)
+        lean = zc+.05*(y-low)*(y > low)
+        V.append(np.stack([r*np.sin(a), y, lean+r*np.cos(a)], 1)); h = min(1, 4*t); u = np.clip((t-.12)/.6, 0, 1); u = u*u*(3-2*u)*.9
+        W.append((w[ring]*(1-h)+neck*h)*(1-u)+head*u)
+        now = n+np.arange(m); j = np.roll(np.arange(m), -1); F.append(np.stack([prev[j], prev, now, now[j]], 1)); prev = now; n += m
+    v, w, f = np.concatenate(V), np.concatenate(W), np.concatenate(F)
+    used = np.unique(f); at = -np.ones(len(v), int); at[used] = np.arange(len(used))
+    return v[used], at[f], w[used]
 def gnm():
     g = np.load(ROOT/'ref/gnm/model/gnm_body.npz', allow_pickle=False)
     return g
@@ -74,8 +96,8 @@ def fit(role, rigs, g):
     seg('head', neck+(j['head']-j['neck'])*np.array([1, rise*1.03, ac['neck']]), y, rise, ac['neck'])
     for s, m in (('left', 1), ('right', -1)):
         S = 'L' if m > 0 else 'R'
-        sh = np.array([m*b['shoulder'], o['UPPER_L'][1], T['spine_3'][2]+(j[s+'_arm'][2]-j['spine_3'][2])*ac['torso']])
-        cl = torso(s+'_shoulder')
+        sh = np.array([m*b['shoulder'], o['UPPER_L'][1]-b['drop'], T['spine_3'][2]+(j[s+'_arm'][2]-j['spine_3'][2])*ac['torso']])
+        cl = torso(s+'_shoulder')-[0, .55*b['drop'], 0]
         d = j[s+'_arm']-j[s+'_shoulder']
         seg(s+'_shoulder', cl, d, np.linalg.norm(sh-cl)/np.linalg.norm(d), ac['torso'])
         du = j[s+'_elbow']-j[s+'_arm']; df = j[s+'_hand']-j[s+'_elbow']
@@ -103,6 +125,13 @@ def fit(role, rigs, g):
     for i, n in enumerate(names):
         w = W[i]; k = w > 0
         out[k] += w[k, None]*(T[n]+(v[k]-j[n])@A[n].T)
+    # ---- the performers' own heads sit on this neck, so the model's own is taken off and a
+    # plain column runs from its collar up inside them
+    y0 = o['NECK'][1]; k = (o['UPPER_L'][1]-o['HIPS'][1])/348.
+    ring = out[(np.abs(out[:, 1]-y0) < 5*k) & (np.abs(out[:, 0]) < 62*k)]
+    zc = .5*(ring[np.abs(ring[:, 0]) < 9*k][:, 2].max()+ring[np.abs(ring[:, 0]) < 9*k][:, 2].min())
+    a = np.arctan2(ring[:, 0], ring[:, 2]-zc); r = np.hypot(ring[:, 0], ring[:, 2]-zc)
+    c = np.linalg.lstsq(np.stack([np.ones_like(a), np.cos(a), np.cos(2*a), np.cos(3*a)], 1), np.minimum(r, 60*k*ac['neck']/.8), rcond=None)[0]
     # ---- weights on the engine's bones (rig.hpp): the trunk's five, then for each side a clavicle, the arm in four slices of twist,
     # the forearm in four, the hand, the thigh in four, the shin in four and the foot
     d = [str(x) for x in g['deformation_rig/joint_names']]
@@ -124,7 +153,8 @@ def fit(role, rigs, g):
         thumbward = T[s+'_hand_index_2']-T[s+'_hand_pinky_2']
         y_ = un(m*np.cross(thumbward, z)); axes['WRIST_'+S] = np.array([np.cross(y_, z), y_, z])
         z = T[s+'_toe_base']-T[s+'_foot']; z = un(z*[1, 0, 1]); axes['FOOT_'+S] = np.array([np.cross(y, z), y, z])
-    return dict(v=out, f=g['quads'], w=w2, joints=joints, axes=axes, rest=o, model=T)
+    out, quads, w2 = column(out, g['quads'], w2, y0+6*k, o['HEAD'][1]+70*k, zc, lambda a: c[0]+c[1]*np.cos(a)+c[2]*np.cos(2*a)+c[3]*np.cos(3*a), k)
+    return dict(v=out, f=quads, w=w2, joints=joints, axes=axes, rest=o, model=T)
 
 if __name__ == '__main__':
     rigs = json.load(open(ROOT/'out/figure/rigs.json'))

@@ -685,8 +685,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             N=normalize(N+knit*(tu*tangent+tv*along)+detail*nap*.27*along);
             r+=.049*nap;
         }else{
-            float twill=sin(6.28*(st.x*.72-st.y*.49));
-            float warp=sin(6.28*(st.x*1.8+st.y*.55));
+            // Fade each thread before it is finer than the pixels, or it turns into rings.
+            float diagonal=st.x*.72-st.y*.49,upright=st.x*1.8+st.y*.55;
+            float twill=sin(6.28*diagonal)*ss(.46,.17,fwidth(diagonal));
+            float warp=sin(6.28*upright)*ss(.46,.17,fwidth(upright));
             float age=noise(st*.021)-.5;
             float wash=noise(st*float2(.046,.0093))-.5;
             float stripe=noise(st*float2(.63,.119))-.5;
