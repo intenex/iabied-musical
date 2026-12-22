@@ -4,16 +4,14 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, C_PRE2 } from '../copy.ts';
-import { SD } from '../palette.ts';
 import { seg, smooth, hash } from '../../../kit/anim.ts';
-import { minJerk, move } from '../../../kit/motion.ts';
+import { Cutout } from '../../../kit/cutout.ts';
 import { BOARD } from '../../../heroes/sd-board.ts';
 import { SEATS, seatIndex, seatFrame, bowlPoint, VIEWS } from '../../../heroes/sd-stadium.ts';
-import { INK, INK_HEX, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture, type Region } from '../../../heroes/sd-cards.ts';
-import type { SdPose } from '../../../heroes/sd-people.ts';
+import { INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture, type Region } from '../../../heroes/sd-cards.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { preTimes, type PreTimes } from './c-time.ts';
-import { CWorld, seatsNear } from './c-world.ts';
+import { CWorld } from './c-world.ts';
 import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, portraitView, seatWordFn, type Stands } from './c-pics.ts';
 
 /**
@@ -30,10 +28,11 @@ import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, portraitVie
  *                                       pointing down at the stand's own people
  *   Q5 board   → "world" − 0.05         up at the scoreboard from the track: NOT EASY. JUST EVERYONE. pushed in on
  *                                       "miracle"
- *   Q6 earth   → "means"                from high in the west stand's upper tier: the east stand flips into the
+ *   Q6 earth   → "and"                  from high in the west stand's upper tier: the east stand flips into the
  *                                       Earth (the Americas this time) full of gaps, empty seats all over it
- *   Q7 sit     → "you" + 0.08           close, from behind: a nurse, a farmer, a kid and their mum sit down into
- *                                       the gaps and lift their cards on "you"
+ *   Q7 sit     → "you" + 0.5            close, from the front: a wall of blue cards with a hole in it; a dad, his
+ *                                       daughter, a mum and an old neighbour sit down there, look at us, and on "you"
+ *                                       lift theirs: the wall is whole (our own company, cutouts)
  *   Q8 whole   → end                    high in the west stand again: every gap fills at once on "you" and the
  *                                       Earth is whole; hold to the downbeat
  * Words: copy.ts › C_PRE2 (SHARED.pre / SHARED.it). Times: c-time.ts › preTimes. Edit map: ../EDIT.md › C.
@@ -68,19 +67,17 @@ const EARTH = { lon0: -78, lat0: 12, r: 0.46 };
 const HIGH = { u: FAR_U.uc + 0.5, v: 0.95, lift: 3.2, fov: 30, pfov: 46, aimY: 3 };
 /** Q6: how many extra empty seats in the Earth (deterministic), besides the stand's own strays */
 const GAPS = 70;
-/** Q7: the people who sit down (sec, row, seats; roles), the camera behind them (seat coords of the middle one) */
-const SITTERS = { sec: 36, row: 15, seats: [19, 20, 21, 22], roles: ['nurse', 'kid', 'mom', 'farmer'] as const };
-const SITCAM = { pos: new THREE.Vector3(-0.25, 1.75, -1.25), ppos: new THREE.Vector3(-0.2, 1.9, -1.05), fov: 52, pfov: 66 };
-/** Q7: they sit (from s after "means", over `dur` s, each `stagger` s after the last: a min-jerk drop into the seat)
- *  and lift their cards round "you" (from `liftFrom` to `lift` s after it, a touch of overshoot and settle). It was a
- *  0.42 s drop and a 0.27 s snap of the arms that smeared (the polish pass) */
-const SIT = { from: -0.25, dur: 0.55, stagger: 0.08, liftFrom: -0.12, lift: 0.33, card: 1.2, tail: 0.5, carry: 0.5, spread: [-0.045, 0, 0.045, 0.045] };
-/*  sweep 7: they carry their cards at the chest while they sit (`carry`, a hold height: 0 lap, 0.5 chest, 1 face, 1.5
- *  overhead): at 0 the card lay on a lap fixed to the chest while the body folded, so the thighs swung up through it
- *  and the hands held nothing. The adults either side of the kid sit a little wide of their seats' centres (`spread`,
- *  m along the row from seat 19, nurse, kid, mum, farmer; the farmer moves with the mum): the kid's card, held at his
- *  face, sits at their elbows' height, and at the seats' 0.48 m pitch both neighbours' raised forearms went 3 cm
- *  through it (a card over his head instead put his arms into their elbows) */
+/**
+ * Q7: a hole in the wall of cards, from the front: a dad, his daughter, a mum and an old neighbour take the four empty
+ * seats (`seats`, one of our own at either end: `ends`) and lift their cards on "you", and the wall is whole. They are our
+ * own company, cutouts filmed for this shot: show/numbers/shut.hpp, `GapFilled` (docs/numbers.md, "Cutouts").
+ * `front`, `cols`: the rows and seats between the lens and them, left empty; `behind`: this many rows behind them have no gaps.
+ */
+const SITTERS = { sec: 36, row: 15, seats: [19, 22] as [number, number], ends: [18, 23] as [number, number], front: [8, 14] as [number, number], cols: [10, 31] as [number, number], behind: 8 };
+/** Q7: the lens: m in front of the row's feet, up from their step and what it looks at (up), the field; it starts `lead` s before "and" */
+const SITCAM = { along: 20.5, dist: 3.3, y: 1.24, aim: 1.2, fov: 26, alongP: 21, yP: 1.3, aimP: 1.42, fovP: 40, push: 0.12, aperture: 0.02, lead: 0.04, tail: 0.5 };
+/** Q7's people against the stand behind them: a plain exposure */
+const SIT_WHO = { gain: 1 };
 /** Q8: the slow pull back (m) */
 const PULL = { back: 8, up: 4 };
 
@@ -91,8 +88,9 @@ let W: CWorld;
 let PIC: { when: Picture; who: Picture; us: Picture; earth: Picture };
 /** 9:16's words in seat space (built in setup) */
 let WORDS: Layer[] = [];
-/** Q7: B's fans between the lens and the sitters (hidden in that shot, so only the sitters' cards move on "you") */
-let NEAR_CAM: number[] = [];
+/** Q7: the seats its people take, and those between them and the lens */
+let sitSeats: number[] = [];
+let sitters!: Cutout;
 let NORTH_P: Region;
 let FAR_H: Region;
 /** the stands' regions for this aspect (9:16 draws on the middle of each stand) */
@@ -100,9 +98,6 @@ let ST: Stands;
 /** the extra empty seats, and each one's ink in the Earth */
 let gaps: number[] = [];
 const gapInk = new Map<number, number>();
-const sitters = SITTERS.seats.map((s) => seatIndex(SITTERS.sec, SITTERS.row, s));
-/** the row's direction (world, unit) from the first sitter's seat to the last's */
-const ROW_DIR = seatFrame(sitters[3]).pos.clone().sub(seatFrame(sitters[0]).pos).setY(0).normalize();
 
 type Shot = 'clock' | 'when' | 'who' | 'us' | 'board' | 'earth' | 'sit' | 'whole';
 function shotAt(ft: number): Shot {
@@ -111,8 +106,8 @@ function shotAt(ft: number): Shot {
   if (ft < T.who) return 'who';
   if (ft < T.it) return 'us';
   if (ft < T.world - 0.05) return 'board';
-  if (ft < T.means) return 'earth';
-  if (ft < T.you + SIT.tail) return 'sit';
+  if (ft < T.and - SITCAM.lead) return 'earth';
+  if (ft < T.you + SITCAM.tail) return 'sit';
   return 'whole';
 }
 
@@ -161,21 +156,22 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     case 'earth': {
       const eye = highEye();
       const tg = W.cards.regionCentre(FAR_H).add(V(0, HIGH.aimY, 0));
-      const u = smooth(seg(t, T.world - 0.05, T.means));
+      const u = smooth(seg(t, T.world - 0.05, T.and - SITCAM.lead));
       return { p: eye, tg, fov: (P ? HIGH.pfov : HIGH.fov) * (1 - 0.06 * u), ap: 0, near: 0.5 };
     }
     case 'sit': {
-      const f = seatFrame(sitters[1]);
-      const c = P ? SITCAM.ppos : SITCAM.pos;
-      // seat coords: x the fan's left, y up, z toward the field
-      const p = f.pos.clone().addScaledVector(f.right, -c.x).add(V(0, c.y, 0)).addScaledVector(f.facing, c.z);
-      const tg = f.pos.clone().addScaledVector(f.facing, 1.4).add(V(0, 0.55, 0));
-      return { p, tg, fov: P ? SITCAM.pfov : SITCAM.fov, ap: 0.006, focus: p.distanceTo(f.pos) * 0.9, near: 0.03 };
+      const at = P ? SITCAM.alongP : SITCAM.along;
+      const f = seatFrame(seatIndex(SITTERS.sec, SITTERS.row, Math.floor(at)));
+      const g = seatFrame(seatIndex(SITTERS.sec, SITTERS.row, Math.ceil(at)));
+      const mid = f.foot.clone().lerp(g.foot, at - Math.floor(at));
+      const u = smooth(seg(t, T.and - SITCAM.lead, T.you + SITCAM.tail));
+      const p = mid.clone().addScaledVector(f.facing, SITCAM.dist - SITCAM.push * u).add(V(0, P ? SITCAM.yP : SITCAM.y, 0));
+      return { p, tg: mid.add(V(0, P ? SITCAM.aimP : SITCAM.aim, 0)), fov: P ? SITCAM.fovP : SITCAM.fov, ap: SITCAM.aperture, focus: SITCAM.dist - SITCAM.push * u, near: 0.1 };
     }
     case 'whole': {
       const eye = highEye();
       const tg = W.cards.regionCentre(FAR_H).add(V(0, HIGH.aimY, 0));
-      const u = smooth(seg(t, T.you + SIT.tail, T.end + 0.5));
+      const u = smooth(seg(t, T.you + SITCAM.tail, T.end + 0.5));
       const back = eye.clone().sub(tg).setY(0).normalize();
       return { p: eye.addScaledVector(back, PULL.back * u).add(V(0, PULL.up * u, 0)), tg, fov: (P ? HIGH.pfov : HIGH.fov) * 0.94, ap: 0, near: 0.5 };
     }
@@ -200,22 +196,8 @@ function cardFrame(ft: number) {
   const missing: number[] = [];
   // the gaps are empty seats from the Earth until "you" (then everyone's there)
   if (ft >= T.world - 0.1 && ft < T.you + 0.1) missing.push(...gaps);
-  if (id === 'sit') missing.push(...sitters, ...NEAR_CAM);
+  if (id === 'sit') missing.push(...sitSeats);
   return { base: DOWN, layers, missing, fillEmpty: T.you + 0.1, lights: { level: 1 } };
-}
-
-function personPose(i: number, id: Shot, t: number): SdPose | null {
-  if (id !== 'sit') return null;
-  const t0 = T.means + SIT.from + i * SIT.stagger;
-  return {
-    seat: sitters[i],
-    sit: minJerk(seg(t, t0, t0 + SIT.dur)),
-    pos: ROW_DIR.clone().multiplyScalar(SIT.spread[i] ?? 0),
-    card: SIT.carry + move(t, T.you + SIT.liftFrom, T.you + SIT.lift, { over: 0.04, settle: 0.3 }) * (SIT.card - SIT.carry),
-    cardOn: true,
-    look: bowlPoint(seatFrame(sitters[i]).u + 0.5, 0.4),
-    lookAmt: 0.3,
-  };
 }
 
 const section: CinemaSection = {
@@ -240,24 +222,19 @@ const section: CinemaSection = {
         { t0: T.who + US_AT, region: F, fn: seatWordFn(W.cards, F, 1, C_PRE2.us, INK.white), flip: { kind: 'ripple', at: [0.5, 0.5], dur: 0.3 }, clean: true },
       ];
     }
-    {
-      const cp = camera('sit', T.means, ctx.cin.portrait).p;
-      const mid = seatFrame(sitters[1]).pos.clone().add(V(0, 0.6, 0));
-      NEAR_CAM = seatsNear([cp, cp.clone().lerp(mid, 0.33), cp.clone().lerp(mid, 0.66)], 1.15).filter((i) => !sitters.includes(i));
-    }
-    // the gaps: seats inside the globe (land or sea), spread by a hash; and the sitters' seats
+    sitters = new Cutout('shut-gap');
+    ctx.group.add(sitters.mesh);
+    sitSeats = [];
+    for (let c = SITTERS.ends[0]; c <= SITTERS.ends[1]; c++) sitSeats.push(seatIndex(SITTERS.sec, SITTERS.row, c));
+    for (let r = SITTERS.front[0]; r <= SITTERS.front[1]; r++) for (let c = SITTERS.cols[0]; c <= SITTERS.cols[1]; c++) sitSeats.push(seatIndex(SITTERS.sec, r, c));
+    // the gaps: seats inside the globe (land or sea), spread by a hash (none round Q7's seats)
+    const around = new Set(sitSeats);
+    for (let r = SITTERS.row; r <= SITTERS.row + SITTERS.behind; r++) for (let c = SITTERS.cols[0]; c <= SITTERS.cols[1]; c++) around.add(seatIndex(SITTERS.sec, r, c));
     const inks = inkMap(W.cards, FAR_H, PIC.earth);
     const cand: number[] = [];
-    for (const [i, ink] of inks) if ((ink === INK.sea || ink === INK.land) && hash(i * 0.37) < 0.012 && !sitters.includes(i)) cand.push(i);
+    for (const [i, ink] of inks) if ((ink === INK.sea || ink === INK.land) && hash(i * 0.37) < 0.012 && !around.has(i)) cand.push(i);
     gaps = cand.slice(0, GAPS);
-    for (const i of [...gaps, ...sitters]) gapInk.set(i, inks.get(i) ?? INK.sea);
-    W.addPeople(
-      ctx,
-      SITTERS.roles.map((role, k) => ({
-        role,
-        opts: { variant: 5 + k * 3, card: { front: INK_HEX[gapInk.get(sitters[k]) ?? INK.sea] ?? SD.cardSea, back: SD.cardWhite }, seat: [SITTERS.sec, SITTERS.row, SITTERS.seats[k]] as [number, number, number] },
-      })),
-    );
+    for (const i of gaps) gapInk.set(i, inks.get(i) ?? INK.sea);
     // the board: chorus 1's count up; the clock spins to "when?"; the pre-chorus's two lines
     const B = W.board;
     B.set('head', C_PRE2.board.head, { tone: 'yellow' }).set('line1', null).set('line2', null).set('cap', null).set('next', null);
@@ -268,8 +245,9 @@ const section: CinemaSection = {
     B.slide('line2', C_PRE2.board.notEasy, T.miracle - NOTEASY_LEAD);
     void SEATS;
   },
-  async prepare() {
+  async prepare({ cin }, t) {
     await W.ready();
+    if (shotAt(t) === 'sit') await sitters.load(cin, t);
   },
   update(ctx, sub: SubFrame) {
     const { cin } = ctx;
@@ -285,8 +263,8 @@ const section: CinemaSection = {
       stadium: { near: c.near ?? 0.2 },
       cards: cardFrame(ft),
       board: { level: 1 },
-      people: (i) => personPose(i, id, t),
     });
+    sitters.place(cin, { on: id === 'sit', gain: SIT_WHO.gain, behind: true });
     Object.assign(cin.grade, CARD_GRADE);
   },
   hud(ctx, t) {

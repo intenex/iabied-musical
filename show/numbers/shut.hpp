@@ -7,9 +7,9 @@ namespace jf::numbers {
 // ---------------------------------------------------------------- the cards of the stunt
 constexpr float CARDW=352,CARDH=299; // .40 x .34 m, as the crowd's
 // Red to the field, white to its holder; the frame's z looks out of the red face.
-inline void stuntCard(Mesh& g,Frame at){
+inline void stuntCard(Mesh& g,Frame at,uint32_t front=0xc9221b){
     Scope s(g,at);
-    const Paint red(rgb(0xc9221b),MATTE,.62f),white(rgb(0xe9e3d6),MATTE,.8f);
+    const Paint red(rgb(front),MATTE,.62f),white(rgb(0xe9e3d6),MATTE,.8f);
     auto p=[](float u,float v,float z){float x=(u-.5f)*CARDW,y=(v-.5f)*CARDH;return V{x,y,z-7*sq(2*u-1)+2.5f*sinf(v*3+u*2)};};
     for(int f:{1,-1})g.patch(14,12,[&](float u,float v){return Vertex(p(u,v,f*1.6f),f>0?red:white,Q{u*CARDW,v*CARDH,0,0});},false,float(f));
     for(int e=0;e<4;e++)g.tube(12,6,[&](float t){V q=e<2?p(t,float(e),0):p(float(e-2),t,0);return four(q,2.1f);},red.tint(.92f));
@@ -23,6 +23,84 @@ inline Frame edgeGrip(const Frame& card,V e,V reach,float deep=74){
 const Fingers EDGE=fingers(.20f,.24f,.29f,.36f,-.02f,V{.40f,-.70f,.58f},.20f);
 const Fingers HELDUP=fingers(.26f,.40f,.52f,.66f,.05f,V{.40f,-.70f,.58f},.30f); // one hand, up high: the fingers fall over the edge one after another
 const Fingers BEHIND=fingers(.03f,.04f,.06f,.09f,-.02f,V{.24f,-.30f,.92f},.10f); // seen from behind: fingers flat on the far side, the thumb along the near one
+
+// ---------------------------------------------------------------- "And that means you" (chorus two's lead-in, pre2.ts, Q7)
+// A wall of blue cards with a hole in it. A dad, a mum and an old neighbour sit down in the empty seats beside the daughter, who is there
+// first; they look at us, and on "you" up go their cards, and the wall is whole.
+struct GapFilled:Cutout {
+    static constexpr uint32_t SEA=0x1b468c;
+    struct Fan {Role role;Outfit wears;float along,late;}; // m along the row; s after the first to sit down (below zero: sitting already)
+    Score S{"shut-it-down"};
+    const float AND=S.at("and",99.9f),MEANS=S.at("means",100),YOU=S.at("you",101),SITS=AND-.34f;
+    enum {END_L,OLD,FATHER,CHILD,MOTHER,END_R};
+    const vector<Fan> fans{
+        {JUNE,PARAMEDIC,-2.071f,-9},
+        {OKAFOR,NEIGHBOUR,-1.603f,.20f},
+        {FELIX,DAD,-1.134f,.0f},
+        {ADA,KID,-.666f,-9},
+        {JUNE,MOM,-.197f,.12f},
+        {OKAFOR,fan(),.271f,-9}};
+    static Outfit fan(){Outfit o=NEIGHBOUR;o.cloth=rgb(0x8a6a2c);o.trousers=rgb(0x3a3f4a);o.feather=rgb(0x35563f);o.second=rgb(0xe9dcc0);return o;} // somebody else's coat and hat
+    const vector<float> grips{0,64,-78,-52,-52,0}; // where on the card's side each one holds it (mm), so neighbours' hands keep clear of each other
+    const vector<float> seeds{1.7f,4.6f,5.65f,4.44f,3.37f,5.46f};
+    vector<Part> parts;
+    V place(int k)const{return at(V{87.28f,17.58f,fans[k].along});}
+    static float low(Role r){return (r==JUNE?798:r==FELIX?843:r==OKAFOR?810:521)-452.f;} // how far the hips come down to the seat
+    static float top(Role r){return r==JUNE?1650:r==FELIX?1660:r==OKAFOR?1630:1130;}
+    static float shoulders(Role r){return r==JUNE?1137:r==FELIX?1194:r==OKAFOR?1152:750;}
+    float down(int k,float t)const{const float u=(t-SITS-fans[k].late-.10f)/.62f;return u<=0?0:u>=1?1:settle(u,.03f);}
+    float lift(int k,float t)const{const float at[]{0,.10f,.03f,.0f,.05f,0},u=(t-YOU+.14f-at[k])/.50f;return u<=0?0:u>=1?1:settle(u,.05f);}
+    bool end(int k)const{return k==END_L||k==END_R;}
+    // On the lap at first, tilted to us, its lower edge on the thighs; at the chest while its owner is still on their way down.
+    Frame card(int k,float t)const{
+        const Role r=fans[k].role;const float n=down(k,t),drop=low(r)*n,sway=sinf(t*1.4f+k*2.1f),d=lift(k,t);const bool small=k==CHILD;
+        if(end(k))return Frame{place(k)+V{4*sway,shoulders(r)-drop+148,-60}}.turn(Z,.02f*sway).turn(X,-.06f);
+        const V chest{3*sway,shoulders(r)-236,212},lap{3*sway,small?618.f:664.f,small?-34.f:-16.f},up{6*sway,top(r)-drop+(small?120.f:128.f),-170};
+        return Frame{place(k)+mix(mix(chest,lap,n),up,d)+Z*(70*sinf(pi*sat(d)))}.turn(Z,.03f*sway).turn(X,mix(mix(-.10f,-.74f,n),-.06f,d));
+    }
+    // By its sides on the lap, by its lower edge in the air, so nobody's elbows are in their neighbour's ribs.
+    Frame hand(int k,int h,float t)const{
+        const float s=h?-1.f:1.f,u=end(k)?1:sat(lift(k,t));
+        return edgeGrip(card(k,t),V{s*mix(CARDW*.5f,104.f,u),mix(grips[k],-CARDH*.5f,u),0},mix(V{-s*.88f,.47f,.05f},V{-s*.12f,.99f,.05f},u));
+    }
+    GapFilled():Cutout("shut-gap",V{87.28f,17.58f,-.90f},-pi*.5f){
+        from=AND-.04f;to=YOU+.5f;
+        const V lens=at(V{84.0f,18.84f,-.90f});
+        for(int k=0;k<int(fans.size());k++){
+            const Fan& f=fans[k];parts.emplace_back(f.role,S,-1,seeds[k]);Part& p=parts.back();
+            p.marks.clear();p.marks.push_back({0,place(k),0});p.groove={P{0,.06f}};
+            const Arm carry{{.30f,-.10f,.60f},{-.5f,.8f,.2f},{0,.1f,1},{.40f,-.90f,-.10f},EDGE};
+            p.at(90).arms(carry).face(HOPE).look(lens).over(.05f);
+            const float a=SITS+f.late;
+            if(f.late<-1)p.at(90).hips(V{0,-low(f.role),-268}).spine(.03f).over(.05f);
+            else {
+                p.at(a).spine(.36f).head(-.16f).over(.24f);                       // bow first, the hips look for the seat
+                p.at(a+.08f).hips(V{0,-low(f.role)*.52f,-150}).over(.24f);
+                p.at(a+.26f).hips(V{0,-low(f.role),-268}).over(.40f,.03f);
+                p.at(a+.38f).spine(.02f).head(0).over(.42f);
+            }
+            if(f.role==ADA)p.at(90).kick(0,V{6,-226,206}).kick(1,V{4,-214,224}).over(.05f); // her feet don't reach the ground
+            for(int h:{0,1})p.holds.push_back({h,0,1e5f,[=,this](float t){return hand(k,h,t);},EDGE,.02f});
+        }
+        Part &old=parts[OLD],&dad=parts[FATHER],&kid=parts[CHILD],&mom=parts[MOTHER];
+        const auto head=[&](int k){return place(k)+V{0,(fans[k].role==ADA?900.f:1350.f)-low(fans[k].role),-200};};
+        const Mood WARM{.80f,.74f,0,0,0,.08f,.05f,.20f,0,0,.36f,0,0};
+        dad.at(91).face(CALM).look(head(CHILD)).over(.05f);dad.at(MEANS-.02f).face(DELIGHT).over(.35f);dad.at(YOU-.20f).look(lens).head(-.02f,0,-.03f).over(.36f);
+        kid.at(91).face(BEAM).look(head(FATHER)).head(-.03f,.12f,.03f).over(.05f);kid.at(YOU-.30f).look(lens).head(-.05f,0,.03f).over(.34f);
+        mom.at(91).face(HOPE).look(head(CHILD)).over(.05f);mom.at(MEANS+.06f).face(DELIGHT).look(lens).head(-.02f,0,.04f).over(.40f);mom.at(YOU-.06f).face(BEAM).over(.35f);
+        old.at(91).face(Mood{.42f,.40f,0,0,0,.02f,.05f,.10f,0,0,.16f,0,0}).look(head(FATHER)).over(.05f);old.at(MEANS+.22f).face(WARM).look(lens).head(0,0,-.03f).over(.42f);
+    }
+    int cast()const override{return int(fans.size());}
+    void build(Mesh& g,int k,float t)override{dressed(g,parts[k],fans[k].wears,t,{},[&](Mesh& m,const Pose&){stuntCard(m,card(k,t),SEA);});}
+    // The floods of the far stand from behind the lens, cool and high; those of their own stand on hats and shoulders.
+    Light light(float,const Lens& l)override{
+        Rig r;const V mid{l.eye.x,1000,-150};
+        r.flood(unit(V{-.42f,.62f,.80f}),V{1.42f,1.40f,1.36f},mid,2400);
+        r.light.skyRGB=V{.16f,.18f,.27f};
+        r.light.rim=unit(V{.45f,.62f,-.70f});r.light.rimRGB=V{1.0f,1.04f,1.2f}*.95f;
+        return r.light;
+    }
+};
 
 // ---------------------------------------------------------------- M: "that's what we're marching for"
 // From behind the front rows, across the field to WE'D RATHER LIVE: they get to their feet with their cards, one after another.

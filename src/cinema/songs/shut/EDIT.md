@@ -357,8 +357,8 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | Q3 who | → "who?" 95.76 | The money shot: WHO? on the east stand. | `MONEY` |
 | Q4 us | → "It" 96.48 | Q3's camera, still pushing slowly in: US with an arrow either side pointing down at the stand itself. | `MONEY.push`, `US_AT` |
 | Q5 board | → "world" − 0.05 | Up at the board from the track: NOT EASY. JUST EVERYONE. | `BOARDUP` |
-| Q6 earth | → "means" 100.48 | From high in the west stand: the Earth (the Americas) full of empty seats. | `EARTH`, `HIGH`, `GAPS` |
-| Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps (min-jerk drops, staggered), carrying their cards at the chest, and lift them round "you" (a touch of overshoot). Sweep 7: the card used to lie on a lap fixed to the chest while the body folded (the thighs swung up through it, the hands held nothing), and the kid's card sat between his neighbours' raised forearms: the adults either side sit a little wide (`SIT.spread`). | `SITTERS`, `SITCAM`, `SIT` (`carry`, `spread`) |
+| Q6 earth | → "and" 100.06 | From high in the west stand: the Earth (the Americas) full of empty seats. | `EARTH`, `HIGH`, `GAPS` |
+| Q7 sit | "and" 100.06 → "you" + 0.5 | From the front, a wall of blue cards with a hole in it: a dad, a mum and an old neighbour sit down beside the daughter, look at us, and lift their cards on "you", so the wall is whole; the cut back to Q8 shows what it is a piece of. Our own company, cutouts (`shut-gap`; D, "THE PEOPLE UP CLOSE"). (It was four people from behind, sitting down.) | `SITTERS` (their seats, the empty ones in front, the rows behind without gaps), `SITCAM` (the lens per aspect, `lead`, `tail`), `SIT_WHO`; the people: shut.hpp › `GapFilled` |
 | Q8 whole | → chorus 2 | Every gap fills at once (`fillEmpty`) and the Earth is whole; a slow pull back. | `PULL` |
 
 ### Shared heroes (C): THE SCOREBOARD and THE SEAT CARD
@@ -410,10 +410,11 @@ Lyrics (`LOW_SHOTS`): `high` (the night above the rim) in the wides (9:16: botto
 Lyrics (`LOW_LYRICS`): 16:9 `low` in the alone shot (her face and the card she lifts are above it), the wide (over the pitch), the board's hundred and the walk, `high` in the rest (the row 'low' laid "Moms and dads…" across the faces); "And knew that…" stays in one place across L → W → O. 9:16 `high` on every shot, in the sky. To put a shot's lines low, add its id to `LOW_LYRICS.port` / `.land`.
 
 ### THE PEOPLE UP CLOSE (cutouts: `show/numbers/shut.hpp`; how cutouts work: docs/numbers.md, "Cutouts")
-The bridge's M and the quarter's L, R and K are played by our own company, filmed through each shot's own lens and laid into it. Four shows in one file, each with its cast, places, timing and faces at its top:
+Pre-chorus 2's Q7, the bridge's M and the quarter's L, R and K are played by our own company, filmed through each shot's own lens and laid into it. Five shows in one file, each with its cast, places, timing and faces at its top:
 
 | show | shot | seconds | who |
 |---|---|---|---|
+| `shut-gap` (`GapFilled`) | Q7 (pre2.ts) | 100.0–101.6 | `fans`: who, which seat, when they sit; `YOU`: the cards go up |
 | `shut-front` (`FrontRows`) | M | 139.1–140.4 | `fans`: who, where along the row, which row, how late each one gets up |
 | `shut-alone` (`Alone`) | L | 143.6–145.7 | the three; the torches come on at `KNEW` and `THAT`, she lifts at `ALL` |
 | `shut-row` (`StadiumRow`) | R | 147.8–151.9 | `row`: who, where, when their card comes down (keyed to the words); `seeds`: when each blinks |
@@ -423,7 +424,7 @@ The bridge's M and the quarter's L, R and K are played by our own company, filme
 - **No words on their cards**, so one set of pictures an aspect serves every language.
 - **After moving the camera of one of these shots, or its cuts**, write the camera down again and film the people again (dev server on 5178, `bash show/numbers/build.sh` once before):
 ```bash
-npx tsx render/lens.ts --video shut-3d --name shut-row --from 147.7 --to 152.1      # shut-front 139 140.45 · shut-alone 143.5 145.8 · shut-walk 154.2 157.8
+npx tsx render/lens.ts --video shut-3d --name shut-row --from 147.7 --to 152.1      # shut-gap 99.9 101.7 · shut-front 139 140.45 · shut-alone 143.5 145.8 · shut-walk 154.2 157.8
 for look in wide tall; do CUT=1 FRESH=1 LANES=1 SAMPLES=16 bash show/numbers/plates.sh shut-row $look 147.8 152; done
 ```
 - **To see them without the film round them:** `BUILD=1 COLS=2 bash show/numbers/look.sh NAME shut-row "148.7 149.5" 1280 720 8`; the shot without them: `&cutouts=0` on the page's address.

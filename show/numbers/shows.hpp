@@ -95,6 +95,7 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="paint-quiz")return std::make_unique<PaintShop<QuizArt>>();
     if(name=="i-dont-want-to-be-alarmist")return std::make_unique<Alarm>();
     if(name=="shut-row")return std::make_unique<StadiumRow>();
+    if(name=="shut-gap")return std::make_unique<GapFilled>();
     if(name=="shut-front")return std::make_unique<FrontRows>();
     if(name=="shut-alone")return std::make_unique<Alone>();
     if(name=="shut-walk")return std::make_unique<Marchers>();

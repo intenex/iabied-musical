@@ -25,6 +25,8 @@ export interface CutoutLook {
   tint?: [number, number, number];
   /** where the card hangs, m from the lens (default: the focus distance, where the lens leaves it sharp) */
   depth?: number;
+  /** let whatever stands nearer than the card cover it (the seats in front of people who sit) */
+  behind?: boolean;
 }
 
 /** `cutouts=0` in the page's address shows the shot without its people: to write its camera down, or to light the set */
@@ -117,6 +119,8 @@ export class Cutout {
     this.mesh.quaternion.copy(cam.quaternion);
     this.mesh.position.set(0, 0, -d).applyQuaternion(cam.quaternion).add(cam.position);
     this.mesh.scale.set((h * cin.W) / cin.H, h, 1);
+    const over = look.behind ? THREE.LessEqualDepth : THREE.AlwaysDepth;
+    if (this.mesh.material.depthFunc !== over) this.mesh.material.depthFunc = over;
     const g = look.gain ?? 1;
     const c = look.tint ?? [1, 1, 1];
     this.mesh.material.uniforms.uGain.value.set(g * c[0], g * c[1], g * c[2]);
