@@ -196,7 +196,7 @@ struct Hang {
             for(size_t i=0;i<n;i++){
                 V m,o;
                 float h=skin.height(own[i],x[i],m)-gap[i];
-                if(h+gap[i]<-15*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
+                if(h+gap[i]<-20*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
                 stop[i]={};bool on=h<1.2f,held=false; // cloth between two limbs that face each other stays where it is squeezed
                 if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3*g.size;if(a<0&&a>-26*g.size){if(dot(m,o)<-.1f&&(on||h+a<4*g.size))held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
                 for(auto& b:things){

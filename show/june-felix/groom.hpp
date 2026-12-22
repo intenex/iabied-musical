@@ -1575,6 +1575,26 @@ struct Groom {
             },shade,across,.82f);
         }
     }
+    // Felix's barber: under the waves the hair is clipped shorter and shorter, down to a soft edge on the neck.
+    void clipped(){
+        const float hem=-62.f,top=-20.f,side=1.93f; // the edge on the neck, where the waves cover it, and how far round it goes
+        auto edge=[&](float a){float q=(a-pi)/(pi-side);return hem+26*powf(fabsf(q),3.2f)+1.1f*sinf(a*17)+.7f*sinf(a*41);};
+        auto skin=[&](float a,float y,float up){V p={h.width(y)*sinf(a),y,h.contour(h.width(y)*sinf(a),y,cosf(a))};return p+axis(p)*up;};
+        const V dark=base*.62f;
+        g.patch(70,14,[&](float u,float t){
+            float a=mix(side,tau-side,u),y=mix(edge(a)+2.6f,top,t);
+            return Vertex(skin(a,y,.2f+3.4f*ss(0,.35f,t)),Paint(dark,MATTE,.9f),Q{a*90,y,0,0});
+        });
+        Dice cut{70391};
+        for(int i=0;i<2600;i++){
+            float a=cut.range(side,tau-side),t=powf(cut(),1.25f),y=mix(edge(a)+1.5f,top,t);
+            float length=mix(3.6f,13.f,ss(0,.7f,t))*cut.range(.72f,1.2f),lean=.16f*sinf(a*7+.8f)+.10f*cut.sym();
+            V o=skin(a,y,.1f+2.8f*ss(0,.35f,t)),n=axis(o),across=unit(cross(Y,n),X),down=unit(-Y+across*lean+n*(.10f+.10f*cut()));
+            V hang=down-n*std::max(0.f,dot(down,n)-.16f);
+            float w=cut.range(.42f,.86f)*mix(.62f,1.f,t);
+            g.tube(5,3,[&](float u){return four(o+n*(.5f*sinf(pi*u))+hang*(length*u),w*(1-.86f*u*u));},pigment(cut.range(.62f,1.28f)),across,.8f);
+        }
+    }
     void waves(){
         // Sweep from the crown down to the nape in continuous arcs.
         // Set height independently of the temple line or curls crossing
@@ -2664,6 +2684,7 @@ struct Groom {
         if(h.who==JUNE){upsweep();sideRolls();}else roots();
         if constexpr(highDetail)nape();
         if(h.man){
+            clipped();
             waves();
             combType=PLAIN;
             hairline();

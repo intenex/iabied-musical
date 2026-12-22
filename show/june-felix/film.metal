@@ -1553,6 +1553,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 body=albedo*lampSide*(.861+.139*t)+float3(.011,.0045,.0027)*key*vis;
         float3 hair=mix(body,c/(1.+4.46*c),.313-.146*sweep);
         c=hair*float3(1.315,1.36,1.283)*(.931+.126*t)+(.041-.024*sweep)*edge*rim*albedo;
+        // Silver whiskers would take on the whole colour of a blue window or a night hall.
+        float silver=ss(.35,.08,1-min(albedo.r,albedo.b)/max(max(albedo.r,albedo.b),1.e-3f));
+        c=mix(c,dot(c,float3(.299,.587,.114))*float3(1.05,1,.93),.62*silver);
     }
     if((materialGroup==0||materialGroup==4)&&m==4&&uv.x>=64*24){
         // Ada's dark puffs and loose fringe share a single pigment.
