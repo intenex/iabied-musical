@@ -27,6 +27,9 @@ export interface CutoutLook {
   depth?: number;
 }
 
+/** `cutouts=0` in the page's address shows the shot without its people: to write its camera down, or to light the set */
+const OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutouts') === '0';
+
 export class Cutout {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private tex = new THREE.Texture();
@@ -86,6 +89,7 @@ export class Cutout {
 
   /** in a section's prepare(), while the shot is on: fetch the picture for time t */
   async load(cin: Cinema, t: number) {
+    if (OFF) return;
     const i = Math.max(0, Math.round(t * this.fps));
     if (i === this.at) return;
     const next = await this.get(cin, i);
@@ -105,8 +109,8 @@ export class Cutout {
 
   /** in a section's update(), after cin.shot(): hang the card in front of the lens as it stands this sub-frame */
   place(cin: Cinema, look: CutoutLook) {
-    this.mesh.visible = look.on;
-    if (!look.on) return;
+    this.mesh.visible = look.on && !OFF;
+    if (!this.mesh.visible) return;
     const d = look.depth ?? cin.lens.focus;
     const h = 2 * d * Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2);
     const cam = cin.camera;

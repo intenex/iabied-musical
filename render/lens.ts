@@ -13,10 +13,12 @@ const arg = (k: string, d?: string) => {
 const [video, name, from, to] = [arg('video'), arg('name'), Number(arg('from')), Number(arg('to'))];
 const base = arg('base', 'http://127.0.0.1:5178');
 mkdirSync('show/numbers/lenses', { recursive: true });
+/** a page or a browser sometimes never says it has closed: ten seconds, then on (leaving takes the browser along) */
+const shut = (closing: Promise<void>) => Promise.race([closing.catch(() => {}), new Promise<void>((r) => setTimeout(r, 10_000))]);
 const browser = await launch();
 for (const look of arg('looks', 'wide,tall').split(',')) {
   const [w, h] = look === 'tall' ? [180, 320] : [320, 180];
-  const { page } = await openRenderPage(browser, base, video, w, h, arg('q', ''));
+  const { page } = await openRenderPage(browser, base, video, w, h, ['', 'cutouts=0', ...(arg('q', '') ? [arg('q', '')] : [])].join('&'));
   const lines: string[] = [];
   for (let f = Math.round(from * 30); f <= Math.round(to * 30); f++) {
     const [lens, err] = await page.evaluate(async (t) => {
@@ -30,6 +32,7 @@ for (const look of arg('looks', 'wide,tall').split(',')) {
   const file = `show/numbers/lenses/${name}-${look}.txt`;
   writeFileSync(file, lines.join('\n') + '\n');
   console.log(file, lines.length, 'frames');
-  await page.close();
+  await shut(page.close());
 }
-await browser.close();
+await shut(browser.close());
+process.exit(0);

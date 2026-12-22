@@ -31,9 +31,9 @@ struct Cutout:Show {
     int shot(float)override{return 0;}
     Lens lens(float t)override{
         if(seen.empty())read();
-        // Never past the cut: the next frame belongs to another shot.
-        float f=std::clamp(t,from,to-1/30.f)*30-first;
-        int i=std::clamp(int(floorf(f+1e-3f)),0,int(seen.size())-1);
+        // Never past a cut: the frames before the first and after the last belong to other shots.
+        const int one=int(ceilf(from*30-1e-2f)),last=int(ceilf(to*30-1e-2f))-1;
+        int i=std::clamp(std::clamp(int(floorf(t*30+1e-2f)),one,last)-first,0,int(seen.size())-1);
         const auto& a=seen[i];
         V q{a[3],a[4],a[5]};float w=a[6];
         auto spin=[&](V v){V c=cross(q,v)*2.f;return v+c*w+cross(q,c);};
