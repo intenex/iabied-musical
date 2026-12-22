@@ -57,6 +57,9 @@ def ruffle(t, line, out, up, deep, wave, folds, paint, stand=True, rows=6, flare
     if lies: # over the cloth below, which it must never sink into
         for i, b in enumerate(w): q, m = t.on(g[i]); lift = 2.4+wave*b*(1+.8*np.sin(u*folds)); g[i] = q+m*lift[:, None]
     t.patch(g, uv, paint, stand=stand); t.patch(g-out*.6, uv, paint, stand=stand, flip=True)
+def nape(form, at=4.):
+    """How far the skin of the nape lies behind the neck's joint, `at` above it: necks differ far more in this than in width."""
+    J, k = form.J, form.k; hit = trunk(form).ray.intersects_location([[0, J['NECK'][1]+at*k, -400*k]], [[0, 0, 1.]], multiple_hits=False)[0]; return J['NECK'][2]-hit[0][2]
 def neck_ring(form, y, off, n=120, tilt=0.):
     """A level ring round the throat, `off` from the skin, higher at the nape by `tilt`."""
     J = form.J; z0 = J['NECK'][2]+4*form.k; a = np.linspace(0, 2*np.pi, n); h = y-tilt*np.cos(a); m = trunk(form); r = girth(m, h, a, z0)
@@ -168,7 +171,7 @@ def shirt(form, wing=False, studs=None):
             out = np.stack([np.sin(a), 0*a, np.cos(a)], 1); e = np.abs(np.linspace(-1, 1, n)); st = (31-9*ss(.6, 1, e))*k; leaf = (39+22*ss(.62, .97, e))*k; rows = []
             along = np.gradient(r, axis=0); along /= np.linalg.norm(along, axis=1, keepdims=True); side = -np.sign(np.linspace(-1, 1, n))[:, None]*along
             for b in np.linspace(0, 1, 5): rows.append(r+[0, 1., 0]*st[:, None]*b+out*(.6*k*b))
-            for w in np.linspace(.06, 1, 12): rows.append(r+[0, 1., 0]*(st-w*leaf*.93)[:, None]+out*((2.4+9.5*np.sin(np.pi*min(1, w*1.1)*.62)+6*w)*k)+side*(-9*k*w*ss(.70, 1, e))[:, None])
+            for w in np.linspace(.06, 1, 12): rows.append(r+[0, 1., 0]*(st-w*leaf*.93)[:, None]+out*((2.4+(9.5*np.sin(np.pi*min(1, w*1.1)*.62)+6*w)*(.40+.60*ss(.45, .80, e)))*k)[:, None]+side*(-9*k*w*ss(.70, 1, e))[:, None])
             g = np.array(rows)
             for _ in range(2): g[1:-1] = .5*g[1:-1]+.25*(g[:-2]+g[2:])
             uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, 360*k, n); uv[..., 1] = np.linspace(0, 70*k, len(g))[:, None]; t.patch(g, uv, linen, stand='body'); back = g[5:]-out*1.6*k; t.patch(back, uv[5:], linen, stand='body', flip=True)
@@ -221,8 +224,9 @@ def coat(form, tails=False, long=False, silk=False, reach=.905, flower=False, sq
         if tails: # below the button the edge sweeps round to the side seam and on down the back
             a = np.arctan2(np.abs(p[:, 0]), p[:, 2]-zc); open_ = .012+1.62*np.clip((shut-y)/(120*k), 0, 1)**.72+.34*np.clip((shut-120*k-y)/(shut-120*k-hem), 0, 1); c = np.where(y < shut, (a-open_)*150*k, c)
         vent = np.where((p[:, 2] < J['HIPS'][2]) & (y < waist-(30 if tails else 70)*k), np.abs(p[:, 0])-1.6*k-.012*(waist-y), 60); return np.minimum(c, vent)
-    def nk(p): # an oval round the neck, and nothing climbs the throat inside it
-        z = p[:, 2]-J['NECK'][2]; r = np.hypot(p[:, 0]/(67*k), z/np.where(z > 0, 67*k, 53*k)); return np.minimum(np.where(p[:, 1] > top, (r-1)*60, 60), np.where(r < 1.45, J['NECK'][1]+30*k-p[:, 1], 60))
+    behind = nape(form)+19*k
+    def nk(p): # an oval round the neck, level across the nape, and nothing climbs the throat inside it
+        z = p[:, 2]-J['NECK'][2]; r = np.hypot(p[:, 0]/(67*k), z/np.where(z > 0, 67*k, behind)); return np.minimum(np.where(p[:, 1] > top, (r-1)*60, 60), np.where(r < 1.45, J['NECK'][1]+3*k+27*k*ss(24*k, 52*k, z)-p[:, 1], 60))
     R = 46*k
     def bottom(p): # the front corners of a jacket are rounded
         d = np.where((p[:, 2] > J['HIPS'][2]) & (not tails), np.clip(1-(np.abs(p[:, 0])-half(p[:, 1]))/R, 0, 1), 0); return p[:, 1]-hem-R*(1-np.sqrt(1-d*d))
@@ -494,7 +498,7 @@ def rollneck(form):
     J, k = form.J, form.k; hem = J['HIPS'][1]-26*k; top = J['UPPER_L'][1]
     def ease(p):
         s, e, _, _ = arm(form, p); on = ss(-.05, .35, s); return (7.5*k+3*k*ss(J['CHEST'][1]+20*k, J['SPINE'][1], p[:, 1]))*(1-on)+on*(8*k-2.5*k*ss(.3, .95, e))
-    v, f = cut(form, bounds(form, hem-40*k, J['NECK'][1]+90*k), ease, 16*k, [lambda p: p[:, 1]-hem, neckline(form, 62*k, 62*k, 54*k, J['CHEST'][1]+40*k), cuff(form, .955)], 10.5*k, fall=(J['CHEST'][1], .10))
+    v, f = cut(form, bounds(form, hem-40*k, J['NECK'][1]+90*k), ease, 16*k, [lambda p: p[:, 1]-hem, neckline(form, 62*k, 62*k, nape(form)+15*k, J['CHEST'][1]+40*k), cuff(form, .955)], 10.5*k, fall=(J['CHEST'][1], .10))
     pins = lambda p: np.maximum(.20*ss(top-50*k, top+34*k, p[:, 1])*ss(125*k, 70*k, np.abs(p[:, 0])), .30*ss(hem+34*k, hem+4*k, p[:, 1])*(sleeve(form, p) < 0)+.45*ss(.80, .92, arm(form, p)[1])*(sleeve(form, p) > 0))
     slack = lambda p: (np.where(sleeve(form, p) > 0, .035+.045*ss(-.1, .35, arm(form, p)[1]), .03), np.where(sleeve(form, p) > 0, .004, .0))
     def trims(t):

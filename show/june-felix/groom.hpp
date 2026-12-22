@@ -1583,7 +1583,7 @@ struct Groom {
         auto skin=[&](float a,float y,float up){V p={h.width(y)*sinf(a),y,h.contour(h.width(y)*sinf(a),y,cosf(a))};return p+axis(p)*up;};
         const V dark=base*.62f;
         g.patch(70,14,[&](float u,float t){
-            float a=mix(side,tau-side,u),y=mix(edge(a)+2.6f,top,t);
+            float a=mix(side,tau-side,u),y=mix(edge(a)+2.6f,top+18,t); // it goes on up under the waves, so no skin shows between them
             return Vertex(skin(a,y,.2f+3.4f*ss(0,.35f,t)),Paint(dark,MATTE,.9f),Q{a*90,y,0,0});
         });
         Dice cut{70391};
@@ -2112,7 +2112,8 @@ struct Groom {
             float x=sinf(a)*h.width(y);
             V p={x,y,h.contour(x,y,cosf(a))};
             V n=axis(p);
-            float volume=-.35f+ss(0,.092f,t)*(7.41f+1.8f*ss(0,.94f,t));
+            // It rises out of the skin steeply: a shallow edge would cross the skin's facets in a zigzag.
+            float volume=-2.9f+2.7f*ss(0,.019f,t)+ss(0,.092f,t)*(7.26f+1.8f*ss(0,.94f,t));
             return p+n*(volume+.47f*cosf(37*a+32*t)*ss(1,.74,t));
         };
         g.patch(162,58,[&](float u,float t){
