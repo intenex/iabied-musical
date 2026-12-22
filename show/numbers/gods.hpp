@@ -12,10 +12,10 @@ const Outfit APEGOD{.cut=Outfit::SUIT,.cloth=rgb(0xe0a02c),.second=rgb(0x8f1f2a)
 const Outfit TIGERGOD{.cut=Outfit::FLAPPER,.cloth=rgb(0xe8742a),.second=rgb(0x1c1418),.trim=rgb(0xf0b23a),.hair={.7f,.6f,.55f}};
 const Outfit SCORPIONGOD{.cut=Outfit::SUIT,.cloth=rgb(0x2c2636),.second=rgb(0xe9d23c),.trim=rgb(0x8fc83a),.trousers=rgb(0x221d2a),.hair={.22f,.20f,.22f},.specs=Specs::SHADES,.tuxedo=true};
 const Outfit WHALEGOD{.cut=Outfit::SUIT,.cloth=rgb(0x2a5f9c),.second=rgb(0xdcecf0),.trim=rgb(0x7fd0f0),.trousers=rgb(0x1f4a80),.specs=Specs::HALFMOON};
-const Outfit REDWOODGOD{.cut=Outfit::GOWN,.cloth=rgb(0x8a3f24),.second=rgb(0x3f7d4a),.trim=rgb(0xf0b23a),.hair={2.1f,1.05f,.62f},.hat=false};
+const Outfit REDWOODGOD{.cut=Outfit::GOWN,.cloth=rgb(0x8a3f24),.second=rgb(0x3f7d4a),.trim=rgb(0xf0b23a),.hair={4.6f,1.9f,.95f},.hat=false};
 const Outfit BACTERIAGOD{.cut=Outfit::MIDDY,.cloth=rgb(0x2fb0a4),.second=rgb(0x11605f),.trim=rgb(0xbff0dc),.trousers=rgb(0x11605f)};
-const Outfit POXGOD{.cut=Outfit::MIDDY,.cloth=rgb(0xc99a30),.second=rgb(0x5e3f12),.trim=rgb(0xf4e2a8),.trousers=rgb(0x5e3f12),.hair={1.7f,1.2f,.8f}};
-const Outfit EINSTEIN{.cut=Outfit::SUIT,.cloth=rgb(0x6b655c),.second=rgb(0x8c8270),.trim=rgb(0x3a3632),.trousers=rgb(0x4a453e),.hair={22,46,72},.whisker=Whisker::WALRUS};
+const Outfit POXGOD{.cut=Outfit::MIDDY,.cloth=rgb(0xc99a30),.second=rgb(0x5e3f12),.trim=rgb(0xf4e2a8),.trousers=rgb(0x5e3f12),.hair={2.6f,1.7f,1.0f}};
+const Outfit EINSTEIN{.cut=Outfit::SUIT,.cloth=rgb(0x6b655c),.second=rgb(0x8c8270),.trim=rgb(0x3a3632),.trousers=rgb(0x4a453e),.hair={5.4f,7.2f,8.8f},.whisker=Whisker::WALRUS};
 // How they hold themselves.
 const Arm CLAWED{{.26f,.18f,.62f},{-.06f,.90f,.42f},{.15f,.42f,-.90f},{.82f,-.56f,0},fingers(.62f,.66f,.70f,.74f,.16f,V{.70f,-.40f,.60f},.5f)};   // claws out
 const Arm GUARD{{.06f,-.06f,.56f},{-.16f,.92f,.34f},{.30f,.22f,.92f},{.72f,-.70f,.05f},FIST};                                                    // fists up, ready to box
@@ -182,10 +182,10 @@ struct Gods:GodsSets,Staged {
     float SAID[4]{};
     void taunts(){
         SAID[0]=S.at("said",SNACK+1.2f);SAID[1]=S.at("said",SAID[0]+1);SAID[2]=S.at("said",SAID[1]+1);SAID[3]=S.at("said",SAID[2]+1);
-        shoot(SNACK-.12f,T|SC,{{-1010,1310,-1450},2350,-.06f,.03f,.05f},{{-1150,1420,-1450},1330,-.06f,.03f,.05f});
-        shoot(NOSTING-.12f,SC,{{-600,1330,-1850},2350,.02f,.02f,.05f},{{-690,1450,-1850},1330,.02f,.02f,.05f});
-        shoot(SKY-.12f,RW,{{0,1640,-2100},3050,.0f,-.02f,.0f,V{0,260,0}},{{-160,1600,-2100},1500,.0f,-.05f,.0f,V{-80,560,0}});
-        shoot(BRAINS0-.12f,B,{{1010,1260,-1800},2300,.10f,.03f,.05f},{{1130,1320,-1800},1280,.10f,.03f,.05f});
+        shoot(SNACK-.12f,T|SC,{{-1010,1310,-1450},2350,-.06f,.03f,.05f},{{-1200,1560,-1450},1500,-.06f,.03f,.05f});
+        shoot(NOSTING-.12f,SC,{{-600,1330,-1850},2350,.02f,.02f,.05f},{{-900,1560,-1850},1450,.02f,.02f,.05f});
+        shoot(SKY-.12f,RW,{{0,1640,-2100},3050,.0f,-.02f,.0f,V{0,260,0}},{{-350,1640,-2100},1650,.0f,-.0f,.0f,V{0,200,0}});
+        shoot(BRAINS0-.12f,B,{{1010,1260,-1800},2300,.10f,.03f,.05f},{{960,1420,-1800},1400,.06f,.03f,.05f});
         const float cut[4]={SAID[0]-.06f,SAID[1]-.02f,SAID[2]-.06f,SAID[3]-.05f};
         for(int i=0;i<4;i++)shoot(cut[i],GERMS,{{1130,1300+i*8.f,-1800},1750-i*40.f,i&1?-.06f:.08f,.02f,.03f},{{1130,1320,-1800},1220-i*20.f,i&1?-.06f:.08f,.02f,.03f});
         
@@ -212,7 +212,7 @@ struct Gods:GodsSets,Staged {
     }
 
     // ================================================================ AND YET!
-    const float WIND=68.72f;
+    const float WIND=68.72f;float mid=0,mid2=0;
     void chorus1(){
         shoot(WIND,ALL,{{0,1720,-500},5300,0,.05f,.06f},{{0,1850,-500},3100,0,.05f,.06f});
         shoot(LIST1+.02f,AP|T|SC|RW|W|B,{{0,1470,300},3900,0,.03f,.05f},{{0,1600,300},2300,0,.03f,.05f});
@@ -220,7 +220,7 @@ struct Gods:GodsSets,Staged {
         shoot(SPREAD_-.12f,GODS_,{{0,900,-400},4100,0,.42f,.10f},{{0,900,-400},2900,0,.52f,.08f});
         shoot(AINT-.12f,0,{{1000,2130,-1200},4900,-.05f,-.02f,.04f},{{1330,2130,-1200},2250,-.05f,-.02f,.04f});
         shoot(WALKED-.12f,0,{{1690,3620,-2700},1800,0,.04f,.05f},{{1720,3560,-2700},1250,0,.04f,.05f});
-        const float mid=S.time(ceilf(S.beat(DANCE+.6f))),mid2=S.time(ceilf(S.beat(mid+2.4f)));
+        mid=S.time(ceilf(S.beat(DANCE+.6f)));mid2=S.time(ceilf(S.beat(mid+2.4f)));
         shoot(YET1C-.12f,ALL,{{0,1700,-500},5500,0,.05f,.05f},{{0,1850,-500},3200,0,.05f,.05f});
         shoot(mid-.10f,T|SC|RW,{{-920,1480,-1900},2700,-.06f,.02f,.05f},{{-920,1560,-1900},1750,-.06f,.02f,.05f});
         shoot(mid+1.18f,W|GERMS,{{850,1400,-1950},2500,.08f,.02f,.05f},{{850,1450,-1950},1650,.08f,.02f,.05f});
@@ -252,15 +252,15 @@ struct Gods:GodsSets,Staged {
     float steering(float t)const{return .10f*sinf(t*1.7f)*(1-ss(ZILLION-.3f,ZILLION,t))+.75f*ss(RIGHTONE-.05f,RIGHTONE+.55f,t)*(1-.6f*ss(RIGHTONE+.8f,RIGHTONE+1.6f,t));}
     Frame car(float t)const{return Frame{CARP}.turn(Y,CARYAW+.10f*ss(RIGHTONE+.1f,RIGHTONE+1.0f,t));}
     void verse2(){
-        shoot(SIZE-.12f,ALL,{{-60,1190,1300},3000,0,.03f,.05f},{{150,1260,1300},1950,0,.03f,.05f});
-        shoot(WIRING-.10f,AP,{{170,1010,1380},2450,.0f,.05f,.06f},{{250,1010,1380},1450,.0f,.05f,.06f});
+        shoot(SIZE-.12f,ALL,{{-60,1190,1300},3000,0,.03f,.05f},{{130,1330,1300},2550,0,.03f,.05f});
+        shoot(WIRING-.10f,AP,{{170,1010,1380},2450,.0f,.05f,.06f},{{90,1130,1380},2150,.0f,.05f,.06f});
         shoot(BEAVER-.12f,0,{{-20,560,200},2450,-.05f,.04f,.05f},{{120,640,200},1600,-.05f,.04f,.05f});
         shoot(SEES-.12f,HJ,{{60,800,200},3150,.0f,.03f,.05f},{{330,900,200},1850,.0f,.03f,.05f});
         shoot(DAMMING-.12f,HJ,{{0,1690,0},5000,.06f,.03f,.05f},{{0,1700,0},2900,.06f,.03f,.05f});
-        shoot(CATCHING-.12f,HJ,{{0,1230,0},3600,-.06f,.05f,.05f},{{120,1350,0},2300,-.06f,.05f,.05f});
+        shoot(CATCHING-.12f,HJ,{{0,1230,0},3600,-.06f,.05f,.05f},{{-330,1350,0},2350,-.06f,.05f,.05f});
         shoot(TWOMOVES-.12f,ALL,{{0,1210,1300},3500,0,.03f,.05f},{{0,1290,1300},2450,0,.03f,.05f});
         shoot(KNOW-.12f,HJ,{{130,1230,-100},3900,.0f,.05f,.06f},{{60,1330,-100},2500,.0f,.05f,.05f});
-        shoot(FIND-.12f,0,{{0,1180,0},4300,0,.0f,.06f},{{0,1180,0},3150,0,.0f,.05f});
+        shoot(FIND-.12f,0,{{0,1180,0},4300,0,.0f,.06f},{{0,1180,0},3700,0,.0f,.05f});
         shoot(NERVE-.12f,HJ,{{-200,830,150},1900,-.10f,.08f,.06f},{{-240,850,150},1250,-.10f,.08f,.06f});
         shoot(ZILLION-.12f,HJ,{{-200,1230,0},3700,.0f,.05f,.08f},{{-240,1350,0},2500,.0f,.05f,.08f});
         // the size, and the wiring
@@ -302,13 +302,13 @@ struct Gods:GodsSets,Staged {
     static constexpr float LINE[7]={-1300,-650,1300,650,-1850,1850,0};  // tiger, scorpion, whale, redwood, bacteria, smallpox, ape
     void chorus2(){
         const float farms=t0("farms",TAMED2),aint=t0("and they ain't",TAMED2);
-        shoot(POWER-.12f,ALL,{{0,1580,900},5000,0,.03f,.06f},{{0,1700,900},3100,0,.03f,.06f});
-        shoot(CH2-.12f,ALL,{{0,1420,FRONT},5300,0,.03f,.05f},{{0,1560,FRONT},4000,0,.03f,.05f});
+        shoot(POWER-.12f,ALL,{{0,1580,900},5000,0,.03f,.06f},{{0,2250,900},3900,0,.03f,.05f});
+        shoot(CH2-.12f,ALL,{{0,1420,FRONT},5300,0,.03f,.05f},{{0,2300,FRONT},4000,0,.03f,.04f});
         shoot(TAMED2-.12f,T|SC|AP,{{-640,1330,FRONT},2700,.08f,.02f,.05f},{{-640,1380,FRONT},1900,.08f,.02f,.05f});
         shoot(farms-.10f,RW|W|AP,{{640,1420,FRONT},2700,-.08f,.02f,.05f},{{640,1480,FRONT},1900,-.08f,.02f,.05f});
-        shoot(aint-.12f,ALL,{{0,1420,FRONT},5000,0,.03f,.06f},{{0,1560,FRONT},3900,0,.03f,.06f});
+        shoot(aint-.12f,ALL,{{0,1420,FRONT},5000,0,.03f,.06f},{{0,2300,FRONT},4000,0,.03f,.05f});
         shoot(WALKED2-.12f,AP,{{640,1960,-300},5800,-.05f,-.01f,.05f},{{900,2050,-300},3100,-.05f,-.01f,.05f});
-        shoot(YET2C-.12f,ALL,{{0,1420,FRONT},4900,0,.03f,.0f},{{0,1560,FRONT},3800,0,.03f,.0f});
+        shoot(YET2C-.12f,ALL,{{0,1420,FRONT},4900,0,.03f,.0f},{{0,2300,FRONT},3950,0,.03f,.0f});
         auto v=company();v.resize(7);
         for(int k=0;k<7;k++){v[k]->place(POWER-.13f,V{LINE[k],0,k==6?FRONT+90:FRONT-60*fabsf(LINE[k])/1830.f},-LINE[k]/9000.f);v[k]->feel(POWER,1);
             v[k]->at(POWER-.3f).arms(k==6?VEE:k%2?ALOFT:WELCOME).face(BEAM).look(HOUSE).head(-.04f).spine(0,0,0,.25f).hips({0,0,0}).stand().over(.1f);
@@ -330,8 +330,8 @@ struct Gods:GodsSets,Staged {
         shoot(PIECE-.12f,GERMS,{{1130,960,40},1450,.55f,.14f,.06f},{{1130,980,40},950,.55f,.14f,.06f});
         shoot(NOBODY-.12f,0,{{1100,890,70},950,.62f,.08f,.08f},{{1100,890,70},700,.62f,.08f,.08f});
         shoot(JUSTBRAIN-.12f,AP|T,{{-1480,1250,-200},1650,.14f,.02f,.06f},{{-1610,1230,-200},1040,.14f,.02f,.06f});
-        shoot(CHIP-.12f,AP,{{-420,1300,0},4600,0,.02f,.05f},{{0,1330,0},3000,0,.02f,.05f});
-        shoot(LOWBALL-.12f,AP,{{-130,1230,0},4500,0,.02f,.05f},{{0,1200,0},2950,0,.02f,.05f});
+        shoot(CHIP-.12f,AP,{{-420,1300,0},4600,0,.02f,.05f},{{0,2080,0},3000,0,.02f,.04f});
+        shoot(LOWBALL-.12f,AP,{{-130,1230,0},4500,0,.02f,.05f},{{0,2080,0},2950,0,.02f,.05f});
         shoot(STATUES-.12f,GODS_,{{-60,1400,-1500},3500,0,.05f,.07f},{{-60,1500,-1500},2300,0,.05f,.06f});
         shoot(COPY-.12f,EI,{{0,1230,-500},3300,.0f,.05f,-.35f},{{0,1250,-500},2150,.0f,.05f,-.30f});
         shoot(MEMORY-.10f,0,{{0,1000,0},3300,.10f,.04f,.05f},{{0,1050,0},2250,.10f,.04f,.05f});
@@ -347,7 +347,7 @@ struct Gods:GodsSets,Staged {
         ape.at(MINE-.2f).left(HEART).face(WORRY).look(HOUSE).head(.02f,-.4f,.05f).over(.45f);ape.at(MINE+.75f).look(square(NOW)+Y*150).head(.02f,.0f,-.02f).over(.6f);
         tiger.at(JUSTBRAIN-.3f).arms(HIP).face(ARCH).look(square(NOW)+Y*150).head(.02f,.2f,0).spine(0).over(.1f);
         // the sum
-        ape.place(CHIP-.13f,{-1900,0,350},.34f);ape.feel(CHIP,.5f);
+        ape.rides.push_back({CHIP-.13f,STATUES-.13f,[this](float){return aspect>1?V{-1900,0,350}:V{-120,0,500};},.34f,[this](float){return aspect>1?.34f:.0f;}});ape.cuts.push_back(CHIP-.13f);ape.feel(CHIP,.5f);
         ape.at(CHIP-.3f).left(OFFER).right(DOWN).face(ARCH).look({300,1900,0}).head(-.05f,.3f,0).spine(0).over(.1f);ape.at(SUMS[0]).left(PRESENT).face(SHOCK).head(-.05f,.3f,.04f).over(.4f);
         ape.at(FASTB-.05f).left(TEMPLE).right(HIP).face(EARNEST).look(HOUSE).head(.02f,.05f,0).over(.45f);
         ape.at(LOWBALL-.3f).left(with(BESIDE,FLAT)).right(HIP).face(ARCH).look(HOUSE).head(0,.1f,.06f).over(.1f);ape.at(SUMS[3]).arms(HEART).left(PRESENT).face(SHOCK).look({300,900,0}).head(.02f,.3f,0).over(.4f);
@@ -368,11 +368,11 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
     // ================================================================ now we're the gods
     static constexpr int SITS[4]={3,0,2,4};                       // june at the redwood's, felix the tiger's, okafor the whale's, ada the bacteria's
     void chorus3(){
-        shoot(SEATS-.12f,HUMANS,{{-20,1330,-1600},3700,0,.05f,.05f},{{-300,1430,-1600},2250,0,.05f,.0f,V{420,0,0}});
+        shoot(SEATS-.12f,HUMANS,{{-20,1330,-1600},3700,0,.05f,.05f},{{-250,1560,-1600},2950,0,.05f,.05f});
         shoot(MACHINE-.10f,0,{{1130,890,20},1050,.58f,.10f,.10f},{{1130,900,20},760,.58f,.10f,.10f});
-        shoot(CHATBOT-.12f,HJ,{{-110,1300,-2000},2350,.0f,.02f,.05f},{{-340,1290,-2000},1400,.0f,.02f,.05f});
-        shoot(CANT-.12f,HO,{{560,1300,-2000},2350,.0f,.02f,.05f},{{310,1290,-2000},1400,.0f,.02f,.05f});
-        shoot(DECADES-.12f,HF,{{-1080,1300,-1450},2350,-.06f,.02f,.05f},{{-1330,1290,-1450},1400,-.06f,.02f,.05f});
+        shoot(CHATBOT-.12f,HJ,{{-110,1300,-2000},2350,.0f,.02f,.05f},{{-340,1560,-2000},1480,.0f,.02f,.05f});
+        shoot(CANT-.12f,HO,{{560,1300,-2000},2350,.0f,.02f,.05f},{{310,1560,-2000},1480,.0f,.02f,.05f});
+        shoot(DECADES-.12f,HF,{{-1080,1300,-1450},2350,-.06f,.02f,.05f},{{-1280,1560,-1450},1480,-.06f,.02f,.05f});
         shoot(BLUE-.12f,HUMANS,{{0,1600,-900},5600,0,.06f,.07f},{{-60,1760,-900},3400,0,.06f,.07f});
         shoot(BLUE+3.6f,HJ|HO,{{0,1350,-2100},1900,.0f,.02f,.07f},{{-30,1400,-2100},1450,.0f,.02f,.07f});
         shoot(BLUE+6.9f,0,{{1290,1010,-60},2300,-.12f,.10f,.16f},{{1290,1060,-60},1500,-.12f,.10f,.14f});
@@ -395,12 +395,12 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         shoot(LAST-.12f,0,{{1130,890,0},1150,.50f,.12f,.07f},{{1130,900,0},800,.50f,.12f,.06f});
         shoot(LASTBAG-.12f,0,{{1560,1010,-150},2600,.16f,.06f,.12f},{{1600,1040,-150},1700,.16f,.06f,.12f});
         shoot(a,0,{{0,800,-420},4000,0,.86f,.08f},{{0,800,-420},2850,0,1.02f,.06f});
-        shoot(b,HUMANS,{{-20,1260,-1500},3700,0,.16f,.06f},{{-350,1330,-1500},2150,0,.16f,.0f,V{500,0,0}});
+        shoot(b,HUMANS,{{-20,1260,-1500},3700,0,.16f,.06f},{{-250,1430,-1500},2950,0,.16f,.05f});
         shoot(c,0,{{-60,960,-1150},2700,.0f,.24f,.05f},{{-60,960,-1150},1700,.0f,.24f,.05f});
         shoot(d,HUMANS,{{0,1560,-900},5700,0,.10f,.07f},{{-60,1720,-900},3400,0,.10f,.07f});
         shoot(e,HJ,{{-340,1330,-2150},1250,.0f,.01f,.08f},{{-360,1330,-2150},900,.0f,.01f,.08f});
         shoot(DARK,0,{{900,1100,-400},4300,-.10f,.08f,.10f},{{1250,1180,-300},2300,-.14f,.08f,.10f});
-        shoot(WHISPER-.12f,0,{{1150,870,-230},1050,.55f,.10f,.10f},{{1170,880,-250},720,.55f,.10f,.10f});
+        shoot(WHISPER-.12f,0,{{1150,870,-230},1050,.55f,.10f,.10f},{{1110,890,-150},980,.55f,.10f,.10f});
         Part* h[4]={&june,&felix,&okafor,&ada};const V look[4]={{100,800,-300},{-500,800,-200},{600,800,-500},{900,800,-300}};
         for(int i=0;i<4;i++){Part& p=*h[i];p.place(a-.01f,chairAt(SITS[i]),facing_(SITS[i]));p.at(b-.25f).arms(LEANT).face(EARNEST).look(look[i]).head(.10f).spine(.20f).over(.1f);
             p.at(b+1.0f+.2f*i).left(i&1?LEANT:TEMPLE).right(i&1?TEMPLE:LEANT).face(WORRY).look(look[(i+1)%4]).head(.08f,i&1?.12f:-.12f,.04f).over(.7f);
@@ -451,6 +451,7 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         if(t>DARK)glow=.55f+.25f*sinf(t*1.6f);if(t>WHISPER-.1f)glow+=.7f*S.mouth(5,t).on;glow*=1-ss(209.0f,209.1f,t);
         mind(g,Frame{square(k,6+720*(1-in))}.turn(Y,k*STEP+.3f*(1-in)),t,196,glow);
     }
+    Frame before(int k,V wide,float yaw=0)const{if(aspect>1)return Frame{TC+wide}.turn(Y,yaw);V q=seat(k)-TC;return Frame{TC+V{q.x*.78f,H+4,-300}};}
     // A card that slaps down upright at `at` and turns over at `turn`.
     void card(Mesh& g,int front,int back,Frame at,float mm,float down,float turn,float t,float stand=0)const{
         if(stand>0){Craft c(g);c.cylinder(at.o,120,14,gilt,40,4);c.box(at.o+Y*24.f,{190,30,46},6,gilt);for(int s:{-1,1})g.rod(at.o+V{s*70.f,20,0},at.o+V{s*70.f,stand+10,0},8,gilt,10);at.o+=Y*stand;}
@@ -466,13 +467,13 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         if(t>FABLE-1.f&&t<GODS-.12f){float a=enter(t,FABLE-.10f,.55f,.12f),b=ss(GAME-.15f,GAME+.25f,t);if(a>0)art.flat(g,b<.5f?art.fable:art.versus,Frame{hub()+V{0,6-40*(1-a),260}}.turn(X,-1.45f*(1-a)).turn(Y,pi*b+(b<.5f?0:pi)),b<.5f?1.12f:1.05f,16);}
         // verse 1
         if(t>WHALE-.13f&&t<BACTERIA-.13f){float a=enter(t,t0("brain",WHALE)-.08f,.30f,.2f),b=enter(t,TRUCK-.10f,.26f,.3f);if(a>0)brain(g,Frame{TC+V{70,H+8,-800}}.turn(Y,.35f),std::max(.01f,a)*235,rgb(0xb8848c),0,t);if(b>0)pickup(g,Frame{TC+V{690,H+6+500*(1-std::min(1.f,b)),-760}}.turn(Y,.35f)*Frame{{},X*.90f,Y*.90f,Z*.90f});}
-        if(t>BACTERIA-.13f&&t<THEYLOOK-.13f){float a=enter(t,t0("winning",BACTERIA)-.05f,.3f,.2f);if(a>0)art.flat(g,art.champion,Frame{TC+V{1060,H+6-20*(1-a),-880}}.turn(Y,-.12f).turn(X,-1.4f*(1-std::min(1.f,a))),.80f,14);}
-        if(t>THEYLOOK-.13f&&t<SKINNY-.13f){float a=enter(t,t0("no armor",THEYLOOK)-.08f,.26f,.2f);if(a>0)art.flat(g,art.checklist,Frame{square(-4)+V{400,6,60}}.turn(Y,-.20f).turn(X,-1.4f*(1-std::min(1.f,a))),.62f,14);}
+        if(t>BACTERIA-.13f&&t<THEYLOOK-.13f){float a=enter(t,t0("winning",BACTERIA)-.05f,.3f,.2f);if(a>0)art.flat(g,art.champion,Frame{TC+V{1060,H+6-20*(1-a),-880}}.turn(Y,-.12f).turn(X,-1.4f*(1-std::min(1.f,a))),aspect>1?.80f:.62f,14);}
+        if(t>THEYLOOK-.13f&&t<SKINNY-.13f){float a=enter(t,t0("no armor",THEYLOOK)-.08f,.26f,.2f);if(a>0)art.flat(g,art.checklist,Frame{square(-4)+V{aspect>1?400.f:270.f,6,aspect>1?60.f:190.f}}.turn(Y,-.20f).turn(X,-1.4f*(1-std::min(1.f,a))),aspect>1?.62f:.50f,14);}
         // the taunts
-        if(t>SNACK-.13f&&t<SAID[0]-.06f)card(g,art.snack,art.answer,Frame{TC+V{-560,H+4,-330}},.92f,t0("no fangs",SNACK)-.02f,1e6f,t,170);
-        if(t>NOSTING-.13f&&t<SAID[1]-.02f)card(g,art.comeback,art.answer,Frame{TC+V{-170,H+4,-500}},.94f,t0("no shell",NOSTING)-.02f,1e6f,t,170);
-        if(t>SKY-.13f&&t<SAID[2]-.06f)card(g,art.feet,art.answer,Frame{TC+V{400,H+4,-540}},1.05f,t0("baby",SKY)-.02f,1e6f,t,620);
-        if(t>BRAINS0-.13f&&t<SAID[3]-.05f)card(g,art.unbeaten,art.answer,Frame{TC+V{640,H+4,-420}}.turn(Y,.05f),.86f,t0("and i've never")-.02f,1e6f,t,170);
+        if(t>SNACK-.13f&&t<SAID[0]-.06f)card(g,art.snack,art.answer,before(0,{-560,H+4,-330}),aspect>1?.92f:.78f,t0("no fangs",SNACK)-.02f,1e6f,t,aspect>1?170:30);
+        if(t>NOSTING-.13f&&t<SAID[1]-.02f)card(g,art.comeback,art.answer,before(1,{-170,H+4,-500}),aspect>1?.94f:.78f,t0("no shell",NOSTING)-.02f,1e6f,t,aspect>1?170:30);
+        if(t>SKY-.13f&&t<SAID[2]-.06f)card(g,art.feet,art.answer,before(3,{400,H+4,-540}),aspect>1?1.05f:.78f,t0("baby",SKY)-.02f,1e6f,t,aspect>1?620:30);
+        if(t>BRAINS0-.13f&&t<SAID[3]-.05f)card(g,art.unbeaten,art.answer,before(4,{640,H+4,-420},.05f),aspect>1?.86f:.78f,t0("and i've never")-.02f,1e6f,t,aspect>1?170:30);
         // the three in the chorus
         if(t>LIST1-.13f&&t<TAMED-.13f){const int a[3]={art.claws,art.shell,art.poison},b[3]={art.tools,art.houses,art.medicine};const char* w[3]={"claws","shell","poison"};for(int i=0;i<3;i++)card(g,a[i],b[i],Frame{TC+V{(i-1)*(aspect>1?760.f:560.f),H+6,i==1?1080.f:920.f}}.turn(Y,(1-i)*-.10f),aspect>1?1.06f:.88f,t0(w[i],LIST1)-.10f,YET1B-.10f+.09f*i,t);}
         // fire and corn
@@ -510,16 +511,16 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         if(landed&&t<SEATS){V n=unit(V{-.42f,.86f,.28f});Frame f;f.y=n;f.x=unit(X-n*dot(X,n));f.z=cross(f.x,f.y);f.o=MOON+n*(MOONR*.985f);rocket(g,f*Frame{{},X*.9f,Y*.9f,Z*.9f},0,t);}
         if(landed&&t<SEATS){V n=unit(V{.16f,.92f,.36f}),o=MOON+n*(MOONR*.99f);g.rod(o,o+n*260.f,5,Paint(0xe8e8ea,STEEL,.3f),10);V r=unit(X-n*dot(X,n));g.patch(20,6,[&](float u,float v){return Vertex(o+n*(255.f-v*90)+r*(8+150*u)+Z*(6*sinf(u*6+t*0)),Paint(0xc9343f,CLOTH,.6f),Q{u*150,v*90,0,0},Z);});}
         // AND YET!
-        const bool one=t>CH1-.12f&&t<LIST1+.0f,three=t>YET1C-.13f&&t<SIZE-.13f,two=(t>CH2-.13f&&t<TAMED2-.13f)||(t>t0("and they ain't",TAMED2)-.13f&&t<WALKED2-.13f)||(t>YET2C-.13f&&t<NEWGOD-.13f),last=t>BLUE-.13f&&t<BLUE+3.6f;
+        const bool one=t>CH1-.12f&&t<LIST1+.0f,three=(t>YET1C-.13f&&t<mid-.11f)||(t>mid2-.11f&&t<SIZE-.13f),two=(t>CH2-.13f&&t<TAMED2-.13f)||(t>t0("and they ain't",TAMED2)-.13f&&t<WALKED2-.13f)||(t>YET2C-.13f&&t<NEWGOD-.13f),last=t>BLUE-.13f&&t<BLUE+3.6f;
         if(one||two||three||last){
             const float at=one?CH1:three?YET1C:last?BLUE:t<TAMED2?CH2:t<WALKED2?CH2-5:YET2C,a=enter(t,at-.10f,.22f,.35f),b=enter(t,at+(last?.55f:.10f),.22f,.35f);
-            const bool tall=aspect<1;const float z=two?-300.f:-620.f,mm=(tall?1.02f:1.42f)*(1+beatPop(t,at,.10f)),y=two?2050.f:tall?2520.f:2080.f;const float xs=tall?(two?640.f:560.f):1560.f;
+            const bool tall=aspect<1;const float z=two?-300.f:-620.f,mm=(tall?(two?1.45f:1.02f):1.42f)*(1+beatPop(t,at,.10f)),y=two?2050.f:tall?2520.f:2080.f;const float xs=tall?(two?640.f:560.f):1560.f;
             const V hue=last?V{1,1,1}*1.25f:V{1,1,1};
-            const V A=two?(tall?V{-700,2760,z}:V{-1000,y,z}):V{-xs,y,z},B=two?(tall?V{-640,2130,z}:V{1900,y,z}):V{xs*(tall?1.05f:.98f),y,z};const float yaw=tall||two?0:.10f;
+            const V A=two?(tall?V{-760,3080,z}:V{-1000,y,z}):V{-xs,y,z},B=two?(tall?V{-760,2350,z}:V{1900,y,z}):V{xs*(tall?1.05f:.98f),y,z};const float yaw=tall||two?0:.10f;
             if(a>.02f)letter(g,last?art.andBlue:art.and_,Frame{A}.turn(Y,yaw),mm*a,hue,last,t);if(b>.02f)letter(g,last?art.yetBlue:art.yet_,Frame{B}.turn(Y,-yaw),mm*b,hue,last,t);
         }
         // the sign that sums it up
-        if(t>POWER-.13f&&t<CH2-.13f){float a=enter(t,POWER-.05f,.5f,.12f);const bool tall=aspect<1;art.flat(g,art.power,Frame{{tall?-560.f:-760.f,(tall?2330.f:2040.f)+1700*(1-std::min(1.f,a)),-120}},tall?1.10f:1.62f,30);}
+        if(t>POWER-.13f&&t<CH2-.13f){float a=enter(t,POWER-.05f,.5f,.12f);const bool tall=aspect<1;art.flat(g,art.power,Frame{{tall?-760.f:-760.f,(tall?2560.f:2040.f)+1700*(1-std::min(1.f,a)),-120}},tall?1.46f:1.62f,30);}
         // the scales
         if(t>SIZE-.13f&&t<BEAVER-.13f){
             Craft c(g);c.spin(PED,{{0,0},{330,0},{340,20},{320,60},{290,90},{280,330},{300,360},{330,372},{330,392},{0,392}},Paint(0x5e1230,GLAZE,.2f),64);c.band(PED+Y*380.f,328,9,gilt,64,8);
@@ -561,7 +562,7 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
             for(int k=0;k<2;k++)art.flat(g,art.wave,Frame{{1500+40*sinf(t*1.9f+k*2),-210,60+k*150.f}},1.3f,8);
             Dice d{88};d();for(int i=0;i<34;i++){int row=i/9;float y=26+row*58,x=-560+(i%9)*78+(row&1)*36,z=170+50*d.sym();log_(g,{x-120,y+18*d.sym(),z+90*d.sym()},{x+130,y+22*d.sym(),z-60*d.sym()},22+7*d());}
             for(int i=0;i<16;i++){float x=-600+i*52.f;g.curve({four(V{x,240,190},9),four(V{x+30*d.sym(),330,210},6),four(V{x+70*d.sym(),390+50*d(),220},2)},Paint(0x8a5a34,MATTE,.6f),8,6);}
-            if(t<SEES-.13f){beaver(g,Frame{{430,0,330}}.turn(Y,-.55f),t,2.35f,1);log_(g,{250,250,520},{560,210,560},24);float a=enter(t,GENES-.12f,.26f,.25f);if(a>0)art.flat(g,art.born,Frame{{-330,640-60*(1-a),60}}.turn(Z,.02f).turn(X,-1.3f*(1-std::min(1.f,a))),aspect>1?1.35f:1.12f,14);
+            if(t<SEES-.13f){beaver(g,Frame{{430,0,330}}.turn(Y,-.55f),t,2.35f,1);log_(g,{250,250,520},{560,210,560},24);float a=enter(t,GENES-.12f,.26f,.25f);if(a>0)art.flat(g,art.born,Frame{{aspect>1?-330.f:20.f,(aspect>1?640.f:1190.f)-60*(1-a),60}}.turn(Z,.02f).turn(X,-1.3f*(1-std::min(1.f,a))),aspect>1?1.35f:1.12f,14);
                 // the plan it was born with
                 const float p=ss(GENES-.1f,GENES+.5f,t);for(int i=0;i<30&&p>0;i++){float u=(i+.5f)/30,a_=u*9+t*1.4f;V o{430,690+u*430*p,330};for(int s:{-1,1})g.oval(o+V{s*96*sinf(a_),0,96*cosf(a_)},{20*p,20*p,20*p},Paint(s>0?0xee6a2a:0x1c8f93,GLAZE,.15f),10,8);if(i%3==1)g.rod(o+V{96*sinf(a_),0,96*cosf(a_)},o-V{96*sinf(a_),0,96*cosf(a_)},6*p+.01f,cream,6);}
             }else{beaver(g,Frame{{-1090,0,260}}.turn(Y,.6f),t,1.35f,1);float a=enter(t,t0("how",FIGURES)-.10f,.24f,.3f);if(a>0){V o{640,1700,200};const float k=std::min(1.f,a)*(aspect>1?1.35f:1.15f);art.flat(g,art.bulb_,Frame{{aspect>1?1180.f:900.f,aspect>1?1090.f:1560.f,150}}.turn(Z,-.08f),k,14,V{1,1,1}*1.25f);art.flat(g,art.learned,Frame{{aspect>1?-420.f:-60.f,aspect>1?1010.f:1690.f,-60}}.turn(Z,.03f),(aspect>1?1.35f:1.05f)*std::min(1.f,a),14);(void)o;}}
@@ -615,7 +616,7 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
         g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*26000,0,-6400+v*13000},Paint(V{.020f,.026f,.042f},GLAZE,.14f),Q{},Y);},false,-1);
         for(int i=-9;i<=9;i++){g.rod({i*700.f,2,-6300},{i*700.f,2,3000},2.2f,Paint(V{.05f,.16f,.34f},LAMP,.4f),5);}for(int i=0;i<13;i++)g.rod({-9000,2,2600-i*700.f},{9000,2,2600-i*700.f},2.2f,Paint(V{.05f,.16f,.34f},LAMP,.4f),5);
         if(t<STATUES-.13f){
-            const float y[4]={1900,1420,900,330},x=aspect>1?330:0;for(int i=0;i<4;i++){float a=enter(t,SUMS[i],.24f,.22f);if(a>0)art.flat(g,art.sums[i],Frame{{x,y[i],-120}}.turn(X,-1.5f*(1-std::min(1.f,a))),i==3?2.0f:1.86f,24,V{1,1,1}*1.15f);}
+            const float y[4]={1900,1420,900,330},x=aspect>1?330:0;for(int i=0;i<4;i++){float a=enter(t,SUMS[i],.24f,.22f);if(a>0)art.flat(g,art.sums[i],Frame{{x,y[i]+(aspect>1?0.f:1420.f),-120}}.turn(X,-1.5f*(1-std::min(1.f,a))),i==3?2.0f:1.86f,24,V{1,1,1}*1.15f);}
         }else if(t<MEMORY-.13f){
             const bool tall=aspect<1;const float c=beatPop(t,COPY-.05f,-.14f),q=beatPop(t,t0("copypaste")+.25f,-.14f);
             for(int k:{0,1}){V o{(k?1:-1)*(tall?390.f:620.f),tall?2260.f:1880.f,-260};const float m=(tall?1.05f:1.35f)*(1+(k?q:c));Craft w(g);w.box(o+V{0,130*m*.77f,-40},{500*m,190*m,110},26,Paint(0x8a97ab,GLAZE,.2f));art.flat(g,k?art.pasteKey:art.copyKey,Frame{o+V{0,0,22}},m,16,V{1,1,1}*1.15f);}
@@ -702,7 +703,8 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
     }
     // One clever man, and then a hall full of him.
     void copies(Mesh& g,float t)const{
-        Mesh one;dressed(one,albert,EINSTEIN,t,Moment{},[&](Mesh& o,const Pose& b){mane(o,b,FELIX);});const float paste=t0("copypaste")+.30f;
+        Mesh one;dressed(one,albert,EINSTEIN,t,Moment{},[&](Mesh& o,const Pose& b){mane(o,b,FELIX);});
+        const float paste=t0("copypaste")+.30f;
         static const V at[13]={{0,0,0},{-760,0,-160},{760,0,-160},{-380,0,-900},{380,0,-900},{-1140,0,-980},{1140,0,-980},{-1520,0,-300},{1520,0,-300},{0,0,-1700},{-760,0,-1760},{760,0,-1760},{-1520,0,-1820}};
         const uint32_t n0=uint32_t(one.v.size());
         for(int i=0;i<13;i++){const float when=i==0?-1:paste-.05f+(i<3?0.f:i<7?.42f:i<9?.80f:1.05f),a=i==0?1.f:std::min(1.f,enter(t,when,.16f,.2f));
