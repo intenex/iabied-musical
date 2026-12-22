@@ -346,9 +346,13 @@ def garment(form, name, v, f, slack, feel, pins, paint, loose=None, gap=None, ba
     verts, uv, tri = [], [], []; at = 0
     for i in np.unique(P):
         fk = F[P == i]; u = np.unique(fk)
-        flat = np.stack([d, run[at_rim]], 1) if i == 90 else flatten(sv, fk, getattr(pieces, 'paper', paper)(form, i, sv))
-        m = -np.ones(len(sv), int); m[u] = np.arange(len(u))+at; at += len(u)
-        verts.append(u); uv.append(np.concatenate([flat[u], np.full((len(u), 1), weave or float(i == 90))], 1)); tri.append(m[fk])
+        if i == 90: flat = np.stack([d, run[at_rim]], 1)
+        elif i in getattr(pieces, 'tubes', ()): # opened along its seam, whose points are there twice
+            back = inseam(form, sv, fk); n = len(sv); edge = np.zeros(n, int); edge[fk[back > 0]] = 1; fk = fk+n*back; u = np.unique(fk)
+            flat = flatten(np.concatenate([sv, sv]), fk, unrolled(form, i, np.concatenate([sv, sv]), np.concatenate([edge, -np.ones(n, int)])))
+        else: flat = flatten(sv, fk, getattr(pieces, 'paper', paper)(form, i, sv))
+        m = -np.ones(len(flat), int); m[u] = np.arange(len(u))+at; at += len(u)
+        verts.append(u % len(sv)); uv.append(np.concatenate([flat[u], np.full((len(u), 1), weave or float(i == 90))], 1)); tri.append(m[fk])
     verts, uv, tri = map(np.concatenate, (verts, uv, tri))
     B = np.maximum(B, 1e-3); lift = band_lift*np.sqrt(np.clip(1-((d-B/2)/(B/2))**2, 0, 1))*(B > 1)
     out |= {'row': S.indptr, 'col': S.indices, 'mix': S.data, 'fine': F, 'vert': verts, 'uv': uv, 'lift': lift[verts],
@@ -521,16 +525,26 @@ def sleeve(form, p):
     """Positive outside the armhole: a line from just past the point of the shoulder down to the armpit, then midway between arm and side."""
     J = form.J['UPPER_L']; k = form.k; y = p[:, 1]; pit = J[1]-58*k; edge = J[0]+6*k
     return np.abs(p[:, 0])-np.where(y > pit, edge-(J[1]+30*k-y)*.30, edge-88*k*.30+(pit-y)*.52)
+# A sleeve has one seam, under the arm.
+def underarm(form, p):
+    """How far in front of the arm's own middle a point lies; only on the sleeves."""
+    a = arm(form, p)[2]; return np.where(sleeve(form, p) > -.5*form.k, np.sin(a)*30*form.k, np.nan)
 def cloth_pieces(form, c):
     side = np.where(c[:, 0] > 0, 0, 1)
     z = form.J['UPPER_L'][2]
     return np.where(sleeve(form, c) > 0, 3+side, np.where(c[:, 2] > z+4, np.where(c[:, 0] > 0, 1, 2), 0))
-cloth_pieces.seams = [sleeve, lambda form, p: p[:, 2]-form.J['UPPER_L'][2]-4]
+cloth_pieces.seams = [sleeve, lambda form, p: p[:, 2]-form.J['UPPER_L'][2]-4, underarm]; cloth_pieces.tubes = (3, 4)
 def paper(form, i, v):
-    if i >= 3:
-        s, t, a, l = arm(form, v); a = np.where(a < -np.pi/2, a+2*np.pi, a)-np.pi/2 # cut along the underarm
-        return np.stack([a*48*form.k*(1 if i == 3 else -1), -l], 1)
     return np.stack([v[:, 0] if i else -v[:, 0], v[:, 1]], 1)
+def inseam(form, v, f):
+    """For each corner of a sleeve's triangles: 1 where it lies on the seam and belongs to the back of the sleeve."""
+    behind = arm(form, v[f].mean(1))[2] < 0; low = np.abs(arm(form, v)[2]) > np.pi/2
+    front = np.zeros(len(v), bool); front[f[~behind]] = True
+    return ((front & low)[f] & behind[:, None]).astype(int)
+def unrolled(form, i, v, side):
+    """side: 1 for a point of the seam as the front has it, -1 as the back has it, 0 anywhere else."""
+    s, t, a, l = arm(form, v); f = np.where(side == 0, a, side*np.abs(a))
+    return np.stack([f*48*form.k*(1 if i == 3 else -1), -l], 1)
 def leg_side(form, p):
     """Positive in front of a trouser leg's side seams."""
     J = form.J; return p[:, 2]-np.interp(p[:, 1], [0, J['KNEE_L'][1], J['HIPS'][1]], [J['FOOT_L'][2], J['KNEE_L'][2], J['HIPS'][2]])
