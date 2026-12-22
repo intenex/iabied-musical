@@ -81,6 +81,8 @@ struct Cutting {
         for(int t:trim)g.tri.push_back(at+t);
     }
 };
+// The new performers are being introduced costume by costume: FIGURE=0 shows the old ones.
+inline bool on(){static const bool yes=[]{auto* e=getenv("FIGURE");return e&&*e!='0';}();return yes;}
 struct Look {
     Body body;
     vector<std::unique_ptr<Cutting>> layers; // from the skin outwards
@@ -104,7 +106,7 @@ struct Dresser {
         for(auto& c:l.layers)cloth.emplace_back(c->cloth);
         if(auto* q=getenv("ROUNDS"))rounds=atoi(q);
     }
-    using Film=std::function<Pose(int)>;
+    using Film=std::function<Pose(int)>; // poses already fitted to the body (Body::fit)
     void step(const Rig& rig,const vector<Slab>& things){
         skin.move(rig);skin.bare();
         for(auto& c:cloth)c.step(rig,skin,things,rounds,calm);
@@ -127,14 +129,14 @@ struct Dresser {
         frame=std::max(frame,first);
         if(now==INT_MIN||frame<=now||frame>now+3||now<first){
             now=std::max(first,frame-lead);
-            Rig aim(look.body,look.body.fit(pose(now)));
+            Rig aim(look.body,pose(now));
             for(auto& c:cloth)c.place(Rig());
             skin.to.clear();skin.move(Rig());
             const int walk=18,rest=16;
             for(int i=1;i<=walk+rest;i++)step(between(look.body,aim,smooth(sat(i/float(walk)))),i>walk?things:vector<Slab>{});
             keep();
         }
-        while(now<frame){now++;step(Rig(look.body,look.body.fit(pose(now))),things);keep();}
+        while(now<frame){now++;step(Rig(look.body,pose(now)),things);keep();}
         for(auto& k:kept)if(k.frame==frame)return k.x;
         throw std::logic_error("lost a frame of cloth");
     }

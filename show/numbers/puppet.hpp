@@ -35,9 +35,9 @@ const Fingers PINCH=fingers(.74f,.52f,.40f,.34f,.09f,V{.28f,-.62f,.72f},.34f);
 const Fingers SPRAY=fingers(-.05f,.02f,.12f,.18f,.24f,V{.90f,-.10f,.40f},.0f);
 
 struct Arm {
-    V at{.19f,-.95f,.17f};      // the wrist
-    V point{.12f,-.95f,.30f};   // where the fingers point
-    V back{.97f,.15f,-.10f};    // which way the back of the hand faces
+    V at{.135f,-.935f,.145f};   // the wrist
+    V point{.02f,-.95f,.31f};   // where the fingers point
+    V back{.93f,.10f,.32f};     // which way the back of the hand faces
     V pole{.42f,-.30f,-.92f};   // which way the elbow goes
     Fingers f=RELAX;
 };
@@ -164,7 +164,7 @@ inline Frame fist(V o,V thumb,V reach,int hand){
     Frame f=Frame::look(o,reach,cross(reach,unit(thumb)*(hand?1.f:-1.f)));
     f.o=o-f.dir({0,-31,82});return f;
 }
-struct Mark {float t;V at;float yaw;}; // where on the stage, millimetres, and facing (0: the house)
+struct Mark {float t;V at;float yaw;float stride=0;}; // where on the stage, millimetres, facing (0: the house), and how far of that is the walk turning the body the way it goes
 
 struct Part {
     Role role;
@@ -185,6 +185,7 @@ struct Part {
     float reach[2];
     std::shared_ptr<figure::Dresser> dresser=std::make_shared<figure::Dresser>(figure::Look::everyday(role));
     Part(Role r,const Score& s,int v=-1,float seedling=0):role(r),score(&s),rest(fitting(r,true)),voice(v),seed(seedling){
+        if(figure::on())rest=dresser->look.body.fit(rest);
         for(int i=0;i<2;i++){
             int u=i?UPPER_R:UPPER_L;
             reach[i]=len(rest.bone[u+1].o-rest.bone[u].o)+len(rest.bone[u+2].o-rest.bone[u+1].o);
@@ -224,7 +225,11 @@ struct Part {
         float k=std::min(.45f,.45f/d);
         float s=u<k?u*u/(2*k):u>1-k?(1-k)-sq(1-u)/(2*k):u-.5f*k;
         s/=(1-k);
-        return {t,mix(a.at,b.at,s),mix(a.yaw,b.yaw,smooth(u))};
+        // The body turns into a walk and opens out to the house again as it arrives.
+        V way=b.at-a.at;float base=mix(a.yaw,b.yaw,smooth(u)),far=hypotf(way.x,way.z);
+        float want=std::clamp(atan2f(way.x,way.z),-1.2f,1.2f)-base;
+        float turn=.78f*want*ss(260,900,far)*smooth(sat((t-a.t+.12f)/.5f))*smooth(sat((b.t-t+.05f)/.62f));
+        return {t,mix(a.at,b.at,s),base+turn,turn};
     }
     static float track(const vector<P>& keys,float t){
         size_t i=0;while(i+1<keys.size()&&keys[i+1].x<=t)i++;
@@ -332,7 +337,7 @@ struct Part {
         V localGo=home.local(home.o+going);
         float travel=std::clamp(localGo.z/2600,-.16f,.2f);
         auto bendAt=[&](int joint,int lo,Frame r){studio::carry(p,studio::about(p.bone[joint].o,r),lo,WRIST_R);};
-        float lean=s.lean+travel+.012f*br+amount*.018f*off,bend=s.bend-tilt*.62f-amount*.018f*lag+.008f*slow2,twist=s.twist-turnBy*.8f+walking*.07f*sinf(pi*t/beatLen);
+        float lean=s.lean+travel+.012f*br+amount*.018f*off,bend=s.bend-tilt*.62f-amount*.018f*lag+.008f*slow2,twist=s.twist-m.stride*.22f-turnBy*.8f+walking*.07f*sinf(pi*t/beatLen);
         for(auto [j,w]:{std::pair{SPINE,.42f},std::pair{CHEST,.58f}}){
             Frame c=p.bone[j];
             Frame r=Frame{}.turn(c.y,twist*w);
@@ -356,7 +361,7 @@ struct Part {
             Frame &neck=p.bone[NECK],&head=p.bone[HEAD];
             Frame level=Frame{}.turn(neck.z,(bend+tilt)*.55f).turn(neck.x,-lean*.72f);
             for(int j:{NECK,HEAD}){Frame r=studio::about(neck.o,level);p.bone[j]=r*p.bone[j];}
-            V h=s.head+V{amount*.036f*off+.012f*slow,.02f*slow2+walking*.0f,.018f*slow-amount*.03f*lag};
+            V h=s.head+V{amount*.036f*off+.012f*slow,.02f*slow2-m.stride*.42f*(1-s.looking),.018f*slow-amount*.03f*lag};
             if(s.looking>0){
                 // The head goes most of the way to what the eyes hold.
                 V dir=p.bone[HEAD].local(s.look);

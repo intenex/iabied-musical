@@ -41,11 +41,11 @@ inline void throat(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
     }
     for(int t:part.tri)g.tri.push_back(base+t);
 }
-inline void build(Mesh& g,Role who,const Pose& raw,Dresser& d,const vector<vector<V>>& x,LipRows* lips=nullptr){
+// `p` is already fitted to the body (Body::fit).
+inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<V>>& x,LipRows* lips=nullptr){
     const Body& body=d.look.body;
-    Pose p=body.fit(raw);
     Costume c(g,who,p);
-    c.w=len(raw.bone[UPPER_L].o-raw.bone[UPPER_R].o)/334.f*.93f;
+    c.w=len(body.rest[UPPER_L]-body.rest[UPPER_R])/334.f*.93f;
     const Rig rig(body,p);
     d.draw(g,rig,x);
     if(!getenv("NOTHROAT"))throat(g,body,rig,c);
