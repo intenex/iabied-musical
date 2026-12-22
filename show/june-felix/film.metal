@@ -2072,6 +2072,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         c=albedo*(.07+on*r+.32*dawn);
     }
     if(m==19)c=albedo*(uv.w*(1.54-.47*moon))+.04*spec;
+#ifdef JF_STAGE
+    if(m==0&&uv.z<-2.5f)c+=selfLit(uv,N,V,albedo);
+#endif
     if((materialGroup==0||materialGroup==4)&&m==4&&f.rough<.6){
         // Transmission through the outer cuticle lifts the darker
         // side of a lock without flattening its narrow specular line.

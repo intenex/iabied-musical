@@ -12,22 +12,6 @@ struct LectureArt:Signs {
     int none,escaped,exit_,tower[2],towerHit[2],bubble[4],secret,receipt,hard,number;
 
     static NSString* chalk(){return @"Chalkduster";}
-    // Letters cut from one sheet of card: a thick backing in one colour, the letters on it, a drop of shadow.
-    int letters(NSString* s,int w,int h,float size,unsigned ink,unsigned back){
-        return cut(w,h,[=](Brush& b){
-            NSString* f=heavy();float z=size;NSString* said=Brush::say(s,f,z);float wd=wide(said,f,z);if(wd>w-90)z*=(w-90)/wd;
-            const float x=(w-std::min(wd,w-90.f))*.5f,y=h*.5f-z*.36f;
-            for(int pass=0;pass<2;pass++){
-                auto font=CTFontCreateWithName((__bridge CFStringRef)f,z,nullptr);
-                auto str=[[NSAttributedString alloc]initWithString:said attributes:@{(__bridge NSString*)kCTFontAttributeName:(__bridge id)font,(__bridge NSString*)kCTForegroundColorFromContextAttributeName:@YES}];
-                auto line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);
-                CGContextSaveGState(b.c);b.tone(pass?ink:back);
-                CGContextSetTextDrawingMode(b.c,pass?kCGTextFill:kCGTextFillStroke);CGContextSetLineWidth(b.c,pass?0:z*.24f);CGContextSetLineJoin(b.c,kCGLineJoinRound);
-                CGContextSetTextMatrix(b.c,CGAffineTransformIdentity);CGContextSetTextPosition(b.c,x,y);CTLineDraw(line,b.c);
-                CGContextRestoreGState(b.c);CFRelease(line);CFRelease(font);
-            }
-        });
-    }
     // An enamelled pointer card: a word, a plain-language gloss, and a point on one side.
     int pointer(NSString* s,NSString* gloss,unsigned ground,unsigned k,int side){
         return cut(620,230,[=](Brush& b){

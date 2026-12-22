@@ -210,14 +210,14 @@ struct Bird {
             V col=crownDye(n,k*.7f);const float top=ss(.1f,.7f,n.y)*ss(.6f,.1f,n.z);
             vane(q-n*4.f,flow+n*(.11f+.06f*k2+.12f*puff*ss(.0f,.6f,n.z)*ss(.1f,-.3f,n.y)),n,size*1.6f,size*.46f,col*.90f,col*(1.05f+.06f*k3),.07f,.06f+.5f*top,4,4,.72f,top<.4f);
         }
-        for(float s:{-1.f,1.f}){eye(s);brow(s);}
+        for(float s:{-1.f,1.f}){eye(s,eyeAt(s),EYE_R,unit(V{s*.40f,.0f,1}),mix(rgb(c.mask),rgb(c.crown),.12f)*.90f);brow(s);}
         beak();crest();
     }
-    void eye(float s){
+    // s: which side (0: one eye in the middle); lid: the colour of its lids. Also used by the plush captains (plush.hpp).
+    void eye(float s,V where,float r,V out_,V lid){
         const auto& e=p.e;
-        Frame socket=Frame::look(eyeAt(s),unit(V{s*.40f,.0f,1}));
+        Frame socket=Frame::look(where,out_);
         Scope local(g,socket);
-        const float r=EYE_R;
         g.oval({0,0,0},{r,r,r},Paint(0xefe6d8,MATTE,.16f),36,24);
         // the iris rides round the ball under a clear dome
         float gx=std::clamp(p.e.gazeX*1.35f-s*.29f,-.55f,.55f),gy=std::clamp(p.e.gazeY*1.4f,-.40f,.40f);
@@ -245,7 +245,6 @@ struct Bird {
             return mid+(top?high:-deep)*round;
         };
         auto on_=[&](float a,float b,float lift){return V{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)}*(r+lift);};
-        V lid=mix(rgb(c.mask),rgb(c.crown),.12f)*.90f;
         for(bool top:{true,false}){
             g.patch(44,9,[&](float u,float v){float a=(u-.5f)*pi*1.10f,b=mix(edge(a,top),top?1.5f:-1.5f,v);V q=on_(a,b,2.2f+1.2f*v);
                 Vertex x(q,Paint(lid*mix(.74f,1.f,ss(0,.25f,v)),VELVET,.8f),Q{q.x,q.y,3,0});x.n.xyz=unit(q);return x;},false,top?1:-1);

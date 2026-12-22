@@ -49,6 +49,7 @@ float3 stageLamps(float3 p,float3 N,float3 V,float r,float wrap,constant Params&
 //   VELVET 3  feathers: soft barbs along uv.x
 //   VELVET 7  one feather, with its quill and barbs; 8 the same of down (bird.hpp)
 //   MATTE  1  gilded plaster    2  painted canvas backdrop (uv.w: how much brushwork)
+//   MATTE -3  a stone with embers in it (uv.w: how hot)   -4  lit from inside in its own colour (uv.w: how bright)
 float4 stageCloth(Fragment f,uint m,thread float3& albedo,thread float& r,thread float3& N){
     float2 st=f.uv.xy;
     if(m==16){
@@ -96,11 +97,23 @@ float4 stageCloth(Fragment f,uint m,thread float3& albedo,thread float& r,thread
     }else if(m==0&&f.uv.z>.5&&f.uv.z<1.5){
         float leaf=noise(st*.043)-.5,crack=noise(st*.31)-.5;
         albedo*=1+.13*leaf+.10*crack;r=clamp(r+.16*leaf,.2f,.6f);
+    }else if(m==0&&f.uv.z<-2.5&&f.uv.z>-3.5){ // a river stone: fine grain, a few pale veins
+        float grain=noise(st*.55)-.5,vein=noise(st*float2(.050,.021)+3.1);
+        albedo*=1+.22*grain+.16*(noise(st*.07)-.5);albedo=mix(albedo,albedo*1.5f+.03f,ss(.05f,.0f,abs(vein-.52f))*.5f);r=clamp(r+.10*grain,.2f,.8f);
     }else if(m==0&&f.uv.z>1.5){
         float brush=noise(st*float2(.013,.0031)+3.7)-.5,dry=noise(st*float2(.33,.07))-.5;
         albedo*=1+f.uv.w*(.16*brush+.09*dry);r=.93;
     }
     return float4(albedo,r);
+}
+// MATTE -3 and -4 shine by themselves: hottest where we look straight into them, deeper in colour at the rim.
+float3 selfLit(float4 uv,float3 N,float3 V,float3 albedo){
+    float nv=saturate(dot(N,V)),deep=.30f+.70f*nv*nv;
+    if(uv.z>-3.5f){
+        float coal=.62f+.76f*noise(uv.xy*.045+1.7f)*noise(uv.xy*.12+5.f)*1.6f,down=.80f-.34f*N.y;
+        return mix(float3(1.30,.34,.055),float3(1.75,.92,.30),deep*coal)*(uv.w*deep*coal*down);
+    }
+    return albedo*(uv.w*(.42f+.58f*nv));
 }
 // Blown glass: most of it isn't there. What is left is the light it throws back, more of it towards the rim. The picture is
 // the mean of many exposures, so the glass is drawn in just as many of them as it is solid.

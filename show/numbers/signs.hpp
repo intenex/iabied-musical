@@ -39,6 +39,22 @@ struct Signs:Studio {
         float w=wide(said,f,z);if(w>room)size*=room/w;
         b.text(s,x,y,size,k,font,0,1);
     }
+    // Letters cut from one sheet of card: a thick backing in one colour, the letters on it, a drop of shadow.
+    int letters(NSString* s,int w,int h,float size,unsigned ink,unsigned back,NSString* face=nil){
+        return cut(w,h,[=](Brush& b){
+            NSString* f=face?face:heavy();float z=size;NSString* said=Brush::say(s,f,z);float wd=wide(said,f,z);if(wd>w-90)z*=(w-90)/wd;
+            const float x=(w-std::min(wd,w-90.f))*.5f,y=h*.5f-z*.36f;
+            for(int pass=0;pass<2;pass++){
+                auto font=CTFontCreateWithName((__bridge CFStringRef)f,z,nullptr);
+                auto str=[[NSAttributedString alloc]initWithString:said attributes:@{(__bridge NSString*)kCTFontAttributeName:(__bridge id)font,(__bridge NSString*)kCTForegroundColorFromContextAttributeName:@YES}];
+                auto line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);
+                CGContextSaveGState(b.c);b.tone(pass?ink:back);
+                CGContextSetTextDrawingMode(b.c,pass?kCGTextFill:kCGTextFillStroke);CGContextSetLineWidth(b.c,pass?0:z*.24f);CGContextSetLineJoin(b.c,kCGLineJoinRound);
+                CGContextSetTextMatrix(b.c,CGAffineTransformIdentity);CGContextSetTextPosition(b.c,x,y);CTLineDraw(line,b.c);
+                CGContextRestoreGState(b.c);CFRelease(line);CFRelease(font);
+            }
+        });
+    }
     Q blank_()const{const Piece& q=pieces[white];return {(q.x+24.f)/PAGE,(q.y+24.f)/PAGE,float(q.layer),1};}
     // The same flat as a lit sign: a light box with its own glow.
     void glow(Mesh& g,int which,Frame at,float mm,float bright,float thick=60,unsigned shell=0x24222a)const{
