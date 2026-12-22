@@ -1,4 +1,8 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { acquire, evalTimeoutMs, killBrowser, OWNER_ARG, pace, pacesItself, polite, release, SLOT_ARG, slotTag, takeReserved } from './load.ts';
 
 /**
@@ -14,6 +18,34 @@ export const NO_APP_COPY =
   '--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion,MacAppCodeSignClone';
 
 /**
+ * The native renderers' lane (tools/dev/gpu-lane.sh, give-way.sh): a long Metal render pauses while a `quick-<pid>` file is
+ * there. A page needs that: beside a native render it loses uploads WITHOUT an error (a whole sign missing from a panel, a
+ * lamp dark for a frame: five fresh pages of five, 2026-12-22), and its frames are the same to the pixel once it is alone.
+ * The lane is the main checkout's, also for a page opened from a release worktree: there is one GPU.
+ */
+const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+function checkout(): string {
+  try {
+    return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: HERE, encoding: 'utf8' }).trim());
+  } catch {
+    return HERE;
+  }
+}
+const LANE = join(checkout(), 'out/.gpu-lane');
+const TICKET = join(LANE, `quick-${process.pid}`);
+let inLane = 0;
+async function takeLane(): Promise<void> {
+  if (process.env.GIVES_WAY || inLane++) return; // (run under give-way.sh, this is the long render itself)
+  mkdirSync(LANE, { recursive: true });
+  writeFileSync(TICKET, '');
+  process.once('exit', () => rmSync(TICKET, { force: true }));
+  if (existsSync(join(LANE, 'long'))) await new Promise((r) => setTimeout(r, 1200)); // it finishes the frame it is on
+}
+function leaveLane(): void {
+  if (!process.env.GIVES_WAY && --inLane === 0) rmSync(TICKET, { force: true });
+}
+
+/**
  * Use Playwright's separate Chrome for Testing, never the user's Chrome app.
  * On macOS, a headless instance of the user's app can receive Dock/Finder opens
  * and leave normal Chrome launches without a window. The chromium channel keeps
@@ -24,6 +56,7 @@ export async function launch(): Promise<Browser> {
   // machine-wide cap on live test browsers. It waits here, with no time limit, until the machine has room.
   polite();
   const slot = takeReserved() ?? (await acquire());
+  await takeLane();
   let browser: Browser;
   try {
     browser = await chromium.launch({
@@ -50,9 +83,13 @@ export async function launch(): Promise<Browser> {
     });
   } catch (e) {
     release(slot);
+    leaveLane();
     throw e;
   }
-  browser.on('disconnected', () => release(slot));
+  browser.on('disconnected', () => {
+    release(slot);
+    leaveLane();
+  });
   slotOf.set(browser, slot);
   // every page of a gated browser asks the gate before each evaluate (one frame, as a rule), so a browser over the cap
   // pauses between frames; a caller that times its frames paces itself instead (load.ts explicitPacing)
