@@ -423,11 +423,18 @@ struct Renderer {
         [enc dispatchThreads:MTLSizeMake(w,h,1) threadsPerThreadgroup:MTLSizeMake(16,8,1)];
         [enc endEncoding];
     }
+    // A frame goes to the GPU a few exposures at a time. The desktop draws in between, and macOS has no
+    // reason to stop the job for keeping the screen waiting.
+    std::vector<id<MTLCommandBuffer>> parts;
     void ready(){
         if(!pending)return;
         [pending waitUntilCompleted];
-        if(pending.status==MTLCommandBufferStatusError)throw std::runtime_error(pending.error.localizedDescription.UTF8String);
+        parts.push_back(pending);
         pending=nil;
+        NSError* wrong=nil;
+        for(auto part:parts)if(part.status==MTLCommandBufferStatusError&&!wrong)wrong=part.error;
+        parts.clear();
+        if(wrong)throw std::runtime_error(wrong.localizedDescription.UTF8String);
         if(uint32_t pixel=*static_cast<uint32_t*>(fault.contents)){
             --pixel;
             throw std::runtime_error("Non-finite light at "+std::to_string(pendingTime)+" s, pixel "+
@@ -461,6 +468,7 @@ struct Renderer {
 #endif
             bool trace=gi.enabled(samples)&&setCount&&(!diagnostic||diagnostic==7);
             if(trace)gi.build(device,cmd,scene,points,setPoints,setIndices,setCount);
+            const int share=std::max(1,int(4.f*1920*1080/(float(w)*h)));
             for(int i=0;i<samples;i++){
                 // A centred low-discrepancy pattern decorrelates subpixel
                 // offsets from time along the shutter.
@@ -512,6 +520,7 @@ struct Renderer {
                 if(trace&&!i)gi.illuminate(cmd,u,color,geo,points,setPoints,setIndices);
                 process(cmd,u,false,samples);process(cmd,u,true,samples);
                 if(i==samples-1)develop(cmd,u);
+                else if((i+1)%share==0){[cmd commit];parts.push_back(cmd);cmd=[queue commandBuffer];}
             }
             [cmd commit];pending=cmd;
         }

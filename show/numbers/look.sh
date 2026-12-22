@@ -2,6 +2,7 @@
 # look.sh NAME SHOW "SECONDS ..." [WIDTH HEIGHT SAMPLES] : a contact sheet of single frames, out/numbers/NAME.png
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. tools/dev/gpu-lane.sh
 name=$1 show=$2 times=$3 w=${4:-960} h=${5:-540} s=${6:-8}
 d=out/numbers/look-$name; mkdir -p "$d"; rm -f "$d"/*.png
 i=0

@@ -3,9 +3,10 @@
 #   LOOK  wide | tall, or wide-ja etc. for the signs in another language (words/SONG.LANG.json)
 #   FROM TO  seconds (default: the whole song)
 #   out/plates/SONG/LOOK/00000.jpg ...   read by src/cinema/kit/plates.ts
-# LANES=2 pieces at once   SAMPLES=16   SIZE=1080 (the shorter side)   STEP=1 (every nth frame)
+# STAGE=out/numbers/stage (keep a copy of the build for a long run)   LANES=2 pieces at once   SAMPLES=16   SIZE=1080 (the shorter side)   STEP=1 (every nth frame)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. tools/dev/gpu-lane.sh
 song=$1 look=$2 from=${3:-0} to=${4:-}
 size=${SIZE:-1080} s=${SAMPLES:-16} lanes=${LANES:-2} step=${STEP:-1}
 long=$((size*16/9))
@@ -14,17 +15,28 @@ lang=en; case $look in *-*) lang=${look#*-};; esac
 [ -n "$to" ] || to=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "public/audio/$song.m4a")
 first=$(awk "BEGIN{printf \"%d\",$from*30+.5}") n=$(awk "BEGIN{x=($to-$from)*30/$step; printf \"%d\",x+.999}")
 out=out/plates/$song/$look; mkdir -p "$out"
-per=$(( (n+lanes-1)/lanes ))
-for i in $(seq 0 $((lanes-1))); do
-  c=$per; [ $(( (i+1)*per )) -gt "$n" ] && c=$((n-i*per)); [ "$c" -gt 0 ] || continue
-  f=$((first+i*per*step))
-  (
-    tmp=$out/.lane$i; rm -rf "$tmp"; mkdir -p "$tmp"
-    JF_LANG=$lang nice -n 10 out/numbers/stage "$song" "$w" "$h" "$s" "$f" "$c" "$step" |
-      ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -r 30 -i - -c:v mjpeg -q:v 2 -pix_fmt yuvj444p -start_number 0 "$tmp/%05d.jpg"
-    for p in "$tmp"/*.jpg; do k=$((10#$(basename "$p" .jpg))); mv "$p" "$out/$(printf %05d $((f+k*step))).jpg"; done
-    rmdir "$tmp"
-  ) &
+# Frames already there are kept, so a run that stopped picks up where it was. FRESH=1 makes them all again.
+if [ -n "${FRESH:-}" ]; then for ((k=0;k<n;k++)); do rm -f "$out/$(printf %05d $((first+k*step))).jpg"; done; fi
+lane(){ # FIRST COUNT : one unbroken run of frames
+  local f=$1 c=$2 tmp=$out/.part-$1 ok=0 p k
+  rm -rf "$tmp"; mkdir -p "$tmp"
+  JF_LANG=$lang nice -n 10 "${STAGE:-out/numbers/stage}" "$song" "$w" "$h" "$s" "$f" "$c" "$step" |
+    ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -r 30 -i - -c:v mjpeg -q:v 2 -pix_fmt yuvj444p -start_number 0 "$tmp/%05d.jpg" || ok=1
+  for p in "$tmp"/*.jpg; do [ -s "$p" ] || continue; k=$((10#$(basename "$p" .jpg))); mv "$p" "$out/$(printf %05d $((f+k*step))).jpg"; done
+  rm -rf "$tmp"; return $ok
+}
+missing(){ local k; for ((k=0;k<n;k++)); do [ -s "$out/$(printf %05d $((first+k*step))).jpg" ] || echo $((first+k*step)); done; }
+for try in 1 2 3; do
+  todo=$(missing); [ -n "$todo" ] || break
+  # unbroken runs, cut into at most LANES pieces each
+  runs=$(echo "$todo" | awk -v s="$step" 'NR==1{a=$1;c=1;l=$1;next}$1==l+s{c++;l=$1;next}{print a,c;a=$1;c=1;l=$1}END{print a,c}' |
+    awk -v s="$step" -v L="$lanes" '{p=($2>=L*30)?int(($2+L-1)/L):$2;for(o=0;o<$2;o+=p)print $1+o*s,($2-o<p?$2-o:p)}')
+  while read -r f c; do
+    while [ "$(jobs -rp | wc -l)" -ge "$lanes" ]; do sleep .2; done
+    lane "$f" "$c" || echo "stopped early at the run from frame $f; trying again" >&2 &
+  done <<< "$runs"
+  wait
 done
-wait
-echo "$out: $(ls "$out" | wc -l | tr -d ' ') pictures, $(du -sh "$out" | cut -f1)"
+left=$(missing | wc -l | tr -d ' ')
+echo "$out: $((n-left)) of $n pictures, $(du -sh "$out" | cut -f1)"
+[ "$left" = 0 ] || { echo "FAILED: $left pictures missing" >&2; exit 1; }
