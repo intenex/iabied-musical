@@ -139,7 +139,8 @@ struct Hang {
         const float dt=1.f/(30*rounds);
         const V fall{0,-9810*g.weightiness*dt*dt,0};
         const float keep=powf(calm,1.f/rounds);
-        const float soft=1/(g.bending*dt*dt*2.4e5f);
+        static const float supple=getenv("BEND")?float(atof(getenv("BEND"))):.1f;
+        const float soft=1/(g.bending*supple*dt*dt*2.4e5f);
         const int looks=std::max(1,rounds/5);
         for(int r=0;r<rounds;r++){
             if(r%looks==0){
