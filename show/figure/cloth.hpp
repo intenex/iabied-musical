@@ -114,11 +114,11 @@ struct Garment {
 };
 struct Hang {
     const Garment& g;
-    vector<V> x,was,drift;
+    vector<V> x,was,drift,last; // `last`: how each point moved of its own accord in the frame before
     vector<int> own,near;
     vector<Turn> carried;
     vector<int> met,bucket,chain; // points of the garment lying on another part of it
-    explicit Hang(const Garment& c):g(c),x(c.cut),was(c.cut),drift(c.cut.size()),own(c.home),near(c.cut.size(),-1),carried(c.cut.size()){}
+    explicit Hang(const Garment& c):g(c),x(c.cut),was(c.cut),drift(c.cut.size()),last(c.cut.size(),V{}),own(c.home),near(c.cut.size(),-1),carried(c.cut.size()){}
     void meet(){
         met.clear();if(g.thick<=0)return;
         const float cell=g.thick*1.7f,near2=sq(cell),apart2=sq(g.thick*3.2f);const int slots=16384;
@@ -135,20 +135,20 @@ struct Hang {
     }
     void place(const Rig& rig){
         own=g.home;
-        for(size_t i=0;i<x.size();i++){carried[i]=rig.blend(&g.bone[4*i],&g.weight[4*i]);x[i]=carried[i].at(g.cut[i]);drift[i]={};}
+        for(size_t i=0;i<x.size();i++){carried[i]=rig.blend(&g.bone[4*i],&g.weight[4*i]);x[i]=carried[i].at(g.cut[i]);drift[i]=last[i]={};}
         was=x;
     }
     // One frame. The obstacle already knows where the body was and where it is now.
     void step(const Rig& rig,Obstacle& skin,const vector<Slab>& things,int rounds,float calm){
         size_t n=x.size();
-        vector<V> go(n),pinned(n);vector<float> gap(g.gap);
+        vector<V> go(n),pinned(n),ride(n);vector<float> gap(g.gap);vector<uint8_t> still(n,0);
         for(size_t i=0;i<n;i++){
             Turn m=rig.blend(&g.bone[4*i],&g.weight[4*i]);
             // Where this point would be if it were painted on.
             simd_float3x3 back=simd_inverse(carried[i].r);
             V local=simd_mul(back,x[i]-carried[i].t);
             V d=m.at(local)-x[i];float l=len(d);
-            go[i]=l>240?d*(240/l):d;
+            go[i]=l>240?d*(240/l):d;ride[i]=x[i]+go[i];
             carried[i]=m;pinned[i]=m.at(g.cut[i]);
         }
         const float dt=1.f/(30*rounds);
@@ -192,30 +192,43 @@ struct Hang {
                 if(l2<g.thick*g.thick){float l=std::max(.5f,sqrtf(l2));d*=.4f*(l-g.thick)/l;a+=d;b-=d;}
             }
             for(size_t i=0;i<n;i++){
-                V m;
-                if(near[i]>=0){float h=skin.height(near[i],x[i],m)-g.gap[i]-3;if(h<0&&h>-26)x[i]-=m*(h*.7f);}
+                V m,o;
                 float h=skin.height(own[i],x[i],m)-gap[i];
+                bool on=h<1.2f,held=false; // cloth between two bodies stays where it is squeezed
+                if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3;if(a<0&&a>-26){if(on||h+a<4)held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
+                for(auto& b:things){
+                    V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
+                    if(e.x>=0||e.y>=0||e.z>=0)continue;
+                    V z=b.at.local(skin.p[own[i]]),y=simd_abs(z)-b.half;
+                    if(on||simd_reduce_max(y)<g.gap[i]+14){held=true;continue;} // sat on
+                    // Back out the way it came in, or else to the side the body is on.
+                    V w=simd_abs(b.at.local(was[i]))-b.half-vec(g.gap[i]);
+                    int k=w.y>=-3?1:w.x>=-3?0:w.z>=-3?2:-1;
+                    if(k>=0)q[k]-=copysignf(std::max(e[k],-9.f),q[k]);
+                    else{k=y.y>=y.x&&y.y>=y.z?1:y.x>=y.z?0:2;float out=copysignf(b.half[k]+g.gap[i],z[k]);q[k]+=std::clamp(out-q[k],-9.f,9.f);}
+                    x[i]=b.at.at(q);h=skin.height(own[i],x[i],m)-gap[i];
+                }
                 float push=0;
                 if(h<0){push=-h;x[i]+=m*push;}
                 else if(g.loose[i]>0&&h>g.loose[i]){x[i]-=m*(h-g.loose[i]);}
                 if(g.pin[i]>0)x[i]+=(pinned[i]-x[i])*(g.pin[i]*(r==0?1.f:.5f));
-                if(push>0||h<.6f){ // friction
+                if(push>0||h<.6f||held){ // friction
                     V slip=x[i]-was[i];slip-=m*dot(m,slip);
-                    float s=len(slip),hold=g.grip*(push+.12f);
+                    float s=len(slip),hold=held?1e9f:g.grip*(push+.12f);
                     x[i]-=slip*(s>hold?hold/s:1.f);
                 }
-            }
-            for(auto& b:things)for(size_t i=0;i<n;i++){
-                V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
-                if(e.x>=0||e.y>=0||e.z>=0)continue;
-                // Out through the nearest face.
-                if(e.y>=e.x&&e.y>=e.z)q.y-=copysignf(e.y,q.y);else if(e.x>=e.z)q.x-=copysignf(e.x,q.x);else q.z-=copysignf(e.z,q.z);
-                x[i]=b.at.at(q);
+                still[i]=held;
             }
             for(size_t i=0;i<n;i++){
                 V d=x[i]-was[i];float l=len(d);
-                drift[i]=l>6?d*(6/l):d;
+                drift[i]=still[i]?V{}:l>6?d*(6/l):d;
             }
+        }
+        // Cloth that turns back on itself from one frame to the next is shaking, not moving.
+        for(size_t i=0;i<n;i++){
+            V d=x[i]-ride[i];float a=dot(d,last[i]),b=dot(last[i],last[i]);
+            if(a<0&&b>.01f){V turn=last[i]*(a/b);d-=turn*.72f;x[i]=ride[i]+d;}
+            last[i]=d;
         }
         skin.lay(x,own,2.2f);
     }
