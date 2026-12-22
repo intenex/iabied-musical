@@ -127,7 +127,7 @@ struct Hopes:HopesSets,Show {
         shoot(PRINT-.14f,J,{{380,770,50},1420,-.04f,.03f,.10f},{{400,790,50},1080,-.04f,.03f,.08f});
         shoot(TAKE-.45f,M0|M1|J,{{120,1000,-250},5000,.02f,.04f,.03f},{{180,1200,-250},3000,.02f,.04f,.03f});
         shoot(BURN-.10f,MEN,{{-300,1330,240},3000,0,.02f,.05f},{{-300,1420,240},2650,0,.02f,.05f});
-        shoot(SPEND-.10f,J|MEN,{{120,1240,-200},4500,-.03f,.03f,.05f},{{400,1330,-200},3200,-.03f,.03f,.05f});
+        shoot(SPEND-.10f,J|MEN,{{150,1180,-200},4850,-.02f,.03f,.05f},{{130,1240,-200},4600,-.02f,.03f,.05f});
         // Two on the island, two across the water: good morning, good morning.
         setMen(TRADE-.15f,{{-1700,0,-120},{-1130,0,-120},{560,0,-120},{1120,0,-120}},{.45f,.45f,-.45f,-.45f});
         each([&](Part& m,int i){
@@ -163,20 +163,21 @@ struct Hopes:HopesSets,Show {
         june.at(TAKE-.6f).arms(HIP).face(SMUG).spine(0,0,0,.2f).head(0,-.2f,.06f).look({-300,1000,-200}).over(.1f);
         june.at(farm).right(SHRUG).left(SHRUG).face(ARCH).head(0,-.05f,-.10f).look(HOUSE).over(.45f);
         // One bright bulb each, and a cold wind.
-        setMen(BURN-.11f,{{bulbX(0),0,200},{bulbX(1),0,200},{bulbX(2),0,200},{bulbX(3),0,200}},{.10f,.04f,-.04f,-.10f});
+        setMen(BURN-.11f,{{bulbX(0,BURN),0,200},{bulbX(1,BURN),0,200},{bulbX(2,BURN),0,200},{bulbX(3,BURN),0,200}},{.10f,.04f,-.04f,-.10f});
+        setMen(SPEND-.11f,{{bulbX(0,SPEND),0,200},{bulbX(1,SPEND),0,200},{bulbX(2,SPEND),0,200},{bulbX(3,SPEND),0,200}},{.16f,.12f,.08f,.04f});
         each([&](Part& m,int i){
             m.at(BURN-.3f).arms(DOWN).face(CALM).spine(0,0,0,0).head(0,0,0).look(HOUSE).over(.1f);
-            m.at(BURN+.10f+.10f*i).arms(with(OFFER,OPEN)).face(DELIGHT).head(-.24f,0,.05f).look({bulbX(i)+40,2100,420}).over(.4f);
+            m.at(BURN+.10f+.10f*i).arms(with(OFFER,OPEN)).face(DELIGHT).head(-.24f,0,.05f).look({bulbX(i,BURN)+40,2100,420}).over(.4f);
             m.at(t0("nonstop")+.1f).arms(HUG).face(TENDER).spine(.06f,0,0,-.15f).head(.02f,0,.12f*(i&1?1:-1)).shoulders(16,16).look(HOUSE).over(.45f);
-            m.at(THOSE+.09f*i).arms(with(SHRUG,SPRAY)).face(SHOCK).spine(-.05f,0,0,.1f).shoulders(0,0).head(-.22f,0,0).look({bulbX(i)+40,2100,420}).over(.26f,.10f);
-            m.at(BETTER+.05f*i).arms(DOWN).face(WORRY).spine(.05f,0,i<2?.4f:-.2f,-.1f).head(-.05f,i<2?.5f:-.4f,0).look({-160,1200,-700}).over(.5f);
+            m.at(THOSE+.09f*i).arms(with(OFFER,SPRAY)).face(SHOCK).spine(-.05f,0,0,.1f).shoulders(0,0).head(-.22f,0,0).look({bulbX(i,SPEND)+40,2100,420}).over(.26f,.10f);
+            m.at(BETTER+.05f*i).arms(DOWN).face(WORRY).spine(.05f,0,-.30f,-.1f).head(-.05f,-.42f,0).look({700,1200,-700}).over(.5f);
         });
         (void)alive;
-        june.place(SPEND-.11f,{1560,0,430},-.42f);
-        june.holds.push_back({1,SPEND+.10f,THOSE+.55f,[this](float t){return fist(leverGrip(t),X,V{0,.25f,-1},1);},GRIP,.22f});
+        june.place(SPEND-.11f,{1640,0,420},-.34f);
+        june.holds.push_back({1,SPEND+.10f,THOSE+.55f,[this](float t){V o=leverGrip(t)+Z*60;return fist(o,V{0,.30f,1},unit(o-V{1480,1030,470}),1);},GRIP,.22f});
         june.at(SPEND-.3f).left(HIP).right(OFFER).face(SLY).spine(0,0,0,.2f).head(0,-.1f,.06f).look(HOUSE).over(.1f);
-        june.at(THOSE-.10f).face(SCOLD).spine(.16f,-.06f,-.10f,0).head(.05f,-.1f,0).look({900,900,-300}).over(.28f,.08f);
-        june.at(BETTER-.1f).right({{.62f,.38f,.44f},{.60f,.62f,.40f},{.2f,-.4f,-.9f},{.6f,-.7f,-.2f},OPEN}).face(DELIGHT).spine(-.03f,0,-.14f,.3f).head(-.10f,-.3f,.04f).look({-160,1500,-700}).over(.45f,.08f);
+        june.at(THOSE-.10f).face(SCOLD).spine(.16f,-.06f,-.10f,0).head(.05f,-.1f,0).look({1100,850,560}).over(.28f,.08f);
+        june.at(BETTER-.1f).right({{.62f,.38f,.44f},{.60f,.62f,.40f},{.2f,-.4f,-.9f},{.6f,-.7f,-.2f},OPEN}).face(DELIGHT).spine(-.03f,0,-.14f,.3f).head(-.10f,-.3f,.04f).look({640,1400,-700}).over(.45f,.08f);
         june.at(THRIVE-.05f).face(SMUG).head(-.03f,-.02f,-.08f).look(HOUSE).over(.4f);
     }
 
@@ -510,7 +511,7 @@ struct Hopes:HopesSets,Show {
         State sea=warm;sea.cloth={.66f,.72f,.70f};at(sea,TRADE-.15f,.05f);
         State cold=warm;cold.key={.10f,.11f,.17f};cold.cloth={.015f,.02f,.03f};cold.foot={.02f,.02f,.03f};cold.right=off;cold.left={.22f,.34f,.70f};cold.sky={.05f,.055f,.08f};cold.spot=0;cold.haze=.0000040f;at(cold,BURN-.11f,.05f);
         State shine=cold;shine.key={.42f,.33f,.24f};shine.right={1.2f,.7f,.36f};shine.foot={.16f,.09f,.04f};shine.spot=.9f;at(shine,SPEND-.11f,.05f);
-        shine.key={.72f,.56f,.38f};shine.foot={.34f,.20f,.09f};at(shine,THOSE+.4f,.9f);
+        shine.key={1.26f,1.03f,.76f};shine.foot={.46f,.28f,.13f};shine.cloth={.16f,.17f,.18f};at(shine,THOSE+.25f,.7f);
         State home=warm;home.cloth={.78f,.64f,.54f};home.key={1.46f,1.22f,.96f};at(home,PETS-.13f,.05f);
         State space=warm;space.key={1.26f,1.16f,1.06f};space.cloth={.50f,.56f,.86f};space.left={.5f,.75f,2.1f};space.sky={.10f,.11f,.17f};at(space,LEAVE-.11f,.05f);
         State blaze=warm;blaze.key={1.52f,1.28f,.98f};blaze.cloth={.92f,.78f,.60f};blaze.foot={.55f,.32f,.15f};at(blaze,SWEET-.13f,.05f);
@@ -561,7 +562,7 @@ struct Hopes:HopesSets,Show {
         }
         if(t>BURN-.11f&&t<PETS-.13f)for(int i=0;i<4;i++){
             float k=bulb(i,t);
-            if(k>.001f)r.spot({bulbX(i),2080,330},{bulbX(i),800,300},42,34,V{2.4f,1.55f,.80f}*k,1250,.9f,.45f,.6f);
+            if(k>.001f)r.spot({bulbX(i,t),2080,330},{bulbX(i,t),800,300},42,34,V{2.4f,1.55f,.80f}*k,1250,.9f,.45f,.6f);
         }
         auto lit=[](V v){return v.x+v.y+v.z>.004f;};
         if(lit(s.foot)&&r.used<9)r.spot({0,-260,2250},{0,1300,200},64,24,s.foot,2600,0,.5f,.35f);

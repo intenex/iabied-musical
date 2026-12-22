@@ -168,13 +168,16 @@ struct HopesSets {
     }
 
     // ================================================================ two: trade
-    static constexpr float POSTER_X=260,LEVER_X=1290;
-    V leverGrip(float t)const{float a=mix(.75f,-.85f,smooth(sat((t-THOSE+.12f)/.24f)));return V{LEVER_X-60,330,330}+430*V{-.12f,cosf(a),sinf(a)*.8f+.1f};}
+    static constexpr float POSTER_X=260,LEVER_X=1190;
+    static constexpr V LEVER{LEVER_X,330,560};
+    // June pulls it towards herself on "those": from leaning left to just past upright.
+    V leverGrip(float t)const{float a=mix(-.36f,.16f,smooth(sat((t-THOSE+.12f)/.24f)));return LEVER+600*V{sinf(a),cosf(a),0};}
     float bulb(int i,float t)const{
         float on=ss(BURN-.05f+.10f*i,BURN+.02f+.10f*i,t)*(1-ss(THOSE+.02f+.09f*i,THOSE+.10f+.09f*i,t));
         return on*(.92f+.08f*sinf(t*9+i*2));
     }
-    static float bulbX(int i){return -1260+640.f*i;}
+    // A man under each bulb: spread out for their own shot, then closer together beside the machine that takes their light.
+    float bulbX(int i,float t)const{return t<SPEND-.11f?-1260+640.f*i:-1600+490.f*i;}
     void trade(Mesh& g,float t)const{
         backcloth(g,art.chart,5.3f);
         bool dark=t>BURN-.10f;
@@ -190,29 +193,29 @@ struct HopesSets {
         flown(g,art.rule,{POSTER_X,300,-120},2.35f,EXPERTS-.25f,TAKE-.75f,t,20);
         // A hundred watts apiece.
         for(int i=0;i<4;i++){
-            V p{bulbX(i),dark?1960.f:6000.f,240};
+            V p{bulbX(i,t),dark?1960.f:6000.f,240};
             Props::bulb(g,p,3.4f*bulb(i,t),1.25f);
             art.flat(g,art.watts,Frame{p+V{150,-46,0}},.92f,8);
         }
         // The same watts, better spent.
         {
-            V at{-160,165,-760};float in=BURN-.05f;
-            flown(g,art.machine,at,2.75f,in,200,t,60);
+            const float k=t<SPEND-.11f?2.75f:2.2f;V at=t<SPEND-.11f?V{-160,165,-760}:V{640,360,-760};float in=BURN-.05f;
+            flown(g,art.machine,at,k,in,200,t,60);
             for(int j=0;j<5;j++)for(int i=0;i<7;i++){
                 float hit=THOSE+.30f+.028f*(i+3*(4-j)),on=ss(hit,hit+.06f,t);
                 float chase=t>BETTER?.62f+.38f*sinf(pi*(beat*2+i+j)):1.f;
                 float y=(1-enter(t,in,.45f,.12f))*3700;
-                g.oval(at+V{(122+i*86-380)*2.75f,(118+j*84)*2.75f+y,44},{62,62,38},Paint(V{1.f,.70f,.32f}*(.05f+3.1f*on*chase),LAMP,.3f),18,10);
+                g.oval(at+V{(122+i*86-380)*k,(118+j*84)*k+y,44},{22.5f*k,22.5f*k,38},Paint(V{1.f,.70f,.32f}*(.05f+3.1f*on*chase),LAMP,.3f),18,10);
             }
         }
         {   // the lever
-            float y=dark?0:-9000;Scope s(g,Frame{{0,y,0}});
-            V o{LEVER_X-60,330,330},h=leverGrip(t);
+            float y=t>SPEND-.11f?0:-9000;Scope s(g,Frame{{0,y,0}});
+            V o=LEVER,h=leverGrip(t);
             Paint iron(0x2c2a30,BRASS,.45f);
             g.patch(4,4,[&](float u,float v){return Vertex(V{o.x+(u-.5f)*210,v*360,o.z+90},Paint(0x7b2532,MATTE,.5f),Q{},Z);});
             for(int k:{-1,1})g.patch(4,4,[&](float u,float v){return Vertex(V{o.x+k*105,v*360,o.z+90-u*200},Paint(0x5b1a25,MATTE,.5f),Q{},X*float(k));},false,-float(k));
             g.patch(4,4,[&](float u,float v){return Vertex(V{o.x+(u-.5f)*210,360,o.z+90-v*200},Paint(0xc9963c,BRASS,.4f),Q{},Y);});
-            g.rod(o,h,15,iron,14);g.rod(h-X*62,h+X*62,19,Paint(0xb23a2e,ENAMEL,.3f),16);
+            g.rod(o,h,17,iron,14);g.rod(h-Z*30,h+Z*120,21,Paint(0xb23a2e,ENAMEL,.3f),16);g.oval(h+Z*124,{34,34,34},Paint(0xb23a2e,ENAMEL,.3f),18,12);
         }
     }
 
