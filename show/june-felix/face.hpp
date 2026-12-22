@@ -138,7 +138,7 @@ struct Head {
                 +e.arch*s*(1.37f+2.57f*t)+s*(.38f+.46f*t);
         }
         return profile(line,t)+e.outer*(4+3*t)+10.43f*e.inner*inner
-            -e.knit*(2.15f+6.14f*inner)+e.arch*s*(.74f+1.94f*t)+s*.48f+(man?3.21f-6.25f*t:1.9f-2.1f*t+1.5f*bell((t-.45f)/.36f)+2.1f*ss(.42f,-.05f,t));
+            -e.knit*(2.15f+(man?6.14f:3.7f)*inner)+e.arch*s*(.74f+1.94f*t)+s*.48f+(man?3.21f-6.25f*t:1.9f-2.1f*t+1.5f*bell((t-.45f)/.36f)+2.1f*ss(.42f,-.05f,t));
     }
     // Lines of compression run vertically from the corrugators
     // and transversely above them. Fit one moving crease to both the
