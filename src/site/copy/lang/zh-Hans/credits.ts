@@ -97,6 +97,9 @@ export default {
     {
       where: "中文歌词和页面（来自Google Fonts）",
     },
+    {
+      where: "舞台招牌上的歌词",
+    },
   ],
   CODE: [
     {

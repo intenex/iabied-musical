@@ -66,7 +66,7 @@ void main(){
 `;
 
 export const FINAL_FRAG = /* glsl */ `
-uniform sampler2D tAccum, tBloom, tHud;
+uniform sampler2D tAccum, tBloom, tHud, tPlate; uniform float uPlate;
 uniform vec2 uRes; uniform float uTime, uSeed;
 uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uContrast, uFlash, uFlashUnder, uFade, uGlitch, uCrt, uScan;
 uniform vec3 uLift, uGamma, uGain, uFlashColor;
@@ -149,6 +149,8 @@ void main(){
   col *= mix(1.0, smoothstep(1.05, 0.25, length(d * vec2(uRes.x / uRes.y, 1.0)) * 0.9), uVignette);
   col = clamp(col, 0.0, 1.0);
   vec3 s = toSRGB(col);
+  // a finished picture (Cinema.plate): shown as it is, with whatever light the frame drew laid over it
+  if(uPlate > 0.5) s = 1.0 - (1.0 - texture2D(tPlate, vec2(uv.x, 1.0 - uv.y)).rgb) * (1.0 - s);
   // flash under the HUD (keeps lyrics legible through a whiteout)
   s = mix(s, uFlashColor, clamp(uFlashUnder, 0.0, 1.0));
   // HUD over the image (straight alpha from the canvas)

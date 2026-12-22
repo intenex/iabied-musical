@@ -1,5 +1,12 @@
 [
  {
+  "family": "Besley",
+  "style": "normal",
+  "weight": "400 900",
+  "stretch": null,
+  "file": "Besley-normal.woff2"
+ },
+ {
   "family": "Big Shoulders Display",
   "style": "normal",
   "weight": "100 900",

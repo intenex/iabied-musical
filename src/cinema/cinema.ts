@@ -325,6 +325,12 @@ export class Cinema {
    */
   readonly glowCanvas: HTMLCanvasElement;
   readonly glow: CanvasRenderingContext2D;
+  /**
+   * A finished picture for this frame (kit/plates.ts): a frame of a song staged on June and Felix's renderer. It goes
+   * to the screen exactly as it was made (no tone curve, grade or grain); what's drawn on `glow` is laid over it as
+   * light, and `hud` on top. Reset every frame; null (the usual) leaves the picture to the scene.
+   */
+  plate: ImageBitmap | null = null;
   readonly envMap: THREE.Texture;
 
   private rtScene!: THREE.WebGLRenderTarget;
@@ -335,6 +341,7 @@ export class Cinema {
   private upQuad: FullScreenQuad;
   private finalQuad: FullScreenQuad;
   private hudTex: THREE.CanvasTexture;
+  private plateTex = new THREE.Texture();
   private glowTex: THREE.CanvasTexture;
   private glowQuad: FullScreenQuad;
   private base = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
@@ -388,6 +395,9 @@ export class Cinema {
     this.hudTex.premultiplyAlpha = false;
     this.hudTex.minFilter = THREE.LinearFilter;
     this.hudTex.generateMipmaps = false;
+    this.plateTex.colorSpace = THREE.NoColorSpace;
+    this.plateTex.minFilter = THREE.LinearFilter;
+    this.plateTex.generateMipmaps = false;
     this.glowCanvas = document.createElement('canvas');
     this.glow = this.glowCanvas.getContext('2d')!;
     this.glowTex = new THREE.CanvasTexture(this.glowCanvas);
@@ -457,6 +467,8 @@ export class Cinema {
           tAccum: { value: null },
           tBloom: { value: null },
           tHud: { value: this.hudTex },
+          tPlate: { value: this.plateTex },
+          uPlate: { value: 0 },
           uRes: { value: new THREE.Vector2() },
           uTime: { value: 0 },
           uExposure: { value: 1 },
@@ -601,6 +613,7 @@ export class Cinema {
     g.textBaseline = 'alphabetic';
     (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
     this.grade = defaultGrade();
+    this.plate = null;
     this.layLook(this.filmLook);
   }
 
@@ -931,8 +944,9 @@ export class Cinema {
       this.applyLens(k, n);
       const rt = ground || fill ? this.groundTarget() : this.rtScene;
       r.setRenderTarget(rt);
-      r.setClearColor(this.scene.background instanceof THREE.Color ? this.scene.background : new THREE.Color(0), 1);
-      r.render(this.scene, this.camera);
+      r.setClearColor(this.scene.background instanceof THREE.Color && !this.plate ? this.scene.background : new THREE.Color(0), 1);
+      if (this.plate) r.clear();
+      else r.render(this.scene, this.camera);
       let quad = ground ? this.groundPass(k, n) : this.accumQuad;
       const fillQuad = fill ? this.fillPass(k, n) : null;
       this.restoreCamera();
@@ -1109,6 +1123,13 @@ export class Cinema {
     u.uGlitch.value = G.glitch;
     u.uCrt.value = G.crt;
     u.uScan.value = G.scanlines;
+    u.uPlate.value = this.plate ? 1 : 0;
+    if (this.plate && this.plateTex.image !== this.plate) {
+      const old = this.plateTex.image as ImageBitmap | null;
+      if (old && (old.width !== this.plate.width || old.height !== this.plate.height)) this.plateTex.dispose();
+      this.plateTex.image = this.plate;
+      this.plateTex.needsUpdate = true;
+    }
     r.setRenderTarget(null);
     finalQuad.render(r);
   }

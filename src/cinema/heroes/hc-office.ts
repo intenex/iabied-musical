@@ -5,8 +5,10 @@ import type { Cinema, SubFrame } from '../cinema.ts';
 import { tryModel, eachMaterial, type ModelInstance } from '../kit/models.ts';
 import { text3d, type Text3D } from '../kit/text3d.ts';
 import { clamp01, lerp, smooth, hash } from '../kit/anim.ts';
-import { HC } from '../songs/hopes/palette.ts';
-import { SHARED, HC_WORDS } from '../songs/hopes/copy.ts';
+import { HC } from './hc-palette.ts';
+
+/** the office's own words (No. 08 is the one film that still uses its props) */
+const WORDS = { slate: 'No. 07 · HOPES & COPES', door: 'THE MACHINE', tubePlate: 'PNEUMATIC DESPATCH' };
 import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font, paperTone } from './hc-art.ts';
 
 /**
@@ -75,7 +77,7 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font, pa
  *   gradeOffice(cin, o?) applies OFFICE_GRADE plus overrides
  *   restyle(root, cin, o?) restyle a downloaded model into the office light
  *                          (envMap, roughness, shadows): use it on your models
- *   drawSlate(cin, a)   the film's top-left slate (SHARED.slate), same on every section
+ *   drawSlate(cin, a)   the film's top-left slate (WORDS.slate), same on every section
  *
  * ── Light ────────────────────────────────────────────────────────────────
  *   The office is lit by real three.js lights, so any MeshStandardMaterial you
@@ -464,7 +466,7 @@ export function drawSlate(cin: Cinema, a = 1) {
   c.fillStyle = '#ECE6D8';
   c.font = '500 15px "Martian Mono"';
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '1.5px';
-  c.fillText(SHARED.slate.toUpperCase(), 64, 72);
+  c.fillText(WORDS.slate.toUpperCase(), 64, 72);
   c.restore();
 }
 
@@ -1449,7 +1451,7 @@ export class HcOffice {
       glass.receiveShadow = true;
       leaf.add(glass);
       // gold leaf lettering, shaded black (sign-writer style)
-      const tx = text3d(SHARED.door, {
+      const tx = text3d(WORDS.door, {
         font: 'display',
         size: 0.082,
         color: HC.gilt,
@@ -1821,7 +1823,7 @@ export class HcOffice {
       const [pc, px] = canvas(512, 128);
       px.fillStyle = '#B08A48';
       px.fillRect(0, 0, 512, 128);
-      inkText(px, HC_WORDS.tubePlate, 256, 82, { font: font('display', 800, 54), color: '#2A1A0C', align: 'center', track: 6, uneven: 0.4 });
+      inkText(px, WORDS.tubePlate, 256, 82, { font: font('display', 800, 54), color: '#2A1A0C', align: 'center', track: 6, uneven: 0.4 });
       const plateM = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.0175), officeMat(cin, { map: texture(pc), metalness: 0.8, roughness: 0.35, env: 0.5 }));
       // (sweep 7: 1.2 rad round from the spout, was 0.9: the flap's lip hid its first letters in v1 E's insert)
       const pa = yaw + PLATE_ROUND;

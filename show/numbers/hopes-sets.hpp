@@ -101,8 +101,9 @@ struct HopesSets {
     float spin(int right,float t)const{return (right?-1:1)*pi*S.beat(t)*.5f+(right?1.f:0);}
     V crank(int right,float t)const{float a=spin(right,t);return axle(right)+V{135*cosf(a),135*sinf(a),115};}
     Frame handle(int right,float t,int hand)const{
-        V o=crank(right,t)+Z*(hand==right?40.f:-10.f);
-        return fist(o,V{0,0,hand?-1.f:1.f},V{right?-.75f:.75f,.05f,-.25f},hand);
+        V o=crank(right,t)+Z*20.f;
+        V d=unit(o-V{right?190.f:-1650.f,1090,-300});                 // the hand stays in line with the arm all the way round
+        return fist(o,V{0,0,hand?-1.f:1.f},unit(V{d.x,d.y,-.22f}),hand);
     }
     void powerPlants(Mesh& g,float t)const{
         backcloth(g,art.sky,4.75f);

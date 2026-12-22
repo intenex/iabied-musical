@@ -16,6 +16,7 @@ const SPECS: FontSpec[] = [
   { family: 'Inter Tight', file: 'InterTight-normal.woff2', style: 'normal', weight: '100 900' },
   { family: 'Inter Tight', file: 'InterTight-italic.woff2', style: 'italic', weight: '100 900' },
   { family: 'Big Shoulders Display', file: 'BigShouldersDisplay-normal.woff2', style: 'normal', weight: '100 900' },
+  { family: 'Besley', file: 'Besley-normal.woff2', style: 'normal', weight: '400 900' },
 ];
 
 let loading: Promise<void> | null = null;
@@ -37,7 +38,7 @@ export function loadFonts(base = '/fonts/'): Promise<void> {
     await Promise.all(faces);
     // warm up canvas font caches for a few weights
     const c = document.createElement('canvas').getContext('2d')!;
-    for (const fam of ['Fraunces', 'Martian Mono', 'Inter Tight', 'Big Shoulders Display']) {
+    for (const fam of ['Fraunces', 'Martian Mono', 'Inter Tight', 'Big Shoulders Display', 'Besley']) {
       for (const w of [200, 400, 700, 900]) {
         c.font = `${w} 32px "${fam}"`;
         c.fillText('Aa', 0, 0);

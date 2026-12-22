@@ -72,6 +72,7 @@ export const LANGS: Lang[] = [
     css: GF + 'family=Noto+Serif+JP:wght@200..900&family=Noto+Sans+JP:wght@100..900&family=M+PLUS+1+Code:wght@100..700',
     families: {
       Fraunces: '"Noto Serif JP", serif',
+      Besley: '"Noto Serif JP", serif',
       'Big Shoulders Display': '"Noto Sans JP", sans-serif',
       'Martian Mono': '"M PLUS 1 Code", "Noto Sans JP", monospace',
       'Inter Tight': '"Noto Sans JP", sans-serif',
@@ -86,6 +87,7 @@ export const LANGS: Lang[] = [
     css: GF + 'family=Noto+Serif+SC:wght@200..900&family=Noto+Sans+SC:wght@100..900',
     families: {
       Fraunces: '"Noto Serif SC", serif',
+      Besley: '"Noto Serif SC", serif',
       'Big Shoulders Display': '"Noto Sans SC", sans-serif',
       'Martian Mono': '"Noto Sans SC", monospace',
       'Inter Tight': '"Noto Sans SC", sans-serif',

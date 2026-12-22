@@ -19,7 +19,7 @@
 export type FitBox = [x0: number, y0: number, x1: number, y1: number];
 
 export interface FitGround {
-  /** what the ground is: 'banderole', 'printSlip', 'printout', 'poemSlip', 'intertitle', 'lantern', 'neon', 'enamel', 'linen', 'scrim', 'card' */
+  /** what the ground is: 'banderole', 'printSlip', 'printout', 'poemSlip', 'intertitle', 'lantern', 'neon', 'enamel', 'linen', 'scrim', 'card', 'placard' */
   kind: string;
   /** the ground's visible edge */
   outer: FitBox;

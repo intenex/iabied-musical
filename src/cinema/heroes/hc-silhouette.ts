@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hash, clamp01, smooth } from '../kit/anim.ts';
-import { HC } from '../songs/hopes/palette.ts';
+import { HC } from './hc-palette.ts';
 
 /**
  * THE PAPER PEOPLE (No. 07 "Hopes and Copes", builder B). Victorian black-paper

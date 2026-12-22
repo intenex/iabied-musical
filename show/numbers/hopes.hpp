@@ -77,12 +77,12 @@ struct Hopes:HopesSets,Show {
         shoot(built-.12f,ALL,{{-420,1240,-100},4900,.03f,.03f,.05f},{{-700,1300,-100},2950,.03f,.03f,.04f});
         shoot(BOTHER-.10f,ALL,{{330,1040,300},3300,-.05f,.03f,.05f},{{330,1080,300},2150,-.05f,.03f,.05f});
         shoot(TALLY1,NONE,{{BOARD_X,1180,240},1500,-.20f,.02f,.06f},{{BOARD_X,1180,240},1080,-.20f,.02f,.06f});
-        setMen(NEED-.24f,{{-1890,0,-350},{-1010,0,280},{-450,0,280},{430,0,-350}},{.95f,.12f,-.12f,-.95f});
+        setMen(NEED-.24f,{{-1800,0,-330},{-1010,0,280},{-450,0,280},{340,0,-330}},{.75f,.12f,-.12f,-.75f});
         each([&](Part& m,int i){
             bool crank=i==0||i==3;
             m.feel(NEED-.2f,1);
-            m.at(NEED-.2f).arms(crank?DOWN:CLASP).face(HOPE).spine(crank?.16f:.02f,0,0,.1f).head(0,crank?(i?.55f:-.55f):0,0).look(HOUSE).over(.3f);
-            if(crank)for(int h=0;h<2;h++)m.holds.push_back({h,NEED-.4f,line2+2,[this,i,h](float t){return handle(i==3,t,h);},GRIP});
+            m.at(NEED-.2f).arms(crank?HIP:CLASP).face(HOPE).spine(crank?.16f:.02f,0,0,.1f).head(0,crank?(i?.55f:-.55f):0,0).look(HOUSE).over(.3f);
+            if(crank){int h=i==3;m.holds.push_back({h,NEED-.4f,line2+2,[this,h](float t){return handle(h,t,h);},GRIP,.001f});}
             else{
                 m.at(turn-.1f).right(i==1?HEART:WELCOME).left(i==1?WELCOME:HEART).face(DELIGHT).over(.4f);
                 m.at(PLANTS()).arms(VEE).face(BEAM).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.38f,.09f);

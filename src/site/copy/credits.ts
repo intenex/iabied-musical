@@ -139,6 +139,7 @@ export const FONTS: Font[] = [
   { family: 'Noto Serif JP and Noto Sans JP', by: 'Google and Adobe', url: 'https://fonts.google.com/noto/specimen/Noto+Serif+JP', where: 'Japanese lyrics and pages (from Google Fonts)', license: 'OFL-1.1' },
   { family: 'M PLUS 1 Code', by: 'The M+ FONTS Project Authors', url: 'https://fonts.google.com/specimen/M+PLUS+1+Code', where: 'Japanese labels (from Google Fonts)', license: 'OFL-1.1' },
   { family: 'Noto Serif SC and Noto Sans SC', by: 'Google and Adobe', url: 'https://fonts.google.com/noto/specimen/Noto+Serif+SC', where: 'Chinese lyrics and pages (from Google Fonts)', license: 'OFL-1.1' },
+  { family: 'Besley', by: 'The Besley Project Authors (indestructible type*)', url: 'https://fonts.google.com/specimen/Besley', where: 'The painted signs’ lyrics', license: 'OFL-1.1' },
 ];
 
 /** the libraries the site ships (package.json `dependencies`), by package name */

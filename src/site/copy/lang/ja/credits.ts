@@ -97,6 +97,9 @@ export default {
     {
       where: "中国語の歌詞とページ（Google Fontsから配信）",
     },
+    {
+      where: "舞台の看板に描かれた歌詞",
+    },
   ],
   CODE: [
     {

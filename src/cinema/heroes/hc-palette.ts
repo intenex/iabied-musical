@@ -1,13 +1,5 @@
 /**
- * The colours of No. 07 "Hopes and Copes" (shared by every section and hero;
- * the director owns this file). Colour means something here
- * (docs/storyboard-07.md › The look):
- *   - LAMP, PAPER, MAHOGANY, BRASS = the human world (the office, the letters);
- *   - INK = the letterpress hopes;
- *   - STAMP (vermilion) = the debunker's verdicts, the hopes failing;
- *   - CHERENKOV = the machine and nothing else (the door, its spill, what it
- *     makes with 100 W, its favourite things, the coda lattice, the last burn);
- *   - HEAT = the interlude only, the planet running hot.
+ * Colours of the lamp-lit office props (hc-office, hc-stamp, hc-silhouette), used by No. 08.
  */
 export const HC = {
   /** the banker's lamp: warm key light */

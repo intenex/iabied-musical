@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { tryModel } from '../kit/models.ts';
 import { clamp01, seg, smooth } from '../kit/anim.ts';
-import { HC } from '../songs/hopes/palette.ts';
+import { HC } from './hc-palette.ts';
 import { artReady, canvas, texture, font, measure, noiseAt, hash2, blurAlpha } from './hc-art.ts';
 import { officeMat, restyle } from './hc-office.ts';
 

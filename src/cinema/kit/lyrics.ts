@@ -41,12 +41,14 @@ import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, u
  * 'traffolyte' = white engraved caps cut through a black traffolyte label strip held by two screws, each word filling
  *   with lamp light as it's sung (No. 14's engineer, sung: the control room's own engraved plates, SPEED, NARROW
  *   MARGINS, SPARK DISPLAY); use with the 'plate' font
+ * 'placard' / 'placardTeal' / 'placardRed' = sign-painter's Clarendon on a painted plywood board, the scenery of the
+ *   songs staged with June and Felix (No. 07: the chorus on cream, the Debunker on her teal); use with 'clarendon'
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
   | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone'
-  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate';
+  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte' | 'placard' | 'placardTeal' | 'placardRed';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate' | 'clarendon';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -412,6 +414,9 @@ const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
   goldwork: { ink: 'rgba(104,74,46,0.62)' },
   sampler: { ink: 'rgba(104,74,46,0.55)' },
   traffolyte: { ink: 'rgba(236,232,220,0.66)' },
+  placard: { ink: 'rgba(58,40,34,0.62)' },
+  placardTeal: { ink: 'rgba(244,231,201,0.60)' },
+  placardRed: { ink: 'rgba(244,231,201,0.62)' },
 };
 /** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
  * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
@@ -506,6 +511,11 @@ const PAL: Record<LyricTheme, Palette> = {
   // an engraved label (No. 14): UNSUNG the white core cut through the black, `lit` that core with a lamp behind it,
   // `hot` the lamp's filament at the sweep, `glow` its amber halo (the room's lamps), `scrim` the black traffolyte
   traffolyte: { hot: '#FFF8E8', deep: 'rgba(0,0,0,0.85)', lit: '#FFE4AE', accent: '#FFB347', glow: '#FFB347', scrim: 'rgba(20,18,16,1)', fringeA: '#FFE4AE', fringeB: '#FFE4AE' },
+  // a painted plywood board (No. 07's scenery): `lit` the letters repainted as they're sung, `hot` the wet paint at the
+  // sweep's edge, `scrim` the board
+  placard: { hot: '#E0523F', deep: '#2A1C1A', lit: '#B02A20', accent: '#2F7F80', glow: '#B02A20', scrim: 'rgba(244,231,201,1)', fringeA: '#B02A20', fringeB: '#B02A20' },
+  placardTeal: { hot: '#FFF7DC', deep: '#16302F', lit: '#FFD978', accent: '#FFD978', glow: '#FFD978', scrim: 'rgba(35,96,97,1)', fringeA: '#FFD978', fringeB: '#FFD978' },
+  placardRed: { hot: '#FFF7DC', deep: '#3A0F0B', lit: '#FFE08A', accent: '#FFE08A', glow: '#FFE08A', scrim: 'rgba(160,48,38,1)', fringeA: '#FFE08A', fringeB: '#FFE08A' },
 };
 
 /** a palette's unsung words (UNSUNG) */
@@ -528,6 +538,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   woolUp: { family: 'Fraunces', weight: 720, italic: false, upper: false, track: 0.025 },
   // the engraver's condensed caps of No. 14's control-room plates (pc-room.ts plateCanvas: Big Shoulders 700, tracked 0.06)
   plate: { family: 'Big Shoulders Display', weight: 700, italic: false, upper: true, track: 0.06 },
+  // the sign-painter's Clarendon of the staged songs' scenery (Besley, a revival of the 1845 original)
+  clarendon: { family: 'Besley', weight: 760, italic: false, upper: false, track: 0 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -681,7 +693,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'clarendon' ? BOARD.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
   const theme = look.theme ?? defaultTheme(line);
   // frameRoom: the line wraps narrower if its panel would come closer than that to the frame's sides
@@ -722,7 +734,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     return row;
   });
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : fontKey === 'clarendon' ? BOARD.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet, noSparks: !!look.noFillSparks, maxW, space };
 }
@@ -1287,7 +1299,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const lay1 = (lay: Laid, y0: number) => {
       opt = optOf(lay, y0, opt, false);
       optL = optOf(lay, y0, optL, true);
-      const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel && lay.pal !== PAL.traffolyte ? lay.size * 0.25 : 0;
+      const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && !boardInk(lay.pal) && lay.pal !== PAL.enamel && lay.pal !== PAL.traffolyte ? lay.size * 0.25 : 0;
       for (const r of lay.rows) {
         inkTop = Math.min(inkTop, y0 + r.y - r.inkA);
         inkBot = Math.max(inkBot, y0 + r.y + Math.max(r.inkD, under));
@@ -1531,6 +1543,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.singalong) lanternSlide(cin, gx, 'center', gy, maxWidth, totalH, pa, size0, pc);
     else if (tubeInk(pal0)) neonBacker(cin, gx, 'center', gy, maxWidth, totalH, pa, t, pal0, pc);
     else if (pal0 === PAL.enamel) enamelPlate(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
+    else if (boardInk(pal0)) paintedBoard(cin, gx, 'center', gy, maxWidth, totalH, pa, pal0, pc);
     else if (pal0 === PAL.traffolyte) traffolytePlate(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
     else if (flipInk(pal0)) {
       // (the cards are their own ground)
@@ -1627,7 +1640,10 @@ function firedLayer(cin: Cinema) {
 const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
 
 const inky = (p: Palette) =>
-  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel;
+  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel || p === PAL.placard;
+
+/** a painted plywood board (BOARD): every colour of it */
+const boardInk = (p: Palette) => p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed;
 
 /**
  * light on a dark card, printed on film (No. 16's intertitle and sing-along slide):
@@ -1635,7 +1651,7 @@ const inky = (p: Palette) =>
  * bloom overlay) but light-on-dark: the words, the sweep and the cursor are
  * cream and warm white on the hud alone
  */
-const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong;
+const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed;
 
 /** No. 17's neon grounds: each word is a glass tube that strikes as it's sung (drawn by tubeWord, not the karaoke fill) */
 const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
@@ -1654,13 +1670,13 @@ const needleInk = (p: Palette) => p === PAL.stitchRed || p === PAL.stitchInk || 
  * No. 18's flip cards (each card is its own word)
  */
 const panelInk = (p: Palette) =>
-  p === PAL.printout || p === PAL.washi || p === PAL.washiNight || bookInk(p) || cardInk(p) || tubeInk(p) || p === PAL.enamel || needleInk(p) || p === PAL.traffolyte;
+  p === PAL.printout || p === PAL.washi || p === PAL.washiNight || bookInk(p) || cardInk(p) || tubeInk(p) || p === PAL.enamel || needleInk(p) || p === PAL.traffolyte || boardInk(p);
 
 /**
  * a medium's own letters with no screen effects (No. 16's film cards, No. 17's enamel plate):
  * no entrance light line, no chromatic split, no extrusion, no bloom
  */
-const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p) || needleInk(p) || p === PAL.traffolyte;
+const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p) || needleInk(p) || p === PAL.traffolyte || boardInk(p);
 
 /** a small integer hash (0..1) for texture tiles, free of the sine hash's streaks */
 const ihash = (n: number) => {
@@ -2003,6 +2019,7 @@ function groundSide(p: Palette): number | null {
   if (p === PAL.singalong) return SLIDE.padX;
   if (tubeInk(p)) return BACKER.padX;
   if (p === PAL.enamel) return PLATE.padX;
+  if (boardInk(p)) return BOARD.padX;
   if (needleInk(p)) return NEEDLE.padX;
   if (p === PAL.traffolyte) return LABEL.padX;
   return null;
@@ -2015,6 +2032,7 @@ function groundRoom(p: Palette, cin: Cinema): { padV: number; inset: number; top
   if (p === PAL.singalong) return g(SLIDE.padTop + SLIDE.padBottom, SLIDE.keyline, false);
   if (tubeInk(p)) return g(2 * BACKER.padY, 2);
   if (p === PAL.enamel) return g(2 * PLATE.padY, PLATE.keyline + PLATE.keyW);
+  if (boardInk(p)) return g(2 * BOARD.padY, BOARD.edge + BOARD.ink + BOARD.rule);
   if (p === PAL.traffolyte) return g(2 * LABEL.padY, LABEL.bevel + LABEL.bevelW);
   if (needleInk(p)) return g(2 * NEEDLE.padY, 2);
   if (p === PAL.printout) return g(GROUND_PAD.printout.padV, GROUND_PAD.printout.inset);
@@ -2428,7 +2446,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   // (QA, mv7-kit6: these words' strength and ink box on the panel being drawn: qaPanel)
   if (qaPanel) {
     const a = (fire ? fireA : (late ? lateIn(t, win) : easeOut(seg(t, win.appear, win.appear + 0.3))) * (1 - outP)) * dimK;
-    const under = !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel && pal !== PAL.traffolyte ? size * 0.25 : 0;
+    const under = !quiet && pal !== PAL.singalong && !tubeInk(pal) && !boardInk(pal) && pal !== PAL.enamel && pal !== PAL.traffolyte ? size * 0.25 : 0;
     let box: FitBox | null = null;
     for (const r of rows) {
       const rx = align === 'center' ? ax - r.width / 2 : align === 'left' ? ax : ax - r.width;
@@ -2654,7 +2672,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   });
   // the singing cursor: a light bar gliding under the current word (the sing-along has its ball instead)
   // (and none on No. 17's signs: a tube strikes, an enamel plate's letters are fired in)
-  if (cursor && !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel) {
+  if (cursor && !quiet && pal !== PAL.singalong && !tubeInk(pal) && !boardInk(pal) && pal !== PAL.enamel) {
     const cr = cursor as { x: number; y: number; w: number; a: number };
     const w = words[cur];
     const into = seg(t, w.t0 - 0.03, w.t0 + 0.09);
@@ -3199,6 +3217,121 @@ function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: n
     c.arc(px - PLATE.holeR * k * 0.2, py - PLATE.holeR * k * 0.25, PLATE.holeR * k * 0.25, 0, Math.PI * 2);
     c.fill();
   });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the staged songs' painted boards
+/**
+ * THE PAINTED BOARD (themes 'placard', 'placardTeal', 'placardRed'; font 'clarendon'): a sheet of scenery plywood, like
+ * the signs round the performers (show/numbers/flats.hpp): the sawn edge left cream, a brush-drawn ink outline that
+ * wavers a little, flat poster paint with its weave and brush hatching, a thin rule inside. The letters are the
+ * sign-painter's Clarendon; as a word is sung it's repainted in the bright colour, wet at the sweep's edge. No light
+ * line, split, bloom or cursor: it's paint.
+ */
+const BOARD = {
+  /** type size (× the base) and row pitch (× the type size) */
+  size: 0.94,
+  lead: 1.2,
+  /** the board's padding round the words (px at 1080) */
+  padX: 54,
+  padY: 27,
+  /** from the outside in: the sawn edge, the brush outline, the gap and the thin rule */
+  edge: 6,
+  ink: 4.6,
+  gap: 5,
+  rule: 1.6,
+  /** how far the outline's brush wavers, and the length of one waver */
+  waver: 1.1,
+  wave: 46,
+  wood: '#F3E4C2',
+  line: '#2A1C1A',
+  paint: {
+    placard: { fill: ['#F8EDD3', '#EBDCB8'], rule: 'rgba(176,42,32,0.75)', hatch: 'rgba(120,84,48,0.07)' },
+    placardTeal: { fill: ['#2A6E6F', '#1F595B'], rule: 'rgba(255,217,120,0.7)', hatch: 'rgba(8,30,30,0.13)' },
+    placardRed: { fill: ['#AC3A2E', '#8E2A21'], rule: 'rgba(255,224,138,0.7)', hatch: 'rgba(50,6,4,0.13)' },
+  } as Record<string, { fill: [string, string]; rule: string; hatch: string }>,
+};
+
+function paintedBoard(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, pal: Palette, c: CanvasRenderingContext2D = cin.hud) {
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const pw = textW + 2 * BOARD.padX * k;
+  const ph = h + 2 * BOARD.padY * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const paint = BOARD.paint[THEME_OF.get(pal) ?? 'placard'];
+  const inner = (BOARD.edge + BOARD.ink + BOARD.gap) * k;
+  fitGround('placard', [x0, y0, x0 + pw, y0 + ph], [x0 + inner, y0 + inner, x0 + pw - inner, y0 + ph - inner]);
+  // a brushed rectangle: each side wavers by its distance along the board, so easing the size never makes it boil
+  const outline = (d: number, amp: number, phase: number) => {
+    const l = x0 + d;
+    const r = x0 + pw - d;
+    const t = y0 + d;
+    const b = y0 + ph - d;
+    const n = Math.max(2, Math.ceil((r - l) / (12 * k)));
+    const w = (s: number, q: number) => amp * k * (0.6 * Math.sin((s / (BOARD.wave * k)) * 1.0 + q + phase) + 0.4 * Math.sin((s / (BOARD.wave * k)) * 2.3 + q * 2.1 + phase));
+    c.beginPath();
+    for (let j = 0; j <= n; j++) {
+      const s = ((r - l) * j) / n;
+      c.lineTo(l + s, t + w(s - pw / 2, 1));
+    }
+    for (let j = 0; j <= n; j++) {
+      const s = ((r - l) * j) / n;
+      c.lineTo(r - s, b + w(s - pw / 2, 4));
+    }
+    c.closePath();
+  };
+  c.save();
+  c.globalAlpha = a;
+  c.lineJoin = 'round';
+  // the sawn sheet and its shadow on the scene behind
+  c.shadowColor = 'rgba(12,5,4,0.55)';
+  c.shadowBlur = 20 * k;
+  c.shadowOffsetY = 7 * k;
+  outline(0, 0.5, 0);
+  c.fillStyle = BOARD.wood;
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  // the thickness of the ply along the foot
+  c.fillStyle = 'rgba(146,104,62,0.55)';
+  c.fillRect(x0 + 1.5 * k, y0 + ph - 2.2 * k, pw - 3 * k, 2.2 * k);
+  // the paint
+  const e = BOARD.edge * k;
+  outline(e, BOARD.waver, 0);
+  const bg = c.createLinearGradient(0, y0, 0, y0 + ph);
+  bg.addColorStop(0, paint.fill[0]);
+  bg.addColorStop(1, paint.fill[1]);
+  c.fillStyle = bg;
+  c.fill();
+  c.save();
+  c.clip();
+  // brush hatching, slanted like the scenery's (anchored to the board's middle)
+  c.strokeStyle = paint.hatch;
+  c.lineWidth = 2.4 * k;
+  const step = 9 * k;
+  const reach = Math.ceil((pw / 2 + ph) / step);
+  c.beginPath();
+  for (let j = -reach; j <= reach; j++) {
+    const hx = cx + j * step;
+    c.moveTo(hx, y0 + ph);
+    c.lineTo(hx + ph * 0.5, y0);
+  }
+  c.stroke();
+  // the lamps catch the top of it
+  const sh = c.createLinearGradient(0, y0, 0, y0 + ph * 0.6);
+  sh.addColorStop(0, 'rgba(255,240,205,0.12)');
+  sh.addColorStop(1, 'rgba(255,240,205,0)');
+  c.fillStyle = sh;
+  c.fillRect(x0, y0, pw, ph);
+  c.restore();
+  outline(e + (BOARD.ink * k) / 2, BOARD.waver, 0);
+  c.strokeStyle = BOARD.line;
+  c.lineWidth = BOARD.ink * k;
+  c.stroke();
+  const ri = inner + (BOARD.rule * k) / 2;
+  c.strokeStyle = paint.rule;
+  c.lineWidth = BOARD.rule * k;
+  c.strokeRect(x0 + ri, y0 + ri, pw - 2 * ri, ph - 2 * ri);
   c.restore();
 }
 

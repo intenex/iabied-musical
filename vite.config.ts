@@ -24,13 +24,13 @@ function talkApi(): Plugin {
 
 
 /**
- * real 3D models (docs/models.md): serve assets/models/ at /models/ on the
- * dev and preview servers only. Nothing is copied into a build, so no model
- * file (some are paid, licensed for use, not redistribution) ever ships to
- * the public site. Release renders use `vite preview`, which serves them.
+ * files the films read at render time, served by the dev and preview servers only and never copied into a build:
+ *   /models/  assets/models/   real 3D models (docs/models.md): some are licensed for use, not redistribution
+ *   /plates/  out/plates/      the frames of songs staged with June and Felix (src/cinema/kit/plates.ts); PLATES_DIR
+ *                              points a release worktree at another checkout's
+ * Release renders use `vite preview`, which serves them.
  */
-function modelsDir(): Plugin {
-  const dir = resolve(__dirname, 'assets/models');
+function renderFiles(mount: string, dir: string): Plugin {
   const types: Record<string, string> = {
     '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2',
@@ -51,9 +51,9 @@ function modelsDir(): Plugin {
     createReadStream(file).pipe(res);
   };
   return {
-    name: 'models-dir',
-    configureServer(server) { server.middlewares.use('/models', serve); },
-    configurePreviewServer(server) { server.middlewares.use('/models', serve); },
+    name: `render-files${mount}`,
+    configureServer(server) { server.middlewares.use(mount, serve); },
+    configurePreviewServer(server) { server.middlewares.use(mount, serve); },
   };
 }
 
@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => {
   // expose .env (LLM_PROVIDER, LLM_MODEL, API keys) to the server middleware only
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
   return {
-    plugins: [react(), talkApi(), modelsDir(), siteOrigin(), filmCopyI18n()],
+    plugins: [react(), talkApi(), renderFiles('/models', resolve(__dirname, 'assets/models')), renderFiles('/plates', process.env.PLATES_DIR ?? resolve(__dirname, 'out/plates')), siteOrigin(), filmCopyI18n()],
     server: { port: 5178, strictPort: true, host: '127.0.0.1' },
     preview: { port: 5179, strictPort: true, host: '127.0.0.1' },
     build: {
