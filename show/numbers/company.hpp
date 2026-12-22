@@ -35,11 +35,22 @@ const Outfit OFFICIAL{.cut=Outfit::SUIT,.cloth=rgb(0x5d6068),.second=rgb(0x44464
 const Outfit PROFESSOR{.cut=Outfit::TWEED,.cloth=rgb(0xc98a2c),.second=rgb(0xc8322a),.trim=rgb(0xe8dcc0),.trousers=rgb(0x5a3524),.hair={1.5f,1.5f,1.6f},.specs=Specs::HALFMOON};
 const Outfit STUDENT{.cut=Outfit::ROLLNECK,.cloth=rgb(0x2b2a33),.second=rgb(0xc9302a),.trim=rgb(0xd9a441),.trousers=rgb(0x26252d),.hair={.62f,.58f,.56f},.specs=Specs::SHADES};
 
+// ---------------------------------------------------------------- No. 18, the crowd: people out of doors today
+const Outfit MOM{.cut=Outfit::PARKA,.cloth=rgb(0xa8452f),.second=rgb(0xd9b25a),.trim=rgb(0xc9a24e),.trousers=rgb(0x2c3a52),.feather=rgb(0xefe6d2),.lid=Lid::BOBBLE};
+const Outfit DAD{.cut=Outfit::PARKA,.cloth=rgb(0x2f4a3c),.second=rgb(0xc98a3a),.trim=rgb(0xc9a24e),.trousers=rgb(0x35322f),.feather=rgb(0x3b4148),.lid=Lid::BEANIE};
+const Outfit KID{.cut=Outfit::PARKA,.cloth=rgb(0xe0a52a),.second=rgb(0xf0e8d6),.trim=rgb(0xc9a24e),.trousers=rgb(0x2b3a5c),.feather=rgb(0x2f7f83),.lid=Lid::BOBBLE};
+const Outfit OFFICER{.cut=Outfit::UNIFORM,.cloth=rgb(0x1c2740),.second=rgb(0x10182b),.trim=rgb(0xc8ccd2),.trousers=rgb(0x141b2c),.feather=rgb(0x1a2540),.lid=Lid::PEAKED};
+const Outfit SOLDIER{.cut=Outfit::UNIFORM,.cloth=rgb(0x5a5f3c),.second=rgb(0x3c4228),.trim=rgb(0xb99a4e),.trousers=rgb(0x4c5133),.hair={.42f,.30f,.26f},.feather=rgb(0x7a1f2b),.lid=Lid::BERET,.skin={.56f,.42f,.36f},.cast={1.045f,1.03f,1.09f}};
+const Outfit PARAMEDIC{.cut=Outfit::UNIFORM,.cloth=rgb(0x1f6f6c),.second=rgb(0x174f50),.trim=rgb(0xdfe4e2),.trousers=rgb(0x1a4a4c),.hair={3.4f,1.9f,1.05f},.skin={1.02f,.97f,.94f},.cast={.97f,1.05f,.94f}};
+const Outfit NEIGHBOUR{.cut=Outfit::PARKA,.cloth=rgb(0x3a4f78),.second=rgb(0xc9a24e),.trim=rgb(0xc9a24e),.trousers=rgb(0x33302e),.hair={.22f,.17f,.15f},.feather=rgb(0x8c2f3a),.lid=Lid::BEANIE,.skin={1.25f,1.16f,1.08f},.cast={.97f,1.04f,.94f}};
+const Outfit BUILDER{.cut=Outfit::HIVIS,.cloth=rgb(0xe8641c),.second=rgb(0x2a2a2e),.trim=rgb(0xc9a24e),.trousers=rgb(0x2c2f38),.hair={1.7f,1.25f,.9f},.whisker=Whisker::WALRUS,.feather=rgb(0xf2c21b),.lid=Lid::HARDHAT,.skin={1.06f,.93f,.88f},.cast={1.05f,.97f,1.08f}};
+
 // Which cut of show/figure/costumes.py an outfit is, and what goes with it.
 inline string tailored(const Outfit& o){
     switch(o.cut){
         case Outfit::GOWN:return "gown";case Outfit::MORNING:return "tails";case Outfit::COCKTAIL:return "cocktail";
         case Outfit::FLAPPER:return "flapper";case Outfit::MIDDY:return "middy";case Outfit::CREW:return "crew";case Outfit::TWEED:return "tweed";case Outfit::ROLLNECK:return "rollneck";
+        case Outfit::PARKA:return "parka";case Outfit::UNIFORM:return "uniform";case Outfit::HIVIS:return "hivis";
         default:return o.tuxedo?"tuxedo":o.hem<-.5f?"labcoat":"suit";
     }
 }
@@ -52,7 +63,18 @@ inline figure::Attire attire(const Outfit& o){
 }
 // How far down the forearm a long sleeve hides the arm, 0 where the arm is bare. A close sleeve has no room for it.
 inline float wristed(const Outfit& o){
-    switch(o.cut){case Outfit::ROLLNECK:return .90f;case Outfit::TWEED:case Outfit::MORNING:case Outfit::SUIT:return .80f;default:return 0;}
+    switch(o.cut){case Outfit::ROLLNECK:return .90f;case Outfit::PARKA:case Outfit::UNIFORM:case Outfit::HIVIS:return .86f;case Outfit::TWEED:case Outfit::MORNING:case Outfit::SUIT:return .80f;default:return 0;}
+}
+// Another person's face on the same bones: smooth enough that eyes, hair and hat go with it, and gone by the neck.
+inline void recast(Mesh& g,size_t from,const Frame& head,V to){
+    const float inv=1/dot(head.x,head.x);
+    for(size_t i=from;i<g.v.size();i++){
+        auto& v=g.v[i];V q=head.local(v.p.xyz)*inv;
+        if(q.y<-150||q.y>330||hypotf(q.x,q.z)>260)continue;
+        const float on=ss(-150,-88,q.y),jaw=ss(10,-62,q.y);
+        const V r{q.x*mix(1.f,to.x*mix(1.f,to.z,jaw),on),q.y*mix(1.f,to.y,on),q.z*mix(1.f,.5f+.5f*to.x,on)};
+        v.p.xyz=head.at(r);
+    }
 }
 struct Nothing {void operator()(Mesh&,const Pose&)const{}};
 // Set by smooth.cpp: every performer's pose goes here and nothing is dressed.
@@ -72,11 +94,13 @@ template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& ou
     if(figure::on()){
         int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
         vector<figure::Slab> floor{{Frame{{0,part.mark(t).at.y-100,0}},{9000,100,9000}}};
-        auto& dresser=part.wearing(tailored(outfit));auto a=attire(outfit);
+        auto& dresser=part.wearing(tailored(outfit));auto a=attire(outfit);const size_t before=g.v.size();
         auto& x=dresser.at(now,first,[&](int f){return part.pose(f/30.f);},floor);
         costumeSleeve=wristed(outfit);figure::build(g,part.role,p,dresser,x,nullptr,&a);costumeSleeve=0;
         p.lagX=12*part.feel(t)*sinf(pi*(part.score->beat(t)-.3f));p.lagY=9*part.feel(t)*sinf(tau*(part.score->beat(t)-.2f));
         Wear(g,part.role,p,outfit,m).head_();
+        if(len(outfit.skin-V{1,1,1})>.01f)for(size_t i=before;i<g.v.size();i++){auto& v=g.v[i];const int kind=int(v.p.w+.5f);if(kind==SKIN||kind==LIP)v.c.xyz*=outfit.skin;}
+        if(len(outfit.cast-V{1,1,1})>.001f)recast(g,before,p.skull(part.role),outfit.cast);
         carry(g,p);return;
     }
     // A skirt and coat tails arrive after the hips do.

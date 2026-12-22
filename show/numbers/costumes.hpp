@@ -7,12 +7,13 @@
 namespace jf::numbers {
 enum class Whisker {NONE,HANDLEBAR,WALRUS,PENCIL,IMPERIAL};
 enum class Specs {NONE,BROWLINE,HALFMOON,SHADES};
-enum class Lid {NONE,TOPPER,SAILOR,BANDEAU,VEIL};
+enum class Lid {NONE,TOPPER,SAILOR,BANDEAU,VEIL,BOBBLE,BEANIE,PEAKED,BERET,HARDHAT};
 struct Outfit {
     // GOWN and MORNING: 1880s. COCKTAIL and SUIT: 1960s. CREW: a stagehand's own clothes and a headset.
     // FLAPPER and MIDDY: 1920s, a beaded dress and a sailor suit.
     // TWEED: a professor's suit and skirt, 1962. ROLLNECK: a black jumper and slim trousers.
-    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW,FLAPPER,MIDDY,TWEED,ROLLNECK} cut=OWN;
+    // PARKA, UNIFORM and HIVIS: out of doors today, zipped to the chin.
+    enum Cut {OWN,GOWN,MORNING,COCKTAIL,SUIT,CREW,FLAPPER,MIDDY,TWEED,ROLLNECK,PARKA,UNIFORM,HIVIS} cut=OWN;
     V cloth{},second{},trim{};      // coat or gown, waistcoat or overskirt, piping
     V trousers=rgb(0x3d3a40);
     V hair{1,1,1};                  // a wash over the performer's own hair
@@ -22,6 +23,8 @@ struct Outfit {
     Specs specs=Specs::NONE;
     bool tuxedo=false;              // a SUIT with satin lapels and a black bow tie
     Lid lid=Lid::NONE;              // anything on the head that isn't the period hat of a GOWN or a MORNING
+    V skin{1,1,1};                  // a wash over the performer's own skin: one player, several people in a crowd
+    V cast{1,1,1};                  // and over the shape of the face: its width, its length, the width of the jaw
     float hem=-.19f;                // how low a SUIT's coat hangs: -.95 for a laboratory coat
 };
 // Things only the moment knows: how far the skirt trails behind the hips, and a hat that has left the head.
@@ -92,7 +95,8 @@ struct Wear:Costume {
         if(fit_.specs!=Specs::NONE)spectacles();
         if(fit_.cut==Outfit::COCKTAIL)bouffant(start,end);
         if(fit_.cut==Outfit::CREW)headset();
-        if(fit_.lid!=Lid::NONE)lids(start,end);
+        if(fit_.lid>=Lid::BOBBLE)outdoors(start,end);
+        else if(fit_.lid!=Lid::NONE)lids(start,end);
         if(fit_.hat&&(fit_.cut==Outfit::GOWN||fit_.cut==Outfit::MORNING)){
             Frame worn=fit_.cut==Outfit::GOWN?Frame{{4,63,-14}}.turn(X,-.16f).turn(Z,-.13f):Frame{{0,61,-13}}.turn(X,-.05f);
             Frame at=now.hatOff?now.hat:head*worn;
@@ -479,5 +483,6 @@ struct Wear:Costume {
     }
 #include "sixties.hpp"
 #include "twenties.hpp"
+#include "outdoors.hpp"
 };
 } // namespace jf::numbers

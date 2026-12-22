@@ -185,6 +185,8 @@ struct Part {
     float sizeOf=1;     // how large this performer plays
     float seed=0;
     float yawOffset=0;
+    P cadence{};        // seconds a step, and when the first falls: someone walking to their own time, not the music's
+    float afoot=1;      // 0: carried along, on a boat or on somebody's shoulders
     vector<Cue> cues;
     vector<Mark> marks;
     vector<P> groove;   // time, how much of the beat is in the body
@@ -358,6 +360,7 @@ struct Part {
     mutable vector<float> steps; // when each step starts: even ones are the left foot's
     void tread()const{
         const float leg=len(rest.bone[THIGH_L].o-rest.bone[KNEE_L].o)+len(rest.bone[KNEE_L].o-rest.bone[FOOT_L].o),stride=.76f*leg;
+        if(cadence.x>0){for(float t=cadence.y-20;t<score->duration+8;t+=cadence.x)steps.push_back(t);return;}
         const int last=int(score->beat(score->duration))+12;
         for(int b=-8;b<last;b++){
             const float a=score->time(b),z=score->time(b+1);float fast=0;
@@ -413,7 +416,7 @@ struct Part {
         const P shot=era(t);
         Mark m=mark(t),ahead=within(shot,t+.12f),before=within(shot,t-.12f);
         V going=(ahead.at-before.at)/.24f; // mm per second
-        float speed=len(going),walking=sat(speed/420);
+        going*=afoot;float speed=len(going),walking=sat(speed/420);
         // The beat: down on it, up between; the hips go side to side over two.
         float down=.5f+.5f*cosf(tau*b),side=sinf(pi*b),lag=sinf(pi*(b-.11f)),off=sinf(tau*(b-.14f));
         float br=sinf(t*1.55f+seed*2.1f),slow=sinf(t*.71f+seed*3.7f),slow2=sinf(t*.93f+1.1f+seed);

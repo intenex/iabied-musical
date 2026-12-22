@@ -5,6 +5,7 @@
 #include "quiz.hpp"
 #include "alarm.hpp"
 #include "sixteen.hpp"
+#include "shut.hpp"
 #include "lecture.hpp"
 #include "nest.hpp"
 #include "gods.hpp"
@@ -78,6 +79,8 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="lineup-16c")return std::make_unique<Lineup>(PASSENGER,CROONER,MILLIONAIRE,SAILOR);
     if(name=="lineup-16d")return std::make_unique<Lineup>(BRIDE,CROONER,GROOM,SAILOR);
     if(name=="lineup-16e")return std::make_unique<Lineup>(BRIDE,CROONER,OFFICIAL,SAILOR);
+    if(name=="lineup-18")return std::make_unique<Lineup>(MOM,DAD,OFFICER,KID);
+    if(name=="lineup-18b")return std::make_unique<Lineup>(SOLDIER,BUILDER,OFFICER,KID);
     if(name=="lineup-04")return std::make_unique<Lineup>(PROFESSOR,STUDENT,BUTLER,SAILOR);
     if(name=="aviary")return std::make_unique<Aviary>();
     if(name=="correct-nest")return std::make_unique<Correct>();
@@ -91,6 +94,10 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="could-a-superintelligence-do-that")return std::make_unique<Quiz>();
     if(name=="paint-quiz")return std::make_unique<PaintShop<QuizArt>>();
     if(name=="i-dont-want-to-be-alarmist")return std::make_unique<Alarm>();
+    if(name=="shut-row")return std::make_unique<StadiumRow>();
+    if(name=="shut-front")return std::make_unique<FrontRows>();
+    if(name=="shut-alone")return std::make_unique<Alone>();
+    if(name=="shut-walk")return std::make_unique<Marchers>();
     if(name=="sixteen-results")return std::make_unique<Returned>();
     if(name=="go-hard")return std::make_unique<Lecture>();
     if(name=="paint-lecture")return std::make_unique<PaintShop<LectureArt>>();
