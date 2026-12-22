@@ -420,7 +420,10 @@ class Trim:
     def side(self, y, z, way):
         """Down the wearer's side: where a line straight out from the middle of the body first meets the cloth."""
         o = np.stack([np.zeros(len(y)), y, np.full(len(y), z)], 1); hit, ray, _ = self.mesh.ray.intersects_location(o, np.tile([way, 0., 0], (len(o), 1)), multiple_hits=False)
-        return hit[np.argsort(ray)]
+        p = hit[np.argsort(ray)]
+        # Follow it up from the hem only as far as it stays on the body: above that the line would leap across to the sleeve.
+        up = p[np.argsort(p[:, 1])]; leap = np.where(np.abs(np.diff(np.abs(up[:, 0]))) > np.maximum(4*self.form.k, 1.2*np.diff(up[:, 1])))[0]
+        return (up[:leap[0]+1] if len(leap) else up)[::-1]
     def add(self, p, uv, tri, ink, stand=False):
         at = len(self.p); self.p += list(p); self.uv += list(uv); self.ink += [ink]*len(p); self.stand += [stand]*len(p); self.tri += [[a+at for a in t] for t in tri]
     def patch(self, grid, uv, ink, loop=False, stand=False, flip=False):

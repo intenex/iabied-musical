@@ -709,8 +709,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 float abrasion=ss(.144,.485,.79*worn+.31*fleck+.17*cotton);
                 float ridges=st.x*.881-st.y*.628;
                 float wave=sin(6.28318*(ridges+.046*cotton));
-                float visible=ss(1.22,.24,fwidth(ridges));
-                float weft=ss(.29,.68,yarn+.12*wave)*detail;
+                float visible=ss(.46,.17,fwidth(ridges));
+                float weft=ss(.29,.68,yarn+.12*visible*wave)*detail;
                 float bleach=fade*(.0069*abrasion+.014*weft);
                 albedo*=1+.097*wash+.109*worn+.075*cotton+.121*detail*yarn;
                 albedo*=1+.115*visible*wave;

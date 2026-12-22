@@ -90,8 +90,8 @@ struct Cutting {
         for(int t:trim)g.tri.push_back(at+t);
     }
 };
-// The new performers are being introduced costume by costume: FIGURE=0 shows the old ones.
-inline bool on(){static const bool yes=[]{auto* e=getenv("FIGURE");return e&&*e!='0';}();return yes;}
+// FIGURE=0 shows the performers as they were before they had bodies, for comparison.
+inline bool on(){static const bool yes=[]{auto* e=getenv("FIGURE");return !e||*e!='0';}();return yes;}
 struct Look {
     Body body;
     vector<std::unique_ptr<Cutting>> layers; // from the skin outwards
