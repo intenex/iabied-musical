@@ -432,26 +432,36 @@ struct HopesSets {
             art.flat(g,art.puff,Frame{{x+130*sinf(u*3+i),120+u*1700,z}}.turn(Z,.8f*u+i),big*grow*(.6f+.8f*u),6,V{1.05f,.80f,.74f});
         }
     }
-    // A man comes apart into gold beads, and the beads go to work.
+    // "You're just made of": gold rises up him from the shoes to the hat. "Atoms": he drifts apart as gold beads,
+    // hat first, and the beads go to work. He is solid gold before anything comes loose.
+    static constexpr float GILD=.10f,GILDED=.95f,LOOSEN=.62f; // seconds after "You're"
     void dissolve(Mesh& g,size_t v0,size_t t0_,float t)const{
-        float u=(t-ATOMS-.75f)/2.6f;
+        float u=(t-ATOMS-LOOSEN)/2.7f;
         Dice d{71};d();
         size_t nv=g.v.size()-v0;
-        auto when=[&](V p){return .10f+.55f*sat((1560-p.y)/1560)+.10f*sinf(p.x*.031f+p.y*.017f)*sinf(p.z*.043f+p.y*.023f);};
+        auto when=[&](V p){return .10f+.55f*sat((1560-p.y)/1560)+.006f*sinf(p.x*.11f+p.y*.07f)*sinf(p.z*.13f+p.y*.05f);};
+        float rise=mix(-140.f,1760.f,smooth(sat((t-ATOMS-GILD)/(GILDED-GILD))));
+        const V gold{1.f,.80f,.40f};
+        for(size_t i=v0;i<g.v.size();i++){
+            auto& v=g.v[i];float over=sat((rise-v.p.y+14*sinf(v.p.x*.05f+v.p.z*.04f))/34.f);
+            if(over<=0)continue;
+            // A thin bright line leads the gold up.
+            if(over<.8f){v.c.xyz=gold*1.5f;v.p.w=LAMP;}else{v.c.xyz=gold;v.p.w=BRASS;v.n.w=.42f;}
+        }
         for(size_t i=t0_;i+2<g.tri.size();i+=3){
             V c=(V(g.v[g.tri[i]].p.xyz)+V(g.v[g.tri[i+1]].p.xyz)+V(g.v[g.tri[i+2]].p.xyz))/3.f;
             if(when(c)<u)g.tri[i+1]=g.tri[i+2]=g.tri[i];
         }
         auto all=works();
-        for(int k=0;k<3400;k++){
+        for(int k=0;k<6400;k++){
             size_t j=v0+size_t(d()*(nv-1));V p=g.v[j].p.xyz;
-            float r1=d(),r2=d(),r3=d(),off=when(p);
+            float r1=d(),r2=d(),r3=d(),off=when(p)-.02f;
             float a=(u-off)/.62f-.10f*r1;
             V goal=all[0].at+V{(r2*300-150)*all[0].mm,(60+90*r3)*all[0].mm,0};
             float go=sat(a);go=go*go*(3-2*go);
             V q=mix(p,goal,go)+V{150*sinf(k*1.3f+3*go),330*go*(1-go)*4*(.4f+r2),160*sinf(k*2.1f)}*float(go*(1-go)*3);
             float size=(a>0&&a<1)?mix(5.2f,3.2f,go)*(.6f+.8f*r3)*ss(0,.03f,a):.001f;
-            g.oval(a>0&&a<1?q:V{0,-9000,0},{size,size,size},Paint(V{1.f,.66f,.22f}*(1.1f+1.4f*r1),LAMP,.3f),7,5);
+            g.oval(a>0&&a<1?q:V{0,-9000,0},{size,size,size},Paint(V{1.f,.78f,.38f}*(.9f+1.1f*r1),LAMP,.3f),7,5);
         }
     }
 

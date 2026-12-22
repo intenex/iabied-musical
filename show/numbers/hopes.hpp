@@ -405,7 +405,8 @@ struct Hopes:HopesSets,Show {
         june.place(ATOMS-.15f,{500,0,520},-.40f);
         men[1].place(ATOMS-.15f,{-900,0,320},.15f);men[1].feel(ATOMS-.2f,0);
         men[1].at(ATOMS-.3f).arms(DOWN).face(EARNEST).spine(0,0,0,.1f).head(0,0,0).look(HOUSE).over(.1f);
-        men[1].at(ATOMS+.6f).left(OFFER).face(TENDER).head(.18f,.12f,0).look({-700,1100,900}).over(.9f,0);
+        men[1].at(ATOMS+.05f).left(OFFER).face(TENDER).head(.16f,.12f,0).look({-700,1100,900}).over(.55f,0);
+        men[1].naps.push_back(P{ATOMS+.42f,FACTORIES-.13f});
         june.at(ATOMS-.3f).arms(CLASP).face(TENDER).head(0,-.10f,.05f).look({-900,1400,320}).over(.1f);
         june.at(else_).face(SORROW).head(.06f,-.05f,.04f).over(.8f,0);
         june.at(will).look(HOUSE).face(EARNEST).head(.03f,.05f,0).over(.6f,0);
@@ -547,7 +548,7 @@ struct Hopes:HopesSets,Show {
         }else if(t>HIT+.3f&&t<FINALE-.2f){
             // One narrow, colourless spot.
             r.follow({-1300,5200,4700},at+Y*900,560,V{1.10f,1.10f,1.16f}*(s.spot/1.5f),.8f,.02f,2200);
-            if(t>ATOMS-.2f&&t<FACTORIES-.14f)r.spot({-1500,4600,3600},men[1].mark(t).at+Y*850,7.f,2.4f,V{.80f,.72f,.62f}*(1-ss(ATOMS+2.2f,ATOMS+3.3f,t)),0,.5f,.2f);
+            if(t>ATOMS-.2f&&t<FACTORIES-.14f)r.spot({-1500,4600,3600},men[1].mark(t).at+Y*850,7.f,2.4f,mix(V{.80f,.72f,.62f},V{1.75f,1.50f,1.12f},ss(ATOMS+.2f,ATOMS+.9f,t))*(1-ss(ATOMS+2.2f,ATOMS+3.3f,t)),0,.5f,.2f);
         }else if(t>CODA-1&&t<NEVER-.13f){
             // The ghost light does the work.
             V g=ghost();

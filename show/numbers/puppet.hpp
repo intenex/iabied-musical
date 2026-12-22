@@ -167,6 +167,7 @@ struct Part {
     vector<Mark> marks;
     vector<P> groove;   // time, how much of the beat is in the body
     vector<P> singing;  // time, voice index (a performer may take over another voice)
+    vector<P> naps; // eyes closed from x to y, in seconds
     vector<Hold> holds;
     vector<float> cuts; // when a jump to a new mark happens: nothing about the body reaches across one
     float reach[2];
@@ -486,6 +487,7 @@ struct Part {
             float hit=(j+.15f+.7f*d()-seed*1.7f-17)/.31f,f=t-hit;
             e.blink=std::max(e.blink,bump(-.075f,-.012f,.02f,.13f,f));
         }
+        for(auto& n:naps)e.blink=std::max(e.blink,ss(n.x,n.x+.38f,t)*(1-ss(n.y,n.y+.3f,t)));
         Frame head=p.bone[HEAD];
         V target=s.looking>.02f?s.look:p.skull(role).at({0,-20,4000});
         V dir=head.local(target)-V{0,70,50};

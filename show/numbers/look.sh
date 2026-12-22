@@ -2,6 +2,8 @@
 # look.sh NAME SHOW "SECONDS ..." [WIDTH HEIGHT SAMPLES] : a contact sheet of single frames, out/numbers/NAME.png
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# BUILD=1 builds first, and stops if that fails
+if [ -n "${BUILD:-}" ]; then show/numbers/build.sh 2> out/numbers/build.log || { grep -A4 "error:" out/numbers/build.log; echo "BUILD FAILED"; exit 1; }; fi
 . tools/dev/gpu-lane.sh
 name=$1 show=$2 times=$3 w=${4:-960} h=${5:-540} s=${6:-8}
 d=out/numbers/look-$name; mkdir -p "$d"; rm -f "$d"/*.png
