@@ -1329,7 +1329,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const roomAt = (() => {
     const all = roomOf(sized);
     if (!look.clearFirst || !newest || !panelInk(newest.lay.pal)) return all;
-    const iN = leads.indexOf(newest.l);
+    // (a line that waits for this panel to go comes on its own ground: it never sizes this one. The older panel used to
+    // jump to the newer line's width as it left)
+    let iN = leads.indexOf(newest.l);
+    while (crossIn(iN) && drawn.some((d) => d.l === leads[iN - 1])) iN--;
     let i0 = iN;
     while (i0 >= 1 && plan(i0) && t < plan(i0)!.settled) i0--;
     if (i0 === iN && !plan(iN + 1)) return all;

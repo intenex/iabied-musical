@@ -7,7 +7,7 @@ import score from '../../../videos/hopes-and-copes/score.ts';
  * read-along lyrics over it. Storyboard: docs/storyboard-07.md. Book brief: docs/book/07-hopes-and-copes.md. Edit map:
  * ./EDIT.md.
  */
-const stage = () => import('./stage.ts');
+const stage = (id: string) => async () => ({ default: (await import('./stage.ts')).default(id) });
 const LEAD = 0.12;
 
 const video: CinemaVideoDef = {
@@ -17,7 +17,7 @@ const video: CinemaVideoDef = {
   score,
   audio: { src: '/audio/hopes-and-copes.m4a', timing: '/timing/hopes-and-copes.json' },
   samples: 1,
-  sections: Object.fromEntries(score.sections.map((s) => [s.id, stage])),
+  sections: Object.fromEntries(score.sections.map((s) => [s.id, stage(s.id)])),
   // a section takes the screen with its first sung word, as the staging does (hopes.hpp)
   sectionAt(clock) {
     let on = clock.score.sections[0].id;
