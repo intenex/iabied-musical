@@ -42,6 +42,13 @@
   "file": "InterTight-normal.woff2"
  },
  {
+  "family": "Jost",
+  "style": "normal",
+  "weight": "100 900",
+  "stretch": null,
+  "file": "Jost-normal.woff2"
+ },
+ {
   "family": "Martian Mono",
   "style": "normal",
   "weight": "100 800",

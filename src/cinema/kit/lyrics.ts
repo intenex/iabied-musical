@@ -43,12 +43,15 @@ import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, u
  *   MARGINS, SPARK DISPLAY); use with the 'plate' font
  * 'placard' / 'placardTeal' / 'placardRed' = sign-painter's Clarendon on a painted plywood board, the scenery of the
  *   songs staged with June and Felix (No. 07: the chorus on cream, the Debunker on her teal); use with 'clarendon'
+ * 'quiz' / 'quizNight' / 'quizGold' = a 1960s studio's printed cards with a cream rim, like the labels on No. 09's set
+ *   (the Hostess on cream, the Skeptic on his black nameplate, the crew on the YES! sign's yellow); use with 'futura'
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
   | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone'
-  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte' | 'placard' | 'placardTeal' | 'placardRed';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate' | 'clarendon';
+  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte' | 'placard' | 'placardTeal' | 'placardRed'
+  | 'quiz' | 'quizNight' | 'quizGold';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate' | 'clarendon' | 'futura';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -417,6 +420,9 @@ const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
   placard: { ink: 'rgba(58,40,34,0.62)' },
   placardTeal: { ink: 'rgba(244,231,201,0.60)' },
   placardRed: { ink: 'rgba(244,231,201,0.62)' },
+  quiz: { ink: 'rgba(28,34,40,0.58)' },
+  quizNight: { ink: 'rgba(250,240,216,0.60)' },
+  quizGold: { ink: 'rgba(60,30,10,0.60)' },
 };
 /** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
  * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
@@ -516,6 +522,10 @@ const PAL: Record<LyricTheme, Palette> = {
   placard: { hot: '#E0523F', deep: '#2A1C1A', lit: '#B02A20', accent: '#2F7F80', glow: '#B02A20', scrim: 'rgba(244,231,201,1)', fringeA: '#B02A20', fringeB: '#B02A20' },
   placardTeal: { hot: '#FFF7DC', deep: '#16302F', lit: '#FFD978', accent: '#FFD978', glow: '#FFD978', scrim: 'rgba(35,96,97,1)', fringeA: '#FFD978', fringeB: '#FFD978' },
   placardRed: { hot: '#FFF7DC', deep: '#3A0F0B', lit: '#FFE08A', accent: '#FFE08A', glow: '#FFE08A', scrim: 'rgba(160,48,38,1)', fringeA: '#FFE08A', fringeB: '#FFE08A' },
+  // a printed studio card (No. 09's quiz show): `lit` the ink the letters turn as they're sung, `scrim` the card
+  quiz: { hot: '#F0642E', deep: '#1C2228', lit: '#C8321F', accent: '#1F7A80', glow: '#C8321F', scrim: 'rgba(250,240,216,1)', fringeA: '#C8321F', fringeB: '#C8321F' },
+  quizNight: { hot: '#FFFDF2', deep: '#0C0D10', lit: '#FFC94A', accent: '#FFC94A', glow: '#FFC94A', scrim: 'rgba(22,23,27,1)', fringeA: '#FFC94A', fringeB: '#FFC94A' },
+  quizGold: { hot: '#E0462C', deep: '#2A1408', lit: '#A81C18', accent: '#A81C18', glow: '#A81C18', scrim: 'rgba(255,208,70,1)', fringeA: '#A81C18', fringeB: '#A81C18' },
 };
 
 /** a palette's unsung words (UNSUNG) */
@@ -540,6 +550,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   plate: { family: 'Big Shoulders Display', weight: 700, italic: false, upper: true, track: 0.06 },
   // the sign-painter's Clarendon of the staged songs' scenery (Besley, a revival of the 1845 original)
   clarendon: { family: 'Besley', weight: 760, italic: false, upper: false, track: 0 },
+  // the geometric sans of No. 09's 1960s studio signs (Jost, after the 1920s German originals)
+  futura: { family: 'Jost', weight: 700, italic: false, upper: false, track: 0 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -693,7 +705,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'clarendon' ? BOARD.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'clarendon' || fontKey === 'futura' ? BOARD.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
   const theme = look.theme ?? defaultTheme(line);
   // frameRoom: the line wraps narrower if its panel would come closer than that to the frame's sides
@@ -734,7 +746,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     return row;
   });
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : fontKey === 'clarendon' ? BOARD.lead : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : fontKey === 'clarendon' || fontKey === 'futura' ? BOARD.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet, noSparks: !!look.noFillSparks, maxW, space };
 }
@@ -1643,10 +1655,11 @@ function firedLayer(cin: Cinema) {
 const bookInk = (p: Palette) => p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print;
 
 const inky = (p: Palette) =>
-  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel || p === PAL.placard;
+  p === PAL.paper || p === PAL.printout || p === PAL.washi || p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue || p === PAL.print || p === PAL.enamel || p === PAL.placard || p === PAL.quiz || p === PAL.quizGold;
 
-/** a painted plywood board (BOARD): every colour of it */
-const boardInk = (p: Palette) => p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed;
+/** a painted plywood board or a printed studio card (BOARD): every colour of them */
+const boardInk = (p: Palette) =>
+  p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quiz || p === PAL.quizNight || p === PAL.quizGold;
 
 /**
  * light on a dark card, printed on film (No. 16's intertitle and sing-along slide):
@@ -1654,7 +1667,7 @@ const boardInk = (p: Palette) => p === PAL.placard || p === PAL.placardTeal || p
  * bloom overlay) but light-on-dark: the words, the sweep and the cursor are
  * cream and warm white on the hud alone
  */
-const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed;
+const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quizNight;
 
 /** No. 17's neon grounds: each word is a glass tube that strikes as it's sung (drawn by tubeWord, not the karaoke fill) */
 const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
@@ -3253,6 +3266,15 @@ const BOARD = {
     placardTeal: { fill: ['#2A6E6F', '#1F595B'], rule: 'rgba(255,217,120,0.7)', hatch: 'rgba(8,30,30,0.13)' },
     placardRed: { fill: ['#AC3A2E', '#8E2A21'], rule: 'rgba(255,224,138,0.7)', hatch: 'rgba(50,6,4,0.13)' },
   } as Record<string, { fill: [string, string]; rule: string; hatch: string }>,
+  /** the quiz show's printed cards: rounded corners, a cream rim round the ink, a thin rule inside */
+  card: {
+    quiz: { fill: ['#FFF8E6', '#F5E8CA'], line: '#1C2228', rule: '#E8622C' },
+    quizNight: { fill: ['#212329', '#131418'], line: '#0B0C0F', rule: '#C99A3C' },
+    quizGold: { fill: ['#FFDC5E', '#F8BE3C'], line: '#1C2228', rule: '#C22F2A' },
+  } as Record<string, { fill: [string, string]; line: string; rule: string }>,
+  cardRim: 7,
+  cardInk: 5,
+  cardRound: 26,
 };
 
 function paintedBoard(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, pal: Palette, c: CanvasRenderingContext2D = cin.hud) {
@@ -3262,6 +3284,8 @@ function paintedBoard(cin: Cinema, x: number, align: string, cy: number, textW: 
   const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
+  const card = BOARD.card[THEME_OF.get(pal) ?? ''];
+  if (card) return printedCard(c, k, x0, y0, pw, ph, a, card);
   const paint = BOARD.paint[THEME_OF.get(pal) ?? 'placard'];
   const inner = (BOARD.edge + BOARD.ink + BOARD.gap) * k;
   fitGround('placard', [x0, y0, x0 + pw, y0 + ph], [x0 + inner, y0 + inner, x0 + pw - inner, y0 + ph - inner]);
@@ -3335,6 +3359,42 @@ function paintedBoard(cin: Cinema, x: number, align: string, cy: number, textW: 
   c.strokeStyle = paint.rule;
   c.lineWidth = BOARD.rule * k;
   c.strokeRect(x0 + ri, y0 + ri, pw - 2 * ri, ph - 2 * ri);
+  c.restore();
+}
+
+/** one of No. 09's studio cards: a cream rim, an ink line, flat colour and a thin rule, like every label on its set */
+function printedCard(c: CanvasRenderingContext2D, k: number, x0: number, y0: number, pw: number, ph: number, a: number, card: { fill: [string, string]; line: string; rule: string }) {
+  const rim = BOARD.cardRim * k;
+  const ink = BOARD.cardInk * k;
+  const round = Math.min(BOARD.cardRound * k, ph * 0.32);
+  const inner = rim + ink + 6 * k;
+  fitGround('placard', [x0, y0, x0 + pw, y0 + ph], [x0 + inner, y0 + inner, x0 + pw - inner, y0 + ph - inner]);
+  const box = (d: number) => {
+    c.beginPath();
+    c.roundRect(x0 + d, y0 + d, pw - 2 * d, ph - 2 * d, Math.max(2 * k, round - d));
+  };
+  c.save();
+  c.globalAlpha = a;
+  c.shadowColor = 'rgba(4,10,14,0.55)';
+  c.shadowBlur = 22 * k;
+  c.shadowOffsetY = 7 * k;
+  box(0);
+  c.fillStyle = '#FBF1DA';
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  box(rim);
+  c.fillStyle = card.line;
+  c.fill();
+  box(rim + ink);
+  const bg = c.createLinearGradient(0, y0, 0, y0 + ph);
+  bg.addColorStop(0, card.fill[0]);
+  bg.addColorStop(1, card.fill[1]);
+  c.fillStyle = bg;
+  c.fill();
+  box(inner + 1.2 * k);
+  c.strokeStyle = card.rule;
+  c.lineWidth = 2.2 * k;
+  c.stroke();
   c.restore();
 }
 

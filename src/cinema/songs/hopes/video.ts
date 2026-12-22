@@ -1,4 +1,6 @@
 import type { CinemaVideoDef } from '../../song.ts';
+import type { LyricLook } from '../../kit/lyrics.ts';
+import { staged } from '../../kit/staged.ts';
 import score from '../../../videos/hopes-and-copes/score.ts';
 
 /**
@@ -7,8 +9,14 @@ import score from '../../../videos/hopes-and-copes/score.ts';
  * read-along lyrics over it. Storyboard: docs/storyboard-07.md. Book brief: docs/book/07-hopes-and-copes.md. Edit map:
  * ./EDIT.md.
  */
-const stage = (id: string) => async () => ({ default: (await import('./stage.ts')).default(id) });
-const LEAD = 0.12;
+
+/** the painted boards the words are on: the Hopefuls' on cream, the Debunker's on her own teal */
+const HOPES: LyricLook = { font: 'clarendon', theme: 'placard' };
+const DEBUNKER: LyricLook = { font: 'clarendon', theme: 'placardTeal' };
+
+/** how far down the frame the boards hang: under the hands, over the feet */
+const PLACE = { wide: 0.895, tall: 0.8 };
+const WIDTH = { wide: 0.7, tall: 0.86 };
 
 const video: CinemaVideoDef = {
   kind: 'cinema',
@@ -16,16 +24,11 @@ const video: CinemaVideoDef = {
   title: 'Hopes and Copes',
   score,
   audio: { src: '/audio/hopes-and-copes.m4a', timing: '/timing/hopes-and-copes.json' },
-  samples: 1,
-  sections: Object.fromEntries(score.sections.map((s) => [s.id, stage(s.id)])),
-  // a section takes the screen with its first sung word, as the staging does (hopes.hpp)
-  sectionAt(clock) {
-    let on = clock.score.sections[0].id;
-    for (const s of clock.score.sections) {
-      const first = clock.linesIn(s.id)[0];
-      if (first && clock.t >= first.t0 - LEAD) on = s.id;
-    }
-    return on;
-  },
+  ...staged('hopes-and-copes', score, ({ cin }, section) => ({
+    place: cin.portrait ? PLACE.tall : PLACE.wide,
+    width: cin.portrait ? WIDTH.tall : WIDTH.wide,
+    // after the show it's one of the Hopefuls who speaks
+    voices: { choir: HOPES, lead: DEBUNKER, spoken: section === 'coda' ? HOPES : DEBUNKER },
+  })),
 };
 export default video;

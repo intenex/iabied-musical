@@ -5,13 +5,14 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 | song | staging | page |
 |---|---|---|
 | No. 07 Hopes and Copes | `show/numbers/hopes.hpp`, `hopes-sets.hpp`, `hopes-art.hpp` | `src/cinema/songs/hopes/` |
+| No. 09 Could a Superintelligence Do That? | `show/numbers/quiz.hpp`, `quiz-sets.hpp`, `quiz-art.hpp` | `src/cinema/songs/quiz/` |
 
 ## How a frame is made
 
 1. `show/numbers/song.mts` writes the song's clock (beats, sections, each sung word, each mouth shape) from the same aligned timing the lyrics use.
 2. `out/numbers/stage SONG WIDTH HEIGHT SAMPLES FRAME COUNT [STEP]` builds the performers, the set and the props for each frame and writes raw RGBA.
 3. `show/numbers/plates.sh SONG wide|tall` saves those frames as pictures in `out/plates/SONG/wide|tall/`.
-4. The dev server serves `out/plates/` at `/plates/` (`PLATES_DIR` points it elsewhere). `src/cinema/kit/plates.ts` loads the frame for the moment and shows it untouched: no grade, no grain. Lyrics go on top.
+4. The dev server serves `out/plates/` at `/plates/` (`PLATES_DIR` points it elsewhere). `src/cinema/kit/plates.ts` loads the frame for the moment and shows it untouched: no grade, no grain. Lyrics go on top: a song's `video.ts` is its score, its audio and `staged(...)` from `src/cinema/kit/staged.ts`.
 
 ## The files
 
@@ -19,7 +20,8 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 |---|---|
 | `score.hpp` | the clock: `t0("power plants")` is when those words are sung; beats and mouths |
 | `puppet.hpp` | a performer: poses, faces, hands, steps, kicks, holding things |
-| `costumes.hpp`, `company.hpp` | what everyone wears, and who is in the cast |
+| `costumes.hpp`, `sixties.hpp`, `company.hpp` | what everyone wears (Victorian, 1960s), and who is in the cast |
+| `staged.hpp` | a song's shot list (`shoot`) and light plot (`cue`), for any new song |
 | `flats.hpp` | the paint shop: drawings that become sawn plywood, and every painted word |
 | `theatre.hpp` | boards, gilded arch, curtain, footlights, front rows, hand props |
 | `lights.hpp`, `stage.hpp` | the lighting board; the shutter and the lens |
@@ -38,13 +40,20 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 
 ```bash
 bash show/numbers/build.sh                                               # build
-COLS=3 bash show/numbers/look.sh NAME hopes-and-copes "49.7 52.2"        # single frames on one sheet: out/numbers/NAME.png
+COLS=3 bash show/numbers/look.sh NAME hopes-and-copes "49.7 52.2"        # single frames on one sheet: out/numbers/NAME.png (BUILD=1 builds first)
+bash show/numbers/look.sh NAME hopes-and-copes "shots 0 60" 405 720 6     # the middle of every shot in that minute, here in 9:16
+bash show/numbers/strip.sh NAME hopes-and-copes 0 64 .4                   # a small frame every 0.4 s, 8 across, to check movement
+out/numbers/stage hopes-and-copes shots                                  # when each shot starts
 JF_LANG=ja bash show/numbers/look.sh NAME hopes-and-copes "26 41 76"     # the same in Japanese
 bash show/numbers/clip.sh hopes-and-copes 40 50 NAME                     # a clip with sound: out/numbers/NAME.mp4
 LANES=2 SAMPLES=16 bash show/numbers/plates.sh hopes-and-copes wide      # every frame for the film (also: tall, wide-ja, tall-zh-Hans)
 STEP=30 SAMPLES=8 bash show/numbers/plates.sh hopes-and-copes wide 40 60 # one frame a second, to check the lyrics over them
 ```
 
-The shows `rehearsal`, `faces` and `paint-hopes` are for checking poses, faces and every flat of the song on a bench.
+`plates.sh` keeps frames that are already there and makes the missing ones; `FRESH=1` makes them again. One stage render runs on the GPU at a time (`tools/dev/gpu-lane.sh`), and a long run goes under `tools/dev/give-way.sh`, which pauses it while anything else needs the Mac.
+
+The shows `rehearsal`, `faces`, `lineup` (every costume), `paint-hopes` and `paint-quiz` are for checking poses, faces, clothes and every flat of a song on a bench.
+
+**Lamps:** the material `LAMP` only shines where the kitchen lamp does. A song sets `white=art.blank_()` (No. 09) to make every `LAMP` surface light itself.
 
 A song's plates take about 2.3 GB per shape and language at 1080p. Delete them once the film is encoded.

@@ -9,7 +9,7 @@ A staged song (docs/numbers.md). The picture is in `show/numbers/`; this folder 
 | the drawings and the words painted on them | `show/numbers/hopes-art.hpp`, by `b.text(@"…")` |
 | painted words in Japanese and Chinese | `show/numbers/words/<lang>.json` |
 | costumes and moustaches | `show/numbers/costumes.hpp`, `company.hpp` |
-| the lyric boards: colour, size, place | `stage.ts` |
+| the lyric boards: colour, size, place | `video.ts` |
 | the sung words | `src/videos/hopes-and-copes/score.ts` |
 
 ## Shots
@@ -34,7 +34,7 @@ Every shot is a `shoot(when, who, wide view, tall view)` line. A view is `{{x, y
 - **A painted word:** change it in `hopes-art.hpp` and its key in both files in `words/`.
 - **Something lands early or late:** find its word in the constants at the top of `hopes-sets.hpp`; the lead is the number beside it.
 - **A figure is cut off:** widen that shot's view, wide or tall.
-- **Lyrics cover something:** `place` in `stage.ts` (0 top, 1 bottom, or `low`).
+- **Lyrics cover something:** `PLACE` in `video.ts` (0 top, 1 bottom).
 
 ## Render and release
 

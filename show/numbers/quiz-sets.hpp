@@ -462,15 +462,15 @@ static constexpr float PIT=-560;                    // the studio floor, below t
     }
 
     // ---------------------------------------------------------------- the bonus round: a tree out of thin air
-    float grown(float t)const{return .06f*ss(TREE-.1f,TREE+.4f,t)+.30f*ss(TREE+.9f,TREE+2.0f,t)*0+.94f*(.34f*ss(TREE+1.0f,WHERE+.2f,t)+.66f*ss(AIR+.55f,SPINS+3.6f,t));}
+    float grown(float t)const{return .06f*ss(TREE-.1f,TREE+.4f,t)+.94f*(.34f*ss(t0("seed",TREE)+.35f,WHERE+.6f,t)+.66f*ss(AIR+.55f,SPINS+3.6f,t));}
     void treeExhibit(Mesh& g,float t)const{
         Frame f=plinth(t);Scope s(g,f);
         const V o{0,0,60};float k=grown(t);
         // Weighing scale: a drum with a dial whose needle climbs.
         Paint gold(0xd9a441,BRASS,.26f),iron(0xc22f2a,ENAMEL,.32f);
         Craft(g).spin(o,{Pair{430,0},Pair{430,30},Pair{390,46},Pair{390,170},Pair{440,190},Pair{440,214},Pair{0,214}},iron,56);
-        {V d=o+V{0,108,398};g.rod(d-Z*10,d+Z*6,84,gold,40);g.rod(d,d+Z*10,74,Paint(0xf3e6c8,MATTE,.4f),40);float a=mix(-2.2f,2.2f,k);g.rod(d+Z*14,d+V{58*sinf(a),58*cosf(a),14},4,Paint(0xc22f2a),8);
-            for(int i=0;i<9;i++){float q=mix(-2.2f,2.2f,i/8.f);g.rod(d+V{60*sinf(q),60*cosf(q),12},d+V{70*sinf(q),70*cosf(q),12},2.4f,Paint(0x1d1a22),6);}}
+        {V d=o+V{0,108,398};g.oval(d,{88,88,12},gold,48,12);g.oval(d+Z*8,{77,77,7},Paint(0xf3e6c8,MATTE,.4f),48,12);float a=mix(-2.2f,2.2f,k);g.rod(d+Z*18,d+V{58*sinf(a),58*cosf(a),18},5,Paint(0xc22f2a),8);
+            for(int i=0;i<9;i++){float q=mix(-2.2f,2.2f,i/8.f);g.rod(d+V{54*sinf(q),54*cosf(q),15},d+V{68*sinf(q),68*cosf(q),12},3.f,Paint(0x1d1a22),6);}}
         g.oval(o+Y*216,{330,34,330},Paint(0x3a2519,MATTE,.95f),40,12);
         const float H=1520*powf(k,.8f)+20,R=84*k+3;
         auto trunk=[&](float u){return o+V{26*sinf(u*3)*k,226+H*.62f*u,0};};
@@ -507,7 +507,7 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
         float sun=enter(t,SPINS+1.5f,.6f,.1f);
         {V c{-900,1500+(1-sun)*1900,260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
         art.flat(g,art.seed,Frame{o+V{0,300,470}+Y*((1-enter(t,t0("seed",TREE)-.1f,.3f,.25f))*-1300-2600*leave(t,WHERE+.3f,.3f))},.66f,12);
-        art.flat(g,art.airTag,Frame{o+V{690,430,420}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(Y,-.12f),.80f,14);
+        art.flat(g,art.airTag,Frame{o+V{700,640,420}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(Y,-.12f),.80f,14);
         {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*((1-e)*2400+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
         // Two wrong answers.
         for(int i=0;i<2;i++){float at=i?SUN:SOIL,till=i?AIR+.05f:SUN-.05f;float e=enter(t,at-.02f,.22f,.3f)*(t<till?1:0);
