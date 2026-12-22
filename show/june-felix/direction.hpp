@@ -1212,8 +1212,8 @@ inline void rehearse(Take& take){
     if(id!="20")calmElbows(take);
     if(id!="20")wrist::finish(take);
     if(id=="10")separateHands(take,FELIX);
-    // June argues out of worry, not anger: her brow gathers, but it doesn't glare.
-    if(id!="20")for(auto& f:take.frames){auto& e=f.actor[JUNE].e;e.knit*=.55f;e.outer+=.11f*(1-sat(e.outer));e.inner+=.05f*(1-sat(e.inner));}
+    // June argues out of worry, not anger: as her brow gathers, its inner ends rise instead of its tails.
+    if(id!="20")for(auto& f:take.frames){auto& e=f.actor[JUNE].e;const float k=sat(e.knit);e.knit*=.34f;e.outer*=1-.45f*k;e.inner+=(.21f+.43f*k)*(1-.8f*sat(e.inner));}
     if(take.id=="00"){
         Take next("01");
         rehearse(next);
