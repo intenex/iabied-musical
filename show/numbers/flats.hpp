@@ -57,8 +57,26 @@ struct Brush {
         for(int i=0;i<n;i++){float a=i*tau/n;line({{x,y},{x+r*.82f*cosf(a),y+r*.82f*sinf(a)}},r*.07f,spoke);}
         disc(x,y,r*.2f,rim,4,.1f);
     }
+    // Every sign goes through here. JF_LANG=ja reads its words from words/ja.json (the English is the key) and paints them
+    // in a face of the same weight; a word with no translation stops the render, so none is missed.
+    static NSString* say(NSString* s,NSString* __strong& font,float& size){
+        static NSString* lang=getenv("JF_LANG")?@(getenv("JF_LANG")):@"en";
+        if([lang isEqual:@"en"])return s;
+        static NSDictionary* words=[]{
+            NSData* d=[NSData dataWithContentsOfFile:[NSString stringWithFormat:@"show/numbers/words/%@.json",lang]];
+            NSDictionary* w=d?[NSJSONSerialization JSONObjectWithData:d options:0 error:nil]:nil;
+            if(!w)throw std::runtime_error("no words for this language in show/numbers/words/");
+            return w;
+        }();
+        if([s rangeOfCharacterFromSet:NSCharacterSet.letterCharacterSet].location==NSNotFound&&!words[s])return s; // numbers
+        if(!words[s])throw std::runtime_error(std::string("not translated: ")+s.UTF8String);
+        font=[lang isEqual:@"ja"]?@"ToppanBunkyuMidashiMinchoStdN-ExtraBold":@"STSongti-SC-Black";
+        size*=1.12f;                                                  // these faces are drawn smaller and lighter in the same size
+        return words[s];
+    }
     void text(NSString* s,float x,float y,float size,unsigned k,NSString* font=@"Superclarendon-Black",float room=0,int align=0){
         // align: 0 left, 1 centre
+        s=say(s,font,size);
         auto f=CTFontCreateWithName((__bridge CFStringRef)font,size,nullptr);
         auto str=[[NSAttributedString alloc]initWithString:s attributes:@{(__bridge NSString*)kCTFontAttributeName:(__bridge id)f}];
         auto l=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)str);

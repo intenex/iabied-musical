@@ -7,7 +7,7 @@ struct HopesArt:Studio {
     static constexpr unsigned RED=0xb23a2e,TEAL=0x2f7f80,GOLD=0xdda63a,CREAM=0xf4e7c9,NAVY=0x27375a,SAGE=0x7f9b68,ROSE=0xdf9c86,BRICK=0xa8583c,SMOKE=0xcfc4b4,STONE=0xb9ab96,TIN=0x8fa3a8,DARK=0x3a2f35;
     int title,plant,cog,horse,carriage,wheel,car,tyre,glue,pasture,robot,arm,
         rule,island,mainland,hand,machine,basket,wolf,dog,better,couch,paws,star,
-        earth,sign,pie,start,chair,palace,ant,letter,lens,no,smart,good,needle,law,house,factory,wave,puff,gauge,board,digits[10],moon,sky,town,
+        earth,sign,pie,start,chair,palace,plinth,plank,ant,letter,lens,no,smart,good,needle,law,house,factory,wave,puff,gauge,board,digits[10],moon,sky,town,
         chart,parlour,night,dusk,fineprint,watts,heart,jupiter,saturn,mars,plaque,plea,agrees;
     HopesArt(){
         title=cut(1120,330,[](Brush& b){
@@ -227,6 +227,11 @@ struct HopesArt:Studio {
             for(int j=0;j<4;j++)for(int i=0;i<3;i++)b.disc(180+i*100,190+j*120,11,GOLD,4,0);
             b.shape({{40,110},{116,110},{120,330},{76,360},{36,326}},0x7b2532,true,7);b.shape({{520,110},{444,110},{440,330},{484,360},{524,326}},0x7b2532,true,7);
         });
+        plinth=cut(700,210,[](Brush& b){
+            b.box(34,14,632,150,STONE,7,.05f);b.box(12,150,676,48,CREAM,7,.05f);
+            b.box(110,40,480,86,CREAM,5,.04f);b.text(@"PALACE FOR ANTS",350,60,50,0x2a1c1a,@"Superclarendon-Black",440,1);
+        });
+        plank=cut(700,60,[](Brush& b){b.box(10,12,680,34,0xb9834e,6,.07f);for(float x=70;x<660;x+=62)b.line({{x,16},{x,42}},4,0x7a5230);});
         palace=cut(420,400,[](Brush& b){
             b.box(30,16,360,150,CREAM,6);b.box(150,16,120,240,CREAM,6);
             for(float x:{30.f,330.f}){b.box(x,150,60,96,CREAM,6);b.shape({{x-10,246},{x+70,246},{x+30,320}},TEAL,false,6);}
@@ -335,7 +340,7 @@ struct HopesArt:Studio {
         saturn=cut(560,360,[](Brush& b){b.shape({{14,130},{120,120},{300,150},{470,212},{546,262},{430,262},{250,226},{90,176}},GOLD,true,7,.05f);b.disc(280,186,122,0xe8c98a,8,.10f);b.line({{176,150},{384,216}},9,0xc79a58);b.line({{166,190},{362,262}},7,0xc79a58);b.shape({{40,140},{180,150},{380,206},{524,254},{400,238},{200,178}},0xf0d79e,true,5,.03f);});
         mars=cut(220,220,[](Brush& b){b.disc(110,110,98,0xc8573a,7,.10f);b.disc(80,130,20,0xa5432c,4,0);b.disc(140,84,14,0xa5432c,4,0);b.disc(126,150,10,0xa5432c,3,0);});
         plaque=cut(640,230,[](Brush& b){b.box(14,14,612,202,GOLD,8,.06f);b.box(30,30,580,170,0xf0d79e,4,0);b.text(@"HIS FORTUNE",320,132,48,0x2a1c1a,@"Superclarendon-Bold",520,1);b.text(@"$50 BILLION",320,54,72,0x7b2532,@"Superclarendon-Black",540,1);});
-        plea=cut(640,330,[](Brush& b){b.box(14,14,612,302,CREAM,8,.05f);b.text(@"For the ants:",320,226,52,0x2a1c1a,@"Superclarendon-BoldItalic",540,1);b.text(@"$100 MILLION,",320,138,68,RED,@"Superclarendon-Black",560,1);b.text(@"PLEASE?",320,54,68,RED,@"Superclarendon-Black",560,1);});
+        plea=cut(640,330,[](Brush& b){b.box(14,14,612,302,CREAM,8,.05f);b.text(@"For the ants, please:",320,232,50,0x2a1c1a,@"Superclarendon-BoldItalic",540,1);b.text(@"$100 MILLION",320,134,78,RED,@"Superclarendon-Black",570,1);b.text(@"(only 0.2% of it!)",320,56,50,0x2a1c1a,@"Superclarendon-BoldItalic",540,1);});
         agrees=no;
         open();
     }

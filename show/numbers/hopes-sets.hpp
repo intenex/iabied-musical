@@ -284,14 +284,21 @@ struct HopesSets {
         float cx=rolled(820,t,ASK-.16f,200);
         art.flat(g,art.chair,Frame{{cx,0,-150}},2.35f,60);
         art.flat(g,art.plaque,Frame{{cx,560,-60}},1.25f,16);
-        flown(g,art.plea,{-900,1700,-420},2.3f,MILLION-.25f,ANTS-.1f,t,18);
+        flown(g,art.plea,{-900,1690,-420},1.85f,MILLION-.25f,ANTS-.1f,t,18);
         // A palace for the ants.
-        popped(g,art.palace,{-300,0,-250},2.7f,t0("palace")-.22f,200,t,30);
+        const float show=t0("palace")-.22f,top=205*2.25f;
+        const V base{-430,0,-250};                                    // the plinth's foot; the palace stands on it
+        popped(g,art.plinth,base,2.25f,t0("little")-.30f,200,t,60);
+        popped(g,art.palace,base+V{70,top-6,-10},2.0f,show,200,t,30);
+        // The ants march up a plank to see it.
+        const V foot{-2500,0,base.z+60},head{base.x-690,top-16,base.z+60};
+        V run=head-foot;float slope=atan2f(run.y,run.x),mid=len(run);
+        art.flat(g,art.plank,Frame{t>show-.1f?mix(foot,head,.5f)-Y*70:V{0,-9000,0}}.turn(Z,slope),(mid+140)/700,40);
         for(int i=0;i<7;i++){
-            float in=t0("ants")-.30f+.05f*i,go=smooth(sat((t-in)/1.3f));
-            float x=mix(-3000.f-i*230,-1420.f+i*215,go);
-            float y=16*fabsf(sinf(tau*beat*1.5f+i*2));
-            art.flat(g,art.ant,Frame{{t<in?-9000:x,y,-40.f+8*(i&1)}}.turn(Z,.07f*sinf(tau*beat*1.5f+i)),1.45f,12);
+            float in=show-.15f,go=sat((t-in)/(AGREES-in+.1f))*2420-i*235;   // millimetres along the way, one behind the other
+            V p=go<mid?foot+run*(go/mid)+Y*26:V{head.x+(go-mid),top+4,0};p.z=base.z+110+6*(i&1);
+            float step=tau*beat+i*1.9f;
+            art.flat(g,art.ant,Frame{go<-60?V{0,-9000,0}:p+Y*12.f*fabsf(sinf(step))}.turn(Z,(go<mid?slope:0)+.07f*sinf(step)),1.75f,12);
         }
         flown(g,art.no,{820,880,240},3.2f,AGREES-.16f,200,t,30,.02f);
     }
