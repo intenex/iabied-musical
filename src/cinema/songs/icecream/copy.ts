@@ -180,7 +180,7 @@ export const V2 = {
   },
   /** shot F, from "peacock" (59.26) and "tiger" (61.34): callouts (HUD) · src: book (the peacock "is a prey animal"; endnote 1) */
   prey: { label: 'A PREY ANIMAL', sub: 'should be hard to spot' },
-  fan: { label: 'ITS TAIL', sub: 'huge · heavy · bright · why? peahens pick it' },
+  fan: { label: 'ITS TAIL', sub: 'why? peahens pick it' },
   /** shots G–H: the door's sign (SETUP print on the sign) */
   door: { sign: 'NO DELIVERIES', sub: 'THANK YOU, STORK' },
   /** shot H, from "see?" (69.58): the rail's header (SETUP) and the chip over the row (HUD) */

@@ -10,6 +10,7 @@
 #include "nest.hpp"
 #include "gods.hpp"
 #include "gods-bench.hpp"
+#include "jungle.hpp"
 
 namespace jf::numbers {
 // Every flat of a song on one bench, to check the drawing and the sawing.
@@ -105,6 +106,7 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="sixteen-last")return std::make_unique<Leaving>(Leaving::HE);
     if(name=="sixteen-all")return std::make_unique<Leaving>(Leaving::EVERYBODY); // to look at
     if(name=="sixteen-shade")return std::make_unique<LeavingShade>();
+    if(name=="ice-cream")return std::make_unique<Jungle>(); // 59.16-63.12 only
     if(name=="go-hard")return std::make_unique<Lecture>();
     if(name=="paint-lecture")return std::make_unique<PaintShop<LectureArt>>();
     if(name=="paint-alarm")return std::make_unique<PaintShop<AlarmArt>>();

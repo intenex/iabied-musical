@@ -8,11 +8,10 @@ import { HUD } from '../../../hud.ts';
 import { Gacha, Capsule } from '../../../heroes/ic-gacha.ts';
 import { studioEnv } from '../../../heroes/ic-studio.ts';
 import { Chili } from '../../../heroes/ic-props.ts';
-import { Peacock, PeacockFeather, PEACOCK } from '../../../heroes/ic-peacock.ts';
-import { Jungle, JUNGLE } from './v2-jungle.ts';
-import { TIGER_KEY_LOCAL } from './v2-tiger.ts';
+import { PeacockFeather } from '../../../heroes/ic-peacock.ts';
+import { Plates } from '../../../kit/plates.ts';
 import { Stork, FrontDoor, makeBundle } from './v2-stork.ts';
-import { ModelTiger, ModelStork } from './v2-models.ts';
+import { ModelStork } from './v2-models.ts';
 import { PillPack } from '../../../heroes/ic-props.ts';
 import { ConeFigurine, applyIcEnv, FIG } from '../../../heroes/ic-musicbox.ts';
 import { ShelfTag, swing, tagReady } from '../../../heroes/ic-tag.ts';
@@ -51,9 +50,9 @@ import { layFilmLook } from '../look.ts';
  *                                                        "Fake sugar, zero calories,"
  *   E  57.50–59.16  a glossy chili drops onto its pedestal on "peppers"; on "burn" it flares
  *                   (ember veins, heat haze, wisps); the tag swings in   "peppers made to burn"
- *   F  59.16–63.12  the jungle (v2-jungle.ts): the peacock's fan rises on "tail", full on
- *                   "big"; F2 the real tiger's face and amber eyes in the grass on "tiger"; F3 it
- *                   leaps across the bird on "turn"; feathers (real models: v2-models.ts)
+ *   F  59.16–63.12  the jungle, staged and rendered natively (show/numbers/jungle.hpp) and shown here as plates: the
+ *                   peacock struts, and from the front his fan fills the frame on "tail … big"; F2 a tiger asleep in the
+ *                   leaves, its napkin on, wakes on "tiger"; F3 it rises behind the fan and on "turn" two paws shut it
  *                                                        "Peacock with a tail so big the tiger gets a turn"
  *   G  63.12–66.42  the stork (the real model, v2-models.ts) flies in with its bundle on "babies"
  *                                                        "Trained us all for babies, so we"
@@ -64,8 +63,7 @@ import { layFilmLook } from '../look.ts';
  *
  * The polish pass (mv-05, 2026-10-23): each shot holds or makes one slow eased move; no constant handheld
  * wobble, no haywire roll, no kicks. The fast joins are cuts on words: A to the dial on "genes", D from the
- * flat lay to the 3/4 on "zero", F from the side to the front on "tail"; the 9:16 pounce no longer pans with
- * the tiger; I is a short slow pull back (it was a fast one).
+ * flat lay to the 3/4 on "zero", F from the side to the front on "tail"; I is a short slow pull back (it was a fast one).
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -186,115 +184,19 @@ const CHILI_LAG = 0.12;
 const CHILI_SCALE = 1.7;
 const FLARE_UP = 0.18;
 /**
- * shot F: the train starts rising this long after "Peacock" and is up (fan = LIFT_FAN, the lift done) by the cut on
- * "tail"; then it spreads, full this long after "tail". (The lift used to be squeezed into 0.25 s under heavy blur.)
+ * Shots F, F2 and F3 (the jungle) are pictures: show/numbers/jungle.hpp has the playing, the lens and the light, and
+ * `bash show/numbers/plates.sh ice-cream wide|tall 59.16 63.13` renders them (no words in them: one set for every language).
+ * The labels hang here. at: what a label points to (fractions of the frame, from the shot's start to its end); off: where
+ * its words stand from there (px at 1080).
  */
-const FAN_START = 0.15;
-const LIFT_FAN = 0.6;
-const FAN_FULL = 0.22;
-/** the rows' lag in the side shot's rise (Peacock.pose's rowLag): small, so the train rises together (at its default 0.04 the rows
- *  streaked apart and read as ghost copies), and the average row's share of it, which fan's inverse ease skips over */
-const LIFT_LAG = 0.012;
-const LIFT_ROW = 3 * LIFT_LAG;
-/** the sub-frames while the train swings (the section's usual 8 draws a long fast feather as separate copies) */
-const LIFT_SAMPLES = 24;
-/** the inverse of a smoothstep: x with x²(3 - 2x) = y */
-const invSmooth = (y: number) => 0.5 - Math.sin(Math.asin(1 - 2 * clamp01(y)) / 3);
-/** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
-const EYES_LAG = 0.0;
-/** the pounce: it leaves the grass this long before "turn" and crosses the clearing in LEAP_DUR (0.2: its jaws reach
- *  the bird on "turn"; see GRAB) */
-const LEAP_LEAD = 0.2;
-const LEAP_DUR = 0.65;
-/** the pounce path (world, metres): from the grass bank on the right, across in front of the bird, out left */
-const LEAP_FROM = new THREE.Vector3(3.4, 0, 0.2);
-const LEAP_TO = new THREE.Vector3(-3.4, 0, 0.5);
-/** the leap's arc height (m) and the tiger's body-centre height while running (m) */
-const LEAP_ARC = 0.45;
-const RUN_Y = 0.62;
-/** the run cycle's speed during the pounce (1 = the clip's own 0.53 s stride) */
-const RUN_RATE = 1.6;
-/** F2: the real tiger crouches with its face at JUNGLE.EYES; RUN_POSE_T picks the frame of the run loop it holds,
- *  and it sinks CROUCH_SINK (m) so its body is in the grass and only the face shows */
-const RUN_POSE_T = 0.12;
-const CROUCH_SINK = 0.0;
-/** F2: the cat's nose-up tilt (negative = nose up), so its face looks straight down the lens rather than at the ground */
-const INSERT_PITCH = -0.42;
-/** F2: the amber irises (v2-jungle.ts) sit in the real model's eye sockets: half the spacing, forward and up offsets (m) */
-const EYE_SET = { half: 0.07, fwd: 0.042, up: 0.0, size: 0.8 };
-/** use the downloaded model's face for the F2 insert (false = the sculpted, fur-shelled hero face in v2-tiger.ts;
- *  sweep 7: the model's low-poly head and flat eyes read as a placeholder at this size) */
-const MODEL_FACE = false;
-/** F2: the soft lit backdrop behind the tiger's head (sweep 10 round 3, second pass: the head hung on pure black): a
- *  glow in the film's butter and mint (low light through the grass) behind the crown (`at`: its centre, fractions of the frame from the top left), falling
- *  through `mid` to a deep plum at the frame's edges and under the read-along; the card stands `behind` metres past
- *  the eyes. `&f2back=0` shows the black. */
-const F2_BACKDROP = { at: [0.5, 0.34] as [number, number], glow: '#D2E4B0', mid: '#4F7F63', edge: '#0E1F18', midAt: 0.45, reach: 0.78, behind: 0.3 };
-const F2_BACK_ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('f2back') !== '0';
-let f2Card: THREE.Mesh | null = null;
-/** the backdrop card: a soft radial glow, unlit, set square to the lens far behind the head (the renderer clears to a
- *  plain colour, so a gradient has to be a card) */
-function f2Backdrop(parent: THREE.Object3D, pos: THREE.Vector3, tgt: THREE.Vector3, fovDeg: number, aspect: number, on: boolean) {
-  if (!f2Card) {
-    const B = F2_BACKDROP;
-    f2Card = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.ShaderMaterial({
-        uniforms: { uGlow: { value: new THREE.Color(B.glow) }, uMid: { value: new THREE.Color(B.mid) }, uEdge: { value: new THREE.Color(B.edge) }, uAspect: { value: 1 } },
-        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: /* glsl */ `varying vec2 vUv; uniform vec3 uGlow, uMid, uEdge; uniform float uAspect;
-          void main(){ vec2 p = vUv - vec2(${B.at[0].toFixed(3)}, ${(1 - B.at[1]).toFixed(3)}); p.x *= uAspect; float r = length(p) / ${B.reach.toFixed(3)};
-            vec3 c = mix(uGlow, uMid, smoothstep(0.0, ${B.midAt.toFixed(3)}, r)); c = mix(c, uEdge, smoothstep(${B.midAt.toFixed(3)}, 1.0, r)); gl_FragColor = vec4(c, 1.0); }`,
-      }),
-    );
-    f2Card.frustumCulled = false;
-  }
-  if (f2Card.parent !== parent) parent.add(f2Card);
-  f2Card.visible = on;
-  if (!on) return;
-  const D = pos.distanceTo(tgt) + F2_BACKDROP.behind;
-  const world = pos.clone().add(tgt.clone().sub(pos).normalize().multiplyScalar(D));
-  f2Card.position.copy(parent.worldToLocal(world));
-  f2Card.lookAt(pos);
-  const h = 2 * D * Math.tan((fovDeg * Math.PI) / 360) * 1.25;
-  f2Card.scale.set(h * aspect, h, 1);
-  (f2Card.material as THREE.ShaderMaterial).uniforms.uAspect.value = aspect;
-}
-/** F2: the insert's lens (vertical fov, degrees) */
-const INSERT_FOV = 13;
-/** F2: the sun on the face (distance from the eyes, m; power) and a warm fill over the whole head (the hemisphere's
- *  level, its sky colour): sweep 9, the crown sat nearly black outside the slit of sun */
-const INSERT_KEY = { dist: 1.4, power: 3.4 };
-const INSERT_FILL = { level: 0.12, sky: 0xffc890 };
-/** F2 (16:9): the aim sits this far below the eyes (m), so the face rides up and the read-along lies under the muzzle,
- *  not across it */
-const INSERT_AIM_DOWN = 0.03;
-/** F2: the jungle's instanced grass light in the insert (1 = as lit; lower sinks the near blades at the frame's edges into shade) */
-const INSERT_GRASS_DIM = 0.1;
-/** F2: the camera's distance from the tiger's eyes, start → end of the creep (m; landscape / portrait). The 9:16
- *  start was 2.3, behind the jungle's dark foreground (the first 0.3 s of the insert were black frames, mv-05) */
-const INSERT_DIST = { l: [1.3, 1.12], p: [2.15, 2.0] };
-/**
- * The snatch (sweep 7: the bird used to vanish in plain view, its 3 m fan with it, as the cat passed in front).
- * The startled train drops and closes as the cat bursts out (to FAN_STARTLED over FAN_DROP s from the leap's start),
- * so nothing is in the cat's way; its jaws take the bird by the neck when they reach GRAB.x, and it is carried off on
- * the cat's far side (its neck at the jaw + GRAB.pin, tilted by GRAB.tilt, the body hanging beyond the cat), the
- * loose feathers bursting there. MOUTH places the jaw from the model's face point (along the heading, down).
- */
-const FAN_STARTLED = 0.3;
-const FAN_DROP = 0.24;
-const GRAB = { x: 0.12, snap: 0.05, pin: new THREE.Vector3(0, -0.04, -0.16), tilt: { x: 0.3, z: 0.35 } };
-const MOUTH = { fwd: 0.1, down: 0.12 };
-/** where the bird is held (its neck, bird space) */
-const BIRD_NECK = new THREE.Vector3(0, 0.88, 0.17);
-/** shot F2 (the tiger's eyes in the grass) cuts in this long before "tiger"; F3 (the pounce) this long before "turn" */
+const JUNGLE = new Plates('ice-cream');
+const PREY = { wide: { at: [[0.665, 0.47], [0.735, 0.47]], off: [-300, -165] }, tall: { at: [[0.62, 0.52], [0.68, 0.53]], off: [-190, -400] } };
+const TAIL = { wide: { at: [[0.27, 0.22], [0.275, 0.24]], off: [-170, -70] }, tall: { at: [[0.42, 0.315], [0.42, 0.325]], off: [-60, -170] } };
+/** ITS TAIL comes in this long after "tail" */
+const TAIL_LAG = 0.12;
+/** shot F2 (the tiger wakes) cuts in this long before "tiger"; F3 (the fan is shut) this long before "turn": jungle.hpp has the same two */
 const EYES_CUT = 0.2;
 const POUNCE_CUT = 0.28;
-/** the shutter during the pounce (shorter: a blur, not a row of copies) */
-const LEAP_SHUTTER = 0.28;
-/** the loose feathers left drifting after the pounce, and the depth between their layers (m) */
-const FEATHERS = 7;
-const FEATHER_LAYER = 0.13;
 /** shots G–H: where the door set stands (world); the stork arrives at the door this long after "babies" */
 const DOOR_AT = new THREE.Vector3(30, 0, 0);
 const ARRIVE_LAG = 0.35;
@@ -333,14 +235,9 @@ interface World {
   packets: PacketRain;
   chili: Chili;
   showroom: THREE.Group;
-  jungle: Jungle;
-  jungleSet: THREE.Group;
-  peacock: Peacock;
-  feathers: PeacockFeather[];
   doorSet: THREE.Group;
   door: FrontDoor;
   stork: Stork;
-  mtiger: ModelTiger;
   mstork: ModelStork;
   pill: PillPack;
   pillTag: ShelfTag;
@@ -373,6 +270,8 @@ function shotAt(t: number): Shot {
   for (const k of ORDER) if (t >= s[k]) cur = k;
   return cur;
 }
+/** the jungle's three shots are plates */
+const inJungle = (s: Shot) => s === 'F' || s === 'F2' || s === 'F3';
 const shotStart = (s: Shot) => starts()[s];
 const shotEnd = (s: Shot) => {
   const i = ORDER.indexOf(s);
@@ -444,141 +343,6 @@ function chiliDrop(t: number) {
   const b = Math.max(0, t - land);
   const y = 4.9 * fall * fall + 0.03 * Math.exp(-b * 9) * Math.abs(Math.sin(b * 22));
   return { y, spin: fall * 5 + 0.15 * Math.exp(-b * 6) * Math.sin(b * 20), vis: t > land - 0.5 };
-}
-
-/**
- * The tiger's whole performance as data (a drop-in point: a real rigged model can replace
- * v2-jungle.ts's TigerHead / TigerLeap and read the same numbers).
- *   headVisible  the face is in the grass (shot F2 until the pounce)
- *   eyesOpen     0..1 the eyes open on "tiger"; eyeGlow 0..1 the eyeshine
- *   leapU        0..1 along the pounce (JUNGLE.LEAP_FROM → LEAP_TO), -1 = not leaping
- */
-export function tigerPose(t: number, ft = t) {
-  const leapT0 = T.turn - LEAP_LEAD;
-  const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
-  // the pounce: along LEAP_FROM → LEAP_TO, an arc, nose pitched along the arc's slope
-  const pos = LEAP_FROM.clone().lerp(LEAP_TO, lu);
-  pos.y = RUN_Y + LEAP_ARC * Math.sin(Math.PI * lu);
-  const d = LEAP_TO.clone().sub(LEAP_FROM);
-  const yaw = Math.atan2(d.z, -d.x);
-  const slope = (LEAP_ARC * Math.PI * Math.cos(Math.PI * lu)) / d.length();
-  return {
-    // (it appears with the F2 cut, so that switches on the output frame's time ft: no half-faded face on the cut frame)
-    headVisible: ft >= T.tiger - EYES_CUT && t < leapT0 + 0.05,
-    eyesOpen: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.2)),
-    eyeGlow: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.35)),
-    leapU: lu > 0 && lu < 1 ? lu : -1,
-    pos,
-    yaw,
-    pitch: -Math.atan(slope) * 0.8,
-    clipT: (t - leapT0) * RUN_RATE,
-  };
-}
-/** F2: the real tiger crouched in the grass, its face at JUNGLE.EYES, looking at the bird */
-function poseTigerInsert(t: number, open: number) {
-  const M = W.mtiger;
-  const toBird = V3(0, 0, -0.2).sub(JUNGLE.EYES);
-  const yaw = Math.atan2(toBird.z, -toBird.x);
-  M.pose({ t, pos: V3(0, 0, 0), yaw, clipT: RUN_POSE_T, pitch: INSERT_PITCH });
-  // move the whole cat so the point between its eyes lands on JUNGLE.EYES (a hair of breathing)
-  const off = JUNGLE.EYES.clone().sub(M.faceWorld()).add(V3(0, -CROUCH_SINK + 0.004 * Math.sin(t * 2.6), 0));
-  M.group.position.add(off);
-  // the hand-placed blades (v2-jungle.ts TigerHead) turn to face the same way, so they frame the real face
-  const f = toBird.setY(0).normalize();
-  const H = W.jungle.tigerHead.group;
-  H.rotation.set(0, Math.atan2(f.x, f.z), 0);
-  H.position.copy(JUNGLE.EYES).sub(V3(0, 0.035, 0.13).applyAxisAngle(V3(0, 1, 0), H.rotation.y));
-}
-/** the jaw (world): the model's face point, MOUTH.fwd along the heading and MOUTH.down below (the cat must be posed) */
-function mouthWorld(yaw: number) {
-  const fwd = V3(-Math.cos(yaw), 0, Math.sin(yaw));
-  return W.mtiger.faceWorld().addScaledVector(fwd, MOUTH.fwd).add(V3(0, -MOUTH.down, 0));
-}
-/**
- * When the jaws reach the bird (GRAB.x): the jaw's lead on the body is measured once from the posed model, then the
- * straight path gives the time. (Measured, not stepped frame to frame, so any frame renders the same on its own.)
- */
-let grabCache: { t: number; u: number; key: number } | undefined;
-function grabAt() {
-  const leapT0 = T.turn - LEAP_LEAD;
-  if (grabCache && grabCache.key === leapT0) return grabCache;
-  const tg = tigerPose(leapT0 + LEAP_DUR * 0.55);
-  W.mtiger.pose({ t: 0, pos: tg.pos, yaw: tg.yaw, pitch: tg.pitch, clipT: tg.clipT });
-  W.mtiger.group.updateMatrixWorld(true);
-  const lead = mouthWorld(tg.yaw).x - tg.pos.x;
-  const u = clamp01((LEAP_FROM.x + lead - GRAB.x) / (LEAP_FROM.x - LEAP_TO.x));
-  grabCache = { t: leapT0 + LEAP_DUR * u, u, key: leapT0 };
-  console.warn(`[ic v2] the snatch: jaw lead ${lead.toFixed(3)} m, grab at u ${u.toFixed(3)} (t ${grabCache.t.toFixed(3)})`);
-  return grabCache;
-}
-/** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
-function poseJungle(t: number, ft: number, shot: Shot) {
-  const liftEnd = T.tail - CUT_LEAD;
-  // the side shot's rise: the hero eases fan into its lift twice (Peacock.pose: lift, then each row's lf), which bunched the
-  // whole 107° swing into about 5 frames, a row of ghost copies of the train (59.67-59.8). So fan is the inverse of those eases,
-  // taken from one minJerk over the window: the train itself swings on a single bell curve
-  const liftU = minJerk(seg(t, T.peacock + FAN_START, liftEnd));
-  const liftK = smooth(seg(t, T.peacock + FAN_START, T.peacock + FAN_START + 0.08));
-  const fan = (t < liftEnd ? LIFT_FAN * invSmooth(liftK * (LIFT_ROW + (1 - LIFT_ROW) * invSmooth(liftU))) : LIFT_FAN) + (1 - LIFT_FAN) * smooth(seg(t, liftEnd, T.tail + FAN_FULL));
-  const leapT0 = T.turn - LEAP_LEAD;
-  const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
-  const grab = grabAt();
-  // startled: the train drops and closes as the cat bursts out
-  const startle = smooth(seg(t, leapT0, leapT0 + FAN_DROP));
-  const fanNow = lerp(fan, FAN_STARTLED, startle);
-  // carried: from the grab until the cat is out of the frame (the leap's end)
-  const held = t >= grab.t ? smooth(seg(t, grab.t, grab.t + GRAB.snap)) : 0;
-  W.peacock.group.visible = lu < 1;
-  W.peacock.pose({
-    t,
-    fan: fanNow,
-    rowLag: LIFT_LAG,
-    drape: 1 - held,
-    shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)) * (1 - startle),
-    head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) },
-  });
-  const tg = tigerPose(t, ft);
-  W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)), dim: shot === 'F2' ? INSERT_GRASS_DIM : 1, dome: !(shot === 'F2' && F2_BACK_ON) });
-  W.jungle.tigerHead.group.visible = tg.headVisible;
-  W.jungle.tigerHead.showFace(!MODEL_FACE, true);
-  if (MODEL_FACE) W.jungle.tigerHead.placeEyes(EYE_SET.half, EYE_SET.fwd, EYE_SET.up, EYE_SET.size);
-  W.jungle.tigerHead.pose({ open: tg.eyesOpen, glow: tg.eyeGlow, t });
-  W.jungle.leap(-1);
-  // the real tiger: crouched in the grass for the eyes insert, then the pounce
-  const leaping = tg.leapU > 0;
-  W.mtiger.group.visible = leaping || (MODEL_FACE && tg.headVisible);
-  if (leaping) W.mtiger.pose({ t, pos: tg.pos, yaw: tg.yaw, pitch: tg.pitch, clipT: tg.clipT });
-  else if (MODEL_FACE && tg.headVisible) poseTigerInsert(t, tg.eyesOpen);
-  // the bird in the jaws: its neck pinned at the jaw (+ GRAB.pin, in the cat's heading frame), the body beyond the cat
-  const B = W.peacock.group;
-  B.position.set(0, 0, 0);
-  B.rotation.set(0, 0, 0);
-  if (held > 0 && leaping) {
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(GRAB.tilt.x * held, 0, GRAB.tilt.z * held, 'ZXY'));
-    const pin = mouthWorld(tg.yaw).add(GRAB.pin.clone().applyAxisAngle(V3(0, 1, 0), tg.yaw));
-    const to = pin.sub(BIRD_NECK.clone().applyQuaternion(q));
-    B.quaternion.copy(q);
-    B.position.copy(to.multiplyScalar(held));
-  }
-  // the loose feathers: shaken loose at the strike, rocking down through the sun, eyes to the lens
-  const t0 = grab.t;
-  const cam = V3(0.2, 0.9, 4.0);
-  W.feathers.forEach((f, i) => {
-    const a = t - t0 - i * 0.025;
-    f.group.visible = a > 0;
-    if (a <= 0) return;
-    const s1 = ((i * 0.618) % 1) - 0.5;
-    const s2 = ((i * 0.377) % 1) - 0.5;
-    const burst = 1 - Math.exp(-a * 6);
-    // each feather keeps its own depth layer (FEATHER_LAYER apart, toward the lens) and rocks mostly about the view
-    // axis, so two never pass through each other as they fall (the probe found them crossing by up to 46 px)
-    const p = V3(s1 * 1.3 * burst + Math.sin(a * 2.4 + i) * 0.06, 0.85 + s2 * 0.5 + 0.4 * burst - 0.26 * a, 0.2 + i * FEATHER_LAYER * burst);
-    // face the lens (its +z toward the camera), rocking as it falls, its length pointing down-ish
-    const look = new THREE.Matrix4().lookAt(cam, p, V3(0, 1, 0));
-    const q = new THREE.Quaternion().setFromRotationMatrix(look);
-    q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * Math.sin(a * 2.6 + i), 0.15 * Math.sin(a * 1.7 + i * 1.3), Math.PI + s1 * 1.2 + 0.45 * Math.sin(a * 1.9 + i * 2))));
-    f.pose({ pos: p, quat: q, curl: 0.18 + 0.12 * Math.sin(a * 3 + i), t, flutter: 0.4 });
-  });
 }
 
 /** shots G–H: the stork flies in with its bundle, reads the sign, shrugs on "skip", flies off */
@@ -722,52 +486,12 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       focus = pos.distanceTo(local('chili', 0, 0.03, 0.02));
       break;
     }
-    case 'F': {
-      // from the side, the long train trailing on the ground; a cut on "tail" to the front as it rises; one
-      // slow pull back from there (on "big" it shows how big it is next to the bird), at rest by the cut
-      const cutT = T.tail - CUT_LEAD;
-      const e1 = ft < cutT ? 0 : 1;
-      const e2 = e1 ? minJerk(seg(t, cutT, b)) : 0;
-      const p0 = P ? V3(-3.2, 0.95, 1.2) : V3(-3.3, 0.7, 0.85);
-      const p1 = P ? V3(0.1, 1.0, 4.4) : V3(0.15, 0.92, 3.5);
-      const p2 = P ? V3(0.12, 1.15, 6.0) : V3(0.22, 1.05, 4.9);
-      pos = e1 ? p1.clone().lerp(p2, e2) : p0.clone().add(V3(0.25, 0, 0.2).multiplyScalar(minJerk(seg(t, a, cutT))));
-      const t0 = V3(0.15, 0.5, -0.65);
-      const t1 = P ? V3(0.1, 1.05, -0.4) : V3(0.15, 0.95, -0.4);
-      const t2 = P ? V3(0.15, 1.1, -0.4) : V3(0.32, 1.0, -0.4);
-      tgt = t0.clone().lerp(t1, e1).lerp(t2, e2);
-      fov = fovFor(ctx, lerp(30, 34, e1), 0.62);
-      ap = lerp(0.012, 0.02, e1);
-      focus = pos.distanceTo(e1 > 0.5 ? V3(0, 1.0, -0.3) : V3(0, 0.6, -0.4));
+    case 'F':
+    case 'F2':
+    case 'F3': // (a finished picture covers the frame: the lens only has to be somewhere)
+      pos = V3(0, 1, 5);
+      tgt = V3(0, 1, 0);
       break;
-    }
-    case 'F2': {
-      // the insert: the tiger's face behind a screen of blades; its eyes open on "tiger"; a slow creep in
-      const e = minJerk(u);
-      const head = W.jungle.tigerHead.group;
-      const fwd = V3(Math.sin(head.rotation.y), 0, Math.cos(head.rotation.y));
-      const side = V3(fwd.z, 0, -fwd.x);
-      const eyes = JUNGLE.EYES.clone();
-      const dd = P ? INSERT_DIST.p : INSERT_DIST.l;
-      pos = eyes.clone().addScaledVector(fwd, lerp(dd[0], dd[1], e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
-      tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005 - INSERT_AIM_DOWN, 0));
-      fov = fovFor(ctx, INSERT_FOV, P ? 0.42 : 0.6);
-      ap = 0.0016;
-      focus = pos.distanceTo(eyes);
-      break;
-    }
-    case 'F3': {
-      // wide again: the pounce blurs across the lens toward the bird; after it, the loose feathers drift
-      // down through the sun and the camera settles on them
-      const e = minJerk(seg(t, a, b));
-      pos = P ? V3(0.12, lerp(1.1, 1.0, e), lerp(5.5, 5.0, e)) : V3(0.22, lerp(1.0, 0.92, e), lerp(4.45, 4.0, e));
-      tgt = P ? V3(0.12, lerp(1.1, 0.85, e), -0.3) : V3(lerp(0.3, 0.1, e), lerp(1.0, 0.82, e), -0.3);
-      fov = fovFor(ctx, lerp(34, 30, e), 0.62);
-      ap = 0.02;
-      focus = pos.distanceTo(V3(0, 1.0, -0.2));
-      // (9:16: the frame holds still and the cat crosses it, blurred; the camera no longer pans with it)
-      break;
-    }
     case 'G': {
       // the stoop, wide: the stork glides in from the left with its bundle and slows into a hover
       const e = easeInOutCubic(u);
@@ -803,8 +527,6 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
     }
   }
   cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ?? pos.distanceTo(tgt), roll });
-  // the tiger's close-up: its soft backdrop (F2_BACKDROP)
-  if (W) f2Backdrop(W.jungleSet, pos, tgt, fov, cin.pxW / cin.pxH, s === 'F2' && F2_BACK_ON);
 }
 
 // ---------------------------------------------------------------- lights
@@ -862,37 +584,6 @@ function light(s: Shot, sub: SubFrame) {
       });
       break;
     }
-    case 'F2': {
-      const e = JUNGLE.EYES;
-      // the sun comes from the face's upper left (v2-tiger.ts TIGER_KEY_LOCAL, turned with the head); the face's
-      // own shader gobos it into a slit across the eyes (BAND), the rest of the face in the grass's shade
-      const sunDir = TIGER_KEY_LOCAL.clone().applyAxisAngle(V3(0, 1, 0), W.jungle.tigerHead.group.rotation.y);
-      R.set({
-        sub,
-        key: { pos: e.clone().addScaledVector(sunDir, INSERT_KEY.dist), target: e.clone().add(V3(0, 0.0, 0)), color: 0xfff0d2, power: INSERT_KEY.power, angle: 0.2, penumbra: 0.5, soft: 0.01 },
-        top: { pos: e.clone().add(V3(0.5, 2.0, -0.4)), target: e.clone().add(V3(0, 0.12, 0)), color: 0xffd090, power: 0.35, angle: 0.08, penumbra: 0.7 },
-        rimA: { pos: e.clone().add(V3(0.9, 0.4, -0.7)), target: e, color: 0xffb060, power: 0.9, angle: 0.25, penumbra: 0.7 },
-        rimB: { pos: e.clone().add(V3(-1.0, 0.2, 0.6)), target: e, color: 0x6fae5a, power: 0.1, angle: 0.6, penumbra: 0.7 },
-        fill: INSERT_FILL.level,
-        fillSky: INSERT_FILL.sky,
-        fillGround: 0x1a1208,
-      });
-      break;
-    }
-    case 'F':
-    case 'F3':
-      R.set({
-        sub,
-        // a hot sun spot through the canopy onto the fan, a warm rim from behind, a green bounce
-        key: { pos: V3(-2.8, 6.2, 3.2), target: V3(0.1, 0.9, -0.2), color: 0xfff0d2, power: 260, angle: 0.3, penumbra: 0.75, soft: 0.5 },
-        top: { pos: V3(0.6, 6.0, 1.6), target: V3(0, 1.3, -0.5), color: 0xffe6b0, power: 160, angle: 0.2, penumbra: 0.6 },
-        rimA: { pos: V3(2.4, 2.2, -3.4), target: V3(0, 1.0, -0.3), color: 0xffc070, power: 70, angle: 0.5, penumbra: 0.6 },
-        rimB: { pos: V3(-2.6, 0.8, 1.0), target: V3(0, 0.7, 0), color: 0x6fae5a, power: 14, angle: 0.6, penumbra: 0.7 },
-        fill: 0.22,
-        fillSky: 0x6f9a5a,
-        fillGround: 0x1a1208,
-      });
-      break;
     case 'G':
     case 'H': {
       const o = DOOR_AT;
@@ -924,8 +615,7 @@ function light(s: Shot, sub: SubFrame) {
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  samples: (_ctx, t) => (T && t > T.peacock + FAN_START - 0.05 && t < T.tail - CUT_LEAD ? LIFT_SAMPLES : 8),
-  shutter: (_ctx, t) => (!T ? 0.5 : t > T.turn - LEAP_LEAD - 0.05 && t < T.turn - LEAP_LEAD + LEAP_DUR + 0.05 ? LEAP_SHUTTER : 0.5),
+  samples: (_ctx, t) => (T && inJungle(shotAt(t)) ? 1 : 8),
 
   async setup(ctx) {
     layFilmLook(ctx.cin);
@@ -953,22 +643,6 @@ const section: CinemaSection = {
     showroom.add(packets.group);
     const chili = new Chili({ env });
     showroom.add(chili.group);
-    // the jungle (shot F): its own set and reflections
-    const jenv = studioEnv(ctx.cin.renderer, 'jungle');
-    const jungleSet = new THREE.Group();
-    ctx.group.add(jungleSet);
-    const jungle = new Jungle(jenv, ctx.cin.lensUniforms);
-    jungleSet.add(jungle.group);
-    const peacock = new Peacock({ env: jenv });
-    jungleSet.add(peacock.group);
-    const mtiger = new ModelTiger(jenv);
-    jungleSet.add(mtiger.group);
-    const feathers: PeacockFeather[] = [];
-    for (let i = 0; i < FEATHERS; i++) {
-      const f = new PeacockFeather({ env: jenv, length: 0.55 + 0.35 * ((i * 0.37) % 1), seed: (i * 0.618) % 1 });
-      feathers.push(f);
-      jungleSet.add(f.group);
-    }
     const tagReadyP = tagReady();
     // the door set (shots G–H): its own warm sweep, the door, the stork, the pill pack and its tag
     const doorSet = new THREE.Group();
@@ -1010,14 +684,27 @@ const section: CinemaSection = {
       }),
     );
     showroom.add(glint);
-    await Promise.all([gacha.ready, tongue.ready, row.ready, packets.ready, chili.ready, jungle.ready, peacock.ready, door.ready, stork.ready, pill.ready, rowPill.ready, cone.ready, mtiger.ready, mstork.ready]);
-    W = { env, room, rig, gacha, cap, tongue, row, packets, chili, showroom, jungle, jungleSet, peacock, feathers, doorSet, door, stork, mtiger, mstork, pill, pillTag, rowFeather, rowPill, cone, glint };
+    mstork.ready.catch(() => {}); // (a missing model stops its own shots, in prepare, not the whole verse)
+    await Promise.all([gacha.ready, tongue.ready, row.ready, packets.ready, chili.ready, door.ready, stork.ready, pill.ready, rowPill.ready, cone.ready]);
+    W = { env, room, rig, gacha, cap, tongue, row, packets, chili, showroom, doorSet, door, stork, mstork, pill, pillTag, rowFeather, rowPill, cone, glint };
+  },
+
+  prepare({ cin }, t) {
+    const s = shotAt(t);
+    if (inJungle(s)) return JUNGLE.load(cin, t);
+    if (s === 'G' || s === 'H') return W.mstork.ready;
   },
 
   update(ctx, sub) {
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
+    if (inJungle(s)) {
+      for (const g of [W.showroom, W.doorSet]) g.visible = false;
+      camera(ctx, s, t, sub.frameT);
+      JUNGLE.show(cin);
+      return;
+    }
     cin.scene.background = new THREE.Color(0x1a0814);
     Object.assign(cin.grade, GRADE);
     W.room.update(t);
@@ -1072,13 +759,9 @@ const section: CinemaSection = {
     W.row.poseTag('chili', t, T.burn);
     W.row.poseTag('feather', t, T.big);
     W.row.poseTag('pill', t, T.babies, { fill: smooth(seg(t, T.skip, T.skip + FILL_DUR)) });
-    // F: the jungle
-    const inF = s === 'F' || s === 'F2' || s === 'F3';
     const inDoor = s === 'G' || s === 'H';
-    W.jungleSet.visible = inF;
     W.doorSet.visible = inDoor;
-    W.showroom.visible = !inF && !inDoor;
-    if (inF) poseJungle(t, sub.frameT, s);
+    W.showroom.visible = !inDoor;
     if (inDoor) poseDoor(t);
     poseRowProps(t, s);
     const on = s === 'A' ? smooth(seg(t, T.evolution - LIGHTS_LEAD, T.evolution - LIGHTS_LEAD + 0.14)) : 1;
@@ -1102,12 +785,6 @@ const section: CinemaSection = {
     if (rise > 0) cin.grade.exposure = GRADE.exposure * lerp(1, cin.portrait ? I_RISE.exposureP : I_RISE.exposure, rise);
     if (s === 'C') cin.grade.flashUnder = 0.12 * hit(t, T.wrong, 0.1);
     if (s === 'E') cin.grade.flashUnder = 0.08 * hit(t, T.burn, 0.12);
-    if (inF) {
-      cin.scene.background = new THREE.Color(0x030805);
-      cin.grade.bloom = 0.1;
-      cin.grade.saturation = 1.15;
-      cin.grade.flashUnder = 0.1 * hit(t, T.turn + 0.06, 0.09);
-    }
   },
 
   hud(ctx, t) {
@@ -1129,14 +806,17 @@ const section: CinemaSection = {
       tagLine(c, pa.x, pa.y, pa.x + (P ? 60 : 150), pa.y - (P ? 260 : 190), V2.buds.label, V2.buds.sub, a1, P ? 1.35 : 1.15, HUD.bone, cin.W);
       tagLine(c, ps.x, ps.y, ps.x - (P ? 10 : 40), ps.y - (P ? 200 : 150), V2.wanting.label, V2.wanting.sub, a2, P ? 1.35 : 1.15, '#FFD9A0', cin.W);
     }
-    if (s === 'F' && W.peacock.group.visible) {
-      const an = W.peacock.anchors();
-      const pb = cin.project(an.breast);
-      const pf = cin.project(an.fanTop);
-      const a1 = smooth(seg(t, T.peacock + 0.1, T.peacock + 0.3)) * (1 - smooth(seg(t, T.tail - 0.25, T.tail)));
-      const a2 = smooth(seg(t, T.big - 0.1, T.big + 0.12));
-      if (pb.visible) tagLine(c, pb.x, pb.y, pb.x - (P ? 40 : 260), pb.y - (P ? 220 : 150), V2.prey.label, V2.prey.sub, a1, P ? 1.35 : 1.15, HUD.bone, cin.W);
-      if (pf.visible) tagLine(c, pf.x, pf.y + 40, pf.x - (P ? 150 : 420), Math.max(P ? 240 : 170, pf.y - 20), V2.fan.label, V2.fan.sub, a2, P ? 1.35 : 1.15, IC.mint, cin.W);
+    if (s === 'F') {
+      const label = (L: typeof PREY, from: number, to: number, a: number, w: { label: string; sub: string }, col: string) => {
+        const { at, off } = P ? L.tall : L.wide;
+        const u = seg(t, from, to);
+        const x = lerp(at[0][0], at[1][0], u) * cin.W;
+        const y = lerp(at[0][1], at[1][1], u) * cin.H;
+        tagLine(c, x, y, x + off[0], y + off[1], w.label, w.sub, a, P ? 1.35 : 1.15, col, cin.W);
+      };
+      const cutT = T.tail - CUT_LEAD;
+      if (t < cutT) label(PREY, shotStart('F'), cutT, smooth(seg(t, T.peacock + 0.1, T.peacock + 0.3)), V2.prey, HUD.bone);
+      else label(TAIL, cutT, shotEnd('F'), smooth(seg(t, T.tail + TAIL_LAG, T.tail + TAIL_LAG + 0.15)), V2.fan, IC.mint);
     }
     if (s === 'I') {
       const a = smooth(seg(t, shotStart('I') + I_HUD.lead, shotStart('I') + I_HUD.lead + I_HUD.fade));
