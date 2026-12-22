@@ -61,6 +61,17 @@ const Arm HUG{{-.22f,-.16f,.40f},{-.92f,.38f,.10f},{.30f,.10f,.95f},{.85f,-.60f,
 const Arm BESIDE{{.80f,-.30f,.22f},{.92f,-.10f,.30f},{.05f,.96f,.05f},{.20f,-.60f,-.80f},OPEN};
 const Arm HOLDUP{{.20f,-.04f,.62f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80f,.0f},GRIP};
 const Arm TIP{{.18f,.44f,.42f},{-.30f,.60f,-.40f},{.60f,.20f,.70f},{.95f,-.30f,.05f},PINCH};
+const Arm PRESENT{{.62f,-.12f,.52f},{.70f,.16f,.62f},{.06f,-.96f,.20f},{.30f,-.95f,-.20f},OPEN};   // here it is
+const Arm PRESS{{-.02f,-.62f,.66f},{-.05f,-.30f,.92f},{.10f,.92f,.30f},{.80f,-.55f,-.10f},FLAT};   // down on a button
+const Arm FOLD{{-.34f,-.46f,.40f},{-.96f,.12f,.22f},{.16f,.52f,.82f},{.85f,-.62f,.05f},fingers(.4f,.46f,.5f,.56f,.02f,V{.3f,-.4f,.8f})}; // arms folded
+const Arm CUP{{.24f,.34f,.40f},{-.10f,.70f,.62f},{.70f,.10f,.30f},{.90f,-.40f,.05f},FLAT};          // a hand to the ear or the mouth
+const Arm HUSHED{{-.18f,.18f,.44f},{-.42f,.86f,.05f},{.20f,-.05f,.95f},{.90f,-.55f,.05f},POINT};    // a finger to the lips
+const Arm TINY{{.04f,-.02f,.62f},{-.34f,.52f,.76f},{.45f,.30f,.80f},{.70f,-.75f,.05f},PINCH};       // this small
+const Arm FRAME{{.16f,-.18f,.70f},{.04f,.92f,.35f},{.92f,.10f,.10f},{.60f,-.80f,0},FLAT};           // this wide: both palms in
+const Arm SPECS{{.05f,.42f,.40f},{-.36f,.50f,-.10f},{.60f,.30f,.70f},{.95f,-.30f,.05f},PINCH};      // to the glasses
+const Arm CARD{{.58f,.00f,.44f},{-.22f,.12f,.96f},{.96f,.08f,.20f},{.55f,-.82f,-.05f},GRIP};          // a card on show beside the face
+const Arm CHESTED{{-.16f,-.30f,.66f},{-.90f,.38f,.12f},{.10f,.20f,.97f},{.90f,-.50f,.10f},FLAT};    // a hand on a broad chest
+const Arm CUE{{.08f,-.50f,.62f},{-.30f,.30f,.90f},{.88f,.10f,.36f},{.70f,-.72f,-.10f},GRIP};         // both hands on a cue card at the chest
 
 // ---------------------------------------------------------------- faces
 struct Mood {

@@ -9,23 +9,23 @@ struct AlarmArt:Signs {
     static constexpr unsigned JADE=0x2c7a69,DEEP=0x174d45,NIGHT=0x101f33,IVORY=0xf5ead2,GOLD=0xd4a64a,DARKGOLD=0x9a6d22,INK=0x17151a,CORAL=0xe0604a,RED=0xc0281f,SMOKE=0x5d6068,SEA=0x173a52;
 
     // the room
-    int panel,cove,floor,window_,palm,palmPot,screen,dial,tagAloud,tagReally,rug;
+    int panel,cove,header,floor,window_,palm,screen,dial,tagAloud,tagReally;
     // the wall of pictures, and the frame each one opens into
     int mini[4],plate[4],smallPlate[4];
     // the evening paper, the poster
     int news,poster;
     // 1921
-    int garage,car,wheel_,bang,note,labelLead,labelGas,poison,unproven,basin,report,stampOne,stampTwo,flash;
+    int garage,car,wheel_,bang,note,labelLead,labelGas,poison,unproven,report,stampOne,stampTwo,flash;
     // 1912
-    int sea,liner,boat,wave,pass,berg,capacity;
+    int sea,liner,boat,wave,pass,berg;
     // 1986
     int town,wheelBig,meter,emotional,radio,balloon;
     // today
-    int lab,boxSign,firm,answers,backSoon,alarm_;
+    int lab,boxSign,firm,drawer,answers,backSoon;
     // the bridge
-    int danger,salary,cure,stars_,could,toyShip,toyBoat,globe,ghostShip,bollard;
+    int danger,salary,cure,stars_,could,toyShip,toyBoat,globe;
     // the last words
-    int freon,sky,hole,treaty,fire,crowd[6],bucketSign;
+    int freon,sky,treaty,fire,crowd[6];
 
     static void keyline(Brush& b,float in,float w,unsigned k){b.line({{in,in},{b.w-in,in},{b.w-in,b.h-in},{in,b.h-in},{in,in}},w,k);}
     // Stepped corners, the period's favourite border.
@@ -43,7 +43,7 @@ struct AlarmArt:Signs {
         for(int i=0;i<n;i++){float p=mix(from,to,i/float(n)),q=mix(from,to,(i+1)/float(n));b.shape({{x,y},{x+r*sinf(p),y+r*cosf(p)},{x+r*sinf(q),y+r*cosf(q)}},i&1?a:c,false,0,0);}
     }
     // A brass plate, engraved.
-    int brass(NSString* s,int w,int h,float size,NSString* font=nil){return sheet(w,h,[=,this](Brush& b){b.fade(0,0,b.w,b.h,0xb98434,0xf0cd78);keyline(b,9,4,0x6b4313);keyline(b,17,1.6f,0x6b4313);set(b,s,b.w/2,b.h/2-size*.36f,size,0x3b2208,b.w-56,font?font:deco());});}
+    int brass(NSString* s,int w,int h,float size,NSString* font=nil){return sheet(w,h,[=](Brush& b){b.fade(0,0,b.w,b.h,0xb98434,0xf0cd78);keyline(b,9,4,0x6b4313);keyline(b,17,1.6f,0x6b4313);set(b,s,b.w/2,b.h/2-size*.36f,size,0x3b2208,b.w-56,font?font:deco());});}
     int tag(NSString* s,unsigned ground,unsigned k,int w,int h){return cut(w,h,[=](Brush& b){b.shape({{4,h*.5f},{26,4},{b.w-26,4},{b.w-4,h*.5f},{b.w-26,b.h-4},{26,b.h-4}},ground,false,6,0);set(b,s,b.w/2,h*.25f,h*.66f,k,b.w-80,deco());});}
     // Someone in the bucket chain: poster people, flat shapes with one light.
     static void person(Brush& b,unsigned coat,unsigned skirt,unsigned skin,unsigned hair,int hat,unsigned hatK,bool dress,bool beard=false){
@@ -88,6 +88,15 @@ struct AlarmArt:Signs {
             for(int k=0;k<5;k++)fan(b,150+300*k,24,250,13,0xc79c48,k&1?0xeedcb6:0xf2e4c4,4);
             b.box(0,0,1500,16,GOLD,0,0);b.box(0,24,1500,5,DARKGOLD,0,0);b.box(0,310,1500,8,GOLD,0,0);
         });
+        header=sheet(1500,720,[](Brush& b){
+            b.box(0,0,1500,720,INK,0,0);
+            const unsigned ray[3]={0x8a6424,0x241d1c,0xd4a64a};
+            for(int i=0;i<45;i++){float p=mix(-pi/2,pi/2,i/45.f),q=mix(-pi/2,pi/2,(i+1)/45.f);b.shape({{750,20},{750+(i%3==2?660:600)*sinf(p),20+(i%3==2?660:600)*cosf(p)},{750+(i%3==2?660:600)*sinf(q),20+(i%3==2?660:600)*cosf(q)}},ray[i%3],false,0,0);}
+            for(auto [r,k]:{std::pair{330.f,(unsigned)INK},std::pair{318.f,(unsigned)GOLD},std::pair{306.f,(unsigned)DEEP},std::pair{214.f,(unsigned)GOLD},std::pair{204.f,(unsigned)INK},std::pair{120.f,(unsigned)GOLD}}){vector<Pair> q;for(int i=0;i<=40;i++){float a=mix(-pi/2,pi/2,i/40.f);q.push_back({750+r*sinf(a),20+r*cosf(a)});}b.shape(q,k,false,0,0);}
+            for(int i=0;i<=12;i++){float a=mix(-pi/2,pi/2,i/12.f);b.line({{750+218*sinf(a),20+218*cosf(a)},{750+304*sinf(a),20+304*cosf(a)}},5,GOLD);}
+            for(int s:{-1,1})for(int i=0;i<4;i++)b.box(750+s*(700-i*38)-7,20,14,430-i*96.f,GOLD,0,0);
+            b.box(0,0,1500,22,GOLD,0,0);
+        });
         floor=sheet(1508,1000,[](Brush& b){
             b.box(0,0,1508,1000,0x141318,0,0);
             const float x=754,y=430;
@@ -97,7 +106,6 @@ struct AlarmArt:Signs {
             for(int i=0;i<24;i++){float a=i*tau/24;b.shape({{x,y},{x+330*sinf(a),y+251*cosf(a)},{x+330*sinf(a+tau/24),y+251*cosf(a+tau/24)}},i&1?JADE:DEEP,false,0,0);}
             b.tone(IVORY);CGContextFillEllipseInRect(b.c,CGRectMake(x-96,y-73,192,146));b.tone(CORAL);CGContextFillEllipseInRect(b.c,CGRectMake(x-74,y-56,148,112));
         });
-        rug=sheet(48,48,[](Brush& b){b.box(0,0,48,48,INK,0,0);});
         window_=sheet(560,1280,[](Brush& b){
             b.fade(0,0,560,1280,0x24507a,0x0b1730);
             Dice d{12};d();for(int i=0;i<70;i++)b.disc(560*d(),420+860*d(),1.2f+2.4f*d(),0xf6e9c8,0,0);
@@ -122,8 +130,7 @@ struct AlarmArt:Signs {
             b.disc(350,40,60,GOLD,5,.08f);
         });
         // ---------------------------------------------------------------- the dial over the mantelpiece
-        dial=sheet(1000,1000,[](Brush& b){
-            b.box(0,0,1000,1000,IVORY,0,0);
+        dial=cut(1000,1000,[](Brush& b){
             b.disc(500,500,492,IVORY,0,0);b.disc(500,500,470,0xefe0bd,0,0);b.disc(500,500,452,IVORY,0,0);
             auto at=[](float p,float r){float a=(-120+240*p/100)*deg;return Pair{500+r*sinf(a),500+r*cosf(a)};};
             // the scale runs from ivory to red
@@ -200,7 +207,6 @@ struct AlarmArt:Signs {
         labelGas=sheet(420,130,[](Brush& b){b.box(0,0,420,130,IVORY,0,0);keyline(b,9,5,RED);set(b,@"GASOLINE",210,36,76,RED,360,deco());});
         poison=sheet(620,420,[](Brush& b){b.box(0,0,620,420,IVORY,0,0);keyline(b,16,9,RED);set(b,@"LEAD IS",310,236,140,INK,520);set(b,@"POISON",310,66,170,RED,520);});
         unproven=sheet(620,420,[](Brush& b){b.box(0,0,620,420,GOLD,0,0);keyline(b,16,9,INK);set(b,@"NOT",310,236,140,INK,520);set(b,@"PROVEN!",310,66,170,INK,530);});
-        basin=sheet(48,48,[](Brush& b){b.box(0,0,48,48,IVORY,0,0);});
         report=sheet(640,820,[](Brush& b){b.box(0,0,640,820,0xf7efdc,0,0);b.box(0,690,640,130,JADE,0,0);set(b,@"DOCTOR’S REPORT",320,724,74,IVORY,560,deco());for(int i=0;i<6;i++)b.box(50,610-i*24,i==5?260:540,6,0xb5ab98,0,0);b.box(50,440,540,3,INK,0,0);b.box(50,230,540,3,INK,0,0);b.box(50,40,540,3,INK,0,0);});
         stampOne=cut(600,190,[](Brush& b){b.shape({{8,14},{592,14},{592,176},{8,176}},0xf7dcd0,false,0,0);b.line({{16,22},{584,22},{584,168},{16,168},{16,22}},9,RED);set(b,@"LEAD POISONING",300,82,76,RED,530);set(b,@"1923",300,34,50,RED,400);});
         stampTwo=cut(600,190,[](Brush& b){b.shape({{8,14},{592,14},{592,176},{8,176}},0xf7dcd0,false,0,0);b.line({{16,22},{584,22},{584,168},{16,168},{16,22}},9,RED);set(b,@"LEAD POISONING",300,82,76,RED,530);set(b,@"AGAIN!",300,34,50,RED,400);});
@@ -218,7 +224,6 @@ struct AlarmArt:Signs {
             for(int i=1;i<4;i++)b.line({{60+i*30.f,270-i*56.f},{940-i*30.f,270-i*56.f}},5,0xb09a70);
             b.box(16,262,968,26,0x8a5a30,6,.1f);set(b,@"ROOM FOR 65",500,128,84,DEEP,560,deco());
         });
-        capacity=tag(@"SAFER HERE!",GOLD,INK,640,150);
         wave=cut(1500,240,[](Brush& b){vector<Pair> q={{4,4}};for(int i=0;i<=60;i++){float u=i/60.f;q.push_back({4+u*1492,150+58*powf(fabsf(sinf(u*pi*7)),.7f)});}q.push_back({1496,4});b.shape(q,0x1f5674,false,6,0);
             for(int k=0;k<7;k++){float x=4+(k+.5f)*1492/7;for(int j=0;j<3;j++){vector<Pair> r;for(int i=0;i<=10;i++){float a=mix(-1.2f,1.2f,i/10.f);r.push_back({x+(86-j*24)*sinf(a),70+(100-j*28)*cosf(a)});}b.line(r,6-j,j?0x5a9ab0:0xbfe0e4,true);}}});
         berg=cut(620,560,[](Brush& b){b.shape({{10,10},{70,190},{150,250},{210,430},{290,540},{350,470},{420,480},{470,310},{560,220},{610,10}},0xd6e6ec,false,7,.08f);b.shape({{290,540},{300,300},{230,170},{260,10},{610,10},{560,220},{470,310},{420,480},{350,470}},0x9fc0d0,false,0,.08f);});
@@ -261,8 +266,9 @@ struct AlarmArt:Signs {
         });
         boxSign=brass(@"TEST A.I.",560,130,92);
         firm=sheet(560,1000,[](Brush& b){b.fade(0,0,560,1000,0x2b4a68,0x41688c);b.box(0,860,560,140,INK,0,0);set(b,@"ANOTHER FIRM",280,900,70,IVORY,500,deco());
-            for(int j=0;j<4;j++){b.box(36,40+j*200,488,178,0x55799c,7,.05f);b.box(180,96+j*200,200,56,IVORY,5,0);b.disc(280,74+j*200,13,GOLD,4,0);}
-            set(b,@"THE ANSWERS",280,710,38,RED,184,deco());});
+            b.box(36,640,488,178,0x101822,7,0);for(int j=0;j<3;j++){b.box(36,40+j*200,488,178,0x55799c,7,.05f);b.box(180,96+j*200,200,56,IVORY,5,0);b.disc(280,74+j*200,13,GOLD,4,0);}
+        });
+        drawer=sheet(488,178,[](Brush& b){b.box(0,0,488,178,0x55799c,0,0);keyline(b,5,6,INK);b.box(94,56,300,76,IVORY,5,0);set(b,@"THE ANSWERS",244,72,58,RED,280,deco());b.disc(244,28,14,GOLD,4,0);});
         answers=sheet(360,460,[](Brush& b){b.box(0,0,360,460,0xfbf5e4,0,0);keyline(b,10,4,INK);set(b,@"THE ANSWERS",180,384,54,RED,310,deco());for(int i=0;i<6;i++){b.disc(54,330-i*54,13,JADE,3,0);b.box(86,324-i*54,220-30*(i%3),10,0x9a9184,0,0);}});
         backSoon=cut(900,640,[](Brush& b){
             // A door card with a paper-doily edge.
@@ -272,7 +278,6 @@ struct AlarmArt:Signs {
             set(b,@"Back in",450,390,130,INK,600,script());set(b,@"TWO WEEKS",450,210,150,CORAL,640,deco());
             for(float x:{250.f,450.f,650.f})b.shape({{x,118},{x-34,152},{x-30,180},{x-12,186},{x,170},{x+12,186},{x+30,180},{x+34,152}},CORAL,true,0,0);
         });
-        alarm_=sheet(48,48,[](Brush& b){b.box(0,0,48,48,RED,0,0);});
         // ================================================================ the bridge: magic-lantern slides on black
         danger=sheet(900,520,[](Brush& b){b.box(0,0,900,520,RED,0,0);keyline(b,20,10,IVORY);set(b,@"DANGER",450,250,210,IVORY,780,deco());set(b,@"THIS COULD KILL US ALL",450,104,90,IVORY,760,deco());});
         salary=cut(720,460,[](Brush& b){b.shape({{10,10},{710,10},{710,440},{10,440}},0xe9cf9a,false,7,.05f);b.line({{10,440},{360,190},{710,440}},7);b.disc(360,196,48,RED,6,.08f);set(b,@"SALARY",360,64,110,INK,560,deco());});
@@ -302,12 +307,9 @@ struct AlarmArt:Signs {
         globe=cut(700,700,[](Brush& b){b.disc(350,350,338,0x2f86a0,8,.10f);
             for(auto& q:vector<vector<Pair>>{{{180,560},{300,610},{360,540},{300,470},{250,400},{190,440},{120,470}},{{270,380},{350,350},{360,250},{300,130},{260,220},{240,310}},{{430,560},{560,540},{600,430},{520,420},{440,470}},{{430,420},{530,400},{560,300},{490,170},{440,270},{410,350}}})b.shape(q,0x6aa85a,true,6,.10f);
             for(auto& q:vector<vector<Pair>>{{{250,640},{350,668},{450,640},{350,630}},{{270,58},{350,34},{440,60},{350,74}}})b.shape(q,IVORY,true,0,0);});
-        ghostShip=sheet(48,48,[](Brush& b){b.box(0,0,48,48,0x000000,0,0);});
-        bollard=sheet(48,48,[](Brush& b){b.box(0,0,48,48,INK,0,0);});
         // ================================================================ the last words
         freon=sheet(420,320,[](Brush& b){b.box(0,0,420,320,0x7fc6e0,0,0);keyline(b,14,7,DEEP);set(b,@"FREON",210,150,130,DEEP,360,deco());set(b,@"keeps it cool!",210,62,62,DEEP,340,script());});
         sky=sheet(1500,900,[](Brush& b){b.fade(0,0,1500,900,0x2a6a9a,0x081022);Dice d{61};d();for(int i=0;i<200;i++)b.disc(1500*d(),460+440*d(),1+2.2f*d(),0xf6e9c8,0,0);});
-        hole=sheet(48,48,[](Brush& b){b.box(0,0,48,48,0x7fc6e0,0,0);});
         treaty=sheet(900,1160,[](Brush& b){b.box(0,0,900,1160,0xf7ecd2,0,0);stepped(b,22,20,6,DARKGOLD);
             set(b,@"THE WHOLE WORLD",450,990,92,INK,740,deco());set(b,@"AGREES:",450,880,92,INK,740,deco());
             b.on(450,680,1,.07f,[&]{b.box(-330,-90,660,190,RED,8,0);set(b,@"BANNED",0,-54,170,IVORY,600,deco());});
@@ -323,7 +325,6 @@ struct AlarmArt:Signs {
         crowd[3]=cut(340,540,[](Brush& b){person(b,0x2c7a69,0x4a382d,0xd9a070,INK,4,0xe2c27a,false);});
         crowd[4]=cut(340,540,[](Brush& b){person(b,0x7fb6c8,0xfbf6ea,0xf2caa6,0xb5562a,5,0xfbf6ea,true);});
         crowd[5]=cut(340,540,[](Brush& b){person(b,0x6a4a7a,0x2a2c3a,0x5e3a28,0xe8e4dc,6,0x3a3430,false,true);});
-        bucketSign=sheet(48,48,[](Brush& b){b.box(0,0,48,48,GOLD,0,0);});
         open();
     }
 };

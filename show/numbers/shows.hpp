@@ -3,7 +3,7 @@
 #include "rehearsal.hpp"
 #include "hopes.hpp"
 #include "quiz.hpp"
-#include "alarm-art.hpp"
+#include "alarm.hpp"
 
 namespace jf::numbers {
 // Every flat of a song on one bench, to check the drawing and the sawing.
@@ -77,6 +77,7 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="paint-hopes")return std::make_unique<PaintShop<HopesArt>>();
     if(name=="could-a-superintelligence-do-that")return std::make_unique<Quiz>();
     if(name=="paint-quiz")return std::make_unique<PaintShop<QuizArt>>();
+    if(name=="i-dont-want-to-be-alarmist")return std::make_unique<Alarm>();
     if(name=="paint-alarm")return std::make_unique<PaintShop<AlarmArt>>();
     throw std::runtime_error("No show called "+name);
 }
