@@ -5,7 +5,7 @@
 
 namespace jf::numbers {
 struct QuizArt:Studio {
-    static constexpr unsigned TEAL=0x1f7a80,DEEP=0x114a55,NIGHT=0x0c2c36,ORANGE=0xe8622c,MUSTARD=0xf4b83e,CREAM=0xfaf0d8,PINK=0xf2a08e,RED=0xc22f2a,INK=0x1d1a22,GREEN=0x5b9a45,BRASSY=0xd9a441;
+    static constexpr unsigned TEAL=0x1f7a80,DEEP=0x114a55,NIGHT=0x0c2c36,ORANGE=0xe8622c,MUSTARD=0xf4b83e,CREAM=0xfaf0d8,PINK=0xf2a08e,RED=0xc22f2a,INK=0x1d1a22,GREEN=0x2c6a24,BRASSY=0xd9a441;
     static constexpr const char* HEAVY="Futura-CondensedExtraBold";
     static NSString* heavy(){return @"Futura-CondensedExtraBold";}
     static NSString* medium(){return @"Futura-Medium";}

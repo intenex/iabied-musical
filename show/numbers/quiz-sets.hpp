@@ -24,7 +24,7 @@ struct QuizSets {
     const V PODIUM{1830,0,260};static constexpr float PODIUM_YAW=-.34f;
     static constexpr V BUTTON{-215,868,-70};            // on the podium, in its own frame
     const V MIC{-2250,0,430};                           // the ribbon microphone the announcer and the stagehand share
-    const V BELL{-1610,0,470};
+    const V BELL{-1690,0,365};
     const V CRATE{-1985,140,150};
 
     // ---------------------------------------------------------------- the room
@@ -511,8 +511,8 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
         {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*((1-e)*2400+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
         // Two wrong answers.
         for(int i=0;i<2;i++){float at=i?SUN:SOIL,till=i?AIR+.05f:SUN-.05f;float e=enter(t,at-.02f,.22f,.3f)*(t<till?1:0);
-            art.flat(g,i?art.sunbag:art.soil,Frame{e>0?V{560,900,420}:V{0,-8000,0}}.turn(Z,.05f*(i?-1:1)),1.05f*std::max(.05f,e),14);
-            float x=enter(t,at+.26f,.18f,.4f)*(t<till?1:0);art.flat(g,art.wrong,Frame{x>0?V{560,860,450}:V{0,-8000,0}},.95f*std::max(.05f,x),14);}
+            art.flat(g,i?art.sunbag:art.soil,Frame{e>0?V{800,960,420}:V{0,-8000,0}}.turn(Z,.05f*(i?-1:1)),1.05f*std::max(.05f,e),14);
+            float x=enter(t,at+.26f,.18f,.4f)*(t<till?1:0);art.flat(g,art.wrong,Frame{x>0?V{800+(i?250.f:200.f),1010,450}:V{0,-8000,0}},.62f*std::max(.05f,x),14);}
     }
 
     // ---------------------------------------------------------------- the bridge: a chain that folds
@@ -560,8 +560,8 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
     // Guess against fact, and shapes by the hundred.
     void shapes(Mesh& g,float t)const{
         float at=t0("narrow",ALPHA);
-        art.flat(g,art.dream,Frame{V{-1080,1180,-160}+Y*((1-enter(t,NARROW-.05f,.45f,.12f))*3200)}.turn(Y,.16f),1.08f,16);
-        art.flat(g,art.fact,Frame{V{1080,1180,-160}+Y*((1-enter(t,TWENTY-.05f,.45f,.12f))*3200)}.turn(Y,-.16f),1.08f,16);
+        if(t>LIFE-.17f){art.flat(g,art.dream,Frame{V{-1080,1180,-160}+Y*((1-enter(t,LIFE-.10f,.45f,.12f))*3200)}.turn(Y,.16f),1.08f,16);
+        art.flat(g,art.fact,Frame{V{1080,1180,-160}+Y*((1-enter(t,LIFE+.25f,.45f,.12f))*3200)}.turn(Y,-.16f),1.08f,16);}
         Dice d{505};d();const V hue[5]={rgb(0xe8622c),rgb(0xf4b83e),rgb(0x2b8f92),rgb(0xf2a08e),rgb(0xfaf0d8)};
         for(int i=0;i<90;i++){
             float r1=d(),r2=d(),r3=d(),r4=d();float on=enter(t,at+.8f+i*.05f,.3f,.3f);
