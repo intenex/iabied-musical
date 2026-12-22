@@ -1,12 +1,12 @@
 # The show's music between the songs: Suno prompts
 
 Two parts:
-1. **The overture and curtain call:** custom tracks to replace today's cut-together medleys. These are first, and they hold up the release of `book-00` and `book-20`.
+1. **The overture and curtain call:** custom tracks to replace today's cut-together medleys. Optional: `book-00` and `book-20` are live with the medleys.
 2. **The scene score:** quiet instrumental cues under the spoken scenes.
 
 ## 1 · The overture and the curtain call (custom tracks)
 
-The user's call (2026-10-08): the medleys cut from the songs work, but custom tracks will be better. **Neither film goes live until these exist.**
+The user's call (2026-10-08): the medleys cut from the songs work, but custom tracks will be better. Both films are live with the medleys, so this waits until the user makes the tracks.
 
 **Two ways to make each. A is recommended.**
 
@@ -83,7 +83,7 @@ Joyful Broadway curtain call and bows, instrumental, C major, 112 BPM. Opens gen
 
 The book scenes currently have only an ambience bed, plus a few bars of the next song's instrumental vamping under the last line. This is a proper score for the spoken scenes: eight instrumental cues in one house palette, so the play between the songs feels like one film. The songs jump between genres, from synthwave to operetta to gospel; the score is the constant.
 
-**Made in code, not Suno** (the user, 2026-10-11): each cue is composed as a score in `show/score/<cue>.py` and rendered with sample libraries by `tools/score/` (the builder's note: [progress/show-notes/show-score.md](progress/show-notes/show-score.md)). The Suno prompts below are now the composition briefs.
+**Made in code, not Suno** (the user, 2026-10-11): each cue is composed as a score in `show/score/<cue>.py` and rendered with sample libraries by `tools/score/`. The Suno prompts below are now the composition briefs.
 
 **The palette** (every cue): felt piano, upright bass, cello and a small string section, celesta, soft brushed kit. A faint ticking-clock or analog-synth pulse is the AI-era thread; it echoes the overture's ticking clock and heartbeat. No vocals, ever. It's mixed about 24 LU under the dialogue and ducks further under every line, so it needs to be warm and simple rather than busy.
 

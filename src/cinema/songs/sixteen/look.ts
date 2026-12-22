@@ -2,7 +2,7 @@ import type { Grade } from '../../cinema.ts';
 import type { LyricLook } from '../../kit/lyrics.ts';
 
 /**
- * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade before
+ * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/film-look.md). Laid on every shot's grade before
  * the section's own `update`, so a shot can still override a field with `cin.grade.ao = ...`.
  *   - `ao`      ambient occlusion: the dark in creases and corners (the printer's paper slot, the racks' reveals, the
  *               tripod's joints). 0 = off, 0.7 = the house value for sets built of meshes

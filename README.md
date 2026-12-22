@@ -3,6 +3,7 @@
 Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Dies* (Yudkowsky & Soares). Every music video is **code**: a three.js offline-quality renderer (Cinema) for the films, plus a live 2D engine for the site's interactive layers. Watch the whole show, or start from the claim you doubt most and argue with it.
 
 ## Start here
+- `docs/13-handoff.md`: **read this first.** What is being worked on, where everything is, the rules and the playbook
 - `docs/00-vision.md`: the pitch, the CHERENKOV visual language, big ideas
 - `docs/01-musical.md`: running order, cast/Personas, argument map
 - `songs/*/lyrics.md`: lyrics and copy-paste Suno prompts for all 19 songs
@@ -15,7 +16,8 @@ Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Di
 - `docs/08-quality-bar.md`: **the bar every video must meet**, with reference frames, techniques and the production process
 - `docs/09-lyrics.md`: read-along lyrics (required in every video)
 - `docs/10-book.md`: **the book drives every video's direction**, with a brief per song in `docs/book/` (the book text lives in gitignored `ref/book/`)
-- `docs/storyboard-03.md`: the shot-by-shot plan for No. 03
+- `docs/storyboard-NN.md`: the shot-by-shot plan for each song
+- `show/june-felix/README.md`: the June and Felix scenes between the songs
 
 ## Run
 ```bash

@@ -21,7 +21,7 @@ The director has already done these steps (see [13-handoff.md](13-handoff.md), p
 Fill in the `<…>` fields. Keep every rule; each one exists because something went wrong without it.
 
 ```text
-You are builder <X> on No. <NN> "<Title>", a code-rendered music video in the IABIED musical repo at /Users/intenex/Dropbox/code/iabied-musical (video id `<id>`, Cinema 3D renderer, three.js). The director (me) owns song-wide files and will review your work at full size. Four other builders (<the other letters>, agent names <names>) work in parallel on other sections in the same working tree.
+You are builder <X> on No. <NN> "<Title>", a code-rendered music video in the IABIED musical repo at <the repo root> (video id `<id>`, Cinema 3D renderer, three.js). The director (me) owns song-wide files and will review your work at full size. Four other builders (<the other letters>, agent names <names>) work in parallel on other sections in the same working tree.
 
 ## Read first (in full)
 - `CLAUDE.md` (all five standing directives), `docs/08-quality-bar.md` and LOOK at the frames in `docs/img/bar/`, `docs/15-style-fidelity.md` and LOOK at its frames in `ref/styles/`, `docs/07-cinema.md`, `docs/09-lyrics.md`, `docs/11-editing.md`, `docs/models.md`.
@@ -53,7 +53,7 @@ You also own these SHARED heroes everyone else builds on: <file: what it is, wha
 What you built, every file, the shared heroes' API summaries, what you'd still improve, any shared-file changes you need from the director, and the paths of your final full-size review frames (both aspects).
 ```
 
-Launch all five in one message, as background agents named `<prefix>-a` … `<prefix>-e` (No. 07 used `hc-`; No. 08 uses `ps-`). Then save the exact brief texts to `docs/progress/NN-slug-briefs.md` and commit them, so a later session can relaunch any builder word for word (see `docs/progress/08-point-a-stick-briefs.md`).
+Launch all five in one message, as background agents named `<prefix>-a` … `<prefix>-e` (No. 07 used `hc-`; No. 08 uses `ps-`). Then save the exact brief texts to `docs/progress/NN-slug-briefs.md` and commit them, so a later session can relaunch any builder word for word.
 
 ## While they build
 

@@ -9,7 +9,7 @@
 
 **Take:** `songs/13-first-try/audio/take1.m4a`: explosive pop-punk arena rock at about 165.4 BPM, 3:00 (the song ends about 2:56). Palm-muted power chords, blistering drums, gang shouts, a half-time breakdown with crashing cymbals, an a cappella shouted line, then a double-time final chorus.
 - **Voices:** THE NARRATOR sings every lead line (`lead`); the gang shouts the count-in, "There goes the line home!", "And they still fell!" and the a cappella "NOBODY SHOULD BE ALLOWED TO TRY!" (`choir`); the "(First try!)" echoes are `backing`.
-- **Timing: aligned** (`public/timing/first-try.json`; QA in `docs/progress/13-first-try.md`). Every time below is an aligned word start; hits key to sung words by text. **The take sings the tag "Nobody gets a second try!" three times at the end of ch1 (48.46, 52.08, 55.30) and twice in the final (163.66, 170.28)**; the score has every repeat. After the final's first tag comes a scat ("da da da"), which isn't lyric words and isn't shown.
+- **Timing: aligned** (`public/timing/first-try.json`). Every time below is an aligned word start; hits key to sung words by text. **The take sings the tag "Nobody gets a second try!" three times at the end of ch1 (48.46, 52.08, 55.30) and twice in the final (163.66, 170.28)**; the score has every repeat. After the final's first tag comes a scat ("da da da"), which isn't lyric words and isn't shown.
 
 ## The idea
 

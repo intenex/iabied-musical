@@ -42,7 +42,7 @@ export interface Lens {
  * The look options (sweep 10). Every one is off until a film sets it, and a film that sets none renders exactly as it
  * did before: the default path runs the same GL calls and the same shaders. Set them per frame on `cin.grade` (it is
  * reset every frame) or once for the whole film in `cin.filmLook`. Recipes and values per medium:
- * docs/progress/mv/sweep10/look.md.
+ * docs/film-look.md.
  */
 export interface LookOptions {
   // --- grounding: things sit on things ---

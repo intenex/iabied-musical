@@ -107,7 +107,7 @@ The lattice fades to its mean colour before it gets finer than two pixels (`wf` 
 | the same for one shot only | `cin.grade.dofFill = …` in that section's `update` (the grade is reset every frame) |
 | how much is out of focus at all | the shot's own `aperture` (`cin.shot(…, { aperture })`), as before |
 
-The fill only acts where a shot has an aperture, and never on what is in focus or on the lyric. The other shared options (`ao`, `contact`, `film`; recipe `docs/progress/mv/sweep10/look.md`) were tried on this film and left off: see `docs/progress/mv/sweep10/05.md`.
+The fill only acts where a shot has an aperture, and never on what is in focus or on the lyric. The other shared options (`ao`, `contact`, `film`; recipe `docs/film-look.md`) were tried on this film and left off: see `docs/progress/mv/sweep10/05.md`.
 
 ## Look: the outro's macro cone (sweep 10)
 

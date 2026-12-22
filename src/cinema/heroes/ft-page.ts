@@ -165,7 +165,7 @@ export const LAMP_KEY = {
   shadow: { on: true, map: 2048, radius: 5, bias: -0.0002, normalBias: 0.02 },
 };
 /**
- * The shared look on every lamp-lit shot (laid by deskGrade; docs/progress/mv/sweep10/look.md): ambient occlusion and
+ * The shared look on every lamp-lit shot (laid by deskGrade; docs/film-look.md): ambient occlusion and
  * contact shadows so props sit on the paper, a warm dark in the creases, and the film curve (0.6: the paper's whites
  * are near clip). 0 on any of them = off.
  */

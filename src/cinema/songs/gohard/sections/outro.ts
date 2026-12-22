@@ -134,7 +134,7 @@ const FOOT_RIGHT = AIGHT_FOOT;
  *  distance); the house wide comes back after "Aight." for the curtain (round 3: the far house wide lost their faces) */
 const LAUGH_CAM_P = { pos: [0.55, 0.72, 6.4] as [number, number, number], tgt: [0.92, 1.0, 0.0] as [number, number, number], fov: 40, push: 0.04 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
-/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+/** sweep 10, the shared look (docs/film-look.md), the choruses' recipe: `ao` grounds the props in
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).

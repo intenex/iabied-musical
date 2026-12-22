@@ -97,7 +97,7 @@ Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge 
 Every lamp-lit shot (intro, v1, pre, v2, v3, the bridge's flood) takes these; the choruses and the bridge's space don't.
 - **The lamp's pool** is `LAMP_KEY` at the top of `ft-page.ts`: `gain` (brightness of the pool's centre; 1 = the sweep 9 lamp), `angle` and `penumbra` (the pool's width and soft edge), `aim` (where its centre lands on the desk, world cm: -x left, -z up the page), `shadow` (`on`, `map`, `radius`, the biases). Brighter page: raise `gain`. A wider, flatter pool: raise `angle` toward 0.55. Shadow acne on a prop: raise `shadow.normalBias`; no lamp shadows at all: `shadow.on = false`.
 - **Which things throw the lamp's shadow:** the pad, the rule and the pencil (set in `ft-page.ts`), plus every mesh a section marks `castShadow = true`; a mesh takes the shadow with `receiveShadow = true`.
-- **Grounding and the film curve** are `DESK_LOOK` (`ao`, `contact`, `film`, `aoTint`), laid by `deskGrade()`. 0 switches one off. Values and what each does: `docs/progress/mv/sweep10/look.md`.
+- **Grounding and the film curve** are `DESK_LOOK` (`ao`, `contact`, `film`, `aoTint`), laid by `deskGrade()`. 0 switches one off. Values and what each does: `docs/film-look.md`.
 - **Before frame:** add `&lamp=0` to the studio URL, or `--q '&lamp=0'` to `render/frames.ts` (the sweep 9 lamp and grade).
 
 ### Look: the desk in front of the pad, 9:16 (sweep 10, round 3; `heroes/ft-page.ts`)

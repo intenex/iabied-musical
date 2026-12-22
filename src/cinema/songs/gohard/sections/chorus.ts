@@ -113,7 +113,7 @@ const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBlo
  *  featureless white blob over the far squares and behind IT WENT HARD (184.6-187.0); capped, the lit squares show
  *  through it. undefined switches it off */
 const PROMO_BLOOM_CAP: number | undefined = 1.0;
-/** the shared look in all three choruses (sweep 10; the options: docs/progress/mv/sweep10/look.md). ao: the dark where a
+/** the shared look in all three choruses (sweep 10; the options: docs/film-look.md). ao: the dark where a
  *  piece meets the board and in the vault's corners; contact: the short shadow at each foot, cast from the key; film:
  *  the filmic curve (deeper blacks, cleaner reds, whites that hold). 0 switches one off */
 const LOOK = { ao: 0.7, aoAngle: 0, contact: 0.6, film: 1 }; // aoAngle 0: the grounding estimator this look was measured on (the shared default, 0.3, lifts the lyric's band; 04.md, C)

@@ -415,7 +415,7 @@ function pawnsIn(w: World, root: THREE.Group, key: THREE.Vector3) {
   L.rings = 1;
 }
 
-/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+/** sweep 10, the shared look (docs/film-look.md), the choruses' recipe: `ao` grounds the props in
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).

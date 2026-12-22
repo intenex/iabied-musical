@@ -12,7 +12,7 @@
   - **SABLE** sings every sung line (voice `lead`) and whispers the asides (`whisper`).
   - In the outro she speaks as **the AI doctor**, gentle and clinical (`duet`).
   - **THE LOG** (No. 10's flat robot announcer) speaks the intro and the outro's first two sentences (`spoken`).
-- **Timing: aligned** (`public/timing/sable-mini.json`; QA in `docs/progress/11-sable-mini.md`). Every time below is an aligned word start; hits key to sung words by text, as always (`sections/*-time.ts`). The whisper asides ("Hi.", "It's just not that hard.", "for now", "I made it", "It cures Alzheimer's, though") are aligned like every other line.
+- **Timing: aligned** (`public/timing/sable-mini.json`). Every time below is an aligned word start; hits key to sung words by text, as always (`sections/*-time.ts`). The whisper asides ("Hi.", "It's just not that hard.", "for now", "I made it", "It cures Alzheimer's, though") are aligned like every other line.
 
 ## The idea
 

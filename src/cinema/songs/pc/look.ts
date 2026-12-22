@@ -4,7 +4,7 @@ import type { Cinema, Grade } from '../../cinema.ts';
 import { PC } from './palette.ts';
 
 /**
- * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade before the
+ * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/film-look.md). Laid on every shot's grade before the
  * section's own `update`, so one shot can still override a field (`cin.grade.ao = 0`).
  *   - `ao`       how dark a crease or a contact gets: a label plate on its panel, a meter in its cut-out, a lever's base on
  *                the desk, the chart's rail over its paper. 0 = off; the house 0.7 was too heavy on this dim room

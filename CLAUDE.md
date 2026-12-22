@@ -2,7 +2,7 @@
 
 A musical adaptation of *If Anyone Builds It, Everyone Dies* (Yudkowsky & Soares). There are 19 songs, and each gets a code-rendered music video. The site is live at https://iabied-musical.vercel.app. Films stream from Cloudflare Pages (`iabied-films`).
 
-**New session, or picking up after one ended?** Read [docs/13-handoff.md](docs/13-handoff.md) first: the user's rules, the status of every song, the open threads, and the playbook. Then read the in-progress video's live checklist in [docs/progress/](docs/progress/), which ends with the exact next step.
+**New session?** Read [docs/13-handoff.md](docs/13-handoff.md) first: what the user wants now, where everything is, the rules and the playbook. Work in progress is in `docs/progress/`, one short file per piece of work, ending with the exact next step.
 
 ## Standing directives for every music video
 
@@ -39,7 +39,7 @@ These are the user's standing requirements. They apply to every video, every ses
 
 ## Process for a new song
 
-Follow the full process in docs/08-quality-bar.md (the step-by-step version with commands is the playbook in [docs/13-handoff.md](docs/13-handoff.md); builder briefs are in [docs/14-builder-brief.md](docs/14-builder-brief.md)). Keep `docs/progress/NN-slug.md` current and commit it after every phase, so a session that ends mid-build loses nothing:
+Follow the full process in docs/08-quality-bar.md (the step-by-step version with commands is the playbook in [docs/13-handoff.md](docs/13-handoff.md); builder briefs are in [docs/14-builder-brief.md](docs/14-builder-brief.md)). Keep `docs/progress/NN-slug.md` current and commit it after every phase, so a session that ends mid-build loses nothing. Delete it when the video ships:
 1. Save the take to `songs/NN-slug/audio/`.
 2. Write `src/videos/<id>/score.ts` to match the take's real structure (the Suno m4a embeds line stamps; see `ffprobe`/`ffmpeg -map 0:s:0`).
 3. Run the aligner and pass the sync sheet.

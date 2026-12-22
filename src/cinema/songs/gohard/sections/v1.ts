@@ -139,7 +139,7 @@ const WEB_ATMO = 0.7;
 const WEB_MOON_I = 1.6;
 /** base grade (shots add to it) */
 const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.7, halation: 0.18, vignette: 0.45, grain: 0.07, contrast: 1.08, saturation: 1.12 };
-/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+/** sweep 10, the shared look (docs/film-look.md), the choruses' recipe: `ao` grounds the props in
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).

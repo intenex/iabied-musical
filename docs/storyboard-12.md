@@ -11,7 +11,7 @@
 - **Voices:**
   - **HER** (`lead`, and `spoken` for the first line) and **HIM** (`duet`) are the book's witnesses, not Sable. The film retires Sable's voice and orb during verse 2.
   - **BOTH** (`choir`) sing the choruses and the bridge; the choir echoes the doubling lines.
-- **Timing: aligned** (`public/timing/the-world-doesnt-end-when-you-die.json`; QA in `docs/progress/12-the-world-doesnt-end-when-you-die.md`). Every time below is an aligned word start; hits key to sung words by text, as always. The stamps were badly off at v1 and v3 (10 s default stamps): **the intro runs to 32.4** (v1's first word), so it carries the whole print being cut and printed.
+- **Timing: aligned** (`public/timing/the-world-doesnt-end-when-you-die.json`). Every time below is an aligned word start; hits key to sung words by text, as always. The stamps were badly off at v1 and v3 (10 s default stamps): **the intro runs to 32.4** (v1's first word), so it carries the whole print being cut and printed.
 
 ## The idea
 

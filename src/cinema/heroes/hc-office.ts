@@ -206,7 +206,7 @@ const BOUNCE_POWER = 0.5;
 /** how far the pull chain drops on the click (m) */
 const CHAIN_DROP = 0.012;
 /** Look (sweep 10) · grounding and the film curve, for every shot of the film (the shared look: recipes in
- *  docs/progress/mv/sweep10/look.md). `ao` darkens creases and the places where things meet (0 = off) and `aoTint`
+ *  docs/film-look.md). `ao` darkens creases and the places where things meet (0 = off) and `aoTint`
  *  keeps that dark warm, as paper and wood have it; `contact` is the thin shadow a sheet lays on the blotter on the
  *  side away from the lamp; `film` mixes in the filmic tone curve (0 = the old curve; 0.6 keeps lit paper off the
  *  clip). A section can override any of them for a shot: `gradeOffice(cin, { ao: 0 })` */

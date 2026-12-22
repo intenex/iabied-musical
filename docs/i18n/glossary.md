@@ -1,10 +1,10 @@
 # Translators' glossary: Japanese and Simplified Chinese
 
-Start here when translating anything for the show, including the words on screen in the films. These are the choices already in the lyrics (`public/lyrics/<lang>/`), the scene subtitles and the song notes. If a term isn't here, use the song's own wording; the fuller record is in [docs/progress/i18n.md](../progress/i18n.md).
+Start here when translating anything for the show, including the words on screen in the films. These are the choices already in the lyrics (`public/lyrics/<lang>/`), the scene subtitles and the song notes. If a term isn't here, use the song's own wording.
 
 ## Rules
 
-1. **"Grown" is 演化 in Chinese, never 长** (a native reader's note, 2026-11-06; record: [docs/progress/zh-fix.md](../progress/zh-fix.md)).
+1. **"Grown" is 演化 in Chinese, never 长** (a native reader's note, 2026-11-06).
    - 长 suits only a physical thing. This applies to anything about an AI, or how a mind or model comes to be. It also rules out 生长, 长出, 培育, 养出 and 种出 in that sense.
    - 演化 is intransitive, so write 演化出来的, 演化出心灵, 靠训练演化出来, 赖以演化. Don't write 演化AI or 把它演化.
    - A real plant, child or animal keeps its natural word: 树从种子长大, 孩子长大后, 长出尾巴.

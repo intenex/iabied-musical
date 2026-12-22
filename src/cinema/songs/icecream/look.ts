@@ -1,7 +1,7 @@
 import type { Cinema, Grade } from '../../cinema.ts';
 
 /**
- * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade before
+ * THE FILM'S SHARED LOOK (sweep 10; the recipe: docs/film-look.md). Laid on every shot's grade before
  * the section's own `update`, so one shot can still override a field with `cin.grade.dofFill = ...`.
  *   - `dofFill` the lens fill: whatever is far out of focus melts into one soft blur. Without it (0) the tubs behind every
  *               macro were drawn as 4 or 5 sharp copies. It only acts on shots with an aperture; what is in focus and the

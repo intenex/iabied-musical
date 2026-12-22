@@ -39,7 +39,7 @@ One control for the whole film, at the top of `src/cinema/heroes/gd-book.ts` bes
 
 - The before of any shot: add `&ground=0` to the studio URL (or `--q '&ground=0'` to `render/frames.ts`).
 - One shot only: set `cin.grade.ao = …` (or `contact`, `film`) in that section's `update`, after `bookGrade`; the grade is reset every frame.
-- More options (the lens fill `dofFill`, `aoRadius`, `contactLength`): `docs/progress/mv/sweep10/look.md`, the recipe at its top.
+- More options (the lens fill `dofFill`, `aoRadius`, `contactLength`): `docs/film-look.md`, the recipe at its top.
 - Proof pairs: `out/review/mv10/15/`. Record: `docs/progress/mv/sweep10/15.md`.
 
 ## Look (sweep 10): cut card has a thickness

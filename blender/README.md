@@ -1,5 +1,7 @@
 # blender/: the June & Felix scenes as code-built 3D (Blender + Cycles)
 
+**An early experiment, not in use.** June and Felix are made in [`show/june-felix`](../show/june-felix/README.md). Nothing here ships; don't build on it.
+
 The dialogue scenes built entirely in code: every character, set, rig, light and
 camera is Python run headless in Blender 4.5 (`/Applications/Blender.app`), rendered in Cycles on the
 Metal GPU. No downloaded assets. The look target is the user's reference cut

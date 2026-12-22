@@ -53,7 +53,7 @@ const CUT_LEAD = 0.08;
  * flicker, faster than the 3-a-second flash limit; now two slow sines) */
 const PROJECTOR_FLICKER = { amp: 0.025, hz: 0.9 };
 const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, grain: 0.07, contrast: 1.1, saturation: 1.05 };
-/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+/** sweep 10, the shared look (docs/film-look.md), the choruses' recipe: `ao` grounds the props in
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table).

@@ -107,7 +107,7 @@ const PAWN_AT = { x: 27, y: 0.4, z: 2 };
 /** the pawn's height on the desk (cm) */
 const PAWN_CM = 9;
 const GRADE = { exposure: 1.0, bloom: 0.38, bloomRadius: 0.7, halation: 0.3, vignette: 0.62, grain: 0.075, contrast: 1.12, saturation: 1.08 };
-/** sweep 10, the shared look (docs/progress/mv/sweep10/look.md), the choruses' recipe: `ao` grounds the props in
+/** sweep 10, the shared look (docs/film-look.md), the choruses' recipe: `ao` grounds the props in
  *  their corners (0 = off, 1.5 = heavy), `contact` is the short shadow where a thing touches the floor (0..1, cast
  *  from the brightest shadow lamp in view), `film` the film response (0..1, deeper blacks and richer colour).
  *  The lyric's contrast was measured on every shot against the frames before: never lower (04.md's table). */

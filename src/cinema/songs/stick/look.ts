@@ -36,7 +36,7 @@ export const VOICES_ON_PAPER: LyricLook = {
 };
 
 /**
- * THE FILM'S SHARED LOOK (sweep 10 round 2; the recipe: docs/progress/mv/sweep10/look.md). Laid on every shot's grade
+ * THE FILM'S SHARED LOOK (sweep 10 round 2; the recipe: docs/film-look.md). Laid on every shot's grade
  * before the section's own `update`, so one shot can still override a field (`cin.grade.ao = 0` in that update).
  * The set is cut card standing on sand by a fire, so the grounding is kept tight and warm, like paper on paper:
  *   - `ao`           the soft dark where one card sits on another or on the sand (the man on the coin, an arm over a

@@ -9,7 +9,7 @@
 
 **Take:** `songs/14-prompt-critical/audio/take1.m4a`, 4:52, a dark cinematic industrial ballad at 104.96 BPM (stomp-and-clap groove, distorted baritone guitar, geiger-counter clicks as hi-hats, alarm stabs). The build accelerates into a massive distorted drop (≈178–191 s, instrumental, at the end of the build section). Eerie ending on geiger clicks.
 - **Voices:** THE ENGINEER, a weathered baritone storyteller: he speaks the intro, the definitions, the build and the outro one sentence at a time (`spoken`) and sings the three verses (`lead`), naming each curse slowly. THE GAUGE, a hypnotic female chant: both hooks and the "Stop!" in the build (`duet`).
-- **Timing: aligned** (`public/timing/prompt-critical.json`; QA in `docs/progress/14-prompt-critical.md`). Every time below is an aligned line start; hits key to sung words by text. On screen the sections run: intro 0 · v1 ≈35.7 · def ≈79.1 · hook ≈92.8 · v2 ≈115.7 · build ≈145.3 · v3 ≈190.8 · final ≈234.2 · outro ≈261.7 · end 292.0 (exact switch times come from `video.ts`'s `sectionAt`, which follows the singing).
+- **Timing: aligned** (`public/timing/prompt-critical.json`). Every time below is an aligned line start; hits key to sung words by text. On screen the sections run: intro 0 · v1 ≈35.7 · def ≈79.1 · hook ≈92.8 · v2 ≈115.7 · build ≈145.3 · v3 ≈190.8 · final ≈234.2 · outro ≈261.7 · end 292.0 (exact switch times come from `video.ts`'s `sectionAt`, which follows the singing).
 
 ## The idea
 

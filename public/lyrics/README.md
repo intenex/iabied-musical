@@ -57,4 +57,4 @@ public/lyrics/
   non-empty, and each unit's lit time long enough to read (it prints the shortest units).
 - `python3 tools/i18n/skeleton.py <lang>` writes a new language's files with every line's `en`, `voice` and
   an empty `text` (existing translations are kept).
-- `npx tsx tools/i18n/looks.ts` regenerates `looks/` (needs the dev server; see docs/progress/i18n.md).
+- `npx tsx tools/i18n/looks.ts` regenerates `looks/` (needs the dev server; see docs/i18n-add-a-language.md).
