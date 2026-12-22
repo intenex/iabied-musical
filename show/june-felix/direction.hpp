@@ -1,4 +1,5 @@
 #pragma once
+#include "farewell.hpp"
 #include <bit>
 #include "grip.hpp"
 #include "teatime.hpp"
@@ -1011,6 +1012,7 @@ inline void matchCut(Action& a,const Action& start,float w){
     }
 }
 inline void rehearse(Take& take){
+    farewell(take);
     if(take.id=="09"){
         // The guide take is already rolling the spoon as she reaches
         // for it. Build the entire lift from its resting frame. Using
