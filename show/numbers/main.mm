@@ -32,6 +32,8 @@ int main(int argc,const char** argv){@autoreleasepool{
         bool map=getenv("JF_TIME");
         // JF_LETTERED=file: note for every frame whether words are in the picture ("123 1"), for the films in other languages
         FILE* notes=getenv("JF_LETTERED")?fopen(getenv("JF_LETTERED"),"a"):nullptr;
+        // JF_NEAR=file: how far from the lens the nearest bit of anybody is, in metres of the film ("123 4.561"): where a cutout hangs
+        FILE* near=getenv("JF_NEAR")?fopen(getenv("JF_NEAR"),"a"):nullptr;
         std::unique_ptr<numbers::Lettering> words;if(notes)words=std::make_unique<numbers::Lettering>();
         for(int i=0;i<count;i++)@autoreleasepool{
             int f=list?frames[i]:start+i*step;
@@ -40,6 +42,7 @@ int main(int argc,const char** argv){@autoreleasepool{
             auto b=std::chrono::steady_clock::now();
             film.render(pic.mesh,pic.lens,pic.light,samples,f/30.f,&reel.exposure);
             film.write(stdout);
+            if(near){const V back=pic.lens.frame().z;float d=1e9f;for(auto& v:pic.mesh.v)d=std::min(d,-dot(V(v.p.xyz)-pic.lens.eye,back));fprintf(near,"%d %.3f\n",f,d/show->metre());fflush(near);}
             if(notes){fprintf(notes,"%d %d\n",f,int(words->seen(pic.mesh,pic.lens,show->aspect)));fflush(notes);}
             auto c=std::chrono::steady_clock::now();
             if(map)fprintf(stderr,"%d build %.3f render %.3f  %.2fM triangles\n",f,std::chrono::duration<float>(b-a).count(),std::chrono::duration<float>(c-b).count(),pic.mesh.tri.size()/3e6f);

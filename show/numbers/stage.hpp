@@ -21,6 +21,7 @@ struct Show {
     virtual Lens lens(float t)=0;
     virtual Light light(float t,const Lens& lens)=0;
     virtual int shot(float t)=0;                    // changes at a cut
+    virtual float metre()const{return 1000;}         // of the film a cutout is made for
 };
 struct Reel {
     Show& show;

@@ -10,7 +10,7 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 | No. 07 Hopes and Copes | `show/numbers/hopes.hpp`, `hopes-sets.hpp`, `hopes-art.hpp` | `src/cinema/songs/hopes/` |
 | No. 09 Could a Superintelligence Do That? | `show/numbers/quiz.hpp`, `quiz-sets.hpp`, `quiz-art.hpp` | `src/cinema/songs/quiz/` |
 | No. 16 I Don't Want to Be Alarmist | `show/numbers/alarm.hpp`, `alarm-sets.hpp`, `alarm-art.hpp` | `src/cinema/songs/alarm/` |
-| No. 10 Sixteen Hours, one shot (cutouts) | `show/numbers/sixteen.hpp` | `src/cinema/songs/sixteen/` |
+| No. 10 Sixteen Hours, two shots (cutouts) | `show/numbers/sixteen.hpp` | `src/cinema/songs/sixteen/` |
 | No. 18 Shut It Down, five shots (cutouts) | `show/numbers/shut.hpp` | `src/cinema/songs/shut/` |
 
 The performers' bodies, clothes and movement are described in [characters.md](characters.md).
@@ -58,7 +58,9 @@ Most films are built in three.js, and their figures were simple. Where people co
 3. **Film it.** `CUT=1 bash show/numbers/plates.sh <show> wide|tall FROM TO` writes `out/plates/<show>/<look>/<frame>.png`: scene light (square-rooted, full scale 4) and a matte, both with the lens's own focus and motion blur.
 4. **Hang it.** `src/cinema/kit/cutout.ts`: `new Cutout(show)`, `load` in the section's `prepare`, `place` in its `update` after `cin.shot`. The film's grade, bloom, grain and lyrics treat the people like the rest of the shot. `gain` and `tint` match their light to the room's.
 
-The card covers whatever it is drawn over, so people always stand in front of the set. `behind: true` in `place` lets set pieces nearer than the card cover them (the seat backs in front of a row that sits down). If the shot's camera or timing changes, do steps 1 and 3 again.
+The card covers whatever it is drawn over, so people always stand in front of the set. `behind: true` in `place` lets set pieces nearer than they are cover them: the seat backs in front of a row that sits down, a desk, the wall once somebody is through the door. `plates.sh` notes how far off they are in every frame (`near.txt`), and the card hangs there. When people at different distances need different cover, film each as a show of their own. `glass: true` hangs them behind a window pane. If the shot's camera or timing changes, do steps 1 and 3 again.
+
+**Their shadow:** `new CutoutShade(show, lamp)` puts a second film of them, black, seen from a spotlight of the scene, in front of that light like a slide. The shadows then lie under their feet, over the floor and up the wall. The show's lens stands where the lamp does, with its aim and angle (`LeavingShade` in `sixteen.hpp`; look `square`).
 
 ## Commands
 

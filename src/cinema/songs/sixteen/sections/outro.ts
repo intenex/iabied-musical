@@ -11,7 +11,7 @@ import { SH } from '../palette.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { HALL_NIGHT } from '../../../heroes/sh-hall-night.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
-import { engLightOn } from './engineers.ts';
+import { engLightOn } from './walk.ts';
 import { Darkroom } from '../../../heroes/sh-darkroom.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { nightHour, runClock } from '../night.ts';

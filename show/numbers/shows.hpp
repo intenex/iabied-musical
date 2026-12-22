@@ -100,6 +100,11 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="shut-alone")return std::make_unique<Alone>();
     if(name=="shut-walk")return std::make_unique<Marchers>();
     if(name=="sixteen-results")return std::make_unique<Returned>();
+    if(name=="sixteen-first")return std::make_unique<Leaving>(Leaving::OLD);
+    if(name=="sixteen-second")return std::make_unique<Leaving>(Leaving::SHE);
+    if(name=="sixteen-last")return std::make_unique<Leaving>(Leaving::HE);
+    if(name=="sixteen-all")return std::make_unique<Leaving>(Leaving::EVERYBODY); // to look at
+    if(name=="sixteen-shade")return std::make_unique<LeavingShade>();
     if(name=="go-hard")return std::make_unique<Lecture>();
     if(name=="paint-lecture")return std::make_unique<PaintShop<LectureArt>>();
     if(name=="paint-alarm")return std::make_unique<PaintShop<AlarmArt>>();

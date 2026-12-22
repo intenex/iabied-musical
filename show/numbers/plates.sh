@@ -1,12 +1,12 @@
 #!/bin/bash
 # plates.sh SONG LOOK [FROM TO] : a staged song's frames as pictures, for the read-along to be laid over
-#   LOOK  wide | tall, or wide-ja etc. for the signs in another language (words/SONG.LANG.json)
+#   LOOK  wide | tall (square for a shadow, CUT=1), or wide-ja etc. for the signs in another language (words/SONG.LANG.json)
 #   FROM TO  seconds (default: the whole song)
 #   out/plates/SONG/LOOK/00000.jpg ...   read by src/cinema/kit/plates.ts
 # STAGE=out/numbers/stage (keep a copy of the build for a long run)   LANES=2 pieces at once   SAMPLES=16   SIZE=1080 (the shorter side)   STEP=1 (every nth frame)
 # Render wide and tall first: they note which frames show words (lettered.txt), and a film in another language shares the
 # rest with them (hard links, no rendering and no space).
-# CUT=1  the performers alone, as .png pictures with a matte, for src/cinema/kit/cutout.ts (a show of numbers/cutout.hpp; give FROM TO)
+# CUT=1  the performers alone, as .png pictures with a matte (and how near they are, near.txt), for src/cinema/kit/cutout.ts (a show of numbers/cutout.hpp; give FROM TO)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 . tools/dev/gpu-lane.sh
@@ -14,7 +14,7 @@ song=$1 look=$2 from=${3:-0} to=${4:-}
 size=${SIZE:-1080} s=${SAMPLES:-16} lanes=${LANES:-2} step=${STEP:-1}
 long=$((size*16/9))
 ext=jpg pack=(-c:v mjpeg -q:v 2 -pix_fmt yuvj444p); if [ -n "${CUT:-}" ]; then ext=png pack=(-c:v png -pix_fmt rgba -pred mixed -compression_level 6); export JF_CUTOUT=1; fi
-case $look in tall*) w=$size h=$long;; *) w=$long h=$size;; esac
+case $look in tall*) w=$size h=$long;; square) w=$size h=$size;; *) w=$long h=$size;; esac
 lang=en; case $look in *-*) lang=${look#*-};; esac
 [ -n "$to" ] || to=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "public/audio/$song.m4a")
 first=$(awk "BEGIN{printf \"%d\",$from*30+.5}") n=$(awk "BEGIN{x=($to-$from)*30/$step; printf \"%d\",x+.999}")
@@ -32,7 +32,7 @@ if [ "$lang" != en ] && [ -z "${CUT:-}" ]; then
     done < <(awk -v a="$first" -v z="$((first+(n-1)*step))" -v s="$step" '{w[$1]=$2}END{for(f=a;f<=z;f+=s)if((f in w)&&w[f]==0)print f}' "$notes")
     echo "$out: $shared of $n pictures have no words and are shared with ${look%%-*}"
   fi
-elif [ -z "${CUT:-}" ]; then export JF_LETTERED=$out/lettered.txt; fi
+elif [ -z "${CUT:-}" ]; then export JF_LETTERED=$out/lettered.txt; else export JF_NEAR=$out/near.txt; fi
 lane(){ # FIRST COUNT : one unbroken run of frames
   local f=$1 c=$2 tmp=$out/.part-$1 ok=0 p k
   rm -rf "$tmp"; mkdir -p "$tmp"

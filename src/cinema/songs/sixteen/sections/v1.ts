@@ -10,7 +10,8 @@ import { SH } from '../palette.ts';
 import { nightHour, runClock, nightAnchors } from '../night.ts';
 import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
 import { Trails } from '../../../heroes/sh-trails.ts';
-import { CAST, Engineer, engLightOn, followPath } from './engineers.ts';
+import { Cutout, CutoutShade } from '../../../kit/cutout.ts';
+import { engLightOn, followPath } from './walk.ts';
 import type { ShLog } from '../../../heroes/sh-log.ts';
 import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
@@ -28,8 +29,8 @@ import { freshBackground } from './fresh-bg.ts';
  *
  * Shots (chosen by the FRAME's time, so a cut never blends two shots inside one frame's shutter):
  *   S1  45.8 → "lights"   THE GLASS from the hall, past the tripod camera: the lit control room in the dark
- *                         hall; the last three engineers walk out (engineers.ts),
- *                         one through the door on each of "lab", "on", "tonight"
+ *                         hall; the last three walk out (S1_WHO, our own company), the first through the
+ *                         door on "lab", the next as the room's lights are sung
  *   S2a "lights" → "on"+  inside: the room's lights stay on; the printer, alone, types ALARMS RUNG: 0 ✓
  *                         (SHARED.log at hour 0.2), the hall's blue through the glass behind it
  *   S2b → "Set"           the panel: STAFF ON SITE counts 1 → 0 as the last one goes ("tonight"). Nobody is
@@ -47,14 +48,17 @@ import { freshBackground } from './fresh-bg.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
-/** the engineers' walking speed (m/s), and how long after each is through the door it stops being drawn (it's behind the
- *  wall by then); the faint bands of light their walk out leaves in the long exposure */
-const WALK_SPEED = 1.2;
-const GONE_AFTER = 1.2;
+/**
+ * S1's three who go home are our own company, cutouts filmed for this shot: who they are, their ways to the door, what they
+ * do and their light are in show/numbers/sixteen.hpp, `Leaving` (docs/numbers.md, "Cutouts"). Each hangs at their own
+ * distance, so the desk covers their legs and the wall whoever is through the door. Here: `gain`, their exposure.
+ */
+const S1_WHO = { shows: ['sixteen-first', 'sixteen-second', 'sixteen-last'], gain: { l: 1, p: 0.9 } };
+/** S1's door: s before "lab" that it starts to swing, and s it takes. `Leaving::OPENS` is the same: his hand is on it */
+const S1_DOOR = { before: 0.64, takes: 0.64 };
+/** the faint bands of light their walk leaves in the long exposure, a little behind them (m) */
+const WALK_SPEED = 1.16;
 const WALK_GAIN = 0.1;
-/** the door: opens this long before an engineer reaches it, closes this long after */
-const DOOR_OPEN = 0.9;
-const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
 /** (round 3, 9:16: the lens stands back near 16:9's spot, so the engineers walk out as small figures crossing to the door;
  *  from 1.5 m nearer the glass their 2-second smear filled half the narrow frame as a beige blur) */
@@ -245,7 +249,9 @@ interface St {
   T: V1Times;
   hall: ShHall;
   log: ShLog;
-  people: { e: Engineer; walk: ReturnType<typeof followPath>; door: number; h: number }[];
+  people: { walk: ReturnType<typeof followPath>; door: number; h: number }[];
+  who: Cutout[];
+  shade: CutoutShade;
   walkTrails: Trails;
   streams: Trails;
   dashes: Trails;
@@ -312,21 +318,15 @@ const section: CinemaSection = {
     const atLeast = log.printLine(V1.atLeast, T.night, { cps: SUM_CPS * 0.7, dir: 'ltr', bold: true });
     log.feed(SUM_LIFT, T.night + 0.05);
     log.compile();
-    // the last three engineers, each out through the door on its word
+    // the last three out: the ways the two who walk all through the shot take (Leaving's), for the light they leave behind
     const D = HALL.slots.door.pos;
-    const out = [T.lab, T.on, T.tonightEnd];
     const routes = [
-      [V(-2.6, 0, 1.7), V(-3.7, 0, 3.7), V(D.x, 0, 6.3), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
-      [V(1.75, 0, 2.5), V(0.1, 0, 3.7), V(-2.9, 0, 5.3), V(D.x, 0, 6.5), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
-      [V(1.4, 0, 6.05), V(-1.6, 0, 6.25), V(D.x, 0, 6.55), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
+      { points: [V(-1.7, 0, -0.6), V(-2.3, 0, 1.5), V(-3.6, 0, 3.6), V(D.x, 0, 6.1), V(D.x, 0, 9.2)], door: T.lab + 0.2, h: 1.76 },
+      { points: [V(4.6, 0, 1.3), V(2.1, 0, 2.7), V(0.2, 0, 3.8), V(-2.7, 0, 5.05), V(D.x, 0, 6.35), V(D.x, 0, 9.2)], door: T.on + 0.1, h: 1.68 },
     ];
-    const dress = [CAST.hoodie, CAST.coat, CAST.jacket];
-    const people = routes.map((r, i) => {
-      const e = new Engineer(ctx.cin, dress[i], { seed: i * 3.7 });
-      ctx.group.add(e.group);
-      return { e, walk: walkThrough(r, out[i]), door: out[i], h: dress[i].stature };
-    });
-    await Promise.all(people.map((g) => g.e.ready));
+    const people = routes.map((r) => ({ walk: walkThrough(r.points, r.door), door: r.door, h: r.h }));
+    const who = S1_WHO.shows.map((n) => new Cutout(n));
+    for (const w of who) ctx.group.add(w.mesh);
     // their walk out, as a long exposure sees it: soft warm bands at head, shoulder, hip and knee height, kept
     // while they walk (the same treatment as builder A's engineers in the outro)
     const walkTrails = new Trails({ count: 12, segments: 96, samples: 256, style: { color: '#C9A88A', core: '#FFE9D2', speedRef: 0.8 } });
@@ -367,6 +367,7 @@ const section: CinemaSection = {
     key.shadow.camera.far = 10;
     key.visible = false;
     ctx.group.add(key, key.target);
+    const shade = new CutoutShade('sixteen-shade', key);
     // S1 9:16's ceiling bounce (S1_BOUNCE_P)
     const bounce = new THREE.SpotLight(S1_BOUNCE_P.color, 0, S1_BOUNCE_P.range, S1_BOUNCE_P.angle, S1_BOUNCE_P.penumbra, S1_BOUNCE_P.decay);
     bounce.position.copy(S1_BOUNCE_P.pos);
@@ -393,6 +394,8 @@ const section: CinemaSection = {
       hall,
       log,
       people,
+      who,
+      shade,
       walkTrails,
       streams: st,
       dashes: da,
@@ -408,8 +411,11 @@ const section: CinemaSection = {
     });
   },
 
-  prepare(ctx, t) {
-    ST.get(ctx)?.log.prepare(t);
+  async prepare(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    st.log.prepare(t);
+    if (shotAt(st.T, t).s === 'S1') await Promise.all([st.shade.load(t), ...st.who.map((w) => w.load(ctx.cin, t))]);
   },
 
   update(ctx, sub: SubFrame) {
@@ -492,13 +498,10 @@ const section: CinemaSection = {
       }
     } else gradeExposure(cin);
 
-    // ---- the engineers and the door
-    let door = 0;
-    for (const gh of st.people) {
-      door = Math.max(door, clamp01((t - (gh.door - DOOR_OPEN)) / 0.5) * clamp01((gh.door + DOOR_CLOSE - t) / 0.6));
-      const w = gh.walk(t);
-      gh.e.update(t, { pos: w.pos, yaw: w.yaw, dist: w.dist, gait: w.gait, frameT: sub.frameT, visible: s === 'S1' && t < gh.door + GONE_AFTER });
-    }
+    // ---- the three who go home, and the door
+    const door = s === 'S1' ? smooth(seg(t, T.lab - S1_DOOR.before, T.lab - S1_DOOR.before + S1_DOOR.takes)) : 0;
+    for (const w of st.who) w.place(cin, { on: s === 'S1', gain: S1_WHO.gain[k], behind: true, glass: true });
+    st.shade.place(s === 'S1');
 
     st.walkTrails.update(t, { exposure: 99, tailFade: 0 }, cin.pxH);
     st.walkTrails.mesh.visible = s === 'S1';

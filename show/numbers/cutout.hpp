@@ -26,6 +26,7 @@ struct Cutout:Show {
             seen.push_back(a);
         }
     }
+    float metre()const override{return per;}
     float from=0,to=0; // seconds of the film this shot fills
     float duration()const override{return to+1;}
     int shot(float)override{return 0;}
@@ -42,7 +43,7 @@ struct Cutout:Show {
         const float far=a[8]*per;
         l.target=l.eye-back*far;l.focus=far;
         l.width=2*tanf(a[7]*deg*.5f)*aspect*far;
-        l.aperture=a[9]*per;
+        l.aperture=far>8000?0:a[9]*per; // nothing is painted nine metres off: past that the empty picture would blur over the people
         Frame flat=Frame::look(l.eye,back);
         l.roll=atan2f(-dot(up,flat.x),dot(up,flat.y));
         return l;

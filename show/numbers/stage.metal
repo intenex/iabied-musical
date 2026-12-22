@@ -167,7 +167,7 @@ void stageAir(constant Params& u,float2 st,thread float4& image){
 kernel void silhouette(texture2d<float,access::read> src [[texture(0)]],texture2d<half,access::write> out [[texture(1)]],
                        uint2 gid [[thread_position_in_grid]]){
     float w=src.read(gid).w;
-    out.write(half4(half3(w>0&&w<8999),w>0?half(w):9000.h),gid);
+    out.write(half4(half3(w>0),w>0?half(w):9000.h),gid);
 }
 // Scene light over black, square-rooted to keep the shadows in eight bits (full scale = 4), with the matte beside it.
 kernel void cutout(texture2d<float,access::read> picture [[texture(0)]],texture2d<float,access::read> matte [[texture(1)]],
