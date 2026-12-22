@@ -4,10 +4,14 @@ Some songs are staged as numbers in a small theatre, performed by the show's own
 
 | song | staging | page |
 |---|---|---|
+| No. 02 And Yet | `show/numbers/gods.hpp`, `gods-sets.hpp`, `gods-art.hpp`, `gods-bench.hpp`, `world.hpp` | `src/cinema/songs/andyet/` |
 | No. 04 Go Hard, its opening and closing | `show/numbers/lecture.hpp`, `lecture-sets.hpp`, `lecture-art.hpp` | `src/cinema/songs/gohard/sections/lecture.ts` |
+| No. 06 The Correct Nest | `show/numbers/nest.hpp`, `nest-sets.hpp`, `nest-art.hpp`, `bird.hpp`, `plush.hpp` | `src/cinema/songs/nest/` |
 | No. 07 Hopes and Copes | `show/numbers/hopes.hpp`, `hopes-sets.hpp`, `hopes-art.hpp` | `src/cinema/songs/hopes/` |
 | No. 09 Could a Superintelligence Do That? | `show/numbers/quiz.hpp`, `quiz-sets.hpp`, `quiz-art.hpp` | `src/cinema/songs/quiz/` |
 | No. 16 I Don't Want to Be Alarmist | `show/numbers/alarm.hpp`, `alarm-sets.hpp`, `alarm-art.hpp` | `src/cinema/songs/alarm/` |
+| No. 10 Sixteen Hours, one shot (cutouts) | `show/numbers/sixteen.hpp` | `src/cinema/songs/sixteen/` |
+| No. 18 Shut It Down, four shots (cutouts) | `show/numbers/shut.hpp` | `src/cinema/songs/shut/` |
 
 The performers' bodies, clothes and movement are described in [characters.md](characters.md).
 
@@ -24,7 +28,8 @@ The performers' bodies, clothes and movement are described in [characters.md](ch
 |---|---|
 | `score.hpp` | the clock: `t0("power plants")` is when those words are sung; beats and mouths |
 | `puppet.hpp` | a performer: poses, faces, hands, steps, kicks, holding things |
-| `costumes.hpp`, `sixties.hpp`, `company.hpp` | what everyone wears (Victorian, 1960s), and who is in the cast |
+| `costumes.hpp`, `sixties.hpp`, `twenties.hpp`, `outdoors.hpp`, `company.hpp` | what everyone wears (Victorian, 1960s, 1920s, a cold night outdoors), and who is in the cast. An `Outfit` can also give a performer another person's `skin` and face (`cast`: width, length, jaw) on the same bones |
+| `cutout.hpp` | a show without scenery, filmed through a shot of a three.js film (below) |
 | `staged.hpp` | a song's shot list (`shoot`) and light plot (`cue`), for any new song |
 | `flats.hpp` | the paint shop: drawings that become sawn plywood, and every painted word |
 | `theatre.hpp` | boards, gilded arch, curtain, footlights, front rows, hand props |
@@ -39,6 +44,8 @@ The performers' bodies, clothes and movement are described in [characters.md](ch
 - **Someone who is carried is a `Ride`:** `p.rides.push_back({from,to,where,yaw,turn})` for a boat, a revolve or a waltz. Walking is `go`, appearing is `place`.
 - **After staging or moving anyone, run the movement check:** build `show/numbers/smooth.cpp` (the line is in the file), then `out/numbers/smooth SONG`. Anything over 2 is a jump you can see.
 - **Overlapping flats stand at least 5 mm apart,** or they flicker.
+- **Walking follows the beat,** or a performer's own step: `cadence={seconds a step, first step}` (.44 to .47 at a stroll; longer steps bob like a march). `afoot=0` for someone who is carried.
+- **Two cues at the same moment for the same part replace each other:** chain both legs on one cue, `.kick(0,…).kick(1,…)`.
 - **A hand on a handle is a `Hold`:** the wrist follows the handle, and the elbow follows the wrist. Keep the handle within about 400 mm of the shoulder.
 - **Every painted word goes through `Brush::text`.** A word with no translation stops the render in that language.
 
@@ -46,7 +53,7 @@ The performers' bodies, clothes and movement are described in [characters.md](ch
 
 Most films are built in three.js, and their figures were simple. Where people come near the lens, our own company plays them:
 
-1. **Write the shot's lens down.** `npx tsx render/lens.ts --video sixteen-3d --name sixteen-results --from 229 --to 233.3 [--looks wide,tall]` plays the shot and writes the camera of every frame (place, turn, field, focus, aperture) to `show/numbers/lenses/<name>-<look>.txt`. Commit those files.
+1. **Write the shot's lens down.** `npx tsx render/lens.ts --video sixteen-3d --name sixteen-results --from 229 --to 233.3 [--looks wide,tall]` plays the shot and writes the camera of every frame (place, turn, field, focus, aperture) to `show/numbers/lenses/<name>-<look>.txt`. Commit those files. (The recorder opens the page with `cutouts=0`, which shows any shot without its people.)
 2. **Stage it.** A show derived from `Cutout` (`show/numbers/cutout.hpp`): give it the point of the film's room where the performers stand and which way they face, and place everything with `at(x, z)` in the film's own metres. No scenery, only people, their props and their light. Examples: `sixteen.hpp`, `shut.hpp`.
 3. **Film it.** `CUT=1 bash show/numbers/plates.sh <show> wide|tall FROM TO` writes `out/plates/<show>/<look>/<frame>.png`: scene light (square-rooted, full scale 4) and a matte, both with the lens's own focus and motion blur.
 4. **Hang it.** `src/cinema/kit/cutout.ts`: `new Cutout(show)`, `load` in the section's `prepare`, `place` in its `update` after `cin.shot`. The film's grade, bloom, grain and lyrics treat the people like the rest of the shot. `gain` and `tint` match their light to the room's.

@@ -3,18 +3,14 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { SHARED } from '../copy.ts';
-import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, PYLONS, seatIndex, seatFrame, bowlPoint, bankOff, bankOn, setExtraLights, type BankState, type ExtraLight } from '../../../heroes/sd-stadium.ts';
-import { CardSection, INK, INK_HEX, DOWN, CARD_GRADE, type Picture, type Layer, type Region } from '../../../heroes/sd-cards.ts';
+import { CardSection, INK, DOWN, CARD_GRADE, type Picture, type Layer, type Region } from '../../../heroes/sd-cards.ts';
 import { setPool } from '../../../heroes/sd-stadium-light.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { SdPerson } from '../../../heroes/sd-people.ts';
-import { contactCheck } from '../../../kit/contact.ts';
-import { HOLD_ALLOW } from './d-time.ts';
-import { smooth, seg, hash } from '../../../kit/anim.ts';
-import { move, minJerk } from '../../../kit/motion.ts';
+import { Cutout } from '../../../kit/cutout.ts';
+import { smooth, seg } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, robotsHalfPictures, ROBOT_HALVES, ROBOT_HALVES_P, anythingInks, liveInks, STANDS, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SPLIT_P, bickerPictures, bickerInks, jobsPictures, jobsInks, robotsPictures, robotsInks, robotsHalfInks, robotsHalfPictures, ROBOT_HALVES, ROBOT_HALVES_P, anythingInks, liveInks, STANDS, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
 import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -42,6 +38,7 @@ import { PeopleLookdev } from './d-lookdev.ts';
  *   O  one ask   BOARD_AT → "for" − MARCH_CUT the scoreboard three-quarter from the field (BOARD_ARC): ONE ASK. NOTHING ELSE
  *                                     BUNDLED. tips in word by word, the rest of the board empty; the lyric low on the stand
  *   M  marching  "for" − MARCH_CUT → end pitchside, low: the front rows stand up with their cards as it opens
+ *                                     (our own company, cutouts: show/numbers/shut.hpp, `FrontRows`)
  * Every on-screen word: copy.ts (SHARED.disagree; the pictures' layout in d-pics.ts). EDIT.md › D.
  */
 
@@ -118,7 +115,7 @@ const ANY_FLIP = 0.32;
 /** the board shot starts this long after "live" (s); it holds to MARCH_CUT before "for" (sweep 9: from "live" + 0.78
  *  to "marching" − 0.12, ONE ASK. NOTHING ELSE BUNDLED., the bridge's one explanatory line, read for 0.36 s) */
 const BOARD_LAG = 0.66;
-/** the marching shot starts this long before "for" (s); its front rows stand up as it opens */
+/** the marching shot starts this long before "for" (s); its front rows stand up as it opens (shut.hpp, `FrontRows`: change it there too) */
 const MARCH_CUT = 0.12;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
@@ -218,38 +215,13 @@ const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 const MARCH_ROW = 7;
 /** its height over the stair it stands on (m: a crouch, so the front rows rise into frame) and its focus */
 const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012, aimV: 0.02, aisle: 0.75 };
-/** the seam's row (band 0) and how many seats from the aisle the two neighbours sit */
-const SEAM_ROW = 1;
-/**
- * the seam close (s after the shot starts): the two turn to each other (`turn`), lean toward the aisle (`sway`, rad),
- * and each points at the other across it (the hand leaves the card's edge on an arc, overshoots a touch and
- * settles: `rise`; back to the card: `back`; the right-hand neighbour a beat later: `stagger`), both laughing
- * (`laugh`). The fingertip stops `reach` m from the pointer's chest toward the other's (chest `chestY` m over the
- * seat's pan), `lift` m up. (It was a fist bump across a 2.8 m tunnel aisle: two arms stretched straight out like
- * rods, the polish pass; pointing reads at any distance, and it's the joke: each one's "you're wrong", laughing)
- */
-const POINT = { lower: 0.6, turn: [0, 0.45], rise: [0.3, 0.7], back: [1.1, 1.45], laugh: [0.5, 0.85], stagger: 0.07, reach: 0.6, chestY: 0.45, lift: -0.02, sway: 0.1 };
-/** on "marching" the fans stand (a fraction of everyone; the heroes in front of the lens all stand), over this long */
+/** on "marching" the fans stand (a fraction of everyone), over this long */
 const STAND_FRAC = 0.35;
 const STAND_DUR = 0.9;
-/** the heroes in front of the marching shot's lens: [role, variant, row, seats from the aisle (− = its anticlockwise side)] */
-const FRONT: [import('../../../heroes/sd-people.ts').SdRole, number, number, number][] = [
-  ['student', 0, 4, -1],
-  ['grandma', 0, 4, 1],
-  ['fan', 3, 4, -2],
-  ['nurse', 0, 3, 2],
-  ['fan', 7, 3, -1],
-  ['kid', 2, 3, 1],
-];
-/** seats left empty right beside the marching shot's lens (row, seats from the aisle) so the view is clear */
-const CLEAR_BY_LENS: [number, number][] = [
-  [5, -1],
-  [5, 1],
-  [5, -2],
-  [5, 2],
-  [6, -1],
-  [6, 1],
-];
+/** the marching shot's own people stand here: the crowd's seats in these rows are left empty, this many either side of the aisle */
+const MARCH_CLEAR = { rows: 7, seats: 9 };
+/** M's people against the far stand: a plain exposure */
+const MARCH_WHO = { gain: 1 };
 
 // ---------------------------------------------------------------- state
 let st: Stadium;
@@ -271,11 +243,7 @@ let anyInks: Uint8Array;
 let live: Uint8Array;
 /** 9:16: the north stand's seats (NORTH_RED_P) */
 let northSeats: Set<number> | null = null;
-let left: SdPerson;
-let right: SdPerson;
-let seatL = 0;
-let seatR = 0;
-let front: { p: SdPerson; seat: number; k: number }[] = [];
+let marchers!: Cutout;
 let byLens: number[] = [];
 let look: PeopleLookdev | null = null;
 /** the card program (built once in setup: the shared card section recomputes when the array changes) */
@@ -483,24 +451,15 @@ const section: CinemaSection = {
     await board.ready();
     ctx.group.add(board.group);
     board.drop('cap', SHARED.disagree.one, T.live + BOARD_LAG + BOARD_LAND, { lines: 1 });
-    // the two neighbours at the seam: either side of the aisle, in its row
-    const sL = SEAM_AISLE.secACW;
-    const sR = SEAM_AISLE.secCW;
-    seatL = seatIndex(sL, SEAM_ROW, 40);
-    seatR = seatIndex(sR, SEAM_ROW, 1);
-    left = new SdPerson('teacher', { env: cin.envMap, variant: 2, seat: [sL, SEAM_ROW, 40], card: { front: INK_HEX[SIDE.a], back: SD.cardWhite } });
-    right = new SdPerson('builder', { env: cin.envMap, variant: 1, seat: [sR, SEAM_ROW, 1], card: { front: INK_HEX[SIDE.b], back: SD.cardWhite } });
-    ctx.group.add(left.group, right.group);
-    // the people in front of the marching shot's lens (either side of the seam aisle)
-    front = FRONT.map(([role, variant, row, k]) => {
-      const sec = k < 0 ? sL : sR;
-      const col = k < 0 ? 41 + k : k;
-      const p = new SdPerson(role, { env: cin.envMap, variant, seat: [sec, row, col], card: { front: SD.cardRed, back: SD.cardWhite } });
-      ctx.group.add(p.group);
-      return { p, seat: seatIndex(sec, row, col), k };
-    });
-    byLens = CLEAR_BY_LENS.map(([row, k]) => (k < 0 ? seatIndex(sL, row, 41 + k) : seatIndex(sR, row, k)));
-    await Promise.all([left.ready, right.ready, ...front.map((f) => f.p.ready)]);
+    // the people in front of the marching shot's lens, either side of the seam aisle (sections run 40 seats, counted clockwise)
+    marchers = new Cutout('shut-front');
+    ctx.group.add(marchers.mesh);
+    byLens = [];
+    for (let row = 0; row < MARCH_CLEAR.rows; row++) for (let k = 1; k <= MARCH_CLEAR.seats; k++) byLens.push(seatIndex(SEAM_AISLE.secCW, row, k), seatIndex(SEAM_AISLE.secACW, row, 41 - k));
+  },
+
+  async prepare({ cin }, t) {
+    if (!look && shotAt(t).id === 'M') await marchers.load(cin, t);
   },
 
   update(ctx, sub) {
@@ -622,35 +581,11 @@ const section: CinemaSection = {
       base: DOWN,
       layers: LAYERS,
       stand: cards.standing(STAND_FRAC, T.for - MARCH_CUT - 0.05, STAND_DUR, 0),
-      missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
+      missing: s.id === 'M' ? byLens : [],
       lights: {},
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
-    // the two neighbours: cards up on their half's flip; in the seam close they turn to each other across the aisle,
-    // point at each other across it and laugh (opposite cards, same people)
-    const seam = false;
-    const k0 = seam ? s.t0 : 1e9;
-    const fL = seatFrame(seatL);
-    const fR = seatFrame(seatR);
-    const cL = fL.pos.clone().add(new THREE.Vector3(0, POINT.chestY, 0));
-    const cR = fR.pos.clone().add(new THREE.Vector3(0, POINT.chestY, 0));
-    const tipAt = (from: THREE.Vector3, to: THREE.Vector3) => from.clone().addScaledVector(to.clone().sub(from).normalize(), POINT.reach).add(new THREE.Vector3(0, POINT.lift, 0));
-    const pointAmt = (a: number) => move(t, k0 + POINT.rise[0] + a, k0 + POINT.rise[1] + a, { over: 0.06, settle: 0.3 }) * (1 - minJerk(seg(t, k0 + POINT.back[0] + a, k0 + POINT.back[1] + a)));
-    const laughK = minJerk(seg(t, k0 + POINT.laugh[0], k0 + POINT.laugh[1]));
-    const turnK = minJerk(seg(t, k0 + POINT.turn[0], k0 + POINT.turn[1]));
-    left.update(t, { seat: seatL, sit: 1, card: 1 - POINT.lower * turnK, turn: 0.5 * turnK, sway: POINT.sway * turnK, laugh: laughK, reach: { side: 'L', at: tipAt(cL, cR), amt: pointAmt(0), hand: 'point' }, frameT: sub.frameT });
-    right.update(t, { seat: seatR, sit: 1, card: 1 - POINT.lower * turnK, turn: -0.5 * turnK, sway: -POINT.sway * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: tipAt(cR, cL), amt: pointAmt(POINT.stagger), hand: 'point' }, frameT: sub.frameT });
-    if (seam) for (const [nm, p] of [['left', left], ['right', right]] as const) contactCheck(`bridge/seam/${nm}`, t, () => p.spheres(), () => [p.cardBox()], { allow: HOLD_ALLOW });
-    // the front rows in the marching shot: cards up (the picture's ink at their seats), standing on "marching"
-    for (const f of front) {
-      const d = hash(f.seat * 0.37) * 0.35;
-      const up = smooth(seg(t, T.for - MARCH_CUT - 0.08 + d, T.for - MARCH_CUT + 0.62 + d));
-      const ink = live[f.seat];
-      f.p.card.setFront(INK_HEX[ink === 255 ? INK.red : ink]);
-      f.p.update(t, { seat: f.seat, sit: 1 - up, card: t < T.live ? 0.05 : 0.9 + 0.15 * up, frameT: sub.frameT, visible: s.id === 'M' });
-      if (s.id === 'M') contactCheck(`bridge/marching/${f.p.role}${f.k}`, t, () => f.p.spheres(), () => [f.p.cardBox()], { allow: HOLD_ALLOW });
-    }
-    void hash;
+    marchers.place(cin, { on: s.id === 'M', gain: MARCH_WHO.gain });
     void bowlPoint;
     void bankOn;
     void INK;
