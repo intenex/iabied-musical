@@ -27,7 +27,7 @@ struct NestSets {
     void meadow(Mesh& g,float t,const vector<Bare>& bare={},float wind=1,float near_=1500,float moss=1)const{ // moss: how light the ground is between the blades
         g.patch(110,64,[&](float u,float v){float x=(u-.5f)*12000,z=mix(near_+500,-4600.f,v);float k=.5f+.5f*hum(x*.0011f,z*.0013f);return Vertex(V{x,ground(x,z)-6,z},Paint(mix(rgb(0x0f2622),rgb(0x1c3f35),k)*moss,VELVET,.95f),Q{x,z,1,0});});
         auto cropped=[&](float x,float z){float k=1;for(auto& b:bare)k=std::min(k,ss(.80f,1.22f,sqrtf(sq((x-b.x)/b.a)+sq((z-b.z)/b.b))));return mix(.20f,1.f,k);};
-        Dice d{90210};d();constexpr int NX=230,NZ=126;const float x0=-4300,x1=4300,z0=near_,z1=-2500;
+        Dice d{90210};d();constexpr int NX=230;const int NZ=int(126*(near_+2500)/4000);const float x0=-4300,x1=4300,z0=near_,z1=-2500;
         const V low[3]={rgb(0x1b4138),rgb(0x23493a),rgb(0x1c3a44)},high[3]={rgb(0x7fb592),rgb(0x9cc08e),rgb(0x6aa3a0)};
         for(int j=0;j<NZ;j++)for(int i=0;i<NX;i++){
             const float x=mix(x0,x1,(i+d())/NX),z=mix(z0,z1,(j+d())/NZ);const int c=int(d()*2.99f);const float a=d()*tau,size=(64+74*d()*d()+22*d())*cropped(x,z),w=5.2f+3.6f*d(),lean=.20f+.55f*d();
@@ -55,14 +55,14 @@ struct NestSets {
     }
     // ================================================================ the sky
     // turn: which way we look (0: over the hill). lift: raises the pale horizon. dim: how bright the painting is.
-    void heavens(Mesh& g,float t,float turn=0,float lift=-1500,float dim=.60f,bool moons=true,float yellow=.8f)const{
-        Scope s(g,Frame{}.turn(Y,turn));const auto& q=art.pieces[art.sky];const float W=40000,H=23500,Z0=-26000;
+    void heavens(Mesh& g,float t,float turn=0,float lift=-1500,float dim=.60f,bool moons=true,float yellow=.8f,float across=0,float size=1)const{ // across: moves the moons clear of a title
+        Scope s(g,Frame{}.turn(Y,turn));const auto& q=art.pieces[art.sky];const float W=40000*size,H=23500*size,Z0=-26000;
         g.patch(24,14,[&](float u,float v){return Vertex(V{(u-.5f)*W,lift+v*H,Z0},Paint(V{1,1,1},DISPLAY,.9f),Q{(q.x+3+u*(q.w-6))/art.PAGE,(q.y+3+v*(q.h-6))/art.PAGE,float(q.layer),dim},Z);});
         Dice d{1306};d();
         for(int i=0;i<620;i++){float x=(d()-.5f)*W*.96f,y=lift+1200+d()*(H-1400),b=d(),r=8+22*b*b*b*b+5*d(),k=d();V c=k<.6f?V{1,.97f,.90f}:k<.85f?V{.75f,.86f,1.1f}:V{1.1f,.84f,.66f};spark(g,{x,y,Z0+250},r,c*(.55f+1.5f*b*b)*(.86f+.14f*sinf(t*(1.2f+2*k)+i)));}
         // one small yellow star, a little apart from the others
         {V o{4300,lift+6300,Z0+320};const float k=yellow*(1+.12f*sinf(t*1.7f));spark(g,o,34,V{2.3f,1.65f,.55f}*k,18);for(int i=0;i<4;i++){float a=i*pi/2;V e{sinf(a),cosf(a),0},n{e.y,-e.x,0};g.patch(1,1,[&](float u,float v){return Vertex(o+e*(v*150)+n*((u-.5f)*16*(1-v))+Z*6.f,Paint(V{1.5f,1.0f,.36f}*(k*(1-.92f*v)),LAMP,.3f),Q{},Z);});}}
-        if(moons)for(int m:{0,1}){const float r=m?250:640;V o=m?V{-3900,lift+7500,Z0+900}:V{-5700,lift+5900,Z0+1400};
+        if(moons)for(int m:{0,1}){const float r=m?250:640;V o=(m?V{-3900,lift+7500,Z0+900}:V{-5700,lift+5900,Z0+1400})+X*across;
             g.patch(56,36,[&](float u,float v){float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};float lit=ss(-.25f,.75f,dot(n,unit(V{.55f,.35f,.72f}))),pock=.5f+.5f*hum(n.x*2.3f+m,n.y*2.6f+.4f)+.35f*hum(n.x*6.1f,n.y*5.3f+n.z*3);V c=mix(V{.86f,.90f,1.05f},V{.62f,.68f,.88f},sat(pock))*(m?V{1.0f,.86f,.80f}:V{1,1,1});return Vertex(o+n*r,Paint(c*(.05f+1.25f*lit),LAMP,.5f),Q{},n);},true);}
     }
     // Hills beyond the hill, with a nest alight on some of them.
@@ -178,14 +178,18 @@ struct NestSets {
     static float halfBeam(float x){float u=std::clamp(x/(Deck::LENGTH*.5f),-1.f,1.f);return Deck::BEAM*powf(std::max(0.f,1-powf(fabsf(u),u>0?2.2f:4.2f)),.62f);}
     static float sheer(float x){float u=x/(Deck::LENGTH*.5f);return Deck::Y0+210+230*u*u*(u>0?1.25f:1.0f);}
     void ship(Mesh& g,Frame f,const Hull& h,float t,float steer,float want,float spin_=0)const{
-        Scope s(g,f);Craft c(g);const float L=Deck::LENGTH;Paint plank(h.plank,h.grown?GLAZE:WOOD,h.grown?.16f:.42f),trim(h.trim,h.grown?STEEL:BRASS,.28f),dark(rgb(h.plank)*.55f,h.grown?GLAZE:WOOD,.5f);
-        auto side=[&](float x,float v){float b=halfBeam(x),top=sheer(x),u=x/(L*.5f),keel=40+250*powf(fabsf(u),3.f)*(u>0?1.3f:.8f);float a=(v-.5f)*pi;return V{x,top-(top-keel)*powf(cosf(a),.78f),b*sinf(a)*(1+.10f*cosf(a))};};
+        Scope s(g,f);Craft c(g);const float L=Deck::LENGTH;Paint plank(h.plank,h.grown?GLAZE:WOOD,h.grown?.50f:.42f),trim(h.trim,h.grown?STEEL:BRASS,.28f),dark(rgb(h.plank)*.55f,h.grown?GLAZE:WOOD,.5f);
+        auto side=[&](float x,float v){float b=halfBeam(x),top=sheer(x),u=x/(L*.5f),keel=40+250*powf(fabsf(u),3.f)*(u>0?1.3f:.8f);float a=(v-.5f)*pi;return V{x,top-(top-keel)*powf(std::max(0.f,cosf(a)),.78f),b*sinf(a)*(1+.10f*cosf(a))};};
         g.patch(64,30,[&](float u,float v){float x=mix(-L*.5f,L*.5f,u);V q=side(x,v);float lap=fabsf(sinf(v*pi*9));Vertex w(q,Paint(V(plank.c)*(.78f+.26f*lap),plank.kind,plank.rough),Q{q.x,q.y+q.z*.4f,0,0});return w;},false,1);
-        g.patch(48,8,[&](float u,float v){float x=mix(-L*.47f,L*.47f,u);float b=halfBeam(x)*.97f;return Vertex(V{x,Deck::Y0,mix(-b,b,v)},Paint(V(plank.c)*(.9f+.16f*(int(v*8)&1)),plank.kind,.5f),Q{x,v*b*2,0,0},Y);},false,-1);
+        g.patch(48,8,[&](float u,float v){float x=mix(-L*.47f,L*.47f,u);const float top=sheer(x),e=x/(L*.5f),keel=40+250*powf(fabsf(e),3.f)*(e>0?1.3f:.8f),a=acosf(powf(sat((top-Deck::Y0)/(top-keel)),1/.78f)),b=halfBeam(x)*.965f*sinf(a)*(1+.10f*cosf(a));return Vertex(V{x,Deck::Y0,mix(-b,b,v)},Paint(V(plank.c)*(.9f+.16f*(int(v*8)&1)),plank.kind,.5f),Q{x,v*b*2,0,0},Y);},false,-1);
         g.patch(64,3,[&](float u,float v){float x=mix(-L*.5f,L*.5f,u);return Vertex(V{x,mix(Deck::Y0,sheer(x),v),-halfBeam(x)*.955f},dark,Q{x,v*200,0,0},Z);},false,1);
         for(int k:{-1,1})g.tube(48,10,[&](float u){float x=mix(-L*.5f,L*.5f,u);return four(V{x,sheer(x),k*halfBeam(x)},20.f);},trim,Y);
-        g.tube(30,10,[&](float u){V q=side(L*.5f*mix(.93f,1.f,u),.5f);return four(V{L*.5f*mix(.90f,1.06f,u),mix(150.f,sheer(L*.5f)+170,u),0}+q*0.f,mix(30.f,17.f,u));},trim);
-        g.tube(54,10,[&](float u){float a=u*tau*1.7f,r=20+62*u;return four(V{L*.53f+40+r*cosf(a+1.2f),sheer(L*.5f)+230+r*sinf(a+1.2f),0},9+5*u);},trim,Z); // a spiral, not a figurehead
+        {const float bow=L*.5f,top=sheer(bow)+190,R=84; // the stem: along the keel, up the bow, into a scroll
+        g.tube(110,12,[&](float u){V q;float r;
+            if(u<.22f){const float x=bow*mix(.80f,1.f,u/.22f);q=side(x,.5f);r=mix(15.f,27.f,u/.22f);}
+            else if(u<.52f){const float w=(u-.22f)/.30f;q=V{bow+46*w*w,mix(side(bow,.5f).y,top,w),0};r=mix(27.f,21.f,w);}
+            else{const float w=(u-.52f)/.48f,a=-w*tau*1.55f,k=mix(R,16.f,powf(w,.85f));q=V{bow+46-R+k*cosf(a),top-k*sinf(a),0};r=mix(21.f,12.f,w);}
+            return four(q,r);},trim,Z);} // a spiral, not a figurehead
         // mast, and a patched sail set fore and aft
         const V foot{-330,Deck::Y0,0},head_{-330,Deck::Y0+2350,0};g.tube(12,14,[&](float u){return four(mix(foot,head_,u),mix(42.f,20.f,u));},Paint(rgb(h.plank)*.8f,plank.kind,.45f));g.oval(head_+Y*20,{36,36,36},trim,16,10);
         const V a0=foot+V{-20,470,0},a1=foot+V{-1240,640,0},b0=head_-Y*180.f,b1=foot+V{-900,2050,0};g.rod(foot+Y*430,a1+V{-60,0,0},22,trim,12);g.rod(b0-X*0.f,b1+V{-50,26,0},16,trim,10);
@@ -243,7 +247,8 @@ struct NestSets {
     }
     void glasshouse(Mesh& g,float t)const{
         Craft c(g);Paint iron(0xdfe6e2,GLAZE,.4f);const float R=2300,Z0=-1900;
-        g.patch(30,12,[&](float u,float v){float x=(u-.5f)*6400,z=mix(1600.f,Z0-200,v);return Vertex(V{x,0,z},Paint(rgb(0x8a7a6a)*(.85f+.22f*((int(u*30)+int(v*12))&1)),MATTE,.7f),Q{},Y);},false,-1);
+        g.patch(30,30,[&](float u,float v){float x=(u-.5f)*6400,z=mix(7000.f,Z0-200,v);return Vertex(V{x,0,z},Paint(rgb(0x8a7a6a)*(.85f+.22f*((int(u*30)+int(v*30))&1)),MATTE,.7f),Q{},Y);},false,-1);
+        g.patch(60,30,[&](float u,float v){float x=(u-.5f)*26000,z=mix(Z0-150,-12000.f,v);return Vertex(V{x,-14+90*v*hum(x*.0006f,z*.0008f),z},Paint(mix(rgb(0x0f2622),rgb(0x1c3f35),.5f+.5f*hum(x*.0011f,z*.0013f)),VELVET,.95f),Q{x,z,1,0});}); // the lawn outside
         auto rib=[&](float z){g.tube(48,8,[&](float u){float a=u*pi;return four(V{R*cosf(a),500+R*.92f*sinf(a),z},17.f);},iron,Z);for(int s:{-1,1})g.rod({s*R,0,z},{s*R,500,z},17,iron,8);};
         for(int i=0;i<4;i++)rib(Z0+i*820.f);for(int i=1;i<12;i++){float a=i*pi/12;g.rod({R*cosf(a),500+R*.92f*sinf(a),Z0},{R*cosf(a),500+R*.92f*sinf(a),Z0+2460},9,iron,6);}
         for(int i=-5;i<=5;i++){float x=i*410.f,y=500+R*.92f*sqrtf(std::max(0.f,1-sq(x/R)));g.rod({x,0,Z0},{x,y,Z0},9,iron,6);}for(float y:{640.f,1280.f,1920.f}){float w=y<500?R:R*sqrtf(std::max(0.f,1-sq((y-500)/(R*.92f))));g.rod({-w,y,Z0},{w,y,Z0},9,iron,6);}
@@ -272,7 +277,7 @@ struct NestSets {
     // The harbour that has its lamps lit for a ship.
     void pier(Mesh& g,float t,float hope)const{
         Craft c(g);for(int i=0;i<26;i++)c.box({(i-12.5f)*252.f,-24,-300},{240,48,2300},6,Paint(rgb(i%3?0x8a6a4a:0x7a5a3e),WOOD,.6f));
-        for(int s:{-1,1})for(int k=0;k<3;k++){V p{s*(1180.f+900*k),0,-1300};g.rod(p-Y*900,p+Y*(k==0?2150.f:520.f),k==0?38:52,c.oak,16);if(k==0){g.rod(p+Y*2060,p+V{-s*260.f,2140,0},16,c.oak,10);lantern(g,p+V{-s*260.f,1960,0},120,.35f+1.25f*hope);}}
+        for(int s:{-1,1})for(int k=0;k<3;k++){V p{s*(1180.f+900*k),0,-1300};g.rod(p-Y*900,p+Y*(k==0?2150.f:520.f),k==0?38:52,c.oak,16);if(k==0){g.rod(p+Y*2060,p+V{s*260.f,2140,0},16,c.oak,10);lantern(g,p+V{s*260.f,1960,0},120,.35f+1.25f*hope);}}
         for(float y:{330.f,470.f})g.rod({-3000,y,-1300},{-1180,y,-1300},15,c.oak,8),g.rod({1180,y,-1300},{3000,y,-1300},15,c.oak,8);
     }
     void banner(Mesh& g,float t)const{ // WELCOME, FRIEND
