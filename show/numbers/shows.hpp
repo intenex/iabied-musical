@@ -6,6 +6,8 @@
 #include "alarm.hpp"
 #include "lecture.hpp"
 #include "nest.hpp"
+#include "gods.hpp"
+#include "gods-bench.hpp"
 
 namespace jf::numbers {
 // Every flat of a song on one bench, to check the drawing and the sawing.
@@ -79,6 +81,9 @@ inline std::unique_ptr<Show> open(const string& name){
     if(name=="aviary")return std::make_unique<Aviary>();
     if(name=="correct-nest")return std::make_unique<Correct>();
     if(name=="crew")return std::make_unique<Crew>();
+    if(name=="and-yet")return std::make_unique<Gods>();
+    if(name=="bench-gods")return std::make_unique<GodsBench>();
+    if(name=="paint-gods")return std::make_unique<PaintShop<GodsArt>>();
     if(name=="paint-nest")return std::make_unique<PaintShop<NestArt>>();
     if(name=="faces")return std::make_unique<Faces>();
     if(name=="paint-hopes")return std::make_unique<PaintShop<HopesArt>>();

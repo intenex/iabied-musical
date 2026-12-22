@@ -225,7 +225,7 @@ struct Alarm:AlarmSets,Staged {
             V from{s*1500.f,0,520},to{s*400.f,0,700};ada.place(wouldnt2-.13f,from,-s*1.2f);ada.go(wouldnt2+.1f,wouldnt2+1.7f,to,-s*1.05f);
             ada.at(wouldnt2-.3f).arms(DOWN).face(WORRY).look(face(felix,wouldnt2)).over(.1f);
             ada.at(absurd-.1f).arms(with(AHEAD,GRIP)).face(PLEAD).look(face(felix,absurd)).head(-.12f,0,0).over(.4f);
-            ada.at(absurd+.8f).left(DOWN).right(DOWN);ada.at(absurd+.8f).left(s>0?with(THUMBOVER,POINT):AHEAD).right(s>0?AHEAD:with(THUMBOVER,POINT)).face(SHOCK).over(.35f);
+            ada.at(absurd+.65f).left(s>0?with(THUMBOVER,POINT):DOWN).right(s>0?DOWN:with(THUMBOVER,POINT)).face(SHOCK).over(.70f);
         }
         // ---- i: the whisper
         if(n==0){
@@ -417,7 +417,7 @@ struct Alarm:AlarmSets,Staged {
     // ================================================================ the bridge: the man whose dream it is
     void bridge(){
         const V STOOL{-560,0,220},DREAMER{-1500,0,330};
-        shoot(BRIDGE-.12f,O,{{270,1230,0},3500,.0f,.0f,.06f},{{130,1300,0},2350,.0f,.0f,.06f});
+        shoot(BRIDGE-.12f,O,{{270,1230,0},3500,.0f,.0f,.06f},{{420,1420,0},3250,.0f,.0f,.06f});
         shoot(SALARY-.12f,O,{{-340,1210,250},1900,.05f,.0f,.05f},{{-380,1210,250},1300,.05f,.0f,.05f});
         shoot(HARDER-.12f,O,{{-880,1230,330},1700,-.12f,.0f,.05f},{{-1420,1220,330},1250,-.12f,.0f,.05f});
         shoot(DREAM-.35f,O,{{0,1260,-700},4700,.0f,.0f,.05f},{{-900,1300,-700},2500,.0f,.0f,.05f});
@@ -447,7 +447,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(FREON-.12f,F|O,{{560,1390,330},3900,.0f,.02f,.05f},{{560,1300,330},2500,.0f,.02f,.05f});
         shoot(OZONE-.12f,F,{{150,1330,-500},5400,.0f,.02f,.05f},{{560,1650,-500},3100,.0f,.02f,.05f});
         shoot(HOLE-.12f,0,{{500,1420,-700},2500,.0f,.02f,.05f},{{490,1420,-700},1700,.0f,.02f,.05f});
-        shoot(BANNED-.12f,F,{{-120,1420,-500},5000,.0f,.02f,.05f},{{-150,1500,-500},3000,.0f,.02f,.05f});
+        shoot(BANNED-.12f,F,{{-120,1420,-500},5000,.0f,.02f,.05f},{{-420,1620,-500},3500,.0f,.02f,.05f});
         felix.place(FREON-.13f,{-260,0,760},.10f);felix.feel(FREON-.3f,.1f);
         felix.at(FREON-.3f).arms(DOWN).face(DELIGHT).look(HOUSE).head(0).spine(0).over(.1f);
         felix.at(FREON+.05f).left(WAG).right(HIP).face(ARCH).head(0,.10f,.05f).over(.35f);
@@ -607,7 +607,7 @@ struct Alarm:AlarmSets,Staged {
         }else if(part_==1){
             if(!(s.cast&F))return;
             dressed(g,felix,CROONER,t,grounded(felix),[&](Mesh& q,const Pose& p){
-                if(t>BUT+1.25f&&t<TEENY-.13f){Frame l=held(p,0,Z,0),r=held(p,1,Z,0);Frame m;m.o=(l.o+r.o)*.5f;art.flat(q,art.news,m*Frame{{0,t<CHANCE-.13f?-150.f:-225.f,26}}.turn(X,t<CHANCE-.13f?.30f:.06f),.50f,3);}
+                if(t>BUT+1.25f&&t<TEENY-.13f){Frame l=held(p,0,Z,0),r=held(p,1,Z,0);Frame m;m.o=(l.o+r.o)*.5f;art.flat(q,art.news,m*Frame{{0,t<CHANCE-.13f?-300.f:-275.f,26}}.turn(X,t<CHANCE-.13f?.16f:.06f),.50f,3);}
                 if(t>SHOUTED-.12f&&t<bar(1)-.09f){ // rolled up, the evening paper makes a megaphone
                     V a=p.bone[HEAD].at({0,-20,150});V d=unit(V(p.bone[HEAD].dir({0,.02f,1})));V x=unit(cross(Y,d)),y=cross(d,x);
                     q.patch(36,10,[&](float u,float z){float an=u*tau,rr=mix(34.f,120.f,z);return Vertex(a+d*(z*340)+x*(rr*sinf(an))+y*(rr*cosf(an)),Paint(0xf4ebd6,PAPER,.8f),Q{u*400,z*300,0,0});},true);}
