@@ -2128,7 +2128,7 @@ struct Head {
                     bend.x*=s;
                     pos+=V{dot(ex,bend),dot(ey,bend),dot(ez,bend)};
                 }
-                V tint=complexion*V{1.02f,.909f,.885f};
+                V tint=complexion*V{1.01f,.952f,.925f};
                 tint*=1-skin*(V{.234f,.373f,.339f}*bowl+V{.321f,.421f,.411f}*meatus);
                 tint*=1+.081f*rim+.045f*(ridge+tragus)+.024f*lip;
                 if(!kid&&!elder){
@@ -2148,7 +2148,7 @@ struct Head {
                     float hollow=bell((radius-.652f)/.126f)*ss(-.713f,-.35f,y);
                     float bowlTint=bell((x+.06f)/.51f,(y+.114f)/.427f);
                     float wall=bell((x+.51f)/.239f,(y+.131f)/.32f);
-                    tint*=man?V{.937f,.979f,.945f}:V{.849f,.846f,.916f};
+                    tint*=man?V{.937f,.979f,.945f}:V{.872f,.881f,.874f};
                     tint*=1-V{.113f,.284f,.289f}*hollow*skin;
                     tint*=1-V{.114f,.084f,.043f}*skin*bowlTint;
                     tint*=1-V{.054f,.035f,.041f}*skin+.136f*ridge;

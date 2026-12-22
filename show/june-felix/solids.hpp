@@ -66,4 +66,27 @@ template<class F> void aroundFurniture(Take& take,F&& moved){
         moved(who,h);
     }
 }
+// Several passes above may each have moved an elbow. Where that leaves it jumping, it swings through instead; hand and shoulder stay put.
+inline void calmElbows(Take& take){
+    const int n=int(take.frames.size());
+    for(int who=0;who<4;who++)for(int h=0;h<2;h++){
+        const int U=h?UPPER_R:UPPER_L;auto actor=[&](int i)->Pose&{return take.frames[i].actor[who];};
+        auto joined=[&](int i){return i>0&&i<n&&actor(i).visible&&actor(i-1).visible&&len(actor(i).bone[HIPS].o-actor(i-1).bone[HIPS].o)<140;};
+        for(int round=0;round<3;round++){
+            vector<float> jump(n,0),need(n,0);vector<V> pole(n,V{});bool any=false;
+            for(int i=0;i<n;i++){
+                if(!actor(i).visible)continue;auto* b=&actor(i).bone[U];V line=unit(b[2].o-b[0].o),d=b[1].o-b[0].o;pole[i]=d-line*dot(line,d);
+                if(joined(i)&&joined(i+1))jump[i]=ss(17,30,len(actor(i+1).bone[U+1].o-2*b[1].o+actor(i-1).bone[U+1].o)-.7f*len(actor(i+1).bone[U+2].o-2*b[2].o+actor(i-1).bone[U+2].o));
+                any|=jump[i]>0;
+            }
+            if(!any)break;
+            for(int i=0;i<n;i++)for(int k=-9;k<=9;k++)if(i+k>=0&&i+k<n)need[i]=fmaxf(need[i],jump[i+k]*ss(9.5f,4,abs(k)));
+            for(int i=0;i<n;i++)if(need[i]>.01f){
+                V sum=pole[i];
+                for(int way:{-1,1})for(int k=1;k<=8;k++){int j=i+way*k;if(!joined(way>0?j:j+1))break;sum+=pole[j]*bell(k/3.8f);}
+                Gesture g(actor(i),h);g.solve(g.wrist,1,mix(pole[i],sum/len(sum)*len(pole[i]),need[i]));
+            }
+        }
+    }
+}
 }

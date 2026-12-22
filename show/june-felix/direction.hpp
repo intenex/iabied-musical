@@ -1209,6 +1209,7 @@ inline void rehearse(Take& take){
     tableActing::finish(take,touches);
     if(!getenv("JF_NO_INTENT")&&id!="20")intent::clearBoard(take);
     if(id!="20")aroundFurniture(take,[&](int who,int h){if(who<2)roomForSleeve(n,[&](int i)->Pose&{return take.frames[i].actor[who];},Role(who),h);});
+    if(id!="20")calmElbows(take);
     if(id!="20")wrist::finish(take);
     if(id=="10")separateHands(take,FELIX);
     if(take.id=="00"){

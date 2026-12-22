@@ -1002,6 +1002,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         c+=albedo*warm*glow*.086*lamp*(.47+.53*edgeScatter);
         c+=warm*albedo*key*.064*glow*(.37+.63*vis);
         if(m==1&&uv.z<-.5){
+            float3 plain=c; // the ear lit like the cheek next to it
             // Thin cartilage transmits the warm practical from the far
             // side. The lobe stays denser and the deep inner bowl occludes.
             float transmitted=saturate(-nd*.708+.315);
@@ -1062,6 +1063,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 c+=lobe*man*key*float3(.169,.059,.011)*(.276+.894*light);
                 c*=1-man*light*float3(.076,.15,.153);
             }
+            // Only a little of that shows from a chair away: more, and the ears glow pink beside the face.
+            c=mix(plain,c,float3(.46,.52,.44));
         }
         if(m==2)c+=float3(.014,.002,.001)*lamp;
     }
