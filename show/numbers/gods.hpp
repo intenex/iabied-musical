@@ -480,7 +480,7 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         if(t>TAMED-.13f&&t<SPREAD_-.13f){float a=ss(TAMED+.35f,TAMED+.75f,t);if(a>0)campfire(g,square(FIRE+.42f,6,1085),a*1.1f,t);float w=ss(BUILT+.55f,BUILT+1.2f,t);if(w>0)for(int i=0;i<34;i++){Dice d{uint32_t(i*77+5)};d();V o=square(FARMS+(d()-.5f)*1.9f,5,INNER+20+d()*160);if(len(o-square(FARMS))<82)continue;corn(g,o,w*(.8f+.4f*d()),t+i);}}
         // the easel
         if(t>SIX-.13f&&t<SEATS-.13f){
-            float a=enter(t,SIX-.05f,.45f,.12f),r=t<REPAINT?0:ss(REPAINT,REPAINT+1.5f,t);const float mm=1.06f;const Frame stand=Frame{EASEL-Y*420.f}.turn(Y,.30f);Frame f=stand*Frame{{0,430,0}}.turn(X,-.09f);if(a>0){
+            const float r=t<REPAINT?0:ss(REPAINT,REPAINT+1.5f,t);const float mm=1.06f;const Frame stand=Frame{EASEL-Y*420.f}.turn(Y,.30f);Frame f=stand*Frame{{0,430,0}}.turn(X,-.09f);{
                 {Scope q(g,stand);for(int s:{-1,1})g.rod({s*330.f,0,-30},{s*90.f,1620,-190},17,walnut,12);g.rod({0,0,-420},{0,1590,-200},17,walnut,12);}
                 Scope s(g,f*Frame{{0,30,0}});Craft c(g);c.box({0,456,-14},{806,974,18},8,gilt);c.box({0,-28,18},{860,26,90},6,walnut);
                 art.flat(g,r>.999f?art.easel5:art.easel6,Frame{},mm,6);

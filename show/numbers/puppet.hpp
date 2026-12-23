@@ -243,7 +243,7 @@ struct Part {
             float k=next(c.t);if(k>c.t+.95f)continue;
             c.t=k;c.cut=true;if(!std::binary_search(cuts.begin(),cuts.end(),k)){cuts.push_back(k);std::sort(cuts.begin(),cuts.end());}
         }
-        for(auto& h:holds)for(float* end:{&h.from,&h.to}){if((end==&h.from?h.ease:h.out())>=.05f)continue;float k=next(*end-.02f);if(k<*end+(end==&h.from?.95f:.03f))*end=k;}
+        for(auto& h:holds)for(float* end:{&h.from,&h.to}){if((end==&h.from?h.ease:h.out())>=.05f)continue;float k=next(*end-.02f);if(k<*end+(end==&h.from?.95f:.03f))*end=end==&h.from?k:k-h.out()-.001f;} // let go by the time the next picture shows
         std::stable_sort(cues.begin(),cues.end(),[](auto& a,auto& b){return a.t<b.t;});
     }
     P era(float t)const{P e{-1e3f,1e6f};for(float k:cuts){if(k<=t)e.x=std::max(e.x,k);else e.y=std::min(e.y,k);}return e;}

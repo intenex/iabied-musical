@@ -519,7 +519,7 @@ struct Correct:NestSets,Staged {
         case CREST:nest(g,{0,ground(0,-900),-900},235,7,hot,11,1e3f,84,t);break;
         case TALE:nest(g,bowl(),BOWL_R,t>IF-SEEN-.0101f?5:5,hot,21,t>IF-SEEN-.0101f?1e3f:t<BELIEVED-SEEN-.0101f?0.f:1e3f,96,t);
             {const V o[4]={{-1650,0,-300},{1700,0,-340},{-1050,0,-740},{1120,0,-760}};const int n[4]={3,5,7,2};for(int k=0;k<4;k++)nest(g,{o[k].x,ground(o[k].x,o[k].z),o[k].z},230,n[k],1,31+k,1e3f,60,t);}break;
-        case ROW:{const int n[6]={2,3,5,7,4,6};for(int k=0;k<6;k++){V o=rowAt(k,tall);const float lit=k<4?ss(rowWhen(k)-.06f,rowWhen(k)+.22f,t):0,hop=k<4?40*bell((t-rowWhen(k)-.10f)/.14f):0;nest(g,o+Y*hop,rowR(tall),n[k],lit*1.1f,41+k,1e3f,70,t);}break;}
+        case ROW:{for(int k=0;k<6;k++){V o=rowAt(k,tall);const float lit=k<4?ss(rowWhen(k)-.06f,rowWhen(k)+.22f,t):0,hop=k<4?40*bell((t-rowWhen(k)-.10f)/.14f):0;nest(g,o+Y*hop,rowR(tall),n[k],lit*1.1f,41+k,1e3f,70,t);}break;}
         case COZY:nest(g,{0,ground(0,0),0},300,7,hot,27,1e3f,110,t);break;
         case SHARP:nest(g,{0,ground(0,0),0},400,5,hot,77,1e3f,120,t);break;
         case FEAST:nest(g,{0,ground(0,-100),-100},790,91,t<TILL?1.05f:0,91,1e3f,190,t);
@@ -602,7 +602,7 @@ struct Correct:NestSets,Staged {
             if(t>LAST+2.6f){const float a=enter(t,LAST+3.2f,.7f,.2f),mm=tall?1.62f:2.4f;art.flat(g,art.title,Frame{{0,(tall?4420.f:3350.f)+(1-a)*3600,-900}},mm,26);}
             break;
         case TALE:if(t>IF-SEEN-.0101f)note(g,art.prime,{0,tall?520.f:345.f,40},.34f,.72f,PRIME_-.10f,t,.01f);break;
-        case ROW:{const int n[6]={2,3,5,7,4,6};for(int k=0;k<6;k++){V o=rowAt(k,tall);const float R=rowR(tall);art.flat(g,art.count[k],Frame{{o.x,ground(o.x,o.z+R*1.40f)+4,o.z+R*1.40f}}.turn(X,-.30f),tall?.86f:.80f,16);}
+        case ROW:{for(int k=0;k<6;k++){V o=rowAt(k,tall);const float R=rowR(tall);art.flat(g,art.count[k],Frame{{o.x,ground(o.x,o.z+R*1.40f)+4,o.z+R*1.40f}}.turn(X,-.30f),tall?.86f:.80f,16);}
             for(int k:{4,5}){V o=rowAt(k,tall);note(g,k==4?art.four:art.six,o+V{0,tall?300.f:330.f,-60},.135f,.36f,rowWhen(k)+.05f,t,k==4?.02f:-.02f);}break;}
         case PICTURE:note(g,art.pictured,{tall?0.f:1430.f,tall?2300.f:760.f,300},.24f,.55f,SURELY+.7f,t,-.02f);break;
         case ABROAD:if(t>KNOWING-SEEN-.0101f){note(g,art.knows,{tall?-360.f:-690.f,tall?1290.f:640.f,40},.27f,.46f,KNOWING+.05f,t,.02f);note(g,art.cares,{tall?370.f:690.f,tall?1190.f:640.f,40},.27f,.46f,CARING-.05f,t,-.02f);}break;
