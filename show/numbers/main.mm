@@ -37,6 +37,7 @@ int main(int argc,const char** argv){@autoreleasepool{
         if(list){std::stringstream in(places);string one;while(std::getline(in,one,','))if(!one.empty())frames.push_back(atoi(one.c_str()));count=int(frames.size());}
         auto show=numbers::open(argv[1]);
         show->aspect=float(w)/h;
+        if(getenv("JF_DRAFT"))figure::Dresser::draft(); // scattered stills four times as fast, with rough folds: framing and words only (tools/dev/lyzone.sh)
         int shadow=getenv("JF_SHADOW")?atoi(getenv("JF_SHADOW")):samples>=16?4096:2048;
         Renderer film(w,h,shadow);
         numbers::Reel reel(*show,samples);

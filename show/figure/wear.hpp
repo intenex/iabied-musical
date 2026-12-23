@@ -151,6 +151,8 @@ struct Dresser {
     struct Kept {int frame=INT_MIN;vector<vector<V>> x;} kept[5];
     int rounds=16;float calm=.10f;
     inline static int lead=26; // frames of the performance played in before a still; a whole film plays in everything (main.mm)
+    inline static int walk=18,rest=16; // a jump starts from the pose it was cut in: this many steps to walk into the new one, and to hang there
+    static void draft(){lead=2;walk=7;rest=3;} // rough folds, quickly: for checks of framing and words only
     explicit Dresser(Look& l):look(l),skin(l.body){
         for(auto& c:l.layers)cloth.emplace_back(c->cloth);
         if(auto* q=getenv("ROUNDS"))rounds=atoi(q);
@@ -181,7 +183,6 @@ struct Dresser {
             Rig aim(look.body,pose(now));
             for(auto& c:cloth)c.place(Rig());
             skin.to.clear();skin.move(Rig());
-            const int walk=18,rest=16;
             for(int i=1;i<=walk+rest;i++)step(between(look.body,aim,smooth(sat(i/float(walk)))),i>walk?things:vector<Slab>{});
             keep();
         }

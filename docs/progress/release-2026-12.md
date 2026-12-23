@@ -19,7 +19,8 @@ Everything is built and checked. What is left is final frames, films, uploads an
 1. `bash tools/dev/edges.sh SONG` with `SHEET=`: nothing may change a frame before or after its cut. Done for 02, 04, 06, 07, 09, 16 (2026-12-22).
 2. After the 16:9 frames: look at one frame a second, and at every place where a tile jumps between two frames. In No. 07 that found men standing in the curtain.
 3. `out/numbers/stage-rel SONG lights` (0.2 s): where the light steps between two frames that aren't a cut. A lamp switched by a yes/no flag instead of a cue does that; so do intended flashes and an iris closing. Done for 02, 04, 06, 07, 09, 16 (2026-12-23): 09's day and night lamps now cross-fade. `stage SONG pops [tall] [FRAME COUNT]` finds props that vanish or jump, but builds every frame (3 a second): for spot checks.
-4. To redo single pictures, delete them and run `plates.sh` again: it plays the shot and draws only what is missing.
+4. `bash tools/dev/lyzone.sh SONG VIDEO [tall]`: the read-along over every shot. In 02 it covered four signs (raised on 2026-12-23).
+5. To redo single pictures, delete them and run `plates.sh` again: it plays the shot and draws only what is missing.
 
 ## June and Felix: how it goes out
 
