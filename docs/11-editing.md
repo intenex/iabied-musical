@@ -178,6 +178,7 @@ For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/fil
    and `vite preview --outDir ../dist-rc --port 5180 --strictPort --host 127.0.0.1` from `out/wt`, with `PLATES_DIR` set to this checkout's `out/plates`.
 2. **Make it:** `bash render/staged.sh <song>`, then the same with `ja` and `zh-Hans`: frames, films, checks, stream, 720p files. It skips what is done, so run it again after a stop. The frames take the graphics card; they go ahead of the June and Felix films (`tools/dev/go-first.sh`), which wait and carry on by themselves.
 3. **Watch the film** before it goes out, 16:9 and 9:16, with the read-along.
+   - **Its tile, poster and share card**, from the same frames: `CARD_AT=<s> bash tools/site/tile.sh <song> <in> <length> <still at>`, list the song in `PREVIEWS_MOVED` (`src/site/home/media.ts`), then `npx tsx scripts/og-cards.ts --only <song> --posters out/site/cards`. Frame the card in `FRAME` there so the title clears the face. Look at both.
 4. **Deploy the stream** (never `--force`; at most 20,000 files a project):
    ```bash
    npx wrangler pages project create iabied-<song> --production-branch main   # once
@@ -190,6 +191,14 @@ For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/fil
    ```
    To link it again: `npx vercel link --project iabied-musical --scope intenexs-projects --yes`.
 7. **Check it live:** both master playlists answer 200 and the song plays on the site in all three languages. Then delete the song's `out/masters/*.mp4` and `out/plates/<song>`; they can be made again, and the disk is small.
+
+**A film in which only some seconds change** (a cutout or one restaged shot, and no master on this Mac):
+
+```bash
+python3 tools/mvqa/livepatch.py ice-cream en 59.1667-63.1334      # song, language, the new shots in seconds, cut to cut
+```
+
+It downloads the live stream, renders those seconds from the page served in step 1, checks that the frame before and after each range is the live film's, lays the new seconds in, and packs the result so that every 4 s piece that didn't change stays byte for byte the live one. Its output goes where step 4 deploys from; then steps 3 to 7 as above.
 
 **Compare a site build with what is live** before the first deploy from a new machine: `npx vercel api "/v6/deployments/<id>/files"` lists the live files. Only code in `assets/` may differ (done on 2026-12-22: nothing else was missing).
 
