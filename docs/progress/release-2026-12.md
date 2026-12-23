@@ -9,10 +9,10 @@ Everything is built and checked. What is left is final frames, films, uploads an
 | June and Felix, 37 scenes, 72 films | rebuilt bodies, clothes, faces, rigging | `show/june-felix/RELEASE.md`; masters render under `tools/dev/give-way.sh` |
 | 07 Hopes and Copes, 09 Could a Superintelligence, 16 Alarmist, 06 Correct Nest, 02 And Yet | whole films | `docs/11-editing.md`, "Publish a film from this Mac"; en, ja, zh-Hans |
 | 04 Go Hard | 0–15.9 and 188.7–211.3 s | staged plates |
-| 03 Grown | 165.97–169.03 s | cutout `grown-actor` |
+| 03 Grown | 165.97–169.70 s (the mask is still landing at 169.03) | cutout `grown-actor` |
 | 05 Ice Cream | 59.17–63.13 s | staged plates `ice-cream` |
 | 10 Sixteen Hours | 45.77–49.95, 229.4–233.1 s | cutouts `sixteen-*` |
-| 18 Shut It Down | 100.03–101.55, 139.1–157.8 s | cutouts `shut-*` |
+| 18 Shut It Down | 98.73–101.57 (the shot before the row ends its camera move earlier), 139.1–157.8 s | cutouts `shut-*` |
 
 ## Before a staged song's final frames
 
@@ -62,3 +62,9 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - `out/pages/iabied-hopes-and-copes` and `out/pages/iabied-could-a-superintelligence-do-that` hold only the tile now (the disk was nearly full). **Never deploy them as they are: a deploy is the whole project, and it would take the films offline.** To change one of those films, `livepatch.py` starts from the live stream; put the tile and all three languages in the folder first.
 - `livepatch.py` compares the joins at a quarter of the size now: No. 10's film grain alone is 28 dB. No. 05's page needs the stork (its second verse loads it): the downloads of `stork` and `neanderthal` were still in `~/Downloads`, and are unpacked in `assets/models/`.
 - The sailor suit's collar is one flap from the neck now (`costumes.py` `middy`), cut before No. 16's frames began. `costumes.py` keeps to `JF_CAST` like `wardrobe.py`.
+- **No. 05 is patched and uploaded** (en r20, ja and zh-Hans r7, project `iabied-ice-cream`, every file checked). Nos. 18, 10 and 03 follow; the site switches to all four in one deploy, with the credits (the downloaded tiger is out, the body model is in for 03, 10, 18).
+- No. 10's ending asked for the engineers' pictures ten frames before they exist, and the section failed to load: it waits for them now. That film is patched from a build of `90686d61a` (port 5181), the others from `6ea5b1264`.
+- No. 16, 16:9: the lifeboat close-up (73.5 s) cut off Ada's cap and her wave. Fixed; those 49 frames are drawn again, and `stage-final` and `stage-rel` are that build.
+- **Order from here (the user's: June and Felix first):** the patches, then June and Felix's other 31 scenes, then the frames of 16, 06 and 02. The song queue is stopped meanwhile (`plates.sh` keeps what is there). Two halves of the scenes run side by side under one `give-way.sh`: each frame is part CPU, part GPU.
+- Homepage loop: `tools/trailer/hero.json` is the next cut (r13), with ten slow-motion moments of the new cast that the stage films itself (`JF_SLOW`). It needs No. 02's, 06's and 16's looks to be final, not their frames.
+- Don't draw native stills while a page render runs (the patches): a page can lose a texture without an error. After a patch, compare the languages frame by frame over the new seconds: what differs should only be words.
