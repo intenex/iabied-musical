@@ -528,7 +528,11 @@ struct Quiz:QuizSets,Staged {
             Moment m;m.ground=june.mark(t).at.y;
             dressed(g,june,wear,t,m,[&](Mesh& q,const Pose& p){
                 for(float c:{CH1,CH2}){float w0=t0("would it",c)-.12f,w1=t0("don't",c)+1.0f;if(t>w0&&t<w1)art.flat(q,art.would,held(p,1,Z,40),.50f,8);}
-                if(t>BACK-.12f&&t<PREDICT-.16f)art.flat(q,art.news,held(p,1,Z,110),.50f,3);
+                if(t>BACK-1.0f&&t<PREDICT-.16f){ // the paper hangs at her side until she lifts it to be read
+                    const float k=ss(BACK-.38f,BACK-.02f,t);Frame h=held(p,1,Z,0),f;
+                    f.y=unit(mix(Y,h.y,k));f.x=unit(cross(f.y,Z));f.z=cross(f.x,f.y);f.o=h.o-f.y*mix(480.f,110.f,k)-f.x*(150*(1-k));
+                    art.flat(q,art.news,f,.50f,3);
+                }
             });
         }else if(part_==1){
             if(!(s.cast&F))return;

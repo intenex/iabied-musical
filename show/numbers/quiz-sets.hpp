@@ -235,14 +235,15 @@ static constexpr float PIT=-560;                    // the studio floor, below t
         // The deck behind them is laid with the same plaques, waxed.
         if(t>FLOOR-.3f){
             const float pitch=BRICK_W+26,row=430,fade=mix(1.f,.45f,ss(JOIN,JOIN+1.6f,t));
-            Craft(g).box({0,up-150,BRICK_Z-1050},{5*pitch+30,280,2110},10,Paint(0x4a3314,ENAMEL,.3f));
+            const float laid=5*ss(FLOOR-.30f,FLOOR+.14f,t),deep=std::max(40.f,laid*422); // rows down so far: it runs back from the plaques at the front
+            Craft(g).box({0,up-150,BRICK_Z+5-deep*.5f},{5*pitch+30,280,deep},10,Paint(0x4a3314,ENAMEL,.3f));
             size_t from=g.v.size();
             for(int i=0;i<5;i++)for(int j=0;j<5;j++){const auto& q=art.pieces[art.plaque[(i+j*2)%5]];
-                g.patch(6,4,[&](float u,float v){return Vertex(V{(i-2)*pitch+(u-.5f)*BRICK_W,up+3,BRICK_Z+34-j*row-(v*(row-16))},Paint(V{1,1,1}*(.62f*fade),PRINT,.24f),art.uv(q,P{2+u*(q.w-4),2+v*(q.h-4)}),Y);});}
+                g.patch(6,4,[&](float u,float v){return Vertex(V{(i-2)*pitch+(u-.5f)*BRICK_W,up+3,BRICK_Z+34-std::min(j*1.f,laid)*row-(v*sat(laid-j)*(row-16))},Paint(V{1,1,1}*(.62f*fade),PRINT,.24f),art.uv(q,P{2+u*(q.w-4),2+v*sat(laid-j)*(q.h-4)}),Y);});}
             for(size_t i=from;i<g.v.size();i++)g.v[i].n.w=.24f;
             float beat=.8f+.5f*(.5f+.5f*sinf(pi*S.beat(t)));beat*=mix(1.f,.25f,ss(REMEMBER,REMEMBER+1,t));
-            for(int i=0;i<=5;i++)g.patch(2,8,[&](float u,float v){return Vertex(V{(i-2.5f)*pitch+(u-.5f)*16,up+3.5f,BRICK_Z+40-v*5*row},Paint(V{1.f,.72f,.30f}*beat,LAMP),Q{},Y);});
-            for(int j=0;j<=5;j++)g.patch(16,2,[&](float u,float v){return Vertex(V{(u-.5f)*5*pitch,up+3.5f,BRICK_Z+42-j*row+(v-.5f)*-12},Paint(V{1.f,.72f,.30f}*beat,LAMP),Q{},Y);});
+            for(int i=0;i<=5;i++)g.patch(2,8,[&](float u,float v){return Vertex(V{(i-2.5f)*pitch+(u-.5f)*16,up+3.5f,BRICK_Z+40-v*laid*row},Paint(V{1.f,.72f,.30f}*beat,LAMP),Q{},Y);});
+            for(int j=0;j<=5;j++)g.patch(16,2,[&](float u,float v){return Vertex(V{(u-.5f)*5*pitch,up+3.5f,BRICK_Z+42-std::min(j*1.f,laid)*row+(v-.5f)*-12},Paint(V{1.f,.72f,.30f}*beat,LAMP),Q{},Y);});
         }
     }
 
