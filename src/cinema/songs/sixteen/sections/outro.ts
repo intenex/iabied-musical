@@ -68,10 +68,12 @@ const RETURN_LAG = -0.55;
 /**
  * O2: the two engineers are June and Felix's company, filmed by the native stage through this shot's own camera and hung
  * in the room as a cutout (kit/cutout.ts; docs/numbers.md, "Cutouts"). Who they are, where they walk, what they do and how they
- * are lit: show/numbers/sixteen.hpp, show `sixteen-results`. `gain`: their exposure against the room.
+ * are lit: show/numbers/sixteen.hpp, show `sixteen-results`. `gain`: their exposure against the room. `from`: the first
+ * frame they were filmed for (s; `from` there), just before the first of them comes past the lens: the shot opens on the printer alone.
  * If O2's camera or its times change, write its lens down again and film them again (EDIT.md, "O2's engineers").
  */
-const O2_WHO = { gain: 1 };
+const O2_WHO = { gain: 1, from: 6882 / 30 };
+const o2People = (t: number) => t > O2_WHO.from - 1 / 60;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
  *  to the line follows it at once, over CLIP_DUR s: the print must be pegged before O7's cut ("Good" − 0.7); it used to
  *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
@@ -486,7 +488,7 @@ const section: CinemaSection = {
   async prepare(ctx, t) {
     const st = ST.get(ctx);
     st?.log.prepare(t);
-    if (st && shotAt(st.T, t) === 'O2') await st.who.load(ctx.cin, t);
+    if (st && shotAt(st.T, t) === 'O2' && o2People(t)) await st.who.load(ctx.cin, t);
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -665,7 +667,7 @@ const section: CinemaSection = {
     }
     // (no handheld shake: the frame holds still)
     cin.shot(pos, tgt, { fov, aperture, focus });
-    st.who.place(cin, { on: shot === 'O2', gain: O2_WHO.gain });
+    st.who.place(cin, { on: shot === 'O2' && o2People(sub.frameT), gain: O2_WHO.gain });
 
     // ---- grade
     const logWorld = shot === 'O2' || shot === 'O4b' || shot === 'O5' || shot === 'O3' || shot === 'O4';
