@@ -41,6 +41,8 @@ int main(int argc,const char** argv){@autoreleasepool{
         int shadow=getenv("JF_SHADOW")?atoi(getenv("JF_SHADOW")):samples>=16?4096:2048;
         Renderer film(w,h,shadow);
         numbers::Reel reel(*show,samples);
+        // JF_SLOW=0.6: slow motion, as from a camera that runs faster. Frame i is then i/30*0.6 seconds into the song.
+        if(const char* q=getenv("JF_SLOW")){const float k=float(atof(q));if(k<.05f||k>1)throw std::runtime_error("JF_SLOW: 0.05 to 1");reel.fps=30/k;numbers::slowly=k<1;}
         bool map=getenv("JF_TIME");
         // JF_LETTERED=file: note for every frame whether words are in the picture ("123 1"), for the films in other languages
         FILE* notes=getenv("JF_LETTERED")?fopen(getenv("JF_LETTERED"),"a"):nullptr;
@@ -55,7 +57,7 @@ int main(int argc,const char** argv){@autoreleasepool{
             auto& pic=reel.prepare(f);
             if(!only.empty()&&!only.count(f))continue;
             auto b=std::chrono::steady_clock::now();
-            film.render(pic.mesh,pic.lens,pic.light,samples,f/30.f,&reel.exposure);
+            film.render(pic.mesh,pic.lens,pic.light,samples,f/reel.fps,&reel.exposure);
             film.write(stdout);
             if(near){const V back=pic.lens.frame().z;float d=1e9f;for(auto& v:pic.mesh.v)d=std::min(d,-dot(V(v.p.xyz)-pic.lens.eye,back));fprintf(near,"%d %.3f\n",f,d/show->metre());fflush(near);}
             if(notes){fprintf(notes,"%d %d\n",f,int(words->seen(pic.mesh,pic.lens,show->aspect)));fflush(notes);}

@@ -77,6 +77,20 @@ inline void recast(Mesh& g,size_t from,const Frame& head,V to){
     }
 }
 struct Nothing {void operator()(Mesh&,const Pose&)const{}};
+// The clothes on a performer at t. They are hung once for every frame of the film. Slow motion (JF_SLOW, main.mm) also shows the
+// moments between two frames: there they are hung on both, and shown on the way from one to the other.
+inline bool slowly=false;
+inline const vector<vector<V>>& worn(figure::Dresser& dresser,const Part& part,float t,const vector<figure::Slab>& floor){
+    const int first=std::max(0,int(ceilf(part.era(t).x*30)));
+    const figure::Dresser::Film pose=[&](int f){return part.pose(f/30.f);};
+    if(!slowly)return dresser.at(int(roundf(t*30)),first,pose,floor);
+    const int one=int(floorf(t*30));const float k=t*30-one;
+    thread_local vector<vector<V>> way;
+    way=dresser.at(one,first,pose,floor);
+    auto& next=dresser.at(one+1,first,pose,floor);
+    for(size_t i=0;i<way.size();i++)for(size_t j=0;j<way[i].size();j++)way[i][j]=mix(way[i][j],next[i][j],k);
+    return way;
+}
 // Set by smooth.cpp: every performer's pose goes here and nothing is dressed.
 inline std::function<void(const Part&,const Pose&,float)> watching;
 // carry(g,pose): whatever this performer holds or wears on top.
@@ -85,17 +99,15 @@ template<class F=Nothing> void dressed(Mesh& g,const Part& part,const Outfit& ou
     Pose p=part.pose(t);
     if(watching){watching(part,p,t);carry(g,p);return;}
     if(outfit.cut==Outfit::OWN&&figure::on()){
-        int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
         vector<figure::Slab> floor{{Frame{{0,-100,0}},{9000,100,9000}}};
-        auto& x=part.dresser->at(now,first,[&](int f){return part.pose(f/30.f);},floor);
+        auto& x=worn(*part.dresser,part,t,floor);
         figure::build(g,part.role,p,*part.dresser,x);
         carry(g,p);return;
     }
     if(figure::on()){
-        int now=int(roundf(t*30)),first=std::max(0,int(ceilf(part.era(t).x*30)));
         vector<figure::Slab> floor{{Frame{{0,part.mark(t).at.y-100,0}},{9000,100,9000}}};
         auto& dresser=part.wearing(tailored(outfit));auto a=attire(outfit);const size_t before=g.v.size();
-        auto& x=dresser.at(now,first,[&](int f){return part.pose(f/30.f);},floor);
+        auto& x=worn(dresser,part,t,floor);
         costumeSleeve=wristed(outfit);figure::build(g,part.role,p,dresser,x,nullptr,&a);costumeSleeve=0;
         p.lagX=12*part.feel(t)*sinf(pi*(part.score->beat(t)-.3f));p.lagY=9*part.feel(t)*sinf(tau*(part.score->beat(t)-.2f));
         Wear(g,part.role,p,outfit,m).head_();
