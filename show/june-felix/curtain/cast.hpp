@@ -117,6 +117,10 @@ inline void outside(Action& a,const Edit& edit,const Pose& rest){
     p.knot=p.fringe*.52f;
     p.lagX=2.3f*reply;
     takeStrap(p,0,1,0);
+    {   // Let her elbow sink a little: held out in front, the sleeve folds deep enough in the armpit to open.
+        V shoulder=p.bone[UPPER_L].o,&elbow=p.bone[ELBOW_L].o;
+        elbow=shoulder+rot(elbow-shoulder,unit(p.bone[WRIST_L].o-shoulder),-.2f);
+    }
     wave(p,1,reply,t-22.26f,true);
     plantFeet(p,t,reply,bow);
     studio::carry(p,Frame{school}.turn(Y,-.291f),HIPS,FOOT_R);
