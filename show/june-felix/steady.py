@@ -22,7 +22,7 @@ import time
 LEAD = 2        # frames drawn again before the break
 SAME = 42       # dB between the frame filmed before the break and the same frame made again
 TRIES = 6       # interruptions in a row without one new frame before giving up
-PAUSE = float(os.environ.get('JF_PAUSE', 20))
+PAUSE = float(os.environ.get('JF_PAUSE', 5))
 
 
 def likeness(a, b):
