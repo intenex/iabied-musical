@@ -122,6 +122,9 @@ test incomplete, malformed and stale snapshots. The
 2. Verify the new streams with `check-streams.mts --live` against the
    candidate checkout. Confirm both camera cuts are available before
    pushing the map to `main`.
+   `python3 tools/site/point-show.py PROJECT` writes that map, the curtain
+   call and the host from the project's own `current.json`, and refuses if
+   any film in it isn't live.
 3. Build the existing **iabied-musical** Vercel project from the merged
    `main` with `bash scripts/build-vercel.sh`. The song release computer
    supplies the ignored `public/films/*.mp4` fallbacks. Check these against
