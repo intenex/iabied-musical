@@ -44,10 +44,15 @@ export const hero = {
   poster: { landscape: `${HERO_BASE}/hero/hero-landscape.jpg`, portrait: `${HERO_BASE}/hero/hero-portrait.jpg` },
 };
 
+/** Songs whose tile and poster come with the song's own release (tools/site/tile.sh), not with the trailer: id -> rev. */
+export const PREVIEWS_MOVED: Record<string, string> = {
+};
+const previewBase = (songId: string) => (PREVIEWS_MOVED[songId] ? `https://iabied-${songId}.pages.dev/tile/${PREVIEWS_MOVED[songId]}` : `${TRAILER_BASE}/previews`);
+
 /** The programme tiles: a small and a large cut of each film; `large` when the tile's real pixel width needs it. */
 export const preview = (songId: string, large = false) => ({
-  video: `${TRAILER_BASE}/previews/${songId}${large ? '' : '-sm'}.mp4`,
-  poster: `${TRAILER_BASE}/previews/${songId}${large ? '' : '-sm'}.jpg`,
+  video: `${previewBase(songId)}/${songId}${large ? '' : '-sm'}.mp4`,
+  poster: `${previewBase(songId)}/${songId}${large ? '' : '-sm'}.jpg`,
 });
 
 /** True when the visitor asked to save data or is on a slow connection (Network Information API, where it exists). */

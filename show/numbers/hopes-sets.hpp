@@ -311,6 +311,7 @@ struct HopesSets {
         for(int i=0;i<count;i++){
             Dice d{uint32_t(i*977+13)};d();
             float x=(d()*2-1)*wide,z=-1200+d()*1900,phase=d(),speed=760+300*d(),spin=2+3*d(),r=d()*tau;
+            if(z>190)z=190-(z-190)*.4f;   // upstage of the house curtain, which would slice them
             float life=4600/speed,u=(t-from)/life+phase-1;int n=int(floorf(u));float f=u-n;
             float born=from+(n+1-phase)*life;
             bool on=born>=from-.01f&&born<to&&t>from;
