@@ -626,7 +626,7 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
             const float up=ss(UPGRADES-.1f,UPGRADES+.5f,t),big=ss(MEMORY,MEMORY+.7f,t),out=ss(MOLD-.02f,MOLD+.35f,t),size=mix(mix(420.f,700.f,big),mix(900.f,1180.f,out),up);
             mind(g,Frame{{0,300,-100}}.turn(Y,.42f+.16f*(t-MEMORY)),t,size,.8f+.5f*out,big*.5f+up*.5f);
             const bool tall=aspect<1;float a=enter(t,MEMORY-.05f,.26f,.2f),b=enter(t,UPGRADES-.05f,.26f,.2f);const float mm=tall?1.55f:1.7f;
-            if(t<MOLD-.36f){if(b<=0)art.flat(g,art.memory,Frame{{0,1240,-200}},mm*std::min(1.f,a)+.001f,16,V{1,1,1}*1.2f);else art.flat(g,art.upgrade,Frame{{0,1480,-200}},mm*std::min(1.f,b)+.001f,16,V{1,1,1}*1.2f);}
+            if(t<MOLD-.36f){if(b<=0)art.flat(g,art.memory,Frame{{0,1240,-200}}.turn(X,-1.52f*smooth(sat((t-UPGRADES+.23f)/.18f))),mm*std::min(1.f,a)+.001f,16,V{1,1,1}*1.2f);else art.flat(g,art.upgrade,Frame{{0,1480,-200}},mm*std::min(1.f,b)+.001f,16,V{1,1,1}*1.2f);}
             else{ // the box it came in
                 const float f=std::max(0.f,t-MOLD);for(int s=0;s<4;s++){float a_=s*pi*.5f+.42f+.16f*(t-MEMORY);V n{sinf(a_),0,cosf(a_)};float fall=smooth(sat(f/.75f));Frame w=Frame{V{0,270,-100}+n*(500+180.f*fall)}.turn(Y,a_).turn(X,1.52f*fall*fall);Scope q(g,w);for(int i=0;i<3;i++)for(int j=0;j<3;j++){Dice d{uint32_t(s*31+i*7+j)};d();Craft k(g);k.box(V{(i-1)*330.f+30*f*d.sym(),170+j*330.f+0*f,20*f*d.sym()},{322,322,70},10,Paint(mix(rgb(0x8a8f9c),rgb(0x6d7280),d()),MATTE,.6f));}}}
         }
