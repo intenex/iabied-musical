@@ -160,12 +160,7 @@
     "what": "Two draft horses in harness",
     "by": "Bazsi1986",
     "profile": "https://sketchfab.com/Bazsi1986",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the team that pulls the carriage on stage and is then unhitched (verse 1)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-coloured darker and re-lit; one stray part hidden.",
     "status": "Credited as “honved444” in the download’s license.txt; the same account is now Bazsi1986 (Sketchfab API, 2026-10-30)."
   },
@@ -179,12 +174,7 @@
     "what": "A 19th-century carriage",
     "by": "Digital Goblin",
     "profile": "https://sketchfab.com/DigitalGoblin",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the carriage the horses pull (verse 1)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-coloured and re-lit."
   },
   "model-t": {
@@ -197,12 +187,7 @@
     "what": "A Ford Model T",
     "by": "Libau Media",
     "profile": "https://sketchfab.com/robinmikart",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the motorcar that putters on and replaces the horses (verse 1)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-coloured (the brass kept) and re-lit; wheels turned in code."
   },
   "wolf": {
@@ -215,12 +200,7 @@
     "what": "A grey wolf",
     "by": "kenchoo",
     "profile": "https://sketchfab.com/kenchoo",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the wolf that prowls on and becomes a dog (verse 3)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-lit; walked with a gait added in code (the model has only an idle clip).",
     "basedOn": {
       "title": "Grey Wolf",
@@ -239,12 +219,7 @@
     "what": "A Labrador",
     "by": "kenchoo",
     "profile": "https://sketchfab.com/kenchoo",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the dog the wolf becomes, the one with muddy legs (verse 3)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-lit; mud painted up its legs and a gait added in code.",
     "basedOn": {
       "title": "Dog",
@@ -263,12 +238,7 @@
     "what": "An ant",
     "by": "MAXDESIGN-3D",
     "profile": "https://sketchfab.com/MAXDESIGN",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the column of ants marching into a little palace (verse 4)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-lit; many copies marched along a path in code."
   },
   "cat": {
@@ -281,12 +251,7 @@
     "what": "A cat",
     "by": "kenchoo",
     "profile": "https://sketchfab.com/kenchoo",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the cat curled on the cushion (verse 3)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-lit and posed in code.",
     "basedOn": {
       "title": "3d modelling my cat: Fripouille",
@@ -305,12 +270,7 @@
     "what": "An antique desk",
     "by": "Matthew Collings",
     "profile": "https://sketchfab.com/mtcollings",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the desk at the centre of the office, in most of the film"
-      }
-    ],
+    "appears": [],
     "changes": "Re-coloured and re-lit."
   },
   "globe": {
@@ -323,12 +283,7 @@
     "what": "An antique globe",
     "by": "Matthew Collings",
     "profile": "https://sketchfab.com/mtcollings",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the globe that turns, sprouts factories and overheats (the interlude)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-lit; factories, smoke and heat added in code."
   },
   "lamp": {
@@ -341,12 +296,7 @@
     "what": "A banker’s desk lamp",
     "by": "Noah",
     "profile": "https://sketchfab.com/Noahouou",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the green lamp that lights the office, in most of the film"
-      }
-    ],
+    "appears": [],
     "changes": "Re-coloured and re-lit."
   },
   "stamp": {
@@ -359,12 +309,7 @@
     "what": "A Victorian rubber stamp",
     "by": "Lux87",
     "profile": "https://sketchfab.com/lux87",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the stamp that slams a verdict onto every card"
-      }
-    ],
+    "appears": [],
     "changes": "Re-scaled and re-lit; its plunger moved in code."
   },
   "orrery": {
@@ -377,12 +322,7 @@
     "what": "A brass orrery (a clockwork solar system)",
     "by": "Smoggybeard",
     "profile": "https://sketchfab.com/Smoggybeard",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the orrery whose planets swell to their real masses (verse 4)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-lit in brass and enamel; planets resized in code.",
     "status": "Tagged NoAI on Sketchfab: its terms bar using it in datasets for, in the development of, or as inputs to generative AI programs. Keep its shots out of any generated-video work."
   },
@@ -396,12 +336,7 @@
     "what": "A clock and barometer desk set",
     "by": "Mad_Lobster_Workshop",
     "profile": "https://sketchfab.com/Mad_Lobster_Workshop",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the desk set’s thermometer, climbing past 100 °C (the interlude)"
-      }
-    ],
+    "appears": [],
     "changes": "One finish shown, re-lit; a new thermometer column and scale made in code."
   },
   "top-hat": {
@@ -414,12 +349,7 @@
     "what": "A top hat",
     "by": "Robin Butler",
     "profile": "https://sketchfab.com/StarTrekGuy",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the gentleman’s top hat (verse 4)"
-      }
-    ],
+    "appears": [],
     "changes": "Re-coloured and re-lit."
   },
   "gentleman": {
@@ -432,12 +362,7 @@
     "what": "A Victorian gentleman",
     "by": "abauerenator",
     "profile": "https://sketchfab.com/abauerenator",
-    "appears": [
-      {
-        "song": "hopes-and-copes",
-        "where": "the gentleman at his desk in the painted study, seen from behind (verse 4)"
-      }
-    ],
+    "appears": [],
     "changes": "Darkened to a figure against the window; a belly laugh animated in code."
   },
   "salamander-grand": {
@@ -487,8 +412,13 @@
     "credit": "Body shapes fitted with GNM Body by Google, Apache License 2.0",
     "what": "The performers' bodies",
     "by": "Google",
-    "appears": [],
-    "changes": "Fitted to our own four performers' proportions, retopologised at the cuffs and collars, dressed and animated in code; faces, hair and hands are our own.",
-    "status": "Not in a released film yet. When the new June and Felix, or Nos. 07, 09 or 16, are released, list them in `appears` (and their translations in the site's credits copy)."
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the average human body that June, the four gentlemen and Felix at the end were shaped from (the whole film)"
+      }
+    ],
+    "changes": "Reshaped to each performer's own proportions, then dressed and animated in code; the faces, hair and hands are our own.",
+    "status": "When the new June and Felix, or Nos. 02, 04, 06, 09, 10, 16 or 18, are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
   }
 }

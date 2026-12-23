@@ -7,7 +7,7 @@
       "ice-cream": "r6",
       "the-world-doesnt-end-when-you-die": "r6",
       "could-a-superintelligence-do-that": "r4",
-      "hopes-and-copes": "r5",
+      "hopes-and-copes": "r7",
       "easy-call": "r3",
       "and-yet": "r5",
       "go-hard": "r6",
@@ -21,6 +21,9 @@
       "shut-it-down": "r7",
       "where-theres-life": "r6",
       "i-dont-want-to-be-alarmist": "r7"
+    },
+    "moved": {
+      "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/ja"
     }
   },
   "zh-Hans": {
@@ -31,7 +34,7 @@
       "ice-cream": "r6",
       "the-world-doesnt-end-when-you-die": "r6",
       "could-a-superintelligence-do-that": "r4",
-      "hopes-and-copes": "r5",
+      "hopes-and-copes": "r7",
       "easy-call": "r3",
       "and-yet": "r5",
       "go-hard": "r6",
@@ -45,6 +48,9 @@
       "shut-it-down": "r7",
       "where-theres-life": "r5",
       "i-dont-want-to-be-alarmist": "r6"
+    },
+    "moved": {
+      "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/zh-hans"
     }
   }
 }
