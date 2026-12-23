@@ -10,7 +10,8 @@ A staged song (docs/numbers.md). The picture is in `show/numbers/`; this folder 
 | painted words in Japanese and Chinese | `show/numbers/words/<lang>.json` |
 | the birds: feathers, colours, scarf, daisies | `show/numbers/bird.hpp` |
 | the captains: fur, hats, eyes | `show/numbers/plush.hpp` |
-| the lyrics: colour, size, place | `video.ts` |
+| the lyrics: colour, size, place | `video.ts` (themes `tag` and `tagGrown`: a night-blue label, drawn in `kit/lyrics.ts` `BOARD.card`) |
+| when a captain's chalkboard comes out from behind their back | `nest.hpp` `slateIn`, `BOARD_OUT` |
 | the sung words | `src/videos/correct-nest/score.ts` |
 
 ## Shots

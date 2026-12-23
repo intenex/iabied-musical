@@ -13,11 +13,15 @@ import { REEL } from './look.ts';
 /** how far down the frame the lantern slides hang: over the carpet, under the hands */
 const PLACE = { wide: 0.885, tall: 0.81 };
 
+/** two whole lines belong to the trio; they hang on a slide of their own, where an aside ("no, no") goes under the crooner's */
+const TRIO = /for the second time|rounds it down/;
+const sung: typeof score = { ...score, lines: score.lines.map((l) => (TRIO.test(l.text) ? { ...l, voice: 'choir' as const } : l)) };
+
 const video: CinemaVideoDef = {
   kind: 'cinema',
   id: 'alarm-3d',
   title: "I Don't Want to Be Alarmist",
-  score,
+  score: sung,
   audio: { src: '/audio/i-dont-want-to-be-alarmist.m4a', timing: '/timing/i-dont-want-to-be-alarmist.json' },
   ...staged('i-dont-want-to-be-alarmist', score, ({ cin }) => ({ ...REEL, place: cin.portrait ? PLACE.tall : PLACE.wide })),
 };

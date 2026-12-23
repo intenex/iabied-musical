@@ -140,7 +140,7 @@ struct Gods:GodsSets,Staged {
         shoot(REDWOOD-.12f,RW,{{-330,1500,-2200},2500,.04f,-.05f,.0f,V{0,900,0}},{{-368,1560,-2200},1500,.04f,-.05f,.0f,V{0,900,0}});
         shoot(SCORPION-.12f,SC,{{-930,1520,-1900},1750,.10f,.0f,.05f},{{-940,1560,-1900},1150,.10f,.0f,.05f});
         shoot(WHALE-.12f,W,{{470,1230,-1700},2500,.0f,.05f,.04f},{{430,1290,-1700},1500,.0f,.05f,.04f});
-        shoot(BACTERIA-.12f,B,{{1090,1300,-1800},1800,.12f,.03f,.05f},{{1010,1330,-1800},1180,.12f,.03f,.05f});
+        shoot(BACTERIA-.12f,B,{{1090,1300,-1800},1800,.12f,.03f,.05f},{{1010,1270,-1800},1180,.12f,.03f,.05f});
         shoot(THEYLOOK-.12f,T|SC|RW,{{-880,1010,150},1550,-.22f,.02f,.06f},{{-960,1060,150},980,-.22f,.02f,.05f});
         shoot(SKINNY-.12f,T|SC,{{-1000,905,215},900,.10f,.05f,.06f},{{-1010,915,215},620,.10f,.05f,.06f});
         shoot(POX-.12f,GERMS,{{1190,1290,-1750},1750,.10f,.02f,.06f},{{1240,1310,-1750},1120,.10f,.02f,.06f});
@@ -182,10 +182,10 @@ struct Gods:GodsSets,Staged {
     float SAID[4]{};
     void taunts(){
         SAID[0]=S.at("said",SNACK+1.2f);SAID[1]=S.at("said",SAID[0]+1);SAID[2]=S.at("said",SAID[1]+1);SAID[3]=S.at("said",SAID[2]+1);
-        shoot(SNACK-.12f,T|SC,{{-1010,1310,-1450},2350,-.06f,.03f,.05f},{{-1200,1560,-1450},1500,-.06f,.03f,.05f});
-        shoot(NOSTING-.12f,SC,{{-600,1330,-1850},2350,.02f,.02f,.05f},{{-900,1560,-1850},1450,.02f,.02f,.05f});
-        shoot(SKY-.12f,RW,{{0,1640,-2100},3050,.0f,-.02f,.0f,V{0,260,0}},{{-350,1640,-2100},1650,.0f,-.0f,.0f,V{0,200,0}});
-        shoot(BRAINS0-.12f,B,{{1010,1260,-1800},2300,.10f,.03f,.05f},{{960,1420,-1800},1400,.06f,.03f,.05f});
+        shoot(SNACK-.12f,T|SC,{{-1010,1310,-1450},2350,-.06f,.03f,.05f},{{-1200,1060,-1450},1500,-.06f,.03f,.05f});
+        shoot(NOSTING-.12f,SC,{{-600,1330,-1850},2350,.02f,.02f,.05f},{{-900,1040,-1850},1450,.02f,.02f,.05f});
+        shoot(SKY-.12f,RW,{{0,1640,-2100},3050,.0f,-.02f,.0f,V{0,260,0}},{{-350,1180,-2100},1950,.0f,-.0f,.0f,V{0,200,0}});
+        shoot(BRAINS0-.12f,B,{{1010,1260,-1800},2300,.10f,.03f,.05f},{{960,1100,-1800},1400,.06f,.03f,.05f});
         const float cut[4]={SAID[0]-.06f,SAID[1]-.02f,SAID[2]-.06f,SAID[3]-.05f};
         for(int i=0;i<4;i++)shoot(cut[i],GERMS,{{1130,1300+i*8.f,-1800},1750-i*40.f,i&1?-.06f:.08f,.02f,.03f},{{1130,1320,-1800},1220-i*20.f,i&1?-.06f:.08f,.02f,.03f});
         
@@ -370,9 +370,9 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
     void chorus3(){
         shoot(SEATS-.12f,HUMANS,{{-20,1330,-1600},3700,0,.05f,.05f},{{-250,1560,-1600},2950,0,.05f,.05f});
         shoot(MACHINE-.10f,0,{{1130,890,20},1050,.58f,.10f,.10f},{{1130,900,20},760,.58f,.10f,.10f});
-        shoot(CHATBOT-.12f,HJ,{{-110,1300,-2000},2350,.0f,.02f,.05f},{{-340,1560,-2000},1480,.0f,.02f,.05f});
-        shoot(CANT-.12f,HO,{{560,1300,-2000},2350,.0f,.02f,.05f},{{310,1560,-2000},1480,.0f,.02f,.05f});
-        shoot(DECADES-.12f,HF,{{-1080,1300,-1450},2350,-.06f,.02f,.05f},{{-1280,1560,-1450},1480,-.06f,.02f,.05f});
+        shoot(CHATBOT-.12f,HJ,{{-110,1300,-2000},2350,.0f,.02f,.05f},{{-150,1090,-2000},1480,.0f,.02f,.05f});
+        shoot(CANT-.12f,HO,{{560,1300,-2000},2350,.0f,.02f,.05f},{{500,1090,-2000},1480,.0f,.02f,.05f});
+        shoot(DECADES-.12f,HF,{{-1080,1300,-1450},2350,-.06f,.02f,.05f},{{-1280,1230,-1450},1480,-.06f,.02f,.05f});
         shoot(BLUE-.12f,HUMANS,{{0,1600,-900},5600,0,.06f,.07f},{{-60,1760,-900},3400,0,.06f,.07f});
         shoot(BLUE+3.6f,HJ|HO,{{0,1350,-2100},1900,.0f,.02f,.07f},{{-30,1400,-2100},1450,.0f,.02f,.07f});
         shoot(BLUE+6.9f,0,{{1290,1010,-60},2300,-.12f,.10f,.16f},{{1290,1060,-60},1500,-.12f,.10f,.14f});
@@ -451,11 +451,12 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         if(t>DARK)glow=.55f+.25f*sinf(t*1.6f);if(t>WHISPER-.1f)glow+=.7f*S.mouth(5,t).on;glow*=1-ss(209.0f,209.1f,t);
         mind(g,Frame{square(k,6+720*(1-in))}.turn(Y,k*STEP+.3f*(1-in)),t,196,glow);
     }
-    Frame before(int k,V wide,float yaw=0)const{if(aspect>1)return Frame{TC+wide}.turn(Y,yaw);V q=seat(k)-TC;return Frame{TC+V{q.x*.78f,H+4,-300}};}
+    Frame before(int k,V wide,float yaw=0,V tall={0,0,0})const{if(aspect>1)return Frame{TC+wide}.turn(Y,yaw);V q=seat(k)-TC;return Frame{TC+V{q.x*.78f,H+4,-300}+tall};}
+    static float grow(float t,float at){return .15f+.85f*smooth(sat((t-at)/.13f));} // a card flips up out of nothing, never at full size
     // A card that slaps down upright at `at` and turns over at `turn`.
     void card(Mesh& g,int front,int back,Frame at,float mm,float down,float turn,float t,float stand=0)const{
         if(stand>0){Craft c(g);c.cylinder(at.o,120,14,gilt,40,4);c.box(at.o+Y*24.f,{190,30,46},6,gilt);for(int s:{-1,1})g.rod(at.o+V{s*70.f,20,0},at.o+V{s*70.f,stand+10,0},8,gilt,10);at.o+=Y*stand;}
-        float u=enter(t,down,.20f,.30f);if(u<=0)return;float over=smooth(sat((t-turn)/.42f));
+        float u=enter(t,down,.20f,.30f);if(u<=0)return;mm*=grow(t,down);float over=smooth(sat((t-turn)/.42f));
         Frame f=at.turn(X,-1.35f*(1-std::min(u,1.f)));f.o+=Y*(260*(1-std::min(u,1.f))+90*sinf(pi*over));f=f.turn(Y,pi*over);
         art.flat(g,front,f*Frame{{0,0,7}},mm,12);art.flat(g,back,(f*Frame{{0,0,-7}}).turn(Y,pi),mm,12);
     }
@@ -466,13 +467,13 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         // the fable
         if(t>FABLE-1.f&&t<GODS-.12f){float a=enter(t,FABLE-.10f,.55f,.12f),b=ss(GAME-.15f,GAME+.25f,t);if(a>0)art.flat(g,b<.5f?art.fable:art.versus,Frame{hub()+V{0,6-40*(1-a),260}}.turn(X,-1.45f*(1-a)).turn(Y,pi*b+(b<.5f?0:pi)),b<.5f?1.12f:1.05f,16);}
         // verse 1
-        if(t>WHALE-.13f&&t<BACTERIA-.13f){float a=enter(t,t0("brain",WHALE)-.08f,.30f,.2f),b=enter(t,TRUCK-.10f,.26f,.3f);if(a>0)brain(g,Frame{TC+V{70,H+8,-800}}.turn(Y,.35f),std::max(.01f,a)*235,rgb(0xb8848c),0,t);if(b>0)pickup(g,Frame{TC+V{690,H+6+500*(1-std::min(1.f,b)),-760}}.turn(Y,.35f)*Frame{{},X*.90f,Y*.90f,Z*.90f});}
-        if(t>BACTERIA-.13f&&t<THEYLOOK-.13f){float a=enter(t,t0("winning",BACTERIA)-.05f,.3f,.2f);if(a>0&&aspect<1)art.flat(g,art.champion,Frame{TC+V{1060,H+6-20*(1-a),-880}}.turn(Y,-.12f).turn(X,-1.4f*(1-std::min(1.f,a))),.62f,14);
+        if(t>WHALE-.13f&&t<BACTERIA-.13f){float a=enter(t,t0("brain",WHALE)-.08f,.30f,.2f),b=sat((t-TRUCK+.24f)/.40f),v=std::max(0.f,t-TRUCK-.16f);if(a>0)brain(g,Frame{TC+V{70,H+8,-800}}.turn(Y,.35f),std::max(.01f,a)*235,rgb(0xb8848c),0,t);if(b>0)pickup(g,Frame{TC+V{690,H+6+(aspect>1?1250.f:2000.f)*(1-b*b)+44*fabsf(sinf(v*13))*expf(-v*8),-760}}.turn(Y,.35f)*Frame{{},X*.90f,Y*.90f,Z*.90f});}
+        if(t>BACTERIA-.13f&&t<THEYLOOK-.13f){float a=enter(t,t0("winning",BACTERIA)-.05f,.3f,.2f);if(a>0&&aspect<1)art.flat(g,art.champion,Frame{TC+V{1060,H+6-20*(1-a),-880}}.turn(Y,-.12f).turn(X,-1.4f*(1-std::min(1.f,a))),.62f*grow(t,t0("winning",BACTERIA)-.05f),14);
             if(aspect>1)card(g,art.champion,art.champion,Frame{TC+V{1500,H+4,-880}}.turn(Y,-.16f),.70f,t0("winning",BACTERIA)-.05f,1e6f,t,250);}
-        if(t>THEYLOOK-.13f&&t<SKINNY-.13f){float a=enter(t,t0("no armor",THEYLOOK)-.08f,.26f,.2f);if(a>0)art.flat(g,art.checklist,Frame{square(-4)+V{aspect>1?400.f:270.f,6,aspect>1?60.f:190.f}}.turn(Y,-.20f).turn(X,-1.4f*(1-std::min(1.f,a))),aspect>1?.62f:.50f,14);}
+        if(t>THEYLOOK-.13f&&t<SKINNY-.13f){float a=enter(t,t0("no armor",THEYLOOK)-.08f,.26f,.2f);if(a>0)art.flat(g,art.checklist,Frame{square(-4)+V{aspect>1?400.f:270.f,6,aspect>1?60.f:190.f}}.turn(Y,-.20f).turn(X,-1.4f*(1-std::min(1.f,a))),(aspect>1?.62f:.50f)*grow(t,t0("no armor",THEYLOOK)-.08f),14);}
         // the taunts
-        if(t>SNACK-.13f&&t<SAID[0]-.06f)card(g,art.snack,art.answer,before(0,{-560,H+4,-330}),aspect>1?.92f:.78f,t0("no fangs",SNACK)-.02f,1e6f,t,aspect>1?170:30);
-        if(t>NOSTING-.13f&&t<SAID[1]-.02f)card(g,art.comeback,art.answer,before(1,{-170,H+4,-500}),aspect>1?.94f:.78f,t0("no shell",NOSTING)-.02f,1e6f,t,aspect>1?270:30);
+        if(t>SNACK-.13f&&t<SAID[0]-.06f)card(g,art.snack,art.answer,before(0,{-560,H+4,-330},0,{-30,0,150}),aspect>1?.92f:.58f,t0("no fangs",SNACK)-.02f,1e6f,t,aspect>1?170:105);
+        if(t>NOSTING-.13f&&t<SAID[1]-.02f)card(g,art.comeback,art.answer,before(1,{-170,H+4,-500},0,{190,0,60}),aspect>1?.94f:.66f,t0("no shell",NOSTING)-.02f,1e6f,t,aspect>1?270:30);
         if(t>SKY-.13f&&t<SAID[2]-.06f)card(g,art.feet,art.answer,before(3,{400,H+4,-540}),aspect>1?1.05f:.78f,t0("baby",SKY)-.02f,1e6f,t,aspect>1?620:30);
         if(t>BRAINS0-.13f&&t<SAID[3]-.05f)card(g,art.unbeaten,art.answer,before(4,{640,H+4,-420},.05f),aspect>1?.86f:.78f,t0("and i've never")-.02f,1e6f,t,aspect>1?170:30);
         // the three in the chorus
@@ -490,7 +491,7 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
                     g.rod({-371,y0*mm,10},{371,y0*mm,10},7,Paint(V{.4f,1.2f,2.4f},LAMP,.3f),10);}
             }}
         // our cards, and the answers
-        if(t>CHATBOT-.13f&&t<BLUE-.13f){const float at[3]={CHATBOT,CANT,DECADES},yet[3]={YET3A,YET3B,YET3C};const int c[3]={art.chatbot,art.sixer,art.decades};for(int i=0;i<3;i++){V q=seat(SITS[i==0?0:i==1?2:1]);if(t>at[i]-.13f&&t<(i<2?at[i+1]:BLUE)-.13f)card(g,c[i],art.blue,aspect>1?Frame{TC+V{(q.x-TC.x)*.80f+(i==1?500.f:430.f),H+4,i==2?-330.f:-480.f}}:Frame{TC+V{(q.x-TC.x)*.80f,H+4,-300}},aspect>1?.92f:.78f,at[i]+.10f,yet[i]-.06f,t,aspect>1?290:40);}}
+        if(t>CHATBOT-.13f&&t<BLUE-.13f){const float at[3]={CHATBOT,CANT,DECADES},yet[3]={YET3A,YET3B,YET3C};const int c[3]={art.chatbot,art.sixer,art.decades};for(int i=0;i<3;i++){V q=seat(SITS[i==0?0:i==1?2:1]);if(t>at[i]-.13f&&t<(i<2?at[i+1]:BLUE)-.13f)card(g,c[i],art.blue,aspect>1?Frame{TC+V{(q.x-TC.x)*.80f+(i==1?500.f:430.f),H+4,i==2?-330.f:-480.f}}:Frame{TC+V{(q.x-TC.x)*.80f+(i<2?390.f:80.f),H+4,-300}},aspect>1?.92f:.68f,at[i]+.10f,yet[i]-.06f,t,aspect>1?290:40);}}
     }
     static void campfire(Mesh& g,V o,float k,float t){for(int i=0;i<4;i++){float a=i*.8f;g.rod(o+V{44*sinf(a),8,44*cosf(a)},o-V{44*sinf(a),-8,44*cosf(a)},8,Paint(0x5a3018,MATTE,.6f),8);}
         for(int i=0;i<13;i++){Dice d{uint32_t(i*53+9)};d();const bool core=i>8;const float a=i*2.4f,far=core?9:24+10*d(),h=((core?74:108)+46*d())*(1+.24f*sinf(t*(7+4*d())+i*1.7f))*k,r=(core?13:16+5*d())*k;V b=o+V{far*sinf(a)*k,10,far*cosf(a)*k};
@@ -571,7 +572,7 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
             // the same idea, larger
             Paint stone(0xe4d8c0,MATTE,.6f);g.patch(420,72,[&](float u,float v){float a=mix(-.80f,.80f,u);float r=2500-260*(1-v)*0,y=v*1290;float in=330*sq(1-v);V o{(r)*sinf(a),y,-1700+ (r-60)*cosf(a)*.66f+in};float line=(fabsf(sinf(v*pi*8))<.09f||fabsf(sinf(u*pi*20+(int(v*8)&1)*pi*.5f))<.07f)?.80f:.94f+.06f*sinf(floorf(v*8)*7.1f+floorf(u*20+(int(v*8)&1)*.5f)*3.7f);return Vertex(o,stone.tint(line),Q{});},false,1);
             g.patch(90,2,[&](float u,float v){float a=mix(-.80f,.80f,u),r=mix(2500.f,2260.f,v);return Vertex(V{r*sinf(a),1290,-1700+(r-60)*cosf(a)*.66f},stone.tint(1.05f),Q{},Y);},false,1);
-            for(int k:{-1,0,1}){float x=k*760.f;g.patch(24,40,[&](float u,float v){float q=v,w=mix(170.f,240.f,v);V o{x+(u-.5f)*w*2,960-960*q*q*1.0f,130+520*q*(1.1f-.35f*q)+24*sinf(u*9+v*14-t*16)*(.3f+v)};return Vertex(o,Paint(mix(rgb(0x7fc4dc),rgb(0xf4fbfb),sat(.35f+.5f*sinf(u*21+3*sinf(v*6-t*9))+.5f*v)),GLAZE,.2f),Q{});});g.oval({x,975,140},{190,46,40},Paint(0x3a3f4a,MATTE,.6f),24,14);}
+            for(int k:{-1,0,1}){const float x=k*(aspect>1?1480.f:760.f),wall=aspect>1?1610*(cosf(asinf(x/2500))-1):0;g.patch(24,40,[&](float u,float v){float q=v,w=mix(170.f,240.f,v);V o{x+(u-.5f)*w*2,1105-1105*q*q,wall+130+520*q*(1.1f-.35f*q)+24*sinf(u*9+v*14-t*16)*(.3f+v)};return Vertex(o,Paint(mix(rgb(0x7fc4dc),rgb(0xf4fbfb),sat(.35f+.5f*sinf(u*21+3*sinf(v*6-t*9))+.5f*v)),GLAZE,.2f),Q{});});g.oval({x,1120,wall+140},{190,46,40},Paint(0x3a3f4a,MATTE,.6f),24,14);}
             for(int k=0;k<3;k++)art.flat(g,art.wave,Frame{{(k-1)*900+50*sinf(t*2.4f+k*2),-130,760+k*170.f}},1.9f,8);
             // and the lights come on
             const float on=ss(t0("rivers")-.1f,t0("rivers")+.5f,t);for(int s:{-1,1})for(int i=0;i<4;i++){V o{s*(1900+i*430.f),0,-500-i*330.f};g.rod(o,o+Y*(1500-i*120.f),16,Paint(0x5a5f6a,STEEL,.4f),10);g.rod(o+V{-170,1380-i*120.f,0},o+V{170,1380-i*120.f,0},11,Paint(0x5a5f6a,STEEL,.4f),8);for(int q:{-1,1})g.oval(o+V{q*150.f,1330-i*120.f,0},{34,40,34},Paint(V{2.2f,1.5f,.5f}*(.08f+on),LAMP,.3f),14,10);}

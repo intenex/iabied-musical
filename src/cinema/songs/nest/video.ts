@@ -9,9 +9,11 @@ import score from '../../../videos/correct-nest/score.ts';
  * lyrics over it. Storyboard: docs/storyboard-06.md. Book brief: docs/book/06-correct-nest.md. Edit map: ./EDIT.md.
  */
 
-/** starlit words; from the last chorus on, while the mind grown on Earth steers, they turn its blue */
-const NIGHT: LyricLook = { theme: 'night' };
-const GROWN: LyricLook = { theme: 'blue' };
+/** the words hang on a night-blue luggage label, like the tags in the sky; the choruses in the tags' own heavy lettering */
+const NIGHT: LyricLook = { theme: 'tag' };
+const CHORUS: LyricLook = { theme: 'tag', font: 'parlour' };
+/** the last chorus, while the mind grown on Earth steers, in its blue */
+const GROWN: LyricLook = { theme: 'tagGrown', font: 'parlour' };
 
 /** how far down the frame the words sit: under the birds' feet, over the grass */
 const PLACE = { wide: 0.885, tall: 0.83 };
@@ -23,7 +25,7 @@ const video: CinemaVideoDef = {
   score,
   audio: { src: '/audio/correct-nest.m4a', timing: '/timing/correct-nest.json' },
   ...staged('correct-nest', score, ({ cin }, section) => ({
-    ...(section === 'ch3' ? GROWN : NIGHT),
+    ...(section === 'ch3' ? GROWN : section.startsWith('ch') ? CHORUS : NIGHT),
     place: cin.portrait ? PLACE.tall : PLACE.wide,
   })),
 };

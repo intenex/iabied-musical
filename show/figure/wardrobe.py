@@ -360,6 +360,7 @@ LOOKS = {
     'okafor': lambda F: jeans(F, 'jeans', 0x6c6971, False, kind='jersey') | tee(F, 'tee', 0x91887e, (84, 86, 66)) | robe(F, 'coat', 0x742d39),
     'ada': lambda F: jeans(F, 'jeans', 0x283353) | tee(F, 'tee', 0xacc4ba, (84, 86, 66)) | cardigan(F, 'coat', 0xd29334, .80, 34, extra=lambda t: straps(t, t.paint(0x307d86, 'cloth', .78), t.paint(0x214d58, 'cloth', .76), t.paint(0x55a9a1, 'cloth', .82), t.paint(0xd9a441, 0, .5))),
 }
+OPEN = 260
 if __name__ == '__main__':
     g = gnm(); rigs = json.load(open(ROOT/'out/figure/rigs.json'))
     for role in (sys.argv[1:] or LOOKS):
@@ -367,5 +368,6 @@ if __name__ == '__main__':
         v, f, w = F.skin; b, bw = top(w)
         out = {'body/skin': v, 'body/tri': f, 'body/bone': b, 'body/weight': bw, 'body/joints': np.stack([r['joints'][x] for x in BONES]),
                'body/axes': np.concatenate([r['axes'][x] for x in BONES]), 'body/rest': np.stack([r['rest'][x] for x in BONES])}
-        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee', 'coat'), 55, F); tuck(out, 'tee', ('coat',), 70, F)
-        write(ROOT/f'out/figure/cast/{role}.fig', out)
+        # The coat hangs open and swings wide when an arm goes up, so what it covers is kept much further in from its edge.
+        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee',), 55, F); tuck(out, 'jeans', ('coat',), OPEN, F); tuck(out, 'tee', ('coat',), OPEN, F)
+        write(ROOT/os.environ.get('JF_CAST', 'out/figure/cast')/f'{role}.fig', out)

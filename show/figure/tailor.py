@@ -7,7 +7,7 @@
 A garment is a smooth shell a few millimetres off the body (`ease`), trimmed by cut lines (`cuts`), remeshed into even
 triangles. The engine (show/figure/cloth.hpp) hangs it, and every crease comes from there. Units are millimetres.
 """
-import json, struct, sys, numpy as np
+import json, os, struct, sys, numpy as np
 from pathlib import Path
 from scipy import ndimage, sparse
 from scipy.interpolate import PchipInterpolator

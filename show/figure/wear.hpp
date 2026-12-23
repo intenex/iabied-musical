@@ -118,6 +118,8 @@ struct Skirt {
         return mix(mix(g(i,j),g(i,j+1),a),mix(g(i+1,j),g(i+1,j+1),a),y)*(1-ss(low+step*(HIGH-1),low+step*(HIGH+3),q.y));
     }
 };
+// JF_CAST=folder/ tries on clothes cut into another folder.
+inline string cast(){auto* e=getenv("JF_CAST");return e?string(e):string("out/figure/cast/");}
 struct Look {
     Body body;
     Skirt skirt;
@@ -133,12 +135,12 @@ struct Look {
     static Look& costume(Role r,const string& cut){
         static std::map<string,std::unique_ptr<Look>> all;static std::mutex gate;std::lock_guard<std::mutex> hold(gate);
         string name=string(people[r])+"-"+cut;auto& l=all[name];
-        if(!l)l=std::make_unique<Look>(r,"out/figure/cast/"+name+".fig");
+        if(!l)l=std::make_unique<Look>(r,cast()+name+".fig");
         return *l;
     }
     static Look& everyday(Role r){
         static std::unique_ptr<Look> all[4];static std::mutex gate;std::lock_guard<std::mutex> hold(gate);
-        if(!all[r])all[r]=std::make_unique<Look>(r,string("out/figure/cast/")+people[r]+".fig",vector<string>{"jeans","tee","coat"});
+        if(!all[r])all[r]=std::make_unique<Look>(r,cast()+people[r]+".fig",vector<string>{"jeans","tee","coat"});
         return *all[r];
     }
 };

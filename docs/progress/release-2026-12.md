@@ -42,3 +42,10 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 2. `STEPS="2 3 4 5" bash render/staged.sh <song> [ja|zh-Hans]`, `tools/site/tile.sh`, `scripts/og-cards.ts`.
 3. Deploy the project, `bash tools/mvqa/checklive.sh <song>` (every file; a new project answers a few pieces with 522 in its first minute), then the catalogue, the site build, `scripts/preview-vercel.ts`, the deploy.
 4. Delete the masters and, after the third language, the frames.
+
+## 23 December, early: last checks of Nos. 16, 06 and 02 before their final frames
+
+- `stage SHOW pops` over all three: what is left is intended (camera flash, stamps, sparks of the paper fire, cards that flip up). Fixed: No. 16's evening paper is lifted off the tray, the boarding pass is in the lady's hand from the cut, REALLY swings out from behind OUT LOUD, THE ANSWERS spring up out of the drawer; No. 06's chalkboards come out from behind the captains' backs; No. 02's truck falls in from above the frame and cards grow as they flip.
+- Lyrics over every shot in both shapes (`tools/dev/lyzone.sh`): No. 06 has its own label behind the words; No. 16's two trio lines have a card; signs, faces and counted things stand clear of the words in all three.
+- Clothes: the T-shirt used to be left undrawn too close to an open coat's edge, so the background or a straight cut showed when the coat swung open. `wardrobe.py` `OPEN` keeps more of it. New cuts sit in `out/figure/cast-open` and `cast-wide` until the comparison over June and Felix is read.
+- Next: swap `out/numbers/stage-final` and `stage-rel` to the new build and the new clothes into `out/figure/cast` before the queue reaches No. 16; rebuild `out/dist-rc` before No. 16's and No. 06's films are made (the lyric code changed).

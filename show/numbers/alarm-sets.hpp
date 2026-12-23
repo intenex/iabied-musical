@@ -12,7 +12,7 @@ struct AlarmSets {
     float t0(const string& w,float from=0)const{return S.at(w,from);}
 
     // ---------------------------------------------------------------- the song's landmarks
-    const float FOLKS=t0("folks"),BUT=t0("but"),CHANCE=t0("there's a chance"),TEENY=t0("oh just"),HISTORY=t0("why history's"),MAESTRO=t0("maestro");
+    const float FOLKS=t0("folks"),BUT=t0("but"),TAKE=BUT+1.15f,TAKING=.36f,CHANCE=t0("there's a chance"),TEENY=t0("oh just"),HISTORY=t0("why history's"),MAESTRO=t0("maestro");
     const float MIDGLEY=t0("thomas midgley"),NOTION=t0("notion"),LEAD=t0("put a little"),HUM=t0("make the motor"),KNEW=t0("well they knew"),UNPROVEN=t0("but it wasn't"),SEE=t0("see",32),WASH=t0("so he washed"),PRESS=t0("for all the press"),SAFE=t0("it's safe"),POISONED=t0("then he got"),AGAIN=t0("for the second");
     const float CH1=t0("i don't want",40),TITANIC=t0("now the titanic's"),TRADE=t0("why trade"),SAFER=t0("we're safer"),FRIEND=t0("and a friend"),PASS=t0("you'll need"),WAIT=t0("wait and see");
     const float CH2=t0("i don't want",86),CHERNOBYL=t0("when chernobyl"),READ=t0("who read"),HIGHLY=t0("highly emotional"),GODFATHER=t0("and the godfather"),ATLEAST=t0("at least"),HONEST=t0("but his honest"),HALF=t0("more than half"),ROUNDS=t0("he rounds");
@@ -191,7 +191,7 @@ struct AlarmSets {
         to(bar(6.9f),55,.9f);
         return p;
     }
-    float meant(float t)const{return 55*enter(t,HALF-.12f,.7f,.30f);}
+    float meant(float t)const{return mix(aloud(t),55.f,enter(t,HALF-.12f,.7f,.30f));} // it swings out from behind the needle that says it aloud
     static float bearing(float p){return (-120+2.4f*p)*deg;}
     void needle(Mesh& g,float p,float length,V hue,int tag,float z)const{
         float a=bearing(p);V d{sinf(a),cosf(a),0},n{d.y,-d.x,0};Scope s(g,Frame{DIAL+Z*z});
@@ -207,7 +207,7 @@ struct AlarmSets {
             art.flat(g,art.dial,Frame{{0,-R,-14}},R/500,24);
             g.tube(96,10,[&](float u){float a=u*tau;return four(V{(R+4)*sinf(a),(R+4)*cosf(a),4},17);},gilt);
         }
-        if(t>HALF-.2f)needle(g,meant(t),540,rgb(0xc0281f),art.tagReally,34);
+        if(t>HALF-.12f)needle(g,meant(t),540,rgb(0xc0281f),art.tagReally,34);
         needle(g,aloud(t),540,rgb(0x17151a),art.tagAloud,58);
     }
     // The rope the three of them haul on to bring the spoken number down.
@@ -496,7 +496,7 @@ struct AlarmSets {
             for(int i=0;i<5;i++){float u=t*.9f+i*.2f;u-=floorf(u);if(t>HACKED+.5f){float back_=1-u;V q=along(back_);g.oval(q+Y*4,{24,24,24},Paint(V{.5f,1.5f,1.2f},LAMP,.4f),12,8);}}}
         {   Scope b(g,Frame{SAFEBOX}.turn(Y,-.20f));const float mm=1.50f;c.box({0,500*mm,-190},{560*mm+20,1000*mm+20,376},10,Paint(0x274460,ENAMEL,.4f));art.flat(g,art.firm,Frame{{0,0,2}},mm,6);
             float open=smooth(sat((t-t0("firm")+.05f)/.55f));V o{0,640*mm,8+300*open};art.flat(g,art.drawer,Frame{o},mm,10);
-            if(open>.01f){c.box({0,640*mm+90,8+150*open},{470*mm,160,300*open},4,Paint(0x3a5a78,ENAMEL,.5f));float up=enter(t,t0("cheat")-.25f,.35f,.2f);if(up>0)art.flat(g,art.answers,Frame{{-40,640*mm+20+330*up,8+170*open}}.turn(Z,.06f),1.05f,5);}
+            if(open>.01f){c.box({0,640*mm+90,8+150*open},{470*mm,160,300*open},4,Paint(0x3a5a78,ENAMEL,.5f));float up=enter(t,t0("cheat")-.25f,.45f,.2f);if(up>0)art.flat(g,art.answers,Frame{{-40,mix(640*mm+176,640*mm+350,up),8+mix(290.f,170.f,up)*open}}.turn(Z,.06f*up).turn(X,(up-1)*pi*.5f),1.05f,5);}
         }
         // The makers' answer: a card on the door.
         float card=enter(t,PAUSED+.25f,.55f,.16f);if(card>0){Frame f=Frame{CASE+V{0,520+(1-card)*1900,300}}.turn(Z,.03f*sinf(t*1.7f)*card);art.flat(g,art.backSoon,f,1.02f,10);for(int s:{-1,1})g.rod(f.at({s*280.f,600,0}),f.at({0,900,0}),5,Paint(0xd0583c),6);}

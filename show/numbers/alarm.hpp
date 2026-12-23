@@ -42,7 +42,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(0,F|O|A|J,{{0,1500,0},7000,0,.03f,.10f},{{-300,1650,0},4300,0,.03f,.08f});
         shoot(FOLKS-.12f,F,{{60,1130,760},2300,0,.02f,.05f},{{0,1100,760},1700,0,.02f,.05f});
         shoot(BUT-.12f,F|O,{{270,1140,700},2350,-.06f,.02f,.05f},{{150,1130,700},1750,-.06f,.02f,.04f});
-        shoot(CHANCE-.12f,F,{{40,1080,860},1250,0,.02f,.06f},{{40,1080,860},980,0,.02f,.06f});
+        shoot(CHANCE-.12f,F,{{40,1065,860},1900,0,.02f,.03f},{{40,1080,860},980,0,.02f,.06f});
         shoot(TEENY-.12f,F,{{-20,1220,760},1350,.06f,.02f,.04f},{{0,1200,760},1080,.06f,.02f,.04f});
         shoot(SPARK-.62f,0,{{-1880,560,-1500},1900,.10f,.05f,.05f},{{-1900,620,-1500},1250,.10f,.05f,.05f});
         shoot(HISTORY-.12f,F,{{1230,1500,-1300},3500,.0f,.0f,.04f},{{620,1500,-1200},1900,.0f,.0f,.04f});
@@ -333,7 +333,7 @@ struct Alarm:AlarmSets,Staged {
         const float town=t0("the town held"),brushed=t0("brushed aside");
         shoot(CHERNOBYL-.12f,F|J|O,{{0,1400,0},5750,0,.02f,.05f},{{-560,1430,0},3300,0,.02f,.05f});
         shoot(town-.12f,J|O,{{40,1150,-650},2750,.05f,.02f,.06f},{{-40,1170,-650},1750,.05f,.02f,.06f});
-        shoot(READ-.12f,A,{{-420,960,-420},1700,.08f,.02f,.05f},{{-420,980,-420},1180,.08f,.02f,.05f});
+        shoot(READ-.12f,A,{{-420,810,-420},1700,.08f,.02f,.05f},{{-420,980,-420},1180,.08f,.02f,.05f});
         shoot(HIGHLY-.12f,A|O,{{120,1170,-500},2750,.0f,.02f,.05f},{{80,1200,-500},2150,.0f,.02f,.05f});
         const V TRUTH{-420,SILL,-430},DESK{640,SILL,-880};
         felix.place(CHERNOBYL-.13f,TELLER,.34f);felix.feel(CHERNOBYL,.35f);
@@ -386,7 +386,7 @@ struct Alarm:AlarmSets,Staged {
     void wireless(){
         shoot(GODFATHER-.12f,0,{{-1130,1880,-1450},2650,.06f,.0f,.05f},{{-900,1880,-1450},2250,.06f,.0f,.05f});
         shoot(HONEST-.12f,0,{{-1330,2230,-1500},2050,-.04f,.0f,.05f},{{-1330,2230,-1500},1600,-.04f,.0f,.05f});
-        shoot(ROUNDS-.12f,TRIO,{{-1030,1430,-500},3700,.06f,.0f,.05f},{{-1000,1480,-500},2250,.06f,.0f,.05f});
+        shoot(ROUNDS-.12f,TRIO,{{-1030,1285,-500},4300,.06f,.0f,.03f},{{-1000,1480,-500},2250,.06f,.0f,.05f});
         const V at[3]={TUGJ,TUGO,TUGA};Part* who[3]={&june,&okafor,&ada};
         for(int i=0;i<3;i++){Part& p=*who[i];p.place(ROUNDS-.13f,at[i],.24f);p.feel(ROUNDS-.2f,.45f);
             p.at(ROUNDS-.3f).arms(DOWN).face(i==2?SCOLD:EARNEST).look(HOUSE).spine(.24f,0,0).head(-.12f,.05f,0).hips({0,-40,0}).over(.1f);
@@ -591,6 +591,9 @@ struct Alarm:AlarmSets,Staged {
     static void hang(Mesh& g,const Pose& p,int hand,float size,Paint k,float water=1){V o=Props::grip(p,hand).o;pail(g,Frame{o-Y*(118*size)},size,k,water);}
     static void suitcase(Mesh& g,const Pose& p,int hand,unsigned k){V o=Props::grip(p,hand).o;Craft c(g);Frame f{o-Y*175};f=f.turn(Y,.5f);Scope s(g,f);c.box({0,0,0},{300,220,90},14,Paint(k,JERSEY,.7f));for(int x:{-1,1})c.box({x*90.f,0,0},{22,226,94},3,Paint(0x3a2218,MATTE,.6f));g.tube(16,6,[&](float u){float a=u*pi;return four(V{60*cosf(a),112+56*sinf(a),0},9);},Paint(0x3a2218,MATTE,.6f));}
     static void flute(Mesh& g,const Pose& p,int hand){V o=Props::grip(p,hand).o;Craft c(g);c.spin(o-Y*70,{{0,0},{26,0},{26,3},{4,9},{4,62},{20,80},{27,128},{25,128},{17,82},{0,70}},Paint(0xe8f0f0,GLAZE,.08f),20);g.oval(o+Y*30,{19,20,19},Paint(V{1.0f,.72f,.26f}*.9f,GLAZE,.1f),14,10);}
+    // The butler's tray, and where the evening paper lies on it (from TAKE it is in the crooner's hands).
+    static V tray(const Pose& p){return p.bone[WRIST_L].at({0,20,70});}
+    static V onTray(const Pose& p){return tray(p)+V{0,40,170};}
     void build(Mesh& g,int part_,float t)override{
         const Shot& s=shots[shot(t)];const View& v=view(shot(t));const Where w=where(t);
         const float wide_=aspect>1?v.width:v.width*1.78f;
@@ -600,7 +603,7 @@ struct Alarm:AlarmSets,Staged {
             if(!(s.cast&J))return;
             const Outfit& wear=w==Y1921?REPORTER:w==Y1912?PASSENGER:w==Y1986?BRIDE:w==NOW?EVERYDAY:LADY;
             dressed(g,june,wear,t,grounded(june),[&](Mesh& q,const Pose& p){
-                if(w==Y1912){if(t<FRIEND-.13f||t>WAIT-.13f)flute(q,p,t>WAIT-.13f?0:1);else if(t>t0("glee")-.15f)art.flat(q,art.pass,held(p,0,Z,60),.56f,6);}
+                if(w==Y1912){if(t<FRIEND-.13f||t>WAIT-.13f)flute(q,p,t>WAIT-.13f?0:1);else art.flat(q,art.pass,held(p,0,Z,60),.56f,6);}
                 if(w==NOW)suitcase(q,p,0,0xc0553a);
                 if(w==Y1921&&t<POISONED-.13f){Frame f=Props::grip(p,1);V o=f.o;q.rod(o-Y*60,o+Y*190,13,Paint(0x231f22,ENAMEL,.4f),10);Craft(q).box(o+V{0,200,0},{230,16,90},4,Paint(0xc8ccd0,STEEL,.3f));float k=flash(t);if(k>.03f)art.shine(q,art.flash,Frame{o+V{0,215-250*2.0f*k,60}},2.0f*k,1.5f*k);}
                 if(pails)for(int h=0;h<2;h++)if(t<bar(3)||(t>bar(5)-.09f&&t<bar(5)+.45f)||(t<bar(4)+.3f&&t>bar(4)-.09f))hang(q,p,h,.80f,Paint(0xb9bfc4,STEEL,.34f));
@@ -608,7 +611,9 @@ struct Alarm:AlarmSets,Staged {
         }else if(part_==1){
             if(!(s.cast&F))return;
             dressed(g,felix,CROONER,t,grounded(felix),[&](Mesh& q,const Pose& p){
-                if(t>BUT+1.25f&&t<TEENY-.13f){Frame l=held(p,0,Z,0),r=held(p,1,Z,0);Frame m;m.o=(l.o+r.o)*.5f;art.flat(q,art.news,m*Frame{{0,t<CHANCE-.13f?-300.f:-275.f,26}}.turn(X,t<CHANCE-.13f?.16f:.06f),.50f,3);}
+                if(t>TAKE&&t<TEENY-.13f){Frame l=held(p,0,Z,0),r=held(p,1,Z,0);const bool far=t<CHANCE-.13f;V o=(l.o+r.o)*.5f+V{0,far?-300.f:-275.f,26};float turn=far?.16f:.06f,mm=.50f;
+                    if(t<TAKE+TAKING){const float u=smooth((t-TAKE)/TAKING);o=mix(onTray(okafor.pose(t)),o,u)+Y*(70*sinf(u*pi));turn=mix(-pi*.5f,turn,u);mm=mix(.42f,mm,u);} // off the tray and up to his eyes
+                    art.flat(q,art.news,Frame{o}.turn(X,turn),mm,3);}
                 if(t>SHOUTED-.12f&&t<bar(1)-.09f){ // rolled up, the evening paper makes a megaphone
                     V a=p.bone[HEAD].at({0,-20,150});V d=unit(V(p.bone[HEAD].dir({0,.02f,1})));V x=unit(cross(Y,d)),y=cross(d,x);
                     q.patch(36,10,[&](float u,float z){float an=u*tau,rr=mix(34.f,120.f,z);return Vertex(a+d*(z*340)+x*(rr*sinf(an))+y*(rr*cosf(an)),Paint(0xf4ebd6,PAPER,.8f),Q{u*400,z*300,0,0});},true);}
@@ -618,7 +623,7 @@ struct Alarm:AlarmSets,Staged {
             if(!(s.cast&O))return;
             const Outfit& wear=w==Y1921||(t>FREON-.13f&&t<OZONE-.13f)?CHEMIST:w==Y1912?MILLIONAIRE:w==Y1986?(t<READ-.13f?GROOM:OFFICIAL):w==NOW||w==DARK?EVERYDAY:BUTLER;
             dressed(g,okafor,wear,t,grounded(okafor),[&](Mesh& q,const Pose& p){
-                if(w==ROOM&&t<BUT+1.15f&&t>BUT-.13f){V o=p.bone[WRIST_L].at({0,20,70});Craft(q).cylinder(o+Y*30,190,12,Paint(0xc8ccd0,STEEL,.2f),40,4);art.flat(q,art.news,Frame{o+V{0,40,170}}.turn(X,-pi*.5f),.42f,4);}
+                if(w==ROOM&&t<CHANCE-.13f&&t>BUT-.13f){Craft(q).cylinder(tray(p)+Y*30,190,12,Paint(0xc8ccd0,STEEL,.2f),40,4);if(t<=TAKE)art.flat(q,art.news,Frame{onTray(p)}.turn(X,-pi*.5f),.42f,4);}
                 if(w==Y1921&&t<HUM-.13f&&t>NOTION+.3f)leadCan(q,held(p,1,Z,70,0),t);
                 if(w==Y1921&&t>POISONED-.13f){Frame h=p.bone[HEAD];Craft c(q);Scope at(q,h);q.oval({0,150,-6},{112,62,112},Paint(0x7fb6c8,CLOTH,.7f),24,14);c.cylinder({0,206,-6},34,26,gilt,20,6);q.rod({22,-62,128},{90,-40,215},7,Paint(0xf4f4f0,GLAZE,.1f),8);q.oval({90,-40,215},{9,9,9},Paint(0xc0281f,GLAZE,.2f),10,8);}
                 if(w==Y1912)flute(q,p,0);
@@ -651,7 +656,7 @@ struct Alarm:AlarmSets,Staged {
         else{
             if(w!=ROOM)return;
             const float c=CH2,drop=enter(t,t0("ten percent",c)-.12f,.42f,.14f);
-            if(t>ten(c)-.13f&&t<t0("i don't want",c+2)-.13f)art.flat(g,art.poster,Frame{{900,420+(1-drop)*2600,560}}.turn(Y,-.10f),1.12f,16);
+            if(t>ten(c)-.13f&&t<t0("i don't want",c+2)-.13f)art.flat(g,art.poster,Frame{{900,(aspect>1?700:420)+(1-drop)*2600,560}}.turn(Y,-.10f),aspect>1?.90f:1.12f,16);
             if(t>SHOUTED-.11f&&t<bar(1)-.09f){float a=enter(t,SHOUTED-.04f,.16f,.35f);Frame f=Frame{{-760,1080,1130}}.turn(Z,.03f);art.flat(g,art.fire,f*Frame{{1500*1.55f*.5f*a,-120*a,0}},1.55f*a+.01f,24);}
             crowd(g,t);steam(g,t);
             for(auto& q:thrown())splash(g,q.a,q.b,(t-q.at)/.62f,q.size);

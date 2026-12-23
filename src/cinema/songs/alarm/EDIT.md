@@ -9,7 +9,8 @@ A staged song (docs/numbers.md). The picture is in `show/numbers/`; this folder 
 | the drawings and the words painted on them | `show/numbers/alarm-art.hpp`, by `@"…"` |
 | painted words in Japanese and Chinese | `show/numbers/words/<lang>.json` |
 | costumes and moustache | `show/numbers/costumes.hpp`, `company.hpp` |
-| the lyric cards: fonts and themes | `look.ts` |
+| the lyric cards: fonts and themes | `look.ts`; which lines the trio sings on a card of their own: `TRIO` in `video.ts` |
+| when the crooner takes the paper off the tray | `alarm-sets.hpp` `TAKE`, `TAKING` |
 | where they hang | `PLACE` in `video.ts` |
 | the sung words | `src/videos/i-dont-want-to-be-alarmist/score.ts` |
 

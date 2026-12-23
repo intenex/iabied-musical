@@ -47,13 +47,16 @@ import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, u
  *   (the Hostess on cream, the Skeptic on his black nameplate, the crew on the YES! sign's yellow); use with 'futura'
  * 'gods' / 'godsGold' / 'godsCold' = the same printed card as a board game's cards (No. 02: the ape-god on aubergine, the
  *   crowd on egg yellow, everything after the ninth chair on night blue); use with 'parlour'
+ * 'tag' / 'tagGrown' = a luggage label like the ones let down on strings in No. 06's sky, its top corners cut, on night
+ *   blue stock: the words fill with lamplight as they're sung; `tagGrown` in the blue of the mind grown on Earth
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
   | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone'
   | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte' | 'placard' | 'placardTeal' | 'placardRed'
   | 'quiz' | 'quizNight' | 'quizGold'
-  | 'gods' | 'godsGold' | 'godsCold';
+  | 'gods' | 'godsGold' | 'godsCold'
+  | 'tag' | 'tagGrown';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate' | 'clarendon' | 'futura' | 'parlour';
 
 export interface LyricLook {
@@ -429,6 +432,8 @@ const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
   gods: { ink: 'rgba(255,236,206,0.60)' },
   godsGold: { ink: 'rgba(74,22,40,0.60)' },
   godsCold: { ink: 'rgba(206,226,250,0.56)' },
+  tag: { ink: 'rgba(214,222,244,0.62)' },
+  tagGrown: { ink: 'rgba(190,212,250,0.56)' },
 };
 /** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
  * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
@@ -535,6 +540,8 @@ const PAL: Record<LyricTheme, Palette> = {
   gods: { hot: '#FFFDF2', deep: '#1E0719', lit: '#FFCB45', accent: '#FFCB45', glow: '#FFCB45', scrim: 'rgba(62,16,54,1)', fringeA: '#FFCB45', fringeB: '#FFCB45' },
   godsGold: { hot: '#E8431F', deep: '#3A0F1E', lit: '#A3123F', accent: '#A3123F', glow: '#A3123F', scrim: 'rgba(255,206,84,1)', fringeA: '#A3123F', fringeB: '#A3123F' },
   godsCold: { hot: '#FFFFFF', deep: '#030814', lit: '#8FD8FF', accent: '#8FD8FF', glow: '#8FD8FF', scrim: 'rgba(10,20,44,1)', fringeA: '#8FD8FF', fringeB: '#8FD8FF' },
+  tag: { hot: '#FFFDF2', deep: '#0A1330', lit: '#FFD98C', accent: '#FFD98C', glow: '#FFD98C', scrim: 'rgba(26,34,76,1)', fringeA: '#FFD98C', fringeB: '#FFD98C' },
+  tagGrown: { hot: '#FFFFFF', deep: '#030814', lit: '#86C5FF', accent: '#86C5FF', glow: '#86C5FF', scrim: 'rgba(8,20,58,1)', fringeA: '#86C5FF', fringeB: '#86C5FF' },
 };
 
 /** a palette's unsung words (UNSUNG) */
@@ -1670,7 +1677,7 @@ const inky = (p: Palette) =>
 
 /** a painted plywood board or a printed studio card (BOARD): every colour of them */
 const boardInk = (p: Palette) =>
-  p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quiz || p === PAL.quizNight || p === PAL.quizGold || p === PAL.gods || p === PAL.godsGold || p === PAL.godsCold;
+  p === PAL.placard || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quiz || p === PAL.quizNight || p === PAL.quizGold || p === PAL.gods || p === PAL.godsGold || p === PAL.godsCold || p === PAL.tag || p === PAL.tagGrown;
 
 /**
  * light on a dark card, printed on film (No. 16's intertitle and sing-along slide):
@@ -1678,7 +1685,7 @@ const boardInk = (p: Palette) =>
  * bloom overlay) but light-on-dark: the words, the sweep and the cursor are
  * cream and warm white on the hud alone
  */
-const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quizNight || p === PAL.gods || p === PAL.godsCold;
+const cardInk = (p: Palette) => p === PAL.intertitle || p === PAL.singalong || p === PAL.placardTeal || p === PAL.placardRed || p === PAL.quizNight || p === PAL.gods || p === PAL.godsCold || p === PAL.tag || p === PAL.tagGrown;
 
 /** No. 17's neon grounds: each word is a glass tube that strikes as it's sung (drawn by tubeWord, not the karaoke fill) */
 const tubeInk = (p: Palette) => p === PAL.neon || p === PAL.neonGold;
@@ -3285,7 +3292,9 @@ const BOARD = {
     gods: { fill: ['#511748', '#360D31'], line: '#1B0617', rule: '#E8A53A' },
     godsGold: { fill: ['#FFD968', '#F7BB3E'], line: '#4A1028', rule: '#D23A5E' },
     godsCold: { fill: ['#122347', '#0A142C'], line: '#040914', rule: '#4FA6E8' },
-  } as Record<string, { fill: [string, string]; line: string; rule: string }>,
+    tag: { fill: ['#27336B', '#1A2350'], line: '#0C1230', rule: '#E9A43C', cut: 30 },
+    tagGrown: { fill: ['#0F2A63', '#0A1B45'], line: '#040A1E', rule: '#4E96F0', cut: 30 },
+  } as Record<string, PrintedCard>,
   cardRim: 7,
   cardInk: 5,
   cardRound: 26,
@@ -3376,8 +3385,11 @@ function paintedBoard(cin: Cinema, x: number, align: string, cy: number, textW: 
   c.restore();
 }
 
+/** a printed card's colours; `cut` (px at 1080): a luggage label's cut corners at the top, instead of round ones */
+type PrintedCard = { fill: [string, string]; line: string; rule: string; cut?: number };
+
 /** one of No. 09's studio cards: a cream rim, an ink line, flat colour and a thin rule, like every label on its set */
-function printedCard(c: CanvasRenderingContext2D, k: number, x0: number, y0: number, pw: number, ph: number, a: number, card: { fill: [string, string]; line: string; rule: string }) {
+function printedCard(c: CanvasRenderingContext2D, k: number, x0: number, y0: number, pw: number, ph: number, a: number, card: PrintedCard) {
   const rim = BOARD.cardRim * k;
   const ink = BOARD.cardInk * k;
   const round = Math.min(BOARD.cardRound * k, ph * 0.32);
@@ -3385,7 +3397,14 @@ function printedCard(c: CanvasRenderingContext2D, k: number, x0: number, y0: num
   fitGround('placard', [x0, y0, x0 + pw, y0 + ph], [x0 + inner, y0 + inner, x0 + pw - inner, y0 + ph - inner]);
   const box = (d: number) => {
     c.beginPath();
-    c.roundRect(x0 + d, y0 + d, pw - 2 * d, ph - 2 * d, Math.max(2 * k, round - d));
+    if (!card.cut) return c.roundRect(x0 + d, y0 + d, pw - 2 * d, ph - 2 * d, Math.max(2 * k, round - d));
+    // a luggage label: the top corners cut at 45 degrees (each inset line keeps its distance), every corner a little worn
+    const q = card.cut * k - d * 0.586;
+    const [l, t, r, b] = [x0 + d, y0 + d, x0 + pw - d, y0 + ph - d];
+    const worn = Math.max(1.5 * k, 8 * k - d * 0.6);
+    c.moveTo((l + r) / 2, t);
+    for (const [px, py, nx, ny] of [[r - q, t, r, t + q], [r, t + q, r, b], [r, b, l, b], [l, b, l, t + q], [l, t + q, l + q, t], [l + q, t, r, t]] as const) c.arcTo(px, py, nx, ny, worn);
+    c.closePath();
   };
   c.save();
   c.globalAlpha = a;

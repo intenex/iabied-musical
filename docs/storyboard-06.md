@@ -29,7 +29,7 @@ Then the twist: the birds find a small yellow star and its blue third world, whe
 - **Amber** is only ever a correct nest, a heart, a home. **Cool grey** is a wrong nest. **Reactor blue** is only the mind grown on Earth.
 - **No villain, no red menace, no robot.** The captains are kind and clever. The grown ship has no face and nobody aboard, and it isn't angry; it's going somewhere else.
 - **The birds never do sums** or say "prime". The arithmetic is only on the little hanging labels, for us.
-- **Lyrics** are starlight along the bottom of the frame, over the grass. In the last chorus they turn the grown mind's blue.
+- **Lyrics** hang on night-blue luggage labels with cut corners, the film's own tags in negative (theme `tag`), so they read over feathers, grass and stars alike. In the last chorus they turn the grown mind's blue (`tagGrown`).
 
 ## Line by line
 
