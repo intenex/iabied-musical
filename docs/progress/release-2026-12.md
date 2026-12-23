@@ -20,11 +20,19 @@ Everything is built and checked. What is left is final frames, films, uploads an
 2. After the 16:9 frames: look at one frame a second, and at every place where a tile jumps between two frames. In No. 07 that found men standing in the curtain.
 3. To redo single pictures, delete them and run `plates.sh` again: it plays the shot and draws only what is missing.
 
+## June and Felix: how it goes out
+
+The last published snapshot isn't on this Mac, so the new films go to **a new Pages project, `iabied-interludes-2`** (`snapshot.py --initial`), and the old one stays as it is for tabs that are open. At release, in one commit: `SCENE_FILMS` and `CURTAIN_CALL` in `src/show/scene-films.ts`, and the host there, in `src/site/Player.tsx`, `show/june-felix/{check-streams,test-current}.mts` and `phone/check-release.mjs`. A browser's saved list of the old films doesn't cover the new revisions, so `accept()` drops it (check with `test-current.mts`). Not before the films are up: every song's site deploy ships whatever is in `main`.
+
+## After the songs: the homepage
+
+The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old films of 02, 03, 04, 06, 07, 09, 10, 16, 18. The tiles and posters go out with each song (`tools/site/tile.sh`). When all songs are live: new hero loop, then the trailer, from the new films.
+
 ## State
 
-- 2026-12-22 17:15: frames of 07 (16:9 nearly done, then 9:16); then 09, 04, 05, the cutouts, 16, 06, 02, one after the other, each waiting for 9 GB of free disk.
-- June and Felix: scenes 00 to 04 of 36 done in both shapes; they pause while anything else renders. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
+- 2026-12-22 19:00: 07: 16:9 frames final, 9:16 being drawn; its tile and share card are made. Then 09, 04, 05, the cutouts, 16, 06, 02, one after the other, each waiting for 9 GB of free disk. Before a song's 9:16 set, check that no title or person is cut in half at the sides (07's opening was).
+- June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
 
 ## Next step
 
-When 07's frames are in: check both shapes, then `STEPS="2 3 4 5" bash render/staged.sh hopes-and-copes`, watch it, then ja and zh-Hans, deploy, delete its frames and masters.
+When 07's 9:16 frames are in: look at them, then `STEPS="2 3 4 5" bash render/staged.sh hopes-and-copes`, watch it, then ja and zh-Hans, deploy, delete its frames and masters.
