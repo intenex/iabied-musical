@@ -467,7 +467,7 @@ struct Quiz:QuizSets,Staged {
         State spooky=on;spooky.key={.45f,.55f,.50f};spooky.cloth={.10f,.20f,.18f};spooky.left={.5f,1.6f,.8f};spooky.sky={.07f,.09f,.08f};
         cue(spooky,SCARY-.45f,.12f);cue(on,ALWAYS-1.63f,.06f);
         State focus=on;focus.key={.98f,.86f,.72f};focus.cloth={.27f,.29f,.29f};focus.sky={.095f,.095f,.105f};
-        cue(focus,PHONE-.5f,.5f);cue(on,TOO-.13f,.10f);cue(focus,SMALLEST-.4f,.4f);cue(on,OOH2-.12f,.1f);
+        cue(focus,PHONE-.5f,.5f);cue(on,TOO-.13f,.05f);cue(focus,SMALLEST-.4f,.4f);cue(on,OOH2-.12f,.05f);
         State flash=on;flash.cloth={.95f,.72f,.40f};cue(flash,BONUS-.05f,.06f);cue(focus,TREE-.5f,.5f);
         State wrong=focus;wrong.key={.98f,.70f,.60f};wrong.cloth={.55f,.18f,.14f};cue(wrong,SOIL+.22f,.05f);cue(focus,SUN-.08f,.05f);cue(wrong,SUN+.22f,.05f);cue(focus,AIR-.12f,.05f);
         State noon=focus;noon.key={1.20f,.98f,.70f};noon.cloth={.50f,.44f,.28f};cue(noon,SPINS+1.4f,.8f);
@@ -498,6 +498,7 @@ struct Quiz:QuizSets,Staged {
         }else{
             r.follow({-1900,4600,6600},{c.x*.7f,1000,c.z*.4f+100},3400,s.key,.0f,s.spill,span);
             // The Hostess's own lamp, and one for the exhibit.
+            if(t<SHOWTIME+.45f)r.spot({-3300,3900,4200},okafor.mark(t).at+Y*1150,4.4f,.8f,V{1.5f,1.30f,1.08f}*(1-ss(SHOWTIME-.05f,SHOWTIME+.40f,t)),0,.04f,.25f); // his spotlight goes as the stage comes up
             if(t>PLEASE)r.spot({at.x+500,4300,5400},at+Y*980,9.f,4.f,V{.34f,.30f,.25f},0,.10f,.35f);
             if(shown(t)&&t<BACK-1.f)r.spot({700,3700,2600},{0,800,-230},22,8,V{.62f,.56f,.47f},0,.10f,.35f);
         }

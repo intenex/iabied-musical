@@ -569,7 +569,8 @@ struct Alarm:AlarmSets,Staged {
             if(curtain>.01f)r.spot({-2250,1100,-1150},{0,900,900},82,8,V{3.0f,1.05f,.30f}*(1.25f*curtain*flick),2900,.10f,.5f,.5f);
             if(all>.03f){r.spot({500,2300,-1250},{0,900,1400},84,6,V{2.6f,.82f,.22f}*(1.6f*all*flick),3400,.16f,.45f,.5f);
                 r.spot({2700,1500,-900},{300,900,900},80,8,V{2.6f,.82f,.22f}*(1.1f*std::max(strength(fires[9],t),strength(fires[14],t))*flick),2600,.10f,.5f,.4f);}
-            const float flashy=t>SHOUTED-.05f&&t<SHOUTED+.8f?expf(-(t-SHOUTED)*3):0;if(flashy>.02f)r.spot({0,2600,5200},{0,1300,0},40,20,V{1.3f,1.1f,.9f}*flashy,0);
+            const float flashy=t<SHOUTED+.8f?ss(SHOUTED-.13f,SHOUTED+.07f,t)*expf(-std::max(0.f,t-SHOUTED-.07f)*3):0; // swells with the shout
+            if(flashy>.02f)r.spot({0,2600,5200},{0,1300,0},40,20,V{1.3f,1.1f,.9f}*flashy,0);
         }else if(w!=DARK&&w!=SKYWARD){
             if(lit(s.cloth))r.spot({0,2700,1500},{0,1900,-2300},66,20,s.cloth*.95f,0,0,.6f,.05f);
             if(w==Y1921){float f=flash(t);if(f>.02f)r.spot({900,1700,300},{-420,1100,-700},60,20,V{3.2f,3.1f,2.8f}*f,0,0,.4f);}

@@ -565,9 +565,9 @@ struct AlarmSets {
         band(-1.7f,at-gap*.5f,-1);band(at+gap*.5f,1.7f,1);
         // The sun's burning rays: stopped by the shield, let through by the hole.
         V sun{900,4050,-900};g.oval(sun,{430,430,40},Paint(V{1.5f,.92f,.34f},LAMP,.4f),40,20);
-        for(int i=0;i<9;i++){float a=(i-4)*.115f+at;V hit=EARTH+V{sinf(a),cosf(a),0}*(R+90);bool through=fabsf(a-at)<gap*.42f;if(through)hit=EARTH+V{sinf(a),cosf(a),0}*1440;V d=unit(hit-sun),n{d.y,-d.x,0};float l=len(hit-sun),on=.55f+.35f*sinf(t*5-i);
-            g.patch(2,16,[&](float u,float v){return Vertex(sun+d*(430+v*(l-430))+n*((u-.5f)*mix(20.f,64.f,v))+Z*30,Paint((through?V{1.6f,.32f,.10f}:V{1.3f,.70f,.22f})*(on*(.35f+.65f*v)),LAMP,.4f),Q{},Z);});
-            if(through)g.oval(hit+Z*46,{120*gap/.36f,36,10},Paint(V{1.6f,.30f,.08f},LAMP,.4f),20,8);}
+        for(int i=0;i<9;i++){float a=(i-4)*.115f+at;bool through=fabsf(a-at)<gap*.42f;const float down=smooth(sat((gap*.42f-fabsf(a-at))/.05f));V hit=EARTH+V{sinf(a),cosf(a),0}*mix(R+90,1440.f,down);V d=unit(hit-sun),n{d.y,-d.x,0};float l=len(hit-sun),on=.55f+.35f*sinf(t*5-i);
+            g.patch(2,16,[&](float u,float v){return Vertex(sun+d*(430+v*(l-430))+n*((u-.5f)*mix(20.f,64.f,v))+Z*30,Paint(mix(V{1.3f,.70f,.22f},V{1.6f,.32f,.10f},down)*(on*(.35f+.65f*v)),LAMP,.4f),Q{},Z);});
+            if(through)g.oval(hit+Z*46,{120*gap/.36f*down+.1f,36*down+.1f,10},Paint(V{1.6f,.30f,.08f},LAMP,.4f),20,8);}
         // Stitched shut, in gold.
         float sewn=ss(FIX+.25f,FIX+1.0f,t);if(sewn>0)for(int i=0;i<7;i++){float a=at+(i-3)*.045f;if(i/6.f>sewn)break;V d{sinf(a),cosf(a),0},n{d.y,-d.x,0};for(int s:{-1,1})g.rod(EARTH+d*(R-70)+n*(s*26.f)+Z*40,EARTH+d*(R+70)-n*(s*26.f)+Z*40,8,Paint(V{1.4f,.95f,.36f},LAMP,.4f),8);}
         float roll=smooth(sat((t-BANNED+.15f)/.8f));if(roll>0){V o{-1290,2420,-120};const float mm=1.30f,H=1160*mm;const auto& q=art.pieces[art.treaty];
