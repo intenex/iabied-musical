@@ -252,8 +252,8 @@ struct Gods:GodsSets,Staged {
     float steering(float t)const{return .10f*sinf(t*1.7f)*(1-ss(ZILLION-.3f,ZILLION,t))+.75f*ss(RIGHTONE-.05f,RIGHTONE+.55f,t)*(1-.6f*ss(RIGHTONE+.8f,RIGHTONE+1.6f,t));}
     Frame car(float t)const{return Frame{CARP}.turn(Y,CARYAW+.10f*ss(RIGHTONE+.1f,RIGHTONE+1.0f,t));}
     void verse2(){
-        shoot(SIZE-.12f,ALL,{{-60,1190,1300},3000,0,.03f,.05f},{{130,1330,1300},2550,0,.03f,.05f});
-        shoot(WIRING-.10f,AP,{{170,1010,1380},2450,.0f,.05f,.06f},{{90,1130,1380},2150,.0f,.05f,.06f});
+        shoot(SIZE-.12f,ALL,{{-60,1190,1300},3000,0,.03f,.05f},{{260,1360,1300},2800,0,.03f,.05f});
+        shoot(WIRING-.10f,AP,{{170,1010,1380},2450,.0f,.05f,.06f},{{285,1180,1380},2550,.0f,.05f,.06f});
         shoot(BEAVER-.12f,0,{{-20,560,200},2450,-.05f,.04f,.05f},{{120,640,200},1600,-.05f,.04f,.05f});
         shoot(SEES-.12f,HJ,{{60,800,200},3150,.0f,.03f,.05f},{{330,900,200},1850,.0f,.03f,.05f});
         shoot(DAMMING-.12f,HJ,{{0,1690,0},5000,.06f,.03f,.05f},{{0,1700,0},2900,.06f,.03f,.05f});
