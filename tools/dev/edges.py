@@ -5,13 +5,15 @@ import numpy as np
 show, W, H = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 stage, T = os.environ['STAGE'], 30
 cuts = [round(float(x) * 30) for x in subprocess.run([stage, show, 'shots'], stdout=subprocess.PIPE, check=True).stdout.split()]
-cuts = [c for c in cuts if c >= 4]
+lo, hi = (float(x) * 30 for x in os.environ.get('RANGE', '0 1e6').split())
+cuts = [c for c in cuts if c >= max(4, lo) and c <= hi]
 frames = sorted({f for c in cuts for f in range(c - 4, c + 5)})
 run = subprocess.Popen([stage, show, str(W), str(H), '4', ','.join(map(str, frames))], stdout=subprocess.PIPE)
 pic, whole, rows = {}, {}, []
 for f in frames:
     b = run.stdout.read(W * H * 4)
     if len(b) < W * H * 4:
+        print(f'STOPPED at frame {f}: nothing after it was checked')
         break
     whole[f] = np.frombuffer(b, np.uint8).reshape(H, W, 4)[:, :, :3]
     pic[f] = whole[f].astype(np.float32).mean(2)
