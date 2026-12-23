@@ -165,7 +165,7 @@ struct Lecture:LectureSets,Staged {
         if(lit(s.right))r.spot({3400,3700,-1100},{100,1000,200},28,16,s.right,4200,.2f,.2f);
         if(lit(s.left))r.spot({-3400,3700,-1100},{-100,1000,200},28,16,s.left,4200,.2f,.2f);
         r.light.skyRGB=s.sky;r.light.rimRGB=V{.42f,.38f,.33f}*sat(s.key.x*1.2f);r.air(s.haze,t);
-        return r.light;
+        r.light.exposure*=lampsOut(t);return r.light;
     }
 
     // ================================================================ the frame

@@ -582,7 +582,7 @@ struct Alarm:AlarmSets,Staged {
         if(lit(s.left)&&w!=ROOM)r.spot({-3400,3700,-1200},{-100,1000,300},28,16,s.left,4200,.25f,.2f);
         r.light.skyRGB=s.sky;r.light.rimRGB=(w==ROOM?mix(V{.30f,.26f,.22f},V{1.2f,.46f,.14f},inferno(t)):V{.32f,.29f,.25f}*sat(s.key.x*1.2f))*(w==DARK?.35f:1.f);
         r.air(s.haze,t);
-        return r.light;
+        r.light.exposure*=lampsOut(t);return r.light;
     }
 
     // ================================================================ the frame

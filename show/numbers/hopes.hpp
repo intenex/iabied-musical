@@ -575,6 +575,8 @@ struct Hopes:HopesSets,Show {
         r.light.rimRGB=V{.10f,.08f,.08f}+V{.34f,.26f,.19f}*sat(s.key.x);
         if(t<HOPES)r.light.rimRGB=V{.25f,.16f,.12f};
         r.air(s.haze,t);
+        // A blackout is black: with every lamp out, the glow skin has of its own is a red face with hollow eyes.
+        if(t>HIT-.2f)r.light.exposure*=smooth(sat((s.key.x+s.spot+s.foot.x+s.left.z*.5f+(s.sky.x+s.sky.y+s.sky.z-.014f)*8)/.25f));
         return r.light;
     }
 

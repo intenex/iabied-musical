@@ -24,6 +24,9 @@ struct Staged:Show {
         }
         return s;
     }
+    // The last cue puts the house out. The picture goes all the way to black with it: with every lamp off, the glow skin has
+    // of its own is a red face with hollow eyes. Multiply the exposure by this (not in No. 09, whose podium stays lit).
+    float lampsOut(float t)const{const State& e=states.back();return e.key.x>.01f?1:1-ss(e.t+e.fade*.25f,e.t+e.fade,t);}
     float duration()const override{return length;}
     int shot(float t)override{int i=0;while(i+1<int(shots.size())&&shots[i+1].t<=t+.0101f)i++;return i;}
     const View& view(int i)const{return aspect>1?shots[i].wide:shots[i].tall;}

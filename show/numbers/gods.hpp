@@ -670,7 +670,7 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
         }
         r.light.skyRGB=s.sky;r.light.rimRGB=(w==FIELD||w==ROAD||w==TOWN?V{.55f,.42f,.24f}:mix(V{.62f,.34f,.40f},V{.16f,.36f,.70f},sat(cold(t)+(w==VOID))))*sat(s.key.x*1.1f);
         r.air(s.haze,t);
-        return r.light;
+        r.light.exposure*=lampsOut(t);return r.light;
     }
 
     // ================================================================ the frame
