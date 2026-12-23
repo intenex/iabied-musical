@@ -14,7 +14,8 @@ of the commit being released), lays them into the decoded 1080p stream, and pack
   public/films/SONG-720p.mp4, -720x1280.mp4  English
 
 The ranges are whole shots: they start and end on cuts. The frame before and the frame after each are rendered too and compared
-with the live film: under SEAM_DB the page no longer draws the film that's live, and it stops. Every step is skipped if its
+with the live film: under SEAM_DB the page no longer draws the film that's live, and it stops. A section of the song that can't
+be set up here (a downloaded model that isn't on this machine) is no trouble as long as no new second is in it. Every step is skipped if its
 result is there. Then look at the film, and publish as docs/11-editing.md says.
 """
 import json, os, re, subprocess, sys, time
@@ -40,8 +41,16 @@ def fetch(url, path=None):
     run(*get, '-o', path + '.part'); os.replace(path + '.part', path)
 
 
-score, landscape = json.loads(out('npx', 'tsx', '-e', f"""
-import {{ SONGS }} from './src/content/catalog.ts'; const f = SONGS.find((s) => s.id === '{song}')!.film!; console.log(JSON.stringify([f.score, f.landscape]));""").strip().splitlines()[-1])
+def failed(log, a, b):
+    """the sections that didn't load in this render and play within frames a to b"""
+    ids = set(re.findall(r'section (\S+) (?:setup |prepare |update )?failed', open(log).read()))
+    return [i for i in ids if i not in sections or sections[i][0] * FPS - 1 < b and a < sections[i][1] * FPS + 1]
+
+
+score, landscape, sections = json.loads(out('npx', 'tsx', '-e', f"""
+import fs from 'fs'; import {{ SONGS }} from './src/content/catalog.ts'; import {{ applyTiming }} from './src/score/timing.ts'; import score from './src/videos/{song}/score.ts';
+const f = SONGS.find((s) => s.id === '{song}')!.film!, m = applyTiming(score as any, JSON.parse(fs.readFileSync('public/timing/{song}.json', 'utf8'))).map;
+console.log(JSON.stringify([f.score, f.landscape, Object.fromEntries((score as any).sections.map((s: any) => [s.id, [m.barToTime(s.bar), m.barToTime(s.bar + s.bars)]]))]));""").strip().splitlines()[-1])
 if lang != 'en':
     tr = json.load(open('src/i18n/film-revs.json'))[lang]
     landscape = f"{tr.get('moved', {}).get(song, tr['site'])}/{song}/{tr['revs'][song]}/landscape/master.m3u8"
@@ -77,16 +86,20 @@ for v, (w, h) in VIEWS.items():
         b = min(b, total); a0, b0 = max(0, a - 1), min(total, b + 1)
         clip = f'out/live/{song}-{lang}/{v}-{a}-{b}.mp4'
         if not os.path.exists(clip):
-            run('nice', '-n', '10', 'npx', 'tsx', 'render/render.ts', '--video', score, '--w', w, '--h', h, '--workers', 2, '--base', BASE, '--from', f'{a0 / FPS:.6f}', '--to', f'{b0 / FPS:.6f}', '--warm', 30,
-                '--crf', 12, *([] if lang == 'en' else ['--q', f'&lang={lang}']), '--audio', audio, '--out', clip + '.part.mp4', stdout=open(clip + '.log', 'w'), stderr=subprocess.STDOUT)
+            run('nice', '-n', '10', 'npx', 'tsx', 'render/render.ts', '--video', score, '--w', w, '--h', h, '--workers', 2, '--base', BASE, '--from', f'{a0 / FPS:.9f}', '--to', f'{b0 / FPS + 1e-4:.9f}', '--warm', 30,
+                '--crf', 12, *([] if lang == 'en' else ['--q', f'&lang={lang}']), '--audio', audio, '--out', clip + '.part.mp4', stdout=open(clip + '.log', 'w'), stderr=subprocess.STDOUT,
+                env={**os.environ, 'ALLOW_SECTION_ERRORS': '1'})
+            if failed(clip + '.log', a0, b0): sys.exit(f'{clip}.log: {failed(clip + ".log", a0, b0)} did not load, and the new seconds are in it')
             os.replace(clip + '.part.mp4', clip)
         n = int(out('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', clip).split()[0].strip(','))
         if n < b0 - a0: sys.exit(f'{clip}: {n} frames, expected {b0 - a0}')
         # ---- the seams
         for f, k in ((a0, 0), (b0 - 1, b0 - 1 - a0)):
             if a <= f < b: continue
-            r = subprocess.run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-allowed_extensions', 'ALL', '-ss', f'{max(0, f - .4) / FPS:.6f}', '-i', old, '-ss', f'{max(0, k - .4) / FPS:.6f}', '-i', clip,
-                                '-frames:v', '1', '-lavfi', '[0:v]format=yuv420p[p];[1:v]format=yuv420p[q];[p][q]psnr', '-f', 'null', '-'], capture_output=True, text=True).stderr
+            # counted from the first frame, as the film below is put together: the stream starts two frames in, so a seek lands beside it
+            one = lambda i, n, name: f'[{i}:v]trim=start_frame={n}:end_frame={n + 1},setpts=PTS-STARTPTS,format=yuv420p[{name}]'
+            r = subprocess.run(['nice', '-n', '10', 'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-allowed_extensions', 'ALL', '-i', old, '-i', clip,
+                                '-frames:v', '1', '-lavfi', f"{one(0, f, 'p')};{one(1, k, 'q')};[p][q]psnr", '-f', 'null', '-'], capture_output=True, text=True).stderr
             m = re.search(r'PSNR y:([0-9.]+|inf)', r); db = 99. if m and m[1] == 'inf' else float(m[1]) if m else 0
             say(v, f'seam at {f / FPS:.2f} s: {db:.1f} dB')
             if db < SEAM_DB: sys.exit(f'{v}: at {f / FPS:.3f} s the page draws something else than the live film ({db:.1f} dB): check the range, or the film changed')

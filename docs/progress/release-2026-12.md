@@ -51,3 +51,5 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - `out/numbers/stage-final` and `stage-rel` are the build of this commit. Next: rebuild `out/dist-rc` before No. 16's and No. 06's films are made (the lyric code changed).
 - No. 09 is live in English (r16, `iabied-could-a-superintelligence-do-that`), checked on the public page. Its Japanese and Chinese frames are drawing; `film09.sh` assembles each as it finishes.
 - June and Felix: `tools/site/point-show.py iabied-interludes-2` points the site at the new films once they are uploaded (tried on a made-up list; the player's release tests pass with the new host).
+- `tools/mvqa/livepatch.py` was tried end to end on half a second of No. 05 (seams 34 to 38 dB, everything else byte for byte the live film, 9 minutes). No. 05's Neanderthal and stork models aren't on this Mac: fine, no changed second is in their sections, and the tool checks that.
+- When a staged song's frames are deleted, keep the seconds the homepage loop and the trailer will use (No. 09: 9.5 to 13.5 and 150 to 170 s, all looks).
