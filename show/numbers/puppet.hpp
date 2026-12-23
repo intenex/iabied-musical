@@ -229,6 +229,8 @@ struct Part {
         for(size_t i=0;i<marks.size();i++){auto it=std::find(cuts.begin(),cuts.end(),marks[i].t);if(it==cuts.end())continue;seen(marks[i].t);if(i&&marks[i-1].keep)marks[i-1].t=marks[i].t-.001f;}
         for(float& c:cuts)seen(c);
         for(auto& r:rides){seen(r.from);seen(r.to);}
+        // A mark reached during a ride is never seen: the ride decides where they stand.
+        for(auto& r:rides)for(auto& m:marks)if(!m.keep&&m.t>r.from+.13f&&m.t<r.to-.13f)fprintf(stderr,"a performer's mark at %.2f s is hidden by a ride from %.2f to %.2f s\n",m.t,r.from,r.to);
         // The songs are written picture by picture, not strictly in order of time.
         std::stable_sort(marks.begin(),marks.end(),[](auto& a,auto& b){return a.t<b.t;});
         for(size_t i=1;i<marks.size();i++)if(marks[i].keep){marks[i].at=marks[i-1].at;marks[i].yaw=marks[i-1].yaw;}

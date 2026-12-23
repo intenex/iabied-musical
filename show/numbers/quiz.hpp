@@ -388,7 +388,7 @@ struct Quiz:QuizSets,Staged {
         const V line[4]={{-330,0,980},{560,0,900},{-1230,0,900},{1290,0,960}};const float yaw[4]={0,-.05f,.08f,-.08f};int i=0;
         for(auto* p:company()){
             p->place(FLOOR-1.16f,line[i],yaw[i]);p->feel(FLOOR-1.2f,.4f);
-            p->rides.push_back({FLOOR-.12f,S.duration+1,[this,o=line[i]](float t){return o+Y*rise(t);},yaw[i]});
+            p->rides.push_back({FLOOR-.12f,FINAL-.17f,[this,o=line[i]](float t){return o+Y*rise(t);},yaw[i]});
             p->at(FLOOR-1.25f).arms(DOWN).face(DELIGHT).spine(0).head(.10f).look({line[i].x*.7f,150,1300}).over(.1f);
             p->at(FLOOR-.05f).arms(with(BESIDE,OPEN)).face(p==&felix?SHOCK:BEAM).head(.12f).over(.3f,.08f);
             p->at(FLOOR+.95f).arms(p==&felix?DOWN:WELCOME).face(p==&felix?SHOCK:DELIGHT).spine(-.08f,0,0,.25f).head(-.24f).look({line[i].x*.6f,5200,2600}).over(.8f,.0f);
