@@ -25,6 +25,7 @@ The song runtime draws it automatically after each section's HUD, from the align
 Style the layer for the shot at time `t`:
 - `place`: `'low'` (default), `'high'`, `'mid'` or a 0..1 fraction of the frame height. `x` and `align` set the horizontal position.
 - `theme`: `'night' | 'blue' | 'red' | 'paper'` (use `paper` for dark text on light sets).
+  - The staged songs (`docs/characters.md`) each have a label in their own world: No. 06 `tag` and `tagGrown` (a luggage label on night-blue stock), No. 16 `singalong` (a glass lantern slide). The full list, one line each, is at the top of `kit/lyrics.ts`. Give a new staged song its own: words straight on a busy set can't be read.
 - `font`, `scale`, `width`.
 - `pulse`: kick-driven glow.
 - `mode: 'quiet'`: only when the shot's own hero type already shows the same words legibly at that moment. The line is still shown, just smaller and calmer.
