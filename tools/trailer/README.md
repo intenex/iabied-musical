@@ -2,7 +2,7 @@
 
 A 1:58 trailer for the whole musical, cut from the released music videos. It's built in code, like the films: one edit file drives both cuts (16:9 and 9:16), the mix, the title cards and the homepage's media.
 
-There are no characters in it (no June or Felix, no people). Every sung line plays over its own film at the same moment, so the burned-in read-along lyric is always in sync with what you hear.
+June and Felix's company are in it since the songs were restaged with them (December 2026). Every sung line plays over its own film at the same moment, so the burned-in read-along lyric is always in sync with what you hear.
 
 ## Files
 
@@ -12,7 +12,9 @@ There are no characters in it (no June or Felix, no people). Every sung line pla
 | `build.py` | Builds the mix and both picture cuts from `edit.json` |
 | `cards.html` + `cards.ts` | The title cards and song tags, drawn in canvas and rendered to ProRes 4444 with alpha |
 | `sfx.py` | Makes the ElevenLabs sound kit (braams, impacts, risers, swells, tape stop) from its prompts |
-| `loop.json` | The homepage's silent hero loop, a second, silent edit |
+| `patch.py` | New pictures for some shots of the live trailer, keeping its sound and every other shot: for a Mac without `out/trailer` (sound kit, plates) |
+| `hero.json` + `hero.py` | The homepage's silent hero loop. A shot with `"native": true` is filmed by the stage program in slow motion (`JF_SLOW`, docs/numbers.md) |
+| `loop.json` | The first hero loop's edit |
 | `previews.json` + `previews.py` | The programme tiles: one seamless 3 to 5 s loop per song |
 | `package.sh` | Packages everything for the films site: HLS, fallbacks, posters, loop and tiles |
 | `audit.py` | Checks a mix without ears: loudness curve, spectrogram with the cuts marked, and clicks at boundaries |
@@ -101,6 +103,6 @@ To test locally before the films deploy, start the `trailer-media` preview serve
 
 ## Rules it follows
 
-- **No people.** No June or Felix, and no characters. The few exceptions are faceless: the stadium's card-stunt crowd in No. 18 and the tiny neon stick figures on No. 17's ladder.
+- **The new cast is welcome** wherever a song's film has it. Up to r12 the rule was "no people", because the old figures were awkward. The hero loop shows no readable words (one loop serves all three languages): look at every shot in both shapes.
 - **Lyrics in sync.** Every sung line plays over its own film at the same moment, so the read-along lyric is always right.
 - **Sound kit.** The sound effects are generated with ElevenLabs (`sfx.py`). The score beds it can also generate aren't used in r1; the songs are the score.

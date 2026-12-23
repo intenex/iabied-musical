@@ -4,11 +4,13 @@ packaged as adaptive HLS (up to 2160p) so each screen gets the sharpest version 
     ~/.venvs/iabied-align/bin/python tools/trailer/hero.py [--aspect landscape|portrait|both] [--base http://127.0.0.1:5240] [--no-hls]
 
 Shots live in tools/trailer/hero.json: {"rev", "xfade", "hud", "sizes": {aspect: [w, h]}, "reuse"?: {aspect: [[w, h], ...]},
-"shots": [{"id", "src", "in", "dur", "speed", "hud"?}]}
+"shots": [{"id", "src", "in", "dur", "speed", "hud"?, "native"?}]}
 `reuse`: larger sizes of the same shape whose plates, when already rendered, stand in for a shot (downscaled, never
 up): until the final pass the hero is made at 1080p (the user, 2026-10-29), from the 4K plates where they exist.
 (`hud`: false renders picture-only plates, without the films' captions and frame chrome; the spec's `hud` is the default)
 `speed` < 1 renders true slow motion: the studio page draws extra in-between frames (frames are pure functions of time).
+`native`: a shot of a staged song (docs/numbers.md), filmed by the stage program itself (STAGE, default out/numbers/stage-rel;
+JF_SLOW). The page only has its 30 pictures a second, which would stutter in slow motion.
 Outputs: out/trailer/site/<rev>/hero/<aspect>/master.m3u8 (+ renditions) and hero-<aspect>.jpg; plates cached in out/trailer/plates.
 """
 import argparse, json, os, subprocess, sys
@@ -49,6 +51,19 @@ def render_jobs(jobs, base, pages=None):
     if r.returncode: sys.exit('plate rendering failed')
 
 
+def film(song, job, speed):
+    """One shot of a staged song, from the stage program, ahead of any long native render."""
+    out = Path(job['out'])
+    if out.exists(): return
+    out.parent.mkdir(parents=True, exist_ok=True); part = out.with_name(out.stem + '.part.mp4')
+    stage, w, h = os.environ.get('STAGE', 'out/numbers/stage-rel'), job['w'], job['h']
+    print(f'  filming {song} from {job["from"]} s', flush=True)
+    sh(['bash', 'tools/dev/go-first.sh', 'bash', '-o', 'pipefail', '-c',
+        f'JF_SLOW={speed} {stage} {song} {w} {h} 16 {round(job["from"] * FPS / speed)} {job["frames"]} | ffmpeg -v error -y -f rawvideo -pix_fmt rgba -s {w}x{h} -r {FPS} -i - '
+        f'-c:v libx264 -preset medium -crf 12 -pix_fmt yuv420p "{part}"'], cwd=ROOT)
+    part.rename(out)
+
+
 def plate(song_dir, video_id, t0, dur, speed, w, h, base):
     out, job = plate_job(song_dir, video_id, t0, dur, speed, w, h)
     render_jobs([job], base)
@@ -75,6 +90,8 @@ def main():
             hud = s.get('hud', spec.get('hud', True))
             bigger = [plate_job(*args, bw, bh, hud) for bw, bh in spec.get('reuse', {}).get(aspect, []) if bw * h == bh * w and bw > w]
             made.append(next((pj for pj in bigger if pj[0].exists()), plate_job(*args, w, h, hud)))
+        for (_, j), s in zip(made, spec['shots']):
+            if s.get('native'): film(songs[s['src']]['id'], j, s.get('speed', 1.0))
         render_jobs([j for _, j in made], a.base, a.pages)
         # each plate's real length (whole frames: 4.47 s is 134 frames, 4.467 s): offsets from nominal lengths drift, and
         # a dissolve whose first stream ends early turns into a hard cut mid-fade (the loop's 55 s join in r4/r5)

@@ -74,6 +74,7 @@ bash show/numbers/strip.sh NAME hopes-and-copes 0 64 .4                   # a sm
 SHEET=out/numbers/edges.png bash tools/dev/edges.sh hopes-and-copes       # does anything change a frame before or after its cut? (6 min; run it before the final frames)
 bash tools/dev/lyzone.sh hopes-and-copes hopes-3d tall                    # does the read-along cover a sign, a face or a hand? every shot, with its lyrics (2 min; wide, then tall)
 out/numbers/stage hopes-and-copes shots                                  # when each shot starts
+JF_SLOW=0.5 out/numbers/stage ice-cream 1920 1080 16 3615 120 | …          # true slow motion: frame i is i/30*0.5 s into the song (the homepage loop, tools/trailer/hero.py)
 JF_LANG=ja bash show/numbers/look.sh NAME hopes-and-copes "26 41 76"     # the same in Japanese
 bash show/numbers/clip.sh hopes-and-copes 40 50 NAME                     # a clip with sound: out/numbers/NAME.mp4
 LANES=2 SAMPLES=16 bash show/numbers/plates.sh hopes-and-copes wide      # every frame for the film (also: tall, wide-ja, tall-zh-Hans)

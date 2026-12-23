@@ -1,5 +1,5 @@
 {
- "rev": "r12",
+ "rev": "r13",
  "xfade": 1.0,
  "hud": false,
  "sizes": {
@@ -14,32 +14,36 @@
  },
  "shots": [
   {
-   "id": "marquee",
-   "src": "quiz",
-   "in": 160.35,
-   "dur": 4.0,
-   "speed": 0.7
-  },
-  {
-   "id": "milkyway",
+   "id": "home",
    "src": "nest",
-   "in": 97.9,
+   "in": 193.9,
    "dur": 4.0,
-   "speed": 0.65
+   "speed": 0.8,
+   "native": true
   },
   {
-   "id": "moon",
+   "id": "flock",
    "src": "nest",
-   "in": 8.9,
+   "in": 3.6,
    "dur": 4.0,
-   "speed": 0.317
+   "speed": 0.75,
+   "native": true
   },
   {
-   "id": "candle",
+   "id": "crown",
    "src": "andyet",
-   "in": 1.0,
+   "in": 35.82,
    "dur": 4.0,
-   "speed": 0.7
+   "speed": 0.31,
+   "native": true
+  },
+  {
+   "id": "hat",
+   "src": "hopes",
+   "in": 8.0,
+   "dur": 4.0,
+   "speed": 0.8,
+   "native": true
   },
   {
    "id": "ice",
@@ -77,6 +81,14 @@
    "speed": 0.68
   },
   {
+   "id": "peacock",
+   "src": "ice",
+   "in": 60.24,
+   "dur": 4.0,
+   "speed": 0.22,
+   "native": true
+  },
+  {
    "id": "nixie",
    "src": "pc",
    "in": 93.75,
@@ -103,6 +115,14 @@
    "in": 132.75,
    "dur": 4.0,
    "speed": 0.7
+  },
+  {
+   "id": "stars",
+   "src": "hopes",
+   "in": 163.4,
+   "dur": 4.0,
+   "speed": 0.8,
+   "native": true
   },
   {
    "id": "door",
@@ -140,6 +160,14 @@
    "speed": 0.8
   },
   {
+   "id": "car",
+   "src": "andyet",
+   "in": 108.15,
+   "dur": 4.0,
+   "speed": 0.62,
+   "native": true
+  },
+  {
    "id": "city",
    "src": "sable",
    "in": 76.23,
@@ -161,11 +189,12 @@
    "speed": 0.85
   },
   {
-   "id": "planets",
+   "id": "candy",
    "src": "nest",
-   "in": 62.0,
+   "in": 62.3,
    "dur": 4.0,
-   "speed": 0.7
+   "speed": 0.8,
+   "native": true
   },
   {
    "id": "stadium",
@@ -175,11 +204,12 @@
    "speed": 0.8
   },
   {
-   "id": "heart",
+   "id": "eggs",
    "src": "nest",
-   "in": 183.77,
+   "in": 134.3,
    "dur": 4.0,
-   "speed": 0.55
+   "speed": 0.7,
+   "native": true
   },
   {
    "id": "sunrise",
@@ -189,11 +219,12 @@
    "speed": 0.85
   },
   {
-   "id": "bowl",
+   "id": "lanterns",
    "src": "nest",
-   "in": 50.0,
-   "dur": 4.5,
-   "speed": 0.8
+   "in": 105.45,
+   "dur": 4.0,
+   "speed": 0.8,
+   "native": true
   }
  ],
  "reuse": {
