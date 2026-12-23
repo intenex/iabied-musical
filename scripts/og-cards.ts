@@ -27,6 +27,8 @@ const W = 1200, H = 630;
 const FRAME: Record<string, { zoom?: number; shift?: string }> = {
   // the snow globe sits in the middle of a wide dark frame (and the r3 poster carries a small film label top left)
   'easy-call': { zoom: 1.18, shift: '13%, -1%' },
+  // June, mid-argument, from the middle to the right
+  'hopes-and-copes': { zoom: 1.46, shift: '15.6%, 4%' },
 };
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
