@@ -4,7 +4,9 @@
 #   1. the frames (show/numbers/plates.sh, both shapes)        out/plates/SONG/
 #   2. the films with the read-along over them                 out/masters/SONG-LANG-1920x1080.mp4, -1080x1920.mp4
 #   3. checks: size, sound, length, faults (tools/mvqa/faultscan.py)
-#   4. the stream (render/hls.sh)                              out/pages/PROJECT/SONG/REV/
+#   4. the stream (render/hls.sh)                              out/pages/iabied-SONG/SONG/REV/ (ja/SONG/REV, zh-hans/SONG/REV)
+#      One Pages project per song, with its three languages: a deploy replaces the whole project, so this way it never
+#      needs another song's files on this small disk, and it can't take another film down.
 #   5. English only: the 720p files a browser without streaming plays   public/films/
 # Every step is skipped if its result is there, so run it again after a stop. STEPS="1 2" does only those. Look at the film
 # before you publish: docs/11-editing.md, "Publish a film from this Mac".
@@ -20,7 +22,7 @@ import { SONGS } from './src/content/catalog.ts'; import revs from './src/i18n/f
 const s = SONGS.find((s) => s.id === '$song')!;
 console.log(s.film!.score, '$lang' === 'en' ? s.film!.landscape.match(/\/(r\d+)\//)![1] : (revs as any)['$lang'].revs[s.id]);")
 rev=${REV:-r$((${now#r} + 1))}
-project=iabied-films-2; [ "$lang" = en ] || project=$project-$(echo "$lang" | tr 'A-Z' 'a-z')
+site=out/pages/iabied-$song sub=; [ "$lang" = en ] || sub=$(echo "$lang" | tr 'A-Z' 'a-z')/
 tail=; [ "$lang" = en ] || tail=-$lang
 length=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "public/audio/$song.m4a")
 mkdir -p out/masters
@@ -43,11 +45,11 @@ for wh in 1920x1080 1080x1920; do
     say "checked $wh: $took s, $(grep -cw maybe "${f%.mp4}.faults.tsv" || true) places to look at"
   fi
 done
-site=out/pages/$project
-if want 4 && [ ! -s "$site/$song/$rev/portrait/v360/index.m3u8" ]; then
-  tmp=out/pages/.part/$song/$rev; rm -rf "$tmp"; mkdir -p "$site/$song"
+at=$site/$sub$song/$rev
+if want 4 && [ ! -s "$at/portrait/v360/index.m3u8" ]; then
+  tmp=out/pages/.part/$song/$rev; rm -rf "$tmp"; mkdir -p "$(dirname "$at")"
   nice -n 10 bash render/hls.sh "out/masters/$song-$lang-1920x1080.mp4" "out/masters/$song-$lang-1080x1920.mp4" "$tmp"
-  mv out/pages/.part/_headers "$site/_headers"; mv "$tmp" "$site/$song/$rev"; say "stream $site/$song/$rev"
+  mv out/pages/.part/_headers "$site/_headers"; mv "$tmp" "$at"; say "stream $at"
 fi
 if want 5 && [ "$lang" = en ]; then
   mkdir -p public/films

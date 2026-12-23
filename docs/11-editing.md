@@ -167,7 +167,7 @@ It renders 1920x1080 and 1080x1920 (`--crf 20 --maxrate 16M`) from that commit i
 
 ## Publish a film from this Mac
 
-For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/films-site`, so the live projects (`iabied-films`, `iabied-films-ja`, `iabied-films-zh-hans`, `iabied-clean`) are **never deployed from here**: a deploy replaces the whole project, and the films that aren't in the folder would be gone. New films go to projects of their own, `iabied-films-2`, `iabied-films-2-ja` and `iabied-films-2-zh-hans`, built in `out/pages/<project>/<song>/<rev>`. Those folders must keep every revision they have published.
+For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/films-site`, so the live projects (`iabied-films`, `iabied-films-ja`, `iabied-films-zh-hans`, `iabied-clean`) are **never deployed from here**: a deploy replaces the whole project, and the films that aren't in the folder would be gone. A song released from here gets **a project of its own**, `iabied-<song>`, with all three languages in it: `<song>/<rev>`, `ja/<song>/<rev>` and `zh-hans/<song>/<rev>`, built in `out/pages/iabied-<song>/`. A deploy then never needs another song's files on this small disk and can't take another film down. To add to a project later, first put back every revision the site still uses (download it from the live address if the folder is gone).
 
 **A song played by our own company** (docs/numbers.md), all of it:
 
@@ -180,9 +180,10 @@ For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/fil
 3. **Watch the film** before it goes out, 16:9 and 9:16, with the read-along.
 4. **Deploy the stream** (never `--force`; at most 20,000 files a project):
    ```bash
-   npx wrangler pages deploy out/pages/iabied-films-2 --project-name iabied-films-2 --branch main
+   npx wrangler pages project create iabied-<song> --production-branch main   # once
+   npx wrangler pages deploy out/pages/iabied-<song> --project-name iabied-<song> --branch main
    ```
-5. **Point the site at it:** the song's `film` URLs in `src/content/catalog.ts` (English), `revs` and `moved` in `src/i18n/film-revs.json` (Japanese, Chinese). Commit and push.
+5. **Point the site at it:** the song's `film` URLs in `src/content/catalog.ts` (English), `revs` and `moved` in `src/i18n/film-revs.json` (`moved`: `https://iabied-<song>.pages.dev/ja` and `…/zh-hans`). Commit and push.
 6. **Deploy the site** from the clean worktree `out/wtsite`, which is linked to the Vercel project `iabied-musical` (it serves everyonewilldie.com; the project called `everyonewilldie` is something else). Check out the commit there, copy the new 720p files from this checkout's `public/films/` into its own (all 38 must be there), then
    ```bash
    bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes --scope intenexs-projects
