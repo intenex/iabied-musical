@@ -16,9 +16,10 @@ of the commit being released), lays them into the decoded 1080p stream, and pack
 The ranges are whole shots: they start and end on cuts. The frame before and the frame after each are rendered too and compared
 with the live film: under SEAM_DB the page no longer draws the film that's live, and it stops. A section of the song that can't
 be set up here (a downloaded model that isn't on this machine) is no trouble as long as no new second is in it. Every step is skipped if its
-result is there. Then look at the film, and publish as docs/11-editing.md says.
+result is there. At the end it removes what it made on the way (the download, the new seconds and the two 1080p films, 2 GB);
+KEEP=1 leaves them. Then look at the new stream (ffmpeg reads its master.m3u8), and publish as docs/11-editing.md says.
 """
-import json, os, re, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); os.chdir(ROOT)
@@ -57,6 +58,7 @@ if lang != 'en':
 base, rev = re.match(r'(https://.*/(r\d+))/landscape/', landscape).groups()
 live = f'out/live/{song}-{lang}/{rev}'
 new = f"out/pages/iabied-{song}/{'' if lang == 'en' else lang.lower() + '/'}{song}/r{int(rev[1:]) + 1}"
+if os.path.exists(f'out/live/{song}-{lang}.done') and os.path.exists(new): say(new, 'is there already'); sys.exit()
 say(base, '->', new)
 
 # ---- the live stream
@@ -135,4 +137,8 @@ if lang == 'en':
         for x in ('-0.log', '-0.log.mbtree'):
             if os.path.exists(log + x): os.remove(log + x)
     say('720p files')
+open(f'out/live/{song}-{lang}.done', 'w').write(new + '\n')
+if os.environ.get('KEEP') != '1':
+    shutil.rmtree(f'out/live/{song}-{lang}')
+    for f in films: os.remove(f); os.remove(f + '.patch.json')
 say('done')
