@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); os.chdir(ROOT)
 BASE = os.environ.get('BASE', 'http://127.0.0.1:5180')
-FPS, SEAM_DB = 30, 32.0
+FPS, SEAM_DB = 30, 35.0
 VIEWS = {'landscape': (1920, 1080), 'portrait': (1080, 1920)}
 if not re.fullmatch(r'[a-z0-9-]+', sys.argv[1]) or sys.argv[2] not in ('en', 'ja', 'zh-Hans'): sys.exit(__doc__)
 song, lang, ranges = sys.argv[1], sys.argv[2], [tuple(round(float(x) * FPS) for x in r.split('-')) for r in sys.argv[3].split(',')]
@@ -98,8 +98,9 @@ for v, (w, h) in VIEWS.items():
         # ---- the seams
         for f, k in ((a0, 0), (b0 - 1, b0 - 1 - a0)):
             if a <= f < b: continue
+            # at a quarter of the size, where film grain averages out (No. 10's alone is 28 dB) and a camera one frame off still shows;
             # counted from the first frame, as the film below is put together: the stream starts two frames in, so a seek lands beside it
-            one = lambda i, n, name: f'[{i}:v]trim=start_frame={n}:end_frame={n + 1},setpts=PTS-STARTPTS,format=yuv420p[{name}]'
+            one = lambda i, n, name: f'[{i}:v]trim=start_frame={n}:end_frame={n + 1},setpts=PTS-STARTPTS,format=yuv420p,scale=iw/4:-2:flags=area[{name}]'
             r = subprocess.run(['nice', '-n', '10', 'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-allowed_extensions', 'ALL', '-i', old, '-i', clip,
                                 '-frames:v', '1', '-lavfi', f"{one(0, f, 'p')};{one(1, k, 'q')};[p][q]psnr", '-f', 'null', '-'], capture_output=True, text=True).stderr
             m = re.search(r'PSNR y:([0-9.]+|inf)', r); db = 99. if m and m[1] == 'inf' else float(m[1]) if m else 0

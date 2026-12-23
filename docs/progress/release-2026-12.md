@@ -33,7 +33,7 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 ## State
 
 - **Live (2026-12-23): 07 Hopes and Copes** in en (r19), ja and zh-Hans (r7), project `iabied-hopes-and-copes`, with its tile, poster, card and credits. Three of its old models stay credited while the trailer still shows its old globe shot (their `status` in `assets/models.json` says so).
-- Now 09, then 04, 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (`tools/dev/pair.sh` shows a moment in both shapes).
+- Then 09 (live), 04 (live), 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (`tools/dev/pair.sh` shows a moment in both shapes).
 - June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it goes on with the scene it was in. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
 
 ## Each song, once its frames are in
@@ -55,3 +55,10 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - When a staged song's frames are deleted, keep the seconds the homepage loop and the trailer will use (No. 09: 9.5 to 13.5 and 150 to 170 s, all looks).
 - **No. 09 is live in English (r16), Japanese and Chinese (r5), 23 December.** Its frames are deleted except 9.5 to 13.5 and 150 to 170 s, all looks, for the homepage loop and the trailer.
 - The 9:16 cuts of Nos. 06, 02 and 16 were scanned for props that pop in or vanish: nothing beyond flames, snow and smoke.
+
+## 23 December, morning
+
+- **No. 04 Go Hard is live** in en (r16), ja and zh-Hans (r7), project `iabied-go-hard`: the new opening and ending, patched into the live films. English frames kept in `out/plates/go-hard` for the homepage and the trailer. The homepage tiles and share cards of 03, 04, 05, 10 and 18 show none of the old figures and stay.
+- `out/pages/iabied-hopes-and-copes` and `out/pages/iabied-could-a-superintelligence-do-that` hold only the tile now (the disk was nearly full). **Never deploy them as they are: a deploy is the whole project, and it would take the films offline.** To change one of those films, `livepatch.py` starts from the live stream; put the tile and all three languages in the folder first.
+- `livepatch.py` compares the joins at a quarter of the size now: No. 10's film grain alone is 28 dB. No. 05's page needs the stork (its second verse loads it): the downloads of `stork` and `neanderthal` were still in `~/Downloads`, and are unpacked in `assets/models/`.
+- The sailor suit's collar is one flap from the neck now (`costumes.py` `middy`), cut before No. 16's frames began. `costumes.py` keeps to `JF_CAST` like `wardrobe.py`.
