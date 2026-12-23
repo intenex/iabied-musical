@@ -444,9 +444,13 @@
       {
         "song": "hopes-and-copes",
         "where": "the average human body that June, the four gentlemen and Felix at the end were shaped from (the whole film)"
+      },
+      {
+        "song": "could-a-superintelligence-do-that",
+        "where": "the average human body that the hostess, the announcer, his young helper and Mr. Soberskeptic were shaped from (the whole film)"
       }
     ],
     "changes": "Reshaped to each performer's own proportions, then dressed and animated in code; the faces, hair and hands are our own.",
-    "status": "When the new June and Felix, or Nos. 02, 04, 06, 09, 10, 16 or 18, are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
+    "status": "When the new June and Felix, or Nos. 02, 04, 06, 10, 16 or 18, are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
   }
 }

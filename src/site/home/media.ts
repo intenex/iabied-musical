@@ -47,6 +47,7 @@ export const hero = {
 /** Songs whose tile and poster come with the song's own release (tools/site/tile.sh), not with the trailer: id -> rev. */
 export const PREVIEWS_MOVED: Record<string, string> = {
   'hopes-and-copes': 'r1',
+  'could-a-superintelligence-do-that': 'r1',
 };
 const previewBase = (songId: string) => (PREVIEWS_MOVED[songId] ? `https://iabied-${songId}.pages.dev/tile/${PREVIEWS_MOVED[songId]}` : `${TRAILER_BASE}/previews`);
 
