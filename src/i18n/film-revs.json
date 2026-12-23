@@ -34,7 +34,7 @@
       "grown-not-crafted": "r5",
       "ice-cream": "r6",
       "the-world-doesnt-end-when-you-die": "r6",
-      "could-a-superintelligence-do-that": "r4",
+      "could-a-superintelligence-do-that": "r5",
       "hopes-and-copes": "r7",
       "easy-call": "r3",
       "and-yet": "r5",
@@ -51,7 +51,8 @@
       "i-dont-want-to-be-alarmist": "r6"
     },
     "moved": {
-      "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/zh-hans"
+      "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/zh-hans",
+      "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/zh-hans"
     }
   }
 }
