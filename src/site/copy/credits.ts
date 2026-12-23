@@ -61,7 +61,7 @@ export const CREDITS = {
   films: {
     id: 'films',
     title: 'In the films',
-    lede: 'Nearly everything on screen is drawn in code. Three films also use real 3D models by other artists, shared under Creative Commons licences that let anyone use them, with credit. Each line says what changed for the film.',
+    lede: 'Nearly everything on screen is drawn in code. Some films also use 3D models made by others, shared under open licences that let anyone use them, with credit. Each line says what changed for the film.',
     /** the trailer and the homepage's moving pictures are cut from the films */
     cutFrom: 'The trailer and the homepage’s moving pictures are cut from these films, so the same credits cover them.',
     by: 'by',

@@ -162,7 +162,7 @@
     "profile": "https://sketchfab.com/Bazsi1986",
     "appears": [],
     "changes": "Re-coloured darker and re-lit; one stray part hidden.",
-    "status": "Credited as “honved444” in the download’s license.txt; the same account is now Bazsi1986 (Sketchfab API, 2026-10-30)."
+    "status": "Credited as “honved444” in the download’s license.txt; the same account is now Bazsi1986 (Sketchfab API, 2026-10-30). Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "carriage": {
     "file": "carriage/scene.gltf",
@@ -175,7 +175,8 @@
     "by": "Digital Goblin",
     "profile": "https://sketchfab.com/DigitalGoblin",
     "appears": [],
-    "changes": "Re-coloured and re-lit."
+    "changes": "Re-coloured and re-lit.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "model-t": {
     "file": "model-t/scene.gltf",
@@ -188,7 +189,8 @@
     "by": "Libau Media",
     "profile": "https://sketchfab.com/robinmikart",
     "appears": [],
-    "changes": "Re-coloured (the brass kept) and re-lit; wheels turned in code."
+    "changes": "Re-coloured (the brass kept) and re-lit; wheels turned in code.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "wolf": {
     "file": "wolf/scene.gltf",
@@ -207,7 +209,8 @@
       "by": "all of life",
       "url": "https://sketchfab.com/3d-models/grey-wolf-6a9f281a9fb344f3a7b8bcab3c6f4c9a",
       "license": "CC BY 4.0"
-    }
+    },
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "labrador": {
     "file": "labrador/scene.glb",
@@ -226,7 +229,8 @@
       "by": "all of life",
       "url": "https://sketchfab.com/3d-models/dog-06d4813d176e4beb99d2f051d61fd865",
       "license": "CC BY 4.0"
-    }
+    },
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "ant": {
     "file": "ant/scene.gltf",
@@ -239,7 +243,8 @@
     "by": "MAXDESIGN-3D",
     "profile": "https://sketchfab.com/MAXDESIGN",
     "appears": [],
-    "changes": "Re-lit; many copies marched along a path in code."
+    "changes": "Re-lit; many copies marched along a path in code.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "cat": {
     "file": "cat/scene.glb",
@@ -258,7 +263,8 @@
       "by": "guillaume bolis",
       "url": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
       "license": "CC BY 4.0"
-    }
+    },
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "desk": {
     "file": "desk/scene.gltf",
@@ -271,7 +277,8 @@
     "by": "Matthew Collings",
     "profile": "https://sketchfab.com/mtcollings",
     "appears": [],
-    "changes": "Re-coloured and re-lit."
+    "changes": "Re-coloured and re-lit.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "globe": {
     "file": "globe/scene.gltf",
@@ -283,8 +290,14 @@
     "what": "An antique globe",
     "by": "Matthew Collings",
     "profile": "https://sketchfab.com/mtcollings",
-    "appears": [],
-    "changes": "Re-lit; factories, smoke and heat added in code."
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the globe that sprouts factories and overheats, in the trailer"
+      }
+    ],
+    "changes": "Re-lit; factories, smoke and heat added in code.",
+    "status": "Only in the trailer (a shot of No. 07’s old film): when the trailer is recut, empty `appears` here and take the words out of the translated MODEL_WORDS."
   },
   "lamp": {
     "file": "lamp/scene.gltf",
@@ -296,8 +309,14 @@
     "what": "A banker’s desk lamp",
     "by": "Noah",
     "profile": "https://sketchfab.com/Noahouou",
-    "appears": [],
-    "changes": "Re-coloured and re-lit."
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the green lamp beside the globe, in the trailer"
+      }
+    ],
+    "changes": "Re-coloured and re-lit.",
+    "status": "Only in the trailer (a shot of No. 07’s old film): when the trailer is recut, empty `appears` here and take the words out of the translated MODEL_WORDS."
   },
   "stamp": {
     "file": "stamp/scene.gltf",
@@ -310,7 +329,8 @@
     "by": "Lux87",
     "profile": "https://sketchfab.com/lux87",
     "appears": [],
-    "changes": "Re-scaled and re-lit; its plunger moved in code."
+    "changes": "Re-scaled and re-lit; its plunger moved in code.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "orrery": {
     "file": "orrery/scene.gltf",
@@ -324,7 +344,7 @@
     "profile": "https://sketchfab.com/Smoggybeard",
     "appears": [],
     "changes": "Re-lit in brass and enamel; planets resized in code.",
-    "status": "Tagged NoAI on Sketchfab: its terms bar using it in datasets for, in the development of, or as inputs to generative AI programs. Keep its shots out of any generated-video work."
+    "status": "Tagged NoAI on Sketchfab: its terms bar using it in datasets for, in the development of, or as inputs to generative AI programs. Keep its shots out of any generated-video work. Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "barometer": {
     "file": "barometer/scene.glb",
@@ -336,8 +356,14 @@
     "what": "A clock and barometer desk set",
     "by": "Mad_Lobster_Workshop",
     "profile": "https://sketchfab.com/Mad_Lobster_Workshop",
-    "appears": [],
-    "changes": "One finish shown, re-lit; a new thermometer column and scale made in code."
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the desk set’s glowing thermometer behind the globe, in the trailer"
+      }
+    ],
+    "changes": "One finish shown, re-lit; a new thermometer column and scale made in code.",
+    "status": "Only in the trailer (a shot of No. 07’s old film): when the trailer is recut, empty `appears` here and take the words out of the translated MODEL_WORDS."
   },
   "top-hat": {
     "file": "top-hat/scene.gltf",
@@ -350,7 +376,8 @@
     "by": "Robin Butler",
     "profile": "https://sketchfab.com/StarTrekGuy",
     "appears": [],
-    "changes": "Re-coloured and re-lit."
+    "changes": "Re-coloured and re-lit.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "gentleman": {
     "file": "gentleman/scene.glb",
@@ -363,7 +390,8 @@
     "by": "abauerenator",
     "profile": "https://sketchfab.com/abauerenator",
     "appears": [],
-    "changes": "Darkened to a figure against the window; a belly laugh animated in code."
+    "changes": "Darkened to a figure against the window; a belly laugh animated in code.",
+    "status": "Not in a released film since No. 07 became the staged show (r19): its old film used this model."
   },
   "salamander-grand": {
     "kind": "samples",
