@@ -10,8 +10,9 @@ W, H, N = 160, 90, 400
 SIZE = W*H*4
 ENGINE = '''#!/usr/bin/env python3
 import os, sys
-w, h, _, _, name, start, count, fd = sys.argv[1:]
-size, start, count, other = int(w)*int(h)*4, int(start), int(count), os.fdopen(int(fd), 'wb')
+w, h, _, mode, name, start, count = sys.argv[1:8]
+size, start, count = int(w)*int(h)*4, int(start), int(count)
+other = os.fdopen(int(sys.argv[8]), 'wb') if mode == 'pair' else open(os.devnull, 'wb')
 plan = os.path.join(os.path.dirname(__file__), 'breaks')
 stops = open(plan).read().split()
 for i in range(start, start+count):
@@ -25,7 +26,7 @@ other.close()
 
 
 class Steady(unittest.TestCase):
-    def film(self, name, breaks):
+    def film(self, name, breaks, mode='pair'):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             engine = d/'engine.py'
@@ -34,7 +35,7 @@ class Steady(unittest.TestCase):
             (d/'breaks').write_text(breaks)
             with (d/'l').open('wb') as l, (d/'p').open('wb') as p:
                 r = subprocess.run([sys.executable, '-B', Path(__file__).with_name('steady.py'), engine, str(W), str(H),
-                                    '40', 'pair', name, '0', str(N), str(p.fileno())], stdout=l, stderr=subprocess.PIPE,
+                                    '40', mode, name, '0', str(N)] + [str(p.fileno())]*(mode == 'pair'), stdout=l, stderr=subprocess.PIPE,
                                    text=True, pass_fds=(p.fileno(),), env=dict(os.environ, JF_PAUSE='.05'))
             return r, (d/'l').read_bytes(), (d/'p').read_bytes()
 
@@ -54,6 +55,11 @@ class Steady(unittest.TestCase):
 
     def test_plays_from_the_start_when_the_clothes_differ(self):
         self.assertIn('from the start then', self.whole('drift', '300'))
+
+    def test_one_camera(self):
+        r, l, _ = self.film('plain', '200 395', 'scene')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([l[i*SIZE] for i in range(len(l)//SIZE)], [i*7 % 211 for i in range(N)])
 
     def test_gives_up(self):
         r, l, _ = self.film('plain', ' '.join(['5']*12))

@@ -272,9 +272,10 @@ lighting cache and pose files in a checkout are shared by its render jobs.
 Use `--aspect portrait` or `--aspect landscape` to isolate a format. The
 default is both. It prints to a temporary file, checks it and publishes by
 rename. Rerunning the same command skips verified masters. With
-`--pair`, both cameras come from one engine and `steady.py` keeps a scene
-going when the graphics chip drops the job: it plays the five seconds before
-the break again and goes on from there. Two such runs with different
+`--pair`, both cameras come from one engine. `steady.py` keeps a scene going
+when macOS drops the job from the graphics chip ("Impacting Interactivity"):
+the engine hangs the clothes again from the last cut on, without drawing, and
+the film goes on with the next frame. Two paired runs with different
 scene IDs side by side are about a third faster than one. Use a different
 `--output` or explicitly choose `--replace` if the inputs changed.
 

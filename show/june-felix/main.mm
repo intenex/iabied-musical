@@ -57,6 +57,7 @@ void shoot(int argc,const char** argv){
             throw std::runtime_error("Invalid two-camera range or descriptor");
         FILE* other=fdopen(fd,"wb");
         if(!other)throw std::runtime_error("Cannot open portrait pipe");
+        figure::Dresser::lead=1<<20; // starting inside a scene: hang the clothes from the last cut on, as if it had played
         CameraRun current(argv[5],float(w)/h,samples);
         if(start+count>int(current.take.frames.size()))throw std::runtime_error("Past end of take");
         Renderer upright(h,w,2048);

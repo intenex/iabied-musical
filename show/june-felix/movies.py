@@ -234,7 +234,7 @@ def encode(name, cameras):
                 selection[0] = 'pair'
                 descriptors = (workers[1].stdin.fileno(),)
             command = draw_args + selection + ['0', str(spec['frames'])] + list(map(str, descriptors))
-            if descriptors:
+            if selection[0] in ('pair', 'scene'):
                 # An interrupted scene goes on from where it was.
                 command = [sys.executable, '-B', HERE / 'steady.py', *command]
             draw = subprocess.Popen(command, cwd=ROOT, stdout=workers[0].stdin, stderr=out,
