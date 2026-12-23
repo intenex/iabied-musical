@@ -271,7 +271,11 @@ lighting cache and pose files in a checkout are shared by its render jobs.
 `movies.py` accepts one or more scene IDs such as `01 09b 16 '01~why-quit'`.
 Use `--aspect portrait` or `--aspect landscape` to isolate a format. The
 default is both. It prints to a temporary file, checks it and publishes by
-rename. Rerunning the same command skips verified masters. Use a different
+rename. Rerunning the same command skips verified masters. With
+`--pair`, both cameras come from one engine and `steady.py` keeps a scene
+going when the graphics chip drops the job: it plays the five seconds before
+the break again and goes on from there. Two such runs with different
+scene IDs side by side are about a third faster than one. Use a different
 `--output` or explicitly choose `--replace` if the inputs changed.
 
 The default print uses 40 samples per pixel, a 0.42-frame shutter, 64

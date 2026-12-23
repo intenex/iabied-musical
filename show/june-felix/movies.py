@@ -234,6 +234,9 @@ def encode(name, cameras):
                 selection[0] = 'pair'
                 descriptors = (workers[1].stdin.fileno(),)
             command = draw_args + selection + ['0', str(spec['frames'])] + list(map(str, descriptors))
+            if descriptors:
+                # An interrupted scene goes on from where it was.
+                command = [sys.executable, '-B', HERE / 'steady.py', *command]
             draw = subprocess.Popen(command, cwd=ROOT, stdout=workers[0].stdin, stderr=out,
                                     env=env, pass_fds=descriptors)
             # Only the renderer may retain the write ends. Both muxers
