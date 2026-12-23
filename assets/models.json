@@ -9,12 +9,8 @@
     "what": "A tiger",
     "by": "Amil (francescolima74)",
     "profile": "https://sketchfab.com/francescolima74",
-    "appears": [
-      {
-        "song": "ice-cream",
-        "where": "the tiger that crouches in the grass and pounces across the peacock (verse 2)"
-      }
-    ],
+    "appears": [],
+    "status": "Not in a film any more: since 23 December 2026 No. 05's tiger is our own, built in code (show/numbers/jungle.hpp).",
     "changes": "Re-aimed, re-scaled and posed in code for the pounce; amber irises added; re-lit."
   },
   "neanderthal": {
@@ -449,9 +445,12 @@
         "song": "could-a-superintelligence-do-that",
         "where": "the average human body that the hostess, the announcer, his young helper and Mr. Soberskeptic were shaped from (the whole film)"
       },
-      { "song": "go-hard", "where": "the average human body that the professor and the student were shaped from (the opening and the ending)" }
+      { "song": "go-hard", "where": "the average human body that the professor and the student were shaped from (the opening and the ending)" },
+      { "song": "sixteen-hours", "where": "the average human body that the three engineers were shaped from (going home, and coming back for the results)" },
+      { "song": "grown-not-crafted", "where": "the average human body that the actor with the masks was shaped from (the bridge)" },
+      { "song": "shut-it-down", "where": "the average human body that the people nearest to us in the stadium, who close the wall of cards and march, were shaped from (the second half)" }
     ],
     "changes": "Reshaped to each performer's own proportions, then dressed and animated in code; the faces, hair and hands are our own.",
-    "status": "When the new June and Felix, or Nos. 02, 06, 10, 16 or 18, are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
+    "status": "When the new June and Felix, or Nos. 02, 06 or 16, are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
   }
 }

@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-Everything is built and checked. What is left is final frames, films, uploads and the site. No. 07 is live; the rest isn't yet. Update this file after every step; delete it when all is live.
+Everything is built and checked. What is left is final frames, films, uploads and the site. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18. Not yet: June and Felix, then 16, 06, 02, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
@@ -65,6 +65,12 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - **No. 05 is patched and uploaded** (en r20, ja and zh-Hans r7, project `iabied-ice-cream`, every file checked). Nos. 18, 10 and 03 follow; the site switches to all four in one deploy, with the credits (the downloaded tiger is out, the body model is in for 03, 10, 18).
 - No. 10's ending asked for the engineers' pictures ten frames before they exist, and the section failed to load: it waits for them now. That film is patched from a build of `90686d61a` (port 5181), the others from `6ea5b1264`.
 - No. 16, 16:9: the lifeboat close-up (73.5 s) cut off Ada's cap and her wave. Fixed; those 49 frames are drawn again, and `stage-final` and `stage-rel` are that build.
-- **Order from here (the user's: June and Felix first):** the patches, then June and Felix's other 31 scenes, then the frames of 16, 06 and 02. The song queue is stopped meanwhile (`plates.sh` keeps what is there). Two halves of the scenes run side by side under one `give-way.sh`: each frame is part CPU, part GPU.
+- **Order from here (the user's: June and Felix first):** the patches, then June and Felix's other 30 scenes, then the frames of 16, 06 and 02. The song queue is stopped meanwhile (`plates.sh` keeps what is there). Two halves of the scenes run side by side under one `give-way.sh`: each frame is part CPU, part GPU.
 - Homepage loop: `tools/trailer/hero.json` is the next cut (r13), with ten slow-motion moments of the new cast that the stage films itself (`JF_SLOW`). It needs No. 02's, 06's and 16's looks to be final, not their frames.
 - Don't draw native stills while a page render runs (the patches): a page can lose a texture without an error. After a patch, compare the languages frame by frame over the new seconds: what differs should only be words.
+
+## 23 December, afternoon
+
+- **Nos. 03, 05, 10 and 18 are live** in three languages, each in its own Pages project: grown-not-crafted r17/r6/r6, ice-cream r20/r7/r7, sixteen-hours r20/r7/r7, shut-it-down r20/r9/r9 (en/ja/zh-Hans).
+- No. 18 was packed twice: at three cuts the people were half transparent for one frame, because the cutout show's `to` lay past the page's cut and the shutter saw the next shot's camera. `cutout.hpp` now ends a shot where the camera jumps. After drawing cutouts, look at the last picture before and the first after every cut.
+- `LOCAL=rN` on `livepatch.py` changes a version that is packed here but not live yet; ranges must then start and end on whole 4 s pieces.

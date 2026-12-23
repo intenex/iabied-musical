@@ -3,8 +3,8 @@
     "site": "https://iabied-films-ja.pages.dev",
     "revs": {
       "first-try": "r6",
-      "grown-not-crafted": "r5",
-      "ice-cream": "r6",
+      "grown-not-crafted": "r6",
+      "ice-cream": "r7",
       "the-world-doesnt-end-when-you-die": "r6",
       "could-a-superintelligence-do-that": "r5",
       "hopes-and-copes": "r7",
@@ -13,27 +13,31 @@
       "go-hard": "r7",
       "correct-nest": "r4",
       "point-a-stick": "r5",
-      "sixteen-hours": "r6",
+      "sixteen-hours": "r7",
       "sable-mini": "r5",
       "prompt-critical": "r5",
       "lead-into-gold": "r5",
       "ladder-in-the-dark": "r8",
-      "shut-it-down": "r7",
+      "shut-it-down": "r9",
       "where-theres-life": "r6",
       "i-dont-want-to-be-alarmist": "r7"
     },
     "moved": {
       "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/ja",
       "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/ja",
-      "go-hard": "https://iabied-go-hard.pages.dev/ja"
+      "go-hard": "https://iabied-go-hard.pages.dev/ja",
+      "ice-cream": "https://iabied-ice-cream.pages.dev/ja",
+      "grown-not-crafted": "https://iabied-grown-not-crafted.pages.dev/ja",
+      "sixteen-hours": "https://iabied-sixteen-hours.pages.dev/ja",
+      "shut-it-down": "https://iabied-shut-it-down.pages.dev/ja"
     }
   },
   "zh-Hans": {
     "site": "https://iabied-films-zh-hans.pages.dev",
     "revs": {
       "first-try": "r6",
-      "grown-not-crafted": "r5",
-      "ice-cream": "r6",
+      "grown-not-crafted": "r6",
+      "ice-cream": "r7",
       "the-world-doesnt-end-when-you-die": "r6",
       "could-a-superintelligence-do-that": "r5",
       "hopes-and-copes": "r7",
@@ -42,19 +46,23 @@
       "go-hard": "r7",
       "correct-nest": "r4",
       "point-a-stick": "r4",
-      "sixteen-hours": "r6",
+      "sixteen-hours": "r7",
       "sable-mini": "r5",
       "prompt-critical": "r5",
       "lead-into-gold": "r5",
       "ladder-in-the-dark": "r7",
-      "shut-it-down": "r7",
+      "shut-it-down": "r9",
       "where-theres-life": "r5",
       "i-dont-want-to-be-alarmist": "r6"
     },
     "moved": {
       "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/zh-hans",
       "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/zh-hans",
-      "go-hard": "https://iabied-go-hard.pages.dev/zh-hans"
+      "go-hard": "https://iabied-go-hard.pages.dev/zh-hans",
+      "ice-cream": "https://iabied-ice-cream.pages.dev/zh-hans",
+      "grown-not-crafted": "https://iabied-grown-not-crafted.pages.dev/zh-hans",
+      "sixteen-hours": "https://iabied-sixteen-hours.pages.dev/zh-hans",
+      "shut-it-down": "https://iabied-shut-it-down.pages.dev/zh-hans"
     }
   }
 }

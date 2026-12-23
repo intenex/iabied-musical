@@ -116,8 +116,8 @@ export const SONGS: Song[] = [
     genre: 'Dark electropop / hyperpop', engines: ['SIGNAL', 'LATTICE', 'GLOW'], minutes: 3.5,
     claims: ['C2'], dependsOn: ['and-yet'], video: 'grown-not-crafted',
     film: {
-      landscape: 'https://iabied-films.pages.dev/grown-not-crafted/r16/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/grown-not-crafted/r16/portrait/master.m3u8',
+      landscape: 'https://iabied-grown-not-crafted.pages.dev/grown-not-crafted/r17/landscape/master.m3u8',
+      portrait: 'https://iabied-grown-not-crafted.pages.dev/grown-not-crafted/r17/portrait/master.m3u8',
       fallback: { landscape: '/films/grown-not-crafted-720p.mp4', portrait: '/films/grown-not-crafted-720x1280.mp4' },
       score: 'grown-3d',
     },
@@ -154,8 +154,8 @@ export const SONGS: Song[] = [
     genre: 'Bubblegum Y2K pop', engines: ['INK', 'GLOW'], minutes: 3.0,
     claims: ['C4'], dependsOn: ['go-hard'], video: 'icecream-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/ice-cream/r19/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/ice-cream/r19/portrait/master.m3u8',
+      landscape: 'https://iabied-ice-cream.pages.dev/ice-cream/r20/landscape/master.m3u8',
+      portrait: 'https://iabied-ice-cream.pages.dev/ice-cream/r20/portrait/master.m3u8',
       fallback: { landscape: '/films/ice-cream-720p.mp4', portrait: '/films/ice-cream-720x1280.mp4' },
       score: 'icecream-3d',
     },
@@ -249,8 +249,8 @@ export const SONGS: Song[] = [
     genre: 'Dark cinematic synthwave', engines: ['GLOW', 'SIGNAL'], minutes: 4.6,
     claims: ['C9'], dependsOn: ['could-a-superintelligence-do-that'], video: 'sixteen-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/sixteen-hours/r19/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/sixteen-hours/r19/portrait/master.m3u8',
+      landscape: 'https://iabied-sixteen-hours.pages.dev/sixteen-hours/r20/landscape/master.m3u8',
+      portrait: 'https://iabied-sixteen-hours.pages.dev/sixteen-hours/r20/portrait/master.m3u8',
       fallback: { landscape: '/films/sixteen-hours-720p.mp4', portrait: '/films/sixteen-hours-720x1280.mp4' },
       score: 'sixteen-3d',
     },
@@ -401,8 +401,8 @@ export const SONGS: Song[] = [
     genre: 'Stadium protest anthem', engines: ['POSTER'], minutes: 3.3,
     claims: ['C15'], dependsOn: ['ladder-in-the-dark'], video: 'shut-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/shut-it-down/r18/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/shut-it-down/r18/portrait/master.m3u8',
+      landscape: 'https://iabied-shut-it-down.pages.dev/shut-it-down/r20/landscape/master.m3u8',
+      portrait: 'https://iabied-shut-it-down.pages.dev/shut-it-down/r20/portrait/master.m3u8',
       fallback: { landscape: '/films/shut-it-down-720p.mp4', portrait: '/films/shut-it-down-720x1280.mp4' },
       score: 'shut-3d',
     },
