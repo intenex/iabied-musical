@@ -46,7 +46,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(TEENY-.12f,F,{{-20,1220,760},1350,.06f,.02f,.04f},{{0,1200,760},1080,.06f,.02f,.04f});
         shoot(SPARK-.62f,0,{{-1880,560,-1500},1900,.10f,.05f,.05f},{{-1900,620,-1500},1250,.10f,.05f,.05f});
         shoot(HISTORY-.12f,F,{{1230,1500,-1300},3500,.0f,.0f,.04f},{{620,1500,-1200},1900,.0f,.0f,.04f});
-        shoot(MAESTRO-.14f,F,{{2050,1050,-900},2800,.10f,.02f,.05f},{{2250,1050,-900},1750,.10f,.02f,.05f});
+        shoot(MAESTRO-.14f,F,{{2050,1050,-900},2800,.10f,.02f,.05f},{{1960,1080,-900},2250,.10f,.02f,.05f});
         const float in=MAESTRO+1.85f;
         shoot(in,F|J|O|A,{{0,1500,0},7000,0,.03f,.03f},{{0,1650,0},4300,0,.03f,.03f});
         shoot(in+1.35f,0,{{700,1500,-1400},2900,0,.0f,.80f,{-450,527,0}},{{250,1500,-1400},2000,0,.0f,.80f,{0,527,0}});
@@ -96,11 +96,11 @@ struct Alarm:AlarmSets,Staged {
     void lead21(){
         shoot(MIDGLEY-.12f,F|O,{{0,1400,0},5750,0,.02f,.05f},{{-760,1420,0},3100,0,.02f,.05f});
         shoot(LEAD-.12f,O,{{-560,1130,-700},2550,.06f,.03f,.05f},{{-620,1060,-700},1500,.06f,.03f,.05f});
-        shoot(HUM-.12f,O|F,{{-420,1190,-600},3350,.0f,.03f,.05f},{{-620,1250,-700},2100,.0f,.03f,.05f});
+        shoot(HUM-.12f,O|F,{{-420,1190,-600},3350,.0f,.03f,.05f},{{-370,1340,-700},2600,.0f,.03f,.05f});
         shoot(KNEW-.12f,A,{{880,1230,-420},2750,-.06f,.02f,.05f},{{880,1130,-420},1600,-.06f,.02f,.05f});
-        shoot(WASH-.12f,O|J,{{330,1080,-450},3100,.0f,.03f,.05f},{{200,1060,-450},2150,.0f,.03f,.05f});
+        shoot(WASH-.12f,O|J,{{330,1080,-450},3100,.0f,.03f,.05f},{{400,1080,-450},2700,.0f,.03f,.05f});
         shoot(SAFE-.12f,O,{{-420,1290,-800},1750,.05f,.02f,.05f},{{-420,1260,-800},1180,.05f,.02f,.05f});
-        shoot(POISONED-.12f,O|J|A,{{60,1130,-620},3150,.0f,.02f,.05f},{{20,1200,-620},2250,.0f,.02f,.05f});
+        shoot(POISONED-.12f,O|J|A,{{60,1130,-620},3150,.0f,.02f,.05f},{{150,1230,-620},2650,.0f,.02f,.05f});
         const float shrug=S.end("second time",AGAIN)+.12f;
         shoot(shrug,F,{{-1760,1180,500},1750,.10f,.02f,.05f},{{-1790,1170,500},1250,.10f,.02f,.05f});
 
@@ -155,8 +155,8 @@ struct Alarm:AlarmSets,Staged {
         const float again=n<2?t0("i don't want",c+2):t0("i don't wanna",c+2),no3=t0("no",again),wouldnt2=t0("wouldn't",again),absurd=t0("absurd",c),so=whisper(c),hs=house(c),fire_=burning(c),calm=calmest(c);
         for(auto* p:company())p->feel(c-.3f,n==2?.75f:.9f);
         // ---- a: the room, and what is happening behind him
-        if(n==0)shoot(c-.12f,ALL,{{-180,1300,300},4700,.05f,.03f,.05f},{{-250,1500,300},2900,.06f,.03f,.05f});
-        if(n==1)shoot(c-.12f,ALL,{{-60,1420,200},5700,0,.03f,.05f},{{-300,1600,300},3400,.04f,.03f,.05f});
+        if(n==0)shoot(c-.12f,ALL,{{-180,1300,300},4700,.05f,.03f,.05f},{{-50,1560,300},3500,.06f,.03f,.05f});
+        if(n==1)shoot(c-.12f,ALL,{{-60,1420,200},5700,0,.03f,.05f},{{0,1640,300},3900,.04f,.03f,.05f});
         if(n==2)shoot(c-.12f,ALL,{{0,1560,0},7000,0,.03f,.06f},{{0,1700,0},4300,0,.03f,.06f});
         felix.place(c-.13f,CENTRE,0);june.place(c-.13f,JSPOT,-.18f);okafor.place(c-.13f,OSPOT,-.22f);ada.place(c-.13f,ASPOT,-.26f);
         felix.at(c-.3f).left(DOWN).right(HEART).face(TENDER).look(HOUSE).head(0).spine(0).hips({0,0,0}).over(.1f);
@@ -169,9 +169,9 @@ struct Alarm:AlarmSets,Staged {
         if(n<2)shoot(no1-.13f,TRIO,{{1080,1090,230},1950,-.10f,.02f,.03f},{{1080,1090,230},1500,-.10f,.02f,.03f});
         else shoot(no1-.13f,TRIO,{{900,1350,-300},3100,-.04f,.0f,.04f},{{900,1500,-300},2000,-.04f,.0f,.04f});
         // ---- c: "wouldn't want to make a scene"
-        if(n==0)shoot(wouldnt-.12f,F|J|O|A,{{440,1170,560},2700,-.05f,.02f,.05f},{{330,1170,560},1750,-.05f,.02f,.05f});
-        if(n==1)shoot(wouldnt-.12f,F|J|O|A,{{-380,1190,600},2700,.16f,.02f,.05f},{{-120,1170,700},1650,.16f,.02f,.05f});
-        if(n==2)shoot(wouldnt-.12f,F|J|O|A,{{280,1190,560},2900,.05f,.02f,.05f},{{260,1190,560},1850,.05f,.02f,.05f});
+        if(n==0)shoot(wouldnt-.12f,F|J|O|A,{{440,1170,560},2700,-.05f,.02f,.05f},{{190,1190,560},2150,-.05f,.02f,.05f});
+        if(n==1)shoot(wouldnt-.12f,F|J|O|A,{{-380,1190,600},2700,.16f,.02f,.05f},{{190,1230,700},2350,.16f,.02f,.05f});
+        if(n==2)shoot(wouldnt-.12f,F|J|O|A,{{280,1190,560},2900,.05f,.02f,.05f},{{430,1200,560},2250,.05f,.02f,.05f});
         felix.at(wouldnt-.05f).left(n==1?COLLAR:PRESENT).right(n==1?DOWN:HIP).face(n==1?SMUG:SLY).look(HOUSE).head(-.02f,.10f,.05f).over(.45f);
         felix.at(scene-.12f).arms(WAG).face(ARCH).head(.03f,0,-.06f).over(.4f);
         nono(no2,n);
@@ -203,7 +203,7 @@ struct Alarm:AlarmSets,Staged {
             }
         }
         // ---- g: again
-        if(n==0)shoot(again-.12f,ALL,{{-250,1320,300},4900,.08f,.03f,.05f},{{-350,1500,300},2900,.08f,.03f,.05f});
+        if(n==0)shoot(again-.12f,ALL,{{-250,1320,300},4900,.08f,.03f,.05f},{{-50,1560,300},3500,.08f,.03f,.05f});
         if(n==1)shoot(again-.12f,ALL,{{250,1420,200},5600,-.05f,.03f,.05f},{{200,1600,200},3300,-.05f,.03f,.05f});
         if(n==2)shoot(again-.12f,ALL,{{150,1500,0},6300,-.03f,.03f,.05f},{{250,1700,0},4000,-.03f,.03f,.05f});
         felix.place(again-.13f,CENTRE,0);june.place(again-.13f,JSPOT,-.18f);okafor.place(again-.13f,OSPOT,-.22f);ada.place(again-.13f,ASPOT,-.26f);
@@ -232,14 +232,14 @@ struct Alarm:AlarmSets,Staged {
             shoot(so-.12f,F|A,{{130,1060,740},1900,-.04f,.02f,.05f},{{120,1060,740},1300,-.04f,.02f,.05f});
             felix.at(so-.05f).left(HUSHED).right(DOWN).face(TENDER).look(face(ada,so)).head(.14f,.42f,.05f).spine(.10f).over(.45f);
             ada.at(so-.3f).arms(DOWN).face(PLEAD).look(face(felix,so)).over(.1f);ada.at(t0("whisper",c)).right(HUSHED).face(WORRY).over(.4f);
-            shoot(hs-.12f,F|A,{{-1020,1330,-300},4200,.0f,.02f,.06f},{{-1250,1400,-500},2500,.0f,.02f,.06f});
+            shoot(hs-.12f,F|A,{{-1020,1330,-300},4200,.0f,.02f,.06f},{{-1430,1400,-500},2500,.0f,.02f,.06f});
             felix.at(hs-.3f).left(DOWN).right(CUP).face(TENDER).look({-200,1200,1050}).head(.05f,-.12f,.08f).spine(.06f).over(.1f);
             ada.at(hs-.3f).left(DOWN).right(with(ALOFT,POINT)).face(SHOCK).look({-2350,1000,-1450}).head(0,-.4f,0).over(.1f);
             ada.at(fire_-.1f).arms(VEE).face(SHOCK).over(.3f,.12f);
         }else if(n==1){ // It goes down the line in a whisper, and the last of them does something about it.
             const float word=t0("whisper",c);
             const V line[4]={{-610,0,720},{-130,0,690},{390,0,680},{860,0,760}};Part* who[4]={&felix,&june,&okafor,&ada};
-            shoot(so-.12f,ALL,{{120,1130,700},2650,0,.02f,.05f},{{120,1180,700},2050,0,.02f,.05f});
+            shoot(so-.12f,ALL,{{120,1130,700},2650,0,.02f,.05f},{{120,1190,700},2300,0,.02f,.05f});
             for(int i=0;i<4;i++){who[i]->place(so-.13f,line[i],i==3?-.7f:.42f);who[i]->at(so-.3f).arms(DOWN).face(CALM).look(HOUSE).head(0).spine(0).over(.1f);}
             const float tell[3]={so+.05f,hs-.15f,fire_-.35f};
             for(int i=0;i<3;i++){
@@ -286,7 +286,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(TRADE-.12f,J|O,{{850,1680,-700},2850,-.04f,.0f,.05f},{{700,1650,-700},1900,-.04f,.0f,.05f});
         shoot(for_-.12f,A,{{-1300,1190,-620},2450,.08f,.02f,.05f},{{-1390,1190,-620},1500,.10f,.02f,.05f});
         shoot(SAFER-.12f,O|J,{{1080,1790,-760},1900,.05f,.0f,.05f},{{1130,1790,-760},1250,.05f,.0f,.05f});
-        shoot(FRIEND-.12f,J|A|O,{{-560,1400,-600},3000,.0f,.02f,.05f},{{-760,1400,-600},2250,.0f,.02f,.05f});
+        shoot(FRIEND-.12f,J|A|O,{{-560,1400,-600},3000,.0f,.02f,.05f},{{-560,1430,-600},3000,.0f,.02f,.05f});
         shoot(PASS-.12f,J,{{-160,1760,-600},1700,-.05f,.0f,.05f},{{-120,1740,-600},1150,-.05f,.0f,.05f});
         shoot(WAIT-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-620,1430,0},3400,0,.02f,.05f});
 
@@ -384,7 +384,7 @@ struct Alarm:AlarmSets,Staged {
         g.tube(220,8,[&](float u){float x=u*n;int i=std::clamp(int(x),0,n-1);float f=x-i;V a=way[std::max(0,i-1)],b=way[i],c=way[i+1],d=way[std::min(n,i+2)];if(i==0)a=b;return four(.5f*((2*b)+(c-a)*f+(2*a-5*b+4*c-d)*f*f+(3*b-a-3*c+d)*f*f*f),13);},Paint(0xcdb58a,CLOTH,.9f));
     }
     void wireless(){
-        shoot(GODFATHER-.12f,0,{{-1130,1880,-1450},2650,.06f,.0f,.05f},{{-1160,1880,-1450},1700,.06f,.0f,.05f});
+        shoot(GODFATHER-.12f,0,{{-1130,1880,-1450},2650,.06f,.0f,.05f},{{-900,1880,-1450},2250,.06f,.0f,.05f});
         shoot(HONEST-.12f,0,{{-1330,2230,-1500},2050,-.04f,.0f,.05f},{{-1330,2230,-1500},1600,-.04f,.0f,.05f});
         shoot(ROUNDS-.12f,TRIO,{{-1030,1430,-500},3700,.06f,.0f,.05f},{{-1000,1480,-500},2250,.06f,.0f,.05f});
         const V at[3]={TUGJ,TUGO,TUGA};Part* who[3]={&june,&okafor,&ada};
@@ -400,14 +400,14 @@ struct Alarm:AlarmSets,Staged {
         shoot(TODAY-.12f,F,{{0,1400,0},5750,0,.02f,.05f},{{-640,1430,0},3300,0,.02f,.05f});
         shoot(broke-.12f,0,{{-560,830,-620},2300,.08f,.05f,.05f},{{-640,860,-620},1500,.08f,.05f,.05f});
         shoot(firm-.12f,0,{{960,1180,-900},2650,-.05f,.02f,.05f},{{1180,1180,-900},1500,-.05f,.02f,.05f});
-        shoot(PAUSED-.12f,J|O,{{-180,1200,-600},3250,.0f,.02f,.05f},{{-370,1240,-600},2150,.0f,.02f,.05f});
+        shoot(PAUSED-.12f,J|O,{{-180,1200,-600},3250,.0f,.02f,.05f},{{-240,1290,-600},2950,.0f,.02f,.05f});
         shoot(SWEET-.12f,F,{{-1770,1250,500},1600,.08f,.02f,.05f},{{-1790,1200,500},1080,.08f,.02f,.05f});
         felix.place(TODAY-.13f,TELLER,.34f);felix.feel(TODAY,.5f);
         felix.at(TODAY-.3f).left(PRESENT).right(DOWN).face(EARNEST).look(HOUSE).head(0).spine(0).over(.1f);
         felix.at(SWEET-.3f).arms(DOWN).face(DELIGHT).look({-700,1200,-400}).head(0,.35f,0).over(.1f);
         felix.at(t0("isn't",SWEET)-.1f).arms(with(HEART,FLAT)).face(TENDER).look(HOUSE).head(.03f,.05f,.12f).over(.45f);
         felix.at(t0("sweet",SWEET)+.5f).face(CALM).head(0).over(1.0f);
-        june.place(PAUSED-.13f,{130,SILL,-520},-.15f);okafor.place(PAUSED-.13f,{720,SILL,-560},-.15f);
+        june.place(PAUSED-.13f,{90,SILL,-520},-.15f);okafor.place(PAUSED-.13f,{880,SILL,-560},-.15f);
         for(auto* p:{&june,&okafor}){p->feel(PAUSED,.4f);p->at(PAUSED-.3f).left(DOWN).right(DOWN).face(DELIGHT).look(CASE+Y*1300).head(0,-.35f,0).spine(0).over(.1f);p->at(PAUSED-.29f).left(CARRY).over(.1f);}
         june.at(PAUSED+.35f).right(PRESENT).face(BEAM).over(.4f);okafor.at(PAUSED+.75f).right(with(ALOFT,OPEN)).face(BEAM).look(HOUSE).head(0,.05f,0).over(.4f);
         june.at(off_-.1f).right(HUSHED).face(SLY).look(HOUSE).head(.03f,0,.06f).over(.35f);okafor.at(off_).right(HUSHED).face(SLY).look(HOUSE).over(.35f);
@@ -420,8 +420,8 @@ struct Alarm:AlarmSets,Staged {
         shoot(BRIDGE-.12f,O,{{270,1230,0},3500,.0f,.0f,.06f},{{420,1420,0},3250,.0f,.0f,.06f});
         shoot(SALARY-.12f,O,{{-340,1210,250},1900,.05f,.0f,.05f},{{-380,1210,250},1300,.05f,.0f,.05f});
         shoot(HARDER-.12f,O,{{-880,1230,330},1700,-.12f,.0f,.05f},{{-1420,1220,330},1250,-.12f,.0f,.05f});
-        shoot(DREAM-.35f,O,{{0,1260,-700},4700,.0f,.0f,.05f},{{-900,1300,-700},2500,.0f,.0f,.05f});
-        shoot(CURE-.12f,O,{{-700,1260,-900},3300,.0f,.0f,.05f,{1500,0,0}},{{-1250,1260,-900},1750,.0f,.0f,.0f,{2550,0,0}});
+        shoot(DREAM-.35f,O,{{0,1260,-700},4700,.0f,.0f,.05f},{{-1110,1300,-700},2500,.0f,.0f,.05f});
+        shoot(CURE-.12f,O,{{-700,1260,-900},3300,.0f,.0f,.05f,{1500,0,0}},{{-1450,1260,-900},1800,.0f,.0f,.0f,{2750,0,0}});
         shoot(LEARN-.12f,0,{{0,560,-560},3700,.0f,.02f,.05f},{{0,600,-560},2300,.0f,.02f,.05f});
         shoot(WITHAI-.12f,0,{{-880,760,-560},2900,.0f,.02f,.05f},{{-880,800,-560},2000,.0f,.02f,.05f});
         shoot(NOSECOND-.10f,0,{{220,700,-560},4900,.0f,.02f,.03f},{{150,760,-560},3200,.0f,.02f,.03f});
@@ -445,7 +445,7 @@ struct Alarm:AlarmSets,Staged {
     void freon(){
         const float invented=t0("invented");
         shoot(FREON-.12f,F|O,{{560,1390,330},3900,.0f,.02f,.05f},{{560,1300,330},2500,.0f,.02f,.05f});
-        shoot(OZONE-.12f,F,{{150,1330,-500},5400,.0f,.02f,.05f},{{560,1650,-500},3100,.0f,.02f,.05f});
+        shoot(OZONE-.12f,F,{{150,1330,-500},5400,.0f,.02f,.05f},{{760,1680,-500},3600,.0f,.02f,.05f});
         shoot(HOLE-.12f,0,{{500,1420,-700},2500,.0f,.02f,.05f},{{490,1420,-700},1700,.0f,.02f,.05f});
         shoot(BANNED-.12f,F,{{-120,1420,-500},5000,.0f,.02f,.05f},{{-420,1620,-500},3500,.0f,.02f,.05f});
         felix.place(FREON-.13f,{-260,0,760},.10f);felix.feel(FREON-.3f,.1f);
@@ -474,7 +474,7 @@ struct Alarm:AlarmSets,Staged {
         // The band crashes back in. So does everything else.
         shoot(SHOUT-.02f,F,{{0,1290,760},1080,.0f,.0f,-.10f},{{0,1280,760},900,.0f,.0f,-.10f});
         felix.at(SHOUT-.04f).arms(with(PAW,SPRAY)).face(SHOCK).look(HOUSE).head(-.06f,0,0).spine(-.05f,0,0,.2f).over(.24f,.12f);
-        shoot(SHOUTED-.10f,F,{{260,1450,500},4400,.0f,.02f,.03f},{{160,1500,500},2700,.0f,.02f,.03f});
+        shoot(SHOUTED-.10f,F,{{260,1450,500},4400,.0f,.02f,.03f},{{200,1560,500},3400,.0f,.02f,.03f});
         felix.place(SHOUTED-.11f,{-1180,0,820},.80f);
         felix.at(SHOUTED-.3f).left(CUP).right(CUP).face(SHOCK).look({2000,1500,1400}).head(-.10f,.25f,0).spine(-.02f,0,0,.3f).over(.1f);
         felix.at(SHOUTED+.05f).spine(.12f,0,0,.2f).head(-.05f,.25f,0).face(SHOCK).over(.2f,.12f);
@@ -489,7 +489,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(bar(3)-.08f,F|O,{{-1750,1380,-900},3800,.0f,.02f,.04f},{{-2000,1450,-900},2300,.0f,.02f,.04f});
         shoot(bar(4)-.08f,J|A,{{1750,1380,-900},4000,.0f,.02f,.04f},{{2000,1500,-900},2500,.0f,.02f,.04f});
         shoot(bar(5)-.08f,ALL,{{0,1500,0},7000,.0f,.03f,.05f},{{0,1700,0},4300,.0f,.03f,.05f});
-        shoot(bar(6)-.08f,F|A,{{0,1130,800},1900,.0f,.02f,.05f},{{0,1130,800},1350,.0f,.02f,.05f});
+        shoot(bar(6)-.08f,F|A,{{0,1130,800},1900,.0f,.02f,.05f},{{-130,1140,800},1700,.0f,.02f,.05f});
         shoot(bar(7)-.08f,0,{{-1380,2170,-1500},2100,.0f,.0f,.05f},{{-1380,2200,-1500},1650,.0f,.0f,.05f});
         shoot(bar(8)-.08f,ALL,{{0,1420,200},6200,.0f,.03f,.05f},{{0,1600,200},4000,.0f,.03f,.05f});
         fires.push_back({MICFIRE,70,190,2,OZONE,.5f,bar(6.55f)});     // the last little flame, right under his nose
