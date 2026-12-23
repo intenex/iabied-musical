@@ -144,6 +144,7 @@ function alive(pid: number): boolean {
 }
 
 const OURS = /ms-playwright|Chrome for Testing|\/code\/iabied-musical\/|--iabied-owner=/;
+const NATIVE = /^\S*out\/(numbers\/stage|june-felix\/stage)\S* /;
 const BROWSER_MAIN = /Chrome for Testing\.app\/Contents\/MacOS\/Google Chrome for Testing/;
 
 /** one reading of the machine (about 80 ms), smoothed against the last one; also reaps orphaned test browsers */
@@ -158,10 +159,13 @@ function measure(prev: LoadState | null): LoadState {
   const idle = hid ? Number(hid[1]) / 1e9 : 0;
 
   type P = { pid: number; ppid: number; cpu: number; cmd: string };
+  let paused = false; // a native render of ours, stopped mid-frame by tools/dev/give-way.sh or go-first.sh
   const procs: P[] = [];
-  for (const line of sh('/bin/ps', ['-axo', 'pid=,ppid=,pcpu=,command=']).split('\n')) {
-    const m = /^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(.*)$/.exec(line);
-    if (m) procs.push({ pid: Number(m[1]), ppid: Number(m[2]), cpu: Number(m[3]), cmd: m[4] });
+  for (const line of sh('/bin/ps', ['-axo', 'pid=,ppid=,pcpu=,stat=,command=']).split('\n')) {
+    const m = /^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(\S+)\s+(.*)$/.exec(line);
+    if (!m) continue;
+    procs.push({ pid: Number(m[1]), ppid: Number(m[2]), cpu: Number(m[3]), cmd: m[5] });
+    if (m[4].startsWith('T') && NATIVE.test(m[5])) paused = true;
   }
   // ours: the test browsers, anything run from this repo, and everything they started
   const ours = new Set<number>(procs.filter((p) => OURS.test(p.cmd)).map((p) => p.pid));
@@ -205,7 +209,9 @@ function measure(prev: LoadState | null): LoadState {
   let gpuOursNow = 0;
   const byApp = new Map<string, number>();
   const wall = prev ? Date.now() - prev.t : 0;
+  let counted = false;
   if (prev?.gpuAcc && wall > 500 && wall < 120_000) {
+    counted = true;
     for (const [pid, ns] of Object.entries(gpuAcc)) {
       const d = Math.max(0, ns - (prev.gpuAcc[pid] ?? ns)) / 1e6 / wall * 100;
       if (ours.has(Number(pid))) gpuOursNow += d;
@@ -218,7 +224,11 @@ function measure(prev: LoadState | null): LoadState {
   const gpuTop = [...byApp].filter(([, d]) => d >= 3).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, d]) => `${n} ${Math.round(d)}%`).join(', ');
   const dt = prev ? Math.min(60, Math.max(0, (Date.now() - prev.t) / 1000)) : 60;
   const mix = (was: number | undefined, now: number, tau: number) => (was === undefined ? now : was + (now - was) * (1 - Math.exp(-dt / tau)));
-  const gpu = mix(prev?.gpu, gpuNow, 12);
+  // While a native render is stopped mid-frame the driver's counter stays at 100 % with nothing running (measured
+  // 2026-12-22: counter 100, every app together 2 %; with the render at work 100 and 70-98 %). Then, and only then, go by
+  // the apps' own GPU time, with a margin.
+  const gpuTrue = paused && counted ? Math.min(gpuNow, (gpuOursNow + gpuOtherNow) * 1.3 + 5) : gpuNow;
+  const gpu = mix(prev?.gpu, gpuTrue, 12);
   const gpuOther = mix(prev?.gpuOther, gpuOtherNow, 10);
   const gpuOurs = mix(prev?.gpuOurs, gpuOursNow, 10);
   const other = mix(prev?.other, otherNow, 12);
