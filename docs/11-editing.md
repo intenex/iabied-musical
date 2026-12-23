@@ -184,13 +184,13 @@ For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/fil
    npx wrangler pages project create iabied-<song> --production-branch main   # once
    npx wrangler pages deploy out/pages/iabied-<song> --project-name iabied-<song> --branch main
    ```
-5. **Point the site at it:** the song's `film` URLs in `src/content/catalog.ts` (English), `revs` and `moved` in `src/i18n/film-revs.json` (`moved`: `https://iabied-<song>.pages.dev/ja` and `…/zh-hans`). Commit and push.
+5. **Point the site at it:** `python3 tools/site/point.py <song> en=r20 ja=r8 zh-Hans=r8 tile=r1` (only what is live already; it checks) changes the song's `film` URLs in `src/content/catalog.ts` (English), `revs` and `moved` in `src/i18n/film-revs.json` (`moved`: `https://iabied-<song>.pages.dev/ja` and `…/zh-hans`). Commit and push.
 6. **Deploy the site** from the clean worktree `out/wtsite`, which is linked to the Vercel project `iabied-musical` (it serves everyonewilldie.com; the project called `everyonewilldie` is something else). Check out the commit there, copy the new 720p files from this checkout's `public/films/` into its own (all 38 must be there), then
    ```bash
    bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes --scope intenexs-projects
    ```
    To link it again: `npx vercel link --project iabied-musical --scope intenexs-projects --yes`.
-7. **Check it live:** both master playlists answer 200 and the song plays on the site in all three languages. Then delete the song's `out/masters/*.mp4` and `out/plates/<song>`; they can be made again, and the disk is small.
+7. **Check it live:** both master playlists answer 200 and the song plays on the site in all three languages (`npx tsx tools/site/songpage.mts <site> <song> <out> [ja|zh-Hans]`). Then delete the song's `out/masters/*.mp4` and `out/plates/<song>`; they can be made again, and the disk is small.
 
 **A film in which only some seconds change** (a cutout or one restaged shot, and no master on this Mac):
 
