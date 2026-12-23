@@ -135,3 +135,5 @@ await Promise.all(Array.from({ length: Math.min(pages, jobs.length) }, async () 
     await lane?.close();
   }
 }));
+// a browser that would not close must not keep this script, and the GPU's lane with it, alive (it goes when the script does)
+process.exit(0);
