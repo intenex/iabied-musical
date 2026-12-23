@@ -10,7 +10,7 @@
       "hopes-and-copes": "r7",
       "easy-call": "r3",
       "and-yet": "r5",
-      "go-hard": "r6",
+      "go-hard": "r7",
       "correct-nest": "r4",
       "point-a-stick": "r5",
       "sixteen-hours": "r6",
@@ -24,7 +24,8 @@
     },
     "moved": {
       "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/ja",
-      "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/ja"
+      "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/ja",
+      "go-hard": "https://iabied-go-hard.pages.dev/ja"
     }
   },
   "zh-Hans": {
@@ -38,7 +39,7 @@
       "hopes-and-copes": "r7",
       "easy-call": "r3",
       "and-yet": "r5",
-      "go-hard": "r6",
+      "go-hard": "r7",
       "correct-nest": "r4",
       "point-a-stick": "r4",
       "sixteen-hours": "r6",
@@ -52,7 +53,8 @@
     },
     "moved": {
       "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/zh-hans",
-      "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/zh-hans"
+      "could-a-superintelligence-do-that": "https://iabied-could-a-superintelligence-do-that.pages.dev/zh-hans",
+      "go-hard": "https://iabied-go-hard.pages.dev/zh-hans"
     }
   }
 }
