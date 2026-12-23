@@ -12,7 +12,7 @@ struct Cutout:Show {
     // people are a little shorter than life, so 880 makes them as tall as the film's.
     V origin;float turned=0,per=880;
     string name;
-    vector<std::array<float,10>> seen;int first=0;
+    vector<std::array<float,10>> seen;int first=0,one=0,last=0; // the shot's first and last frame
     Cutout(const string& n,V o,float turn,float scale=880):origin(o),turned(turn),per(scale),name(n){}
     V dir(V d)const{return rot(d,Y,-turned);}
     V at(V p)const{return dir(p-origin)*per;}            // a place in the film's world (m) on this stage (mm)
@@ -25,6 +25,13 @@ struct Cutout:Show {
             if(seen.empty())first=f;
             seen.push_back(a);
         }
+        // The page's cuts are where its camera jumps: nobody moves it two metres in a frame. from and to are often a few
+        // frames wide of them, and then half the shutter of the shot's last picture saw the next shot, and nobody in it.
+        const auto cut=[&](int i){const auto &a=seen[i-1],&b=seen[i];return len(V{b[0]-a[0],b[1]-a[1],b[2]-a[2]})>2;};
+        const int n=int(seen.size()),mid=std::clamp(int((from+to)*15)-first,0,n-1);
+        for(one=mid;one>0&&!cut(one);)one--;
+        for(last=mid;last+1<n&&!cut(last+1);)last++;
+        one=std::max(one+first,int(ceilf(from*30-1e-2f)));last=std::min(last+first,int(ceilf(to*30-1e-2f))-1);
     }
     float metre()const override{return per;}
     float from=0,to=0; // seconds of the film this shot fills
@@ -33,7 +40,6 @@ struct Cutout:Show {
     Lens lens(float t)override{
         if(seen.empty())read();
         // Never past a cut: the frames before the first and after the last belong to other shots.
-        const int one=int(ceilf(from*30-1e-2f)),last=int(ceilf(to*30-1e-2f))-1;
         int i=std::clamp(std::clamp(int(floorf(t*30+1e-2f)),one,last)-first,0,int(seen.size())-1);
         const auto& a=seen[i];
         V q{a[3],a[4],a[5]};float w=a[6];
