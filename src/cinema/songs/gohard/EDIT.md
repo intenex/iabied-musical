@@ -385,7 +385,7 @@ The book's parable, staged with June (the Professor) and Felix (the Student) as 
 | the machine, the chess game, the meter, the lightning, the buildings, the bubbles; **when** each happens | `show/numbers/lecture-sets.hpp`: the named landmarks at the top (`BEHOLD`, `WANTING`, `ESCAPED`, `TWO` ...) are looked up from the sung words |
 | the acting, the shots, the light, where the signs hang | `show/numbers/lecture.hpp`: `opening()`, `closing()`, `signs()`, `lamps()`, `light()` |
 | clothes | `PROFESSOR` and `STUDENT` in `show/numbers/company.hpp`; the cuts `june-tweed` and `felix-rollneck` in `show/figure/costumes.py` |
-| the lyric cards: colours, height, width | `sections/lecture.ts` (`PROFESSOR`, `STUDENT`, `PLACE`, `WIDTH`, `NAH_PLACE_W`) |
+| the lyric cards: colours, height, width | `sections/lecture.ts` (`PROFESSOR`, `STUDENT`, `PLACE`, `WIDTH`, `NAH_W`) |
 
 | time (s) | shot | lyric |
 |---|---|---|

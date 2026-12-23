@@ -18,8 +18,11 @@ const STUDENT: LyricLook = { font: 'futura', theme: 'quizNight' };
 /** how far down the frame the cards hang */
 const PLACE = { wide: 0.91, tall: 0.83 };
 const WIDTH = { wide: 0.86, tall: 0.88 };
-/** "Nah. Watch it.": in 16:9 the card goes to the top, because the table's own sign (QUEEN THREATENED) hangs at the foot */
-const NAH_PLACE_W = 0.125;
+/**
+ * "Nah. Watch it.": in 16:9 the card goes to the top, because the table's own sign (QUEEN THREATENED) hangs at the foot,
+ * and left of the middle, on the bare wall beside his head (in the middle it covers his hair)
+ */
+const NAH_W = { place: 0.125, x: 0.36 };
 /** a line's card changes hands this long before its first word (s) */
 const LEAD = 0.3;
 
@@ -34,10 +37,10 @@ const lecture = (id: 'intro' | 'outro'): CinemaSection => {
     prepare: ({ cin }, t) => plates.load(cin, t),
     update: ({ cin }) => plates.show(cin),
     lyrics({ cin }, t): LyricLook {
-      const his = t >= from - LEAD, P = cin.portrait;
+      const his = t >= from - LEAD, P = cin.portrait, nah = his && !P && id === 'intro';
       return {
         ...(his ? STUDENT : PROFESSOR),
-        place: P ? PLACE.tall : his && id === 'intro' ? NAH_PLACE_W : PLACE.wide,
+        ...(nah ? NAH_W : { place: P ? PLACE.tall : PLACE.wide }),
         width: P ? WIDTH.tall : WIDTH.wide,
         clearFirst: true,
         noGap: true,
