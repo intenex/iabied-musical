@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-Everything is built and checked. What is left is final frames, films, uploads and the site. Nothing of it is live yet. Update this file after every step; delete it when all is live.
+Everything is built and checked. What is left is final frames, films, uploads and the site. No. 07 is live; the rest isn't yet. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
@@ -18,7 +18,8 @@ Everything is built and checked. What is left is final frames, films, uploads an
 
 1. `bash tools/dev/edges.sh SONG` with `SHEET=`: nothing may change a frame before or after its cut. Done for 02, 04, 06, 07, 09, 16 (2026-12-22).
 2. After the 16:9 frames: look at one frame a second, and at every place where a tile jumps between two frames. In No. 07 that found men standing in the curtain.
-3. To redo single pictures, delete them and run `plates.sh` again: it plays the shot and draws only what is missing.
+3. `out/numbers/stage-rel SONG lights` (0.2 s): where the light steps between two frames that aren't a cut. A lamp switched by a yes/no flag instead of a cue does that; so do intended flashes and an iris closing. Done for 02, 04, 06, 07, 09, 16 (2026-12-23): 09's day and night lamps now cross-fade. `stage SONG pops [tall] [FRAME COUNT]` finds props that vanish or jump, but builds every frame (3 a second): for spot checks.
+4. To redo single pictures, delete them and run `plates.sh` again: it plays the shot and draws only what is missing.
 
 ## June and Felix: how it goes out
 
@@ -30,9 +31,9 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 
 ## State
 
-- **Live (2026-12-22): 07 Hopes and Copes in English** (r19, project `iabied-hopes-and-copes`, with its tile, poster and card). Its ja and zh-Hans frames are being drawn; then its films, the same project again, `film-revs.json`, and its old models out of `assets/models.json`.
-- Then 09, 04, 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (signs whole, nobody cut in half; `tools/dev/pair.sh` shows a moment in both shapes). 09's ending was broken in both shapes (a ride hid the last marks) and is fixed; the stage program now warns about that.
-- June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
+- **Live (2026-12-23): 07 Hopes and Copes** in en (r19), ja and zh-Hans (r7), project `iabied-hopes-and-copes`, with its tile, poster, card and credits. Three of its old models stay credited while the trailer still shows its old globe shot (their `status` in `assets/models.json` says so).
+- Now 09, then 04, 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (`tools/dev/pair.sh` shows a moment in both shapes).
+- June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it goes on with the scene it was in. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
 
 ## Each song, once its frames are in
 
