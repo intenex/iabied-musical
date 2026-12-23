@@ -17,7 +17,7 @@ The ranges are whole shots: they start and end on cuts. The frame before and the
 with the live film: under SEAM_DB the page no longer draws the film that's live, and it stops. Every step is skipped if its
 result is there. Then look at the film, and publish as docs/11-editing.md says.
 """
-import json, os, re, subprocess, sys, time, urllib.request
+import json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); os.chdir(ROOT)
@@ -34,23 +34,18 @@ def out(*c): return run(*c, capture_output=True, text=True).stdout
 
 
 def fetch(url, path=None):
-    for n in range(5):
-        try:
-            with urllib.request.urlopen(url, timeout=60) as r: data = r.read()
-            break
-        except OSError:
-            if n == 4: raise
-            time.sleep(2 ** n)
-    if path is None: return data.decode()
+    get = ['curl', '-sf', '--retry', '5', '--max-time', '120', url]
+    if path is None: return out(*get)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + '.part', 'wb') as f: f.write(data)
-    os.replace(path + '.part', path)
+    run(*get, '-o', path + '.part'); os.replace(path + '.part', path)
 
 
-film = json.loads(out('npx', 'tsx', '-e', f"""
-import {{ SONGS }} from './src/content/catalog.ts'; import {{ langFilm }} from './src/i18n/films.ts';
-const s = SONGS.find((s) => s.id === '{song}')!; console.log(JSON.stringify('{lang}' === 'en' ? s.film : langFilm(s, '{lang}')));""").strip().splitlines()[-1])
-base, rev = re.match(r'(.*/(r\d+))/landscape/', film['landscape']).groups()
+score, landscape = json.loads(out('npx', 'tsx', '-e', f"""
+import {{ SONGS }} from './src/content/catalog.ts'; const f = SONGS.find((s) => s.id === '{song}')!.film!; console.log(JSON.stringify([f.score, f.landscape]));""").strip().splitlines()[-1])
+if lang != 'en':
+    tr = json.load(open('src/i18n/film-revs.json'))[lang]
+    landscape = f"{tr.get('moved', {}).get(song, tr['site'])}/{song}/{tr['revs'][song]}/landscape/master.m3u8"
+base, rev = re.match(r'(https://.*/(r\d+))/landscape/', landscape).groups()
 live = f'out/live/{song}-{lang}/{rev}'
 new = f"out/pages/iabied-{song}/{'' if lang == 'en' else lang.lower() + '/'}{song}/r{int(rev[1:]) + 1}"
 say(base, '->', new)
@@ -59,7 +54,7 @@ say(base, '->', new)
 if not os.path.exists(live + '/ok'):
     jobs = []
     for v in VIEWS:
-        m = fetch(f'{base}/{v}/master.m3u8', None); os.makedirs(f'{live}/{v}', exist_ok=True); open(f'{live}/{v}/master.m3u8', 'w').write(m)
+        m = fetch(f'{base}/{v}/master.m3u8'); os.makedirs(f'{live}/{v}', exist_ok=True); open(f'{live}/{v}/master.m3u8', 'w').write(m)
         for rung in re.findall(r'^(\S+)/index\.m3u8$', m, re.M):
             if not re.fullmatch(r'v(1080|720|480|360)', rung): sys.exit(f'{v}: unexpected rung {rung!r}')
             p = fetch(f'{base}/{v}/{rung}/index.m3u8'); os.makedirs(f'{live}/{v}/{rung}', exist_ok=True); open(f'{live}/{v}/{rung}/index.m3u8', 'w').write(p)
@@ -82,7 +77,7 @@ for v, (w, h) in VIEWS.items():
         b = min(b, total); a0, b0 = max(0, a - 1), min(total, b + 1)
         clip = f'out/live/{song}-{lang}/{v}-{a}-{b}.mp4'
         if not os.path.exists(clip):
-            run('nice', '-n', '10', 'npx', 'tsx', 'render/render.ts', '--video', film['score'], '--w', w, '--h', h, '--workers', 2, '--base', BASE, '--from', f'{a0 / FPS:.6f}', '--to', f'{b0 / FPS:.6f}', '--warm', 30,
+            run('nice', '-n', '10', 'npx', 'tsx', 'render/render.ts', '--video', score, '--w', w, '--h', h, '--workers', 2, '--base', BASE, '--from', f'{a0 / FPS:.6f}', '--to', f'{b0 / FPS:.6f}', '--warm', 30,
                 '--crf', 12, *([] if lang == 'en' else ['--q', f'&lang={lang}']), '--audio', audio, '--out', clip + '.part.mp4', stdout=open(clip + '.log', 'w'), stderr=subprocess.STDOUT)
             os.replace(clip + '.part.mp4', clip)
         n = int(out('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', clip).split()[0].strip(','))
