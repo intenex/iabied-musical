@@ -3,6 +3,7 @@
 
   python3 tools/mvqa/livepatch.py ice-cream en 59.1667-63.1334
   python3 tools/mvqa/livepatch.py sixteen-hours ja 45.7667-49.95,229.4-233.1
+  LOCAL=r19 python3 tools/mvqa/livepatch.py shut-it-down en 140-148,156-160     (r19 is packed here and not live yet; whole 4 s pieces)
 
 It downloads the film's live stream, renders the given seconds from the page (BASE, default http://127.0.0.1:5180: the preview
 of the commit being released), lays them into the decoded 1080p stream, and packs the result with tools/mvqa/hlspatch.py: every
@@ -57,12 +58,15 @@ if lang != 'en':
     landscape = f"{tr.get('moved', {}).get(song, tr['site'])}/{song}/{tr['revs'][song]}/landscape/master.m3u8"
 base, rev = re.match(r'(https://.*/(r\d+))/landscape/', landscape).groups()
 live = f'out/live/{song}-{lang}/{rev}'
+if os.environ.get('LOCAL'):  # LOCAL=r19: change the version packed here, not yet live
+    rev = os.environ['LOCAL']; base = live = f'out/pages/iabied-{song}/' + ('' if lang == 'en' else lang.lower() + '/') + f'{song}/{rev}'
 new = f"out/pages/iabied-{song}/{'' if lang == 'en' else lang.lower() + '/'}{song}/r{int(rev[1:]) + 1}"
 if os.path.exists(f'out/live/{song}-{lang}.done') and os.path.exists(new): say(new, 'is there already'); sys.exit()
 say(base, '->', new)
 
 # ---- the live stream
-if not os.path.exists(live + '/ok'):
+os.makedirs(f'out/live/{song}-{lang}', exist_ok=True)
+if base != live and not os.path.exists(live + '/ok'):
     jobs = []
     for v in VIEWS:
         m = fetch(f'{base}/{v}/master.m3u8'); os.makedirs(f'{live}/{v}', exist_ok=True); open(f'{live}/{v}/master.m3u8', 'w').write(m)
