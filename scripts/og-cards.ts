@@ -29,6 +29,8 @@ const FRAME: Record<string, { zoom?: number; shift?: string }> = {
   'easy-call': { zoom: 1.18, shift: '13%, -1%' },
   // June, mid-argument, from the middle to the right
   'hopes-and-copes': { zoom: 1.46, shift: '15.6%, 4%' },
+  // the title asks, Mr. Soberskeptic's red sign answers NO
+  'could-a-superintelligence-do-that': { zoom: 1.06, shift: '-2.8%, 2.5%' },
 };
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
