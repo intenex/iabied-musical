@@ -31,7 +31,7 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 ## State
 
 - **Live (2026-12-22): 07 Hopes and Copes in English** (r19, project `iabied-hopes-and-copes`, with its tile, poster and card). Its ja and zh-Hans frames are being drawn; then its films, the same project again, `film-revs.json`, and its old models out of `assets/models.json`.
-- Then 09, 04, 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. Before a song's 9:16 set, check that no title or person is cut in half at the sides (07's opening was).
+- Then 09, 04, 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (signs whole, nobody cut in half; `tools/dev/pair.sh` shows a moment in both shapes). 09's ending was broken in both shapes (a ride hid the last marks) and is fixed; the stage program now warns about that.
 - June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
 
 ## Each song, once its frames are in

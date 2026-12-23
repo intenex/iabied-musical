@@ -69,13 +69,13 @@ A first-time viewer must leave able to say four things:
 
 The user wants creatures and people to look **real and accurate**. And Yet's sculpted ape and scorpion read wrong and are being redone. Every living thing here must be instantly and correctly recognisable:
 - **Peacock:** a blue neck, a crest of fan-tipped feathers, and a long train of eyespot feathers raised into a fan.
-- **Tiger:** orange with black stripes, and amber eyes.
+- **Tiger** (as built, `show/numbers/jungle.hpp`): a well-fed cat with a gingham napkin round its neck, asleep among big leaves; orange with black stripes, amber eyes.
 - **Stork:** white body, black flight feathers, long orange-red bill and legs.
 - **Cavemen:** human hunter-gatherers.
 
 Use cinematic strategies that make accuracy achievable, and never a crude full-body sculpt:
 - **Firelight silhouettes:** cavemen around a fire at dusk, rim-lit, faces unseen.
-- **Partial reveals:** the tiger as eyes and stripes in tall grass, then a motion-blurred pounce.
+- **Partial reveals:** the tiger asleep among the leaves, then its eyes opening wide on "tiger".
 - **Macro on real materials:** feathers, food.
 - **Things that are objects in the song itself:** the aliens are glossy vinyl-toy figures (they're fictional); the caged humans and puppets are paper cutouts and marionettes (the book's "hollow puppets"; distance is also the brief's rule for the cages).
 - **Mink:** a designed character, a soft rounded 3D avatar, never styled after a real product.
@@ -88,7 +88,7 @@ Use cinematic strategies that make accuracy achievable, and never a crude full-b
 |---|---|---|---|
 | **A** | ch1, ch2, ch3 (one module, `chorus.ts`, per-id state) | `heroes/ic-scoop.ts`: the ice cream (scoops, waffle cones, tubs, drips, the melted puddle, the glowing blue "AI's scoop"); `heroes/ic-aisle.ts`: the freezer aisle (glass doors with frost and fog, LED-lit shelves of tubs, the reflective floor, a day mode and a night/flicker mode); `heroes/ic-tag.ts`: the shelf tag and the rubber stamp | ch1 31.06–47.54 · ch2 77.94–94.34 · ch3 154.89–169.79 |
 | **B** | intro, v1, outro | `heroes/ic-musicbox.ts`: the music box (lacquer, brass comb, pinned cylinder, the TRAIN key, mirror lid, the spinning cone figurine); `heroes/ic-saucer.ts`: the chrome Y2K saucer and its two aliens, plus the scope view; the campfire, the jet-fuel and bear-fat bubbles, the dive into the supermarket | intro 0–10.41 · v1 10.41–31.06 · outro 169.79–177.93 |
-| **C** | v2, pre | `heroes/ic-gacha.ts`: EVOLUTION's capsule machine; `heroes/ic-peacock.ts`: the peacock (also used by E); the tongue and tastebuds, sweetener packets, the chili, the tiger in the grass, the stork and the pill; the KNOW/CARE card (`heroes/ic-knowcare.ts`, also used by D) | v2 47.54–70.35 · pre 70.35–77.94 |
+| **C** | v2, pre | `heroes/ic-gacha.ts`: EVOLUTION's capsule machine; `heroes/ic-peacock.ts`: the peacock (also used by E); the tongue and tastebuds, sweetener packets, the chili, the stork and the pill; the KNOW/CARE card (`heroes/ic-knowcare.ts`, also used by D) | v2 47.54–70.35 · pre 70.35–77.94 |
 | **D** | v3, aside | `heroes/ic-mink.ts`: Mink's candy computer, chat screen and avatar (also used by E); the report card; the test board and the cheat detector for the aside | v3 94.34–113.68 · aside 113.68–126.94 |
 | **E** | bridge | the night aisle's twist doors: the paper-cutout cages, the marionettes, the glowing glitch-word strings, the angry bubbles, the unrecognisable world, the paperback spinner rack | 126.94–154.89 |
 
@@ -109,7 +109,7 @@ Use cinematic strategies that make accuracy achievable, and never a crude full-b
 | intro | black velvet; one soft spot on a pink lacquer music box on mint satin; brass glints; then a sparkle pop and the title |
 | v1 | deep-space blue-black; Earth a million years ago (no city lights); the chrome saucer with candy plastics; warm firelight in the scope view; holo-cyan bubbles; red stamps |
 | choruses | the freezer aisle as an ad: cold white LED key, pink and mint gels, fog lit from inside the freezers, chrome and frost, sparkle bokeh |
-| v2 | a glossy toy-store showroom: the EVOLUTION capsule machine under a pink spotlight, each prize lit like a product shot; the jungle for the peacock and tiger (deep green, a hot spot on the tail) |
+| v2 | a glossy toy-store showroom: the EVOLUTION capsule machine under a pink spotlight, each prize lit like a product shot; a jungle clearing at dusk for the peacock and the tiger |
 | pre | a soft, intimate macro: a sweetener packet's fine print; two cones; a warm kitchen light |
 | v3 | Mink's desk: a translucent pastel computer with a soft screen glow; Cherenkov blue leaks from inside the case |
 | aside | **the pastel drains to plain daylight.** A real desk, a printed lab report under a neutral lamp, the test board on a monitor; documentary, deadpan |
@@ -173,7 +173,7 @@ The same freezer aisle, shot like an ad, in three versions.
 | 48.50–51.60 | *Evolution had one job: just pass the genes along* | A big glossy capsule-toy machine stencilled **EVOLUTION**, with one dial: `ONE JOB: PASS THE GENES ALONG` (a DNA helix on it). The crank turns on "job"; capsules tumble in the globe. | Trapaucius: "trained for the sole target of propagating their genes" |
 | 51.50–55.11 | *Gave us tastebuds, gave us wanting, and it all went wrong* | A capsule drops and opens on "tastebuds": a tongue whose tastebuds are wired to a **WANT** light, which glows on "wanting". On "all went wrong" the machine starts spitting capsules wildly. | step 2: the machinery the blind process stumbles onto; "wrong" against evolution's target, not ours |
 | 55.24–58.79 | *Fake sugar, zero calories, peppers made to burn* | Prize 1: pastel sweetener packets (generic, no brands), `0 kcal`; tag `TRAINED FOR: ENERGY → GOT: FAKE SUGAR (0 CALORIES)`. Prize 2 on "peppers": a glossy red chili that flares with heat shimmer on "burn"; tag `ENERGY → PEPPERS (PAIN, ON PURPOSE)`. | sucralose; capsaicin, "which plants evolved to be painful for mammals" |
-| 59.26–62.65 | *Peacock with a tail so big the tiger gets a turn* | Prize 3: a **peacock** raises its train into a full fan on "tail so big" (the showstopper). Amber eyes and stripes in the tall grass behind it; on "turn" the **tiger** pounces (motion-blurred silhouette), cut to feathers drifting down. Tag `TRAINED FOR: GENES → GOT: A GIANT TAIL (PREDATOR BAIT)`. | the peacock: "huge, heavy, visible … harder to flee"; the tiger is the lyric's, the book names no predator |
+| 59.26–62.65 | *Peacock with a tail so big the tiger gets a turn* | Prize 3: a very pleased **peacock** struts by, his long train trailing; on "tail" he is seen from the front, raising it into a full fan. Among big leaves a **tiger** with a gingham napkin is asleep; on "tiger" its eyes open and it starts to smile. On "turn" two big paws shut the fan like a book and hold it like a bouquet, loose feathers drifting down. Nobody is bitten. (As built; cameras and cues in `EDIT.md`.) | the peacock: "huge, heavy, visible … harder to flee"; the tiger is the lyric's, the book names no predator |
 | 63.22–70.10 | *Trained us all for babies, so we / Found a way to have the fun and skip the babies, see?* | Prize 4: a stork flies in with a bundle on "babies" (tag `TRAINED FOR: BABIES`), reaches a door with a calendar pill pack beside it and a `NO DELIVERIES` sign, shrugs, and flies off. On "see?" a wink (the cone figurine from the intro, on the shelf). Tag `GOT: THE PILL`. Keep it tasteful. | Klurl's prediction of contraception; "one minor complication" |
 |  | (throughout) | The tags collect along a rail, so by the end of the verse the row is the diagram: GENES / ENERGY → tastebuds → fake sugar, peppers, peacock, pill. | the "whole forest" view |
 
