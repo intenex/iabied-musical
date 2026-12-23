@@ -58,6 +58,7 @@ export class Plates {
   /** in a section's update(): put the picture on screen */
   show(cin: Cinema) {
     cin.plate = this.bitmap;
-    cin.grade.grain = 0;
+    // it's graded already: the page's own black must be black, or its lift lies over the picture as a blue haze
+    Object.assign(cin.grade, { grain: 0, lift: [0, 0, 0], contrast: 1 });
   }
 }
