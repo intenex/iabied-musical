@@ -345,14 +345,14 @@ struct Correct:NestSets,Staged {
     V glowAt(Where w)const{
         switch(w){case TALE:return bowl()+Y*170;case COZY:return {0,ground(0,0)+190,240};case FEAST:return {0,ground(0,-100)+330,-100};case SHARP:return {0,150,0};case CREST:return {0,ground(0,-900)+150,-900};default:return nook()+Y*190;}
     }
-    float warmth(Where w,float t)const{ // how right the nest in the picture feels
+    float warmth(Where w,float t){ // how right the nest in the picture feels
         switch(w){
             case TALE:return t<PEOPLE_-.6f?.4f:.12f+ss(RIGHT-.05f,RIGHT+.40f,t);
             case COZY:return .55f+.55f*ss(FELT,CORRECT_+.3f,t);
             case FEAST:return t<TILL?1.1f:.06f;
             case SHARP:return .35f+.75f*ss(WISDOM+.4f,WISDOM+2.2f,t);
             case CREST:return .9f;
-            case HILL:{for(float c:{C1,C2,C3}){const float n=t0("never here",c+18);if(t>n-.2f&&t<n+3.2f&&t<(c==C3?FIGURE-1.5f:n+3.2f))return mix(.8f,.16f,ss(n,n+1.1f,t));}return .8f;}
+            case HILL:{for(float c:{C1,C2,C3}){const float n=t0("never here",c+18);if(t>n-.2f&&t<n+4&&shot(t)==shot(n+.1f))return mix(.8f,.16f,ss(n,n+1.1f,t));}return .8f;}
             default:return 0;}
     }
     Light light(float t,const Lens& lens)override{

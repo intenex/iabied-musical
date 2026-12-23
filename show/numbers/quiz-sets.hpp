@@ -280,6 +280,8 @@ static constexpr float PIT=-560;                    // the studio floor, below t
     }
     // The exhibit's own frame: it faces the house when the revolve shows its back. Out of sight, it's below the floor.
     Frame plinth(float t)const{return Frame{{0,DECK,REVOLVE}}.turn(Y,angle(t)+pi).offset({0,0,420});}
+    // How squarely it faces the house (0..1): its lamp comes up and goes down with the turn.
+    float facing(float t)const{return ss(.10f,.90f,.5f-.5f*cosf(angle(t)));}
     bool shown(float t)const{float a=fmodf(angle(t),tau);return a>.05f&&a<tau-.05f;}
 
     // ---------------------------------------------------------------- one: the light that tells

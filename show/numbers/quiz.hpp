@@ -484,30 +484,34 @@ struct Quiz:QuizSets,Staged {
         Rig r;State s=state(t);int i=shot(t);const View& v=view(i);
         V c=lens.target;
         float span=std::clamp((aspect>1?v.width:v.width*1.5f)*.80f,1700.f,5200.f);
-        const bool dark=s.spill<.1f;
+        const float night_=1-ss(.05f,.27f,s.spill);  // 0: the studio is lit, 1: only her follow spot; the two sets of lamps cross-fade
         V at=june.mark(t).at;
         if(t<SHOWTIME-.05f){
             r.follow({-3300,3900,4200},okafor.mark(t).at+Y*1150,520,V{1.5f,1.30f,1.08f}*ss(.55f,1.25f,t),.7f,.04f,1900);
-        }else if(dark){
-            if(t>t0("when our")-.12f)at=ada.mark(t).at-V{0,240,0};
-            r.follow({at.x-900,5000,5600},at+Y*(t>REMEMBER-.2f&&t<JOIN+1.5f?1150.f:900.f),t>t0("when our")-.12f?560:760,s.key*1.35f,.8f,.03f,2400);
-            if(t>PREDICT-.4f&&t<ALPHA)r.spot({300,4200,3000},{0,1500,-60},15,5,V{1.5f,1.42f,1.25f}*ss(PREDICT-.3f,PREDICT+.4f,t),0,.35f,.4f);
-            r.spot({at.x+900,2500,6500},at+Y*1000,12,8,s.key*.20f,0,0,.55f,.3f);
-            if(t>EVERY-.2f&&t<JOIN)r.spot({0,1500,3800},{0,150,1300},34,12,V{.45f,.40f,.34f},0,0,.5f);
-            if(t>IMAGINE-1.f&&t<JOIN)r.spot({0,5200,2600},{0,300,-2600},34,14,V{.62f,.66f,.86f}*ss(IMAGINE-.9f,IMAGINE+.5f,t),0,.25f,.3f);
         }else{
-            r.follow({-1900,4600,6600},{c.x*.7f,1000,c.z*.4f+100},3400,s.key,.0f,s.spill,span);
+            if(t>t0("when our")-.12f)at=ada.mark(t).at-V{0,240,0};
+            const float day=1-night_,high=REMEMBER>t+.2f?0:1-ss(JOIN+1.3f,JOIN+1.9f,t);
+            // The big lamp: over the whole stage by day, closed down to a follow spot at night.
+            r.follow(mix(V{-1900,4600,6600},V{at.x-900,5000,5600},night_),mix(V{c.x*.7f,1000,c.z*.4f+100},at+Y*(900+250*high),night_),mix(3400.f,t>t0("when our")-.12f?560.f:760.f,night_),
+                s.key*mix(1.f,1.35f,night_),.8f*night_,mix(s.spill,.03f,night_),mix(span,2400.f,night_));
             // The Hostess's own lamp, and one for the exhibit.
             if(t<SHOWTIME+.45f)r.spot({-3300,3900,4200},okafor.mark(t).at+Y*1150,4.4f,.8f,V{1.5f,1.30f,1.08f}*(1-ss(SHOWTIME-.05f,SHOWTIME+.40f,t)),0,.04f,.25f); // his spotlight goes as the stage comes up
-            if(t>PLEASE)r.spot({at.x+500,4300,5400},at+Y*980,9.f,4.f,V{.34f,.30f,.25f},0,.10f,.35f);
-            if(shown(t)&&t<BACK-1.f)r.spot({700,3700,2600},{0,800,-230},22,8,V{.62f,.56f,.47f},0,.10f,.35f);
+            if(t>PLEASE&&day>0)r.spot({at.x+500,4300,5400},at+Y*980,9.f,4.f,V{.34f,.30f,.25f}*day,0,.10f,.35f);
+            if(shown(t)&&t<BACK&&day>0)r.spot({700,3700,2600},{0,800,-230},22,8,V{.62f,.56f,.47f}*(facing(t)*day),0,.10f,.35f);
+            if(night_>0){
+                r.spot({at.x+900,2500,6500},at+Y*1000,12,8,s.key*(.20f*night_),0,0,.55f,.3f);
+                if(t>PREDICT-.4f&&t<ALPHA)r.spot({300,4200,3000},{0,1500,-60},15,5,V{1.5f,1.42f,1.25f}*ss(PREDICT-.3f,PREDICT+.4f,t),0,.35f,.4f);
+                const float leaving=1-ss(JOIN-.2f,JOIN+.7f,t);
+                if(t>EVERY-.5f&&leaving>0)r.spot({0,1500,3800},{0,150,1300},34,12,V{.45f,.40f,.34f}*(ss(EVERY-.5f,EVERY+.3f,t)*leaving),0,0,.5f);
+                if(t>IMAGINE-1.f&&leaving>0)r.spot({0,5200,2600},{0,300,-2600},34,14,V{.62f,.66f,.86f}*(ss(IMAGINE-.9f,IMAGINE+.5f,t)*leaving),0,.25f,.3f);
+            }
         }
         if(t>PHONE&&t<Q2-.4f&&shown(t)){float k=ss(FILM-.1f,FILM+.2f,t)*(.25f+work(t));r.spot(led(t)+V{0,0,90},led(t)+V{160,-60,600},80,10,V{2.2f,.34f,.14f}*k,330,0,.4f,.5f);}
         auto lit=[](V q){return q.x+q.y+q.z>.004f;};
         if(lit(s.cloth))r.spot({0,2500,1700},{0,1900,-2400},66,20,s.cloth*.85f,0,0,.6f,.05f);
         if(lit(s.right))r.spot({3400,3700,-1200},{100,1000,300},28,16,s.right,4200,.25f,.2f);
         if(lit(s.left))r.spot({-3400,3700,-1200},{-100,1000,300},28,16,s.left,4200,.25f,.2f);
-        r.light.skyRGB=s.sky;r.light.rimRGB=V{.10f,.09f,.09f}+V{.30f,.27f,.24f}*sat(s.key.x)*(dark?.35f:1.f);
+        r.light.skyRGB=s.sky;r.light.rimRGB=V{.10f,.09f,.09f}+V{.30f,.27f,.24f}*sat(s.key.x)*mix(1.f,.35f,night_);
         r.air(s.haze,t);
         return r.light;
     }
@@ -536,7 +540,7 @@ struct Quiz:QuizSets,Staged {
             Outfit wear=STAGEHAND;if(t>t0("when our")-.2f)wear.cut=Outfit::CREW;
             dressed(g,ada,wear,t,Moment{},[&](Mesh& q,const Pose& p){
                 Frame l=held(p,0,Z,30),r=held(p,1,Z,30);Frame mid;mid.o=(l.o+r.o)*.5f+Y*10;
-                for(float o:{OOH1,OOH2})if(t>o-.12f&&t<o+2.1f)art.flat(q,art.cueOoh,mid*Frame{{0,-120,30}},.72f,6);
+                for(V o:{V{OOH1,CH2-.18f,0},V{OOH2,BONUS-.05f,0}})if(t>o.x-.12f&&t<o.y)art.flat(q,art.cueOoh,mid*Frame{{0,-120,30}},.72f,6);
             });
         }
         else if(part_==4){stage(g);if(t<IMAGINE-.17f||t>JOIN-.13f)wall(g,t);if(t>FLOOR+.94f&&t<REMEMBER-.11f)sky(g,t);}
