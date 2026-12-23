@@ -33,14 +33,16 @@ if [ "$lang" != en ] && [ -z "${CUT:-}" ]; then
     echo "$out: $shared of $n pictures have no words and are shared with ${look%%-*}"
   fi
 elif [ -z "${CUT:-}" ]; then export JF_LETTERED=$out/lettered.txt; else export JF_NEAR=$out/near.txt; fi
-lane(){ # FIRST COUNT : one unbroken run of frames
-  local f=$1 c=$2 tmp=$out/.part-$1 ok=0 p k
+lane(){ # FIRST COUNT : one unbroken run of frames. All of it is played, only what is missing is drawn (JF_ONLY).
+  local f=$1 c=$2 tmp=$out/.part-$1 ok=0 p k want
   rm -rf "$tmp"; mkdir -p "$tmp"
+  echo "$todo" | awk -v a="$f" -v z="$((f+(c-1)*step))" '$1>=a&&$1<=z' > "$tmp/want"
+  want=($(cat "$tmp/want")); export JF_ONLY=$tmp/want
   JF_LANG=$lang nice -n 10 "${STAGE:-out/numbers/stage}" "$song" "$w" "$h" "$s" "$f" "$c" "$step" |
     ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -r 30 -i - "${pack[@]}" -start_number 0 "$tmp/%05d.$ext" || ok=1
   for p in "$tmp"/*.$ext; do
     [ -s "$p" ] || continue
-    k=$out/$(printf %05d $((f+10#$(basename "$p" .$ext)*step))).$ext; [ -s "$k" ] || mv "$p" "$k"
+    k=$out/$(printf %05d "${want[$((10#$(basename "$p" .$ext)))]}").$ext; [ -s "$k" ] || mv "$p" "$k"
   done
   rm -rf "$tmp"; return $ok
 }

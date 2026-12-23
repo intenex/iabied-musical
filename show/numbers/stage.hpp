@@ -32,12 +32,21 @@ struct Reel {
     Reel(Show& s,int samples):show(s),parts(s.cast()){
         if(samples>=4)exposure.shutter=.45f;
     }
+    // The moment a frame shows. Scenery and light cues are written against the same words as the cuts, a hair before or after them
+    // (LEAVE-.11 for a cut at LEAVE-.10): read exactly on a frame, such a cue can land one frame off its cut, and the shot opens
+    // on a flash of the old set or ends on one of the new. So the first frame of a shot is read a little late, the last a little early.
+    static constexpr float SLIP=.012f;
+    float moment(int i){
+        const float t=i/fps;const int s=show.shot(t);
+        const bool first=i>0&&show.shot((i-1)/fps)!=s,last=show.shot((i+1)/fps)!=s;
+        return first==last?t:first?t+SLIP:std::max(0.f,t-SLIP);
+    }
     Picture& frame(int i){
         i=std::max(0,i);
         Picture& out=frames[i%3];
         if(out.index==i)return out;
-        float t=i/fps;
-        out.index=i;out.shot=show.shot(t);
+        out.index=i;out.shot=show.shot(i/fps);
+        const float t=moment(i);
         out.lens=show.lens(t);out.light=show.light(t,out.lens);
         int n=show.cast();
         std::atomic<int> next{0};

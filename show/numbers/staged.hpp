@@ -18,7 +18,7 @@ struct Staged:Show {
         State s=states[0];
         for(auto& n:states){
             if(t<n.t)break;
-            float w=smooth(sat((t-n.t)/n.fade));
+            float w=n.fade<.07f?1:smooth(sat((t-n.t)/n.fade)); // under two frames it's a switch: a shot must not open half in the light of the last one
             s.key=mix(s.key,n.key,w);s.cloth=mix(s.cloth,n.cloth,w);s.right=mix(s.right,n.right,w);s.left=mix(s.left,n.left,w);
             s.sky=mix(s.sky,n.sky,w);s.haze=mix(s.haze,n.haze,w);s.spill=mix(s.spill,n.spill,w);
         }

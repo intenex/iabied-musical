@@ -7,7 +7,9 @@
 #include "../june-felix/wardrobe.hpp"
 #include "shows.hpp"
 #include "lettering.hpp"
+#include <fstream>
 #include <iostream>
+#include <set>
 #include <signal.h>
 #include <sstream>
 
@@ -35,10 +37,13 @@ int main(int argc,const char** argv){@autoreleasepool{
         // JF_NEAR=file: how far from the lens the nearest bit of anybody is, in metres of the film ("123 4.561"): where a cutout hangs
         FILE* near=getenv("JF_NEAR")?fopen(getenv("JF_NEAR"),"a"):nullptr;
         std::unique_ptr<numbers::Lettering> words;if(notes)words=std::make_unique<numbers::Lettering>();
+        // JF_ONLY=file: play the whole run, so clothes move as they should, but draw only the frames in this list
+        std::set<int> only;if(getenv("JF_ONLY")){std::ifstream in(getenv("JF_ONLY"));for(int f;in>>f;)only.insert(f);}
         for(int i=0;i<count;i++)@autoreleasepool{
             int f=list?frames[i]:start+i*step;
             auto a=std::chrono::steady_clock::now();
             auto& pic=reel.prepare(f);
+            if(!only.empty()&&!only.count(f))continue;
             auto b=std::chrono::steady_clock::now();
             film.render(pic.mesh,pic.lens,pic.light,samples,f/30.f,&reel.exposure);
             film.write(stdout);

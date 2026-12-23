@@ -132,11 +132,11 @@ struct HopesSets {
         const float shove=MOTOR+.60f;
         float beat=S.beat(t),in=smooth(sat((t-LIKE+.85f)/1.30f)),x=3900*(1-in);
         float away=sat((t-shove)/.5f),clop=fabsf(sinf(pi*beat))*(in<1?1:.22f);
-        bool field=t>SENT-.1f;
+        const bool field=t>SENT-.1f,over=t>t0("and once")-.12f; // over: gone with the cut to the four of them
         {
             Frame h=Frame{{x+330-away*(2-away)*760,28*clop,LANE+170}}.turn(Z,.03f*sinf(pi*beat)*(1-in)+.16f*sinf(pi*away));
             if(field)h=Frame{{-640,118,LANE+230}}.turn(Z,.13f*bump(GLUE-.10f,GLUE+.06f,GLUE+.4f,GLUE+.9f,t));
-            if(t>ROBOTS-1)h.o.x=9000;
+            if(over)h.o.x=9000;
             mirrored(g,art.horse,h,2.35f,18);
             Frame c{{x+1560,150+8*clop,LANE+140}};
             if(t>shove)c=Frame{{x+1560+away*3000,150+300*sinf(pi*away),LANE+100}}.turn(Z,-.5f*away);
@@ -150,7 +150,7 @@ struct HopesSets {
             mirrored(g,art.car,c,2.1f,26);
             wheels(g,art.tyre,c.at({-500,60,44}),c.at({480,60,44}),1.75f,-cx);
         }
-        bool grass=field&&t<ROBOTS-1;
+        const bool grass=field&&!over;
         art.flat(g,art.pasture,Frame{{-560,grass?(enter(t,SENT-.08f,.36f,.05f)-1)*500:-9000,LANE+300}},2.5f,20);
         art.flat(g,art.glue,Frame{{130,grass&&t>GLUE-.3f?(1-enter(t,GLUE-.30f,.30f,.16f))*2600:-9000,LANE+480}}.turn(Z,-.06f*beatPop(t,GLUE+.02f,1)),2.15f,60);
         // The robots land beside the cranks and take over, never missing a beat.
@@ -270,7 +270,7 @@ struct HopesSets {
     void earth(Mesh& g,float t)const{
         backcloth(g,art.night,5.3f);
         float beat=S.beat(t);
-        const float off=ASK-.10f;bool rich=t>off;
+        const float off=ASK-.13f;bool rich=t>off; // a hair before the cut (ASK-.12)
         // The planets, on strings.
         struct Hung {int piece;V at;float mm;};
         for(auto& h:{Hung{art.jupiter,{1080,1830,-900},2.1f},Hung{art.saturn,{-1750,2150,-1000},1.9f},Hung{art.mars,{150,2260,-800},1.5f},Hung{art.moon,{2050,1500,-1100},1.5f}})
@@ -296,7 +296,7 @@ struct HopesSets {
         // The ants march up a plank to see it.
         const V foot{-2500,0,base.z+60},head{base.x-690,top-16,base.z+60};
         V run=head-foot;float slope=atan2f(run.y,run.x),mid=len(run);
-        art.flat(g,art.plank,Frame{t>show-.1f?mix(foot,head,.5f)-Y*70:V{0,-9000,0}}.turn(Z,slope),(mid+140)/700,40);
+        art.flat(g,art.plank,Frame{t>show-.1f?mix(foot,head,.5f)-Y*70-X*2300*(1-enter(t,show-.1f,.34f,.04f)):V{0,-9000,0}}.turn(Z,slope),(mid+140)/700,40);
         for(int i=0;i<7;i++){
             float in=show-.15f,go=sat((t-in)/(AGREES-in+.1f))*2420-i*235;   // millimetres along the way, one behind the other
             V p=go<mid?foot+run*(go/mid)+Y*26:V{head.x+(go-mid),top+4,0};p.z=base.z+110+6*(i&1);

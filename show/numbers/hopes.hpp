@@ -532,7 +532,7 @@ struct Hopes:HopesSets,Show {
     State state(float t)const{
         State s=states[0];
         for(auto& n:states){
-            float w=smooth(sat((t-n.t)/n.fade));if(t<n.t)break;
+            if(t<n.t)break;float w=n.fade<.07f?1:smooth(sat((t-n.t)/n.fade)); // under two frames it's a switch: a shot must not open half in the light of the last one
             s.key=mix(s.key,n.key,w);s.cloth=mix(s.cloth,n.cloth,w);s.foot=mix(s.foot,n.foot,w);s.right=mix(s.right,n.right,w);s.left=mix(s.left,n.left,w);
             s.sky=mix(s.sky,n.sky,w);s.spot=mix(s.spot,n.spot,w);s.haze=mix(s.haze,n.haze,w);s.spill=mix(s.spill,n.spill,w);
         }
@@ -550,7 +550,7 @@ struct Hopes:HopesSets,Show {
             // One narrow, colourless spot.
             r.follow({-1300,5200,4700},at+Y*900,560,V{1.10f,1.10f,1.16f}*(s.spot/1.5f),.8f,.02f,2200);
             if(t>ATOMS-.2f&&t<FACTORIES-.14f)r.spot({-1500,4600,3600},men[1].mark(t).at+Y*850,7.f,2.4f,mix(V{.80f,.72f,.62f},V{1.75f,1.50f,1.12f},ss(ATOMS+.2f,ATOMS+.9f,t))*(1-ss(ATOMS+2.2f,ATOMS+3.3f,t)),0,.5f,.2f);
-        }else if(t>CODA-1&&t<NEVER-.13f){
+        }else if(t>CODA-.96f&&t<NEVER-.13f){
             // The ghost light does the work.
             V g=ghost();
             r.follow({-700,3600,5200},{0,1000,1000},2300,V{.20f,.22f,.30f},.1f,.4f,2600);
@@ -590,7 +590,7 @@ struct Hopes:HopesSets,Show {
         const Shot& s=shots[shot(t)];
         if(part==0){
             if(!(s.cast&J))return;
-            dressed(g,june,t>CODA-1?coda:DEBUNKER,t,Moment{},[&](Mesh& m,const Pose& p){
+            dressed(g,june,t>CODA-.96f?coda:DEBUNKER,t,Moment{},[&](Mesh& m,const Pose& p){
                 if(t>RULE-.2f&&t<PRINT-.15f)art.flat(m,art.lens,held(p,1,Z,90),.95f,9);
                 else if(t>=PRINT-.15f&&t<TAKE-.46f){
                     const float mm=1.25f;Frame h=held(p,1,Z,350*mm-len(GLASS_ARM));
@@ -603,7 +603,7 @@ struct Hopes:HopesSets,Show {
         if(part<=4){
             int i=part-1;
             if(!(s.cast&(2<<i)))return;
-            bool cat=t>PETS-.13f&&t<LEAVE-.11f,late=t>CODA-1&&i==1;
+            bool cat=t>PETS-.13f&&t<LEAVE-.11f,late=t>CODA-.96f&&i==1;
             size_t v=g.v.size(),k=g.tri.size();
             dressed(g,men[i],cat||late?bare[i]:HOPEFUL[i],t,Moment{},[&](Mesh& m,const Pose& p){
                 if(cat)Props::catEars(m,p.skull(FELIX),ss(BEST+.2f,BEST+3.0f,t),HOPEFUL[i].cloth*1.5f);
@@ -622,11 +622,11 @@ struct Hopes:HopesSets,Show {
             Theatre::boards(g);house.arch(g);house.valance(g,t);
             Theatre::legs(g);
             Theatre::footlights(g,1.6f*state(t).foot.x);
-            if(wide)Theatre::stalls(g,S.beat(t),t>CODA-1?0:.3f);
+            if(wide)Theatre::stalls(g,S.beat(t),t>CODA-.96f?0:.3f);
             if(t>TALLY1-14&&t<SWEET-.13f)tally(g,t);
             return;
         }
-        if(part==6){if(t>=TALLY1-.01f&&t<TRADE-.15f)return;house.curtain(g,t,[&](float q){return curtain(q);});if(t>CODA-1){if(t<NEVER-.12f)ghostLight(g,2.4f+.12f*sinf(t*2.3f));starcloth(g,t);}return;}
+        if(part==6){if(t>=TALLY1-.01f&&t<TRADE-.15f)return;house.curtain(g,t,[&](float q){return curtain(q);});if(t>CODA-.96f){if(t<NEVER-.12f)ghostLight(g,2.4f+.12f*sinf(t*2.3f));starcloth(g,t);}return;}
         if(t<HOPES-.3f)return;
         if(t<NEED-.24f){backcloth(g,art.sky,4.75f);flown(g,art.title,{0,1985,-300},3.4f,HOPES+.55f,200,t,24);}
         else if(t<TRADE-.15f)powerPlants(g,t);
@@ -636,7 +636,7 @@ struct Hopes:HopesSets,Show {
         else if(t<MORAL-.13f)chorus(g,t,SWEET,MORAL);
         else if(t<HIT+.3f)patter(g,t);
         else if(t<FINALE-.13f)industry(g,t);
-        else if(t<CODA-1)chorus(g,t,FINALE,CODA);
+        else if(t<CODA-.96f)chorus(g,t,FINALE,CODA);
         else if(t>NEVER-.13f){backcloth(g,art.sky,4.75f);}
     }
     Lens lens(float t)override{
