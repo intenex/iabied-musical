@@ -71,6 +71,7 @@ bash show/numbers/build.sh                                               # build
 COLS=3 bash show/numbers/look.sh NAME hopes-and-copes "49.7 52.2"        # single frames on one sheet: out/numbers/NAME.png (BUILD=1 builds first)
 bash show/numbers/look.sh NAME hopes-and-copes "shots 0 60" 405 720 6     # the middle of every shot in that minute, here in 9:16
 bash show/numbers/strip.sh NAME hopes-and-copes 0 64 .4                   # a small frame every 0.4 s, 8 across, to check movement
+SHEET=out/numbers/edges.png bash tools/dev/edges.sh hopes-and-copes       # does anything change a frame before or after its cut? (6 min; run it before the final frames)
 out/numbers/stage hopes-and-copes shots                                  # when each shot starts
 JF_LANG=ja bash show/numbers/look.sh NAME hopes-and-copes "26 41 76"     # the same in Japanese
 bash show/numbers/clip.sh hopes-and-copes 40 50 NAME                     # a clip with sound: out/numbers/NAME.mp4
@@ -78,7 +79,7 @@ LANES=2 SAMPLES=16 bash show/numbers/plates.sh hopes-and-copes wide      # every
 STEP=30 SAMPLES=8 bash show/numbers/plates.sh hopes-and-copes wide 40 60 # one frame a second, to check the lyrics over them
 ```
 
-`plates.sh` keeps frames that are already there and makes the missing ones; `FRESH=1` makes them again. It always starts at a cut (clothes are simulated from there), so redoing one bad frame redoes its shot up to that frame. One stage render runs on the GPU at a time (`tools/dev/gpu-lane.sh`), and a long run goes under `tools/dev/give-way.sh`, which pauses it while anything else needs the Mac. `tools/dev/go-first.sh COMMAND` does the same for a render that should go ahead of the one under `give-way.sh`. Opening a render page (`render/browser.ts`) pauses it too: beside a native render, a page loses uploads without any error (a whole sign missing), and alone its frames are the same to the pixel.
+`plates.sh` keeps frames that are already there and makes the missing ones; `FRESH=1` makes them again. It always starts at a cut (clothes are simulated from there), so redoing one bad frame plays its shot up to that frame, but only the missing pictures are drawn: delete the bad ones and run it again. One stage render runs on the GPU at a time (`tools/dev/gpu-lane.sh`), and a long run goes under `tools/dev/give-way.sh`, which pauses it while anything else needs the Mac. `tools/dev/go-first.sh COMMAND` does the same for a render that should go ahead of the one under `give-way.sh`. Opening a render page (`render/browser.ts`) pauses it too: beside a native render, a page loses uploads without any error (a whole sign missing), and alone its frames are the same to the pixel.
 
 **Films in other languages:** render `wide` and `tall` first. They note which frames show any words that change (`out/plates/SONG/LOOK/lettered.txt`, found by `lettering.hpp`: it paints every flat in all three languages and looks for the changed parts inside the frame). `wide-ja` and the others then render only those frames and share the rest as hard links. In Nos. 06 and 07 that is more than half of the film.
 
