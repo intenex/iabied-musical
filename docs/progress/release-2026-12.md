@@ -30,9 +30,13 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 
 ## State
 
-- 2026-12-22 19:00: 07: 16:9 frames final, 9:16 being drawn; its tile and share card are made. Then 09, 04, 05, the cutouts, 16, 06, 02, one after the other, each waiting for 9 GB of free disk. Before a song's 9:16 set, check that no title or person is cut in half at the sides (07's opening was).
+- **Live (2026-12-22): 07 Hopes and Copes in English** (r19, project `iabied-hopes-and-copes`, with its tile, poster and card). Its ja and zh-Hans frames are being drawn; then its films, the same project again, `film-revs.json`, and its old models out of `assets/models.json`.
+- Then 09, 04, 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. Before a song's 9:16 set, check that no title or person is cut in half at the sides (07's opening was).
 - June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
 
-## Next step
+## Each song, once its frames are in
 
-When 07's 9:16 frames are in: look at them, then `STEPS="2 3 4 5" bash render/staged.sh hopes-and-copes`, watch it, then ja and zh-Hans, deploy, delete its frames and masters.
+1. Look: one frame a second, and the jump scan, in both shapes; page stills for the lyrics.
+2. `STEPS="2 3 4 5" bash render/staged.sh <song> [ja|zh-Hans]`, `tools/site/tile.sh`, `scripts/og-cards.ts`.
+3. Deploy the project, `bash tools/mvqa/checklive.sh <song>` (every file; a new project answers a few pieces with 522 in its first minute), then the catalogue, the site build, `scripts/preview-vercel.ts`, the deploy.
+4. Delete the masters and, after the third language, the frames.
