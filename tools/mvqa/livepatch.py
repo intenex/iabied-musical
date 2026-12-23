@@ -24,6 +24,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); os.
 BASE = os.environ.get('BASE', 'http://127.0.0.1:5180')
 FPS, SEAM_DB = 30, 32.0
 VIEWS = {'landscape': (1920, 1080), 'portrait': (1080, 1920)}
+if not re.fullmatch(r'[a-z0-9-]+', sys.argv[1]) or sys.argv[2] not in ('en', 'ja', 'zh-Hans'): sys.exit(__doc__)
 song, lang, ranges = sys.argv[1], sys.argv[2], [tuple(round(float(x) * FPS) for x in r.split('-')) for r in sys.argv[3].split(',')]
 
 
@@ -60,8 +61,13 @@ if not os.path.exists(live + '/ok'):
     for v in VIEWS:
         m = fetch(f'{base}/{v}/master.m3u8', None); os.makedirs(f'{live}/{v}', exist_ok=True); open(f'{live}/{v}/master.m3u8', 'w').write(m)
         for rung in re.findall(r'^(\S+)/index\.m3u8$', m, re.M):
+            if not re.fullmatch(r'v(1080|720|480|360)', rung): sys.exit(f'{v}: unexpected rung {rung!r}')
             p = fetch(f'{base}/{v}/{rung}/index.m3u8'); os.makedirs(f'{live}/{v}/{rung}', exist_ok=True); open(f'{live}/{v}/{rung}/index.m3u8', 'w').write(p)
-            jobs += [f'{v}/{rung}/{f}' for f in re.findall(r'URI="([^"]+)"', p) + re.findall(r'^([^#\s]\S*)$', p, re.M)]
+            names = re.findall(r'URI="([^"]+)"', p) + re.findall(r'^([^#\s]\S*)$', p, re.M)
+            # (these names become file names here: only what render/hls.sh writes)
+            odd = [f for f in names if not re.fullmatch(r'(seg_\d+\.m4s|init_\d+\.mp4)', f)]
+            if odd: sys.exit(f'{v}/{rung}: unexpected file {odd[0]!r}')
+            jobs += [f'{v}/{rung}/{f}' for f in names]
     with ThreadPoolExecutor(12) as ex: list(ex.map(lambda f: os.path.exists(f'{live}/{f}') or fetch(f'{base}/{f}', f'{live}/{f}'), jobs))
     open(live + '/ok', 'w').write(str(len(jobs))); say(len(jobs), 'files of the live stream')
 
