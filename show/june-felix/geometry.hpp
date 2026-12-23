@@ -170,7 +170,12 @@ struct Mesh {
             if(dot(q.n.xyz,q.n.xyz)<1.e-10f){
                 V du=p(i<nu?i+1:loop?1:nu,j)-p(i?i-1:loop?nu-1:0,j);
                 V dv=p(i,std::min(j+1,nv))-p(i,std::max(j-1,0));
-                q.n.xyz=unit(cross(du,dv))*flip;
+                V face=cross(du,dv);
+                if((j==0||j==nv)&&dot(du,du)<1.e-6f*dot(dv,dv)){ // the row closes to a point: it faces the way the ring round it does
+                    face=V{};int r=j?nv-1:1;
+                    for(int c=0;c<nu;c++)face+=cross(p(c+1,r)-p(c,r),j?p(c,nv)-p(c,r):p(c,r)-p(c,0));
+                }
+                q.n.xyz=unit(face)*flip;
             }
             if(i<nu&&j<nv){
                 if(flip>0)quad(k,k+1,k+1+nx,k+nx);else quad(k,k+nx,k+nx+1,k+1);

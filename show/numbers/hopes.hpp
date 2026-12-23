@@ -491,13 +491,13 @@ struct Hopes:HopesSets,Show {
         he.at(t0("death",SO)).arms(SHRUG).face(HOPE).head(0,0,-.10f).over(.45f,.05f);
         june.at(t0("death",SO)+.9f).face(ARCH).head(.02f,.12f,0).look(HOUSE).over(.4f,0);
         // Everyone.
-        const V burst[4]={{-1500,0,480},{-560,0,980},{560,0,480},{1500,0,480}};
+        const V burst[4]={{-1500,0,-170},{-560,0,980},{560,0,-170},{1500,0,-170}}; // behind the curtain (z 560), hands and all, which flies open on them
         each([&](Part& m,int i){
             if(i!=1)m.place(NEVER-.13f,burst[i],.10f*(1.5f-i));
             m.at(NEVER-.10f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(.10f,0,0,.3f).head(0,0,0).look(HOUSE).over(.12f,.12f);
         });
         june.at(NEVER-.10f).arms(with(STOPIT,SPRAY)).face(SCOLD).spine(.10f,0,0,.3f).head(0,.35f,0).look(HOUSE).over(.12f,.12f);
-        men[2].place(NEVER-.13f,{-60,0,420},0);
+        men[2].place(NEVER-.13f,{-30,0,-170},0);
     }
 
     // ================================================================ light
@@ -543,7 +543,7 @@ struct Hopes:HopesSets,Show {
         const Shot& shot_=shots[shot(t)];
         V at=june.mark(t).at,c=lens.target;
         float span=std::clamp((aspect>1?shot_.wide.width:shot_.tall.width*1.5f)*.80f,1700.f,4600.f);
-        if(t<HOPES){
+        if(t<HOPES-.17f){ // the wide shot opens on its own lamps
             float on=t>LADIES-.30f?1:0;
             r.follow({-1500,4700,6600},at+Y*860,760,V{1.62f,1.38f,1.10f}*on,.5f,.03f,2300);
         }else if(t>HIT+.3f&&t<FINALE-.2f){
