@@ -455,11 +455,14 @@ def middy(form):
     pins = lambda p: np.maximum(.24*ss(112*k, 80*k, np.abs(p[:, 0]))*ss(top-30*k, top+34*k, p[:, 1]), np.maximum(.45*ss(hem+22*k, hem+6*k, p[:, 1])*(sleeve(form, p) < 0), .45*ss(reach-.12, reach-.05, arm(form, p)[1])*(sleeve(form, p) > 0)))
     def trims(t):
         navy = ink(t, SECOND, 'jersey', .82); tape = t.paint([.95, .93, .87], 'cloth', .6); seam = ink(t, CLOTH, 'jersey', .85, .8); silk = ink(t, TRIM, 'velvet', .40); armholes(t, seam)
-        # the collar: a square flap behind, and a rolled collar that narrows to the V in front
-        W, D = 98*k, 126*k; x, w = np.meshgrid(np.linspace(-W, W, 41), np.linspace(0, 1, 24)); yy = top+24*k-(D+24*k)*w; q, m = t.front(np.stack([x, yy, np.full(x.shape, -200*k)], 2).reshape(-1, 3), -1); h = np.full(x.shape, 3.*k); h[-1] = h[:, 0] = h[:, -1] = .2*k; G = (q+m*h.ravel()[:, None]).reshape(x.shape+(3,)); t.patch(G, np.stack([x, yy], 2), navy, flip=False)
+        # the collar: a square flap behind, from under the rolled collar and the line of the shoulders down, and a rolled collar that narrows to the V in front
+        W, D = 112*k, 122*k; col = np.linspace(-W, W, 45); high = np.linspace(top-30*k, J['NECK'][1]+70*k, 90)
+        o = np.stack(np.broadcast_arrays(col[:, None], high[None], -400.), 2).reshape(-1, 3); seen = t.mesh.ray.intersects_any(o, np.tile([0, 0, 1.], (len(o), 1))).reshape(len(col), -1)
+        ridge = np.array([high[np.where(a)[0].max()] for a in seen]); ridge = np.convolve(np.pad(np.minimum(ridge, ridge[::-1]), 3, 'edge'), np.ones(7)/7, 'valid')-3*k
+        x, w = np.meshgrid(col, np.linspace(0, 1, 34)); yy = ridge-(ridge-top+D)*w; q, m = t.front(np.stack([x, yy, np.full(x.shape, -200*k)], 2).reshape(-1, 3), -1); h = np.full(x.shape, 3.*k); h[-1] = h[:, 0] = h[:, -1] = .2*k; G = (q+m*h.ravel()[:, None]).reshape(x.shape+(3,)); t.patch(G, np.stack([x, yy], 2), navy, flip=False)
         t.tube(np.concatenate([G[:, 1], G[-2, 1:-1], G[::-1, -2]]), 1.5*k, navy, 6)
         for d in (9, 16, 23): # three white tapes
-            e = 2*W/40; c = lambda a, b: t.front(np.stack([a, b, np.full(len(a), -200*k)], 1), -1)[0]; X, Y = W-d*k, top-D+d*k; l = np.concatenate([c(np.full(20, -X), np.linspace(top+10*k, Y, 20)), c(np.linspace(-X, X, 40)[1:-1], np.full(38, Y)), c(np.full(20, X), np.linspace(Y, top+10*k, 20))]); p, m = t.on(l); t.tube(p+m*3.6*k, 1.5*k, tape, 5)
+            c = lambda a, b: t.front(np.stack([a, b, np.full(len(a), -200*k)], 1), -1)[0]; X, Y = W-d*k, top-D+d*k; up = np.interp(X, col, ridge); l = np.concatenate([c(np.full(30, -X), np.linspace(up, Y, 30)), c(np.linspace(-X, X, 40)[1:-1], np.full(38, Y)), c(np.full(30, X), np.linspace(Y, up, 30))]); p, m = t.on(l); t.tube(p+m*3.6*k, 1.5*k, tape, 5)
         rim = max((l for l in t.rims if l[:, 1].max() > top), key=len); rim = np.roll(rim, -int(np.argmin(rim[:, 1]-.5*rim[:, 2])), 0); rim = rim if rim[len(rim)//4, 0] < 0 else rim[::-1]; r = eased(spaced(np.concatenate([rim, rim[:1]]), 4*k), 16); U = np.linspace(-1, 1, len(r)); high = lambda u: np.interp(u, U, r[:, 1])
         shawl(t, r, navy, tape, lambda u: (13+45*ss(vee, top-20*k, high(u))-14*ss(top+8*k, top+30*k, high(u)))*k, lambda u: 6*k*ss(top, top+30*k, high(u)), n=180)
         # a striped vest in the V, a silk neckerchief tied below it
@@ -651,4 +654,4 @@ if __name__ == '__main__':
         out['layers'] = np.frombuffer(','.join(dict.fromkeys(n.split('/')[0] for n in out if n.split('/')[0] not in ('body', 'bare'))).encode(), np.uint8)
         for inner, outers, margin in hidden: tuck(out, inner, outers, margin, F)
         out |= shown(F, bare(F))
-        write(ROOT/f'out/figure/cast/{look}.fig', out)
+        write(ROOT/os.environ.get('JF_CAST', 'out/figure/cast')/f'{look}.fig', out)
