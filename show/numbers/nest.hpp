@@ -61,7 +61,7 @@ struct Correct:NestSets,Staged {
         who[k].at(t).hips({0,-228,0},0,s*.20f,-1.16f).spine(.10f,0,0).kick(0,{44,-112,240}).kick(1,{32,-128,222}).left(l).right(r).face(m).look(look).head(head_.x,head_.y,head_.z).over(blend_);
     }
     // The hilltop from above: `x` leans the picture towards one of them.
-    void hill(float t,float wide,float tall,float x=0,float yaw=0,float push=.05f){at(t,HILL,PAIR,{{x,260,-800},wide,yaw,HILL_PITCH,push},{{x*.8f,280,-800},tall,yaw,HILL_PITCH,push});}
+    void hill(float t,float wide,float tall,float x=0,float yaw=0,float push=.05f){at(t,HILL,PAIR,{{x,260,-800},wide,yaw,HILL_PITCH,push},{{x*.4f,280,-800},tall,yaw,HILL_PITCH,push});}
     static constexpr float HILL_PITCH=.66f;
     void sit(int k,float t,V o,float yaw,float lean=0){who[k].place(t+.17f,o-Y*(k==BOY||k==GIRL?34.f:0.f),yaw);who[k].at(t).hips({0,-190,0}).spine(lean).kick(0,{40,-82,236}).kick(1,{40,-82,236}).over(.1f);}
     void upright(int k,float t,V o,float yaw){who[k].place(t+.17f,o,yaw);who[k].at(t).hips({0,0,0}).spine(0).stand().arms(DOWN).head(0).shoulders(0,0).over(.1f);}
@@ -137,7 +137,7 @@ struct Correct:NestSets,Staged {
         const float title=CORRECT_+1.02f>LYING-3.1f?LYING-3.05f:CORRECT_+1.02f;TITLE=title;
         at(title,HILL,PAIR,{{0,1330,-700},5600,0,.0f,.05f},{{0,1580,-700},2900,0,.0f,.05f},5);
         hill(LYING-SEEN,2300,1420,0,.03f,.06f);
-        hill(COUNTING-.30f,1750,960,-130,.24f,.05f);
+        hill(COUNTING-.30f,1750,1180,-130,.24f,.05f);
         at(EVERY-SEEN,WORLDS,0,{{0,700,0},6200,.06f,0,.10f,{260,0,0}},{{0,900,0},3500,.05f,0,.08f,{180,0,0}});
         at(WISER-.30f,READER,bit(CM),{{0,430,0},2300,-.16f,.04f,.08f},{{0,520,0},1450,-.10f,.04f,.08f});
         at(TWOAND-SEEN,STARS,0,{{0,700,0},5200,0,0,.04f},{{0,900,0},2700,0,0,.04f});
@@ -159,7 +159,7 @@ struct Correct:NestSets,Staged {
 
     // ================================================================ verse two: hers
     void verse2(){
-        hill(OHI-SEEN,1650,1000,110,-.14f,.05f);
+        hill(OHI-SEEN,1650,1200,110,-.14f,.05f);
         at(FULL-.12f,WORLDS,0,{{300,900,0},7600,-.08f,0,-.05f,{-300,0,0}},{{100,1000,0},4000,-.06f,0,-.05f,{-200,0,0}});
         at(NEVERC-SEEN,ABROAD,bit(CM)|bit(CP)|bit(CI),{{0,900,-150},4400,.05f,.05f,.07f},{{0,1050,-150},3000,.04f,.05f,.07f});
         at(ASK-SEEN,ABROAD,bit(CM),{{0,560,0},2050,0,.05f,.05f},{{-150,680,0},1720,0,.05f,.05f});
@@ -198,11 +198,11 @@ struct Correct:NestSets,Staged {
     void chorus1(){
         const Turns c=turns(C1);
         at(c.steer-SEEN,SEA,bit(CM),{{560,1120,0},2750,.52f,.05f,.06f},{{520,1230,0},1650,.60f,.04f,.05f});
-        at(c.where_-SEEN,DIAL,bit(CM),{{620,1080,-150},1350,.62f,.16f,.06f},{{700,1090,-250},860,.66f,.18f,.06f});
+        at(c.where_-SEEN,DIAL,bit(CM),{{620,1080,-150},1350,.62f,.16f,.06f},{{655,1090,-250},910,.66f,.18f,.06f});
         at(in1("they could",C1)-SEEN,SEA,bit(CM),{{300,1130,250},1700,.80f,.03f,.05f},{{240,1130,230},1300,.86f,.03f,.05f});
         at(c.build-SEEN,SEA,bit(CM),{{-150,1500,0},6400,.34f,.04f,-.05f,{-500,0,0}},{{0,1900,0},3700,.34f,.04f,-.05f,{-300,0,0}});
         at(in1("they're not aiming",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},3500,0,-.03f,.04f},{{0,1330,-1060},1950,0,-.03f,.04f},6);
-        at(in1("they were never",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},1550,.08f,.0f,.05f},{{0,1160,-1060},1130,.06f,.0f,.05f});
+        at(in1("they were never",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},1550,.08f,.0f,.05f},{{-20,1210,-1060},1470,.06f,.0f,.05f});
         at(c.oh-SEEN,LITTLE,0,{{0,330,0},4300,0,.09f,.07f},{{0,400,0},2500,0,.09f,.07f});
         at(c.never-SEEN,HILL,PAIR,{{0,1150,-700},5200,0,0,.04f},{{0,1300,-700},2700,0,0,.04f},5);
         crew(CM,c.steer-.4f,BEAM);grips(CM,c.steer-SEEN,in1("they could",C1)-SEEN);
@@ -222,7 +222,7 @@ struct Correct:NestSets,Staged {
         at(n-SEEN,TRIO,bit(CM)|bit(CP)|bit(CI),{{0,560,0},2750,0,.03f,.05f},{{0,700,0},2300,0,.03f,.05f});
         at(c.build-SEEN,FLEET,bit(CM)|bit(CP)|bit(CI),{{0,1400,-1800},9800,.10f,.07f,-.04f,{300,0,0}},{{100,2150,-1800},6900,.10f,.07f,-.04f,{200,0,0}},4);
         at(a-SEEN,CREST,PAIR,{{0,1250,-1060},4300,0,-.03f,.05f},{{0,1500,-1060},2400,0,-.03f,.05f},6);
-        at(h-SEEN,CREST,PAIR,{{0,1120,-1060},1650,-.08f,0,.05f},{{0,1160,-1060},1150,-.06f,0,.05f});
+        at(h-SEEN,CREST,PAIR,{{0,1120,-1060},1650,-.08f,0,.05f},{{-20,1210,-1060},1470,-.06f,0,.05f});
         at(c.oh-SEEN,LITTLE,0,{{0,380,0},4900,.05f,.09f,-.05f},{{0,460,0},2800,.05f,.09f,-.05f});
         at(c.never-SEEN,HILL,PAIR,{{0,1200,-700},5400,0,0,.04f},{{0,1350,-700},2800,0,0,.04f},5);
         const Mood* m[3]={&BEAM,&DELIGHT,&SMUG};
@@ -239,7 +239,7 @@ struct Correct:NestSets,Staged {
     void chorus3(){
         const Turns c=turns(C3);const float n=in1("it could know",C3),a=in1("it's not aiming",C3),h=in1("it was never",C3);
         at(c.steer-SEEN,BLUE,0,{{500,1120,0},2900,.52f,.05f,.06f},{{500,1230,0},1750,.60f,.04f,.05f});
-        at(c.where_-SEEN,BLUEDIAL,0,{{690,1070,-200},1150,.62f,.18f,.06f},{{740,1060,-290},780,.66f,.20f,.06f});
+        at(c.where_-SEEN,BLUEDIAL,0,{{690,1070,-200},1150,.62f,.18f,.06f},{{625,1070,-290},880,.66f,.20f,.06f});
         at(n-SEEN,SKETCH,0,{{500,2020,0},5600,.24f,.02f,.05f},{{620,2150,0},3500,.24f,.02f,.05f});
         at(c.build-SEEN,SKETCH,0,{{300,2020,0},6200,.24f,.02f,-.06f,{-500,0,0}},{{420,2150,0},3800,.24f,.02f,-.06f,{-300,0,0}});
         at(a-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,960,-900},6000,0,.05f,.03f},{{0,1100,-900},3300,0,.05f,.03f},5);
@@ -266,7 +266,7 @@ struct Correct:NestSets,Staged {
         at(AGE-SEEN,AGES,0,{{0,560,0},4700,.0f,.24f,.04f,{180,0,0}},{{0,640,0},2500,0,.46f,.04f});
         at(CLEVER-SEEN,WIND,bit(K0)|bit(K1),{{0,820,-40},3200,0,.02f,.05f},{{0,1060,-40},2250,0,.02f,.05f});
         at(ONEFLIES-SEEN,AIR,bit(K0)|bit(K1),{{0,2500,0},5200,.0f,.52f,.04f},{{0,2350,0},3500,0,.60f,.04f},4);
-        hill(HEARTNOT-SEEN,1650,1000,110,-.12f,.05f);
+        hill(HEARTNOT-SEEN,1650,1200,110,-.12f,.05f);
         at(AGREE-SEEN,EGGS,0,{{0,250,0},2300,0,.04f,.07f},{{0,270,0},1620,0,.04f,.07f});
         at(WISDOM-SEEN,SHARP,0,{{0,520,0},2600,.05f,.20f,.02f},{{0,560,0},1500,.05f,.22f,.02f},30);
         hill(ITSHEART-.10f,1750,1300,0,-.02f,.06f);
@@ -294,7 +294,7 @@ struct Correct:NestSets,Staged {
 
     // ================================================================ the bridge: us
     void bridge(){
-        hill(SEETHAT-SEEN,1700,1050,-190,.22f,.05f);
+        hill(SEETHAT-SEEN,1700,1220,-190,.22f,.05f);
         at(t0("star",SEETHAT)-.05f,ORRERY,0,{{0,150,0},6400,0,.10f,.28f,{900,-100,0}},{{0,250,0},4300,0,.10f,.42f,{900,-150,0}});
         at(GROWING-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1130,-300},4100,.03f,.03f,.06f},{{130,1360,-300},3000,.03f,.03f,.06f});
         at(ASSMART-.12f,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1250,-300},3000,-.10f,.0f,.04f,{0,420,0}},{{110,1300,-300},2650,-.08f,.0f,.04f,{0,420,0}});
