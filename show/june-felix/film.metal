@@ -184,6 +184,7 @@ float topSoft(depth2d<float> map,float3 p,float3 n){
     return saturate(1-shadow*.053);
 }
 float3 fresnel(float3 f0,float x){return mix(f0,float3(1),powr(1-saturate(x),5.f));}
+constant float OLD_SHINE=.62;       // how much of the others' skin shine Mr Okafor's face has
 float3 gloss(float3 N,float3 V,float3 L,float r,float3 f0){
     float3 H=normalize(V+L);
     float l=saturate(dot(N,L)),v=saturate(dot(N,V)),h=saturate(dot(N,H));
@@ -795,7 +796,9 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         // warmer transmission at the ear, lower lid and silhouette.
         float3 wrapSpec=gloss(N,V,L,min(.89f,r+.196f),float3(.05));
         float sheen=powr(1-nv,3.54f);
-        float coat=m==1&&uv.z<-.5?.58:1;
+        // The same shine stands out more on a darker face: at the others' strength the old man looks wet.
+        float dry=m==1&&uv.z>2.5&&uv.z<3.5?OLD_SHINE:1;
+        float coat=m==1&&uv.z<-.5?.58:dry;
         float oral=m==1&&uv.z>.5?
             fall((uv.y+(uv.z<1.5||uv.z>3.5?54.85:uv.z<2.5?62.79:67.2))/8.33)*ss(41,23,abs(uv.w)):0;
         // Moist lips reflect the warm key, but the rolled-in edge and
@@ -810,7 +813,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         if(m==1&&uv.z>.5){
             float3 film=gloss(N,V,L,.413-.102*surfaceOil,float3(.033));
             float3 window=gloss(N,V,B,.39,float3(.024));
-            float amount=surfaceOil*(.371+.578*surfaceOil);
+            float amount=dry*surfaceOil*(.371+.578*surfaceOil);
             float3 highlights=film*key*vis+.375*window*rim;
             {
                 // A nostril is a hole: it returns a little warm light and no reflection. Under the nose and under
