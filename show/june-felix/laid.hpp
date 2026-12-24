@@ -12,6 +12,8 @@ constexpr float ARCH=7,ROLL=6;        // degrees: knuckles above the wrist, thum
 constexpr float QUIET=60,BUSY=170;    // mm/s at the wrist
 constexpr float LOW=125;              // a palm higher than this is on its way somewhere
 constexpr float CLEAR=13,ASIDE=80;    // mm: room beside a cup, and how far a hand may shift to find it
+constexpr float INSET=74,PULL=205;    // mm: how far in from the edge the knuckles lie, and how far a hand hovering beside the table comes in
+constexpr float OVER=42;              // mm it is lifted over the edge on the way
 constexpr float STICK=14,STICK_TURN=5; // mm and degrees the arm may wander before a lying hand goes with it
 constexpr float SCOOT=11;             // mm the heel comes up while it does
 constexpr float IN_LINE=25;           // degrees between a lying hand and its forearm
@@ -54,13 +56,17 @@ inline Place place(const Take& take,int i,int who,int h){
     if(!p.visible||p.anchor[h]>.02f||(who==FELIX&&a.turnPage>0))return {};
     const Frame& w=p.bone[W];const auto& f=p.finger[h];
     V knuckle=.5f*(f[1][0].xyz+f[2][0].xyz),fore=unit(w.o-p.bone[W-1].o);
-    float ok=ss(.42f,.68f,w.y.y)*ss(LOW+15,LOW-10,w.o.y-TOP)*ss(4,14,w.o.y-TOP)*ss(-.87f,-.74f,fore.y);
+    const V rim=intent::BOARD_HALF-V{INSET,0,INSET};
+    auto inward=[&](V at){return V{std::clamp(at.x,-rim.x,rim.x)-at.x,0,std::clamp(at.z,-rim.z,rim.z)-at.z};};
+    const float beside=len(inward(knuckle)),off=ss(20,90,beside); // a hand that hovers next to the table
+    float ok=ss(mix(.42f,.12f,off),mix(.68f,.36f,off),w.y.y)*ss(LOW+15,LOW-10,w.o.y-TOP)*ss(mix(4.f,-52.f,off),mix(14.f,-34.f,off),w.o.y-TOP)*ss(-.87f,-.74f,fore.y)*ss(PULL,PULL-15,beside);
+    if(off>0)ok*=ss(640,560,p.bone[HIPS].o.y);
     if(ok<=0)return {};
     const auto &before=take.frames[std::max(0,i-4)].actor[who],&after=take.frames[std::min(n-1,i+4)].actor[who];
     if(before.visible&&after.visible)ok*=ss(BUSY,QUIET,len(after.bone[W].o-before.bone[W].o)*take.fps/float(std::min(n-1,i+4)-std::max(0,i-4)));
     V spots[12]{w.o,knuckle};for(int d=0;d<5;d++){spots[2*d+2]=f[d][3].xyz;spots[2*d+3]=f[d][1].xyz;}
     // Slide off whatever is in the way, but only as far as nobody would notice.
-    V move{};auto things=clutter(a);
+    V move=inward(knuckle);const V onto=move;auto things=clutter(a);
     for(int round=0;round<24;round++){
         V worst{};float deep=.2f;
         for(auto& b:things)if(b.radius>0)for(V s:spots){
@@ -70,10 +76,10 @@ inline Place place(const Take& take,int i,int who,int h){
             if(in>deep){deep=in;worst=unit(q-near,unit(w.o*V{1,0,1}))*in;}
         }
         if(deep<=.2f)break;
-        move+=worst*.8f;
+        move+=worst*.8f;move+=inward(knuckle+move);
         if(round==23)ok=0;
     }
-    ok*=ss(ASIDE,ASIDE-12,len(move));
+    ok*=ss(ASIDE,ASIDE-12,len(move-onto));
     ok*=ss(-6,14,fminf(intent::BOARD_HALF.x-fabsf(knuckle.x+move.x),intent::BOARD_HALF.z-fabsf(knuckle.z+move.z)));
     if(ok<=0)return {};
     if(a.prop[LAPTOP].visible){
@@ -170,7 +176,9 @@ inline void layDown(Take& take){
         for(int i=0;i<n;i++)if(down[i]>.002f&&take.frames[i].actor[who].visible){
             float up=0,all=0;for(int k=-6;k<=6;k++){int j=std::clamp(i+k,0,n-1);float g=bell(k/3.f);up+=g*lift[j];all+=g;}
             // The heel lies on whatever is under it. Under the knuckles there is only the fingers' own arch.
-            to[i]=bed(spot[i],ahead[i],take.frames[i].actor[who].bone[W].x,h,surface(take.frames[i],spot[i])+up/all);
+            const Frame& w=take.frames[i].actor[who].bone[W];
+            const float far=ss(40,150,len((spot[i]-w.o)*V{1,0,1})),arc=OVER*far*4*down[i]*(1-down[i]);
+            to[i]=bed(spot[i],ahead[i],w.x,h,surface(take.frames[i],spot[i])+up/all+arc);
         }
         for(int i=0;i<n;i++)if(down[i]>.002f&&take.frames[i].actor[who].visible){
             Pose& p=take.frames[i].actor[who];Gesture g(p,h);
