@@ -1,6 +1,6 @@
 # The cast: June, Felix, Mr. Okafor and Ada
 
-One set of performers plays every June and Felix film, the curtain call and the staged songs (Nos. 07, 09, 16 and the opening and closing of No. 04). They are built in `show/figure/`: an anatomical body fitted to each performer, a rig with twist in every limb, clothes cut from patterns and hung by a cloth solver on every frame. Faces, hair, hands and shoes are the engine's own (`show/june-felix/face.hpp`, `form.hpp`, `groom.hpp`; `show/figure/shoes.hpp`).
+One set of performers plays every June and Felix film, the curtain call and the staged songs (Nos. 02, 06, 07, 09, 16 and the opening and closing of No. 04). They are built in `show/figure/`: an anatomical body fitted to each performer, a rig with twist in every limb, clothes cut from patterns and hung by a cloth solver on every frame. Faces, hair, hands and shoes are the engine's own (`show/june-felix/face.hpp`, `form.hpp`, `groom.hpp`; `show/figure/shoes.hpp`).
 
 ## Files
 
@@ -9,11 +9,12 @@ One set of performers plays every June and Felix film, the curtain call and the 
 | `body.py` | fits the body: `BUILD` holds shoulders, arm lengths, build and girths |
 | `tailor.py` | the tailor's tools: shells, cut lines, pattern pieces, seams, stitches, buttons, cloth data |
 | `wardrobe.py` | the everyday clothes and who wears them (`LOOKS`) |
-| `costumes.py` | the ten stage costumes (`june-gown`, `felix-tails`, …) |
+| `costumes.py` | the 17 stage costumes (`june-gown`, `felix-tails`, …) |
 | `cut.sh [NAME …]` | cuts clothes into `out/figure/cast/NAME.fig`, about 20 s each; names with a dash are stage costumes; no names: everything |
 | `rig.hpp` | reads a `.fig`; `Body::fit(Pose)` gives a performance the new proportions; `Rig` moves the skin |
 | `cloth.hpp` | the cloth solver |
 | `wear.hpp`, `figure.hpp` | dress and draw the performer; `Dresser` keeps the cloth from frame to frame |
+| `figure.hpp` `underJaw` | shades the jaw and the throat by how much they see of each other, so no line shows between them |
 | `touching.hpp` | what the clothes must not pass through: chairs, tables, the other arm |
 
 `FIGURE=0` shows the old performers, for comparison.
@@ -96,6 +97,8 @@ The rest of the body is worked out by the engine, in this order (`rehearse()` in
 
 | file | does | to change it |
 |---|---|---|
+| `farewell.hpp` | where someone stands, when the recorded spot is inside furniture or in someone else's picture: `standClear` (the window), `stepBack` (the cooker), `roundTheSideboard` (the light switch), `outOfFrame` (Felix, sandwich in hand, beside June's close-ups) | a row in the table at the top of each |
+| `direction.hpp` `SIDE_ON` | how far Felix stands turned from the window in scene 18 | the number, in radians |
 | `gait.hpp` | every walk: about two steps a second, heel to toe. It also finds every turn on the spot and gives it two to four easy steps, or none for a hand's breadth | a row in `WALKS`; `STILL`, `PIVOT_STEP` |
 | `chairs.hpp` | every stand and sit: the trunk tips over the feet first | `SLOWER`, `BOW` |
 | `laid.hpp` | a quiet hand over the table lies down on it: heel on the wood, every pad touching, and it stays put | `HEEL`, `BEND`, `STICK`, `SCOOT` |
