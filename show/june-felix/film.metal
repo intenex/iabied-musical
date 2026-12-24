@@ -760,6 +760,12 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         // Behind somebody the window draws a blue outline. Seen from the window's own side it is only a pale fill under the lamp.
         float ahead=lamp*ss(.05,.75,dot(V,B));
         rim=mix(rim,.55*mix(float3(dot(rim,float3(.2126,.7152,.0722))),rim,.6),ahead);
+        // Steel under the lamp mirrors the whole warm room along with the window: a spoon is silver, not blue.
+        if(hard){
+            float blue=1-.72*lamp;
+            rim=mix(float3(dot(rim,float3(.2126,.7152,.0722)))*float3(1.12,1.,.9),rim,blue);
+            cool=mix(float3(dot(cool,float3(.2126,.7152,.0722)))*float3(1.12,1.,.9),cool,blue);
+        }
     }
     float3 wrap=skin?float3(.399,.276,.197):float3(.065);
     float3 direct=saturate((nd+wrap)/(1+wrap));
