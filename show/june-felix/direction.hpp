@@ -1221,6 +1221,7 @@ inline void rehearse(Take& take){
     if(id=="10")separateHands(take,FELIX);
     if(id!="20"){calmElbows(take);calmFingers(take);}
     if(!getenv("JF_NO_HANG")&&id!="20")hang::letHang(take); // hang.hpp: idle arms hang
+    outOfFrame(take);
     // June argues out of worry, not anger: as her brow gathers, its inner ends rise instead of its tails.
     if(id!="20")for(auto& f:take.frames){auto& e=f.actor[JUNE].e;const float k=sat(e.knit);e.knit*=.34f;e.outer*=1-.45f*k;e.inner+=(.21f+.43f*k)*(1-.8f*sat(e.inner));}
     if(take.id=="00"){

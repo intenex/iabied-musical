@@ -30,6 +30,18 @@ inline void standClear(Take& take){
         for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=d;
     }
 }
+// Off camera, Felix steps out of June's close-ups: his sandwich hung in the edge of the picture, with nobody to be seen holding it.
+// `from` and `to` are the cuts, so nobody sees him move. More than 400 mm away, or the shutter smears him across the cut. Runs last: her eyes stay where he really stands.
+inline void outOfFrame(Take& take){
+    struct Cheat {const char* id;Role who;Item holds;float from,to;V away;};
+    constexpr Cheat CHEATS[]={{"03",FELIX,SANDWICH,25.567f,37.7f,{30,0,-430}},{"03",FELIX,SANDWICH,39.433f,45.533f,{30,0,-430}}};
+    for(auto& c:CHEATS)if(take.id==c.id)for(auto& a:take.frames)if(a.time>c.from-.02f&&a.time<c.to+.02f){
+        auto& p=a.actor[c.who];
+        for(auto& b:p.bone)b.o+=c.away;
+        for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=c.away;
+        a.prop[c.holds].model.o+=c.away;
+    }
+}
 // On her way to the light switch and back, June's recorded path cuts the corner of the sideboard. Carry her
 // round it, before her steps are planned (gait.hpp). `stands` is where both feet stay put at the switch.
 inline void roundTheSideboard(Take& take){
