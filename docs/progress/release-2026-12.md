@@ -34,7 +34,7 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 
 - **Live (2026-12-23): 07 Hopes and Copes** in en (r19), ja and zh-Hans (r7), project `iabied-hopes-and-copes`, with its tile, poster, card and credits. Three of its old models stay credited while the trailer still shows its old globe shot (their `status` in `assets/models.json` says so).
 - Then 09 (live), 04 (live), 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (`tools/dev/pair.sh` shows a moment in both shapes).
-- June and Felix: 14 of 36 scenes done and looked at in both shapes (23 December, 16:30); they pause while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it goes on with the scene it was in. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
+- June and Felix: the final render of all 36 scenes started on 24 December at 05:30 with the finished cast, light and build (hashed: a changed shader, light, pose or build makes the finished scenes unusable). Each scene is looked at in both shapes as it finishes; the curtain call follows. It pauses while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it keeps every finished scene.
 
 ## Each song, once its frames are in
 
