@@ -14,6 +14,7 @@ const Arm THUMBOVER{{.34f,.10f,.10f},{.50f,.55f,-.66f},{.40f,-.40f,.80f},{.80f,-
 const Arm CARRY{{.12f,-.86f,.22f},{.02f,-.97f,.20f},{1,0,0},{.60f,-.30f,-.75f},GRIP};              // something heavy hanging from the hand
 const Arm BOTHUP{{.10f,.20f,.56f},{-.10f,.98f,.18f},{.20f,.10f,-.97f},{.80f,-.60f,0},SPRAY};       // look at my hands
 const Arm LUGGAGE{{.34f,-.83f,.16f},{.12f,-.97f,.16f},{1,0,0},{.60f,-.30f,-.75f},GRIP};            // a suitcase, held clear of the knee
+const Arm PASSOUT{{.72f,-.26f,.40f},{-.10f,.16f,.96f},{.96f,.10f,.10f},{.40f,-.90f,-.10f},GRIP};     // a card held out beside the chest, the face clear above it
 const Arm EASY{{.42f,-.30f,.62f},{.55f,.14f,.82f},{.05f,-1,.16f},{.35f,-.95f,-.20f},OPEN};           // WELCOME, short of whoever stands beside him
 
 struct Alarm:AlarmSets,Staged {
@@ -326,7 +327,7 @@ struct Alarm:AlarmSets,Staged {
         june.at(FRIEND-.3f).left(DOWN).right(CUP).face(BEAM).look(inBoat(FRIEND)+Y*900).head(.05f,-.35f,0).spine(.06f).over(.1f);
         june.at(t0("glee")-.1f).left(CARD).right(HIP).face(BEAM).over(.4f,.1f);
         okafor.at(FRIEND-.3f).left(HOLDUP).right(CHESTED).face(DELIGHT).look({-300,1900,-500}).head(0,-.3f,0).over(.1f);
-        june.at(PASS-.3f).left(CARD).right(HIP).face(SLY).look(HOUSE).head(0,0,.05f).spine(0).over(.1f);
+        june.at(PASS-.3f).left(PASSOUT).right(HIP).face(SLY).look(HOUSE).head(0,0,.05f).spine(0).over(.1f);
         june.at(t0("back on",PASS)).right(AHEAD).face(ARCH).look(inBoat(PASS)+Y*900).head(.05f,-.4f,.05f).over(.4f);
         june.at(t0("morning",PASS)-.1f).right(HEART).face(BEAM).look(HOUSE).head(-.05f,.05f,-.06f).over(.4f);
         june.at(WAIT-.3f).left(HOLDUP).right(HEART).face(BEAM).look({900,1900,-600}).head(0,.2f,0).over(.1f);
