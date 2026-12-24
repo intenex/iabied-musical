@@ -108,15 +108,15 @@ static constexpr float PIT=-560;                    // the studio floor, below t
     }
     // Behind the wall: night, stars, and marquee lights going up for ever.
     void sky(Mesh& g,float t)const{
-        float on=ss(FLOOR+.4f,FLOOR+1.8f,t);
+        const float on=ss(FLOOR+.4f,FLOOR+1.8f,t),dusk=ss(FLOOR+.05f,FLOOR+.9f,t); // the dark overhead turns out to be a sky
         g.patch(40,60,[&](float u,float v){float a=(u-.5f)*2.6f;V low{.030f,.115f,.135f},mid{.030f,.036f,.100f},top{.010f,.010f,.036f};float y=v*24000-2600;
-            V c=mix(mix(low,mid,ss(0,5200,y)),top,ss(4200,15000,y));return Vertex(V{15000*sinf(a),y,3000-15000*cosf(a)},Paint(c*(.15f+1.0f*on),LAMP,.9f),Q{},Z);});
+            V c=mix(mix(low,mid,ss(0,5200,y)),top,ss(4200,15000,y));return Vertex(V{15000*sinf(a),y,3000-15000*cosf(a)},Paint(c*(.15f*dusk+1.0f*on),LAMP,.9f),Q{},Z);});
         for(int k=0;k<12;k++){float y=3500+k*(620.f+k*150),R=3300+k*760.f;int n=30;
             for(int i=0;i<n;i++){float a=(i/float(n-1)-.5f)*2.3f;bulb(g,V{R*sinf(a),y+420*cosf(a*1.35f),-300-R*cosf(a)*1.05f},24+5.f*k,on*chase(i+k*2,t,1.f)*powf(.90f,float(k)),k%3==0?V{1.f,.70f,.34f}:k%3==1?V{1.f,.42f,.30f}:V{.42f,.86f,.92f});}
         }
         Dice d{2024};d();
         for(int i=0;i<1300;i++){float a=(d()-.5f)*2.4f,R=11500+2600*d(),h=-1200+21000*powf(d(),1.2f);V p{R*sinf(a),h,3000-R*cosf(a)};float r=8+17*powf(d(),4.f),tw=.72f+.28f*sinf(t*(1.2f+d()*2)+d()*tau),hue=d();
-            g.oval(p,{r,r,r},Paint(mix(V{1.f,.90f,.74f},V{.78f,.88f,1.f},hue)*(.02f+2.1f*on*tw*(.4f+.6f*hue)),LAMP,.3f),6,4);}
+            g.oval(p,{r,r,r},Paint(mix(V{1.f,.90f,.74f},V{.78f,.88f,1.f},hue)*(.02f*dusk+2.1f*on*tw*(.4f+.6f*hue)),LAMP,.3f),6,4);}
     }
 
     // ---------------------------------------------------------------- the furniture
@@ -223,7 +223,7 @@ static constexpr float PIT=-560;                    // the studio floor, below t
             const Proof& q=p[i];
             if(t<q.in-.02f){g.f.o.y-=0;art.glow(g,art.plaque[i],Frame{{0,-4000,0}},mm,0,60,0x5a3a14);continue;}
             float drop=t<=q.in?4.f:1-enter(t,q.in,.42f,.20f),lay=smooth(sat((t-q.lay)/.72f));
-            V a=q.hang+Y*(drop*2600),b=slot(i)+Y*up;
+            V a=q.hang+Y*(drop*3700),b=slot(i)+Y*up;
             V at=mix(a,b,lay)+Y*(260*sinf(pi*lay));
             float big=mix(1.22f,1.f,lay),land=bell((t-q.lay-.76f)/.05f);
             float glow_=.80f+.5f*expf(-std::max(0.f,t-q.in-.4f)*2)+.7f*land;
@@ -340,6 +340,8 @@ static constexpr float PIT=-560;                    // the studio floor, below t
     static constexpr float SEAL_T=.35f;
     float part(int i)const{const char* w[4]={"wifi","mics","speakers","drive"};return t0(w[i],RIP);}
     V rack()const{return {-170,0,120};} // the case, on the plinth
+    // How far up something waiting to be let down hangs: out of the 9:16 picture too, which shows the lights and the dark above them.
+    static float aloft(float in,float from){return in>0?(1-in)*from:9000;}
     void computerExhibit(Mesh& g,float t)const{
         Frame f=plinth(t);Scope s(g,f);Craft c(g);
         Paint shell(0xdccfae,MATTE,.42f),dark(0x1b2026,ENAMEL,.45f),gold(0xd9a441,BRASS,.28f),board(0x1f6a4a,ENAMEL,.4f);
@@ -385,7 +387,7 @@ static constexpr float PIT=-560;                    // the studio floor, below t
         g.tube(40,8,[&](float u){float a=u*tau;return four(V{960+200*sinf(a),380,150+160*cosf(a)},9);},gold);
         // The lid: SEALED. It lifts for the answer.
         float shut=enter(t,PEEP-.30f,.42f,.12f),off=ss(DING2+.15f,DING2+.75f,t);
-        {float y=(1-shut)*2900+off*9000;
+        {float y=aloft(shut,3900)+off*9000;
             c.box(o+V{0,H*.5f+y,D*.5f+24},{W+8,H+8,34},10,shell.tint(.92f),2);
             art.flat(g,art.sealed,Frame{o+V{0,H*.44f+y,D*.5f+50}}.turn(Z,.055f),1.14f,6);
             for(int k:{-1,1})for(int j:{-1,1})g.rod(o+V{k*430.f,H*.5f+j*390.f+y,D*.5f+38},o+V{k*430.f,H*.5f+j*390.f+y,D*.5f+52},17,gold,16);}
@@ -509,10 +511,10 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
         const float SUNSET=BACK-1.35f; // hoisted out before the stage turns
         // Sunlight on the leaves is the lamp's job (see the lighting); the sun itself hangs there as a prop.
         float sun=enter(t,SPINS+1.5f,.6f,.1f);
-        {V c{-900,1500+(1-sun)*1900+2600*leave(t,SUNSET,.55f),260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
+        {V c{-900,1500+aloft(sun,3200)+2600*leave(t,SUNSET,.55f),260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
         art.flat(g,art.seed,Frame{o+V{0,300,470}+Y*((1-enter(t,t0("seed",TREE)-.1f,.3f,.25f))*-1300-2600*leave(t,WHERE+.3f,.3f))},.66f,12);
         art.flat(g,art.airTag,Frame{o+V{700,640,420}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(Y,-.12f),.80f,14);
-        {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*((1-e)*2400+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
+        {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*(aloft(e,3300)+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
         // Two wrong answers. Once crossed out, each comes off its hook and falls out of the picture, its cross with it.
         for(int i=0;i<2;i++){const float at=i?SUN:SOIL,drop=i?AIR-.28f:SUN-.26f,till=i?AIR-.111f:SUN+.25f;const bool on=t<till;
             const float f=std::max(0.f,t-drop),lean=.05f*(i?-1:1);Frame tag=Frame{V{800,960,420}-Y*(4900*f*f)}.turn(Z,lean+(i?-1.f:1.f)*1.5f*f);

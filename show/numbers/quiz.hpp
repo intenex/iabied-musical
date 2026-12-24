@@ -552,7 +552,7 @@ struct Quiz:QuizSets,Staged {
                 for(V o:{V{OOH1,CH2-.18f,0},V{OOH2,BONUS-.05f,0}})if(t>o.x-.12f&&t<o.y)art.flat(q,art.cueOoh,mid*Frame{{0,-120,30}},.72f,6);
             });
         }
-        else if(part_==4){stage(g);if(t<IMAGINE-.17f||t>JOIN-.13f)wall(g,t);if(t>FLOOR+.94f&&t<REMEMBER-.11f)sky(g,t);}
+        else if(part_==4){stage(g);if(t<IMAGINE-.17f||t>JOIN-.13f)wall(g,t);if(t>FLOOR&&t<REMEMBER-.11f)sky(g,t);}
         else if(part_==5){if(t<IMAGINE-.17f||t>JOIN-.13f){sign(g,t);signs(g,t);}else shrouds(g,t);}
         else if(part_==6){
             if(t>IMAGINE-.17f&&t<JOIN-.13f)return;
