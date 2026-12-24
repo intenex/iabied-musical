@@ -743,7 +743,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float facing=dot(L,V);
         float3 F=normalize(L+V*(1.15f*max(.30f-facing,0.f)));
         float turned=ss(-.70,.85,dot(N,F));
-        sky*=mix(float3(.56,.64,.77),float3(1.45,1.24,1.02),turned);
+        // Under the jaw it is the throat and the collar that throw the light back, not the window.
+        sky*=mix(mix(float3(.56,.64,.77),float3(.72,.58,.49),ss(-.05,-.65,N.y)),float3(1.45,1.24,1.02),turned);
         sky+=key*float3(1,.86,.72)*(.17*ss(.25,-.45,facing)*turned*turned);
     }
 #ifdef JF_STAGE
@@ -1468,10 +1469,10 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         // The side towards the window: a broad cool sheen that follows the locks and gathers at the outline.
         // From the window's own side that sheen would chalk the whole head over: there it is a gloss in the hair's own brown.
         float front=room?0.f:max(max(lamp,sun),.7f*dawn)*ss(.05,.75,dot(V,B));
-        c+=back*(1-.68*sun)*mix(float3(1),.85*inner,max(front,.8f*sun))*turned*(.38*fall((tc+.055)/.19)+.14*fall((tc-.12)/.29)*inner+.15*turned*(1-front))*(.42+.58*edge)*grain;
+        c+=back*(1-.68*sun)*mix(float3(1),.85*inner,max(front,.8f*sun))*turned*(.38*fall((tc+.055)/.19)+.14*fall((tc-.12)/.29)*inner+.15*turned*(1-front))*(.42+.10*edge)*grain;
         c+=(air*.9+.25*key)*top*(.030*fall((td+.05)/.20)+.034*fall((td-.14)/.30)*inner)*grain;
         // Light through the thin outer hair.
-        c+=(back*.10*inner+back*.20*turned*(1-.6*front)+air*.03*inner)*edge*edge*(.4+.6*strand);
+        c+=(back*.10*inner+.45*dot(back,luma)*float3(1.12,1,.92)*.20*turned*(1-.6*front)+air*.03*inner)*edge*edge*(.4+.6*strand);
         // Bright ribbons read as grey hair, and turn into hard blocks out of focus.
         c*=1/(1+1.5*max(0.f,dot(c,luma)-.135));
         // A head in front of the focus, over somebody's shoulder, is a dark soft shape.

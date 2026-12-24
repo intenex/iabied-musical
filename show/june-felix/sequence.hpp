@@ -44,13 +44,23 @@ template<class Scene> struct Playback {
             exposure.shutter=override?std::clamp(float(atof(override)),0.f,1.f):.42f;
         }
     }
+    // For checking a face: JF_LOOK="who yaw pitch width [distance [height]]" walks the camera round one head (degrees from its front,
+    // the rest in mm; a height of 35 looks at the mouth).
+    static Lens around(const Action& a,Lens lens){
+        static const char* look=getenv("JF_LOOK");int who;float yaw,pitch,wide,far=900,high=0;
+        if(!look||sscanf(look,"%d %f %f %f %f %f",&who,&yaw,&pitch,&wide,&far,&high)<4)return lens;
+        const Frame& h=a.actor[who].bone[HEAD];const float y=yaw*pi/180,p=pitch*pi/180;
+        lens.target=h.o+unit(h.y)*high+unit(h.z)*135;
+        lens.eye=lens.target+(unit(h.z)*cosf(y)*cosf(p)+unit(h.x)*sinf(y)*cosf(p)+unit(h.y)*sinf(p))*far;
+        lens.width=wide;lens.focus=0;lens.aperture=.01f;lens.roll=0;return lens;
+    }
     SampledFrame &frame(int i){
         i=std::clamp(i,0,int(take.frames.size())-1);
         SampledFrame& out=frames[i%3];
         if(out.index==i)return out;
         auto& a=take.at(i);
         out.index=i;
-        out.lens=cam.cover(a);
+        out.lens=around(a,cam.cover(a));
         out.light=cam.lights(a,out.lens);
         out.lengths={};
         Mesh& g=out.mesh;

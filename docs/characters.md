@@ -48,6 +48,8 @@ The file's SHA-256 is `262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db
 
 | `show/figure/sheet.sh FILM [wide\|tall] [WIDTH] [EVERY]` | small frames from every shot, `out/figure/sheets/FILM-SHAPE.jpg` |
 
+To look at one moment of a face from any side, set `JF_LOOK="who yaw pitch width [distance [height]]"` (0 June, 1 Felix; degrees from the front of the head; mm; a height of 25 to 35 is the mouth) before `film.sh`. After any change to teeth or lips run `check-mouth` (show/june-felix/README.md): it must list nothing.
+
 `JF_DRAFT=1` hangs rougher folds, about four times faster: use it for anything but a final picture. `film.metal` and the `.motion` files are read when a still is drawn, so a change there needs no build.
 
 A still starts the cloth cold, 26 frames ahead. A tear seen only in a still may not be in the film: check it with `play.sh`.

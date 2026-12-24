@@ -617,6 +617,7 @@ struct Head {
     static constexpr float REST=1.f;                 // the curve of June's closed mouth
     static constexpr float SETTLE[2]={.10f,.12f};    // how much of the climb a full smile gives up
     static constexpr float BOW[2]={2.5f,2.4f};       // how square the bow is: 2 is an ellipse
+    static constexpr float FRONT=4.f;                // how far the front teeth come forward of a plain arch, mm
     static constexpr float ARCH[2]={.10f,.06f};      // how far the side teeth follow the line of the lip
     float crescent(float q,float tip)const{
         float plain=ss(.096f,1.108f,q);
@@ -1835,6 +1836,9 @@ struct Head {
                     }
                     float z=(top?78.56f:75.4f-2.43f*jaw-.171f*roundingSpace())-.022f*x*x;
                     if(!top&&!kid&&!elder)z+=.767f-.677f*sq(x/26);
+                    // The front teeth stand close behind the lip. Further back, a mouth seen from the side is an empty hole with
+                    // two or three teeth hanging in the corner of it.
+                    if(!kid&&!elder)z+=FRONT*bell(x/15.f);
                     if(!kid&&!elder&&top){
                         float side=ss(7.f,22.f,fabsf(x));
                         z+=.031f+(man?1.019f:.784f)*ss(6,26,fabsf(x));

@@ -57,6 +57,32 @@ inline void skin(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
     }
     for(int t:part.tri)g.tri.push_back(base+t);
 }
+// Where the jaw meets the throat each keeps the light from the other. skin() shades the throat; this shades the jaw and the skin
+// behind it by how much of the throat it can see, so the two run into one another without a line. `throat` and `face` are the first
+// vertices of the two meshes.
+inline void underJaw(Mesh& g,const Bare& part,size_t throat,size_t face,const Frame& head){
+    struct Bit {V o,n;float area;};
+    vector<Bit> bits;const float scale=len(head.y),reach=70*scale;
+    auto low=[&](V p){return dot(p-head.o,head.y)/(scale*scale);}; // height on the head, mm
+    for(size_t t=0;t<part.tri.size();t+=3){
+        const auto &a=g.v[throat+part.tri[t]],&b=g.v[throat+part.tri[t+1]],&c=g.v[throat+part.tri[t+2]];
+        V o=(a.p.xyz+b.p.xyz+c.p.xyz)/3,x=cross(b.p.xyz-a.p.xyz,c.p.xyz-a.p.xyz);float twice=len(x);
+        if(low(o)<-150||twice<1e-3f)continue;
+        V n=x/twice;if(dot(n,a.n.xyz)<0)n=-n;
+        bits.push_back({o,n,.5f*twice});
+    }
+    for(size_t i=face;i<g.v.size();i++){
+        auto& v=g.v[i];if(int(v.p.w+.5f)!=SKIN||v.uv.z<.5f||v.uv.z>3.5f||low(v.p.xyz)>-20)continue;
+        float seen=0;
+        for(auto& b:bits){
+            V d=b.o-v.p.xyz;float dd=dot(d,d);if(dd>reach*reach)continue;
+            float r=sqrtf(dd)+1e-3f,mine=dot(v.n.xyz,d)/r,its=-dot(b.n,d)/r;
+            if(mine>0&&its>0)seen+=b.area*mine*its/(pi*dd+b.area);
+        }
+        seen=std::min(1.f,seen*1.9f);
+        v.c.xyz*=vec(1.f)-seen*V{.24f,.29f,.33f};
+    }
+}
 // What a stage costume changes besides its cloth. The head is dressed by the show (numbers::Wear).
 struct Attire {
     Dye dye;
@@ -71,6 +97,7 @@ inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<
     c.w=len(body.rest[UPPER_L]-body.rest[UPPER_R])/334.f*.93f;
     const Rig rig(body,p);
     d.draw(g,rig,x,a?a->dye:Dye{});
+    const size_t throat=g.v.size();
     skin(g,body,rig,c);
     for(int i=0;i<2;i++){
         {
@@ -88,8 +115,12 @@ inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<
         Scope frame(g,p.bone[CHEST]),pack(g,Frame{V{p.lagX*.825f,-50+p.lagY*.73f,-142}}.turn(Z,p.lagX*.012f));
         Satchel(g).pack();
     }
-    Scope skull(g,c.head);
-    Groom(c.face,g,p.fringe,p.knot).portrait(lips);
+    const size_t face=g.v.size();
+    {
+        Scope skull(g,c.head);
+        Groom(c.face,g,p.fringe,p.knot).portrait(lips);
+    }
+    underJaw(g,bare(body),throat,face,c.head);
 }
 // The kitchen, as far as clothes can touch it (apartment.hpp: table, chair).
 inline vector<Slab> kitchen(const Action& a){
