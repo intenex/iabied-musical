@@ -1536,7 +1536,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 lining=albedo*(.243*sky+.307*key+.16*fromScreen);
         c=mix(.83*c,lining,.42+.58*ss(.012,.37,uv.w));
         // The inside of a mouth is flesh in the dark, never a black hole: a little red light comes back from it.
-        c+=float3(.028,.0062,.0052)*(key+sky);
+        c+=float3(.038,.0088,.0072)*(key+sky);
     }
     if(m==2&&uv.z< -5.5f&&uv.z> -6.5f){
         c=.421*c*uv.w+albedo*(.113*key+.12*sky+float3(.061,.036,.023))+.113*spec*uv.w;

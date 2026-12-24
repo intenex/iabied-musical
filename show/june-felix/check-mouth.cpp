@@ -2,7 +2,7 @@
 // of the lip split. Compare vertices of the oral meshes against this
 // depth field, outside a small band for the lip roll. A sampling test,
 // not a guarantee of intersection-free surfaces at subpixel scale.
-#include "direction.hpp"
+#include "sequence.hpp"
 using namespace jf;
 int main(int argc,char** argv){
     if(argc<3||atoi(argv[1])<1){

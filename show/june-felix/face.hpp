@@ -389,7 +389,7 @@ struct Head {
             z+=roll*((man?1.66f:2.12f)*bell((a-36)/22,cheek/19)
                +pull*((man?2.47f:1.31f)*bell((a-45)/24,cheek/21)
                       +furrowWeight*((man?1.77f:1.12f)*bell((path-7)/7.61f)
-                                   -(man?1.89f:1.27f)*bell(path/3.19f)))
+                                   -(man?1.89f:.68f)*bell(path/(man?3.19f:5.1f))))
                +(.66f*s+.49f)*bell((a-25)/28,(y+34)/26)
                +e.smile*(2.32f*bell((a-34)/16,cheek/14)-.94f*bell(pout/2.68f,(y+53)/14))
                -(man?.47f:.116f)*hollow-.31f*bell((pout+4.5f)/3,(y+51)/9)
@@ -446,6 +446,7 @@ struct Head {
     struct Eye {
         float q,d,peak,upper,lower;
     };
+    static constexpr float JOY[2]={3.0f,2.8f};       // how far a full smile lifts the lower lids, mm, {hers,his}
     static constexpr float OPEN[2][2]={{1.75f,1.05f},{.85f,.55f}};   // how much further the lids open, mm: {hers,his} x {upper,lower}
     Eye orbit(float x)const{
         float a=fabsf(x),s=x<0?-1:1;
@@ -509,6 +510,11 @@ struct Head {
             }
         }
         if(!kid&&!elder){
+            // Smiling eyes. The cheek carries the lower lid up into a soft arc over the bottom of the iris, the outer
+            // half first, and the upper lid settles a touch. The pupil always stays clear.
+            float joy=ss(.12f,.85f,.62f*smile(s)+.50f*e.cheek)*(1-.8f*sat(e.wide))*(1-.6f*sat(1.6f*e.squint));
+            low+=bell*JOY[man]*joy*(1+.16f*q-.10f*q*q);
+            top-=bell*.24f*JOY[man]*joy;
             // Rounder than the measured eye: at rest the iris all but touches both lids. A wide eye, a squint and
             // a grin already do their own work, so there it is held back, and nobody ever stares.
             float rounder=(1-.75f*sat(e.wide))*(1-.55f*sat(e.squint))*(1-.55f*ss(.35f,.95f,e.smile));
@@ -588,24 +594,46 @@ struct Head {
         }
         if(detail)size+=detail->width();
         return size+(kid?18.9f:elder?28.79f:man?23.196f:20.735f)
-               +(elder?9.65f:kid?7.6f:man?11.774f:10.291f)*(1-.674f*draw)*e.smile+2.77f*e.stretch-4.83f*e.pucker-3.71f*e.funnel;
+               +(elder?9.65f:kid?7.6f:man?11.774f:10.291f)*(1-.674f*draw)*e.smile+2.77f*e.stretch-4.83f*e.pucker-3.71f*e.funnel-(kid||elder?0.f:RING*sat(e.pucker+.73f*e.funnel)*(1-.7f*ss(.08f,.42f,e.smile)));
     }
     float lipOpening()const{
         float round=sat(e.pucker+.73f*e.funnel);
         // The lip seal travels inwards on round vowels. The fleshy
         // vermilion border can stay broad even for a small round aperture.
         float opening=1-.272f*e.pucker-.228f*e.funnel+.078f*e.jaw*round;
-        if(!kid&&!elder)opening-=(man?.069f:.094f)*round;
+        if(!kid&&!elder)opening-=(man?.069f:.094f)*round-.055f*round;
         return opening;
     }
     struct Mouth {float q,in,top,low;};
-    // The line of a smile. It stays low under the nose and turns up toward the corners, a crescent and not a V, and
-    // the last of a big one goes into width and cheeks instead of height.
+    // The shape of a smile, {hers,his}. The line stays low under the nose and turns up toward the corners, a crescent and
+    // not a V, and the last of a big one goes into width and cheeks instead of height. The opening is a bow: full to
+    // near the ends and round there, so a corner is soft and never a dark point.
+    static constexpr float INNER=.50f;               // how light the inside of the cheek is at the ends of a smile
+    static constexpr float ROUND[2]={1.7f,1.4f};    // how far the ends of a full open smile turn down, mm, {hers,his}; less in a small one
+    static constexpr float APPLE=1.f;                // how much June's cheeks round in a smile
+    static constexpr float RING=3.6f;                // how much further rounded lips draw in, mm
+    static constexpr float POUT=.42f;                // how far rounded lips come forward: a small ring, not a beak
+    static constexpr float CUPID=.55f;               // the two peaks of her upper lip and the notch between them
+    static constexpr float REST=1.f;                 // the curve of June's closed mouth
+    static constexpr float SETTLE[2]={.10f,.12f};    // how much of the climb a full smile gives up
+    static constexpr float BOW[2]={2.5f,2.4f};       // how square the bow is: 2 is an ellipse
+    static constexpr float ARCH[2]={.10f,.06f};      // how far the side teeth follow the line of the lip
     float crescent(float q,float tip)const{
         float plain=ss(.096f,1.108f,q);
         if(kid||elder||tip<=0)return plain;
         float u=q/1.108f,curve=powf(u,1.75f)*powf(1+powf(u,10.f),-.175f);
-        return mix(plain,curve,(man?.55f:.85f)*ss(.05f,.60f,tip))*(1-(man?.10f:.20f)*sat(tip));
+        return mix(plain,curve,(man?.55f:.85f)*ss(.05f,.60f,tip))*(1-SETTLE[man]*sat(tip));
+    }
+    float beam(float tip)const{return kid||elder?0:ss(.10f,.62f,tip)*(1-.6f*sat(e.pucker+.73f*e.funnel));}
+    // A rounded vowel is a plain ring only on a straight face. Said through a smile it keeps the smile's corners.
+    float plain(float tip)const{return 1-.9f*ss(.08f,.42f,tip);}
+    // How far the line of the lips has climbed at x: the side teeth go with it.
+    float climb(float x)const{
+        if(kid||elder)return 0;
+        float tip=smile(x<0?-1.f:1.f);
+        if(tip<=0)return 0;
+        float q=std::min(1.f,fabsf(x-mouthCenter())/mouthWidth());
+        return ARCH[man]*beam(tip)*(crescent(q,tip)-crescent(0,tip))*(man?13.778f:12.108f)*tip;
     }
     Mouth lips(float x)const{
         float w=mouthWidth(),k=(x-mouthCenter())/w;
@@ -614,6 +642,8 @@ struct Head {
         float round=sat(e.pucker+.73f*e.funnel);
         float d=q/lipOpening();
         float arc=powf(sat(1-d*d),(kid||elder?.581f:man?.613f:.669f)-.079f*round)*ss(1,.894f,d);
+        const float glad=beam(tip);
+        if(glad>0)arc=mix(arc,powf(sat(1-powf(d,BOW[man])),.52f)*ss(1.f,.965f,d),glad);
         float th=sat(e.th)*(1-sat(e.tuck));
         float aperture=(.054f+e.jaw*(elder||kid?18.26f:man?18.21f:16.768f)+e.lift*3.39f+e.lower*2.76f+e.funnel*(elder||kid?3.19f:man?3.542f:2.681f)+e.pucker*2.07f+e.smile*(kid?1.7f:elder?4.66f:man?2.919f:4.126f)+(2.35f-1.49f*e.speech)*th)
             *(1-ss(.16f,.88f,e.close))*(1-.585f*sat(e.tuck));
@@ -641,6 +671,13 @@ struct Head {
             line+=.391f*bell((q-.56f)/.446f)*round;
             // At rest the corners sit level or a hair above: tired, never cross.
             line+=ss(.34f,1.f,q)*(man?.30f:.72f)*(1-.713f*round);
+            if(!man){
+                // Her own mouth at rest: a small dip under the bow of the upper lip, a soft wave to either side, and
+                // corners that turn up a hair. Grief, a set jaw and speech each let go of it.
+                float kind=(1-glad)*(1-round)*(1-ss(0.f,.30f,e.frown))*(1-ss(.10f,.50f,e.knit))*(1-.6f*sat(e.press));
+                line+=REST*(-.50f*bell(q/.18f)+.34f*bell((q-.38f)/.20f)-.16f*bell((q-.72f)/.18f)+1.10f*ss(.66f,1.02f,q))*kind;
+                line-=1.15f*ss(.40f,1.f,q)*ss(.25f,.80f,e.knit)*(1-ss(.05f,.40f,tip))*(1-round);      // a stern mouth is level
+            }
             // Keep the contracting lip pulled taut across a sustained
             // rounded vowel, and let the lower lip drop on open speech.
             if(!man){
@@ -682,7 +719,9 @@ struct Head {
                 aperture*=.997f+.031f*e.smile-.019f*round;
             }
         }
-        float top=line+(((elder||kid?.26f:man?.282f:.316f)+.108f*round)*aperture+e.lift*1.54f+e.smile*(elder||kid?3.24f:man?1.99f:2.085f)-.19f*th)*arc;
+        // The last few millimetres of an open smile turn down into the corner, so it ends round and not in a point.
+        if(glad>0)line-=ROUND[man]*mix(.42f,1.f,ss(.62f,.92f,tip))*glad*sat(aperture/7)*ss(.78f,1.f,d);
+        float top=line+(((elder||kid?.26f:man?.282f:.316f)+.108f*round)*aperture+e.lift*1.54f+e.smile*(elder||kid?3.24f:man?1.99f:2.085f)-.19f*th)*mix(arc,sat(1-d*d),(man?.5f:.85f)*glad);
         // The upper arch cannot lift to hide behind a pursed lip.
         // Instead both pads roll down over the enamel. The move falls
         // away toward the commissures, with a wider arc on an open O.
@@ -707,6 +746,15 @@ struct Head {
             top+=diff*aperture*.48f;
             arc+=diff;
             top+=oo*(.57f*bell(d/.338f)-.238f*bell((d-.611f)/.274f))*arc;
+        }
+        if(!kid&&!elder&&round>0){
+            // A rounded vowel is a small soft ring: an ellipse, level at both ends, with no peak over the middle.
+            float ring=ss(.15f,.62f,round)*plain(tip),oval=root(sat(1-d*d));
+            float middle=top-.5f*aperture*arc;
+            float level=mouthY-1.34f*e.jaw+1.63f*e.pout-(man?1.9f:1.5f)*ring;
+            middle=mix(middle,level,.88f*ring*ss(1.6f,.9f,q));
+            arc=mix(arc,oval,.95f*ring);
+            top=middle+.5f*aperture*arc;
         }
         float gap=aperture*arc;
         if(detail)detail->seam(k<0?-d:d,arc,e.close,top,gap);
@@ -837,11 +885,21 @@ struct Head {
         float purse=sat(e.pucker+.685f*e.funnel);
         float soften=ss(0,12-4*purse,fabsf(y0-mouthY))*ss(.51f-.38f*purse,.97f-.374f*purse,m.q);
         if(oralRamp>0&&soften>0){
-            float span=(6.5f+.76f*purse)*soften;
-            auto l=lips(xm-span),r=lips(xm+span);
-            auto q=lips(xm-span*.5f),s=lips(xm+span*.5f);
-            float average=upperLip?.14f*(l.top+r.top)+.36f*(q.top+s.top):
-                                   .14f*(l.low+r.low)+.36f*(q.low+s.low);
+            float span=(6.5f+.76f*purse+3.f*beam(smile(x<0?-1.f:1.f)))*soften;
+            float average=0;
+            if(kid||elder){
+                auto l=lips(xm-span),r=lips(xm+span);
+                auto q=lips(xm-span*.5f),s=lips(xm+span*.5f);
+                average=upperLip?.14f*(l.top+r.top)+.36f*(q.top+s.top):
+                                 .14f*(l.low+r.low)+.36f*(q.low+s.low);
+            }else{
+                // Four samples leave four faint copies of the corner in the cheek. Eight leave one soft fold.
+                static constexpr P tap[]={{.12f,.165f},{.38f,.145f},{.66f,.110f},{1.f,.080f}};
+                for(auto t:tap)for(float side:{-1.f,1.f}){
+                    auto near=lips(xm+side*t.x*span);
+                    average+=t.y*(upperLip?near.top:near.low);
+                }
+            }
             seam=mix(seam,average,soften*.94f);
         }
         float lidBlend=ss(0,11,fabsf(y0))*ss(.42f,1.09f,o.d);
@@ -889,19 +947,29 @@ struct Head {
             float d=fabsf(y-seam);
             float bow=kid||elder?1.32f*bell((m.q-.313f)/.271f)-.68f*bell(m.q/.19f):
                        (man?.831f:.837f)*bell((m.q-.317f)/.329f)-.323f*bell(m.q/.211f);
-            float w=(upperLip?4.91f+bow:6.47f+.39f*bell((m.q-.34f)/.364f))
-                *(1-.24f*e.press-.143f*e.smile+.177f*e.pucker)*(elder?1.22f:kid?.87f:man?.92f:1.f);
+            if(who==JUNE)bow+=CUPID*(.95f*bell((m.q-.25f)/.165f)-.95f*bell(m.q/.15f))*(1-.6f*sat(e.smile))*(1-purse);
+            float w=(upperLip?4.91f+bow:6.47f+.39f*bell((m.q-.34f)/.364f)+(who==JUNE?.85f*(1-.5f*sat(e.smile))*(1-purse):0.f))
+                *(1-.24f*e.press-.143f*e.smile+(kid||elder?.177f:-.06f)*e.pucker)*(elder?1.22f:kid?.87f:man?.92f:1.f);
             if(!elder&&!kid){
                 if(upperLip)w*=man?1.112f+.096f*e.smile:1.09f+.065f*purse;
                 else w*=man?1.021f:1.10f-.048f*purse;
             }
-            float shape=powf(sat(1-m.q*m.q),(elder||kid?.774f:man?.826f:.621f)+.361f*purse);
-            float lip=ss(w*shape+(man&&!elder?1.76f:who==JUNE?1.65f:1.23f),w*shape-(man&&!elder?.78f:who==JUNE?.85f:.46f),d)*ss(1.1f,.92f,m.q);
+            float shape=powf(sat(1-m.q*m.q),(elder||kid?.774f+.361f*purse:mix(man?.826f:.621f,.72f,purse*plain(smile(x<0?-1.f:1.f)))));
+            float outline=shape;
+            const float ringed=kid||elder?0:purse*plain(smile(x<0?-1.f:1.f));
+            if(ringed>.02f){
+                // The red of a rounded mouth is an oval round an oval: thick at the sides as well, with no points.
+                auto center=lips(mouthCenter());
+                float whole=(w+.5f*(center.top-center.low))*powf(sat(1-m.q*m.q),.56f);
+                outline=mix(shape,std::max(0.f,whole-.5f*(m.top-m.low))/w,ss(.12f,.62f,ringed));
+                shape=mix(shape,outline,.45f)*(1-.75f*ringed*ss(.72f,1.f,m.q));   // and its rim melts into the cheek
+            }
+            float lip=ss(w*outline+(man&&!elder?1.76f:who==JUNE?1.65f:1.23f),w*outline-(man&&!elder?.78f:who==JUNE?.85f:.46f),d)*ss(1.1f,.92f,m.q);
             float roll=bell((d-w*.42f)/(w*.889f));
             float corner=bell((m.q-1.f+(elder||kid?0.f:.246f*purse))/(elder||kid?.137f:.143f-.07f*purse),d/(elder||kid?2.48f:2.62f-1.24f*purse));
-            float push=4.56f*e.pucker+2.18f*e.funnel;
+            float push=kid||elder?4.56f*e.pucker+2.18f*e.funnel:POUT*(4.56f*e.pucker+2.18f*e.funnel);
             z+=push*bell(m.q/.94f,d/10.f);
-            z+=purse*(1.03f*bell((m.q-.61f)/.28f,d/5.f)-.586f*bell((m.q-1.13f)/.196f,d/5.9f));
+            z+=purse*(1.03f*bell((m.q-.61f)/.28f,d/5.f)-(kid||elder?.586f:.26f)*bell((m.q-1.13f)/.196f,d/5.9f));
             z+=shape*((upperLip?(elder||kid?3.43f:man?3.69f:4.09f):(elder||kid?4.59f:man?3.81f:4.24f))*(elder||kid?1.f:man?.858f:.771f)*roll-(elder||kid?1.15f:.876f)*bell(d/1.19f)
                 -(upperLip?0.f:3.62f*e.tuck)*bell(d/5));
             z+=upperLip?.41f*bell(m.q/.22f,d/2.19f):.36f*bell((m.q-.28f)/.31f,d/1.96f);
@@ -921,7 +989,7 @@ struct Head {
                 float pull=sat(smile(x<0?-1.f:1.f)*1.12f);
                 float valley=bell((m.q-1.139f-.015f*d)/.123f,(d-1.13f)/5.31f);
                 float volume=bell((m.q-1.302f-.024f*d)/.16f,(d-2.88f)/9.25f);
-                float weight=ss(.021f,.718f,pull)*(1-.63f*purse);
+                float weight=ss(.021f,.718f,pull)*(1-.95f*purse);
                 z+=weight*(1.24f*volume-.774f*valley);
                 float recess=bell((m.q-1)/.291f,d/8.613f);
                 float turn=bell((m.q-.841f)/.32f,d/8.052f);
@@ -949,9 +1017,11 @@ struct Head {
                     col*=1+ss(.93f,.67f,m.q)*bell((d-w*shape-.31f)/1.77f)*V{.093f,.071f,.052f};
                     shade*=1+V{.036f,.051f,.052f}*bell((d-3.3f)/2.03f);
                 }
+                // The two lips of a rounded mouth are one ring: one colour where they join at the sides.
+                shade=mix(shade,mix(vermilion*(man?.95f:1.04f),col,.13f),ringed*ss(.50f,.88f,m.q));
             }
             col=mix(col,shade,lip*.96f);
-            col*=1.f-(elder||kid?.29f:(man?.194f:.181f)-.124f*purse)*corner-(elder||kid?.431f:.411f)*ss(1.04f-.286f*purse,.91f-.229f*purse,m.q)*bell(d/.79f);
+            col*=1.f-(elder||kid?.29f:(man?.194f:.181f)-.124f*purse)*corner-(elder||kid?.431f:.411f*(1-.55f*beam(smile(x<0?-1.f:1.f))))*ss(1.04f-.286f*purse,.91f-.229f*purse,m.q)*bell(d/.79f);
             col*=1.f+.069f*lip*bell((d-2.75f)/1.24f)*(upperLip?.22f:1.f);
             r=mix(r,upperLip?.49f:.396f,lip);
             if constexpr(highDetail)wet=lip*(.71f+.29f*bell(d/(upperLip?2.13f:3.97f)));
@@ -1025,6 +1095,14 @@ struct Head {
             z+=3.73f*depth*c;
             col=mix(col,rgb(0x65615f),weight*.964f);
             r+=weight*.16f;
+        }
+        if(who==JUNE){
+            // Her cheeks lift and round into two apples as she smiles.
+            float s=x<0?-1.f:1.f;
+            float lift=sat(.60f*smile(s)+.52f*e.cheek);
+            float pad=bell((fabsf(x)-40.f)/17.f,(y0+27.f-3.f*lift)/15.f)*ss(-.10f,.40f,c)*ss(-60,-40,y0);
+            pad*=1-.99f*ss(-20,-4,y0)*ss(1.28f,.94f,o.d);
+            x+=s*pad*APPLE*.85f*lift;z+=pad*APPLE*1.9f*lift;y+=pad*APPLE*1.5f*lift;
         }
         if(who==FELIX){
             // The malar eminence rolls towards the temple. When he
@@ -1572,7 +1650,10 @@ struct Head {
                 float t=.41f*v+.59f*v*v;
                 V p=fold(lroundf(spans*u),s,t);
                 if(detail&&detail->surfaces)p=detail->bite.move(s?Articulation::Bite::UpperLip:Articulation::Bite::LowerLip,p,t);
-                V tissue=mix(vermilion*.76f,rgb(0x39131e),ss(.011f,.42f,t));
+                // The cheek just inside each corner of a smile catches the light: a soft red shadow, not a black point.
+                V deep=rgb(0x39131e);
+                if(!kid&&!elder)deep=mix(deep,vermilion*INNER,ss(.26f,.47f,fabsf(u-.5f))*beam(smile(u<.5f?-1.f:1.f)));
+                V tissue=mix(vermilion*.76f,deep,ss(.011f,.42f,t));
                 return Vertex(p,Paint(tissue,LIP,.56f),Q{u*108,t*27,-8,t});
             },false,s?-1:1);
         }
@@ -1728,7 +1809,7 @@ struct Head {
                         if(!top)y+=.36f*edge;
                         float lateral=ss(5.f,27.f,fabsf(x));
                         if(top){
-                            y+=(man?1.418f:1.717f)*sq(x/21)+(man?.184f:.387f)*lateral;
+                            y+=(man?1.418f:1.717f*(1-.55f*beam(smile(s))))*sq(x/21)+(man?.184f:.387f)*lateral;
                             if(man){
                                 float smile=ss(.32f,.731f,e.smile)*still;
                                 y-=.433f*smile*bell((fabsf(x)-16.4f)/7.9f);
@@ -1746,6 +1827,7 @@ struct Head {
                             y+=(man?1.061f:.312f)*sq(x/21)+(man?.437f:.591f)*lateral;
                         }
                     }
+                    if(top)y+=climb(x);
                     if(detail){
                         float raise=mix(detail->incisor(x),arch->incisor(x),speak);
                         if(top)y+=raise;
@@ -1782,11 +1864,12 @@ struct Head {
                     auto gap=lips(x);
                     float lip=top?gap.top-y:y-gap.low;
                     float light=((kid||elder?.793f:.967f)+(kid||elder?.245f:.194f)*ss(-1,3.68f,lip))*(1-(.546f-.394f*e.smile)*round);
-                    light*=(1-.032f*corner-.056f*sq(angle))*(1-(elder||kid?.77f:.813f)*sq(x/32));
+                    const float glad=top?beam(smile(x<0?-1.f:1.f)):0;        // a smile lets light in to the side teeth
+                    light*=(1-.032f*corner-.056f*sq(angle))*(1-(elder||kid?.77f:.813f*(1-.62f*glad))*sq(x/32));
                     if(!kid&&!elder){
                         // Darker buccal corridor beyond the canines.
                         if(man&&top)light*=.817f+.116f*ss(.103f,.248f,jaw)+.312f*ss(.391f,.808f,e.smile)*ss(8.4f,18.3f,fabsf(x));
-                        light*=top?(man?.922f:1.021f)-(man?.236f:.468f)*ss(11.f,21.f,fabsf(x)):
+                        light*=top?(man?.922f:1.021f)-(man?.236f:.468f*(1-.80f*glad))*ss(11.f,21.f,fabsf(x)):
                                    (man?1.028f:1.754f)+.193f*ss(.064f,.65f,e.lift)-.266f*ss(6.f,18.7f,fabsf(x));
                     }
                     if(who==FELIX&&top){
@@ -1825,7 +1908,7 @@ struct Head {
                                       :.938f+.081f*upperRim-.205f*lift;
                         }
                         if(!man){
-                            light*=1-(top?.18f:.392f)*ss(9.6f,17.5f,fabsf(x));
+                            light*=1-(top?.18f*(1-glad):.392f)*ss(9.6f,17.5f,fabsf(x));
                             if(!top)light*=1-.19f*ss(.231f,.381f,jaw);
                         }
                         if(top){
@@ -1848,7 +1931,7 @@ struct Head {
                         auto row=top?Articulation::Bite::UpperTeeth:Articulation::Bite::LowerTeeth;
                         point=mix(detail->bite.move(row,point),arch->bite.move(row,point),speak);
                     }
-                    return Vertex(point,Paint(enamel*light,ENAMEL,.38f),Q{u,t,kid||elder?0.f:top?1.f:-1.f,sat(fabsf(x)/29)});
+                    return Vertex(point,Paint(enamel*light,ENAMEL,.38f),Q{u,t,kid||elder?0.f:top?1.f:-1.f,sat(fabsf(x)/(29+9*glad))});
                 },false,dir*s);
                 start+=width;
             }
@@ -1881,6 +1964,7 @@ struct Head {
                 tint*=(1-(man?.372f:-.122f)*ss(.213f,.873f,jaw)*(1-th))*(1+.329f*voiced);
                 y+=.601f*voiced;
                 y+=ss(.372f,.671f,jaw)*(.9f-.61f*e.smile)*(1-th);
+                y+=2.4f*beam(e.smile)*ss(.18f,.50f,jaw)*(1-th)*(1-tongue);      // in a laugh the tongue fills the floor of the mouth
                 // A wide, cupped tongue lies beneath the lower teeth
                 // on a spread vowel. Its tip still rises on consonants.
                 y+=dorsum*(1.706f*sq(x/19.f)-.416f)*(1-tongue);
