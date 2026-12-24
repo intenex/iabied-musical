@@ -46,6 +46,10 @@ The file's SHA-256 is `262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db
 | `show/figure/look.sh NAME "SECONDS"` | close stills on the rehearsal stage |
 | `bash show/numbers/look.sh NAME lineup 1` | everyone in costume (`lineup-16`, `-16b` … `-16e`: No. 16's) |
 
+| `show/figure/sheet.sh FILM [wide\|tall] [WIDTH] [EVERY]` | small frames from every shot, `out/figure/sheets/FILM-SHAPE.jpg` |
+
+`JF_DRAFT=1` hangs rougher folds, about four times faster: use it for anything but a final picture. `film.metal` and the `.motion` files are read when a still is drawn, so a change there needs no build.
+
 A still starts the cloth cold, 26 frames ahead. A tear seen only in a still may not be in the film: check it with `play.sh`.
 
 ## Check
@@ -56,6 +60,7 @@ A still starts the cloth cold, 26 frames ahead. A tear seen only in a still may 
 | `out/numbers/smooth SONG` (`show/numbers/smooth.cpp`) | the same for a staged song; `WALKS=1` lists every walk with its speed |
 | `out/figure/furniture FILM …` (`furniture.cpp`) | arms and knees inside a table, counter or window |
 | `show/figure/check.sh FILM[:FROM:TO] …` | skin through cloth, cloth through cloth |
+| `tools/capture/compare.py LABEL=FILE …` (`living.cpp` writes the files) | how alive a scene is beside the reference clips: how often heads turn, how long people hold still, brows, smiles, blinks |
 
 The build line is at the top of each file. What the numbers can't see, the eye must: watch the clip at normal size.
 
@@ -67,3 +72,25 @@ The build line is at the top of each file. What the numbers can't see, the eye m
 - **Walks stay near 1.3 m/s** (Ada 0.9), with one step on each beat, and opposite arms and legs.
 - **A pose changes on the picture cut, never a frame before.** `settleCuts` in `show/numbers/puppet.hpp` sees to it.
 - **June worries, she doesn't glare.** `direction.hpp` softens her frown everywhere.
+
+## Where a performance comes from
+
+The heads, shoulders and faces of June and Felix play measured human performances. The reference clips lie in `out/capture/clips` on this Mac. Nothing of their picture is used: only numbers are read off them, and those numbers are in the repo.
+
+1. `tools/capture/track.py CLIP.mp4` measures heads, faces and shoulders frame by frame; `library.py` turns that into performances, one person without a cut.
+2. `tools/capture/perform.py 05` gives a scene its performance. For every phrase and every pause it picks the moment that fits the words, the rhythm of the voice and the mood on the cue sheet, and writes two files:
+   - `show/june-felix/acting/05.takes`: which moment plays where. To choose another, edit its line and end it with `keep`; the next run leaves that line alone.
+   - `show/june-felix/acting/05.motion`: the numbers the engine plays.
+3. `perform.py --same 05` measures the same moments again, after a change to how something is measured.
+
+The rest of the body is worked out by the engine, in this order (`rehearse()` in `direction.hpp`):
+
+| file | does | to change it |
+|---|---|---|
+| `gait.hpp` | every walk: about two steps a second, heel to toe | a row in `WALKS` |
+| `chairs.hpp` | every stand and sit: the trunk tips over the feet first | `SLOWER`, `BOW` |
+| `intent.hpp` | the captured performance and the cue sheet (`acting/05.cue`) | `CAPTURED_HEAD`, `CAPTURED_BODY`, `CAPTURED_FACE` |
+| `diction.hpp` | lips: they meet on every B, P and M | `SEALS` for a word the lip keys leave open |
+| `solids.hpp` | elbows and fingers: where a shoulder allows, and no sudden change | |
+
+`tools/capture/grip.py` solves how a hand holds a spoon or a sandwich. To see what one layer adds, leave it out: `JF_NO_CAPTURE=1`, `JF_NO_INTENT=1`, `JF_NO_GAIT=1`, `JF_NO_CHAIRS=1`.
