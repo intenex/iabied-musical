@@ -87,6 +87,8 @@ The user (23 December): far better, "insanely natural and perfect and flawless i
 
 - hands rest on things (`laid.hpp`), idle arms hang (`hang.hpp`), calm turns on the spot (`gait.hpp`), people stand where they don't cover each other
 - new faces, eyes, lips and hair ends for all four; clothes cut and hung again, everyday and stage costumes
+- the songs' gestures are ones people make: laced fingers, one hand over the other, arms folded, holding the sides when laughing (`puppet.hpp`: `CLASP`, `HEARTS`, `WAITING`, `FOLD`, `BELLY`, `SELFHUG`; hands that touch keep their places to each other, `Arm::meet`). `look.sh NAME poses …` shows the whole gesture book, `… fitting …` every costume, `stage SHOW widths [tall]` which shots are close-ups
+- every close-up of Nos. 02, 04, 07, 09 and 16 looked at at full size: bow ties, loose curls, the gown's sleeves, the dial, the playing piece, props that crossed a face
 - all 36 scenes looked at in both shapes, the curtain call shot by shot; `check-mouth`, `check-curtain`: clean
 
 Then, in this order:
@@ -94,4 +96,5 @@ Then, in this order:
 1. Light at full quality: `light.sh 2048 5.35`, `light.sh --curtain 1536 7.4`.
 2. `build.sh --fine`, `build.sh --fine --curtain`; stills from these builds, and only then the masters: `movies.py --pair --fine` (all 36), `movies.py --curtain --fine`, under `tools/dev/give-way.sh`. A changed shader, light, pose or build makes the finished ones stale.
 3. `RELEASE.md`, with the body model's credit row.
-4. Nos. 16, 06 and 02 with the new cast: look at every shot again, then frames, then release.
+4. Nos. 16, 06 and 02 with the new cast: every shot has been looked at again; frames, then release.
+5. Nos. 07, 09 and 04 again, and the patched seconds of 03, 05, 10 and 18: they are live with the cast of 22 December. Their old frames in `out/plates` are deleted or stale: draw with `FRESH=1`.
