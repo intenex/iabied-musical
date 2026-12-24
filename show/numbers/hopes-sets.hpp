@@ -59,7 +59,11 @@ struct HopesSets {
     void popped(Mesh& g,int piece,V at,float mm,float in,float out,float t,float thick=18,bool flip=false)const{
         float u=t<in?0:enter(t,in,.26f,.5f)-sat((t-out)/.22f);
         Frame f=Frame{u<=.001f?V{at.x,-9000,at.z}:at}.turn(X,-pi*.5f*(1-std::max(0.f,u)));
+        const size_t from=g.v.size();
         if(flip)mirrored(g,piece,f,mm,thick);else art.flat(g,piece,f,mm,thick);
+        // The card slides out of its slot as it starts to lift, so it is never suddenly there, flat on the boards.
+        const float drawn=smooth(sat(u/.45f));
+        if(u>.001f&&drawn<1){const Frame w=g.f*f;for(size_t k=from;k<g.v.size();k++){V p=w.local(V(g.v[k].p.xyz));p.y*=drawn;g.v[k].p.xyz=w.at(p);}}
     }
     void wheels(Mesh& g,int piece,V a,V b,float mm,float roll)const{
         auto& q=art.pieces[piece];

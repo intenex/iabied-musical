@@ -606,14 +606,16 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
                 if(win>0)for(int i=0;i<3;i++){float u=fmodf(t*1.6f+i/3.f,1.f);V a=u<.33f?mix(o+Z*70.f,sh+V{-30,30,70},u*3):u<.66f?mix(sh+V{-30,30,70},el+V{-60,0,70},u*3-1):mix(el+V{-60,0,70},hand+V{-20,40,60},u*3-2);g.oval(a,{24*win,24*win,24*win},Paint(V{3.f,2.3f,1.f},LAMP,.2f),12,8);}}
         }
     }
-    static P street(float u){static const P way[7]={{182,30},{182,350},{518,350},{518,182},{854,182},{854,640},{1000,655}};float all=0,l[6];for(int i=0;i<6;i++){l[i]=simd_length(way[i+1]-way[i]);all+=l[i];}float s=sat(u)*all;for(int i=0;i<6;i++){if(s<=l[i]||i==5)return simd_mix(way[i],way[i+1],P{s/l[i],s/l[i]});s-=l[i];}return way[6];}
+    static P corners(float u){static const P way[7]={{182,30},{182,350},{518,350},{518,182},{854,182},{854,640},{1000,655}};float all=0,l[6];for(int i=0;i<6;i++){l[i]=simd_length(way[i+1]-way[i]);all+=l[i];}float s=sat(u)*all;for(int i=0;i<6;i++){if(s<=l[i]||i==5)return simd_mix(way[i],way[i+1],P{s/l[i],s/l[i]});s-=l[i];}return way[6];}
+    // The way through the town as a car steers it: the corners rounded off.
+    static P street(float u){P p{};for(int i=-3;i<=3;i++)p+=corners(u+i*.0085f);return p/7;}
     void townMap(Mesh& g,float t)const{
         const float mm=2.75f;const auto& q=art.pieces[art.town];g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*16000,v*9000-3000,-420},Paint(0xc96a3a,MATTE,.8f),Q{},Z);});
         Scope s(g,Frame{{0,0,-60}}.turn(X,-.05f));art.flat(g,art.town,Frame{},mm,40);Craft c(g);c.box({0,q.h*mm*.5f,-26},{q.w*mm+90,q.h*mm+90,30},14,walnut);
         const float u=smooth(sat((t-FIND-.30f)/(NERVE-.25f-FIND-.30f)));auto at=[&](float k,float z){P p=street(k);return V{(p.x-q.w*.5f)*mm,p.y*mm,z};};
         for(int k=0;k<4;k++){static const P stub[4][2]={{{182,350},{182,680}},{{518,350},{518,520}},{{854,182},{1100,182}},{{350,350},{350,30}}};V a{(stub[k][0].x-q.w*.5f)*mm,stub[k][0].y*mm,26},b{(stub[k][1].x-q.w*.5f)*mm,stub[k][1].y*mm,26};for(int i=0;i<7;i++)g.oval(mix(a,b,(i+1)/7.f),{15,15,5},Paint(0x9a8a78,MATTE,.6f),12,8);}
         g.tube(160,10,[&](float k){return four(at(k*u,28),17);},Paint(V{2.3f,.95f,.25f},LAMP,.3f));
-        V p=at(u,46),d=unit(at(std::min(1.f,u+.012f),46)-at(std::max(0.f,u-.012f),46)+X*.0001f);Frame f;f.y=Z;f.z=unit(V{d.x,d.y,0});f.x=cross(f.y,f.z);f.o=p;{Scope w(g,f*Frame{{},X*.23f,Y*.23f,Z*.23f});convertible(g,Frame{{0,-140,0}},0,t);g.oval({0,760,-60},{150,170,150},Paint(0x2a1a1c,MATTE,.5f),20,14);}
+        V p=at(u,46),d=unit(at(std::min(1.f,u+.014f),46)-at(std::max(0.f,u-.014f),46)+X*.0001f);Frame f;f.y=Z;f.z=unit(V{d.x,d.y,0});f.x=cross(f.y,f.z);f.o=p;{Scope w(g,f*Frame{{},X*.23f,Y*.23f,Z*.23f});convertible(g,Frame{{0,-140,0}},0,t);g.oval({0,760,-60},{150,170,150},Paint(0x2a1a1c,MATTE,.5f),20,14);}
         const float fly=ss(AIRPORT-.15f,AIRPORT+1.3f,t);if(t>AIRPORT-.2f)art.flat(g,art.plane,Frame{{mix(560.f,1050.f,fly),mix(1750.f,2230.f,fly),130}}.turn(Z,.24f),1.55f*ss(AIRPORT-.2f,AIRPORT,t)+.001f,16);
     }
     // Nowhere in particular: a dark floor, and the new player's own light.
