@@ -306,10 +306,19 @@ struct Bird {
     void wear(){
         if(c.scarf==1){ // a knitted scarf, one end over the shoulder
             Ring r=ring(.845f);Paint wool(c.wool,KNIT,.9f);
-            for(int turn=0;turn<2;turn++)g.tube(56,14,[&](float u){float a=u*tau+.4f;V q=r.o+r.x*(sinf(a)*(r.rx+17))+r.z*(cosf(a)*((cosf(a)>0?r.front:r.back)+17));q+=r.y*(-14+turn*31+6*sinf(a*2+turn)+9*cosf(a));return four(q,20+2.4f*sinf(a*3+turn));},wool,Y,.80f);
-            V knot=r.o+r.x*52+r.z*(r.front+30)-r.y*10;g.oval(knot,{27,24,22},wool,20,14);
+            // Two wraps that cross on their way round and sag at the front, so it reads as one long soft thing and not as hoops.
+            for(int turn=0;turn<2;turn++)g.tube(72,16,[&](float u){float a=u*tau+.4f,slant=turn?1.f:-1.f;V q=r.o+r.x*(sinf(a)*(r.rx+15))+r.z*(cosf(a)*((cosf(a)>0?r.front:r.back)+15));
+                q+=r.y*(-13+turn*21+slant*6*sinf(a+.9f)+4*sinf(a*2+turn*2.1f)-7*cosf(a));return four(q,25+2.2f*sinf(a*3+turn*2)+1.4f*sinf(a*7+turn));},wool,r.y,.74f);
+            const float SIDE=.40f;const V n0=out(.80f,SIDE);V knot=skin(.80f,SIDE)+n0*26;
+            g.tube(16,14,[&](float u){float a=(u-.5f)*2.6f;return four(knot+n0*(10*cosf(a)-5)+r.y*(30*sinf(a)),20-5*sq(2*u-1));},wool,n0,.80f);
+            // The two ends lie flat on his front, whichever way up he is, with a fringe.
             float sway=.10f*sinf(t*1.3f+seed);
-            for(int k:{0,1})g.tube(24,12,[&](float u){float v=.80f-u*(k?.40f:.31f);float a=.42f+.16f*k+sway*u*u;V q=skin(v,a)+out(v,a)*(15+7*k);return four(q,19+3*u);},wool,Z,.34f);
+            for(int k:{0,1}){
+                auto lie=[&](float u){float v=.785f-u*(k?.36f:.27f),a=SIDE-.05f+.17f*k+sway*u*u;return skin(v,a)+out(v,a)*(10+9*k+5*u*(1-u));};
+                g.tube(26,14,[&](float u){return four(lie(u),20+9*ss(0.f,.45f,u));},wool,out(.74f,SIDE),.26f);
+                const V end=lie(1),down=unit(end-lie(.9f)),n=out(.785f-(k?.36f:.27f),SIDE+.12f*k),across=unit(cross(down,n));
+                for(int j=0;j<8;j++){const float x=(j/7.f-.5f)*2;const V o=end+across*(x*25)-down*4.f;g.curve({four(o,3.4f),four(o+down*17+n*2.f+across*(1.5f*sinf(j*2.3f)),3.f),four(o+down*(31+4*sinf(j*3.1f))+across*(3*sinf(j*1.7f+t)),2.f)},Paint(rgb(c.wool)*1.12f,KNIT,.9f),6,6);}
+            }
         }else if(c.scarf==2){ // a wreath of moon daisies
             Ring r=ring(.84f);
             auto at=[&](float a,float lift){return r.o+r.x*(sinf(a)*(r.rx+lift))+r.z*(cosf(a)*((cosf(a)>0?r.front:r.back)+lift))+r.y*(12*cosf(a)-14);};

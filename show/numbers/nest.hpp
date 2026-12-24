@@ -550,7 +550,19 @@ struct Correct:NestSets,Staged {
         case EARTH:globe(g,{0,0,0},980,-1.2f+t*.035f);break;
         case PASSED:globe(g,{0,-250,0},900,-1.0f+t*.035f);break;
         case LITTLE:{ball(g,{0,-650,0},900,rgb(0x4f9a70),rgb(0x33746a),6,.5f);nest(g,{0,236,60},150,7,1.2f,11,1e3f,60,t);const V p{-190,230,-40};g.rod(p,p+Y*430,8,Paint(0x8a6240,WOOD,.6f),8);art.flat(g,art.pennant,Frame{p+V{120,290,0}},.38f,6);
-            Dice d{31};d();for(int k=0;k<900;k++){float a=d()*tau,b=.2f+1.1f*d();V n{sinf(a)*sinf(b),cosf(b),cosf(a)*sinf(b)};V o=V{0,-650,0}+n*900;if(len(V{o.x,0,o.z-60})<220)continue;g.rod(o,o+n*(26+30*d()),4.5f,Paint(mix(rgb(0x3f8a62),rgb(0x8fc09a),d()),MATTE,.7f),4);}break;}
+            // The same grass as on the hill: blades that bend, in tufts, and a few moon daisies.
+            Dice d{31};d();for(int k=0;k<5200;k++){
+                const float a=d()*tau,b=.16f+1.35f*powf(d(),.62f);V n{sinf(a)*sinf(b),cosf(b),cosf(a)*sinf(b)};const V o=V{0,-653,0}+n*901;if(len(V{o.x,0,o.z-60})<205)continue;
+                const float tuft=.55f+.45f*hum(n.x*9+3,n.z*9),h=(24+46*d())*tuft,w=3.4f+2.6f*d(),q=d()*tau,lean=.25f+.6f*d();
+                const V e=unit(cross(n,fabsf(n.x)<.8f?X:Z)),s=e*cosf(q)+cross(n,e)*sinf(q),way=unit(cross(s,n)+X*(.5f*sinf(t*1.1f+o.x*.006f)),X);
+                const V low=mix(rgb(0x2f6f54),rgb(0x3f8a62),d()),high=mix(rgb(0x8fc09a),rgb(0xb4d6a0),d());
+                g.patch(1,4,[&](float u,float v){Vertex p(o+n*(h*(v-.18f*lean*v*v))+way*(h*lean*.6f*v*v)+s*((u-.5f)*w*(1-.94f*v*v)),Paint(mix(low,high,v),MATTE,.65f),Q{});p.n.xyz=unit(cross(s,n)*(dot(cross(s,n),Z)<0?-.6f:.6f)+n);return p;});}
+            for(int k=0;k<34;k++){
+                const float a=d()*tau,b=.28f+1.0f*d();const V n{sinf(a)*sinf(b),cosf(b),cosf(a)*sinf(b)},o=V{0,-650,0}+n*900,top=o+n*(52+26*d());if(len(V{o.x,0,o.z-60})<250)continue;
+                g.rod(o,top,1.6f,Paint(0x3f6a4a,MATTE,.7f),5);Scope s(g,Frame::look(top,unit(n+Z*.5f)));
+                for(int j=0;j<8;j++){const float c=j/8.f*tau;const V q{cosf(c),sinf(c),0};g.patch(2,3,[&](float u,float v){Vertex p(q*(13*(.18f+.9f*v))+cross(Z,q)*((u-.5f)*7.5f*sinf(pi*(.18f+.70f*v)))+Z*(2.6f*v),Paint(0xe9eefc,MATTE,.7f),Q{0,0,-4,.10f});p.n.xyz=Z;return p;});}
+                g.oval({0,0,1.5f},{4,4,2.6f},Paint(0xe8b04a,MATTE,.8f),8,6);}
+            break;}
         case DIALS:for(int k=0;k<3;k++){V o=tall?V{0,660.f-485*k,0}:V{(k-1)*790.f,0,0};thread(g,o+Y*(tall?216.f:330.f));compass(g,Frame::look(o,unit(V{.06f*(1-k),.10f,1})),tall?195:300,want(k)+.9f*(1-smooth(sat((t-t0("it's not where",C2)+.1f)/.6f)))*(k-1.f)+.25f*(1-ss(0.f,1.f,t-t0("it's not where",C2)))*sinf(t*9+k),false,t);}break;
         case GLASSHOUSE:glasshouse(g,t);break;
         case HOME:house(g,t);break;
