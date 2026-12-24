@@ -677,7 +677,9 @@ ridge(g,-2700,1500,330,.00086f,.4f,0xe9973c);ridge(g,-2560,1010,300,.00115f,2.1f
 
     // ================================================================ the frame
     int cast()const override{return PEOPLE+4;}
-    Frame palm(const Pose& p,int hand)const{const Frame& w=p.bone[hand?WRIST_R:WRIST_L];return Frame{w.at({0,-40,96})+Y*8.f};}
+    // Standing on an open hand: its foot on the palm, leaning a little with it.
+    Frame palm(const Pose& p,int hand)const{const Frame& w=p.bone[hand?WRIST_R:WRIST_L];const V up=unit(mix(Y,-w.y,.45f)),side=unit(cross(up,Z));return Frame{w.at({0,-PALM,84}),side,up,cross(side,up)};}
+    static constexpr float PALM=21; // from the wrist's middle to the skin of the palm
     void build(Mesh& g,int n,float t)override{
         const Shot& s=shots[shot(t)];const Where w=where(t);
         if(n<PEOPLE){

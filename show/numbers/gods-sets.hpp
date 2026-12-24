@@ -100,7 +100,16 @@ struct GodsSets {
     void base(Mesh& g,Paint enamel)const{ // a turned foot, 30 high
         Craft c(g);c.spin({},{{0,0},{74,0},{78,4},{78,10},{70,16},{70,17},{64,22},{62,28},{60,30},{0,30}},walnut,48);c.band({0,12,0},77,3,gilt,48,8);c.band({0,23,0},66,3.4f,enamel,48,8);
     }
-    static void limb(Mesh& g,V a,V b,V c,float ra,float rb,float rc,Paint p){g.curve({four(a,ra),four(mix(a,b,.55f),ra*.96f),four(b,rb),four(mix(b,c,.55f),rb*.92f),four(c,rc)},p,20,14,Z,.5f);}
+    // A carved limb: round, a soft bend at the joint, and domed at both ends so no cut edge ever shows.
+    static void limb(Mesh& g,V a,V b,V c,float ra,float rb,float rc,Paint p){
+        const float la=len(b-a),lc=len(c-b),bend=std::min({rb*1.5f,la*.45f,lc*.45f}),sa=la-bend,sc=lc-bend,arc=bend*1.7f,all=sa+arc+sc;const V d=unit(b-a,Y),e=unit(c-b,Y);
+        g.tube(44,18,[&](float u){
+            const float s=mix(-ra*.96f,all+rc*.96f,.5f-.5f*cosf(pi*u));                      // closer rings at the ends, for the domes
+            const V o=s<sa?a+d*s:s>sa+arc?b+e*(bend+s-sa-arc):[&]{const float q=(s-sa)/arc;return mix(mix(b-d*bend,b,q),mix(b,b+e*bend,q),q);}();
+            const float q=sat(s/all),half=sat((sa+arc*.5f)/all);float r=q<half?mix(ra,rb,smooth(q/half)):mix(rb,rc,smooth((q-half)/(1-half)));
+            if(s<0)r=root(sq(ra)-sq(s));if(s>all)r=root(sq(rc)-sq(s-all));
+            return four(o,std::max(r,.05f));},p,Z);
+    }
     struct Folk {float up=0;V left{50,60,30},right{-50,60,30};float nod=0,turn=0;int suit=0;float glow=0,step=0,squash=0;}; // up: 0 an ape, 1 a person. hands: from the shoulder
     // The ape, and the person it turns into: one carved figure.
     V folkHand(const Folk& f,int i)const{const float hip=30+mix(72.f,112.f,f.up),tall=mix(84.f,82.f,f.up),lean=mix(.46f,.03f,f.up);V chest{0,hip+tall*cosf(lean),tall*sinf(lean)};float s=i?-1.f:1.f;return chest+V{s*mix(40.f,34.f,f.up),-6,0}+(i?f.right:f.left);}
