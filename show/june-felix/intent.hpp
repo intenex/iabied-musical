@@ -33,6 +33,7 @@ constexpr float JUNE_LIDS=1.05f;
 // How much of a captured performance reaches the body and the face (captured.hpp).
 constexpr float TAKE_ACCENTS=.25f;
 constexpr float HOLD_HEAD=6.5f,HOLD_CHEST=4.f; // degrees that still count as the same position
+constexpr float WALK_TILT=.25f;    // how much of a sideways tilt of the head is left at walking pace
 constexpr float CAPTURED_HEAD=1.f,CAPTURED_BODY=1.3f,CAPTURED_FACE=1.15f;
 
 inline const std::map<string,Mood>& moods(){
@@ -545,7 +546,8 @@ inline void intend(Take& take){
                     const float mood=1-now.trust;
                     m.pitch=CAPTURED_HEAD*now.pitch+mood*HEAD_SIZE*body.pitch;
                     m.yaw=CAPTURED_HEAD*now.yaw;
-                    m.roll=CAPTURED_HEAD*now.roll+.4f*mood*HEAD_SIZE*body.roll;
+                    // A head tips in conversation. On a walk it stays level.
+                    m.roll=(CAPTURED_HEAD*now.roll+.4f*mood*HEAD_SIZE*body.roll)*mix(WALK_TILT,1.f,still);
                     m.lean=CAPTURED_BODY*now.lean+mood*BODY_SIZE*body.lean+.24f*breath;
                     m.sway=CAPTURED_BODY*now.sway+.5f*mood*BODY_SIZE*body.sway;
                     m.twist=.22f*CAPTURED_HEAD*lately.yaw;

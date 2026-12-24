@@ -480,10 +480,11 @@ struct Coverage {
            (take.id=="13"&&sh.start>3.38f&&sh.start<3.73f)){
             float u=a.time-(take.id=="10"?44.75f:4.12f);
             float reach=ss(-.7f,-.096f,u)*ss(.71f,.237f,u);
-            // Get under the cabinet so we see the eye as well as the
-            // fingertip. Leave room for the half turn back to Felix.
+            // Under the cabinet, at the height of the shoulder and an arm's length further back than the switch:
+            // the eye and the fingertip are both in view, and no wide angle pulls the face. Leave room for the
+            // half turn back to Felix.
             V point={tall?-1846.f:-1824.f,1323,-78};
-            V eye={-1902,1265,402};
+            V eye=tall?V{-1880,1330,640}:V{-1840,1390,820};
             if(tall){
                 point.y-=62;
                 point.x+=(take.id=="10"?176.f:255.f)*ss(.132f,.592f,u);
@@ -721,7 +722,7 @@ struct Coverage {
         l.skyRGB+=soft*(june?V{.095f,.081f,.053f}:V{.078f,.065f,.027f});
         l.keyRGB+=soft*(june?V{.137f,.023f,-.08f}:V{.073f,.055f,-.01f});
         // A kitchen bounces: the side of a face away from the lamp stays open, near the skin's own colour.
-        static const float fill=getenv("JF_FILL")?atof(getenv("JF_FILL")):1;
+        constexpr float fill=.5f;
         l.keyRGB*=1-.15f*fill*lamp;
         l.skyRGB+=fill*lamp*(group?V{.06f,.055f,.055f}:V{.15f,.14f,.135f});
         // At the window at dawn he stands against a bright sky: the room gives his face more back.
