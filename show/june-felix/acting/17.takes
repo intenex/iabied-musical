@@ -1,0 +1,33 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    1.20 FELIX 05-05-02-w01-a           8.51 x1.00 listening   1.44  # 
+   0.00    4.50 JUNE  02-02-07-w07-a           2.48 x1.00 listening   1.93  # 
+   1.20    5.68 FELIX 05-05-02-w01-a           4.57 x0.85 rhythm      2.78  # even if i say no even if galvanic stops tomorrow
+   4.50    7.83 JUNE  02-02-07-w07-a           6.71 x1.00 listening   0.84  # 
+   5.68    7.65 FELIX 02-02-04-w04-a           4.20 x1.00 rhythm      2.53  # somebody else won't
+   7.65   11.01 FELIX 05-05-05-w04-a           1.00 x1.00 rhythm      2.37  # another country if we stop they win
+   7.83   11.16 JUNE  05-05-12-w01-b           6.70 x1.00 listening   1.65  # 
+  11.01   12.42 FELIX 04-04-05-w04-a           0.24 x1.00 listening   1.32  # 
+  11.16   12.34 JUNE  04-04-07-w06-a           6.76 x0.85 rhythm      2.12  # win what
+  12.34   15.86 JUNE  05-05-17-w06-b           4.87 x1.00 listening   1.82  # 
+  12.42   15.78 FELIX 02-02-11-w02-b           5.80 x0.85 rhythm      2.97  # a superintelligence on our side
+  15.78   20.28 FELIX 01-23-w09-b              5.17 x1.00 listening   1.83  # 
+  15.86   18.98 JUNE  03-03-05-w05-a           4.88 x0.85 rhythm      3.17  # nobody has a superintelligence felix
+  18.98   20.74 JUNE  01-rt-06-w07-a           8.49 x0.85 rhythm      2.85  # it has itself
+  20.28   25.34 FELIX 03-03-05-w05-a           2.39 x1.00 listening   1.97  # 
+  20.74   22.04 JUNE  05-05-17-w06-b           3.71 x1.00 rhythm      3.01  # whoever builds it
+  22.04   23.75 JUNE  06-06-15-w06-b           5.74 x0.85 rhythm      3.02  # first doesn't own it
+  23.75   25.07 JUNE  01-09-w09-a              3.40 x0.85 rhythm      2.40  # they just went first
+  25.07   27.03 JUNE  05-05-06-w05-a           4.66 x1.00 listening   1.33  # 
+  25.34   26.82 FELIX 01-21-w07-b             -0.22 x0.85 rhythm      2.61  # so the race
+  26.82   30.74 FELIX 01-21-w07-b              0.76 x1.00 listening   2.29  # 
+  27.03   28.51 JUNE  01-11-w11-a              4.68 x0.85 rhythm      2.13  # has one winner
+  28.51   30.42 JUNE  01-11-w11-a              3.11 x0.85 rhythm      3.08  # and it isn't a country
+  30.42   31.94 JUNE  06-06-10-w01-b           6.18 x1.00 listening   1.69  # 
+  30.74   31.83 FELIX 01-07-w07-a              7.09 x1.00 rhythm      2.12  # silver
+  31.83   35.42 FELIX 04-04-14-w05-b           6.21 x1.00 listening   1.84  # 
+  31.94   34.15 JUNE  01-12-w12-a              2.37 x0.85 rhythm      2.78  # everybody ties for last
+  34.15   37.95 JUNE  01-12-w12-a              4.38 x1.00 listening   0.95  # 
+  35.42   37.85 FELIX 03-03-15-w06-b          -0.06 x1.00 rhythm      1.67  # and every year it pays more
+  37.85   40.46 FELIX 03-03-15-w06-b           2.31 x1.00 listening   1.71  # 
+  37.95   39.76 JUNE  01-12-w12-a              8.13 x1.00 rhythm      2.09  # every step up
+  39.76   40.46 JUNE  05-05-07-w06-a           9.30 x1.00 listening   1.09  # 

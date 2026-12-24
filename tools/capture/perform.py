@@ -58,7 +58,7 @@ def channels(rows):
             blink = np.zeros(n)
             i = 0
             while i < n:
-                if shut[i] > .38:
+                if shut[i] > .31:
                     a = i
                     while a > 0 and shut[a - 1] > .06 and i - a < .3 * fps:
                         a -= 1
@@ -358,18 +358,35 @@ class Scene:
         out = total / np.maximum(mass, 1e-6)[:, None]
         return out
 
+    def kept(self, unit, who):
+        """A moment somebody chose by hand: its line in the .takes file ends with `keep`."""
+        for l in self.before:
+            p = l.split()
+            if len(p) > 6 and p[-1] == 'keep' and p[2] == who and abs(float(p[0]) - unit[0]) < .06:
+                clip, at, k = p[3], float(p[4]), float(p[5][1:])
+                for ri, r in enumerate(self.rows):
+                    if r['clip'] == clip and r['who'] == self.cast[who] and r['t0'] - .5 <= at <= r['t0'] + len(r['c']) / RATE:
+                        said = self.info[clip][0]
+                        s = at - r['t0']
+                        pairs = [(i, j) for i, j in wordmap(unit[2], said) if at - .4 < said[j][1] < at + (unit[1] - unit[0]) * k + .4] if unit[2] and said else None
+                        return [(-9., ri, s, k, pairs if pairs and len(pairs) > .6 * len(unit[2]) else None)]
+        return None
+
     def play(self, cast):
         self.cast = cast
         report, result = [], {}
+        old = ACTING / f'{self.name}.takes'
+        self.before = old.read_text().splitlines() if old.exists() else []
         for who in ('JUNE', 'FELIX'):
             chain = units(self.timing, who, self.length)
-            options = [self.candidates(u, who) for u in chain]
+            options = [self.kept(u, who) or self.candidates(u, who) for u in chain]
             if any(not o for o in options):
                 raise SystemExit(f'{self.name} {who}: nothing fits a unit')
-            # cheapest chain; a join costs what the two moments differ by where they meet
+            span = lambda i, c: (self.rows[c[1]]['clip'], c[2], c[2] + (chain[i][1] - chain[i][0]) * c[3])
+            shared = lambda x, y: max(0, min(x[2], y[2]) - max(x[1], y[1])) if x[0] == y[0] else 0
+            # a join costs what the two moments differ by where they meet, and nobody does the same thing twice running
             scale = np.array([0, .10, .10, .09, .14, .14, .05, .02, 1.2, 1., 0, 1, 1.2, 1, 1, 1.5, 0, 1, 1, 0])
-            cost = [np.array([c[0] for c in options[0]])]
-            back = []
+            joins = []
             for i in range(1, len(chain)):
                 t = np.array([chain[i][0]])
                 tail = np.array([self.sample(c, chain[i - 1], t)[0] for c in options[i - 1]])
@@ -379,13 +396,28 @@ class Scene:
                     for q, e in enumerate(options[i]):
                         if c[1] == e[1] and abs(c[2] + (chain[i][0] - chain[i - 1][0]) * c[3] - e[2]) < .3:
                             join[p, q] -= .5
-                m = cost[-1][:, None] + join
-                back.append(m.argmin(0))
-                cost.append(m.min(0) + np.array([c[0] for c in options[i]]))
-            pick = [int(cost[-1].argmin())]
-            for bk in reversed(back):
-                pick.append(int(bk[pick[-1]]))
-            pick = pick[::-1]
+                        else:
+                            join[p, q] += 2.4 * min(1, shared(span(i - 1, c), span(i, e)) / 1.2)
+                joins.append(join)
+            again = [np.zeros(len(o)) for o in options]
+            for _ in range(5):
+                cost = [np.array([c[0] for c in options[0]]) + again[0]]
+                back = []
+                for i in range(1, len(chain)):
+                    m = cost[-1][:, None] + joins[i - 1]
+                    back.append(m.argmin(0))
+                    cost.append(m.min(0) + np.array([c[0] for c in options[i]]) + again[i])
+                pick = [int(cost[-1].argmin())]
+                for bk in reversed(back):
+                    pick.append(int(bk[pick[-1]]))
+                pick = pick[::-1]
+                # the same moment elsewhere in the scene: the later one looks for something else
+                now = [span(i, options[i][k]) for i, k in enumerate(pick)]
+                for i, o in enumerate(options):
+                    for q, e in enumerate(o):
+                        x = span(i, e)
+                        twice = max([shared(x, now[k]) for k in range(i)] or [0]) / max(chain[i][1] - chain[i][0], .5)
+                        again[i][q] = max(.8 * again[i][q], 1.3 * min(1, twice))
             chosen = [o[k] for o, k in zip(options, pick)]
             result[who] = self.cast_person(who, chain, chosen)
             for u, c in zip(chain, chosen):
@@ -393,7 +425,9 @@ class Scene:
                 self.used.append((r['clip'], c[2], c[2] + (u[1] - u[0]) * c[3], who, self.name))
                 report.append((u[0], f"{u[0]:7.2f} {u[1]:7.2f} {who:5s} {r['clip']:22s} {r['t0'] + c[2]:6.2f} x{c[3]:.2f} {'same words' if c[4] else 'rhythm    ' if u[2] else 'listening '} {c[0]:5.2f}  # {' '.join(w[0] for w in u[2])}"))
         report.sort()
-        (ACTING / f'{self.name}.takes').write_text(
+        marks = {(p[0], p[2]) for p in (l.split() for l in self.before) if len(p) > 6 and p[-1] == 'keep'}
+        report = [(t, l + ('  keep' if (l.split()[0], l.split()[2]) in marks else '')) for t, l in report]
+        old.write_text(
             '# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.\n'
             + '\n'.join(l for _, l in report) + '\n')
         n = len(result['JUNE'])

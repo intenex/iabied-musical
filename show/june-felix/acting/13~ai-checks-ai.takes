@@ -1,0 +1,14 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    2.61 FELIX 06-06-01-w01-a           2.84 x0.85 rhythm      2.17  # then ai checks ai
+   0.00    4.37 JUNE  01-04-w04-a             -0.66 x1.00 listening   1.57  # 
+   2.61    4.35 FELIX 06-06-01-w01-a           5.07 x0.85 rhythm      2.04  # each one checks the next
+   4.35    8.85 FELIX 04-04-14-w05-b           1.12 x1.00 listening   1.83  # 
+   4.37    7.01 JUNE  01-06-w06-a              0.20 x1.00 rhythm      2.76  # that's the labs' actual plan
+   7.01   10.19 JUNE  05-05-04-w03-a           1.32 x1.00 rhythm      2.35  # a dumb checker can't catch a smart liar
+   8.85   14.15 FELIX 05-05-13-w02-b           4.61 x1.00 listening   2.01  # 
+  10.19   13.86 JUNE  05-05-04-w03-a           5.15 x0.85 rhythm      2.26  # and a smart checker is the thing you couldn't trust in the first place
+  13.86   16.19 JUNE  07-07-07-w07-a           6.36 x1.00 listening   1.25  # 
+  14.15   16.12 FELIX 06-06-12-w03-b           3.00 x0.85 rhythm      2.07  # turtles all the way up
+  16.12   19.37 FELIX 07-07-02-w02-a           6.71 x1.00 listening   1.96  # 
+  16.19   18.68 JUNE  03-03-07-w07-a           5.83 x1.00 rhythm      2.12  # and one try at the whole stack
+  18.68   19.37 JUNE  05-05-04-w03-a           8.90 x1.00 listening   0.76  # 

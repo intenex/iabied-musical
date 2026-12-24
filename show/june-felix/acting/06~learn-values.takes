@@ -1,0 +1,17 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.02 FELIX 01-08-w08-a              4.65 x1.15 rhythm      0.81  # it reads everything we've ever written
+   0.00    4.71 JUNE  06-06-05-w04-a           0.19 x1.00 listening   0.97  # 
+   3.02    4.70 FELIX 01-08-w08-a              8.15 x0.85 rhythm      0.83  # it'll learn our values
+   4.70    9.28 FELIX 02-02-15-w06-b           2.91 x1.00 listening   1.05  # 
+   4.71    6.87 JUNE  03-03-06-w06-a           3.88 x1.00 rhythm      1.37  # it'll learn them perfectly
+   6.87    9.80 JUNE  02-02-03-w03-a           2.50 x1.00 rhythm      1.77  # it'll know exactly what we want
+   9.28   10.22 FELIX 01-02-w02-a              4.36 x0.85 rhythm      1.45  # then
+   9.80   13.08 JUNE  04-04-06-w05-a           4.61 x0.85 rhythm      1.96  # you know exactly what the ants under your sink want
+  10.22   13.29 FELIX 02-02-12-w03-b          -0.01 x1.00 listening   1.13  # 
+  13.08   14.51 JUNE  04-04-06-w05-a           7.44 x1.00 listening   0.69  # 
+  13.29   14.36 FELIX 06-06-01-w01-a           6.07 x1.00 rhythm      0.89  # sugar
+  14.36   16.15 FELIX 05-05-05-w04-a           1.98 x1.00 listening   0.83  # 
+  14.51   15.45 JUNE  03-03-06-w06-a           8.86 x1.00 rhythm      1.01  # and
+  15.45   18.46 JUNE  04-04-06-w05-a           7.20 x1.00 listening   0.99  # 
+  16.15   17.67 FELIX 05-05-13-w02-b           0.07 x1.00 rhythm      1.28  # i bought traps
+  17.67   18.46 FELIX 04-04-11-w02-b           0.33 x1.00 listening   0.54  # 

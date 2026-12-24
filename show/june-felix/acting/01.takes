@@ -1,0 +1,82 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    0.70 FELIX 05-05-20-w09-b           9.34 x1.00 listening   0.30  # 
+   0.00    3.14 JUNE  05-05-12-w01-b          -0.02 x1.00 listening   0.48  # 
+   0.70    4.06 FELIX 01-rt-05-w05-a           1.90 x1.00 rhythm      1.65  # sis keep it down ada's asleep
+   3.14    6.27 JUNE  05-05-12-w01-b           3.13 x1.00 listening   0.54  # 
+   4.06    5.36 FELIX 01-02-w02-a              2.21 x1.00 rhythm      1.05  # i have news
+   5.36    9.32 FELIX 05-05-09-w08-a           0.31 x1.00 listening   0.69  # 
+   6.27    8.11 JUNE  01-06-w06-a              6.02 x1.00 rhythm      1.40  # so do i
+   8.11    9.25 JUNE  01-06-w06-a              7.93 x0.85 rhythm      1.36  # you first
+   9.25   13.75 JUNE  05-05-12-w01-b           0.68 x1.00 listening   0.73  # 
+   9.32   14.24 FELIX 05-05-05-w04-a           4.66 x1.00 rhythm      1.60  # galvanic is pleased to offer you the position of senior infrastructure engineer
+  13.75   18.08 JUNE  02-02-10-w01-b           5.65 x1.00 listening   0.92  # 
+  14.24   18.12 FELIX 01-02-w02-a              2.16 x1.08 same words -1.12  # i'd be building the computers for the smartest ai on earth
+  18.08   22.41 JUNE  01-22-w08-b              4.75 x1.00 listening   0.82  # 
+  18.12   20.44 FELIX 07-07-02-w02-a           1.75 x1.15 rhythm      1.86  # stock options a fleece vest
+  20.44   22.41 FELIX 07-07-02-w02-a           4.50 x1.00 rhythm      1.51  # they want an answer by nine am
+  22.41   24.26 FELIX 05-05-14-w03-b           2.87 x1.00 listening   0.48  # 
+  22.41   24.11 JUNE  01-15-w01-b              0.35 x0.85 rhythm      0.76  # congratulations
+  24.11   29.38 JUNE  05-05-17-w06-b           0.11 x1.00 listening   0.82  # 
+  24.26   26.49 FELIX 01-02-w02-a              6.57 x0.85 rhythm      1.56  # you're supposed to say
+  26.49   28.20 FELIX 01-02-w02-a              8.71 x0.77 same words -1.51  # a fleece vest
+  28.20   29.20 FELIX 05-05-18-w07-b           0.88 x1.00 listening   1.04  # 
+  29.20   30.82 FELIX 02-02-04-w04-a           5.76 x0.85 rhythm      1.11  # is that your desk
+  29.38   31.65 JUNE  03-03-11-w02-b           2.36 x1.00 listening   0.59  # 
+  30.82   36.52 FELIX 05-05-14-w03-b           0.94 x1.00 listening   0.52  # 
+  31.65   34.61 JUNE  01-18-w03-b              4.31 x1.30 same words -0.59  # the contents the desk stayed
+  34.61   36.47 JUNE  01-18-w03-b              8.72 x0.74 same words -0.38  # it has a bright future
+  36.47   39.77 JUNE  04-04-13-w04-b           5.81 x1.00 listening   0.42  # 
+  36.52   37.96 FELIX 05-05-14-w03-b           6.68 x1.15 rhythm      1.26  # you quit
+  37.96   39.71 FELIX 03-03-17-w07-c           6.64 x1.00 rhythm      1.25  # you loved that job
+  39.71   44.21 FELIX 02-02-15-w06-b           2.93 x1.00 listening   0.98  # 
+  39.77   44.41 JUNE  04-04-07-w06-a           0.25 x0.85 rhythm      1.91  # my job was making sure the ai we're building doesn't go wrong
+  44.21   49.73 FELIX 04-rt-03-w08-b           0.52 x1.00 listening   1.10  # 
+  44.41   46.87 JUNE  04-04-07-w06-a           4.17 x0.85 rhythm      2.05  # nobody knows how to do that yet
+  46.87   48.99 JUNE  03-03-05-w05-a           3.23 x1.00 rhythm      1.63  # and nobody's waiting until they do
+  48.99   52.98 JUNE  02-02-13-w04-b           5.70 x1.00 listening   0.54  # 
+  49.73   53.46 FELIX 01-rt-07-w08-a           2.14 x1.00 rhythm      1.32  # oh no you've become one of those people
+  52.98   56.96 JUNE  06-06-05-w04-a           6.15 x1.00 listening   0.74  # 
+  53.46   56.93 FELIX 01-rt-07-w08-a           6.08 x1.00 rhythm      1.67  # if anyone builds it everyone dies
+  56.93   61.43 FELIX 03-03-03-w03-a           5.71 x1.00 listening   0.93  # 
+  56.96   59.62 JUNE  06-06-02-w02-a           3.06 x1.15 rhythm      1.08  # if anyone builds a superintelligence
+  59.62   61.76 JUNE  01-06-w06-a              5.52 x0.79 same words -1.49  # the way we build ai now
+  61.43   64.97 FELIX 05-05-18-w07-b           2.30 x1.00 listening   0.96  # 
+  61.76   67.44 JUNE  03-03-05-w05-a          -0.00 x1.15 rhythm      1.48  # a mind smarter than every human alive at everything not a chatbot
+  64.97   68.52 FELIX 04-04-12-w03-b           1.72 x1.00 listening   0.98  # 
+  67.44   68.18 JUNE  03-03-05-w05-a           6.74 x1.00 rhythm      1.49  # that
+  68.18   71.49 JUNE  02-02-03-w03-a           6.50 x1.00 listening   0.76  # 
+  68.52   71.01 FELIX 04-04-12-w03-b           5.33 x1.15 rhythm      1.42  # and then everyone dies
+  71.01   75.44 FELIX 04-04-11-w02-b           1.14 x1.00 listening   1.20  # 
+  71.49   72.77 JUNE  06-06-02-w02-a           7.77 x1.15 rhythm      0.64  # everyone
+  72.77   75.26 JUNE  06-06-06-w05-a           5.48 x0.85 rhythm      1.14  # including whoever built it
+  75.26   76.72 JUNE  05-05-15-w04-b           2.18 x1.00 rhythm      1.93  # don't sign it
+  75.44   77.96 FELIX 05-05-20-w09-b           5.02 x1.00 listening   0.52  # 
+  76.72   79.92 JUNE  01-22-w08-b              6.72 x1.00 listening   0.67  # 
+  77.96   79.88 FELIX 07-07-03-w03-a           0.01 x1.15 rhythm      1.04  # june there's a vest
+  79.88   82.14 FELIX 05-05-20-w09-b           6.86 x1.00 listening   0.40  # 
+  79.92   81.30 JUNE  01-22-w08-b              0.40 x0.82 same words -1.00  # give me till nine
+  81.30   84.71 JUNE  05-05-12-w01-b           0.84 x1.00 listening   0.86  # 
+  82.14   84.38 FELIX 01-rt-07-w08-a           1.17 x1.30 same words -1.90  # fine till nine
+  84.38   85.68 FELIX 01-05-w05-a              2.50 x1.15 rhythm      1.10  # talk me out of it
+  84.71   88.12 JUNE  05-05-12-w01-b           4.44 x1.00 listening   0.94  # 
+  85.68   86.86 FELIX 04-rt-01-w02-b           3.42 x0.85 rhythm      1.05  # when does it happen
+  86.86   87.98 FELIX 02-02-11-w02-b           7.33 x0.85 rhythm      0.93  # give me a date
+  87.98   89.46 FELIX 05-05-16-w05-b           0.23 x1.00 listening   0.43  # 
+  88.12   89.34 JUNE  04-04-03-w02-a           7.62 x1.00 rhythm      0.82  # i can't
+  89.34   92.38 JUNE  02-02-02-w02-a           6.29 x1.00 listening   0.92  # 
+  89.46   92.35 FELIX 05-05-04-w03-a           2.57 x0.85 rhythm      1.22  # ha nobody can predict the future
+  92.35   95.32 FELIX 05-05-04-w03-a           4.95 x1.00 listening   0.50  # 
+  92.38   93.76 JUNE  01-rt-01-w11-a          -0.29 x1.30 same words -0.48  # your ice cube
+  93.76   94.88 JUNE  01-rt-01-w11-a           1.56 x1.22 same words -0.44  # will it melt
+  94.88   96.49 JUNE  07-07-07-w07-a           0.21 x1.00 listening   0.38  # 
+  95.32   96.51 FELIX 01-07-w07-a              8.88 x0.85 rhythm      0.69  # obviously
+  96.49   98.56 JUNE  05-05-10-w09-a           0.29 x1.00 rhythm      1.39  # then tell me which corner goes first
+  96.51  100.96 FELIX 06-06-16-w07-b           2.48 x1.00 listening   0.59  # 
+  98.56  100.67 JUNE  05-05-06-w05-a           6.88 x1.00 rhythm      1.04  # and the exact second it's gone
+ 100.67  102.69 JUNE  02-02-05-w05-a           7.80 x1.00 listening   0.33  # 
+ 100.96  102.74 FELIX 01-26-w12-c             -0.29 x1.30 same words -1.06  # nobody could tell you that
+ 102.69  104.55 JUNE  05-05-03-w02-a           3.62 x1.00 rhythm      1.59  # but you know how it ends
+ 102.74  108.73 FELIX 03-03-13-w04-b           2.70 x1.00 listening   1.21  # 
+ 104.55  105.37 JUNE  01-22-w08-b              2.58 x1.00 listening   1.03  # 
+ 105.37  108.03 JUNE  05-05-03-w02-a           5.30 x0.85 rhythm      1.82  # that's the thing about the future felix
+ 108.03  108.73 JUNE  02-02-10-w01-b           1.24 x1.00 listening   1.02  # 

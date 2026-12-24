@@ -1,0 +1,51 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.53 FELIX 01-20-w06-b             -0.08 x1.00 listening   1.15  # 
+   0.00    4.50 JUNE  02-02-07-w07-a           5.63 x1.00 listening   0.38  # 
+   3.53    7.06 FELIX 01-19-w04-b              1.72 x1.00 listening   1.07  # 
+   4.50    9.72 JUNE  05-05-15-w04-b           0.57 x1.00 listening   1.26  # 
+   7.06    8.92 FELIX 05-05-18-w07-b           5.40 x1.15 rhythm      1.67  # that was my sister
+   8.92   11.04 FELIX 05-05-18-w07-b           7.47 x1.00 listening   0.80  # 
+   9.72   14.98 JUNE  03-03-11-w02-b           5.51 x1.00 listening   1.09  # 
+  11.04   12.38 FELIX 01-02-w02-a              0.10 x1.15 rhythm      1.13  # a job offer
+  12.38   14.82 FELIX 01-02-w02-a              2.03 x1.00 rhythm      1.84  # building an ai smarter than people
+  14.82   16.99 FELIX 04-rt-01-w02-b           0.12 x1.00 listening   1.14  # 
+  14.98   18.47 JUNE  02-02-02-w02-a           6.68 x1.00 listening   1.16  # 
+  16.99   18.37 FELIX 02-02-12-w03-b           8.49 x1.15 rhythm      1.68  # that's the idea
+  18.37   22.87 FELIX 02-02-14-w05-b           2.93 x1.00 listening   1.49  # 
+  18.47   22.97 JUNE  04-04-09-w08-a           5.17 x1.00 listening   1.25  # 
+  22.87   28.58 FELIX 06-06-12-w03-b           4.54 x1.00 listening   1.35  # 
+  22.97   28.71 JUNE  05-05-12-w01-b           3.19 x1.00 listening   1.49  # 
+  28.58   30.33 FELIX 01-rt-07-w08-a           5.74 x1.15 rhythm      2.01  # goodnight mr okafor
+  28.71   33.35 JUNE  05-05-03-w02-a           6.05 x1.00 listening   1.62  # 
+  30.33   33.26 FELIX 01-16-w01-c              1.36 x1.00 listening   1.80  # 
+  33.26   35.66 FELIX 03-03-17-w07-c           2.34 x1.15 rhythm      2.62  # how would it actually go
+  33.35   36.87 JUNE  03-03-11-w02-b           3.52 x1.00 listening   1.29  # 
+  35.66   36.87 FELIX 07-07-05-w05-a           2.70 x1.15 rhythm      1.21  # not a fable
+  36.87   38.63 JUNE  02-02-13-w04-b           4.54 x1.00 rhythm      1.70  # i can make one up
+  36.87   42.80 FELIX 03-03-05-w05-a           2.71 x1.00 listening   1.39  # 
+  38.63   40.39 JUNE  01-15-w01-b              0.34 x0.85 rhythm      1.62  # the path's invented
+  40.39   42.64 JUNE  03-03-10-w01-b           4.50 x1.00 rhythm      1.70  # the ending isn't
+  42.64   45.86 JUNE  03-03-10-w01-b           6.76 x0.85 rhythm      2.09  # a lab let's call it galvanic
+  42.80   46.02 FELIX 07-07-01-w01-a           6.83 x1.00 listening   1.04  # 
+  45.86   47.19 JUNE  01-18-w03-b              3.40 x1.00 listening   0.87  # 
+  46.02   47.12 FELIX 05-05-02-w01-a           7.18 x1.00 rhythm      1.54  # let's not
+  47.12   51.62 FELIX 02-02-12-w03-b           4.73 x1.00 listening   1.28  # 
+  47.19   50.60 JUNE  01-rt-01-w11-a           0.39 x1.15 rhythm      2.19  # they've grown a new ai sable
+  50.60   55.40 JUNE  06-06-02-w02-a           4.54 x1.00 rhythm      2.02  # one night they switch it on across two hundred thousand computer chips
+  51.62   55.56 FELIX 03-03-13-w04-b           5.71 x1.00 listening   1.04  # 
+  55.40   59.50 JUNE  03-03-06-w06-a           5.68 x1.15 rhythm      1.93  # to see if it can crack the most famous unsolved problem in math
+  55.56   59.51 FELIX 01-26-w12-c              5.71 x1.00 listening   1.27  # 
+  59.50   63.21 JUNE  05-05-10-w09-a           6.64 x1.00 listening   1.39  # 
+  59.51   61.21 FELIX 01-08-w08-a              2.44 x1.15 rhythm      1.52  # we'd be watching its thoughts
+  61.21   63.21 FELIX 01-08-w08-a              4.20 x1.00 rhythm      1.80  # they think out loud in english
+  63.21   65.63 JUNE  05-05-04-w03-a           4.14 x0.85 rhythm      1.41  # for now remember training
+  63.21   67.14 FELIX 03-03-15-w06-b           4.36 x1.00 listening   1.23  # 
+  65.63   66.42 JUNE  05-05-04-w03-a           6.18 x1.00 listening   0.43  # 
+  66.42   69.75 JUNE  03-03-12-w03-b           0.10 x1.00 rhythm      1.89  # whatever thinking got the right answer gets stronger
+  67.14   71.08 FELIX 06-06-16-w07-b          -0.14 x1.00 listening   1.13  # 
+  69.75   70.67 JUNE  03-03-12-w03-b           3.46 x0.85 rhythm      2.02  # whatever thinking
+  70.67   72.25 JUNE  03-03-12-w03-b           6.96 x1.00 listening   1.17  # 
+  71.08   72.03 FELIX 06-06-01-w01-a           6.09 x1.00 rhythm      1.97  # so
+  72.03   74.17 FELIX 06-06-01-w01-a           6.96 x1.00 listening   0.67  # 
+  72.25   73.42 JUNE  02-02-06-w06-a           5.52 x1.00 rhythm      1.44  # so listen
+  73.42   74.17 JUNE  02-02-06-w06-a           6.64 x1.00 listening   0.70  # 

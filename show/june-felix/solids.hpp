@@ -66,6 +66,49 @@ template<class F> void aroundFurniture(Take& take,F&& moved){
         moved(who,h);
     }
 }
+// Where an elbow can hang. 0 is down, a little out and back; + lifts it out to the side, - brings it
+// across the belly. A shoulder allows about -20 to 105 degrees. Past that the elbow comes back round
+// to its easy place, on a path that never flips, and the hand and shoulder stay where they are.
+struct Hang {V axis,down,side;float angle,sure;};
+inline Hang elbowHang(const Pose& p,int h){
+    const int U=h?UPPER_R:UPPER_L;auto& c=p.bone[CHEST];V a=p.bone[U].o,e=p.bone[U+1].o-a;
+    Hang k;k.axis=unit(p.bone[U+2].o-a);V out=c.x*(h?-1.f:1.f);
+    auto across=[&](V v){return v-k.axis*dot(v,k.axis);};
+    V d=across(-1*c.y+.35f*out-.25f*c.z);k.sure=len(d);k.down=unit(d,out);
+    k.side=cross(k.axis,k.down);if(dot(k.side,out)<0)k.side=-1*k.side;
+    V r=across(e);k.sure*=len(r);k.angle=atan2f(dot(r,k.side),dot(r,k.down));
+    return k;
+}
+inline void naturalElbows(Take& take){
+    constexpr float IN=-20*deg,UP=105*deg,EASY=32*deg;
+    const int n=int(take.frames.size());
+    for(int who=0;who<4;who++)for(int h=0;h<2;h++){
+        auto actor=[&](int i)->Pose&{return take.frames[i].actor[who];};
+        vector<float> move(n,0),sure(n,0);bool any=false;
+        for(int i=0;i<n;i++)if(actor(i).visible){
+            auto k=elbowHang(actor(i),h);float to=k.angle;
+            if(to>UP)to=mix(UP,EASY,(to-UP)/(pi-UP));
+            else if(to<IN)to=mix(IN,EASY,(IN-to)/(pi+IN));
+            move[i]=to;sure[i]=k.sure+.1f;any|=to!=k.angle;
+        }
+        if(!any)continue;
+        // The new angle never wraps, so it can be smoothed as a plain number.
+        vector<float> need(n,0),soft(n,0);
+        for(int i=0;i<n;i++)if(actor(i).visible&&fabsf(move[i]-elbowHang(actor(i),h).angle)>.01f)
+            for(int j=-14;j<=14;j++)if(i+j>=0&&i+j<n)need[i+j]=fmaxf(need[i+j],ss(15,5,abs(j)));
+        for(int i=0;i<n;i++)if(need[i]>0&&actor(i).visible){
+            float sum=0,all=0;
+            for(int j=-9;j<=9;j++)if(i+j>=0&&i+j<n&&actor(i+j).visible&&len(actor(i+j).bone[HIPS].o-actor(i).bone[HIPS].o)<400){float f=bell(j/4.2f)*sure[i+j];sum+=move[i+j]*f;all+=f;}
+            soft[i]=mix(move[i],sum/all,need[i]);
+        }
+        const int U=h?UPPER_R:UPPER_L;
+        for(int i=0;i<n;i++)if(need[i]>0&&actor(i).visible){
+            auto& b=actor(i).bone;auto k=elbowHang(actor(i),h);V a=b[U].o,e=b[U+1].o-a;
+            V along=k.axis*dot(k.axis,e);float r=len(e-along);
+            b[U+1].o=a+along+r*(cosf(soft[i])*k.down+sinf(soft[i])*k.side);
+        }
+    }
+}
 // Several passes above may each have moved an elbow. Where that leaves it jumping, it swings through instead; hand and shoulder stay put.
 inline void calmElbows(Take& take){
     const int n=int(take.frames.size());

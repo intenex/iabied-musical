@@ -250,7 +250,11 @@ struct Coverage {
             width*=1.052f;
         }
         width*=1-sh.push*.115f*t;
-        return setup(center,back+Y*.096f,distance,tall?width*.904f:width,take.id=="10"&&sh.start<33?5.31f:8.6f,mid);
+        Lens lens=setup(center,back+Y*.096f,distance,tall?width*.904f:width,take.id=="10"&&sh.start<33?5.31f:8.6f,mid);
+        // The hall wall begins at x=2240 and the coats hang in front of it. The eye goes where the
+        // two of them put it, and stays far enough into the room to keep the coats off his face.
+        if(book=="05"&&!tall)lens.eye.x=fminf(lens.eye.x,1990);
+        return lens;
     }
     // Additional cuts are part of the edit. The exposure, light rig
     // and framing report should see the same side of each new cut.
@@ -549,7 +553,10 @@ struct Coverage {
         if(over){
             float gap=len((listener-m)*V{1,0,1});
             D=gap+630;
-            float shift=(lead+.425f*630.f/D)*w;
+            // How far the listener's head stands off the axis at its own depth: .5 is the edge of
+            // the frame. A little beyond it leaves an ear and a shoulder, not a wall of hair.
+            constexpr float SHOULDER=.545f;
+            float shift=(lead+SHOULDER*630.f/D)*w;
             direction=rot(between,Y,-s*asinf(sat(shift/gap)));
             height=std::clamp((listener.y-m.y)*.78f+124,-186.f,280.f);
         }

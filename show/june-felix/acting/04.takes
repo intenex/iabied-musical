@@ -1,0 +1,37 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    2.47 FELIX 05-05-02-w01-a           3.67 x0.85 rhythm      1.37  # so it's grown
+   0.00    3.52 JUNE  04-04-10-w01-b           0.82 x1.00 listening   0.89  # 
+   2.47    4.97 FELIX 05-05-02-w01-a           5.77 x1.15 rhythm      1.46  # but it doesn't want anything a
+   3.52    7.05 JUNE  03-03-11-w02-b           3.52 x1.00 listening   0.89  # 
+   4.97    7.13 FELIX 05-05-05-w04-a           5.68 x1.00 rhythm      1.83  # calculator doesn't want to calculate
+   7.05   10.02 JUNE  04-04-03-w02-a          -0.20 x0.89 same words -0.34  # does your thermostat want the room at seventy
+   7.13   10.28 FELIX 04-rt-01-w02-b          -0.02 x1.00 listening   0.92  # 
+  10.02   11.54 JUNE  05-05-03-w02-a           7.42 x1.00 listening   0.59  # 
+  10.28   11.60 FELIX 04-rt-01-w02-b           3.11 x1.13 same words -0.66  # in a sense
+  11.54   13.30 JUNE  04-04-03-w02-a           7.44 x0.83 same words -0.37  # make it smarter
+  11.60   14.84 FELIX 02-02-04-w04-a           2.21 x1.00 listening   0.64  # 
+  13.30   15.46 JUNE  06-06-05-w04-a           4.18 x1.00 rhythm      1.42  # the landlord turns the heat down
+  14.84   18.08 FELIX 04-04-14-w05-b           1.76 x1.00 listening   0.59  # 
+  15.46   17.72 JUNE  07-07-04-w04-a           4.76 x1.00 rhythm      1.21  # so it finds the landlord's password
+  17.72   20.33 JUNE  07-07-04-w04-a           7.26 x1.00 listening   0.89  # 
+  18.08   20.33 FELIX 04-04-12-w03-b           5.32 x0.74 same words -0.71  # is the password password
+  20.33   24.83 FELIX 02-02-12-w03-b          -0.67 x1.00 listening   1.27  # 
+  20.33   22.97 JUNE  04-04-13-w04-b          -0.16 x0.74 same words -0.35  # it's always password
+  22.97   25.98 JUNE  04-04-13-w04-b           2.13 x0.78 same words -0.83  # that's what wanting looks like from the outside
+  24.83   30.49 FELIX 04-04-11-w02-b           3.65 x1.00 listening   0.89  # 
+  25.98   30.31 JUNE  06-06-02-w02-a           1.61 x1.00 rhythm      1.52  # you steer toward something and you get past whatever's in the way
+  30.31   34.43 JUNE  04-04-07-w06-a          -0.22 x0.99 same words -0.59  # and the new ones aren't chatbots they're agents
+  30.49   34.99 FELIX 03-03-05-w05-a           2.48 x1.00 listening   0.77  # 
+  34.43   35.61 JUNE  04-04-07-w06-a           3.85 x1.24 same words -0.93  # give them a job
+  34.99   38.37 FELIX 03-03-05-w05-a           6.69 x1.00 listening   0.72  # 
+  35.61   39.46 JUNE  04-04-07-w06-a           4.69 x0.78 same words -0.96  # they do it on a computer alone for hours
+  38.37   41.75 FELIX 07-07-01-w01-a           6.80 x1.00 listening   0.53  # 
+  39.46   41.78 JUNE  01-04-w04-a              8.05 x0.85 rhythm      1.54  # and we reward them for getting it done
+  41.75   42.73 FELIX 04-04-16-w07-b           1.98 x0.74 same words -0.46  # it's still a
+  41.78   47.32 JUNE  04-04-10-w01-b           1.42 x1.00 listening   0.87  # 
+  42.73   44.65 FELIX 04-04-16-w07-b           2.56 x0.94 same words -0.57  # machine that solves problems
+  44.65   46.73 FELIX 04-04-16-w07-b           4.18 x1.21 same words -0.80  # without wanting anything at all
+  46.73   51.01 FELIX 04-04-15-w06-b           5.79 x1.00 listening   0.92  # 
+  47.32   49.24 JUNE  03-03-06-w06-a           6.61 x0.85 rhythm      1.48  # say that again
+  49.24   50.26 JUNE  03-03-06-w06-a           8.25 x0.85 rhythm      1.05  # louder
+  50.26   51.01 JUNE  01-12-w12-a              7.09 x1.00 listening   0.47  # 

@@ -1,0 +1,36 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.08 JUNE  02-02-13-w04-b           1.79 x1.00 listening   1.00  # 
+   0.00    3.71 FELIX 06-06-13-w04-b           5.44 x1.00 rhythm      1.69  # it's still a program in a box no hands
+   3.08    6.16 JUNE  02-02-03-w03-a           6.98 x1.00 listening   1.07  # 
+   3.71    6.24 FELIX 02-02-16-w07-c           0.75 x1.00 rhythm      1.53  # it does something scary we pull the plug
+   6.16    8.12 JUNE  01-18-w03-b              0.01 x0.85 rhythm      1.47  # and it knows that
+   6.24    9.31 FELIX 01-05-w05-a              6.86 x1.00 listening   1.15  # 
+   8.12   12.31 JUNE  03-03-06-w06-a           4.47 x1.15 rhythm      1.94  # so it does nothing scary until it's somewhere you can't unplug
+   9.31   12.38 FELIX 01-11-w11-a             -0.01 x1.00 listening   1.21  # 
+  12.31   16.40 JUNE  01-rt-02-w01-b           1.19 x1.00 listening   1.12  # 
+  12.38   15.04 FELIX 01-11-w11-a              3.20 x1.00 rhythm      1.40  # then tell me exactly how it gets out
+  15.04   16.35 FELIX 02-02-01-w01-a           8.55 x1.15 rhythm      1.78  # step by step
+  16.35   17.92 FELIX 05-05-02-w01-a           8.46 x1.00 listening   1.00  # 
+  16.40   17.82 JUNE  03-03-06-w06-a           0.69 x1.00 rhythm      1.76  # i can't
+  17.82   19.40 JUNE  03-03-04-w04-a           0.21 x1.00 listening   0.93  # 
+  17.92   19.40 FELIX 05-05-14-w03-b           6.68 x1.00 rhythm      1.65  # then you're making it up
+  19.40   25.19 FELIX 01-rt-01-w11-a           0.03 x1.00 listening   1.13  # 
+  19.40   23.40 JUNE  03-03-04-w04-a           1.80 x0.85 rhythm      1.58  # if i could tell you exactly how a smarter mind would beat us
+  23.40   25.11 JUNE  03-03-14-w05-b           6.34 x1.00 rhythm      1.53  # i'd be the smarter mind
+  25.11   27.52 JUNE  05-05-10-w09-a           1.89 x1.00 listening   0.81  # 
+  25.19   26.62 FELIX 01-rt-01-w11-a           5.79 x0.85 rhythm      1.03  # that's convenient
+  26.62   31.12 FELIX 06-06-11-w02-b           5.62 x1.00 listening   1.24  # 
+  27.52   29.22 JUNE  02-02-05-w05-a          -0.08 x1.30 same words  0.04  # five hundred years ago
+  29.22   32.27 JUNE  06-06-04-w03-a          -0.16 x0.85 rhythm      1.44  # a ship reached a beach in mexico
+  31.12   35.62 FELIX 01-26-w12-c              2.47 x1.00 listening   1.16  # 
+  32.27   33.78 JUNE  04-rt-02-w08-a           3.82 x0.85 rhythm      1.08  # anyone counting would say
+  33.78   35.24 JUNE  02-02-06-w06-a           4.28 x0.85 rhythm      0.85  # we've got more men
+  35.24   36.48 JUNE  02-02-06-w06-a           5.51 x0.85 rhythm      1.11  # they'd be right
+  35.62   41.39 FELIX 05-05-14-w03-b           0.03 x1.00 listening   1.31  # 
+  36.48   38.00 JUNE  01-06-w06-a              7.87 x1.00 rhythm      1.28  # and they'd lose
+  38.00   40.77 JUNE  03-03-14-w05-b           6.18 x1.00 rhythm      1.42  # to something they didn't have a word for yet
+  40.77   43.48 JUNE  04-rt-02-w08-a           7.39 x1.00 listening   1.03  # 
+  41.39   42.96 FELIX 01-19-w04-b              5.16 x1.00 rhythm      1.52  # and the ship is
+  42.96   45.58 FELIX 01-19-w04-b              6.81 x1.00 listening   1.40  # 
+  43.48   44.82 JUNE  01-06-w06-a              5.33 x1.30 same words  0.28  # the ai
+  44.82   45.58 JUNE  06-06-04-w03-a           6.19 x1.00 listening   0.98  # 

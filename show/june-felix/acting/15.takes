@@ -1,0 +1,46 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.50 JUNE  05-05-17-w06-b          -0.08 x1.00 listening   1.75  # 
+   0.00    5.12 FELIX 01-19-w04-b             -0.32 x1.00 listening   1.68  # 
+   3.50    6.75 JUNE  02-02-13-w04-b           6.26 x1.00 listening   1.46  # 
+   5.12    7.91 FELIX 03-03-17-w07-c           2.28 x1.00 rhythm      2.78  # safe as a teakettle fine
+   6.75   11.67 JUNE  03-03-14-w05-b           5.11 x1.00 listening   1.90  # 
+   7.91    9.58 FELIX 07-07-05-w05-a           5.63 x0.85 rhythm      2.15  # the second it acts strange
+   9.58   10.74 FELIX 07-07-05-w05-a           6.91 x0.85 rhythm      1.82  # we shut it down
+  10.74   15.15 FELIX 02-02-16-w07-c           5.12 x1.00 listening   1.55  # 
+  11.67   14.00 JUNE  03-03-10-w01-b           4.49 x0.85 rhythm      2.51  # sable never acted strange
+  14.00   18.50 JUNE  04-04-09-w08-a           0.23 x1.00 listening   2.09  # 
+  15.15   17.63 FELIX 06-06-07-w06-a           2.75 x1.00 rhythm      1.65  # here's the one i actually believe
+  17.63   19.47 FELIX 03-03-17-w07-c           8.42 x0.85 rhythm      2.20  # if i don't take this job
+  18.50   24.06 JUNE  04-04-09-w08-a           4.57 x1.00 listening   1.91  # 
+  19.47   21.15 FELIX 01-21-w07-b             -0.25 x0.85 rhythm      2.16  # someone worse will
+  21.15   23.84 FELIX 03-03-02-w02-a           1.70 x1.00 rhythm      2.46  # isn't it better if someone like me is in the room
+  23.84   27.75 FELIX 03-03-02-w02-a           4.36 x1.00 listening   1.72  # 
+  24.06   25.74 JUNE  04-04-13-w04-b           2.15 x1.00 rhythm      2.32  # that's a good argument
+  25.74   27.69 JUNE  02-02-13-w04-b           4.51 x0.85 rhythm      2.59  # it's the alchemist's argument
+  27.69   28.89 JUNE  07-07-06-w06-a           8.42 x1.00 listening   1.18  # 
+  27.75   28.86 FELIX 01-24-w10-b              8.68 x0.85 rhythm      1.87  # the what
+  28.86   33.36 FELIX 06-06-16-w07-b           2.48 x1.00 listening   1.49  # 
+  28.89   34.56 JUNE  07-07-04-w04-a           0.35 x1.15 rhythm      3.07  # alchemists spent centuries trying to turn lead into gold recipes
+  33.36   38.57 FELIX 02-02-11-w02-b           1.02 x1.00 listening   1.79  # 
+  34.56   36.28 JUNE  02-02-05-w05-a           2.44 x0.85 rhythm      2.45  # no understanding
+  36.28   38.61 JUNE  02-02-03-w03-a           2.59 x1.15 rhythm      2.47  # and every one of them felt close
+  38.57   40.43 FELIX 02-02-11-w02-b           6.02 x0.85 rhythm      1.76  # and i'm the alchemist
+  38.61   40.44 JUNE  07-07-07-w07-a           8.23 x1.00 listening   1.16  # 
+  40.43   43.53 FELIX 05-05-20-w09-b           6.74 x1.00 listening   1.84  # 
+  40.44   46.18 JUNE  06-06-05-w04-a           0.04 x1.00 rhythm      2.57  # the whole field is even the careful ones ask them the odds this goes
+  43.53   46.62 FELIX 04-04-12-w03-b           1.79 x1.00 listening   1.80  # 
+  46.18   46.66 JUNE  02-02-06-w06-a           4.73 x1.00 rhythm      1.26  # wrong
+  46.62   49.74 FELIX 06-06-07-w06-a           3.86 x0.85 rhythm      1.73  # the ones who answer say ten percent
+  46.66   50.63 JUNE  01-rt-02-w01-b           2.10 x1.00 listening   1.81  # 
+  49.74   50.60 FELIX 05-05-05-w04-a           0.17 x1.00 rhythm      1.98  # twenty
+  50.60   53.41 FELIX 04-04-12-w03-b           2.28 x1.00 listening   1.95  # 
+  50.63   53.30 JUNE  03-03-16-w07-b           2.00 x0.85 rhythm      2.91  # and they're still lighting the furnace
+  53.30   56.59 JUNE  07-07-04-w04-a           4.91 x1.00 rhythm      2.55  # there's a story about an alchemist and his sister
+  53.41   56.80 FELIX 02-02-12-w03-b          -0.06 x1.00 listening   1.60  # 
+  56.59   58.70 JUNE  07-07-04-w04-a           8.23 x1.00 listening   1.32  # 
+  56.80   58.65 FELIX 01-05-w05-a              2.72 x0.85 rhythm      2.03  # is the alchemist handsome
+  58.65   60.52 FELIX 05-05-05-w04-a           7.37 x1.00 listening   1.14  # 
+  58.70   60.16 JUNE  05-05-17-w06-b           3.68 x1.15 rhythm      2.40  # he's an idiot
+  60.16   62.85 JUNE  05-05-15-w04-b           6.35 x1.00 listening   0.93  # 
+  60.52   62.19 FELIX 02-02-14-w05-b           7.55 x0.85 rhythm      2.55  # so yes
+  62.19   62.85 FELIX 06-06-12-w03-b           4.85 x1.00 listening   1.40  # 

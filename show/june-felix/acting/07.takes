@@ -1,0 +1,36 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    2.40 FELIX 07-07-01-w01-a           4.69 x0.74 same words -0.94  # say it doesn't love us
+   0.00    4.50 JUNE  02-02-05-w05-a           4.73 x1.00 listening   1.13  # 
+   2.40    4.00 FELIX 07-07-02-w02-a          -0.29 x1.30 same words -0.10  # it still needs us
+   4.00    6.10 FELIX 07-07-02-w02-a           2.28 x1.09 same words -0.08  # or it trades with us or
+   4.50    8.24 JUNE  01-24-w10-b              5.53 x1.00 listening   1.11  # 
+   6.10    7.76 FELIX 07-07-02-w02-a           4.96 x0.97 same words  0.22  # keeps us as pets
+   7.76    9.36 FELIX 07-07-03-w03-a          -0.29 x1.30 same words -0.98  # i'd be a great pet
+   8.24   11.98 JUNE  02-02-10-w01-b           6.19 x1.00 listening   1.10  # 
+   9.36   10.66 FELIX 07-07-03-w03-a           2.09 x0.88 same words -1.11  # or it just leaves
+  10.66   12.02 FELIX 07-07-03-w03-a           3.27 x0.74 same words -1.06  # space is huge
+  11.98   13.57 JUNE  01-22-w08-b              0.36 x1.00 rhythm      1.83  # you know what you're doing
+  12.02   14.71 FELIX 06-06-04-w03-a           0.05 x1.00 listening   1.03  # 
+  13.57   16.64 JUNE  01-22-w08-b              2.24 x1.00 listening   1.47  # 
+  14.71   16.63 FELIX 06-06-04-w03-a           2.71 x0.85 rhythm      1.97  # making excellent points
+  16.63   21.74 FELIX 04-rt-01-w02-b           4.18 x1.00 listening   1.42  # 
+  16.64   18.24 JUNE  07-07-04-w04-a           1.86 x0.85 rhythm      2.20  # coping
+  18.24   21.78 JUNE  07-07-04-w04-a           4.05 x1.05 same words -0.63  # every one of those is a reason it would have to be nice to us
+  21.74   24.08 FELIX 03-03-17-w07-c           2.35 x1.15 rhythm      1.04  # it doesn't have to hate us either
+  21.78   24.00 JUNE  05-05-15-w04-b           0.12 x1.00 listening   0.49  # 
+  24.00   25.52 JUNE  04-04-13-w04-b           5.96 x0.74 same words  0.25  # it doesn't
+  24.08   28.35 FELIX 03-03-03-w03-a           5.74 x1.00 listening   1.16  # 
+  25.52   27.30 JUNE  02-02-03-w03-a           5.07 x0.85 rhythm      1.61  # but whatever it wants
+  27.30   30.08 JUNE  06-06-08-w07-a           2.28 x1.15 rhythm      1.82  # it can't get it if we switch it off
+  28.35   32.62 FELIX 04-04-14-w05-b           1.16 x1.00 listening   1.28  # 
+  30.08   32.10 JUNE  01-rt-02-w01-b           0.30 x0.85 rhythm      1.73  # nobody has to teach it that
+  32.10   35.28 JUNE  05-05-06-w05-a           3.57 x1.00 listening   0.93  # 
+  32.62   35.22 FELIX 03-03-17-w07-c           7.41 x1.15 rhythm      2.15  # so it'd stop us switching it off
+  35.22   38.73 FELIX 05-05-18-w07-b           2.31 x1.00 listening   1.38  # 
+  35.28   37.83 JUNE  01-rt-01-w11-a           7.42 x1.00 rhythm      2.08  # politely at first
+  37.83   40.20 JUNE  01-11-w11-a              2.59 x1.00 listening   0.97  # 
+  38.73   40.13 FELIX 01-rt-06-w07-a           8.21 x1.15 rhythm      1.16  # i've got more
+  40.13   43.78 FELIX 02-02-15-w06-b           0.35 x1.00 listening   1.14  # 
+  40.20   41.88 JUNE  07-07-07-w07-a           2.93 x0.87 same words -0.54  # go on
+  41.88   43.02 JUNE  07-07-07-w07-a           5.18 x0.89 same words -1.37  # all of them
+  43.02   43.78 JUNE  05-05-10-w09-a           3.04 x1.00 listening   0.75  # 

@@ -1,0 +1,52 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    1.02 FELIX 05-05-04-w03-a           0.75 x1.00 listening   0.53  # 
+   0.00    5.17 JUNE  04-04-03-w02-a           5.07 x1.00 listening   1.49  # 
+   1.02    3.61 FELIX 05-05-04-w03-a           1.71 x1.15 rhythm      2.16  # no i've listened all night
+   3.61    5.06 FELIX 01-07-w07-a              8.84 x0.85 rhythm      1.20  # now you listen to me
+   5.06    6.38 FELIX 06-06-12-w03-b          -0.20 x1.00 listening   1.15  # 
+   5.17    6.25 JUNE  01-rt-02-w01-b           0.14 x1.15 rhythm      1.56  # okay
+   6.25   10.75 JUNE  02-02-10-w01-b           5.62 x1.00 listening   1.49  # 
+   6.38    8.30 FELIX 07-07-01-w01-a           5.22 x0.85 rhythm      1.65  # that was one story
+   8.30   17.90 FELIX 04-04-16-w07-b           1.56 x0.85 rhythm      1.41  # every big technology was dangerous planes crashed bridges fell and we learned we tested we fixed it that's engineering
+  10.75   14.36 JUNE  04-04-13-w04-b           5.76 x1.00 listening   1.53  # 
+  14.36   17.97 JUNE  01-15-w01-b              1.71 x1.00 listening   1.50  # 
+  17.90   21.84 FELIX 04-rt-03-w08-b           1.21 x1.00 listening   1.56  # 
+  17.97   21.74 JUNE  01-04-w04-a              2.73 x1.15 rhythm      2.14  # you're right that's exactly how engineering works
+  21.74   22.87 JUNE  04-rt-02-w08-a           4.93 x1.00 listening   0.48  # 
+  21.84   22.90 FELIX 02-02-04-w04-a           7.34 x1.00 rhythm      0.96  # thank you
+  22.87   24.57 JUNE  04-rt-02-w08-a           6.20 x0.85 rhythm      2.48  # that's the problem
+  22.90   24.84 FELIX 01-rt-03-w01-a           6.53 x1.00 listening   1.68  # 
+  24.57   25.64 JUNE  01-05-w05-a              5.37 x1.00 listening   1.13  # 
+  24.84   26.06 FELIX 05-05-02-w01-a           5.96 x1.00 rhythm      1.87  # how is that a
+  25.64   28.36 JUNE  04-04-07-w06-a           5.63 x0.85 rhythm      2.65  # every test you run you run before
+  26.06   30.56 FELIX 05-05-13-w02-b           1.58 x1.00 listening   1.39  # 
+  28.36   30.20 JUNE  01-rt-01-w11-a           8.42 x0.85 rhythm      2.05  # while it's too weak to hurt us
+  30.20   31.96 JUNE  06-06-06-w05-a           5.59 x0.85 rhythm      2.15  # you fix what you can see
+  30.56   34.09 FELIX 02-02-04-w04-a          -0.08 x1.00 listening   1.54  # 
+  31.96   35.48 JUNE  06-06-08-w07-a           2.47 x1.00 rhythm      2.68  # then one day it's smart enough to win that's after
+  34.09   37.62 FELIX 01-rt-05-w05-a          -0.53 x1.00 listening   1.39  # 
+  35.48   37.58 JUNE  05-05-04-w03-a           5.08 x1.15 rhythm      2.07  # whatever you missed you missed
+  37.58   41.22 JUNE  06-06-05-w04-a           6.20 x1.00 listening   1.52  # 
+  37.62   38.92 FELIX 01-rt-05-w05-a           3.11 x1.15 rhythm      1.74  # we'll get warnings
+  38.92   41.16 FELIX 02-02-14-w05-b           7.76 x1.00 rhythm      2.16  # small disasters before the big one
+  41.16   45.42 FELIX 05-05-16-w05-b           3.41 x1.00 listening   1.63  # 
+  41.22   45.46 JUNE  05-05-06-w05-a           0.26 x1.00 rhythm      2.29  # maybe honestly that's the book's thinnest page
+  45.42   49.67 FELIX 04-04-17-w08-b           5.21 x1.00 listening   1.48  # 
+  45.46   49.54 JUNE  05-05-03-w02-a           2.09 x1.00 rhythm      2.78  # but the one you have to catch is the first one smart enough to hide
+  49.54   51.60 JUNE  05-05-03-w02-a           8.24 x1.00 listening   1.42  # 
+  49.67   51.30 FELIX 05-05-02-w01-a           1.63 x0.98 same words  0.34  # so it has to
+  51.30   55.80 FELIX 03-03-03-w03-a           5.26 x1.00 listening   2.07  # 
+  51.60   53.60 JUNE  02-02-03-w03-a           5.04 x0.85 rhythm      1.84  # work the first time
+  53.60   59.20 JUNE  01-04-w04-a              5.46 x0.85 rhythm      2.14  # hard things only work the first time when somebody understands them all the way down
+  55.80   60.93 FELIX 06-06-04-w03-a           1.03 x1.00 listening   1.85  # 
+  59.20   61.04 JUNE  02-02-05-w05-a           3.62 x0.85 rhythm      3.24  # nobody understands this
+  60.93   62.53 FELIX 01-05-w05-a              0.21 x1.00 listening   1.35  # 
+  61.04   63.89 JUNE  04-04-03-w02-a           3.17 x1.00 listening   2.61  # 
+  62.53   63.81 FELIX 04-04-14-w05-b           0.11 x1.15 rhythm      1.47  # it melted
+  63.81   66.26 FELIX 03-03-17-w07-c           0.08 x1.00 listening   1.77  # 
+  63.89   65.19 JUNE  05-05-17-w06-b           6.41 x0.85 rhythm      2.84  # easy call
+  65.19   68.13 JUNE  03-03-11-w02-b           0.46 x1.00 listening   2.42  # 
+  66.26   67.58 FELIX 01-19-w04-b              5.20 x1.00 rhythm      2.72  # one try
+  67.58   69.50 FELIX 05-05-04-w03-a           7.81 x1.00 listening   0.52  # 
+  68.13   68.74 JUNE  01-22-w08-b              1.41 x1.00 rhythm      1.21  # one
+  68.74   69.50 JUNE  05-05-06-w05-a           9.34 x1.00 listening   0.50  # 

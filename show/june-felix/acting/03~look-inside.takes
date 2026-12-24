@@ -1,0 +1,14 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    2.50 FELIX 06-06-01-w01-a           2.56 x1.00 rhythm      0.82  # can't they just look inside
+   0.00    4.00 JUNE  02-02-10-w01-b           0.30 x1.00 listening   0.72  # 
+   2.50    3.95 FELIX 06-06-01-w01-a           5.12 x0.85 rhythm      0.78  # it's all right there
+   3.95    7.21 FELIX 05-05-09-w08-a          -0.04 x1.00 listening   0.82  # 
+   4.00    6.40 JUNE  04-04-13-w04-b          -0.06 x0.85 rhythm      1.52  # they can see every number
+   6.40    9.33 JUNE  04-04-13-w04-b           1.96 x1.00 rhythm      1.67  # a few teams can read a few words of it
+   7.21   10.47 FELIX 01-16-w01-c             -0.04 x1.00 listening   0.76  # 
+   9.33   10.36 JUNE  06-06-08-w07-a           2.85 x1.00 rhythm      1.09  # not the book
+  10.36   11.95 JUNE  06-06-05-w04-a           2.46 x1.00 listening   0.41  # 
+  10.47   12.01 FELIX 06-06-12-w03-b           2.77 x1.00 rhythm      1.07  # so give them time
+  11.95   15.25 JUNE  06-06-05-w04-a           4.00 x1.00 rhythm      1.79  # they're reading one page while the next one's being grown
+  12.01   15.85 FELIX 03-03-02-w02-a           4.82 x1.00 listening   0.41  # 
+  15.25   15.85 JUNE  05-05-10-w09-a           2.61 x1.00 listening   0.68  # 

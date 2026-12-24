@@ -1,0 +1,14 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.72 FELIX 01-10-w10-a              5.74 x1.15 rhythm      1.37  # we build good ais to keep the bad ones in check
+   0.00    3.86 JUNE  01-12-w12-a              0.32 x1.00 listening   1.36  # 
+   3.72    8.26 FELIX 02-02-15-w06-b           2.92 x1.00 listening   1.72  # 
+   3.86    6.58 JUNE  01-12-w12-a              4.09 x1.00 rhythm      2.41  # nobody knows how to build the good one
+   6.58    8.20 JUNE  03-03-11-w02-b           0.06 x0.85 rhythm      2.47  # that's the whole problem
+   8.20   11.45 JUNE  02-02-01-w01-a           6.49 x1.00 listening   1.23  # 
+   8.26   10.04 FELIX 01-rt-07-w08-a           5.73 x1.15 rhythm      2.45  # then lots of ais
+  10.04   11.40 FELIX 01-rt-07-w08-a           7.90 x1.00 rhythm      2.26  # they'd watch each other
+  11.40   14.54 FELIX 05-05-09-w08-a          -0.02 x1.00 listening   1.35  # 
+  11.45   15.51 JUNE  03-03-04-w04-a           5.09 x0.85 rhythm      1.57  # the twelve hundred in that test this summer didn't watch each other
+  14.54   17.69 FELIX 04-04-15-w06-b           6.41 x1.00 listening   1.42  # 
+  15.51   17.09 JUNE  02-02-06-w06-a           7.26 x0.85 rhythm      2.04  # they started a group chat
+  17.09   17.69 JUNE  02-02-06-w06-a           8.46 x1.00 listening   0.88  # 

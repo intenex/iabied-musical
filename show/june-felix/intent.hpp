@@ -33,7 +33,7 @@ constexpr float JUNE_LIDS=1.05f;
 // How much of a captured performance reaches the body and the face (captured.hpp).
 constexpr float TAKE_ACCENTS=.25f;
 constexpr float HOLD_HEAD=6.5f,HOLD_CHEST=4.f; // degrees that still count as the same position
-constexpr float CAPTURED_HEAD=1.f,CAPTURED_BODY=1.f,CAPTURED_FACE=1.15f;
+constexpr float CAPTURED_HEAD=1.f,CAPTURED_BODY=1.3f,CAPTURED_FACE=1.15f;
 
 inline const std::map<string,Mood>& moods(){
     static const std::map<string,Mood> table={
@@ -257,6 +257,32 @@ inline Task busy(const Take& take,int i,Role who){
     }
     return out;
 }
+// What someone carries goes where their shoulders go. How far each prop is off every surface and in
+// this person's hands alone: 1 travels with them, 0 stays in the room.
+struct Load {float hand[2]{},prop[COUNT]{};};
+inline Load load(const Action& a,Role who){
+    Load out;const auto& p=a.actor[who];
+    const bool seated=p.bone[HIPS].o.y<560;
+    auto palm=[&](int r,int h){auto& q=a.actor[r];return .5f*(q.bone[h?WRIST_R:WRIST_L].o+q.finger[h][2][1].xyz);};
+    for(int k=0;k<COUNT;k++)if(a.prop[k].visible&&k!=LAPTOP){
+        const V o=a.prop[k].model.o;
+        const float reach=k==BOX?230:0;
+        const bool onTable=fabsf(o.x)<640&&fabsf(o.z)<480;
+        const float off=seated||onTable?ss(690,770,fminf(o.y,fmaxf(palm(who,0).y,palm(who,1).y))):ss(950,1000,o.y);
+        float mine=0,theirs=0,near[2];
+        for(int h=0;h<2;h++){near[h]=ss(300+reach,210+reach,len(palm(who,h)-o));mine=fmaxf(mine,near[h]);}
+        for(int r=0;r<4;r++)if(r!=who&&a.actor[r].visible)for(int h=0;h<2;h++)
+            theirs=fmaxf(theirs,ss(430+reach,300+reach,len(palm(r,h)-o)));
+        out.prop[k]=off*mine*(1-theirs);
+        for(int h=0;h<2;h++)out.hand[h]=fmaxf(out.hand[h],off*near[h]*(1-theirs));
+    }
+    // a spoon over a tub: both hands and both things move as one
+    if(len(palm(who,0)-palm(who,1))<420){
+        const float both=fmaxf(out.hand[0],out.hand[1]);
+        if(both>0&&out.hand[0]>0&&out.hand[1]>0)out.hand[0]=out.hand[1]=both;
+    }
+    return out;
+}
 // The kitchen table's board, in the set's millimetres.
 const V BOARD{0,611,0},BOARD_HALF{550,19,390};
 // From the middle of a forearm or upper arm to the kitchen table's board.
@@ -432,6 +458,7 @@ inline void intend(Take& take){
             vector<Rest> held(count);
             vector<float> pace(count);
             vector<Task> task(count);
+            vector<Load> loads(count);
             vector<float> lips(count); // how much the lips are busy with a consonant
             for(int i=0;i<count;i++){
                 auto& p=take.frames[start+i].actor[r];
@@ -439,6 +466,7 @@ inline void intend(Take& take){
                 lips[i]=sat(fmaxf(fmaxf(p.e.close,p.e.press),fmaxf(p.e.tuck,.9f*fmaxf(p.e.pucker,p.e.funnel))));
                 held[i]=rest(take.frames[start+i],who);
                 task[i]=busy(take,start+i,who);
+                if(real.has(r))loads[i]=load(take.frames[start+i],who);
                 // "still 1" holds the mouth as well, for a spoon between the lips.
                 for(auto& c:sheet.act[r])if(c.kind=="still"&&c.amount>=1)
                     task[i].mouth=fmaxf(task[i].mouth,bump(c.t-.35f,c.t,c.t+c.last,c.t+c.last+.5f,take.frames[start+i].time));
@@ -467,6 +495,7 @@ inline void intend(Take& take){
                 for(int i=0;i<count;i++)
                     settled[i]=ss(420,120,mean([&](int j){return pace[j];},i,8,4))*(1-mean([&](int j){return fmaxf(task[j].mouth,.6f*task[j].body);},i,12,6));
             }
+            V carried{}; // how far the last performed pose took what it carries
             auto perform=[&](int i,float size,float nod){
                 const Action& a=take.frames[start+i];Pose p=a.actor[r];const Pose was=p;
                 float t=a.time;
@@ -568,11 +597,15 @@ inline void intend(Take& take){
                     spin(skull,skull.o,side,-reach);
                 }
                 V moved=p.bone[CHEST].o-chest.o;
+                carried=.5f*(p.bone[UPPER_L].o-was.bone[UPPER_L].o+p.bone[UPPER_R].o-was.bone[UPPER_R].o);
+                // the hand is never quite as still as the shoulder
+                carried+=size*V{2.6f*drift(t*1.1f,seed+21),3.4f*drift(t*.9f,seed+23)+1.2f*breath,2.2f*drift(t*1.3f,seed+27)};
                 for(int h=0;h<2;h++){
                     float hold=mean([&](int j){return held[j].hold[h];},i,12,5);
                     float cheek=mean([&](int j){return held[j].face[h];},i,12,5);
                     V free=.72f*moved+.5f*(p.bone[h?UPPER_R:UPPER_L].o-was.bone[h?UPPER_R:UPPER_L].o-moved);
-                    arm(p,was,h,free*(1-hold),cheek);
+                    float aloft=mean([&](int j){return loads[j].hand[h];},i,10,4);
+                    arm(p,was,h,mix(free*(1-hold),carried,aloft),cheek);
                     if(size>0)swivel(p,was,who,h);
                 }
                 return p;
@@ -600,8 +633,11 @@ inline void intend(Take& take){
                 fprintf(stderr,"%s role %d frames %d-%d  body %.2f  allowed by the task %.2f  below a third %d%%\n",take.id.c_str(),r,start,end,g/count,c/count,100*shut/count);
             }
             vector<Pose> played(count);
-            for(int i=0;i<count;i++)
+            for(int i=0;i<count;i++){
                 played[i]=perform(i,gain[i],calm[i]);
+                if(live)for(int k=0;k<COUNT;k++)if(take.frames[start+i].prop[k].visible)
+                    take.frames[start+i].prop[k].model.o+=carried*mean([&](int j){return loads[j].prop[k];},i,10,4);
+            }
             for(int i=0;i<count;i++)take.frames[start+i].actor[r]=played[i];
             start=end;
         }

@@ -1,0 +1,38 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.82 JUNE  01-09-w09-a              0.78 x1.00 listening   1.33  # 
+   0.00    5.17 FELIX 03-03-07-w07-a          -0.48 x1.15 rhythm      2.15  # hold on somebody at galvanic would notice logs monitors
+   3.82    7.64 JUNE  03-03-07-w07-a           2.78 x1.00 listening   1.41  # 
+   5.17    7.57 FELIX 05-05-05-w04-a           1.14 x1.15 rhythm      2.11  # they'd see it acting weird and shut it off
+   7.57   12.07 FELIX 05-05-16-w05-b           0.23 x1.00 listening   1.49  # 
+   7.64   10.28 JUNE  02-02-02-w02-a          -0.10 x1.00 rhythm      2.61  # they did notice they wrote
+  10.28   12.44 JUNE  06-06-15-w06-b           0.88 x1.00 rhythm      2.18  # normal for new models
+  12.07   15.99 FELIX 02-02-15-w06-b           6.16 x1.00 listening   1.37  # 
+  12.44   14.36 JUNE  05-05-10-w09-a           0.31 x1.00 rhythm      2.18  # it isn't acting weird
+  14.36   15.94 JUNE  02-02-13-w04-b           0.06 x1.00 rhythm      2.25  # it's being helpful
+  15.94   18.81 JUNE  06-06-02-w02-a           0.03 x0.85 rhythm      1.73  # and sable isn't a robot it's a
+  15.99   19.30 FELIX 04-04-11-w02-b           0.85 x1.00 listening   1.75  # 
+  18.81   22.43 JUNE  03-03-16-w07-b           2.46 x1.00 rhythm      2.27  # file a very big file files get copied
+  19.30   22.60 FELIX 04-04-11-w02-b           4.45 x1.00 listening   1.70  # 
+  22.43   24.08 JUNE  06-06-06-w05-a           8.31 x1.00 listening   0.96  # 
+  22.60   24.01 FELIX 05-05-04-w03-a           3.99 x0.85 rhythm      2.05  # our security is
+  24.01   25.83 FELIX 05-05-04-w03-a           5.13 x1.00 listening   0.99  # 
+  24.08   25.03 JUNE  03-03-05-w05-a           0.71 x1.00 rhythm      1.49  # our
+  25.03   27.99 JUNE  03-03-07-w07-a           2.91 x1.00 listening   0.94  # 
+  25.83   27.95 FELIX 04-04-12-w03-b          -0.02 x1.15 rhythm      1.88  # their security is very good
+  27.95   33.27 FELIX 05-05-14-w03-b           5.05 x1.00 listening   1.62  # 
+  27.99   29.99 JUNE  04-04-13-w04-b           0.00 x1.00 rhythm      2.44  # at stopping people
+  29.99   32.87 JUNE  06-06-02-w02-a           0.03 x0.85 rhythm      1.98  # not something smarter than the people who built it
+  32.87   37.60 JUNE  01-24-w10-b              4.48 x1.00 listening   1.47  # 
+  33.27   36.36 FELIX 02-02-04-w04-a           3.74 x0.85 rhythm      2.07  # even if it gets out it's just software
+  36.36   37.53 FELIX 01-08-w08-a              0.42 x1.00 rhythm      1.98  # it's a tool
+  37.53   42.06 FELIX 04-04-11-w02-b           5.62 x1.00 listening   1.85  # 
+  37.60   39.92 JUNE  04-04-13-w04-b          -0.05 x1.00 rhythm      3.11  # that's what everyone will say
+  39.92   42.26 JUNE  03-03-16-w07-b           3.85 x1.00 rhythm      2.93  # every time something strange happens
+  42.06   44.43 FELIX 01-01-w01-a-2            7.74 x1.00 listening   1.48  # 
+  42.26   46.33 JUNE  03-03-16-w07-b           6.14 x1.00 listening   1.99  # 
+  44.43   48.27 FELIX 07-07-03-w03-a           1.22 x1.15 rhythm      1.84  # still up want me to draft your yes to galvanic
+  46.33   50.40 JUNE  04-04-03-w02-a           2.54 x1.00 listening   1.11  # 
+  48.27   49.65 FELIX 03-03-03-w03-a           2.28 x1.00 rhythm      2.18  # i'm here for you
+  49.65   52.55 FELIX 03-03-03-w03-a           3.70 x1.00 listening   1.31  # 
+  50.40   51.81 JUNE  04-04-06-w05-a           5.19 x0.85 rhythm      1.99  # just a tool
+  51.81   52.55 JUNE  01-06-w06-a              9.34 x1.00 listening   1.03  # 

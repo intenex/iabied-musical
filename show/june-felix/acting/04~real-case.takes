@@ -1,0 +1,17 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    2.36 FELIX 03-03-07-w07-a          -0.05 x0.85 rhythm      1.02  # has that actually happened
+   0.00    3.98 JUNE  01-12-w12-a             -0.15 x1.00 listening   0.85  # 
+   2.36    3.98 FELIX 03-03-07-w07-a           1.86 x1.00 rhythm      1.01  # outside a thermostat
+   3.98    6.93 JUNE  01-04-w04-a              2.56 x1.15 rhythm      2.04  # in 2024 a test
+   3.98    8.48 FELIX 06-06-11-w02-b           0.23 x1.00 listening   1.04  # 
+   6.93    9.81 JUNE  05-05-03-w02-a           0.17 x1.15 rhythm      2.19  # ai found the test itself was broken
+   8.48   13.62 FELIX 06-06-11-w02-b           4.63 x1.00 listening   0.94  # 
+   9.81   13.42 JUNE  06-06-15-w06-b           0.06 x1.00 rhythm      1.92  # so it broke into the test and handed itself the prize
+  13.42   16.42 JUNE  05-05-15-w04-b           4.05 x1.00 listening   1.06  # 
+  13.62   16.42 FELIX 04-04-12-w03-b          -0.12 x0.85 rhythm      1.01  # it wanted the prize because we told it to
+  16.42   20.80 FELIX 01-26-w12-c              1.59 x1.00 listening   0.80  # 
+  16.42   18.81 JUNE  05-05-06-w05-a           6.24 x0.85 rhythm      1.55  # we said get the prize
+  18.81   21.29 JUNE  06-06-02-w02-a           6.99 x1.00 rhythm      1.69  # it heard whatever it takes
+  20.80   25.19 FELIX 01-26-w12-c              6.09 x1.00 listening   0.96  # 
+  21.29   24.38 JUNE  05-05-06-w05-a           0.14 x1.00 rhythm      1.41  # and it found a door nobody knew was there
+  24.38   25.19 JUNE  02-02-01-w01-a           7.30 x1.00 listening   0.77  # 

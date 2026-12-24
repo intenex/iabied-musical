@@ -1,0 +1,27 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.00 FELIX 04-04-08-w07-a           2.60 x0.85 rhythm      2.35  # one try fine
+   0.00    4.34 JUNE  04-rt-02-w08-a           4.45 x1.00 listening   1.46  # 
+   3.00    4.38 FELIX 04-04-08-w07-a           4.94 x0.85 rhythm      1.85  # then we go slow
+   4.34    8.69 JUNE  04-04-10-w01-b           5.65 x1.00 listening   1.64  # 
+   4.38    8.51 FELIX 01-07-w07-a              6.64 x0.85 rhythm      2.32  # we watch every gauge and the second it gets weird we stop
+   8.51   10.88 FELIX 06-06-12-w03-b           0.54 x1.00 listening   1.56  # 
+   8.69    9.53 JUNE  03-03-14-w05-b           6.47 x0.85 rhythm      2.10  # tea
+   9.53   12.87 JUNE  01-22-w08-b              1.75 x1.00 listening   2.07  # 
+  10.88   12.74 FELIX 05-05-18-w07-b           6.00 x1.00 rhythm      2.38  # it's five in the morning
+  12.74   16.30 FELIX 05-05-16-w05-b           6.67 x1.00 listening   1.55  # 
+  12.87   18.67 JUNE  02-02-02-w02-a           1.53 x0.85 rhythm      2.95  # so tea there was a power plant where everybody wanted to be careful
+  16.30   19.85 FELIX 01-rt-01-w11-a          -0.08 x1.00 listening   1.25  # 
+  18.67   19.86 JUNE  03-03-02-w02-a           5.12 x0.85 rhythm      1.64  # everybody
+  19.85   24.24 FELIX 01-rt-01-w11-a           3.54 x0.85 rhythm      2.53  # chernobyl that was bad operators they broke the rules
+  19.86   24.28 JUNE  04-04-10-w01-b           5.64 x1.00 listening   1.50  # 
+  24.24   28.61 FELIX 01-11-w11-a              5.64 x1.00 listening   1.62  # 
+  24.28   25.56 JUNE  01-06-w06-a              2.51 x1.00 rhythm      1.93  # partly
+  25.56   30.66 JUNE  01-06-w06-a              3.73 x1.15 rhythm      2.37  # under pressure on a machine that ran away faster than anyone could react
+  28.61   32.98 FELIX 01-11-w11-a              0.24 x1.00 listening   1.49  # 
+  30.66   32.38 JUNE  02-02-06-w06-a           5.44 x0.85 rhythm      2.28  # and it couldn't even think
+  32.38   36.02 JUNE  02-02-06-w06-a           6.65 x1.00 listening   1.69  # 
+  32.98   34.71 FELIX 01-11-w11-a              4.54 x0.85 rhythm      2.47  # and this one can
+  34.71   39.84 FELIX 03-03-15-w06-b           4.63 x1.00 listening   2.48  # 
+  36.02   37.30 JUNE  01-12-w12-a              8.21 x1.00 rhythm      1.63  # april
+  37.30   39.15 JUNE  03-03-04-w04-a           7.22 x1.00 rhythm      1.84  # nineteen eightysix
+  39.15   39.84 JUNE  03-03-04-w04-a           9.35 x1.00 listening   0.91  # 

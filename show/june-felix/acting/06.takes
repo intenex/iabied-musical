@@ -1,0 +1,33 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    3.57 FELIX 07-07-02-w02-a          -0.24 x0.85 rhythm      0.75  # anything that smart would figure out what's right
+   0.00    4.03 JUNE  02-02-01-w01-a           3.22 x1.00 listening   0.82  # 
+   3.57    5.57 FELIX 07-07-02-w02-a           2.70 x1.00 rhythm      1.17  # smarter means wiser
+   4.03    8.07 JUNE  05-05-15-w04-b           5.69 x1.00 listening   0.96  # 
+   5.57    7.35 FELIX 01-rt-05-w05-a           3.33 x1.00 rhythm      1.34  # wiser means kinder
+   7.35   11.46 FELIX 01-rt-05-w05-a           5.23 x1.00 listening   1.13  # 
+   8.07    9.89 JUNE  05-05-06-w05-a           3.03 x0.85 rhythm      1.58  # ada's homework
+   9.89   13.73 JUNE  03-03-16-w07-b           2.42 x1.00 rhythm      2.01  # primes numbers you can't lay out in neat rows
+  11.46   15.58 FELIX 05-05-13-w02-b           2.08 x1.00 listening   1.00  # 
+  13.73   15.47 JUNE  01-15-w01-b              0.34 x1.00 rhythm      1.34  # is ninetyone prime
+  15.47   16.84 JUNE  06-06-04-w03-a           2.94 x1.00 listening   0.66  # 
+  15.58   16.59 FELIX 01-rt-06-w07-a           0.64 x0.85 rhythm      1.20  # yes
+  16.59   20.51 FELIX 01-rt-06-w07-a           1.55 x1.00 listening   1.00  # 
+  16.84   18.98 JUNE  06-06-04-w03-a           4.37 x0.89 same words -0.93  # seven rows of thirteen
+  18.98   22.63 JUNE  06-06-01-w01-a           6.05 x1.00 listening   1.33  # 
+  20.51   21.51 FELIX 01-05-w05-a              1.95 x0.85 rhythm      1.40  # okay
+  21.51   22.48 FELIX 07-07-03-w03-a           1.35 x0.85 rhythm      1.39  # ow
+  22.48   25.76 FELIX 04-04-12-w03-b           7.16 x1.00 listening   0.86  # 
+  22.63   24.22 JUNE  06-06-05-w04-a          -0.26 x1.17 same words -1.01  # now you know
+  24.22   25.43 JUNE  06-06-05-w04-a           1.62 x0.85 rhythm      1.18  # do you care
+  25.43   28.86 JUNE  06-06-05-w04-a           4.06 x0.74 same words  0.03  # do you want to build your house out of a prime number of bricks
+  25.76   29.04 FELIX 02-02-16-w07-c           3.04 x1.00 listening   1.08  # 
+  28.86   30.74 JUNE  03-03-11-w02-b           1.07 x1.00 listening   0.77  # 
+  29.04   30.62 FELIX 06-06-13-w04-b           6.16 x0.74 same words -0.96  # why would i want that
+  30.62   33.80 FELIX 04-04-05-w04-a          -0.48 x1.00 listening   1.17  # 
+  30.74   33.88 JUNE  06-06-06-w05-a          -0.26 x1.20 same words -0.14  # exactly knowing isn't caring
+  33.80   36.13 FELIX 06-06-07-w06-a           2.76 x0.83 same words -1.53  # nobody cares about prime numbers
+  33.88   36.84 JUNE  01-15-w01-b              1.81 x1.00 listening   1.31  # 
+  36.13   40.47 FELIX 03-03-02-w02-a           5.20 x1.00 listening   1.14  # 
+  36.84   38.73 JUNE  06-06-08-w07-a          -0.29 x1.30 same words  0.37  # somebody might
+  38.73   39.72 JUNE  06-06-02-w02-a           0.61 x0.85 rhythm      1.14  # somewhere
+  39.72   40.47 JUNE  01-24-w10-b              9.13 x1.00 listening   0.93  # 

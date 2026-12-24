@@ -16,33 +16,50 @@ inline void laySpoon(Action& a,const string& id){
         p.o.y-=14.188f*rest;
     }
 }
-// A left hand, with the thumb nearest the bowl. Keep the handle
-// across the palm. The index through little finger wrap over the steel
-// with the pads on the underside and the thumb opposing from the side.
+// How he holds it, solved by tools/capture/grip.py: the thumb on top of the handle, the index and
+// middle finger under it, the other two curled into the palm. The forearm comes up from below.
 inline Frame spoonWrist(){
-    return Frame::look({-83,-1,-48},V{60,52,5},V{-.64f,.77f,.05f});
+    return Frame::look({-10.02f,-44.84f,-47.43f},V{.76f,.54f,.37f},V{.57f,-.26f,-.78f});
 }
 inline void silverware(Pose& f,Frame& spoon,float ease=0){
     Gesture hand(f,0);
     hand.move(spoon*spoonWrist());
     Grip g(f,spoon,0,{});
     g.amount=1;
-    // Take the tight part of the curl at the middle joint. The end
-    // pads continue that arc, with the little finger resting lightly
-    // on the end of the handle until the weight comes off the spoon.
-    g.bend(0,{-24,47,-15},{8.3f,44,-14},{11.62f,22.8f,-15},{5.11f,9.9f,-16});
-    g.bend(1,{-22,51,-33.45f},{11.5f,47,-32.45f},{13.53f,23.9f,-33.45f},{-.36f,11,-34.45f});
-    g.bend(2,{-24,51,-52},{8.8f,48,-51},{14.86f,27,-51},{3.6f+1.83f*ease,13-ease,-52});
-    g.bend(3,{-30,47,-68.91f},{-4.8f,47,-67.91f},{10+ease,37+1.71f*ease,-66.91f-ease},
-           {13+4.43f*ease,22+3.24f*ease,-66.91f-2.14f*ease});
-    g.bend(4,{-54,-4,-27},{-32.5f,-5.37f,-10.55f},{-13.21f,9.82f,-15.02f},
-           {-16.32f,26.26f,-27.91f});
+    g.bend(0,{39.39f,17.24f,-35.01f},{27.55f,33.59f,-6.79f},{9.63f,20.17f,-6.16f},{-4.12f,7.39f,-8.40f});
+    g.bend(1,{48.01f,4.35f,-25.13f},{36.33f,17.69f,8.02f},{13.08f,17.34f,15.74f},{-5.71f,12.74f,12.61f});
+    // the two short fingers loosen a little as the weight comes off the spoon
+    g.bend(2,{50.87f,-11.77f,-16.05f},{45.87f,5.15f,14.99f},{23.86f,.03f,19.76f+2*ease},{9.87f,-9.71f-2*ease,12.06f+4*ease});
+    g.bend(3,{49.57f,-28.57f,-7.19f},{44.98f,-16.44f,17.85f},{26.99f,-19.21f-ease,21.67f+3*ease},{13.94f,-26.12f-3*ease,15.25f+6*ease});
+    g.bend(4,{-12.87f,-16.42f,-50.94f},{-19.08f,14.12f,-41.37f},{-12.83f,35.02f,-25.47f},{4.39f,36.23f,-9.52f});
+}
+// What the spoon does between mouthfuls. It stands in the tub while he listens, comes out when he
+// talks, and lands on the words he leans on. Seconds in the scene; the words are in the comments.
+struct Beat {float t,size;};
+struct Talk {float from,to;};
+inline const vector<Talk>& spoonTalks(const string& id){
+    static const vector<Talk> main={{1.0f,10.4f},{21.7f,28.1f},{30.6f,33.f},{38.7f,43.1f},{53.f,54.9f},{60.7f,63.1f}},
+        rest={},retrain={{0,2.4f},{9.2f,10.6f}};
+    return id=="05"?main:id=="05~retrain"?retrain:rest;
+}
+inline const vector<Beat>& spoonBeats(const string& id){
+    static const vector<Beat> main={{2.4f,.45f}/*things*/,{4.75f,.95f}/*right*/,{6.3f,.6f}/*do*/,{7.5f,.8f}/*please*/,{9.6f,.5f}/*build*/,
+        {10.2f,.65f}/*bomb*/,{26.55f,.35f}/*reward*/,{31.75f,.55f}/*cope*/,{32.35f,.7f}/*one*/,{41.8f,.8f}/*watch*/,{42.25f,.75f}/*every*/,
+        {42.65f,1}/*step*/,{53.3f,.8f}/*Galvanic*/,{54.45f,.5f}/*Mink*/,{61.85f,.9f}/*Mink*/,{62.55f,.5f}/*wanting*/},rest={};
+    return id=="05"?main:rest;
+}
+inline float spoonOut(const string& id,float t){
+    float w=0;
+    for(auto& k:spoonTalks(id))w=fmaxf(w,bump(k.from-.5f,k.from+.05f,k.to+.25f,k.to+1.05f,t));
+    return w;
 }
 inline void cutlery(Pose& f,Frame& spoon,float nudge){
     Frame hand=spoonWrist();
     auto goal=spoon*hand;
-    auto pole=mix(f.bone[CHEST].dir({.88f,-1,.102f}),V{.441f,-1,-.379f},nudge);
     Gesture left(f,0);
+    // The elbow hangs where the wrist is straightest, and a little below that.
+    V reach=.5f*(f.bone[UPPER_L].o+goal.o),easy=goal.o-goal.z*len(left.wrist.o-left.elbow.o);
+    auto pole=mix(unit(easy-reach)-.35f*Y,V{.441f,-1,-.379f},nudge);
     left.solve(goal,1,pole);
     spoon.o+=left.wrist.o-goal.o;
     silverware(f,spoon);
@@ -211,14 +228,25 @@ inline void dessert(Action& a,const string& id,Aim aim){
         aim(JUNE,cup.at({0,97,0}),.031f,-.044f,.772f*look,.985f*look,.044f);
         aim(FELIX,a.eyes(JUNE),.108f,.037f,.827f*still,.98f*still,.073f);
     }
-    float idle=.87f*sinf(2.481f*t)+.42f*cosf(3.419f*t);
-    float wave=main?bell((t-5.179f)/.621f)+bell((t-9.46f)/.514f)+.67f*bell((t-31.683f)/.56f):0;
+    const float out=main?fmaxf(spoonOut(id,t),bump(38.4f,39.2f,40.4f,41.2f,t)):spoonOut(id,t);
+    float point=0,tick=0;
+    for(auto& k:spoonBeats(id)){
+        point=fmaxf(point,k.size*ss(k.t-.3f,k.t-.03f,t)*ss(k.t+.95f,k.t+.16f,t));
+        tick+=k.size*bell((t-k.t)/.075f);
+    }
+    float slow=.6f*sinf(1.31f*t)+.4f*cosf(2.17f*t+1.f);
     Frame body=f.bone[CHEST];
     V left=unit(body.x*V{1,0,1}),front=cross(left,Y);
-    V bowl=cup.at({0,153+5*idle+43*wave,0})+left*(40+5*idle+54*wave)+front*(11+14*idle);
+    // in the tub, stirring now and then / in the air over it / towards the person he is talking to
+    const float stir=bump(15.2f,15.8f,17.4f,18.4f,t)+bump(35.4f,36.f,37.f,37.8f,t)+bump(57.f,57.6f,58.8f,59.6f,t);
+    V tub=cup.at({0,112,0})+left*(6+9*stir*cosf(5.2f*t))+front*(4+9*stir*sinf(5.2f*t));
+    V air=cup.at({0,166+4*slow,0})+left*(52+3*slow)+front*(26+4*slow);
+    V bowl=mix(tub,air,out)+Y*(24*sinf(pi*out)); // over the rim, not through it
+    bowl+=point*(front*92+left*22+Y*34)-Y*(9*tick)+front*(7*tick);
     bowl=mix(bowl,cup.at({0,136,0})-left*19,down);
-    bowl=mix(bowl,cup.at({0,90+4*idle,0})+left*(29*ss(-1.25f,-.938f,u)-21),dig);
-    V approach=unit(-left*.86f-front*.41f-Y*(.15f+.534f*dig-.2f*wave));
+    bowl=mix(bowl,cup.at({0,90+4*slow,0})+left*(29*ss(-1.25f,-.938f,u)-21),dig);
+    V approach=unit(mix(-left*.55f-front*.12f-Y*.74f,-left*.94f-front*.1f-Y*.13f,out)*(1-point)+point*(front*.5f-left*.8f+Y*.16f));
+    approach=unit(mix(approach,unit(-left*.62f-front*.3f-Y*.68f),dig));
     Frame rest=Frame::look(bowl,approach).offset({0,-13,-50});
     // Compute the lips after the nod, with the same head scale used
     // by the skin builder. The final few millimetres enter the opening.
@@ -228,7 +256,7 @@ inline void dessert(Action& a,const string& id,Aim aim){
     V top=shape.skin(0,shape.mouthY,false,true).p.xyz;
     V low=shape.skin(0,shape.mouthY,false,false).p.xyz;
     V mouth=skull.at(mix(top,low,.438f));
-    Frame bite=Frame::look(mouth,head.dir({-.368f,.094f,-.946f}),head.y);
+    Frame bite=Frame::look(mouth,head.dir({-.6f,.08f,-.8f}),head.y);
     bite=bite.offset({0,-22.4f,-64});
     V path=mix(rest.z,bite.z,reach);
     V tip=mix(rest.at({0,22,81}),bite.at({0,22,81}),reach);

@@ -1,0 +1,47 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    2.00 FELIX 05-05-02-w01-a           3.74 x0.85 rhythm      0.72  # say it gets smart
+   0.00    4.35 JUNE  04-04-09-w08-a           5.65 x1.00 listening   0.71  # 
+   2.00    4.06 FELIX 04-04-16-w07-b           1.99 x0.75 same words -0.85  # it's still a program
+   4.06    6.64 FELIX 05-05-05-w04-a           3.21 x0.85 rhythm      1.47  # somebody wrote it it does something weird
+   4.35    8.70 JUNE  04-04-03-w02-a           5.20 x1.00 listening   1.01  # 
+   6.64    8.64 FELIX 06-06-12-w03-b           6.30 x0.85 rhythm      1.29  # they open the code and fix the line
+   8.64    9.97 FELIX 06-06-12-w03-b           8.35 x1.00 listening   0.65  # 
+   8.70    9.87 JUNE  03-03-11-w02-b          -0.29 x1.30 same words -0.71  # what line
+   9.87   12.41 JUNE  06-06-15-w06-b           2.77 x1.00 listening   0.80  # 
+   9.97   12.29 FELIX 03-03-02-w02-a           2.04 x0.84 same words -0.75  # the line that's doing the weird thing
+  12.29   15.66 FELIX 01-rt-05-w05-a           6.24 x1.00 listening   0.91  # 
+  12.41   14.17 JUNE  03-03-11-w02-b           7.12 x0.81 same words -0.98  # there isn't one
+  14.17   15.52 JUNE  03-03-11-w02-b           8.17 x1.30 same words -1.10  # nobody wrote it
+  15.52   19.36 JUNE  03-03-07-w07-a           2.32 x1.00 listening   0.87  # 
+  15.66   17.90 FELIX 03-03-03-w03-a          -0.23 x1.06 same words -1.24  # i build the computers it runs on
+  17.90   19.24 FELIX 03-03-03-w03-a           2.03 x1.05 same words -0.92  # somebody wrote it
+  19.24   24.32 FELIX 06-06-14-w05-b           1.04 x1.00 listening   0.71  # 
+  19.36   21.44 JUNE  03-03-12-w03-b           3.02 x0.82 same words -1.30  # you build the greenhouse
+  21.44   23.38 JUNE  03-03-12-w03-b           4.30 x0.92 same words -0.54  # nobody builds the plant
+  23.38   25.62 JUNE  07-07-06-w06-a           7.81 x1.00 listening   0.73  # 
+  24.32   25.43 FELIX 01-23-w09-b              1.63 x1.00 rhythm      0.90  # go on
+  25.43   29.93 FELIX 02-02-15-w06-b          -0.22 x1.00 listening   0.85  # 
+  25.62   27.78 JUNE  03-03-04-w04-a           2.90 x0.83 same words -2.03  # billions of random numbers
+  27.78   29.08 JUNE  03-03-04-w04-a           5.53 x0.87 same words -2.27  # show it some text
+  29.08   30.74 JUNE  03-03-16-w07-b           0.46 x0.90 same words -0.04  # it guesses the next word
+  29.93   33.82 FELIX 05-05-20-w09-b           2.12 x1.00 listening   0.81  # 
+  30.74   34.18 JUNE  03-03-05-w05-a           2.60 x0.74 same words  0.63  # a program nudges every number toward a better guess
+  33.82   37.71 FELIX 02-02-15-w06-b           6.17 x1.00 listening   0.80  # 
+  34.18   37.67 JUNE  03-03-05-w05-a           6.77 x0.74 same words -1.02  # over trillions of words that's training
+  37.67   38.50 JUNE  04-04-10-w01-b           0.33 x1.00 listening   0.52  # 
+  37.71   38.53 FELIX 03-03-17-w07-c           3.18 x1.00 rhythm      0.47  # and
+  38.50   40.34 JUNE  03-03-06-w06-a          -0.29 x1.30 same words -0.65  # and it talks
+  38.53   42.06 FELIX 01-21-w07-b              0.82 x1.00 listening   0.83  # 
+  40.34   42.10 JUNE  03-03-06-w06-a           3.77 x0.96 same words -1.85  # nobody wrote that
+  42.06   45.59 FELIX 04-04-14-w05-b           6.22 x1.00 listening   1.00  # 
+  42.10   45.51 JUNE  06-06-15-w06-b           0.09 x0.85 rhythm      1.61  # and nobody can read those numbers and tell you why
+  45.51   48.52 JUNE  06-06-15-w06-b           3.15 x1.00 listening   0.70  # 
+  45.59   48.28 FELIX 03-03-17-w07-c          -0.17 x0.76 same words -0.08  # it's still just predicting the next word
+  48.28   50.47 FELIX 03-03-17-w07-c           4.62 x1.00 listening   0.70  # 
+  48.52   50.33 JUNE  03-03-07-w07-a           1.96 x0.74 same words -1.16  # once upon a
+  50.33   51.80 JUNE  01-04-w04-a              6.08 x1.00 listening   0.48  # 
+  50.47   51.27 FELIX 03-03-17-w07-c           8.58 x1.15 rhythm      1.06  # time
+  51.27   55.72 FELIX 05-05-16-w05-b           3.38 x1.00 listening   0.94  # 
+  51.80   53.62 JUNE  01-04-w04-a              7.83 x0.85 rhythm      1.42  # congratulations
+  53.62   55.06 JUNE  07-07-07-w07-a           3.08 x0.85 rhythm      1.07  # you're a chatbot
+  55.06   55.72 JUNE  04-04-09-w08-a           0.35 x1.00 listening   0.19  # 

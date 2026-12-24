@@ -4,6 +4,21 @@
 #include "letter.hpp"
 
 namespace jf {
+// How he holds the sandwich in 03, solved by tools/capture/grip.py toast: four fingers under the
+// bread, the thumb on top, the forearm coming up from below. In 04 he puts it down on a plate, so
+// there he keeps it from above.
+inline Frame toastWrist(){
+    return Frame::look({127.68f,8.20f,-10.46f},V{-.95f,-.27f,.13f},V{.30f,-.92f,.27f});
+}
+inline void toastFingers(Pose& f,Frame& meal,float dent){
+    Grip g(f,meal,0,{});
+    g.amount=1;
+    g.bend(0,{57.39f,-6.21f,25.61f},{23.19f,-11.51f,28.06f},{1.02f,-8.35f,27.66f},{-17.55f,-4.84f,27.08f});
+    g.bend(1,{53.76f,-12.93f,8.88f},{16.16f,-13.08f,9.49f},{-7.91f,-8.61f,8.52f},{-27.17f,-5.06f,7.75f});
+    g.bend(2,{55.68f,-16.33f,-9.42f},{20.07f,-13.75f,-9.66f},{-2.42f,-8.64f,-10.84f},{-20.65f,-4.58f,-11.78f});
+    g.bend(3,{60.47f,-16.65f,-27.85f},{32.44f,-13.59f,-28.23f},{14.66f,-8.29f,-29.47f},{-.76f,-3.76f,-30.52f});
+    g.bend(4,{115.49f,18.23f,13.59f},{91.72f,36.38f-.3f*dent,26.56f},{68.13f,48.59f-.6f*dent,31.39f},{45.73f,55.41f-dent,29.37f});
+}
 template<class Aim>
 inline void supper(Action& a,const string& id,Aim aim){
     if(!a.prop[SANDWICH].visible)return;
@@ -186,14 +201,26 @@ inline void carryLunch(Action& a,const string& id){
         float turn=bump(.657f,.897f,1.681f,2.014f,t);
         meal.o+=p.bone[CHEST].dir({-17,4,34})*turn;
     }
-    int side=plate?1:0;
-    float sign=side?-1:1;
+    if(!plate){
+        Gesture left(p,0);
+        auto goal=meal*toastWrist();
+        // The elbow hangs where the wrist is straightest, and a little below that.
+        V reach=.5f*(p.bone[UPPER_L].o+goal.o),easy=goal.o-goal.z*len(left.wrist.o-left.elbow.o);
+        left.solve(goal,1,unit(easy-reach)-.35f*Y);
+        meal.o+=left.wrist.o-goal.o;
+        left.move(meal*toastWrist());
+        toastFingers(p,meal,.878f*ss(.758f,1.021f,a.bitten));
+        p.anchor[0]=1;
+        return;
+    }
+    int side=1;
+    float sign=-1;
     // Slide the thumb clear of the bottom crust before bringing it
     // up. Unweight the other fingers in sequence. Finish the reach
     // above the plate, then let the forearm settle onto the table.
-    float slide=plate?ss(30.165f,30.36f,t):0;
-    float lift=plate?ss(30.272f,30.444f,t):0;
-    float off=plate?ss(30.423f,clearPlate,t):0;
+    float slide=ss(30.165f,30.36f,t);
+    float lift=ss(30.272f,30.444f,t);
+    float off=ss(30.423f,clearPlate,t);
     // Let the pad roll under the rounded edge before it lifts.
     float thumb=1.28f*slide+12*lift-1.91f*bump(.446f,.811f,.86f,1.f,slide);
     V shift={37*slide,6.5f*lift+fall,5*lift};
@@ -208,9 +235,7 @@ inline void carryLunch(Action& a,const string& id){
     grip.holdToast(sign);
     for(int j=0;j<5;j++)for(int k=0;k<4;k++){
         V move=shift;
-        // Ease the index pad into the dent left in the top slice.
-        if(!plate&&!j)move.y-=.878f*ss(.758f,1.021f,a.bitten)*(k/3.f);
-        float release=plate?ss(30.219f+.005f*j,30.431f+.01f*j,t):0;
+        float release=ss(30.219f+.005f*j,30.431f+.01f*j,t);
         if(j==4)move+=V{8.97f*slide,thumb,0}*(k/3.f);
         // Lift from the first knuckle. The shorter end segment should
         // trail the middle one as the bread drops away from the hand.
@@ -219,15 +244,7 @@ inline void carryLunch(Action& a,const string& id){
         V hold=goal.local(q.xyz+meal.dir(move));
         q.xyz=hand.wrist.at(mix(hold,relaxed[j][k],off));
     }
-    if(plate)hand.shift(Y*(80*sinf(pi*off))+meal.x*(32*bump(30.475f,30.601f,30.638f,30.931f,t)));
-    if(id=="03"){
-        // Roll from the elbow to show the missing corner. The fingers
-        // and food keep the same frame throughout the withdrawal.
-        float weight=bump(23.856f,24.384f,24.528f,25.329f,t);
-        V pivot=p.bone[UPPER_L].o;
-        V axis=unit(hand.wrist.o-pivot);
-        hand.elbow.o=pivot+rot(hand.elbow.o-pivot,axis,-.146f*weight);
-    }
+    hand.shift(Y*(80*sinf(pi*off))+meal.x*(32*bump(30.475f,30.601f,30.638f,30.931f,t)));
     p.anchor[side]=1-off;
 }
 } // namespace jf

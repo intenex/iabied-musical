@@ -1,0 +1,47 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    1.80 FELIX 06-06-01-w01-a           5.06 x0.85 rhythm      1.96  # at my interview
+   0.00    4.04 JUNE  05-05-12-w01-b           0.29 x1.00 listening   2.10  # 
+   1.80    5.80 FELIX 04-04-16-w07-b           4.20 x1.00 rhythm      2.55  # three people asked me what i thought about safety quietly
+   4.04    8.08 JUNE  04-04-10-w01-b           2.99 x1.00 listening   2.07  # 
+   5.80    8.01 FELIX 05-05-08-w07-a           6.37 x1.00 rhythm      1.71  # like they were hoping i'd say something
+   8.01    9.46 FELIX 05-05-08-w07-a           8.43 x1.00 listening   1.37  # 
+   8.08    9.30 JUNE  03-03-11-w02-b           8.52 x1.15 rhythm      2.45  # what did you say
+   9.30   11.74 JUNE  03-03-14-w05-b           0.08 x1.00 listening   2.23  # 
+   9.46   11.60 FELIX 01-rt-06-w07-a           8.10 x0.85 rhythm      3.25  # i said it would be fine
+  11.60   15.46 FELIX 01-rt-05-w05-a           2.12 x1.15 rhythm      2.75  # they looked so relieved and so disappointed
+  11.74   15.46 JUNE  03-03-14-w05-b           2.59 x1.00 listening   1.85  # 
+  15.46   18.17 JUNE  03-03-14-w05-b           6.19 x1.00 rhythm      2.93  # everybody thinks they're the only one
+  15.46   18.94 FELIX 02-02-04-w04-a          -0.07 x1.00 listening   1.74  # 
+  18.17   22.06 JUNE  06-06-15-w06-b           3.02 x1.00 listening   1.71  # 
+  18.94   21.39 FELIX 04-04-16-w07-b          -0.07 x1.00 rhythm      2.08  # i don't know if you're right about all of it
+  21.39   25.66 FELIX 06-06-11-w02-b           0.26 x1.00 listening   2.13  # 
+  22.06   23.50 JUNE  04-rt-02-w08-a           3.53 x1.00 rhythm      1.86  # neither do i
+  23.50   25.51 JUNE  06-06-04-w03-a          -0.00 x1.00 rhythm      1.80  # not all of it
+  25.51   29.75 JUNE  03-03-06-w06-a           0.86 x1.00 rhythm      3.02  # but you don't put everyone on a rocket because it might be fine
+  25.66   30.16 FELIX 03-03-13-w04-b           5.62 x1.00 listening   1.60  # 
+  29.75   32.39 JUNE  03-03-05-w05-a           6.75 x1.00 rhythm      2.92  # you wait until you know it's safe
+  30.16   35.45 FELIX 05-05-14-w03-b           5.06 x1.00 listening   1.86  # 
+  32.39   33.61 JUNE  02-02-13-w04-b           0.12 x0.85 rhythm      1.95  # do you know that
+  33.61   37.17 JUNE  04-04-03-w02-a           2.62 x1.00 listening   2.19  # 
+  35.45   36.15 FELIX 01-01-w01-a-2            8.45 x1.00 rhythm      2.06  # no
+  36.15   36.99 FELIX 05-05-09-w08-a           3.02 x1.00 listening   1.27  # 
+  36.99   39.31 FELIX 02-02-11-w02-b           8.05 x1.00 rhythm      2.05  # at nine i'll show up
+  37.17   41.09 JUNE  05-05-12-w01-b           3.91 x1.00 listening   2.06  # 
+  39.31   40.67 FELIX 05-05-02-w01-a           0.84 x0.85 rhythm      2.00  # not to sign
+  40.67   43.07 FELIX 05-05-02-w01-a           1.88 x1.00 rhythm      2.57  # i'm going to stand up in that room and say
+  41.09   45.02 JUNE  02-02-10-w01-b           6.16 x1.00 listening   2.01  # 
+  43.07   45.00 FELIX 02-02-16-w07-c           0.84 x1.00 rhythm      2.23  # hands up if you're worried too
+  45.00   47.59 FELIX 03-03-02-w02-a          -0.39 x1.00 listening   1.39  # 
+  45.02   47.11 JUNE  05-05-15-w04-b           2.09 x0.85 rhythm      2.79  # and if nobody raises a hand
+  47.11   51.06 JUNE  02-02-07-w07-a           6.17 x1.00 listening   1.43  # 
+  47.59   49.19 FELIX 03-03-17-w07-c           6.96 x0.85 rhythm      2.51  # then i'll go first
+  49.19   52.93 FELIX 02-02-14-w05-b          -0.11 x1.00 listening   2.14  # 
+  51.06   54.09 JUNE  03-03-12-w03-b           0.45 x1.00 rhythm      2.76  # three years trying to fix it from the inside
+  52.93   56.66 FELIX 02-02-14-w05-b           3.49 x1.00 listening   1.82  # 
+  54.09   56.52 JUNE  03-03-12-w03-b           4.44 x1.00 rhythm      2.83  # turns out i needed one kitchen table
+  56.52   59.96 JUNE  07-07-06-w06-a           6.73 x1.00 listening   1.98  # 
+  56.66   58.42 FELIX 01-rt-07-w08-a           7.54 x1.00 rhythm      2.60  # don't get cocky
+  58.42   59.90 FELIX 05-05-05-w04-a           8.33 x1.00 listening   1.67  # 
+  59.90   62.29 FELIX 06-06-12-w03-b           4.74 x1.00 rhythm      2.72  # yeah bug it's morning
+  59.96   63.03 JUNE  06-06-04-w03-a           5.39 x1.00 listening   1.45  # 
+  62.29   63.03 FELIX 04-rt-03-w08-b          -0.11 x1.00 listening   1.03  # 

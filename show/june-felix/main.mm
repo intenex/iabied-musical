@@ -139,6 +139,7 @@ void shoot(int argc,const char** argv){
         film.write(stdout);return;
     }
     if(mode=="scene"||mode=="scan"||mode=="scout"){
+        if(getenv("JF_DRAFT"))figure::Dresser::draft(); // rough folds, four times as fast: framing and acting only (sheet.sh)
         auto roomPoints=setUp(film);
         std::unique_ptr<CameraRun> current;
         size_t verts=0;
