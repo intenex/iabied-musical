@@ -130,7 +130,7 @@ struct LectureSets {
         // a round face cut from the square drawing
         const auto& q=art.pieces[art.face];
         g.patch(72,10,[&](float u,float v){float a=u*tau,r=v*(METER_R-2);P p{280+r/METER_R*298*sinf(a)*.94f,280+r/METER_R*298*cosf(a)*.94f};return Vertex(o+V{r*sinf(a),r*cosf(a),2},Paint(V{1,1,1},PRINT,.7f),art.uv(q,p),Z);},true,-1);
-        const V hub=dial(0,0)+Z*14,tip=dial(needle(t),214)+Z*14;g.tube(10,8,[&](float u){return four(mix(hub-(tip-hub)*.16f,tip,u),mix(6.f,2.2f,u));},Paint(0xc8261c,ENAMEL,.3f));g.oval(hub,{17,17,9},brass,20,12);
+        const V hub=dial(0,0)+Z*14,tip=dial(needle(t),200)+Z*14;g.tube(10,8,[&](float u){return four(mix(hub-(tip-hub)*.16f,tip,u),mix(6.f,2.2f,u));},Paint(0xc8261c,ENAMEL,.3f));g.oval(hub,{17,17,9},brass,20,12);
         // sticking plaster
         const float on=after(t)?1:ss(TAPED-.02f,TAPED+.02f,t),off=t>SPRINGS?t-SPRINGS:0;const float peel=after(t)?.45f+.25f*ss(AIGHT,SPRINGS,t):.40f*ss(POPS+.1f,SONG,t);
         V at=dial(.0f,150)+Z*20;Frame f=Frame{at+V{-off*620,off*520-off*off*1500,off*900}}.turn(Z,1.06f+off*9).turn(X,off*13);

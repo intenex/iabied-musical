@@ -121,8 +121,12 @@ struct GodsSets {
         g.curve({four(h0-ax*16.f,20*fat),four(h0,mix(35.f,27.f,e)*fat),four(mix(h0,ch,.5f),mix(39.f,27.f,e)*fat),four(ch-ax*6.f,mix(42.f,34.f,e)*fat),four(ch+ax*14.f,mix(26.f,18.f,e)*fat),four(ch+ax*24.f,9*fat)},hide,30,24,X);
         if(!suit){g.oval(mix(h0,ch,.52f)+fr*mix(17.f,-6.f,e),{mix(25.f,14.f,e),mix(38.f,28.f,e),mix(23.f,14.f,e)},face.tint(.94f),24,16);
             if(e>.45f){ // a red tunic, belted
-                const float k=smooth(sat((e-.45f)/.55f));const V way[5]={ch+ax*12.f,ch-ax*6.f,mix(h0,ch,.52f),h0+ax*8.f,h0-Y*(42*k)};const float ww[5]={24,37,31.5f,31,43};
-                g.patch(48,24,[&](float u,float v){float a=u*tau,q=v*4;int i=std::min(3,int(q));V o=mix(way[i],way[i+1],smooth(q-i));float r=mix(ww[i],ww[i+1],smooth(q-i))*mix(.84f,1.f,k);r+=v>.75f?2.6f*sinf(a*10)*(v-.75f)*4:0;return Vertex(o+V{r*sinf(a),0,r*mix(1.08f,.92f,v)*cosf(a)},Paint(0xc9343f,GLAZE,.3f),Q{});},true);
+                // One turned curve from the collar over round shoulders to a waist and out to a flared hem.
+                const float k=smooth(sat((e-.45f)/.55f));constexpr int N=8;
+                const V way[N]={ch+ax*24.f,ch+ax*18.f,ch+ax*6.f,ch-ax*12.f,mix(h0,ch,.46f),h0+ax*9.f,h0-Y*(14*k),h0-Y*(43*k)};const float ww[N]={12.5f,23,35.5f,36.5f,32,30,35.5f,45};
+                auto along=[&](float q){int i=std::clamp(int(q),0,N-2);float w=q-i;auto at=[&](int j){j=std::clamp(j,0,N-1);return four(way[j],ww[j]);};auto A=at(i-1),B=at(i),C=at(i+1),D=at(i+2);return .5f*(2*B+(C-A)*w+(2*A-5*B+4*C-D)*w*w+(3*B-A-3*C+D)*w*w*w);};
+                g.patch(72,56,[&](float u,float v){float a=u*tau;auto c=along(v*(N-1));float r=c.w*mix(.84f,1.f,k);r+=2.4f*sinf(a*10)*smooth(sat((v-.74f)/.26f));return Vertex(V(c.xyz)+V{r*sinf(a),0,r*mix(1.04f,.95f,smooth(sat(v*1.4f)))*cosf(a)},Paint(0xc9343f,GLAZE,.3f),Q{});},true);
+                g.tube(40,8,[&](float u){float a=u*tau;V o=ch+ax*22.5f;return four(o+V{15.5f*sinf(a),0,13.f*cosf(a)}*mix(.84f,1.f,k),3.f);},Paint(0xf6e0a4,GLAZE,.2f));
                 g.tube(40,10,[&](float u){float a=u*tau;V o=h0+ax*8.f;return four(o+V{32*sinf(a),0,29*cosf(a)}*mix(.84f,1.f,k),4.5f);},Paint(0xf6e0a4,GLAZE,.2f));}}
         for(int s:{-1,1}){
             V hipj=h0+V{s*mix(20.f,14.f,e),-6,0},ft{s*mix(36.f,20.f,e),40,mix(10.f,4.f,e)+s*18*f.step},kn=mix(hipj,ft,.5f)+V{s*mix(22.f,2.f,e),4,mix(24.f,7.f,e)};
@@ -130,6 +134,10 @@ struct GodsSets {
             g.oval(ft+V{s*2.f,-3,12},{mix(14.f,12.f,e)*fat,8,mix(25.f,21.f,e)},suit?hide:face,18,12);
             int i=s>0?0:1;V sh=ch+V{s*mix(40.f,34.f,e),-6,0},hand=folkHand(f,i),d=hand-sh;float l=len(d),arm=mix(66.f,50.f,e);V mid=(sh+hand)*.5f,out=unit(V{s*1.f,-.45f,-.35f});out=unit(out-unit(d)*dot(out,unit(d)));V el=mid+out*root(sat(1-sq(l/(2*arm)))*arm*arm);
             limb(g,sh,el,hand,mix(17.f,13.f,e)*fat,mix(14.f,11.f,e)*fat,mix(11.f,9.f,e)*fat,hide);
+            if(e>.45f&&!suit){ // a short sleeve with a cream hem
+                const float k=smooth(sat((e-.45f)/.55f));const V along=unit(el-sh,Y),end=sh+(el-sh)*(.62f*k);
+                g.curve({four(sh-along*13.f,3),four(sh-along*8.f,13.5f),four(sh,17.5f),four(mix(sh,end,.5f),17.f),four(end,17.8f)},Paint(0xc9343f,GLAZE,.3f),24,20,Z);g.rod(end-along*2.5f,end+along*2.5f,18.4f,Paint(0xf6e0a4,GLAZE,.2f),24);
+            }
             g.oval(hand+unit(hand-el)*8.f,{12.5f*fat,12.5f*fat,12.5f*fat},suit?Paint(0xc8ccd6,MATTE,.4f):face,16,12);
         }
         Scope head(g,Frame{ch+ax*18.f+V{0,mix(20.f,34.f,e),mix(18.f,3.f,e)}}.turn(Y,f.turn).turn(X,f.nod));

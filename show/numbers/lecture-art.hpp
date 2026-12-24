@@ -77,12 +77,12 @@ struct LectureArt:Signs {
         // Her own instrument: how much the machine wants.
         face=sheet(560,560,[](Brush& b){
             b.box(0,0,560,560,0xf7eed8,0,0);
-            const float x=280,y=196,r=226;auto at=[&](float v,float q){float a=mix(-1.18f,1.18f,v);return Pair{x+q*sinf(a),y+q*cosf(a)};};
+            const float x=280,y=196,r=212;auto at=[&](float v,float q){float a=mix(-1.18f,1.18f,v);return Pair{x+q*sinf(a),y+q*cosf(a)};};
             vector<Pair> hot,arc;for(int k=0;k<=20;k++){float u=mix(.7f,1.f,k/20.f);hot.push_back(at(u,r+8));}for(int k=20;k>=0;k--)hot.push_back(at(mix(.7f,1.f,k/20.f),r-24));b.shape(hot,0xe2694a,false,0,0);
             for(int k=0;k<=50;k++)arc.push_back(at(k/50.f,r-24));b.line(arc,4,INK);
             for(int k=0;k<=20;k++)b.line({at(k/20.f,r-24),at(k/20.f,k%2?r-6:r+8)},k%2?3:6,INK);
-            for(int k=0;k<=5;k++){Pair p=at(k/5.f,r+38);set(b,[NSString stringWithFormat:@"%d",k*2],p.x,p.y-18,50,INK,90);}
-            set(b,@"WANTING",280,66,92,RED,440);
+            for(int k=0;k<=5;k++){Pair p=at(k/5.f,r+36);set(b,[NSString stringWithFormat:@"%d",k*2],p.x,p.y-17,46,INK,90);}
+            set(b,@"WANTING",280,84,76,RED,330);
         });
         nameplate=sheet(760,150,[](Brush& b){b.fade(0,0,760,150,0xb98434,0xf0cd78);b.line({{10,10},{750,10},{750,140},{10,140},{10,10}},4,0x6b4313);set(b,@"CHESS MACHINE",380,44,86,0x3b2208,680);});
         copper=pointer(@"COPPER",@"wires",COPPER,0xfff4e0,1);

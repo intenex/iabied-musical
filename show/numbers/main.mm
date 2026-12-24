@@ -18,6 +18,14 @@ using namespace jf;
 int main(int argc,const char** argv){@autoreleasepool{
     const string places=argc>5?argv[5]:"";
     const bool list=places.find(',')!=string::npos;
+    if(argc>=3&&string(argv[2])=="widths"){ // stage SHOW widths [tall]: each shot's start, its end and how many millimetres it holds: which are the close-ups
+        try{
+            const bool tall=argc>3&&string(argv[3])=="tall";numbers::OPENING=tall?9/16.f:16/9.f;auto show=numbers::open(argv[1]);show->aspect=numbers::OPENING;
+            float from=0;int last=show->shot(0);const int n=int(show->duration()*30);
+            for(int f=1;f<=n;f++){const int s=f<n?show->shot(f/30.f):-99;if(s!=last){const float mid=(from+f/30.f)/2;printf("%.3f %.3f %.0f\n",from,f/30.f,show->lens(mid).width);from=f/30.f;last=s;}}
+            return 0;
+        }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+    }
     if(argc==3&&string(argv[2])=="shots"){
         try{auto show=numbers::open(argv[1]);int last=-1;for(int f=0;f<show->duration()*30;f++){int s=show->shot(f/30.f);if(s!=last)printf("%.3f\n",f/30.f);last=s;}return 0;}
         catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
