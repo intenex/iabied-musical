@@ -16,12 +16,26 @@ inline void stepBack(Take& take){
         for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=d;
     }
 }
+// At the window Felix stood with his hip against the end of the counter, and both had an arm through the sill. They stand a hand's
+// breadth clear: `from` and `to` are the frames in which he walks round to there, 0 where they stand there from the start.
+inline void standClear(Take& take){
+    struct Spot {const char* id;Role who;int from,to;V clear;};
+    constexpr Spot SPOTS[]={
+        {"06",FELIX,20,42,{-80,0,78}},{"06~learn-values",FELIX,0,0,{-80,0,78}},
+        {"06",JUNE,0,0,{0,0,38}},{"06~learn-values",JUNE,0,0,{0,0,38}},{"18",FELIX,0,0,{0,0,45}}};
+    for(auto& spot:SPOTS)if(take.id==spot.id)for(int i=spot.from;i<int(take.frames.size());i++){
+        auto& p=take.frames[i].actor[spot.who];if(!p.visible)continue;
+        V d=spot.clear*(spot.to?ss(float(spot.from),float(spot.to),float(i)):1.f);
+        for(auto& b:p.bone)b.o+=d;
+        for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=d;
+    }
+}
 // On her way to the light switch and back, June's recorded path cuts the corner of the sideboard. Carry her
 // round it, before her steps are planned (gait.hpp). `stands` is where both feet stay put at the switch.
 inline void roundTheSideboard(Take& take){
     struct Trip {const char* id;int from,to;float click;};
     constexpr Trip TRIPS[]={{"10",1327,1351,44.75f},{"13",106,162,4.12f}};
-    constexpr float ROOM=290;                       // mm from the middle of her hips to the wood
+    constexpr float ROOM=315;                       // mm from the middle of her hips to the wood
     constexpr float FRONT=-1676,END=133;            // solids.hpp
     for(auto& trip:TRIPS)if(take.id==trip.id){
         const int n=int(take.frames.size()),A=std::max(0,trip.from-60),B=std::min(n-1,trip.to+60);

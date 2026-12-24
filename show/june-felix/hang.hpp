@@ -7,6 +7,7 @@
 namespace jf::hang {
 constexpr float FLEX[4][3]={{13,21,11},{18,27,14},{24,31,17},{29,33,18}}; // degrees at each joint, index to little finger
 constexpr float TOGETHER[]={-3.5f,-.5f,2.5f,6};                            // how the fingers lie beside each other
+constexpr float BESIDE[]={212,196},HANGS=-78;                              // where a hanging wrist is, from the middle of the hips: him, and her
 constexpr float EASE=5.2f;                                                // frames
 // 1 where the arm is free and points down beside a standing or walking body.
 inline float loose(const Take& take,int i,int who,int h){
@@ -34,6 +35,11 @@ inline float loose(const Take& take,int i,int who,int h){
             ok*=ss(-4,14,fmaxf(fmaxf(fabsf(l.x)-240,fabsf(l.z+10)-250),l.y-840));
         }
         for(auto& b:solids())ok*=ss(24,6,b.depth(s));
+    }
+    // Nor where it will hang (Body::fit): straight down beside the hip, with the forearm above it and the fingers below.
+    for(float down:{110.f,0.f,-90.f,-175.f}){
+        V s=hip.o+side*(BESIDE[who==JUNE]*size)+(w.o-hip.o-side*dot(off,side))*V{1,0,1}+Y*(HANGS*size+down*size);
+        for(auto& b:solids())ok*=ss(18,4,b.depth(s)+(down>0?40:down<-100?12:26));
     }
     return ok;
 }

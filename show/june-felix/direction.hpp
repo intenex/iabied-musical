@@ -1017,7 +1017,7 @@ inline void matchCut(Action& a,const Action& start,float w){
     }
 }
 inline void rehearse(Take& take){
-    farewell(take);stepBack(take);roundTheSideboard(take);
+    farewell(take);stepBack(take);standClear(take);roundTheSideboard(take);
     if(!getenv("JF_NO_GAIT"))gait::walk(take); // gait.hpp: every walk across the kitchen
     if(!getenv("JF_NO_CHAIRS"))chairs::upAndDown(take); // chairs.hpp: standing up and sitting down
     if(take.id=="09"){
