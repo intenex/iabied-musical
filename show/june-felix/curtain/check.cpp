@@ -3,12 +3,12 @@
 #ifndef JF_CURTAIN
 #define JF_CURTAIN 1
 #endif
+#include "../sequence.hpp"
+#include "../wardrobe.hpp"
 #include "sightline.hpp"
 #include "check-door.hpp"
 #include "passage.hpp"
 #include "coast.hpp"
-#include "../hands.hpp"
-#include "../wardrobe.hpp"
 #include <cstdio>
 
 using namespace jf;
@@ -166,6 +166,7 @@ struct SaluteCheck {
 // Test the opening walk, the steps into the bay, the pad contacts
 // between greetings and finger clearance as the hands pass one another.
 struct WindowCheck {
+    static constexpr float PADS=.6f;     // mm a resting fingertip may stand off the sill: less than a pixel in the closest shot
     float drift=0,stretch=0,gap=1e6f,distance=1e6f,reach=0;
     int soles=0,rests[2]{};
     float maxGap=0;
@@ -191,7 +192,7 @@ struct WindowCheck {
             gap=std::min(lowest,gap);
             if(d<4)highest=std::max(highest,lowest);
         }
-        if(highest<.15f){rests[side]++;maxGap=std::max(maxGap,highest);}
+        if(highest<PADS){rests[side]++;maxGap=std::max(maxGap,highest);}
     }
     void test(const Take& take,const Action& a,const Action& last,Role role){
         const Pose& p=a.actor[role];

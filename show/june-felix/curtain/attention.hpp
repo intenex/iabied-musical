@@ -2,6 +2,7 @@
 #include "photography.hpp"
 
 namespace jf::curtain {
+inline constexpr float ADA_CHIN=.30f;        // radians: how far her chin comes down again as she looks up at the window from the street
 // The active target is different for the answer to Ada, their glance
 // at each other, and the bows to the house. Drive the last part of the
 // turn from the eyes. Use the same angular controls as the studio rig.
@@ -33,7 +34,10 @@ inline void attention(Action& a,const Camera& camera){
     if(t>=21.3f&&t<29){
         float shift=.681f*ss(23.4f,23.61f,t)-.509f*ss(24.92f,25.09f,t);
         V interest=mix(a.eyes(JUNE),a.eyes(FELIX),.147f+shift);
-        attend(a,ADA,interest,.8f*bump(21.711f,22.549f,27.94f,28.98f,t),
+        // Her eyes do much of the looking up: with her head any further back the shot is of the underside of her chin.
+        auto& head=a.actor[ADA].bone[HEAD];
+        head=head.turn(X,ADA_CHIN*bump(21.62f,22.6f,27.9f,29.f,t));
+        attend(a,ADA,interest,.42f*bump(21.711f,22.549f,27.94f,28.98f,t),
                           .876f*bump(21.44f,22.058f,27.83f,28.95f,t));
     }
     if(t<20.85f||t>=e.lift+2)return;

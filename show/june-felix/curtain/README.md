@@ -60,6 +60,11 @@ bash "$src/build.sh" --fine --curtain
 bash "$src/light.sh" --curtain 256 10.8
 ```
 
+To change how they look at each other and at us: `ADA_CHIN` in [attention.hpp](attention.hpp) is how far
+Ada's chin stays down as she looks up at the window (higher, and the shot is of the underside of her
+jaw); June's and Felix's farewell faces are the `e.…` lines in `pair()` in [movement.hpp](movement.hpp).
+Brows go up evenly and the lower lids come up with the smile.
+
 The check looks at both framings and the moving rig. It measures wrist
 turns, coffee-cup tilt and the separation between finger capsules and
 glaze, including the bands around the mug. It also checks planted feet

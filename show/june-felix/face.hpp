@@ -67,6 +67,7 @@ struct Head {
     static constexpr float ADA_LIDS[2]={13.6f,11.9f};   // how far the lids stand open above and below
     static constexpr float ADA_IRIS=11.0f;              // before IRIS, which makes everybody's a little larger
     static constexpr float ADA_CHEEK=5.f;               // how full her cheeks are, over a grown woman's
+    static constexpr float ADA_TAPER=2.6f;              // and how gently they start under the eyes: a steep start is a shelf that catches light from above
     static constexpr float ADA_SMILE=.4f;               // the folds round a smile, against a grown woman's
     static constexpr float ADA_LIP=1.14f;               // her upper lip is no darker than the lower: a shade there ages her
     static constexpr float ADA_EVEN=.25f;               // how much of the crooked half of a smile she keeps: hers is even
@@ -416,9 +417,9 @@ struct Head {
         float roll=ss(-109,-92,y)*ss(97,60,y)*ss(.04,.55,c);
         const float soft=kid?ADA_SMILE:1.f;
         // Hers alone stand apart from the shared sum below, which has to round exactly as it always has for the leads.
-        if(kid)z+=roll*ADA_CHEEK*bell((a-45)/24,(y+50-3*e.cheek)/20)-ADA_ROOT*bell(a/15,(y-1)/15);
+        if(kid)z+=roll*(ADA_CHEEK*bell((a-45)/24,(y+55-3*e.cheek)/26)-ADA_TAPER*bell((a-28)/26,(y+30)/11))-ADA_ROOT*bell(a/15,(y-1)/15);
         z+=roll*((elder?4.36f:man?4.69f:kid?1.1f:4.66f)*bell((a-43)/25,(y+24-5*e.cheek)/22)
-            +3.11f*e.cheek*bell((a-41)/20,(y+(kid?34:23))/(kid?21:16))
+            +(kid?1.9f:3.11f)*e.cheek*bell((a-41)/20,(y+(kid?46:23))/(kid?25:16))
             -(man?7.01f:kid?1.6f:5.63f)*bell(dx/23,(y-3.14f)/17.7f)+2.3f*bell((a-39)/34,(y-2)/28)
             +(elder?5.48f:kid?1.0f:man?5.506f:3.983f)*bell(dx/26,(y-rise+1)/10.75f)
             -1.63f*bell((a-64)/16,(y-6)/20)
@@ -1195,7 +1196,7 @@ struct Head {
             // Her cheeks lift and round into two apples as she smiles.
             float s=x<0?-1.f:1.f;
             float lift=sat(.60f*smile(s)+.52f*e.cheek);
-            float pad=bell((fabsf(x)-40.f)/(kid?21.f:17.f),(y0+(kid?39.f:27.f)-3.f*lift)/(kid?21.f:15.f))*ss(-.10f,.40f,c)*ss(-60,-40,y0);
+            float pad=bell((fabsf(x)-40.f)/(kid?21.f:17.f),(y0+(kid?47.f:27.f)-3.f*lift)/(kid?24.f:15.f))*ss(-.10f,.40f,c)*ss(-60,-40,y0);
             pad*=1-.99f*ss(-20,-4,y0)*ss(1.28f,.94f,o.d);
             x+=s*pad*APPLE*.85f*lift;z+=pad*APPLE*1.9f*lift;y+=pad*APPLE*1.5f*lift;
         }

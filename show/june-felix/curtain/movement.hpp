@@ -464,15 +464,18 @@ struct Blocking {
             fromSill(p,j?0:1,offset,greet,cycles,centre,-s*X,see);
         }
         auto& e=p.e;
-        float smile=.286f+.192f*see+.306f*greet+.314f*share+.356f*close+.037f*breathe;
+        const float his=j?0.f:1.f;    // under his beard and flat brows the same smile reads as half of hers
+        float smile=.40f+.20f*his+.15f*see+.27f*greet+.26f*share+.30f*close+.037f*breathe;
         e.smile=mix(e.smile,smile,settled);
         e.jaw=mix(e.jaw,.032f+.173f*greet+.121f*share+.072f*close+.019f*breathe,settled);
-        e.cheek=mix(e.cheek,.47f*smile+.076f*share,settled);
-        e.inner=mix(e.inner,.02f+.03f*greet+.09f*nod+.06f*close,settled);
-        e.outer=mix(e.outer,.52f+.36f*greet+.10f*share+.16f*close,settled); // glad brows lift all the way along; lifted inside only, they worry
+        e.cheek=mix(e.cheek,.66f*smile+.076f*share,settled);
+        // Glad brows lift evenly all the way along. Lifted inside only they worry, outside only they smirk.
+        e.inner=mix(e.inner,.30f+.11f*his+.20f*greet+.09f*nod+.08f*close,settled);
+        e.outer=mix(e.outer,.24f+.20f*greet+.06f*share+.08f*close,settled);
         e.knit=mix(e.knit,0.f,settled);
-        e.arch=mix(e.arch,.118f*share+.087f*greet+.063f*breathe,settled);
-        e.squint=mix(e.squint,.082f+.169f*greet+.209f*release+.051f*share,settled);
+        e.arch=mix(e.arch,.20f*his+.118f*share+.087f*greet+.063f*breathe,settled);
+        e.droop=mix(e.droop,.16f*his,settled);
+        e.squint=mix(e.squint,.24f+.12f*greet+.15f*release+.06f*share,settled); // the lower lids come up with the cheeks: without that a smile stares
         e.wry=mix(e.wry,.137f*share+.093f*greet,settled);
         e.gazeX=mix(e.gazeX,-.109f*lookDown+s*(.191f*share+.134f*close)+.022f*cosf(t*3.8f),settled);
         e.gazeY=mix(e.gazeY,-.216f*lookDown-.042f*release+.023f*breathe,settled);
