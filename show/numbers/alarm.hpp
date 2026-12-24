@@ -220,12 +220,12 @@ struct Alarm:AlarmSets,Staged {
         }
         // ---- h: "wouldn't want to sound absurd"
         const float s=n==1?-1:1;
-        shoot(wouldnt2-.12f,F|(n<2?A:0),{{s*130,1130,740},2150,s*-.12f,.02f,.05f},{{s*70,1130,740},1500,s*-.12f,.02f,.05f});
+        shoot(wouldnt2-.12f,F|(n<2?A:0),{{s*190,1130,740},2300,s*-.12f,.02f,.05f},{{s*170,1130,740},1720,s*-.12f,.02f,.05f});
         felix.at(wouldnt2-.3f).left(HIP).right(DOWN).face(ARCH).look(HOUSE).head(0).over(.1f);
         felix.at(t0("sound",wouldnt2)-.1f).right(CUP).face(ARCH).head(0,-.10f,.08f).over(.4f);
         felix.at(absurd-.1f).arms(SHRUG).face(SMUG).head(.02f,.05f,-.06f).over(.4f);
         if(n<2){ // Ada tries again.
-            V from{s*1500.f,0,520},to{s*400.f,0,700};ada.place(wouldnt2-.13f,from,-s*1.2f);ada.go(wouldnt2+.1f,wouldnt2+1.7f,to,-s*1.05f);
+            V from{s*1500.f,0,520},to{s*660.f,0,700};ada.place(wouldnt2-.13f,from,-s*1.2f);ada.go(wouldnt2+.1f,wouldnt2+1.7f,to,-s*1.05f);
             ada.at(wouldnt2-.3f).arms(DOWN).face(WORRY).look(face(felix,wouldnt2)).over(.1f);
             ada.at(absurd-.1f).arms(with(AHEAD,GRIP)).face(PLEAD).look(face(felix,absurd)).head(-.12f,0,0).over(.4f);
             ada.at(absurd+.65f).left(s>0?with(THUMBOVER,POINT):DOWN).right(s>0?DOWN:with(THUMBOVER,POINT)).face(SHOCK).over(.70f);
@@ -233,6 +233,7 @@ struct Alarm:AlarmSets,Staged {
         // ---- i: the whisper
         if(n==0){
             shoot(so-.12f,F|A,{{130,1060,740},1900,-.04f,.02f,.05f},{{120,1060,740},1300,-.04f,.02f,.05f});
+            ada.place(so-.13f,{400,0,700},-1.05f);
             felix.at(so-.05f).left(HUSHED).right(DOWN).face(TENDER).look(face(ada,so)).head(.14f,.42f,.05f).spine(.10f).over(.45f);
             ada.at(so-.3f).arms(DOWN).face(PLEAD).look(face(felix,so)).over(.1f);ada.at(t0("whisper",c)).right(HUSHED).face(WORRY).over(.4f);
             shoot(hs-.12f,F|A,{{-1020,1330,-300},4200,.0f,.02f,.06f},{{-1430,1400,-500},2500,.0f,.02f,.06f});

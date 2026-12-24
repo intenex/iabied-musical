@@ -17,7 +17,7 @@ const Outfit BACTERIAGOD{.cut=Outfit::MIDDY,.cloth=rgb(0x2fb0a4),.second=rgb(0x1
 const Outfit POXGOD{.cut=Outfit::MIDDY,.cloth=rgb(0xc99a30),.second=rgb(0x5e3f12),.trim=rgb(0xf4e2a8),.trousers=rgb(0x5e3f12),.hair={2.6f,1.7f,1.0f}};
 const Outfit EINSTEIN{.cut=Outfit::SUIT,.cloth=rgb(0x6b655c),.second=rgb(0x8c8270),.trim=rgb(0x3a3632),.trousers=rgb(0x4a453e),.hair={5.4f,7.2f,8.8f},.whisker=Whisker::WALRUS};
 // How they hold themselves.
-const Arm CLAWED{{.26f,.18f,.62f},{-.06f,.90f,.42f},{.15f,.42f,-.90f},{.82f,-.56f,0},fingers(.62f,.66f,.70f,.74f,.16f,V{.70f,-.40f,.60f},.5f)};   // claws out
+const Arm CLAWED{{.36f,-.02f,.56f},{-.06f,.90f,.42f},{.15f,.42f,-.90f},{.82f,-.56f,0},fingers(.62f,.66f,.70f,.74f,.16f,V{.70f,-.40f,.60f},.5f)};   // claws out
 const Arm GUARD{{.06f,-.06f,.56f},{-.16f,.92f,.34f},{.30f,.22f,.92f},{.72f,-.70f,.05f},FIST};                                                    // fists up, ready to box
 const Arm TEMPLE{{-.02f,.40f,.30f},{-.72f,.62f,-.20f},{.40f,.40f,.82f},{.92f,-.38f,.05f},POINT};                                                   // a finger to the temple
 const Arm LEANT{{.24f,-.62f,.66f},{-.05f,-.30f,.95f},{.10f,.94f,.30f},{.74f,-.55f,-.30f},FLAT};                                                    // leaning on the table
