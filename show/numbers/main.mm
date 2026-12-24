@@ -24,9 +24,9 @@ int main(int argc,const char** argv){@autoreleasepool{
     }
     if(argc>=3&&(string(argv[2])=="lights"||string(argv[2])=="pops")){ // checks.hpp: stage SHOW lights | stage SHOW pops [tall] [START COUNT]
         try{
-            auto show=numbers::open(argv[1]);
+            const bool tall=argc>3&&string(argv[3])=="tall";numbers::OPENING=tall?9/16.f:16/9.f;auto show=numbers::open(argv[1]);
             if(string(argv[2])=="lights")numbers::lightSteps(*show);
-            else{bool tall=argc>3&&string(argv[3])=="tall";int i=tall?4:3;show->aspect=tall?9/16.f:16/9.f;numbers::pops(*show,argc>i?atoi(argv[i]):0,argc>i+1?atoi(argv[i+1]):1<<30);}
+            else{int i=tall?4:3;numbers::pops(*show,argc>i?atoi(argv[i]):0,argc>i+1?atoi(argv[i+1]):1<<30);}
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }
@@ -35,8 +35,7 @@ int main(int argc,const char** argv){@autoreleasepool{
         int w=atoi(argv[2]),h=atoi(argv[3]),samples=atoi(argv[4]),start=atoi(argv[5]),count=list?0:atoi(argv[6]),step=argc>7?atoi(argv[7]):1;
         vector<int> frames;
         if(list){std::stringstream in(places);string one;while(std::getline(in,one,','))if(!one.empty())frames.push_back(atoi(one.c_str()));count=int(frames.size());}
-        auto show=numbers::open(argv[1]);
-        show->aspect=float(w)/h;
+        numbers::OPENING=float(w)/h;auto show=numbers::open(argv[1]);
         if(getenv("JF_DRAFT"))figure::Dresser::draft(); // scattered stills four times as fast, with rough folds: framing and words only (tools/dev/lyzone.sh)
         int shadow=getenv("JF_SHADOW")?atoi(getenv("JF_SHADOW")):samples>=16?4096:2048;
         Renderer film(w,h,shadow);

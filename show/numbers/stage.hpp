@@ -11,8 +11,10 @@ struct Picture {
     vector<size_t> lengths;
     Lens lens;Light light;int shot=-1;
 };
+// The shape of the picture a show is about to open for. Set it before open(): choreography may differ between a wide and a tall picture.
+inline float OPENING=16/9.f;
 struct Show {
-    float aspect=16/9.f;
+    float aspect=OPENING;
     Q white{};                                      // atlas position of a white patch: with it, every LAMP is lit from within
     virtual ~Show()=default;
     virtual float duration()const=0;
