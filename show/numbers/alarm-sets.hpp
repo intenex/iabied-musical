@@ -80,18 +80,18 @@ struct AlarmSets {
             {HEARTH+V{0,110,130},560,430,5,-10,.1f,bar(6.4f)},                                       // 0 the grate, where a fire belongs
             {{-2350,40,-1500},300,240,3,SPARK,1.6f,CH1},                                             // 1 a spark on the curtain's hem
             {{-2350,40,-1500},420,760,4,CH1-.3f,2.f,h1-.2f},                                         // 2 behind him, before he mentions it
-            {{-2360,40,-1480},620,1750,5,h1-.4f,1.4f,bar(3.05f)},                                    // 3 the curtain
-            {{-3270,40,-1480},560,1500,5,h1+4,3.f,bar(3.45f)},                                       // 4 the other curtain
+            {{-2360,40,-1480},620,1750,5,h1-.4f,1.4f,bar(3.42f)},                                    // 3 the curtain
+            {{-3270,40,-1480},560,1500,5,h1+4,3.f,bar(3.55f)},                                       // 4 the other curtain
             {HEARTH+V{-420,1235,190},560,620,4,CH2-9,4.f,bar(3.9f)},                                 // 5 the mantelpiece
             {HEARTH+V{420,1235,190},520,560,4,CH2-3,4.f,bar(4.1f)},                                  // 6
             {{250,2250,-1610},640,520,5,h2-.3f,1.6f,bar(4.6f)},                                      // 7 the first picture
             {{1080,2250,-1610},640,470,5,h2+2,2.f,bar(4.8f)},                                        // 8 the second
-            {{3130,0,-1340},560,1500,5,h2+.6f,2.2f,bar(4.4f)},                                       // 9 the palm
+            {{3130,0,-1340},560,1500,5,h2+.6f,2.2f,bar(4.54f)},                                       // 9 the palm
             {{-520,0,-1600},900,1500,6,FINAL-2,1.5f,bar(5.4f)},                                      // 10 the floor along the wall
             {{620,0,-1600},1000,1350,6,FINAL-2,1.5f,bar(5.2f)},                                      // 11
             {{1910,2250,-1610},640,620,5,FINAL-2,1.5f,bar(5.0f)},                                    // 12 the third
             {{2740,2250,-1610},640,620,5,FINAL-2,1.5f,bar(5.1f)},                                    // 13 the fourth
-            {{2620,1290,-1000},900,700,6,FINAL+7,2.f,bar(4.3f),-.42f},                               // 14 the pianola, still playing
+            {{2620,1290,-1000},900,700,6,FINAL+7,2.f,bar(4.42f),-.42f},                               // 14 the pianola, still playing
             {{-900,2860,-1500},1500,640,7,FINAL+3,3.f,bar(5.6f)},                                    // 15 the cornice
             {{1500,2860,-1500},1700,620,8,FINAL+5,3.f,bar(5.8f)},                                    // 16
         };

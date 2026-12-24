@@ -12,6 +12,8 @@ const Arm POUR{{.30f,.16f,.62f},{-.30f,.02f,.95f},{.10f,1,.05f},{.80f,-.60f,-.05
 const Arm COLLAR{{-.12f,.03f,.30f},{-.70f,.62f,-.05f},{.25f,.20f,.95f},{.90f,-.55f,.10f},fingers(.55f,.6f,.66f,.72f,0,V{.2f,-.5f,.8f})}; // a finger in a tight collar
 const Arm THUMBOVER{{.34f,.10f,.10f},{.50f,.55f,-.66f},{.40f,-.40f,.80f},{.80f,-.60f,.10f},POINT}; // over there, behind me
 const Arm CARRY{{.12f,-.86f,.22f},{.02f,-.97f,.20f},{1,0,0},{.60f,-.30f,-.75f},GRIP};              // something heavy hanging from the hand
+const Arm WINDUP{{.24f,-.82f,-.30f},{.06f,-.95f,-.30f},{1,0,0},{.60f,-.10f,-.80f},GRIP};             // a full pail swung back ...
+const Arm SWING{{.10f,-.02f,.86f},{.02f,-.30f,.95f},{1,0,0},{.60f,-.76f,-.20f},GRIP};               // ... and forward, letting the water go
 const Arm BOTHUP{{.10f,.20f,.56f},{-.10f,.98f,.18f},{.20f,.10f,-.97f},{.80f,-.60f,0},SPRAY};       // look at my hands
 const Arm LUGGAGE{{.34f,-.83f,.16f},{.12f,-.97f,.16f},{1,0,0},{.60f,-.30f,-.75f},GRIP};            // a suitcase, held clear of the knee
 const Arm PASSOUT{{.72f,-.26f,.40f},{-.10f,.16f,.96f},{.96f,.10f,.10f},{.40f,-.90f,-.10f},GRIP};     // a card held out beside the chest, the face clear above it
@@ -490,11 +492,12 @@ struct Alarm:AlarmSets,Staged {
 
     // ================================================================ and everybody comes running
     static constexpr V MICFIRE{-255,1190,985};
+    const float THROW[4]={bar(4)+.36f,bar(3)+.36f,bar(3)+.54f,bar(4)+.54f};      // when the water leaves the pail: June, Felix, Okafor, Ada
     void rescue(){
         for(auto* p:company())p->feel(bar(1),.9f);
         shoot(bar(1)-.08f,F,{{0,1450,-200},7000,.0f,.03f,.05f},{{0,1700,-200},4300,.0f,.03f,.05f});
         shoot(bar(2)-.08f,ALL,{{120,1050,450},3000,.05f,.02f,.05f},{{60,1100,450},2000,.05f,.02f,.05f});
-        shoot(bar(3)-.08f,F|O,{{-1750,1380,-900},3800,.0f,.02f,.04f},{{-2000,1450,-900},2300,.0f,.02f,.04f});
+        shoot(bar(3)-.08f,F|O,{{-1750,1380,-900},3800,.0f,.02f,.04f},{{-1680,1450,-900},2300,.0f,.02f,.04f});
         shoot(bar(4)-.08f,J|A,{{1750,1380,-900},4000,.0f,.02f,.04f},{{2000,1500,-900},2500,.0f,.02f,.04f});
         shoot(bar(5)-.08f,ALL,{{0,1500,0},7000,.0f,.03f,.05f},{{0,1700,0},4300,.0f,.03f,.05f});
         shoot(bar(6)-.08f,F|A,{{0,1130,800},1900,.0f,.02f,.05f},{{-130,1140,800},1700,.0f,.02f,.05f});
@@ -508,13 +511,16 @@ struct Alarm:AlarmSets,Staged {
         const V in[4]={{760,0,420},{-300,0,300},{1280,0,250},{150,0,780}};Part* who[4]={&june,&felix,&okafor,&ada};
         for(int i=0;i<4;i++){Part& p=*who[i];p.place(bar(2)-.09f,in[i]+V{1150,0,0},-1.25f);p.go(bar(2)-.08f,bar(3)-.1f,in[i]-V{700,0,0},-1.25f);
             p.at(bar(2)-.3f).arms(CARRY).face(i==3?BEAM:EARNEST).look(in[i]+V{-3000,1000,0}).head(0).spine(.10f).hips({0,0,0}).over(.1f);}
-        auto throws=[&](Part& p,float at,V where,float yaw,V aim){p.place(at,where,yaw);p.at(at-.2f).arms(CARRY).face(EARNEST).look(aim).head(0).spine(-.10f,0,-.2f).over(.1f);p.at(at+.24f).arms(AHEAD).spine(.18f,0,.1f).over(.24f,.1f);p.at(at+.95f).arms(VEE).face(BEAM).spine(0).over(.35f);};
-        throws(felix,bar(3)-.09f,V{-900,0,-560},-2.35f,V{-2360,1000,-1500});throws(okafor,bar(3)-.09f,V{-1700,0,-300},-2.75f,V{-3270,900,-1500});
-        throws(june,bar(4)-.09f,V{1150,0,-420},2.45f,V{2700,1300,-1100});throws(ada,bar(4)-.09f,V{1700,0,-250},2.6f,V{3130,900,-1390});
+        // One pail each: swung back, thrown at `go`, and the empty one hangs from the hand while the other arm cheers.
+        auto throws=[&](Part& p,float at,float go,V where,float yaw,V aim){p.place(at,where,yaw);const bool l=pailHand(p)==0;auto two=[&](Arm pail_,Arm other){return l?std::pair{pail_,other}:std::pair{other,pail_};};const float turn=l?.22f:-.22f;
+            auto a=two(WINDUP,DOWN),b=two(SWING,DOWN),c=two(CARRY,VEE);p.at(at-.2f).left(a.first).right(a.second).face(EARNEST).look(aim).head(0).spine(-.04f,0,turn).over(.1f);
+            p.at(go-.24f).left(b.first).right(b.second).spine(.16f,0,-.6f*turn).over(.28f,.06f);p.at(go+.42f).left(c.first).right(c.second).face(BEAM).spine(0).over(.45f);};
+        throws(felix,bar(3)-.09f,THROW[FELIX],V{-900,0,-560},-2.35f,V{-2360,1000,-1500});throws(okafor,bar(3)-.09f,THROW[OKAFOR],V{-1700,0,-300},-2.75f,V{-3270,900,-1500});
+        throws(june,bar(4)-.09f,THROW[JUNE],V{1150,0,-420},2.45f,V{2700,1300,-1100});throws(ada,bar(4)-.09f,THROW[ADA],V{1700,0,-250},2.6f,V{3130,900,-1390});
         const V end[4]={{640,0,420},{0,0,640},{1240,0,300},{-560,0,560}};
         // Four in a line: only the two at the ends spread an arm, everybody else's go straight up, so no hand is in a neighbour's face.
         auto line=[&](int i,Arm in_,Arm out_){return Arms(i==2?out_:in_,i==3?out_:in_);};
-        for(float at:{bar(5),bar(8)})for(int i=0;i<4;i++){Part& p=*who[i];p.place(at-.09f,end[i],-end[i].x*.0002f);p.at(at-.3f).arms(at<bar(6)?Arms(CARRY):line(i,HIGH,VEE)).face(BEAM).look(HOUSE).head(0).spine(0).hips({0,0,0}).over(.1f);}
+        for(float at:{bar(5),bar(8)})for(int i=0;i<4;i++){Part& p=*who[i];p.place(at-.09f,end[i],-end[i].x*.0002f);p.at(at-.3f).arms(at<bar(6)?Arms(DOWN):line(i,HIGH,VEE)).face(BEAM).look(HOUSE).head(0).spine(0).hips({0,0,0}).over(.1f);}
         for(int i=0;i<4;i++){who[i]->at(bar(5)+.4f).arms(line(i,EASY,WELCOME)).face(DELIGHT).look({0,2000,-1500}).head(-.1f,0,0).over(.4f);who[i]->at(bar(5)+1.1f).arms(line(i,HIGH,VEE)).face(BEAM).look(HOUSE).head(-.05f).over(.4f);}
         // One left. It's Ada's.
         felix.place(bar(6)-.09f,{130,0,700},-.35f);ada.place(bar(6)-.09f,{-620,0,900},1.05f);
@@ -527,10 +533,10 @@ struct Alarm:AlarmSets,Staged {
         for(int i=0;i<4;i++){who[i]->at(bar(8)+.35f).arms(line(i,EASY,WELCOME)).face(BEAM).over(.3f);who[i]->at(bar(8.42f)).arms(line(i,HIGH,VEE)).face(BEAM).head(-.08f,0,0).over(.28f,.12f);}
     }
     // Buckets that are thrown: from, to, when they leave.
-    struct Throw {V a,b;float at,size;};
+    struct Throw {V a,b;float at,size;const Part* who=nullptr;};   // who: the water leaves that performer's pail, wherever it is by then
     vector<Throw> thrown()const{return {
-        {{-1150,1000,-800},{-2360,1000,-1420},bar(3)+.22f,1},{{-1900,1000,-560},{-3200,900,-1420},bar(3)+.36f,1},{{-900,1050,-700},{-1700,1400,-1400},bar(3)+1.0f,1},
-        {{1400,1000,-700},{2650,1500,-960},bar(4)+.22f,1},{{1900,650,-500},{3130,900,-1300},bar(4)+.34f,.8f},{{700,1100,-600},{700,2100,-1580},bar(4)+.95f,1.1f},{{1500,1100,-600},{2300,2100,-1580},bar(4)+1.1f,1.1f},
+        {{},{-2360,1000,-1420},THROW[FELIX],1,&felix},{{},{-3200,900,-1420},THROW[OKAFOR],1,&okafor},{{-900,1050,-700},{-1700,1400,-1400},bar(3)+1.0f,1},
+        {{},{2650,1500,-960},THROW[JUNE],1,&june},{{},{3130,900,-1300},THROW[ADA],.8f,&ada},{{700,1100,-600},{700,2100,-1580},bar(4)+.95f,1.1f},{{1500,1100,-600},{2300,2100,-1580},bar(4)+1.1f,1.1f},
         {{-900,1100,-400},{-700,1100,-1560},bar(5)+.1f,1.3f},{{900,1100,-400},{700,1100,-1560},bar(5)+.25f,1.3f},{{-300,1300,-400},{-900,2900,-1480},bar(5)+.6f,1.4f},{{500,1300,-400},{1500,2900,-1480},bar(5)+.75f,1.4f},
         {{-430,1290,930},MICFIRE+Y*40,bar(6.42f),.16f}};}
 
@@ -599,6 +605,15 @@ struct Alarm:AlarmSets,Staged {
     int cast()const override{return 11;}
     // What hangs from a hand.
     static void hang(Mesh& g,const Pose& p,int hand,float size,Paint k,float water=1){V o=Props::grip(p,hand).o;pail(g,Frame{o-Y*(118*size)},size,k,water);}
+    // The pail that is thrown: it swings with the arm, the water leaves it at `go`, and it comes back down empty, still rocking.
+    static float slung(float t,float go){float to=smooth(sat((t-go+.25f)/.27f)),back=smooth(sat((t-go-.26f)/.50f)),after=std::max(0.f,t-go-.70f);return mix(-.34f,1.50f,to)*(1-back)+(after>0?.16f*sinf(8*after)*expf(-2.2f*after):0);}
+    static float pailOf(const Part& p){return p.role==ADA?.52f:.80f;}
+    static int pailHand(const Part& p){return p.role==JUNE||p.role==ADA?1:0;}                    // the one on the camera's side
+    static Frame sling(const Pose& p,int hand,float t,float go){V z=p.bone[HIPS].z;z=unit(V{z.x,0,z.z});return Frame{Props::grip(p,hand).o,cross(Y,z),Y,z}.turn(X,-slung(t,go));}
+    static void swung(Mesh& g,const Pose& p,const Part& who,Paint k,float t,float go){const float size=pailOf(who);pail(g,sling(p,pailHand(who),t,go)*Frame{{0,-118*size,0}},size,k,t<go?1:0);}
+    static V mouth(const Part& p,float go){return sling(p.pose(go),pailHand(p),go,go).at({0,-118*pailOf(p),0});}
+    // Set down beside a foot, empty.
+    static void setDown(Mesh& g,const Part& p,float t,float x,Paint k){const float s=pailOf(p);pail(g,Frame{p.mark(t).at+V{x,151*s,70}}.turn(Y,.5f+x*.002f),s,k,0);}
     static void suitcase(Mesh& g,const Pose& p,int hand,unsigned k){V o=Props::grip(p,hand).o;Craft c(g);const V to=p.bone[HIPS].z;Frame f{o-Y*175};f=f.turn(Y,atan2f(to.x,to.z)-.85f);Scope s(g,f);c.box({0,0,0},{300,220,90},14,Paint(k,JERSEY,.7f));for(int x:{-1,1})c.box({x*90.f,0,0},{22,226,94},3,Paint(0x3a2218,MATTE,.6f));g.tube(16,6,[&](float u){float a=u*pi;return four(V{60*cosf(a),112+56*sinf(a),0},9);},Paint(0x3a2218,MATTE,.6f));}
     static void flute(Mesh& g,const Pose& p,int hand){V o=Props::grip(p,hand).o;Craft c(g);c.spin(o-Y*70,{{0,0},{26,0},{26,3},{4,9},{4,62},{20,80},{27,128},{25,128},{17,82},{0,70}},Paint(0xe8f0f0,GLAZE,.08f),20);g.oval(o+Y*30,{19,20,19},Paint(V{1.0f,.72f,.26f}*.9f,GLAZE,.1f),14,10);}
     // The butler's tray, and where the evening paper lies on it (from TAKE it is in the crooner's hands).
@@ -608,7 +623,8 @@ struct Alarm:AlarmSets,Staged {
         const Shot& s=shots[shot(t)];const View& v=view(shot(t));const Where w=where(t);
         const float wide_=aspect>1?v.width:v.width*1.78f;
         auto grounded=[&](const Part& p){Moment m;m.ground=p.mark(t).at.y;return m;};
-        const bool pails=t>bar(2)-.09f;
+        // The rescue: carried in, thrown, and set down on the floor before anybody cheers.
+        const bool in=s.t>bar(2)-.2f&&s.t<bar(3)-.2f,line=(s.t>bar(5)-.2f&&s.t<bar(6)-.2f)||s.t>bar(8)-.2f;const Paint steel(0xb9bfc4,STEEL,.34f),red(0xd23a2c,ENAMEL,.3f);
         if(part_==0){
             if(!(s.cast&J))return;
             const Outfit& wear=w==Y1921?REPORTER:w==Y1912?PASSENGER:w==Y1986?BRIDE:w==NOW?EVERYDAY:LADY;
@@ -616,7 +632,7 @@ struct Alarm:AlarmSets,Staged {
                 if(w==Y1912){if(t<FRIEND-.13f||t>WAIT-.13f)flute(q,p,t>WAIT-.13f?0:1);else art.flat(q,art.pass,held(p,0,Z,6),.56f,6);}
                 if(w==NOW)suitcase(q,p,0,0xc0553a);
                 if(w==Y1921&&t<POISONED-.13f){Frame f=Props::grip(p,1);V o=f.o;q.rod(o-Y*60,o+Y*190,13,Paint(0x231f22,ENAMEL,.4f),10);Craft(q).box(o+V{0,200,0},{230,16,90},4,Paint(0xc8ccd0,STEEL,.3f));float k=flash(t);if(k>.03f)art.shine(q,art.flash,Frame{o+V{0,215-250*2.0f*k,60}},2.0f*k,1.5f*k);}
-                if(pails)for(int h=0;h<2;h++)if(t<bar(3)||(t>bar(5)-.09f&&t<bar(5)+.45f)||(t<bar(4)+.3f&&t>bar(4)-.09f))hang(q,p,h,.80f,Paint(0xb9bfc4,STEEL,.34f));
+                if(in)for(int h=0;h<2;h++)hang(q,p,h,.80f,steel);else if(s.t>bar(4)-.2f&&s.t<bar(5)-.2f)swung(q,p,june,steel,t,THROW[JUNE]);else if(line)setDown(q,june,t,300,steel);
             });
         }else if(part_==1){
             if(!(s.cast&F))return;
@@ -627,7 +643,7 @@ struct Alarm:AlarmSets,Staged {
                 if(t>SHOUTED-.12f&&t<bar(1)-.09f){ // rolled up, the evening paper makes a megaphone
                     V a=p.bone[HEAD].at({0,-20,150});V d=unit(V(p.bone[HEAD].dir({0,.02f,1})));V x=unit(cross(Y,d)),y=cross(d,x);
                     q.patch(36,10,[&](float u,float z){float an=u*tau,rr=mix(34.f,120.f,z);return Vertex(a+d*(z*340)+x*(rr*sinf(an))+y*(rr*cosf(an)),Paint(0xf4ebd6,PAPER,.8f),Q{u*400,z*300,0,0});},true);}
-                if(pails)for(int h=0;h<2;h++)if(t<bar(3)+.3f||(t>bar(5)-.09f&&t<bar(5)+.45f))hang(q,p,h,.80f,Paint(0xb9bfc4,STEEL,.34f));
+                if(in)for(int h=0;h<2;h++)hang(q,p,h,.80f,steel);else if(s.t>bar(3)-.2f&&s.t<bar(4)-.2f)swung(q,p,felix,steel,t,THROW[FELIX]);else if(line)setDown(q,felix,t,300,steel);
             });
         }else if(part_==2){
             if(!(s.cast&O))return;
@@ -639,7 +655,7 @@ struct Alarm:AlarmSets,Staged {
                 if(w==Y1912)flute(q,p,0);
                 if(w==Y1986&&t>READ-.13f&&t<HIGHLY+.9f)Props::stamp(q,Props::grip(p,1));
                 if(w==NOW)suitcase(q,p,0,0x3a5a78);
-                if(pails)for(int h=0;h<2;h++)if(t<bar(3)+.3f||(t>bar(5)-.09f&&t<bar(5)+.45f))hang(q,p,h,.80f,Paint(0xb9bfc4,STEEL,.34f));
+                if(in)for(int h=0;h<2;h++)hang(q,p,h,.80f,steel);else if(s.t>bar(3)-.2f&&s.t<bar(4)-.2f)swung(q,p,okafor,steel,t,THROW[OKAFOR]);else if(line)setDown(q,okafor,t,300,steel);
             });
         }else if(part_==3){
             if(!(s.cast&A))return;
@@ -648,7 +664,7 @@ struct Alarm:AlarmSets,Staged {
                 if(w==Y1986){Frame l=held(p,0,Z,0),r=held(p,1,Z,0);Frame m;m.o=(l.o+r.o)*.5f;dosimeter(q,m*Frame{{0,-100,44}}.turn(X,.08f),t);}
                 const bool bucket=(t>burning(CH2)+.21f&&t<calmest(CH2)-.13f);
                 if(bucket)hang(q,p,1,.52f,Paint(0xd23a2c,ENAMEL,.3f));
-                if(pails&&(t<bar(4)+.3f||(t>bar(5)-.09f&&t<bar(5)+.45f)))hang(q,p,1,.52f,Paint(0xd23a2c,ENAMEL,.3f));
+                if(in)hang(q,p,1,.52f,red);else if(s.t>bar(4)-.2f&&s.t<bar(5)-.2f)swung(q,p,ada,red,t,THROW[ADA]);else if(line)setDown(q,ada,t,-230,red);
                 if(t>bar(6)-.09f&&t<bar(7)){ // tipped over the last of it
                     float tip=smooth(sat((t-bar(6.36f))/.25f))*(1-smooth(sat((t-bar(6.72f))/.3f)));V o=Props::grip(p,1).o;Scope at(q,Frame{o}.turn(Z,-2.0f*tip));pail(q,Frame{{0,-118*.52f,0}},.52f,Paint(0xd23a2c,ENAMEL,.3f),tip<.3f?1:0);}
             });
@@ -669,7 +685,7 @@ struct Alarm:AlarmSets,Staged {
             if(t>ten(c)-.13f&&t<t0("i don't want",c+2)-.13f)art.flat(g,art.poster,Frame{{900,(aspect>1?700:420)+(1-drop)*2600,560}}.turn(Y,-.10f),aspect>1?.90f:1.12f,16);
             if(t>SHOUTED-.11f&&t<bar(1)-.09f){float a=enter(t,SHOUTED-.04f,.16f,.35f);Frame f=Frame{{-760,1080,1130}}.turn(Z,.03f);art.flat(g,art.fire,f*Frame{{1500*1.55f*.5f*a,-120*a,0}},1.55f*a+.01f,24);}
             crowd(g,t);steam(g,t);
-            for(auto& q:thrown())splash(g,q.a,q.b,(t-q.at)/.62f,q.size);
+            for(auto& q:thrown()){const float u=(t-q.at)/.62f;if(u>0&&u<1.25f)splash(g,q.who?mouth(*q.who,q.at):q.a,q.b,u,q.size);}
         }
     }
     void leadCan(Mesh& g,Frame at,float t)const{
