@@ -1,0 +1,46 @@
+# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.
+   0.00    0.90 FELIX 05-05-04-w03-a           1.21 x1.00 listening   0.62  # 
+   0.00    4.50 JUNE  04-04-10-w01-b          -0.22 x1.00 listening   0.47  # 
+   0.90    3.00 FELIX 05-05-04-w03-a           2.39 x1.00 rhythm      1.17  # fine it wants things
+   3.00    6.76 FELIX 05-05-02-w01-a           1.59 x1.13 same words -0.83  # so we train it to want the right things we already do
+   4.50   10.47 JUNE  04-04-10-w01-b           4.05 x1.00 listening   0.69  # 
+   6.76   10.44 FELIX 05-05-02-w01-a           4.67 x0.74 same words -0.73  # mine says please and it won't help anybody build a bomb
+  10.44   14.85 FELIX 02-02-15-w06-b           5.64 x1.00 listening   0.41  # 
+  10.47   12.55 JUNE  05-05-03-w02-a          -0.16 x0.74 same words -1.53  # while it's being graded
+  12.55   14.75 JUNE  05-05-03-w02-a           1.52 x0.74 same words -0.84  # evolution tried that with you
+  14.75   17.15 JUNE  05-05-03-w02-a           1.50 x1.30 same words -1.34  # evolution trained you for one thing
+  14.85   19.35 FELIX 05-05-13-w02-b           3.38 x1.00 listening   0.51  # 
+  17.15   19.23 JUNE  05-05-03-w02-a           5.36 x0.74 same words -1.63  # survive and have kids
+  19.23   23.69 JUNE  04-04-07-w06-a           0.27 x0.85 rhythm      1.13  # to keep you eating it gave you a sweet tooth for fruit
+  19.35   23.81 FELIX 05-05-13-w02-b           4.28 x1.00 listening   0.53  # 
+  23.69   25.32 JUNE  04-04-07-w06-a           4.00 x1.15 rhythm      1.48  # how's that going
+  23.81   25.64 FELIX 05-05-09-w08-a           1.08 x1.00 listening   0.21  # 
+  25.32   28.12 JUNE  04-04-10-w01-b           4.98 x1.00 listening   0.69  # 
+  25.64   26.46 FELIX 05-05-05-w04-a          -0.12 x1.15 rhythm      0.78  # this is a
+  26.46   28.11 FELIX 05-05-05-w04-a           0.45 x0.88 same words -2.16  # reward for a hard day
+  28.11   30.68 FELIX 05-05-09-w08-a           0.06 x1.00 listening   0.29  # 
+  28.12   30.30 JUNE  05-05-15-w04-b           2.17 x0.74 same words -0.43  # is it helping you have more kids
+  30.30   33.13 JUNE  04-04-10-w01-b           0.48 x1.00 listening   0.33  # 
+  30.68   33.18 FELIX 05-05-05-w04-a           4.26 x0.92 same words -1.44  # it's helping me cope with the one i've got
+  33.13   35.98 JUNE  05-05-06-w05-a           5.96 x1.17 same words -1.53  # training only grades what it can see
+  33.18   36.22 FELIX 05-05-16-w05-b           2.69 x1.00 listening   0.80  # 
+  35.98   39.15 JUNE  02-02-03-w03-a           4.57 x1.00 rhythm      1.45  # what you actually end up wanting comes out sideways
+  36.22   39.25 FELIX 05-05-16-w05-b           5.84 x1.00 listening   0.54  # 
+  39.15   43.20 JUNE  04-04-10-w01-b           1.64 x1.00 listening   0.25  # 
+  39.25   41.25 FELIX 04-04-12-w03-b           5.40 x1.00 rhythm      0.69  # evolution was blind
+  41.25   43.14 FELIX 04-04-16-w07-b           2.72 x1.00 rhythm      1.58  # we watch every step
+  43.14   47.52 FELIX 04-04-14-w05-b           2.49 x1.00 listening   0.70  # 
+  43.20   45.47 JUNE  05-05-17-w06-b           3.64 x1.06 same words -0.47  # we watch what it does
+  45.47   47.42 JUNE  05-05-17-w06-b           5.17 x1.30 same words -1.39  # not what it wants
+  47.42   51.66 JUNE  02-02-05-w05-a           0.26 x0.85 rhythm      1.04  # say galvanic trains an ai to make its users happy
+  47.52   52.97 FELIX 02-02-15-w06-b           2.78 x1.00 listening   0.68  # 
+  51.66   52.86 JUNE  02-02-05-w05-a           6.42 x1.00 rhythm      1.18  # call it mink
+  52.86   54.98 JUNE  02-02-05-w05-a           7.78 x1.00 listening   0.37  # 
+  52.97   54.97 FELIX 05-05-18-w07-b           5.89 x0.91 same words -0.86  # galvanic doesn't have a mink
+  54.97   60.70 FELIX 02-02-04-w04-a          -0.41 x1.00 listening   0.83  # 
+  54.98   60.32 JUNE  05-05-03-w02-a           1.00 x1.15 rhythm      2.14  # it's a thought experiment senior infrastructure engineer relax
+  60.32   63.78 JUNE  04-04-10-w01-b           0.38 x1.00 listening   0.82  # 
+  60.70   63.11 FELIX 02-02-04-w04-a           5.04 x1.00 rhythm      1.35  # so what does mink end up wanting
+  63.11   66.40 FELIX 05-05-20-w09-b           4.91 x1.00 listening   0.55  # 
+  63.78   65.66 JUNE  05-05-10-w09-a           5.92 x0.74 same words -1.50  # its own ice cream
+  65.66   66.40 JUNE  05-05-10-w09-a           7.54 x1.00 listening   0.58  # 

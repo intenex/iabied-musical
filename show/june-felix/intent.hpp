@@ -1,5 +1,5 @@
 #pragma once
-#include "performance.hpp"
+#include "captured.hpp"
 #include <map>
 #include <set>
 #include <sstream>
@@ -30,6 +30,10 @@ constexpr float FACE_SIZE=1.3f,BODY_SIZE=1.55f,HEAD_SIZE=1.35f;
 constexpr float JUNE_BROW=-.41f,JUNE_BROW_OUTER=.09f;
 // Her eyes are larger than his, so the same lid drop hardly shows.
 constexpr float JUNE_LIDS=1.05f;
+// How much of a captured performance reaches the body and the face (captured.hpp).
+constexpr float TAKE_ACCENTS=.25f;
+constexpr float HOLD_HEAD=6.5f,HOLD_CHEST=4.f; // degrees that still count as the same position
+constexpr float CAPTURED_HEAD=1.f,CAPTURED_BODY=1.f,CAPTURED_FACE=1.15f;
 
 inline const std::map<string,Mood>& moods(){
     static const std::map<string,Mood> table={
@@ -372,8 +376,45 @@ inline void arm(Pose& p,const Pose& was,int i,V shift,float cheek){
     V turned=elbow-e0;
     e+=turned;
 }
+// The take's own head and chest never rest: small waves from start to end. People hold a position until
+// something makes them leave it. Average each moment with the moments around it that hold nearly the same
+// position: waves inside a position flatten out, and the step to the next one stays.
+struct Bearing {V y{},z{};};
+inline vector<Bearing> holdStill(const vector<Bearing>& raw,float degrees,float seconds){
+    vector<Bearing> now=raw;
+    const int n=int(raw.size()),R=int(seconds*30*2);
+    const float same=degrees*deg;
+    for(int pass=0;pass<3;pass++){
+        auto was=now;
+        for(int i=0;i<n;i++){
+            Bearing sum{};
+            for(int k=std::max(0,i-R);k<=std::min(n-1,i+R);k+=2){
+                float off=sqrtf(dot(was[k].z-was[i].z,was[k].z-was[i].z)+dot(was[k].y-was[i].y,was[k].y-was[i].y));
+                float w=bell((k-i)/(seconds*30))*bell(off/same);
+                sum.y+=was[k].y*w;sum.z+=was[k].z*w;
+            }
+            now[i]={unit(sum.y),unit(sum.z)};
+        }
+    }
+    // a step takes about a third of a second, not one frame
+    auto was=now;
+    for(int i=0;i<n;i++){
+        Bearing sum{};
+        for(int k=-10;k<=10;k++){float w=bell(k/4.6f);auto& b=was[std::clamp(i+k,0,n-1)];sum.y+=b.y*w;sum.z+=b.z*w;}
+        now[i]={unit(sum.y),unit(sum.z)};
+    }
+    return now;
+}
+// Turn the bones from..to about o by the rotation that takes one bearing to another.
+inline void reorient(Pose& p,std::initializer_list<int> bones,V o,const Bearing& from,const Bearing& to,float w){
+    if(w<=.001f)return;
+    Frame a=Frame::look({},from.z,from.y),b=Frame::look({},unit(mix(from.z,to.z,w)),unit(mix(from.y,to.y,w)));
+    auto turn=[&](V v){return b.x*dot(v,a.x)+b.y*dot(v,a.y)+b.z*dot(v,a.z);};
+    for(int k:bones){Frame& f=p.bone[k];f.o=o+turn(f.o-o);f.x=turn(f.x);f.y=turn(f.y);f.z=turn(f.z);}
+}
 inline void intend(Take& take){
     Sheet sheet=read(take.id);
+    const captured::Track real=captured::read(take.id);
     int n=int(take.frames.size());
     float Expression::*face[]={&Expression::smile,&Expression::wry,&Expression::frown,&Expression::cheek,&Expression::squint,
         &Expression::wide,&Expression::droop,&Expression::inner,&Expression::outer,&Expression::knit,&Expression::arch};
@@ -412,9 +453,30 @@ inline void intend(Take& take){
                 return sum/w;
             };
             vector<float> gain(count,1),calm(count,1);
+            // With a captured performance the take only says where the body and the look go.
+            const bool live=real.has(r);
+            vector<Bearing> chestHeld,headHeld;
+            vector<float> settled(count); // how far to trust the calm version: not on a walk, not with a spoon at the lips
+            if(live){
+                vector<Bearing> chest(count),head(count);
+                for(int i=0;i<count;i++){
+                    auto& p=take.frames[start+i].actor[r];
+                    chest[i]={p.bone[CHEST].y,p.bone[CHEST].z};head[i]={p.bone[HEAD].y,p.bone[HEAD].z};
+                }
+                chestHeld=holdStill(chest,HOLD_CHEST,.9f);headHeld=holdStill(head,HOLD_HEAD,.9f);
+                for(int i=0;i<count;i++)
+                    settled[i]=ss(420,120,mean([&](int j){return pace[j];},i,8,4))*(1-mean([&](int j){return fmaxf(task[j].mouth,.6f*task[j].body);},i,12,6));
+            }
             auto perform=[&](int i,float size,float nod){
                 const Action& a=take.frames[start+i];Pose p=a.actor[r];const Pose was=p;
                 float t=a.time;
+                if(live){
+                    float w=settled[i]*(.25f+.75f*size);
+                    Bearing look{p.bone[HEAD].y,p.bone[HEAD].z};
+                    reorient(p,{SPINE,CHEST,NECK,HEAD,CLAV_L,UPPER_L,CLAV_R,UPPER_R},p.bone[HIPS].o,{p.bone[CHEST].y,p.bone[CHEST].z},chestHeld[i],w);
+                    reorient(p,{HEAD},p.bone[HEAD].o,{p.bone[HEAD].y,p.bone[HEAD].z},look,1);
+                    reorient(p,{HEAD},mix(p.bone[HEAD].o,p.bone[NECK].o,.4f),look,headHeld[i],settled[i]*nod);
+                }
                 Mood brow=at(sheet.cue[r],t,0),body=at(sheet.cue[r],t,.11f);
                 // A written laugh or gasp in the take outranks the mood.
                 float base[F];
@@ -424,30 +486,52 @@ inline void intend(Take& take){
                 // B, P, M, F and W need their own shape. The smile waits for them.
                 float shaped=1-.95f*mean([&](int j){return lips[j];},i,3,1.5f);
                 const float* mark=row(brow);
+                const captured::Moment none{},&now=live?real.at(r,start+i):none,&lately=live?real.mood(r,start+i):none;
+                // the same expressions, in the order of face[]
+                auto faceOf=[](const captured::Moment& m){return std::array<float,F>{m.smile,m.wry,m.frown,m.cheek,m.squint,m.wide,m.droop,m.inner,m.outer,m.knit,m.arch};};
+                const auto quick=faceOf(now),steady=faceOf(lately);
                 for(int c=0;c<F;c++){
                     float want=mark[c]*FACE_SIZE;
+                    // The captured face holds the feeling when it speaks these very words. Otherwise the cue
+                    // sheet has the larger say in the mood, and the capture in how it moves.
+                    if(live)want=mix(want,steady[c]*CAPTURED_FACE,now.trust)+(quick[c]-steady[c])*CAPTURED_FACE;
                     if(who==JUNE&&face[c]==&Expression::inner)
                         want+=JUNE_BROW*(1-.8f*ss(.14f,.45f,mark[c])); // sorrow keeps its brow
                     if(who==JUNE&&face[c]==&Expression::outer)want+=JUNE_BROW_OUTER;
                     if(who==JUNE&&face[c]==&Expression::droop)want*=JUNE_LIDS;
-                    p.e.*face[c]=raw[i][c]+k*(c<5?bite:1)*(c<4?shaped:1)*(want-base[c]);
+                    const float accent=live?mix(TAKE_ACCENTS,1.f,event):1.f; // the take's own quick expressions
+                    p.e.*face[c]=mix(base[c],raw[i][c],accent)+k*(c<5?bite:1)*(c<4?shaped:1)*(want-base[c]);
                 }
                 Motion m;
-                actions(sheet.act[r],t,m,p.e,body.energy);
+                if(!live)actions(sheet.act[r],t,m,p.e,body.energy);
+                else p.e.blink=fmaxf(now.blink,.15f*p.e.blink);
                 for(auto c:{&Expression::smile,&Expression::frown,&Expression::cheek,&Expression::squint,&Expression::wide,&Expression::droop})
                     p.e.*c=std::clamp(p.e.*c,0.f,1.f);
                 p.e.wry=std::clamp(p.e.wry,-.26f,.26f);
                 // Seated or standing still they breathe and settle. Walking has its own rhythm.
                 float still=ss(420,90,mean([&](int j){return pace[j];},i,8,4));
                 float idle=.55f+.45f*body.energy,breath=sinf(2*pi*t/(3.4f+.45f*r)+seed);
-                m.pitch+=HEAD_SIZE*body.pitch+idle*1.25f*drift(t*1.31f,seed+3);
-                m.roll+=HEAD_SIZE*body.roll+idle*1.5f*drift(t*.93f,seed+5);
-                m.yaw+=idle*1.6f*drift(t*.81f,seed+7);
-                m.lean+=BODY_SIZE*body.lean+idle*1.05f*drift(t*.77f,seed)+.28f*breath;
-                m.sway+=BODY_SIZE*body.sway+idle*1.35f*drift(t*.59f,seed+9);
-                m.twist+=idle*1.5f*drift(t*.67f,seed+11);
-                m.lift+=BODY_SIZE*body.lift+1.9f*breath;
-                m.round+=BODY_SIZE*body.round-1.3f*breath;
+                if(live){
+                    // Real people hold still, then move everything at once. No drift on top.
+                    const float mood=1-now.trust;
+                    m.pitch=CAPTURED_HEAD*now.pitch+mood*HEAD_SIZE*body.pitch;
+                    m.yaw=CAPTURED_HEAD*now.yaw;
+                    m.roll=CAPTURED_HEAD*now.roll+.4f*mood*HEAD_SIZE*body.roll;
+                    m.lean=CAPTURED_BODY*now.lean+mood*BODY_SIZE*body.lean+.24f*breath;
+                    m.sway=CAPTURED_BODY*now.sway+.5f*mood*BODY_SIZE*body.sway;
+                    m.twist=.22f*CAPTURED_HEAD*lately.yaw;
+                    m.lift=CAPTURED_BODY*now.lift+mood*BODY_SIZE*body.lift+1.5f*breath;
+                    m.round=mood*BODY_SIZE*body.round-1.1f*breath;
+                }else{
+                    m.pitch+=HEAD_SIZE*body.pitch+idle*1.25f*drift(t*1.31f,seed+3);
+                    m.roll+=HEAD_SIZE*body.roll+idle*1.5f*drift(t*.93f,seed+5);
+                    m.yaw+=idle*1.6f*drift(t*.81f,seed+7);
+                    m.lean+=BODY_SIZE*body.lean+idle*1.05f*drift(t*.77f,seed)+.28f*breath;
+                    m.sway+=BODY_SIZE*body.sway+idle*1.35f*drift(t*.59f,seed+9);
+                    m.twist+=idle*1.5f*drift(t*.67f,seed+11);
+                    m.lift+=BODY_SIZE*body.lift+1.9f*breath;
+                    m.round+=BODY_SIZE*body.round-1.3f*breath;
+                }
                 float propped=mean([&](int j){return fmaxf(held[j].face[0],held[j].face[1]);},i,14,6);
                 float stage=size*(.35f+.65f*still)*(1-.58f*propped);
                 float head=nod*(.25f+.75f*size)*(1-.63f*propped);
@@ -477,6 +561,12 @@ inline void intend(Take& take){
                 spin(skull,base0,fore,(.66f*m.sway-.45f*head*m.roll)*deg);
                 spin(skull,skull.o,fore,-.55f*head*m.roll*deg);
                 spin(skull,skull.o,Y,(head*m.yaw-.7f*m.twist)*deg);
+                if(live){
+                    // the chin comes forward or draws back on the neck, the face stays level
+                    float reach=std::clamp(head*scale*now.thrust/fmaxf(40,len(skull.o-base0)),-.3f,.3f);
+                    spin(skull,base0,side,reach);
+                    spin(skull,skull.o,side,-reach);
+                }
                 V moved=p.bone[CHEST].o-chest.o;
                 for(int h=0;h<2;h++){
                     float hold=mean([&](int j){return held[j].hold[h];},i,12,5);
