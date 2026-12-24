@@ -25,7 +25,7 @@ import { openness } from '../../src/cinema/look/toy/set-openings.ts';
 import { PROP_REST, LOOK_AT, SEATS, dropSpot, type PropName } from '../../src/cinema/look/toy/set-layout.ts';
 import { restMatrix } from '../../src/cinema/look/toy/set-props.ts';
 
-const poseRoot = 'out/june-felix/poses';
+const poseRoot = process.env.JF_POSES ?? 'out/june-felix/poses'; // JF_POSES: try new blocking beside the current poses (performance.hpp reads it too)
 const rate = 30;
 const roles = ['JUNE', 'FELIX', 'OKAFOR', 'ADA'];
 const items: PropName[] = ['letter','box','glass','phone','sandwich','carton','spoon','kettle','mug','mug2','laptop','plate'];

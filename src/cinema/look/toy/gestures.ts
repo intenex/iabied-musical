@@ -198,6 +198,13 @@ function countFingers(n: number): FingerPose {
   return { ...HANDS.open, spread: 0.3 };
 }
 
+/**
+ * VARY: no two strokes of a kind alike: an open one (FREE: nothing it must touch or point at) is up to half of `size` larger or
+ * smaller, and ends up to half of `out` and `up` m aside, by its own hash. (Within 1.5 cm, June's hand out across the table was
+ * the same move to the millimetre in five films)
+ */
+const VARY = { size: 0.26, out: 0.035, up: 0.03 };
+const FREE = new Set<GestureKind>(['you', 'offer', 'wipe', 'big', 'small', 'shrug', 'beat', 'chop']);
 /** an arm's pose for a stroke, at its prep (k 0) or the stroke itself (k 1), built from the body as it is */
 export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Stroke, k: number, env: GestureEnv): ArmPose {
   const D = DIMS[c.id];
@@ -225,7 +232,7 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
   }
   const aimed = st.kind === 'you' || st.kind === 'offer' || st.kind === 'point' || st.kind === 'count' || st.kind === 'count2' || st.kind === 'small' || st.kind === 'stop';
   const ahead = aimed ? aim : fw;
-  const amp = 0.75 + 0.25 * st.amp;
+  const amp = (0.75 + 0.25 * st.amp) * (FREE.has(st.kind) ? 1 + VARY.size * (((st.h * 3.7) % 1) - 0.5) : 1);
   const P = POSE[st.kind];
   const gA = env.seated ? GESTURE_SIZE.aheadSeated : GESTURE_SIZE.ahead;
   // (seated, a hand out toward the other or to the side rides higher, its forearm over what stands on the table, the beats and
@@ -259,7 +266,8 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
   let pole: THREE.Vector3 = env.seated ? out.clone().multiplyScalar(0.9).add(V(0, -0.55, 0)).addScaledVector(fw, -0.45) : out.clone().multiplyScalar(0.7).add(V(0, -1, 0)).addScaledVector(fw, -0.3);
   let shrug = 0;
   // (variation per stroke: a little more in or out, up or down)
-  wrist.addScaledVector(out, (st.h - 0.5) * 0.03 * S1).addScaledVector(UP, (st.h * 7.3 % 1 - 0.5) * 0.025 * S1);
+  const free = FREE.has(st.kind) ? k : 0;
+  wrist.addScaledVector(out, (st.h - 0.5) * (0.03 + VARY.out * free) * S1).addScaledVector(UP, (st.h * 7.3 % 1 - 0.5) * (0.025 + VARY.up * free) * S1);
   switch (st.kind) {
     case 'beat':
     case 'chop': {

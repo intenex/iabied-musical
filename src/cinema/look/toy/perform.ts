@@ -966,6 +966,11 @@ const REST_TWIN_STEP = 1;
 const TWIN_SUB = { fore: new Set<RestVariant>(['table', 'tableB', 'hunch']), min: 1.0, step: 0.25, scenes: new Map([['book-19', 0]]) };
 /** a seated rest changes to the next over this long (s); one with a hand going to or from the lap, `lap` */
 const REST_SWITCH = { base: 1.1, lap: 1.8 };
+/**
+ * REST_HANDS: no two changes of rest alike. Each takes up to `slow` times as long, one hand sets off `lag` of it after the
+ * other (which one, hashed), and each hand lands up to `spot` m from the rest's own place (at S 1.45; `lap` of it on a thigh)
+ */
+const REST_HANDS = { slow: 1.4, lag: 0.2, spot: 0.022, lap: 0.45 };
 const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 /** a rest with a hand in the lap ('lap', 'back') isn't chosen for a stretch with a take-up, put-down or hand-over within this of it (s) */
 const REST_LAP_CLEAR = 1.5;
@@ -2218,10 +2223,27 @@ export function chairOffsetAt(scene: SceneInfo, seat: string, t: number): number
 const scootDur = (from: number) => SCOOT.dur * (from > CHAIR_OUT + 1e-6 ? CHAIR_REST_SCOOT : 1);
 
 /**
- * the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the character's own leanings and the mood at
+ * the rest-pose schedule: stretches that end on a beat of the talk (REST_BEATS), each with a variant chosen by the character's own leanings and the mood at
  * its start, never the variant someone else seated at the table is in then (built once per scene and actor)
  */
 const REST_SCHED = new WeakMap<SceneInfo, Map<string, { ts: number[]; v: RestVariant[] }>>();
+/**
+ * REST_BEATS: people resettle on the talk, not on a clock. Each rest is held for `hold` s (hashed from the person AND the
+ * scene) and then moved to the nearest beat within `reach` s: the hands coming down as their own line ends (`down` s before
+ * its end), or gathering just before they answer (`up` s before their line). At least `least` s between two. (On the person's
+ * seed alone every scene changed pose at the same seconds: June's hand went from her lap to the table at 3.5 s in six films)
+ */
+const REST_BEATS = { hold: [6, 13], reach: 4.5, least: 4.2, first: 2.6, down: 0.25, up: 0.45, fixed: new Set(['book-00', 'book-01', 'book-20']) };
+/** scenes whose first draw put a hand before a speaking mouth (check-sightlines.cpp) take another one (JF_DRAW tries one out: motion.mts) */
+const REST_DRAW: Record<string, number> = { 'book-07': 2, 'book-17~china': 1 };
+const drawOf = (id: string) => Number((typeof process !== 'undefined' && process.env?.JF_DRAW) || REST_DRAW[id] || 0);
+/** a scene's own number, 0 for the ones whose opening pose another film meets (REST_BEATS.fixed) */
+const sceneSeed = (scene: SceneInfo) => (REST_BEATS.fixed.has(scene.id) ? 0 : 1 + ([...scene.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7 + drawOf(scene.id)) % 997));
+function restBeats(scene: SceneInfo, id: string) {
+  const out: number[] = [];
+  for (const l of scene.timing.lines) if (l.speaker === id) out.push(l.t0 - REST_BEATS.up, l.t1 - REST_BEATS.down);
+  return out.filter((t) => t > REST_BEATS.first).sort((a, b) => a - b);
+}
 function restSchedule(scene: SceneInfo, id: string, seed: number, raw = false): { ts: number[]; v: RestVariant[] } {
   let m = REST_SCHED.get(scene);
   if (!m) REST_SCHED.set(scene, (m = new Map()));
@@ -2234,9 +2256,18 @@ function restSchedule(scene: SceneInfo, id: string, seed: number, raw = false): 
     m.set(id, out);
     return out;
   }
+  const own = sceneSeed(scene);
   const H = (n: number) => {
-    const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+    const x = Math.sin(n * 127.1 + seed * 311.7 + own * 74.7) * 43758.5453;
     return x - Math.floor(x);
+  };
+  // when each rest gives way to the next (REST_BEATS)
+  const beats = restBeats(scene, id);
+  const next = (i: number, t0: number) => {
+    const [a, b] = REST_BEATS.hold;
+    const want = t0 + a + (b - a) * H(i + 11.3);
+    const near = beats.filter((t) => t > t0 + REST_BEATS.least && Math.abs(t - want) < REST_BEATS.reach);
+    return near.length ? near.reduce((x, t) => (Math.abs(t - want) < Math.abs(x - want) ? t : x)) : want;
   };
   // (the other seated actors whose schedules this one keeps clear of: those whose names sort first, so it never loops)
   const others = scene.cast.filter((o) => o < id);
@@ -2257,7 +2288,7 @@ function restSchedule(scene: SceneInfo, id: string, seed: number, raw = false): 
       w.tableB += 0.6;
       w.hunch += 0.5;
     }
-    const len = 5 + 4 * H(i + 11.3);
+    const len = next(i, t0) - t0;
     // (whatever the others seated at the table are in at any point of this stretch, sampled every REST_TWIN_STEP: checked at
     // its start alone, Felix went onto his forearms at 34.3 while June's stretch from 30.8 had her on hers, both arms out on
     // the table together, 01 at 38.2-39 s)
@@ -2292,7 +2323,7 @@ function restSchedule(scene: SceneInfo, id: string, seed: number, raw = false): 
   ts.push(t0);
   vs.push(cur);
   for (let i = 1; i < 400 && t0 < scene.timing.duration + 10; i++) {
-    t0 += 5 + 4 * H(i - 1 + 11.3);
+    t0 = next(i - 1, t0);
     cur = pick(i, t0, cur);
     ts.push(t0);
     vs.push(cur);
@@ -2342,7 +2373,7 @@ function twinSub(scene: SceneInfo, id: string, raw: { ts: number[]; v: RestVaria
   }
   return { ts: raw.ts, v: vs };
 }
-function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number, raw = false): { cur: RestVariant; prev: RestVariant; u: number; seg: number; segPrev: number } {
+function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number, raw = false): { cur: RestVariant; prev: RestVariant; u: number; x: number; seg: number; segPrev: number } {
   const S = restSchedule(scene, id, seed, raw);
   const at = (tt: number) => {
     let i = 0;
@@ -2351,7 +2382,9 @@ function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number, r
     // (a hand between the lap and the table takes longer: over 1.1 s it crossed the edge at 1.2 m/s and the top's push
     // threw it 4 cm inside a frame, 16's June at 10.2 s)
     const dur = LAP_RESTS.has(prev) !== LAP_RESTS.has(S.v[i]) || (LAP_RESTS.has(prev) && prev !== S.v[i]) ? REST_SWITCH.lap : REST_SWITCH.base;
-    return { cur: S.v[i], prev, u: minJerk((tt - S.ts[i]) / dur), seg: i, segPrev: Math.max(0, i - 1) };
+    const own = 40 * sceneSeed(scene); // (REST_ATT's own turn of the shoulders, per scene too)
+    const x = (tt - S.ts[i]) / (dur * (1 + (REST_HANDS.slow - 1) * hash01(seed * 0.71 + (own + i) * 2.39)) / (1 - REST_HANDS.lag));
+    return { cur: S.v[i], prev, u: minJerk(x), x, seg: own + i, segPrev: own + Math.max(0, i - 1) };
   };
   // a hand-off scene ends in the pose the next opens in: the first pick of a calm (neutral) schedule
   const tH = scene.timing.duration - HANDOFF.blend;
@@ -2371,7 +2404,7 @@ function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number, r
         break;
       }
     }
-    return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend), seg: 999, segPrev: was.u < 0.5 ? was.segPrev : was.seg };
+    return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend), x: (t - tH) / HANDOFF.blend, seg: 999, segPrev: was.u < 0.5 ? was.segPrev : was.seg };
   }
   return at(t);
 }
@@ -3643,8 +3676,8 @@ export class Performer {
     return v;
   }
 
-  /** the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the mood at its start */
-  private restVariantAt(plan: ActorPlan, t: number): { cur: RestVariant; prev: RestVariant; u: number; seg: number; segPrev: number } {
+  /** the rest-pose schedule: stretches that end on a beat of the talk (REST_BEATS), each with a variant chosen by the mood at its start */
+  private restVariantAt(plan: ActorPlan, t: number): { cur: RestVariant; prev: RestVariant; u: number; x: number; seg: number; segPrev: number } {
     return restScheduleAt(this.scene, plan.id, plan.seed, t);
   }
 
@@ -3824,6 +3857,14 @@ export class Performer {
     }
     // a slow drift so held poses breathe
     for (const s of ['L', 'R'] as const) arms[s].wrist.addScaledVector(fw, noise1(t * 0.21, plan.seed + (s === 'L' ? 3 : 9)) * 0.012 * S).addScaledVector(lft, noise1(t * 0.17, plan.seed + (s === 'L' ? 5 : 2)) * 0.01 * S);
+    // (REST_HANDS: where this stretch's hands come down)
+    if (seg >= 0) {
+      const spot = REST_HANDS.spot * S * (LAP_RESTS.has(v) ? REST_HANDS.lap : 1);
+      for (const [i, s] of (['L', 'R'] as const).entries()) {
+        const h = (n: number) => 2 * hash01(plan.seed * 0.37 + seg * 3.17 + i * 5.3 + n) - 1;
+        arms[s].wrist.addScaledVector(fw, spot * h(1.1)).addScaledVector(lft, spot * h(2.7));
+      }
+    }
     void seat;
     reachIn(c, { ...body, arms }, (body.spine?.lean ?? 0) + lean, 1);
     // (REST_ATT: turned toward the other, leaning onto the arm that takes the weight, that shoulder up, the head back against it)
@@ -3890,7 +3931,7 @@ export class Performer {
   private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }, out = 0) {
     for (const k of [...this.cupRestW.keys()]) if (k.startsWith(`${plan.id}|`)) this.cupRestW.delete(k);
     this.cupRestHand.delete(plan.id);
-    let { cur, prev, u, seg, segPrev } = this.restVariantAt(plan, t);
+    let { cur, prev, u, x: raw, seg, segPrev } = this.restVariantAt(plan, t);
     // holding something: the free hand rests on the table (a chin-on-hand beside a held glass reads as two-handed)
     if (this.heldHands(plan, t).size > 0) {
       cur = cur === 'chin' ? 'table' : cur;
@@ -3915,7 +3956,13 @@ export class Performer {
       const x = this.restArms(plan, body, v, seat, t, sg);
       return v === 'chin' && talk > 0 ? mixA(x, T0, talk) : x;
     };
-    const R = mixA(end(prev, segPrev), end(cur, seg), u);
+    const from = end(prev, segPrev), to = end(cur, seg);
+    const R = mixA(from, to, u);
+    // (REST_HANDS: one hand sets off after the other)
+    if (u > 0 && u < 1) {
+      const lead = hash01(plan.seed * 0.53 + seg * 4.61) > 0.5 ? 'L' : 'R';
+      for (const s of ['L', 'R'] as const) R.arms[s] = lapMix(plan.c, from.arms, to.arms, minJerk((s === lead ? raw : raw - REST_HANDS.lag) / (1 - REST_HANDS.lag)), GESTURE_LAP_BACK)[s];
+    }
     // (CUP_REST: a hand resting round one's own cup standing on the table, not both palms flat)
     // (eased out as the chair slides out, `out` its share: switched on at out 0 the hand jumped 31-37 cm in a sub-frame)
     if (out < CUP_REST.chair) {

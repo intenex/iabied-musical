@@ -154,7 +154,9 @@ struct Take {
     int fps;
     static string prefix(const string& name){
         // The silent curtain call has its own shot list and audit.
-        return (name=="20"?"out/june-felix/poses/curtain/book-":"out/june-felix/poses/book-")+name;
+        // JF_POSES: another folder of poses, baked beside the current ones (motion.mts).
+        const char* other=getenv("JF_POSES");
+        return string(other?other:"out/june-felix/poses")+(name=="20"?"/curtain/book-":"/book-")+name;
     }
     explicit Take(string name):id(name){
         std::ifstream file(prefix(name)+".pose",std::ios::binary|std::ios::ate);

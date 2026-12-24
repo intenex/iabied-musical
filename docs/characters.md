@@ -63,6 +63,7 @@ A still starts the cloth cold, 26 frames ahead. A tear seen only in a still may 
 | `out/figure/furniture FILM …` (`furniture.cpp`) | arms and knees inside a table, counter or window |
 | `show/figure/check.sh FILM[:FROM:TO] …` | skin through cloth, cloth through cloth |
 | `tools/capture/compare.py LABEL=FILE …` (`living.cpp` writes the files) | how alive a scene is beside the reference clips: how often heads turn, how long people hold still, brows, smiles, blinks |
+| `tools/capture/again.py DIR` (`living.cpp` writes the files) | the same arm movement in two places. Two scenes alike at the same second mean the choreography runs on a clock |
 
 The build line is at the top of each file. What the numbers can't see, the eye must: watch the clip at normal size.
 
@@ -84,6 +85,12 @@ The heads, shoulders and faces of June and Felix play measured human performance
    - `show/june-felix/acting/05.takes`: which moment plays where. To choose another, edit its line and end it with `keep`; the next run leaves that line alone.
    - `show/june-felix/acting/05.motion`: the numbers the engine plays.
 3. `perform.py --same 05` measures the same moments again, after a change to how something is measured.
+
+Where the hands rest and what they do while someone talks comes from the blocking, baked by `npx tsx show/june-felix/motion.mts 05` into `out/june-felix/poses` (a scene takes two seconds):
+
+- People change how they sit on a beat of the talk: as their own line ends, or just before they answer (`REST_BEATS` in `src/cinema/look/toy/perform.ts`). Each change has its own length, one hand sets off after the other, and the hands never land in quite the same place (`REST_HANDS`).
+- No two gestures of a kind are the same size (`VARY` in `gestures.ts`).
+- A scene whose draw doesn't suit it takes another: a number in `REST_DRAW`. Try one out with `JF_DRAW=3 JF_POSES=out/june-felix/poses-try npx tsx show/june-felix/motion.mts 07`; everything that plays a scene reads `JF_POSES` too.
 
 The rest of the body is worked out by the engine, in this order (`rehearse()` in `direction.hpp`):
 
