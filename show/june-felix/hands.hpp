@@ -396,6 +396,10 @@ struct Hand {
                 float compression=fmaxf(ease,(sleeve>.5f?.117f:.051f)*bendLoad);
                 p=mix(p,point,compression*ss(sleeve+.07f,sleeve-.047f,q));
             }
+#ifdef JF_STAGE
+            // Out of sight in a costume's sleeve the arm draws in, so a sleeve that has slid is never too tight for it.
+            if(costumeSleeve>0)p=mix(p,point,.42f*ss(sleeve-.045f,sleeve-.13f,q));
+#endif
             if(bendLoad&&q<.83f){
                 // Soft tissue yields against the inside of the sleeve
                 // at a folded elbow. Leave the wrist and grip untouched.

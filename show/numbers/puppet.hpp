@@ -40,11 +40,13 @@ struct Arm {
     V back{.93f,.10f,.32f};     // which way the back of the hand faces
     V pole{.42f,-.30f,-.92f};   // which way the elbow goes
     Fingers f=RELAX;
+    float lips=0;                // 1: wherever the head is, the tip of the index finger is on the lips
 };
 struct Arms {Arm l,r;Arms(){}Arms(Arm both):l(both),r(both){}Arms(Arm a,Arm b):l(a),r(b){}};
 inline Arm with(Arm a,const Fingers& f){a.f=f;return a;}
 
 // ---------------------------------------------------------------- the pose library
+constexpr float HUSH_UP=7,HUSH_OUT=97;   // where a hushing fingertip rests: above the line of the mouth, and out from the middle of the head (the lips are at 87)
 const Arm DOWN{};
 const Arm WELCOME{{.74f,-.02f,.46f},{.78f,.30f,.45f},{.10f,-.92f,.30f},{.30f,-.95f,-.30f},OPEN};
 const Arm OFFER{{.30f,-.34f,.66f},{.35f,.12f,.93f},{.05f,-1,.12f},{.35f,-.95f,-.20f},OPEN};
@@ -67,7 +69,7 @@ const Arm PRESENT{{.62f,-.12f,.52f},{.70f,.16f,.62f},{.06f,-.96f,.20f},{.30f,-.9
 const Arm PRESS{{-.02f,-.62f,.66f},{-.05f,-.30f,.92f},{.10f,.92f,.30f},{.80f,-.55f,-.10f},FLAT};   // down on a button
 const Arm FOLD{{-.34f,-.46f,.40f},{-.96f,.12f,.22f},{.16f,.52f,.82f},{.85f,-.62f,.05f},fingers(.4f,.46f,.5f,.56f,.02f,V{.3f,-.4f,.8f})}; // arms folded
 const Arm CUP{{.24f,.34f,.40f},{-.10f,.70f,.62f},{.70f,.10f,.30f},{.90f,-.40f,.05f},FLAT};          // a hand to the ear or the mouth
-const Arm HUSHED{{-.18f,.18f,.44f},{-.42f,.86f,.05f},{.20f,-.05f,.95f},{.90f,-.55f,.05f},POINT};    // a finger to the lips
+const Arm HUSHED{{-.18f,.18f,.44f},{-.42f,.86f,.05f},{.20f,-.05f,.95f},{.90f,-.55f,.05f},POINT,1};  // a finger to the lips
 const Arm TINY{{.04f,-.02f,.62f},{-.34f,.52f,.76f},{.45f,.30f,.80f},{.70f,-.75f,.05f},PINCH};       // this small
 const Arm FRAME{{.16f,-.18f,.70f},{.04f,.92f,.35f},{.92f,.10f,.10f},{.60f,-.80f,0},FLAT};           // this wide: both palms in
 const Arm SPECS{{.05f,.42f,.40f},{-.36f,.50f,-.10f},{.60f,.30f,.70f},{.95f,-.30f,.05f},PINCH};      // to the glasses
@@ -320,6 +322,7 @@ struct Part {
                 Frame A=Frame::look({},a.point,a.back),B=Frame::look({},b.point,b.back);
                 Frame m=shortTurn(A,B,k);a.point=m.z;a.back=m.y;
                 a.f=blend(a.f,b.f,Q{sat(w(.075f)),sat(w(.09f)),sat(w(.108f)),sat(w(.126f))});
+                a.lips=mix(a.lips,b.lips,sat(w(.05f,1,far)));
             }
         }
         return s;
@@ -508,6 +511,17 @@ struct Part {
             g.solve(goal,1,out(a.pole));
             g.wrist.x=goal.x;g.wrist.y=goal.y;g.wrist.z=goal.z;
             hand(p,i,grip);
+            if(a.lips>.001f){
+                // Under the nose, a finger's thickness in front of the mouth. Everybody's face has its mouth somewhere else.
+                static const float mouth[4]={Head(JUNE).mouthY,Head(FELIX).mouthY,Head(OKAFOR).mouthY,Head(ADA).mouthY};
+                const V spot=p.skull(role).at({0,mouth[role]+HUSH_UP,HUSH_OUT});
+                for(int n=0;n<2;n++){
+                    goal.o+=(spot-p.finger[i][0][3].xyz)*a.lips;
+                    g.solve(goal,1,out(a.pole));
+                    g.wrist.x=goal.x;g.wrist.y=goal.y;g.wrist.z=goal.z;
+                    hand(p,i,grip);
+                }
+            }
         }
         // Legs.
         studio::carry(p,home,HIPS,WRIST_R);

@@ -233,8 +233,9 @@ def coat(form, tails=False, long=False, silk=False, reach=.905, flower=False, sq
     def bottom(p): # the front corners of a jacket are rounded
         d = np.where((p[:, 2] > J['HIPS'][2]) & (not tails), np.clip(1-(np.abs(p[:, 0])-half(p[:, 1]))/R, 0, 1), 0); return p[:, 1]-hem-R*(1-np.sqrt(1-d*d))
     v, f = cut(form, bounds(form, hem-40, J['NECK'][1]+90*k), ease, 23*k, [bottom, nk, cuff(form, reach), edges], 10.5*k, fall=(J['HIPS'][1]+26*k, -.035 if tails else -.05))
-    pins = lambda p: np.maximum(.26*ss(116*k, 80*k, np.abs(p[:, 0]))*ss(top-30*k, top+34*k, p[:, 1]), .34*np.exp(-((p[:, 1]-waist)/(24*k))**2)*np.exp(-(p[:, 0]/(46*k))**2)*(p[:, 2] > 0)*(sleeve(form, p) < 0))
-    slack = lambda p: (np.where(sleeve(form, p) > 0, .022+.02*ss(0, .3, arm(form, p)[1]), .004), np.where(sleeve(form, p) > 0, .004, .006))
+    # Held at the seams of the collar, by its button and at the wrists: a loose sleeve slides to the elbow when the arm goes up.
+    pins = lambda p: np.maximum(np.maximum(.26*ss(116*k, 80*k, np.abs(p[:, 0]))*ss(top-30*k, top+34*k, p[:, 1]), .34*np.exp(-((p[:, 1]-waist)/(24*k))**2)*np.exp(-(p[:, 0]/(46*k))**2)*(p[:, 2] > 0)*(sleeve(form, p) < 0)), .92*ss(reach-.12, reach-.02, arm(form, p)[1])*(sleeve(form, p) > 0))
+    slack = lambda p: (np.where(sleeve(form, p) > 0, .030+.022*ss(0, .3, arm(form, p)[1]), .004), np.where(sleeve(form, p) > 0, .004, .006))
     def trims(t):
         dark = ink(t, CLOTH, kind, .85, .62); self_ = ink(t, CLOTH, kind, .82, 1.04); black = t.paint([.055, .048, .056], 'velvet', .43); lap = black if silk else self_; horn = t.paint([.05, .045, .05] if silk else [.17, .11, .08], 5, .28); white = t.paint([.95, .935, .89], 'cloth', .6); gold = t.paint([.78, .58, .24], 10, .28)
         armholes(t, dark)
@@ -259,9 +260,11 @@ def coat(form, tails=False, long=False, silk=False, reach=.905, flower=False, sq
             y = np.linspace(top-76*k, (hem if not tails else waist-60*k)+4*k, 40); t.seam(eased(t.side(y, J['UPPER_L'][2]-6*k, s)), dark, .8*k, -.1)
             w = J['WRIST_L']-J['ELBOW_L']; w = w*[s, 1, 1]/np.linalg.norm(w)
             for j in range(3): c, d, _ = cloth_ring(t, s, reach-(12+13*j)*k/np.linalg.norm(J['WRIST_L']-J['ELBOW_L']), 70*k, 48); i = 36 if s > 0 else 12; q, n = t.on(c[i]); t.dome(q[0]+n[0]*.6*k, n[0], 4.6*k, 3*k, horn, 14, 4)
-            long_ = np.linalg.norm(J['WRIST_L']-J['ELBOW_L']); c, d, _ = cloth_ring(t, s, reach-4*k/long_, 60*k, 56); c = np.concatenate([ndimage.gaussian_filter1d(c[:-1], 3, axis=0, mode='wrap'), [[0, 0, 0]]]); c[-1] = c[0]; g = np.array([c-d*4.5*k-w*14*k, c-d*4.2*k, c-d*3.6*k+w*10*k, c-d*3.4*k+w*18*k, c-d*4.4*k+w*19*k, c-d*6*k+w*18*k, c-d*7*k-w*6*k]); uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, 220*k, 56); uv[..., 1] = np.linspace(0, 40*k, 7)[:, None]; t.patch(g, uv, white, stand='body', flip=s < 0)
+            long_ = np.linalg.norm(J['WRIST_L']-J['ELBOW_L'])
+            c, d, _ = cloth_ring(t, s, reach-4*k/long_, 60*k, 56); c = np.concatenate([ndimage.gaussian_filter1d(c[:-1], 3, axis=0, mode='wrap'), [[0, 0, 0]]]); c[-1] = c[0] # the shirt's cuff is sewn to the sleeve: they slide together
+            g = np.array([c-d*4.5*k-w*14*k, c-d*4.2*k, c-d*3.6*k+w*10*k, c-d*3.4*k+w*18*k, c-d*4.4*k+w*19*k, c-d*6*k+w*18*k, c-d*7*k-w*6*k]); uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, 220*k, 56); uv[..., 1] = np.linspace(0, 40*k, 7)[:, None]; t.patch(g, uv, white, stand=True, flip=s < 0)
             i = 30 if s > 0 else 18
-            if silk: p = c[i]-d[i]*3.4*k+w*11*k; t.dome(p, d[i], 4.4*k, 3*k, gold, 14, 4, stand='body')
+            if silk: p = c[i]-d[i]*3.4*k+w*11*k; t.dome(p, d[i], 4.4*k, 3*k, gold, 14, 4, stand=True)
         # down the middle of the back
         y = np.linspace(J['NECK'][1]-44*k, waist-(26 if tails else 66)*k, 40); t.seam(eased(t.front(np.stack([np.zeros(40), y, np.full(40, -200*k)], 1), -1)[0], 8), dark, .8*k, -.1)
         if tails:
@@ -276,7 +279,7 @@ def coat(form, tails=False, long=False, silk=False, reach=.905, flower=False, sq
             p, n = t.front(np.array([[62*k, top-34*k, 200*k]]), 1); o, x, yv, z = facing(p[0]+n[0]*9*k, n[0]+[.15, .1, 0]); petal = [t.paint(np.array([.95, .93, .86])*b, 'velvet', .6) for b in (.82, .92, 1.)]; t.dome(o-z*3*k, z, 15*k, 9*k, petal[0], 26, 7)
             for j in range(34):
                 a, r = j*2.4, 13.5*np.sqrt(j/34); c = np.array([np.cos(a), np.sin(a)]); u, w = np.meshgrid(np.linspace(-1, 1, 7), np.linspace(0, 1, 5)); wide_ = 6.5*w**.6; g = np.stack([c[0]*(r+7*w*(.35+r/14))-c[1]*u*wide_, c[1]*(r+7*w*(.35+r/14))+c[0]*u*wide_, 6*(1-r/18)+6*w*(1-r/17)+1.2*w*np.sin(u*7+j)], 2)*k; t.patch(place(o, x, yv, z, g), np.zeros((5, 7, 2)), petal[j % 3], stand=True); t.patch(place(o, x, yv, z, g)-z*.5*k, np.zeros((5, 7, 2)), petal[j % 3], stand=True, flip=True)
-    return garment(form, 'coat', v, f, slack, (8., 5.5, 1.2, .5, .72), pins, dyed(CLOTH, kind, .82), pieces=cloth_pieces, rim=1.9, lining=1e9, trims=trims, weave=weave, hang=(lambda p: .6*ss(J['HIPS'][1]-10*k, J['HIPS'][1]-170*k, p[:, 1])*(np.abs(p[:, 0]) < J['UPPER_L'][0]+60*k)) if tails or long else None)
+    return garment(form, 'coat', v, f, slack, (8., 9., 1.2, .5, .74), pins, dyed(CLOTH, kind, .82), pieces=cloth_pieces, rim=1.9, soft=6, gap=lambda p: 6*k*ss(.45, .65, arm(form, p)[1])*(sleeve(form, p) > 0), lining=1e9, trims=trims, weave=weave, hang=(lambda p: .6*ss(J['HIPS'][1]-10*k, J['HIPS'][1]-170*k, p[:, 1])*(np.abs(p[:, 0]) < J['UPPER_L'][0]+60*k)) if tails or long else None)
 
 # ------------------------------------------------------------ the ladies
 def glove(form, high=.40, slot=None, paint=None):

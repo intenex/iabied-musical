@@ -923,7 +923,11 @@ struct Head {
             float apple=bell((a-44.f)/15.f,(y+38.f-3*lift)/21.f),tip=bell(x/12.f,(y-tipY()-1)/9.f);
             return 1.f+ADA_BLUSH*(apple+.7f*tip)*pigment::WARM+V{.026f,.030f,.030f}*bell(a/34.f,(y-42)/26.f);
         }
-        return pigment::tone(man,x,y,eyeX,tipY(),sat(.6f*e.cheek+.5f*e.smile));
+        V all=pigment::tone(man,x,y,eyeX,tipY(),sat(.6f*e.cheek+.5f*e.smile));
+#ifdef JF_STAGE
+        if(elder)all=1.f+(all-1.f)*V{.30f,.42f,.42f};   // under coloured stage lamps the same blush on dark skin is a patch
+#endif
+        return all;
     }
     static constexpr float STUBBLE=.36f;    // how dark the shade of the beard is in the skin
     struct Stubble {
