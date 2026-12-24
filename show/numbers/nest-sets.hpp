@@ -111,7 +111,7 @@ struct NestSets {
         g.rod(f.o,f.o+Y*3200,2.2f,Paint(0xd8c8a0,CLOTH,.9f),6);f.o=f.at({0,-(q.h-46.f)*mm,0});art.flat(g,which,f,mm,5);
     }
     void slate(Mesh& g,Frame f,float mm=.62f)const{ // f: middle of its foot
-        Scope s(g,f);const auto& q=art.pieces[art.answer];const float w=q.w*mm,h=q.h*mm;Craft c(g);
+        Scope s(g,f);const auto& q=art.pieces[art.answer];const float w=q.w*mm,h=q.h*mm;Craft c(g);c.box({0,h*.5f,-5},{w+10,h+10,8},2,c.honey); // plain wood behind
         art.flat(g,art.answer,Frame{{0,0,3}},mm,8);for(int k:{-1,1}){c.box({k*(w*.5f+9),h*.5f,0},{22,h+40,24},5,c.honey);c.box({0,h*.5f+k*(h*.5f+9),0},{w+40,22,24},5,c.honey);}
     }
     void lantern(Mesh& g,V o,float r,float k,V hue={1.f,.62f,.24f})const{

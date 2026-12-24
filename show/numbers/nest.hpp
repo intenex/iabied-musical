@@ -18,6 +18,10 @@ const Arm SPREAD{{.94f,.16f,.02f},{.97f,.20f,.02f},{.05f,.98f,-.10f},{.10f,-.30f
 const Arm ASIDE{{.34f,-.76f,.16f},{.30f,-.90f,.32f},{.40f,.62f,.40f},{.40f,-.30f,-.85f},RELAX};     // leaning on the grass
 const Arm SKYWARD{{.30f,.62f,.62f},{.22f,.72f,.62f},{.12f,.62f,-.70f},{.85f,-.45f,-.10f},POINT};     // look, up there
 const Arm READING{{.02f,-.36f,.58f},{-.30f,.34f,.88f},{.30f,-.80f,.50f},{.78f,-.60f,-.10f},FLAT};    // under a book, or a slate
+const Arm SLATE_UP{{.09f,-.36f,.58f},{-.12f,.34f,.92f},{.30f,-.80f,.50f},{.78f,-.60f,-.10f},FLAT};   // a slate held up by its two sides
+const Arm UNDER{{.07f,-.72f,.52f},{-.20f,.30f,.92f},{.30f,-.80f,.50f},{.78f,-.60f,-.10f},FLAT};      // the same slate, waiting: low, its blank side out
+const Arm TURNING{{.22f,-.38f,.90f},{-.02f,.26f,.96f},{.30f,-.84f,.44f},{.70f,-.70f,-.10f},FLAT};    // held away from the belly while it turns over
+const Arm HANGING{{.40f,-.74f,.20f},{.10f,-.98f,.16f},{1,0,0},{.60f,-.30f,-.75f},GRIP};              // in one hand, beside the leg
 
 struct Correct:NestSets,Staged {
     enum Who {HE,SHE,OLD,BOY,GIRL,K0,K1,K2,K3,K4,K5,CM,CP,CI,JU,FE,AD,OKA,PEOPLE};
@@ -175,12 +179,12 @@ struct Correct:NestSets,Staged {
         p.at(NEVERC-.25f).arms(HOLDUP).face(EARNEST).look({-600,700,-400}).over(.1f);p.at(BUILTL).arms(ALOFT).face(DELIGHT).look({-600,1600,-600}).head(-.10f).over(.5f);
         i.at(NEVERC-.25f).left(CUP).right(OFFER).face(CALM).look({600,900,-500}).over(.1f);i.at(BUILTL+.3f).left(DOWN).right(VEE).face(BEAM).look({500,1700,-700}).head(-.10f).over(.5f);
         // The question comes down on a string; the answer goes up on a slate. It takes no time at all.
-        upright(CM,ASK-.3f,{170,0,-60},-.12f);m.at(ASK-.25f).arms(DOWN).face(CALM).look({0,700,4000}).over(.1f);
-        m.at(ASK+.55f).look(QUESTION).face(ARCH).head(0,.12f,.05f).over(.35f);m.at(ATONCE-.15f).arms(READING).look({0,650,4000}).face(SMUG).head(-.05f,0,.05f).over(.34f,.09f);
+        upright(CM,ASK-.3f,{170,0,-60},-.12f);m.at(ASK-.25f).arms(UNDER).face(CALM).look({0,700,4000}).over(.1f);
+        m.at(ASK+.55f).look(QUESTION).face(ARCH).head(0,.12f,.05f).over(.35f);m.at(ATONCE-.36f).arms(TURNING).over(.22f);m.at(ATONCE+.02f).arms(SLATE_UP).look({0,650,4000}).face(SMUG).head(-.05f,0,.05f).over(.30f,.09f);
         m.at(FOURS+.25f).look(QUESTION).head(0,.10f,-.05f).over(.3f);m.at(FOURS+.9f).look({0,650,4000}).face(DELIGHT).head(-.03f).over(.35f);
-        upright(CM,KNOWING-.3f,{0,0,-60},0);m.at(KNOWING-.25f).arms(READING).face(SMUG).look({0,650,4000}).over(.1f);
+        upright(CM,KNOWING-.3f,{0,0,-60},0);m.at(KNOWING-.25f).arms(SLATE_UP).face(SMUG).look({0,650,4000}).over(.1f);
         m.at(CARING-.10f).look({700,900,900}).face(ARCH).head(0,.14f,.06f).over(.35f);
-        m.at(THEYJUST+.35f).arms(SHRUG).shoulders(26,26).face(DELIGHT).look({0,650,4000}).head(.02f,0,.12f).over(.38f,.08f);m.at(THEYJUST+2.3f).arms(DOWN).shoulders(0,0).head(0).over(.6f);
+        m.at(THEYJUST+.35f).left(HANGING).right(SHRUG).shoulders(26,26).face(DELIGHT).look({0,650,4000}).head(.02f,0,.12f).over(.38f,.08f);m.at(THEYJUST+2.3f).right(DOWN).shoulders(0,0).head(0).over(.6f);
         const float back=S.end("care to count",THEYJUST)+.12f;
         lie(HE,back-.3f,WORRY,ASIDE,HEART,UP);lie(SHE,back-.3f,TENDER,HEART,ASIDE,crown(HE),{0,-.10f,-.05f});
         who[HE].at(back+.9f).look(crown(SHE)).face(ARCH).head(0,.12f,.06f).over(.5f);who[SHE].at(back+1.5f).look(UP).face(DELIGHT).over(.5f);
@@ -195,7 +199,6 @@ struct Correct:NestSets,Staged {
         upright(HE,t,stance(HE),.16f);upright(SHE,t,stance(SHE),-.16f);who[HE].at(t+.05f).left(DOWN).right(HEART).face(a).look({0,900,4000}).over(.1f);who[SHE].at(t+.05f).left(HEART).right(DOWN).face(b).look({0,900,4000}).over(.1f);
     }
     void crew(int k,float t,const Mood& m){upright(k,t,helmsman(),pi*.5f);who[k].at(t+.05f).face(m).look({2600,1300,900}).over(.1f);}
-    void slateUp(int k,float t){who[k].holds.erase(std::remove_if(who[k].holds.begin(),who[k].holds.end(),[&](auto& h){return false;}),who[k].holds.end());who[k].at(t).arms(READING).over(.1f);}
     void chorus1(){
         const Turns c=turns(C1);
         at(c.steer-SEEN,SEA,bit(CM),{{560,1120,0},2750,.52f,.05f,.06f},{{520,1230,0},1650,.60f,.04f,.05f});
@@ -208,7 +211,7 @@ struct Correct:NestSets,Staged {
         at(c.never-SEEN,HILL,PAIR,{{0,1150,-700},5200,0,0,.04f},{{0,1300,-700},2700,0,0,.04f},5);
         crew(CM,c.steer-.4f,BEAM);grips(CM,c.steer-SEEN,in1("they could",C1)-SEEN);
         who[CM].at(c.steer+1.1f).look({1500,1500,3000}).face(DELIGHT).head(0,-.10f,.05f).over(.5f);
-        const float n=in1("they could",C1);crew(CM,n-.4f,SMUG);who[CM].place(n-SEEN,{150,Deck::Y0,250},.80f);who[CM].at(n-.3f).arms(READING).look({1900,1250,2300}).head(-.04f,.0f,.05f).over(.1f);who[CM].at(n+1.7f).face(DELIGHT).look({900,1150,600}).over(.5f);
+        const float n=in1("they could",C1);crew(CM,n-.4f,SMUG);who[CM].place(n-SEEN,{150,Deck::Y0,250},.80f);who[CM].at(n-.3f).arms(SLATE_UP).look({1900,1250,2300}).head(-.04f,.0f,.05f).over(.1f);who[CM].at(n+1.7f).face(DELIGHT).look({900,1150,600}).over(.5f);
         crew(CM,c.build-.4f,DELIGHT);grips(CM,c.build-SEEN,in1("they're not aiming",C1)-SEEN);
         const float a=in1("they're not aiming",C1),h=in1("they were never",C1);
         together(a-.4f,HOPE,TENDER);who[HE].at(a+.1f).left(ALOFT).look({1500,2600,-5200}).face(HOPE).head(-.10f,.2f,0).over(.5f);who[SHE].at(a+.9f).look({2200,2500,-5200}).head(-.06f,-.2f,0).over(.6f);
@@ -228,8 +231,8 @@ struct Correct:NestSets,Staged {
         at(c.never-SEEN,HILL,PAIR,{{0,1200,-700},5400,0,0,.04f},{{0,1350,-700},2800,0,0,.04f},5);
         const Mood* m[3]={&BEAM,&DELIGHT,&SMUG};
         for(int k=0;k<3;k++){const float t=c.steer-SEEN+k*(w-c.steer)/3;crew(CM+k,t-.3f,*m[k]);grips(CM+k,t,t+(w-c.steer)/3);who[CM+k].at(t+.12f).look({1700,1300,2200}).head(-.04f,-.04f,.07f*(k-1)).over(.3f);}
-        for(int k=0;k<3;k++){upright(CM+k,n-.4f,{(k-1)*(790.f),0,k==1?0.f:-60.f},-(k-1)*.18f);who[CM+k].at(n-.3f).arms(DOWN).face(ARCH).look({0,700,4000}).over(.1f);
-            who[CM+k].at(n+.15f+.16f*k).arms(READING).face(SMUG).head(-.05f,0,(k-1)*.05f).over(.34f,.09f);who[CM+k].at(n+1.7f).look({(k==1?700.f:0.f),650,300}).face(DELIGHT).over(.4f);}
+        for(int k=0;k<3;k++){upright(CM+k,n-.4f,{(k-1)*(790.f),0,k==1?0.f:-60.f},-(k-1)*.18f);who[CM+k].at(n-.3f).arms(UNDER).face(ARCH).look({0,700,4000}).over(.1f);
+            who[CM+k].at(n-.06f+.16f*k).arms(TURNING).over(.22f);who[CM+k].at(n+.30f+.16f*k).arms(SLATE_UP).face(SMUG).head(-.05f,0,(k-1)*.05f).over(.34f,.09f);who[CM+k].at(n+1.7f).look({(k==1?700.f:0.f),650,300}).face(DELIGHT).over(.4f);}
         for(int k=0;k<3;k++){crew(CM+k,c.build-.4f,*m[k]);grips(CM+k,c.build-SEEN,a-SEEN);}
         together(a-.4f,HOPE,HOPE);together(h-.4f,TENDER,TENDER);
         who[HE].at(a+.2f).arms(OFFER).look({0,900,4000}).face(DELIGHT).over(.5f);who[SHE].at(a+.3f).arms(OFFER).face(DELIGHT).over(.5f);who[HE].at(a+1.7f).look({-1500,2600,-5200}).head(-.10f,-.2f,0).over(.6f);
@@ -422,13 +425,18 @@ struct Correct:NestSets,Staged {
     static float want(int k){const float w[3]={.95f,-1.15f,2.5f};return w[k];}
     static const Hull& hull(int k){static const Hull* h[3]={&GALLEON,&TEACUP,&PLUM};return *h[k];}
     Frame passer(float t)const{const float u=t-t0("it's not aiming",C3);return Frame{{-5600+1350*u,-1300+20*sinf(t),1750}}.turn(Z,.015f*sinf(t*.8f));}
-    // How far a captain's chalkboard is out: 0 behind their back, 1 held up in front.
-    static constexpr float BOARD_OUT=.42f,BOARD_SIDE=430,BOARD_BACK=300;
-    float slateIn(int k,Where w,float t)const{
-        if(w==ABROAD)return t<KNOWING-SEEN-.02f?enter(t,ATONCE-.24f,BOARD_OUT,0):1-ss(THEYJUST+.2f,THEYJUST+.2f+BOARD_OUT,t);
-        if(w==SEA)return t>t0("they could",C1)-SEEN-.0101f&&t<t0("and never build",C1)-SEEN-.0101f?enter(t,t0("they could",C1)-.4f,.01f,0):0;
-        if(w==TRIO)return enter(t,t0("they could",C2)-.02f+.16f*k,BOARD_OUT,0);
-        return 0;
+    // A captain's slate is in their hands from the first frame of a shot to the last. It waits with its blank side out and turns
+    // over between the two hands (0 blank, 1 the answer) on the word.
+    static constexpr float TURN=.34f,LETGO=.42f;
+    bool slated(Where w,float t)const{return w==ABROAD||w==TRIO||(w==SEA&&t>t0("they could",C1)-SEEN-.0101f&&t<t0("and never build",C1)-SEEN-.0101f);}
+    float answered(int k,Where w,float t)const{return w==ABROAD?enter(t,ATONCE-.18f,TURN,.06f):w==TRIO?enter(t,t0("they could",C2)+.10f+.16f*k,TURN,.06f):1;}
+    static Frame twoHands(const Pose& b,float turn){V z=unit(b.bone[CHEST].z+Y*.10f),o=mix(held(b,0).o,held(b,1).o,.5f);const float a=pi*(1-turn);return Frame::look(o+z*(34+70*fabsf(sinf(a))),z).turn(X,-a)*Frame{{0,-SLATE_LOW,0}};}
+    Frame slateAt(int k,Where w,float t,const Pose& b)const{
+        const float off=THEYJUST+.30f;if(w!=ABROAD||t<off)return twoHands(b,answered(k-CM,w,t));
+        // One hand lets go: the slate swings down round the other one and hangs there, edge on, beside the leg.
+        const Pose p=who[k].pose(off);const Frame was=twoHands(p,1);const V grip=was.local(held(p,0).o);
+        const float u=smooth(sat((t-off)/LETGO)),rock=t>off+LETGO*.6f?.20f*sinf(9*(t-off-LETGO*.6f))*expf(-3.2f*(t-off-LETGO*.6f)):0;
+        Frame f{{},was.x,was.y,was.z};f=Frame{{}}.turn(Y,1.15f*u)*f.turn(Z,pi*.5f*u+rock*u);f.o=held(b,0).o-f.dir(grip);return f;
     }
     void person(Mesh& g,int k,Where w,float t){
         const Part& p=who[k];
@@ -446,11 +454,7 @@ struct Correct:NestSets,Staged {
         if(k<=CI){
             const int i=k-CM;const bool aboard=w==SEA||w==DIAL||w==FLEET;Scope s(g,aboard?vessel(i,w,t):Frame{});
             furry(g,p,*furs[i],t,[&](Mesh& q,const Pose& b){
-                const float in=slateIn(i,w,t);
-                if(in>.02f){Frame l=held(b,0),r=held(b,1);V o=mix(l.o,r.o,.5f),z=unit(b.bone[CHEST].z+Y*.10f);V at=o+z*34-Y*SLATE_LOW;
-                    if(in<1){ // round the side from behind the back
-                        const float a=(1-in)*pi;V c=b.bone[CHEST].o;c.y=at.y;V side=unit(cross(Y,z));at=c+side*(BOARD_SIDE*sinf(a))+(a<pi*.5f?(at-c)*cosf(a):z*(BOARD_BACK*cosf(a)));}
-                    slate(q,Frame::look(at,z),.72f);}
+                if(slated(w,t))slate(q,slateAt(k,w,t,b),.72f);
                 if(w==READER){Frame l=held(b,0),r=held(b,1);V o=mix(l.o,r.o,.5f);art.flat(q,art.book,Frame::look(o+V{0,-95,44},unit(V{0,.62f,1})),.48f,12);}
             });return;
         }
