@@ -2,7 +2,7 @@
 
 The one page to read before working on the IABIED musical. It holds only what is true now. When something changes, edit it here; don't stack dated status entries on top. History belongs in `git log`.
 
-## Where things stand (2026-12-22)
+## Where things stand (2026-12-23)
 
 **The user's current request**, in this order:
 1. Radically improve the June and Felix animation in the scenes between the songs.
@@ -14,11 +14,13 @@ The user said to download and use whatever helps, and not to stop for permission
 
 **The top priority inside all of it** (the user, 2026-12-21): the 3D characters have to be perfect in their rigging, so that they always move naturally, and in their design and detail. How they are built: [characters.md](characters.md).
 
-**What is done and waits for its render:** every figure is rebuilt. June and Felix (all 37 scenes); Nos. 02, 06, 07, 09 and 16 are new films from end to end; No. 04's opening and closing; one or a few shots each in No. 03 (the actor), No. 05 (the peacock and the tiger), No. 10 and No. 18. What is staged where: [numbers.md](numbers.md).
+**Live from this request:** Nos. 07 and 09 (new films from end to end), No. 04's opening and closing, and the figure fixes in No. 03 (the actor), No. 05 (the peacock and the tiger), No. 10 and No. 18, all in three languages. What is staged where: [numbers.md](numbers.md).
+
+**Done and waiting for its render:** June and Felix (all 37 scenes, rendering now); the new films of Nos. 16, 06 and 02; then the homepage loop and the trailer. The running log: [progress/release-2026-12.md](progress/release-2026-12.md).
 
 **What is left:** the renders, then publishing film by film: [11-editing.md](11-editing.md), "Publish a film from this Mac". One render at a time uses the graphics card (`tools/dev/gpu-lane.sh`, `give-way.sh`, `go-first.sh`): a page drawn while a native render runs silently loses pictures.
 
-**What is live:** the site ([everyonewilldie.com](https://everyonewilldie.com), also iabied-musical.vercel.app), all 19 music videos in English, Japanese and Simplified Chinese, and all the June and Felix scenes. Nothing from the current request is released yet.
+**What is live:** the site ([everyonewilldie.com](https://everyonewilldie.com), also iabied-musical.vercel.app), all 19 music videos in English, Japanese and Simplified Chinese, and all the June and Felix scenes. The scenes, Nos. 02, 06 and 16, the loop and the trailer are still the old ones.
 
 | What | Where it's made | Which version is live |
 |---|---|---|

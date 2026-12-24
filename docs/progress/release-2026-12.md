@@ -34,7 +34,7 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 
 - **Live (2026-12-23): 07 Hopes and Copes** in en (r19), ja and zh-Hans (r7), project `iabied-hopes-and-copes`, with its tile, poster, card and credits. Three of its old models stay credited while the trailer still shows its old globe shot (their `status` in `assets/models.json` says so).
 - Then 09 (live), 04 (live), 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (`tools/dev/pair.sh` shows a moment in both shapes).
-- June and Felix: scenes 00 to 05 of 36 done in both shapes; they pause while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it goes on with the scene it was in. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
+- June and Felix: 14 of 36 scenes done and looked at in both shapes (23 December, 16:30); they pause while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it goes on with the scene it was in. **Until they end, don't edit `film.metal`, `water.metal`, `transport.metal`, don't rebuild `stage-fine`, and don't change `light.bin`, the poses or the everyday clothes.**
 
 ## Each song, once its frames are in
 
@@ -74,3 +74,9 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - **Nos. 03, 05, 10 and 18 are live** in three languages, each in its own Pages project: grown-not-crafted r17/r6/r6, ice-cream r20/r7/r7, sixteen-hours r20/r7/r7, shut-it-down r20/r9/r9 (en/ja/zh-Hans).
 - No. 18 was packed twice: at three cuts the people were half transparent for one frame, because the cutout show's `to` lay past the page's cut and the shutter saw the next shot's camera. `cutout.hpp` now ends a shot where the camera jumps. After drawing cutouts, look at the last picture before and the first after every cut.
 - `LOCAL=rN` on `livepatch.py` changes a version that is packed here but not live yet; ranges must then start and end on whole 4 s pieces.
+- **June and Felix, interruptions:** macOS throws a long render off the graphics card now and then, about every 15 minutes ("Impacting Interactivity"). `show/june-felix/steady.py` goes on from the frame where it broke, with `out/june-felix/stage-steady`: the masters' engine plus one change, it hangs the clothes from the last cut on instead of the last 26 frames, so the folds are the same. It draws the last good frame again and compares: 42 dB or it plays the scene from its start. In real use: 87 to 93 dB. The log of each scene says so ("frame N again").
+- **The masters' engine is commit `d29a7a6fe`.** `geometry.hpp` has changed since, and the baked `light.bin` belongs to the old one: a newer build stops with "Missing or stale room lighting". The curtain call is built from today's tree with that one file put back.
+- Curtain call: Ada wore the old costume's shoulder pads over her new backpack straps, and her sleeve gaped at the armpit. Both fixed; looked at in 28 stills over the whole film, both shapes.
+- No. 02 was looked at again, 48 moments in both shapes: nothing to fix.
+- Each finished scene gets a contact sheet, a scan for single odd frames and its streaming copies while the next ones render. So far every flagged frame is a blink or a quick hand.
+- Free disk swings by several GB with macOS's swap files. The masters stop below 2 GB.
