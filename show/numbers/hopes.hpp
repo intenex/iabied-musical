@@ -7,6 +7,8 @@
 #include "hopes-sets.hpp"
 
 namespace jf::numbers {
+const Arm ASIDE_UP{{.56f,-.24f,.50f},{-.40f,.14f,.90f},{.88f,.10f,.40f},{.60f,-.80f,.0f},GRIP};  // a thing held up beside the head, so the face stays clear
+const Arm SHOWN{{.76f,.0f,.46f},{-.30f,.14f,.94f},{.92f,.10f,.30f},{.60f,-.80f,.0f},GRIP};    // the same, shown to the house at arm's length
 struct View {V at;float width;float yaw=0,pitch=.04f,push=0;}; // what the lens holds: centre, width in mm, angles, how far it creeps in
 struct Shot {float t;int cast;View wide,tall;float iris=0;};    // cast: bit 0 June, bits 1 to 4 the men
 enum {NONE=0,J=1,M0=2,M1=4,M2=8,M3=16,MEN=30,ALL=31};
@@ -103,7 +105,7 @@ struct Hopes:HopesSets,Show {
         june.feel(NEED,.9f);
         june.at(line2-.1f).arms(DOWN).left(HIP).face(SLY).spine(0,0,0,.2f).head(-.02f,-.2f,0).look({-600,1300,300}).over(.2f);
         june.at(LIKE).left(WELCOME).right(HIP).face(DELIGHT).spine(0,.05f,.14f,.2f).head(-.02f,.18f,.05f).look({2000,1300,LANE}).over(.45f);
-        june.at(HORSES).left(HIP).right(BESIDE).face(ARCH).spine(0,0,-.10f,.2f).head(.02f,-.05f,-.10f).look(HOUSE).over(.35f);
+        june.at(HORSES).left(HIP).right(ASIDE_UP).face(ARCH).spine(0,0,-.10f,.2f).head(.02f,-.05f,-.10f).look(HOUSE).over(.35f);
         june.at(CHANCE).right(WAG).left(HIP).face(SCOLD).spine(.08f,-.03f,-.04f,.1f).head(.05f,-.05f,.05f).look(HOUSE).over(.32f,.08f);
         june.at(t0("chance",CHANCE)).right(STOPIT).face(SMUG).head(-.05f,.05f,-.08f).over(.28f,.1f);
         june.go(MOTOR-.4f,MOTOR+.7f,{2060,0,800},-.45f);
@@ -208,7 +210,7 @@ struct Hopes:HopesSets,Show {
         june.place(DOG-.63f,{1300,0,250},-.18f);
         june.feel(PETS,.85f);
         june.at(DOG-.9f).arms(HIP).face(SLY).spine(0,0,0,.2f).head(0,-.15f,.04f).look({-500,1200,300}).over(.1f);
-        june.at(DOG-.05f).right(BESIDE).left(HIP).face(DELIGHT).spine(0,0,-.10f,.2f).head(.05f,-.2f,.06f).look({790,600,620}).over(.35f,.08f);
+        june.at(DOG-.05f).right(ASIDE_UP).left(HIP).face(DELIGHT).spine(0,0,-.10f,.2f).head(.05f,-.2f,.06f).look({790,600,620}).over(.35f,.08f);
         june.at(WOLF-.15f).left(with(STOPIT,FLAT)).right(HIP).face(SCOLD).spine(-.02f,0,.18f,.2f).head(0,.3f,-.04f).look({1880,700,520}).over(.3f,.08f);
         june.at(IMPROVED-.05f).left({{.70f,-.05f,.42f},{.72f,.25f,.55f},{.1f,-.92f,.3f},{.3f,-.95f,-.3f},OPEN}).face(BEAM).spine(0,.04f,.14f,.3f).head(-.03f,.12f,.08f).look(HOUSE).over(.36f,.09f);
         june.place(MUDDY-.13f,{1580,0,420},-.38f);
@@ -311,12 +313,12 @@ struct Hopes:HopesSets,Show {
         each([&](Part& m,int i){
             float s=i&1?-1:1;
             const Arm low{{.16f,-.30f,.66f},{-.45f,-.10f,.88f},{.85f,.05f,.45f},{.7f,-.7f,-.1f},GRIP};
-            m.at(HUNT-.3f).right(HOLDUP).left(HIP).face(EARNEST).spine(.16f,0,.15f*s,0).head(.10f,.2f*s,0).look({-1500+i*1000.f,700,1500}).over(.1f);
+            m.at(HUNT-.3f).right(ASIDE_UP).left(HIP).face(EARNEST).spine(.16f,0,.15f*s,0).head(.10f,.2f*s,0).look({-1500+i*1000.f,700,1500}).over(.1f);
             m.at(reason-.5f).right(low).spine(.34f,0,-.18f*s,0).head(.20f,-.25f*s,0).look({-1500+i*1000.f-500*s,100,1300}).over(.45f);
         });
         men[1].place(YOURE-.11f,{-560,0,420},.20f);men[2].place(YOURE-.11f,{880,0,420},-.20f);
         for(int i:{1,2}){
-            men[i].at(YOURE-.3f).right(HOLDUP).left(DOWN).face(EARNEST).spine(.10f,0,0,0).head(0,0,0).look(HOUSE).over(.1f);
+            men[i].at(YOURE-.3f).right(ASIDE_UP).left(DOWN).face(EARNEST).spine(.10f,0,0,0).head(0,0,0).look(HOUSE).over(.1f);
             men[i].at(YOURE+.45f).left(HEART).face(SHOCK).spine(-.06f,0,0,.1f).head(-.03f,0,.06f).look({160,1330,760}).over(.28f,.10f);
         }
         june.place(YOURE-.11f,{160,0,760},0);
@@ -373,8 +375,8 @@ struct Hopes:HopesSets,Show {
         for(int i:{3,0}){
             auto& m=men[i];
             m.feel(LAW-.1f,1);
-            m.at(LAW-.3f).right(HOLDUP).left(HEART).face(HOPE).spine(0,0,0,.3f).head(-.04f,0,0).look(HOUSE).over(.1f);
-            m.at(i==3?law-.12f:property-.12f).right({{.62f,.04f,.52f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80f,.0f},GRIP}).face(BEAM).head(-.06f,0,i==3?.08f:-.08f).over(.28f,.12f);
+            m.at(LAW-.3f).right(ASIDE_UP).left(HEART).face(HOPE).spine(0,0,0,.3f).head(-.04f,0,0).look(HOUSE).over(.1f);
+            m.at(i==3?law-.12f:property-.12f).right(SHOWN).face(BEAM).head(-.06f,0,i==3?.08f:-.08f).over(.28f,.12f);
         }
         june.place(ONLY-.13f,{-1500,0,420},.20f);
         june.at(ONLY-.3f).left(OFFER).right(HIP).face(ARCH).spine(.04f,0,.05f,.1f).head(.02f,.1f,.08f).look(HOUSE).over(.1f);
@@ -441,7 +443,7 @@ struct Hopes:HopesSets,Show {
             p->at(AGAIN-.05f).left(i<0?HIP:s>0?VEE:HIP).right(i<0?ALOFT:s>0?HIP:VEE).face(BEAM).over(.36f,.1f);
             p->at(t0("favorite",AGAIN)).arms(ALOFT).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.45f,.08f);
             p->at(things2).arms(VEE).face(BEAM).spine(-.08f,0,0,.5f).head(-.14f,0,0).over(.32f,.12f);
-            p->at(FALLS-.05f).left(i<0?BESIDE:HEART).right(i<0?BESIDE:DOWN).spine(.55f,0,0,-.1f).head(.25f,0,0).free().over(.55f,.03f);
+            p->at(FALLS-.05f).left(i<0?ASIDE_UP:HEART).right(i<0?ASIDE_UP:DOWN).spine(.55f,0,0,-.1f).head(.25f,0,0).free().over(.55f,.03f);
             if(i>=0)kicks(*p,i,FINALE+.05f,t0("favorite",AGAIN)-.2f);
         }
     }
@@ -614,7 +616,7 @@ struct Hopes:HopesSets,Show {
                     m.rod(o-d*150,o+d*std::min(1150.f,len(tip-o)),7,Paint(0x8a5a30,WOOD,.35f),10);m.oval(o+d*std::min(1150.f,len(tip-o)),{11,11,11},Paint(0xb23a2e,ENAMEL,.3f),14,10);
                 }
                 if(t>HUNT-.11f&&t<FAVOR-.13f)art.flat(m,art.lens,held(p,1,Z,90),.95f,9);
-                if(t>LAW-.13f&&t<ONLY-.12f)art.flat(m,i==3?art.law:art.house,held(p,1,Z,70),i==3?1.15f:1.25f,i==3?60:24);
+                if(t>LAW-.13f&&t<ONLY-.12f)art.flat(m,i==3?art.law:art.house,held(p,1,Z,70),i==3?1.10f:1.05f,i==3?60:24);
             });
             if(i==1&&t>ATOMS-.2f&&t<FACTORIES-.14f&&!watching)dissolve(g,v,k,t);
             return;
