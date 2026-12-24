@@ -22,7 +22,7 @@ inline void standClear(Take& take){
     struct Spot {const char* id;Role who;int from,to;V clear;};
     constexpr Spot SPOTS[]={
         {"06",FELIX,20,42,{-80,0,78}},{"06~learn-values",FELIX,0,0,{-80,0,78}},
-        {"06",JUNE,0,0,{0,0,38}},{"06~learn-values",JUNE,0,0,{0,0,38}},{"18",FELIX,0,0,{0,0,45}}};
+        {"06",JUNE,0,0,{0,0,38}},{"06~learn-values",JUNE,0,0,{0,0,38}},{"18",FELIX,0,0,{0,0,75}},{"18~enforce",FELIX,0,0,{0,0,70}}};
     for(auto& spot:SPOTS)if(take.id==spot.id)for(int i=spot.from;i<int(take.frames.size());i++){
         auto& p=take.frames[i].actor[spot.who];if(!p.visible)continue;
         V d=spot.clear*(spot.to?ss(float(spot.from),float(spot.to),float(i)):1.f);

@@ -43,6 +43,9 @@ inline Frame blend(Frame a,Frame b,float t){
     V d=unit(mix(a.z,b.z,t),a.z),y=unit(mix(a.y,b.y,t),a.y);
     return Frame::look(mix(a.o,b.o,t),d,y);
 }
+// Scene 18: how far Felix stands turned from the window toward June, radians. Less than this and he talks
+// to her for a minute with his chin on his shoulder.
+constexpr float SIDE_ON=1.36f;
 inline void turnBody(Pose &p,float angle){
     V o=p.bone[HIPS].o;
     Frame pivot=Frame{o}.turn(Y,angle).offset(-o);
@@ -798,7 +801,7 @@ inline void beat(Action& a,const string& id){
             }
         }
         float turn=id=="18"?ss(52.87f,50.97f,t):1;
-        if(f.visible)turnBody(f,-.68f*turn);
+        if(f.visible)turnBody(f,-SIDE_ON*turn);
         aim(JUNE,a.eyes(FELIX),-.18f,.05f,.53f,.78f);
         aim(FELIX,a.eyes(JUNE),.28f,-.067f,.48f*turn,.82f*turn);
         if(id=="18")windowTalk(a,aim);
