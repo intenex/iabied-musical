@@ -1,6 +1,7 @@
 """Give a scene real performances: for every phrase and every pause, pick the captured moment that fits it best.
 
     ~/.venvs/iabied-capture/bin/python tools/capture/perform.py 05 [07 ...]     # show/june-felix/acting/05.motion and 05.takes
+    ~/.venvs/iabied-capture/bin/python tools/capture/perform.py --same 05 ...   # the moments already chosen, measured again
 
 Like joining recorded speech: a scene is cut into units (a person speaks a phrase, or listens). Each unit gets
 candidates from the library, scored on the words, the rhythm of the voice, the mood on the cue sheet and how well
@@ -34,6 +35,18 @@ STRETCH = (.74, 1.3) # how far a moment may be slowed or hurried
 
 
 # ------------------------------------------------------------------ the library, as channels of the engine
+def moved(v, fps, limit):
+    """What a person does, without what the camera does. A push-in makes a face grow and a pan slides it, for seconds on end and
+    without limit; a person shifts, holds and comes back, by a few degrees. So a straight line fitted around each moment goes."""
+    n, half = len(v), int(4.5 * fps)
+    x = np.arange(-half, half + 1) / (1.8 * fps)
+    g = np.exp(-.5 * x * x)
+    sums = [np.convolve(np.ones(n), g * x ** k, 'full')[half:half + n] * (-1) ** k for k in range(3)]     # weights at -x
+    a, b = (np.convolve(v, (g * x ** k)[::-1], 'full')[half:half + n] for k in range(2))
+    trend = (sums[2] * a - sums[1] * b) / np.maximum(sums[0] * sums[2] - sums[1] ** 2, 1e-9)
+    return limit * np.tanh((v - trend) / limit)
+
+
 def ramp(v, lo, mid, hi):
     return np.where(v >= mid, (v - mid) / max(hi - mid, 1e-6), (v - mid) / max(mid - lo, 1e-6))
 
@@ -97,19 +110,20 @@ def channels(rows):
             tilt = slow(f['tilt'] - np.median(pool('tilt')), .2)
             c['wry'] = np.clip(tilt * 5, -.2, .2)
             c['pitch'], c['yaw'] = soft('pitch'), soft('yaw')
-            c['roll'] = -soft('roll')
+            # the fitted face mesh sits about six degrees askew on both of them: an upright head has to read as upright
+            c['roll'] = 14 * np.tanh((np.median(pool('roll')) - soft('roll')) / 14)
             side = np.sign(r['facing']) or 1.
             a = np.radians(min(abs(r['facing']), 70))
             still = lambda k, s: slow(soft(k, .3), s)
             dx, dy = still('bodyx', .08), still('bodyy', .08)
             near = 6.5 * still('near', .22)
-            dx, dy, near = dx - np.median(dx), dy - np.median(dy), near - np.median(near)
+            dy = dy - np.median(dy)
             TORSO = 2.1     # hips to shoulders in face heights
-            c['lean'] = np.degrees((np.sin(a) * dx * side + np.cos(a) * near) / TORSO)
-            c['sway'] = np.degrees(np.cos(a) * dx * .7 / TORSO)
+            c['lean'] = moved(np.degrees((np.sin(a) * dx * side + np.cos(a) * near) / TORSO), fps, 6.5)
+            c['sway'] = moved(np.degrees(np.cos(a) * dx * .7 / TORSO), fps, 4.5)
             headx, heady = still('headx', .05) - still('bodyx', .08), still('heady', .05) - dy
             headx, heady = headx - np.median(headx), heady - np.median(heady)
-            c['thrust'] = 100 * side * np.sin(a) * headx                 # mm, with a face of about 210 mm and half taken by the neck's own turn
+            c['thrust'] = moved(100 * side * np.sin(a) * headx, fps, 22)                 # mm, with a face of about 210 mm and half taken by the neck's own turn
             c['lift'] = np.clip(-85 * (heady - slow(heady, 1.6)) - 1.0 * (c['pitch'] - slow(c['pitch'], 1.6)), -9, 13)
             if not r['shoulders']:
                 for k in ('lean', 'sway', 'thrust', 'lift'):
@@ -359,17 +373,17 @@ class Scene:
         return out
 
     def kept(self, unit, who):
-        """A moment somebody chose by hand: its line in the .takes file ends with `keep`."""
+        """A moment somebody chose by hand: its line in the .takes file ends with `keep`. With --same, every moment."""
         for l in self.before:
             p = l.split()
-            if len(p) > 6 and p[-1] == 'keep' and p[2] == who and abs(float(p[0]) - unit[0]) < .06:
+            if len(p) > 6 and (p[-1] == 'keep' or SAME and p[0] != '#') and p[2] == who and abs(float(p[0]) - unit[0]) < .06:
                 clip, at, k = p[3], float(p[4]), float(p[5][1:])
                 for ri, r in enumerate(self.rows):
                     if r['clip'] == clip and r['who'] == self.cast[who] and r['t0'] - .5 <= at <= r['t0'] + len(r['c']) / RATE:
                         said = self.info[clip][0]
                         s = at - r['t0']
-                        pairs = [(i, j) for i, j in wordmap(unit[2], said) if at - .4 < said[j][1] < at + (unit[1] - unit[0]) * k + .4] if unit[2] and said else None
-                        return [(-9., ri, s, k, pairs if pairs and len(pairs) > .6 * len(unit[2]) else None)]
+                        pairs = [(i, j) for i, j in wordmap(unit[2], said) if at - .4 < said[j][1] < at + (unit[1] - unit[0]) * k + .4] if unit[2] and said and (p[-1] == 'keep' or p[6] == 'same') else None
+                        return [(-9., ri, s, k, pairs if pairs and len(pairs) >= .6 * len(unit[2]) else None)]
         return None
 
     def play(self, cast):
@@ -427,7 +441,7 @@ class Scene:
         report.sort()
         marks = {(p[0], p[2]) for p in (l.split() for l in self.before) if len(p) > 6 and p[-1] == 'keep'}
         report = [(t, l + ('  keep' if (l.split()[0], l.split()[2]) in marks else '')) for t, l in report]
-        old.write_text(
+        if not SAME: old.write_text(
             '# Which captured moment plays where: from, to, who, clip, second in the clip, speed. Written by tools/capture/perform.py.\n'
             + '\n'.join(l for _, l in report) + '\n')
         n = len(result['JUNE'])
@@ -453,6 +467,8 @@ def ready():
     return rows, info
 
 
+SAME = '--same' in sys.argv      # play the moments already chosen in the .takes files: for when only the measuring changed
+
 if __name__ == '__main__':
     rows, info = ready()
     # June has the narrower jaw
@@ -460,5 +476,5 @@ if __name__ == '__main__':
     cast = {'JUNE': min(jaw, key=jaw.get), 'FELIX': max(jaw, key=jaw.get)}
     print('library', {k: round(sum(len(r['c']) for r in rows if r['who'] == v) / RATE) for k, v in cast.items()}, 'seconds; jaws', jaw)
     used = []
-    for name in sys.argv[1:]:
+    for name in [a for a in sys.argv[1:] if a != '--same']:
         Scene(name, rows, info, used).play(cast)
