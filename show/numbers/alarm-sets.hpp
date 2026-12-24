@@ -421,10 +421,10 @@ struct AlarmSets {
             // the hull, and its row of lit portholes
             c.box({150,-560,430},{3500,1010,60},6,Paint(0x16161b,ENAMEL,.35f));c.box({150,-46,440},{3510,50,80},6,Paint(0xf3ead6,MATTE,.4f));c.box({150,-86,464},{3500,12,12},3,gilt);
             for(int i=0;i<13;i++){V o{-1440+i*262.f,-250,462};g.oval(o,{46,46,10},Paint(V{1.5f,1.02f,.46f},LAMP,.4f),20,8);g.tube(24,8,[&](float u){float a=u*tau;return four(o+V{50*sinf(a),50*cosf(a),6},9);},gilt);}
-            // the rail and a string of lights
+            // the rail, and a string of lights behind the party (never through a hat)
             for(int i=0;i<=14;i++)g.rod({-1590+i*248.f,0,410},{-1590+i*248.f,330,410},10,Paint(0xf3ead6,MATTE,.4f),10);for(float y:{120.f,225.f,330.f})g.rod({-1590,y,410},{1890,y,410},y>300?15:8,y>300?Paint(0x8a5a30,WOOD,.35f):Paint(0xf3ead6,MATTE,.4f),10);
-            for(int i=0;i<=26;i++){float u=i/26.f,x=mix(-1500.f,1850.f,u);g.oval({x,1560-90*fabsf(sinf(u*pi*3)),180},{20,24,20},Paint(V{1.7f,1.15f,.5f},LAMP,.4f),12,8);}
-            g.tube(60,6,[&](float u){return four(V{mix(-1500.f,1850.f,u),1584-90*fabsf(sinf(u*pi*3)),180},4);},Paint(0x1a181c));
+            for(int i=0;i<=26;i++){float u=i/26.f,x=mix(-1500.f,1850.f,u);g.oval({x,1690-90*fabsf(sinf(u*pi*3)),-400},{20,24,20},Paint(V{1.7f,1.15f,.5f},LAMP,.4f),12,8);}
+            g.tube(60,6,[&](float u){return four(V{mix(-1500.f,1850.f,u),1714-90*fabsf(sinf(u*pi*3)),-400},4);},Paint(0x1a181c));
             // the bar, where one glass has started to travel
             c.box({420,360,-200},{1050,720,260},14,Paint(0x6a3a24,WOOD,.35f));c.box({420,738,-190},{1130,34,320},8,Paint(0xf3ead6,MATTE,.25f));for(int i=0;i<5;i++)c.box({20.f+i*200,370,-62},{150,560,12},4,gilt);
             for(int i=0;i<4;i++){float go=i==0?smooth(sat((t-t0("lighted")+.1f)/1.9f)):0;V o{(i==0?700.f:760.f+i*64)-820*go,756,-130.f-26*(i&1)};if(go>=1)continue;
@@ -550,10 +550,10 @@ struct AlarmSets {
         g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*930,225+v*1580,-300},Paint(V{.62f,.86f,1.0f}*1.0f,LAMP,.5f),Q{},Z);});
         for(int k=0;k<4;k++){c.cylinder({0,1890+k*62.f,0},330-k*18.f,44,k&1?steel:white,48,10);}c.cylinder({0,2150,0},250,60,white,48,20);
         art.flat(g,art.freon,Frame{{0,1868,350}},1.20f,20);
-        // the door, on its hinge
-        float a=-1.92f*fridgeOpen(t);Scope d(g,Frame{{-525,1010,345}}.turn(Y,a));c.box({520,0,30},{1040,1680,70},26,white);c.box({520,0,-12},{900,1500,30},12,Paint(0xd6e4ea,MATTE,.4f));c.box({960,40,86},{46,250,46},12,steel);for(float y:{-600.f,600.f})c.box({30,y,70},{90,40,16},6,steel);
+        // the door, on its hinge: it opens away from Felix, who has a hand out to the inventor
+        {float a=1.92f*fridgeOpen(t);Scope d(g,Frame{{525,1010,345}}.turn(Y,a));c.box({-520,0,30},{1040,1680,70},26,white);c.box({-520,0,-12},{900,1500,30},12,Paint(0xd6e4ea,MATTE,.4f));c.box({-960,40,86},{46,250,46},12,steel);for(float y:{-600.f,600.f})c.box({-30,y,70},{90,40,16},6,steel);}
         // cold air rolling out
-        for(int i=0;i<16;i++){float u=t*.35f+i*.177f;u-=floorf(u);float s=fridgeOpen(t)*sinf(pi*u);Scope m(g,Frame{});g.oval({(sinf(i*7.1f)*.5f)*800*(1+u*.6f)+0.f,260-150*u+20*sinf(i*3.f),420+620*u},{(90+120*u)*s+.1f,(34+30*u)*s+.1f,(80+90*u)*s+.1f},Paint(V{.72f,.84f,.92f}*.55f,LAMP,.9f),14,8);}
+        for(int i=0;i<22;i++){float u=t*.35f+i*.177f;u-=floorf(u);const float s=fridgeOpen(t)*sinf(pi*u),x=sinf(i*7.1f)*400*(1+u*.6f);for(int q=0;q<3;q++){const float w=s*(q?.72f:1.f);g.oval({x+(q-1)*(q?95.f:0.f)*s,250-165*u+(34+30*u)*s*(q?.55f:1.f),400+560*u+14*q},{(92+66*u)*w+.1f,(58+34*u)*w+.1f,(70+50*u)*w+.1f},Paint(0xdcecf4,PAPER,.9f),18,10);}}
     }
     // The Earth, its thin blue shield, and the hole.
     float hole(float t)const{return .36f*enter(t,HOLE-.05f,.35f,.25f)*(1-smooth(sat((t-FIX+.05f)/.75f)));}

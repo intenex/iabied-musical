@@ -289,9 +289,9 @@ struct Alarm:AlarmSets,Staged {
         shoot(TITANIC-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-620,1430,0},3400,0,.02f,.05f});
         const float low=t0("and they're"),for_=t0("for a dinghy");
         shoot(low-.12f,A,{{-1060,1330,-620},3050,.05f,.02f,.05f},{{-1330,1060,-620},1650,.05f,.02f,.05f});
-        shoot(TRADE-.12f,J|O,{{850,1680,-700},2850,-.04f,.0f,.05f},{{700,1650,-700},1900,-.04f,.0f,.05f});
+        shoot(TRADE-.12f,J|O,{{850,1680,-700},2850,-.04f,.0f,.05f},{{790,1650,-700},2050,-.04f,.0f,.05f});
         shoot(for_-.12f,A,{{-1300,1190,-620},2450,.08f,.02f,.05f},{{-1390,1190,-620},1500,.10f,.02f,.05f});
-        shoot(SAFER-.12f,O|J,{{1080,1790,-760},1900,.05f,.0f,.05f},{{1130,1790,-760},1250,.05f,.0f,.05f});
+        shoot(SAFER-.12f,O|J,{{1000,1740,-760},2150,.05f,.0f,.05f},{{885,1740,-760},1720,.05f,.0f,.05f});
         shoot(FRIEND-.12f,J|A|O,{{-560,1400,-600},3000,.0f,.02f,.05f},{{-560,1430,-600},3000,.0f,.02f,.05f});
         shoot(PASS-.12f,J,{{-160,1760,-600},1700,-.05f,.0f,.05f},{{-120,1740,-600},1150,-.05f,.0f,.05f});
         shoot(WAIT-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-620,1430,0},3400,0,.02f,.05f});
@@ -312,8 +312,8 @@ struct Alarm:AlarmSets,Staged {
         ada.at(WAIT-.2f).left(HEART).face(SORROW).look({900,1700,-600}).head(-.05f,.45f,0).over(.3f);
         // The party on the deck.
         auto stand=[&](Part& p,float t,float x,float z,float yaw){p.place(t,deck(t+.02f).at({x,0,z}),yaw);};
-        for(float at:{TITANIC,TRADE,SAFER,FRIEND,PASS,WAIT})stand(okafor,at-.13f,at==FRIEND||at==PASS?600.f:260.f,60,at==TRADE?-.25f:-.10f);
-        for(float at:{TITANIC,TRADE,SAFER,FRIEND,PASS,WAIT})stand(june,at-.13f,at==FRIEND||at==PASS?-1080.f:at==SAFER?-380.f:-420.f,at==FRIEND||at==PASS?150.f:60.f,at==FRIEND||at==PASS?-.55f:.25f);
+        for(float at:{TITANIC,TRADE,SAFER,FRIEND,PASS,WAIT})stand(okafor,at-.13f,at==FRIEND||at==PASS?600.f:at==TRADE||at==SAFER?390.f:260.f,60,at==TRADE?-.25f:-.10f);
+        for(float at:{TITANIC,TRADE,SAFER,FRIEND,PASS,WAIT})stand(june,at-.13f,at==FRIEND||at==PASS?-1080.f:at==TRADE||at==SAFER?-480.f:-420.f,at==FRIEND||at==PASS?150.f:60.f,at==FRIEND||at==PASS?-.55f:.25f);
         june.feel(TITANIC,.35f);okafor.feel(TITANIC,.35f);
         okafor.at(TITANIC-.3f).left(HOLDUP).right(CHESTED).face(DELIGHT).look(HOUSE).head(0).spine(0).over(.1f);
         june.at(TITANIC-.3f).left(DOWN).right(HOLDUP).face(DELIGHT).look(HOUSE).head(0).spine(0).over(.1f);
@@ -321,8 +321,9 @@ struct Alarm:AlarmSets,Staged {
         june.at(TRADE-.3f).left(OFFER).right(HOLDUP).face(DELIGHT).look(face(okafor,TRADE)).head(0,.2f,0).over(.1f);
         june.at(t0("lovely")).left(WELCOME).look({700,2200,-700}).face(BEAM).head(-.10f,.2f,0).over(.5f);
         okafor.at(t0("lighted")+.7f).look({200,1450,-1000}).face(ARCH).head(.05f,-.35f,0).over(.35f);
+        june.at(SAFER-.3f).left(HEART).right(HOLDUP).face(DELIGHT).look(face(okafor,SAFER)).head(0,.3f,0).over(.1f);
         okafor.at(SAFER-.3f).left(HOLDUP).right(CHESTED).face(SMUG).look(HOUSE).head(-.05f,0,0).spine(-.03f,0,0,.2f).over(.1f);
-        okafor.at(t0("here",SAFER)-.1f).right(with(PRESENT,POINT)).face(BEAM).spine(-.02f,0,0,.2f).head(-.08f,-.05f,.05f).over(.35f,.1f);
+        okafor.at(t0("here",SAFER)-.1f).right(with(numbers::PRESS,POINT)).face(BEAM).spine(-.02f,0,0,.2f).head(-.08f,-.05f,.05f).over(.35f,.1f);
         okafor.at(t0("millionaire")).right(HIP).face(SMUG).head(-.10f,.05f,0).over(.4f);
         june.at(FRIEND-.3f).left(DOWN).right(CUP).face(BEAM).look(inBoat(FRIEND)+Y*900).head(.05f,-.35f,0).spine(.06f).over(.1f);
         june.at(t0("glee")-.1f).left(CARD).right(HIP).face(BEAM).over(.4f,.1f);
