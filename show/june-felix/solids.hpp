@@ -132,4 +132,31 @@ inline void calmElbows(Take& take){
         }
     }
 }
+// The same for the fingers: where a grip begins or ends in a single frame, the hand opens or closes over a few.
+inline void calmFingers(Take& take){
+    constexpr float POP=26,FULL=48; // millimetres per frame per frame at a fingertip, seen from the wrist
+    const int n=int(take.frames.size());
+    using Shape=std::array<V,20>;
+    for(int who=0;who<4;who++)for(int h=0;h<2;h++){
+        auto actor=[&](int i)->Pose&{return take.frames[i].actor[who];};
+        const int W=h?WRIST_R:WRIST_L;
+        for(int round=0;round<3;round++){
+            vector<Shape> shape(n);vector<float> need(n,0);bool any=false;
+            for(int i=0;i<n;i++)if(actor(i).visible)for(int d=0;d<5;d++)for(int k=0;k<4;k++)shape[i][d*4+k]=actor(i).bone[W].local(actor(i).finger[h][d][k].xyz);
+            for(int i=1;i+1<n;i++){
+                if(!actor(i-1).visible||!actor(i).visible||!actor(i+1).visible)continue;
+                float worst=0;for(int d=0;d<5;d++){int k=d*4+3;worst=fmaxf(worst,len(shape[i+1][k]-2*shape[i][k]+shape[i-1][k]));}
+                float w=ss(POP,FULL,worst);if(w<=0)continue;any=true;
+                for(int j=-6;j<=6;j++)if(i+j>=0&&i+j<n)need[i+j]=fmaxf(need[i+j],w*ss(6.5f,2,abs(j)));
+            }
+            if(!any)break;
+            for(int i=0;i<n;i++)if(need[i]>.01f&&actor(i).visible)for(int q=0;q<20;q++){
+                V sum{};float all=0;
+                for(int j=-5;j<=5;j++)if(i+j>=0&&i+j<n&&actor(i+j).visible){float f=bell(j/2.6f);sum+=shape[i+j][q]*f;all+=f;}
+                auto& to=actor(i).finger[h][q/4][q%4];
+                to.xyz=actor(i).bone[W].at(mix(shape[i][q],sum/all,need[i]));
+            }
+        }
+    }
+}
 }

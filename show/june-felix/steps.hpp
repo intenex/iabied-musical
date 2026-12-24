@@ -1,6 +1,5 @@
 #pragma once
 #include "seated.hpp"
-#include <initializer_list>
 
 namespace jf {
 inline float boards(V v){
@@ -49,7 +48,8 @@ inline void weightTransfer(Take& take,Role who){
         return pose(i).bone[joint].o.y<ankleHeight(who)+2.83f;
     };
     auto unsupported=[&](int i){
-        return pose(i).visible&&!grounded(i,FOOT_L)&&!grounded(i,FOOT_R);
+        // In a walk from gait.hpp a raised heel still carries weight.
+        return pose(i).visible&&pose(i).step[0]<0&&!grounded(i,FOOT_L)&&!grounded(i,FOOT_R);
     };
     for(int i=0;i<n;){
         if(!unsupported(i)){++i;continue;}
@@ -88,63 +88,6 @@ inline void weightTransfer(Take& take,Role who){
         };
         retime(next,start,i,start,meet);
         retime(old,a,end,meet,end);
-    }
-    // Give the longest crossing in each walk time to clear the other
-    // leg. These beats are at 30 fps, after the weight transfers above.
-    // Start on the named foot. On the frame before each landing the
-    // other shoe still supports the body. Move only the airborne arc,
-    // keeping the body, dialogue and any prop contact on their own clock.
-    auto walk=[&](int foot,int lift,std::initializer_list<int> landings){
-        for(int land:landings){
-            int mid=(lift+land)/2;
-            if(take.fps!=30||land>=n||grounded(mid,foot))
-                throw std::runtime_error("Review footfalls for book-"+take.id);
-            int a=mid,b=mid;
-            while(a>0&&!grounded(a,foot))--a;
-            while(b<n-1&&!grounded(b,foot))++b;
-            if(abs(lift-a)>2||abs(land-b)>2)
-                throw std::runtime_error("Changed swing for book-"+take.id);
-            vector<Frame> source;
-            for(int t=a;t<=b;t++)source.push_back(pose(t).bone[foot]);
-            for(int t=std::min(lift,a);t<=std::max(land,b);t++){
-                float q=(b-a)*ramp(lift,land,t);
-                int j=std::min(b-a-1,int(q));
-                auto& u=source[j];auto& v=source[j+1];
-                float f=q-j;
-                Frame shoe=Frame::look(mix(u.o,v.o,f),mix(u.z,v.z,f),mix(u.y,v.y,f));
-                if(t>lift&&t<land)shoe.o.y=std::max(shoe.o.y,ankleHeight(who)+3.9f);
-                pose(t).bone[foot]=shoe;
-            }
-            lift=land-1;
-            foot=foot==FOOT_L?FOOT_R:FOOT_L;
-        }
-    };
-    const auto& id=take.id;
-    if(who==JUNE){
-        if(id=="01"){
-            walk(FOOT_R,34,{44,54,62,70});
-            walk(FOOT_R,1089,{1100,1108});
-            walk(FOOT_L,1113,{1120,1128,1136});
-        }else if(id=="10"){
-            walk(FOOT_R,1282,{1291,1300,1305,1313,1320,1329});
-            walk(FOOT_L,1349,{1359,1368,1373,1380,1387});
-        }else if(id=="13"){
-            walk(FOOT_L,54,{68});
-            walk(FOOT_L,74,{85,95});
-            walk(FOOT_L,135,{142,148});
-            walk(FOOT_L,169,{176,181,186,192,198});
-        }else if(id=="14"){
-            walk(FOOT_L,389,{400,412,423,434});
-            walk(FOOT_L,444,{453,460,465,470,476,483,491});
-        }else if(id=="16")walk(FOOT_R,186,{196,204,210,216,224,233});
-    }else if(who==FELIX){
-        if(id=="04"||id=="09")walk(FOOT_L,19,{28,36,42,48,57,65});
-        else if(id=="10")walk(FOOT_L,1379,{1388,1395,1401,1406,1411,1418});
-        else if(id=="15"){
-            walk(FOOT_R,38,{46,54,59,64,71,78});
-            walk(FOOT_R,328,{337});
-            walk(FOOT_R,342,{349,357,366});
-        }
     }
 }
 
@@ -191,7 +134,6 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
     // Maintain the lateral clearance of the original path on corners.
     vector<Frame> travel(n);
     vector<float> amount(n);
-    vector<V> detour(n,V{});
     struct Roll {float angle=0,weight=0;};
     vector<Roll> flex(n);
     for(int i=0;i<n;){
@@ -231,17 +173,6 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             side+=w*dot(normal,raw[j].actor[who].bone[id].o-first.o);mass+=w;
         }
         float bow=mass>0?66*tanhf(1.38f*side/(mass*66)):0;
-        // Clear a chair leg or a crossing shoe. Tie each detour to its
-        // swing, so both ends stay fixed if a landing is re-timed.
-        V edge{};
-        auto crosses=[&](int f){return start<f&&f<i;};
-        if(surface&&id==FOOT_R){
-            if(who==FELIX&&take.id=="15"&&crosses(44))edge={-99,0,-65};
-            if(who==FELIX&&take.id=="08"&&crosses(399))edge={57,0,64};
-            if(who==JUNE&&take.id=="01"&&crosses(74))edge={4,0,-27};
-            if(who==JUNE&&take.id=="14"&&crosses(467))edge={-12,0,-17};
-        }
-        if(surface&&id==FOOT_L&&who==FELIX&&take.id=="15"&&crosses(49))edge={-23,0,0};
         for(int j=start+1;j<i;j++){
             float t=(j-start)/frames;
             covered+=stride(j-start);
@@ -249,7 +180,6 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             travel[j]=first.turn(Y,yaw*u);
             travel[j].o=mix(first.o,last.o,u)+normal*(bow*sq(sinf(pi*t)));
             amount[j]=weight;
-            detour[j]=edge*sq(sinf(pi*t));
             // Roll off the ball of the foot and extend the heel to
             // land. A sidestep or a seated turn keeps its own pitch.
             if(surface&&speed>22){
@@ -282,7 +212,6 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             center.xz=mix(center,travel[i].o,amount[i]).xz;
             z=unit(mix(unit(z*V{1,0,1}),travel[i].z,amount[i]));
         }
-        center+=detour[i];
         float rise=fmaxf(0,center.y-h);
         float angle=.89f*pitch*ss(.12f,18.f,lift);
         float desired=mix(angle,flex[i].angle,flex[i].weight);
@@ -304,6 +233,11 @@ inline void support(Take& take,const vector<Action>& raw,Role who,int side){
             clearance=std::max(2.49f,clearance-.731f*std::max(0.f,roll));
         }
         foot.o.y+=height+clearance-(surface?.11f:.7f);
+        if(surface&&src.step[side]>=0){
+            // gait.hpp has placed this shoe: its own roll and arc, on the real floor.
+            foot=src.bone[id];
+            foot.o.y+=src.step[side]-surface->gap(foot,side)-.11f;
+        }
         V a=src.bone[id-2].o,b=src.bone[id-1].o,c=planned.o;
         // Keep the bend plane of the performed knee, even when the
         // heel is lifted or a foot moves over the rug's piping.
