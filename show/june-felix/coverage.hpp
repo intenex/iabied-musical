@@ -556,7 +556,10 @@ struct Coverage {
             // How far the listener's head stands off the axis at its own depth: .5 is the edge of
             // the frame. A little beyond it leaves an ear and a shoulder, not a wall of hair.
             // Somebody on their feet beside a chair shows a whole flank there: further out still.
-            const float SHOULDER=.545f+.17f*ss(200,380,listener.y-m.y);
+            // LISTENER is the most of the frame's width the back of their head may take.
+            constexpr float LISTENER=.2f;
+            const float head=(other==JUNE?150.f:124.f)*D/(630.f*w);
+            const float SHOULDER=std::max(.545f,tall?0.f:.5f+head-LISTENER)+.17f*ss(200,380,listener.y-m.y);
             float shift=(lead+SHOULDER*630.f/D)*w;
             direction=rot(between,Y,-s*asinf(sat(shift/gap)));
             height=std::clamp((listener.y-m.y)*.78f+124,-186.f,280.f);
@@ -717,6 +720,10 @@ struct Coverage {
         l.rimRGB=mix(l.rimRGB,l.rimRGB*V{.978f,.874f,.737f},soft);
         l.skyRGB+=soft*(june?V{.095f,.081f,.053f}:V{.078f,.065f,.027f});
         l.keyRGB+=soft*(june?V{.137f,.023f,-.08f}:V{.073f,.055f,-.01f});
+        // A kitchen bounces: the side of a face away from the lamp stays open, near the skin's own colour.
+        static const float fill=getenv("JF_FILL")?atof(getenv("JF_FILL")):1;
+        l.keyRGB*=1-.15f*fill*lamp;
+        l.skyRGB+=fill*lamp*(group?V{.06f,.055f,.055f}:V{.15f,.14f,.135f});
         l.exposure=(.545f+.194f*moon-.023f*sun)*(1-a.blackout)*(1-.062f*soft);
         // The first clear patch of sky reaches the table. Hold the
         // ambient sky and practicals steady as the shadow clears.
