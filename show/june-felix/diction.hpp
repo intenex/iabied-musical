@@ -8,8 +8,17 @@ namespace jf {
 // stress, the lips take the consonant, and the corners and cheeks carry
 // the thought through both. Controls are resolved on the complete take,
 // before a camera samples motion blur or a hand comes to rest on a chin.
+// A P the lip keys leave open: the lips meet for these two frames, where the jaw dips before the burst.
+struct Seal {const char* id;Role who;int frame;const char* word;};
+constexpr Seal SEALS[]{
+    {"03",FELIX,89,"program"},{"12",FELIX,546,"planet"},{"16",FELIX,459,"product"},{"18",JUNE,652,"perfect"},
+};
 inline void speak(Take& take){
     const int count=int(take.frames.size());
+    for(auto& s:SEALS)if(take.id==s.id)for(int i=s.frame;i<=s.frame+1&&i<count;i++){
+        auto& e=take.frames[i].actor[s.who].e;
+        e.close=1;e.jaw*=.35f;e.lower*=.3f;e.lift*=.4f;
+    }
     for(int role=0;role<4;role++){
         auto pose=[&](int i)->Pose&{return take.frames[std::clamp(i,0,count-1)].actor[role];};
         if(std::none_of(take.frames.begin(),take.frames.end(),[&](const Action& a){
