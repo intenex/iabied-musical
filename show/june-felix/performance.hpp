@@ -30,6 +30,7 @@ struct Pose {
     Voice voice;
     float stride=0;
     float anchor[2]{}; // Grip pressure on a rigid handle, left and right.
+    float hang[2]{};   // hang.hpp: 1 = this arm simply hangs, so the drawn arm takes its own length and the hand goes where that leaves it
     float step[2]{-1,-1}; // How far a shoe is off the floor where gait.hpp places it, mm; -1 = the recorded step.
     float indexSupport=0; // World height under the left index on the laptop.
     bool visible=false;

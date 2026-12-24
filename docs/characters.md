@@ -89,6 +89,8 @@ The rest of the body is worked out by the engine, in this order (`rehearse()` in
 |---|---|---|
 | `gait.hpp` | every walk: about two steps a second, heel to toe | a row in `WALKS` |
 | `chairs.hpp` | every stand and sit: the trunk tips over the feet first | `SLOWER`, `BOW` |
+| `laid.hpp` | a quiet hand over the table lies down on it: heel on the wood, every pad touching, and it stays put | `HEEL`, `BEND`, `STICK`, `SCOOT` |
+| `hang.hpp` | an idle arm of someone on their feet hangs from the shoulder at its own length (with `HANG_…` in `show/figure/rig.hpp`) | `FLEX`, `HANG_BEND`, `HANG_BESIDE` |
 | `intent.hpp` | the captured performance and the cue sheet (`acting/05.cue`) | `CAPTURED_HEAD`, `CAPTURED_BODY`, `CAPTURED_FACE` |
 | `diction.hpp` | lips: they meet on every B, P and M | `SEALS` for a word the lip keys leave open |
 | `solids.hpp` | elbows and fingers: where a shoulder allows, and no sudden change | |

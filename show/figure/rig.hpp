@@ -62,6 +62,9 @@ inline simd_float3x3 swing(V a,V b){return simd_matrix3x3(simd_quaternion(unit(a
 inline float around(V axis,V a,V b){ // the angle that takes a to b about an axis
     a=a-axis*dot(axis,a);b=b-axis*dot(axis,b);return atan2f(dot(cross(a,b),axis),dot(a,b));
 }
+constexpr float HANG_BEND=17;               // degrees at the elbow of an arm at rest
+constexpr float HANG_BESIDE[]={212,196};    // mm from the middle of the hips to a hanging wrist: him, and her
+constexpr float HANG_PALM=24;               // degrees the back of a hanging hand turns to the front
 struct Body {
     Role who;
     Frame bind[JOINTS];      // the cutting pose
@@ -109,6 +112,21 @@ struct Body {
             Frame &clav=p.bone[c],&up=p.bone[c+1],&elbow=p.bone[c+2],&wrist=p.bone[c+3];
             V old=up.o,line=unit(wrist.o-old),was=elbow.o-old;was-=line*dot(line,was);
             clav.o+=chest.dir(bind[c].o-rest[c]);up.o+=chest.dir(bind[c+1].o-rest[c+1]);
+            const float hang=p.hang[i];
+            V out,front;
+            if(hang>0){
+                // An arm that only hangs is as long as it is: these arms are longer than the performance's own, and with the hands
+                // held where a shorter arm would leave them, the elbows would stand out like wings.
+                const Frame& hips=p.bone[HIPS];
+                out=unit(hips.x*V{1,0,1})*(i?-1.f:1.f);front=unit(hips.z*V{1,0,1}-out*dot(hips.z,out));
+                V d=wrist.o-up.o;const float a=upper[i],b=fore[i],swung=std::clamp(dot(d,front)/len(d),-.6f,.75f);
+                const float bend=(HANG_BEND+42*fmaxf(0,swung-.05f))*deg,l=sqrtf(a*a+b*b+2*a*b*cosf(bend));
+                const float beside=std::clamp((HANG_BESIDE[who==JUNE]*(who==ADA?.62f:1.f)-dot(up.o-hips.o,out))/l,.02f,.24f);
+                V to=up.o+l*(out*beside+front*(swung*.86f)-Y*root(1-beside*beside-sq(swung*.86f)));
+                V move=(to-wrist.o)*hang;
+                wrist.o+=move;for(auto& digit:p.finger[i])for(auto& q:digit)q.xyz+=move;
+                was=mix(was,45*unit(.42f*out-front),hang);
+            }
             V d=wrist.o-up.o;float l=len(d),a=upper[i],b=fore[i],most=(a+b)*.998f;
             if(l>most){float k=l/most;a*=k;b*=k;} // a last few millimetres of reach come from the shoulder blade
             l=std::max(l,fabsf(a-b)+2);
@@ -118,6 +136,14 @@ struct Body {
             pole+=(chest.dir({(i?-1:1)*.35f,-.25f,-1})-line*dot(line,chest.dir({(i?-1:1)*.35f,-.25f,-1})))*3.f;
             float along=(a*a-b*b+l*l)/(2*l);
             elbow.o=up.o+line*along+unit(pole)*root(a*a-along*along);
+            if(hang>0){ // the hand goes on from the forearm, the palm towards the thigh and a little back
+                V along2=unit(wrist.o-elbow.o),back=unit(out*cosf(HANG_PALM*deg)+front*sinf(HANG_PALM*deg));
+                Frame easy=Frame::look(wrist.o,unit(along2-.10f*back),back);
+                auto q0=simd_quaternion(axes(wrist)),q1=simd_quaternion(axes(easy));
+                auto turn=simd_mul(simd_slerp(q0,q1,hang),simd_inverse(q0));
+                for(auto& digit:p.finger[i])for(auto& q:digit)q.xyz=wrist.o+simd_act(turn,q.xyz-wrist.o);
+                wrist={wrist.o,simd_act(turn,wrist.x),simd_act(turn,wrist.y),simd_act(turn,wrist.z)};
+            }
         }
         return p;
     }
