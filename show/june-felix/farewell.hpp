@@ -34,7 +34,8 @@ inline void standClear(Take& take){
 // `from` and `to` are the cuts, so nobody sees him move. More than 400 mm away, or the shutter smears him across the cut. Runs last: her eyes stay where he really stands.
 inline void outOfFrame(Take& take){
     struct Cheat {const char* id;Role who;Item holds;float from,to;V away;};
-    constexpr Cheat CHEATS[]={{"03",FELIX,SANDWICH,25.567f,37.7f,{30,0,-430}},{"03",FELIX,SANDWICH,39.433f,45.533f,{30,0,-430}}};
+    constexpr Cheat CHEATS[]={{"03",FELIX,SANDWICH,25.567f,37.7f,{30,0,-430}},{"03",FELIX,SANDWICH,39.433f,45.533f,{30,0,-430}},
+        {"03~look-inside",FELIX,SANDWICH,4,10.433f,{30,0,-430}},{"03~look-inside",FELIX,SANDWICH,12.167f,15.833f,{30,0,-430}}};
     for(auto& c:CHEATS)if(take.id==c.id)for(auto& a:take.frames)if(a.time>c.from-.02f&&a.time<c.to+.02f){
         auto& p=a.actor[c.who];
         for(auto& b:p.bone)b.o+=c.away;
