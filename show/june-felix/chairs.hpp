@@ -92,7 +92,10 @@ inline void upAndDown(Take& take){
             };
             bend(SPINE,hip,.7f);
             bend(CHEST,p.bone[SPINE].o,.3f);
-            intent::spin(p.bone[HEAD],p.bone[NECK].o,right,-NECK_BACK*angle);
+            // With the head turned to someone, a bow of the trunk would tip it sideways: the neck takes all of that back.
+            const V face=p.bone[HEAD].z,ahead=unit(V{face.x,0,face.z},over);
+            const V back=right*NECK_BACK+ahead*((1-NECK_BACK)*dot(right,ahead));
+            intent::spin(p.bone[HEAD],p.bone[NECK].o,unit(back,right),-len(back)*angle);
             for(int h=0;h<2;h++){
                 float hold=0,face=0,w=0;
                 for(int k=-10;k<=10;k++){
