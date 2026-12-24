@@ -15,7 +15,6 @@ const Arm CARRY{{.12f,-.86f,.22f},{.02f,-.97f,.20f},{1,0,0},{.60f,-.30f,-.75f},G
 const Arm BOTHUP{{.10f,.20f,.56f},{-.10f,.98f,.18f},{.20f,.10f,-.97f},{.80f,-.60f,0},SPRAY};       // look at my hands
 const Arm LUGGAGE{{.34f,-.83f,.16f},{.12f,-.97f,.16f},{1,0,0},{.60f,-.30f,-.75f},GRIP};            // a suitcase, held clear of the knee
 const Arm EASY{{.42f,-.30f,.62f},{.55f,.14f,.82f},{.05f,-1,.16f},{.35f,-.95f,-.20f},OPEN};           // WELCOME, short of whoever stands beside him
-const Arm HIGH{{.20f,.92f,.24f},{.10f,.98f,.12f},{.10f,-.06f,-.99f},{.90f,.05f,-.40f},SPRAY};         // straight up, between two people in a line
 
 struct Alarm:AlarmSets,Staged {
     enum {J=1,F=2,O=4,A=8,TRIO=J|O|A,ALL=15};

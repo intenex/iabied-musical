@@ -50,6 +50,7 @@ const Arm WELCOME{{.74f,-.02f,.46f},{.78f,.30f,.45f},{.10f,-.92f,.30f},{.30f,-.9
 const Arm OFFER{{.30f,-.34f,.66f},{.35f,.12f,.93f},{.05f,-1,.12f},{.35f,-.95f,-.20f},OPEN};
 const Arm ALOFT{{.52f,.76f,.26f},{.42f,.88f,.12f},{.30f,-.10f,-.95f},{.90f,.05f,-.40f},SPRAY};
 const Arm VEE{{.70f,.58f,.24f},{.66f,.74f,.10f},{.20f,-.10f,-.97f},{.60f,-.20f,-.70f},SPRAY};
+const Arm HIGH{{.20f,.92f,.24f},{.10f,.98f,.12f},{.10f,-.06f,-.99f},{.90f,.05f,-.40f},SPRAY};         // straight up, between two people in a line
 const Arm HIP{{.30f,-.68f,.10f},{-.62f,-.42f,.62f},{.42f,.62f,.66f},{1,-.05f,-.42f},fingers(.5f,.62f,.7f,.8f,.04f,V{.5f,-.3f,-.4f})};
 const Arm AHEAD{{.12f,.02f,.90f},{0,.06f,1},{.12f,1,0},{.55f,-.80f,-.1f},POINT};
 const Arm WAG{{.34f,-.10f,.58f},{-.05f,.98f,.16f},{.10f,.10f,-1},{.55f,-.85f,.05f},POINT};

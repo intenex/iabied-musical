@@ -310,10 +310,12 @@ struct Gods:GodsSets,Staged {
         shoot(WALKED2-.12f,AP,{{640,1960,-300},5800,-.05f,-.01f,.05f},{{900,2050,-300},3100,-.05f,-.01f,.05f});
         shoot(YET2C-.12f,ALL,{{0,1420,FRONT},4900,0,.03f,.0f},{{0,2300,FRONT},3950,0,.03f,.0f});
         auto v=company();v.resize(7);
+        // Seven in a line: arms go straight up between the heads, and wide only past the end or over a child.
+        const Arms UP[7]={{HIGH,VEE},{HIGH,HIGH},{VEE,HIGH},{HIGH,HIGH},{HIGH,VEE},{VEE,HIGH},{HIGH,HIGH}};
         for(int k=0;k<7;k++){v[k]->place(POWER-.13f,V{LINE[k],0,k==6?FRONT+90:FRONT-60*fabsf(LINE[k])/1830.f},-LINE[k]/9000.f);v[k]->feel(POWER,1);
-            v[k]->at(POWER-.3f).arms(k==6?VEE:k%2?ALOFT:WELCOME).face(BEAM).look(HOUSE).head(-.04f).spine(0,0,0,.25f).hips({0,0,0}).stand().over(.1f);
-            const bool l=k%2;soul(*v[k],POWER+.35f,YET2B-.3f,{with(ALOFT,POINT),HIP},{HIP,with(ALOFT,POINT)},0,k==3?.6f:1.15f);soul(*v[k],YET2B+.3f,NEWGOD-.2f,{l?VEE:HIP,l?HIP:VEE},{l?HIP:VEE,l?VEE:HIP},0,k==3?.6f:1.15f);
-            v[k]->at(CH2-.15f).arms(VEE).face(BEAM).head(-.05f).over(.3f,.12f);v[k]->at(YET2B-.15f).arms(VEE).over(.3f,.12f);v[k]->at(YET2C-.15f).arms(VEE).face(BEAM).over(.3f,.12f);
+            v[k]->at(POWER-.3f).arms(UP[k]).face(BEAM).look(HOUSE).head(-.04f).spine(0,0,0,.25f).hips({0,0,0}).stand().over(.1f);
+            const bool l=k%2;soul(*v[k],POWER+.35f,YET2B-.3f,{with(HIGH,POINT),HIP},{HIP,with(HIGH,POINT)},0,k==3?.6f:1.15f);const Arms one{UP[k].l,HIP},two{HIP,UP[k].r};soul(*v[k],YET2B+.3f,NEWGOD-.2f,l?one:two,l?two:one,0,k==3?.6f:1.15f);
+            for(float hit:{CH2,YET2B,YET2C})v[k]->at(hit-.15f).arms(UP[k]).face(BEAM).head(-.05f).over(.3f,.12f);
             // a leg out on the second half of every bar
             for(int b=int(ceilf(S.beat(CH2+.5f)/4))*4;S.time(b+3)<NEWGOD-.3f;b+=4){v[k]->at(S.time(b+2)-.28f).kick(l,{120,-600,300}).over(.34f,0);v[k]->at(S.time(b+2)+.12f).stand().over(.36f,0);}}
         ape.at(WALKED2-.3f).left(with(ALOFT,POINT)).right(HIP).face(BEAM).look(MOON).head(-.12f,.2f,0).spine(-.02f,0,0,.2f).hips({0,0,0}).stand().over(.1f);
@@ -516,9 +518,9 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         const bool one=t>CH1-.12f&&t<LIST1+.0f,three=(t>YET1C-.13f&&t<mid-.11f)||(t>mid2-.11f&&t<SIZE-.13f),two=(t>CH2-.13f&&t<TAMED2-.13f)||(t>t0("and they ain't",TAMED2)-.13f&&t<WALKED2-.13f)||(t>YET2C-.13f&&t<NEWGOD-.13f),last=t>BLUE-.13f&&t<BLUE+3.6f;
         if(one||two||three||last){
             const float at=one?CH1:three?YET1C:last?BLUE:t<TAMED2?CH2:t<WALKED2?CH2-5:YET2C,a=enter(t,at-.10f,.22f,.35f),b=enter(t,at+(last?.55f:.10f),.22f,.35f);
-            const bool tall=aspect<1;const float z=two?-300.f:-620.f,mm=(tall?(two?1.45f:1.02f):1.42f)*(1+beatPop(t,at,.10f)),y=two?2050.f:tall?2520.f:2080.f;const float xs=tall?(two?640.f:560.f):1560.f;
+            const bool tall=aspect<1;const float z=two?-300.f:-620.f,mm=(tall?(two?1.45f:1.02f):two?1.33f:1.42f)*(1+beatPop(t,at,.10f)),y=two?2050.f:tall?2520.f:2080.f;const float xs=tall?(two?640.f:560.f):1560.f;
             const V hue=last?V{1,1,1}*1.25f:V{1,1,1};
-            const V A=two?(tall?V{-760,3080,z}:V{-1000,y,z}):V{-xs,y,z},B=two?(tall?V{-760,2350,z}:V{1900,y,z}):V{xs*(tall?1.05f:.98f),y,z};const float yaw=tall||two?0:.10f;
+            const V A=two?(tall?V{-760,3080,z}:V{-1000,y,z}):V{-xs,y,z},B=two?(tall?V{-760,2350,z}:V{1945,y,z}):V{xs*(tall?1.05f:.98f),y,z};const float yaw=tall||two?0:.10f;
             if(a>.02f)letter(g,last?art.andBlue:art.and_,Frame{A}.turn(Y,yaw),mm*a,hue,last,t);if(b>.02f)letter(g,last?art.yetBlue:art.yet_,Frame{B}.turn(Y,-yaw),mm*b,hue,last,t);
         }
         // the sign that sums it up
