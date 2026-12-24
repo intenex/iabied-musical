@@ -351,7 +351,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float cheekbone=fall((x-38)/19)*fall((y+23)/12);
             float bridge=fall(x/14)*fall((y+29)/24);
             float forehead=fall(x/27)*fall((y-33)/19);
-            float trench=ss(61,41,x)*fall((y+(uv.z<1.5?55.2:uv.z<2.5?63.3:69))/6);
+            float trench=ss(61,41,x)*fall((y+(uv.z<1.5||uv.z>3.5?55.2:uv.z<2.5?63.3:69))/6);
             float furrow=fall((y+15-.009*sq(x-31.))/2.5)*fall((x-32)/22);
             float relief=noise(st*float2(.34,.516)+blood*.68)-.5;
             float pore=ss(.667,.921,noise(st*1.293+.14*relief));
@@ -366,7 +366,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float2 grid=st/3.4,cell=floor(grid);
             float spot=hash(cell+52);
             float2 offset=float2(hash(cell+11),hash(cell+61))*.64+.18;
-            float fl=fall(length(fract(grid)-offset)/(.051+.121*spot))*ss(.45,.91,spot)*(uv.z<1.5?.85:uv.z<2.5?.12:1.);
+            float fl=fall(length(fract(grid)-offset)/(.051+.121*spot))*ss(.45,.91,spot)*(uv.z<1.5?.85:uv.z<2.5?.12:uv.z<3.5?.45:.25);
             albedo*=1-float3(.34,.48,.49)*mask*fl;
             if(uv.z<2.5){
                 float pixel=max(fwidth(st.x),fwidth(st.y));
@@ -384,7 +384,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             }
             r-=.117*fall(x/16)*fall((y+33)/21);
             r-=.057*fall((x-37)/21)*fall((y+21)/14);
-            if(uv.z<1.5){
+            if(uv.z<1.5||uv.z>3.5){
                 float lip=fall((y+55.2)/6)*fall(x/20.72);
                 r-=.088*lip;
                 albedo*=1+lip*(noise(float2(1.8*st.x,.27*y))-.5)*float3(.112,.094,.077);
@@ -796,8 +796,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float3 wrapSpec=gloss(N,V,L,min(.89f,r+.196f),float3(.05));
         float sheen=powr(1-nv,3.54f);
         float coat=m==1&&uv.z<-.5?.58:1;
-        float oral=m==1&&uv.z>.5&&uv.z<2.5?
-            fall((uv.y+(uv.z<1.5?54.85:62.79))/8.33)*ss(41,23,abs(uv.w)):0;
+        float oral=m==1&&uv.z>.5?
+            fall((uv.y+(uv.z<1.5||uv.z>3.5?54.85:uv.z<2.5?62.79:67.2))/8.33)*ss(41,23,abs(uv.w)):0;
         // Moist lips reflect the warm key, but the rolled-in edge and
         // corners are in shadow. A bare rim here reads as a bright speck.
         float corner=oral*ss(9,18,abs(uv.w));
@@ -812,12 +812,13 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float3 window=gloss(N,V,B,.39,float3(.024));
             float amount=surfaceOil*(.371+.578*surfaceOil);
             float3 highlights=film*key*vis+.375*window*rim;
-            if(uv.z<2.5){
+            {
                 // A nostril is a hole: it returns a little warm light and no reflection. Under the nose and under
                 // the lower lip the skin faces the floor and the light thins out.
-                float male=step(1.5f,uv.z);
-                float x=abs(uv.w),y=uv.y+27.9+6.87*male;       // from the tip of the nose (Head::tipY)
-                float cavity=saturate((1+male-uv.z)*4);
+                // The child has the first lead's measures, the old man the second's with a longer nose and a lower mouth.
+                float male=step(1.5f,uv.z)*step(uv.z,3.5f),old=male*step(2.5f,uv.z),mouth=4.4*old;
+                float x=abs(uv.w),y=uv.y+27.9+6.87*male+5.97*old;       // from the tip of the nose (Head::tipY)
+                float cavity=saturate((round(uv.z)-uv.z)*4);
                 c*=1-cavity*float3(.36,.47,.51);
                 c+=cavity*float3(.010,.0022,.0014)*(key+sky);
                 amount*=1-cavity;
@@ -827,12 +828,13 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 // The lip and the cheeks throw warm light back up under the nose, so its underside glows instead of going brown.
                 float bounce=fall(x/(16+3*male))*fall((y+7.5)/6.5)*(1-cavity);
                 c+=bounce*albedo*(.17*key+.10*sky)*float3(1.,.76,.64);
+                if(uv.z>3.5)c+=(.8*bounce+.7*below)*albedo*(.13*key+.09*sky)*float3(1.,.80,.68);     // twice that on the child: no shade over her lip
                 // One soft light down the bridge and on the tip, and it stops there.
                 float shine=fall((dot(N,normalize(L+V))-1.)/.030);
                 c+=key*float3(1,.93,.84)*vis*shine*(.150*fall(x/6.2)*fall((y-2.2)/4.6)+.040*fall(x/10.)*fall((y-1.5)/7.)+.042*fall(x/6.)*fall((y-17.)/13.)
                     +.052*fall((x-40)/16)*fall((uv.y+17)/9)
-                    +.075*fall(x/11.)*fall((uv.y+58.6+8.2*male)/2.6));        // and the lower lip
-                amount*=1-.55*fall(uv.w/9)*fall((uv.y+50.3+7.8*male)/6.8);
+                    +.075*fall(x/11.)*fall((uv.y+58.6+8.2*male+mouth)/2.6));        // and the lower lip
+                amount*=1-.55*fall(uv.w/9)*fall((uv.y+50.3+7.8*male+mouth)/6.8);
             }
             highlights/=1+highlights*(1.47*oral+3.91*corner);
             c+=amount*highlights*(1-.67*corner);

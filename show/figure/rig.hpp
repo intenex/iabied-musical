@@ -65,6 +65,7 @@ inline float around(V axis,V a,V b){ // the angle that takes a to b about an axi
 constexpr float HANG_BEND=17;               // degrees at the elbow of an arm at rest
 constexpr float HANG_BESIDE[]={212,196};    // mm from the middle of the hips to a hanging wrist: him, and her
 constexpr float HANG_PALM=24;               // degrees the back of a hanging hand turns to the front
+constexpr float ADA_LOW=21;                 // mm Ada's head comes down on her neck
 struct Body {
     Role who;
     Frame bind[JOINTS];      // the cutting pose
@@ -106,7 +107,7 @@ struct Body {
     // stay exactly where the performance put them; the elbow keeps to its side of the line from shoulder to wrist.
     Pose fit(Pose p)const{
         const Frame chest=p.bone[CHEST];
-        if(who==ADA)p.bone[HEAD].o-=p.bone[NECK].y*9.f; // a child's head sits low on a short neck
+        if(who==ADA)p.bone[HEAD].o-=p.bone[NECK].y*ADA_LOW; // a child's head sits low on a short neck
         for(int i=0;i<2;i++){
             int c=i?CLAV_R:CLAV_L;
             Frame &clav=p.bone[c],&up=p.bone[c+1],&elbow=p.bone[c+2],&wrist=p.bone[c+3];

@@ -15,6 +15,7 @@ One set of performers plays every June and Felix film, the curtain call and the 
 | `cloth.hpp` | the cloth solver |
 | `wear.hpp`, `figure.hpp` | dress and draw the performer; `Dresser` keeps the cloth from frame to frame |
 | `figure.hpp` `underJaw` | shades the jaw and the throat by how much they see of each other, so no line shows between them |
+| `figure.hpp` `fillet`, `blend` | Ada's throat widens in a quarter circle (`ADA_FILLET`) into the underside of her head and takes its colour there; without it she is a ball on a post when she looks up |
 | `touching.hpp` | what the clothes must not pass through: chairs, tables, the other arm |
 
 `FIGURE=0` shows the old performers, for comparison.

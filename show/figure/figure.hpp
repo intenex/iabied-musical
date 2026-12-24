@@ -7,6 +7,7 @@
 namespace jf::figure {
 // The skin that shows, from the anatomical body: the neck and the top of the chest, and in some costumes the arms and legs.
 struct Bare {vector<V> at;vector<int> tri,part;vector<uint8_t> bone;vector<float> weight;}; // `part`: 1 where a leg wears a stocking
+constexpr float ADA_SLIM=.12f,ADA_SLIM_FROM=-.05f,ADA_SLIM_TO=.9f; // how much slimmer her neck is, and where along it that begins and is full
 inline const Bare& bare(const Body& b){
     static std::map<const Body*,Bare> all;static std::mutex gate;std::lock_guard<std::mutex> hold(gate);
     auto found=all.find(&b);if(found!=all.end())return found->second;
@@ -31,6 +32,14 @@ inline const Bare& bare(const Body& b){
         vector<Q> sum(s.at.size(),Q{});vector<int> open(s.at.size(),0);
         for(size_t t=0;t<s.tri.size();t+=3)for(int j=0;j<3;j++){int p=s.tri[t+j],q=s.tri[t+(j+1)%3];sum[p]+=four(s.at[q],1);sum[q]+=four(s.at[p],1);open[p]++;open[q]--;}
         for(size_t i=0;i<s.at.size();i++){V o=s.at[i];if(!open[i]&&sum[i].w>3.5f)s.at[i]=mix(o,sum[i].xyz/sum[i].w,.55f*ss(low+8*k,low+45*k,o.y));}
+    }
+    if(b.who==ADA){ // and slender, from just above the collar up into the hair
+        const V foot=b.bind[NECK].o,top=b.bind[HEAD].o;
+        for(V& o:s.at){
+            float t=(o.y-foot.y)/(top.y-foot.y);V middle=mix(foot,top,std::clamp(t,0.f,1.4f));
+            float slim=1-ADA_SLIM*ss(ADA_SLIM_FROM,ADA_SLIM_TO,t);
+            o.x=middle.x+slim*(o.x-middle.x);o.z=middle.z+slim*(o.z-middle.z);
+        }
     }
     return s;
 }
@@ -57,6 +66,48 @@ inline void skin(Mesh& g,const Body& b,const Rig& rig,const Costume& c){
     }
     for(int t:part.tri)g.tri.push_back(base+t);
 }
+// A child's round head sits on a thin neck, and when she looks up they met at a hard corner, a ball on a post. Under the chin the
+// throat now widens in a quarter circle of this radius (mm on the head) until it runs along the skin above it. Where they meet, `seam`
+// says which vertex of the face each vertex of the throat takes its colour and its light from, and how far.
+constexpr float ADA_FILLET=17,ADA_TUCK=.45f; // the part hidden in the head draws back in over this share of the radius
+struct Seam {uint32_t at,from;float w;};
+inline vector<Seam> fillet(Mesh& g,const Bare& part,size_t throat,size_t face,const Frame& head){
+    const float scale=len(head.y),R=ADA_FILLET*scale;
+    const size_t n=part.at.size();
+    auto low=[&](V p){return dot(p-head.o,head.y)/(scale*scale);}; // height on the head, mm
+    struct Bit {V o,n;uint32_t i;};vector<Bit> under;                        // the underside of the head
+    for(size_t i=face;i<g.v.size();i++){auto& v=g.v[i];if(int(v.p.w+.5f)==SKIN&&v.uv.z>.5f&&low(v.p.xyz)<-20)under.push_back(Bit{v.p.xyz,v.n.xyz,uint32_t(i)});}
+    vector<Seam> seam;if(under.empty())return seam;
+    auto nearest=[&](V p,float& away,bool& in){
+        float best=1e9f;const Bit* hit=nullptr;
+        for(auto& b:under){V d=p-b.o;float dd=dot(d,d);if(dd<best){best=dd;hit=&b;}}
+        away=sqrtf(best);in=dot(p-hit->o,hit->n)<0;return hit->i;
+    };
+    vector<float> push(n);vector<V> out(n);
+    for(size_t i=0;i<n;i++){
+        const auto& v=g.v[throat+i];V p=v.p.xyz;
+        if(part.part[i]||low(p)<-190)continue;
+        float away;bool in;nearest(p,away,in);
+        if(away>=R)continue;
+        push[i]=in?R*std::max(0.f,1-away/(ADA_TUCK*R)):R-sqrtf(std::max(0.f,R*R-(R-away)*(R-away)));
+        out[i]=unit(v.n.xyz-head.y*(dot(v.n.xyz,head.y)/(scale*scale)));
+    }
+    for(size_t i=0;i<n;i++)if(push[i]>0){
+        V p=g.v[throat+i].p.xyz+out[i]*push[i];g.v[throat+i].p.xyz=p;
+        float away;bool in;uint32_t from=nearest(p,away,in);
+        seam.push_back({uint32_t(throat+i),from,in?1.f:ss(.55f*R,.06f*R,away)});
+    }
+    vector<V> m(n);
+    for(size_t t=0;t<part.tri.size();t+=3){
+        int i=part.tri[t],j=part.tri[t+1],k=part.tri[t+2];V o=g.v[throat+i].p.xyz,d=cross(g.v[throat+j].p.xyz-o,g.v[throat+k].p.xyz-o);
+        m[i]+=d;m[j]+=d;m[k]+=d;
+    }
+    for(size_t i=0;i<n;i++)if(!part.part[i])g.v[throat+i].n.xyz=unit(m[i]);
+    return seam;
+}
+inline void blend(Mesh& g,const vector<Seam>& seam){
+    for(auto& s:seam){auto &v=g.v[s.at],&f=g.v[s.from];v.c.xyz=mix(v.c.xyz,f.c.xyz,s.w);v.n.xyz=unit(mix(v.n.xyz,f.n.xyz,s.w));}
+}
 // Where the jaw meets the throat each keeps the light from the other. skin() shades the throat; this shades the jaw and the skin
 // behind it by how much of the throat it can see, so the two run into one another without a line. `throat` and `face` are the first
 // vertices of the two meshes.
@@ -72,7 +123,7 @@ inline void underJaw(Mesh& g,const Bare& part,size_t throat,size_t face,const Fr
         bits.push_back({o,n,.5f*twice});
     }
     for(size_t i=face;i<g.v.size();i++){
-        auto& v=g.v[i];if(int(v.p.w+.5f)!=SKIN||v.uv.z<.5f||v.uv.z>3.5f||low(v.p.xyz)>-20)continue;
+        auto& v=g.v[i];if(int(v.p.w+.5f)!=SKIN||v.uv.z<.5f||low(v.p.xyz)>-20)continue;
         float seen=0;
         for(auto& b:bits){
             V d=b.o-v.p.xyz;float dd=dot(d,d);if(dd>reach*reach)continue;
@@ -120,7 +171,9 @@ inline void build(Mesh& g,Role who,const Pose& p,Dresser& d,const vector<vector<
         Scope skull(g,c.head);
         Groom(c.face,g,p.fringe,p.knot).portrait(lips);
     }
+    const auto seam=who==ADA?fillet(g,bare(body),throat,face,c.head):vector<Seam>{};
     underJaw(g,bare(body),throat,face,c.head);
+    blend(g,seam);
 }
 // The kitchen, as far as clothes can touch it (apartment.hpp: table, chair).
 inline vector<Slab> kitchen(const Action& a){

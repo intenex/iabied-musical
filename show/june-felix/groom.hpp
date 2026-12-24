@@ -688,6 +688,7 @@ struct Groom {
                 if(shaped)reach*=ss(.01f,.399f,t)*(combType==ROLL?.561f:combType==FLARE?.856f:1.f);
                 if(combType==TIP)reach*=.43f+.31f*ss(.842f,.268f,t);
                 if(h.who==FELIX)reach*=ss(.028f,.259f,t)*.713f;
+                if(h.kid)reach*=ss(0,7,rad);        // on her thin strands a stray hair stays close
                 if(tucked)reach*=1-.884f*ss(.406f,.713f,t);
                 if(custom)reach*=combType==TIP?.18f:.48f*ss(1,.67f,t)+.23f;
                 V center=p+rad*(sa*U+ca*V0*(flat*lift))+loose*reach*
@@ -2103,6 +2104,7 @@ struct Groom {
     void crop(){
         // Okafor's closely cut grey coils. Fit the cap to the same skull
         // as the expression mesh. The edge drops into the sideburns.
+        auto behind=[](float a){return ss(1.40f,1.58f,fabsf(a));};
         auto cap=[&](float a,float t){
             static constexpr P hairline[]={{0,63},{.48,66},{.73,55},{.96,44},
                 {1.13,33},{1.31,8},{1.39,-17},{1.51,9},{1.72,10},{1.86,-4},
@@ -2112,14 +2114,15 @@ struct Groom {
             float x=sinf(a)*h.width(y);
             V p={x,y,h.contour(x,y,cosf(a))};
             V n=axis(p);
-            // It rises out of the skin steeply: a shallow edge would cross the skin's facets in a zigzag.
-            float volume=-2.9f+2.7f*ss(0,.019f,t)+ss(0,.092f,t)*(7.26f+1.8f*ss(0,.94f,t));
+            // It rises out of the skin steeply: a shallow edge would cross the skin's facets in a zigzag. Behind the ears
+            // and down the nape it comes up slowly out of the short hair there (Head::scruff).
+            float volume=-2.9f+2.7f*ss(0,.019f,t)+ss(0,mix(.092f,.34f,behind(a)),t)*(7.26f+1.8f*ss(0,.94f,t));
             return p+n*(volume+.47f*cosf(37*a+32*t)*ss(1,.74,t));
         };
         g.patch(162,58,[&](float u,float t){
-            V p=cap((u-.5f)*tau,t);
+            float a=(u-.5f)*tau;V p=cap(a,t);
             // The scalp shows through where the hair begins.
-            return Vertex(p,Paint(mix(h.complexion*V{.86f,.82f,.80f},rgb(0x5d5752),ss(.004f,.085f,t)),BEARD,.9f),Q{p.x+.51f*p.z,p.y-.49f*p.z,-2,0});
+            return Vertex(p,Paint(mix(h.complexion*V{.86f,.82f,.80f},rgb(0x5d5752),std::max(ss(.004f,.085f,t),behind(a))),BEARD,.9f),Q{p.x+.51f*p.z,p.y-.49f*p.z,-2,0});
         },true);
         for(int j=0;j<14200;j++){
             float a=rng.range(-pi,pi),t=rng.range(.0f,.955f);
@@ -2128,7 +2131,7 @@ struct Groom {
             V x=unit(cross(n,Y)),z=cross(n,x);
             // Neighbouring coils spring up together in small tufts. The first row is short and sparse.
             float tuft=sinf(.52f*o.x+2.1f*sinf(.23f*o.z))*sinf(.47f*o.z+1.7f*sinf(.27f*o.y))*sinf(.44f*o.y);
-            float first=ss(0,.07f,t);if(rng()>.42f+.58f*first)continue;
+            float first=std::max(ss(0,.07f,t),.85f*behind(a));if(rng()>.42f+.58f*first)continue;
             float length=rng.range(2.1f,3.7f)*(.34f+.66f*first)*(1+.26f*tuft);
             float offset=rng.range(0,tau),turn=rng.range(5.1f,7.4f),wide=rng.range(.72f,1.16f)*(.6f+.4f*first);
             float r=rng.range(.25f,.46f)*(.7f+.3f*first);
@@ -2711,8 +2714,13 @@ struct Groom {
                     V side=unit(V{s,.85f,-.17f});
                     g.oval(center-side*19,{29,28,27},Paint(0xe46652,JERSEY),28,16);
                     knot(center+side*7,37);
-                    lock({Q{s*62,48,41,6},Q{s*76,17,33,8},Q{s*79,-12,26,6},
-                        Q{s*73,-28,30,3},Q{s*77+sway*.7f,-42,34,.14f}},.57f,9,26,unit(s*X+Z));
+                    // A few soft strands in front of the ear, each with its own length. They taper and lie on the cheek.
+                    static constexpr float strand[][4]={{0,8,4.6f,-31},{5.2f,3,3.7f,-20},{-4.6f,6,3.4f,-24},{2.4f,-3,2.7f,-38},{-1.8f,1,2.4f,-14}};
+                    for(auto& t:strand){
+                        float z=t[0],low=t[3],r=t[2];
+                        lock({Q{s*62,50+t[1]*.4f,41+z*.5f,r*.9f},Q{s*74.6f,22+t[1],33+z,r},Q{s*77.6f,mix(22.f,low,.52f),28+z,r*.78f},
+                            Q{s*75.4f,mix(22.f,low,.82f),29+z*1.2f,r*.42f},Q{s*(74.4f+.05f*z)+sway*.7f,low,32+z*1.5f,.05f}},.62f,5,26,unit(s*X+Z*.6f));
+                    }
                 }
                 // The short fringe follows the two ties. Offset the
                 // sections at the parting so the ends don't make a row
@@ -2729,8 +2737,17 @@ struct Groom {
                     V knot={a*35.7f,77+2.72f*part,57};
                     float width=brushing.range(6.93f,9.341f);
                     V curl=tip+V{2.76f*part,-3.14f,1.41f}+ends*.22f;
+                    // Every section parts into finer ends of uneven length, so that no tip is blunt.
                     lock({Q{a*23-3,91,36,5},four(knot,width*1.24f),four(turn,width),
-                          four(tip,width*.453f),four(curl,.073f)},.492f,12,31,Z);
+                          four(mix(turn,tip,.62f),width*.70f),four(tip+V{0,1.5f,0},.10f)},.492f,12,31,Z);
+                    for(int k=0;k<4;k++){
+                        float lane=(k-1.5f)*.52f+brushing.sym()*.12f,low=brushing.range(-4.6f,2.4f),thin=brushing.range(.27f,.40f);
+                        V across=X*(width*lane);
+                        lock({four(mix(knot,turn,.45f)+across*.7f,width*.30f),four(turn+across*.86f+Z*.5f,width*(thin+.08f)),
+                              four(mix(turn,tip,.68f)+across+Z*.7f,width*thin*.72f),
+                              four(curl+across*1.04f+V{0,low+3.4f,.4f},width*thin*.30f),
+                              four(curl+across*1.08f+V{1.1f*part,low-1.6f,.2f},.04f)},.72f,5,27,Z);
+                    }
                     if constexpr(highDetail)for(int j=0;j<7;j++){
                         float spread=brushing.sym(),dy=brushing.range(-7,4);
                         V fall=curl+V{width*spread,dy,brushing.range(-.43f,2.36f)}+ends*.23f;
@@ -2741,7 +2758,7 @@ struct Groom {
                     }
                 }
                 for(int j=0;j<2;j++){
-                    V p={53.8f+j*2,51.9f-j*7,65.7f-j*2};
+                    V p={56.6f+j*2,52.3f-j*7,68.5f-j*2};      // on top of the finest hairs
                     Scope pin(g,Frame::look(p,unit(V{.711f,.13f,.698f})).turn(Z,j?.371f:.21f));
                     Craft kit(g);
                     kit.box({7,0,0},{22.1f,5.1f,3.4f},1.65f,kit.brass,3);
