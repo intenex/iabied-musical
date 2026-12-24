@@ -31,6 +31,7 @@
 #include "finger-motion.hpp"
 #include "intent.hpp"
 #include "solids.hpp"
+#include "laid.hpp"
 
 namespace jf {
 // Timing notes use seconds on the original 30 fps book audio. Each accent
@@ -1211,6 +1212,7 @@ inline void rehearse(Take& take){
     // Resolve the loaded wrist from the elbow's final position.
     supportKettle(take);
     tableActing::finish(take,touches);
+    if(!getenv("JF_NO_LAID")&&id!="20")laid::layDown(take); // laid.hpp: quiet hands lie on the table
     if(!getenv("JF_NO_INTENT")&&id!="20")intent::clearBoard(take);
     if(id!="20")aroundFurniture(take,[&](int who,int h){if(who<2)roomForSleeve(n,[&](int i)->Pose&{return take.frames[i].actor[who];},Role(who),h);});
     if(id!="20"){naturalElbows(take);calmElbows(take);}
