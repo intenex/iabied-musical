@@ -506,16 +506,19 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
             for(int e:{-1,1}){V ox=c+V{e*46.f,8,0}*mix(1.f,1+5*split,split)+Y*(620*split*split)+V{e*110.f*split,0,120*split};float ob=flow*(1-ss(.72f,.86f,u))*sat(u*12);
                 g.oval(ox+hide,V{28,28,28}*std::max(.02f,ob),Paint(0xff5a48,MATTE,.30f),14,10);}
         }
+        const float SUNSET=BACK-1.35f; // hoisted out before the stage turns
         // Sunlight on the leaves is the lamp's job (see the lighting); the sun itself hangs there as a prop.
         float sun=enter(t,SPINS+1.5f,.6f,.1f);
-        {V c{-900,1500+(1-sun)*1900,260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
+        {V c{-900,1500+(1-sun)*1900+2600*leave(t,SUNSET,.55f),260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
         art.flat(g,art.seed,Frame{o+V{0,300,470}+Y*((1-enter(t,t0("seed",TREE)-.1f,.3f,.25f))*-1300-2600*leave(t,WHERE+.3f,.3f))},.66f,12);
         art.flat(g,art.airTag,Frame{o+V{700,640,420}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(Y,-.12f),.80f,14);
         {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*((1-e)*2400+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
-        // Two wrong answers.
-        for(int i=0;i<2;i++){float at=i?SUN:SOIL,till=i?AIR+.05f:SUN-.05f;float e=enter(t,at-.02f,.22f,.3f)*(t<till?1:0);
-            art.flat(g,i?art.sunbag:art.soil,Frame{e>0?V{800,960,420}:V{0,-8000,0}}.turn(Z,.05f*(i?-1:1)),1.05f*std::max(.05f,e),14);
-            float x=enter(t,at+.26f,.18f,.4f)*(t<till?1:0);art.flat(g,art.wrong,Frame{x>0?V{800+(i?250.f:200.f),1010,450}:V{0,-8000,0}},.62f*std::max(.05f,x),14);}
+        // Two wrong answers. Once crossed out, each comes off its hook and falls out of the picture, its cross with it.
+        for(int i=0;i<2;i++){const float at=i?SUN:SOIL,drop=i?AIR-.28f:SUN-.26f,till=i?AIR-.111f:SUN+.25f;const bool on=t<till;
+            const float f=std::max(0.f,t-drop),lean=.05f*(i?-1:1);Frame tag=Frame{V{800,960,420}-Y*(4900*f*f)}.turn(Z,lean+(i?-1.f:1.f)*1.5f*f);
+            const float e=on?enter(t,at-.02f,.22f,.3f):0,x=on?enter(t,at+.26f,.18f,.4f):0;const Frame away{{0,-8000,0}};
+            art.flat(g,i?art.sunbag:art.soil,e>0?tag:away,1.05f*std::max(.05f,e),14);
+            art.flat(g,art.wrong,x>0?tag.turn(Z,-lean)*Frame{{i?250.f:200.f,50,30}}:away,.62f*std::max(.05f,x),14);}
     }
 
     // ---------------------------------------------------------------- the bridge: a chain that folds

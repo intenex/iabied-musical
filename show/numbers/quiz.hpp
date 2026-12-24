@@ -13,6 +13,7 @@ struct Quiz:QuizSets,Staged {
     const V HOUSE{0,1450,7000};
     const V CENTRE{0,0,760},DEMO{-1375,0,130};
     V STAND,duoO{-2470,0,210},duoA{-1985,280,150};
+    const Arm BEHIND{{.26f,-.66f,-.34f},{-.18f,-.95f,-.10f},{.10f,-.10f,1},{.86f,-.10f,-.50f},GRIP}; // a hand behind the hip, with something in it
     const V ASIDE{-1230,0,330};                         // beside the card, when a question is read out
 
     Quiz(){
@@ -109,8 +110,8 @@ struct Quiz:QuizSets,Staged {
         june.at(law).left(WAG).right(HIP).face(SLY).spine(0).head(.03f,.05f,.05f).over(.45f);
         june.at(phys-.12f).left(ALOFT).face(DELIGHT).head(-.08f,.12f,.02f).look({620,2150,700}).over(.4f);
         june.at(smart_-.12f).left(HIP).right(ALOFT).head(-.08f,-.12f,-.02f).look({-620,2150,700}).over(.4f);
-        june.at(t0("to try",c)).arms(SHRUG).face(SLY).head(.02f,0,.08f).look(HOUSE).over(.4f);
-        june.at(could-.06f).arms(WELCOME).face(ARCH).head(.04f,0,-.06f).over(.3f);
+        june.at(t0("to try",c)).left(SHRUG).right(BEHIND).face(SLY).head(.02f,0,.08f).look(HOUSE).over(.4f);
+        june.at(could-.06f).left(WELCOME).face(ARCH).head(.04f,0,-.06f).over(.3f);
         june.at(would_-.16f).left(HIP).right(CARD).face(SLY).head(.04f,-.10f,.08f).over(.28f);
         june.at(dont+.5f).face(ARCH).over(.3f);
         // The two at the microphone.
@@ -527,7 +528,11 @@ struct Quiz:QuizSets,Staged {
             Outfit wear=HOSTESS;if(expert)wear.specs=Specs::BROWLINE;
             Moment m;m.ground=june.mark(t).at.y;
             dressed(g,june,wear,t,m,[&](Mesh& q,const Pose& p){
-                for(float c:{CH1,CH2}){float w0=t0("would it",c)-.12f,w1=t0("don't",c)+1.0f;if(t>w0&&t<w1)art.flat(q,art.would,held(p,1,Z,40),.50f,8);}
+                // The card waits behind her hip, hanging from her fingers with its back out, and is flicked up on the word.
+                for(float c:{CH1,CH2}){const float w0=t0("could it",c)-.111f,w1=t0("don't",c)+1.0f,up=t0("would it",c)-.16f;if(t<w0||t>w1)continue;
+                    const float k=ss(up,up+.24f,t),flip=pi*(1-k);const Frame h=held(p,1,Z,0);const V reach=p.bone[WRIST_R].z;
+                    Frame f;f.y=unit(mix(unit(reach),h.y,k));V face=V{sinf(flip),0,cosf(flip)};f.x=unit(cross(f.y,face));f.z=cross(f.x,f.y);f.o=h.o-f.y*40;
+                    art.flat(q,art.would,f,.50f,8);}
                 if(t>BACK-1.0f&&t<PREDICT-.16f){ // the paper hangs at her side until she lifts it to be read
                     const float k=ss(BACK-.38f,BACK-.02f,t);Frame h=held(p,1,Z,0),f;
                     f.y=unit(mix(Y,h.y,k));f.x=unit(cross(f.y,Z));f.z=cross(f.x,f.y);f.o=h.o-f.y*mix(480.f,110.f,k)-f.x*(150*(1-k));
