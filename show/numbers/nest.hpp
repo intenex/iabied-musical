@@ -127,7 +127,7 @@ struct Correct:NestSets,Staged {
         g.at(TOABIRD-.3f).hips({0,-150,0}).kick(0,{34,-60,170}).kick(1,{34,-60,170}).arms(DOWN).face(CALM).look({-300,120,500}).head(.10f,.1f,0).spine(.10f).over(.1f);
         g.at(TOABIRD+1.0f).hips({-18,-160,0},-.10f,.10f).look({300,150,500}).head(.08f,-.15f,.05f).face(ARCH).over(.5f);g.at(TOABIRD+1.9f).hips({18,-166,0},.10f,-.10f).over(.5f);
         g.at(TOABIRD+2.8f).hips({0,-172,0}).face(HOPE).look({0,700,2600}).head(-.02f).spine(.02f).over(.6f);
-        g.at(FELT+.1f).arms(HEARTS).face(TENDER).head(-.05f,0,.08f).hips({0,-176,0}).shoulders(10,10).over(.6f);g.at(CORRECT_-.05f).face(BEAM).head(-.10f,0,.10f).hips({0,-180,0}).shoulders(18,18).over(.5f);g.naps.push_back(P{CORRECT_+.02f,CORRECT_+.62f});
+        g.at(FELT+.1f).arms(HEART).face(TENDER).head(-.05f,0,.08f).hips({0,-176,0}).shoulders(10,10).over(.6f);g.at(CORRECT_-.05f).face(BEAM).head(-.10f,0,.10f).hips({0,-180,0}).shoulders(18,18).over(.5f);g.naps.push_back(P{CORRECT_+.02f,CORRECT_+.62f});
     }
     V lastStone(float t)const{V seat_=bowl()+seat(0,5,BOWL_R)+Y*(BOWL_R*.05f);seat_=lastSeat();return mix(V{-70,560,150},seat_,smooth(sat((t-RIGHT+.95f)/.92f)));}
     static V lastSeat(){return bowl()+V{0,stoneR(5,BOWL_R)*.62f+BOWL_R*.05f,-BOWL_R*.58f};}
