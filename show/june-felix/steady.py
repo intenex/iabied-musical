@@ -6,13 +6,9 @@ encoders. If the engine stops, it is started again LEAD frames earlier and only 
 passed on. Before it draws, the engine hangs the clothes from the last cut on, so they fall as they did. The last frame
 already filmed is made again and has to look the same (dB, in the scene's log); if it doesn't, the scene is played from its
 first frame up to the break instead.
-
-An engine from before 23 December 2026 hangs them from only 26 frames back. A build of the same source with that one change
-can stand next to it as `stage-steady`: it is used for the frames after an interruption.
 """
 import math
 import os
-from pathlib import Path
 from queue import Queue
 import subprocess
 import sys
@@ -49,12 +45,9 @@ def run(command, *outs):
     if {'pair': 2, 'scene': 1}.get(mode) != len(outs) or count < 1:
         raise ValueError(__doc__)
     done, stuck, lead, last = 0, 0, LEAD, None
-    again = Path(engine).with_name('stage-steady')
     while done < count:
         # A film of fewer than ten frames hangs its clothes like a still.
         first = max(0, min(done-lead, count-10)) if done else 0
-        if first and mode == 'pair' and again.exists():
-            engine = str(again)
         command = [engine, w, h, samples, mode, name, str(start+first), str(count-first)]
         if mode == 'pair':
             r, wfd = os.pipe()
