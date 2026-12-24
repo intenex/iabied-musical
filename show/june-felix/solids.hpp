@@ -122,6 +122,11 @@ inline void calmElbows(Take& take){
                 if(joined(i)&&joined(i+1))jump[i]=ss(17,30,len(actor(i+1).bone[U+1].o-2*b[1].o+actor(i-1).bone[U+1].o)-.7f*len(actor(i+1).bone[U+2].o-2*b[2].o+actor(i-1).bone[U+2].o));
                 any|=jump[i]>0;
             }
+            // The drawn arms are longer than these, so an arm that is straight here still has an elbow there: watch the way it points too.
+            for(int i=1;i+1<n;i++)if(joined(i)&&joined(i+1)){
+                float turn=90*len(unit(pole[i+1])-2*unit(pole[i])+unit(pole[i-1]))-.7f*len(actor(i+1).bone[U+2].o-2*actor(i).bone[U+2].o+actor(i-1).bone[U+2].o);
+                jump[i]=fmaxf(jump[i],ss(17,30,turn));any|=jump[i]>0;
+            }
             if(!any)break;
             for(int i=0;i<n;i++)for(int k=-9;k<=9;k++)if(i+k>=0&&i+k<n)need[i]=fmaxf(need[i],jump[i+k]*ss(9.5f,4,abs(k)));
             for(int i=0;i<n;i++)if(need[i]>.01f){

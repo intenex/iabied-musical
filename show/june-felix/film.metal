@@ -1604,8 +1604,8 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float tone=dot(albedo,luma);
         float3 warm=tone*float3(1.66,.86,.42);
         float3 pigment=mix(albedo,warm,.82*ss(.17,.06,tone));
-        // The window is blue and hair is not a mirror: take most of its colour out.
-        float3 back=mix(float3(dot(rim,luma)),rim,.35),air=mix(float3(dot(sky,luma)),sky,.4);
+        // The window is a deep blue; hair gives it back a little paler.
+        float3 back=mix(float3(dot(rim,luma)),rim,.72),air=mix(float3(dot(sky,luma)),sky,.55);
         float2 st=float2(azimuth+.53*sin(uv.y*5.78+.093*azimuth),uv.y*2.08);
         float fineness=ss(2.14,.331,fwidth(st.x)),broadness=ss(9.,1.6,fwidth(st.x));
         float lock=mix(.5,noise(st*float2(.156,.41)),broadness);
@@ -1616,16 +1616,17 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float lit=saturate(.5*dot(N,L)+.5),turned=saturate(.5*dot(N,B)+.5),top=saturate(.5*N.y+.5);
         lit*=lit;turned*=turned;
         float open=.16+.84*vis;
-        c=pigment*(.62*air*(.45+.55*top)+key*(.22+.78*direct)*shadow+.34*back*turned)*grain*1.25;
+        c=pigment*(.62*air*(.45+.55*top)+key*(.22+.78*direct)*shadow+.62*back*turned)*grain*1.32;
         float3 inner=normalize(pigment+1e-4)*1.1;
         float ta=dot(T,A)+shift,tc=dot(T,C)+shift,td=dot(T,D)+shift;
-        c+=key*open*lit*(.050*fall((ta+.055)/.12)*float3(1,.93,.85)+.060*fall((ta-.12)/.24)*inner)*grain;
-        c+=back*turned*(.062*fall((tc+.055)/.15)*float3(1,.95,.90)+.052*fall((tc-.12)/.27)*inner)*(.45+.55*edge)*grain;
+        c+=key*open*lit*(.062*fall((ta+.055)/.13)*float3(1,.93,.85)+.078*fall((ta-.12)/.25)*inner)*grain;
+        // The side towards the window: a broad cool sheen that follows the locks and gathers at the outline.
+        c+=back*turned*(.38*fall((tc+.055)/.19)+.14*fall((tc-.12)/.29)*inner+.15*turned)*(.42+.58*edge)*grain;
         c+=(air*.9+.25*key)*top*(.030*fall((td+.05)/.20)+.034*fall((td-.14)/.30)*inner)*grain;
         // Light through the thin outer hair.
-        c+=(back*.10+air*.03)*edge*edge*inner*(.4+.6*strand);
+        c+=(back*.10*inner+back*.20*turned+air*.03*inner)*edge*edge*(.4+.6*strand);
         // Bright ribbons read as grey hair, and turn into hard blocks out of focus.
-        c*=1/(1+1.5*max(0.f,dot(c,luma)-.10));
+        c*=1/(1+1.5*max(0.f,dot(c,luma)-.135));
         // A head in front of the focus, over somebody's shoulder, is a dark soft shape.
         float near=ss(1.2,1.75,u.back.w/max(z,1.f));
         c=mix(c,float3(1.3,.93,.7)*(.009+.4*min(dot(c,luma),.06)),.85*near);
