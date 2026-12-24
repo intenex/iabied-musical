@@ -555,7 +555,8 @@ struct Coverage {
             D=gap+630;
             // How far the listener's head stands off the axis at its own depth: .5 is the edge of
             // the frame. A little beyond it leaves an ear and a shoulder, not a wall of hair.
-            constexpr float SHOULDER=.545f;
+            // Somebody on their feet beside a chair shows a whole flank there: further out still.
+            const float SHOULDER=.545f+.17f*ss(200,380,listener.y-m.y);
             float shift=(lead+SHOULDER*630.f/D)*w;
             direction=rot(between,Y,-s*asinf(sat(shift/gap)));
             height=std::clamp((listener.y-m.y)*.78f+124,-186.f,280.f);
