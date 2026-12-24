@@ -23,14 +23,14 @@ Every shot is a `shoot(when, who, wide view, tall view)` line. A view is `{{x, y
 | 56.9–69.7 | `taunts` | four cards; the germs' victory dance |
 | 69.7–90.0 | `chorus1` | he's on the table; TOOLS, HOUSES, MEDICINE; fire; gold on the map; the Moon |
 | 90.0–110.9 | `verse2` | the scales; the paper country; PREDICT and STEER; the car; the wires |
-| 110.9–124.0 | `chorus2` | the chorus line; THE SPECIAL POWER |
+| 110.9–124.0 | `chorus2` | the chorus line (`LINE`; in 9:16 the children stand in front, `FRONTROW`); arms go straight up between the heads (`UP`); THE SPECIAL POWER |
 | 124.0–154.0 | `bridge` | the ninth chair; the sum; statues; Einsteins; the cube grows; the hand |
 | 154.0–175.7 | `chorus3` | us in the crowns; three cards; the map turns blue |
 | 175.7–210 | `outro` | the cube moves; the lights go out; the empty chair |
 
 ## Common edits
 
-- **A printed card** (words, size, where it stands): `card(...)` calls in `build`. In portrait the taunt cards stand in front of the speaker: `before()`.
+- **A printed card** (words, size, where it stands): `card(...)` calls in `build`. In portrait the taunt cards stand beside the speaker: `before()`.
 - **AND YET!** letters: `letter(...)` calls in `build`, with their sizes for wide and tall.
 - **How far the gold or the blue has spread:** `power()` and `blue()`.
 - **The dance:** `soul()` steps side to side on the beat. Its last argument is how big.
