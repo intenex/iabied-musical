@@ -87,7 +87,7 @@ The rest of the body is worked out by the engine, in this order (`rehearse()` in
 
 | file | does | to change it |
 |---|---|---|
-| `gait.hpp` | every walk: about two steps a second, heel to toe | a row in `WALKS` |
+| `gait.hpp` | every walk: about two steps a second, heel to toe. It also finds every turn on the spot and gives it two to four easy steps, or none for a hand's breadth | a row in `WALKS`; `STILL`, `PIVOT_STEP` |
 | `chairs.hpp` | every stand and sit: the trunk tips over the feet first | `SLOWER`, `BOW` |
 | `laid.hpp` | a quiet hand over the table lies down on it: heel on the wood, every pad touching, and it stays put | `HEEL`, `BEND`, `STICK`, `SCOOT` |
 | `hang.hpp` | an idle arm of someone on their feet hangs from the shoulder at its own length (with `HANG_…` in `show/figure/rig.hpp`) | `FLEX`, `HANG_BEND`, `HANG_BESIDE` |

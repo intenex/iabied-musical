@@ -13,7 +13,7 @@
 namespace jf::gait {
 struct Walk {const char* id;Role who;int from,to,early,late,steps;};
 constexpr Walk WALKS[]={
-    {"01",JUNE,34,80,17,6,0},     // in with the box
+    {"01",JUNE,34,102,17,4,0},     // in with the box
     {"01",JUNE,1091,1136,20,0,0},  // round the table to her chair
     {"03",FELIX,723,764,2,4,0},
     {"04",FELIX,20,66,18,0,0},     // from the counter to his chair
@@ -21,13 +21,13 @@ constexpr Walk WALKS[]={
     {"05",FELIX,1398,1442,8,8,0}, // away from the freezer
     {"06",FELIX,20,64,8,4,0},     // to the window
     {"08",FELIX,21,63,2,4,0},
-    {"08",FELIX,378,420,2,4,0},
+    {"08",FELIX,378,442,2,6,0},
     {"08",FELIX,799,840,2,4,0},
     {"10",JUNE,1277,1327,0,4,0},  // to the light switch
     {"10",JUNE,1351,1396,5,0,0},  // and back
     {"10",FELIX,1381,1425,6,0,0},
     {"13",JUNE,44,106,2,4,0},
-    {"13",JUNE,162,206,10,0,0},
+    {"13",JUNE,122,206,4,0,0},     // turns from the switch and back to her chair
     {"14",JUNE,389,490,14,0,0},   // from the cooker, round the table to her chair
     {"15",FELIX,35,76,1,2,0},     // to the whistling kettle: he takes hold of it at 2.4 s
     {"15",FELIX,320,364,16,0,0},
@@ -91,7 +91,8 @@ inline void walk(Take& take,const Walk& w,int before,int after){
         for(int k=0;k<=14;k++){int j=std::clamp(at+k*step,0,n-1);if(down(j,s)&&len((P(j).bone[F].o-P(at).bone[F].o)*V{1,0,1})<140){i=j;break;}}
         V o=P(i).bone[F].o;return Print{{o.x,h,o.z},yawOf(P(i).bone[F].z)};
     };
-    const Print first[2]={stand(w.from,-1,0),stand(w.from,-1,1)},final[2]={stand(w.to,1,0),stand(w.to,1,1)};
+    const Print first[2]={stand(down(Z,0)?Z:w.from,-1,0),stand(down(Z,1)?Z:w.from,-1,1)};
+    const int end=std::max(w.to,Z+M-1);const Print final[2]={stand(down(end,0)?end:w.to,1,0),stand(down(end,1)?end:w.to,1,1)};
     const float half=.5f*len(P(w.from).bone[THIGH_L].o-P(w.from).bone[THIGH_R].o)-4;
     auto plan=[&](int count,int lead){
         Plan out;const float ds=std::clamp(.14f*(B-A)/count,1.f,3.f),T=(B-A+ds)/count;
@@ -258,10 +259,67 @@ inline void walk(Take& take,const Walk& w,int before,int after){
             take.frames[i].actor[who].bone[F]=Frame::look(at.o,ahead(at.yaw));}
     }
 }
+// Turning or shifting on the spot. The recording shuffles there: a step of five frames every few degrees. A person takes two
+// easy steps for a small turn, three or four for a large one, and none at all for a hand's breadth.
+constexpr float STILL=46,STILL_TURN=17;  // mm and degrees a stance may be off before the feet bother to move
+constexpr int PIVOT_STEP=13;             // frames
+inline vector<Walk> shuffles(Take& take,Role who){
+    const int n=int(take.frames.size());const float h=ankleHeight(who);
+    auto& f=take.frames;auto P=[&](int i)->Pose&{return f[std::clamp(i,0,n-1)].actor[who];};
+    auto walking=[&](int i){for(auto& w:WALKS)if(take.id==w.id&&w.who==who&&i>=w.from-w.early&&i<=w.to+w.late)return true;return false;};
+    auto stirs=[&](int i){
+        if(i<1||!P(i).visible||!P(i-1).visible||walking(i))return false;
+        for(int F:{FOOT_L,FOOT_R}){V d=P(i).bone[F].o-P(i-1).bone[F].o;if(len(d)>1.2f&&len(d)<140)return true;if(P(i).bone[F].o.y>h+4)return true;}
+        return false;
+    };
+    struct Span {int a,b;bool upright;};vector<Span> all;
+    for(int i=1;i<n;i++)if(stirs(i)){
+        int a=i-1;while(i<n&&stirs(i))i++;
+        if(!all.empty()&&a-all.back().b<12&&!walking(a-1)&&!walking(all.back().b+1))all.back().b=i-1;else all.push_back({a,i-1,true});
+    }
+    vector<Walk> rows;
+    auto near=[&](int a,int b){for(int k=0;k<4;k++)if(walking(a-k)||walking(b+k))return true;return false;};
+    for(size_t k=0;k<all.size();k++){
+        auto& s=all[k];float low=1e9f,go=0;
+        for(int i=std::max(0,s.a-12);i<=std::min(n-1,s.b+12);i++)low=fminf(low,P(i).visible?P(i).bone[HIPS].o.y:0);
+        for(int i=s.a+1;i<=s.b;i++)go+=len((P(i).bone[HIPS].o-P(i-1).bone[HIPS].o)*V{1,0,1});
+        if(getenv("GAIT"))printf("%s %d stirs %d-%d low %.0f go %.0f near %d\n",take.id.c_str(),who,s.a,s.b,low,go,near(s.a,s.b));
+        if(low<740||go>330||near(s.a,s.b))continue; // sitting down, or on the way somewhere
+        float move=0,turn=0;
+        for(int F:{FOOT_L,FOOT_R}){
+            const Frame &u=P(s.a).bone[F],&v=P(s.b).bone[F];
+            move=fmaxf(move,len((v.o-u.o)*V{1,0,1}));turn=fmaxf(turn,fabsf(remainderf(yawOf(v.z)-yawOf(u.z),tau))/deg);
+        }
+        int room=(k+1<all.size()?all[k+1].a:n-1)-s.b,since=s.a-(k?all[k-1].b:0);
+        for(int d=1;d<room;d++)if(walking(s.b+d))room=d;
+        for(int d=1;d<since;d++)if(walking(s.a-d))since=d;
+        if(move<STILL&&turn<STILL_TURN){ // stand still until the next real step
+            const Frame hold[2]={P(s.a).bone[FOOT_L],P(s.a).bone[FOOT_R]};
+            const int until=s.b+room;
+            for(int i=s.a;i<=until;i++)for(int q:{0,1})P(i).bone[q?FOOT_R:FOOT_L]=hold[q];
+            // whatever follows starts from there
+            if(k+1<all.size()&&until==all[k+1].a)for(int q:{0,1}){
+                const int F=q?FOOT_R:FOOT_L,A=all[k+1].a+1,B=all[k+1].b;V off=hold[q].o-P(A).bone[F].o;off.y=0;if(len(off)>90)continue;
+                const float spin=remainderf(yawOf(hold[q].z)-yawOf(P(A).bone[F].z),tau);const V p0=P(A).bone[F].o;float path=0,gone=0;
+                for(int i=A+1;i<=B;i++)path+=len(P(i).bone[F].o-P(i-1).bone[F].o);
+                V last=p0;for(int i=A;i<=B;i++){V o=P(i).bone[F].o;gone+=len(o-last);last=o;float left=1-smooth(path>1?gone/path:1);Frame& t=P(i).bone[F];t=t.turn(Y,spin*left);t.o+=off*left;}
+            }
+            continue;
+        }
+        const float work=turn+move*.22f;const int steps=work<62?2:work<128?3:4,want=steps*PIVOT_STEP+2;
+        int more=std::max(0,want-(s.b-s.a)),late=std::min({more*2/3,std::max(0,room-6),16}),early=std::min({more-late,std::max(0,since-6),6});
+        late=std::min(std::max(late,more-early),std::max(0,room-6));
+        rows.push_back({take.id.c_str(),who,s.a,s.b,early,late,steps});
+    }
+    return rows;
+}
 inline void walk(Take& take){
-    for(auto& w:WALKS)if(take.id==w.id){
+    vector<Walk> rows;for(auto& w:WALKS)if(take.id==w.id)rows.push_back(w);
+    if(take.id!="20"&&!getenv("JF_NO_PIVOT"))for(Role who:{JUNE,FELIX})for(auto& w:shuffles(take,who))rows.push_back(w);
+    std::stable_sort(rows.begin(),rows.end(),[](auto& a,auto& b){return a.from<b.from;});
+    for(auto& w:rows){
         int before=99,after=99;
-        for(auto& v:WALKS)if(&v!=&w&&take.id==v.id&&v.who==w.who){
+        for(auto& v:rows)if(&v!=&w&&v.who==w.who){
             if(v.to<=w.from)before=std::min(before,w.from-w.early-v.to-v.late);
             if(v.from>=w.to)after=std::min(after,v.from-v.early-w.to-w.late);
         }
