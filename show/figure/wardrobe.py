@@ -420,7 +420,7 @@ def ring(t, y, low, high, n=130, z=None):
     F = t.form; a = np.linspace(0, 2*np.pi, n); z = F.J['SPINE'][2] if z is None else z; out = []
     for h in (low, high):
         o = np.stack([np.zeros(n), np.full(n, y+h), np.full(n, z)], 1); d = np.stack([np.sin(a), np.zeros(n), np.cos(a)], 1)
-        hit, ray, _ = t.mesh.ray.intersects_location(o, d, multiple_hits=False); p = np.full((n, 3), np.nan); p[ray] = hit
+        hit, ray, _ = t.mesh.ray.intersects_location(o, d, multiple_hits=False); own = sleeve(F, hit) < 0; p = np.full((n, 3), np.nan); p[ray[own]] = hit[own] # never a sleeve beyond the hem
         for i in range(3):
             ok = ~np.isnan(p[:, i]); p[:, i] = np.interp(np.arange(n), np.flatnonzero(ok), p[ok, i])
         out.append(p)

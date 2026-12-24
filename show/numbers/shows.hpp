@@ -72,7 +72,35 @@ struct Lineup:Show {
         return l;}
     Light light(float,const Lens&)override{Rig r;r.flood(unit(V{-.35f,.45f,.87f}),{1.5f,1.36f,1.18f},{0,900,0},2000);r.light.skyRGB={.24f,.23f,.25f};return r.light;}
 };
+// Every cut there is, four at a time, through the poses that ask most of a sleeve: arms up, up high, forward, crossed, a finger to the lips.
+// Look at the wrists: nothing may end in mid-air, tear, or come through. Four seconds a group: 0-4 s, 4-8 s, ...
+struct Fitting:Show {
+    struct Guest {Role role;const Outfit* wear;};
+    static constexpr int ROW=4;static constexpr float EACH=4;
+    vector<Guest> guests{{JUNE,&DEBUNKER},{JUNE,&PROFESSOR},{JUNE,&MOM},{JUNE,&EVERYDAY},{FELIX,&CROONER},{FELIX,&SKEPTIC},{FELIX,&STUDENT},{FELIX,&BUILDER},
+        {OKAFOR,&BUTLER},{OKAFOR,&CHEMIST},{OKAFOR,&GROOM},{OKAFOR,&OFFICER},{ADA,&STAGEHAND},{ADA,&SAILOR},{ADA,&KID},{ADA,&EVERYDAY},{FELIX,&DAD},{FELIX,&EVERYDAY},{OKAFOR,&EVERYDAY},{JUNE,&HOSTESS}};
+    Score S{"hopes-and-copes"};
+    vector<Part> parts;
+    Fitting(){
+        int k=0;for(auto& q:guests){
+            parts.emplace_back(q.role,S,-1,1.f+k);auto& p=parts.back();const float t=k/ROW*EACH;
+            p.place(-5,{(k%ROW-1.5f)*860.f,0,0},0);
+            p.at(-1).arms(DOWN).face(DELIGHT).look({0,1300,4000}).over(.1f);
+            p.at(t+.1f).arms(VEE).over(.4f);p.at(t+1.0f).arms(HIGH).over(.4f);p.at(t+1.8f).left(STOPIT).right(AHEAD).over(.4f);p.at(t+2.6f).arms(FOLD).over(.4f);p.at(t+3.3f).left(HIP).right(HUSHED).over(.4f);k++;
+        }
+    }
+    float duration()const override{return EACH*((guests.size()+ROW-1)/ROW);}
+    int cast()const override{return ROW+1;}
+    int shot(float t)override{return int(t/EACH);}
+    void build(Mesh& g,int k,float t)override{
+        if(k==ROW){g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*7000,v*4000,-900},Paint(0x6a5148),Q{},Z);});return;}
+        size_t i=std::min(int(t/EACH),int(guests.size()-1)/ROW)*ROW+k;if(i<guests.size())dressed(g,parts[i],*guests[i].wear,t);
+    }
+    Lens lens(float)override{Lens l;l.target={0,1190,0};l.eye={0,1240,5200};l.width=3700;l.focus=5200;l.aperture=2;return l;}
+    Light light(float,const Lens&)override{Rig r;r.flood(unit(V{-.35f,.45f,.87f}),{1.5f,1.36f,1.18f},{0,900,0},2300);r.light.skyRGB={.24f,.23f,.25f};return r.light;}
+};
 inline std::unique_ptr<Show> open(const string& name){
+    if(name=="fitting")return std::make_unique<Fitting>();
     if(name=="rehearsal")return std::make_unique<Rehearsal>();
     if(name=="hopes-and-copes")return std::make_unique<Hopes>();
     if(name=="lineup")return std::make_unique<Lineup>(HOSTESS,SKEPTIC,ANNOUNCER,STAGEHAND);

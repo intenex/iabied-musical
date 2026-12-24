@@ -338,7 +338,7 @@ def gown(form):
     # ---- the bodice, its long sleeves tight to the forearm
     low = lambda p: waist-14*k-38*k*bell(p[:, 0]/(52*k))*(p[:, 2] > 0)-20*k*bell(p[:, 0]/(60*k))*(p[:, 2] < 0)
     near = cKDTree(form.skin[0])
-    v, f = cut(form, bounds(form, waist-90*k, J['NECK'][1]+90*k), lambda p: 5*k+1.5*k*ss(.0, .3, arm(form, p)[0])+forearm(form, form.skin[0][near.query(p)[1]], p), 10*k, [lambda p: p[:, 1]-low(p), neckline(form, 56*k, 54*k, 47*k, J['CHEST'][1]+60*k), cuff(form, .90)], 9.5*k)
+    v, f = cut(form, bounds(form, min(waist-90*k, J['WRIST_L'][1]-60*k), J['NECK'][1]+90*k), lambda p: 5*k+1.5*k*ss(.0, .3, arm(form, p)[0])+forearm(form, form.skin[0][near.query(p)[1]], p), 10*k, [lambda p: np.where(sleeve(form, p) > 0, 60*k, p[:, 1]-low(p)), neckline(form, 56*k, 54*k, 47*k, J['CHEST'][1]+60*k), cuff(form, .90)], 9.5*k)
     def bodice_trims(t):
         silk = ink(t, SECOND, 'velvet', .44); gold = ink(t, TRIM, 10, .30); bone = ink(t, CLOTH, 'velvet', .5, 1.65); dark = ink(t, CLOTH, 'velvet', .8, .7); lace = t.paint([.95, .90, .80], 'cloth', .7); lace2 = t.paint([.88, .82, .70], 'cloth', .7); ribbon = ink(t, TRIM, 'velvet', .44)
         armholes(t, dark); hi = J['NECK'][1]-52*k; lo = waist-30*k
@@ -360,7 +360,7 @@ def gown(form):
         # lace at the wrists
         for s in (-1, 1):
             c, d, w_ = cloth_ring(t, s, .885, 60*k, 181); t.tube(c+d*1.2*k, 2.*k, gold, 6, stand=True); ruffle(t, c+d*.5*k, d, w_, 26*k, 3.6*k, 14, lace, True, flare=.55)
-    bodice = garment(form, 'bodice', v, f, lambda p: (np.where(sleeve(form, p) > 0, .02, 0), np.zeros(len(p))), (3.2, 3., 1, .5, .5), lambda p: np.where(sleeve(form, p) > 0, .10, .30), velvet, pieces=cloth_pieces, rim=1.3, trims=bodice_trims)
+    bodice = garment(form, 'bodice', v, f, lambda p: (np.where(sleeve(form, p) > 0, .02, 0), np.zeros(len(p))), (3.2, 3., 1, .5, .5), lambda p: np.where(sleeve(form, p) > 0, np.maximum(.10, .92*ss(.78, .88, arm(form, p)[1])), .30+.6*ss(waist+45*k, waist, p[:, 1])), velvet, pieces=cloth_pieces, rim=1.3, trims=bodice_trims)
     # ---- the balloons over the upper arm, gathered into the armhole and above the elbow
     puff = []
     A, E = J['UPPER_L'], J['ELBOW_L']; L = np.linalg.norm(E-A); w = (E-A)/L; fr = np.cross(w, [0, 0, 1.]); fr /= np.linalg.norm(fr); fr = fr if fr[1] > 0 else -fr; z = np.cross(fr, w)
@@ -372,7 +372,7 @@ def gown(form):
     def puff_trims(t):
         gold = ink(t, TRIM, 10, .34)
         for l in t.rims:
-            if how(l).mean() > .5: c = eased(spaced(np.concatenate([l, l[:1]]), 5*k), 10); t.tube(c, 3.2*k, gold, 7)
+            if how(l).mean() > .5: c = eased(spaced(np.concatenate([l, l[:1]]), 5*k), 10); _, n = t.on(c); t.tube(c+n*2.6*k, 3.6*k, gold, 7)
     around_ = lambda form, i, v: np.stack([(np.arctan2((v*[1, 1, 1])[:, 2]-A[2], v[:, 1]-np.interp(np.abs(v[:, 0]), [A[0], E[0]], [A[1], E[1]])))*60*k, -how(v)*L], 1)
     piece = lambda form, c: np.where(c[:, 0] > 0, 3, 4)+np.where(c[:, 2]-A[2] > np.interp(how(c), [0, 1], [0, E[2]-A[2]]), 0, 2); piece.paper = around_
     sleeves = garment(form, 'sleeves', v, f, lambda p: (np.full(len(p), .02), np.full(len(p), .01)), (5., 5., .8, .4, .6), lambda p: np.where((how(p) < .07) | (how(p) > .95), .7, .055), velvet, pieces=piece, rim=1.6, lining=0, trims=puff_trims, limb=True)

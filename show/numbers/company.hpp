@@ -63,7 +63,7 @@ inline figure::Attire attire(const Outfit& o){
 }
 // How far down the forearm a long sleeve hides the arm, 0 where the arm is bare. A close sleeve has no room for it.
 inline float wristed(const Outfit& o){
-    switch(o.cut){case Outfit::ROLLNECK:return .90f;case Outfit::PARKA:case Outfit::UNIFORM:case Outfit::HIVIS:return .86f;case Outfit::TWEED:case Outfit::MORNING:case Outfit::SUIT:return .80f;default:return 0;}
+    switch(o.cut){case Outfit::ROLLNECK:return .90f;case Outfit::PARKA:case Outfit::UNIFORM:case Outfit::HIVIS:return .86f;case Outfit::TWEED:case Outfit::MORNING:case Outfit::SUIT:case Outfit::GOWN:return .80f;default:return 0;}
 }
 // Another person's face on the same bones: smooth enough that eyes, hair and hat go with it, and gone by the neck.
 inline void recast(Mesh& g,size_t from,const Frame& head,V to){

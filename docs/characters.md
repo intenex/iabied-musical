@@ -47,6 +47,7 @@ The file's SHA-256 is `262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db
 | `show/figure/crop.sh NAME "FILM:SECOND:X:Y:W:H …"` | parts of 1080p stills, at full size |
 | `show/figure/play.sh NAME FILM FROM TO` | a clip with sound |
 | `show/figure/look.sh NAME "SECONDS"` | close stills on the rehearsal stage |
+| `COLS=5 bash show/numbers/look.sh NAME fitting "0.9 1.7 2.4 3.1 3.9"` | the fitting room: every cut through the poses that ask most of a sleeve (four people to a group; add 4 s for the next). Look here after any change to a costume |
 | `bash show/numbers/look.sh NAME lineup 1` | everyone in costume (`lineup-16`, `-16b` … `-16e`: No. 16's) |
 
 | `show/figure/sheet.sh FILM [wide\|tall] [WIDTH] [EVERY]` | small frames from every shot, `out/figure/sheets/FILM-SHAPE.jpg` |
