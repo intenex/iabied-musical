@@ -484,9 +484,16 @@ struct Interior : Craft {
             box({0,875,209},{1247,58,431},12,putty);
             box({0,1514,119},{1190,56,252},7,honey);
             box({0,1821,119},{1190,45,252},7,honey);
-            for(float x:{-453.f,453.f}){
-                box({x,1455,63},{55,111,102},7,walnut);
-                box({x,1758,63},{55,111,102},7,walnut);
+            // Slim brass brackets: a plate on the wall, an arm under the board and a curved stay between them.
+            for(float x:{-453.f,453.f})for(float y:{1486.f,1798.5f}){
+                box({x,y-62,12},{25,124,6},2.5f,brass);
+                box({x,y-5,92},{19,8,164},3,brass);
+                V last{x,y-112,17};
+                for(int k=1;k<=9;k++){
+                    float a=k/9.f*pi/2;V next{x,y-112+101*sinf(a),17+127*(1-cosf(a))};
+                    g.rod(last,next,5.2f,brass,10);last=next;
+                }
+                for(float h:{18.f,107.f})stud({x,y-h,16},4,3,brass);
             }
             for(int j=0;j<5;j++){
                 herbJar({-385.f+j*163,1541,105},63,136+39*sinf(j*4),j%4==3?teal:white);
