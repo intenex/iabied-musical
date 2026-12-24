@@ -148,6 +148,7 @@ struct Take {
     vector<RoundedOnset> glides[4];
     string id;
     vector<Action> frames;
+    vector<float> chairClock[2]; // chairs.hpp: frames between the recorded body and this one, June and Felix
     float duration;
     int fps;
     static string prefix(const string& name){

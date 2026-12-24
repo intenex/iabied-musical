@@ -34,10 +34,22 @@ struct ChairSteps {
         // knee has less headroom. Let the shoe travel earlier in its
         // swing, and still come to rest at each mark. Play the same
         // steps in reverse when pushing away. Two shots open mid-step.
+        // The frames below are the recording's. chairs.hpp slows the sit or the stand beside a pull,
+        // and the shoes keep time with the hips.
+        auto recorded=[&](int i)->float{
+            const auto& away=take.chairClock[june?0:1];
+            return away.empty()?float(i):i+away[i];
+        };
+        auto played=[&](int frame){
+            int i=std::clamp(frame,0,n-1);
+            while(i>0&&recorded(i)>frame)i--;
+            while(i<n-1&&recorded(i)<frame)i++;
+            return i;
+        };
         auto pull=[&](int outside,int inside){
             if(outside>=n)return;
             bool far=abs(outside-inside)>30;
-            Frame start=pins[outside];
+            Frame start=pins[played(outside)];
             // First lift, first plant, second lift and final plant in
             // frames on the 34-frame long or 25-frame short chair pull.
             // Reach for a different patch of rug on the way in. Stay
@@ -52,9 +64,9 @@ struct ChairSteps {
             auto cue=steps[!june][far][side];
             Frame mid=Frame::look({cue.x,h,cue.z},start.z+rest.z);
             float lift=!june&&side?7:9;
-            int a=std::max(0,std::min(outside,inside)),b=std::min(n-1,std::max(outside,inside));
+            int a=played(std::min(outside,inside)),b=played(std::max(outside,inside));
             for(int i=a;i<=b;i++){
-                float t=ramp(outside,inside,i)*(far?34:25);
+                float t=ramp(outside,inside,recorded(i))*(far?34:25);
                 mark[i]=t<=cue.plant?arc(start,mid,ramp(cue.first,cue.plant,t),lift,{},1.31f)
                                     :arc(mid,rest,ramp(cue.second,cue.last,t),lift,{},1.31f);
             }

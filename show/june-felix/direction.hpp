@@ -1,6 +1,7 @@
 #pragma once
 #include "farewell.hpp"
 #include "gait.hpp"
+#include "chairs.hpp"
 #include <bit>
 #include "grip.hpp"
 #include "teatime.hpp"
@@ -1016,6 +1017,7 @@ inline void matchCut(Action& a,const Action& start,float w){
 inline void rehearse(Take& take){
     farewell(take);stepBack(take);
     if(!getenv("JF_NO_GAIT"))gait::walk(take); // gait.hpp: every walk across the kitchen
+    if(!getenv("JF_NO_CHAIRS"))chairs::upAndDown(take); // chairs.hpp: standing up and sitting down
     if(take.id=="09"){
         // The guide take is already rolling the spoon as she reaches
         // for it. Build the entire lift from its resting frame. Using
