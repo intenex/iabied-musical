@@ -14,26 +14,28 @@ inline const vector<Solid>& solids(){
         {"counter",{-60,0,-2320},{940,900,-1682}},
         {"fridge",{1616,0,-2320},{2284,1864,-1616}},
         {"window",{-1733,0,-2320},{-60,914,-2112}},
-        {"wall",{-2150,0,-2420},{2350,2600,-2300}}};
+        {"wall",{-2150,0,-2420},{2350,2600,-2300}},
+        {"sideboard",{-2150,0,133},{-1676,904,1379}}}; // by the light switch
     return all;
 }
 // An arm that would swing through the furniture goes round it: out into the room, or up onto the worktop,
 // one way for each stretch, and it starts to give way before it gets there. `moved(who,hand)` then keeps the arm off the body.
 template<class F> void aroundFurniture(Take& take,F&& moved){
     const int n=int(take.frames.size()),EARLY=6;
-    const V ways[4]={Z,Y,X,-X};const float liking[4]={.8f,1,1.3f,1.3f}; // into the room, up, along the front
+    constexpr int WAYS=5;
+    const V ways[WAYS]={Z,Y,X,-X,-Z};const float liking[WAYS]={.8f,1,1.3f,1.3f,1}; // into the room, up, along the front, back from its end
     for(int who=0;who<4;who++)for(int h=0;h<2;h++){
         const int U=h?UPPER_R:UPPER_L;
         vector<V> push(n,V{});
         for(auto& s:solids()){
-            vector<std::array<float,4>> need(n,std::array<float,4>{});vector<char> in(n,0);
+            vector<std::array<float,WAYS>> need(n,std::array<float,WAYS>{});vector<char> in(n,0);
             for(int i=0;i<n;i++){
                 auto& p=take.frames[i].actor[who];if(!p.visible)continue;
                 V e=p.bone[U+1].o,w=p.bone[U+2].o;
                 auto test=[&](V at,float round){
                     if(s.depth(at)+round<6)return;in[i]=1;
-                    const float out[4]={s.high.z-at.z,s.high.y-at.y,s.high.x-at.x,at.x-s.low.x};
-                    for(int k=0;k<4;k++)need[i][k]=fmaxf(need[i][k],out[k]+round);
+                    const float out[WAYS]={s.high.z-at.z,s.high.y-at.y,s.high.x-at.x,at.x-s.low.x,at.z-s.low.z};
+                    for(int k=0;k<WAYS;k++)need[i][k]=fmaxf(need[i][k],out[k]+round);
                 };
                 test(e,44);test(mix(e,w,.5f),40);test(w,30);
                 for(auto& digit:p.finger[h])for(int q=1;q<4;q++)test(digit[q].xyz,11);
@@ -43,8 +45,8 @@ template<class F> void aroundFurniture(Take& take,F&& moved){
             }
             for(int i=0;i<n;i++)if(in[i]){
                 int to=i;for(int j=i;j<n&&j-to<=15;j++)if(in[j])to=j;
-                float cost[4]={};for(int j=i;j<=to;j++)if(in[j])for(int k=0;k<4;k++)cost[k]=fmaxf(cost[k],need[j][k]*liking[k]);
-                int way=int(std::min_element(cost,cost+4)-cost);
+                float cost[WAYS]={};for(int j=i;j<=to;j++)if(in[j])for(int k=0;k<WAYS;k++)cost[k]=fmaxf(cost[k],need[j][k]*liking[k]);
+                int way=int(std::min_element(cost,cost+WAYS)-cost);
                 if(cost[way]/liking[way]>14)for(int j=i;j<=to;j++)if(in[j])push[j]+=ways[way]*need[j][way];
                 i=to;
             }

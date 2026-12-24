@@ -16,6 +16,40 @@ inline void stepBack(Take& take){
         for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=d;
     }
 }
+// On her way to the light switch and back, June's recorded path cuts the corner of the sideboard. Carry her
+// round it, before her steps are planned (gait.hpp). `stands` is where both feet stay put at the switch.
+inline void roundTheSideboard(Take& take){
+    struct Trip {const char* id;int from,to;float click;};
+    constexpr Trip TRIPS[]={{"10",1327,1351,44.75f},{"13",106,162,4.12f}};
+    constexpr float ROOM=290;                       // mm from the middle of her hips to the wood
+    constexpr float FRONT=-1676,END=133;            // solids.hpp
+    for(auto& trip:TRIPS)if(take.id==trip.id){
+        const int n=int(take.frames.size()),A=std::max(0,trip.from-60),B=std::min(n-1,trip.to+60);
+        vector<V> need(n,V{}),wide(n,V{}),soft(n,V{});
+        for(int i=A;i<=B;i++){
+            V h=take.frames[i].actor[JUNE].bone[HIPS].o;
+            V d{h.x-std::min(h.x,FRONT),0,h.z-std::max(h.z,END)}; // from the nearest point of the wood to her
+            float gap=len(d);
+            if(gap>1&&gap<ROOM)need[i]=d*(ROOM/gap-1);
+            else if(gap<=1)need[i]=h.x-FRONT>END-h.z?V{FRONT+ROOM-h.x,0,0}:V{0,0,END-ROOM-h.z};
+        }
+        const V there=need[(trip.from+trip.to)/2];
+        for(int i=trip.from-3;i<=trip.to+3;i++)need[i]=there;
+        for(int i=A;i<=B;i++)for(int k=-5;k<=5;k++){V v=need[std::clamp(i+k,0,n-1)];if(len(v)>len(wide[i]))wide[i]=v;}
+        for(int i=trip.from-8;i<=trip.to+8;i++)wide[i]=there;
+        for(int i=A;i<=B;i++){V sum{};float all=0;for(int k=-8;k<=8;k++){float f=bell(k/3.6f);sum+=wide[std::clamp(i+k,0,n-1)]*f;all+=f;}soft[i]=sum/all;}
+        for(int i=A;i<=B;i++){
+            auto& p=take.frames[i].actor[JUNE];if(!p.visible||len(soft[i])<.2f)continue;
+            const float u=take.frames[i].time-trip.click,touch=ss(-.72f,-.2f,u)*ss(.7f,.2f,u);
+            for(auto& b:p.bone)b.o+=soft[i];
+            for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=soft[i];
+            if(touch>0){ // the finger stays on the switch
+                Gesture g(p,1);Frame to=g.wrist;to.o-=soft[i]*touch;
+                g.solve(to,1,g.elbow.o-soft[i]*touch*.5f-.5f*(p.bone[UPPER_R].o+g.wrist.o));
+            }
+        }
+    }
+}
 inline void farewell(Take& take){
     if(take.id!="10")return;
     const int leaves=912;           // the frame before he starts to turn
