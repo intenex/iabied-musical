@@ -59,7 +59,7 @@ struct Alarm:AlarmSets,Staged {
         felix.at(-.5f).arms(DOWN).face(CALM).look(HOUSE).over(.1f);
         felix.at(.5f).left(COLLAR).right(COLLAR).head(-.06f,.10f,.05f).face(SMUG).over(.6f);
         felix.at(1.7f).arms(DOWN).head(0).face(DELIGHT).over(.6f);
-        june.at(-.5f).left(HIP).right(CLASP).face(DELIGHT).look(face(felix,1)).over(.1f);
+        june.at(-.5f).left(HIP).right(POISED).face(DELIGHT).look(face(felix,1)).over(.1f);
         okafor.at(-.5f).left(CHESTED).right(DOWN).face(CALM).look(face(felix,1)).over(.1f);
         ada.at(-.5f).arms(DOWN).face(ARCH).look(HEARTH+V{0,350,200}).over(.1f);
         // The room settles; he takes the microphone into his confidence.
@@ -202,7 +202,7 @@ struct Alarm:AlarmSets,Staged {
             felix.at(between(c)-.1f).right(SHRUG).left(SHRUG).face(SMUG).head(0,.05f,.08f).over(.4f);
             if(n==0){ // the butler sets it, with a feather duster's worth of tact
                 okafor.place(say-.13f,{-820,0,-960},-2.5f);okafor.at(say-.3f).left(DOWN).right(DOWN).face(CALM).look(DIAL).over(.1f);
-                okafor.at(ten(c)-.25f).left(ALOFT).look(DIAL).head(-.25f,0,0).over(.3f);okafor.at(between(c)+.3f).arms(CHESTED).face(SMUG).over(.5f);
+                okafor.at(ten(c)-.25f).left(ALOFT).look(DIAL).head(-.25f,0,0).over(.3f);okafor.at(between(c)+.3f).arms(WAITING).face(SMUG).over(.5f);
             }
         }
         // ---- g: again

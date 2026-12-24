@@ -127,7 +127,7 @@ struct Correct:NestSets,Staged {
         g.at(TOABIRD-.3f).hips({0,-150,0}).kick(0,{34,-60,170}).kick(1,{34,-60,170}).arms(DOWN).face(CALM).look({-300,120,500}).head(.10f,.1f,0).spine(.10f).over(.1f);
         g.at(TOABIRD+1.0f).hips({-18,-160,0},-.10f,.10f).look({300,150,500}).head(.08f,-.15f,.05f).face(ARCH).over(.5f);g.at(TOABIRD+1.9f).hips({18,-166,0},.10f,-.10f).over(.5f);
         g.at(TOABIRD+2.8f).hips({0,-172,0}).face(HOPE).look({0,700,2600}).head(-.02f).spine(.02f).over(.6f);
-        g.at(FELT+.1f).arms(HEART).face(TENDER).head(-.05f,0,.08f).hips({0,-176,0}).shoulders(10,10).over(.6f);g.at(CORRECT_-.05f).face(BEAM).head(-.10f,0,.10f).hips({0,-180,0}).shoulders(18,18).over(.5f);g.naps.push_back(P{CORRECT_+.02f,CORRECT_+.62f});
+        g.at(FELT+.1f).arms(HEARTS).face(TENDER).head(-.05f,0,.08f).hips({0,-176,0}).shoulders(10,10).over(.6f);g.at(CORRECT_-.05f).face(BEAM).head(-.10f,0,.10f).hips({0,-180,0}).shoulders(18,18).over(.5f);g.naps.push_back(P{CORRECT_+.02f,CORRECT_+.62f});
     }
     V lastStone(float t)const{V seat_=bowl()+seat(0,5,BOWL_R)+Y*(BOWL_R*.05f);seat_=lastSeat();return mix(V{-70,560,150},seat_,smooth(sat((t-RIGHT+.95f)/.92f)));}
     static V lastSeat(){return bowl()+V{0,stoneR(5,BOWL_R)*.62f+BOWL_R*.05f,-BOWL_R*.58f};}
@@ -315,7 +315,7 @@ struct Correct:NestSets,Staged {
         j.holds.push_back({0,GROWING-SEEN,HOPINGT-SEEN,[=,this](float t){const Frame c=canGrip(t);return fist(c.at({0,2,0}),c.x,unit(c.z*-.62f-c.y*.70f),0);},GRIP,.001f,.001f});
         j.at(GROWING+.7f).look(POT+Y*300).face(TENDER).head(.05f).over(.5f);f.at(GROWING+1.4f).left(OFFER).right(DOWN).face(BEAM).look(TOP).over(.6f);
         // Hoping. Ada hugs the pot.
-        a.place(HOPINGT-SEEN,{240,0,-190},-.95f);a.at(HOPINGT-.3f).arms(HUG).spine(.18f).face(TENDER).look(TOP-Y*500).head(-.10f,0,.10f).over(.1f);j.at(HOPINGT-.3f).arms(CLASP).face(HOPE).look(TOP).over(.1f);j.at(HOPINGT+1.6f).face(BEAM).look(TOP-Y*200).head(-.05f,0,.06f).over(.6f);f.at(HOPINGT+1.2f).left(HEART).right(DOWN).face(HOPE).over(.6f);
+        a.place(HOPINGT-SEEN,{240,0,-190},-.95f);a.at(HOPINGT-.3f).arms(SELFHUG).spine(.18f).face(TENDER).look(TOP-Y*500).head(-.10f,0,.10f).over(.1f);j.at(HOPINGT-.3f).arms(CLASP).face(HOPE).look(TOP).over(.1f);j.at(HOPINGT+1.6f).face(BEAM).look(TOP-Y*200).head(-.05f,0,.06f).over(.6f);f.at(HOPINGT+1.2f).left(HEART).right(DOWN).face(HOPE).over(.6f);
         lie(SHE,OHLOVE-.3f,TENDER,HEART,ASIDE,crown(HE),{0,-.10f,-.06f});lie(HE,OHLOVE-.3f,HOPE,ASIDE,HEART,crown(SHE),{0,.10f,.04f});
         who[SHE].at(THATSJUST+.2f).left(OFFER).face(EARNEST).over(.5f);who[SHE].at(THATSJUST+1.9f).look(nook()+Y*60).head(.06f).over(.5f);who[HE].at(THATSJUST+2.1f).look(nook()+Y*60).face(WORRY).head(.08f).over(.6f);who[SHE].at(THATSJUST+4.0f).left(HEART).look(crown(HE)).face(TENDER).over(.6f);
         // Home.

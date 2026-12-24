@@ -187,7 +187,7 @@ struct Quiz:QuizSets,Staged {
         june.at(t0("phone!",HUMANS)-.1f).left(ALOFT).face(BEAM).look({40,1500,250}).head(-.1f,.05f,0).over(.4f);
         june.go(HUMANS+2.3f,FACT-.3f,{1030,0,560},.50f);
 
-        felix.at(FACTS-.12f).left(FOLD).right(DOWN).face(SHOCK).head(-.05f,.1f,0).look({0,1300,300}).over(.1f);
+        felix.at(FACTS-.12f).left(FOLD_OVER).right(DOWN).face(SHOCK).head(-.05f,.1f,0).look({0,1300,300}).over(.1f);
         felix.at(FACTS+.1f).left(HIP).right(with(PRESS,FLAT)).face(SCOLD).spine(.08f).head(.06f,0,-.05f).look(HOUSE).over(.35f);
         felix.at(t0("facts",FACTS)-.05f).right(WAG).head(.02f,.05f,.05f).over(.3f);
         june.place(FACT-.11f,{1010,0,560},.50f);

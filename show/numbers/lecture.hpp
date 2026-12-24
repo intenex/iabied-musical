@@ -44,7 +44,7 @@ struct Lecture:LectureSets,Staged {
         shoot(POPS-.25f,J,{{-640,1210,-300},1500,.06f,.02f,.05f},{{-640,1190,-300},980,.06f,.02f,.05f});
 
         june.feel(0,.10f);felix.feel(0,.10f);
-        june.at(-1).left(CLASP).right(CLASP).face(SMUG).look(HOUSE).head(-.06f).over(.1f);
+        june.at(-1).arms(CLASP).face(SMUG).look(HOUSE).head(-.06f).over(.1f);
         june.at(OPENS+.75f).left(OFFER).right(HIP).face(DELIGHT).head(-.04f,.05f,0).over(.7f);
         // One arm up like a conjuror's: the sheet goes with it.
         june.at(BEHOLD-.75f).left(CUP).look(JAR).head(-.04f,.35f,0).over(.5f);
@@ -54,17 +54,17 @@ struct Lecture:LectureSets,Staged {
         june.at(MACHINE-.3f).left(PRESENT).right(DOWN).face(SMUG).look(HOUSE).head(-.05f,.04f,-.03f).spine(-.02f,0,.08f,.2f).over(.1f);
         june.at(t0("that",MACHINE)).right(WAG).left(PRESENT).face(DELIGHT).head(.02f,-.06f,.04f).over(.45f);
         // "Without wanting": the needle jumps; she keeps smiling and puts a plaster on it.
-        june.at(WITHOUT-.3f).left(OFFER).right(CLASP).face(SMUG).look(HOUSE).head(-.05f,0,.03f).spine(0,0,.04f,.2f).over(.1f);
+        june.at(WITHOUT-.3f).left(OFFER).right(POISED).face(SMUG).look(HOUSE).head(-.05f,0,.03f).spine(0,0,.04f,.2f).over(.1f);
         june.at(WANTING+.10f).face(SHOCK).look(METER+Z*20).head(.02f,.42f,0).over(.22f);
         june.at(ANYTHING-.02f).face(WORRY).look(HOUSE).head(-.02f,.04f,.06f).over(.28f);
         june.at(ALL+.32f).face(DELIGHT).look(HOUSE).head(-.06f,0,-.05f).spine(-.02f,0,0,.3f).over(.4f);
         const V plaster=dial(0,150)+Z*34;
         june.holds.push_back({0,ANYTHING-.05f,ALL+.40f,[=,this](float t){float u=ss(TAPED-.24f,TAPED,t);V o=plaster+V{-10,30,120}*(1-u)+Z*8*sinf(t*30)*ss(TAPED,TAPED+.1f,t)*0;return Frame::look(o-unit(V{.62f,.18f,-.76f})*165,V{.62f,.18f,-.76f},V{-.55f,.60f,.30f});},FLAT,.34f});
-        june.at(ALL+.40f).left(CLASP).right(CLASP).over(.5f);
+        june.at(ALL+.40f).arms(CLASP).over(.5f);
 
         // "Nah." He leans on the table and slides the knight out.
         felix.at(-1).arms(FOLD).face(SLY).look(face(june,0)).head(.02f,.12f,.10f).over(.1f);
-        felix.at(NAH-.6f).left(FOLD).right(FOLD).face(SLY).look(HOUSE).head(.03f,.55f,.08f).over(.1f);
+        felix.at(NAH-.6f).arms(FOLD).face(SLY).look(HOUSE).head(.03f,.55f,.08f).over(.1f);
         felix.at(NAH-.02f).face(ARCH).head(.02f,.20f,.02f).over(.26f);felix.at(NAH+.20f).head(.02f,.72f,.05f).over(.26f);felix.at(NAH+.44f).head(.05f,.40f,.10f).look(BOARD).over(.3f);
         felix.at(WATCH-.42f).left(DOWN).right(OFFER).face(SLY).look(BOARD).head(.20f,.05f,.04f).spine(.24f,0,0).over(.1f);
         felix.holds.push_back({1,WATCH-SEEN,SLID+.10f,[=,this](float t){V o=man(KNIGHT,t)+Y*104;V z=unit(V{-.62f,-.72f,.10f});return Frame::look(o-z*150+Y*30,z,V{-.60f,.72f,.20f});},PINCH,.001f,.34f});
@@ -74,7 +74,7 @@ struct Lecture:LectureSets,Staged {
         // The needle pushes at its tape.
         june.at(POPS-.4f).arms(CLASP).face(SHOCK).look(BOARD).head(.02f,.50f,0).spine(.03f).over(.1f);
         june.at(POPS+.08f).look(METER+Z*20).head(.05f,.40f,.04f).face(WORRY).over(.26f);
-        june.at(POPS+.52f).look(HOUSE).face(DELIGHT).head(-.04f,.02f,-.05f).left(CLASP).over(.32f);
+        june.at(POPS+.52f).look(HOUSE).face(DELIGHT).head(-.04f,.02f,-.05f).left(POISED).over(.32f);
     }
 
     // ================================================================ "I assure you…"
@@ -101,16 +101,16 @@ struct Lecture:LectureSets,Staged {
         june.at(S.end("in there",NOWANT)-.1f).face(SMUG).look(HOUSE).head(-.04f,-.50f,-.04f).spine(.04f,-.12f,0).over(.5f);
         // "It merely escaped."
         june.place(MERELY-.14f,{-560,0,-140},.30f);
-        june.at(MERELY-.3f).left(CLASP).right(READY).face(SMUG).look(HOUSE).head(-.04f).spine(0).over(.1f);
+        june.at(MERELY-.3f).left(POISED).right(READY).face(SMUG).look(HOUSE).head(-.04f).spine(0).over(.1f);
         june.at(ESCAPED-.02f).left(PRESENT).face(WORRY).look(DOOR+Y*1200).head(-.02f,.5f,0).over(.4f);
         felix.at(LAST-.5f).arms(FOLD).face(ARCH).look(face(june,LAST)).head(.03f,.05f,.06f).spine(0).over(.1f);
         felix.at(MERELY-.3f).arms(FOLD).face(ARCH).look({900,100,200}).head(.10f,.2f,0).over(.1f);
         felix.at(ESCAPED).look(DOOR+Y*700).head(.02f,1.0f,0).face(SHOCK).spine(0,0,.25f).over(.35f);
         // Prim again.
         june.place(STRAIGHTENS-.02f,PROF,.10f);felix.place(STRAIGHTENS-.02f,STUD,-.62f);
-        june.at(STRAIGHTENS-.2f).left(CLASP).right(CLASP).face(WORRY).look(HOUSE).head(.02f,.0f,.05f).spine(.04f).over(.1f);
+        june.at(STRAIGHTENS-.2f).arms(CLASP).face(WORRY).look(HOUSE).head(.02f,.0f,.05f).spine(.04f).over(.1f);
         june.at(STRAIGHTENS+.45f).left(HEART).right(DOWN).face(DELIGHT).head(-.07f,0,-.04f).spine(-.04f,0,0,.4f).over(.6f);
-        june.at(STRAIGHTENS+1.7f).left(CLASP).right(CLASP).face(SMUG).head(-.05f,.03f,0).over(.6f);
+        june.at(STRAIGHTENS+1.7f).arms(CLASP).face(SMUG).head(-.05f,.03f,0).over(.6f);
         felix.at(STRAIGHTENS-.2f).arms(FOLD).face(ARCH).look(face(june,STRAIGHTENS)).head(.03f,-.05f,.08f).spine(0).over(.1f);
         felix.at(STRAIGHTENS+1.5f).look(HOUSE).head(.05f,.55f,.04f).over(.5f);
         // "…and started a group chat."

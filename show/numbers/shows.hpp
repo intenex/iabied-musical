@@ -99,7 +99,33 @@ struct Fitting:Show {
     Lens lens(float)override{Lens l;l.target={0,1190,0};l.eye={0,1240,5200};l.width=3700;l.focus=5200;l.aperture=2;return l;}
     Light light(float,const Lens&)override{Rig r;r.flood(unit(V{-.35f,.45f,.87f}),{1.5f,1.36f,1.18f},{0,900,0},2300);r.light.skyRGB={.24f,.23f,.25f};return r.light;}
 };
+// The gesture book: every pose in puppet.hpp (and the ones a song keeps to itself), held by the four performers, one a second.
+// Judge each by eye: is it what a person does? `look.sh NAME poses "0.8 1.8 2.8 ..."`
+struct Poses:Show {
+    vector<Arms> book{HEARTS,CLASP,SELFHUG,BELLY,WAITING,FOLD, HUG,PAW,CHESTED,HEART,HIP,SHRUG,WELCOME,OFFER,PRESENT,BESIDE, WAG,HOLDUP,AHEAD,STOPIT,CUP,HUSHED, TIP,TINY,FRAME,CUE,SPECS,PRESS,
+        Arms{HEART,WELCOME},Arms{HIP,WAG},Arms{TEMPLE,FOLD_OVER},Arms{THUMBS,HIP},Arms{GUARD,GUARD},Arms{CLAWED,CLAWED}, Arms{ASIDE_UP,HIP},Arms{SHOWN,HIP},Arms{THUMBOVER,DOWN},Arms{EASY,EASY},Arms{ASIDE,HIP},Arms{SPREAD,SPREAD}};
+    static constexpr const Outfit* WEAR[4]={&EVERYDAY,&EVERYDAY,&EVERYDAY,&EVERYDAY};
+    Score S{"hopes-and-copes"};
+    vector<Part> parts;
+    Poses(){
+        const Role who[4]={JUNE,FELIX,OKAFOR,ADA};
+        for(int k=0;k<4;k++){
+            parts.emplace_back(who[k],S,-1,1.f+k);auto& p=parts.back();p.place(-5,{(k-1.5f)*760.f,0,0},0);p.at(-1).arms(DOWN).face(BEAM).look({0,1300,4000}).over(.1f);
+            for(size_t i=0;i<book.size();i++)p.at(i+.05f).arms(book[i]).over(.4f);
+        }
+    }
+    float duration()const override{return float(book.size());}
+    int cast()const override{return 5;}
+    int shot(float)override{return 0;}
+    void build(Mesh& g,int k,float t)override{
+        if(k==4){g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*7000,v*4000,-900},Paint(0x6a5148),Q{},Z);});return;}
+        dressed(g,parts[k],*WEAR[k],t);
+    }
+    Lens lens(float)override{Lens l;l.target={0,1130,0};l.eye={0,1200,5200};l.width=3050;l.focus=5200;l.aperture=2;return l;}
+    Light light(float,const Lens&)override{Rig r;r.flood(unit(V{-.35f,.45f,.87f}),{1.5f,1.36f,1.18f},{0,900,0},2300);r.light.skyRGB={.24f,.23f,.25f};return r.light;}
+};
 inline std::unique_ptr<Show> open(const string& name){
+    if(name=="poses")return std::make_unique<Poses>();
     if(name=="fitting")return std::make_unique<Fitting>();
     if(name=="rehearsal")return std::make_unique<Rehearsal>();
     if(name=="hopes-and-copes")return std::make_unique<Hopes>();

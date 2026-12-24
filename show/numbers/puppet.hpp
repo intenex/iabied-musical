@@ -41,6 +41,7 @@ struct Arm {
     V pole{.42f,-.30f,-.92f};   // which way the elbow goes
     Fingers f=RELAX;
     float lips=0;                // 1: wherever the head is, the tip of the index finger is on the lips
+    float meet=0;                // 1: `at`'s x counts from the middle of the body, not the shoulder, and the two hands keep their places to each other: they touch
 };
 struct Arms {Arm l,r;Arms(){}Arms(Arm both):l(both),r(both){}Arms(Arm a,Arm b):l(a),r(b){}};
 inline Arm with(Arm a,const Fingers& f){a.f=f;return a;}
@@ -59,7 +60,16 @@ const Arm WAG{{.34f,-.10f,.58f},{-.05f,.98f,.16f},{.10f,.10f,-1},{.55f,-.85f,.05
 const Arm HEART{{-.26f,-.26f,.42f},{-.94f,.30f,.05f},{.05f,.10f,1},{.90f,-.55f,.10f},FLAT};
 const Arm STOPIT{{.22f,.02f,.78f},{.02f,.98f,.12f},{0,.12f,-1},{.60f,-.80f,0},FLAT};
 const Arm SHRUG{{.52f,-.42f,.42f},{.78f,.22f,.56f},{.08f,-.98f,.16f},{.05f,-.82f,-.62f},OPEN};
-const Arm CLASP{{-.24f,-.38f,.56f},{-.62f,.62f,.42f},{.42f,.10f,.86f},{.80f,-.62f,-.05f},fingers(.55f,.6f,.66f,.72f,0,V{.2f,-.5f,.8f})};
+const Arm POISED{{-.24f,-.38f,.56f},{-.62f,.62f,.42f},{.42f,.10f,.86f},{.80f,-.62f,-.05f},fingers(.55f,.6f,.66f,.72f,0,V{.2f,-.5f,.8f})};
+// Two hands that touch. x counts from the middle of the body.
+const Fingers LACED=[]{Fingers f;const float a[4]={1.00f,1.04f,1.08f,1.12f};for(int i=0;i<4;i++){f.curl[i][0]=a[i];f.curl[i][1]=1.02f;f.curl[i][2]=.42f;}f.fan=.0f;f.thumb=V{.34f,-.42f,.80f};f.hook=.35f;return f;}();
+const Arms CLASP{Arm{{.066f,-.392f,.500f},{-.26f,.42f,.87f},{.95f,.10f,.20f},{.80f,-.62f,-.05f},LACED,0,1},Arm{{.066f,-.408f,.508f},{-.26f,.42f,.87f},{.95f,.10f,.20f},{.80f,-.62f,-.05f},LACED,0,1}}; // fingers laced: hoping, pleading
+const Fingers LAID=fingers(.10f,.12f,.15f,.18f,.05f,V{.55f,-.30f,.78f},.12f);
+const Arms HEARTS{Arm{{.150f,-.300f,.470f},{-.88f,.47f,.06f},{.06f,.10f,.99f},{.88f,-.58f,.05f},LAID,0,1},Arm{{.140f,-.315f,.408f},{-.80f,.60f,.05f},{.05f,.10f,.99f},{.88f,-.58f,.05f},LAID,0,1}}; // one hand on the heart, the other over it
+const Arms BELLY{Arm{{-.30f,-.60f,.42f},{-.95f,.12f,-.22f},{-.16f,.20f,.96f},{.85f,-.50f,-.10f},fingers(.26f,.30f,.34f,.40f,.06f,V{.55f,-.40f,.70f})},Arm{{-.24f,-.72f,.36f},{-.95f,-.05f,-.22f},{-.16f,-.10f,.98f},{.85f,-.50f,-.10f},fingers(.26f,.30f,.34f,.40f,.06f,V{.55f,-.40f,.70f})}}; // holding the sides: laughing
+const Arms SELFHUG{Arm{{-.42f,-.24f,.42f},{-.82f,.54f,-.18f},{-.14f,.20f,.97f},{.85f,-.60f,.10f},fingers(.26f,.30f,.34f,.40f,.06f,V{.50f,-.40f,.70f})},Arm{{-.36f,-.38f,.36f},{-.90f,.40f,-.12f},{-.10f,.10f,.99f},{.85f,-.60f,.10f},fingers(.26f,.30f,.34f,.40f,.06f,V{.50f,-.40f,.70f})}}; // arms round oneself
+const Fingers RESTED=fingers(.30f,.34f,.38f,.44f,.02f,V{.45f,-.40f,.78f},.2f);
+const Arms WAITING{Arm{{.150f,-.660f,.420f},{-.80f,-.50f,.32f},{.22f,.20f,.95f},{.86f,-.30f,-.42f},RESTED,0,1},Arm{{.130f,-.690f,.360f},{-.78f,-.55f,.28f},{.20f,.18f,.96f},{.86f,-.30f,-.42f},RESTED,0,1}}; // one hand laid over the other in front, like a butler
 const Arm PAW{{-.02f,-.20f,.46f},{-.05f,-.62f,.60f},{.10f,.60f,.80f},{.75f,-.72f,-.10f},fingers(.62f,.68f,.74f,.80f,.02f,V{.3f,-.6f,.6f},.4f)};
 const Arm HUG{{-.22f,-.16f,.40f},{-.92f,.38f,.10f},{.30f,.10f,.95f},{.85f,-.60f,.10f},FLAT};
 const Arm BESIDE{{.80f,-.30f,.22f},{.92f,-.10f,.30f},{.05f,.96f,.05f},{.20f,-.60f,-.80f},OPEN};
@@ -67,7 +77,10 @@ const Arm HOLDUP{{.20f,-.04f,.62f},{-.55f,.10f,.80f},{.80f,.10f,.55f},{.60f,-.80
 const Arm TIP{{.18f,.44f,.42f},{-.30f,.60f,-.40f},{.60f,.20f,.70f},{.95f,-.30f,.05f},PINCH};
 const Arm PRESENT{{.62f,-.12f,.52f},{.70f,.16f,.62f},{.06f,-.96f,.20f},{.30f,-.95f,-.20f},OPEN};   // here it is
 const Arm PRESS{{-.02f,-.62f,.66f},{-.05f,-.30f,.92f},{.10f,.92f,.30f},{.80f,-.55f,-.10f},FLAT};   // down on a button
-const Arm FOLD{{-.34f,-.46f,.40f},{-.96f,.12f,.22f},{.16f,.52f,.82f},{.85f,-.62f,.05f},fingers(.4f,.46f,.5f,.56f,.02f,V{.3f,-.4f,.8f})}; // arms folded
+// Arms folded, the way people do it: one hand rests on the other upper arm, the other holds the elbow from below.
+const Arm FOLD_OVER{{-.38f,-.38f,.46f},{-.88f,.36f,-.12f},{-.10f,.34f,.94f},{.85f,-.60f,.05f},fingers(.34f,.38f,.42f,.48f,.04f,V{.50f,-.40f,.70f})};
+const Arm FOLD_UNDER{{-.32f,-.53f,.38f},{-.97f,-.02f,.10f},{.05f,-.50f,.86f},{.85f,-.62f,.05f},fingers(.42f,.46f,.50f,.56f,.02f,V{.40f,-.40f,.75f})};
+const Arms FOLD{FOLD_OVER,FOLD_UNDER};
 const Arm CUP{{.24f,.34f,.40f},{-.10f,.70f,.62f},{.70f,.10f,.30f},{.90f,-.40f,.05f},FLAT};          // a hand to the ear or the mouth
 const Arm HUSHED{{-.18f,.18f,.44f},{-.42f,.86f,.05f},{.20f,-.05f,.95f},{.90f,-.55f,.05f},POINT,1};  // a finger to the lips
 const Arm TINY{{.04f,-.02f,.62f},{-.34f,.52f,.76f},{.45f,.30f,.80f},{.70f,-.75f,.05f},PINCH};       // this small
@@ -313,7 +326,8 @@ struct Part {
             if(c.parts&LEGS)for(int i=0;i<2;i++){float k=w(0,1.12f);s.kick[i]=mix(s.kick[i],c.to.kick[i],s.kicked[i]<.01f?1:k);s.kicked[i]=sat(mix(s.kicked[i],c.to.kicked[i],k));}
             if(c.parts&VOICE_)s.open=mix(s.open,c.to.open,calm(0));
             for(int i=0;i<2;i++)if(c.parts&(i?RIGHT:LEFT)){
-                Arm &a=s.arm[i];const Arm& b=c.to.arm[i];
+                Arm &a=s.arm[i];Arm b=c.to.arm[i];b.at.x-=b.meet*fabsf(rest.bone[CHEST].local(rest.bone[i?UPPER_R:UPPER_L].o).x)/reach[i];
+                if(role==OKAFOR&&b.at.x<-.10f&&b.at.z<.52f)b.at.z+=mix(.03f,.125f,ss(-.30f,-.62f,b.at.y)); // his waist is fuller: hands laid on it need the room
                 const float far=.36f*sqrtf(len(a.at-b.at)+.25f*len(a.back-b.back));
                 a.at=swing(a.at,b.at,w(.05f,1,far));
                 a.pole=unit(mix(a.pole,b.pole,w(.03f,1,far)));
@@ -322,7 +336,7 @@ struct Part {
                 Frame A=Frame::look({},a.point,a.back),B=Frame::look({},b.point,b.back);
                 Frame m=shortTurn(A,B,k);a.point=m.z;a.back=m.y;
                 a.f=blend(a.f,b.f,Q{sat(w(.075f)),sat(w(.09f)),sat(w(.108f)),sat(w(.126f))});
-                a.lips=mix(a.lips,b.lips,sat(w(.05f,1,far)));
+                a.lips=mix(a.lips,b.lips,sat(w(.05f,1,far)));a.meet=mix(a.meet,b.meet,sat(w(.05f,1,far)));
             }
         }
         return s;
@@ -473,6 +487,7 @@ struct Part {
         }
         // Arms.
         chest=p.bone[CHEST];
+        Frame wrist_[2];Fingers held_[2];
         for(int i=0;i<2;i++){
             const Arm& a=s.arm[i];
             float sx=i?-1:1;
@@ -521,6 +536,19 @@ struct Part {
                     g.wrist.x=goal.x;g.wrist.y=goal.y;g.wrist.z=goal.z;
                     hand(p,i,grip);
                 }
+            }
+            wrist_[i]=goal;held_[i]=grip;
+        }
+        // Hands that touch keep their places to each other exactly; breath and the lag of each arm move them together.
+        if(const float meet=std::min(s.arm[0].meet,s.arm[1].meet);meet>.001f){
+            const float w=smooth(meet);V want[2];
+            for(int i=0;i<2;i++){const Arm& a=s.arm[i];const float sx=i?-1:1,half_=fabsf(rest.bone[CHEST].local(rest.bone[i?UPPER_R:UPPER_L].o).x);want[i]=V{sx*(a.at.x*reach[i]+half_),a.at.y*reach[i],a.at.z*reach[i]};}
+            const V off=(chest.dir(want[1]-want[0])-(wrist_[1].o-wrist_[0].o))*(.5f*w);
+            for(int i=0;i<2;i++){
+                const Arm& a=s.arm[i];const float sx=i?-1:1;Frame goal=wrist_[i];goal.o+=i?off:-off;
+                const Frame still=Frame::look(goal.o,chest.dir({sx*a.point.x,a.point.y,a.point.z}),chest.dir({sx*a.back.x,a.back.y,a.back.z}));goal=shortTurn(goal,still,w); // and the fingers do not trail
+                Gesture g(p,i);g.solve(goal,1,chest.dir({sx*a.pole.x,a.pole.y,a.pole.z}));
+                g.wrist.x=goal.x;g.wrist.y=goal.y;g.wrist.z=goal.z;hand(p,i,held_[i]);
             }
         }
         // Legs.

@@ -86,7 +86,7 @@ struct Gods:GodsSets,Staged {
         shoot(p4-.10f,AP|T|SC,{{-1330,1330,-500},2300,.10f,.02f,.05f},{{-1600,1300,-200},1300,.12f,.02f,.05f});
         // the lights find them, one line of a song at a time
         seated(-.5f);
-        const Arms strike[6]={{CLAWED,HIP},{FOLD,FOLD},{HIP,CHESTED},{ALOFT,HIP},{HIP,VEE},{VEE,HIP}};const Mood sort[6]={SLY,SMUG,DELIGHT,ARCH,BEAM,SLY};
+        const Arms strike[6]={{CLAWED,HIP},FOLD,{HIP,CHESTED},{ALOFT,HIP},{HIP,VEE},{VEE,HIP}};const Mood sort[6]={SLY,SMUG,DELIGHT,ARCH,BEAM,SLY};
         int k=0;for(auto* p:gods()){p->at(GODS-.3f).left(strike[k].l).right(strike[k].r).face(sort[k]).look(HOUSE).head(-.03f,0,k&1?.05f:-.05f).spine(-.02f,0,0,.25f).over(.1f);p->feel(GODS-.1f,.35f);k++;}
         ape.at(GODS-.3f).left(WELCOME).right(WELCOME).face(BEAM).look(HOUSE).head(-.03f,-.3f,0).over(.1f);ape.at(GODS+.7f).left(HEART).right(BESIDE).face(DELIGHT).head(0,-.25f,.05f).over(.5f);
         // every god backs a creature
@@ -105,12 +105,12 @@ struct Gods:GodsSets,Staged {
         // in the bag
         ape.place(BAG-.13f,chairAt(6),facing_(6));
         ape.at(BAG-.3f).arms(FOLD).face(SMUG).look(HOUSE).head(-.02f,-.4f,.05f).spine(-.04f,0,0,.2f).over(.1f);
-        ape.at(t0("game",BAG)-.1f).left(FOLD).right(THUMBS).face(BEAM).head(-.04f,-.4f,-.06f).over(.4f);
+        ape.at(t0("game",BAG)-.1f).left(FOLD_OVER).right(THUMBS).face(BEAM).head(-.04f,-.4f,-.06f).over(.4f);
         tiger.at(BAG-.3f).arms(DOWN).left(HIP).face(ARCH).look(chairAt(6)+Y*1300).head(.02f,-.5f,.05f).spine(0).over(.1f);
         // they all look at what he has backed, and then they laugh
         hush(HUSH-.2f,ARCH,square(-4)+Y*60,.26f);for(auto* p:gods()){p->at(HUSH-.19f).arms(LEANT).over(.1f);p->feel(HUSH,.0f);p->feel(LAUGHS,.9f);}
         k=0;for(auto* p:gods()){p->at(HUSH+.75f+.08f*k).face(k%2?SHOCK:ARCH).look(k%2?headOf((k+5)%6):headOf((k+1)%6)).head(.02f,k%2?.35f:-.35f,0).spine(.14f).over(.5f);k++;}
-        k=0;for(auto* p:gods()){p->at(LAUGHS-.3f).arms(k%2?HUG:HIP).face(BEAM).look(HOUSE).head(-.14f,0,k%2?.08f:-.08f).spine(-.06f,0,0,.3f).over(.1f);laugh(*p,LAUGHS,LAUGHS+1.5f,k);k++;}
+        k=0;for(auto* p:gods()){p->at(LAUGHS-.3f).arms(k%2?BELLY:Arms(HIP)).face(BEAM).look(HOUSE).head(-.14f,0,k%2?.08f:-.08f).spine(-.06f,0,0,.3f).over(.1f);laugh(*p,LAUGHS,LAUGHS+1.5f,k);k++;}
         ape.at(LAUGHS-.3f).arms(SHRUG).face(ARCH).look({-900,1300,-1800}).head(0,.35f,.05f).spine(0).over(.1f);ape.feel(LAUGHS,.6f);
         ape.at(LAUGHS+1.0f).arms(DOWN).left(HIP).face(SMUG).look(HOUSE).head(0,-.3f,.05f).over(.5f);
         // each of them, for the first time
@@ -165,7 +165,7 @@ struct Gods:GodsSets,Staged {
         for(auto* p:{&tiger,&scorpion,&redwoodGod})p->at(THEYLOOK-.3f).arms(LEANT).face(ARCH).look(square(-4)+Y*150).spine(.24f).head(.10f).hips({0,0,0}).over(.1f);
         tiger.at(armor+.4f).face(BEAM).head(.04f,.15f,0).over(.4f);scorpion.at(armor+.8f).face(SMUG).head(.05f,-.2f,0).over(.4f);
         for(auto* p:{&tiger,&scorpion})p->at(SKINNY-.3f).arms(LEANT).face(SMUG).look(square(-4)+Y*150).spine(.30f).head(.12f).over(.1f);
-        smallpox.at(POX-.3f).arms(HUG).face(BEAM).look(HOUSE).head(-.10f,0,.06f).spine(-.03f).over(.1f);laugh(smallpox,POX+.1f,INFECT-.25f,1);
+        smallpox.at(POX-.3f).arms(BELLY).face(BEAM).look(HOUSE).head(-.10f,0,.06f).spine(-.03f).over(.1f);laugh(smallpox,POX+.1f,INFECT-.25f,1);
         smallpox.at(INFECT-.12f).left(SHRUG).right(SHRUG).face(SLY).look(HOUSE).head(.02f,-.08f,.08f).over(.35f);
         smallpox.at(DIE-.12f).left(HIP).right(with(HUSHED,POINT)).face(SMUG).head(.05f,.05f,-.08f).over(.35f);
         bacteria.at(POX-.3f).arms(DOWN).left(HIP).face(BEAM).look(HOUSE).head(-.05f,.2f,0).over(.1f);bacteria.at(INFECT+.3f).face(ARCH).look(headOf(5)).head(.02f,.45f,0).over(.4f);
@@ -228,7 +228,7 @@ struct Gods:GodsSets,Staged {
         const V top=TC+V{0,H+16,330};
         for(auto* p:company())p->feel(WIND+.1f,1);
         seated(WIND-.01f);ape.place(WIND-.01f,top,0);
-        ape.at(WIND-.2f).arms(HUG).face(SLY).look(HOUSE).head(.12f).spine(.12f).hips({0,-70,0}).over(.1f);
+        ape.at(WIND-.2f).arms(BELLY).face(SLY).look(HOUSE).head(.12f).spine(.12f).hips({0,-70,0}).over(.1f);
         ape.at(CH1-.22f).arms(VEE).face(BEAM).look(HOUSE).head(-.05f).spine(-.03f,0,0,.35f).hips({0,0,0}).over(.34f,.12f);
         hush(WIND-.2f,SMUG,top+Y*1300);{int k=0;for(auto* p:gods()){p->at(CH1-.05f+.03f*k).arms(k%2?BOTHUP:STOPIT).face(SHOCK).head(-.05f,0,0).spine(-.05f).over(.28f);k++;}}
         // three cards, turned over
@@ -273,7 +273,7 @@ struct Gods:GodsSets,Staged {
         // a human sees the dam
         june.feel(SEES,.4f);june.place(SEES-.13f,{640,0,200},-.42f);
         june.at(SEES-.3f).left(HIP).right(DOWN).face(ARCH).look({-520,260,300}).head(.14f,-.15f,.04f).spine(.10f).over(.1f);
-        june.at(FIGURES-.35f).right(TEMPLE).left(FOLD).face(EARNEST).head(.10f,-.12f,-.05f).spine(.04f).over(.45f);
+        june.at(FIGURES-.35f).right(TEMPLE).left(FOLD_OVER).face(EARNEST).head(.10f,-.12f,-.05f).spine(.04f).over(.45f);
         june.at(t0("how",FIGURES)-.05f).right(with(ALOFT,POINT)).left(HIP).face(DELIGHT).look(HOUSE).head(-.04f,.1f,.05f).spine(-.02f,0,0,.2f).over(.38f,.1f);
         june.place(DAMMING-.13f,{0,1292,-60},0);june.at(DAMMING-.3f).arms(HIP).face(SMUG).look(HOUSE).head(-.02f,0,.04f).spine(0,0,0,.2f).over(.1f);
         june.at(t0("rivers")-.25f).arms(VEE).face(BEAM).head(-.05f).over(.45f,.08f);
@@ -354,7 +354,7 @@ struct Gods:GodsSets,Staged {
         ape.rides.push_back({CHIP-.13f,STATUES-.13f,[this](float){return aspect>1?V{-1900,0,350}:V{-120,0,500};},.34f,[this](float){return aspect>1?.34f:.0f;}});ape.cuts.push_back(CHIP-.13f);ape.cuts.push_back(STATUES-.13f);ape.feel(CHIP,.5f);
         ape.at(CHIP-.3f).left(OFFER).right(DOWN).face(ARCH).look({300,1900,0}).head(-.05f,.3f,0).spine(0).over(.1f);ape.at(SUMS[0]).left(PRESENT).face(SHOCK).head(-.05f,.3f,.04f).over(.4f);
         ape.at(FASTB-.05f).left(TEMPLE).right(HIP).face(EARNEST).look(HOUSE).head(.02f,.05f,0).over(.45f);
-        ape.at(LOWBALL-.3f).left(with(BESIDE,FLAT)).right(HIP).face(ARCH).look(HOUSE).head(0,.1f,.06f).over(.1f);ape.at(SUMS[3]).arms(HEART).left(PRESENT).face(SHOCK).look({300,900,0}).head(.02f,.3f,0).over(.4f);
+        ape.at(LOWBALL-.3f).left(with(BESIDE,FLAT)).right(HIP).face(ARCH).look(HOUSE).head(0,.1f,.06f).over(.1f);ape.at(SUMS[3]).right(HEART).left(PRESENT).face(SHOCK).look({300,900,0}).head(.02f,.3f,0).over(.4f);
         // statues: caught in the middle of a thought
         {const Arms a[6]={{CLAWED,HIP},{with(AHEAD,POINT),HIP},{WELCOME,CHESTED},{HIP,with(ALOFT,POINT)},{VEE,HIP},{HIP,SHRUG}};const Mood m[6]={SLY,EARNEST,BEAM,ARCH,DELIGHT,SHOCK};int k=0;
             for(auto* p:gods()){p->at(STATUES-.3f).left(a[k].l).right(a[k].r).face(m[k]).look(HOUSE+V{(k-2.5f)*500,0,0}).head(0,.1f*(k-2.5f)*.4f,k&1?.05f:-.05f).spine(0).hips({0,0,0}).hush(k==2?.6f:.2f).over(.1f);p->at(COPY).hush(0).over(.2f);k++;}}
@@ -364,8 +364,8 @@ struct Gods:GodsSets,Staged {
         // six fingers
         int k_=0;
         seated2(SIX-.13f);hush(SIX-.3f,ARCH,EASEL+Y*500);for(auto* p:gods())p->feel(SIX,.4f);
-        {int k=0;for(auto* p:gods()){bool l=k==1||k==3;p->at(LAUGHING+.05f*k).left(HUG).right(l?with(AHEAD,POINT):HUG).face(BEAM).head(-.10f,-.25f,0).spine(-.03f).over(.35f);laugh(*p,LAUGHING+.2f,DUMB-.2f,k);k++;}}
-k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(BEAM).look(HOUSE).head(-.06f).spine(-.02f).over(.1f);p->at(REPAINT+.25f+.1f*k_).arms(DOWN).face(ARCH).look(EASEL+Y*500).head(.02f,-.35f,0).spine(.03f).over(.5f);p->at(LONG-.1f+.12f*k_).face(WORRY).head(.0f,-.35f,0).over(.6f);k_++;}
+        {int k=0;for(auto* p:gods()){bool l=k==1||k==3;p->at(LAUGHING+.05f*k).left(BELLY.l).right(l?with(AHEAD,POINT):BELLY.r).face(BEAM).head(-.10f,-.25f,0).spine(-.03f).over(.35f);laugh(*p,LAUGHING+.2f,DUMB-.2f,k);k++;}}
+k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(BELLY).face(BEAM).look(HOUSE).head(-.06f).spine(-.02f).over(.1f);p->at(REPAINT+.25f+.1f*k_).arms(DOWN).face(ARCH).look(EASEL+Y*500).head(.02f,-.35f,0).spine(.03f).over(.5f);p->at(LONG-.1f+.12f*k_).face(WORRY).head(.0f,-.35f,0).over(.6f);k_++;}
     }
     static constexpr V EASEL{-2120,420,160};
 
@@ -381,14 +381,14 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(HUG).face(
         shoot(BLUE+3.6f,HJ|HO,{{0,1350,-2100},1900,.0f,.02f,.07f},{{-30,1400,-2100},1450,.0f,.02f,.07f});
         shoot(BLUE+6.9f,0,{{1290,1010,-60},2300,-.12f,.10f,.16f},{{1290,1060,-60},1500,-.12f,.10f,.14f});
         Part* h[4]={&june,&felix,&okafor,&ada};
-        for(int i=0;i<4;i++){Part& p=*h[i];int k=SITS[i];p.place(SEATS-.13f,chairAt(k),facing_(k));p.feel(SEATS,.3f);p.at(SEATS-.3f).arms(i&1?HIP:HUG).face(BEAM).look(HOUSE).head(-.10f,0,i&1?.06f:-.06f).spine(-.03f).hips({0,0,0}).stand().over(.1f);laugh(p,SEATS+.05f,MACHINE,i);}
+        for(int i=0;i<4;i++){Part& p=*h[i];int k=SITS[i];p.place(SEATS-.13f,chairAt(k),facing_(k));p.feel(SEATS,.3f);p.at(SEATS-.3f).arms(i&1?Arms(HIP):BELLY).face(BEAM).look(HOUSE).head(-.10f,0,i&1?.06f:-.06f).spine(-.03f).hips({0,0,0}).stand().over(.1f);laugh(p,SEATS+.05f,MACHINE,i);}
         // each lays a card on the table; each card turns itself over
         const float at[3]={CHATBOT,CANT,DECADES},yet[3]={YET3A,YET3B,YET3C};Part* who[3]={&june,&okafor,&felix};
         for(int i=0;i<3;i++){Part& p=*who[i];
             p.at(at[i]-.3f).left(PRESENT).right(HIP).face(i==1?SMUG:ARCH).look(HOUSE).head(0,.05f,.05f).spine(0).over(.1f);
             p.at(at[i]+.65f).left(i==1?SHRUG:WAG).right(i==1?SHRUG:HIP).face(SMUG).head(-.02f,0,-.05f).over(.4f);
             p.at(yet[i]-.02f).left(DOWN).face(SHOCK).look(TC+V{V(seat(SITS[i==0?0:i==1?2:1])-TC).x*.55f+430,H+330,-900}).head(.05f,.30f,0).over(.35f);}
-        felix.at(t0("bubble",DECADES)-.1f).left(PRESENT).right(SHRUG).head(0,.05f,.06f).over(.35f);felix.at(t0("bet",DECADES)-.1f).left(FOLD).right(FOLD).face(SMUG).head(.02f,0,-.05f).over(.35f);
+        felix.at(t0("bubble",DECADES)-.1f).left(PRESENT).right(SHRUG).head(0,.05f,.06f).over(.35f);felix.at(t0("bet",DECADES)-.1f).arms(FOLD).face(SMUG).head(.02f,0,-.05f).over(.35f);
         for(int i=0;i<4;i++){Part& p=*h[i];p.at(BLUE-.3f).arms(DOWN).face(SHOCK).look({0,1900,300}).head(-.06f).spine(-.03f).over(.1f);p.at(BLUE+2.2f).face(WORRY).look(square(NOW)+Y*200).head(.02f,.2f,0).over(.8f);
             p.at(BLUE+3.3f).arms(DOWN).left(i==0?HEART:DOWN).face(WORRY).look(i==0?HOUSE:square(NOW)+Y*150).head(.02f,i==0?0:.2f,0).spine(0).over(.1f);p.at(BLUE+5.0f).look(square(NOW)+Y*150).head(.03f,.22f,0).over(.8f);}
     }

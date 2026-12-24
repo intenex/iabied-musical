@@ -14,11 +14,11 @@ struct Rehearsal:Show {
         june.place(0,{460,0,0},-.12f);felix.place(0,{-460,0,0},.12f);
         june.feel(0,1);felix.feel(0,1);
         // Each pose for two seconds, in the order of the library.
-        const Arm list[]={DOWN,WELCOME,OFFER,ALOFT,VEE,HIP,AHEAD,WAG,HEART,STOPIT,SHRUG,CLASP,TIP};
+        const Arms list[]={DOWN,WELCOME,OFFER,ALOFT,VEE,HIP,AHEAD,WAG,HEART,STOPIT,SHRUG,CLASP,TIP};
         const Mood moods[]={CALM,DELIGHT,BEAM,SLY,ARCH,SCOLD,HOPE,PLEAD,SHOCK,WORRY,SORROW,TENDER,SMUG};
         for(int i=0;i<13;i++)for(auto* p:{&june,&felix}){
             auto& c=p->at(2.f*i).over(.55f).face(moods[i]);
-            if(i==6||i==7||i==10||i==12)c.right(list[i]).left(i==12?DOWN:HIP);else c.arms(list[i]);
+            if(i==6||i==7||i==10||i==12)c.right(list[i].r).left(i==12?DOWN:HIP);else c.arms(list[i]);
         }
         // Then a walk across, a turn and back.
         june.go(27,30,{-460,0,0},0);june.go(30.5f,33.5f,{460,0,300},-.12f);
