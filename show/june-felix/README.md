@@ -1016,7 +1016,7 @@ for edition in "$out" "$out/uhd"; do
   nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready --curtain
   nice -n 10 python3 "$src/continuity.py" --output "$edition" --ready --studio
 done
-xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-mouth.cpp" -o "$out/check-mouth"
+xcrun -sdk macosx clang++ -std=c++20 -O3 -framework CoreText -framework CoreGraphics -framework Foundation "$src/check-mouth.cpp" -o "$out/check-mouth"
 nice -n 10 "$out/check-mouth" 1 01 02 16 > "$out/qa/mouth.csv"
 xcrun -sdk macosx clang++ -std=c++20 -O3 "$src/check-glides.cpp" -o "$out/check-glides"
 nice -n 10 "$out/check-glides" 01 05 08 10 05~retrain 11~balance 13~ai-checks-ai 15~the-cures 16~the-number > "$out/qa/glides.csv"

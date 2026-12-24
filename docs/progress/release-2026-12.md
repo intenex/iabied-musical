@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-Everything is built and checked. What is left is final frames, films, uploads and the site. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18. Not yet: June and Felix, then 16, 06, 02, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
+**Stopped on 23 December, 17:34: no final renders until the characters are flawless** (the user). See the last section. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18. Not yet: June and Felix, then 16, 06, 02, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
@@ -80,3 +80,12 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - No. 02 was looked at again, 48 moments in both shapes: nothing to fix.
 - Each finished scene gets a contact sheet, a scan for single odd frames and its streaming copies while the next ones render. So far every flagged frame is a blink or a quick hand.
 - Free disk swings by several GB with macOS's swap files. The masters stop below 2 GB.
+
+## 23 December, evening: the characters again, before any final render
+
+The user looked at them and wants them far better: natural, perfect, flawless, and no final renders before that. All master renders are stopped. The 19 finished masters in `out/june-felix/{landscape,portrait}` are the old look: kept only for the before-and-after clips, to be drawn again.
+
+- Done: hands rest on things instead of hovering (`laid.hpp`); idle arms hang (`hang.hpp`); two to four calm steps when turning on the spot instead of eight (`gait.hpp`); new faces, eyes and lips (`face.hpp`); slim brackets under the sideboard's shelves.
+- In work: June's cardigan and Felix's shirt, how they are cut and how they fall.
+- Then: every scene looked at again in both shapes; Nos. 16, 06 and 02 with the new cast; before-and-after clips for the user.
+- **Before the final renders:** the room's light is baked at quick quality since the brackets changed. Bake it properly (`light.sh 2048 5.35`, and the curtain call's `light.sh --curtain` at 1536 7.4), and rebuild `stage-fine` and `stage-steady`.
