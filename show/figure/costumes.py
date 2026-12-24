@@ -167,7 +167,7 @@ def shirt(form, wing=False, studs=None):
             top, d = stand_ring(t, form, base-10*k, base+31*k, 3.4*k, linen, tilt=9*k)
             for s in (-1, 1):
                 i = int(round((.045 if s > 0 else .955)*119)); o, x, yy, z = facing(top[i]+d[i]*1*k, d[i]+np.array([0, 0, .5])); u, w = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 9)); g = np.stack([s*(1+23*u*(1-.30*w))*k, (0-27*w*(.30+.70*u))*k, (2.+10*np.sin(w*1.3)*(.4+.6*u)+4*u)*k], 2)
-                g = place(o, x, yy, z, g); uv = np.stack([u*24, w*27], 2); t.patch(g, uv, linen, stand='body', flip=s > 0); t.patch(g-z*1.1*k, uv, linen, stand='body', flip=s < 0); t.tube(np.concatenate([g[:, -1], g[-1, ::-1]]), .9*k, linen, 5, stand='body')
+                g = place(o, x, yy, z, g); uv = np.stack([u*24, w*27], 2); one = ('body', top[i]); t.patch(g, uv, linen, stand=one, flip=s > 0); t.patch(g-z*1.1*k, uv, linen, stand=one, flip=s < 0); t.tube(np.concatenate([g[:, -1], g[-1, ::-1]]), .9*k, linen, 5, stand=one)
         else: # turned down
             n = 121; a = np.linspace(.085, 1-.085, n)*2*np.pi; ring_, _ = neck_ring(form, base-9*k, 4.*k, 241, 6*k); pick = lambda q: np.stack([np.interp(a, np.linspace(0, 2*np.pi, 241), q[:, i]) for i in range(3)], 1); r = pick(ring_)
             out = np.stack([np.sin(a), 0*a, np.cos(a)], 1); e = np.abs(np.linspace(-1, 1, n)); st = (31-9*ss(.6, 1, e))*k; leaf = (39+22*ss(.62, .97, e))*k; rows = []
@@ -201,12 +201,12 @@ def waistcoat(form, silk=True, watch=True, weave=DAMASK):
 def bow_tie(form, spots=False, big=1.):
     """Worn at the throat; drawn with the shirt, so it is a trimming that needs a cloth to belong to."""
     def add(t, slot_ink):
-        J, k = form.J, form.k; ring_, d = neck_ring(form, J['NECK'][1]-7*k, 11*k, 121, 6*k); o, x, y, z = facing(ring_[0], np.array([0, .10, 1.]))
+        J, k = form.J, form.k; ring_, d = neck_ring(form, J['NECK'][1]-7*k, 11*k, 121, 6*k); o, x, y, z = facing(ring_[0], np.array([0, .10, 1.])); one = ('body', o)
         for s in (-1, 1): # each side is two flat ends, one behind the other
             for back in (1, 0):
                 u, w = np.meshgrid(np.linspace(0, 1, 15), np.linspace(-1, 1, 13)); h = (6+13.5*ss(0, .75, u)+1.5*back)*big; g = np.stack([s*(3+(43-3*back)*u*big+back*2), h*w*(1-.04*np.cos(u*9)), 3.2*(1-back)-3.4*back+3.4*(1-w**2)*(1-.5*u)+1.6*np.sin(w*5+u*3)*(1-u)*.8+2.2*u], 2)*k; g = place(o, x, y, z, g)
-                uv = np.stack([u*44, w*18], 2); uv = np.concatenate([uv, np.full(uv.shape[:2]+(1,), SILK)], 2); t.patch(g, uv, slot_ink, stand='body', flip=s < 0); t.patch(g-z*1.8*k, uv, slot_ink, stand='body', flip=s > 0); t.tube(np.concatenate([g[0], g[1:, -1], g[-1, ::-1]]), 1.1*k, slot_ink, 6, stand='body')
-        t.dome(o+z*2.5*k, z, 9.5*k*big**.5, 8*k, slot_ink, 22, 6, stand='body')
+                uv = np.stack([u*44, w*18], 2); uv = np.concatenate([uv, np.full(uv.shape[:2]+(1,), SILK)], 2); t.patch(g, uv, slot_ink, stand=one, flip=s < 0); t.patch(g-z*1.8*k, uv, slot_ink, stand=one, flip=s > 0); t.tube(np.concatenate([g[0], g[1:, -1], g[-1, ::-1]]), 1.1*k, slot_ink, 6, stand=one)
+        t.dome(o+z*2.5*k, z, 9.5*k*big**.5, 8*k, slot_ink, 22, 6, stand=one)
     return add
 
 def coat(form, tails=False, long=False, silk=False, reach=.905, flower=False, square=True, weave=0., kind='jersey'):

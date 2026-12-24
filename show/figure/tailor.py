@@ -480,7 +480,8 @@ def grain(form, p):
 
 class Trim:
     """Collars, pockets, buttons and seams, laid on a finished garment and carried by it. `stand`: False lies on the cloth and follows
-    its folds, True hangs from it but turns with the body, 'body' is held to the body itself (a bag's straps)."""
+    its folds, True hangs from it but turns with the body, 'body' is held to the body itself (a bag's straps),
+    ('body', point) is held to it as one stiff piece, by that point: a bow tie, which must not stretch between neck and chest."""
     def __init__(self, form, top, base, f, rims):
         self.form, self.top, self.base, self.f, self.rims = form, top, base, f, rims
         self.n = normals(top, f); self.mesh = trimesh.Trimesh(top, f, process=False)
@@ -653,8 +654,9 @@ class Trim:
         p = np.array(self.p); q, _, t = trimesh.proximity.closest_point(trimesh.Trimesh(self.base, self.f, process=False), p)
         b = np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(self.base[self.f[t]], q)), 0, 1); b /= b.sum(1, keepdims=True)
         nb = normals(self.base, self.f); n = np.einsum('ij,ijk->ik', b, nb[self.f[t]]); n /= np.linalg.norm(n, axis=1, keepdims=True)
-        off = p-q; stand = np.array([bool(a) for a in self.stand]); held = np.array([a == 'body' for a in self.stand]); h = (off*n).sum(1); off[held] = p[held]
-        bone, w = top(self.carry(p)); more = {}
+        off = p-q; stand = np.array([bool(a) for a in self.stand]); stiff = [i for i, a in enumerate(self.stand) if isinstance(a, tuple)]; held = np.array([isinstance(a, tuple) or a == 'body' for a in self.stand]); h = (off*n).sum(1); off[held] = p[held]; by = p.copy()
+        if stiff: by[stiff] = [self.stand[i][1] for i in stiff]
+        bone, w = top(self.carry(by)); more = {}
         if self.sheets:
             on = np.array([a is not None for a in self.held]); seat = np.array([(0, 0., 0., 0.) if a is None else a for a in self.held], float); h = np.where(on, seat[:, 3], h); off[on] = np.c_[seat[on, 1:3], np.zeros(on.sum())]
             g = np.concatenate([a.reshape(-1, 3) for a, _ in self.sheets]); q, _, u = trimesh.proximity.closest_point(trimesh.Trimesh(self.base, self.f, process=False), g); B = np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(self.base[self.f[u]], q)), 0, 1)

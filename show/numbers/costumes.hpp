@@ -79,18 +79,23 @@ struct Wear:Costume {
         {Scope skull(g,head);Groom(face,g,pose.fringe,pose.knot).portrait(&lips);}
         size_t end=g.v.size();
         const bool dyed=fabsf(fit_.hair.x-1)+fabsf(fit_.hair.y-1)+fabsf(fit_.hair.z-1)>.01f;
+        // The few loose curls on the crown take the dyed colour of the locks around them, a little lighter or darker as they were.
+        vector<size_t> loose;V locks{};float many=0;
         for(size_t i=start;i<end;i++){
             auto& v=g.v[i];
             if(int(v.p.w+.5f)!=HAIR)continue;
+            if(dyed&&v.n.w>=0&&v.uv.x>=-2&&fit_.hair.x<=5){V q=head.local(v.p.xyz);if(q.y>62||q.z<40){loose.push_back(i);continue;}} // not a brow, nor a lash
             // The main locks carry their tone packed into n.w, and the shader reads that instead of the colour. Unpack it to dye them.
             if(v.n.w<0&&dyed){
                 const float packed=floorf(-v.n.w),tone=(packed-1)/2048;const int comb=std::max(0,int(floorf((v.uv.x+4)/64)));
                 const bool him=(comb>=5&&comb<=10)||comb==17||comb==18||comb==20;
                 v.c.xyz=tone>.0001f?V{powf(tone,2.2f),powf(tone*(him?34/47.f:29/39.f),2.2f),powf(tone*(him?28/47.f:27/39.f),2.2f)}:V(v.c.xyz);v.n.w=-v.n.w-packed;
                 if(fit_.hair.x>5)v.c.xyz=V{.92f,.90f,.86f}*(.72f+.9f*tone);else v.c.xyz*=fit_.hair; // past five it is simply white
+                locks+=v.c.xyz;many++;
             }else if(fit_.hair.x>5)v.c.xyz=V{.84f,.81f,.76f}; // brows and moustache too
             else v.c.xyz*=dyed?V{powf(fit_.hair.x,.6f),powf(fit_.hair.y,.6f),powf(fit_.hair.z,.6f)}:V{1,1,1}; // brows and stray hairs follow part of the way
         }
+        if(many>0)for(size_t i:loose){auto& c=g.v[i].c;const float light=dot(V(c.xyz),V{.21f,.72f,.07f})/.075f;c.xyz=locks/many*std::clamp(.55f+.45f*light,.7f,1.5f);}
         if(fit_.whisker!=Whisker::NONE)whiskers(lips.top);
         if(fit_.specs!=Specs::NONE)spectacles();
         if(fit_.cut==Outfit::COCKTAIL)bouffant(start,end);
