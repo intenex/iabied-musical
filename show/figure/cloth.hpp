@@ -163,7 +163,8 @@ struct Hang {
         }
     }
     // One frame. The obstacle already knows where the body was and where it is now.
-    void step(const Rig& rig,Obstacle& skin,const vector<Slab>& things,int rounds,float calm){
+    // `calm` is how much of its speed cloth keeps from one frame to the next, `rough` how much of its friction it has (less while it settles before a film starts).
+    void step(const Rig& rig,Obstacle& skin,const vector<Slab>& things,int rounds,float calm,float rough=1){
         size_t n=x.size();
         vector<V> go(n),pinned(n),ride(n);vector<float> gap(g.gap);vector<uint8_t> still(n,0);vector<V> stop(n); // `stop`: the way out of what a point touches; cloth does not bounce
         for(size_t i=0;i<n;i++){
@@ -252,7 +253,7 @@ struct Hang {
                 }
                 if(push>0||h<.6f||held){ // friction
                     V slip=x[i]-was[i];slip-=m*dot(m,slip);
-                    float s=len(slip),hold=held?1e9f:g.grip*(push+.12f);
+                    float s=len(slip),hold=held?1e9f:rough*g.grip*(push+.12f);
                     x[i]-=slip*(s>hold?hold/s:1.f);
                 }
                 still[i]=held;

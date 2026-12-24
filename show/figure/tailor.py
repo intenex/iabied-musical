@@ -425,7 +425,7 @@ def tuck(out, inner, outers, margin, form, reach=80, behind=0):
     It is still there for the cloth above to rest on, but it can never show through a deep fold."""
     k = form.k; at = lambda n: sparse.csr_matrix((out[n+'/mix'], out[n+'/col'], out[n+'/row']))@out[n+'/x']
     p = at(inner); n = normals(p, out[inner+'/fine']); under = np.zeros(len(p), bool)
-    margin = margin+behind*ss(20*k, -40*k, p[:, 2]) # `behind`: how much more a shirt rides up the back of someone who sits down
+    margin = margin+behind*ss(20*k, -40*k, p[:, 2]) # `behind`: how much more (or less) of it may show at the back than in front
     # The garment above can slide open in front, but hardly at all where the arm holds it: there its edge may come much nearer.
     J = form.J['UPPER_L']; at_arm = ss(.6, .88, np.abs(p[:, 0])/J[0])*ss(-240*k, -160*k, p[:, 1]-J[1]); margin = margin*k*(1-.72*at_arm)
     for o in outers:
@@ -455,6 +455,12 @@ def runs(loop, on):
     if on.all(): return [loop]
     at = int(np.argmin(on)); o = np.roll(on, -at); l = np.roll(loop, -at, 0); e = np.flatnonzero(np.diff(np.r_[0, o.astype(int), 0]))
     return [l[a:b] for a, b in zip(e[::2], e[1::2])]
+def bridged(on, most=4):
+    """Marks along a closed line, with gaps of up to `most` points filled in: one stray point may not cut a collar short."""
+    n = len(on); o = np.tile(on, 3); e = np.flatnonzero(np.diff(np.r_[1, o.astype(int), 1]))
+    for a, b in zip(e[::2], e[1::2]):
+        if b-a <= most: o[a:b] = True
+    return o[n:2*n]
 def spaced(line, step):
     """The same line with points a set distance apart."""
     line = np.asarray(line, float); run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]

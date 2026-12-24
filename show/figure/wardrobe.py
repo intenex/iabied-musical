@@ -209,6 +209,7 @@ def jeans(form, name, colour, turnup=True, thread=None, kind='denim'):
 
 # Felix's overshirt, millimetres.
 SHIRT_DROP = 14                 # how far past the point of the shoulder the sleeve is set in
+SHIRT_HEM = (60, 10)            # how far below the hips it ends, and how much it rises at the sides: never above the T-shirt's hem (34), or a strip of that shows
 PLACKET, POCKET = 28, (64, 74)  # the doubled front edge; the chest pocket, width and depth
 COLLAR = (25, 36, 59)           # how high it stands, how far it falls behind, and at its points
 TURNED = 36                     # the rolled cuff
@@ -217,7 +218,7 @@ SHIRT_PUFF, SHIRT_FOLD, SHIRT_FOLDS = 20, 6.4, 40 # how far a sleeve stands off 
 SHIRT_CLOSE = 24   # the most the open front stands off the chest: more, and it billows there like a bust
 def overshirt(form, name, colour, reach=.42):
     """A chambray shirt worn open: collar, placket, horn buttons, one pocket, sleeves rolled above the middle of the forearm; washed soft, and faded at every seam."""
-    J, k = form.J, form.k; hem = J['HIPS'][1]-50*k; bot = lambda x: hem+34*k*np.clip(np.abs(x)/(165*k), 0, 1.25)**2.6
+    J, k = form.J, form.k; hem = J['HIPS'][1]-SHIRT_HEM[0]*k; bot = lambda x: hem+SHIRT_HEM[1]*k*np.clip(np.abs(x)/(165*k), 0, 1.25)**2.6
     fore = np.linalg.norm(J['WRIST_L']-J['ELBOW_L']); upper = np.linalg.norm(J['ELBOW_L']-J['UPPER_L'])
     def folds(p):
         """They wind round the elbow, deepest in the crook, and one long pull runs up to the shoulder."""
@@ -245,7 +246,7 @@ def overshirt(form, name, colour, reach=.42):
     def trims(t):
         base = np.array(hexed(colour)); ink = t.paint(base, 'denim', .80); under = t.paint(np.minimum(1, base*1.14+.03), 'denim', .82); thread = t.paint(np.minimum(1, base*1.22+.05), 'cloth', .8)
         seam = t.paint(base*.86, 'denim', .85); horny = t.paint([.30, .185, .11], 0, .34); dark = t.paint([.035, .022, .016], 0, .7); slit = t.paint(base*.52, 'denim', .85); cotton = t.paint([.62, .60, .55], 'cloth', .8)
-        main = max(t.rims, key=len); neck = np.abs(nk(main)) < 7*k; neck &= main[:, 1] > J['CHEST'][1]+20*k
+        main = max(t.rims, key=len); neck = np.abs(nk(main)) < 7*k; neck &= main[:, 1] > J['CHEST'][1]+20*k; neck = bridged(neck)
         ring = max(runs(main, neck), key=len); low = ~neck & (main[:, 1]-bot(main[:, 0]) < 7*k); edges = [r for r in runs(main, ~neck & ~low) if len(r) > 8]
         def felled(l, side, closed=False): # a flat-felled seam: a soft ridge, one row of stitches beside it, and the dye gone along it
             l = eased(spaced(np.concatenate([l, l[:1]]) if closed else l, 5*k), 8); l[-1] = l[0] if closed else l[-1]; q, n = t.on(l); t.tube(q-n*.7*k, 1.9*k, ink, 8, up=n, flat=.62, weave=-.55)
@@ -499,7 +500,7 @@ LOOKS = {
     'okafor': lambda F: jeans(F, 'jeans', 0x6c6971, False, kind='jersey') | tee(F, 'tee', 0x91887e, (84, 86, 66)) | robe(F, 'coat', 0x742d39),
     'ada': lambda F: jeans(F, 'jeans', 0x283353) | tee(F, 'tee', 0xacc4ba, (84, 86, 66)) | cardigan(F, 'coat', 0xd29334, .80, 34, extra=lambda t: straps(t, t.paint(0x307d86, 'cloth', .78), t.paint(0x214d58, 'cloth', .76), t.paint(0x55a9a1, 'cloth', .82), t.paint(0xd9a441, 0, .5))),
 }
-OPEN = 260
+OPEN, BACK = 260, 110 # a T-shirt under a coat is drawn this far in from the coat's edges, in front and behind. Nobody can look in behind, and what is not drawn cannot come through a fold
 if __name__ == '__main__':
     g = gnm(); rigs = json.load(open(ROOT/'out/figure/rigs.json'))
     for role in (sys.argv[1:] or LOOKS):
@@ -508,5 +509,5 @@ if __name__ == '__main__':
         out = {'body/skin': v, 'body/tri': f, 'body/bone': b, 'body/weight': bw, 'body/joints': np.stack([r['joints'][x] for x in BONES]),
                'body/axes': np.concatenate([r['axes'][x] for x in BONES]), 'body/rest': np.stack([r['rest'][x] for x in BONES])}
         # The coat hangs open and swings wide when an arm goes up, so what it covers is kept much further in from its edge.
-        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee',), 55, F, behind=90); tuck(out, 'jeans', ('coat',), OPEN, F); tuck(out, 'tee', ('coat',), OPEN, F)
+        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee',), 55, F, behind=90); tuck(out, 'jeans', ('coat',), OPEN, F); tuck(out, 'tee', ('coat',), OPEN, F, behind=BACK-OPEN)
         write(ROOT/os.environ.get('JF_CAST', 'out/figure/cast')/f'{role}.fig', out)

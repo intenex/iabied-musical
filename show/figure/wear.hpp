@@ -212,16 +212,19 @@ struct Dresser {
     struct Kept {int frame=INT_MIN;vector<vector<V>> x;} kept[5];
     int rounds=16;float calm=.10f;
     inline static int lead=26; // frames of the performance played in before a still; a whole film plays in everything (main.mm)
-    inline static int walk=18,rest=16; // a jump starts from the pose it was cut in: this many steps to walk into the new one, and to hang there
-    static void draft(){lead=2;walk=7;rest=3;} // rough folds, quickly: for checks of framing and words only
+    // A jump starts from the pose the clothes were cut in: this many steps to walk into the new one, to fall freely until nothing is left lying where it does not belong
+    // (at the pace of the film a front slides off a lap for seconds), and to hang there as they will in the film.
+    inline static int walk=18,settle=30,rest=8;
+    static constexpr float falling=.62f,slippery=.12f; // the speed cloth keeps, and the friction it has, while it settles
+    static void draft(){lead=2;walk=7;settle=5;rest=2;} // rough folds, quickly: for checks of framing and words only
     explicit Dresser(Look& l):look(l),skin(l.body){
         for(auto& c:l.layers)cloth.emplace_back(c->cloth);
         if(auto* q=getenv("ROUNDS"))rounds=atoi(q);
     }
     using Film=std::function<Pose(int)>; // poses already fitted to the body (Body::fit)
-    void step(const Rig& rig,const vector<Slab>& things){
+    void step(const Rig& rig,const vector<Slab>& things,bool settling=false){
         skin.move(rig);skin.bare();
-        for(auto& c:cloth)c.step(rig,skin,things,rounds,calm);
+        for(auto& c:cloth)c.step(rig,skin,things,rounds,settling?falling:calm,settling?slippery:1);
     }
     // From the pose the clothes were cut in, set down where the performer stands and facing their way, to the pose they are in.
     // (Turned bone by bone from the way they were cut, a body that ends up facing the other way is wrung on the way there, and flings the clothes about.)
@@ -248,7 +251,7 @@ struct Dresser {
             Rig aim(look.body,pose(now));
             for(auto& c:cloth)c.place(standing(aim));
             skin.to.clear();skin.move(standing(aim));
-            for(int i=1;i<=walk+rest;i++)step(between(look.body,aim,smooth(sat(i/float(walk)))),i>walk?things:vector<Slab>{});
+            for(int i=1;i<=walk+settle+rest;i++)step(between(look.body,aim,smooth(sat(i/float(walk)))),i>walk?things:vector<Slab>{},i>walk&&i<=walk+settle);
             keep();
         }
         while(now<frame){now++;step(Rig(look.body,pose(now)),things);keep();}
