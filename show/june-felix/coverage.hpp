@@ -724,6 +724,8 @@ struct Coverage {
         static const float fill=getenv("JF_FILL")?atof(getenv("JF_FILL")):1;
         l.keyRGB*=1-.15f*fill*lamp;
         l.skyRGB+=fill*lamp*(group?V{.06f,.055f,.055f}:V{.15f,.14f,.135f});
+        // At the window at dawn he stands against a bright sky: the room gives his face more back.
+        if(!group&&sh.lead==FELIX&&a.mark(FELIX).z<-900)l.skyRGB+=fill*dawn*(1-sun)*V{.21f,.185f,.16f};
         l.exposure=(.545f+.194f*moon-.023f*sun)*(1-a.blackout)*(1-.062f*soft);
         // The first clear patch of sky reaches the table. Hold the
         // ambient sky and practicals steady as the shadow clears.
