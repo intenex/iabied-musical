@@ -13,6 +13,9 @@ const Arm COLLAR{{-.12f,.03f,.30f},{-.70f,.62f,-.05f},{.25f,.20f,.95f},{.90f,-.5
 const Arm THUMBOVER{{.34f,.10f,.10f},{.50f,.55f,-.66f},{.40f,-.40f,.80f},{.80f,-.60f,.10f},POINT}; // over there, behind me
 const Arm CARRY{{.12f,-.86f,.22f},{.02f,-.97f,.20f},{1,0,0},{.60f,-.30f,-.75f},GRIP};              // something heavy hanging from the hand
 const Arm BOTHUP{{.10f,.20f,.56f},{-.10f,.98f,.18f},{.20f,.10f,-.97f},{.80f,-.60f,0},SPRAY};       // look at my hands
+const Arm LUGGAGE{{.34f,-.83f,.16f},{.12f,-.97f,.16f},{1,0,0},{.60f,-.30f,-.75f},GRIP};            // a suitcase, held clear of the knee
+const Arm EASY{{.42f,-.30f,.62f},{.55f,.14f,.82f},{.05f,-1,.16f},{.35f,-.95f,-.20f},OPEN};           // WELCOME, short of whoever stands beside him
+const Arm HIGH{{.20f,.92f,.24f},{.10f,.98f,.12f},{.10f,-.06f,-.99f},{.90f,.05f,-.40f},SPRAY};         // straight up, between two people in a line
 
 struct Alarm:AlarmSets,Staged {
     enum {J=1,F=2,O=4,A=8,TRIO=J|O|A,ALL=15};
@@ -86,7 +89,7 @@ struct Alarm:AlarmSets,Staged {
         felix.at(MAESTRO+1.1f).left(WELCOME).right(HEART).face(DELIGHT).look(HOUSE).over(.5f);
         for(auto* p:company())p->feel(MAESTRO+.3f,.9f);
         felix.place(in-.01f,CENTRE,0);june.place(in-.01f,JSPOT,-.18f);okafor.place(in-.01f,OSPOT,-.22f);ada.place(in-.01f,ASPOT,-.26f);
-        felix.at(in-.2f).arms(WELCOME).face(BEAM).look(HOUSE).head(-.03f).over(.1f);
+        felix.at(in-.2f).left(EASY).right(WELCOME).face(BEAM).look(HOUSE).head(-.03f).over(.1f);
         for(auto* p:{&june,&okafor,&ada})p->at(in-.2f).arms(DOWN).face(DELIGHT).look(HOUSE).head(0).over(.1f);
         june.at(in+.1f).left(HIP).right(ALOFT).over(.4f);okafor.at(in+.2f).left(CHESTED).face(SMUG).over(.4f);ada.at(in+.1f).look({-2350,300,-1500}).face(ARCH).head(0,-.5f,0).over(.4f);
         for(auto* p:company())off(*p,in+1.36f);
@@ -160,7 +163,7 @@ struct Alarm:AlarmSets,Staged {
         if(n==2)shoot(c-.12f,ALL,{{0,1560,0},7000,0,.03f,.06f},{{0,1700,0},4300,0,.03f,.06f});
         felix.place(c-.13f,CENTRE,0);june.place(c-.13f,JSPOT,-.18f);okafor.place(c-.13f,OSPOT,-.22f);ada.place(c-.13f,ASPOT,-.26f);
         felix.at(c-.3f).left(DOWN).right(HEART).face(TENDER).look(HOUSE).head(0).spine(0).hips({0,0,0}).over(.1f);
-        felix.at(t0(want,c)).left(WELCOME).right(HEART).face(DELIGHT).head(-.02f,.08f,-.05f).over(.5f);
+        felix.at(t0(want,c)).left(EASY).right(HEART).face(DELIGHT).head(-.02f,.08f,-.05f).over(.5f);
         felix.at(t0(alarmed,c)-.1f).arms(STOPIT).face(ARCH).head(.03f,0,.06f).over(.4f);
         for(auto* p:{&june,&okafor,&ada})p->at(c-.3f).arms(DOWN).face(n==2?WORRY:DELIGHT).look({0,1300,900}).head(0).spine(0).hips({0,0,0}).over(.1f);
         // Ada has seen it. Nobody else has.
@@ -172,7 +175,7 @@ struct Alarm:AlarmSets,Staged {
         if(n==0)shoot(wouldnt-.12f,F|J|O|A,{{440,1170,560},2700,-.05f,.02f,.05f},{{190,1190,560},2150,-.05f,.02f,.05f});
         if(n==1)shoot(wouldnt-.12f,F|J|O|A,{{-380,1190,600},2700,.16f,.02f,.05f},{{190,1230,700},2350,.16f,.02f,.05f});
         if(n==2)shoot(wouldnt-.12f,F|J|O|A,{{280,1190,560},2900,.05f,.02f,.05f},{{430,1200,560},2250,.05f,.02f,.05f});
-        felix.at(wouldnt-.05f).left(n==1?COLLAR:PRESENT).right(n==1?DOWN:HIP).face(n==1?SMUG:SLY).look(HOUSE).head(-.02f,.10f,.05f).over(.45f);
+        felix.at(wouldnt-.05f).left(n==1?COLLAR:EASY).right(n==1?DOWN:HIP).face(n==1?SMUG:SLY).look(HOUSE).head(-.02f,.10f,.05f).over(.45f);
         felix.at(scene-.12f).arms(WAG).face(ARCH).head(.03f,0,-.06f).over(.4f);
         nono(no2,n);
         // ---- e: "just a teeny chance the AI kills us, dears"
@@ -271,8 +274,11 @@ struct Alarm:AlarmSets,Staged {
     void nono(float at,int n){
         const float two=t0("no",at+.1f);
         for(auto* p:{&june,&okafor}){int s=p==&june?1:-1;
-            p->at(at-.32f).left(HIP).right(WAG).face(n==2?WORRY:ARCH).look(HOUSE).over(.28f);
-            p->at(at-.05f).head(.02f,.22f*s,.05f).over(.24f);p->at(two-.10f).head(.02f,-.22f*s,-.05f).over(.24f);p->at(two+.42f).right(DOWN).face(n==2?WORRY:DELIGHT).head(0).over(.4f);}
+            // each wags the hand on the free side, so neither waves in front of the other
+            if(p==&june)p->at(at-.32f).left(HIP).right(WAG);else p->at(at-.32f).left(WAG).right(DOWN);
+            p->at(at-.32f).face(n==2?WORRY:ARCH).look(HOUSE).over(.28f);
+            p->at(at-.05f).head(.02f,.22f*s,.05f).over(.24f);p->at(two-.10f).head(.02f,-.22f*s,-.05f).over(.24f);if(p==&june)p->at(two+.42f).right(DOWN);else p->at(two+.42f).left(DOWN);
+            p->at(two+.42f).face(n==2?WORRY:DELIGHT).head(0).over(.4f);}
         // Ada shakes her head at them.
         ada.at(at-.25f).arms(n?VEE:HIP).face(n?SHOCK:ARCH).look(face(okafor,at)).head(-.1f,-.4f,0).over(.3f);
         ada.at(two+.4f).left(DOWN).right(with(AHEAD,POINT)).look({-2350,600,-1500}).face(WORRY).head(0,-.5f,0).over(.4f);
@@ -408,7 +414,7 @@ struct Alarm:AlarmSets,Staged {
         felix.at(t0("isn't",SWEET)-.1f).arms(with(HEART,FLAT)).face(TENDER).look(HOUSE).head(.03f,.05f,.12f).over(.45f);
         felix.at(t0("sweet",SWEET)+.5f).face(CALM).head(0).over(1.0f);
         june.place(PAUSED-.13f,{90,SILL,-520},-.15f);okafor.place(PAUSED-.13f,{880,SILL,-560},-.15f);
-        for(auto* p:{&june,&okafor}){p->feel(PAUSED,.4f);p->at(PAUSED-.3f).left(DOWN).right(DOWN).face(DELIGHT).look(CASE+Y*1300).head(0,-.35f,0).spine(0).over(.1f);p->at(PAUSED-.29f).left(CARRY).over(.1f);}
+        for(auto* p:{&june,&okafor}){p->feel(PAUSED,.4f);p->at(PAUSED-.3f).left(DOWN).right(DOWN).face(DELIGHT).look(CASE+Y*1300).head(0,-.35f,0).spine(0).over(.1f);p->at(PAUSED-.29f).left(LUGGAGE).over(.1f);}
         june.at(PAUSED+.35f).right(PRESENT).face(BEAM).over(.4f);okafor.at(PAUSED+.75f).right(with(ALOFT,OPEN)).face(BEAM).look(HOUSE).head(0,.05f,0).over(.4f);
         june.at(off_-.1f).right(HUSHED).face(SLY).look(HOUSE).head(.03f,0,.06f).over(.35f);okafor.at(off_).right(HUSHED).face(SLY).look(HOUSE).over(.35f);
         june.go(off_+.55f,off_+2.8f,{1700,SILL,-420},1.25f);okafor.go(off_+.45f,off_+2.6f,{2300,SILL,-480},1.25f);
@@ -504,8 +510,10 @@ struct Alarm:AlarmSets,Staged {
         throws(felix,bar(3)-.09f,V{-900,0,-560},-2.35f,V{-2360,1000,-1500});throws(okafor,bar(3)-.09f,V{-1700,0,-300},-2.75f,V{-3270,900,-1500});
         throws(june,bar(4)-.09f,V{1150,0,-420},2.45f,V{2700,1300,-1100});throws(ada,bar(4)-.09f,V{1700,0,-250},2.6f,V{3130,900,-1390});
         const V end[4]={{640,0,420},{0,0,640},{1240,0,300},{-560,0,560}};
-        for(float at:{bar(5),bar(8)})for(int i=0;i<4;i++){Part& p=*who[i];p.place(at-.09f,end[i],-end[i].x*.0002f);p.at(at-.3f).arms(at<bar(6)?CARRY:VEE).face(BEAM).look(HOUSE).head(0).spine(0).hips({0,0,0}).over(.1f);}
-        for(int i=0;i<4;i++){who[i]->at(bar(5)+.4f).arms(WELCOME).face(DELIGHT).look({0,2000,-1500}).head(-.1f,0,0).over(.4f);who[i]->at(bar(5)+1.1f).arms(VEE).face(BEAM).look(HOUSE).head(-.05f).over(.4f);}
+        // Four in a line: only the two at the ends spread an arm, everybody else's go straight up, so no hand is in a neighbour's face.
+        auto line=[&](int i,Arm in_,Arm out_){return Arms(i==2?out_:in_,i==3?out_:in_);};
+        for(float at:{bar(5),bar(8)})for(int i=0;i<4;i++){Part& p=*who[i];p.place(at-.09f,end[i],-end[i].x*.0002f);p.at(at-.3f).arms(at<bar(6)?Arms(CARRY):line(i,HIGH,VEE)).face(BEAM).look(HOUSE).head(0).spine(0).hips({0,0,0}).over(.1f);}
+        for(int i=0;i<4;i++){who[i]->at(bar(5)+.4f).arms(line(i,EASY,WELCOME)).face(DELIGHT).look({0,2000,-1500}).head(-.1f,0,0).over(.4f);who[i]->at(bar(5)+1.1f).arms(line(i,HIGH,VEE)).face(BEAM).look(HOUSE).head(-.05f).over(.4f);}
         // One left. It's Ada's.
         felix.place(bar(6)-.09f,{130,0,700},-.35f);ada.place(bar(6)-.09f,{-620,0,900},1.05f);
         felix.at(bar(6)-.3f).arms(with(PAW,SPRAY)).face(SHOCK).look(MICFIRE).head(.10f,-.25f,0).over(.1f);
@@ -514,7 +522,7 @@ struct Alarm:AlarmSets,Staged {
         ada.at(bar(6.75f)).arms(HIP).face(SMUG).look(face(felix,bar(6.5f))).head(-.12f,.2f,.08f).over(.35f);
         felix.at(bar(6.62f)).arms(with(HEART,FLAT)).face(TENDER).look(face(ada,bar(6.5f))).head(.22f,-.35f,.05f).over(.45f);
         // Hands up, all of them.
-        for(int i=0;i<4;i++){who[i]->at(bar(8)+.35f).arms(WELCOME).face(BEAM).over(.3f);who[i]->at(bar(8.42f)).arms(VEE).face(BEAM).head(-.08f,0,0).over(.28f,.12f);}
+        for(int i=0;i<4;i++){who[i]->at(bar(8)+.35f).arms(line(i,EASY,WELCOME)).face(BEAM).over(.3f);who[i]->at(bar(8.42f)).arms(line(i,HIGH,VEE)).face(BEAM).head(-.08f,0,0).over(.28f,.12f);}
     }
     // Buckets that are thrown: from, to, when they leave.
     struct Throw {V a,b;float at,size;};
@@ -589,7 +597,7 @@ struct Alarm:AlarmSets,Staged {
     int cast()const override{return 11;}
     // What hangs from a hand.
     static void hang(Mesh& g,const Pose& p,int hand,float size,Paint k,float water=1){V o=Props::grip(p,hand).o;pail(g,Frame{o-Y*(118*size)},size,k,water);}
-    static void suitcase(Mesh& g,const Pose& p,int hand,unsigned k){V o=Props::grip(p,hand).o;Craft c(g);Frame f{o-Y*175};f=f.turn(Y,.5f);Scope s(g,f);c.box({0,0,0},{300,220,90},14,Paint(k,JERSEY,.7f));for(int x:{-1,1})c.box({x*90.f,0,0},{22,226,94},3,Paint(0x3a2218,MATTE,.6f));g.tube(16,6,[&](float u){float a=u*pi;return four(V{60*cosf(a),112+56*sinf(a),0},9);},Paint(0x3a2218,MATTE,.6f));}
+    static void suitcase(Mesh& g,const Pose& p,int hand,unsigned k){V o=Props::grip(p,hand).o;Craft c(g);const V to=p.bone[HIPS].z;Frame f{o-Y*175};f=f.turn(Y,atan2f(to.x,to.z)-.85f);Scope s(g,f);c.box({0,0,0},{300,220,90},14,Paint(k,JERSEY,.7f));for(int x:{-1,1})c.box({x*90.f,0,0},{22,226,94},3,Paint(0x3a2218,MATTE,.6f));g.tube(16,6,[&](float u){float a=u*pi;return four(V{60*cosf(a),112+56*sinf(a),0},9);},Paint(0x3a2218,MATTE,.6f));}
     static void flute(Mesh& g,const Pose& p,int hand){V o=Props::grip(p,hand).o;Craft c(g);c.spin(o-Y*70,{{0,0},{26,0},{26,3},{4,9},{4,62},{20,80},{27,128},{25,128},{17,82},{0,70}},Paint(0xe8f0f0,GLAZE,.08f),20);g.oval(o+Y*30,{19,20,19},Paint(V{1.0f,.72f,.26f}*.9f,GLAZE,.1f),14,10);}
     // The butler's tray, and where the evening paper lies on it (from TAKE it is in the crooner's hands).
     static V tray(const Pose& p){return p.bone[WRIST_L].at({0,20,70});}
@@ -603,7 +611,7 @@ struct Alarm:AlarmSets,Staged {
             if(!(s.cast&J))return;
             const Outfit& wear=w==Y1921?REPORTER:w==Y1912?PASSENGER:w==Y1986?BRIDE:w==NOW?EVERYDAY:LADY;
             dressed(g,june,wear,t,grounded(june),[&](Mesh& q,const Pose& p){
-                if(w==Y1912){if(t<FRIEND-.13f||t>WAIT-.13f)flute(q,p,t>WAIT-.13f?0:1);else art.flat(q,art.pass,held(p,0,Z,60),.56f,6);}
+                if(w==Y1912){if(t<FRIEND-.13f||t>WAIT-.13f)flute(q,p,t>WAIT-.13f?0:1);else art.flat(q,art.pass,held(p,0,Z,6),.56f,6);}
                 if(w==NOW)suitcase(q,p,0,0xc0553a);
                 if(w==Y1921&&t<POISONED-.13f){Frame f=Props::grip(p,1);V o=f.o;q.rod(o-Y*60,o+Y*190,13,Paint(0x231f22,ENAMEL,.4f),10);Craft(q).box(o+V{0,200,0},{230,16,90},4,Paint(0xc8ccd0,STEEL,.3f));float k=flash(t);if(k>.03f)art.shine(q,art.flash,Frame{o+V{0,215-250*2.0f*k,60}},2.0f*k,1.5f*k);}
                 if(pails)for(int h=0;h<2;h++)if(t<bar(3)||(t>bar(5)-.09f&&t<bar(5)+.45f)||(t<bar(4)+.3f&&t>bar(4)-.09f))hang(q,p,h,.80f,Paint(0xb9bfc4,STEEL,.34f));

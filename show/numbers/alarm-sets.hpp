@@ -325,9 +325,10 @@ struct AlarmSets {
         for(int i=0;i<30;i++){float y=mix(SILL,LINTEL,(i+.5f)/30);for(int s:{-1,1})g.oval({s*(WIDE+76),y,GAP+28},{18,24,16},gilt,10,6);}
         for(int s:{-1,1})for(int e:{0,1}){Scope k(g,Frame{{s*(WIDE+92),e?LINTEL+92:SILL-60,GAP+60}}.turn(Z,(e?1:-1)*-s*pi/4));for(int j=0;j<7;j++){float a=(j-3)*.30f;g.oval({120*sinf(a),120*cosf(a)-60,0},{26,86,16},gilt,12,8);}g.oval({0,-70,14},{40,40,24},gilt,16,10);}
         art.flat(g,art.plate[which],Frame{{0,LINTEL+12,GAP+74}},1.38f,26);
-        // inside: black returns
+        // inside: a pleated drape down each side, in a deep tone of the picture. Plain black there read as a hole in the set.
         Paint dark(0x0d0c10,MATTE,.9f);
-        for(int s:{-1,1})g.patch(2,2,[&](float u,float v){return Vertex(V{s*(WIDE+30),-300+v*3300,GAP-u*1500},dark,Q{},X*float(-s));},false,float(-s));
+        static constexpr uint LEGS[4]={0x9c3a20,0x1b2c58,0x3a2550,0x1f4a45};
+        for(int s:{-1,1})g.patch(150,4,[&](float u,float v){return Vertex(V{s*(WIDE+34-20*cosf(u*2*pi*15)),-300+v*3300,GAP-u*1500},Paint(LEGS[which],VELVET,.7f),Q{});},false,float(-s));
         g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*5000,LINTEL+60,GAP-v*1500},dark,Q{},-Y);},false,1);
         // From 1912 on, fire gets at the frame itself.
         const float hot=which==0?0:which==1?.45f:which==2?.72f:1;

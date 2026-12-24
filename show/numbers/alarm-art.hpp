@@ -227,7 +227,7 @@ struct AlarmArt:Signs {
         wave=cut(1500,240,[](Brush& b){vector<Pair> q={{4,4}};for(int i=0;i<=60;i++){float u=i/60.f;q.push_back({4+u*1492,150+58*powf(fabsf(sinf(u*pi*7)),.7f)});}q.push_back({1496,4});b.shape(q,0x1f5674,false,6,0);
             for(int k=0;k<7;k++){float x=4+(k+.5f)*1492/7;for(int j=0;j<3;j++){vector<Pair> r;for(int i=0;i<=10;i++){float a=mix(-1.2f,1.2f,i/10.f);r.push_back({x+(86-j*24)*sinf(a),70+(100-j*28)*cosf(a)});}b.line(r,6-j,j?0x5a9ab0:0xbfe0e4,true);}}});
         berg=cut(620,560,[](Brush& b){b.shape({{10,10},{70,190},{150,250},{210,430},{290,540},{350,470},{420,480},{470,310},{560,220},{610,10}},0xd6e6ec,false,7,.08f);b.shape({{290,540},{300,300},{230,170},{260,10},{610,10},{560,220},{470,310},{420,480},{350,470}},0x9fc0d0,false,0,.08f);});
-        pass=sheet(640,400,[](Brush& b){b.box(0,0,640,400,IVORY,0,0);b.box(0,296,640,104,DEEP,0,0);keyline(b,14,5,GOLD);set(b,@"BOARDING PASS",320,322,70,IVORY,560,deco());set(b,@"BACK ON BOARD",320,190,82,INK,560,deco());set(b,@"TOMORROW MORNING",320,90,72,CORAL,560,deco());});
+        pass=sheet(640,400,[](Brush& b){b.box(0,0,640,400,IVORY,0,0);b.box(0,296,640,104,DEEP,0,0);keyline(b,14,5,GOLD);set(b,@"BOARDING PASS",320,326,66,IVORY,560,deco());set(b,@"BACK ON BOARD",320,222,78,INK,560,deco());set(b,@"TOMORROW MORNING",320,138,68,CORAL,560,deco());});
         // ================================================================ 1986
         town=sheet(1500,780,[](Brush& b){
             b.fade(0,0,1500,780,0x7a5f6e,0x1a2036);
