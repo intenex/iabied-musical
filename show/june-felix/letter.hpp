@@ -320,6 +320,8 @@ inline void letter(Action& a,const string& id,Aim aim){
         if(t>=34.08f&&t<35.218f)a.shot={INSERT,34.08f,35.218f,-1,-1,LETTER,.45f};
         else if(t>=35.218f&&t<37.95f)a.shot.start=35.218f;
     }else{
+        // Held low and leaning back, so that June and the camera behind her see his mouth over it.
+        constexpr float LOW=58,BACK=.14f;
         // Keep the print toward Felix through his answer. He turns his
         // palm down as he lays the letter on the breakfast table.
         float drop=ss(36.181f,36.913f,t);
@@ -331,9 +333,9 @@ inline void letter(Action& a,const string& id,Aim aim){
         float pass=sinf(pi*turn);
         auto lower=Frame::look(V{441,792,-20},V{.83f,.601f,-.047f});
         float shift=ss(396,532,page.o.x);
-        page.o+=V{53-62*shift,37+6*shift,-60};
+        page.o+=V{53-62*shift,37+6*shift-LOW,-60};
         float rock=.014f*sinf(1.796f*t)+.006f*sinf(3.711f*t);
-        Frame actor=shortTurn(page.turn(X,-.123f+rock).turn(Z,rock*.46f),lower,ready);
+        Frame actor=shortTurn(page.turn(X,-.123f-BACK+rock).turn(Z,rock*.46f),lower,ready);
         actor=shortTurn(actor,home,drop);
         actor.o+=V{-29,31,3}*sinf(pi*drop)+V{-11,11,-24}*pass;
         page=actor.turn(Y,-pi*turn);
