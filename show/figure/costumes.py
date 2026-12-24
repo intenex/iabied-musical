@@ -124,12 +124,14 @@ def revers(t, edge, low, gorge, wide, peak, face, line, collar_ink, back, stand)
     uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, 420*k, n); uv[..., 1] = np.linspace(0, 90*k, len(g))[:, None]
     flat = np.cross(np.gradient(g[9], axis=0), g[10]-g[9]); way = (flat*t.on(g[9])[1]).sum(); t.patch(g, uv, collar_ink, stand='blend', flip=way < 0)
     t.tube(np.concatenate([g[4:-1, 0], g[-2, 1:-1], g[-2:3:-1, -1]]), 1.7*k, collar_ink, 6, stand='blend')
-def trousers(form, stripe=None, break_=1.):
+LEG = (33, 54, 60, 67)  # trousers, mm: half their width at the hem, a hand above it, at the knee and at the thigh. The cloth sinks in at the shin and spreads over the shoe, so an even tube flares
+HEM = -12               # where the front of the hem meets the shoe, below the ankle joint
+def trousers(form, stripe=None, break_=.5, leg=LEG, low=HEM):
     """Pressed wool trousers with a waistband, a crease and, for evening, a silk stripe."""
-    J, k = form.J, form.k; waist = J['HIPS'][1]+80*k; ankle = J['FOOT_L'][1]-26*k; knee = J['KNEE_L'][1]
+    J, k = form.J, form.k; waist = J['HIPS'][1]+80*k; ankle = J['FOOT_L'][1]+low*k; knee = J['KNEE_L'][1]
     ease = lambda p: 4.5*k+8*k*ss(J['HIPS'][1]+20*k, J['HIPS'][1]-120*k, p[:, 1])
     v, f = cut(form, ([-260*k, ankle-30, -240*k], [260*k, waist+40, 240*k]), ease, 11*k, [lambda p: p[:, 1]-ankle-12*k*ss(-50*k, 60*k, p[:, 2]-J['FOOT_L'][2]), lambda p: waist-p[:, 1]], 12.5*k,
-               tube=([ankle, J['FOOT_L'][1]+150*k, knee, J['THIGH_L'][1]-150*k], [46*k, 51*k, 60*k, 67*k]))
+               tube=([ankle, J['FOOT_L'][1]+150*k, knee, J['THIGH_L'][1]-150*k], [w*k for w in leg]))
     pins = lambda p: .5*ss(waist-26*k, waist-4*k, p[:, 1])
     slack = lambda p: (.02+.02*ss(knee+90*k, knee, p[:, 1])*ss(knee-110*k, knee-20*k, p[:, 1])+.045*break_*ss(ankle+150*k, ankle+30*k, p[:, 1]), np.zeros(len(p)))
     def trims(t):
@@ -628,7 +630,7 @@ def shown(form, on):
     return {'bare/x': v[at], 'bare/tri': id_[f], 'bare/bone': b, 'bare/weight': bw, 'bare/part': (v[at][:, 1] < form.J['HIPS'][1]).astype(np.int32)}
 COSTUMES = {
     'june-tweed': (lambda F: tweed_skirt(F) | with_tie(lambda: shirt(F), blouse_bow(F), SECOND) | coat(F, weave=CHECK, kind='velvet', square=False), [('shirt', ('skirt', 'coat'), 40), ('skirt', ('coat',), 60)], lambda F: bare_arms(F, True)),
-    **{f'{who}-{name}': (lambda F, how=how, brk=.6 if who == 'ada' else 1.: trousers(F, break_=brk) | jacket(F, **how), [('trousers', ('jacket',), 50)], neck_only) for who, name, how in (
+    **{f'{who}-{name}': (lambda F, how=how, brk=.4 if who == 'ada' else .5: trousers(F, break_=brk) | jacket(F, **how), [('trousers', ('jacket',), 50)], neck_only) for who, name, how in (
         ('june', 'parka', dict(quilt=True, wound=True)), ('felix', 'parka', dict(wound=True)), ('ada', 'parka', dict(quilt=True)), ('okafor', 'uniform', dict(uniform=True)), ('june', 'uniform', dict(uniform=True)), ('felix', 'hivis', dict(bands=True)), ('okafor', 'parka', dict(quilt=True)))},
     'felix-rollneck': (lambda F: trousers(F) | rollneck(F), [('trousers', ('jumper',), 50)], neck_only),
     'june-gown': (gown, [], neck_only),
@@ -639,7 +641,7 @@ COSTUMES = {
     'okafor-suit': (lambda F: trousers(F) | with_tie(lambda: shirt(F), bow_tie(F), TRIM) | waistcoat(F, silk=False, watch=False) | coat(F, weave=TWEED, kind='velvet'), [('trousers', ('waistcoat',), 50), ('shirt', ('waistcoat', 'coat'), 40), ('waistcoat', ('coat',), 80)], neck_only),
     'okafor-tuxedo': (lambda F: trousers(F, stripe=BLACK) | with_tie(lambda: shirt(F, studs=[.05, .045, .05]), bow_tie(F), BLACK) | waistcoat(F, watch=False, weave=SILK) | coat(F, silk=True), [('trousers', ('waistcoat',), 50), ('shirt', ('waistcoat', 'coat'), 40), ('waistcoat', ('coat',), 80)], neck_only),
     'okafor-labcoat': (lambda F: trousers(F) | with_tie(lambda: shirt(F), bow_tie(F), TRIM) | waistcoat(F, silk=False, watch=False) | coat(F, long=True, square=False), [('trousers', ('waistcoat',), 50), ('shirt', ('waistcoat', 'coat'), 40), ('waistcoat', ('coat',), 80)], neck_only),
-    'ada-middy': (lambda F: trousers(F, break_=.6) | vest(F) | middy(F), [('trousers', ('blouse',), 40), ('vest', ('blouse',), 40)], neck_only),
+    'ada-middy': (lambda F: trousers(F, break_=.6, leg=(46, 51, 60, 67), low=-26) | vest(F) | middy(F), [('trousers', ('blouse',), 40), ('vest', ('blouse',), 40)], neck_only),
     'ada-crew': (lambda F: jeans(F, 'jeans', 0x283353) | tee(F, 'tee', 0xacc4ba, (84, 86, 66)) | overshirt(F, 'coat', 0x2f6f73, reach=.62), [('jeans', ('tee', 'coat'), 55), ('tee', ('coat',), 70)], neck_only),
 }
 if __name__ == '__main__':

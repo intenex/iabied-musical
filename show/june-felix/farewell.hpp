@@ -30,17 +30,21 @@ inline void standClear(Take& take){
         for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=d;
     }
 }
-// Off camera, Felix steps out of June's close-ups: his sandwich hung in the edge of the picture, with nobody to be seen holding it.
-// `from` and `to` are the cuts, so nobody sees him move. More than 400 mm away, or the shutter smears him across the cut. Runs last: her eyes stay where he really stands.
+// Off camera, one of them steps out of the other's shot: Felix's sandwich hung in the edge of June's close-ups with nobody to be seen
+// holding it, his elbow filled a corner, the back of his head half the picture,
+// and June's pointing hand flashed past the lens. `from` and `to` are the cuts, so nobody sees them
+// move. More than 400 mm away, or the shutter smears them across the cut. Runs last: all eyes stay where that person really is.
 inline void outOfFrame(Take& take){
-    struct Cheat {const char* id;Role who;Item holds;float from,to;V away;};
-    constexpr Cheat CHEATS[]={{"03",FELIX,SANDWICH,25.567f,37.7f,{30,0,-430}},{"03",FELIX,SANDWICH,39.433f,45.533f,{30,0,-430}},
-        {"03~look-inside",FELIX,SANDWICH,4,10.433f,{30,0,-430}},{"03~look-inside",FELIX,SANDWICH,12.167f,15.833f,{30,0,-430}}};
+    struct Cheat {const char* id;Role who;float from,to;V away;vector<Item> holds;};
+    static const Cheat CHEATS[]={{"03",FELIX,25.567f,37.7f,{30,0,-430},{SANDWICH}},{"03",FELIX,39.433f,45.533f,{30,0,-430},{SANDWICH}},
+        {"03~look-inside",FELIX,4,10.433f,{30,0,-430},{SANDWICH}},{"03~look-inside",FELIX,12.167f,15.833f,{30,0,-430},{SANDWICH}},
+        {"05",FELIX,47.433f,52.967f,{30,0,-430},{CARTON,SPOON}},{"08",JUNE,25.2f,27.467f,{0,-700,0},{}},
+        {"06",FELIX,12.8f,15.5f,{0,-900,0},{}}};
     for(auto& c:CHEATS)if(take.id==c.id)for(auto& a:take.frames)if(a.time>c.from-.02f&&a.time<c.to+.02f){
         auto& p=a.actor[c.who];
         for(auto& b:p.bone)b.o+=c.away;
         for(auto& hand:p.finger)for(auto& digit:hand)for(auto& q:digit)q.xyz+=c.away;
-        a.prop[c.holds].model.o+=c.away;
+        for(Item i:c.holds)a.prop[i].model.o+=c.away;
     }
 }
 // On her way to the light switch and back, June's recorded path cuts the corner of the sideboard. Carry her

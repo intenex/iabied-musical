@@ -64,6 +64,7 @@ A still starts the cloth cold, 26 frames ahead. A tear seen only in a still may 
 | `out/figure/furniture FILM …` (`furniture.cpp`) | arms and knees inside a table, counter or window |
 | `show/figure/check.sh FILM[:FROM:TO] …` | skin through cloth, cloth through cloth |
 | `tools/capture/compare.py LABEL=FILE …` (`living.cpp` writes the files) | how alive a scene is beside the reference clips: how often heads turn, how long people hold still, brows, smiles, blinks |
+| `out/june-felix/check-foreground FILM …` (`show/june-felix/check-foreground.cpp`) | an elbow, a hand or the back of a head between the lens and the one the shot is about; the cure is a row in `outOfFrame` |
 | `tools/capture/again.py DIR` (`living.cpp` writes the files) | the same arm movement in two places. Two scenes alike at the same second mean the choreography runs on a clock |
 
 The build line is at the top of each file. What the numbers can't see, the eye must: watch the clip at normal size.
@@ -97,13 +98,13 @@ The rest of the body is worked out by the engine, in this order (`rehearse()` in
 
 | file | does | to change it |
 |---|---|---|
-| `farewell.hpp` | where someone stands, when the recorded spot is inside furniture or in someone else's picture: `standClear` (the window), `stepBack` (the cooker), `roundTheSideboard` (the light switch), `outOfFrame` (Felix, sandwich in hand, beside June's close-ups) | a row in the table at the top of each |
+| `farewell.hpp` | where someone stands, when the recorded spot is inside furniture or in someone else's picture: `standClear` (the window), `stepBack` (the cooker), `roundTheSideboard` (the light switch), `outOfFrame` (whoever crowds the other's close-up) | a row in the table at the top of each |
 | `direction.hpp` `SIDE_ON` | how far Felix stands turned from the window in scene 18 | the number, in radians |
 | `gait.hpp` | every walk: about two steps a second, heel to toe. It also finds every turn on the spot and gives it two to four easy steps, or none for a hand's breadth | a row in `WALKS`; `STILL`, `PIVOT_STEP` |
 | `chairs.hpp` | every stand and sit: the trunk tips over the feet first | `SLOWER`, `BOW` |
 | `laid.hpp` | a quiet hand over the table lies down on it: heel on the wood, every pad touching, and it stays put | `HEEL`, `BEND`, `STICK`, `SCOOT` |
 | `hang.hpp` | an idle arm of someone on their feet hangs from the shoulder at its own length (with `HANG_…` in `show/figure/rig.hpp`) | `FLEX`, `HANG_BEND`, `HANG_BESIDE` |
-| `intent.hpp` | the captured performance and the cue sheet (`acting/05.cue`) | `CAPTURED_HEAD`, `CAPTURED_BODY`, `CAPTURED_FACE` |
+| `intent.hpp` | the captured performance and the cue sheet (`acting/05.cue`). Blinks are the capture's; eyes the scene itself shuts for longer (`LONG_BLINK`), as when he rubs them, stay shut | `CAPTURED_HEAD`, `CAPTURED_BODY`, `CAPTURED_FACE` |
 | `diction.hpp` | lips: they meet on every B, P and M | `SEALS` for a word the lip keys leave open |
 | `solids.hpp` | elbows and fingers: where a shoulder allows, and no sudden change | |
 

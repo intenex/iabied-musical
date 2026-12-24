@@ -30,6 +30,8 @@ constexpr float FACE_SIZE=1.3f,BODY_SIZE=1.55f,HEAD_SIZE=1.35f;
 constexpr float JUNE_BROW=-.41f,JUNE_BROW_OUTER=.09f;
 // Her eyes are larger than his, so the same lid drop hardly shows.
 constexpr float JUNE_LIDS=1.05f;
+// Frames: eyes shut for longer than this are meant, not a blink.
+constexpr int LONG_BLINK=9;
 // How much of a captured performance reaches the body and the face (captured.hpp).
 constexpr float TAKE_ACCENTS=.25f;
 constexpr float HOLD_HEAD=6.5f,HOLD_CHEST=4.f; // degrees that still count as the same position
@@ -461,6 +463,7 @@ inline void intend(Take& take){
             vector<Task> task(count);
             vector<Load> loads(count);
             vector<float> lips(count); // how much the lips are busy with a consonant
+            vector<float> shut(count); // eyes the scene itself closes: a hand rubbing them, a long wince. Blinks are the capture's
             for(int i=0;i<count;i++){
                 auto& p=take.frames[start+i].actor[r];
                 for(int c=0;c<F;c++)raw[i][c]=p.e.*face[c];
@@ -473,6 +476,17 @@ inline void intend(Take& take){
                     task[i].mouth=fmaxf(task[i].mouth,bump(c.t-.35f,c.t,c.t+c.last,c.t+c.last+.5f,take.frames[start+i].time));
                 int a=std::max(0,i-4),b=std::min(count-1,i+4);
                 pace[i]=len(take.frames[start+a].actor[r].bone[HIPS].o-take.frames[start+b].actor[r].bone[HIPS].o)*30.f/fmaxf(1,b-a);
+            }
+            for(int i=0;i<count;){
+                auto lid=[&](int k){return k<0||k>=count?0.f:take.frames[start+k].actor[r].e.blink;};
+                if(lid(i)<.5f){i++;continue;}
+                int a=i,b=i;while(b+1<count&&lid(b+1)>=.5f)b++;
+                i=b+1;
+                if(b-a+1<LONG_BLINK)continue;
+                while(lid(a-1)>.01f&&lid(a-1)<=lid(a))a--;
+                while(lid(b+1)>.01f&&lid(b+1)<=lid(b))b++;
+                for(int k=a;k<=b;k++)shut[k]=lid(k);
+                if(getenv("JF_ROOM"))fprintf(stderr,"%s role %d keeps its eyes shut %.2f-%.2f s\n",take.id.c_str(),r,take.frames[start+a].time,take.frames[start+b].time);
             }
             auto mean=[&](auto value,int i,int radius,float width){
                 float sum=0,w=0;
@@ -534,7 +548,7 @@ inline void intend(Take& take){
                 }
                 Motion m;
                 if(!live)actions(sheet.act[r],t,m,p.e,body.energy);
-                else p.e.blink=fmaxf(now.blink,.15f*p.e.blink);
+                else p.e.blink=fmaxf(shut[i],fmaxf(now.blink,.15f*p.e.blink));
                 for(auto c:{&Expression::smile,&Expression::frown,&Expression::cheek,&Expression::squint,&Expression::wide,&Expression::droop})
                     p.e.*c=std::clamp(p.e.*c,0.f,1.f);
                 p.e.wry=std::clamp(p.e.wry,-.26f,.26f);
