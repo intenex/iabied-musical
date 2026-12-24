@@ -19,10 +19,10 @@ def opening(form, low, high, y0, y1):
     """The two front edges of something worn open, spreading from `low` to `high` (half widths) between two heights."""
     return lambda p: np.where(p[:, 2] > form.J['NECK'][2], np.abs(p[:, 0])-(low+(high-low)*ss(y0, y1, p[:, 1])), 60)
 def cuff(form, at): return lambda p: np.where(sleeve(form, p) > 0, (at-arm(form, p)[1])*200, 60)
-def cut(form, box, ease, blur, cuts, edge, cell=7, fall=None, tube=None):
+def cut(form, box, ease, blur, cuts, edge, cell=7, fall=None, tube=None, finer=None):
     v, f = shell(form, box[0], box[1], ease, blur, cell, fall, tube)
     for c in cuts: v, f = clip(v, f, c(v))
-    return even(v, f, edge)
+    return even(v, f, edge, finer=finer)
 def bounds(form, low, high):
     x = form.J['WRIST_L'][0]+60*form.k
     return [-x, low, -240*form.k], [x, high, 260*form.k]
@@ -64,6 +64,20 @@ def rolled(t, side, reach, ink, deep=30, turns=2, thread=None):
         if thread is not None and turn == turns-1:
             line = edge+(top-edge)*(.80*dep+turn*.06)+d*(up*1.06+wob*.35)[:, None]
             t.stitches(line, thread, stand=True, up=0)
+def cuffs(t, loops, ink, thread=None, wide=36, turns=3, thick=1.7):
+    """A sleeve turned back on itself: every turn lies on the one before, a little short of it, and none is quite straight."""
+    for l in loops:
+        for i in range(turns):
+            which = t.ribbing(l, wide-3.6*i, ink, closed=True, pitch=14, high=0, thick=thick*(i+1), inside=wide-4 if i == 0 else 3, fade=(.75, .14), uneven=.9+.35*i)
+            if i == 0: t.hidden.append(which)
+        if thread is not None:
+            g = t.sheets[which][0]; n = g.shape[1]; c = np.linspace(0, n, 3*n); t.sewn(which, c, (wide-3.6*(turns-1)-5)*t.form.k/np.linalg.norm(g[1]-g[0], axis=1).mean(), thick*turns*t.form.k+.1, thread)
+def horn(t, at, n, ink, dark, thread, r=5.0):
+    """A horn button: a raised rim, a dished middle, four holes and the thread that holds it. It stands on `at`, facing `n`."""
+    k = t.form.k; at = at+n*.2*k; x, y = t.turned(at, n, [(a*r*k, b*k) for a, b in ((0, 1.35), (.45, 1.35), (.62, 1.5), (.74, 2.1), (.86, 2.35), (.96, 2.0), (1, 1.2), (.97, .2))], ink)
+    for i in (-1, 1):
+        for j in (-1, 1): t.dome(at+n*1.36*k+(x*i+y*j)*1.25*k, n, .66*k, .12*k, dark, 10, 2)
+    for i in (-1, 1): p = at+n*1.75*k+x*i*1.25*k; t.tube(np.array([p-y*1.5*k-n*.5*k, p-y*.8*k, p+y*.8*k, p+y*1.5*k-n*.5*k]), .42*k, thread, 6, up=n)
 def button(t, at, ink, dark, r=5.0):
     q, n = t.on(at); q, n = q[0], n[0]; k = t.form.k
     t.dome(q+n*1.6*k, n, r*k, 1.7*k, ink)
@@ -88,28 +102,75 @@ def pocket(t, x0, x1, top, low, ink, thread, point=0, hem=11, rise=1.5, rib=0, z
         a, b = o(u, np.zeros(15)), o(u, np.full(15, hem*k/abs(top-low))); t.strip(a, b, rise*2*k, ink, rib=1., flip=(x1 > x0) != (z > 0))
     elif thread is not None: t.stitches(o(u, np.full(15, hem*k/abs(top-low))), thread, up=rise*k+.25)
 
+def round_pocket(t, s, start, wide, top, low, ink, hem=17, rise=3.3, round_=12):
+    """A knitted patch pocket on one side (s), measured along the cloth, not across it, so that it keeps its shape as it goes round the hip:
+    `start` in from the front edge, `wide`, with soft corners below and a ribbed top."""
+    k = t.form.k; w, h = 21, 22; u = np.linspace(0, 1, w); y = np.linspace(top, low, h); a = np.linspace(0, 2.2, 160)*s; g = np.zeros((h, w, 3)); o = np.array([0, 0, t.form.J['HIPS'][2]])
+    for j in range(h):
+        hit, ray, _ = t.mesh.ray.intersects_location(np.tile(o+[0, y[j], 0], (160, 1)), np.stack([np.sin(a), 0*a, np.cos(a)], 1), multiple_hits=False)
+        q = hit[np.argsort(ray)]; q = eased(q, 4); run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+        in_ = round_*k-np.sqrt(max(0., (round_*k)**2-max(0., round_*k-(y[j]-low))**2)) # the lower corners
+        at = start*k+in_+u*(wide*k-2*in_); g[j] = np.stack([np.interp(at, run, q[:, i]) for i in range(3)], 1)
+    g = ndimage.gaussian_filter1d(g, 1.2, axis=0, mode='nearest'); which = t.sheet(t.on(g.reshape(-1, 3))[0].reshape(g.shape)); up = np.full((h, w), rise*k); up[:, [0, -1]] = up[-1] = -.6*k; up[:, [1, -2]] = np.minimum(up[:, [1, -2]], .8*rise*k); up[-2] = np.minimum(up[-2], .8*rise*k)
+    C, R = np.meshgrid(np.arange(w), np.arange(h)); uv = np.zeros(g.shape); uv[..., 0] = np.linspace(0, wide*k, w); uv[..., 1] = y[:, None]; t.laid(which, C, R, up, uv, ink)
+    step = (top-low)/(h-1); deep = hem*k/step; e = np.array([-.35, -.35, -.2, .15, .5, .85, 1, 1.03]); high = np.array([0, .7, 1, 1.12, 1.12, 1, .7, .3])*rise*1.9*k # the top, turned over in ribbing
+    C, E = np.meshgrid(np.linspace(-.15, w-.85, 3*w), e); uv = np.stack([C/(w-1)*wide*10/RIB, E*hem, np.ones(C.shape)], 2); t.laid(which, C, E*deep, np.broadcast_to(high[:, None], C.shape)*np.minimum(1, .25+np.minimum(C+.15, w-.85-C)*2), uv, ink)
+
+def on_arm(form, p, s):
+    """0 on the body of a garment, 1 on its sleeves. (How far along the arm a point lies is not enough: the belly is as far along a hanging arm as the elbow is.)"""
+    return ss(-.05, .35, s)*ss(-34*form.k, 4*form.k, sleeve(form, p))
+def drape(form, p, high=3., n=9.):
+    """Soft pull folds in the cloth of the trunk: they spread from each armpit, down and towards the middle, and die out."""
+    J, k = form.J, form.k; side = np.sign(p[:, 0]); x, y = np.abs(p[:, 0])-(J['UPPER_L'][0]-16*k), p[:, 1]-(J['UPPER_L'][1]-44*k); r = np.hypot(x, y); a = np.arctan2(-y, -x)
+    front = np.where(p[:, 2] > J['CHEST'][2], 1., .7); wave = np.sin(n*a+1.1*side+r/(70*k)+.8*np.sin(r/(48*k)+side))
+    return high*k*front*wave*ss(18*k, 60*k, r)*ss(250*k, 90*k, r)*ss(-.35, .1, a)*ss(1.75, 1.35, a)*ss(0, 30*k, np.abs(p[:, 0]))*(sleeve(form, p) < 0)
+
+def flutes(form, p, high, n, top, low):
+    """Something that hangs free swings out in soft upright folds, deepest at the hem."""
+    k = form.k; a = np.arctan2(p[:, 0], p[:, 2]-form.J['SPINE'][2]); side = np.sign(p[:, 0])
+    return high*k*(np.sin(n*a+.7*side+.5*np.sin(p[:, 1]/(80*k)))+.45*np.sin((2*n-1)*a+2.1*side))*ss(top, low, p[:, 1])**1.3*(sleeve(form, p) < 0)
+def plumb(form, step=12.):
+    """Cloth that is open in front falls straight from the fullest part of the chest; it does not follow the body back in below it. Returns a function: how much farther than the skin that is, and how far forward a point is (0 to 1)."""
+    J, k = form.J, form.k; v = form.skin[0]; step *= k; xs, ys = np.arange(0, 150*k, step), np.arange(J['UPPER_L'][1]+10*k, J['HIPS'][1]-90*k, -step)
+    v = v[(v[:, 2] > 0) & (np.abs(v[:, 0]) < 150*k)]; z = np.array([[v[(np.abs(np.abs(v[:, 0])-x) < step) & (np.abs(v[:, 1]-y) < step), 2].max(initial=0) for x in xs] for y in ys])
+    more = ndimage.gaussian_filter(np.maximum.accumulate(z, 0)-z, 1., mode='nearest')
+    def at(p):
+        x = np.abs(p[:, 0]); fore = ss(0, 45*k, p[:, 2])*ss(150*k, 95*k, x)*(sleeve(form, p) < 0)
+        return .6*ndimage.map_coordinates(more, [(ys[0]-p[:, 1])/step, x/step], order=1, mode='nearest')*fore, fore
+    return at
+def straight_part(line, stop, k, clear=24):
+    """The line without the rounded corners at its lower ends, and how far a band along it must carry on past each end to reach the height `stop`."""
+    l = eased(spaced(line[line[:, 1] > stop+clear*k], 4*k), 3); go = []
+    for a, b in ((l[1], l[8]), (l[-2], l[-9])): t = (a-b)/np.linalg.norm(a-b); go.append((a[1]-stop)/max(.3, -t[1])/k if a[1] < stop+3*clear*k else 0.)
+    return l, go
+def carried_on(l, go, k):
+    """The same line with those ends added."""
+    end = lambda a, b, d: a+(a-b)/np.linalg.norm(a-b)*d*k
+    return np.concatenate([[end(l[1], l[8], go[0])], l[1:-1], [end(l[-2], l[-9], go[1])]])
+
 # ------------------------------------------------------------ the clothes
-def tee(form, name, colour, neck, hem=None, neckband=15, sleeve_end=.42):
+TEE_BAND, TEE_RIB, TEE_FOLDS = 15, 2.6, 4. # a T-shirt's neck band, one of its ribs, and how deep the folds over the chest are
+def tee(form, name, colour, neck, hem=None, neckband=TEE_BAND, sleeve_end=.42, folds=TEE_FOLDS):
     J, k = form.J, form.k; hem = hem or J['HIPS'][1]-34*k
     def ease(p):
-        s, e, _, _ = arm(form, p)
-        return 5+4*ss(J['CHEST'][1]+40, J['SPINE'][1], p[:, 1])+2*ss(.1, .4, s)
+        s, e, _, _ = arm(form, p); y = p[:, 1]
+        low = 1.8*k*np.sin((y-hem)/(11*k)+1.3*np.sin(p[:, 0]/(46*k))+.8*np.sin(p[:, 2]/(60*k)))*ss(hem+96*k, hem+44*k, y)*ss(hem+2*k, hem+20*k, y) # it settles a little on the hips
+        return 5+4*ss(J['CHEST'][1]+40, J['SPINE'][1], y)+2*ss(.1, .4, s)+drape(form, p, folds)+low*(sleeve(form, p) < 0)
     line = neckline(form, *[a*k for a in neck], J['CHEST'][1]+20*k)
     v, f = cut(form, bounds(form, hem-30, J['NECK'][1]+90*k), ease, 15*k, [
-        lambda p: p[:, 1]-hem, line, lambda p: np.where(sleeve(form, p) > 0, (sleeve_end-arm(form, p)[0])*200, 60)], 11*k, fall=(J['CHEST'][1], .16))
+        lambda p: p[:, 1]-hem, line, lambda p: np.where(sleeve(form, p) > 0, (sleeve_end-arm(form, p)[0])*200, 60)], 10*k, cell=6, fall=(J['CHEST'][1], .16))
     pins = lambda p: .20*ss(J['UPPER_L'][1]-50*k, J['UPPER_L'][1]+34*k, p[:, 1])*ss(125*k, 70*k, np.abs(p[:, 0]))
     def trims(t):
-        ink = t.paint(np.array(hexed(colour))*.94, 'jersey', .78); thread = t.paint(np.array(hexed(colour))*.72, 'jersey', .8)
+        ink = t.paint(np.array(hexed(colour))*.96, 'jersey', .82); thread = t.paint(np.array(hexed(colour))*.80, 'jersey', .85)
         for loop in t.rims:
             for r in runs(loop, (loop[:, 1] > J['CHEST'][1]+20*k) & (np.abs(loop[:, 0]) < 98*k)):
                 if len(r) != len(loop) or len(r) < 12: continue
-                r = eased(spaced(np.concatenate([r, r[:1]]), 5*k)); r[-1] = r[0]
-                inner = r-t.on(r)[1]*.4; outer = t.inset(r, neckband*k); outer[-1] = outer[0]
-                t.strip(inner, outer, 1.5*k, ink, rib=1., flip=True); t.seam(outer, thread, .55*k, .1)
+                which = t.ribbing(r, neckband, ink, closed=True, pitch=TEE_RIB*4, fine=4, high=0, thick=1.5, inside=neckband, weave=1.); t.hidden.append(which)
+                g = t.sheets[which][0]; go = np.linalg.norm(g[1]-g[0], axis=1).mean(); c = np.linspace(0, g.shape[1], 3*g.shape[1]); t.sewn(which, c, (neckband+2.6)*k/go, .35*k, thread, pitch=2.6, r=.3)
             if loop[:, 1].max() < hem+20*k:
-                for d in (9, 11.5): l = t.inset(spaced(np.concatenate([loop, loop[:1]]), 8*k), d*k); t.stitches(l, thread, pitch=4)
-    return garment(form, name, v, f, lambda p: (np.full(len(p), .02), np.zeros(len(p))), (2.4, .5, 1, .5, .4), pins, [*hexed(colour), KIND['jersey'], .78],
-                   pieces=cloth_pieces, rim=1.1, trims=trims)
+                for d in (9, 11.5): l = t.inset(spaced(np.concatenate([loop, loop[:1]]), 8*k), d*k); t.stitches(l, thread, pitch=3.4, r=.32)
+    return garment(form, name, v, f, lambda p: (np.full(len(p), .02), np.zeros(len(p))), (2.4, .5, 1, .5, .4), pins, [*hexed(colour), KIND['jersey'], .82],
+                   pieces=cloth_pieces, rim=1.1, trims=trims, kept=lambda p: np.full(len(p), .75), soft=2)
 
 def jeans(form, name, colour, turnup=True, thread=None, kind='denim'):
     J, k = form.J, form.k; waist = J['HIPS'][1]+66*k; ankle = J['FOOT_L'][1]-2*k; knee = J['KNEE_L'][1]
@@ -146,108 +207,186 @@ def jeans(form, name, colour, turnup=True, thread=None, kind='denim'):
         t.seam(t.front(np.stack([np.zeros(16), np.linspace(waist-24*k, waist-112*k, 16), np.full(16, 200*k)], 1), 1)[0], seam, .9*k, 0)
     return garment(form, name, v, f, slack, (2.4, 1.6, 1, .5, .5), pins, [*hexed(colour), KIND[kind], .76], pieces=leg_pieces, rim=1.4, lining=40, trims=trims)
 
+# Felix's overshirt, millimetres.
+SHIRT_DROP = 14                 # how far past the point of the shoulder the sleeve is set in
+PLACKET, POCKET = 28, (64, 74)  # the doubled front edge; the chest pocket, width and depth
+COLLAR = (25, 36, 59)           # how high it stands, how far it falls behind, and at its points
+TURNED = 36                     # the rolled cuff
+SHIRT_DRAPE, SHIRT_HANG = 6., 5. # soft folds: pulling from the armpits, and hanging towards the hem
+SHIRT_PUFF, SHIRT_FOLD, SHIRT_FOLDS = 20, 6.4, 40 # how far a sleeve stands off the arm; the folds round the elbow: their height, and from one to the next
+SHIRT_CLOSE = 24   # the most the open front stands off the chest: more, and it billows there like a bust
 def overshirt(form, name, colour, reach=.42):
-    """A denim shirt worn open: collar, placket, buttons, pocket, yoke, sleeves rolled above the middle of the forearm."""
+    """A chambray shirt worn open: collar, placket, horn buttons, one pocket, sleeves rolled above the middle of the forearm; washed soft, and faded at every seam."""
     J, k = form.J, form.k; hem = J['HIPS'][1]-50*k; bot = lambda x: hem+34*k*np.clip(np.abs(x)/(165*k), 0, 1.25)**2.6
+    fore = np.linalg.norm(J['WRIST_L']-J['ELBOW_L']); upper = np.linalg.norm(J['ELBOW_L']-J['UPPER_L'])
+    def folds(p):
+        """They wind round the elbow, deepest in the crook, and one long pull runs up to the shoulder."""
+        s, e, a, l = arm(form, p); way = np.sign(p[:, 0]); d = l-upper
+        ph = (d+13*k*np.sin(a+.6*way)+6*k*np.sin(2*a-1.1*way)+3*k*np.sin(3*a+way))/(SHIRT_FOLDS*k)
+        near = np.exp(-(d/(62*k))**2)*(1-.35*np.cos(a))/1.2; long = .42*np.sin(2*a+l/(52*k)+way)*ss(20*k, 60*k, l)*ss(upper-10*k, upper-70*k, l)
+        return (np.cos(2*np.pi*ph)*near+long)*ss(reach-.06, reach-.20, e)
+    fall = plumb(form)
     def ease(p):
-        s, e, _, _ = arm(form, p); on = ss(-.05, .35, s)
-        body = 10*k+6*k*ss(J['CHEST'][1]+60*k, J['SPINE'][1]+20*k, p[:, 1])
-        return body*(1-on)+on*(15*k+4*k*ss(.4, 1, s)-5*k*ss(reach-.24, reach-.08, e))
+        s, e, _, _ = arm(form, p); on = on_arm(form, p, s)
+        more, fore = fall(p) # the open front hangs straight from the chest, close to the T-shirt
+        body = (10-2*fore)*k+6*k*ss(J['CHEST'][1]+60*k, J['SPINE'][1]+20*k, p[:, 1])*(1-.7*fore)+more+drape(form, p, SHIRT_DRAPE, 6.)*(1-.4*fore)+flutes(form, p, SHIRT_HANG, 6, J['SPINE'][1]+40*k, hem)*(1-.4*fore)
+        return body*(1-on)+on*((SHIRT_PUFF*(.80+.20*ss(.4, 1, s))-6*ss(reach-.24, reach-.08, e))*k+SHIRT_FOLD*k*folds(p))
     nk = neckline(form, 74*k, 80*k, 56*k, J['CHEST'][1]+30*k)
     v, f = cut(form, bounds(form, hem-40, J['NECK'][1]+90*k), ease, 17*k, [
         lambda p: p[:, 1]-bot(p[:, 0]), nk, cuff(form, reach),
-        lambda p: np.where(p[:, 2] > 0, np.abs(p[:, 0])-(27*k+.095*(J['UPPER_L'][1]-p[:, 1])), 60)], 9.2*k, fall=(J['CHEST'][1]+20*k, .04))
+        lambda p: np.where(p[:, 2] > 0, np.abs(p[:, 0])-(27*k+.095*(J['UPPER_L'][1]-p[:, 1])), 60)], 9.2*k, cell=6, fall=(J['CHEST'][1]+20*k, .04), finer=(lambda p: (sleeve(form, p) > 0) & (arm(form, p)[0] > .35), 7.6*k))
+    def near(p): # the front may not billow at the chest: the most it stands off there, and more and more lower down
+        far = (SHIRT_CLOSE+80*ss(J['CHEST'][1]-30*k, J['SPINE'][1]-40*k, p[:, 1])+160*ss(100*k, 150*k, np.abs(p[:, 0])))*k; return np.where((p[:, 2] > 20*k) & (sleeve(form, p) < 0) & (far < 180*k), far, 0)
     pins = lambda p: .22*ss(110*k, 78*k, np.abs(p[:, 0]))*ss(J['UPPER_L'][1]-30*k, J['UPPER_L'][1]+34*k, p[:, 1])+.45*ss(reach-.15, reach-.08, arm(form, p)[1])*(sleeve(form, p) > 0)
     def slack(p):
         s, e, _, _ = arm(form, p); on = sleeve(form, p) > 0
-        return np.where(on, .05+.05*ss(.55, 1, s)*ss(reach, reach-.2, e), .012), np.where(on, 0, .015)
+        return np.where(on, .03+.03*ss(.55, 1, s)*ss(reach, reach-.2, e), .012), np.where(on, 0, .015)
+    pieces = dropped(SHIRT_DROP)
     def trims(t):
-        base = np.array(hexed(colour)); ink = t.paint(base, 'denim', .78); under = t.paint(np.minimum(1, base*1.18+.03), 'denim', .8); thread = t.paint(np.minimum(1, base*1.5+.10), 'cloth', .7)
-        seam = t.paint(base*.66, 'denim', .85); horn = t.paint([.20, .10, .055], 0, .38); dark = t.paint([.05, .03, .02], 0, .6)
+        base = np.array(hexed(colour)); ink = t.paint(base, 'denim', .80); under = t.paint(np.minimum(1, base*1.14+.03), 'denim', .82); thread = t.paint(np.minimum(1, base*1.22+.05), 'cloth', .8)
+        seam = t.paint(base*.86, 'denim', .85); horny = t.paint([.30, .185, .11], 0, .34); dark = t.paint([.035, .022, .016], 0, .7); slit = t.paint(base*.52, 'denim', .85); cotton = t.paint([.62, .60, .55], 'cloth', .8)
         main = max(t.rims, key=len); neck = np.abs(nk(main)) < 7*k; neck &= main[:, 1] > J['CHEST'][1]+20*k
         ring = max(runs(main, neck), key=len); low = ~neck & (main[:, 1]-bot(main[:, 0]) < 7*k); edges = [r for r in runs(main, ~neck & ~low) if len(r) > 8]
+        def felled(l, side, closed=False): # a flat-felled seam: a soft ridge, one row of stitches beside it, and the dye gone along it
+            l = eased(spaced(np.concatenate([l, l[:1]]) if closed else l, 5*k), 8); l[-1] = l[0] if closed else l[-1]; q, n = t.on(l); t.tube(q-n*.7*k, 1.9*k, ink, 8, up=n, flat=.62, weave=-.55)
+            t.stitches(eased(t.on(q+side*5*k)[0], 4), thread, pitch=4.4); t.fades.append((q, 5.5, .62))
         # hem
+        corner = cKDTree(np.concatenate([spaced(e, 2*k) for e in edges]))
         for r in runs(main, low):
-            if len(r) > 8:
-                l = eased(spaced(r, 7*k)); t.stitches(t.inset(l, 5*k), thread); t.stitches(t.inset(l, 11*k), thread)
-        # placket, buttons and buttonholes down the two front edges
+            if len(r) < 8: continue
+            r = max(runs(r, corner.query(r)[0] > (PLACKET-9)*k), key=len); which = t.ribbing(r, 11, ink, pitch=14, high=0, thick=1.2, inside=11, fade=(.75, .25), tucked=8); g = t.sheets[which][0]; t.fades.append((g[-1], 4, .5))
+            t.sewn(which, np.linspace(1, g.shape[1]-2, 2*g.shape[1]), 8.6*k/(11*k/(g.shape[0]-1)), 1.2*k+.15, thread)
+        # the doubled front edges, buttons down one and buttonholes down the other
         for r in edges:
-            r = spaced(r if r[0][1] > r[-1][1] else r[::-1], 6*k); r = eased(r, 10); s = np.sign(r[:, 0].mean())
-            wide = t.inset(r, 25*k); t.strip(r, wide, 1.7*k, ink, flip=s > 0)
-            for d in (4, 21): t.stitches(t.inset(r, d*k)[9:], thread, up=1.8*k) # from below the collar
-            mid = t.inset(r, 12.5*k); run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]
-            for at in np.arange(66*k, run[-1]-20*k, 62*k):
-                p = np.array([np.interp(at, run, mid[:, i]) for i in range(3)])
-                if s < 0: button(t, p, horn, dark, 5.2)
-                else: q = np.stack([p+np.array([0, a, 0]) for a in np.linspace(-6.5*k, 6.5*k, 6)]); t.stitches(q, thread, pitch=1.6, long=.8, r=.8*k, up=1.8*k)
-        armholes(t, seam, thread)
-        # yoke, shoulder seam and the seam down each side
-        for s in (-1, 1):
-            x = np.linspace(34*k, J['UPPER_L'][0]-16*k, 24); y = J['UPPER_L'][1]-16*k-4*k*np.sin(np.linspace(0, np.pi, 24))
-            l = t.front(np.stack([s*x, y, np.full(24, 200*k)], 1), 1)[0]; t.seam(l, seam, .8*k, -.1); t.stitches(t.on(l+[0, -4*k, 0])[0], thread)
-            y = np.linspace(J['UPPER_L'][1]-74*k, bot(np.array([165*k]))[0]+3*k, 40); t.seam(eased(t.side(y, J['UPPER_L'][2], s)), seam, .8*k, -.1)
-        x = np.linspace(-J['UPPER_L'][0]+18*k, J['UPPER_L'][0]-18*k, 50); l = t.front(np.stack([x, np.full(50, J['UPPER_L'][1]-44*k), np.full(50, -200*k)], 1), -1)[0]; t.seam(l, seam, .8*k, -.1); t.stitches(t.on(l+[0, -4*k, 0])[0], thread)
-        pocket(t, 66*k, 126*k, J['UPPER_L'][1]-62*k, J['UPPER_L'][1]-128*k, ink, thread, point=10*k, hem=13)
-        button(t, t.front(np.array([[96*k, J['UPPER_L'][1]-69*k, 200*k]]), 1)[0][0], horn, dark, 4.4)
-        for s in (-1, 1): rolled(t, s, reach, under, 32, 2, thread)
-        collar(t, ring, ink, under, thread, 25*k, 36*k, 58*k)
-    return garment(form, name, v, f, slack, (7.5, 2., 1, .5, .56), pins, [*hexed(colour), KIND['denim'], .78], pieces=cloth_pieces, rim=1.4, trims=trims)
+            r = r if r[0][1] > r[-1][1] else r[::-1]; end = bot(r[-1:, 0])[0]; r, go = straight_part(eased(r, 4)[4:], end, k); s = np.sign(r[:, 0].mean()); which = t.ribbing(r, PLACKET, ink, pitch=12, high=0, thick=2.1, inside=PLACKET, fade=(.72, .10), beyond=(46, go[1]-6), curve=15); t.hidden.append(which)
+            g = t.sheets[which][0]; go = PLACKET*k/(g.shape[0]-1); c = np.linspace(t.reach[which][0]+1.9, t.reach[which][1]-.6, 2*g.shape[1]); t.fades.append((g[-1], 4, .45))
+            for d in (3.4, PLACKET-3.6): t.sewn(which, c, d*k/go, 2.1*k+.15, thread)
+            run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g[len(g)//2], axis=0), axis=1))]
+            for d in np.arange(58*k, run[-1]-20*k, 62*k):
+                c = np.interp(d, run, np.arange(len(run))); mid = .5*PLACKET*k/go; p = t.spot(which, np.array([c]), np.array([mid]), np.array([2.1*k]))[0]; n = t.normal(which, np.array([c]), np.array([mid]))[0]; at = len(t.p)
+                if s < 0: horn(t, p, n, horny, dark, cotton)
+                else: d_ = np.linspace(-6*k, 6*k, 9)/np.gradient(run).mean(); q = t.spot(which, c+d_, np.full(9, mid), np.full(9, 2.0*k)); t.tube(q, .5*k, slit, 6, up=n); [t.tube(q+np.cross(n, [0, 1., 0])*o*k, .6*k, seam, 6, up=n) for o in (-.95, .95)]
+                t.hold(at, which)
+        c = t.top[t.f].mean(1); P = pieces(form, c); U = J['ELBOW_L']-J['UPPER_L']; U = U/np.linalg.norm(U)
+        for i in pieces.tubes: # where the sleeve is set in
+            for l in rims(t.f[P == i]):
+                q = t.top[l]
+                if arm(form, q)[1].mean() < 0 and len(l) > 20: felled(eased(np.concatenate([q, q[:1]]), 10)[:-1], -U*[np.sign(q[:, 0].mean()), 1, 1], True)
+        for s in (-1, 1): # the seam down each side
+            y = np.linspace(J['UPPER_L'][1]-74*k, bot(np.array([165*k]))[0]+3*k, 40); felled(eased(t.side(y, J['UPPER_L'][2], s)), np.array([0, 0, 1.]))
+        x = np.linspace(-J['UPPER_L'][0]+18*k, J['UPPER_L'][0]-18*k, 50); felled(t.front(np.stack([x, np.full(50, J['UPPER_L'][1]-44*k), np.full(50, -200*k)], 1), -1)[0], np.array([0, -1., 0])) # the yoke behind
+        # one patch pocket over the heart
+        w, h = 17, 19; X, Y = np.meshgrid(np.linspace(0, 1, w), np.linspace(0, 1, h)); W, D = POCKET; x0, top_ = 62*k, J['UPPER_L'][1]-66*k; point = 9*k*(1-np.abs(2*X-1))
+        g = np.stack([x0+W*k*X, top_-Y*(D*k+point), np.full(X.shape, 200.*k)], 2); which = t.sheet(t.front(g.reshape(-1, 3), 1)[0].reshape(g.shape)); C, R = np.meshgrid(np.r_[-.25, .12, np.arange(1, w-1), w-1.12, w-.75], np.r_[-.25, .12, np.arange(1, h-1), h-1.12, h-.75])
+        side = np.minimum(np.minimum(C+.25, w-.75-C), np.minimum(R+.25, h-.75-R)); high = np.where(side < .1, -.5, np.where(side < .5, 1.1, 1.7))*k; high[0] = np.where(high[0] < 0, .3*k, high[0]); near = np.minimum(np.minimum(C, w-1-C)*W/(w-1), np.minimum(np.where(R < 3, np.abs(R), 9), h-1-R)*D/(h-1))
+        uv = np.stack([C*W*k/(w-1), -R*D*k/(h-1), -(.12+.60*np.exp(-(near/3)**2))], 2); t.laid(which, C, R, high, uv, ink)
+        a, b = 3*(w-1)/W, 3*(h-1)/D; line = np.array([(a, .4), (a, h-1-b), ((w-1)/2, h-1-b), (w-1-a, h-1-b), (w-1-a, .4)]); u = np.linspace(0, 4, 120); t.sewn(which, np.interp(u, range(5), line[:, 0]), np.interp(u, range(5), line[:, 1]), 1.7*k+.15, thread)
+        t.sewn(which, np.linspace(a, w-1-a, 40), np.full(40, 14*(h-1)/D), 1.7*k+.15, thread)
+        cuffs(t, [l for l in t.rims if (arm(form, l)[1] > 0).mean() > .9 and (sleeve(form, l) > 0).mean() > .9], under, thread, TURNED)
+        collar(t, ring, ink, under, thread, *(a*k for a in COLLAR))
+        def worn(p): # elbows and the tops of the shoulders
+            s, e, a, _ = arm(form, p); on = sleeve(form, p) > 0
+            return np.where(on, .42*np.exp(-(e/.22)**2)*ss(.2, 1., np.abs(a-np.pi*.75*0)/np.pi), 0)+.16*ss(J['UPPER_L'][1]+6*k, J['UPPER_L'][1]+40*k, p[:, 1])
+        t.worn = worn
+    return garment(form, name, v, f, slack, (7.5, 1.5, 1, .5, .56), pins, [*hexed(colour), KIND['denim'], .80], pieces=pieces, trims=trims, own_edge=True, soft=5, lining=170*k, band=PLACKET*k, kept=lambda p: np.where(sleeve(form, p) > 0, .7, .5), loose=near)
 
-def collar(t, ring, ink, under, thread, stand, back, point, n=72):
-    """A shirt collar: it stands up round the neck, folds, and falls to two points."""
-    F = t.form; J, k = F.J, F.k; r = eased(spaced(ring if ring[0][0] > ring[-1][0] else ring[::-1], 3*k), 14)
-    r = np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r[:, i]) for i in range(3)], 1)
-    u = np.linspace(-1, 1, n); e = np.abs(u)
-    c = np.array([0, 0, J['NECK'][2]]); out = (r-c)*[1, 0, 1]; out /= np.linalg.norm(out, axis=1, keepdims=True)
-    along = np.gradient(r, axis=0); along /= np.linalg.norm(along, axis=1, keepdims=True)
-    st = stand*(1-.45*ss(.55, 1, e))                              # the stand is lower at the open front
-    up = np.array([0, 1., 0])+0*r-out*.10+np.array([0, 0, .16]); up /= np.linalg.norm(up, axis=1, keepdims=True)
-    leaf = (back+(point-back)*ss(.35, .93, e)**1.4)*(1-.16*ss(.92, 1, e)) # and the leaf is longer, its point a little rounded
-    side = out*[1, 0, 0]; side /= np.maximum(1e-6, np.linalg.norm(side, axis=1, keepdims=True))
-    tip = (side*7*k-along*np.sign(u)[:, None]*9*k)*ss(.74, 1, e)[:, None] # the points turn outward, away from the opening
-    lean = 5*k*ss(.5, 1, e)
-    def fall(w, over): # w: 0 at the fold, 1 at the edge
-        p = r+up*(st*(1-w)**1.25)[:, None]+out*(3.5*k+lean+w*leaf*.80)[:, None]-np.array([0, 1., 0])*(w*w*leaf*.40)[:, None]+tip*w
-        q, m = t.on(p); h = ((p-q)*m).sum(1); need = over-h
-        return p+m*(np.maximum(0, need)*(1 if w > .12 else 0))[:, None]
-    rows = [r+up*(st*a)[:, None]+out*(b*k) for a, b in ((-.1, -1.5), (.25, -.5), (.55, -.2), (.82, 0), (.97, .8), (1.03, 2.2))]
-    m = 13
-    outer = [fall(w, 4.6*k) for w in np.linspace(0, 1, m)]; inner = [fall(w, 2.2*k) for w in np.linspace(1, .15, 8)]
-    for i, w in enumerate(np.linspace(0, 1, m)): outer[i] = outer[i]+up*(1.8*k*(1-w))
-    g = np.array(rows+outer+inner)
-    for _ in range(2): g[1:-1] = .5*g[1:-1]+.25*(g[:-2]+g[2:])
-    uv = np.zeros(g.shape); uv[..., 0] = np.linspace(-1, 1, n)*200*k; uv[..., 1] = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=2).mean(1))][:, None]
+def collar(t, ring, ink, under, thread, stand, back, point, n=110):
+    """A shirt collar: a stand round the neck, a soft roll, and a leaf that falls to two points. It is cut double, so its edge has some thickness."""
+    F = t.form; J, k = F.J, F.k; r = eased(spaced(ring if ring[0][0] > ring[-1][0] else ring[::-1], 3*k), 14)[4:-4]; on_ = lambda a, b: a+(a-b)/np.linalg.norm(a-b)*13*k; r = spaced(np.concatenate([[on_(r[0], r[6])], r, [on_(r[-1], r[-7])]]), 3*k); unit = lambda a: a/np.maximum(1e-9, np.linalg.norm(a, axis=-1, keepdims=True))
+    r = np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r[:, i]) for i in range(3)], 1); u = np.linspace(-1, 1, n); e = np.abs(u); smooth = lambda a, s: ndimage.gaussian_filter1d(a, s, axis=0, mode='nearest')
+    r, N = t.on(r); N = unit(smooth(N, 3)); along = unit(smooth(np.gradient(r, axis=0), 2)); c = np.array([0, 0, J['NECK'][2]]); out = unit((r-c)*[1, 0, 1]); into = np.cross(N, along); into *= np.sign((into*(out+[0, -.6, 0])).sum())
+    st = stand*(1-.42*ss(.5, 1, e)); up = unit(np.array([0, 1., 0])-out*.10+np.array([0, 0, .16])) # the stand is lower at the open front
+    leaf = back+(point-back)*np.clip((e-.36)/.64, 0, 1)**1.12
+    # Lay the leaf out over the cloth a little at a time: straight out from the neck behind, turning down in front so that the points hang.
+    steps, M = [r], 16; d = into
+    for _ in range(M):
+        q, m = t.on(steps[-1]); want = unit(d+np.array([0, -1., 0])*(.80*ss(.5, .95, e))[:, None]); want = unit(want-m*(want*m).sum(1, keepdims=True)); steps.append(t.on(smooth(steps[-1]+want*(leaf/M)[:, None], .7))[0])
+    S = np.array(steps); a0 = int(.23*n) # the outer edge runs almost straight to the point and does not hook
+    for side in (slice(0, a0), slice(n-1, n-1-a0, -1)):
+        E = S[-1][side]; o = np.linspace(0, 1, a0)[:, None]; way = E[0]*(1-o)+E[-1]*o; S[:, side] += np.linspace(0, 1, M+1)[:, None, None]**1.4*(way-E)*.85
+    S = np.array([t.on(a)[0] for a in S]); H = np.array([t.on(a)[1] for a in S]); H = unit(ndimage.gaussian_filter(H, (1, 2, 0), mode='nearest'))
+    def lay(w, over): # w: 0 at the fold, 1 at the edge
+        i = min(int(w*M), M-1); f = w*M-i; p, m = S[i]*(1-f)+S[i+1]*f, unit(H[i]*(1-f)+H[i+1]*f)
+        o = max(0., 1-w); return p+m*((over+5.5*o*o*min(1, w*6)+1.8*np.sin(np.pi*min(1, w)))*k)+up*(st*o**1.7)[:, None]+out*(4.2*k*o*o)
+    inside = [r-up*((5+15*ss(.84, .97, e))*k)[:, None]+N*(3.4*k), r-up*(1*k)+N*(3.6*k), r+up*(st*.12)[:, None]+out*1.6*k]+[r+up*(st*a)[:, None]+out*(b*k) for a, b in ((.35, .2), (.6, .1), (.82, .4), (.97, 1.4), (1.05, 3.0))]
+    W = np.r_[.05, np.linspace(.12, .94, 13), .985]; outer = [lay(w, 4.7)+up*(1.4*k*(1-w)**3) for w in W]; edge = [lay(1., 3.9), lay(1.006, 2.9), lay(.99, 1.9)]; inner = [lay(w, 1.7) for w in np.linspace(.93, .15, 7)]
+    g = np.array(inside+outer+edge+inner); a = len(inside); g[2:a+4] = ndimage.gaussian_filter1d(g, .8, axis=0, mode='nearest')[2:a+4]
+    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(r, axis=0), axis=1))]; far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=2).mean(1))]; uv = np.zeros(g.shape); uv[..., 0] = run; uv[..., 1] = far[:, None]
+    ends = np.minimum(run, run[-1]-run); worn = np.full(g.shape[:2], .12); rows = np.r_[np.zeros(a), W, 1, 1, 1, np.linspace(.93, .15, 7)]
+    worn = worn+.62*np.exp(-((1-rows)[:, None]*leaf/(4*k))**2)*(np.arange(len(g)) >= a)[:, None]+.42*np.exp(-((np.arange(len(g))-a+1)/1.3)**2)[:, None]+.5*np.exp(-(ends/(4*k))**2)[None]*(np.arange(len(g)) >= a)[:, None]; uv[..., 2] = -np.clip(worn, 0, .9)
     t.patch(g, uv, ink, stand=True, flip=True)
-    for j in (0, -1): t.tube(eased(np.concatenate([g[:, j]]), 1), 1.5*k, ink, 6, stand=True)
-    a = len(rows)+m-1; edge = g[a]; back2 = g[a-2]; d = back2-edge; d /= np.linalg.norm(d, axis=1, keepdims=True); nrm = np.cross(along, d); nrm *= np.sign((nrm*np.array([0, 1., .3])).sum(1, keepdims=True))
-    t.stitches(eased(edge+d*4.5*k+nrm*1.1*k, 2)[2:-2], thread, stand=True, up=0)
+    for j in (0, -1): # the two short edges in front are closed
+        shut = .5*(g[a+1:len(rows)-1, j]+np.array([lay(min(1., w), 1.7)[j] for w in rows[a+1:len(rows)-1]])); shut = shut[:len(W)-2]; t.tube(shut, np.linspace(1.6, 1.25, len(shut))*k, ink, 8, stand=True, weave=-.7)
+    O = np.array(outer); m = 5*k
+    at = lambda c, w: np.array([[ndimage.map_coordinates(O[..., i], [[np.interp(w_, W, np.arange(len(W)))], [c_]], order=1, mode='nearest')[0] for i in range(3)] for c_, w_ in zip(c, w)])
+    def inset(c0, way, w): # the column that lies `m` in from the short front edge, at this row
+        q = at(np.full(40, c0)+way*np.linspace(0, 16, 40), np.full(40, w)); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; return c0+way*np.interp(m, d, np.linspace(0, 16, 40))
+    low = lambda c: 1-m/np.interp(c, np.arange(n), leaf); w0 = np.linspace(.22, low(0), 24); L, R = np.array([inset(0, 1, w) for w in w0]), np.array([inset(n-1, -1, w) for w in w0]); c = np.linspace(L[-1], R[-1], 260); path = np.concatenate([at(L, w0), at(c, low(c)), at(R[::-1], w0[::-1])]); face = unit(ndimage.gaussian_filter1d(t.on(path)[1], 2, axis=0))
+    t.stitches(path+face*.25*k, thread, pitch=4.4, stand=True, up=0, lie=face)
 
-def cardigan(form, name, colour, reach=.5, band=30, pockets=True, extra=None):
-    """A long open cardigan in a thick knit: one ribbed band from hem to hem round the neck, ribbed cuffs and hem, patch pockets."""
-    J, k = form.J, form.k; hem = J['HIPS'][1]-118*k
+# June's and Ada's cardigans. Millimetres on an adult; Ada's are smaller by her size.
+DROP = 82          # how far down the arm the sleeve is set in
+BAND = 38          # the front band and the collar: how wide the ribbing is
+CUFF, HEM = 44, 46 # the ribbing round the wrist and along the bottom
+RIB = 12.          # one rib, from groove to groove
+RIB_HIGH, RIB_THICK = 2.3, 2.7 # how far a rib stands up, and the cloth under it
+KNIT_DRAPE, KNIT_HANG = 5., 6. # soft folds: pulling from the armpits, and hanging towards the hem
+PUFF = 23          # how far a sleeve stands off the arm
+ROLL, ROLLS = 6.5, 36 # the folds a pushed-up sleeve falls into: their height, and from one to the next
+def cardigan(form, name, colour, reach=.5, band=BAND, pockets=True, extra=None, puff=PUFF, roll=ROLL):
+    """A long open cardigan in a thick knit: a dropped shoulder, a full sleeve pushed up the arm, and real ribbing: one band up the front
+    and round the neck, snug cuffs, the hem and the tops of the pockets."""
+    J, k = form.J, form.k; hem = J['HIPS'][1]-118*k; fore = np.linalg.norm(J['WRIST_L']-J['ELBOW_L']); upper = np.linalg.norm(J['ELBOW_L']-J['UPPER_L'])
+    wrist = reach-CUFF*k/fore # where the cuff begins
+    def rolls(p):
+        """Soft folds round the sleeve, deepest above the cuff, gone by the middle of the upper arm; no two sides are alike."""
+        s, e, a, l = arm(form, p); d = (wrist-e)*fore # how far above the cuff
+        way = np.sign(p[:, 0]); d = np.where(e > 0, d, wrist*fore+upper-l)
+        wob = 5.5*k*np.sin(a+.9*way)+3.2*k*np.sin(2*a+1.7*way+d/(60*k)); ph = (d+wob)/(ROLLS*k)
+        return np.cos(2*np.pi*(ph-.36))*ss(-2*k, 10*k, d)*(1-.88*ss(45*k, 130*k, d))
     def ease(p):
-        s, e, _, _ = arm(form, p); on = ss(-.05, .35, s)
-        body = 11*k+7*k*ss(J['CHEST'][1]+60*k, J['SPINE'][1]+20*k, p[:, 1])
-        return body*(1-on)+on*(15*k+3*k*ss(.4, 1, s)-8*k*ss(reach-.22, reach-.06, e))
-    nk = neckline(form, 68*k, 70*k, 48*k, J['UPPER_L'][1])
+        s, e, _, _ = arm(form, p); on = on_arm(form, p, s)
+        body = 12*k+5*k*ss(J['CHEST'][1]+60*k, J['SPINE'][1]+20*k, p[:, 1])+drape(form, p, KNIT_DRAPE, 5.)+flutes(form, p, KNIT_HANG, 5, J['CHEST'][1]-20*k, hem)
+        full = puff*k*(.80+.20*ss(.3, 1, s))
+        snug = 3.2*k+clearance(form, p)
+        return body*(1-on)+on*(snug+(np.maximum(0, full-.6*snug)+roll*k*rolls(p))*ss(wrist+3*k/fore, wrist-12*k/fore, e))
+    nk = neckline(form, 68*k, 70*k, 48*k, J['UPPER_L'][1]); low_arm = lambda p: (sleeve(form, p) > 0) & (arm(form, p)[0] > .62)
     v, f = cut(form, bounds(form, hem-40, J['NECK'][1]+90*k), ease, 18*k, [
         lambda p: p[:, 1]-hem, nk, cuff(form, reach),
-        opening(form, 48*k, 66*k, J['SPINE'][1], J['UPPER_L'][1]+20*k)], 9.6*k, fall=(J['CHEST'][1]+10*k, -.01))
-    pins = lambda p: .22*ss(108*k, 76*k, np.abs(p[:, 0]))*ss(J['UPPER_L'][1]-30*k, J['UPPER_L'][1]+34*k, p[:, 1])+.45*ss(reach-.13, reach-.07, arm(form, p)[1])*(sleeve(form, p) > 0)
+        opening(form, 48*k, 66*k, J['SPINE'][1], J['UPPER_L'][1]+20*k)], 9.6*k, cell=5.5, fall=(J['CHEST'][1]+10*k, -.01), finer=(low_arm, 6.6*k))
+    pins = lambda p: .22*ss(108*k, 76*k, np.abs(p[:, 0]))*ss(J['UPPER_L'][1]-30*k, J['UPPER_L'][1]+34*k, p[:, 1])+.8*ss(wrist-1*k/fore, wrist+9*k/fore, arm(form, p)[1])*(sleeve(form, p) > 0)
     if extra: # a bag's straps hold it to the shoulders and the chest
         free, x0 = pins, 63.
         pins = lambda p: np.maximum(free(p), .7*np.exp(-((np.abs(p[:, 0])-x0)/20)**4)*ss(J['CHEST'][1]-80, J['CHEST'][1]-20, p[:, 1])*(sleeve(form, p) < 0))
     def slack(p):
         s, e, _, _ = arm(form, p); on = sleeve(form, p) > 0
-        return np.where(on, .05+.06*ss(0, .2, e)*ss(reach, reach-.15, e), .01), np.where(on, .02, .01)
+        return np.where(on, .03, .01), np.where(on, .01, .01)
+    kept = lambda p: np.where(sleeve(form, p) > 0, .6*ss(.45, .8, arm(form, p)[0]), .35)
+    pieces = dropped(DROP)
     def trims(t):
-        base = np.array(hexed(colour)); ink = t.paint(base*.98, 'knit', .8); seam = t.paint(base*.74, 'knit', .85)
-        armholes(t, seam)
+        base = np.array(hexed(colour)); ink = t.paint(base, 'knit', .86)
+        # the seam where the sleeve is linked to the shoulder, a soft ridge
+        def ridge(l): l = eased(spaced(l, 3*k), 4); l[-1] = l[0] if np.linalg.norm(l[-1]-l[0]) < 4*k else l[-1]; q, n = t.on(l); t.tube(q-n*1.4*k, 3.*k, ink, 10, up=n, flat=.66, weave=.6)
+        c = t.top[t.f].mean(1); P = pieces(form, c)
+        for i in pieces.tubes:
+            for l in rims(t.f[P == i]):
+                q = t.top[l]
+                if arm(form, q)[1].mean() < 0 and len(l) > 20: ridge(eased(np.concatenate([q, q[:1]]), 10))
+        for s in (-1, 1): # and the one along the top of the shoulder
+            x = np.linspace(66*k, J['UPPER_L'][0]+45*k, 40); q = np.stack([s*x, np.full(40, J['UPPER_L'][1]+80*k), np.full(40, J['UPPER_L'][2]+4)], 1); hit, ray, _ = t.mesh.ray.intersects_location(q, np.tile([0, -1., 0], (40, 1)), multiple_hits=False)
+            l = hit[np.argsort(ray)]; ridge(eased(l[pieces.seams[0](form, l) < 0], 8))
+        main = max(t.rims, key=len); low = main[:, 1] < hem+6*k; high = sleeve(form, main) < 0
+        front = max(runs(main, (main[:, 1] > hem+16*k) & high), key=len); front, go = straight_part(front, hem, k) # and on to the hem: square corners
+        for l in t.rims:
+            if (arm(form, l)[1] > 0).mean() > .9 and (sleeve(form, l) > 0).mean() > .9: t.hidden.append(t.ribbing(l, CUFF, ink, closed=True, pitch=RIB, high=RIB_HIGH, thick=RIB_THICK, inside=CUFF))
+        bottom = max(runs(main, low), key=len); edge = cKDTree(spaced(carried_on(front, go, k), 2*k)); d = edge.query(bottom)[0]; bottom = max(runs(bottom, d > (band-12)*k), key=len)
+        t.hidden.append(t.ribbing(bottom, HEM, ink, pitch=RIB, high=RIB_HIGH, thick=RIB_THICK, inside=HEM, tucked=12))
+        t.hidden.append(t.ribbing(front, band, ink, pitch=RIB, high=RIB_HIGH, thick=RIB_THICK+.5, inside=band, beyond=go))
         if pockets:
-            for s in (-1, 1): pocket(t, s*78*k, s*150*k, J['HIPS'][1]-8*k, J['HIPS'][1]-88*k, ink, seam, rise=2.6, rib=1, hem=17)
+            for s in (-1, 1): round_pocket(t, s, band+9, 84, J['HIPS'][1]+16*k, hem+(HEM+7)*k, ink)
         if extra: extra(t)
-    return garment(form, name, v, f, slack, (7.5, 5., 1.15, .55, .74), pins, [*hexed(colour), KIND['knit'], .8], band=lambda p: np.where((arm(form, p)[1] > 0) & (sleeve(form, p) > 0), 24*k, band*k),
-                   band_lift=3.2*k, pieces=cloth_pieces, rim=2.4, trims=trims)
+    return garment(form, name, v, f, slack, (7.5, 10., 1.1, .55, .74), pins, [*hexed(colour), KIND['knit'], .86], band=lambda p: np.where((arm(form, p)[1] > 0) & (sleeve(form, p) > 0), CUFF*k, band*k),
+                   pieces=pieces, rim=1.2, trims=trims, kept=kept, own_edge=True, soft=7, lining=170*k, gap=lambda p: -4.8*k*ss(wrist-6*k/fore, wrist+6*k/fore, arm(form, p)[1])*(sleeve(form, p) > 0)) # the cuff is snug
 
 def shawl(t, line, ink, edge, leaf, stand, n=150):
     """A rolled collar all along an edge: it stands `stand(u)` at the neck, folds, and lies `leaf(u)` wide on the cloth; u runs -1 to 1 along `line`."""
@@ -355,8 +494,8 @@ def straps(t, ink, edge, pipe, badge):
             for j in range(8): e = x[i]*np.cos(j*np.pi/4)+d[i]*np.sin(j*np.pi/4); t.tube(np.array([m+e*7.4, m+e*9.2, m+e*11]), 1.35, badge, 6, stand='body')
 
 LOOKS = {
-    'june': lambda F: jeans(F, 'jeans', 0x2a2a35) | tee(F, 'tee', 0x413e3b, (60, 66, 44)) | cardigan(F, 'coat', 0xbea68f),
-    'felix': lambda F: jeans(F, 'jeans', 0x2c2b34) | tee(F, 'tee', 0xb78943, (67, 80, 58)) | overshirt(F, 'coat', 0x4f657f),
+    'june': lambda F: jeans(F, 'jeans', 0x2a2a35) | tee(F, 'tee', 0x413e3b, (60, 66, 44)) | cardigan(F, 'coat', 0xb9a896),
+    'felix': lambda F: jeans(F, 'jeans', 0x2c2b34) | tee(F, 'tee', 0xb78943, (67, 80, 58)) | overshirt(F, 'coat', 0x475b6f),
     'okafor': lambda F: jeans(F, 'jeans', 0x6c6971, False, kind='jersey') | tee(F, 'tee', 0x91887e, (84, 86, 66)) | robe(F, 'coat', 0x742d39),
     'ada': lambda F: jeans(F, 'jeans', 0x283353) | tee(F, 'tee', 0xacc4ba, (84, 86, 66)) | cardigan(F, 'coat', 0xd29334, .80, 34, extra=lambda t: straps(t, t.paint(0x307d86, 'cloth', .78), t.paint(0x214d58, 'cloth', .76), t.paint(0x55a9a1, 'cloth', .82), t.paint(0xd9a441, 0, .5))),
 }
@@ -369,5 +508,5 @@ if __name__ == '__main__':
         out = {'body/skin': v, 'body/tri': f, 'body/bone': b, 'body/weight': bw, 'body/joints': np.stack([r['joints'][x] for x in BONES]),
                'body/axes': np.concatenate([r['axes'][x] for x in BONES]), 'body/rest': np.stack([r['rest'][x] for x in BONES])}
         # The coat hangs open and swings wide when an arm goes up, so what it covers is kept much further in from its edge.
-        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee',), 55, F); tuck(out, 'jeans', ('coat',), OPEN, F); tuck(out, 'tee', ('coat',), OPEN, F)
+        out |= LOOKS[role](F); tuck(out, 'jeans', ('tee',), 55, F, behind=90); tuck(out, 'jeans', ('coat',), OPEN, F); tuck(out, 'tee', ('coat',), OPEN, F)
         write(ROOT/os.environ.get('JF_CAST', 'out/figure/cast')/f'{role}.fig', out)

@@ -100,6 +100,7 @@ struct Garment {
     vector<int> home;                           // the skin each point was cut over
     vector<int> edge,far,crease;                // pairs, pairs that only hold, and pairs of triangles
     vector<float> length,most,least,stiff;
+    vector<float> bent;                         // how far each pair of triangles was cut from lying flat: folds the cloth goes back to. Empty: none
     vector<float> pin;                          // how firmly a point keeps to its place on the body: a collar, a waistband, a cuff
     vector<float> loose;                        // the most a point may stand off the skin, 0 for no limit
     vector<float> gap;                          // how far each point keeps off the skin
@@ -110,7 +111,7 @@ struct Garment {
         cut=f.points(k+"x");weight=f.floats(k+"weight");home=f.ints(k+"home");
         auto& q=f[k+"bone"];bone.assign(q.bytes.begin(),q.bytes.end());
         edge=f.ints(k+"edge");length=f.floats(k+"length");far=f.ints(k+"far");most=f.floats(k+"most");least=f.floats(k+"least");
-        crease=f.ints(k+"crease");stiff=f.floats(k+"stiff");pin=f.floats(k+"pin");loose=f.floats(k+"loose");
+        crease=f.ints(k+"crease");stiff=f.floats(k+"stiff");pin=f.floats(k+"pin");if(f.has(k+"bent"))bent=f.floats(k+"bent");loose=f.floats(k+"loose");
         auto s=f.floats(k+"feel");gap=f.floats(k+"gap");bending=s[1];weightiness=s[2];grip=s[3];if(s.size()>5)size=s[5];if(s.size()>4&&s[4]>.45f)thick=(4+6*s[4])*size; // `size`: this body against an adult's
         trunk.assign(cut.size(),0);
         for(size_t i=0;i<cut.size();i++){
@@ -120,11 +121,14 @@ struct Garment {
     }
 };
 struct Hang {
+    static constexpr float edging=10;  // how round the edges of the furniture are
+    static constexpr float tug=.6f;   // the most cloth is drawn towards its place in one round when it is being smoothed out
     const Garment& g;
     vector<V> x,was,drift,last; // `last`: how each point moved of its own accord in the frame before
     vector<int> own,near;
     vector<Turn> carried;
     vector<int> met,bucket,chain; // points of the garment lying on another part of it
+    vector<uint8_t> sat;         // held under the body, or between two limbs
     vector<float> snag,mend;     // how long the cloth at a point has been caught, and how firmly it is being smoothed out again
     explicit Hang(const Garment& c):g(c),x(c.cut),was(c.cut),drift(c.cut.size()),last(c.cut.size(),V{}),own(c.home),near(c.cut.size(),-1),carried(c.cut.size()),snag(c.cut.size(),0),mend(c.cut.size(),0){}
     void meet(){
@@ -150,7 +154,7 @@ struct Hang {
     // after a few frames the cloth round the snag is drawn back to how it was cut, and then let go.
     void smoothOut(){
         const size_t n=x.size();vector<uint8_t> tight(n,0);vector<int> caught;
-        for(size_t e=0;e<g.edge.size();e+=2){int a=g.edge[e],b=g.edge[e+1];float l=len(x[a]-x[b]),m=g.length[e/2];if(l>2.1f*m&&l-m>5*g.size)tight[a]=tight[b]=1;}
+        for(size_t e=0;e<g.edge.size();e+=2){int a=g.edge[e],b=g.edge[e+1];float l=len(x[a]-x[b]),m=g.length[e/2];if(l>2.1f*m&&l-m>5*g.size&&!(sat[a]||sat[b]))tight[a]=tight[b]=1;}
         for(size_t i=0;i<n;i++){snag[i]=std::clamp(snag[i]+(tight[i]?1.f:-2.f),0.f,14.f);if(snag[i]>5)caught.push_back(int(i));}
         const float reach=1/sq(58*g.size);
         for(size_t i=0;i<n;i++){
@@ -171,6 +175,8 @@ struct Hang {
             go[i]=l>240?d*(240/l):d;ride[i]=x[i]+go[i];
             carried[i]=m;pinned[i]=m.at(g.cut[i]);
         }
+        // Cloth can fall into the crease of a bent joint, whose walls then keep it there: once it has been caught for a while, only the skin it was cut over can stop it, until it is out.
+        vector<uint8_t> free(n);for(size_t i=0;i<n;i++)free[i]=snag[i]>7;
         const float dt=1.f/(30*rounds);
         const V fall{0,-9810*g.weightiness*dt*dt,0};
         const float keep=powf(calm,1.f/rounds);
@@ -180,7 +186,7 @@ struct Hang {
         for(int r=0;r<rounds;r++){
             if(r%looks==0){
                 skin.sample((r+std::min(looks,rounds-r))/float(rounds));
-                for(size_t i=0;i<n;i++){own[i]=skin.walk(own[i],x[i]+go[i]/float(rounds),g.trunk[i]);near[i]=skin.other(x[i],skin.body.part[own[i]],30*g.size);gap[i]=std::max(g.gap[i],skin.cover[own[i]]);}
+                for(size_t i=0;i<n;i++){own[i]=free[i]?g.home[i]:skin.walk(own[i],x[i]+go[i]/float(rounds),g.trunk[i]);near[i]=skin.other(x[i],skin.body.part[own[i]],30*g.size);gap[i]=std::max(g.gap[i],skin.cover[own[i]]);}
             }
             if(r%looks==0)meet();
             for(size_t i=0;i<n;i++){
@@ -198,6 +204,7 @@ struct Hang {
                 const int* c=&g.crease[e];const float* k=&g.stiff[e];
                 V s=x[c[0]]*k[0]+x[c[1]]*k[1]+x[c[2]]*k[2]+x[c[3]]*k[3];
                 float w=k[0]*k[0]+k[1]*k[1]+k[2]*k[2]+k[3]*k[3];
+                if(!g.bent.empty()&&g.bent[e/4]>0){float l=len(s);s*=1-g.bent[e/4]/std::max(l,g.bent[e/4]*.5f);}
                 s/=-(w+soft);
                 for(int j=0;j<4;j++)x[c[j]]+=s*k[j];
             }
@@ -214,25 +221,35 @@ struct Hang {
             for(size_t i=0;i<n;i++){
                 V m,o;
                 float h=skin.height(own[i],x[i],m)-gap[i];
-                if(h+gap[i]<-20*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
+                if(!free[i]&&h+gap[i]<-20*g.size){own[i]=g.home[i];x[i]=was[i]=pinned[i];h=skin.height(own[i],x[i],m)-gap[i];} // lost inside a limb: put it back
                 stop[i]={};bool on=h<1.2f,held=false; // cloth between two limbs that face each other stays where it is squeezed
                 if(near[i]>=0){float a=skin.height(near[i],x[i],o)-g.gap[i]-3*g.size;bool far=g.trunk[i]&&skin.body.part[near[i]]!=0&&skin.body.part[near[i]]<3&&dot(m,o)>.1f;if(!far&&a<0&&a>-26*g.size){if(dot(m,o)<-.1f&&(on||h+a<4*g.size))held=true;else{x[i]-=o*(a*.7f);h=skin.height(own[i],x[i],m)-gap[i];}}}
                 for(auto& b:things){
-                    V q=b.at.local(x[i]),e=simd_abs(q)-b.half-vec(g.gap[i]);
+                    V q=b.at.local(x[i]),a=simd_abs(q)-b.half,e=a-vec(g.gap[i]);
                     if(e.x>=0||e.y>=0||e.z>=0)continue;
+                    // The edges are rounded, or cloth lying over one is pushed out to both sides of it and torn.
+                    const float round=std::min(edging*g.size,.7f*simd_reduce_min(b.half)),off=round+g.gap[i];
+                    V over=simd_max(a+vec(round),V{});float d=len(over);
+                    if(d>=off)continue;
                     V z=b.at.local(skin.p[own[i]]),y=simd_abs(z)-b.half;
                     if(on||simd_reduce_max(y)<g.gap[i]+14*g.size){held=true;continue;} // sat on
-                    // Back out the way it came in, or else to the side the body is on.
-                    V w=simd_abs(b.at.local(was[i]))-b.half-vec(g.gap[i]);
-                    int k=w.y>=-3?1:w.x>=-3?0:w.z>=-3?2:-1;
-                    if(k>=0)q[k]-=copysignf(std::max(e[k],-9.f),q[k]);
-                    else{k=y.y>=y.x&&y.y>=y.z?1:y.x>=y.z?0:2;float out=copysignf(b.half[k]+g.gap[i],z[k]);q[k]+=std::clamp(out-q[k],-9.f,9.f);}
+                    if(d>.5f)q+=simd_make_float3(copysignf(over.x,q.x),copysignf(over.y,q.y),copysignf(over.z,q.z))*(std::min(off-d,9.f)/d);
+                    else{ // deep inside: back out the way it came in, or else to the side the body is on
+                        V w=simd_abs(b.at.local(was[i]))-b.half-vec(g.gap[i]);
+                        int k=w.y>=-3?1:w.x>=-3?0:w.z>=-3?2:-1;
+                        if(k>=0)q[k]-=copysignf(std::max(e[k],-9.f),q[k]);
+                        else{k=y.y>=y.x&&y.y>=y.z?1:y.x>=y.z?0:2;float out=copysignf(b.half[k]+g.gap[i],z[k]);q[k]+=std::clamp(out-q[k],-9.f,9.f);}
+                    }
                     V in=x[i];x[i]=b.at.at(q);stop[i]=unit(x[i]-in,V{});h=skin.height(own[i],x[i],m)-gap[i];
                 }
                 float push=0;
-                if(h<0){push=-h;x[i]+=m*push;stop[i]=m;}
+                if(h<0){push=free[i]?std::min(-h,2*tug*g.size):-h;x[i]+=m*push;stop[i]=m;}
                 else if(g.loose[i]>0&&h>g.loose[i]){x[i]-=m*(h-g.loose[i]);}
-                if(float hold=std::max(g.pin[i],mend[i]);hold>0)x[i]+=(pinned[i]-x[i])*(hold*(r==0?1.f:.5f));
+                if(float hold=std::max(g.pin[i],mend[i]);hold>0){
+                    V pull=(pinned[i]-x[i])*(hold*(r==0?1.f:.5f));
+                    if(mend[i]>g.pin[i]){float l=len(pull),most=std::max(tug*g.size,l*g.pin[i]/hold);if(l>most)pull*=most/l;}
+                    x[i]+=pull;
+                }
                 if(push>0||h<.6f||held){ // friction
                     V slip=x[i]-was[i];slip-=m*dot(m,slip);
                     float s=len(slip),hold=held?1e9f:g.grip*(push+.12f);
@@ -245,7 +262,7 @@ struct Hang {
                 drift[i]=still[i]?V{}:l>6?d*(6/l):d;
             }
         }
-        smoothOut();
+        sat=still;smoothOut();
         // Cloth that turns back on itself from one frame to the next is shaking, not moving.
         for(size_t i=0;i<n;i++){
             V d=x[i]-ride[i];float a=dot(d,last[i]),b=dot(last[i],last[i]);

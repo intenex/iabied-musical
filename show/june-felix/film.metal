@@ -226,6 +226,18 @@ inline float shadeLight(float3 p,float3 n,float3 src,float decay){
     float d2=length_squared(v);
     return (.22+.78*saturate(dot(v,n)*rsqrt(.0001+d2)))/(1+d2*decay);
 }
+// ---- Knitting. One stitch of stockinette is a V: two plump legs that climb outwards from its foot, each lying over the one below.
+constant float waleW=8.2,courseH=6.2; // a stitch's width and height, millimetres
+constant float ribW=10;               // one rib of a band; the tailor writes bands with uv.x counting ten to a rib
+float stitchHeight(float2 q){ // columns across, courses up; 0 in the holes, about 1 on the crown of a leg
+    float a=2*abs(fract(q.x)-.5),t=fract(q.y-.80f*a);
+    float u=(a-.45f)/.55f,w=(2*t-1)*(.88f+.46f*u*u);
+    float body=sqrt(saturate(1-u*u)),plump=sqrt(saturate(1-w*w));
+    return body*((.18f+.82f*plump)*(.88f+.16f*t)*(1-.18f*a*a)+.045f*plump*sin(6.283f*(2.6f*t+1.1f*a)));
+}
+float ribHeight(float x){float a=abs(2*fract(x)-1);return sqrt(saturate(1-a*a*a));}
+// Gone before it is finer than the picture can hold: `f` is how much of one repeat a pixel covers.
+float resolved(float f){return ss(.72f,.30f,f);}
 constexpr sampler pageFilter(coord::normalized,address::clamp_to_edge,filter::linear,mip_filter::linear,max_anisotropy(8));
 // A few permanent freckles on the facial meridians, in millimetres on the
 // rest surface. Use an area-preserving footprint at long camera distances.
@@ -590,46 +602,31 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         float nap=noise(st*1.52)-.5;
         float fleck=noise(st*.14)-.5;
         if(m==6){
-            // Interlocking loops, with shoulders that pass under the next
-            // row. The ribbed trim is cut cross-grain. Keep the soft nap
-            // separate so the stitch frequency can fade at grazing angles.
-            // A chunky gauge, gone before a stitch is finer than two pixels, or it breaks up into swirls.
-            const float gauge=.64;st*=gauge;footprint*=gauge;
-            float2 q=st/float2(5.28,4.86),fineness=footprint/float2(5.28,4.86);
-            float knit=ss(.80,.34,max(fineness.x,fineness.y));
-            float stripe=noise(st*float2(.183,.013))-.5;
-            float pair=noise(st*float2(.159,.086))-.5;
-            float purl=noise(st*float2(.052,.266))-.5;
-            q+=float2(.046,.041)*float2(noise(q*.232),noise(q*.364+3));
-            float x=fract(q.x)-.5;
-            float z=q.y+.082*cos(6.283*q.x);
-            float y=fract(z-.97*abs(x));
-            float direction=sign(x);
-            float d=abs(x)-.224-.086*sin(6.283*(z-.153));
-            float stitch=fall(d/.138);
-            float crown=ss(.25,.12,abs(x))*fall((y-.186)/.171);
-            float trench=fall((abs(x)-.484)/.102)*fall((y-.72)/.29);
-            float lane=cos(6.283*st.y/5.81);
-            float line=ss(.56,.951,cos(2.81*st.x+.617*purl))*ss(.67,.164,lane);
-            float yarn=mix(.73+.478*stitch+.346*crown-.182*trench+.071*cos(y*6.28),
-                           .972+.163*lane+.048*cos(6.283*st.x/5.09)
-                            +.112*line+.071*purl,uv.z);
-            float twist=sin(6.283*(.68*st.x+st.y*(.97+direction*.25)));
-            float wool=.089*twist+.239*nap+.078*fleck;
-            // The raised knit carries slightly different lengths of
-            // pale and oat yarn through each column of stitches.
-            float flock=noise(st*.026);
-            float tufts=ss(.81,.957,noise(st*.78+.39*nap));
-            float filament=cos(6.283*(st.x+.137*stripe)/5.09);
-            albedo*=1+(.13*stripe+.184*pair+.131*(flock-.51))*(1-.42*uv.z);
-            albedo*=mix(float3(1.046,.986,.969),float3(1.058,1.04,1.023),uv.z);
-            albedo+=detail*tufts*float3(.056,.046,.037);
-            albedo*=1+(yarn-1)*knit+wool*detail+.062*fleck;
-            float tu=mix(d*stitch*4.28*direction,.039*sin(st.x*2.52)+.078*filament,uv.z);
-            float tv=mix(-.174*stitch*cos(6.28*z)+.082*sin(y*6.28),
-                         .161*sin(6.283*st.y/5.81),uv.z);
-            N=normalize(N+knit*(tu*tangent+tv*along)+detail*nap*.27*along);
-            r+=.049*nap;
+            // Wool, knitted by hand: real relief in the light, holes in the gutters, a loose woolly surface over it.
+            bool band=uv.z>.5,modelled=uv.z>1.15; // `modelled`: the ribs are in the surface itself, only their stitches are drawn
+            float2 cell=band?float2(ribW*.5f,4.4f):float2(waleW,courseH),q=st/cell;
+            float2 per=float2(length(float2(dx.x,dy.x)),length(float2(dx.y,dy.y)))/cell;
+            // No two stitches are quite alike.
+            q+=float2(.10f,.16f)*(float2(noise(q*float2(.31f,.83f)),noise(q*float2(.71f,.37f)+9.f))-.5f)*ss(1.2f,.4f,max(per.x,per.y));
+            float columns=resolved(per.x),stitches=resolved(max(per.x*1.7f,per.y));
+            const float e=.045f;
+            float h=stitchHeight(q),hx=stitchHeight(q+float2(e,0)),hy=stitchHeight(q+float2(0,e));
+            // Too far off for stitches, a column is still a round cord.
+            float c0=.74f*ribHeight(q.x),cx=.74f*ribHeight(q.x+e);
+            float3 rise=mix(float3(c0,cx,c0),float3(h,hx,hy),stitches);
+            float deep=band?.70f:1.45f; // millimetres from the holes to the crown
+            float2 slope=clamp((rise.yz-rise.x)/e*deep/cell,-1.05f,1.05f)*columns;
+            float cavity=mix(.82f,.30f+.70f*ss(-.05f,.72f,rise.x),columns);
+            if(band){
+                float x=st.x/ribW,rib=ribHeight(x),wide=resolved(per.x*.5f);
+                cavity=mix(.86f,mix(1.f,cavity,.55f)*(.30f+.70f*ss(.0f,.72f,rib)),wide);
+                if(!modelled)slope.x+=clamp((ribHeight(x+.03f)-rib)/.03f*2.1f/ribW,-1.6f,1.6f)*wide;
+            }
+            float ply=noise(st*float2(1.9f,.8f))-.5f,heather=noise(st*float2(.31f,.12f))-.5f,cloud=noise(st*.021f)-.5f;
+            albedo*=cavity*(1+.30f*ply*detail+.12f*heather+.08f*cloud+.14f*nap*detail)*1.10f;
+            albedo=mix(albedo,albedo*float3(1.05f,.99f,.93f),ss(1.f,.3f,cavity)); // light that has been in the wool comes out warmer
+            N=normalize(N-slope.x*tangent-slope.y*along+detail*(.24f*nap*along+.20f*ply*tangent));
+            r=clamp(r+.05f*nap,.7f,.97f);
         }else{
             // Fade each thread before it is finer than the pixels, or it turns into rings.
             float diagonal=st.x*.72-st.y*.49,upright=st.x*1.8+st.y*.55;
@@ -639,8 +636,35 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
             float wash=noise(st*float2(.046,.0093))-.5;
             float stripe=noise(st*float2(.63,.119))-.5;
             float slub=noise(st*float2(.034,.42))-.5;
-            albedo*=1+.115*fleck+detail*(.125*twill+.061*warp+.31*nap)+age*(m==7?.151:.053);
-            if(m==7){
+            if(m!=8)albedo*=1+.115*fleck+detail*(.125*twill+.061*warp+.31*nap)+age*(m==7?.151:.053);
+            else{
+                // Jersey: fine wales that run with the cloth, a soft brushed face; a neck band is knitted in ribs (uv.z above a half, ten units of uv.x to a rib).
+                bool band=uv.z>.5f;float turns=band?st.x/10.f:st.x/1.25f,across=fwidth(turns),shown=resolved(across);
+                float wale=cos(6.28318f*turns),loops=sin(6.28318f*(st.y/1.6f+.25f*wale))*ss(.6f,.3f,footprint.y/1.6f);
+                float heather=noise(st*float2(.62f,.16f))-.5f;
+                albedo*=1+.05f*fleck+.07f*heather+detail*(.16f*nap+.05f*loops)+.03f*age+(band?.17f:.06f)*shown*wale-(band?.05f:0.f);
+                N=normalize(N+shown*(band?.42f:.10f)*sin(6.28318f*turns)*tangent+detail*(.10f*nap*along+.05f*loops*along));
+                r=clamp(r+.05f*nap,.6f,.97f);
+            }
+            if(m==7&&albedo.b>.12f){
+                // Chambray: pale weft over a blue warp, uneven yarns that run far both ways, washed soft. uv.w below zero is wear: the dye
+                // goes first where the cloth is thick or rubbed.
+                float2 px=footprint;
+                float2 q=st+1.6f*float2(noise(st*.021f),noise(st*.021f+7.f));
+                float slubX=noise(q*float2(.036f,.82f))+.6f*noise(q*float2(.071f,1.9f)+31.f)-.8f,slubY=noise(q*float2(.82f,.030f)+11.f)+.6f*noise(q*float2(1.9f,.062f)+53.f)-.8f;
+                float cross=resolved(max(px.x,px.y)*.62f),knots=ss(.80f,.97f,noise(q*float2(.11f,.92f)+3.f))+ss(.82f,.97f,noise(q*float2(.92f,.10f)+17.f));
+                float cloud=.62f*noise(st*.0125f+2.f)+.38f*noise(st*.041f)-.5f,mottle=noise(st*.17f)-.5f;
+                float weave=sin(6.28318f*st.x/1.15f)*sin(6.28318f*st.y/1.15f)*ss(.62f,.28f,max(px.x,px.y)/1.15f);
+                float yarns=cross*(.25f*slubX+.22f*slubY);
+                float worn=saturate(-uv.w);worn*=.62f+.55f*noise(st*.21f+5.f)+.35f*mottle;
+                albedo*=1+yarns+.30f*cloud+.10f*mottle+.085f*weave;
+                albedo+=float3(.036f,.042f,.047f)*cross*knots;
+                float3 bare=mix(albedo,float3(.36f,.445f,.52f),.55f);
+                albedo=mix(albedo,bare,saturate(worn)*.52f);
+                albedo=mix(albedo,float3(dot(albedo,float3(.3f,.59f,.11f))),.03f);
+                N=normalize(N+cross*.16f*(slubX*along+slubY*tangent)+detail*.08f*nap*along+.05f*weave*(tangent-along));
+                r=clamp(r+.04f*mottle+.05f*worn,.6f,.95f);
+            }else if(m==7){
                 // Indigo warp over a pale cotton weft. Undyed flecks
                 // can overwhelm the dark jeans. Limit their return by dye
                 // reflectance and band-limit the fine diagonal separately.
@@ -687,7 +711,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
                 albedo*=.42+crossbar.x+crossbar.y+fine*.19;
                 albedo+=float3(.035,.021,.019)*stripe;
             }
-            N=normalize(N+detail*.038*(twill*tangent+warp*along));
+            if(m!=8)N=normalize(N+detail*.038*(twill*tangent+warp*along));
         }
     }
     float nv=saturate(dot(N,V)),nd=dot(N,L);
@@ -1363,7 +1387,7 @@ fragment Surface surfaceFS(Fragment f [[stage_in]],
         }
     }
     if(fabric){
-        float fuzz=powr(1-nv,3.5f)*.31f;
+        float fuzz=powr(1-(m==6?saturate(dot(normalize(f.normal),V)):nv),3.f)*(m==6?.42f:.31f);
         c+=fuzz*(sky*.65+rim*max(0.f,dot(N,B))+.28*key*vis)*(m==6?1:.61);
     }
     if(m==17&&uv.x>=3.99f){
