@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-**Stopped on 23 December, 17:34: no final renders until the characters are flawless** (the user). See the last section. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18. Not yet: June and Felix, then 16, 06, 02, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
+**Now (24 December, 03:00):** the characters are redone and every scene has been looked at in both shapes, so June and Felix go to their final render. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Not yet: June and Felix, then 16, 06, 02, then the homepage loop and trailer. The last section has the exact next step. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
@@ -81,11 +81,17 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - Each finished scene gets a contact sheet, a scan for single odd frames and its streaming copies while the next ones render. So far every flagged frame is a blink or a quick hand.
 - Free disk swings by several GB with macOS's swap files. The masters stop below 2 GB.
 
-## 23 December, evening: the characters again, before any final render
+## 24 December: the characters are redone
 
-The user looked at them and wants them far better: natural, perfect, flawless, and no final renders before that. All master renders are stopped. The 19 finished masters in `out/june-felix/{landscape,portrait}` are the old look: kept only for the before-and-after clips, to be drawn again.
+The user (23 December): far better, "insanely natural and perfect and flawless in every way", and no final renders before that. Done since, all in `main`:
 
-- Done: hands rest on things instead of hovering (`laid.hpp`); idle arms hang (`hang.hpp`); two to four calm steps when turning on the spot instead of eight (`gait.hpp`); new faces, eyes and lips (`face.hpp`); slim brackets under the sideboard's shelves.
-- In work: June's cardigan and Felix's shirt, how they are cut and how they fall.
-- Then: every scene looked at again in both shapes; Nos. 16, 06 and 02 with the new cast; before-and-after clips for the user.
-- **Before the final renders:** the room's light is baked at quick quality since the brackets changed. Bake it properly (`light.sh 2048 5.35`, and the curtain call's `light.sh --curtain` at 1536 7.4), and rebuild `stage-fine` and `stage-steady`.
+- hands rest on things (`laid.hpp`), idle arms hang (`hang.hpp`), calm turns on the spot (`gait.hpp`), people stand where they don't cover each other
+- new faces, eyes, lips and hair ends for all four; clothes cut and hung again, everyday and stage costumes
+- all 36 scenes looked at in both shapes, the curtain call shot by shot; `check-mouth`, `check-curtain`: clean
+
+Then, in this order:
+
+1. Light at full quality: `light.sh 2048 5.35`, `light.sh --curtain 1536 7.4`.
+2. `build.sh --fine`, `build.sh --fine --curtain`; stills from these builds, and only then the masters: `movies.py --pair --fine` (all 36), `movies.py --curtain --fine`, under `tools/dev/give-way.sh`. A changed shader, light, pose or build makes the finished ones stale.
+3. `RELEASE.md`, with the body model's credit row.
+4. Nos. 16, 06 and 02 with the new cast: look at every shot again, then frames, then release.
