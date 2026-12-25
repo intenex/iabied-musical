@@ -27,7 +27,7 @@ int main(int argc,const char** argv){@autoreleasepool{
         }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }
     if(argc==3&&string(argv[2])=="shots"){
-        try{auto show=numbers::open(argv[1]);int last=-1;for(int f=0;f<show->duration()*30;f++){int s=show->shot(f/30.f);if(s!=last)printf("%.3f\n",f/30.f);last=s;}return 0;}
+        try{auto show=numbers::open(argv[1]);int last=-1;for(int f=0;f<show->duration()*30;f++){int s=show->shot(f/30.f);if(s!=last){printf("%.3f",f/30.f);for(float a:{16/9.f,9/16.f}){show->aspect=a;Lens l=show->lens(f/30.f+.001f);printf("  %s at %.0f,%.0f,%.0f width %.0f",a>1?"16:9":"9:16",l.target.x,l.target.y,l.target.z,l.width);}puts("");}last=s;}return 0;} // the time of each cut, and what the picture holds just after it
         catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }
     if(argc>=3&&(string(argv[2])=="lights"||string(argv[2])=="pops"||string(argv[2])=="faces"||string(argv[2])=="cropped")){ // checks.hpp: stage SHOW lights | stage SHOW pops|faces|cropped [tall] [START COUNT]

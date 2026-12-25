@@ -56,6 +56,7 @@ struct Correct:NestSets,Staged {
     V crown(int k)const{return along(k,TALL_*.88f,190);}   // about where a lying bird's face is
 
     Part& cast_(int k){return who[k];}
+    V yonder(int k)const{const V wide[4]={{-1650,0,-300},{1700,0,-340},{-1050,0,-740},{1120,0,-760}},tall[4]={{-2600,0,-300},{2600,0,-340},{-600,0,-1140},{620,0,-1160}};return (aspect>1?wide:tall)[k];} // the neighbours' nests in the first meadow, wholly in or wholly out of the picture
     void at(float t,Where w,int cast,View wide,View tall,float iris=0){shoot(t,cast,wide,tall,iris);places.push_back({t,float(w)});}
     Where where(float t){return Where(int(places[shot(t)].y));}
 
@@ -121,7 +122,7 @@ struct Correct:NestSets,Staged {
         o.holds.push_back({1,RIGHT-.62f,RIGHT+.02f,[=,this](float t){V p=lastStone(t)+V{-10,78,-40};return Frame::look(p,unit(V{.10f,-.72f,.68f}),unit(V{0,.70f,.72f}));},GRIP,.55f,.5f});
         o.at(RIGHT+.25f).spine(.12f).right(OFFER).left(HEART).face(BEAM).look(bowl()+Y*60).head(.10f).over(.8f);
         for(int k:{BOY,GIRL}){who[k].at(BELIEVED-.3f).look(bowl()+Y*70).face(HOPE).head(.02f).over(.1f);who[k].at(RIGHT+.05f).face(BEAM).arms(k==BOY?PAW:HEART).hips({0,-190,0}).shoulders(12,12).over(.35f);who[k].at(IF-.3f).arms(DOWN).look(bowl()+Y*70).face(DELIGHT).head(.16f).hips({0,-190,0}).over(.1f);}
-        for(int k=0;k<4;k++){const V m[4]={{-1650,0,-520},{1700,0,-560},{-1050,0,-1000},{1120,0,-1020}};V q=m[k];q.y=ground(q.x,q.z);who[K0+k].place(-1,q,(q.x<0?1:-1)*(k<2?.7f:.35f));who[K0+k].at(-1).left(k&1?CUP:OFFER).right(k&1?OFFER:HEART).face(DELIGHT).look(V{q.x*.86f,80,q.z+420}).head(.10f).over(.1f);who[K0+k].at(PEOPLE_+.25f+.2f*k).look({0,900,2500}).face(BEAM).head(-.02f).right(k&1?DOWN:ALOFT).over(.6f);}
+        for(int k=0;k<4;k++){V q=yonder(k)+V{0,0,k<2?-220.f:-260.f};q.y=ground(q.x,q.z);who[K0+k].place(-1,q,(q.x<0?1:-1)*(k<2?.7f:.35f));who[K0+k].at(-1).left(k&1?CUP:OFFER).right(k&1?OFFER:HEART).face(DELIGHT).look(V{q.x*.86f,80,q.z+420}).head(.10f).over(.1f);who[K0+k].at(PEOPLE_+.25f+.2f*k).look({0,900,2500}).face(BEAM).head(-.02f).right(k&1?DOWN:ALOFT).over(.6f);}
         // Counting: heads turn from nest to nest; at four and at six, three small winces.
         o.place(TWO-.36f,{0,ground(0,-980),-980},0);for(int k:{BOY,GIRL}){const float x=(k==BOY?-1:1)*(aspect<1?305.f:470.f);sit(k,TWO-.6f,{x,ground(x,-860),-860},0,.04f);} // in a tall picture between the strings the sums hang from
         o.at(TWO-.55f).left(HEART).right(PRESENT).face(DELIGHT).look(rowAt(0,false)).spine(.08f).head(.05f).over(.1f);
@@ -202,7 +203,7 @@ struct Correct:NestSets,Staged {
     void chorus1(){
         const Turns c=turns(C1);
         at(c.steer-SEEN,SEA,bit(CM),{{560,1120,0},2750,.52f,.05f,.06f},{{520,1230,0},1650,.60f,.04f,.05f});
-        at(c.where_-SEEN,DIAL,bit(CM),{{620,1080,-150},1350,.62f,.16f,.06f},{{655,1090,-250},910,.66f,.18f,.06f});
+        at(c.where_-SEEN,DIAL,bit(CM),{{620,1080,-150},1350,.62f,.16f,.06f},{{450,1110,-200},1300,.64f,.17f,.06f});
         at(in1("they could",C1)-SEEN,SEA,bit(CM),{{300,940,250},1700,.80f,.03f,.05f},{{240,1130,230},1300,.86f,.03f,.05f});
         at(c.build-SEEN,SEA,bit(CM),{{-150,1500,0},6400,.34f,.04f,-.05f,{-500,0,0}},{{0,1900,0},3700,.34f,.04f,-.05f,{-300,0,0}});
         at(in1("they're not aiming",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},3500,0,-.03f,.04f},{{0,1330,-1060},1950,0,-.03f,.04f},6);
@@ -247,7 +248,7 @@ struct Correct:NestSets,Staged {
         at(n-SEEN,SKETCH,0,{{500,2020,0},5600,.24f,.02f,.05f},{{620,2150,0},3500,.24f,.02f,.05f});
         at(c.build-SEEN,SKETCH,0,{{300,2020,0},6200,.24f,.02f,-.06f,{-500,0,0}},{{420,2150,0},3800,.24f,.02f,-.06f,{-300,0,0}});
         at(a-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,960,-900},6000,0,.05f,.03f},{{0,1100,-900},3300,0,.05f,.03f},5);
-        at(h-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1150,-900},2900,.06f,.02f,.05f},{{0,1200,-900},2050,.04f,.02f,.05f});
+        at(h-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{110,1150,-900},3150,.06f,.02f,.05f},{{0,1200,-900},2050,.04f,.02f,.05f});
         at(c.oh-SEEN,PASSED,0,{{0,60,0},5600,0,.03f,-.05f},{{0,150,0},3300,0,.03f,-.05f});
         at(c.never-SEEN,HILL,PAIR,{{0,1250,-700},5200,0,0,.04f},{{0,1400,-700},2700,0,0,.04f},5);
         // On the pier: lamps lit, arms up. It goes by.
@@ -470,7 +471,7 @@ struct Correct:NestSets,Staged {
     void meadowFor(Mesh& g,Where w,float t)const{
         vector<Bare> b;
         if(w==HILL){b={{0,-40,330,300}};for(int k:{HE,SHE})for(float u:{-230.f,40.f,300.f,520.f}){V q=along(k,u);b.push_back({q.x,q.z,175,165});}}
-        else if(w==TALE)b={{0,250,400,380},{0,-150,200,180},{-520,120,95,95},{520,120,95,95},{-1650,-300,300,300},{1700,-340,300,300},{-1050,-740,280,260},{1120,-760,280,260}};
+        else if(w==TALE)b={{0,250,400,380},{0,-150,200,180},{-520,120,95,95},{520,120,95,95},{yonder(0).x,yonder(0).z,300,300},{yonder(1).x,yonder(1).z,300,300},{yonder(2).x,yonder(2).z,280,260},{yonder(3).x,yonder(3).z,280,260}};
         else if(w==ROW)b={{0,150,2300,760}};else if(w==COZY)b={{0,0,520,480}};
         else if(w==CREST)b={{-300,-1040,220,180},{300,-1040,220,180},{0,-900,330,260}};
         else if(w==FEAST)b={{0,-100,1150,1000},{-1500,-240,240,240},{1500,-240,240,240},{-980,-760,240,240},{980,-760,240,240},{-360,-980,240,240},{360,-980,240,240},{-760,300,240,240}};
@@ -528,7 +529,7 @@ struct Correct:NestSets,Staged {
         case HILL:nest(g,nook(),215,7,hot,11,1e3f,84,t);break;
         case CREST:nest(g,{0,ground(0,-900),-900},235,7,hot,11,1e3f,84,t);break;
         case TALE:nest(g,bowl(),BOWL_R,t>IF-SEEN-.0101f?5:5,hot,21,t>IF-SEEN-.0101f?1e3f:t<BELIEVED-SEEN-.0101f?0.f:1e3f,96,t);
-            {const V o[4]={{-1650,0,-300},{1700,0,-340},{-1050,0,-740},{1120,0,-760}};const int n[4]={3,5,7,2};for(int k=0;k<4;k++)nest(g,{o[k].x,ground(o[k].x,o[k].z),o[k].z},230,n[k],1,31+k,1e3f,60,t);}break;
+            {const int n[4]={3,5,7,2};for(int k=0;k<4;k++)nest(g,{yonder(k).x,ground(yonder(k).x,yonder(k).z),yonder(k).z},230,n[k],1,31+k,1e3f,60,t);}break;
         case ROW:{const int n[6]={2,3,5,7,4,6};for(int k=0;k<6;k++){V o=rowAt(k,tall);const float lit=k<4?ss(rowWhen(k)-.06f,rowWhen(k)+.22f,t):0,hop=k<4?40*bell((t-rowWhen(k)-.10f)/.14f):0;nest(g,o+Y*hop,rowR(tall),n[k],lit*1.1f,41+k,1e3f,70,t);}break;}
         case COZY:nest(g,{0,ground(0,0),0},300,7,hot,27,1e3f,110,t);break;
         case SHARP:nest(g,{0,ground(0,0),0},400,5,hot,77,1e3f,120,t);break;
