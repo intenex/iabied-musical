@@ -1,6 +1,7 @@
 """Local preview of the bows against the book's existing finale cue.
 
-The four silent masters are independent deliveries. This optional remux
+The silent masters are independent deliveries: two HD prints and, unless
+--hd is given, the two 4K ones. This optional remux
 only reads those masters and the two book-20 inputs. It never encodes
 or replaces media, and there is no publishing step.
 """
@@ -26,7 +27,7 @@ def packets(path,stream):
     return data['streams'],data['packets']
 
 
-def prepare(root,read_only=False):
+def prepare(root,read_only=False,hd=False):
     receipt=root/'checks/curtain-preview.json'
     previous=json.loads(receipt.read_text()) if receipt.is_file() else {}
     performance=send_off()
@@ -41,7 +42,7 @@ def prepare(root,read_only=False):
     report=dict(**base,files={})
     with TemporaryDirectory(dir=root,prefix='.curtain-') as scratch:
         staged=Path(scratch)
-        for prefix in ('','uhd/'):
+        for prefix in ('',) if hd else ('','uhd/'):
             for view in ORIENTATIONS:
                 rel=Path('curtain-call',view,'book-20')
                 source=root/prefix/rel.with_suffix('.mp4')
@@ -90,5 +91,6 @@ if __name__=='__main__':
     cli=ArgumentParser(description=__doc__)
     cli.add_argument('--output',type=Path,default=CACHE)
     cli.add_argument('--verify',action='store_true')
+    cli.add_argument('--hd',action='store_true',help='only the two HD prints')
     args=cli.parse_args()
-    prepare(args.output.resolve(),args.verify)
+    prepare(args.output.resolve(),args.verify,args.hd)

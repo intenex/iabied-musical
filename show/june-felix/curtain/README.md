@@ -31,7 +31,8 @@ Open `index.html` in the screening folder. Under **Curtain call** choose
 bookmark that remembers the score, camera, resolution and frame.
 
 The previews live in `curtain-call/preview/` and `uhd/curtain-call/preview/`.
-Each pairs one silent print with the existing `public/show/audio/book-20.m4a`.
+Add `--hd` to both commands to score the two HD prints alone, before a 4K
+pass. Each pairs one silent print with the existing `public/show/audio/book-20.m4a`.
 The checks compare every compressed audio and video packet, its timestamps,
 the audio priming and both track lengths against the originals. Playback
 requires no access to the stems, song films or the internet.
