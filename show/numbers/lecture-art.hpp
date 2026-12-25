@@ -51,9 +51,11 @@ struct LectureArt:Signs {
         board=sheet(1500,900,[](Brush& b){
             b.fade(0,0,1500,900,0x1f4238,0x2a5447);
             Dice d{77};d();for(int i=0;i<46;i++){float x=1500*d(),y=900*d(),w=120+300*d();CGContextSetAlpha(b.c,.045f);b.shape({{x,y},{x+w,y+30*d()},{x+w-20,y+60},{x-20,y+44}},0xffffff,true,0,0);}CGContextSetAlpha(b.c,1);
-            set(b,@"PLAYS TO WIN",470,730,96,CHALK,700,chalk());set(b,@"WANTS TO WIN",470,560,96,CHALK,700,chalk());
-            b.line({{905,762},{940,724},{1020,820}},13,0x9fe0a8);for(int s:{-1,1})b.line({{960-46.f*s,556},{960+46.f*s,650}},13,0xff9c86);
-            b.line({{120,522},{420,516},{800,524}},6,CHALK);
+            // The two lines: on a phone further to the right, so their first letters are in the picture; in 16:9 high up, so the top edge never cuts through them.
+            const float x=OPENING<1?337:0,plays=OPENING<1?730:796,wants=OPENING<1?560:645;
+            set(b,@"PLAYS TO WIN",470+x,plays,96,CHALK,700,chalk());set(b,@"WANTS TO WIN",470+x,wants,96,CHALK,700,chalk());
+            b.line({{905+x,plays+32},{940+x,plays-6},{1020+x,plays+90}},13,0x9fe0a8);for(int s:{-1,1})b.line({{960+x-46.f*s,wants-4},{960+x+46.f*s,wants+90}},13,0xff9c86);
+            b.line({{120+x,wants-38},{420+x,wants-44},{800+x,wants-36}},6,CHALK);
             // a board, a knight's move, and arrows
             CGContextSetAlpha(b.c,.82f);
             for(int j=0;j<=4;j++){b.line({{80,70+j*76.f},{384,70+j*76.f}},3.4f,CHALK);b.line({{80+j*76.f,70},{80+j*76.f,374}},3.4f,CHALK);}

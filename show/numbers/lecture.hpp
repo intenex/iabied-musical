@@ -82,9 +82,9 @@ struct Lecture:LectureSets,Staged {
         shoot(SONG+.1f,0,{{0,1500,4000},1000},{{0,1500,4000},1000});               // the song: nothing here
         shoot(LAST-.3f,J,{{-190,1030,-300},2950,.03f,.03f,.05f},{{-330,1130,-300},1800,.03f,.02f,.05f});
         shoot(THERE-.36f,J,{{-20,1350,-450},2460,.05f,.02f,.04f},{{-250,1440,-450},1960,.05f,.02f,.05f});
-        shoot(MERELY-SEEN,J|F,{{690,1060,-500},4500,.05f,.10f,.04f},{{720,1290,-500},3420,.05f,.10f,.04f});
+        shoot(MERELY-SEEN,J|F,{{610,1250,-500},4600,.05f,.10f,.04f},{{720,1290,-500},3420,.05f,.10f,.04f});
         shoot(HACKED-SEEN,0,{{0,720,60},3650,0,.03f,.05f},{{0,960,60},2050,0,.02f,.05f});
-        shoot(STRAIGHTENS,J|F,{{360,1160,-250},3500,.02f,.02f,.05f},{{405,1290,-250},3380,.02f,.02f,.04f});
+        shoot(STRAIGHTENS,J|F,{{360,1140,-250},3500,.02f,.02f,.05f},{{405,1290,-250},3380,.02f,.02f,.04f});
         shoot(AND-SEEN,J|F,{{0,1560,-200},5000,0,.02f,.05f},{{0,2050,-200},3000,0,.02f,.05f});
         shoot(LAUGH,J,{{-900,1190,-200},1500,.05f,.02f,.05f},{{-920,1180,-200},960,.05f,.02f,.05f});
         shoot(AIGHT-.34f,F,{{1700,1210,-250},1420,.08f,.02f,.05f},{{1730,1200,-250},940,.08f,.02f,.05f});
@@ -215,7 +215,7 @@ struct Lecture:LectureSets,Staged {
             const float mm=tall?.62f:.82f,x=tall?345:600,a=enter(t,THERE,.20f,.35f),b=enter(t,THERE+.26f,.20f,.35f),c=enter(t,NOWANT-.02f,.20f,.35f);const V o=DOME;
             art.flat(g,art.copper,Frame{{o.x-x+(tall?-10:20),o.y+(tall?800:640)+1700*(1-a),o.z+300}}.turn(Z,.03f),mm,12);
             art.flat(g,art.sand,Frame{{o.x+(tall?265:x)+1500*(1-b),o.y+(tall?-40:165),o.z+430}}.turn(Z,-.03f),mm,12);
-            art.flat(g,art.none,Frame{{o.x+(tall?-300:270),o.y+(tall?1260:690)+1500*(1-c),o.z+470}}.turn(Z,.02f),tall?.92f:1.06f,14);
+            art.flat(g,art.none,Frame{{o.x+(tall?-300:270),o.y+(tall?1810:690)+1500*(1-c),o.z+470}}.turn(Z,.02f),tall?.92f:1.06f,14);
         }
         if(t>MERELY-SEEN-.0101f&&t<HACKED-SEEN-.0101f)hang(g,art.escaped,{tall?760.f:1050.f,tall?2130.f:1640.f,-300},tall?1.7f:1.32f,enter(t,ESCAPED-.05f,.24f,.3f),-.03f);
         if(t>HACKED-SEEN-.0101f&&t<STRAIGHTENS-.0101f)companies(g,t,tall);
