@@ -48,6 +48,7 @@ export const hero = {
 export const PREVIEWS_MOVED: Record<string, string> = {
   'hopes-and-copes': 'r1',
   'could-a-superintelligence-do-that': 'r1',
+  'i-dont-want-to-be-alarmist': 'r1',
 };
 const previewBase = (songId: string) => (PREVIEWS_MOVED[songId] ? `https://iabied-${songId}.pages.dev/tile/${PREVIEWS_MOVED[songId]}` : `${TRAILER_BASE}/previews`);
 

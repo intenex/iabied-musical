@@ -448,9 +448,10 @@
       { "song": "go-hard", "where": "the average human body that the professor and the student were shaped from (the opening and the ending)" },
       { "song": "sixteen-hours", "where": "the average human body that the three engineers were shaped from (going home, and coming back for the results)" },
       { "song": "grown-not-crafted", "where": "the average human body that the actor with the masks was shaped from (the bridge)" },
-      { "song": "shut-it-down", "where": "the average human body that the people nearest to us in the stadium, who close the wall of cards and march, were shaped from (the second half)" }
+      { "song": "shut-it-down", "where": "the average human body that the people nearest to us in the stadium, who close the wall of cards and march, were shaped from (the second half)" },
+      { "song": "i-dont-want-to-be-alarmist", "where": "the average human body that the crooner, the three who sing with him and the people in the picture frames were shaped from (the whole film)" }
     ],
     "changes": "Reshaped to each performer's own proportions, then dressed and animated in code; the faces, hair and hands are our own.",
-    "status": "The June and Felix scenes and their curtain call are credited on the site under DATA in src/site/copy/credits.ts. When Nos. 02, 06 or 16 are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
+    "status": "The June and Felix scenes and their curtain call are credited on the site under DATA in src/site/copy/credits.ts. When Nos. 02 or 06 are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
   }
 }
