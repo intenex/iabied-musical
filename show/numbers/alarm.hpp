@@ -470,7 +470,7 @@ struct Alarm:AlarmSets,Staged {
         okafor.at(invented+.55f).left(with(ALOFT,OPEN)).right(HUG).face(BEAM).head(-.03f,0,.06f).over(.4f,.1f);
         felix.place(OZONE-.13f,{1980,0,420},-.42f);
         felix.at(OZONE-.3f).left(DOWN).right(PRESENT).face(EARNEST).look({500,1500,-600}).head(-.02f,-.35f,0).over(.1f);
-        felix.place(BANNED-.13f,{1700,0,420},-.38f);
+        felix.place(BANNED-.13f,{aspect>1?1700.f:4200.f,0,420},-.38f); // not in the phone shape: there is only room for the sky
         felix.at(BANNED-.3f).right(PRESENT).left(DOWN).face(DELIGHT).look({-1200,1600,-100}).head(-.02f,-.4f,0).over(.1f);
         felix.at(FIX).right(ALOFT).face(BEAM).look({500,1500,-600}).head(-.06f,-.30f,0).over(.4f);
     }
