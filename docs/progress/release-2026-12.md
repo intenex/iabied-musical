@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-**Now (25 December, 06:50):** the new June and Felix are live: all 36 scenes and the curtain call, project `iabied-interludes-2`, every file, stream and page checked in both shapes. Live songs: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Frames are drawing for 16, 06, 02, then 07, 09 and 04 again (final cast). Not yet: those six releases, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
+**Now (25 December, afternoon):** the new June and Felix are live: all 36 scenes and the curtain call, project `iabied-interludes-2`. Live songs: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Frames are drawing for 16 (English done, languages next), 06, 02, then 07, 09 and 04 again (final cast). Then the figure seconds of 18 (its hats and faces are visibly older), 03, 10 and 05 again. Not yet: those releases, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
@@ -93,3 +93,12 @@ Then, in this order:
 3. `RELEASE.md`, with the body model's credit row.
 4. Nos. 16, 06 and 02 with the new cast: every shot has been looked at again; frames, then release.
 5. Nos. 07, 09 and 04 again, and the patched seconds of 03, 05, 10 and 18: they are live with the cast of 22 December. Their old frames in `out/plates` are deleted or stale: draw with `FRESH=1`.
+
+## 25 December: whole-song scans, and what they found
+
+Every song was scanned in both shapes before its last frames (`show/numbers/scan.sh`, `docs/numbers.md`):
+
+- `faces`: nobody's arm or prop across a face, nothing pushed into a head. Fixed in 02, 06, 07, 09, 16.
+- `cropped`: nobody cut by the side of the picture, mostly in 9:16. Fixed in 02, 06, 07, 09, 16. Left on purpose: in No. 16 the girl walks in at 105.0 s; in No. 04 the curtain closes over the student at 209 s.
+- `stage SHOW shots` now prints what each picture holds beside its time, so a time in a scan leads to its `shoot(...)` line.
+- No. 16, found by eye at full size: steam was a string of grey balls (silk ribbons now, only where a fire is put out), a candle stood across a paper nurse's face (it melts), the globe's lower half showed between the steps below the stage in 9:16 (`portal()` has a black board now). **So: look at the 9:16 frames at full height, the steps and the ceiling included.**
