@@ -235,8 +235,9 @@ struct Alarm:AlarmSets,Staged {
         // ---- i: the whisper
         if(n==0){
             shoot(so-.12f,F|A,{{130,1060,740},1900,-.04f,.02f,.05f},{{120,1060,740},1300,-.04f,.02f,.05f});
-            ada.place(so-.13f,{400,0,700},-1.05f);
-            felix.at(so-.05f).left(HUSHED).right(DOWN).face(TENDER).look(face(ada,so)).head(.14f,.42f,.05f).spine(.10f).over(.45f);
+            ada.place(so-.13f,{430,0,700},-1.05f);
+            // His hand is on its way to his lips before the cut: held out any longer it would lie across her face.
+            felix.at(so-.42f).left(HUSHED).right(DOWN).face(TENDER).look(face(ada,so)).head(.14f,.42f,.05f).spine(.10f).over(.6f);
             ada.at(so-.3f).arms(DOWN).face(PLEAD).look(face(felix,so)).over(.1f);ada.at(t0("whisper",c)).right(HUSHED).face(WORRY).over(.4f);
             shoot(hs-.12f,F|A,{{-1020,1330,-300},4200,.0f,.02f,.06f},{{-1430,1400,-500},2500,.0f,.02f,.06f});
             felix.at(hs-.3f).left(DOWN).right(CUP).face(TENDER).look({-200,1200,1050}).head(.05f,-.12f,.08f).spine(.06f).over(.1f);
@@ -566,7 +567,8 @@ struct Alarm:AlarmSets,Staged {
         const float span=std::clamp((aspect>1?v.width:v.width*1.5f)*.80f,1700.f,5200.f);
         if(w==DARK){
             V at=okafor.mark(t).at;const bool man=t<LEARN-.13f;
-            if(man)r.follow({at.x-1100,4600,5200},at+Y*1050,t>DREAM-.4f?620:760,s.key*(t>DREAM-.4f?.80f:1.35f),.8f,.02f,2400);
+            const bool paid=t>SALARY-.13f&&t<HARDER-.13f; // wide enough for the envelope as well
+            if(man)r.follow({at.x-1100,4600,5200},at+Y*1050,t>DREAM-.4f?620:paid?1000:760,s.key*(t>DREAM-.4f?.80f:1.35f),.8f,.02f,2400);
             else r.follow({0,5200,4200},{0,300,-500},2600,{.30f,.32f,.40f},.2f,.02f,3400);
             if(man)r.spot({at.x+900,2500,6500},at+Y*1000,12,8,s.key*.16f,0,0,.55f,.3f);
             if(t>NOSECOND-.1f)r.spot({1180,4600,600},{1180,100,-300},9,3,V{1.3f,1.2f,1.0f}*ss(NOSECOND-.05f,NOSECOND+.2f,t),0,.9f,.3f);

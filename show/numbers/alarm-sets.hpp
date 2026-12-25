@@ -536,7 +536,7 @@ struct AlarmSets {
             }
         }
     }
-    static constexpr V ENVELOPE{-215,1150,330};
+    static constexpr V ENVELOPE{-60,1150,250}; // a hand's width from his nose
 
     // ================================================================ the last words
     static constexpr V FRIDGE{1150,0,60};
