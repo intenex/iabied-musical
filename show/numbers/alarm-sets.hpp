@@ -194,12 +194,12 @@ struct AlarmSets {
     }
     float meant(float t)const{return mix(aloud(t),55.f,enter(t,HALF-.12f,.7f,.30f));} // it swings out from behind the needle that says it aloud
     static float bearing(float p){return (-120+2.4f*p)*deg;}
-    void needle(Mesh& g,float p,float length,V hue,int tag,float z)const{
+    void needle(Mesh& g,float p,float length,V hue,int tag,float z,float lift=0)const{ // lift: the sign moves out by so many of its own heights
         float a=bearing(p);V d{sinf(a),cosf(a),0},n{d.y,-d.x,0};Scope s(g,Frame{DIAL+Z*z});
         for(int f:{1,-1})g.patch(2,8,[&](float u,float v){float w=mix(26.f,7.f,v);return Vertex(d*mix(-90.f,length,v)+n*((u-.5f)*2*w*f)+Z*(5.f*f),Paint(hue,MATTE,.4f),Q{},Z*float(f));},false,1);
         g.oval({0,0,0},{44,44,16},Paint(0xd0a148,BRASS,.3f),24,10);
         const auto& q=art.pieces[tag];const float mm=.80f;
-        art.flat(g,tag,Frame{d*(length+(fabsf(d.x)*q.w*.5f+fabsf(d.y)*q.h*.5f)*mm-8)-Y*(q.h*.5f*mm)+Z*12},mm,10);
+        art.flat(g,tag,Frame{d*(length+(fabsf(d.x)*q.w*.5f+fabsf(d.y)*q.h*.5f)*mm-8)+Y*(q.h*mm*(1.06f*lift-.5f))+Z*(58+90*lift)},mm,10); // clear of the curtain's folds, and of the cornice when it climbs
     }
     void dial(Mesh& g,float t)const{
         {   Scope s(g,Frame{DIAL});const float R=470;
@@ -209,7 +209,7 @@ struct AlarmSets {
             g.tube(96,10,[&](float u){float a=u*tau;return four(V{(R+4)*sinf(a),(R+4)*cosf(a),4},17);},gilt);
         }
         if(t>HALF-.12f)needle(g,meant(t),540,rgb(0xc0281f),art.tagReally,34);
-        needle(g,aloud(t),540,rgb(0x17151a),art.tagAloud,58);
+        needle(g,aloud(t),540,rgb(0x17151a),art.tagAloud,58,t>bar(6)?1-smooth(sat((fabsf(meant(t)-aloud(t))-7)/12)):0); // at the end they agree: one sign sits on the other
     }
     // The rope the three of them haul on to bring the spoken number down.
     V needleTip(float t)const{float a=bearing(aloud(t));return DIAL+V{sinf(a)*470,cosf(a)*470,70};}
