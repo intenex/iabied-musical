@@ -73,6 +73,9 @@ bash show/numbers/look.sh NAME hopes-and-copes "shots 0 60" 405 720 6     # the 
 bash show/numbers/strip.sh NAME hopes-and-copes 0 64 .4                   # a small frame every 0.4 s, 8 across, to check movement
 SHEET=out/numbers/edges.png bash tools/dev/edges.sh hopes-and-copes       # does anything change a frame before or after its cut? (6 min; run it before the final frames)
 bash tools/dev/lyzone.sh hopes-and-copes hopes-3d tall                    # does the read-along cover a sign, a face or a hand? every shot, with its lyrics (2 min; wide, then tall)
+bash show/numbers/scan.sh faces hopes-and-copes                          # is a face ever covered, or something pushed into a head? every frame, both shapes (15 min; before the final frames)
+bash show/numbers/scan.sh pops hopes-and-copes                           # does anything appear, vanish or jump without a cut? the same way
+out/numbers/stage hopes-and-copes lights                                 # does the light ever step without a cut?
 out/numbers/stage hopes-and-copes shots                                  # when each shot starts
 JF_SLOW=0.5 out/numbers/stage ice-cream 1920 1080 16 3615 120 | …          # true slow motion: frame i is i/30*0.5 s into the song (the homepage loop, tools/trailer/hero.py)
 JF_LANG=ja bash show/numbers/look.sh NAME hopes-and-copes "26 41 76"     # the same in Japanese
@@ -80,6 +83,8 @@ bash show/numbers/clip.sh hopes-and-copes 40 50 NAME                     # a cli
 LANES=2 SAMPLES=16 bash show/numbers/plates.sh hopes-and-copes wide      # every frame for the film (also: tall, wide-ja, tall-zh-Hans)
 STEP=30 SAMPLES=8 bash show/numbers/plates.sh hopes-and-copes wide 40 60 # one frame a second, to check the lyrics over them
 ```
+
+**Reading a face scan:** a face behind the house curtain, a card that is meant to cover someone, or one person passing another is staging. An arm through a face, a prop inside a head or a hat brim over an eye is a mistake, even for three frames; a sheet with one picture a second never shows it. When people stand side by side, the arm next to the neighbour goes straight up (`HIGH`) or stays low (`OFFER`, `HIP`), and the wide poses (`VEE`, `WELCOME`) go on the side with room.
 
 `plates.sh` keeps frames that are already there and makes the missing ones; `FRESH=1` makes them again. It always starts at a cut (clothes are simulated from there), so redoing one bad frame plays its shot up to that frame, but only the missing pictures are drawn: delete the bad ones and run it again. One stage render runs on the GPU at a time (`tools/dev/gpu-lane.sh`), and a long run goes under `tools/dev/give-way.sh`, which pauses it while anything else needs the Mac. `tools/dev/go-first.sh COMMAND` does the same for a render that should go ahead of the one under `give-way.sh`. Opening a render page (`render/browser.ts`) pauses it too: beside a native render, a page loses uploads without any error (a whole sign missing), and alone its frames are the same to the pixel.
 
