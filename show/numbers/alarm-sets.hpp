@@ -472,7 +472,7 @@ struct AlarmSets {
         Scope s(g,Frame{RADIO}.turn(Y,-.12f));(void)in;
         c.box({0,H*.5f,-90},{W+30,H+26,190},40,Paint(0x5a2f18,WOOD,.35f));art.flat(g,art.radio,Frame{{0,0,8}},mm,6);
         float pulse=.8f+.5f*sinf(t*13)*sinf(t*5);g.oval({0,H+20,-90},{16,16,16},Paint(V{1.5f,.4f,.1f}*pulse,LAMP,.4f),12,8);
-        float b=enter(t,ATLEAST-.15f,.35f,.2f)*(1-leave(t,HONEST+.1f,.3f));if(b>0)art.flat(g,art.balloon,Frame{{470,H*.62f,60}},.92f*b+.01f,10);
+        float b=t<HONEST-.13f?enter(t,ATLEAST-.15f,.35f,.2f):0;if(b>0)art.flat(g,art.balloon,Frame{{470,H*.62f,60}},.92f*b+.01f,10);
     }
 
     // ---------------------------------------------------------------- today

@@ -397,7 +397,7 @@ struct Alarm:AlarmSets,Staged {
     }
     void wireless(){
         shoot(GODFATHER-.12f,0,{{-1130,1880,-1450},2650,.06f,.0f,.05f},{{-900,1880,-1450},2250,.06f,.0f,.05f});
-        shoot(HONEST-.12f,0,{{-1330,2230,-1500},2050,-.04f,.0f,.05f},{{-1330,2230,-1500},1600,-.04f,.0f,.05f});
+        shoot(HONEST-.12f,0,{{-1440,2275,-1500},2420,-.04f,.0f,.05f},{{-1450,2070,-1500},2260,-.04f,.0f,.05f});
         shoot(ROUNDS-.12f,TRIO,{{-1030,1285,-500},4300,.06f,.0f,.03f},{{-1000,1480,-500},2250,.06f,.0f,.05f});
         const V at[3]={TUGJ,TUGO,TUGA};Part* who[3]={&june,&okafor,&ada};
         for(int i=0;i<3;i++){Part& p=*who[i];p.place(ROUNDS-.13f,at[i],.24f);p.feel(ROUNDS-.2f,.45f);
