@@ -5,7 +5,7 @@ import {SCENE_FILMS, sceneFilm, refreshSceneFilms} from '../../src/show/scene-fi
 const pinned = { ...SCENE_FILMS, 'book-20': sceneFilm('book-20')!.landscape.split('/').at(-3)! };
 const known = Object.entries(pinned).filter(([, rev]) => rev.startsWith('jf-'));
 const id = 'book-11';
-const host = 'https://iabied-interludes.pages.dev';
+const host = 'https://iabied-interludes-2.pages.dev';
 const before = sceneFilm(id);
 assert(before?.portrait);
 function snapshot(current: string, history: string[] = []) {

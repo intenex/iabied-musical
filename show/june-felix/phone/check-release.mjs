@@ -14,7 +14,7 @@ const native = process.env.WEBKIT_PATH
 const browser = native ? await webkit.launch({executablePath:native, headless:true}) : await launch()
 const portrait = {width:393, height:852}
 const id = 'book-11'
-const host = 'https://iabied-interludes.pages.dev'
+const host = 'https://iabied-interludes-2.pages.dev'
 const home = new URL('/show/'+id+'?lang=en', site).href
 const rev = i => 'jf-cafe0000000'+i
 const selector = '.show-slot.on video'

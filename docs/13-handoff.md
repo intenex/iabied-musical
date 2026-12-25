@@ -48,7 +48,7 @@ A Cloudflare Pages deploy **replaces the whole project**. Deploying from a folde
 
 - `out/films-site/` is the source of the `iabied-films` project and must hold every live revision. **It is missing on the Mac used on 2026-12-21** (`~/Documents/iabied-musical`), and so are `.env.local` and `assets/models/`. New films go to separate projects from there (`iabied-films-2`, `-2-ja`, `-2-zh-hans`): [11-editing.md](11-editing.md), "Publish a film from this Mac". Never deploy a partial folder.
 - The same applies to `out/i18n/films` (`iabied-clean`) and `out/i18n/sites/<lang>` (`iabied-films-ja`, `iabied-films-zh-hans`).
-- June and Felix have their own project, `iabied-interludes`, with checks for this in [RELEASE.md](../show/june-felix/RELEASE.md).
+- June and Felix have their own project, `iabied-interludes-2`, with checks for this in [RELEASE.md](../show/june-felix/RELEASE.md).
 - A project holds at most 20,000 files. Count first: `find out/films-site/ -type f | wc -l`. A song's revision is 280 to 470 files. To make room, move superseded revisions to `out/films-archive/<slug>/<rev>`; never delete them. Keep `out/films-site/book-01/r5`, which the release scripts look for.
 - Never pass `--force` to wrangler.
 

@@ -205,7 +205,7 @@ export const Player = forwardRef<PlayerHandle, { videoId: string; onState?: (s: 
 
 /** Only June and Felix have compact, whole-file backups on the interludes host. */
 export const hasSceneBackup = (film: Film) =>
-  !!film.fallback?.landscape.startsWith('https://iabied-interludes.pages.dev/play/book-');
+  !!film.fallback?.landscape.startsWith('https://iabied-interludes-2.pages.dev/play/book-');
 
 /**
  * Film player: plays a rendered Cinema film (the videos are too heavy to

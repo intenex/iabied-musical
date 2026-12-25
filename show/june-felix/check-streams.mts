@@ -14,7 +14,7 @@ const live = args[0] === '--live';
 if (args.length > 1 || (!live && args[0]?.startsWith('-')))
   throw Error('Usage: tsx show/june-felix/check-streams.mts [screening-folder | --live]');
 const root = args[0] ?? 'out/june-felix';
-const origin = 'https://iabied-interludes.pages.dev';
+const origin = 'https://iabied-interludes-2.pages.dev';
 const views = ['landscape', 'portrait'] as const;
 const order = RUNNING_ORDER.filter(item => item.kind === 'scene');
 const ids = [...Object.keys(SCENE_FILMS), 'book-20'];

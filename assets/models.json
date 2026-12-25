@@ -451,6 +451,6 @@
       { "song": "shut-it-down", "where": "the average human body that the people nearest to us in the stadium, who close the wall of cards and march, were shaped from (the second half)" }
     ],
     "changes": "Reshaped to each performer's own proportions, then dressed and animated in code; the faces, hair and hands are our own.",
-    "status": "When the new June and Felix, or Nos. 02, 06 or 16, are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
+    "status": "The June and Felix scenes and their curtain call are credited on the site under DATA in src/site/copy/credits.ts. When Nos. 02, 06 or 16 are released, add them to `appears` (and to MODEL_WORDS in the site's translated credits, in the same order)."
   }
 }

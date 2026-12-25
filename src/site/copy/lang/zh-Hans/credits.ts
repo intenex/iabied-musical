@@ -125,6 +125,10 @@ export default {
       line: "Carnegie Mellon University。提供每个单词的读音，让对白场景里角色的嘴型能对上台词。",
     },
     {
+      what: "对白场景里的人物",
+      line: "琼、费利克斯和他们遇到的每个人，身体都由这个平均人体模型塑造而来。脸、头发、手和衣服都是我们自己做的。",
+    },
+    {
       what: "近看蛋白质",
       line: "Google DeepMind与EMBL-EBI。后台展品里那个人类溶菌酶的预测结构。",
     },

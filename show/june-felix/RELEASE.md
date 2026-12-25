@@ -114,7 +114,7 @@ test incomplete, malformed and stale snapshots. The
 
 ## Release order
 
-1. Use the dedicated **iabied-interludes** Pages project for the checked
+1. Use the dedicated **iabied-interludes-2** Pages project for the checked
    `media/` directory only. It includes the HLS directories, `play/`,
    `current.json` and `_headers`. A Pages upload replaces a complete snapshot. Keep the
    manifest, comparison reels, temporary files, scripts and editable sets

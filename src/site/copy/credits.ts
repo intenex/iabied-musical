@@ -155,6 +155,7 @@ export const CODE: Library[] = [
 /** open data the site or the films use */
 export const DATA: Credit[] = [
   { what: 'Lip-sync', who: 'The CMU Pronouncing Dictionary', url: 'https://github.com/cmusphinx/cmudict', line: 'Carnegie Mellon University. How each word sounds, so the spoken scenes’ mouths move in time.', license: 'BSD-2-Clause' },
+  { what: 'The show’s people', who: 'GNM Body, by Google', url: 'https://github.com/google/GNM', line: 'The average human body that June, Felix and everyone they meet were shaped from. Their faces, hair, hands and clothes are our own.', license: 'Apache-2.0' },
   { what: 'A protein, up close', who: 'AlphaFold Protein Structure Database', url: 'https://alphafold.ebi.ac.uk', line: 'Google DeepMind and EMBL-EBI. The predicted structure of human lysozyme in Backstage’s exhibit.', license: 'CC BY 4.0' },
 ];
 
