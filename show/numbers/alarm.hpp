@@ -459,7 +459,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(FREON-.12f,F|O,{{560,1390,330},3900,.0f,.02f,.05f},{{560,1300,330},2500,.0f,.02f,.05f});
         shoot(OZONE-.12f,F,{{150,1330,-500},5400,.0f,.02f,.05f},{{760,1680,-500},3600,.0f,.02f,.05f});
         shoot(HOLE-.12f,0,{{500,1420,-700},2500,.0f,.02f,.05f},{{490,1420,-700},1700,.0f,.02f,.05f});
-        shoot(BANNED-.12f,F,{{-120,1420,-500},5000,.0f,.02f,.05f},{{-420,1620,-500},3500,.0f,.02f,.05f});
+        shoot(BANNED-.12f,F,{{-120,1420,-500},5000,.0f,.02f,.05f},{{-400,1650,-500},3800,.0f,.02f,.05f});
         felix.place(FREON-.13f,{-260,0,760},.10f);felix.feel(FREON-.3f,.1f);
         felix.at(FREON-.3f).arms(DOWN).face(DELIGHT).look(HOUSE).head(0).spine(0).over(.1f);
         felix.at(FREON+.05f).left(WAG).right(HIP).face(ARCH).head(0,.10f,.05f).over(.35f);

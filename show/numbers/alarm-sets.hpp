@@ -135,6 +135,7 @@ struct AlarmSets {
             g.rod({-5500,y-3,z+4},{5500,y-3,z+4},7,gilt,8);
         }
         g.patch(4,4,[&](float u,float v){return Vertex(V{(u-.5f)*12000,-1330-v*4000,2340},Paint(0x0b0a0d,MATTE,.8f),Q{},Z);},false,-1);
+        g.patch(2,2,[&](float u,float v){return Vertex(V{(u-.5f)*12000,-8-v*1500,1492},Paint(V{0,0,0},LAMP,.8f),Q{},Z);}); // black behind the steps: nothing that hangs below the stage shows between them
     }
     // Lacquer panels, brass pilasters, a black dado, a stepped cornice and a cove of fans. gap: leave the middle open.
     void wall(Mesh& g,float t,float z,float gap=0)const{
