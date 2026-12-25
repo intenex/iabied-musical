@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-**Now (24 December, 03:00):** the characters are redone and every scene has been looked at in both shapes, so June and Felix go to their final render. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Not yet: June and Felix, then 16, 06, 02, then the homepage loop and trailer. The last section has the exact next step. Update this file after every step; delete it when all is live.
+**Now (25 December, 05:10):** all 36 June and Felix scenes are rendered, looked at in both shapes, inside the flash limit (2 a second at most) and verified (`movies.py --verify --fine`; without `--fine` it reports another cast setting). The curtain call is rendering; when it is in, look at it, then `show/june-felix/RELEASE.md` from `adaptive.py --curtain` on. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Not yet: June and Felix, then 16, 06, 02, then 07, 09 and 04 again, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
