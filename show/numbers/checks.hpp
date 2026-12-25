@@ -3,7 +3,7 @@
 //   stage SHOW lights   the light on the stage steps between two frames that aren't a cut
 //   stage SHOW pops     something in the picture appears, vanishes or jumps between two frames that aren't a cut
 //   stage SHOW faces    somebody else's arm, or a prop, lies across a face that looks our way, or is pushed into a head
-//   stage SHOW cropped  somebody stands at the side of the picture with the edge through the face, or with only a sleeve in it
+//   stage SHOW cropped  somebody stands at the side of the picture with the edge through the face, or with half of the body or more cut off
 #include "stage.hpp"
 #include <cstdio>
 #include <dispatch/dispatch.h>
@@ -136,13 +136,13 @@ inline void faces(Show& show,int from,int count){
     close(1<<30);
 }
 
-// Somebody at the side of the picture: the edge goes through the face, or only a sleeve is in it. Three looks a second.
+// Somebody at the side of the picture: the edge goes through the face, only a sleeve is in it, or half of the body is outside. Three looks a second.
 inline void cropped(Show& show,int from,int count){
     Reel reel(show,1);const int cast=show.cast(),end=std::min(int(show.duration()*30),from+count);
-    struct Run {int a=-1,b=-1;float most=0;};std::map<std::tuple<int,int,int>,Run> open; // shot, who, 0 through the face 1 only a part of the body
+    struct Run {int a=-1,b=-1;float most=0;};std::map<std::tuple<int,int,int>,Run> open; // shot, who, 0 through the face, 1 no face, 2 half outside
     auto close=[&](int now){for(auto it=open.begin();it!=open.end();){if(now-it->second.b<=20){++it;continue;}
         auto [shot,who,kind]=it->first;const Run& r=it->second;
-        if(r.b-r.a>=10)printf("%s %8.2f to %7.2f s  part %2d  %s\n",show.aspect>1?"16:9":"9:16",r.a/30.f,r.b/30.f,who,kind?("only "+std::to_string(int(r.most*100+.5f))+"% of the body in the picture, no face").c_str():"the edge of the picture goes through the face");
+        if(r.b-r.a>=10)printf("%s %8.2f to %7.2f s  part %2d  %s\n",show.aspect>1?"16:9":"9:16",r.a/30.f,r.b/30.f,who,kind?(string(kind==1?"only ":"the face and ")+std::to_string(int(r.most*100+.5f))+(kind==1?"% of the body in the picture, no face":"% of the body in the picture")).c_str():"the edge of the picture goes through the face");
         it=open.erase(it);}fflush(stdout);};
     for(int i=from;i<end;i+=10){
         auto& f=reel.frame(i);const Lens& l=f.lens;const V back=unit(l.eye-l.target),r0=unit(cross(Y,back)),u0=cross(back,r0);const float far_=len(l.eye-l.target);
@@ -152,10 +152,10 @@ inline void cropped(Show& show,int from,int count){
             for(auto& e:reel.parts[k].eyes){if(c&&len(sum/float(c)-e.at)>130)one=false;sum+=e.at;c++;}
             if(!c||!one)continue;
             const V head=sum/float(c);float x,y,size;if(!seen(head,x,y,size)||fabsf(y)>1.1f)continue;
-            const float w=85*size;if(w<.02f||fabsf(x)<1-w*.8f)continue;
-            int kind=fabsf(x)<1+w?0:1;float share=0;
-            size_t in=0,all=0;for(size_t n=0;n<reel.parts[k].v.size();n+=7){V q=reel.parts[k].v[n].p.xyz;if(len(q-head)>2200)continue;all++;float a,b,z;if(seen(q,a,b,z)&&fabsf(a)<.99f&&fabsf(b)<.99f)in++;}
-            share=all?in/float(all):0;if(share<.02f)continue;
+            const float w=85*size;if(w<.02f)continue;
+            int kind=fabsf(x)<1-w*.8f?2:fabsf(x)<1+w?0:1;float share=0;if(kind==2&&fabsf(x)<.6f)continue;
+            size_t in=0,all=0;for(size_t n=0;n<reel.parts[k].v.size();n+=7){V q=reel.parts[k].v[n].p.xyz;if(len(q-head)>2200)continue;all++;float a,b,z;if(seen(q,a,b,z)&&fabsf(a)<.99f&&(kind==2||fabsf(b)<.99f))in++;}
+            share=all?in/float(all):0;if(share<.02f||(kind==2&&share>.6f))continue;
             Run& r=open[{f.shot,k,kind}];if(r.a<0)r.a=i;r.b=i;r.most=std::max(r.most,share);
         }
         close(i);

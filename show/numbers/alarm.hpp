@@ -299,7 +299,7 @@ struct Alarm:AlarmSets,Staged {
         shoot(SAFER-.12f,O|J,{{1000,1740,-760},2150,.05f,.0f,.05f},{{885,1740,-760},1720,.05f,.0f,.05f});
         shoot(FRIEND-.12f,J|A|O,{{-560,1400,-600},3000,.0f,.02f,.05f},{{-560,1430,-600},3000,.0f,.02f,.05f});
         shoot(PASS-.12f,J,{{-160,1760,-600},1700,-.05f,.0f,.05f},{{-120,1740,-600},1150,-.05f,.0f,.05f});
-        shoot(WAIT-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-620,1430,0},3400,0,.02f,.05f});
+        shoot(WAIT-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-430,1430,0},3650,0,.02f,.05f});
 
         for(float at:{TITANIC,WAIT})felix.place(at-.13f,TELLER+V{-60,0,0},.34f);felix.feel(TITANIC,.7f);
         felix.at(TITANIC-.3f).left(PRESENT).right(HEART).face(DELIGHT).look(HOUSE).head(0).spine(0).over(.1f);
