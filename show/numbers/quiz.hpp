@@ -48,7 +48,7 @@ struct Quiz:QuizSets,Staged {
 
         okafor.at(0).left(CHESTED).right(CUP).face(EARNEST).look(HOUSE).head(-.02f,.10f,.03f).over(.1f);
         okafor.at(LIVE-.15f).right(ALOFT).face(BEAM).spine(-.03f,0,0,.25f).head(-.06f,.05f,0).over(.5f);
-        okafor.at(SHOWTIME-.05f).arms(WELCOME).face(DELIGHT).look(HOUSE).over(.45f);
+        okafor.at(SHOWTIME-.05f).right(WELCOME).left(OFFER).face(DELIGHT).look(HOUSE).over(.45f);
         okafor.at(t0("ask if")).left(CHESTED).right(OFFER).face(ARCH).over(.5f);
         okafor.at(SUPER-.3f).left(OFFER).right(DOWN).look({-1100,1300,300}).face(EARNEST).over(.4f);
         okafor.at(SCARY-.45f).arms(with(PAW,SPRAY)).face(SHOCK).spine(.10f,0,0,0).head(.06f,0,-.10f).look(HOUSE).over(.35f);
@@ -122,7 +122,7 @@ struct Quiz:QuizSets,Staged {
         ada.at(doThat+.6f).arms(DOWN).face(DELIGHT).over(.4f);
         okafor.at(ding-.25f).left(WAG).right(HIP).face(DELIGHT).look(BELL+V{0,800,0}).over(.3f);
         tapBell(ding);
-        okafor.at(could-.1f).arms(WELCOME).face(DELIGHT).look({-2060,2500,-800}).head(-.08f,.1f,0).over(.3f);ada.at(could-.1f).arms(VEE).face(BEAM).over(.3f);
+        okafor.at(could-.1f).right(WELCOME).left(OFFER).face(DELIGHT).look({-2060,2500,-800}).head(-.08f,.1f,0).over(.3f);ada.at(could-.1f).arms(VEE).face(BEAM).over(.3f);
         okafor.at(dont-.16f).left(HUSHED).right(DOWN).face(SLY).spine(.06f).head(.05f,.05f,-.08f).look(HOUSE).over(.14f);
         ada.at(dont-.16f).right(HUSHED).left(DOWN).face(ARCH).spine(.06f).head(.05f,-.05f,.08f).look(HOUSE).over(.14f);
         // The Skeptic will not dance.
@@ -243,11 +243,11 @@ struct Quiz:QuizSets,Staged {
         june.at(TOO-.2f).arms(WELCOME).face(BEAM).spine(-.03f,0,0,.3f).head(-.05f,0,0).look(HOUSE).over(.1f);
         felix.at(TOO-.2f).arms(DOWN).face(SHOCK).spine(0).head(0,.2f,0).look({0,1700,300}).over(.1f);
         felix.at(TOO+.9f).arms(FOLD).face(SCOLD).head(.05f,.05f,0).look(HOUSE).over(.5f);
-        for(auto* p:{&okafor,&ada})p->at(TOO-.2f).arms(VEE).face(BEAM).head(-.04f).look(HOUSE).over(.1f);
+        for(auto* p:{&okafor,&ada})p->at(TOO-.2f).arms(p==&ada?Arms(VEE):Arms(HIGH,VEE)).face(BEAM).head(-.04f).look(HOUSE).over(.1f);
         ooh(OOH1);
     }
     void ooh(float t){
-        okafor.at(t-.15f).arms(with(SHRUG,SPRAY)).face(SHOCK).spine(-.05f,.04f,0,.1f).head(-.06f,.05f,-.06f).look({0,1500,300}).over(.12f);
+        okafor.at(t-.24f).right(with(SHRUG,SPRAY)).left(CHESTED).face(SHOCK).spine(-.05f,.04f,0,.1f).head(-.06f,.05f,-.06f).look({0,1500,300}).over(.12f);
         ada.at(t-.15f).arms(CUE).face(SHOCK).head(-.05f,.0f,.05f).look(HOUSE).over(.12f);
         okafor.at(t+1.1f).face(DELIGHT).head(0,.1f,-.03f).over(.6f);ada.at(t+1.2f).face(DELIGHT).over(.5f);
     }
@@ -313,7 +313,7 @@ struct Quiz:QuizSets,Staged {
         shoot(t0("a factory",SPINS)-.08f,0,{{0,1230,0},2500,-.10f,.0f,-.10f},{{130,1230,0},2350,-.08f,.0f,-.08f});
         june.place(BONUS-.06f,ASIDE,.15f);
         june.at(BONUS-.15f).arms(VEE).face(BEAM).spine(-.05f,0,0,.35f).head(-.08f).look(HOUSE).over(.1f);
-        for(auto* p:{&okafor,&ada})p->at(BONUS-.15f).arms(WELCOME).face(BEAM).look(HOUSE).over(.1f);
+        okafor.at(BONUS-.15f).right(WELCOME).left(OFFER).face(BEAM).look(HOUSE).over(.1f);ada.at(BONUS-.15f).left(WELCOME).right(HIP).face(BEAM).look(HOUSE).over(.1f); // her head is at his shoulder: his near arm stays low, hers off him
         felix.at(BONUS-.15f).arms(DOWN).face(HOPE).head(0,.1f,0).look({0,1500,-300}).over(.1f);
         june.place(TREE-.11f,near_,.62f);
         june.at(TREE-.2f).left(with(OFFER,PINCH)).right(HIP).face(SLY).spine(.10f,.04f).head(.08f,.05f,.05f).look({-300,560,-100}).over(.1f);

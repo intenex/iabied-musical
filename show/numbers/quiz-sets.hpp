@@ -461,7 +461,7 @@ static constexpr float PIT=-560;                    // the studio floor, below t
         const float ten=t0("ten",COPYING);
         float in=enter(t,ten-.28f,.85f,.05f),out=leave(t,OUTSIDE-.05f,.55f);
         float shake=t>ten?6*sinf(t*31)*expf(-(t-ten-.55f)*3)*(t>ten+.5f):0;
-        V o{mix(5200.f,40.f,in)+5200*out,0+shake,-60};
+        V o{mix(5200.f,40.f,in)+5200*out,0+shake,-150};
         art.flat(g,art.factory,Frame{o},1.80f,40);
         art.flat(g,art.rulerTag,Frame{o+V{-10,1960,60}},1.42f,14);
     }
