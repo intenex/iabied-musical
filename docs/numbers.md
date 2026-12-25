@@ -75,6 +75,7 @@ SHEET=out/numbers/edges.png bash tools/dev/edges.sh hopes-and-copes       # does
 bash tools/dev/lyzone.sh hopes-and-copes hopes-3d tall                    # does the read-along cover a sign, a face or a hand? every shot, with its lyrics (2 min; wide, then tall)
 bash show/numbers/scan.sh faces hopes-and-copes                          # is a face ever covered, or something pushed into a head? every frame, both shapes (15 min; before the final frames)
 bash show/numbers/scan.sh cropped hopes-and-copes                        # does the edge of the picture cut through a face, or leave only a sleeve in it? (mostly 9:16; 4 min)
+bash show/numbers/scan.sh signs hopes-and-copes                          # which words on signs does the edge of the picture cut? Many are signs behind somebody in a close picture, which is fine: look at the rest
 bash show/numbers/scan.sh pops hopes-and-copes                           # does anything appear, vanish or jump without a cut? the same way
 out/numbers/stage hopes-and-copes lights                                 # does the light ever step without a cut?
 out/numbers/stage hopes-and-copes shots                                  # when each shot starts

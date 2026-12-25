@@ -28,7 +28,7 @@ Every shot is a `shoot(when, who, wide view, tall view)` line. A view is `{{x, y
 | 116.7–124.3 | `chernobyl` | the wedding; the meter |
 | 124.3–135.7 | `wireless`, `rope` | AT LEAST 10%; REALLY; the rope |
 | 135.7–148.4 | `today` | the glass case; ANOTHER FIRM; two weeks |
-| 148.4–174.3 | `bridge` | DANGER; SALARY; three slides; the toy ships |
+| 148.4–174.3 | `bridge` | DANGER; SALARY (hangs exactly in front of DANGER: `WARNING()`, `ENVELOPE()`, `PAY` in `alarm-sets.hpp`); three slides; the toy ships |
 | 174.3–207.5 | `chorus` 3, `nono` | everything burns |
 | 207.5–217 | `freon` | the refrigerator; the ozone hole; BANNED |
 | 217–233.5 | `imagine`, `rescue` | he turns round; FIRE!; the buckets |

@@ -54,7 +54,7 @@ A green and gold drawing room, 1926: an evening at home with the Crooner. **Feli
 | 132.3 | *(He rounds it down 'cause others say it's less!)* | The trio hauls it down with a rope. | he usually doesn't say so |
 | 135.8 | *Today a test AI broke out and hacked a firm to cheat* | A glass case, TEST A.I.; its lights run down a cable into ANOTHER FIRM and bring back THE ANSWERS. | |
 | 139.9 | *And its makers paused for two whole weeks. Well, isn't that sweet!* | A frilly sign, Back in TWO WEEKS. They tiptoe out with suitcases. | |
-| 148.5 | *It's hard to make a man understand a thing / When his salary depends on not understanding* | Dark. A man in front of a sign, DANGER. An envelope comes down between them: SALARY. | Upton Sinclair |
+| 148.5 | *It's hard to make a man understand a thing / When his salary depends on not understanding* | Dark. A man in front of a sign, DANGER. An envelope as large as the sign, SALARY, comes down in front of it and hides it from him and from us; his worry is gone. | Upton Sinclair |
 | 156.4 | *And harder still when he builds AI, and it's his dream / To cure the sick, to reach the stars, to see what we could be* | Three lantern slides light up, and they're beautiful. | the dream, sincerely held |
 | 164.6 | *We learn from sinking ships, we build more lifeboats, that's the deal* | A toy ship goes down. The next one carries lifeboats. | the second time |
 | 170.2 | *But with AI, there's no second ship.* | One ship carries the whole Earth. The other mooring is empty. | no second time |
