@@ -1,6 +1,6 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-**Now (25 December, afternoon):** the new June and Felix are live: all 36 scenes and the curtain call, project `iabied-interludes-2`. Live songs: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Frames are drawing for 16 (English done, languages next), 06, 02, then 07, 09 and 04 again (final cast). Then the figure seconds of 18 (its hats and faces are visibly older), 03, 10 and 05 again. Not yet: those releases, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
+**Now (25 December, 16:00):** the new June and Felix are live: all 36 scenes and the curtain call, project `iabied-interludes-2`. Live songs: Nos. 07, 09, 04, the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December), and **No. 16 in English (r21, project `iabied-i-dont-want-to-be-alarmist`, final cast)**. Frames are drawing for 16's Japanese and Chinese, then 06, 02, then 07, 09 and 04 again (final cast). Then the figure seconds of 18 (its hats and faces are visibly older), 03, 10 and 05 again. Not yet: those releases, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
@@ -33,7 +33,7 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 
 ## Each song, once its frames are in
 
-1. Look: one frame a second, and the jump scan, in both shapes; page stills for the lyrics. `python3 tools/mvqa/flashmeter.py FILM --runs`: never more than three flashes in a second (24 December: all 19 live films, both shapes, are within it).
+1. Look: one frame a second, and the jump scan, in both shapes; page stills with the lyrics at 70% of every shot (`render/frames.ts --at …`: in No. 16 the card covered the dial's label at the punchline, which the pictures alone didn't show). `python3 tools/mvqa/flashmeter.py FILM --runs`: never more than three flashes in a second (24 December: all 19 live films, both shapes, are within it).
 2. `STEPS="2 3 4 5" bash render/staged.sh <song> [ja|zh-Hans]`, `tools/site/tile.sh`, `scripts/og-cards.ts`.
 3. Deploy the project, `bash tools/mvqa/checklive.sh <song>` (every file; a new project answers a few pieces with 522 in its first minute), then the catalogue, the site build, `scripts/preview-vercel.ts`, the deploy.
 4. Delete the masters and, after the third language, the frames.
