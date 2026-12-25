@@ -349,7 +349,7 @@ struct Hopes:HopesSets,Show {
         dials(SMART2-.12f,J);
         shoot(LAW-.12f,M3|M0,{{80,1080,450},2300,-.03f,.02f,.05f},{{0,1080,450},2150,-.03f,.02f,.05f});
         shoot(ONLY-.12f,J,{{80,1080,-100},4600,.0f,.03f,.05f},{{0,1230,-100},3900,.0f,.03f,.05f});
-        shoot(LAST-.12f,ALL,{{0,1200,600},2500,0,.02f,0},{{0,1240,600},1900,0,.02f,0});
+        shoot(LAST-.12f,ALL,{{0,1200,600},2500,0,.02f,0},{{0,1240,600},2080,0,.02f,0});
         // More moral as it grows more wise?
         men[0].place(MORAL-.13f,{140,0,260},-.30f);
         men[0].feel(MORAL,1);
@@ -386,9 +386,9 @@ struct Hopes:HopesSets,Show {
         june.go(FALL+.35f,FALL+2.65f,{980,0,420},.35f);
         june.at(FALL+.4f).left(WELCOME).right(DOWN).face(SMUG).spine(0,0,0,.2f).head(-.03f,.10f,.05f).look({600,700,-420}).over(.5f);
         // The list goes on. She doesn't.
-        const V crowd[4]={{-760,0,330},{-330,0,240},{330,0,240},{760,0,330}};const float yaw[4]={.55f,.25f,-.25f,-.55f};
+        const V crowd[4]={{-850,0,330},{-420,0,220},{450,0,220},{880,0,330}};const float yaw[4]={.55f,.25f,-.25f,-.55f};
         setMen(LAST-.13f,crowd,yaw);
-        each([&](Part& m,int i){m.at(LAST-.3f).arms(i&1?CLASP:HEARTS).right(i&1?OFFER:WAG).face(HOPE).spine(.12f,0,0,.1f).head(-.03f,0,.06f*(i&1?1:-1)).look({0,1330,800}).over(.1f);
+        each([&](Part& m,int i){m.at(LAST-.3f).arms(i==2?Arms(CLASP):i==0?Arms(HEART,WAG):Arms(HEART,OFFER)).face(HOPE).spine(.12f,0,0,.1f).head(-.03f,0,.06f*(i&1?1:-1)).look({0,1330,800}).over(.1f);
             m.at(HIT-.12f).arms(with(STOPIT,SPRAY)).face(SHOCK).spine(-.12f,0,0,.1f).look({0,1330,800}).over(.14f,.1f);});
         june.place(LAST-.13f,{0,0,800},0);
         june.at(LAST-.3f).arms(HIP).face(ARCH).spine(0,0,0,.1f).head(0,0,.05f).look(HOUSE).over(.1f);
