@@ -101,11 +101,11 @@ struct Alarm:AlarmSets,Staged {
     void lead21(){
         shoot(MIDGLEY-.12f,F|O,{{0,1400,0},5750,0,.02f,.05f},{{-760,1420,0},3100,0,.02f,.05f});
         shoot(LEAD-.12f,O,{{-560,1130,-700},2550,.06f,.03f,.05f},{{-620,1060,-700},1500,.06f,.03f,.05f});
-        shoot(HUM-.12f,O|F,{{-420,1190,-600},3350,.0f,.03f,.05f},{{-370,1340,-700},2600,.0f,.03f,.05f});
+        shoot(HUM-.12f,O|F,{{-600,1210,-600},3850,.0f,.03f,.05f},{{-370,1340,-700},2600,.0f,.03f,.05f});
         shoot(KNEW-.12f,A,{{880,1230,-420},2750,-.06f,.02f,.05f},{{880,1130,-420},1600,-.06f,.02f,.05f});
         shoot(WASH-.12f,O|J,{{330,1080,-450},3100,.0f,.03f,.05f},{{400,1080,-450},2700,.0f,.03f,.05f});
         shoot(SAFE-.12f,O,{{-420,1290,-800},1750,.05f,.02f,.05f},{{-420,1260,-800},1180,.05f,.02f,.05f});
-        shoot(POISONED-.12f,O|J|A,{{60,1130,-620},3150,.0f,.02f,.05f},{{150,1230,-620},2650,.0f,.02f,.05f});
+        shoot(POISONED-.12f,O|J|A,{{110,1130,-620},3560,.0f,.02f,.05f},{{150,1230,-620},2650,.0f,.02f,.05f});
         const float shrug=S.end("second time",AGAIN)+.12f;
         shoot(shrug,F,{{-1760,1180,500},1750,.10f,.02f,.05f},{{-1790,1170,500},1250,.10f,.02f,.05f});
 
@@ -145,8 +145,8 @@ struct Alarm:AlarmSets,Staged {
         okafor.at(POISONED-.3f).arms(with(HUG,RELAX)).face(SORROW).look(HOUSE).head(.05f,0,.16f).spine(0).over(.1f);
         okafor.at(AGAIN-.1f).face(WORRY).look({760,1250,-430}).head(.05f,.35f,.10f).over(.5f);
         okafor.at(t0("time",AGAIN)).face(SORROW).look(HOUSE).head(.12f,0,.18f).over(.5f);
-        june.place(POISONED-.13f,{1560,SILL,-560},-.35f);june.at(POISONED-.3f).left(CUP).right(HIP).face(ARCH).look(HOUSE).spine(.04f,.05f).head(.02f,-.1f,.1f).over(.1f);
-        ada.place(POISONED-.13f,{-1330,SILL,-420},.30f);ada.at(POISONED-.3f).left(DOWN).right(CUP).face(ARCH).look(HOUSE).spine(.04f).head(.02f,.1f,-.1f).over(.1f);
+        june.place(POISONED-.13f,{aspect<1?2400.f:1560.f,SILL,-560},-.35f);june.at(POISONED-.3f).left(CUP).right(HIP).face(ARCH).look(HOUSE).spine(.04f,.05f).head(.02f,-.1f,.1f).over(.1f);
+        ada.place(POISONED-.13f,{aspect<1?-2200.f:-1330.f,SILL,-420},.30f);ada.at(POISONED-.3f).left(DOWN).right(CUP).face(ARCH).look(HOUSE).spine(.04f).head(.02f,.1f,-.1f).over(.1f);
         june.at(AGAIN-.05f).left(with(ALOFT,POINT)).face(SHOCK).over(.35f);ada.at(AGAIN-.05f).arms(SHRUG).face(ARCH).over(.35f);
         june.feel(POISONED,.8f);ada.feel(POISONED,.8f);
         felix.at(shrug-.3f).arms(DOWN).face(CALM).look(HOUSE).head(0).over(.1f);
@@ -176,6 +176,7 @@ struct Alarm:AlarmSets,Staged {
         // ---- c: "wouldn't want to make a scene"
         if(n==0)shoot(wouldnt-.12f,F|J|O|A,{{440,1170,560},2700,-.05f,.02f,.05f},{{190,1190,560},2150,-.05f,.02f,.05f});
         if(n==1)shoot(wouldnt-.12f,F|J|O|A,{{-380,1190,600},2700,.16f,.02f,.05f},{{190,1230,700},2350,.16f,.02f,.05f});
+        if(n==1){okafor.place(wouldnt-.13f,OSPOT+V{aspect>1?900.f:0.f,0,0},-.22f);ada.place(wouldnt-.13f,ASPOT+V{900,0,0},-.26f);} // out of this closer picture altogether, not a sleeve at its side
         if(n==2)shoot(wouldnt-.12f,F|J|O|A,{{280,1190,560},2900,.05f,.02f,.05f},{{430,1200,560},2250,.05f,.02f,.05f});
         felix.at(wouldnt-.05f).left(n==1?COLLAR:EASY).right(n==1?DOWN:HIP).face(n==1?SMUG:SLY).look(HOUSE).head(-.02f,.10f,.05f).over(.45f);
         felix.at(scene-.12f).arms(WAG).face(ARCH).head(.03f,0,-.06f).over(.4f);
@@ -189,14 +190,14 @@ struct Alarm:AlarmSets,Staged {
         felix.at(t0("dears",c)-.08f).face(TENDER).arms(with(HEART,FLAT)).head(.02f,0,.10f*s).over(.4f);}
         // ---- f: the number he says aloud
         if(n==1){
-            shoot(say-.12f,F,{{470,1220,600},2900,0,.02f,.05f},{{560,1300,600},1900,0,.02f,.05f});
+            shoot(say-.12f,F,{{470,1220,600},2900,0,.02f,.05f},{{370,1330,600},2480,0,.02f,.05f});
             felix.place(say-.13f,{-430,0,760},.16f);
             felix.at(say-.3f).left(DOWN).right(HIP).face(DELIGHT).look(HOUSE).over(.1f);
             felix.at(ten(c)-.1f).left(PRESENT).face(BEAM).look({900,1200,620}).head(0,.35f,0).over(.35f);
             felix.at(twenty(c)-.05f).left(SHRUG).right(SHRUG).face(ARCH).look(HOUSE).head(0,0,.08f).over(.35f);
             felix.at(between(c)-.1f).left(TINY).right(HIP).face(SMUG).head(.03f,.05f,-.06f).over(.4f);
         }else{
-            shoot(say-.12f,F|(n==0?O:0),{{-790,1500,-500},3300,-.10f,.0f,.05f},{{-1050,1600,-700},2250,-.06f,.0f,.05f});
+            shoot(say-.12f,F|(n==0?O:0),{{-790,1500,-500},3300,-.10f,.0f,.05f},{{-800,1600,-500},3050,-.06f,.0f,.05f});
             felix.place(say-.13f,{60,0,700},-.42f);
             felix.at(say-.3f).left(DOWN).right(DOWN).face(DELIGHT).look(HOUSE).head(0).over(.1f);
             felix.at(ten(c)-.1f).right(PRESENT).face(ARCH).head(0,-.10f,.05f).over(.35f);
@@ -290,7 +291,7 @@ struct Alarm:AlarmSets,Staged {
 
     // ================================================================ 1912: the Titanic
     void titanic(){
-        shoot(TITANIC-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-620,1430,0},3400,0,.02f,.05f});
+        shoot(TITANIC-.12f,ALL,{{0,1400,0},5750,0,.02f,.05f},{{-430,1430,0},3650,0,.02f,.05f});
         const float low=t0("and they're"),for_=t0("for a dinghy");
         shoot(low-.12f,A,{{-1060,1330,-620},3050,.05f,.02f,.05f},{{-1330,1060,-620},1650,.05f,.02f,.05f});
         shoot(TRADE-.12f,J|O,{{850,1680,-700},2850,-.04f,.0f,.05f},{{790,1650,-700},2050,-.04f,.0f,.05f});
