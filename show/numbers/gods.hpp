@@ -145,7 +145,7 @@ struct Gods:GodsSets,Staged {
         shoot(SKINNY-.12f,T|SC,{{-1000,905,215},900,.10f,.05f,.06f},{{-1010,915,215},620,.10f,.05f,.06f});
         shoot(POX-.12f,GERMS,{{1190,1290,-1750},1750,.10f,.02f,.06f},{{1240,1310,-1750},1120,.10f,.02f,.06f});
         shoot(FORNOW-.12f,AP|T,{{-1480,1240,-200},1600,.14f,.02f,.05f},{{-1600,1220,-200},1040,.14f,.02f,.05f});
-        shoot(BRAIN-.15f,AP,{{-1350,1190,-60},1050,.16f,.06f,.06f},{{-1370,1190,-60},720,.16f,.06f,.06f});
+        shoot(BRAIN-.15f,AP,{{-1350,1190,-60},1050,.16f,.06f,.06f},{{-1440,1200,-60},830,.16f,.06f,.06f});
         for(auto* p:gods())p->feel(TIGER,.75f);ape.feel(TIGER,.7f);
         tiger.at(TIGER-.3f).arms(HIP).face(SLY).look(HOUSE).head(.02f,.1f,.05f).spine(0).over(.1f);
         tiger.at(t0("claws")-.18f).left(CLAWED).right(CLAWED).face(BEAM).head(-.03f,.05f,-.05f).spine(.05f,0,0,.2f).over(.32f,.12f);
@@ -510,7 +510,12 @@ k_=0;for(auto* p:{&tiger,&scorpion,&redwoodGod}){p->at(DUMB-.3f).arms(BELLY).fac
             const V from=square(MOONSQ,8),to=MOON+unit(V{-.42f,.86f,.28f})*(MOONR*1.0f);auto way=[&](float k){return mix(from,to,k)+V{-330*sinf(pi*k),420*sinf(pi*k),0};};
             const float u=sat((t-AINT-.12f)/(WALKED-.16f-AINT-.12f)),k=.18f*u+.82f*u*u*u;const V o=way(k),d=unit(way(std::min(1.f,k+.02f))-way(std::max(0.f,k-.02f))+Y*.001f);
             if(t<WALKED-.13f){Frame f;f.y=unit(mix(Y,d,.8f*ss(0,.25f,k)));f.x=unit(cross(f.y,Z));f.z=cross(f.x,f.y);f.o=o;const float s=mix(1.45f,.9f,k);rocket(g,f*Frame{{},X*s,Y*s,Z*s},ss(AINT-.10f,AINT+.05f,t),t);
-                const size_t puff=g.v.size();for(int i=0;i<84;i++){float q=i/84.f*.98f,age=k-q;Dice e{uint32_t(i*37+3)};e();float r=age<=0?.01f:(26+66*ss(0,.35f,age))*(1-.80f*ss(.45f,1.f,age))*(.65f+.7f*e());V p=way(q)+V{e.sym(),e.sym(),e.sym()}*(16+60*sat(age));g.oval(p,{r,r*.9f,r},Paint(mix(V{1.f,.90f,.74f},V{.86f,.74f,.72f},sat(age*2.f)),MATTE,.8f),12,8);}
+                // Cotton wool: at every step of the way three lumps that lean on each other, thin at the nozzle, billowing behind; and a skirt that rolls out over the board.
+                const size_t puff=g.v.size();Dice e{37};e();
+                auto lump=[&](V p,float r,float warm){if(r>1)g.oval(p,{r,r*.92f,r},Paint(mix(V{.90f,.82f,.82f},V{1.f,.86f,.62f},warm),MATTE,.85f),14,10);};
+                for(int i=0;i<96;i++){const float q=i/96.f*.985f,age=k-q,grow=.72f+.56f*e(),turn=i*2.4f+e();if(age<=0)continue;
+                    const float r=(13+88*ss(0,.16f,age))*grow*(1-ss(.50f,.95f,age));for(int j=0;j<3;j++){float a=turn+j*tau/3;lump(way(q)+V{sinf(a),.25f*sinf(a*2),cosf(a)}*(r*.62f),r*(j?.80f:1.f),expf(-age*26));}}
+                for(int i=0;i<22;i++){const float a=i*2.4f,far=(.45f+.55f*e()),out=ss(0,.05f,k),r=(34+40*e())*out*(1-ss(.22f,.60f,k));lump(from+V{sinf(a),0,cosf(a)}*(190*far*sqrtf(out))+Y*(r*.45f),r,.5f*expf(-k*30));}
                 for(size_t i=puff;i<g.v.size();i++)g.v[i].uv=Q{0,0,-4,.22f};}
         }
         const bool landed=t>WALKED-.13f;
