@@ -291,11 +291,11 @@ struct Hopes:HopesSets,Show {
     void chorusLine(){
         const float copes=t0("and copes",80),never=t0("never meet"),reason=t0("reason",87),things=t0("things",FAVOR);
         shoot(SWEET-.12f,ALL,{{0,1330,0},5400,0,.03f,.06f},{{0,1420,0},4200,0,.03f,.06f});
-        shoot(LETTER-.10f,J,{{420,1080,100},3600,-.03f,.03f,.05f},{{300,1160,100},2800,-.03f,.03f,.05f});
+        shoot(LETTER-.10f,J,{{420,1080,100},3600,-.03f,.03f,.05f},{{70,1260,100},3150,-.03f,.03f,.05f});
         shoot(HUNT-.10f,MEN,{{0,1110,300},3300,.0f,.03f,.05f},{{0,1170,300},3100,.0f,.03f,.05f});
         shoot(YOURE-.10f,J|M1|M2,{{160,1190,500},2450,-.03f,.02f,.05f},{{160,1190,500},2050,-.03f,.02f,.05f});
         shoot(FAVOR-.12f,ALL,{{0,1250,100},4700,0,.03f,.08f},{{0,1360,100},4200,0,.03f,.08f});
-        shoot(NO1-.13f,ALL,{{0,1100,300},4300,0,.02f,0},{{0,1260,300},4100,0,.02f,0});
+        shoot(NO1-.13f,ALL,{{0,1230,300},4700,0,.02f,0},{{0,1260,300},4100,0,.02f,0});
         setMen(SWEET-.13f,{{LINE[0],0,60},{LINE[1],0,120},{LINE[2],0,120},{LINE[3],0,60}},{.08f,.04f,-.04f,-.08f});
         each([&](Part& m,int i){
             float s=i<2?1:-1;
@@ -344,7 +344,7 @@ struct Hopes:HopesSets,Show {
     void questions(){
         const float wise=t0("more wise"),nice=t0("nice"),nice2=t0("love",101),law=t0("law"),property=t0("property"),smart1=SMART1,good1=t0("good",98),good2=t0("good",105),needs=t0("needs your");
         auto dials=[&](float t,int cast){shoot(t,cast,{{0,1210,-200},4400,0,.03f,.05f},{{0,1290,-200},3000,0,.03f,.05f});};
-        shoot(MORAL-.12f,M0,{{-420,1230,150},3000,.05f,.03f,.05f},{{-380,1230,150},2500,.05f,.03f,.05f});
+        shoot(MORAL-.12f,M0,{{-60,1230,-100},3900,.05f,.03f,.05f},{{0,1360,-200},3350,.0f,.03f,.05f}); // both dials in full
         dials(smart1-.12f,J);
         shoot(LOVE-.14f,M1|M2,{{0,1130,450},2700,0,.02f,.05f},{{0,1130,450},1900,0,.02f,.05f});
         dials(SMART2-.12f,J);
@@ -432,7 +432,7 @@ struct Hopes:HopesSets,Show {
     void finish(){
         const float things=t0("things",FINALE),things2=t0("things",AGAIN);
         shoot(FINALE-.12f,ALL,{{0,1380,0},5600,0,.03f,.06f},{{0,1480,0},4200,0,.03f,.06f});
-        shoot(t0("favorite",FINALE)-.10f,ALL,{{0,1130,200},3900,0,.02f,.05f},{{0,1230,200},3900,0,.02f,.05f});
+        shoot(t0("favorite",FINALE)-.10f,ALL,{{0,1010,200},3740,0,.02f,.05f},{{0,1230,200},3900,0,.02f,.05f});
         shoot(AGAIN-.14f,ALL,{{0,1720,700},6700,0,.02f,.05f},{{0,1700,700},3500,0,.02f,.05f});
         setMen(FINALE-.13f,{{LINE[0]+150,0,60},{LINE[1],0,120},{LINE[2],0,120},{LINE[3]-150,0,60}},{.08f,.04f,-.04f,-.08f});
         june.place(FINALE-.13f,{0,0,540},0);
@@ -457,13 +457,13 @@ struct Hopes:HopesSets,Show {
         const float smarter=t0("smarter"),joke=t0("a joke"),gasp=t0("gasp"),loved=t0("you loved"),if_=t0("if someone"),but=t0("but no"),how=t0("knows how"),far=t0("so far");
         const V hers{ASIDE,1300,1000},his{-ASIDE,1370,1000};
         shoot(CODA-.95f,J|M1,{{0,1330,700},4300,0,.02f,.05f},{{0,1500,700},2400,0,.02f,.05f});
-        shoot(CODA+.55f,M1,{{-330,1330,1000},1250,.22f,.0f,.05f},{{-400,1300,1000},900,.22f,.0f,.05f});
-        shoot(LAUGH-.45f,J,{{330,1290,1000},1250,-.22f,.0f,.05f},{{390,1260,1000},900,-.22f,.0f,.05f});
+        shoot(CODA+.55f,M1,{{-330,1330,1000},1250,.22f,.0f,.05f},{{-390,1300,1000},1000,.22f,.0f,.05f});
+        shoot(LAUGH-.45f,J,{{330,1290,1000},1250,-.22f,.0f,.05f},{{385,1260,1000},1000,-.22f,.0f,.05f});
         shoot(gasp-.45f,J|M1,{{0,1620,700},4000,0,-.02f,.04f},{{0,1700,700},2400,0,-.02f,.04f});
         shoot(SOUL-.25f,J|M1,{{0,1260,1000},1750,0,.0f,.06f},{{0,1260,1000},1540,0,.0f,.06f});
-        shoot(COULD-.20f,J,{{340,1300,1000},1080,-.24f,.0f,.05f},{{400,1270,1000},820,-.24f,.0f,.05f});
+        shoot(COULD-.20f,J,{{340,1300,1000},1080,-.24f,.0f,.05f},{{385,1270,1000},980,-.24f,.0f,.05f});
         shoot(STORY-.40f,J|M1,{{0,1720,700},4700,0,-.01f,-.05f},{{0,1800,700},2650,0,-.01f,-.05f});
-        shoot(WERE+.9f,J,{{360,1300,1000},980,-.24f,.0f,.04f},{{410,1270,1000},780,-.24f,.0f,.04f});
+        shoot(WERE+.9f,J,{{360,1300,1000},980,-.24f,.0f,.04f},{{445,1270,1000},780,-.24f,.0f,.04f});
         shoot(SO-.30f,J|M1,{{0,1250,1000},1850,0,.0f,.06f},{{-30,1260,1000},1680,0,.0f,.06f});
         shoot(NEVER-.12f,ALL,{{0,1240,700},3700,0,.02f,.04f},{{0,1300,700},3800,0,.02f,.04f});
         june.place(CODA-.96f,{ASIDE,0,1000},-.50f);june.feel(CODA-.9f,0);
@@ -564,7 +564,7 @@ struct Hopes:HopesSets,Show {
             r.spot(g,{0,1200,-2000},88,1,V{.95f,.52f,.24f},900,0,.4f,.1f);
             r.spot({0,2500,3600},{0,1250,1000},24,16,V{.26f,.21f,.17f},0,0,.7f,.6f);
         }else{
-            r.follow({-1700,4900,6400},{c.x*.6f,1000,c.z*.5f+100},2500,s.key,.10f,s.spill,span);
+            r.follow({-1700,4900,6400},{c.x*.6f,1000,c.z*.5f+100},2500,s.key,.10f,s.spill,span).cover(this->lens(shot_.t+.02f),aspect,700,SKY,CLOTH_TOP);
             if(s.spot>.01f)r.spot({at.x-700,4300,5200},at+Y*950,8.f,2.2f,V{1.05f,.90f,.69f}*s.spot,0,.4f,.2f);
         }
         if(t>BURN-.11f&&t<PETS-.13f)for(int i=0;i<4;i++){
@@ -627,7 +627,7 @@ struct Hopes:HopesSets,Show {
         if(part==5){
             bool wide=(aspect>1?s.wide.width:s.tall.width*1.78f)>5200;
             Theatre::boards(g);house.arch(g);house.valance(g,t);
-            Theatre::legs(g);
+            if(!closeUp(t))Theatre::legs(g);
             Theatre::footlights(g,1.6f*state(t).foot.x);
             if(wide)Theatre::stalls(g,S.beat(t),t>CODA-.96f?0:.3f);
             if(t>TALLY1-14&&t<SWEET-.13f)tally(g,t);

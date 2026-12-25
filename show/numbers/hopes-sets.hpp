@@ -10,7 +10,7 @@ struct HopesSets {
     Score S{"hopes-and-copes"};
     HopesArt art;
     Theatre house;
-    static constexpr float SKY=-1750,PLANT=-1050,LANE=-420;
+    static constexpr float SKY=-1750,PLANT=-1050,LANE=-420,CLOTH_TOP=4300;
     float t0(const char* w,float from=0)const{return S.at(w,from);}
 
     // ---------------------------------------------------------------- the words everything hangs on
@@ -109,9 +109,11 @@ struct HopesSets {
         V d=unit(o-V{right?190.f:-1650.f,1090,-300});                 // the hand stays in line with the arm all the way round
         return fist(o,V{0,0,hand?-1.f:1.f},unit(V{d.x,d.y,-.22f}),hand);
     }
+    bool closeUp(float t)const{return t>TALLY1-.005f&&t<TRADE-.15f;} // the scoreboard by itself: the painted cloth is moved behind it and the black wings are left out
     void powerPlants(Mesh& g,float t)const{
-        backcloth(g,art.sky,4.75f);
-        for(int s:{-1,1})art.flat(g,art.town,Frame{{s*2050.f,0,SKY+260}},1.55f+.1f*s,20);
+        const float aside=closeUp(t)?1750:0;
+        art.flat(g,art.sky,Frame{{aside,-120,SKY}},4.75f);
+        for(int s:{-1,1})art.flat(g,art.town,Frame{{s*2050.f+aside*(s<0?2.f:.45f),0,SKY+260}},1.55f+.1f*s,20);
         {
             float shake=6*sinf(tau*S.beat(t)*2);
             Frame at=Frame{{-730,0,PLANT}}.turn(Z,.0016f*shake);
@@ -338,7 +340,8 @@ struct HopesSets {
     void chorus(Mesh& g,float t,float from,float to)const{
         backcloth(g,art.sky,4.75f);
         for(int s:{-1,1})art.flat(g,art.town,Frame{{s*2050.f,0,SKY+260}},1.55f+.1f*s,20);
-        flown(g,art.title,{0,1935,-420},3.6f,from-.1f,to,t,24);
+        const bool close=OPENING<1&&t>YOURE-.11f&&t<FAVOR-.13f; // the phone shape of that shot is too narrow for the name of the show
+        if(!close)flown(g,art.title,{0,1935,-420},3.6f,from-.1f,to,t,24);
         letters(g,t,from,to,34);
         bool finale=from>120;
         float cx=finale?9000:rolled(HEAP_X,t,LETTER-.35f,FAVOR-.35f);

@@ -5,6 +5,7 @@
 //   stage SHOW faces    somebody else's arm, or a prop, lies across a face that looks our way, or is pushed into a head
 //   stage SHOW cropped  somebody stands at the side of the picture with the edge through the face, or with half of the body or more cut off
 //   stage SHOW signs    words on a sign are partly outside the picture (whether somebody stands in front of the sign it doesn't know: look)
+//   stage SHOW edges    the map of the key light's shadows ends inside the picture: past it nothing is in shadow, which can draw a straight line across a cloth
 #include "stage.hpp"
 #include "flats.hpp"
 #include <cstdio>
@@ -163,6 +164,33 @@ inline void cropped(Show& show,int from,int count){
         close(i);
     }
     close(1<<30);
+}
+
+// One look at the middle of every shot, both shapes. Give the light a wider or better centred map (Rig::cover) where this says so and a line shows.
+inline void edges(Show& show){
+    const int end=int(show.duration()*30);
+    for(float aspect:{16/9.f,9/16.f}){
+        show.aspect=aspect;OPENING=aspect;Reel reel(show,1);int from=0;
+        for(int i=1;i<=end;i++){if(i<end&&show.shot(i/30.f)==show.shot(from/30.f))continue;
+            const int mid=(from+i)/2;from=i;auto& f=reel.frame(mid);const Light& L=f.light;const Lens& l=f.lens;const Frame fr=l.frame();const float D=len(l.eye-l.target),W=l.width*.5f,H=W/aspect;
+            const Frame s=Frame::look(L.center,L.key,fabsf(unit(L.key).y)>.97f?Z:Y);const Q* q=&L.lamps[0];const V lamp{q[0].x,q[0].y,q[0].z},axis{q[1].x,q[1].y,q[1].z};
+            // a small picture by hand: the nearest surface behind each of its points, so what stands in front hides what is behind
+            const int GW=96,GH=int(GW/aspect);struct Hit {float z=1e9f;V p{},n{};};vector<Hit> hit(GW*GH);
+            for(auto& g:reel.parts)for(size_t k=0;k+2<g.tri.size();k+=3){
+                float sx[3],sy[3],sz[3];bool skip=false;for(int j=0;j<3;j++){const V d=V(g.v[g.tri[k+j]].p.xyz)-l.eye;sz[j]=-dot(d,fr.z);if(sz[j]<100){skip=true;break;}sx[j]=(dot(d,fr.x)*D/(W*sz[j])*.5f+.5f)*GW;sy[j]=(.5f-dot(d,fr.y)*D/(H*sz[j])*.5f)*GH;}
+                if(skip)continue;const float area=(sx[1]-sx[0])*(sy[2]-sy[0])-(sx[2]-sx[0])*(sy[1]-sy[0]);if(fabsf(area)<1e-6f)continue;
+                const int x0=std::max(0,int(ceilf(std::min({sx[0],sx[1],sx[2]})-.5f))),x1=std::min(GW-1,int(floorf(std::max({sx[0],sx[1],sx[2]})-.5f))),y0=std::max(0,int(ceilf(std::min({sy[0],sy[1],sy[2]})-.5f))),y1=std::min(GH-1,int(floorf(std::max({sy[0],sy[1],sy[2]})-.5f)));
+                for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){const float px=x+.5f,py=y+.5f,u=((px-sx[0])*(sy[2]-sy[0])-(sx[2]-sx[0])*(py-sy[0]))/area,w=((sx[1]-sx[0])*(py-sy[0])-(px-sx[0])*(sy[1]-sy[0]))/area;if(u<0||w<0||u+w>1)continue;
+                    const float iz=(1-u-w)/sz[0]+u/sz[1]+w/sz[2],z=1/iz;Hit& h=hit[y*GW+x];if(z>=h.z)continue;const float a0=(1-u-w)/sz[0]*z,a1=u/sz[1]*z,a2=w/sz[2]*z;
+                    const Vertex &A=g.v[g.tri[k]],&B=g.v[g.tri[k+1]],&C=g.v[g.tri[k+2]];h={z,V(A.p.xyz)*a0+V(B.p.xyz)*a1+V(C.p.xyz)*a2,V(A.n.xyz)*a0+V(B.n.xyz)*a1+V(C.n.xyz)*a2};}
+            }
+            int out=0;float need=0;V sum{};
+            for(auto& h:hit){if(h.z>1e8f||dot(h.n,L.key)<=.02f||(len(lamp)>1&&dot(unit(h.p-lamp),axis)<q[1].w))continue;
+                const float x=fabsf(dot(h.p-L.center,s.x)),y=fabsf(dot(h.p-L.center,s.y));if(std::max(x,y)>L.span*.998f){out++;need=std::max({need,x,y});sum+=h.p;}}
+            if(out>GW*GH/300)printf("%s %8.2f s  %4.1f%% of the picture is past the map (half as wide as %.0f, %.0f would do), about %.0f,%.0f,%.0f\n",aspect>1?"16:9":"9:16",mid/30.f,100.f*out/(GW*GH),L.span,need,sum.x/out,sum.y/out,sum.z/out);
+            fflush(stdout);
+        }
+    }
 }
 
 // A line of words the edge of the picture goes through, big enough to read, for a third of a second or more. Three looks a second.
