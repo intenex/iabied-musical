@@ -16,7 +16,7 @@ struct QuizSets {
     const float Q2=t0("question two"),RIP=t0("rip"),INSIDE=t0("can the mind"),PEEP=t0("not a",60),DING2=t0("ding ding",64),HUM=t0("they hum"),TOO=t0("humans did that"),OOH1=t0("ooooh");
     const float CH2=t0("could a",74),Q3=t0("question three"),SMALLEST=t0("what's the"),COPYING=t0("self-copying"),OUTSIDE=t0("look outside"),ALGAE=t0("one algae"),OOH2=t0("ooooh",100);
     const float BONUS=t0("bonus"),TREE=t0("a tree"),WHERE=t0("where'd"),SOIL=t0("the soil"),SUN=t0("the sunlight"),AIR=t0("it's the air"),SPINS=t0("it spins");
-    const float BACK=t0("back in"),SWORE=t0("swore"),PREDICT=t0("predict"),THOUSAND=t0("a thousand"),FARTOO=t0("far too"),ALPHA=t0("alphafold!"),NARROW=t0("a narrow"),NOBEL=t0("nobel"),TWENTY=t0("twenty",142),LIFE=t0("if life"),FLOOR=t0("nature's");
+    const float BACK=t0("back in"),SWORE=t0("swore"),PREDICT=t0("predict"),THOUSAND=t0("a thousand"),NEVER=t0("never!",PREDICT),FARTOO=t0("far too"),ALPHA=t0("alphafold!"),NARROW=t0("a narrow"),NOBEL=t0("nobel"),TWENTY=t0("twenty",142),LIFE=t0("if life"),MIND=t0("a mind"),FLOOR=t0("nature's");
     const float FINAL=t0("could a",150),REMEMBER=t0("and remember"),EVERY=t0("every trick"),IMAGINE=t0("imagine"),JOIN=t0("join us"),HUMANITY=t0("humanity!");
 
     static constexpr float REVOLVE=-650,DECK=150;       // the revolve's centre, and the height of its deck
@@ -548,7 +548,8 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
         vector<V> p(LINKS);for(int i=0;i<LINKS;i++)p[i]=bead(i,t)+away;
         g.tube(LINKS*3,8,[&](float u){float f=u*(LINKS-1);int i=std::min(LINKS-2,int(f));return four(cat(p[std::max(0,i-1)],p[i],p[i+1],p[std::min(LINKS-1,i+2)],f-i),8);},Paint(0xf3e6c8,MATTE,.35f));
         for(int i=0;i<LINKS;i++){float land=t>ALPHA?expf(-(t-ALPHA-.2f)*3)*.0f:0;g.oval(p[i],V{27,27,27}*mix(1.f,1.35f,ss(ALPHA,ALPHA+.5f,t)),Paint(hue[(i*7+i/5)%4]*(1+land),ENAMEL,.18f),18,12);}
-        art.flat(g,art.protein,Frame{V{0,2010,0}+away+Y*(t>ALPHA?2600*leave(t,ALPHA+.05f,.4f):0)},1.12f,16);
+        const bool near=OPENING<1&&((t>NEVER-.21f&&t<THOUSAND-.56f)||t>FARTOO-.17f&&t<ALPHA-.31f); // her two close shots in the phone shape: the sign hangs above her, whole
+        art.flat(g,art.protein,Frame{(near?V{-418,1905,500}:V{0,2010,0})+away+Y*(t>ALPHA?2600*leave(t,ALPHA+.05f,.4f):0)},near?.85f:1.12f,16);
     }
     // A very small box that does one thing.
     const V BOX{0,DECK,-330};
@@ -568,7 +569,7 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
     // Guess against fact, and shapes by the hundred.
     void shapes(Mesh& g,float t)const{
         float at=t0("narrow",ALPHA);
-        if(t>LIFE-.17f){art.flat(g,art.dream,Frame{V{-1080,1180,-160}+Y*((1-enter(t,LIFE-.10f,.45f,.12f))*3200)}.turn(Y,.16f),1.08f,16);
+        if(t>LIFE-.17f&&!(OPENING<1&&t>MIND-.11f)){art.flat(g,art.dream,Frame{V{-1080,1180,-160}+Y*((1-enter(t,LIFE-.10f,.45f,.12f))*3200)}.turn(Y,.16f),1.08f,16);
         art.flat(g,art.fact,Frame{V{1080,1180,-160}+Y*((1-enter(t,LIFE+.25f,.45f,.12f))*3200)}.turn(Y,-.16f),1.08f,16);}
         Dice d{505};d();const V hue[5]={rgb(0xe8622c),rgb(0xf4b83e),rgb(0x2b8f92),rgb(0xf2a08e),rgb(0xfaf0d8)};
         for(int i=0;i<90;i++){
