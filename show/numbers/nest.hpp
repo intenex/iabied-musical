@@ -476,7 +476,7 @@ struct Correct:NestSets,Staged {
         else if(w==CREST)b={{-300,-1040,220,180},{300,-1040,220,180},{0,-900,330,260}};
         else if(w==FEAST)b={{0,-100,1150,1000},{-1500,-240,240,240},{1500,-240,240,240},{-980,-760,240,240},{980,-760,240,240},{-360,-980,240,240},{360,-980,240,240},{-760,300,240,240}};
         else if(w==AGES)b={{0,0,2700,900}};else if(w==WIND)b={{-640,0,250,230},{640,0,250,230}};else if(w==SHARP)b={{0,0,520,480}};
-        meadow(g,t,b,1,w==CREST?(aspect<1?2600:300):aspect<1?3300:w==FEAST?2500:1500,w==HILL?1.9f:1.f);
+        meadow(g,t,b,1,t>LAST-.02f?(aspect<1?5400:3300):w==CREST?(aspect<1?2600:300):aspect<1?3300:w==FEAST?2500:1500,w==HILL?1.9f:1.f);
     }
     const V SUN{-2350,150,-200};
     void orrery(Mesh& g,float t)const{
@@ -484,7 +484,11 @@ struct Correct:NestSets,Staged {
         const float R[3]={1250,2150,3300},rad[3]={120,215,330},a0[3]={2.0f,.55f,1.52f};const V col[3][2]={{rgb(0x9a8a80),rgb(0x6a5f5c)},{rgb(0xe6c98a),rgb(0xc99a5a)},{{},{}}};
         for(int k=0;k<3;k++){g.tube(150,6,[&](float u){float a=u*tau;return four(SUN+V{R[k]*sinf(a),0,R[k]*cosf(a)*.62f},8.f);},Paint(0xd9a94e,BRASS,.3f),Y);
             const float a=a0[k]+(t-SEETHAT)*.018f*(3-k);V o=SUN+V{R[k]*sinf(a),0,R[k]*cosf(a)*.62f};if(k<2)ball(g,o,rad[k],col[k][0],col[k][1],k+3,t*.1f);else{globe(g,o,rad[k],1.4f+t*.05f);V m=o+V{560*sinf(t*.25f),130,560*cosf(t*.25f)};ball(g,m,86,rgb(0xd8dbe2),rgb(0xa8acb8),5);}
-            g.rod(o-Y*rad[k],o-Y*(rad[k]+700),7,Paint(0xd9a94e,BRASS,.3f),8);}
+            // Each planet stands on a post, on an arm of the clockwork under the sun.
+            const Paint brass(0xd9a94e,BRASS,.3f);const V hub=SUN-Y*(1050+150*k),foot{o.x,hub.y,o.z},out=unit(foot-hub);
+            g.rod(o-Y*rad[k],foot,9,brass,10);g.oval(foot,{34,34,34},brass,16,12);g.rod(hub+out*(190-30*k),foot-out*20.f,17,brass,12);g.oval(foot+out*90.f,{44,26,44},brass,16,10);g.rod(foot,foot+out*80.f,12,brass,8);
+            Craft(g).cylinder(hub-Y*28,230-30*k,56,brass,48,8);}
+        g.rod(SUN-Y*600,SUN-Y*6000,58,Paint(0xb98638,BRASS,.35f),24);
     }
     // Someone else's ship going by, a line of light behind it.
     void wake(Mesh& g,std::function<V(float)> path,float head,float back,V hue,float r)const{g.tube(70,6,[&](float u){float q=mix(head-back,head,u);return four(path(q),r*(.04f+.96f*u*u));},Paint(hue,LAMP,.3f));}
@@ -632,7 +636,7 @@ struct Correct:NestSets,Staged {
         case CREST:{const V p{PENNANT_X,ground(PENNANT_X,-1240),-1240};g.rod(p,p+Y*1500,15,Paint(0x9a6a40,WOOD,.6f),12);const float mm=PENNANT_MM;art.flat(g,art.pennant,Frame{p+V{art.pieces[art.pennant].w*mm*.5f+16,1475-art.pieces[art.pennant].h*mm,6}}.turn(Y,.10f*sinf(t*1.3f)),mm,6);break;}
         case FORTY:note(g,art.ninetyone,{0,tall?420.f:180.f,tall?-1500.f:-1150.f},.30f,.70f,THIRTEEN+.75f,t,.01f);break;
         case WIND:note(g,art.wind,{0,tall?2060.f:1330.f,-260},.26f,.56f,t0("the winds the same",CLEVER)-.05f,t,.01f);break;
-        case ORRERY:note(g,art.third,{SUN.x+3300,tall?760.f:560.f,100},.20f,.34f,t0("number three",BLUEW)-.05f,t,.02f);break;
+        case ORRERY:note(g,art.third,{SUN.x+3300,tall?760.f:548.f,100},.17f,.34f,t0("number three",BLUEW)-.05f,t,.02f);break;
         default:break;}
     }
 };
