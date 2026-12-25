@@ -123,7 +123,7 @@ struct Correct:NestSets,Staged {
         for(int k:{BOY,GIRL}){who[k].at(BELIEVED-.3f).look(bowl()+Y*70).face(HOPE).head(.02f).over(.1f);who[k].at(RIGHT+.05f).face(BEAM).arms(k==BOY?PAW:HEART).hips({0,-190,0}).shoulders(12,12).over(.35f);who[k].at(IF-.3f).arms(DOWN).look(bowl()+Y*70).face(DELIGHT).head(.16f).hips({0,-190,0}).over(.1f);}
         for(int k=0;k<4;k++){const V m[4]={{-1650,0,-520},{1700,0,-560},{-1050,0,-1000},{1120,0,-1020}};V q=m[k];q.y=ground(q.x,q.z);who[K0+k].place(-1,q,(q.x<0?1:-1)*(k<2?.7f:.35f));who[K0+k].at(-1).left(k&1?CUP:OFFER).right(k&1?OFFER:HEART).face(DELIGHT).look(V{q.x*.86f,80,q.z+420}).head(.10f).over(.1f);who[K0+k].at(PEOPLE_+.25f+.2f*k).look({0,900,2500}).face(BEAM).head(-.02f).right(k&1?DOWN:ALOFT).over(.6f);}
         // Counting: heads turn from nest to nest; at four and at six, three small winces.
-        o.place(TWO-.36f,{0,ground(0,-980),-980},0);for(int k:{BOY,GIRL}){const float x=k==BOY?-470.f:470.f;sit(k,TWO-.6f,{x,ground(x,-860),-860},0,.04f);}
+        o.place(TWO-.36f,{0,ground(0,-980),-980},0);for(int k:{BOY,GIRL}){const float x=(k==BOY?-1:1)*(aspect<1?305.f:470.f);sit(k,TWO-.6f,{x,ground(x,-860),-860},0,.04f);} // in a tall picture between the strings the sums hang from
         o.at(TWO-.55f).left(HEART).right(PRESENT).face(DELIGHT).look(rowAt(0,false)).spine(.08f).head(.05f).over(.1f);
         for(int k=0;k<6;k++)for(int b_:{OLD,BOY,GIRL}){auto& q=who[b_].at(rowWhen(k)-.06f+(b_==OLD?0:.10f)).look(rowAt(k,false)+Y*60).face(k<4?(b_==OLD?DELIGHT:BEAM):b_==OLD?SCOLD:WORRY).over(.28f);if(k==4&&b_==OLD)q.right(WAG);}
         // She settles into a nest of seven. Nobody told her to.
