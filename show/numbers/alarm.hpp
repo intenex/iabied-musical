@@ -674,7 +674,7 @@ struct Alarm:AlarmSets,Staged {
         else if(part_==4){if(w==ROOM){floor(g);wall(g,t,BACK);}else if(w==SKYWARD)skyward(g,t);else if(w!=DARK)floor(g);}
         else if(part_==5){if(w==ROOM){fireplace(g,t);dial(g,t);windows(g,t);}}
         else if(part_==6){if(w==ROOM){gallery(g,t);chandelier(g,t);standards(g,t);palm(g,t);if(wide_>4000||aspect<1)portal(g);}else if(w!=DARK&&w!=SKYWARD&&(wide_>4600||aspect<1))portal(g);else if(w==SKYWARD&&aspect<1)portal(g);}
-        else if(part_==7){if(w==ROOM){pianola(g,t);if(t<POISONED||t>CH1-1)microphone(g);fridge(g,t);radio(g,t);rope(g,t);}}
+        else if(part_==7){if(w==ROOM){pianola(g,t);if((t<POISONED||t>CH1-1)&&(t<ROUNDS-.13f||t>TODAY-.13f))microphone(g);fridge(g,t);radio(g,t);rope(g,t);}}
         else if(part_==8){
             if(w==Y1921)world21(g,t);else if(w==Y1912)world12(g,t);else if(w==Y1986){world86(g,t);
                 float d=enter(t,HIGHLY-.04f,.24f,.3f);if(t>HIGHLY-.05f)art.flat(g,art.emotional,Frame{{-380,SILL+1010+(1-d)*1900,-250}}.turn(Z,-.05f*d),1.15f,14);}

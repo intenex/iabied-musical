@@ -412,7 +412,7 @@ struct GodsSets {
         Scope b(g,Frame{{0,j,0}});
         c.box({0,330,700},{1120,260,900},90,body);c.box({0,250,0},{1130,250,700},50,body);c.box({0,330,-520},{1120,280,560},90,body);for(int k:{-1,1}){c.box({k*540.f,430,60},{70,150,760},30,body);c.box({k*566.f,300,140},{12,34,1900},5,chrome);}
         c.box({0,420,-250},{960,520,150},50,hide);c.box({0,250,-60},{960,110,420},40,hide);c.box({0,480,330},{980,110,90},30,cream_);
-        for(int k:{-1,1})g.rod({k*480.f,520,360},{k*430.f,850,270},15,chrome,12);g.rod({-430,850,270},{430,850,270},14,chrome,12);g.rod({-485,528,362},{485,528,362},12,chrome,12);
+        const float rail=738;for(int k:{-1,1})g.rod({k*480.f,520,360},{k*448.f,rail,301},15,chrome,12);g.rod({-448,rail,301},{448,rail,301},14,chrome,12);/* a low screen: her face is clear above it */g.rod({-485,528,362},{485,528,362},12,chrome,12);
         c.box({0,210,1170},{1140,70,50},20,chrome);c.box({0,345,1150},{560,120,30},14,chrome);for(int i=-6;i<=6;i++)c.box({i*42.f,345,1167},{12,100,8},2,Paint(0x24262f,GLAZE,.3f));
         for(int k:{-1,1}){g.oval({k*430.f,350,1140},{74,74,34},chrome,28,16);g.oval({k*430.f,350,1158},{58,58,24},Paint(V{1.7f,1.5f,1.0f},LAMP,.2f),26,14);for(float z:{-560.f,760.f}){wheel(g,{k*520.f,150,z},150,110,rubber,chrome);}}
         // the wheel in her hands
