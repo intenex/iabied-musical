@@ -274,7 +274,7 @@ struct AlarmSets {
             c.box(o,{29.5f,22,172},3,Paint(0xf6eddb,MATTE,.3f));
             if((i%7!=2)&&(i%7!=6))c.box(o+V{16,20-0*press,-34},{17,26,104},4,Paint(0x17151a,ENAMEL,.25f));}
         for(int s:{-1,1})g.curve({Q{s*560.f,1090,226,7},Q{s*560.f,1060,310,7},Q{s*560.f,1100,330,9}},gilt,14,8);
-        for(int s:{-1,1}){V o{s*560.f,1102,330};g.rod(o,o+Y*120,13,Paint(0xf4ead2,MATTE,.5f),12);g.oval(o+Y*(150+3*sinf(t*6+s)),{8,24,8},Paint(V{1.7f,1.f,.35f}*(.4f+.6f*power(t)),LAMP,.4f),10,8);}
+        for(int s:{-1,1}){V o{s*560.f,1102,330};const float wax=1-.86f*smooth(sat((t-SHOUT-.2f)/1.6f));g.rod(o,o+Y*(120*wax),13+9*(1-wax),Paint(0xf4ead2,MATTE,.5f),12);g.oval(o+Y*(120*wax+30*wax+3*sinf(t*6+s)),{8*wax,24*wax,8*wax},Paint(V{1.7f,1.f,.35f}*(.4f+.6f*power(t)),LAMP,.4f),10,8);}
     }
     // Tiers of frosted glass.
     void chandelier(Mesh& g,float t)const{
@@ -604,10 +604,24 @@ struct AlarmSets {
         for(int k=0;k<5;k++){float lag=k*.05f;g.patch(24,4,[&](float s,float v){float q=std::clamp(u*1.25f-s*.34f-lag,0.f,1.f);V p=mix(a,b,q)+Y*(620*size*sinf(pi*q));V side=unit(cross(b-a,Y));float w=(26+150*q)*size*sinf(pi*sat(s*.94f+.03f))*(1-ss(.92f,1.f,q));return Vertex(p+side*((k-2)*60*q*size)+Y*((v-.5f)*w)+Z*(k*9.f),Paint(mix(V{.24f,.66f,.90f},V{.80f,1.05f,1.12f},v),LAMP,.3f),Q{},Z);});}
         for(int i=0;i<26;i++){float q=std::clamp(u*1.15f-.012f*i,0.f,1.f);V p=mix(a,b,q)+Y*(620*size*sinf(pi*q)+90*sinf(i*5.f)*q)+V{120*sinf(i*9.f)*q,0,80*cosf(i*4.f)*q};float r=(8+9*(.5f+.5f*sinf(i*3.f)))*(1-ss(.9f,1.f,q))*size+.1f;g.oval(p,{r,r*1.3f,r},Paint(V{.55f,.92f,1.1f},LAMP,.3f),8,6);}
     }
-    // Steam where a fire was.
+    // One silk ribbon of steam, the flames' own shape in pearl: it unrolls upward on one swaying line, lets go of the ground, thins and is gone.
+    static void wisp(Mesh& g,V o,V side,float w,float h,float u,float t,float seed){
+        static const V hue[3]={V{.20f,.23f,.23f},V{.46f,.48f,.45f},V{.86f,.83f,.73f}};
+        static const float wide[3]={1,.62f,.26f};
+        const V front=cross(side,Y);const float head=1-powf(1-sat(u*1.5f),1.8f),tail=head*.96f*smooth(sat((u-.34f)/.66f)),thin=1-smooth(sat((u-.40f)/.60f));
+        auto at=[&](float a){return o+side*(h*(.10f+.09f*a)*powf(a,.6f)*sinf(a*8.6f+seed-t*1.1f))+Y*(h*a);};
+        for(int k=0;k<3;k++)g.patch(4,34,[&](float x,float v){
+            float a=mix(tail,head,k?mix(.06f*k,1-.05f*k,v):v),half=powf(sinf(pi*powf(v,.72f)),.85f)*(.45f+.55f*a)*(.25f+.75f*thin)*sat(u*9);
+            V c=at(a),run=unit(at(a+.02f)-at(a-.02f)),across=unit(cross(front,run));
+            return Vertex(c+across*((x-.5f)*w*wide[k]*half)+front*(k*6.f),Paint(hue[k]*(.35f+.65f*thin),LAMP,.4f),Q{},front);
+        });
+    }
+    // Steam where a fire was put out (not where a small one only made way for a bigger one).
+    static constexpr size_t DOUSED=3;
     void steam(Mesh& g,float t)const{
-        for(size_t f=0;f<fires.size();f++){float u=(t-fires[f].out)/2.2f;if(u<0||u>1)continue;
-            for(int i=0;i<7;i++){float s=sinf(pi*sat(u*1.1f-.04f*i));if(s<=0)continue;V o=fires[f].at+V{sinf(i*7.f+f)*fires[f].w*.42f,120+(fires[f].h*.5f+700)*u+60.f*i,60};float r=(70+190*u)*s;g.oval(o,{r,r*.72f,r*.5f},Paint(V{.62f,.60f,.62f}*(.5f+.3f*(1-u)),MATTE,.95f),16,10);}}
+        for(size_t f=0;f<fires.size();f++){if(f&&f<DOUSED)continue;float u=(t-fires[f].out)/2.4f;if(u<0||u>1.2f)continue;
+            Frame q=Frame{fires[f].at}.turn(Y,fires[f].yaw);
+            for(int i=0;i<3;i++){float k=u-.09f*((i*2)%3);if(k<=0||k>=1)continue;wisp(g,q.at({(i-1)*fires[f].w*.29f,40,70.f+i*14}),q.x,std::min(fires[f].w*.12f,86.f),std::min(fires[f].h*.6f+560,1250.f)*(1-.15f*((i*2)%3)),k,t,f*2.7f+i*1.9f);}}
     }
 };
 } // namespace jf::numbers
