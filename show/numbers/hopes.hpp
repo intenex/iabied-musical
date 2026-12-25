@@ -88,7 +88,7 @@ struct Hopes:HopesSets,Show {
             if(crank){int h=i==3;m.holds.push_back({h,NEED-.4f,line2+2,[this,h](float t){return handle(h,t,h);},GRIP,.001f});}
             else{
                 m.at(turn-.1f).right(i==1?HEART:WELCOME).left(i==1?WELCOME:HEART).face(DELIGHT).over(.4f);
-                m.at(PLANTS()).arms(VEE).face(BEAM).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.38f,.09f);
+                m.at(PLANTS()).left(i==1?HIGH:VEE).right(i==1?VEE:HIGH).face(BEAM).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.38f,.09f);
             }
         });
         // By the last line they have been talked away from the cranks.
@@ -274,6 +274,8 @@ struct Hopes:HopesSets,Show {
 
     // ================================================================ the chorus
     static constexpr float LINE[4]={-1720,-860,860,1720};
+    // Both arms up, for a man in a line with the others: straight up beside the man next to him, wide on the side with room.
+    static Arms up(int i){return i%2?Arms(VEE,HIGH):Arms(HIGH,VEE);}
     const V KICK{150,-430,560};         // the foot from the hip: a long leg, a little to the outside
     void kicks(Part& m,int i,float from,float to){
         // One leg up on every other beat, the whole line together.
@@ -330,7 +332,7 @@ struct Hopes:HopesSets,Show {
         for(auto* p:company()){
             p->at(FAVOR-.3f).arms(HEARTS).face(p==&june?ARCH:SORROW).spine(0,0,0,.1f).head(.02f,0,.06f).look(HOUSE).over(.1f);
             p->at(t0("favorite",FAVOR)).arms(WELCOME).spine(-.03f,0,0,.3f).head(-.06f,0,0).over(.45f);
-            p->at(things).arms(VEE).face(p==&june?DELIGHT:PLEAD).spine(-.06f,0,0,.45f).head(-.12f,0,0).over(.36f,.10f);
+            p->at(things).arms(p==&june?Arms(VEE):up(int(p-&men[0]))).face(p==&june?DELIGHT:PLEAD).spine(-.06f,0,0,.45f).head(-.12f,0,0).over(.36f,.10f);
         }
         const float noes[5]={92.70f,92.90f,93.10f,93.32f,93.52f};
         for(int k=0;k<5;k++)june.at(noes[k]-.05f).right(k&1?WAG:STOPIT).left(HIP).face(SCOLD).spine(.04f+.015f*k,0,k&1?.06f:-.06f,.1f).head(.03f,k&1?-.14f:.14f,0).over(.15f,.12f);
@@ -439,10 +441,10 @@ struct Hopes:HopesSets,Show {
             p->feel(FINALE-.15f,1);
             p->at(FINALE-.3f).left(i<0?ALOFT:s>0?HIP:VEE).right(i<0?ALOFT:s>0?VEE:HIP).face(BEAM).spine(-.04f,0,0,.4f).head(-.08f,0,0).look(HOUSE).over(.1f);
             p->at(t0("favorite",FINALE)).arms(WELCOME).head(-.05f,0,.05f*s).over(.4f,.08f);
-            p->at(things).arms(VEE).spine(-.07f,0,0,.45f).head(-.12f,0,0).over(.36f,.1f);
+            p->at(things).arms(i<0?Arms(VEE):up(i)).spine(-.07f,0,0,.45f).head(-.12f,0,0).over(.36f,.1f);
             p->at(AGAIN-.05f).left(i<0?HIP:s>0?VEE:HIP).right(i<0?ALOFT:s>0?HIP:VEE).face(BEAM).over(.36f,.1f);
             p->at(t0("favorite",AGAIN)).arms(ALOFT).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.45f,.08f);
-            p->at(things2).arms(VEE).face(BEAM).spine(-.08f,0,0,.5f).head(-.14f,0,0).over(.32f,.12f);
+            p->at(things2).arms(i<0?Arms(VEE):up(i)).face(BEAM).spine(-.08f,0,0,.5f).head(-.14f,0,0).over(.32f,.12f);
             p->at(FALLS-.05f).left(i<0?ASIDE_UP:HEART).right(i<0?ASIDE_UP:DOWN).spine(.55f,0,0,-.1f).head(.25f,0,0).free().over(.55f,.03f);
             if(i>=0)kicks(*p,i,FINALE+.05f,t0("favorite",AGAIN)-.2f);
         }
