@@ -115,6 +115,7 @@ if(curtain&&!review){
   const size=uhd?'uhd':'hd';
   const bows=(view:'landscape'|'portrait')=>{
     const print=score[view][size];
+    if(!print)throw Error('No scored 4K curtain call here: run curtain_preview.py without --hd');
     // Allow older screening folders with just a scored MP4. Prefer the
     // adaptive copies when present, under the same checks as the scenes.
     return (adaptive && stream('book-20',view,print.sha)) || finale(print);

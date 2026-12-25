@@ -33,6 +33,8 @@ export function curtainPreview(root:string){
       throw Error('Unmatched local curtain preview '+file);
     return {file,sha:proof.mp4_sha256,width:proof.width,height:proof.height,bytes:copy.size};
   }
-  const pair=(view:View)=>({hd:take(view,false),uhd:take(view,true)});
+  // The 4K prints are optional: curtain_preview.py --hd scores the HD pair alone.
+  const uhd=Object.keys(data.files).some(f=>f.startsWith('uhd/'));
+  const pair=(view:View)=>({hd:take(view,false),...(uhd&&{uhd:take(view,true)})});
   return {landscape:pair('landscape'),portrait:pair('portrait')};
 }
