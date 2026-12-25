@@ -217,6 +217,7 @@ struct Dresser {
     inline static int walk=18,settle=30,rest=8;
     static constexpr float falling=.62f,slippery=.12f; // the speed cloth keeps, and the friction it has, while it settles
     static void draft(){lead=2;walk=7;settle=5;rest=2;} // rough folds, quickly: for checks of framing and words only
+    inline static bool stiff=false;                     // the clothes go where the limbs carry them and don't hang at all: for checks of who is where
     explicit Dresser(Look& l):look(l),skin(l.body){
         for(auto& c:l.layers)cloth.emplace_back(c->cloth);
         if(auto* q=getenv("ROUNDS"))rounds=atoi(q);
@@ -246,6 +247,7 @@ struct Dresser {
     const vector<vector<V>>& at(int frame,int first,const Film& pose,const vector<Slab>& things={}){
         for(auto& k:kept)if(k.frame==frame)return k.x;
         frame=std::max(frame,first);
+        if(stiff){now=frame;for(auto& c:cloth)c.place(Rig(look.body,pose(now)));keep();return kept[((now%5)+5)%5].x;}
         if(now==INT_MIN||frame<=now||frame>now+3||now<first){
             now=std::max(first,frame-lead);
             Rig aim(look.body,pose(now));

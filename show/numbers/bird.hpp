@@ -217,7 +217,7 @@ struct Bird {
     void eye(float s,V where,float r,V out_,V lid){
         const auto& e=p.e;
         Frame socket=Frame::look(where,out_);
-        Scope local(g,socket);
+        Scope local(g,socket);g.eyes.push_back({g.f.o,g.f.z});
         g.oval({0,0,0},{r,r,r},Paint(0xefe6d8,MATTE,.16f),36,24);
         // the iris rides round the ball under a clear dome
         float gx=std::clamp(p.e.gazeX*1.35f-s*.29f,-.55f,.55f),gy=std::clamp(p.e.gazeY*1.4f,-.40f,.40f);

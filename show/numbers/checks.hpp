@@ -2,8 +2,12 @@
 // Checks that need no picture: what a viewer would see as a mistake, found in the numbers a frame is built from.
 //   stage SHOW lights   the light on the stage steps between two frames that aren't a cut
 //   stage SHOW pops     something in the picture appears, vanishes or jumps between two frames that aren't a cut
+//   stage SHOW faces    somebody else's arm, or a prop, lies across a face that looks our way, or is pushed into a head
 #include "stage.hpp"
 #include <cstdio>
+#include <dispatch/dispatch.h>
+#include <map>
+#include <tuple>
 
 namespace jf::numbers {
 inline void lightSteps(Show& show){
@@ -75,5 +79,59 @@ inline void pops(Show& show,int from,int count){
             tell("goes",g);tell("comes",c);
         }
     }
+}
+// Every face that looks towards the lens, ten times a second: how much of it something hides, and whether anything is inside it.
+// A performer's own hand counts only when it is well in front (a finger on the lips is a gesture, not a mistake).
+inline void faces(Show& show,int from,int count){
+    Reel reel(show,1);const int cast=show.cast(),end=std::min(int(show.duration()*30),from+count);
+    constexpr int N=9;constexpr float WIDE=62,UP=34,DOWN=86,NEAR=70,OWN=150;   // the part of a face that has to be seen, and what counts as in front
+    struct Run {int a=-1,b=-1;float most=0;};std::map<std::tuple<int,int,int,int>,Run> open; // shot, whose, by what, 0 hides 1 inside
+    auto close=[&](int now){for(auto it=open.begin();it!=open.end();){if(now-it->second.b<=6){++it;continue;}
+        auto [shot,who,by,kind]=it->first;const Run& r=it->second;
+        printf("%s %8.2f to %7.2f s  part %2d's face  %s %s part %2d%s\n",show.aspect>1?"16:9":"9:16",r.a/30.f,r.b/30.f,who,kind?"has":"hidden",kind?"inside it":(std::to_string(int(r.most*100))+"% by").c_str(),by,by==who?" (its own)":"");it=open.erase(it);}fflush(stdout);};
+    for(int i=from;i<end;i++){
+        const bool cut=i>from&&show.shot(i/30.f)!=show.shot((i-1)/30.f);if((i-from)%3&&!cut)continue;
+        auto& f=reel.frame(i);const Lens& l=f.lens;const V back=unit(l.eye-l.target);const float far_=len(l.eye-l.target);
+        for(int k=0;k<cast;k++){
+            struct Head {V sum{},n{};int c=0;};vector<Head> heads;
+            for(auto& v:reel.parts[k].v)if(int(v.p.w)==EYE){V q=v.p.xyz;Head* h=nullptr;for(auto& o:heads)if(len(o.sum/float(o.c)-q)<130){h=&o;break;}if(!h){heads.push_back({});h=&heads.back();}h->sum+=q;h->n+=V(v.n.xyz);h->c++;}
+            for(auto& e:reel.parts[k].eyes){Head* h=nullptr;for(auto& o:heads)if(len(o.sum/float(o.c)-e.at)<130){h=&o;break;}if(!h){heads.push_back({});h=&heads.back();}h->sum+=e.at;h->n+=e.out;h->c++;}
+            for(auto& h:heads){
+                const V at=h.sum/float(h.c),to=at-l.eye;const float dist=len(to),deep=-dot(to,back);if(deep<200||len(h.n)<.001f)continue;
+                const V axis=to/dist,n=unit(h.n);if(dot(n,axis)>-.35f)continue;                       // looking away
+                const float half=l.width*.5f*deep/far_;const V r0=unit(cross(Y,back)),u0=cross(back,r0);
+                if(fabsf(dot(to,r0))>half*.97f||fabsf(dot(to,u0))>half/show.aspect*.97f||WIDE/half<.018f)continue; // out of the picture, or tiny
+                const V right=unit(cross(axis,Y)),up=cross(right,axis);
+                vector<std::pair<float,int>> found(cast);auto* told=found.data();                     // each part's share of the face, and its hits inside the head
+                dispatch_apply(cast,dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^(size_t part){
+                    const int j=int(part);const Mesh& m=reel.parts[j];const float limit=dist-(j==k?OWN:NEAR);bool hit[N*N]={};int inside=0;
+                    for(size_t t=0;t+2<m.tri.size();t+=3){
+                        V p[3];float z[3],x[3],y[3];bool in=true;
+                        for(int c=0;c<3;c++){p[c]=V(m.v[m.tri[t+c]].p.xyz)-l.eye;z[c]=dot(p[c],axis);if(z[c]<40||z[c]>dist+140){in=false;break;}}
+                        if(!in)continue;
+                        const float zn=std::min({z[0],z[1],z[2]});if(zn>dist+60)continue;
+                        for(int c=0;c<3;c++){x[c]=dot(p[c],right)*dist/z[c];y[c]=dot(p[c],up)*dist/z[c];}
+                        if(std::max({x[0],x[1],x[2]})<-WIDE||std::min({x[0],x[1],x[2]})>WIDE||std::max({y[0],y[1],y[2]})<-DOWN||std::min({y[0],y[1],y[2]})>UP)continue;
+                        const float area=(x[1]-x[0])*(y[2]-y[0])-(x[2]-x[0])*(y[1]-y[0]);if(fabsf(area)<1e-4f)continue;
+                        for(int g=0;g<N*N;g++){
+                            const float px=mix(-WIDE,WIDE,(g%N)/(N-1.f)),py=mix(-DOWN,UP,(g/N)/(N-1.f));
+                            const float a=((x[1]-px)*(y[2]-py)-(x[2]-px)*(y[1]-py))/area,b=((x[2]-px)*(y[0]-py)-(x[0]-px)*(y[2]-py))/area,c=1-a-b;
+                            if(a<0||b<0||c<0)continue;const float d=a*z[0]+b*z[1]+c*z[2];
+                            if(d<limit)hit[g]=true;
+                            if(j!=k){const V q=axis*d+right*(px*d/dist)+up*(py*d/dist)-to+n*38-up*-28;if(dot(q,q)<sq(62))inside++;}
+                        }
+                    }
+                    int covered=0;for(bool b:hit)covered+=b;told[j]={covered/float(N*N),inside};
+                });
+                for(int j=0;j<cast;j++){const auto [share,inside]=found[j];
+                    auto note=[&](int kind,float how){Run& r=open[{f.shot,k,j,kind}];if(r.a<0)r.a=i;r.b=i;r.most=std::max(r.most,how);};
+                    if(share>.10f)note(0,share);
+                    if(inside>2)note(1,0);
+                }
+            }
+        }
+        close(i);
+    }
+    close(1<<30);
 }
 } // namespace jf::numbers

@@ -113,6 +113,9 @@ struct Mesh {
     vector<Vertex> v;
     vector<uint32_t> tri;
     Frame f;
+#ifdef JF_STAGE
+    struct Eye {V at,out;};vector<Eye> eyes;   // eyes that aren't of the kind EYE say where they are, for the check of covered faces (numbers/checks.hpp)
+#endif
     struct Chart {uint32_t base;int nu,nv;};
     bool charted=false;
     vector<Chart> charts;
@@ -129,7 +132,11 @@ struct Mesh {
             return &stitches[cursor++];
         return nullptr;
     }
-    void reset(){v.clear();tri.clear();charts.clear();stitches.clear();f={};}
+    void reset(){v.clear();tri.clear();charts.clear();stitches.clear();f={};
+#ifdef JF_STAGE
+        eyes.clear();
+#endif
+    }
     void append(const Mesh& src){
         // Already in world space. The component buffers are filled
         // independently and concatenated in actor order.

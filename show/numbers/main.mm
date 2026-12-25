@@ -30,11 +30,11 @@ int main(int argc,const char** argv){@autoreleasepool{
         try{auto show=numbers::open(argv[1]);int last=-1;for(int f=0;f<show->duration()*30;f++){int s=show->shot(f/30.f);if(s!=last)printf("%.3f\n",f/30.f);last=s;}return 0;}
         catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }
-    if(argc>=3&&(string(argv[2])=="lights"||string(argv[2])=="pops")){ // checks.hpp: stage SHOW lights | stage SHOW pops [tall] [START COUNT]
+    if(argc>=3&&(string(argv[2])=="lights"||string(argv[2])=="pops"||string(argv[2])=="faces")){ // checks.hpp: stage SHOW lights | stage SHOW pops|faces [tall] [START COUNT]
         try{
             const bool tall=argc>3&&string(argv[3])=="tall";numbers::OPENING=tall?9/16.f:16/9.f;auto show=numbers::open(argv[1]);
             if(string(argv[2])=="lights")numbers::lightSteps(*show);
-            else{int i=tall?4:3;numbers::pops(*show,argc>i?atoi(argv[i]):0,argc>i+1?atoi(argv[i+1]):1<<30);}
+            else{int i=tall?4:3;const int from=argc>i?atoi(argv[i]):0,count=argc>i+1?atoi(argv[i+1]):1<<30;if(string(argv[2])=="faces"){figure::Dresser::stiff=true;numbers::faces(*show,from,count);}else numbers::pops(*show,from,count);}
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }

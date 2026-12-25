@@ -250,9 +250,9 @@ struct Alarm:AlarmSets,Staged {
             for(int i=0;i<4;i++){who[i]->place(so-.13f,line[i],i==3?-.7f:.42f);who[i]->at(so-.3f).arms(DOWN).face(CALM).look(HOUSE).head(0).spine(0).over(.1f);}
             const float tell[3]={so+.05f,hs-.15f,fire_-.35f};
             for(int i=0;i<3;i++){
-                who[i]->at(tell[i]).left(CUP).face(ARCH).look(face(*who[i+1],so)).head(.02f+.10f*(i==2),.55f,.06f).spine(i==2?.22f:.05f,.12f).over(.3f);
+                who[i]->at(tell[i]).right(WHISPER).face(ARCH).look(face(*who[i+1],so)).head(.02f+.10f*(i==2),.55f,.06f).spine(i==2?.22f:.05f,.12f).over(.3f);
                 who[i+1]->at(tell[i]+.1f).look(face(*who[i],so)).head(-.02f,-.35f,-.10f).face(ARCH).over(.3f);
-                who[i]->at(tell[i]+.95f).left(DOWN).face(SMUG).look(HOUSE).head(0).spine(0).over(.35f);
+                who[i]->at(tell[i]+.95f).right(DOWN).face(SMUG).look(HOUSE).head(0).spine(0).over(.35f);
             }
             (void)word;
             shoot(fire_+.22f,A,{{870,870,760},1500,-.06f,.02f,.05f},{{870,880,760},1050,-.06f,.02f,.05f});
@@ -352,7 +352,7 @@ struct Alarm:AlarmSets,Staged {
         felix.at(town-.4f).left(DOWN).right(HEART).face(TENDER).look({0,1200,-600}).head(0,.35f,0).over(.6f);
         // A slow dance, under what is falling.
         const V mid{-60,SILL,-700};
-        auto turn=[&](float t){return .55f+.34f*(t-CHERNOBYL);};
+        auto turn=[&](float t){return .95f-.34f*(t-CHERNOBYL);}; // they come round side on to us, so neither ever hides the other
         for(auto* p:{&june,&okafor}){float s=p==&june?1:-1;p->cuts.push_back(CHERNOBYL-.13f);
             p->rides.push_back({CHERNOBYL-.13f,READ-.13f,[=](float t){float a=turn(t);return mid+V{s*235*cosf(a),0,-s*235*sinf(a)};},0,[=](float t){return turn(t)-s*pi*.5f;}});
             p->feel(CHERNOBYL,.5f);}

@@ -82,6 +82,7 @@ const Arm FOLD_OVER{{-.38f,-.38f,.46f},{-.88f,.36f,-.12f},{-.10f,.34f,.94f},{.85
 const Arm FOLD_UNDER{{-.32f,-.53f,.38f},{-.97f,-.02f,.10f},{.05f,-.50f,.86f},{.85f,-.62f,.05f},fingers(.42f,.46f,.50f,.56f,.02f,V{.40f,-.40f,.75f})};
 const Arms FOLD{FOLD_OVER,FOLD_UNDER};
 const Arm CUP{{.24f,.34f,.40f},{-.10f,.70f,.62f},{.70f,.10f,.30f},{.90f,-.40f,.05f},FLAT};          // a hand to the ear or the mouth
+const Arm WHISPER{{-.40f,.05f,.50f},{-.34f,.92f,.16f},{.30f,-.10f,.94f},{.70f,-.70f,.10f},FLAT};    // the hand on our side of the mouth, for a word in the ear of whoever stands at the other side
 const Arm HUSHED{{-.18f,.18f,.44f},{-.42f,.86f,.05f},{.20f,-.05f,.95f},{.90f,-.55f,.05f},POINT,1};  // a finger to the lips
 const Arm TINY{{.04f,-.02f,.62f},{-.34f,.52f,.76f},{.45f,.30f,.80f},{.70f,-.75f,.05f},PINCH};       // this small
 const Arm FRAME{{.16f,-.18f,.70f},{.04f,.92f,.35f},{.92f,.10f,.10f},{.60f,-.80f,0},FLAT};           // this wide: both palms in
