@@ -2,10 +2,10 @@
 
 The one page to read before working on the IABIED musical. It holds only what is true now. When something changes, edit it here; don't stack dated status entries on top. History belongs in `git log`.
 
-## Where things stand (2026-12-23)
+## Where things stand (2026-12-25)
 
 **The user's current request**, in this order:
-1. Radically improve the June and Felix animation in the scenes between the songs.
+1. Radically improve the June and Felix animation in the scenes between the songs. **Live since 25 December.**
 2. Rebuild the figures in three music videos, with a new direction for each: No. 07 *Hopes and Copes*, No. 16 *I Don't Want to Be Alarmist*, No. 09 *Could a Superintelligence Do That?*
 3. Redo the figures that open and close No. 04 *Go Hard*, the people and models in No. 02 *And Yet*, and the birds in No. 06 *Correct Nest*.
 4. Then improve everything else that can be better. New scenes from scratch are welcome.
@@ -14,13 +14,13 @@ The user said to download and use whatever helps, and not to stop for permission
 
 **The top priority inside all of it** (the user, 2026-12-21): the 3D characters have to be perfect in their rigging, so that they always move naturally, and in their design and detail. How they are built: [characters.md](characters.md).
 
-**Live from this request:** Nos. 07 and 09 (new films from end to end), No. 04's opening and closing, and the figure fixes in No. 03 (the actor), No. 05 (the peacock and the tiger), No. 10 and No. 18, all in three languages. What is staged where: [numbers.md](numbers.md).
+**Live from this request:** all the June and Felix scenes and the curtain call, with the finished cast; Nos. 07 and 09 (new films from end to end), No. 04's opening and closing, and the figure fixes in No. 03 (the actor), No. 05 (the peacock and the tiger), No. 10 and No. 18, all in three languages. What is staged where: [numbers.md](numbers.md).
 
-**No final renders yet** (the user, 2026-12-23): the characters "aren't nearly as good as I want them to be"; make them natural and flawless in every way first, and only then render. All master renders were stopped that evening. Since then: hanging arms, resting hands, fewer steps when turning, new faces, new clothes. June and Felix come first; Nos. 16, 06 and 02 use the same cast and wait for it, then the homepage loop and the trailer. The running log: [progress/release-2026-12.md](progress/release-2026-12.md).
+**How the cast got here** (the user, 2026-12-23): the characters "aren't nearly as good as I want them to be"; natural and flawless in every way first, and only then the final renders. That was done on 23 and 24 December: hanging arms, resting hands, fewer steps when turning, new faces, new clothes. Hold any new figure to the same bar before its final frames. The songs drawn before that (07, 09, 04) are being drawn again with this cast. The running log: [progress/release-2026-12.md](progress/release-2026-12.md).
 
-**What is left:** the characters, then the renders, then publishing film by film: [11-editing.md](11-editing.md), "Publish a film from this Mac". One render at a time uses the graphics card (`tools/dev/gpu-lane.sh`, `give-way.sh`, `go-first.sh`): a page drawn while a native render runs silently loses pictures.
+**What is left:** Nos. 16, 06 and 02, then 07, 09 and 04 again, then the homepage loop and the trailer, film by film: [11-editing.md](11-editing.md), "Publish a film from this Mac". One render at a time uses the graphics card (`tools/dev/gpu-lane.sh`, `give-way.sh`, `go-first.sh`): a page drawn while a native render runs silently loses pictures.
 
-**What is live:** the site ([everyonewilldie.com](https://everyonewilldie.com), also iabied-musical.vercel.app), all 19 music videos in English, Japanese and Simplified Chinese, and all the June and Felix scenes. The scenes, Nos. 02, 06 and 16, the loop and the trailer are still the old ones.
+**What is live:** the site ([everyonewilldie.com](https://everyonewilldie.com), also iabied-musical.vercel.app), all 19 music videos in English, Japanese and Simplified Chinese, and all the June and Felix scenes. Nos. 02, 06 and 16, the loop and the trailer are still the old ones.
 
 | What | Where it's made | Which version is live |
 |---|---|---|

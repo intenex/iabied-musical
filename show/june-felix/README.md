@@ -6,6 +6,8 @@ Each scene has a cue sheet in [`acting/`](acting/): who feels what, and small ac
 
 ## Watch the films
 
+The current scenes are on the site: [the Show](https://everyonewilldie.com/show). The pictures, clips and editable actors in `review/` below are from before December 2026 and show the earlier cast; how the people are built now is in [characters.md](../../docs/characters.md).
+
 [![June and Felix in two close-ups by the open window](review/window.jpg)](review/window-landscape.mp4)
 
 Watch the conversation at the window in 4K.

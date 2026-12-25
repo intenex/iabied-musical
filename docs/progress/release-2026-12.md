@@ -1,12 +1,11 @@
 # The December release: new June and Felix, five restaged songs, better figures in five more
 
-**Now (25 December, 05:10):** all 36 June and Felix scenes are rendered, looked at in both shapes, inside the flash limit (2 a second at most) and verified (`movies.py --verify --fine`; without `--fine` it reports another cast setting). The curtain call is rendering; when it is in, look at it, then `show/june-felix/RELEASE.md` from `adaptive.py --curtain` on. Live: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Not yet: June and Felix, then 16, 06, 02, then 07, 09 and 04 again, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
+**Now (25 December, 06:50):** the new June and Felix are live: all 36 scenes and the curtain call, project `iabied-interludes-2`, every file, stream and page checked in both shapes. Live songs: Nos. 07, 09, 04, and the figure fixes in 03, 05, 10 and 18 (all drawn with the cast as it was on 22 and 23 December). Frames are drawing for 16, 06, 02, then 07, 09 and 04 again (final cast). Not yet: those six releases, then the homepage loop and trailer. Update this file after every step; delete it when all is live.
 
 ## What goes out
 
 | What | New | How |
 |---|---|---|
-| June and Felix, 37 scenes, 72 films | rebuilt bodies, clothes, faces, rigging | `show/june-felix/RELEASE.md`; masters render under `tools/dev/give-way.sh` |
 | 07 Hopes and Copes, 09 Could a Superintelligence, 16 Alarmist, 06 Correct Nest, 02 And Yet | whole films | `docs/11-editing.md`, "Publish a film from this Mac"; en, ja, zh-Hans |
 | 04 Go Hard | 0–15.9 and 188.7–211.3 s | staged plates |
 | 03 Grown | 165.97–169.70 s (the mask is still landing at 169.03) | cutout `grown-actor` |
@@ -22,10 +21,6 @@
 4. `bash tools/dev/lyzone.sh SONG VIDEO [tall]`: the read-along over every shot. In 02 it covered four signs (raised on 2026-12-23).
 5. To redo single pictures, delete them and run `plates.sh` again: it plays the shot and draws only what is missing.
 
-## June and Felix: how it goes out
-
-The last published snapshot isn't on this Mac, so the new films go to **a new Pages project, `iabied-interludes-2`** (`snapshot.py --initial`), and the old one stays as it is for tabs that are open. At release, in one commit: `SCENE_FILMS` and `CURTAIN_CALL` in `src/show/scene-films.ts`, and the host there, in `src/site/Player.tsx`, `show/june-felix/{check-streams,test-current}.mts` and `phone/check-release.mjs`. A browser's saved list of the old films doesn't cover the new revisions, so `accept()` drops it (check with `test-current.mts`). Not before the films are up: every song's site deploy ships whatever is in `main`.
-
 ## After the songs: the homepage
 
 The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old films of 02, 03, 04, 06, 07, 09, 10, 16, 18. The tiles and posters go out with each song (`tools/site/tile.sh`). When all songs are live: new hero loop, then the trailer, from the new films.
@@ -34,8 +29,7 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 
 - **Live (2026-12-23): 07 Hopes and Copes** in en (r19), ja and zh-Hans (r7), project `iabied-hopes-and-copes`, with its tile, poster, card and credits. Three of its old models stay credited while the trailer still shows its old globe shot (their `status` in `assets/models.json` says so).
 - Then 09 (live), 04 (live), 05, the cutouts, 16, 06, 02: each in its three languages before the next, each waiting for 8 GB of free disk. The 9:16 framing of 09, 16, 06 and 02 was looked at shot by shot before their frames were drawn (`tools/dev/pair.sh` shows a moment in both shapes).
-- The six songs' frames (16, 06, 02, then 07, 09 and 04 again) are queued behind the curtain call, each in its three languages before the next, drawn with `out/numbers/stage-show`. While they draw, leave `film.metal`, `water.metal`, `transport.metal`, `stage.metal`, `show/numbers/words` and `out/figure/cast` alone: the stage reads them when it starts.
-- June and Felix: the final render of all 36 scenes started on 24 December at 05:30 with the finished cast, light and build (hashed: a changed shader, light, pose or build makes the finished scenes unusable). Each scene is looked at in both shapes as it finishes; the curtain call follows. It pauses while anything else renders. Stopping another render in the middle of a frame can reset the GPU and end theirs ("innocent victim"): start `movies.py` again, it keeps every finished scene.
+- The six songs' frames (16, 06, 02, then 07, 09 and 04 again) are queued one after another, each in its three languages before the next, drawn with `out/numbers/stage-show`. While they draw, leave `film.metal`, `water.metal`, `transport.metal`, `stage.metal`, `show/numbers/words` and `out/figure/cast` alone: the stage reads them when it starts.
 
 ## Each song, once its frames are in
 
@@ -52,7 +46,6 @@ The hero loop and the trailer (`tools/trailer`, r12) still show shots of the old
 - Clothes: the T-shirt used to be left undrawn too close to an open coat's edge, so the background or a straight cut showed when the coat swung open. `wardrobe.py` `OPEN` keeps more of it. The new cuts of the four everyday outfits are in `out/figure/cast` (the ones before: `cast-before`). June and Felix scenes 00 to 06 were made with the old ones; their worst frames were looked at in the masters and show no gap. A comparison made with `JF_DRAFT` exaggerates it: the quick drape swings coats open further than the real one.
 - `out/numbers/stage-final` and `stage-rel` are the build of this commit. Next: rebuild `out/dist-rc` before No. 16's and No. 06's films are made (the lyric code changed).
 - No. 09 is live in English (r16, `iabied-could-a-superintelligence-do-that`), checked on the public page. Its Japanese and Chinese frames are drawing; `film09.sh` assembles each as it finishes.
-- June and Felix: `tools/site/point-show.py iabied-interludes-2` points the site at the new films once they are uploaded (tried on a made-up list; the player's release tests pass with the new host).
 - `tools/mvqa/livepatch.py` was tried end to end on half a second of No. 05 (seams 34 to 38 dB, everything else byte for byte the live film, 9 minutes). No. 05's Neanderthal and stork models aren't on this Mac: fine, no changed second is in their sections, and the tool checks that.
 - When a staged song's frames are deleted, keep the seconds the homepage loop and the trailer will use (No. 09: 9.5 to 13.5 and 150 to 170 s, all looks).
 - **No. 09 is live in English (r16), Japanese and Chinese (r5), 23 December.** Its frames are deleted except 9.5 to 13.5 and 150 to 170 s, all looks, for the homepage loop and the trailer.
