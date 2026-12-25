@@ -429,8 +429,8 @@ struct Alarm:AlarmSets,Staged {
     // ================================================================ the bridge: the man whose dream it is
     void bridge(){
         const V STOOL{-560,0,220},DREAMER{-1500,0,330};
-        shoot(BRIDGE-.12f,O,{{270,1230,0},3500,.0f,.0f,.06f},{{420,1420,0},3250,.0f,.0f,.06f});
-        shoot(SALARY-.12f,O,{{-340,1210,250},1900,.05f,.0f,.05f},{{-380,1210,250},1300,.05f,.0f,.05f});
+        shoot(BRIDGE-.12f,O,{{270,1230,0},3500,.0f,.0f,.06f},{{100,1400,0},2700,.0f,.0f,.06f});
+        shoot(SALARY-.12f,O,{{285,1210,250},2720,.05f,.0f,.02f},{{100,1400,250},2300,.05f,.0f,.02f}); // the warning and him, until his salary hangs in front of it
         shoot(HARDER-.12f,O,{{-880,1230,330},1700,-.12f,.0f,.05f},{{-1420,1220,330},1250,-.12f,.0f,.05f});
         shoot(DREAM-.35f,O,{{0,1260,-700},4700,.0f,.0f,.05f},{{-1110,1300,-700},2500,.0f,.0f,.05f});
         shoot(CURE-.12f,O,{{-700,1260,-900},3300,.0f,.0f,.05f,{1500,0,0}},{{-1450,1260,-900},1800,.0f,.0f,.0f,{2750,0,0}});
@@ -438,10 +438,10 @@ struct Alarm:AlarmSets,Staged {
         shoot(WITHAI-.12f,0,{{-880,760,-560},2900,.0f,.02f,.05f},{{-880,800,-560},2000,.0f,.02f,.05f});
         shoot(NOSECOND-.10f,0,{{220,700,-560},4900,.0f,.02f,.03f},{{150,760,-560},3200,.0f,.02f,.03f});
         okafor.place(BRIDGE-.13f,STOOL,.62f);okafor.feel(BRIDGE,.0f);
-        okafor.at(BRIDGE-.3f).arms(DOWN).face(WORRY).look({900,1500,-400}).head(-.05f,.25f,0).spine(0).over(.1f);
+        okafor.at(BRIDGE-.3f).arms(DOWN).face(WORRY).look(WARNING()+Y*420).head(-.05f,.25f,0).spine(0).over(.1f);
         okafor.at(t0("understand")).right(CHESTED).face(SHOCK).head(-.08f,.25f,.05f).over(.7f);
-        okafor.at(SALARY-.3f).right(DOWN).face(WORRY).look({900,1500,-400}).head(-.05f,.25f,0).over(.1f);
-        okafor.at(t0("depends")).face(CALM).look(ENVELOPE+Y*180).head(-.02f,.15f,0).over(.6f);
+        okafor.at(SALARY-.3f).right(DOWN).face(WORRY).look(WARNING()+Y*420).head(-.05f,.25f,0).over(.1f);
+        okafor.at(t0("depends")).face(CALM).look(ENVELOPE()+Y*400).head(-.02f,.15f,0).over(.6f);
         okafor.at(t0("not",SALARY)).left(OFFER).face(DELIGHT).head(-.02f,.12f,.06f).over(.7f);
         okafor.place(HARDER-.13f,DREAMER,.45f);
         okafor.at(HARDER-.3f).arms(DOWN).face(CALM).look({-400,1400,700}).head(0,.15f,0).over(.1f);
@@ -569,7 +569,7 @@ struct Alarm:AlarmSets,Staged {
         if(w==DARK){
             V at=okafor.mark(t).at;const bool man=t<LEARN-.13f;
             const bool paid=t>SALARY-.13f&&t<HARDER-.13f; // wide enough for the envelope as well
-            if(man)r.follow({at.x-1100,4600,5200},at+Y*1050,t>DREAM-.4f?620:paid?1000:760,s.key*(t>DREAM-.4f?.80f:1.35f),.8f,.02f,2400);
+            if(man)r.follow({at.x-1100,4600,5200},at+Y*1050+X*(paid?700.f:0.f),t>DREAM-.4f?620:paid?1750:760,s.key*(t>DREAM-.4f?.80f:1.35f),.8f,.02f,2400);
             else r.follow({0,5200,4200},{0,300,-500},2600,{.30f,.32f,.40f},.2f,.02f,3400);
             if(man)r.spot({at.x+900,2500,6500},at+Y*1000,12,8,s.key*.16f,0,0,.55f,.3f);
             if(t>NOSECOND-.1f)r.spot({1180,4600,600},{1180,100,-300},9,3,V{1.3f,1.2f,1.0f}*ss(NOSECOND-.05f,NOSECOND+.2f,t),0,.9f,.3f);

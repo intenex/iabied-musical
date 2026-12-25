@@ -30,11 +30,11 @@ int main(int argc,const char** argv){@autoreleasepool{
         try{auto show=numbers::open(argv[1]);int last=-1;for(int f=0;f<show->duration()*30;f++){int s=show->shot(f/30.f);if(s!=last){printf("%.3f",f/30.f);for(float a:{16/9.f,9/16.f}){show->aspect=a;Lens l=show->lens(f/30.f+.001f);printf("  %s at %.0f,%.0f,%.0f width %.0f",a>1?"16:9":"9:16",l.target.x,l.target.y,l.target.z,l.width);}puts("");}last=s;}return 0;} // the time of each cut, and what the picture holds just after it
         catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }
-    if(argc>=3&&(string(argv[2])=="lights"||string(argv[2])=="pops"||string(argv[2])=="faces"||string(argv[2])=="cropped")){ // checks.hpp: stage SHOW lights | stage SHOW pops|faces|cropped [tall] [START COUNT]
+    if(argc>=3&&(string(argv[2])=="lights"||string(argv[2])=="pops"||string(argv[2])=="faces"||string(argv[2])=="cropped"||string(argv[2])=="signs")){ // checks.hpp: stage SHOW lights | stage SHOW pops|faces|cropped [tall] [START COUNT]
         try{
             const bool tall=argc>3&&string(argv[3])=="tall";numbers::OPENING=tall?9/16.f:16/9.f;auto show=numbers::open(argv[1]);
             if(string(argv[2])=="lights")numbers::lightSteps(*show);
-            else{int i=tall?4:3;const int from=argc>i?atoi(argv[i]):0,count=argc>i+1?atoi(argv[i+1]):1<<30;if(string(argv[2])=="faces"){figure::Dresser::stiff=true;numbers::faces(*show,from,count);}else if(string(argv[2])=="cropped"){figure::Dresser::stiff=true;numbers::cropped(*show,from,count);}else numbers::pops(*show,from,count);}
+            else{int i=tall?4:3;const int from=argc>i?atoi(argv[i]):0,count=argc>i+1?atoi(argv[i+1]):1<<30;if(string(argv[2])=="faces"){figure::Dresser::stiff=true;numbers::faces(*show,from,count);}else if(string(argv[2])=="cropped"){figure::Dresser::stiff=true;numbers::cropped(*show,from,count);}else if(string(argv[2])=="signs"){figure::Dresser::stiff=true;numbers::signs(*show,from,count);}else numbers::pops(*show,from,count);}
             return 0;
         }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
     }

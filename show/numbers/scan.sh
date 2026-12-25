@@ -1,7 +1,7 @@
 #!/bin/bash
-# scan.sh faces|cropped|pops SHOW... : a check of every frame of whole songs in both shapes (checks.hpp), no picture drawn -> out/numbers/scan.d/<check>-<show>.txt
+# scan.sh faces|cropped|signs|pops SHOW... : a check of every frame of whole songs in both shapes (checks.hpp), no picture drawn -> out/numbers/scan.d/<check>-<show>.txt
 # faces = an arm or a prop across a face that looks our way, or pushed into a head; cropped = the edge of the picture through a face, or only a sleeve in it;
-# pops = something appears, vanishes or jumps without a cut.
+# signs = the edge of the picture through a line of words; pops = something appears, vanishes or jumps without a cut.
 # Two processes at a time, on the CPU only: about 15 minutes a song. Keeps the pieces it has; FRESH=1 starts again. STAGE=another build
 set -euo pipefail
 cd "$(dirname "$0")/../.."

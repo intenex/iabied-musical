@@ -79,6 +79,10 @@ struct Brush {
         size*=1.03f;                                                  // these faces are drawn smaller and lighter in the same size
         return words[s];
     }
+    // Every line of words and where it lies on the sheets, for `stage SHOW signs` (checks.hpp).
+    struct Line {int page;float x,y,w,h;std::string said;};
+    static vector<Line>& lines(){static vector<Line> l;return l;}
+    static int& page(){static int p=-1;return p;}
     void text(NSString* s,float x,float y,float size,unsigned k,NSString* font=@"Superclarendon-Black",float room=0,int align=0){
         // align: 0 left, 1 centre
         s=say(s,font,size);
@@ -88,6 +92,7 @@ struct Brush {
         double len=CTLineGetTypographicBounds(l,nullptr,nullptr,nullptr);
         const CGRect ink=CTLineGetImageBounds(l,nullptr);CFRelease(l);CFRelease(f);
         const float squeeze=room>0&&len>room?float(room/len):1;len*=squeeze;
+        if(page()>=0&&!CGRectIsEmpty(ink)){CGRect r=CGContextConvertRectToDeviceSpace(c,CGRectMake((align?x-float(len)/2:x)+ink.origin.x*squeeze,y+ink.origin.y,ink.size.width*squeeze,ink.size.height));lines().push_back({page(),float(r.origin.x),float(PrintShop::h-r.origin.y-r.size.height),float(r.size.width),float(r.size.height),s.UTF8String});}
         // Chinese and Japanese stand taller than English capitals. A translated line that would touch one already painted on
         // this sign is drawn smaller, about its own middle.
         if(![language() isEqual:@"en"]&&!CGRectIsEmpty(ink)){
@@ -160,7 +165,7 @@ struct Studio {
         for(int l=0;l<=layer;l++){
             PrintShop art;
             CGContextClearRect(art.c,CGRectMake(0,0,PAGE,PAGE));
-            paint(art,l);
+            Brush::page()=l;paint(art,l);Brush::page()=-1;
             for(auto& q:pieces)if(q.cutout&&q.layer==l)saw(art,q);
         }
         auto& s=scenery();

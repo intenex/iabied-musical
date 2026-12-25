@@ -4,7 +4,9 @@
 //   stage SHOW pops     something in the picture appears, vanishes or jumps between two frames that aren't a cut
 //   stage SHOW faces    somebody else's arm, or a prop, lies across a face that looks our way, or is pushed into a head
 //   stage SHOW cropped  somebody stands at the side of the picture with the edge through the face, or with half of the body or more cut off
+//   stage SHOW signs    words on a sign are partly outside the picture (whether somebody stands in front of the sign it doesn't know: look)
 #include "stage.hpp"
+#include "flats.hpp"
 #include <cstdio>
 #include <dispatch/dispatch.h>
 #include <map>
@@ -158,6 +160,38 @@ inline void cropped(Show& show,int from,int count){
             share=all?in/float(all):0;if(share<.02f||(kind==2&&share>.6f))continue;
             Run& r=open[{f.shot,k,kind}];if(r.a<0)r.a=i;r.b=i;r.most=std::max(r.most,share);
         }
+        close(i);
+    }
+    close(1<<30);
+}
+
+// A line of words the edge of the picture goes through, big enough to read, for a third of a second or more. Three looks a second.
+inline void signs(Show& show,int from,int count){
+    Reel reel(show,1);const int end=std::min(int(show.duration()*30),from+count);const auto& lines=Brush::lines();constexpr int PAGE=PrintShop::w,NX=7,NY=3;
+    vector<vector<int>> on;for(int i=0;i<int(lines.size());i++){if(int(on.size())<=lines[i].page)on.resize(lines[i].page+1);on[lines[i].page].push_back(i);}
+    struct Run {int a=-1,b=-1;float least=1;string edge;};std::map<std::tuple<int,int,int>,Run> open; // shot, line, which copy of it
+    auto close=[&](int now){for(auto it=open.begin();it!=open.end();){if(now-it->second.b<=20){++it;continue;}
+        const Run& r=it->second;if(r.b-r.a>=10)printf("%s %8.2f to %7.2f s  %3d%% in the picture, cut at the %s: %s\n",show.aspect>1?"16:9":"9:16",r.a/30.f,r.b/30.f,int(r.least*100+.5f),r.edge.c_str(),lines[std::get<1>(it->first)].said.c_str());
+        it=open.erase(it);}fflush(stdout);};
+    for(int i=from;i<end;i+=10){
+        auto& f=reel.frame(i);const Lens& l=f.lens;const Frame fr=l.frame();const float D=len(l.eye-l.target),W=l.width*.5f,H=W/show.aspect;
+        struct Sight {int n=0,in=0,edge[4]={};float low=1e9f,high=-1e9f;};std::map<std::pair<int,int>,Sight> sights;std::map<std::pair<int,int>,int> copies;
+        for(auto& g:reel.parts)for(size_t k=0;k+2<g.tri.size();k+=3){
+            const Vertex* v[3]={&g.v[g.tri[k]],&g.v[g.tri[k+1]],&g.v[g.tri[k+2]]};const int kind=int(v[0]->p.w+.5f)%32;if(kind!=PRINT&&kind!=DISPLAY)continue;
+            const int page=int(v[0]->uv.z+.5f);if(page<0||page>=int(on.size()))continue;
+            P q[3];for(int j=0;j<3;j++)q[j]=P{v[j]->uv.x*PAGE,v[j]->uv.y*PAGE};
+            const float x0=std::min({q[0].x,q[1].x,q[2].x}),x1=std::max({q[0].x,q[1].x,q[2].x}),y0=std::min({q[0].y,q[1].y,q[2].y}),y1=std::max({q[0].y,q[1].y,q[2].y});
+            const float area=(q[1].x-q[0].x)*(q[2].y-q[0].y)-(q[2].x-q[0].x)*(q[1].y-q[0].y);if(fabsf(area)<1e-3f)continue;
+            for(int n:on[page]){const auto& L=lines[n];if(L.x>x1||L.x+L.w<x0||L.y>y1||L.y+L.h<y0)continue;
+                for(int s=0;s<NX*NY;s++){const float x=L.x+L.w*(s%NX+.02f)/(NX-.96f),y=L.y+L.h*(s/NX+.02f)/(NY-.96f);if(x<x0||x>x1||y<y0||y>y1)continue;
+                    const float b=((x-q[0].x)*(q[2].y-q[0].y)-(q[2].x-q[0].x)*(y-q[0].y))/area,c=((q[1].x-q[0].x)*(y-q[0].y)-(x-q[0].x)*(q[1].y-q[0].y))/area;if(b<0||c<0||b+c>=1)continue;
+                    const V at=V(v[0]->p.xyz)*(1-b-c)+V(v[1]->p.xyz)*b+V(v[2]->p.xyz)*c,d=at-l.eye;const float z=-dot(d,fr.z);if(z<100)continue;
+                    const float px=dot(d,fr.x)*D/(W*z),py=dot(d,fr.y)*D/(H*z);Sight& o=sights[{n,copies[{n,s}]++}];
+                    o.n++;const bool in=fabsf(px)<1&&fabsf(py)<1;o.in+=in;if(!in)o.edge[fabsf(px)>fabsf(py)?(px<0?0:1):(py<0?2:3)]++;o.low=std::min(o.low,py);o.high=std::max(o.high,py);}
+            }
+        }
+        for(auto& [who,o]:sights){if(o.n<NX*NY*2/3||o.high-o.low<.03f)continue;const float in=o.in/float(o.n);if(in<.12f||in>.97f)continue;
+            Run& r=open[{f.shot,who.first,who.second}];if(r.a<0)r.a=i;r.b=i;if(in<=r.least){r.least=in;const int m=int(std::max_element(o.edge,o.edge+4)-o.edge);r.edge=(const char*[]){"left","right","bottom","top"}[m];}}
         close(i);
     }
     close(1<<30);

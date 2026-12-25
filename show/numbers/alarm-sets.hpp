@@ -512,9 +512,9 @@ struct AlarmSets {
         for(int i=0;i<520;i++){float a=sinf(i*12.9898f)*43758.5f,b=sinf(i*78.233f)*24634.6f,c=sinf(i*39.42f)*15731.7f;a-=floorf(a);b-=floorf(b);c-=floorf(c);V p{(a-.5f)*13000,-200+8200*b,-3600-900*c};float r=5+11*c*c*c;g.oval(p,{r,r,r},Paint(mix(V{1.f,.9f,.72f},V{.8f,.9f,1.f},a)*(many*(.35f+1.2f*c)*(.75f+.25f*sinf(t*(1+b)+i))),LAMP,.4f),6,4);}
         if(t<LEARN-.13f){
             float on=ss(BRIDGE-.05f,BRIDGE+.3f,t)*(1-ss(HARDER-.1f,HARDER+.5f,t));
-            if(on>.003f){art.shine(g,art.danger,Frame{{980,900,-420}}.turn(Y,-.32f),1.35f,.03f+.92f*on);for(int s:{-1,1})g.rod({980+s*500.f,2020.f-0*s,-430},{980+s*500.f,6000,-430},5,Paint(0x2a2830),6);}
-            // His salary comes down in front of his eyes.
-            float a=enter(t,SALARY-.05f,.9f,.10f)*(1-leave(t,HARDER-.05f,.7f));if(a>0){Frame f=Frame{{ENVELOPE.x,ENVELOPE.y+(1-a)*2600,ENVELOPE.z}}.turn(Y,-.34f).turn(Z,.05f*sinf(t*1.5f));art.flat(g,art.salary,f,.80f,10);g.rod(f.at({0,440*.80f,0}),f.at({0,5200,0}),4,Paint(0xd0a148,BRASS,.4f),6);}
+            if(on>.003f){const V w=WARNING();art.shine(g,art.danger,Frame{w}.turn(Y,-.32f),1.35f,.03f+.92f*on);for(int s:{-1,1})g.rod(w+V{s*500.f,695,-10},w+V{s*500.f,5100,-10},5,Paint(0x2a2830),6);}
+            // His salary comes down in front of the warning, and hides it from him and from us.
+            float a=enter(t,SALARY-.05f,.9f,.10f)*(1-leave(t,HARDER-.05f,.7f));if(a>0){Frame f=Frame{ENVELOPE()+Y*((1-a)*2600)}.turn(Y,-.30f).turn(Z,.022f*sinf(t*1.5f));art.flat(g,art.salary,f,PAY,14);for(int s:{-1,1})g.rod(f.at({s*250*PAY,436*PAY,0}),f.at({s*250*PAY,5200,0}),5,Paint(0xd0a148,BRASS,.4f),6);}
             // Three lantern slides, each lit on its word.
             const float at[3]={CURE,STARS,COULD};const int which[3]={art.cure,art.stars_,art.could};
             if(t>DREAM-.3f)for(int i=0;i<3;i++){float glow=ss(at[i]-.12f,at[i]+.5f,t);float hush=.05f*ss(DREAM-.2f,DREAM+.8f,t);if(glow+hush<.003f)continue;Frame f=Frame{{(i-1)*1330.f,520+16*sinf(t*.9f+i*2),-1150.f+(i==1?-160.f:0.f)}}.turn(Y,-(i-1)*.30f);art.shine(g,which[i],f,1.62f,hush+.80f*glow);}
@@ -537,7 +537,8 @@ struct AlarmSets {
             }
         }
     }
-    static constexpr V ENVELOPE{-60,1150,250}; // a hand's width from his nose
+    V WARNING()const{return OPENING<1?V{560,1350,-420}:V{980,900,-420};} // the DANGER sign; nearer to him and higher in the phone shape
+    V ENVELOPE()const{return OPENING<1?V{551,1289,250}:V{954,868,250};}static constexpr float PAY=1.68f; // on the line from the camera to the DANGER sign, and as large
 
     // ================================================================ the last words
     static constexpr V FRIDGE{1150,0,60};
