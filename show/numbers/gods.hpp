@@ -241,8 +241,9 @@ struct Gods:GodsSets,Staged {
         {int k=0;for(auto* p:gods()){p->at(SPREAD_-.3f).arms(LEANT).face(SHOCK).look(hub()+V{0,0,200}).head(.08f).spine(.20f).over(.1f);p->at(SPREAD_+.5f+.10f*k).face(k%2?ARCH:WORRY).look(headOf((k+1)%6)).head(.0f,k%2?.35f:-.35f,0).spine(.12f).over(.5f);k++;}}
         // they can't help it
         ape.at(YET1C-.3f).arms(VEE).face(BEAM).look(HOUSE).head(-.04f).spine(0,0,0,.3f).hips({0,0,0}).over(.1f);soul(ape,YET1C+.3f,SIZE-.5f,{with(ALOFT,POINT),HIP},{HIP,with(ALOFT,POINT)},0,1.1f);
-        {const Arms a[6]={{CLAWED,HIP},{GUARD,GUARD},{WELCOME,HEART},{VEE,VEE},{VEE,HIP},{HIP,VEE}},b[6]={{HIP,CLAWED},{HIP,with(AHEAD,POINT)},{HEART,WELCOME},{HIP,HEART},{HIP,VEE},{VEE,HIP}};
-            int k=0;for(auto* p:gods()){p->at(YET1C-.3f).arms(k%2?VEE:HEART).face(BEAM).look(HOUSE).head(-.03f).spine(0,0,0,.2f).hips({0,0,0}).over(.1f);soul(*p,YET1C+.3f,SIZE-.2f,a[k],b[k],k&1);p->at(mid+.4f).face(k%2?BEAM:DELIGHT).over(.4f);k++;}}
+        // They sit close: the redwood reaches straight up, and the whale swells and claps his chest, so no arm goes out into the face beside it.
+        {const Arms tree=with(HIGH,SPRAY),a[6]={{CLAWED,HIP},{GUARD,GUARD},{OFFER,HEART},tree,{VEE,HIP},{HIP,VEE}},b[6]={{HIP,CLAWED},{HIP,with(AHEAD,POINT)},{HEART,OFFER},{HIP,HEART},{HIP,VEE},{VEE,HIP}};
+            int k=0;for(auto* p:gods()){p->at(YET1C-.3f).arms(k==3?tree:k%2?Arms(VEE):Arms(HEART)).face(BEAM).look(HOUSE).head(-.03f).spine(0,0,0,.2f).hips({0,0,0}).over(.1f);soul(*p,YET1C+.3f,SIZE-.2f,a[k],b[k],k&1);p->at(mid+.4f).face(k%2?BEAM:DELIGHT).over(.4f);k++;}}
     }
 
     // ================================================================ how it works
