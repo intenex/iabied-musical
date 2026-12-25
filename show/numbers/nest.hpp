@@ -209,7 +209,7 @@ struct Correct:NestSets,Staged {
         at(in1("they're not aiming",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},3500,0,-.03f,.04f},{{0,1330,-1060},1950,0,-.03f,.04f},6);
         at(in1("they were never",C1)-SEEN,CREST,PAIR,{{0,1120,-1060},1550,.08f,.0f,.05f},{{-20,1210,-1060},1470,.06f,.0f,.05f});
         at(c.oh-SEEN,LITTLE,0,{{0,330,0},4300,0,.09f,.07f},{{0,400,0},2500,0,.09f,.07f});
-        at(c.never-SEEN,HILL,PAIR,{{0,1150,-700},5200,0,0,.04f},{{0,1300,-700},2700,0,0,.04f},5);
+        at(c.never-SEEN,HILL,PAIR,{{0,830,-700},5200,0,0,.04f},{{0,1300,-700},2700,0,0,.04f},5);
         crew(CM,c.steer-.4f,BEAM);grips(CM,c.steer-SEEN,in1("they could",C1)-SEEN);
         who[CM].at(c.steer+1.1f).look({1500,1500,3000}).face(DELIGHT).head(0,-.10f,.05f).over(.5f);
         const float n=in1("they could",C1);crew(CM,n-.4f,SMUG);who[CM].place(n-SEEN,{150,Deck::Y0,250},.80f);who[CM].at(n-.3f).arms(SLATE_UP).look({1900,1250,2300}).head(-.04f,.0f,.05f).over(.1f);who[CM].at(n+1.7f).face(DELIGHT).look({900,1150,600}).over(.5f);
@@ -229,7 +229,7 @@ struct Correct:NestSets,Staged {
         at(a-SEEN,CREST,PAIR,{{0,1250,-1060},4300,0,-.03f,.05f},{{0,1500,-1060},2400,0,-.03f,.05f},6);
         at(h-SEEN,CREST,PAIR,{{0,1120,-1060},1650,-.08f,0,.05f},{{-20,1210,-1060},1470,-.06f,0,.05f});
         at(c.oh-SEEN,LITTLE,0,{{0,380,0},4900,.05f,.09f,-.05f},{{0,460,0},2800,.05f,.09f,-.05f});
-        at(c.never-SEEN,HILL,PAIR,{{0,1200,-700},5400,0,0,.04f},{{0,1350,-700},2800,0,0,.04f},5);
+        at(c.never-SEEN,HILL,PAIR,{{0,870,-700},5400,0,0,.04f},{{0,1350,-700},2800,0,0,.04f},5);
         const Mood* m[3]={&BEAM,&DELIGHT,&SMUG};
         for(int k=0;k<3;k++){const float t=c.steer-SEEN+k*(w-c.steer)/3;crew(CM+k,t-.3f,*m[k]);grips(CM+k,t,t+(w-c.steer)/3);who[CM+k].at(t+.12f).look({1700,1300,2200}).head(-.04f,-.04f,.07f*(k-1)).over(.3f);}
         for(int k=0;k<3;k++){upright(CM+k,n-.4f,{(k-1)*(790.f),0,k==1?0.f:-60.f},-(k-1)*.18f);who[CM+k].at(n-.3f).arms(UNDER).face(ARCH).look({0,700,4000}).over(.1f);
@@ -250,7 +250,7 @@ struct Correct:NestSets,Staged {
         at(a-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,960,-900},6000,0,.05f,.03f},{{0,1100,-900},3300,0,.05f,.03f},5);
         at(h-SEEN,PIER,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{110,1150,-900},3150,.06f,.02f,.05f},{{0,1200,-900},2050,.04f,.02f,.05f});
         at(c.oh-SEEN,PASSED,0,{{0,60,0},5600,0,.03f,-.05f},{{0,150,0},3300,0,.03f,-.05f});
-        at(c.never-SEEN,HILL,PAIR,{{0,1250,-700},5200,0,0,.04f},{{0,1400,-700},2700,0,0,.04f},5);
+        at(c.never-SEEN,HILL,PAIR,{{0,900,-700},5200,0,0,.04f},{{0,1400,-700},2700,0,0,.04f},5);
         // On the pier: lamps lit, arms up. It goes by.
         const V m[4]={{-560,0,-820},{560,0,-840},{-60,0,-640},{1250,0,-900}};
         for(int k=0;k<4;k++)for(float t:{a,h}){Part& p=who[JU+k];p.place(t-SEEN,m[k],-.06f*(m[k].x/560));p.at(t-.3f).arms(DOWN).stand().face(k==2?BEAM:HOPE).look({-2600,900,2600}).head(0).spine(0).over(.1f);}
@@ -273,7 +273,7 @@ struct Correct:NestSets,Staged {
         at(ONEFLIES-SEEN,AIR,bit(K0)|bit(K1),{{0,2500,0},5200,.0f,.52f,.04f},{{0,2350,0},3500,0,.60f,.04f},4);
         hill(HEARTNOT-SEEN,1650,1200,110,-.12f,.05f);
         at(AGREE-SEEN,EGGS,0,{{0,250,0},2300,0,.04f,.07f},{{0,270,0},1620,0,.04f,.07f});
-        at(WISDOM-SEEN,SHARP,0,{{0,520,0},2600,.05f,.20f,.02f},{{0,560,0},1500,.05f,.22f,.02f},30);
+        at(WISDOM-SEEN,SHARP,0,{{0,235,0},2500,.05f,.20f,.02f},{{0,560,0},1500,.05f,.22f,.02f},30);
         hill(ITSHEART-.10f,1750,1300,0,-.02f,.06f);
         lie(HE,BUTLOOK-.3f,DELIGHT,OFFER,ASIDE,crown(SHE),{0,.10f,.04f});lie(SHE,BUTLOOK-.3f,TENDER,HEART,ASIDE,crown(HE),{0,-.10f,-.04f});
         // The day everyone was wrong together.
@@ -301,9 +301,9 @@ struct Correct:NestSets,Staged {
     void bridge(){
         hill(SEETHAT-SEEN,1700,1220,-190,.22f,.05f);
         at(t0("star",SEETHAT)-.05f,ORRERY,0,{{0,150,0},6400,0,.10f,.28f,{900,-100,0}},{{0,250,0},4300,0,.10f,.42f,{900,-150,0}});
-        at(GROWING-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1130,-300},4100,.03f,.03f,.06f},{{130,1360,-300},3000,.03f,.03f,.06f});
-        at(ASSMART-.12f,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1250,-300},3000,-.10f,.0f,.04f,{0,420,0}},{{110,1300,-300},2650,-.08f,.0f,.04f,{0,420,0}});
-        at(HOPINGT-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{-40,1060,-200},2300,.16f,.02f,.06f},{{40,1120,-200},1900,.12f,.02f,.06f});
+        at(GROWING-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,760,-300},4100,.03f,.03f,.06f},{{130,1360,-300},3000,.03f,.03f,.06f});
+        at(ASSMART-.12f,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,860,-300},3500,-.10f,.0f,.04f,{0,300,0}},{{110,1300,-300},2650,-.08f,.0f,.04f,{0,420,0}});
+        at(HOPINGT-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{-40,960,-200},2700,.16f,.02f,.06f},{{40,1120,-200},1900,.12f,.02f,.06f});
         at(OHLOVE-SEEN,HILL,PAIR,{{0,540,-640},2350,-.06f,.27f,.05f},{{0,470,-640},1560,-.05f,.27f,.05f}); // lower, so the sky has room for a sign
         at(THEIRNEST-SEEN,HOME,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1020,-250},5000,.04f,.04f,.14f},{{0,1130,-250},2900,.03f,.04f,.12f});
         hill(CANT-SEEN,1700,1330,-60,.12f,.05f);
@@ -468,7 +468,7 @@ struct Correct:NestSets,Staged {
         if(t<when-.05f||t>gone+.5f)return;
         const float mm=(aspect>1?wide:tall)*widthNow/art.pieces[id].w;const float in=enter(t,when,.42f,.4f)*(1-smooth(sat((t-gone)/.45f)));tag(g,id,at_,mm,in,t,lean,float(id%7));
     }
-    void meadowFor(Mesh& g,Where w,float t)const{
+    void meadowFor(Mesh& g,Where w,float t){
         vector<Bare> b;
         if(w==HILL){b={{0,-40,330,300}};for(int k:{HE,SHE})for(float u:{-230.f,40.f,300.f,520.f}){V q=along(k,u);b.push_back({q.x,q.z,175,165});}}
         else if(w==TALE)b={{0,250,400,380},{0,-150,200,180},{-520,120,95,95},{520,120,95,95},{yonder(0).x,yonder(0).z,300,300},{yonder(1).x,yonder(1).z,300,300},{yonder(2).x,yonder(2).z,280,260},{yonder(3).x,yonder(3).z,280,260}};
@@ -476,7 +476,7 @@ struct Correct:NestSets,Staged {
         else if(w==CREST)b={{-300,-1040,220,180},{300,-1040,220,180},{0,-900,330,260}};
         else if(w==FEAST)b={{0,-100,1150,1000},{-1500,-240,240,240},{1500,-240,240,240},{-980,-760,240,240},{980,-760,240,240},{-360,-980,240,240},{360,-980,240,240},{-760,300,240,240}};
         else if(w==AGES)b={{0,0,2700,900}};else if(w==WIND)b={{-640,0,250,230},{640,0,250,230}};else if(w==SHARP)b={{0,0,520,480}};
-        meadow(g,t,b,1,t>LAST-.02f?(aspect<1?5400:3300):w==CREST?(aspect<1?2600:300):aspect<1?3300:w==FEAST?2500:1500,w==HILL?1.9f:1.f);
+        meadow(g,t,b,1,t>LAST-.02f?(aspect<1?5400:3300):w==CREST?(aspect<1?2600:300):aspect<1?3300:w==FEAST?2500:w==HILL&&lens(t).width>4000?3300:1500,w==HILL?1.9f:1.f);
     }
     const V SUN{-2350,150,-200};
     void orrery(Mesh& g,float t)const{
@@ -607,7 +607,7 @@ struct Correct:NestSets,Staged {
         else if(w==CREST){const bool two=t>C2;for(int k=0;k<(two?3:1);k++){const float from=two?t0("they're not aiming",C2):t0("they're not aiming",C1),u=t-from,s=k==1?-1.f:1.f;const V o{s*(-2900+(k==2?430.f:520.f)*u)+(k==2?900.f:0.f),1550+520.f*k,-6200-1500.f*k};
                 Frame f{o};if(s<0)f=f.turn(Y,pi);mini(g,f,.58f,[&](Mesh& q){ship(q,Frame{{0,-500,0}},hull(k),t,0,want(k));});auto path=[=](float q){return V{o.x-s*(900+q*2600),o.y+30*sinf(q*9-t*2),o.z};};wake(g,[&](float q){return path(1-q);},1,1,k==0?V{.45f,1.3f,1.05f}:k==1?V{1.5f,.85f,.55f}:V{.95f,.75f,1.6f},16);}}
         else if(w==PIER){const Frame f=passer(t);mini(g,f,.62f,[&](Mesh& q){ship(q,Frame{},GROWN,t,steer(t),-.35f);});}
-        else if(w==HILL&&t>t0("never here",C3+18)-.2f&&t<FIGURE-1.46f){const float u=(t-t0("never here",C3+18)+.2f)*.30f;auto path=[](float q){return V{-5200+9800*q,3600+1500*sinf(q*2.2f),-15000};};wake(g,path,u+.25f,.42f,cherenkov(2.6f),46);}
+        else if(w==HILL&&t>t0("never here",C3+18)-.2f&&t<FIGURE-1.46f){const float u=(t-t0("never here",C3+18)+.2f)*.30f;const float high=aspect<1?3600.f:2650.f;auto path=[=](float q){return V{-5200+9800*q,high+1500*sinf(q*2.2f),-15000};};wake(g,path,u+.25f,.42f,cherenkov(2.6f),46);}
     }
     void cargo(Mesh& g,int k)const{ // what they're really carrying, and a crate nobody has opened
         Craft c(g);const float y=Deck::Y0;const V o{-760,y,0};
