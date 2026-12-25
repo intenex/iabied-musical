@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { SONGS } from '../content/catalog.ts';
 import type { SideQuestion } from '../show/types.ts';
 import { CARDS } from './copy/show.ts';
@@ -165,10 +165,21 @@ export function AfterCard({ sides, nextLabel, onAsk, onNext }: { sides: SideQues
   );
 }
 
-/** play along: the last seconds of a scene offer its side questions */
+/** play along: the last seconds of a scene offer its side questions. Somebody may still be speaking: the show gets the
+    questions' height as --ask, and the subtitles step up by that much (show.css, .subs) */
 export function SideChips({ sides, onAsk, lift }: { sides: SideQuestion[]; onAsk: (id: string) => void; lift: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current, show = el?.parentElement;
+    if (!el || !show) return;
+    const measure = () => show.style.setProperty('--ask', `${el.offsetHeight + 14}px`);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => { watch.disconnect(); show.style.removeProperty('--ask'); };
+  }, []);
   return (
-    <div className={'side-chips' + (lift ? ' lift' : '')} onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+    <div ref={box} className={'side-chips' + (lift ? ' lift' : '')} onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <span className="side-k">{CARDS.ask}</span>
       {sides.map((s) => (
         <button key={s.id} className="side-chip" onClick={() => onAsk(s.id)}>
