@@ -276,6 +276,7 @@ struct Hopes:HopesSets,Show {
     static constexpr float LINE[4]={-1720,-860,860,1720};
     // Both arms up, for a man in a line with the others: straight up beside the man next to him, wide on the side with room.
     static Arms up(int i){return i%2?Arms(VEE,HIGH):Arms(HIGH,VEE);}
+    static Arms out(int i){return i%2?Arms(WELCOME,OFFER):Arms(OFFER,WELCOME);} // and both arms out to us
     const V KICK{150,-430,560};         // the foot from the hip: a long leg, a little to the outside
     void kicks(Part& m,int i,float from,float to){
         // One leg up on every other beat, the whole line together.
@@ -331,7 +332,7 @@ struct Hopes:HopesSets,Show {
         june.place(FAVOR-.13f,{0,0,560},0);
         for(auto* p:company()){
             p->at(FAVOR-.3f).arms(HEARTS).face(p==&june?ARCH:SORROW).spine(0,0,0,.1f).head(.02f,0,.06f).look(HOUSE).over(.1f);
-            p->at(t0("favorite",FAVOR)).arms(WELCOME).spine(-.03f,0,0,.3f).head(-.06f,0,0).over(.45f);
+            p->at(t0("favorite",FAVOR)).arms(p==&june?Arms(WELCOME):out(int(p-&men[0]))).spine(-.03f,0,0,.3f).head(-.06f,0,0).over(.45f);
             p->at(things).arms(p==&june?Arms(VEE):up(int(p-&men[0]))).face(p==&june?DELIGHT:PLEAD).spine(-.06f,0,0,.45f).head(-.12f,0,0).over(.36f,.10f);
         }
         const float noes[5]={92.70f,92.90f,93.10f,93.32f,93.52f};
@@ -440,7 +441,7 @@ struct Hopes:HopesSets,Show {
             float s=i<2?1:-1;
             p->feel(FINALE-.15f,1);
             p->at(FINALE-.3f).left(i<0?ALOFT:s>0?HIP:VEE).right(i<0?ALOFT:s>0?VEE:HIP).face(BEAM).spine(-.04f,0,0,.4f).head(-.08f,0,0).look(HOUSE).over(.1f);
-            p->at(t0("favorite",FINALE)).arms(WELCOME).head(-.05f,0,.05f*s).over(.4f,.08f);
+            p->at(t0("favorite",FINALE)).arms(i<0?Arms(WELCOME):out(i)).head(-.05f,0,.05f*s).over(.4f,.08f);
             p->at(things).arms(i<0?Arms(VEE):up(i)).spine(-.07f,0,0,.45f).head(-.12f,0,0).over(.36f,.1f);
             p->at(AGAIN-.05f).left(i<0?HIP:s>0?VEE:HIP).right(i<0?ALOFT:s>0?HIP:VEE).face(BEAM).over(.36f,.1f);
             p->at(t0("favorite",AGAIN)).arms(ALOFT).spine(-.05f,0,0,.4f).head(-.10f,0,0).over(.45f,.08f);
