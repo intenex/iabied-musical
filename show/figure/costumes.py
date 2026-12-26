@@ -619,6 +619,7 @@ def jacket(form, quilt=False, uniform=False, wound=False, bands=False, reach=.92
 BLACK = [.035, .030, .036]
 # What is always hidden under something else: (inner, what covers it, how far from that one's edge it may still be seen).
 neck_only = lambda form: (lambda p: (p[:, 1] > form.J['CHEST'][1]+5*form.k) & (np.abs(p[:, 0]) < 112*form.k))
+collar_only = lambda form: (lambda p: neck_only(form)(p) & (np.hypot(p[:, 0], p[:, 2]-form.J['NECK'][2]) < 82*form.k)) # zipped to the chin: the shoulders under it never show
 def bare_arms(form, legs_only=False):
     J, k = form.J, form.k; foot = J['FOOT_L']
     chest = lambda p: (p[:, 1] > J['CHEST'][1]-30*k) & (np.abs(p[:, 0]) < J['UPPER_L'][0]+10*k)
@@ -633,7 +634,7 @@ def shown(form, on):
     return {'bare/x': v[at], 'bare/tri': id_[f], 'bare/bone': b, 'bare/weight': bw, 'bare/part': (v[at][:, 1] < form.J['HIPS'][1]).astype(np.int32)}
 COSTUMES = {
     'june-tweed': (lambda F: tweed_skirt(F) | with_tie(lambda: shirt(F), blouse_bow(F), SECOND) | coat(F, weave=CHECK, kind='velvet', square=False), [('shirt', ('skirt', 'coat'), 40), ('skirt', ('coat',), 60)], lambda F: bare_arms(F, True)),
-    **{f'{who}-{name}': (lambda F, how=how, brk=.4 if who == 'ada' else .5: trousers(F, break_=brk) | jacket(F, **how), [('trousers', ('jacket',), 50)], neck_only) for who, name, how in (
+    **{f'{who}-{name}': (lambda F, how=how, brk=.4 if who == 'ada' else .5: trousers(F, break_=brk) | jacket(F, **how), [('trousers', ('jacket',), 50)], collar_only if name == 'parka' and not how.get('wound') else neck_only) for who, name, how in (
         ('june', 'parka', dict(quilt=True, wound=True)), ('felix', 'parka', dict(wound=True)), ('ada', 'parka', dict(quilt=True)), ('okafor', 'uniform', dict(uniform=True)), ('june', 'uniform', dict(uniform=True)), ('felix', 'hivis', dict(bands=True)), ('okafor', 'parka', dict(quilt=True)))},
     'felix-rollneck': (lambda F: trousers(F) | rollneck(F), [('trousers', ('jumper',), 50)], neck_only),
     'june-gown': (gown, [], neck_only),

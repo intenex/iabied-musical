@@ -55,13 +55,13 @@ struct GapFilled:Cutout {
     Frame card(int k,float t)const{
         const Role r=fans[k].role;const float n=down(k,t),drop=low(r)*n,sway=sinf(t*1.4f+k*2.1f),d=lift(k,t);const bool small=k==CHILD;
         if(end(k))return Frame{place(k)+V{4*sway,shoulders(r)-drop+148,-60}}.turn(Z,.02f*sway).turn(X,-.06f);
-        const V chest{3*sway,shoulders(r)-236,212},lap{3*sway,small?618.f:664.f,small?-34.f:-16.f},up{6*sway,top(r)-drop+(small?120.f:128.f),-170};
+        const V chest{3*sway,shoulders(r)-236,212},lap{3*sway,small?618.f:664.f,small?-34.f:-16.f},up{6*sway,top(r)-drop+(small?52.f:128.f),small?-128.f:-170.f}; // the child's arms are short
         return Frame{place(k)+mix(mix(chest,lap,n),up,d)+Z*(70*sinf(pi*sat(d)))}.turn(Z,.03f*sway).turn(X,mix(mix(-.10f,-.74f,n),-.06f,d));
     }
     // By its sides on the lap, by its lower edge in the air, so nobody's elbows are in their neighbour's ribs.
     Frame hand(int k,int h,float t)const{
         const float s=h?-1.f:1.f,u=end(k)?1:sat(lift(k,t));
-        return edgeGrip(card(k,t),V{s*mix(CARDW*.5f,104.f,u),mix(grips[k],-CARDH*.5f,u),0},mix(V{-s*.88f,.47f,.05f},V{-s*.12f,.99f,.05f},u));
+        return edgeGrip(card(k,t),V{s*mix(CARDW*.5f,104.f,u),mix(grips[k],-CARDH*.5f,u),0},mix(V{-s*.88f,.47f,.05f},V{-s*.12f,.99f,.05f},u),k==CHILD?50.f:74.f);
     }
     GapFilled():Cutout("shut-gap",V{87.28f,17.58f,-.90f},-pi*.5f){
         from=AND-.04f;to=YOU+.5f;
@@ -208,7 +208,8 @@ struct StadiumRow:Cutout {
                 p.holds.push_back({hand,0,1e5f,[=,this](float t){
                     const Frame c=card(k,t);
                     if(k==FATHER)return edgeGrip(c,V{58,-CARDH*.5f,0},V{-.22f,.97f,.08f});
-                    return edgeGrip(c,V{s*CARDW*.5f,k==CHILD?mix(-52.f,-112.f,down(t,row[k].down)):-64.f,0},V{-s*.88f,.47f,.05f});},EDGE,.02f});
+                    if(k==CHILD){const float d=down(t,row[k].down);return edgeGrip(c,mix(V{s*CARDW*.5f,-52,0},V{s*112.f,-CARDH*.5f,0},d),mix(V{-s*.88f,.47f,.05f},V{-s*.16f,.98f,.05f},d),mix(66.f,50.f,d));} // over her head, by its lower edge
+                    return edgeGrip(c,V{s*CARDW*.5f,-64,0},V{-s*.88f,.47f,.05f});},EDGE,.02f});
             }
         }
         const auto lens_=[&](float along){return at(V{79.3f,16.55f,along});};
@@ -220,7 +221,7 @@ struct StadiumRow:Cutout {
         // his arm is behind her back and his hand on her side
         const V her=place(CHILD);
         dad.holds.push_back({1,0,1e5f,[=,this](float t){
-            const float b=2*sinf(t*1.1f);Frame w=Frame::look({},unit(V{.30f,.02f,.95f}),unit(V{-.96f,.22f,.28f}));w.o=her+V{-118,612+b,-46};return w;},fingers(.30f,.34f,.38f,.42f,.04f,V{.4f,-.4f,.8f}),.02f});
+            const float b=2*sinf(t*1.1f);Frame w=Frame::look({},unit(V{.30f,.02f,.95f}),unit(V{-.96f,.22f,.28f}));w.o=her+V{-139,617+b,-40};return w;},fingers(.30f,.34f,.38f,.42f,.04f,V{.4f,-.4f,.8f}),.02f});
         dad.at(141).right(Arm{{.60f,-.45f,-.10f},{.2f,0,1},{1,.2f,.2f},{.55f,-.30f,-.95f},RELAX}).over(.05f);
         kid.at(DADS+.24f).face(BEAM).look(lens_(18.9f)).head(-.05f,0,.03f).over(.35f);
         const Mood WARM{.80f,.74f,0,0,0,.08f,.05f,.20f,0,0,.36f,0,0};
