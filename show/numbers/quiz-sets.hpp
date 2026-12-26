@@ -514,7 +514,7 @@ for(int j=0;j<14;j++){float b1=d()*tau,b2=acosf(2*d()-1),r=(170+80*d())*powf(k,.
         {V c{-900,1500+aloft(sun,3200)+2600*leave(t,SUNSET,.55f),260};g.oval(c,{150,150,60},Paint(V{1.f,.66f,.20f}*1.9f,LAMP,.3f),36,20);for(int i=0;i<14;i++){float a=i*tau/14+t*.25f;V w{sinf(a),cosf(a),0};g.rod(c+w*180,c+w*(i&1?232.f:266.f),13,Paint(V{1.f,.60f,.18f}*1.5f,LAMP),10);}}
         art.flat(g,art.seed,Frame{o+V{0,300,470}+Y*((1-enter(t,t0("seed",TREE)-.1f,.3f,.25f))*-1300-2600*leave(t,WHERE+.3f,.3f))},.66f,12);
         art.flat(g,art.airTag,Frame{o+V{700,640,420}+Y*((1-enter(t,SPINS-.1f,.4f,.2f))*-1500)}.turn(Y,-.12f),.80f,14);
-        {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{400,1240,60}+Y*(aloft(e,3300)+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.80f,14);}
+        {float e=enter(t,AIR+.10f,.38f,.2f);art.flat(g,art.carbon,Frame{V{330,1235,640}+Y*(aloft(e,3300)+3200*leave(t,SPINS+2.7f,.4f))}.turn(Y,-.08f),.70f,14);} // in front of the molecules, so none hides the key
         // Two wrong answers. Once crossed out, each comes off its hook and falls out of the picture, its cross with it.
         for(int i=0;i<2;i++){const float at=i?SUN:SOIL,drop=i?AIR-.28f:SUN-.26f,till=i?AIR-.111f:SUN+.25f;const bool on=t<till;
             const float f=std::max(0.f,t-drop),lean=.05f*(i?-1:1);Frame tag=Frame{V{800,960,420}-Y*(4900*f*f)}.turn(Z,lean+(i?-1.f:1.f)*1.5f*f);
