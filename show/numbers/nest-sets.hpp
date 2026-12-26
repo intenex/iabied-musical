@@ -24,11 +24,13 @@ struct NestSets {
         return h-900*ss(2600,6200,fabsf(x));
     }
     struct Bare {float x,z,a,b;};                                             // an ellipse of short grass: round a nest, under feet
-    void meadow(Mesh& g,float t,const vector<Bare>& bare={},float wind=1,float near_=1500,float moss=1)const{ // moss: how light the ground is between the blades
-        g.patch(110,64,[&](float u,float v){float x=(u-.5f)*12000,z=mix(near_+500,-4600.f,v);float k=.5f+.5f*hum(x*.0011f,z*.0013f);return Vertex(V{x,ground(x,z)-6,z},Paint(mix(rgb(0x0f2622),rgb(0x1c3f35),k)*moss,VELVET,.95f),Q{x,z,1,0});});
+    void meadow(Mesh& g,float t,const vector<Bare>& bare={},float wind=1,float near_=1500,float moss=1,float foot=-1e4f)const{ // moss: how light the ground is between the blades. foot: grow it on to here, nearer than near_, where the picture's lower edge falls
+        g.patch(110,64,[&](float u,float v){float x=(u-.5f)*12000,z=mix(std::max(near_,foot)+500,-4600.f,v);float k=.5f+.5f*hum(x*.0011f,z*.0013f);return Vertex(V{x,ground(x,z)-6,z},Paint(mix(rgb(0x0f2622),rgb(0x1c3f35),k)*moss,VELVET,.95f),Q{x,z,1,0});});
         auto cropped=[&](float x,float z){float k=1;for(auto& b:bare)k=std::min(k,ss(.80f,1.22f,sqrtf(sq((x-b.x)/b.a)+sq((z-b.z)/b.b))));return mix(.20f,1.f,k);};
-        Dice d{90210};d();constexpr int NX=230;const int NZ=int(126*(near_+2500)/4000);const float x0=-4300,x1=4300,z0=near_,z1=-2500;
+        const float x0=-4300,x1=4300;
         const V low[3]={rgb(0x1b4138),rgb(0x23493a),rgb(0x1c3a44)},high[3]={rgb(0x7fb592),rgb(0x9cc08e),rgb(0x6aa3a0)};
+        auto plant=[&](float z0,float z1,uint32_t seed){
+        Dice d{seed};d();constexpr int NX=230;const int NZ=int(126*(z0-z1)/4000);
         for(int j=0;j<NZ;j++)for(int i=0;i<NX;i++){
             const float x=mix(x0,x1,(i+d())/NX),z=mix(z0,z1,(j+d())/NZ);const int c=int(d()*2.99f);const float a=d()*tau,size=(64+74*d()*d()+22*d())*cropped(x,z),w=5.2f+3.6f*d(),lean=.20f+.55f*d();
             const float gust=wind*(.055f*sinf(x*.0011f-t*.85f+z*.0006f)+.030f*sinf(x*.0031f-t*1.7f+a));
@@ -36,7 +38,8 @@ struct NestSets {
             g.patch(1,3,[&](float u,float v){
                 V at=o+Y*(size*(v-.16f*lean*v*v))+way*(bow*v*v)+side*((u-.5f)*w*(1-.93f*v*v));
                 Vertex q(at,Paint(mix(low[c],high[c],v*v*.92f+.04f),MATTE,.62f),Q{});q.n.xyz=unit(cross(side,Y+way*(v*lean*1.4f))*(dot(cross(side,Y),Z)<0?-1.f:1.f)+Y*.75f);return q;});
-        }
+        }};
+        plant(near_,-2500,90210);if(foot>near_)plant(foot,near_,90211);
     }
     // Moon daisies, shut or open, here and there.
     void daisies(Mesh& g,float t,uint32_t seed=5,int n=54)const{
@@ -89,7 +92,7 @@ struct NestSets {
     }
     void twigs(Mesh& g,V o,float R,uint32_t seed,int n=74,float high=.34f)const{
         n=n*8/5;Dice d{seed*389+3};d();const unsigned bark[4]={0x6f4e34,0x87654a,0x59402e,0x9a7a56};
-        g.patch(40,8,[&](float u,float v){float a=u*tau,b=v*pi;float q=R*1.02f+R*.14f*cosf(b);return Vertex(o+V{q*sinf(a),R*high*.70f*sinf(b),q*cosf(a)},Paint(0x2a1d16,MATTE,.95f),Q{});},true,-1);
+        g.patch(40,8,[&](float u,float v){float a=u*tau,b=v*pi;float q=R*1.02f+R*.14f*cosf(b);return Vertex(o+V{q*sinf(a),R*high*.70f*sinf(b),q*cosf(a)},Paint(0x4a3424,MATTE,.95f),Q{});},true,-1); // the mud between the twigs
         g.patch(32,2,[&](float u,float v){float a=u*tau;return Vertex(o+V{v*R*.9f*sinf(a),R*.05f,v*R*.9f*cosf(a)},Paint(0x4a3526,MATTE,.95f),Q{},Y);},true,-1);
         {Dice k{seed*71+9};k();for(int i=0;i<n/3;i++){const float a=k()*tau,e=R*.92f*sqrtf(k()),b=a+pi*(.6f+.8f*k());V p{e*sinf(a),R*(.055f+.03f*k()),e*cosf(a)},q{R*.86f*sinf(b),R*(.06f+.05f*k()),R*.86f*cosf(b)};g.curve({four(o+p,R*.011f),four(o+mix(p,q,.5f)+Y*(R*.03f),R*.014f),four(o+q,R*.009f)},Paint(rgb(bark[i&3])*(.6f+.3f*k()),MATTE,.9f),6,5);}}
         for(int i=0;i<n;i++){
@@ -102,6 +105,12 @@ struct NestSets {
     void nest(Mesh& g,V o,float R,int n,float hot,uint32_t seed,float laid=1e3f,int sticks=74,float t=0)const{
         twigs(g,o,R,seed,sticks);
         for(int i=0;i<n;i++){float in=sat(laid-i);V q=seat(i,n,R);q.y+=(1-in)*(1-in)*R*3.2f;stone(g,o+q+Y*(R*.05f),stoneR(n,R)*(in>0?1.f:.001f),i+seed*31,hot*(.94f+.10f*sinf(t*2.1f+i*1.9f)));}
+    }
+
+    // A nest on the hillside: it leans with the slope. Level, its front edge hangs in the air and shows its dark underside.
+    void bedded(Mesh& g,float x,float z,float R,int n,float hot,uint32_t seed,int sticks,float t)const{
+        const float rise=(ground(x,z+R)-ground(x,z-R))/(2*R),roll=(ground(x+R,z)-ground(x-R,z))/(2*R);
+        Scope s(g,Frame{{x,ground(x,z)-R*.04f,z}}.turn(X,-.8f*atanf(rise)).turn(Z,.8f*atanf(roll)));nest(g,{},R,n,hot,seed,1e3f,sticks,t);
     }
 
     // ================================================================ words on labels

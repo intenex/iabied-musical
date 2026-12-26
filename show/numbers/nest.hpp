@@ -122,7 +122,7 @@ struct Correct:NestSets,Staged {
         o.holds.push_back({1,RIGHT-.62f,RIGHT+.02f,[=,this](float t){V p=lastStone(t)+V{-10,78,-40};return Frame::look(p,unit(V{.10f,-.72f,.68f}),unit(V{0,.70f,.72f}));},GRIP,.55f,.5f});
         o.at(RIGHT+.25f).spine(.12f).right(OFFER).left(HEART).face(BEAM).look(bowl()+Y*60).head(.10f).over(.8f);
         for(int k:{BOY,GIRL}){who[k].at(BELIEVED-.3f).look(bowl()+Y*70).face(HOPE).head(.02f).over(.1f);who[k].at(RIGHT+.05f).face(BEAM).arms(k==BOY?PAW:HEART).hips({0,-190,0}).shoulders(12,12).over(.35f);who[k].at(IF-.3f).arms(DOWN).look(bowl()+Y*70).face(DELIGHT).head(.16f).hips({0,-190,0}).over(.1f);}
-        for(int k=0;k<4;k++){V q=yonder(k)+V{0,0,k<2?-220.f:-260.f};q.y=ground(q.x,q.z);who[K0+k].place(-1,q,(q.x<0?1:-1)*(k<2?.7f:.35f));who[K0+k].at(-1).left(k&1?CUP:OFFER).right(k&1?OFFER:HEART).face(DELIGHT).look(V{q.x*.86f,80,q.z+420}).head(.10f).over(.1f);who[K0+k].at(PEOPLE_+.25f+.2f*k).look({0,900,2500}).face(BEAM).head(-.02f).right(k&1?DOWN:ALOFT).over(.6f);}
+        for(int k=0;k<4;k++){V q=yonder(k)+V{0,0,-350};q.y=ground(q.x,q.z);who[K0+k].place(-1,q,(q.x<0?1:-1)*(k<2?.7f:.35f));who[K0+k].at(-1).left(k&1?CUP:OFFER).right(k&1?OFFER:HEART).face(DELIGHT).look(V{q.x*.86f,80,q.z+420}).head(.10f).over(.1f);who[K0+k].at(PEOPLE_+.25f+.2f*k).look({0,900,2500}).face(BEAM).head(-.02f).right(k&1?DOWN:ALOFT).over(.6f);}
         // Counting: heads turn from nest to nest; at four and at six, three small winces.
         o.place(TWO-.36f,{0,ground(0,-980),-980},0);for(int k:{BOY,GIRL}){const float x=(k==BOY?-1:1)*(aspect<1?305.f:470.f);sit(k,TWO-.6f,{x,ground(x,-860),-860},0,.04f);} // in a tall picture between the strings the sums hang from
         o.at(TWO-.55f).left(HEART).right(PRESENT).face(DELIGHT).look(rowAt(0,false)).spine(.08f).head(.05f).over(.1f);
@@ -468,15 +468,21 @@ struct Correct:NestSets,Staged {
         if(t<when-.05f||t>gone+.5f)return;
         const float mm=(aspect>1?wide:tall)*widthNow/art.pieces[id].w;const float in=enter(t,when,.42f,.4f)*(1-smooth(sat((t-gone)/.45f)));tag(g,id,at_,mm,in,t,lean,float(id%7));
     }
+    // Where the picture's lower edge falls on the ground in this shot, at its nearest to us: the grass has to reach it.
+    float foot(float t){
+        const int i=shot(t);const float a=shots[i].t+.001f,b=(i+1<int(shots.size())?shots[i+1].t:length)-.04f;float z=-1e4f;
+        for(float u:{a,(a+b)/2,b}){const Lens l=lens(u);const Frame f=l.frame();const float W=l.width*.5f,D=len(l.eye-l.target);for(float x:{-W,0.f,W}){const V d=f.dir({x,-W/aspect,-D});if(d.y<-1)z=std::max(z,l.eye.z+d.z*(l.eye.y/-d.y));}}
+        return z;
+    }
     void meadowFor(Mesh& g,Where w,float t){
         vector<Bare> b;
         if(w==HILL){b={{0,-40,330,300}};for(int k:{HE,SHE})for(float u:{-230.f,40.f,300.f,520.f}){V q=along(k,u);b.push_back({q.x,q.z,175,165});}}
-        else if(w==TALE)b={{0,250,400,380},{0,-150,200,180},{-520,120,95,95},{520,120,95,95},{yonder(0).x,yonder(0).z,300,300},{yonder(1).x,yonder(1).z,300,300},{yonder(2).x,yonder(2).z,280,260},{yonder(3).x,yonder(3).z,280,260}};
+        else if(w==TALE)b={{0,250,400,380},{0,-150,200,180},{-520,120,95,95},{520,120,95,95},{yonder(0).x,yonder(0).z-30,285,240},{yonder(1).x,yonder(1).z-30,285,240},{yonder(2).x,yonder(2).z-30,285,240},{yonder(3).x,yonder(3).z-30,285,240}};
         else if(w==ROW)b={{0,150,2300,760}};else if(w==COZY)b={{0,0,520,480}};
         else if(w==CREST)b={{-300,-1040,220,180},{300,-1040,220,180},{0,-900,330,260}};
         else if(w==FEAST)b={{0,-100,1150,1000},{-1500,-240,240,240},{1500,-240,240,240},{-980,-760,240,240},{980,-760,240,240},{-360,-980,240,240},{360,-980,240,240},{-760,300,240,240}};
         else if(w==AGES)b={{0,0,2700,900}};else if(w==WIND)b={{-640,0,250,230},{640,0,250,230}};else if(w==SHARP)b={{0,0,520,480}};
-        meadow(g,t,b,1,t>LAST-.02f?(aspect<1?5400:3300):w==CREST?(aspect<1?2600:300):aspect<1?3300:w==FEAST?2500:w==HILL&&lens(t).width>4000?3300:1500,w==HILL?1.9f:1.f);
+        meadow(g,t,b,1,t>LAST-.02f?(aspect<1?5400:3300):w==CREST?(aspect<1?2600:300):aspect<1?3300:w==FEAST?2500:w==HILL&&lens(t).width>4000?3300:1500,w==HILL?1.9f:1.f,std::min(5600.f,foot(t)+160));
     }
     const V SUN{-2350,150,-200};
     void orrery(Mesh& g,float t)const{
@@ -531,9 +537,9 @@ struct Correct:NestSets,Staged {
         const float hot=warmth(w,t);
         switch(w){
         case HILL:nest(g,nook(),215,7,hot,11,1e3f,84,t);break;
-        case CREST:nest(g,{0,ground(0,-900),-900},235,7,hot,11,1e3f,84,t);break;
+        case CREST:bedded(g,0,-900,235,7,hot,11,96,t);break;
         case TALE:nest(g,bowl(),BOWL_R,t>IF-SEEN-.0101f?5:5,hot,21,t>IF-SEEN-.0101f?1e3f:t<BELIEVED-SEEN-.0101f?0.f:1e3f,96,t);
-            {const int n[4]={3,5,7,2};for(int k=0;k<4;k++)nest(g,{yonder(k).x,ground(yonder(k).x,yonder(k).z),yonder(k).z},230,n[k],1,31+k,1e3f,60,t);}break;
+            {const int n[4]={3,5,7,2};for(int k=0;k<4;k++)bedded(g,yonder(k).x,yonder(k).z,230,n[k],1,31+k,104,t);}break;
         case ROW:{const int n[6]={2,3,5,7,4,6};for(int k=0;k<6;k++){V o=rowAt(k,tall);const float lit=k<4?ss(rowWhen(k)-.06f,rowWhen(k)+.22f,t):0,hop=k<4?40*bell((t-rowWhen(k)-.10f)/.14f):0;nest(g,o+Y*hop,rowR(tall),n[k],lit*1.1f,41+k,1e3f,70,t);}break;}
         case COZY:nest(g,{0,ground(0,0),0},300,7,hot,27,1e3f,110,t);break;
         case SHARP:nest(g,{0,ground(0,0),0},400,5,hot,77,1e3f,120,t);break;
@@ -543,7 +549,7 @@ struct Correct:NestSets,Staged {
         case FORTY:{const float a=TILL+.12f,b=THIRTEEN+.30f,end_=S.end("wall to wall",TILL);
             for(int k=0;k<91;k++){const int r_=k/13,c_=k%13;Dice d{uint32_t(k*61+7)};d();V heap=seat((k*37)%91,91,980);const float u=smooth(sat((t-a-.55f*d())/std::max(.4f,b-a-.55f)));V to=corner(r_,c_)+Y*70;const float off=ss(b+.15f+r_*.16f,b+.45f+r_*.16f,t);(void)end_;stone(g,mix(heap,to,u)+Y*(120*sinf(pi*u)),98,k+900,1.05f*(1-off));}
             if(tall||!tall)for(int r_=0;r_<7;r_++){const float in=ss(b+.05f+r_*.16f,b+.35f+r_*.16f,t);g.rod(corner(r_,0)+V{-190,4,122},mix(corner(r_,0)+V{-190,4,122},corner(r_,12)+V{190,4,122},in),in>.01f?4.5f:.01f,Paint(V{.80f,.88f,1.0f}*.9f,LAMP,.3f),6);}break;}
-        case AGES:{const int n[4]={3,7,13,31};const float R[4]={230,290,370,500};for(int k=0;k<4;k++){const V o=ageAt(k,tall);nest(g,{o.x,ground(o.x,o.z),o.z},R[k],n[k],1.1f*ss(AGE+.05f+k*.72f,AGE+.45f+k*.72f,t),61+k,1e3f,90,t);}break;}
+        case AGES:{const int n[4]={3,7,13,31};const float R[4]={230,290,370,500};const int sticks[4]={100,120,150,200};for(int k=0;k<4;k++){const V o=ageAt(k,tall);bedded(g,o.x,o.z,R[k],n[k],1.1f*ss(AGE+.05f+k*.72f,AGE+.45f+k*.72f,t),61+k,sticks[k],t);}break;}
         case WIND:{const float x=tall?-800.f:-1560.f;windsock(g,{x,ground(x,-800),-800},t,tall?1500.f:1330.f);}streaks(g,t,{0,1000,-300},{3200,620,700});break;
         case AIR:for(int s:{-1,1}){const V o=s<0?V{tall?-1750.f:-2750.f,0,-3300}:V{tall?1330.f:2300.f,0,tall?-1500.f:-2300.f};g.rod(o,o+Y*620,34,Paint(0x7a5638,WOOD,.6f),10);art.flat(g,s<0?art.river:art.home,Frame{o+V{0,560,40}},tall?2.2f:2.9f,40);}streaks(g,t,{0,2700,-300},{3800,700,1500},12);break;
         case WORLDS:worlds(g,t,tall);break;
