@@ -494,6 +494,16 @@ export function explicitPacing() {
 }
 export const pacesItself = () => !explicit;
 
+/** how long a browser is held before it gives the GPU lane back: longer than a page takes to put its pictures on the GPU */
+const partAfterMs = () => Number(process.env.LOAD_PART_S ?? 20) * 1000;
+let part: (slot: string) => void = () => {};
+let rejoin: (slot: string) => Promise<void> = async () => {};
+/** what a browser does when it has been held for a while, and before it carries on (browser.ts: the native renders' lane) */
+export function whileHeld(leave: (slot: string) => void, back: (slot: string) => Promise<void>) {
+  part = leave;
+  rejoin = back;
+}
+
 const paced = new Map<string, number>();
 /**
  * Between frames: carry on if this browser is within the cap, wait while it is over it (the cap dropped because the
@@ -510,6 +520,7 @@ export async function pace(slot: string): Promise<void> {
   // (the cap's decision holds for a second: a render asks before every frame)
   if (Date.now() - (paced.get(slot) ?? 0) < 1000) return;
   let told = 0;
+  let parted = false;
   const t0 = Date.now();
   for (;;) {
     const st = state();
@@ -518,6 +529,7 @@ export async function pace(slot: string): Promise<void> {
     // (a slot that vanished, e.g. /tmp was cleaned: don't stall the work over bookkeeping)
     if (rank < 0 || rank + st.untagged < st.cap) {
       paced.set(slot, Date.now());
+      if (parted) await rejoin(slot);
       if (told) console.error(`[load] carrying on after ${Math.round((Date.now() - t0) / 1000)} s`);
       return;
     }
@@ -534,6 +546,10 @@ export async function pace(slot: string): Promise<void> {
     if (Date.now() - told > 300_000) {
       told = Date.now();
       console.error(`[load] paused between frames: ${say(st, live.length + st.untagged)}. It carries on by itself.`);
+    }
+    if (!parted && Date.now() - t0 > partAfterMs()) {
+      parted = true;
+      part(slot);
     }
     await sleep(2500 + Math.random() * 1500);
   }

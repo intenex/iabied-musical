@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { launch } from '../../render/browser.ts';
 import { LOAD_DIR, state, acquire, release } from '../../render/load.ts';
-const cfg = (cap: number, more: object = {}) => writeFileSync(`${LOAD_DIR}/config.json`, JSON.stringify({ ...more, away: cap, present: cap, busy: cap, yield: cap, yieldDelayMs: 0, busyGpu: 1e6, yieldGpu: 1e6, busyCpu: 1e6, holdCpu: 1e6, busyWs: 1e6, holdWs: 1e6, busyLoad: 1e6, holdLoad: 1e6, sampleMs: 500, gpuSoft: 1000 }));
+const cfg = (cap: number, more: object = {}) => writeFileSync(`${LOAD_DIR}/config.json`, JSON.stringify({ ...more, away: cap, present: cap, busy: cap, yield: cap, yieldDelayMs: 0, busyGpu: 1e6, yieldGpu: 1e6, busyCpu: 1e6, holdCpu: 1e6, busyWs: 1e6, holdWs: 1e6, busyLoad: 1e6, holdLoad: cap ? 1e6 : 0, sampleMs: 500, gpuSoft: 1000 })); // (cap 0: hold)
 const T0 = Date.now(); const s = () => ((Date.now() - T0) / 1000).toFixed(1);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ok = (name: string, pass: boolean, extra = '') => console.log(`${pass ? 'PASS' : 'FAIL'} ${name} ${extra}`);
@@ -43,6 +43,23 @@ await sleep(5000);
 ok('newer browser pauses at cap 1', cDone === 0);
 cfg(2);
 ok('newer browser carries on when the cap rises', (await ev) === 2, `${((cDone - t1) / 1000).toFixed(1)} s`);
+// 2b. the GPU lane (render/browser.ts): held while a browser may draw, given back when all of them have been held a while,
+// taken again before the first one draws
+const laneDir = `${execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']).toString().trim().replace(/\/\.git$/, '')}/out/.gpu-lane`;
+const inLane = () => readdirSync(laneDir).includes(`quick-${process.pid}`);
+process.env.LOAD_PART_S = '4';
+ok('the lane is held while pages may draw', inLane());
+cfg(1); await sleep(1200);
+const e1 = pc.evaluate(() => 2 + 2); await sleep(9000);
+ok('still held when only one of two is held', inLane());
+cfg(0); await sleep(1200);
+let bDone = 0; const e2 = pb.evaluate(() => 3 + 3).then((v) => { bDone = Date.now(); return v; }); await sleep(10_000);
+ok('given back when both are held', !inLane() && bDone === 0);
+cfg(1);
+ok('taken again before the first one draws', (await e2) === 6 && inLane());
+cfg(2);
+ok('and the second joins it', (await e1) === 4 && inLane());
+delete process.env.LOAD_PART_S;
 // 3. a page that never answers: the evaluate fails and its browser is killed
 process.env.LOAD_EVAL_TIMEOUT_S = '3';
 let err = '';

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { acquire, evalTimeoutMs, killBrowser, OWNER_ARG, pace, pacesItself, polite, release, SLOT_ARG, slotTag, takeReserved } from './load.ts';
+import { acquire, evalTimeoutMs, killBrowser, OWNER_ARG, pace, pacesItself, polite, release, SLOT_ARG, slotTag, takeReserved, whileHeld } from './load.ts';
 
 /**
  * Stops Chrome copying its whole 1.4 GB app into
@@ -22,6 +22,8 @@ export const NO_APP_COPY =
  * there. A page needs that: beside a native render it loses uploads WITHOUT an error (a whole sign missing from a panel, a
  * lamp dark for a frame: five fresh pages of five, 2026-12-22), and its frames are the same to the pixel once it is alone.
  * The lane is the main checkout's, also for a page opened from a release worktree: there is one GPU.
+ * A browser the load gate has held for a while gives the lane back until it carries on (load.ts whileHeld): it draws nothing
+ * meanwhile, and the native render would stand still beside an idle GPU.
  */
 const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 function checkout(): string {
@@ -33,17 +35,29 @@ function checkout(): string {
 }
 const LANE = join(checkout(), 'out/.gpu-lane');
 const TICKET = join(LANE, `quick-${process.pid}`);
-let inLane = 0;
-async function takeLane(): Promise<void> {
-  if (process.env.GIVES_WAY || inLane++) return; // (run under give-way.sh, this is the long render itself)
-  mkdirSync(LANE, { recursive: true });
-  writeFileSync(TICKET, '');
-  process.once('exit', () => rmSync(TICKET, { force: true }));
-  if (existsSync(join(LANE, 'long'))) await new Promise((r) => setTimeout(r, 1200)); // it finishes the frame it is on
+const inLane = new Set<string>(); // the slots of this process's browsers that may draw now
+const open = new Set<string>(); // and of all its open browsers
+let clear: Promise<void> = Promise.resolve(); // the native render has finished the frame it was on
+let cleans = false;
+let opened = 0;
+async function takeLane(slot: string): Promise<void> {
+  if (process.env.GIVES_WAY) return; // (run under give-way.sh, this is the long render itself)
+  inLane.add(slot);
+  if (inLane.size === 1) {
+    mkdirSync(LANE, { recursive: true });
+    writeFileSync(TICKET, '');
+    if (!cleans) process.once('exit', () => rmSync(TICKET, { force: true }));
+    cleans = true;
+    clear = existsSync(join(LANE, 'long')) ? new Promise((r) => setTimeout(r, 1200)) : Promise.resolve();
+  }
+  await clear;
 }
-function leaveLane(): void {
-  if (!process.env.GIVES_WAY && --inLane === 0) rmSync(TICKET, { force: true });
+function leaveLane(slot: string): void {
+  if (inLane.delete(slot) && !inLane.size) rmSync(TICKET, { force: true });
 }
+whileHeld(leaveLane, async (slot) => {
+  if (open.has(slot)) await takeLane(slot);
+});
 
 /**
  * Use Playwright's separate Chrome for Testing, never the user's Chrome app.
@@ -56,7 +70,9 @@ export async function launch(): Promise<Browser> {
   // machine-wide cap on live test browsers. It waits here, with no time limit, until the machine has room.
   polite();
   const slot = takeReserved() ?? (await acquire());
-  await takeLane();
+  const lane = slot || `off-${++opened}`; // (no slot when the gate is off)
+  open.add(lane);
+  await takeLane(lane);
   let browser: Browser;
   try {
     browser = await chromium.launch({
@@ -83,12 +99,14 @@ export async function launch(): Promise<Browser> {
     });
   } catch (e) {
     release(slot);
-    leaveLane();
+    open.delete(lane);
+    leaveLane(lane);
     throw e;
   }
   browser.on('disconnected', () => {
     release(slot);
-    leaveLane();
+    open.delete(lane);
+    leaveLane(lane);
   });
   slotOf.set(browser, slot);
   // every page of a gated browser asks the gate before each evaluate (one frame, as a rule), so a browser over the cap
