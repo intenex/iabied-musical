@@ -175,7 +175,7 @@ For the Mac in `~/Documents/iabied-musical` since 2026-12-21. It has no `out/fil
    ```bash
    git -C out/wt checkout --detach <sha> && (cd out/wt && npx vite build --outDir ../dist-rc --emptyOutDir)
    ```
-   and `vite preview --outDir ../dist-rc --port 5180 --strictPort --host 127.0.0.1` from `out/wt`, with `PLATES_DIR` set to this checkout's `out/plates`.
+   and `vite preview --outDir ../dist-rc --port 5180 --strictPort --host 127.0.0.1` from `out/wt`, with `PLATES_DIR` set to this checkout's `out/plates`. Japanese and Chinese films need the lettering too: `curl -sI http://127.0.0.1:5180/.cache/i18n-fonts/NotoSansJP-VF.ttf` must show about 9.6 MB. If it doesn't, copy the main checkout's `public/.cache/i18n-fonts` into `out/dist-rc/.cache/` (a page without it stops with "faces for ja are missing").
 2. **Make it:** `bash render/staged.sh <song>`, then the same with `ja` and `zh-Hans`: frames, films, checks, stream, 720p files. It skips what is done, so run it again after a stop. The frames take the graphics card; they go ahead of the June and Felix films (`tools/dev/go-first.sh`), which wait and carry on by themselves.
 3. **Watch the film** before it goes out, 16:9 and 9:16, with the read-along.
    - **Its tile, poster and share card**, from the same frames: `CARD_AT=<s> bash tools/site/tile.sh <song> <in> <length> <still at>`, list the song in `PREVIEWS_MOVED` (`src/site/home/media.ts`), then `npx tsx scripts/og-cards.ts --only <song> --posters out/site/cards`. Frame the card in `FRAME` there so the title clears the face. Look at both.
