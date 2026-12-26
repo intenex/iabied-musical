@@ -191,7 +191,8 @@ struct NestSets {
         auto side=[&](float x,float v){float b=halfBeam(x),top=sheer(x),u=x/(L*.5f),keel=40+250*powf(fabsf(u),3.f)*(u>0?1.3f:.8f);float a=(v-.5f)*pi;return V{x,top-(top-keel)*powf(std::max(0.f,cosf(a)),.78f),b*sinf(a)*(1+.10f*cosf(a))};};
         g.patch(64,30,[&](float u,float v){float x=mix(-L*.5f,L*.5f,u);V q=side(x,v);float lap=fabsf(sinf(v*pi*9));Vertex w(q,Paint(V(plank.c)*(.78f+.26f*lap),plank.kind,plank.rough),Q{q.x,q.y+q.z*.4f,0,0});return w;},false,1);
         g.patch(48,8,[&](float u,float v){float x=mix(-L*.47f,L*.47f,u);const float top=sheer(x),e=x/(L*.5f),keel=40+250*powf(fabsf(e),3.f)*(e>0?1.3f:.8f),a=acosf(powf(sat((top-Deck::Y0)/(top-keel)),1/.78f)),b=halfBeam(x)*.965f*sinf(a)*(1+.10f*cosf(a));return Vertex(V{x,Deck::Y0,mix(-b,b,v)},Paint(V(plank.c)*(.9f+.16f*(int(v*8)&1)),plank.kind,.5f),Q{x,v*b*2,0,0},Y);},false,-1);
-        g.patch(64,3,[&](float u,float v){float x=mix(-L*.5f,L*.5f,u);return Vertex(V{x,mix(Deck::Y0,sheer(x),v),-halfBeam(x)*.955f},dark,Q{x,v*200,0,0},Z);},false,1);
+        g.patch(64,10,[&](float u,float v){const float x=mix(-L*.5f,L*.5f,u),e=x/(L*.5f),top=sheer(x),keel=40+250*powf(fabsf(e),3.f)*(e>0?1.3f:.8f),y=mix(std::max(Deck::Y0+0.f,keel+8),top,v),a=acosf(powf(sat((top-y)/(top-keel)),1/.78f));
+            return Vertex(V{x,y,-halfBeam(x)*.955f*sinf(a)*(1+.10f*cosf(a))},dark,Q{x,v*200,0,0},Z);},false,1); // the far wall, seen from inside: it follows the hull
         for(int k:{-1,1})g.tube(48,10,[&](float u){float x=mix(-L*.5f,L*.5f,u);return four(V{x,sheer(x),k*halfBeam(x)},20.f);},trim,Y);
         {const float bow=L*.5f,top=sheer(bow)+190,R=84; // the stem: along the keel, up the bow, into a scroll
         g.tube(110,12,[&](float u){V q;float r;
@@ -351,17 +352,25 @@ struct NestSets {
     // An egg held up to the light, and the small heart in it.
     void egg(Mesh& g,V o,float r,int seed,float beat_,float tilt)const{
         Scope s(g,Frame{o}.turn(Z,tilt));
-        g.patch(72,56,[&](float u,float v){
-            float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};V q{n.x*r*.78f*(1-.16f*n.y),n.y*r,n.z*r*.78f*(1-.16f*n.y)};
-            const float k=1.f/(r*.30f*(1+.10f*beat_));float x=fabsf(q.x)*k,y=(q.y+r*.02f)*k;
-            // a heart: |x|, y; below 0 is inside
-            float d=y+x>1.f?hypotf(x-.25f,y-.75f)-sqrtf(2.f)/4:std::min(hypotf(x,y-1.f),hypotf(x-.5f*std::max(x+y,0.f),y-.5f*std::max(x+y,0.f)))*((x-y)>0?1.f:-1.f);
-            y+=.5f;d=0;{float yy=(q.y+r*.18f)*k;if(yy+x>1.f)d=hypotf(x-.25f,yy-.75f)-.35355f;else{float m=.5f*std::max(x+yy,0.f);d=sqrtf(std::min(x*x+sq(yy-1),sq(x-m)+sq(yy-m)))*((x-yy)>0?1.f:-1.f);}}
-            const float in=n.z>0?ss(.10f,-.14f,d):0,halo=n.z>-.2f?expf(-std::max(0.f,d)*1.15f):0;
-            V shell=mix(V{.62f,.40f,.30f},V{1.0f,.62f,.34f},halo);V c=mix(shell*(.30f+.95f*halo),V{1.75f,.62f,.16f}*(1.15f+.35f*beat_),in);
-            float fleck=hum(n.x*9+seed,n.y*11)>.72f?.72f:1.f;const float m=std::max(c.x,std::max(c.y,c.z));
-            return Vertex(q,Paint(c/m*fleck,MATTE,.42f),Q{0,0,-4,m},n);
+        auto skin=[&](V n){return V{n.x*r*.78f*(1-.16f*n.y),n.y*r,n.z*r*.78f*(1-.16f*n.y)};};
+        // how far from the heart, in half-widths of it: below 0 is inside
+        auto heart=[&](V n){const V q=skin(n);const float k=1.f/(r*.30f*(1+.10f*beat_)),x=fabsf(q.x)*k,y=(q.y+r*.18f)*k;if(y+x>1.f)return hypotf(x-.25f,y-.75f)-.35355f;
+            const float m=.5f*std::max(x+y,0.f);return sqrtf(std::min(x*x+sq(y-1),sq(x-m)+sq(y-m)))*((x-y)>0?1.f:-1.f);};
+        auto shell=[&](V n){const float halo=n.z>-.2f?expf(-std::max(0.f,heart(n))*1.15f):0;return mix(V{.62f,.40f,.30f},V{1.0f,.62f,.34f},halo)*(.30f+.95f*halo);};
+        auto lit=[&](V at,V c,V n){const float m=std::max(c.x,std::max(c.y,c.z));return Vertex(at,Paint(c/m,MATTE,.42f),Q{0,0,-4,m},n);};
+        g.patch(240,180,[&](float u,float v){
+            float a=u*tau,b=(v-.5f)*pi;V n{sinf(a)*cosf(b),sinf(b),cosf(a)*cosf(b)};const float in=n.z>0?ss(.05f,-.07f,heart(n)):0;
+            return lit(skin(n),mix(shell(n),V{1.75f,.62f,.16f}*(1.15f+.35f*beat_),in),n);
         },true);
+        // freckles, each its own blot: closer together round the crown, none on the heart
+        Dice d{uint32_t(seed*131+17)};d();
+        for(int i=0;i<230;i++){
+            const float a=d()*tau,h=1-2*powf(d(),1.35f),big=d(),size=r*(.010f+.030f*big*big*big+.006f*d()),turn=d()*tau,wob=d()*tau,deep=.34f+.22f*d();const V n{sinf(a)*sqrtf(1-h*h),h,cosf(a)*sqrtf(1-h*h)};
+            if(n.z>0&&heart(n)<.16f)continue;
+            const V e=unit(cross(fabsf(n.y)<.9f?Y:X,n)),f=cross(n,e);
+            g.patch(12,2,[&](float u,float v){const float q=u*tau+turn,k=(v<.4f?0:v<.9f?.70f:1.f)*size*(1+.24f*sinf(2*q+wob)+.13f*sinf(3*q+2*wob));const V m=unit(n+e*(cosf(q)*k/(r*.85f))+f*(sinf(q)*k/(r*.85f)));
+                return lit(skin(m)+m*(r*.0022f),shell(m)*(v<.9f?deep:1.f),m);},true);
+        }
     }
     void bunting(Mesh& g,V a,V b,float sag,int n,float t)const{
         const unsigned k[]={0xe8932a,0x3f7f86,0xf1e6cf,0xc9643a,0x8a86cf};auto at=[&](float u){return mix(a,b,u)-Y*(sag*(1-sq(2*u-1)));};g.tube(24,5,[&](float u){return four(at(u),3.f);},Paint(0xd8c8a0,CLOTH,.9f));
