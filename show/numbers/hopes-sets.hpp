@@ -264,7 +264,7 @@ struct HopesSets {
         Frame s=Frame{{350,-1500+rise*2350,-1200}}.turn(Z,t*.10f);
         if(t<BEST)s.o.y=-9000;
         art.flat(g,art.star,s*Frame{{0,-590*3.0f,0}},3.0f,30);
-        flown(g,art.no,{-700,90,600},3.1f,BEST+2.85f,200,t,30,.02f);
+        flown(g,art.no,V{OPENING<1?-400.f:-700.f,90,600},OPENING<1?2.3f:3.1f,BEST+2.85f,200,t,30,.02f); // whole on phones too
     }
 
     // ================================================================ four: the Earth
@@ -350,7 +350,8 @@ struct HopesSets {
         heap(g,t,cx>5000?9000:cx-60);
         // Five noes, one for each.
         const float times[5]={92.70f,92.90f,93.10f,93.32f,93.52f};
-        const V where[5]={{-1500,560,620},{1500,560,620},{-760,900,700},{760,900,700},{0,420,1000}};
+        const float side=OPENING<1?1130:1500; // whole on phones too
+        const V where[5]={{-side,560,620},{side,560,620},{-760,900,700},{760,900,700},{0,420,1000}};
         for(int i=0;i<5;i++){
             float hit=times[i]-.14f;
             bool on=!finale&&t>hit;
