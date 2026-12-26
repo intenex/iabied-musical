@@ -116,8 +116,8 @@ export const SONGS: Song[] = [
     genre: 'Dark electropop / hyperpop', engines: ['SIGNAL', 'LATTICE', 'GLOW'], minutes: 3.5,
     claims: ['C2'], dependsOn: ['and-yet'], video: 'grown-not-crafted',
     film: {
-      landscape: 'https://iabied-grown-not-crafted.pages.dev/grown-not-crafted/r17/landscape/master.m3u8',
-      portrait: 'https://iabied-grown-not-crafted.pages.dev/grown-not-crafted/r17/portrait/master.m3u8',
+      landscape: 'https://iabied-grown-not-crafted.pages.dev/grown-not-crafted/r18/landscape/master.m3u8',
+      portrait: 'https://iabied-grown-not-crafted.pages.dev/grown-not-crafted/r18/portrait/master.m3u8',
       fallback: { landscape: '/films/grown-not-crafted-720p.mp4', portrait: '/films/grown-not-crafted-720x1280.mp4' },
       score: 'grown-3d',
     },
@@ -249,8 +249,8 @@ export const SONGS: Song[] = [
     genre: 'Dark cinematic synthwave', engines: ['GLOW', 'SIGNAL'], minutes: 4.6,
     claims: ['C9'], dependsOn: ['could-a-superintelligence-do-that'], video: 'sixteen-3d',
     film: {
-      landscape: 'https://iabied-sixteen-hours.pages.dev/sixteen-hours/r20/landscape/master.m3u8',
-      portrait: 'https://iabied-sixteen-hours.pages.dev/sixteen-hours/r20/portrait/master.m3u8',
+      landscape: 'https://iabied-sixteen-hours.pages.dev/sixteen-hours/r21/landscape/master.m3u8',
+      portrait: 'https://iabied-sixteen-hours.pages.dev/sixteen-hours/r21/portrait/master.m3u8',
       fallback: { landscape: '/films/sixteen-hours-720p.mp4', portrait: '/films/sixteen-hours-720x1280.mp4' },
       score: 'sixteen-3d',
     },
