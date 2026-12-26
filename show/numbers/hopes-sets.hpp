@@ -341,7 +341,8 @@ struct HopesSets {
         backcloth(g,art.sky,4.75f);
         for(int s:{-1,1})art.flat(g,art.town,Frame{{s*2050.f,0,SKY+260}},1.55f+.1f*s,20);
         const bool close=OPENING<1&&t>YOURE-.11f&&t<FAVOR-.13f; // the phone shape of that shot is too narrow for the name of the show
-        if(!close)flown(g,art.title,{0,1935,-420},3.6f,from-.1f,to,t,24);
+        const bool above=OPENING>1&&from>120&&t>t0("favorite",FINALE)-.11f&&t<AGAIN-.15f; // and here it would leave its lower rim along the top of the picture
+        if(!close)flown(g,art.title,{0,above?2500.f:1935.f,-420},3.6f,from-.1f,to,t,24);
         letters(g,t,from,to,34);
         bool finale=from>120;
         float cx=finale?9000:rolled(HEAP_X,t,LETTER-.35f,FAVOR-.35f);

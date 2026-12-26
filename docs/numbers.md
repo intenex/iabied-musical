@@ -76,7 +76,7 @@ bash tools/dev/lyzone.sh hopes-and-copes hopes-3d tall                    # does
 bash show/numbers/scan.sh faces hopes-and-copes                          # is a face ever covered, or something pushed into a head? every frame, both shapes (15 min; before the final frames)
 bash show/numbers/scan.sh cropped hopes-and-copes                        # does the edge of the picture cut through a face, or leave only a sleeve in it? (mostly 9:16; 4 min)
 bash show/numbers/scan.sh signs hopes-and-copes                          # which words on signs does the edge of the picture cut? Many are signs behind somebody in a close picture, which is fine: look at the rest
-out/numbers/stage hopes-and-copes edges                                  # does the map of the shadows end inside the picture? If a straight line shows on a cloth there: `Rig::cover`
+out/numbers/stage hopes-and-copes edges                                  # is a shadow cut off where its map ends (the map turns a little with every sample)? Look there for a pale strip with a straight edge; `Rig::cover` widens the map
 bash show/numbers/scan.sh pops hopes-and-copes                           # does anything appear, vanish or jump without a cut? the same way
 out/numbers/stage hopes-and-copes lights                                 # does the light ever step without a cut?
 out/numbers/stage hopes-and-copes shots                                  # when each shot starts

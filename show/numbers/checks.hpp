@@ -173,7 +173,7 @@ inline void edges(Show& show){
         show.aspect=aspect;OPENING=aspect;Reel reel(show,1);int from=0;
         for(int i=1;i<=end;i++){if(i<end&&show.shot(i/30.f)==show.shot(from/30.f))continue;
             const int mid=(from+i)/2;from=i;auto& f=reel.frame(mid);const Light& L=f.light;const Lens& l=f.lens;const Frame fr=l.frame();const float D=len(l.eye-l.target),W=l.width*.5f,H=W/aspect;
-            const Frame s=Frame::look(L.center,L.key,fabsf(unit(L.key).y)>.97f?Z:Y);const Q* q=&L.lamps[0];const V lamp{q[0].x,q[0].y,q[0].z},axis{q[1].x,q[1].y,q[1].z};
+            vector<Frame> sides;for(V key:softBox(L.key))sides.push_back(Frame::look(L.center,key,fabsf(unit(key).y)>.97f?Z:Y));const Q* q=&L.lamps[0];const V lamp{q[0].x,q[0].y,q[0].z},axis{q[1].x,q[1].y,q[1].z};
             // a small picture by hand: the nearest surface behind each of its points, so what stands in front hides what is behind
             const int GW=96,GH=int(GW/aspect);struct Hit {float z=1e9f;V p{},n{};};vector<Hit> hit(GW*GH);
             for(auto& g:reel.parts)for(size_t k=0;k+2<g.tri.size();k+=3){
@@ -184,10 +184,26 @@ inline void edges(Show& show){
                     const float iz=(1-u-w)/sz[0]+u/sz[1]+w/sz[2],z=1/iz;Hit& h=hit[y*GW+x];if(z>=h.z)continue;const float a0=(1-u-w)/sz[0]*z,a1=u/sz[1]*z,a2=w/sz[2]*z;
                     const Vertex &A=g.v[g.tri[k]],&B=g.v[g.tri[k+1]],&C=g.v[g.tri[k+2]];h={z,V(A.p.xyz)*a0+V(B.p.xyz)*a1+V(C.p.xyz)*a2,V(A.n.xyz)*a0+V(B.n.xyz)*a1+V(C.n.xyz)*a2};}
             }
-            int out=0;float need=0;V sum{};
-            for(auto& h:hit){if(h.z>1e8f||dot(h.n,L.key)<=.02f||(len(lamp)>1&&dot(unit(h.p-lamp),axis)<q[1].w))continue;
-                const float x=fabsf(dot(h.p-L.center,s.x)),y=fabsf(dot(h.p-L.center,s.y));if(std::max(x,y)>L.span*.998f){out++;need=std::max({need,x,y});sum+=h.p;}}
-            if(out>GW*GH/300)printf("%s %8.2f s  %4.1f%% of the picture is past the map (half as wide as %.0f, %.0f would do), about %.0f,%.0f,%.0f\n",aspect>1?"16:9":"9:16",mid/30.f,100.f*out/(GW*GH),L.span,need,sum.x/out,sum.y/out,sum.z/out);
+            // The shadows as they'd fall on a map without an end, and which of them the real one leaves out: on one side of its edge shadow, on the other none.
+            const Frame& s=sides[0];auto place=[&](V p){return V{dot(p-L.center,s.x),dot(p-L.center,s.y),dot(p-L.center,s.z)};};
+            auto lit=[&](const Hit& h){return h.z<1e8f&&dot(h.n,L.key)>.02f&&!(len(lamp)>1&&dot(unit(h.p-lamp),axis)<q[1].w);};
+            float need=0;for(auto& h:hit)if(lit(h)){const V a=place(h.p);need=std::max({need,fabsf(a.x),fabsf(a.y)});}
+            if(need<L.span*.8f)continue;
+            constexpr int M=700;const float mm=need*1.02f*2/M;vector<float> top(M*M,-1e9f);
+            for(auto& g:reel.parts)for(size_t k=0;k+2<g.tri.size();k+=3){
+                const int kind=int(g.v[g.tri[k]].p.w+.5f);if(kind>=32||kind==13||kind==27)continue; // glass and glow cast none
+                V a[3];for(int j=0;j<3;j++){a[j]=place(V(g.v[g.tri[k+j]].p.xyz));a[j].x=a[j].x/mm+M*.5f;a[j].y=a[j].y/mm+M*.5f;}
+                const float area=(a[1].x-a[0].x)*(a[2].y-a[0].y)-(a[2].x-a[0].x)*(a[1].y-a[0].y);if(fabsf(area)<1e-6f)continue;
+                const int x0=std::max(0,int(ceilf(std::min({a[0].x,a[1].x,a[2].x})-.5f))),x1=std::min(M-1,int(floorf(std::max({a[0].x,a[1].x,a[2].x})-.5f))),y0=std::max(0,int(ceilf(std::min({a[0].y,a[1].y,a[2].y})-.5f))),y1=std::min(M-1,int(floorf(std::max({a[0].y,a[1].y,a[2].y})-.5f)));
+                for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){const float px=x+.5f,py=y+.5f,u=((px-a[0].x)*(a[2].y-a[0].y)-(a[2].x-a[0].x)*(py-a[0].y))/area,w=((a[1].x-a[0].x)*(py-a[0].y)-(px-a[0].x)*(a[1].y-a[0].y))/area;if(u<0||w<0||u+w>1)continue;
+                    const float z=a[0].z*(1-u-w)+a[1].z*u+a[2].z*w;if(z<2*L.span)top[y*M+x]=std::max(top[y*M+x],z);} // what is further up the beam isn't in the map either
+            }
+            int out=0;V sum{};
+            for(auto& h:hit){if(!lit(h))continue;
+                float far=0;for(auto& f:sides)far=std::max({far,fabsf(dot(h.p-L.center,f.x)),fabsf(dot(h.p-L.center,f.y))});if(far<L.span*.998f)continue;
+                const V a=place(h.p+h.n*20);const int x=int(a.x/mm+M*.5f),y=int(a.y/mm+M*.5f);if(x<0||y<0||x>=M||y>=M||top[y*M+x]<a.z+60)continue;
+                out++;sum+=h.p;}
+            if(out>GW*GH/200)printf("%s %8.2f s  %4.1f%% of the picture has lost a shadow past the map (half as wide as %.0f, %.0f would do), about %.0f,%.0f,%.0f\n",aspect>1?"16:9":"9:16",mid/30.f,100.f*out/(GW*GH),L.span,need*1.12f,sum.x/out,sum.y/out,sum.z/out);
             fflush(stdout);
         }
     }
