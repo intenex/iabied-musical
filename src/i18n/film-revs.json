@@ -18,9 +18,9 @@
       "prompt-critical": "r5",
       "lead-into-gold": "r5",
       "ladder-in-the-dark": "r8",
-      "shut-it-down": "r9",
+      "shut-it-down": "r10",
       "where-theres-life": "r6",
-      "i-dont-want-to-be-alarmist": "r7"
+      "i-dont-want-to-be-alarmist": "r8"
     },
     "moved": {
       "hopes-and-copes": "https://iabied-hopes-and-copes.pages.dev/ja",
@@ -29,7 +29,8 @@
       "ice-cream": "https://iabied-ice-cream.pages.dev/ja",
       "grown-not-crafted": "https://iabied-grown-not-crafted.pages.dev/ja",
       "sixteen-hours": "https://iabied-sixteen-hours.pages.dev/ja",
-      "shut-it-down": "https://iabied-shut-it-down.pages.dev/ja"
+      "shut-it-down": "https://iabied-shut-it-down.pages.dev/ja",
+      "i-dont-want-to-be-alarmist": "https://iabied-i-dont-want-to-be-alarmist.pages.dev/ja"
     }
   },
   "zh-Hans": {
@@ -51,7 +52,7 @@
       "prompt-critical": "r5",
       "lead-into-gold": "r5",
       "ladder-in-the-dark": "r7",
-      "shut-it-down": "r9",
+      "shut-it-down": "r10",
       "where-theres-life": "r5",
       "i-dont-want-to-be-alarmist": "r6"
     },
