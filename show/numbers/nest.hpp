@@ -303,7 +303,7 @@ struct Correct:NestSets,Staged {
         at(t0("star",SEETHAT)-.05f,ORRERY,0,{{0,150,0},6400,0,.10f,.28f,{900,-100,0}},{{0,250,0},4300,0,.10f,.42f,{900,-150,0}});
         at(GROWING-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,760,-300},4100,.03f,.03f,.06f},{{130,1360,-300},3000,.03f,.03f,.06f});
         at(ASSMART-.12f,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,860,-300},3500,-.10f,.0f,.04f,{0,300,0}},{{110,1300,-300},2650,-.08f,.0f,.04f,{0,420,0}});
-        at(HOPINGT-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{-40,960,-200},2700,.16f,.02f,.06f},{{40,1120,-200},1900,.12f,.02f,.06f});
+        at(HOPINGT-SEEN,GLASSHOUSE,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{290,900,-200},3080,.16f,.02f,.06f},{{40,1120,-200},1900,.12f,.02f,.06f});
         at(OHLOVE-SEEN,HILL,PAIR,{{0,540,-640},2350,-.06f,.27f,.05f},{{0,470,-640},1560,-.05f,.27f,.05f}); // lower, so the sky has room for a sign
         at(THEIRNEST-SEEN,HOME,bit(JU)|bit(FE)|bit(AD)|bit(OKA),{{0,1020,-250},5000,.04f,.04f,.14f},{{0,1130,-250},2900,.03f,.04f,.12f});
         hill(CANT-SEEN,1700,1330,-60,.12f,.05f);
