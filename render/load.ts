@@ -7,7 +7,8 @@
 //
 // What it does (wired into render/browser.ts launch(), so nothing has to opt in):
 //   - a cap on live test browsers, machine-wide: `away` when nobody is at the keyboard, `present` while the user is,
-//     `busy` while other work loads the machine, 0 (`hold`) when the machine is saturated;
+//     `busy` while other work loads the machine, 0 (`hold`) when the machine is saturated or runs on its battery (an
+//     hour of rendering empties it; everything carries on when the charger is back);
 //   - when the cap drops, the browsers over it pause between frames (the newest first) and carry on when it rises;
 //   - the process that launches a browser, its browser and its encoders run at low CPU priority (nice 10);
 //   - test browsers whose owner process died are killed (they used to pile up and hold GPU memory for days).
@@ -236,8 +237,10 @@ function measure(prev: LoadState | null): LoadState {
   const load1 = os.loadavg()[0];
   // (leaving a mode takes a clear margin, so the cap doesn't flap)
   const k = (m: LoadState['mode']) => (prev?.mode === m ? 0.8 : 1);
+  const battery = /'Battery Power'/.test(sh('/usr/bin/pmset', ['-g', 'batt']));
   const hold =
-    load1 > cfg.holdLoad * NCPU * k('hold') ? `the load average is ${r1(load1)} on ${NCPU} cores`
+    battery ? 'the Mac is running on its battery'
+    : load1 > cfg.holdLoad * NCPU * k('hold') ? `the load average is ${r1(load1)} on ${NCPU} cores`
     : other > cfg.holdCpu * k('hold') ? `other work is using ${r1(other / 100)} cores`
     : ws > cfg.holdWs * k('hold') ? `WindowServer is at ${Math.round(ws)}% CPU`
     : gpuGb > cfg.holdGpuGb * k('hold') ? `${r1(gpuGb)} GB of GPU memory is in use`
