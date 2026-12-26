@@ -200,6 +200,8 @@ python3 tools/mvqa/livepatch.py ice-cream en 59.1667-63.1334      # song, langua
 
 It downloads the live stream, renders those seconds from the page served in step 1, checks that the frame before and after each range is the live film's, lays the new seconds in, and packs the result so that every 4 s piece that didn't change stays byte for byte the live one. Its output goes where step 4 deploys from; then steps 3 to 7 as above.
 
+**A song that already has its own project:** before step 4 run `python3 tools/mvqa/keeplive.py <song>`. A deploy is the whole folder, so it puts the versions that are live now beside the new ones; without them the film stops on the site until step 6. At the release after that, delete the older version from `out/pages/iabied-<song>` first.
+
 **Compare a site build with what is live** before the first deploy from a new machine: `npx vercel api "/v6/deployments/<id>/files"` lists the live files. Only code in `assets/` may differ (done on 2026-12-22: nothing else was missing).
 
 ## Builders: how to keep a new video editable from day one
